@@ -1,0 +1,65 @@
+id	situation	expected	source	run	compiled	java	test	state
+MLF-001	CBL_CHECK_FILE_EXIST using filename file-details, a file of 1234 bytes	0; size X(8) COMP-X = 1234, day, month, year X(2), hours, minutes, seconds, hundredths (COMP-X): 16 bytes	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-002	CBL_CHECK_FILE_EXIST: which date	of the last change	HRCLRHCALL0A (ED 11.0 ja); the date of creation in fhdire (Server Express 2.0 and 4.0 SP2), which are older	no	no	no		no-test
+MLF-003	CBL_CHECK_FILE_EXIST of a file which does not exist	not 0; the size is not to be used	fhdire (Server Express 2.0 and 4.0 SP2); HHCLCHCALL17 (VC 2.3 U2 ja)	no	no	no		no-test
+MLF-004	the example: call with 'mymain.cbl ', RETURN-CODE looked at	"File mymain.cbl size is " and the size, or "does not exist (or error)"	HHCLCHCALL17 (VC 2.3 U2 ja)	no	no	no		no-test
+MLF-005	file-details after CBL_CHECK_FILE_EXIST of a missing file	not told; persist.cbl puts low-values there before and takes a date of zero as missing	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2); persist.cbl (Personal COBOL 1.1)	no	no	no		unsettled
+MLF-006	CBL_CHECK_FILE_EXIST of a folder	not told	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-007	hundredths where the file system has finer or coarser times; the time zone	not told	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-008	filename without a folder, for each routine of files	the current folder	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-009	filename ends at a space: "a.dat   "	a.dat	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-010	filename with * or ?, for each routine of files	not told what happens: wildcards are not allowed	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-011	CBL_COPY_FILE using filename1 filename2, no such target	0; the target has the bytes of the source, with the date and time of now	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-012	CBL_COPY_FILE onto a file which exists and can be written	not told	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-013	CBL_COPY_FILE onto a file which is read-only	not 0, status 9/37	mgcblr (Server Express 4.0 SP2)	no	no	no		no-test
+MLF-014	CBL_COPY_FILE with a source which does not exist	not 0	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-015	CBL_COPY_FILE of a file onto itself	not told by the later manuals: the names must be unique	system-reference-1-81 (COBOL for UNIX 5.0)	no	no	no		unsettled
+MLF-016	CBL_DELETE_FILE using filename	0; the file is gone	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-017	CBL_DELETE_FILE of a file which does not exist	not 0	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-018	CBL_DELETE_FILE of a file which the program has open, and of a folder	not told	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-019	CBL_RENAME_FILE using old-filename new-filename in the same folder	0; only the new name is there, with the same bytes	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-020	CBL_RENAME_FILE with a folder in the old name and another, or none, in the new one	not told what happens: it "must contain the same path"	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-021	CBL_RENAME_FILE to a name which exists	not told: "some operating systems do not allow" it	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-022	CBL_CREATE_DIR using path-name, the parent exists	0; the folder is there	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-023	CBL_CREATE_DIR where a parent is missing	not 0; no folder is made	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-024	CBL_CREATE_DIR of a folder which exists	not told	no page tells it, fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-025	CBL_DELETE_DIR of an empty folder, and of one with a file	0 and gone; not 0 and it stays	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-026	CBL_CHANGE_DIR using path-name, then CBL_CHECK_FILE_EXIST of a relative name	0; the name counts from the new folder	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-027	CBL_CHANGE_DIR to a folder which does not exist	not 0; the current folder stays	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-028	path-name which ends at a space, and at x"00"	both are taken	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-029	CBL_READ_DIR using path-name path-name-length, length X COMP-X = 255	0; the current folder, ended by a space or x"00"	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-030	CBL_READ_DIR with a length which is too small	not 0; the contents of path-name are not told	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-031	CBL_GET_CURRENT_DIR using by value 0 by value name-length by reference name	0; the folder, ended by spaces	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-032	CBL_GET_CURRENT_DIR in a folder with a space in its name	the name in double quotation marks	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-033	CBL_GET_CURRENT_DIR with a name which is too small	128	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-034	the number of a failure of a routine of files	a file status, 9/nnn or ANSI'74: the first byte times 256 plus the second, 9/37 is x"3925" = 14629	mgcblr (Server Express 4.0 SP2), 9/37 of CBL_COPY_FILE; post 22724 of community.rocketsoftware.com	no	no	no		no-test
+MLF-035	which status each failure has, but for 9/37	not told: "nonzero"	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLF-036	RETURNING status-code, and without it	in status-code; without it in RETURN-CODE	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-037	CBL_SPLIT_FILENAME of "/dir/file.ext", flag1 0	0; path at 1; basename at 6, 4 long; extension at 11, 3 long; total-length 13; first-component-length 1	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1), by its rules: no page prints the numbers	no	no	no		no-test
+MLF-038	the same: length of the path	4 by the introduction, whose path of /dir1/dir2/file.dat is /dir1/dir2, without the last /	fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-039	CBL_SPLIT_FILENAME of "/file.ext": the path	not told: the only / is the one before the basename	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		unsettled
+MLF-040	CBL_SPLIT_FILENAME with bit 0 of flag1	split-buffer in capitals	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-041	CBL_SPLIT_FILENAME of "a.b.c"	basename "a.b", extension "c": the last period decides	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-042	CBL_SPLIT_FILENAME of "file.", and of "file"	extension-length 1 with the offset at the period; 0 without a period	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-043	CBL_SPLIT_FILENAME without a folder	device-length 0	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-044	CBL_SPLIT_FILENAME with * in the basename, and in the path	bit 0, and bit 1, of flag2	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-045	CBL_SPLIT_FILENAME of a name in quotation marks which it does not need, space-terminated	the quotation marks are taken away in split-buffer	fhdire (Server Express 2.0)	no	no	no		no-test
+MLF-046	CBL_SPLIT_FILENAME of an illegal name	4; which names are illegal is not told	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		unsettled
+MLF-047	CBL_JOIN_FILENAME of "/path", "basename" and "ext", all offsets 1	0; "/path/basename.ext", total-length 18, spaces behind it	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-048	CBL_JOIN_FILENAME with "/path/"	no second /	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-049	CBL_JOIN_FILENAME with bit 1 of flag1	the parts end at x"00"; join-buffer is filled up with x"00"	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-050	CBL_JOIN_FILENAME with bit 0 of flag1	the new name in capitals	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-051	CBL_JOIN_FILENAME with the extension "."	the name ends with a period	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-052	CBL_JOIN_FILENAME with a join-buffer which is too small	1; the contents of join-buffer are not told	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-053	split of "/dir/file.ext" with bit 0, then join with the extension "cbl": the program SPLTJOIN	"/DIR/FILE.CBL": "first test passed"; and "second test passed"	fhdire (Server Express 2.0); fhname (Object COBOL 4.1)	no	no	no		no-test
+MLF-054	param-length other than 24	not told: 24 is "the normal value"	fhdire (Server Express 2.0 and 4.0 SP2); fhname (Object COBOL 4.1)	no	no	no		unsettled
+MLF-055	CBL_LOCATE_FILE with user-mode 0 of an existing file without a variable	0; exist-flag 3, path-flag 0, the name in the buffer	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-056	CBL_LOCATE_FILE with user-mode 0 of "$DATA/a.dat", DATA with two folders, the file in the second	exist-flag 3, path-flag above 0, the name in the second folder	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-057	the same, the file in neither	exist-flag 0, the name in the first folder	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-058	CBL_LOCATE_FILE with user-mode 1, then 2 with the path-flag given back, then 2 again	first folder; second folder; 2 as there is no next one; exist-flag 0 in all	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-059	CBL_LOCATE_FILE with a variable which is not set	1	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-060	CBL_LOCATE_FILE with a buffer-len which is too small	3; the buffer stays	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-061	CBL_LOCATE_FILE of a file in a library "a.lbr/b.int"	exist-flag 2, or 1 if the library is open already; the library stays open	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLF-062	a file which --input does not name, or a folder outside those of run, in any routine of the table	refused, before anything is done	ours: the restriction of run is on files, whichever statement uses them	no	no	no		no-test
+MLF-063	CBL_CHANGE_DIR and the folders of run	not decided: a relative name after it could leave them	ours: open, no page can tell it	no	no	no		unsettled
+MLF-064	data flow	written: file-details, path-name of CBL_READ_DIR, directory-name, the split group and split-buffer, total-length and join-buffer, actual-file-spec, exist-flag, path-flag; path-flag is read with user-mode 2; the rest is read	fhdire (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test

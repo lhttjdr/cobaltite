@@ -2135,3 +2135,24 @@ The pages tell parameters, modes and the form of `RETURN-CODE`. They do not tell
 - **Files over 4 GB:** the access mode can ask for them, else error 181 (GUID-ECF9AC56 of Enterprise Developer 11.0). The number 64 is only in a post of a moderator (community.rocketsoftware.com, 27524) and in the page HRCLRHCALL3G of Visual COBOL 7.0, seen in results only.
 - **Not told:** a read or write with flags of other values; the gap after a write behind the end; whether a read with flags 128 also fills the buffer (post 18676 had no data there).
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the posts above, and 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
+
+<a id="mf-library-files"></a>
+
+## Micro Focus: routines for files, folders and file names
+
+The pages tell parameters and results. They do not tell what happens to a target of `CBL_COPY_FILE` or `CBL_RENAME_FILE` which exists, and only one failure has its status told.
+
+- **Chapters:** fhdire of Object COBOL 4.1, Server Express 1.0, 2.0 and 4.0 SP2 (Japanese), fhname of Object COBOL 4.1 (split and join), HRCLRHCALL0A of Enterprise Developer 11.0 (list only).
+- **Status:** `returning status-code`, else `RETURN-CODE`; zero is success (fhdire). As a number it is a file status: 9/37 when the target of a copy is read-only (mgcblr of Server Express 4.0 SP2); in general 9/nnn or ANSI'74, by a knowledge-base article for the byte-stream and the file routines (community.rocketsoftware.com, 22724, by D. Sacre), and by fhdire of the English Server Express 4.0 (seen in results only). No page has the status of another case.
+- **`CBL_CHECK_FILE_EXIST`:** 16 bytes of details. Their date is that of creation in fhdire, that of the last change in HRCLRHCALL0A.
+- **`CBL_COPY_FILE`:** the target has the date and time of now on UNIX, those of the source on DOS, Windows and OS/2 (fhdire of Object COBOL 4.1).
+- **`CBL_RENAME_FILE`:** the new name "must contain the same path"; "Some operating systems do not allow" a new name which exists.
+- **`CBL_GET_CURRENT_DIR`:** 128 if the item is too small; a name with spaces comes in double quotation marks.
+- **Split and join:** the program SPLTJOIN gives `/DIR/FILE.CBL` and `/path/basename.ext`. No page prints offsets and lengths.
+  - `total-length`, `extension-length` 1 for a name which ends with a period, and "the last period" are rules of fhname and fhdire.
+  - The path of `/dir1/dir2/file.dat` is `/dir1/dir2`, without the last `/` (fhname). That of `/file.ext` is not told.
+  - A path without its last `/` gets one from join, one with it does not.
+  - The last field of the group is `X(2) COMP-X` in the syntax and one byte in the example of Server Express; the length of 24 needs two bytes.
+- **Example of `CBL_CHECK_FILE_EXIST`:** HHCLCHCALL17 of Visual COBOL 2.3 Update 2 shows the size of `mymain.cbl` or "does not exist (or error)". `persist.cbl` of Personal COBOL 1.1 fills the details with low-values before the call.
+- **Not told:** a folder given to the routines of files; a folder which exists for `CBL_CREATE_DIR`; the details of a file which is missing; which names are illegal (status 4).
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on a target which exists. COBOL-IT has other numbers (35, -1, 128) and is no evidence here. The pages of microfocus.com answer 403.
