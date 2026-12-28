@@ -105,6 +105,8 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 
 - 2026-12-28 22:49 pm: d7aaaaad0 + 01796c94a reviewed: RETURN. A run whose INPUT description is closed last leaves the data file old (regression against main); crash order of header and cut; 4 small points. Sent to the author.
 
+- 2026-12-28 23:11 pm: 7f4ea46b1 re-reviewed: PASS.
+
 ## Result
 
 **Plan (runtime-engineer, 2026-12-27; no code yet, nothing measured).** Which statement locks, frees or gets 9/068 is settled: done/T0666-mf-shared-record-store-locks.md, sections 1 to 6. It is the same between two runs as inside one.
