@@ -38,6 +38,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A setting which belongs to a statement: an EXTERNAL file opened in one program and closed in another, in both orders.
 - A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty).
 - Every option that names a file (--index, --coverage=), not only -o: is a file of the user there written over, and is it written before a later refusal?
 - A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.

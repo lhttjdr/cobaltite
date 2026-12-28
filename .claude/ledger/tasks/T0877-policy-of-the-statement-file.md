@@ -2,7 +2,7 @@
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
 short: 设置按文件生效
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0877-policy-of-file
@@ -62,3 +62,28 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 - Tests: touched crates (runtime, ir, llvm, native, java, interp) and cli opentp1, unit_test, compile, two_runs, unspecified: 3130 passed, 2 failed (110 binaries), before 3aca5b0c6 was taken in; both corrected and passing since. On 3aca5b0c6: cli copybooks, input, json, opentp1, user_rules, project_encoding, policy_of_file, cobaltite-rules (4 test files), cobaltite-semantics: 532 passed, 1 failed (UCA040 in Java, the format of the test), then policy_of_file 10 and project_encoding 10 passed, 0 failed.
 - Precheck of aec22e0ec against 3aca5b0c6: ok, all six steps, 625 s; 40, 131, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed. 57189d60d is that tree without a compiled Python file which was committed by mistake.
 - Not run: whole workspace, golden, NIST. drill.py: syntax only.
+
+## Review 1 (RETURN)
+
+RETURN: T0877, 3aca5b0c6..57189d60d. Run and compiled code are right as far as I read them (tests not repeated). Java and the guide are not.
+
+**Must change**
+1. **Java: a statement on an EXTERNAL file takes the policy of the program that made the file object, not its own.** `CobolFile.external` (CobolFile.java:89) keeps the first object. `cobaltite-java/src/files.rs:380` puts `.pipes(PIPES)` inside it, with the levels of the program being translated.
+   - Tried with the main checkout's binary; this branch changes only calls.rs in Java. A.cbl does OPEN OUTPUT of EXTERNAL F, assigned to `">cat; exit 3"`; sub/B.cbl does CLOSE.
+   - UFI020 `refuse` for A, `unguaranteed` for sub: Java ends with exit 3 at sub/B.cbl:15. Levels swapped: Java prints `AFTER 00`, warns, exit 0. By the new rule both are the wrong way round, and `run` on this branch must differ (running.rs `decide`).
+   - By reading only: `.onOnePath` (UFI024) is inside the object too. `.locksRecords` (UFI025, UFI033 to UFI037) is set again by each program made, so the last one counts.
+   - Three places claim otherwise: docs/unspecified-behaviour.md:151 (en, zh, ja) names EXTERNAL files with no exception for Java; PRT-008 and PRT-009 say Java `n/a`; UNS-017 says Java `yes`/`ok`. Take the level at the statement, or refuse differing levels before the run, with a Java test in both orders.
+2. **The guide does not tell who is affected.** In docs/using only json.md changed. Missing in en, zh and ja: a run now stops where only the first program's file accepted the point, the message, and the `[[override]]` to set, with an example that a test runs. The three new lines in unspecified-behaviour.md give only the rule.
+3. **Changed places without a two-file test:**
+   - UFI015, promised in row 9 of the task's table: native lib.rs:1444 now asks the running program. It is absent from policy_of_file.rs and the PRT table.
+   - Pipes UFI020 to UFI022 (pipes.rs:90). An EXTERNAL file with OPEN in A and CLOSE in B shows the change, and also covers finding 1.
+   - UCA021 at `"invoke"` of an entryCallback (interp objects.rs:1800, llvm emit.rs:3694).
+   - PRT-002 compiled is only `read`: `the_caller_again_after_a_call_uca001` never compiles, so the return in `cbl_performs_end` has no test of its own.
+
+**May follow (older than this patch)**
+- A pipe left open at the end of a run loses UFI020 without a word. With STOP RUN in B, the main checkout's `run` gives exit 0 and no message at `refuse` and at `unguaranteed`; `close_all` (interp files.rs:843) never takes the refusal. Needs its own task.
+
+**Your other questions**
+- Q1: apart from Java, I found no place that wrongly asks the first program: nested, copybook, CALL back, OpenTP1 and `start` (resets per run) are right. CICS points ignore the policy, but no level accepts them (cics/exec.rs:150).
+- Q4: told. UCA001 in compatibility/execution.md:225, UCA018 in unspecified-behaviour.md:646, and in both compiler messages.
+- Q5: nothing wrong. The JSON entry is documented in three languages and tested for check, lint, run and test, with one line on standard error.

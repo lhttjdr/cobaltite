@@ -23,7 +23,7 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 - 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
 - 2026-12-29 02:38 → 02:52 runtime-engineer (code and tests, nothing built)
-- 2026-12-29 03:45 → (open) runtime-engineer
+- 2026-12-29 03:45 → (open) runtime-engineer (beside T0859 until 04:40)
 
 ## Log
 
