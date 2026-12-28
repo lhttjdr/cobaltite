@@ -10,7 +10,7 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0999-graph-warnings
 branch: t0999-graph-warnings
 depends: [T0996]
-claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
+claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, docs/ai/graph-export (format 22), apps/cobaltite-cli/tests/graph.rs (format), design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
 progress: 75
 batch: 294
 ---
@@ -25,7 +25,7 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 
 | Id | Situation | Expected |
 | --- | --- | --- |
-| GRF-056 | A source which cannot be parsed (now: `errors: []`, `warnings: []`, not a word) | `errors` says so, the parser's error (`check.syntax.error`, severity error) with its place in `warnings`, no programs, nothing of a part of the file; the run goes on, status 0 |
+| GRF-056 | A source which cannot be parsed (now: `errors: []`, `warnings: []`, not a word) | `errors` says so, the parser's error (`check.syntax.error`, severity error) with its place in `warnings`, `incomplete: true`, the programs before the place; the run goes on, status 0 |
 | GRF-063 | A line which the reader does not support (x"00" in column 8, GUID-4B78F3D5) | `check.syntax.warning` with the text of check, the file only |
 | GRF-064 | A message on a token, in a copybook too | the same `position` as check: line, column, end, `copy` with the COPY statement |
 | GRF-065 | `strict = true`, a word which the dialect does not have | `check.dialect.strict`, severity error; the graph is there |
@@ -33,6 +33,9 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 | GRF-067 | `[copybooks] expand = false` | the same messages as check, which reads with the same parser |
 | GRF-068 | `--base`, unchanged unit | keeps errors and warnings; not told again |
 | GRF-069 | Bytes which are no character | stay in `bad_bytes` only, not twice |
+| GRF-071 | `--base`, a source which cannot be parsed any more, or is refused | programs which only the base has stay with their calls, named in `kept`; `changes.json` has `incomplete`, no removal |
+| GRF-072 | `--base`, such a program is in another unit now | moved: that of the other unit, not kept |
+| GRF-073 | `--base`, the source is corrected | whole again, no `incomplete`, no `kept` |
 | GRF-070 | Every program of tests/compile and of testdata, in the dialect of its .args | the list of the manifest equals that of check for reading and preprocessing |
 
 ## Log
@@ -43,14 +46,17 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 - analyze reads with the parser of check, also with expand = false (the plain grammar parser does not have all its messages).
 - With a machine: cargo check --tests; -p cobaltite-parser, -p cobaltite-backend, -p cobaltite-graph; CLI graph_warnings, graph, line_endings, bad_bytes, project, json, with_data; -p cobaltite-rules --test manual_pages; design_cases; docs_contents; commit; precheck.
 
+- Decisions of the PM: the programs before the place stay, with `incomplete: true`; FORMAT 22 once for T0879, T0959, T0999. Written (UnitState::keep_from in analyze.rs), not built, not tested; the patch copy is current. Order of the machine: T0976 (3), T0996 (11), T0999 (16). Also run `cargo test -p cobaltite-cli --bin cobaltite analyze`.
+
 ## Time
 
 - 2026-12-29 06:56 to 07:07, 11 min; waits for a machine
+- 2026-12-29 07:06 to 07:09, decisions of the PM
 
 ## Result
 
 ## Notes for others
-- FORMAT of the graph stays 21: T0959 (refused_options) and this add to the shape; by the comment at FORMAT it rises once for the batch. Decision of the PM. Base layers are parsed again anyway, as the key has the hash of the executable.
+- FORMAT is 22 here too. At the merge with T0879: the section "A graph written by an older version" of docs/ai/graph-export/README.md (en, zh, ja) is at the same place with the same heading, keep the rows of both; the comment and the list of old_base_format_is_refused in tests/graph.rs too. T0959 has 22 without rows in that table.
 - T0959 changes crates/cobaltite-graph/src/lib.rs too, at another place (program()).
 - 2026-12-29 06:56 pm: refused options are done in T0959 (refused_options of each Program in the manifest, uncommitted). T0999 does the warnings of reading and preprocessing only, and follows that form.
 

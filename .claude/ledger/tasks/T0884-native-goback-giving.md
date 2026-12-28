@@ -2,18 +2,18 @@
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
 short: 编译版 GOBACK GIVING
-state: running
+state: review
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
 branch: t0884-given-back
 depends: [T0866]
-commits: [e1bbde574, 1c040884c, 7fcaddab1]
+commits: [e1bbde574, 1c040884c, 7fcaddab1, 6b97c66f2]
 claims: []
 size: M
 estimate_h: 2
-actual_min: 13
-progress: 70
+actual_min: 132
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -32,7 +32,7 @@ design/cases/calls.tsv; new rows there.
 ## Time
 
 - 2026-12-29 02:49 → 03:02 grammar-engineer
-- 2026-12-29 03:10 → (open) grammar-engineer
+- 2026-12-29 03:10 → 05:13, 06:14 → 07:08 grammar-engineer (up to 05:08 half counted in T0868: an estimate)
 
 ## Log
 
@@ -52,8 +52,32 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 03:33: A committed as e1bbde574 (parser, grammars, kg, semantics, interp without failures; golden full 510/510 and 459/459, 0 differ). B with defect 2 committed as 1c040884c (cli compile 35/35, llvm lib, manual_pages, docs_contents, dialect_questions). Defect 6 in the worktree, tests follow after the precheck of T0868. Then the merge of T0868, which has T0889 and the new form of the table.
 - 2026-12-29 05:12: defect 6 committed as 7fcaddab1. The merge of batch292 (bb4408590) is resolved and staged in the worktree, **not committed, not built, not tested**. New in it: docs/using/returning.md (en, zh, ja) with the two changed results, and tests which run its examples (compile.rs, java micro_focus.rs). Waits for a machine until about 06:15, on the word of the coordinator. Then: workspace check, ir, interp, llvm, rules, semantics, java, cli compile, call_cases, json, unit_test, check_for, parser dialects; commit; precheck.
 - 2026-12-29 06:14: merge lifted from bb4408590 to main (which has batch 292); GIV-071 new (subscript out of range before the CALL). Tests of the merged tree run on i-02ce7c4a7bf3fb690.
+- 2026-12-29 07:08: merge committed as 6b97c66f2 on bdf588081 (main with batch 292). First run of the merged tree: 3581 passed, 2 failed, both from the new programs: flow_trace (the known gap of the graph for GLOBAL and EXTERNAL items, by a new way; one line in known.tsv for that program) and the message of a wrong subscript in Java (that of its array). Corrected, the four suites with the change run again: 0 failed.
 
 ## Result
+
+- H"nn" after GIVING also in the dialects of GnuCOBOL.
+- Compiled: RETURN-CODE after a CALL without GIVING is a MOVE by the description of what was given back, as in run and Java. CALLS-371, 374 to 377 and 355 to 357 are yes / ok, so execution.md needs no exception but the object reference in Java.
+- Defect 6: MF and IBM find the item after RETURNING / GIVING before the CALL (ANSI X3.23-1985 IV-18), `1 7 3`; GC afterwards (measured).
+- Changes results: docs/using/returning.md (en, zh, ja), examples tested in run, compiled and Java.
+- Golden full ran for the grammar change (e1bbde574) only, not again after the merge; NIST and the full suite are left to the batch.
+
+Affected (docs/using/returning.md, en, zh, ja, who, old and new, what to do):
+- MF and IBM, run and compiled: `RETURNING/GIVING T(I)` where the called program changes I: the element named before the CALL, earlier the one after the change. With I out of range before the CALL and set right by the program the run now ends at the CALL.
+- MF, compiled only: RETURN-CODE after a CALL without GIVING from an item which is not COMP-5 or has decimals: the number, earlier the raw bytes; characters or an address which are no number: error 163.
+
+Open:
+- The graph lacks what a called program writes to a GLOBAL or EXTERNAL item which the CALL has as a subscript after GIVING (known gap `global-across-call`; one line in known.tsv for giving-subscript-mf, which also hides a lost write of an argument there).
+- GC, a program known only from the input description: compiled finds the element before the CALL, run after it (by reading, not tested).
+- Reference modification after RETURNING is refused: T0936.
+- Java `lock_mode_and_sharing_..._ufi025` failed once under load, then passed 4 times; cause not looked for.
+- For cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."
+
+The hand-back of this report was refused by the tool (one report for each run, an earlier one was delivered), so it stands here.
+
+precheck of 6b97c66f2 against bdf588081: ok (624 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  rules 40, cli compile 40, interp lib 2, ir lib 4, java 177, llvm lib 2, parser dialects 196 passed; 0 failed, 0 ignored
 
 ## Changed by the review of T0869
 

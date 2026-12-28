@@ -35,7 +35,7 @@ Hours: estimate of the whole, and what is left by the progress of the tasks (age
 | alone, after a push | T0691; T0717, T0718, T0874 | 12 | 12 |
 | 296 | Micro Focus in Java and compiled, graph: T0925, T0654, T0664, T0680, T0714, T0747, T0790, T0804, T0642, T0625, T0502, T0726, T0727, T0729, T0748, T0563, T0671, T0740, T0778, T0742, T0750, T0751, T0791 | 30 | 30 |
 | 297 | Unspecified points: T0366, T0367, T0369, T0370, T0375, T0376, T0377, T0379, T0444, T0492, T0493, T0494, T0537, T0560, T0591, T0699, T0700 | 36 | 36 |
-| 298 | Java and systems: T0371, T0514, T0573, T0612, T0728, T0738, T0296, T0572, T0590, T0593, T0117, T0617, T0062, T0064, T0067, T0943, T0995 | 45 | 45 |
+| 298 | Java and systems: T0371, T0514, T0573, T0612, T0728, T0738, T0296, T0572, T0590, T0593, T0117, T0617, T0062, T0064, T0067, T0943, T0995, T1008 | 46 | 46 |
 | 299 | Other dialects, release, CI: T0018, T0031, T0051, T0565, T0600, T0630, T0702, T0733, T0734, T0771, T0772, T0787, T0809, T0815, T0857, T0860, T0583, T0935, T1005 | 19 + 3 without estimate | 19 + ? |
 | 300 to 302 | All of low priority, 63 tasks | 95 + 28 without estimate | 95 + ? |
 
@@ -62,5 +62,6 @@ A batch does not wait for one late task: it moves to the next.
 | 15 | T0914 argument way into a program | afcc75c61f63a67ac | after T0959: semantics, lint |
 | 16 | T0999 warnings in the graph | a116c33b83e7541e0 | after T0996: cli graph_warnings, graph |
 | 17 | T0921 USE procedures, SORT files | a2669d37411dab32b | generate Unspecified.java and hashes, file_cases, interp, java, compile, precheck |
+| 18 | T0794 relative key | a6e28e92842e92fe5 | 30 min, list in the task file |
 
 Delete a row when its task is committed.

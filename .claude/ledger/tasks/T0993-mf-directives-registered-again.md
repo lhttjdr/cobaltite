@@ -23,11 +23,13 @@ Defects 21 to 23 of T0896 (table there): FP-ROUNDING with floating items (UAR001
 - 06:55 research done, commit 9e6393163 (docs/evidence/micro-focus.md, seven sections from #mf-fp-rounding). Implementation not started; state back to planned for the owner.
 - 06:59 grammar-engineer: case table and design page written, uncommitted (design_cases not run): design/mf-directive-values.md, design/cases/mf-directive-values.tsv (MDV-001 to 040). An area of their own, as the branch lacks mf-directives.md, which T0967 and T0968 change. SC28-6483-2 pp. 169-172 read for the ODOOSVS rows. For the PM: the first example of FP-ROUNDING stores into COMP-1 (UAR001), see the page's last lines.
 - 07:05 grammar-engineer: stores into COMP-1/COMP-2 decided (PM: the example of the page runs at the default): MDV-001, 002, 004 changed, MDV-041 to 047 new, section "Stores into COMP-1 and COMP-2" of the design page. Integer digits checked by a script for values up to 6 digits (nearest and cut, COMP-1): no difference; with one decimal there are (1.10). Table ready for review, uncommitted, design_cases not run. Found: MOVE through a floating-point item is not under UAR001; main shows 8.6 for 8.7 -> COMP-1 or COMP-2 -> PIC 9V9.
+- 07:10 grammar-engineer: review 1 worked in, all 14 findings and the missing rows: 153 rows (MDV-001 to 153: 130 defect, 15 no-test, 5 ok, 3 refused), design page, evidence (NATIVE order, [ ] ^, IDENTIFIERLEN in UTF-8, DE-EDIT receivers, ODOOSVS sorting), NUM-286 narrowed to contents with a point. Store rules 1 to 4 kept. Read besides: SC28-6483-2 pp. 374-376: RETURN INTO "should never be used", RETURN computes as READ (figure 152). Uncommitted, design_cases not run. For the code of T1002: option-effects (en/zh/ja) and lower.rs count characters for 30 and 31 also in UTF-8. For T0993: MF.toml takes FP-ROUNDING "COBOL370" and "ISO2002" at every release and not "COB370" (2.1 to 4.0).
 
 ## Time
 - 2026-12-29 06:48 → 06:55 manual-researcher (research, worktree koopa-rs-t0993-mf-points)
 - 2026-12-29 06:58 → 06:59 grammar-engineer (table and page, no machine)
 - 2026-12-29 07:01 → 07:05 grammar-engineer (stores into COMP-1/COMP-2, no machine)
+- 2026-12-29 07:05 → 07:10 grammar-engineer (review 1 into the table, no machine)
 
 ## Result
 

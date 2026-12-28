@@ -25,3 +25,6 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 ## Result
 
 ## Notes for others
+
+## Added (pm, 2026-12-29 07:09)
+From T0884, by reading: GnuCOBOL dialects, a program known only from the input description, CALL ... RETURNING T(I) where the call changes I: compiled programs find the element before the CALL, run after it. Measure cobc, then one of the two.

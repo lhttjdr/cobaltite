@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: running
+state: blocked
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
@@ -24,6 +24,7 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 - 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
 - 2026-12-29 02:38 → 02:52 runtime-engineer (code and tests, nothing built)
 - 2026-12-29 03:45 → 06:47 runtime-engineer (beside T0859 until 04:40; 127 min from there)
+- 2026-12-29 → 07:11 runtime-engineer (review 1; nothing built)
 
 ## Log
 
@@ -147,3 +148,17 @@ Lines for cases.md
 - Common: "a program called can keep the address": also by a directive (STICKY-LINKAGE"2") and by a program which is called again before it came back, not only by ADDRESS OF.
 - Common: a receiving item of a statement that fails (CALL RETURNING with ON EXCEPTION, SIZE ERROR, end of input) keeps its old value, and so its mark.
 - Files and locks: a "changes are lost" message: does another run which still holds the old file save them later?
+
+## Review 1, worked in (2026-12-29 07:11): uncommitted, never compiled
+
+- 1: a MOVE of the group is the use (`carries`); the mark stays with the item. RKL-005.
+- 2: `keeps_addresses` (LINKAGE address or STICKY-LINKAGE"2"), and `is_recursive` of the program itself: refused at the READ. RKL-024, 025.
+- 3: the mark goes where a value is put: RETURNING, ON SIZE ERROR (`keeps_value`), REMAINDER, UNSTRING. RKL-026 to 030.
+- 4: RKL-020 to 023 have cases, default and unguaranteed. Taken out, as another refusal comes first: a key in a table (RELATIVE KEY has no subscript), STOP with an item ("not supported: STOP GN"), SEND and RECEIVE (Micro Focus has no communication module). STRING INTO a numeric key is UDT043; the case has the key described as characters.
+- 5: a second example in the guide (en, zh, ja), tested by cases.rs `the_example_of_the_guide_with_a_relative_key...`. RKL-031.
+- 6: UNSTRING into the whole item ends the doubt. RKL-029.
+- 7: SQL host variables in a compiled program: compile.rs. RKL-010.
+- 8: the reviewer was right by reading: the last user of the removed side file wrote the lost changes over those of the third run. Now it does not (`is_of_others`, Java `isOfOthers`), and gives 30. So does one whose third run has ended, by the state of the data file. FBR-103, 104; the message is now "which had them, and the file was opened or changed without them since".
+- The results at unguaranteed were seen with the program built before (run only); nothing else was run.
+- Affected: against main no program that ran to its end stops now. One that stopped at the READ goes on to the first use of the key, so what is between is done, also what it writes. With a side file deleted from outside, a CLOSE that wrote old changes over those of another run gives 30 and a warning. docs/using/input/README.md, "A file which one run opens twice" (en, zh, ja).
+- With a machine: check; interp mf_record_locks, sql; java mf_record_locks; runtime; cli compile relative_key, two_runs, two_runs_sequences; rules; precheck f7cdd7a45. About 30 min.

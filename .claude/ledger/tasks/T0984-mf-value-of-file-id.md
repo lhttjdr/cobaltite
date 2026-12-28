@@ -24,7 +24,7 @@ Silent wrong result: VALUE OF FILE-ID of an ordinary file with a literal in ASSI
 
 ## Time
 
-- 2026-12-29 06:35 → (open) runtime-engineer (code, cases, docs; beside the runs of T0979)
+- 2026-12-29 06:35 → 07:10 runtime-engineer (code, cases, docs; beside the runs of T0979)
 
 ## Result
 
@@ -33,6 +33,7 @@ Silent wrong result: VALUE OF FILE-ID of an ordinary file with a literal in ASSI
 - Refused: PRINTER alone, an item outside WORKING-STORAGE or not declared, a number.
 - Grammar: the data-name can be qualified (TABLE-199).
 - Cases FILES-225 and FILES-336 to 353; guide docs/using/file-id.md with a test.
-- Nothing is compiled or committed yet: the changes stand in the worktree.
+- Nothing is compiled or committed yet: the changes stand in the worktree, on a632f396f; a copy is the stash "T0984b" (98249dd1e).
+- To run: file_cases, table_cases, graph (cobaltite-cli), uses (cobaltite-semantics), design_cases, docs_contents, manual_pages; then golden full, semantics and interp, as Cobol.kg changed; then precheck against a632f396f.
 
 ## Notes for others
