@@ -15,6 +15,7 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 | --- | --- | --- |
 | `Cobol.kg`: `returningPhrase`, `stopStatement`, `gobackStatement` | One operand; the marks are those of strict mode | all |
 | `cobaltite-ir/src/statements.rs`: `give_back`, `system_area_with`, `item_in_system_area`, `refuse_in`, `Roles` | Decides what can be given, and fills the area | run, compiled, Java |
+| `cobaltite-ir`: `Program::as_first`; `cobaltite-rules`: `mf_status_has_rtncode_size` | What refuses a run which starts with the program, and the points accepted for it; the release from which `RTNCODE-SIZE` counts | run, compiled, Java |
 | `cobaltite-ir/src/calls.rs`: `system_area`, `is_of_type` | The area as a number; whether the item of the `CALL` can take what was given | run, compiled, Java |
 | `cobaltite-ir`: `End::Leave { given }`, `End::Stop { given }` | The end of the statement, with the filled place | run, compiled, Java |
 | `cobaltite-interp/src/lib.rs`: `leave`, `given_back` | Reads the place at the end, gives it to the caller | run |
@@ -25,7 +26,9 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 ## Data and states
 
 - **System area**: `COMP-5` in the size of an address, 4 or 8 bytes (HRLHLHPDF804). A temporary of the statement in the IR.
-- **Status of the run**: in the size of `RETURN-CODE`, 2, 4 or 8 bytes by `RTNCODE-SIZE` (HRLHLHPDFC06, HRCDRHCDIR5S). It is a number in the area; the process gets the low 4 bytes.
+- **Status of the run**: a number in the area; the process gets the low 4 bytes. Its size (`status_sizes`):
+  - from Visual COBOL 3.0 on, level 19, that of `RETURN-CODE`, 2, 4 or 8 bytes by `RTNCODE-SIZE` (HRLHLHPDFC06, HRCDRHCDIR5S);
+  - before, S9(9), 4 bytes, or the size of the system area, that of an address.
 - **Roles** of a statement:
 
 | Statement | Called program | Program which runs first |
@@ -40,8 +43,8 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 
 1. `EXIT PROGRAM` in a program which was not called goes on before anything of the operand is evaluated.
 2. The operand is read as an integer, an item or an address. Pointers which it dereferences are followed first.
-3. For each role the statement can have: the size, then the usage. What is wrong in every role is an error before the run. What is wrong in one role ends the run there (`Operation::Fail`), under `Condition::Called`.
-4. A length which is computed is compared when the statement is reached.
+3. For each role the statement can have: the size, then the usage. What is wrong in every role is an error of the program. What only a caller cannot get ends the run there (`Operation::Fail`), under `Condition::Called`. What only cannot be the status is in `Program::as_first`: the start of the run refuses it, `compile` does not compile it, and `main` of the Java class ends with it.
+4. A length which is computed is compared when the statement is reached. So is the status of a program which has no caller and is not the first: one started by `EXEC CICS LINK`, or a Java class called by another translation.
 5. For a caller the bytes of the item go to the area. For the system the item is moved to the area by the rules of `MOVE`.
 6. `STOP RUN`, and `GOBACK` in the first program, end the run with the value. It is taken before the files are closed, so the item can be in a record area with `HOSTFD`.
 7. When a called program comes back, the item after `GIVING` of the `CALL` needs the type and usage of what was given, or the run ends with a message (HRLHLHPDF804). Without that phrase, `RETURN-CODE` of the calling program gets it as a `MOVE`.
@@ -50,6 +53,9 @@ Java knows when it translates whether a program is called. `never_given` leaves 
 
 ## Decisions
 
+- **The size of the status depends on the release.** Only the books from Visual COBOL 3.0 on have the declaration depend on `RTNCODE-SIZE`; Enterprise Developer 3.0 and 4.0 have it in the edition for Visual Studio 2017. The books before, Server Express and Net Express have "typically" S9(9) `COMP-5`, and an item as long as the area. Ruled out: `RTNCODE-SIZE` at every release, which refuses S9(9) `COMP-5` with `RTNCODE-SIZE"2"` where the book asks for it.
+- **Refused before the run, not at the statement**, so that no output, file or database is changed by a run which cannot end as it says. A program which is only called keeps running.
+- **The point before the size.** An item which is `UCA041` as the status, and has not the size for a caller, is refused with the code: another size alone would not help.
 - **Two sizes, not one.** HRLHLHPDFC06 has the size of the declaration depend on `RTNCODE-SIZE`; HRLHLHPDF804 has the area of a caller as a pointer. An item which fits one of the two runs in that role, as a program can be used in both. Ruled out: one size for both, which refuses S9(4) `COMP-5` with `RTNCODE-SIZE"2"`.
 - **The status is moved, what a caller gets is copied.** "The run unit operates as if a MOVE statement had been executed" (HRLHLHPDFC06); the item after `GIVING` of the `CALL` needs the same type and usage (HRLHLHPDF804), so the bytes are right for it.
 - **Another usage than `COMP-5`, or one with decimals or `P`, is a registered point, `UCA041`.** The page wants what the operating system expects and does not tell what it gets otherwise. Accepted, it is the `MOVE`; a group is moved by its bytes, as `COMP-5` of the size of the status.
@@ -62,14 +68,16 @@ Java knows when it translates whether a program is called. `never_given` leaves 
 | --- | --- | --- |
 | Another literal, a figurative constant | before the run | none |
 | An item or integer which fits no role by its size | before the run | none |
-| One which fits only the other role; a computed length | when it is reached | none |
-| The status from an item which is not `COMP-5`, or not an integer | `STOP RUN` before the run, else when it is reached | `UCA041` |
-| The status from a pointer; `STOP RUN GIVING ADDRESS OF` | as above, at every level | none |
+| One which fits only as the status, in a called program; a computed length | when it is reached | none |
+| One which fits only for a caller, in the program which runs first | before the run | none |
+| The status from an item which is not `COMP-5`, or not an integer | before the run | `UCA041` |
+| The status from a pointer; `STOP RUN GIVING ADDRESS OF` | before the run, at every level | none |
 | `SIZE` after the integer of `STOP RUN`, `NULL`, a section used as a function | before the run | none |
 | A program with `RETURNING` in its header, for `GOBACK` and `EXIT PROGRAM` | before the run | none |
 
 ## Known limits
 
+- `check --for` does not tell what only the program which runs first cannot do, as it does not know which one that is.
 - Not yet in compiled programs: characters, a pointer or an address given back to a `CALL` without `GIVING`; they end there. Java refuses them when it translates.
 - Not yet: a part of an item whose end depends on `OCCURS DEPENDING ON`, as its length is only known when it runs.
 - With `RM`, text cannot be the status also where `UCA041` is accepted: the pages show the `MOVE` of characters to a number for `USAGE DISPLAY` only.

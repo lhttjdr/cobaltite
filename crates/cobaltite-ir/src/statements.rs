@@ -2224,8 +2224,9 @@ impl Lowerer<'_> {
     }
 
     /// The system area with what follows GIVING or RETURNING of GOBACK, EXIT PROGRAM or STOP RUN. It is for a program which called
-    /// this one, in the size of an address (HRLHLHPDF907, HRLHLHPDF804), or the status of the run, in the size of RETURN-CODE, which
-    /// RTNCODE-SIZE gives (HRLHLHPDFC06). Each has its own rules, so what only one of the two can take ends the run in the other.
+    /// this one, in the size of an address (HRLHLHPDF907, HRLHLHPDF804), or the status of the run, whose size
+    /// `status_sizes` gives (HRLHLHPDFC06). Each has its own rules: what a caller cannot take ends the run when the statement is
+    /// reached in a called program, and what cannot be the status is refused before a run which starts with this program.
     fn system_area_with(&mut self, given: &Rc<Tree>, s: &Tree, roles: Roles) -> Result<Place> {
         self.needs("run.by-value", given)?;
         if self.is_method() {
@@ -2273,10 +2274,11 @@ impl Lowerer<'_> {
                     8 => i64::try_from(n.value).is_ok(),
                     _ => false,
                 };
-                let status = self.return_code.size;
+                let sizes = self.status_sizes(area.size);
+                let longest = *sizes.iter().max().expect("there is a size");
                 let text = text_of(given);
                 let called = (!fits(area.size)).then(|| format!("{text} does not fit in the {} bytes of the system area", area.size));
-                let first = (!fits(status)).then(|| format!("{text} does not fit in the {status} bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"));
+                let first = (!fits(longest)).then(|| format!("{text} does not fit in {}", self.of_status(&sizes)));
                 self.refuse_in(roles, called, first, given, s)?;
                 // The system gets the low 4 bytes of the area, as those of a RETURN-CODE which is longer than it.
                 let n = if fits(area.size) { n } else { Decimal::new(n.value as i32 as i128, 0) };
@@ -2290,14 +2292,40 @@ impl Lowerer<'_> {
         Ok(area)
     }
 
-    /// Refuses what neither of the roles can take, or ends the run in the one which cannot. The texts are why not.
+    /// [MF] The sizes which an item can have as the status of the run (HRLHLHPDFC06). From Visual COBOL 3.0 on the page has it depend on
+    /// RTNCODE-SIZE, the size of RETURN-CODE. The books before have the item hold what the system area holds, which is `area`, the size
+    /// of an address (HRLHLHPDF804), and be typically S9(9) COMP-5, whatever RTNCODE-SIZE says.
+    fn status_sizes(&self, area: usize) -> Vec<usize> {
+        match self.program.settings.rules.mf_status_has_rtncode_size() {
+            true => vec![self.return_code.size],
+            false if area == 4 => vec![4],
+            false => vec![4, area],
+        }
+    }
+
+    /// These sizes, as the messages have them.
+    fn of_status(&self, sizes: &[usize]) -> String {
+        let all: Vec<String> = sizes.iter().map(usize::to_string).collect();
+        let why = if self.program.settings.rules.mf_status_has_rtncode_size() { ", which RTNCODE-SIZE gives" } else { "" };
+        format!("the {} bytes of the status of the run{why} (HRLHLHPDFC06)", all.join(" or "))
+    }
+
+    /// Refuses a run which starts with this program, before anything of it is executed ([`Program::as_first`]). The operation is for a
+    /// program which is not the first and has no caller either: one which EXEC CICS LINK or XCTL starts, or in Java a class with `main`
+    /// that the program of another translation calls.
+    fn refuse_as_first(&mut self, text: String, given: &Tree, s: &Tree) {
+        self.as_first.get_mut().refused.push(Error { position: position(given), text: text.clone() });
+        self.add(Operation::Fail(text), s);
+    }
+
+    /// Refuses what neither of the roles can take, or what one cannot in that one. The texts are why not.
     fn refuse_in(&mut self, roles: Roles, called: Option<String>, first: Option<String>, given: &Tree, s: &Tree) -> Result<()> {
         match (called.filter(|_| roles.called), first.filter(|_| roles.first)) {
             (None, None) => {}
             (Some(text), first) if first.is_some() || !roles.first => return error(given, text),
             (Some(text), _) => self.when(Condition::Called, s, |l| l.add(Operation::Fail(text), s)),
             (None, Some(text)) if !roles.called => return error(given, text),
-            (None, Some(text)) => self.when(Condition::Not(Box::new(Condition::Called)), s, |l| l.add(Operation::Fail(text), s)),
+            (None, Some(text)) => self.when(Condition::Not(Box::new(Condition::Called)), s, |l| l.refuse_as_first(text, given, s)),
         }
         Ok(())
     }
@@ -2305,39 +2333,64 @@ impl Lowerer<'_> {
     /// See [`system_area_with`](Self::system_area_with).
     fn item_in_system_area(&mut self, p: Place, area: Place, given: &Rc<Tree>, s: &Tree, roles: Roles) -> Result<Place> {
         let name = if p.part.is_some() { text_of(given) } else { p.name.clone() };
-        let status = self.return_code.size;
+        let sizes = self.status_sizes(area.size);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.
         let is_scaled = matches!(&*p.kind, Kind::Number(n) if n.scale != 0);
         let of_area = format!("{name} after GIVING has to have the {} bytes of the system area", area.size);
-        let of_status = format!("{name} after GIVING has to have the {status} bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)");
+        let of_status = format!("{name} after GIVING has to have {}", self.of_status(&sizes));
         // Whether its length is right, or a condition with which it is not.
-        let sized = |size: usize, wrong: &str| match given_size(&p, size) {
-            Some(GivenSize::Fits) => Ok(None),
-            Some(GivenSize::Wrong) => Err(wrong.to_string()),
-            Some(GivenSize::Unless(condition)) => Ok(Some(condition)),
-            None => Err(format!("not supported: {name} after GIVING, whose length depends on an OCCURS DEPENDING ON")),
+        let sized = |sizes: &[usize], wrong: &str| {
+            let mut unless = None;
+            for &size in sizes {
+                match given_size(&p, size) {
+                    Some(GivenSize::Fits) => return Ok(None),
+                    Some(GivenSize::Wrong) => {}
+                    Some(GivenSize::Unless(condition)) => {
+                        unless = Some(match unless {
+                            Some(before) => Condition::And(Box::new(before), Box::new(condition)),
+                            None => condition,
+                        });
+                    }
+                    None => return Err(format!("not supported: {name} after GIVING, whose length depends on an OCCURS DEPENDING ON")),
+                }
+            }
+            unless.map(Some).ok_or_else(|| wrong.to_string())
         };
-        let called = sized(area.size, &of_area);
-        let mut first = sized(status, &of_status);
+        let called = sized(&[area.size], &of_area);
+        let mut first = sized(&sizes, &of_status);
         if first.is_ok() && roles.first && (!is_comp_5 || is_scaled) {
             let why = if is_comp_5 { "it is not an integer" } else { "it is not COMP-5" };
-            let from = Operand::Item(p.clone());
-            let decided = match check_move(&from, &area.name, &area.kind, given) {
+            // A program which called this one cannot get it at any level.
+            let nor = match called.is_err() && roles.called {
+                true => format!(", and a program which called this one can only get {} bytes", area.size),
+                false => String::new(),
+            };
+            let place = format!("not supported: {name} after GIVING as the status of the run, as {why}{nor}");
+            let decided = match check_move(&Operand::Item(p.clone()), &area.name, &area.kind, given) {
                 // The status is what a MOVE makes of it, if the policy accepts that.
-                Ok(()) => self.decide("UCA041", &format!("not supported: {name} after GIVING as the status of the run, as {why}")).map(|_| ()),
+                Ok(()) if roles.called => self.decide_as_first("UCA041", &place).map(|_| ()),
+                Ok(()) => self.decide("UCA041", &place).map(|_| ()),
                 Err(_) => Err(no_status(&name)),
             };
             if let Err(text) = decided {
+                // The point says more than the size for a caller, which another item would have to have as well.
+                if called.is_err() && roles.called {
+                    return error(given, text);
+                }
                 first = Err(text);
             }
         }
         match (&called, &first) {
+            // An item of another size has to fit in both, as it is not known here how the program is used.
+            (Err(_), Err(_)) if roles.called && sizes != [area.size] => return error(given, format!("{of_area}, or {} if the run starts with this program", self.of_status(&sizes))),
             (Err(text), Err(_)) if roles.called => return error(given, text.clone()),
             (_, Err(text)) if !roles.called => return error(given, text.clone()),
             (Err(text), _) if !roles.first => return error(given, text.clone()),
             _ => {}
         }
+        // COMP-5 with the size of the area is right in both roles, by its bytes.
+        let is_the_same = is_comp_5 && !is_scaled && roles.called && called.is_ok() && first.is_ok();
         // For a program which called this one: its bytes, as if this were the description of the area. A pointer as well, as SET
         // of the area would be.
         let bytes = Operation::Move {
@@ -2361,19 +2414,21 @@ impl Lowerer<'_> {
                 l.add(bytes, s);
             }
         };
-        if !roles.first || is_comp_5 && !is_scaled && roles.called && area.size == status {
+        if !roles.first || is_the_same {
             to_caller(self);
             return Ok(Place { kind: p.kind, ..area });
         }
         // For the system: "as if a MOVE statement had been executed" to COMP-5 (HRLHLHPDFC06). A group is moved by its bytes, those
         // of the status, so it is COMP-5 of them.
         let from = match self.is_plain_group(&p) {
-            true => Place { kind: Rc::new(Kind::Number(self.native(match status { 2 => 5, 4 => 10, _ => 19 }))), ..p.clone() },
+            true => Place { kind: Rc::new(Kind::Number(self.native(match p.size { 2 => 5, 4 => 10, _ => 19 }))), ..p.clone() },
             false => p.clone(),
         };
         let to = area.clone();
         let to_system = |l: &mut Self| -> Result<()> {
-            if checked(l, first, of_status) {
+            if let Err(text) = first {
+                l.refuse_as_first(text, given, s);
+            } else if checked(l, first, of_status) {
                 let from = Operand::Item(from);
                 l.check_moved(&from, s);
                 l.move_to(from, vec![(to, given.clone())], s)?;

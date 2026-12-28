@@ -4,13 +4,17 @@
 
 関連：[GIVING の後に書けるもの、その根拠](../dialects/compatibility/execution.md) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [文書の目次](../README.md#文書の目次)
 
-**実行の状態には、`RETURN-CODE` と同じ大きさの `COMP-5` の項目が必要です。普通は `PIC S9(9) COMP-5` です。** マニュアルは "the type and usage that is expected by the operating system" を求めており（HRLHLHPDFC06）、ほかの項目からシステムが何を受け取るかは述べていません。
+**実行の状態には `COMP-5` の項目が必要です。普通は `PIC S9(9) COMP-5` で、Visual COBOL 3.0 からは `RETURN-CODE` と同じ大きさです。** マニュアルは "the type and usage that is expected by the operating system" を求めており（HRLHLHPDFC06）、ほかの項目からシステムが何を受け取るかは述べていません。
 
 影響を受けるもの：
 
-- どのプログラムでも `STOP RUN GIVING`。プログラムが動く前に拒否します。
-- 最初に実行されるプログラムの `GOBACK GIVING` と、`EXITPROGRAM"GOBACK"` があるときのそのプログラムの `EXIT PROGRAM GIVING`。プログラムは動き、その文でメッセージを出して終わります。
+- どのプログラムでも `STOP RUN GIVING`。
+- 最初に実行されるプログラムの `GOBACK GIVING` と、`EXITPROGRAM"GOBACK"` があるときのそのプログラムの `EXIT PROGRAM GIVING`。
 - 影響を受けないもの：ほかのプログラムから呼び出されたプログラムの `GOBACK GIVING` と `EXIT PROGRAM GIVING`、整数、`RETURN-CODE`、`GIVING` のない文。
+
+何も実行されません。`run`、`compile`、Java に翻訳したプログラムは、最初の文の前にメッセージを出します。`X(1:N)` のように計算で決まる長さだけは、その文に達したときに比べます。
+
+そのソースをまったく実行できないとき（`STOP RUN` の場合と、`compile` のすべての場合）、終了コードは 1 です。最初に実行されるプログラムとしてだけ拒否するとき、`run` と Java の終了コードは 3 です。
 
 <a id="from-the-message-to-the-remedy"></a>
 ## メッセージから対処へ
@@ -20,8 +24,10 @@
 | `… after GIVING as the status of the run, as it is not COMP-5`（`UCA041`） | 項目が `COMP`、`COMP-3`、`DISPLAY`、集団項目、文字、または項目の一部 | [COMP-5 の項目か RETURN-CODE を使う](#the-item-is-not-comp-5)、または [`UCA041` を受け入れる](#accept-the-point) |
 | `… as it is not an integer`（`UCA041`） | `COMP-5` の項目の `PICTURE` に小数部か `P` がある | 整数を使う。対処は 1 行目と同じ |
 | `… as it is not COMP-5 and cannot be moved to a number` | 項目がポインターかアドレス | 数字を渡す |
-| `… has to have the … bytes of the status of the run, which RTNCODE-SIZE gives` | 項目が `RETURN-CODE` より長いか短い | [PICTURE か指令を直す](#the-item-has-another-size) |
+| `… and a program which called this one can only get … bytes`（`UCA041`） | 項目が `COMP-5` ではなく、状態の大きさだがアドレスの大きさではない | 対処は 1 行目と同じ。受け入れると状態になるが、このプログラムを呼び出したプログラムは受け取れない |
+| `… has to have the … bytes of the status of the run` | 項目が状態より長いか短い | [PICTURE か指令を直す](#the-item-has-another-size) |
 | `… does not fit in the … bytes of the status of the run` | 整数が大きすぎる | もっと小さい整数にする |
+| `… has to have the … bytes of the system area` | 項目がアドレスより長いか短く、状態にも合わない | [PICTURE を直す](#the-item-has-another-size) |
 
 <a id="the-item-is-not-comp-5"></a>
 ## 項目が COMP-5 ではない
@@ -61,7 +67,12 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 <a id="the-item-has-another-size"></a>
 ## 項目の大きさが違う
 
-**大きさは `RETURN-CODE` の大きさで、指令 `RTNCODE-SIZE` が決めます：2、4（既定）、8 バイトです。** IBM の方言は 2 を、`P64` は 8 を設定します。
+**大きさはリリースによって違います（`--dialect MF:VC-2.3`）。** `MF` だけなら最新のリリースです。
+
+| リリース | 項目の大きさ |
+| --- | --- |
+| Visual COBOL 3.0 以降 | `RETURN-CODE` の大きさ。指令 `RTNCODE-SIZE` が決め、2、4（既定）、8 バイト。IBM の方言は 2 を、`P64` は 8 を設定する |
+| 3.0 より前、Server Express、Net Express | `RTNCODE-SIZE` に関係なく 4 バイト。アドレスが 8 バイトのとき（`P64`）は 8 バイトでもよい |
 
 ```cobol
       $SET RTNCODE-SIZE"2"

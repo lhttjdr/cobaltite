@@ -662,7 +662,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 涉及的例程：单元测试、DL/I、Pro*COBOL 的 SQLLIB、OpenTP1、MQI 的例程，以及 `X"AF"`。任何方言的程序调用它们时都适用。
   - 默认在执行 `CALL` 时、例程做任何事之前拒绝；`CALL X"AF"` 在运行之前拒绝。
   - `unguaranteed` 让数据项保持不变，如同 `CALL` 没有 `RETURNING`，并给出警告。编译后的程序和 Java 也是这样，并在运行结束时给出这个警告。
-- `UCA041`（MF）：`STOP RUN` 的，或最先运行的程序中 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后，由不是 `COMP-5` 的数据项给出的运行状态。数据项“must be of the type and usage that is expected by the operating system”（HRLHLHPDFC06），没有页面说明其他数据项会让系统得到什么。检索记录见[证据](../evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5)。
+- `UCA041`（MF）：`STOP RUN` 的，或最先运行的程序中 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后，由不是 `COMP-5` 的数据项给出的运行状态。它在运行任何内容之前被拒绝，只被调用的程序不会遇到这个点。数据项“must be of the type and usage that is expected by the operating system”（HRLHLHPDFC06），没有页面说明其他数据项会让系统得到什么。检索记录见[证据](../evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5)。
   - 适用于大小与状态相同的数据项：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮点数、文本、组或数据项的一部分，以及 `PICTURE` 中有小数位或 `P` 的 `COMP-5`。指针和地址不能用 `MOVE` 送入数字，在每个级别都被拒绝。
   - 默认拒绝：`STOP RUN` 在运行之前，`GOBACK` 在执行到时。被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
   - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。

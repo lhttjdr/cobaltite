@@ -1,6 +1,6 @@
       $SET HOSTFD
       * A part of a record whose file is not open as the status of the
-      * run (HRLHLHPDFC06, HRCDRHCDIR8S).
+      * run, where UCA041 is accepted (HRLHLHPDFC06, HRCDRHCDIR8S).
        IDENTIFICATION DIVISION.
        PROGRAM-ID. STATUSP.
        ENVIRONMENT DIVISION.

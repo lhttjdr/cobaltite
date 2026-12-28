@@ -956,6 +956,12 @@ impl Translator<'_> {
         if self.ir.rules.reads_configuration {
             out.push(format!("        Cobol.handlerConfiguration({});", on_windows(self.ir.windows)));
         }
+        // [MF] The status which GOBACK cannot give is refused before anything runs, as `cobaltite run` does (HRLHLHPDFC06, UCA041).
+        if let Some(e) = self.ir.as_first.refused.first() {
+            out.push(crate::lines::mark(Some(crate::lines::place(&e.position, &self.source))));
+            out.push(format!("        Cobol.fail({});", crate::encoded::quoted_text(&e.text)));
+            out.push(crate::lines::mark(None));
+        }
         // A description of the input is read before the program starts whenever one is given, as cobaltite run reads
         // it: what Java refuses of it is refused before anything is executed, and what it tells of STOP with a
         // literal (no operator), of files (`files`, `other-files`) and of CALL (no program which it does not tell

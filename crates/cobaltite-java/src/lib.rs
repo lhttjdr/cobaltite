@@ -501,6 +501,15 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
         (0..lowered.len()).map(|i| world.starts(i)).collect()
     };
     lowered.iter_mut().zip(&starts).filter(|(_, s)| !**s).for_each(|(l, _)| ir::undefined::not_first(l));
+    // The points which only a run that starts with a program meets, as `run` tells them of its first one.
+    for (n, l) in lowered.iter().enumerate().filter(|(n, _)| starts[*n]) {
+        let file = sources.get(n).cloned().unwrap_or_default();
+        for notice in &l.as_first.notices {
+            if !accepted.iter().any(|(f, a)| *f == file && a.code == notice.code) {
+                accepted.push((file.clone(), notice.clone()));
+            }
+        }
+    }
     let refused = ir::undefined::refused_calls(&lowered).into_iter();
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {

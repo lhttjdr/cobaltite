@@ -298,7 +298,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 各文件作为一个整体处理，与这些命令相同。除源文件之外还取决于其他条件的内容，只有命令自己会报告：
 
-- 从哪个程序开始运行：必须由其他程序调用的程序可以单独检查；
+- 从哪个程序开始运行：必须由其他程序调用的程序可以单独检查，最先运行的程序中 [`GOBACK GIVING` 给出的状态](status.md)也不会报告；
 - 输入的描述（`--input`），没有它就不执行 EXEC SQL、EXEC CICS 和 EXEC DLI；
 - 消息控制系统（`--mcs`），没有它就不执行带 COMMUNICATION SECTION 的程序；
 - 运行时配置。

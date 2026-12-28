@@ -4,13 +4,17 @@ Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的�
 
 相关：[GIVING 之后可以写什么，附依据](../dialects/compatibility/execution.md) · [手册没有确定的行为](../unspecified-behaviour.md) · [文档目录](../README.md#文档目录)
 
-**运行的状态需要一个大小与 `RETURN-CODE` 相同的 `COMP-5` 数据项，通常是 `PIC S9(9) COMP-5`。** 手册要求“the type and usage that is expected by the operating system”（HRLHLHPDFC06），没有说明其他数据项会让系统得到什么。
+**运行的状态需要一个 `COMP-5` 数据项，通常是 `PIC S9(9) COMP-5`；从 Visual COBOL 3.0 起，它的大小与 `RETURN-CODE` 相同。** 手册要求“the type and usage that is expected by the operating system”（HRLHLHPDFC06），没有说明其他数据项会让系统得到什么。
 
 受影响的有：
 
-- 任何程序中的 `STOP RUN GIVING`。在程序运行之前拒绝。
-- 最先运行的程序中的 `GOBACK GIVING`，以及带 `EXITPROGRAM"GOBACK"` 时该程序中的 `EXIT PROGRAM GIVING`。程序会运行，到该语句时以这条消息结束。
+- 任何程序中的 `STOP RUN GIVING`。
+- 最先运行的程序中的 `GOBACK GIVING`，以及带 `EXITPROGRAM"GOBACK"` 时该程序中的 `EXIT PROGRAM GIVING`。
 - 不受影响：被其他程序调用的程序中的 `GOBACK GIVING` 和 `EXIT PROGRAM GIVING`、整数、`RETURN-CODE`，以及没有 `GIVING` 的语句。
+
+什么都不会运行：`run`、`compile` 和翻译成 Java 的程序都在第一条语句之前给出消息。只有计算出来的长度（如 `X(1:N)`）在执行到该语句时才比较。
+
+源文件根本不能运行时（`STOP RUN`，以及 `compile` 的所有情况），退出码是 1；只有作为最先运行的程序才被拒绝时，`run` 和 Java 的退出码是 3。
 
 <a id="from-the-message-to-the-remedy"></a>
 ## 从消息到解决办法
@@ -20,8 +24,10 @@ Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的�
 | `… after GIVING as the status of the run, as it is not COMP-5`（`UCA041`） | 数据项是 `COMP`、`COMP-3`、`DISPLAY`、组、文本或数据项的一部分 | [使用 COMP-5 数据项或 RETURN-CODE](#the-item-is-not-comp-5)，或者[接受 `UCA041`](#accept-the-point) |
 | `… as it is not an integer`（`UCA041`） | `COMP-5` 数据项的 `PICTURE` 中有小数位或 `P` | 使用整数，做法与第一行相同 |
 | `… as it is not COMP-5 and cannot be moved to a number` | 数据项是指针或地址 | 给出一个数字 |
-| `… has to have the … bytes of the status of the run, which RTNCODE-SIZE gives` | 数据项比 `RETURN-CODE` 长或短 | [修改 PICTURE 或指令](#the-item-has-another-size) |
+| `… and a program which called this one can only get … bytes`（`UCA041`） | 数据项不是 `COMP-5`，大小与状态相同，但与地址不同 | 做法与第一行相同。接受之后它可以作为状态，调用这个程序的程序仍然得不到它 |
+| `… has to have the … bytes of the status of the run` | 数据项比状态长或短 | [修改 PICTURE 或指令](#the-item-has-another-size) |
 | `… does not fit in the … bytes of the status of the run` | 整数太大 | 给出更小的整数 |
+| `… has to have the … bytes of the system area` | 数据项比地址长或短，也不能作为状态 | [修改 PICTURE](#the-item-has-another-size) |
 
 <a id="the-item-is-not-comp-5"></a>
 ## 数据项不是 COMP-5
@@ -61,7 +67,12 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 <a id="the-item-has-another-size"></a>
 ## 数据项的大小不同
 
-**大小就是 `RETURN-CODE` 的大小，由指令 `RTNCODE-SIZE` 给出：2、4（默认）或 8 字节。** IBM 的方言设置 2，`P64` 设置 8。
+**大小取决于版本（`--dialect MF:VC-2.3`）。** 只写 `MF` 就是最新版本。
+
+| 版本 | 数据项的大小 |
+| --- | --- |
+| Visual COBOL 3.0 及以后 | `RETURN-CODE` 的大小，由指令 `RTNCODE-SIZE` 给出：2、4（默认）或 8 字节。IBM 的方言设置 2，`P64` 设置 8 |
+| 3.0 之前、Server Express、Net Express | 4 字节，与 `RTNCODE-SIZE` 无关；地址为 8 字节时（`P64`）也可以是 8 字节 |
 
 ```cobol
       $SET RTNCODE-SIZE"2"

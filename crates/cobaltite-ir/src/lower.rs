@@ -118,6 +118,8 @@ pub(crate) struct Lowerer<'a> {
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered
     /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
+    /// See [`crate::Program::as_first`].
+    pub(crate) as_first: std::cell::RefCell<AsFirst>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -467,6 +469,7 @@ fn program<'a>(
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
         notices: Default::default(),
+        as_first: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -797,6 +800,7 @@ fn program<'a>(
         global_storage: Vec::new(),
         addresses_linkage: false,
         unspecified_notices: l.unspecified_notices(),
+        as_first: l.as_first.take(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -968,10 +972,22 @@ impl<'a> Lowerer<'a> {
     /// Asks the registry at the point `code` (docs/unspecified-behaviour.md) with the policy of the program: the value
     /// it accepts, whose warning is kept for the program, or `place` with what the registry adds to a refusal.
     pub(crate) fn decide(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        self.decide_telling(code, place, &mut self.notices.borrow_mut())
+    }
+
+    /// As [`decide`](Self::decide), of a point which only a run that starts with this program reaches: its warning is one of
+    /// [`Program::as_first`], but with CICS, where EXEC CICS LINK and XCTL start a program too, it is one of every run.
+    pub(crate) fn decide_as_first(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        match self.cics_area.is_some() {
+            true => self.decide(code, place),
+            false => self.decide_telling(code, place, &mut self.as_first.borrow_mut().notices),
+        }
+    }
+
+    fn decide_telling(&self, code: &str, place: &str, notices: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<&'static str, String> {
         use cobaltite_rules::unspecified::{registry, Decision};
         match registry().decide(code, &self.program.settings.rules.unspecified) {
             Decision::Accept { value, notice } => {
-                let mut notices = self.notices.borrow_mut();
                 if !notices.iter().any(|n| n.code == notice.code) {
                     notices.push(notice);
                 }

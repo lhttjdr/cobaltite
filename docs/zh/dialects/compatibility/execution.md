@@ -45,8 +45,9 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 数据项的大小必须与系统区相同：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP 都要求数据项具有系统区所需的字符位置数。返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。部分的长度由计算得出时（如 `E(1:N)`），如果长度不同，程序在该语句处结束。
   - `STOP RUN` 以该值结束运行，在被调用的程序中和在首部有 `RETURNING` 的程序中也是如此。最先运行的程序中的 `GOBACK` 与它相同（HRLHLHPDF908）。两者都在关闭文件之前取值，所以带 `HOSTFD` 时，该数据项可以在打开的文件的记录区中。
   - 最先运行的程序中的 `EXIT PROGRAM` 继续执行下一条语句，对操作数不作任何求值（HRLHLHPDF907）：不检查下标，形参也不必存在，除非 `EXITPROGRAM"GOBACK"` 使它成为 `GOBACK`。
-  - 运行的状态的大小是 `RETURN-CODE` 的大小，由 `RTNCODE-SIZE` 给出（HRLHLHPDFC06、HRCDRHCDIR5S）；程序返回给另一程序的内容的大小是地址的大小（HRLHLHPDF804）。两者不同时，只适合其中一个的数据项或整数在那种情况下可以运行，在另一种情况下于该语句处结束运行。
-  - 状态需要 `COMP-5` 数据项：HRLHLHPDFC06 要求操作系统所期望的类型和用法，没有说明其他类型和用法时系统得到什么。其他数字（包括 `PICTURE` 中有小数位或 `P` 的 `COMP-5` 数据项）、文本、组或数据项的一部分属于 [UCA041](../../unspecified-behaviour.md#已登记的点)：`STOP RUN` 在运行之前拒绝，最先运行的程序中的 `GOBACK` 在执行到时拒绝。指针在每个级别都被拒绝。应该改写成什么，见[用户指南](../../using/status.md)。
+  - 从 Visual COBOL 3.0 起，运行的状态的大小是 `RETURN-CODE` 的大小，由 `RTNCODE-SIZE` 给出（HRLHLHPDFC06、HRCDRHCDIR5S）。更早的手册以及 Server Express 和 Net Express 的手册没有提到这条指令：那里的数据项是 S9(9) `COMP-5`，或者大小与地址相同。
+  - 程序返回给另一程序的内容的大小是地址的大小（HRLHLHPDF804）。只适合作为状态的数据项或整数，在被调用的程序中于该语句处结束运行；只适合返回给调用者的，在从该程序开始的运行之前就被拒绝。
+  - 状态需要 `COMP-5` 数据项：HRLHLHPDFC06 要求操作系统所期望的类型和用法，没有说明其他类型和用法时系统得到什么。其他数字（包括 `PICTURE` 中有小数位或 `P` 的 `COMP-5` 数据项）、文本、组或数据项的一部分属于 [UCA041](../../unspecified-behaviour.md#已登记的点)：任何程序中的 `STOP RUN` 和最先运行的程序中的 `GOBACK` 都在运行任何内容之前被拒绝。只被调用的程序不受影响。指针在每个级别都被拒绝。应该改写成什么，见[用户指南](../../using/status.md)。
   - `STOP RUN` 的整数之后的 `SIZE` 会被拒绝：只有语法图中有它（HRLHLHPDFC20IMG）。
 - 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
   - 尚未实现：字符、数据项的一部分、`USAGE POINTER` 的数据项或 `ADDRESS OF` 返回给没有 `GIVING` 的 `CALL`。`run` 把它们送入 `RETURN-CODE`；编译后的程序在该处以消息结束，Java 拒绝该程序。

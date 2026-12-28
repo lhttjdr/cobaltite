@@ -261,7 +261,8 @@ fn giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06() {
     let data = "01 I PIC 99 VALUE 9.\n01 E PIC X(8) VALUE 'abcdefgh'.\n01 P USAGE POINTER.";
     for (n, (operand, shown)) in [("E(1:4)", "E(1:4)"), ("E(1:I)", "E(1:I)"), ("P", "P")].into_iter().enumerate() {
         let group = vec![program(&format!("GN{n}"), data, "", "", &format!("DISPLAY 'ON' GOBACK GIVING {operand}."))];
-        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "ON\nFAILED");
+        // Nothing runs before the refusal.
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "FAILED");
         let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
         assert!(ours.contains(&format!("not supported: {shown} after GIVING as the status of the run")), "{ours}");
         check_groups_by(&format!("mf-giving-first-{n}"), &[group], &[], Dialect::MicroFocus);
@@ -317,11 +318,11 @@ fn status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s() {
             on_unix(|| common::check_exit_code(&format!("mf-status-size-{n}-{k}"), &source(set, &format!("{statement} GIVING {operand}")), Dialect::MicroFocus, code));
         }
     }
-    // It fits only the area for a caller: GOBACK ends the run when it comes there.
+    // It fits only the area for a caller: a run which starts with it is refused before anything runs.
     for (n, (set, operand, bytes)) in [(two, "F", 2), (two, "70000", 2), (wide, "L", 4)].into_iter().enumerate() {
         let group = vec![source(set, &format!("GOBACK GIVING {operand}"))];
         on_unix(|| {
-            assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "A\nFAILED", "{set} {operand}");
+            assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "FAILED", "{set} {operand}");
             let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
             assert!(ours.contains(&format!("the {bytes} bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)")), "{ours}");
             check_groups_by(&format!("mf-status-size-first-{n}"), &[group], &[], Dialect::MicroFocus);
@@ -360,11 +361,68 @@ fn status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06() {
         rules.platform = Some(cobaltite_semantics::Platform::Unix);
         common::with_rules(rules, || common::check_exit_code(&format!("mf-status-moved-size-{n}"), &source, Dialect::MicroFocus, code));
     }
-    // The default refuses it where it is reached.
-    let group = vec![program("SW", data, "", "", "DISPLAY 'A' GOBACK GIVING B.")];
-    let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
-    assert!(ours.contains("not supported: B after GIVING as the status of the run, as it is not COMP-5 (UCA041 "), "{ours}");
-    check_groups_by("mf-status-refused", &[group], &[], Dialect::MicroFocus);
+    // Refused before anything runs: with the text of `run` for GOBACK when it starts, and by the translation for STOP RUN and where a caller could not
+    // get it for its size.
+    for (n, level) in [None, Some("measured"), Some("UCA041=measured")].into_iter().enumerate() {
+        let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+        if let Some(level) = level {
+            rules.unspecified.take(level).unwrap();
+        }
+        common::with_rules(rules, || {
+            let why = "not supported: B after GIVING as the status of the run, as it is not COMP-5";
+            let short = "$SET RTNCODE-SIZE\"2\"\n".to_string() + &program("SX", "01 B PIC S9(4) COMP VALUE 5.", "", "", "DISPLAY 'A' GOBACK GIVING B.");
+            let group = vec![program("SW", data, "", "", "DISPLAY 'A' GOBACK GIVING B.")];
+            assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "FAILED");
+            let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+            assert!(ours.contains(why) && ours.contains("(UCA041 "), "{ours}");
+            check_groups_by(&format!("mf-status-refused-{n}"), &[group.clone()], &[], Dialect::MicroFocus);
+            let theirs = common::java_failures(&format!("mf-status-refused-text-{n}"), &[group], Dialect::MicroFocus);
+            assert!(theirs.contains(ours.trim_end()), "{ours}\nin Java:\n{theirs}");
+            for source in [program("SY", data, "", "", "DISPLAY 'A' STOP RUN GIVING B."), short] {
+                let errors = common::translated_together(&[source], Dialect::MicroFocus).unwrap_err();
+                assert!(errors.iter().any(|e| e.contains(why) && e.contains("(UCA041 ")), "{errors:?}");
+            }
+        });
+    }
+}
+
+/// The size of the status by release: with RTNCODE-SIZE"2" the page of 2.3 has S9(9) COMP-5, that of 3.0 S9(4) (HRLHLHPDFC06).
+#[test]
+fn status_of_the_run_size_by_release_hrlhlhpdfc06() {
+    let source = |picture: &str, statement: &str| format!("$SET RTNCODE-SIZE\"2\"\n{}", program("SR", &format!("01 F PIC {picture} COMP-5 VALUE 6."), "", "", &format!("DISPLAY 'A' {statement} GIVING F.")));
+    for (n, (syntax, fits, wrong)) in [("MF:VC-2.3", "S9(9)", "S9(4)"), ("MF:VC-3.0", "S9(4)", "S9(9)")].into_iter().enumerate() {
+        let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        common::with_rules(rules, || {
+            for (k, statement) in ["STOP RUN", "GOBACK"].into_iter().enumerate() {
+                common::check_exit_code(&format!("mf-status-release-{n}-{k}"), &source(fits, statement), Dialect::MicroFocus, 6);
+            }
+            let errors = common::translated_together(&[source(wrong, "STOP RUN")], Dialect::MicroFocus).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("bytes of the status of the run")), "{syntax}: {errors:?}");
+        });
+    }
+    // Before 3.0 also an item with the length of the system area, 8 bytes with P64.
+    let source = format!("$SET P64\n{}", program("SL", "01 L PIC S9(18) COMP-5 VALUE 4294967304.", "", "", "DISPLAY 'A' GOBACK GIVING L."));
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.3")).clone();
+    common::with_rules(rules, || common::check_exit_code("mf-status-release-area", &source, Dialect::MicroFocus, 8));
+}
+
+/// The programs of docs/using/status.md: what is refused, and its remedies, which end with the status 4 (HRLHLHPDFC06, HRCDRHCDIR5S).
+#[test]
+fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let guide = include_str!("../../../docs/using/status.md").replace('\r', "");
+    let sources: Vec<String> = guide.split("```").filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
+    let [usage, through_return_code, size] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let remedies = [usage.replace("S9(9) COMP VALUE", "S9(9) COMP-5 VALUE"), through_return_code.clone(), size.replace("S9(9)", "S9(4)"), size.replace("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"4\"")];
+    for (n, source) in remedies.iter().enumerate() {
+        common::check_exit_code(&format!("mf-status-guide-{n}"), source, Dialect::MicroFocus, 4);
+    }
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UCA041=unguaranteed").unwrap();
+    common::with_rules(rules, || common::check_exit_code("mf-status-guide-accepted", usage, Dialect::MicroFocus, 4));
+    for (n, source) in [usage, size].into_iter().enumerate() {
+        assert_eq!(common::interpreted_by(&[source.clone()], Dialect::MicroFocus), "FAILED");
+        check_groups_by(&format!("mf-status-guide-refused-{n}"), &[vec![source.clone()]], &[], Dialect::MicroFocus);
+    }
 }
 
 /// EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM ends the run in the program which runs first, in Java as in `cobaltite run`, and reads

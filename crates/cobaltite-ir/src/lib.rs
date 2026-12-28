@@ -316,6 +316,19 @@ pub struct Program {
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
+    /// What counts only for a run which starts with this program.
+    pub as_first: AsFirst,
+}
+
+/// What only a run which starts with the program meets, known before it: the status of the run from an item after GIVING
+/// or RETURNING of GOBACK, or of EXIT PROGRAM with EXITPROGRAM"GOBACK" ([MF] HRLHLHPDFC06). For a program which is
+/// called it does not count.
+#[derive(Clone, Debug, Default)]
+pub struct AsFirst {
+    /// Why such a run is refused, before anything is executed.
+    pub refused: Vec<Error>,
+    /// The points which the policy accepted for it, with their warnings.
+    pub notices: Vec<cobaltite_rules::unspecified::Notice>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called

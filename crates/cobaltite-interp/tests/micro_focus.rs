@@ -1254,7 +1254,8 @@ fn system_area_of_addresses() {
     assert_eq!(run(&lowered_as(&first, SourceFormat::FREE, Some(8)).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap(), 7);
 
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING H."), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("H after GIVING has to have the 8 bytes of the system area")), "{errors:?}");
+    // Text is not the status of the run at the default either (UCA041, HRLHLHPDFC06).
+    assert!(errors.iter().any(|e| e.contains("H after GIVING as the status of the run, as it is not COMP-5, and a program which called this one can only get 8 bytes (UCA041 ")), "{errors:?}");
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING K."), SourceFormat::FREE, Some(8)).map(|_| ());
     assert!(errors.is_ok(), "{errors:?}");
     // A text of 8 bytes, which is more than the area of 4 has (UCA022, HRLHLHDPF602).

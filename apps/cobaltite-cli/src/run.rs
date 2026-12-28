@@ -252,6 +252,14 @@ fn is_utf8(encoding: &str) -> bool {
     matches!(encoding.trim().to_lowercase().as_str(), "" | "utf-8" | "utf8")
 }
 
+/// The points which the policy accepted for what only a run that starts with the first program meets, as warnings of its
+/// file, but one which the file was warned of already.
+pub fn warn_as_first(all: &Lowered, sink: &mut Sink) {
+    let Some(first) = all.programs.first() else { return };
+    let of_file = || all.programs.iter().filter(|p| p.source == first.source).flat_map(|p| &p.unspecified_notices);
+    accepted_notices(first.as_first.notices.iter().filter(|n| !of_file().any(|t| t.code == n.code)), &all.sources[0], sink);
+}
+
 /// Tells on which rules it depends what the program does.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
@@ -537,6 +545,7 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, None, &[], &[]),
         Err(code) => return Err(code),
     };
+    warn_as_first(&all, &mut sink);
     report_assumed(&all, &mut sink);
     if let (true, Some(d)) = (has_described_one, &described) {
         let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());

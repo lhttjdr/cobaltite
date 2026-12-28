@@ -445,6 +445,7 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         Err(code) if runner.json.is_some() && code == ExitCode::from(1) => return document(&o, sink, &[], NOT_LOADED),
         Err(_) => return Err(Stop(NOT_LOADED)),
     };
+    crate::run::warn_as_first(&all, &mut sink);
     crate::run::report_assumed(&all, &mut sink);
     let mut cases = test_cases(&all)?;
     if let Some(wanted) = &runner.test_cases {

@@ -318,6 +318,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
+    // [MF] The status which GOBACK cannot give (HRLHLHPDFC06, UCA041).
+    if let Some(e) = programs[0].as_first.refused.first() {
+        return Err(Failure::Program { program: 0, position: e.position.clone(), text: e.text.clone() });
+    }
     m.main_parameters()?;
     let given = m.current.parameters.iter().filter(|p| p.is_some()).count();
     if let Err(text) = cobaltite_ir::check_main_program(&programs[0], given) {
