@@ -25,6 +25,7 @@ Measure and record in POOL.md: time and disk of `cargo test --no-run --workspace
 Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in the image; shared scripts are replaced in one step (mv), as agents run them.
 
 ## Time
+- 2026-12-29 02:44 → (open) ec2-runner
 
 ## Log
 
