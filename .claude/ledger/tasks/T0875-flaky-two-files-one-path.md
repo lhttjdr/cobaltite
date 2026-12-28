@@ -11,7 +11,7 @@ depends: T0859, T0670
 claims:
 size: S
 estimate_h: 2
-commits: [82d520c9d]
+commits: [82d520c9d, c0efadff9]
 actual_min: 39
 progress: 100
 updated: 2026-12-29
@@ -80,3 +80,7 @@ T0875, 82d520c9d on 0f9732ca3: **PASS** for the code; one line of the case table
 - run_records.rs: gate, areas and records are unlocked explicitly, except when `Member` cannot get the gate (:151, rare).
 - Java: `fcntl` locks of the process, which a child does not inherit; no change needed. The native runtime has no locks of its own.
 - Windows: unlocking through the original handle also works with a duplicate; by reading only, not run there.
+
+## After review 1
+
+c0efadff9: 1. the program with G changed and closed first is in the test, RLK-003 names both orders; 2. `analyze_output.rs` gives the lock back by a call, with a unit test (RLK-005); 3. `Lock::of` is the only place which makes the lock of the journal, so no error can come between; the half of the test which showed nothing is gone; 4. the Java test looks at the whole folder. precheck against 82d520c9d ok; java micro_focus 4 runs of 137, analyze_output 20, graph 73, mcs: 0 failed. Point 5 (a forked child which ends by `exit()`) not changed.

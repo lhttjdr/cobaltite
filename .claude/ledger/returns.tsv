@@ -55,3 +55,6 @@ batch	task	first review	cause of each return
 292	T0938	return	no case table; two changed results without a test
 292	T0932	return	help wrong about layout --dialect RM and the commands of --unspecified
 292	T0698	return	a rule in two spellings outside since loses its value; json.md contradicts the program
+292	T0710	pass	second review passed
+292	T0882	return	a new not-yet stops programs which ran right before
+292	T0906	pass	second review passed; table to be put into the new form

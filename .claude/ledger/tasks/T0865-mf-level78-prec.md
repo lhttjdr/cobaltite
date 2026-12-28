@@ -2,17 +2,17 @@
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
 short: LEVEL78-PREC
-state: running
+state: review
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.7
-actual_min: 49
+actual_min: 77
 progress: 100
 depends: [T0853]
-commits: [7fb148669, 6c8323a8c]
+commits: [7fb148669, 6c8323a8c, 78e76fee5, 0e7e128d8]
 ---
 
 ## Brief
@@ -54,11 +54,13 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 49 counted here)
+- 2026-12-29 02:37 → 2026-12-29 02:43 and 03:10 → 2026-12-29 04:01 runtime-engineer (return, one session for T0854, T0865 and T0875; 28 counted here)
 
 ## Log
 
 - 2026-12-29 02:20 runtime-engineer: committed 7fb148669; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
 - 2026-12-29 02:43 runtime-engineer: return, point 1 written, not built, not committed: an operator after the operand of NOT is UDT059 too (`is_untold`), L78-017, guide and docs in three languages.
+- 2026-12-29 04:01 runtime-engineer: return, point 1 in 78e76fee5 (LVP-017); the ids of the table are LVP-001 and on, as a prefix has no digits.
 
 ## Result
 

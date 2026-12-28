@@ -2,7 +2,7 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0906-create-procedure
@@ -114,3 +114,19 @@ T0906 at e80d17e0a (3c882c427): **RETURN**, on three small corrections. I read t
 - Doubt: Java takes any ORA-17110 of a DDL as SQLWARN5 (`compilationWarning`), Rust only ORA-24344. CREATE TABLE AS SELECT with an aggregate over NULLs (ORA-24347) could differ; measure it.
 
 **No fault found:** run/compiled/Java parity of the static and dynamic units, `:NEW` in dynamic triggers, REPLACE inside EXEC SQL (`--preprocess`), the message naming the database, and en/zh/ja of the changed paragraphs.
+
+## Review 2 (PASS)
+
+T0906, second review of 4059587d9 (tip ad8e4fa2f): **PASS**. I read the code and ran nothing. All points of review 1 are closed in Rust, Java and en/zh/ja; the merge changed nothing by hand in crates, apps, docs or design.
+
+**May follow**
+1. Doubt, `CobolDatabase.java:2166-2168`: the comment says CREATE TABLE AS SELECT is the only one of these statements which executes a query, but CREATE MATERIALIZED VIEW does too. If `CREATE MATERIALIZED VIEW M AS SELECT SUM(X) ...` over NULLs gives ORA-24347, Java takes ORA-17110 for a compile warning and stops with USQ120, while Rust goes on. Measure it on Oracle Free, then exclude it or correct the comment.
+2. `docs/evidence/sql.md:824`: the web search for USQ120 was made "without a browser"; `evidence.md` asks for a real browser. The guides themselves were searched fully.
+3. The ORA-24347 / ORA-17110 measurement is only in PSU-028 and the Java comment, not in `docs/evidence/sql.md`.
+4. The author's open point (UPDATE or DELETE without WHERE sets SQLWARN(5), ch. 5) needs a task. Counted from 1, SQLWARN(5) is SQLWARN4, which the 8-9 table calls "no longer in use". It is older than this change.
+
+**T0889's form.** `plsql-binds.tsv`: nothing to do. 247fa695b, already in batch292, has it converted, and this branch has not touched it since 589ab591d; keep the batch's version in the merge.
+`procobol-stored-units.tsv`: ids and `file::name` are right. To convert (`design_cases` fails on the first three):
+- ` (ignored)` behind each `apps/cobaltite-cli/tests/oracle.rs::...` test. No way is `yes` in PSU-004 (all `read`) and in the refused PSU-007, 020, 022, 023, 025, 027 (all `no`): put `yes` where the named test runs it, else `read`.
+- PSU-027: the edition behind the ID, `iaf1742952518103 (ED 12.0 en)`.
+- By the README, not the test: PSU-023 and PSU-024 rest on a point, so `unsettled`, as PLB-014 has it; PSU-028 needs `measured: docs/evidence/sql.md, ...` once point 3 is written.

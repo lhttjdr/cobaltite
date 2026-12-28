@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: review
+state: running
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -116,3 +116,16 @@ I ran about 40 programs of my own with the branch binary on i-07ff7ea71a070f35c.
 - "A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?"
 
 Needs: the author corrects 1 and 2. For 3, the PM decides whether the author takes 34afca91e into the branch (I suggest this) or it is resolved in batch 292.
+
+## Review 2 (RETURN)
+
+T0882 second review (aa4e40a60 against 247fa695b): **RETURN**, for one regression. Read only; branch code not executed. The programs ran with main's binary of 00:53, whose code at this place matches 247fa695b.
+1. **Confirmed by reading: the "not yet" stops programs that run right in Java today.** crates/cobaltite-java/src/calls.rs, `moves_of_given`: `has_large` gives `None`, so the run throws "not supported in Java". With `$set p64` on UNIX, `call "S" display return-code` and S `goback giving t`, run and Java of main's binary agree: t `pic 9(18) comp-5` 7 → 7; `pic 9(18) comp` 7 → 7; `pic x(8) comp-5` 18446744073709551614 → -2; `exit program giving t` → 7. The base takes the area (COMP-5) or decodes it (COMP). The branch ends all four at run time, and neither Result nor docs say they ran before. The reason in design/giving.md:52 ("a `long` of Java has a sign") does not hold without decimals: the low 8 bytes are what run gives. Correct it with rows in calls.tsv (COMP-5, COMP, a value over 2^63); at most a scaled item stays "not yet". Main's Java is wrong there (`9(16)v99` 7.50 → 750, run 7), so stopping is better.
+2. **The docs name the wrong setting for it.** The area has 8 bytes through P64, not `RTNCODE-SIZE"8"`, which alone leaves it at 4 (micro_focus.rs:630). Places: docs/translation/java.md:830, its zh and ja line 338, giving.md:52. en, zh and ja agree with each other; README and execution.md (three languages each) also change with point 1.
+3. **The "not yet" itself:** it has a message and a test (micro_focus.rs, `given_back_without_giving_of_the_call_hrlhlhpdf804`) but no row in calls.tsv or giving.tsv. It could be told before the run as a translation note (the IR has kind and size); moot once point 1 is corrected.
+4. **Small, same patch:** the refusal "as there are several items … with other descriptions" (calls.rs, `moves_of_given`) has no test, and I found no program that reaches it (names are "t of g1", "t of g2"). Make it an internal error with a comment, or test it. It would also refuse a program for one it never calls.
+**Review 1:** point 1 met (CALLS-346 to 350, 369); point 2 met for its programs (353, 354), but see 1; point 3 met (351, 352; one `int code`, only `Cobol.ends` exits with it); point 4 met (358 to 368). By reading, nothing else that passed before is lost.
+**calls.tsv against 92a1541e1:** no row lost, 24 added. Expectations changed only by quotes around a trailing space; states only for CALLS-009 and 010 (now `ok`, with programs) and the 11 `refused` → `no-test`. Those 11 are told in the task log, not in the Result or the commit message.
+**May follow:** at the merge with 949efc0a3 take its newer rows: most of the 11 are `defect` there, others (CALLS-012, 054, 069, 081, 090, 193) have other text or state, and it has CALLS-233 to 260. An object reference given to a CALL without GIVING also ends with "not supported in Java" (run: error 163), so "only" in the docs is slightly off. CALLS-161 stays with T0884.
+**Line for cases.md:** "A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?"
+Programs: /tmp/claude-1000/s/124976812947/scratchpad/T0882-rev2/ (L1, L2, L6, L8, L9; unix.toml).

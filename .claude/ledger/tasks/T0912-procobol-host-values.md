@@ -25,3 +25,5 @@ Every corrected row changes from `defect` to `ok` with its test at the database 
 ## Log
 
 ## Result
+
+- From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.

@@ -2,17 +2,17 @@
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
 short: COPYDIR
-state: running
+state: review
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.5
-actual_min: 50
+actual_min: 78
 progress: 100
 depends: [T0690, T0850, T0853]
-commits: [206f2a48a]
+commits: [206f2a48a, 687b9d3ca, 86aa80782, 78e76fee5, 0e7e128d8]
 ---
 
 ## Brief
@@ -53,12 +53,14 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 50 counted here)
+- 2026-12-29 02:37 → 2026-12-29 02:43 and 03:10 → 2026-12-29 04:01 runtime-engineer (return, one session for T0854, T0865 and T0875; 28 counted here)
 
 ## Log
 
 - 2026-12-27 pm: created from the open points of T0850.
 - 2026-12-29 02:20 runtime-engineer: committed 206f2a48a; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
 - 2026-12-29 02:43 runtime-engineer: return: points 2 to 6 written, not built, not committed: place of COPYDIR by index and not by folder; the key counts programs only in the folders of COPYDIR (recorded in copybooks.rs `readings_with_copy_dirs`); docs and CDR-010 corrected, CDR-026 to CDR-031 new; compiled program tests/compile/copydir-mf. Lines of UCB001, 002, 006 to 008 and UDI002 in the inventory were off and are corrected. Next: main merged in, tests, one commit, precheck.
+- 2026-12-29 04:01 runtime-engineer: return answered. Batch 291 merged in (687b9d3ca; one conflict in options/dump.rs, one hash changed). Points 2 to 6 in 78e76fee5, 86aa80782 is the OFR table. Case tables in the form of design_cases, design pages `design/mf-copydir.md` and `design/mf-level-78.md`. The design_cases test of T0859 says that the pages nge1742953117033, mtq1742953117195 and chq1747658133654 are in no edition: `PAGE` of its `tools/dev/editions.py` does not take names with `_1` behind the ID (`nge1742953117033_1.html`), which are in reference/SHA256SUMS. To be corrected there.
 
 ## Result
 
