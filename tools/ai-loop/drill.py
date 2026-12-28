@@ -106,6 +106,7 @@ NO_POSITION = {
     "run.input.unused": "info",
     "check.dialect.patch-unlisted": "warning",
     "check.dialect.cobcpy-replaced": "warning",
+    "check.encoding.environment-disagrees": "warning",
 }
 
 

@@ -25,6 +25,7 @@ ids! {
     DIALECT_STORAGE = "check.dialect.storage-unchecked", "a version of the dialect at which its storage rules are not known to hold; check goes on with them";
     DIALECT_PATCH = "check.dialect.patch-unlisted", "a patch of the dialect which is not listed, taken as the release before it";
     DIALECT_COBCPY = "check.dialect.cobcpy-replaced", "COBCPY of the directives from outside the source, which counts in place of the folders given";
+    ENCODING_ENVIRONMENT = "check.encoding.environment-disagrees", "COBALTITE_ENCODING is not the encoding which the cobaltite.toml gives a file; the file is read in that of the cobaltite.toml";
 
     // Names.
     NAMES_UNDEFINED = "check.names.undefined", "a name which is not defined";
