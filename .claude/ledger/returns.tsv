@@ -29,3 +29,5 @@ batch	task	first review	cause of each return
 292	T0854	return	case missed (one folder in two roles), docs and table against code
 292	T0865	return	case missed (NOT beside a repeated operator)
 291	T0905	return	case missed (journal lists files the run never writes; edited manifest names files with allowed names)
+291	T0698	pass	second review, points 1 to 4
+292	T0894	return	table: editions not named, status settled by the error list (065), rows with several results

@@ -25,3 +25,7 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 ## Log
 
 ## Result
+
+## Added by the PM
+
+"Review 1" of T0894, points 6 to 8: editions of KEYCHECK and NOKEYCHECK, DUPLICATES on one side has no page, and what OPEN does with a file that holds no key information.

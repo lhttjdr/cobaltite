@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.
 - A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
 - What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
 - A numeric literal also as H"nn", and as a level 78 with that value.
@@ -28,6 +29,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
+- A conversion rule (INTO, FROM): fixed and VARYING records, the directive that turns it off, RETURN and RELEASE, each from its own page.
 - A reader without a clause is not counted among the users of a file: what does the last CLOSE of another run do beside it? A description that changes its kind (INPUT, then I-O), and several record lengths in one run.
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.

@@ -10,7 +10,7 @@ branch:
 depends: [T0894, T0920]
 claims: []
 size: M
-estimate_h: 5
+estimate_h: 6
 progress: 0
 ---
 
@@ -25,3 +25,7 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 ## Log
 
 ## Result
+
+## Added by the PM
+
+From "Review 1" of T0894: points 18 (REWRITE of a line sequential record by a shorter one is stopped, HRLHLHPDFB05 format 1 and U908 call it successful: a valid program), 19 (by a longer one), 12 (065: a part record at the end of the file is 9/018, not 04), 9 (037: editions; OPEN INPUT, I-O, EXTEND in a folder which is not there).

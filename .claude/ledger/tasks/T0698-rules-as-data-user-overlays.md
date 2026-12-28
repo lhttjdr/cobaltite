@@ -2,7 +2,7 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
@@ -89,3 +89,34 @@ Same branch, second commit (may follow the merge):
 9. Guide: a second file with `extends = ["MF"]` puts the built-in values over those of the file before.
 10. Tests missing: a file that is not UTF-8; a user's directive in a directive file; lint, graph, format, language server.
 
+## Review 2 (PASS)
+
+T0698 review 2 of 222a804a8 (points 1 to 4): **PASS** for batch 291
+
+I read the whole diff. I built the commit on i-066288a22ad88002b and ran about 60 probe commands of my own on it. The author's tests were not repeated; golden and NIST were not run.
+
+**Points of review 1**
+1. Met. main.rs:940-944 chooses the release before `with_rules`, the same order as a project. `words_of_a_release` tests both ways for the own release, its parent and VC-3.0. My probes also gave the right result for:
+   - `check`, `lint`, `layout` and `run`
+   - lower case names
+   - `syntax =` in the rule file with `--dialect` absent, `MF`, older or newer
+2. Met. file.rs:175 sends `syntax` of every file through `set_syntax`, which resets the release and the warning. Test: `a_later_syntax_replaces_the_release`.
+3. Met. The evidence is now on the step of its file. Test: `evidence_goes_with_the_value`. Two user files, in the forms "evidence only", "extends MF" and "since only", each show the evidence of the value that holds.
+4. Met for a user file over the built-in one, and for UDI073 and UDI074, in text and JSON. Test: `whether_a_release_has_a_directive`. One case with two user files is left (11 below).
+
+Docs (json.md and rule-files.md in en, zh, ja) and the case table (URF-27 to URF-30) are in the commit.
+
+**Before the merge:** nothing.
+
+**May follow, with points 5 to 10**
+
+11. layers.rs:245-252 (confirmed, missed before): `is_known` looks only at the built-in file, not at other user files. The comment at directive_files.rs:277 promises "another file under this one".
+    - Example: `a.toml` has `[directive.OUR-MODE] has = false, why = 'gone'`. `b.toml` has only the form `FAST` with `nothing = true`.
+    - `rules --rules a.toml,b.toml --dialect MF:VC-3.0 --why OUR-MODE` puts `b.toml: this release has it` first, also for `"FAST"`. `check` refuses `$SET OUR-MODE"FAST"` with a.toml's reason. The same happens where a.toml says `has = false` only for the value.
+    - Execution is right, and a.toml's line below shows the refusal. Only the first entry is wrong; by the code, `has: true` in the JSON is too (not run).
+    - Correction: `NotSaid` where any file below has the directive. It needs a test with two user files and a line in the case table.
+
+**Not checked:** the language server, the indexer (graph) and the desktop application were not run. By reading, the project path (`rules_uncached`, `syntax_uncached`) is not changed by this commit. Point 10 still covers their tests.
+
+My worktree and the folders on the machine are removed.
+Needs: none; please add 11 to the second commit of the branch.
