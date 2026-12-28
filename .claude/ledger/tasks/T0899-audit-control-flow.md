@@ -38,8 +38,8 @@ Ids are rows of design/cases/control-flow.tsv; the program and the expected outp
 
 Silent wrong results:
 1. **Recursive PERFORM loses the way back** (125, 126; HRLHLHPDFB01: "recursion (a PERFORM statement performing a procedure containing it) is allowed"). `P. ADD 1 TO I ~a~ IF I < 3 PERFORM P END-IF ~b~.` shows aaabb, expected aaabbb. run and compiled; Java is right. Cause by reading: cobaltite-interp lib.rs, `End::Perform`: an active PERFORM which is executed again is taken as left by a GO TO, and the stack is cut (`again` is only true for parameterized sections). Likely also: PERFORM of SQL WHENEVER, SORT procedures and reports, which set `again: false` too.
-2. **NOT before an abbreviated >= or <= is taken over by the next object** (056, 057, 059; HRLHLHPDF60Q, two of the examples of the page). `A EQUAL B OR NOT >= C OR D`: expected A = B OR NOT (A >= C) OR A >= D; 53 of 81 combinations true instead of 73. Likely also: SEARCH WHEN, PERFORM UNTIL, WHEN of EVALUATE, which use the same conditions.
-3. **SET condition-name TO TRUE honours JUSTIFIED** (038; HRLHLHPDFC03, HRLHLHPDF40R). X(3) JUSTIFIED RIGHT, value "A": `[  A]`, expected `[A  ]`. Likely also: VALUE and INITIALIZE TO VALUE of such an item.
+2. **NOT before an abbreviated >= or <= is taken over by the next object** (056, 057, 059; HRLHLHPDF60Q, two of the examples of the page). `A EQUAL B OR NOT >= C OR D`: expected A = B OR NOT (A >= C) OR A >= D; 53 of 81 combinations true instead of 73. WHEN of EVALUATE has it too (run by hand: A = 0, `WHEN = 5 OR NOT >= 0 OR 0` is not taken; no row yet). Likely also: SEARCH WHEN and PERFORM UNTIL, which use the same conditions.
+3. **SET condition-name TO TRUE honours JUSTIFIED** (038; HRLHLHPDFC03, HRLHLHPDF40R). X(3) JUSTIFIED RIGHT, value "A": `[  A]`, expected `[A  ]`. VALUE of such an item is right (run by hand).
 4. **Class condition of a group of length zero is reversed** (026; HRLHLHPDF60H): without NOT false, with NOT true; we give the opposite, which is right only with ZEROLENGTHFALSE (027).
 5. **Java leaves out OLDNEXTSENTENCE** (076; HRCDRHCDIR4Q): shows c, expected bc. Java only.
 

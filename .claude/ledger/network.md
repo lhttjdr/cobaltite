@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:31）
+# AOV 和 AOE（2026-12-29 02:32）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Java 文件读写错误结果（3.6 h） → MF 文件声明部分与写入（5 h） → MF 被拒绝的文件写法（7 h），共 **15.6 h**。
-- 未完成 91 个，剩余估计 168.8 h；有先后关系的 59 个，独立的 32 个。
+- 未完成 92 个，剩余估计 171.3 h；有先后关系的 61 个，独立的 31 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -60,7 +60,9 @@
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 12.6 h | 15.6 h | 11 h | T0708 |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.2 h | 4.2 h | 11.6 h | 15.6 h | 11.4 h | T0882 |
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.2 h | 0 h | 0.2 h | 11.4 h | 11.6 h | 11.4 h |  |
+| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 进行中 | 1.5 h | 0 h | 1.5 h | 11.6 h | 13.1 h | 11.6 h |  |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 11.6 h | 15.6 h | 11.6 h | T0873, T0670 |
+| [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 未开始 | 2.5 h | 1.5 h | 4 h | 13.1 h | 15.6 h | 11.6 h | T0905 |
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 进行中 | 0 h | 0 h | 0 h | 12.6 h | 12.6 h | 12.6 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 12.6 h | 15.6 h | 12.6 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 14.6 h | 15.6 h | 12.6 h | T0659, T0906 |
@@ -97,7 +99,6 @@
 | [T0901](tasks/T0901-audit-opentp1-openesql.md) | 补查：OpenTP1、OpenESQL | 未开始 | 2 h | 0 h | 2 h | 13.6 h | 15.6 h | 13.6 h |  |
 | [T0903](tasks/T0903-audit-format-lint.md) | 补查：格式化和 lint | 未开始 | 2 h | 0 h | 2 h | 13.6 h | 15.6 h | 13.6 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 14.1 h | 15.6 h | 14.1 h |  |
-| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 进行中 | 1.5 h | 0 h | 1.5 h | 14.1 h | 15.6 h | 14.1 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 14.7 h | 15.6 h | 14.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 14.7 h | 15.6 h | 14.7 h |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 14.8 h | 15.6 h | 14.8 h |  |

@@ -28,3 +28,4 @@ batch	task	first review	cause of each return
 292	T0873	pass	second review
 292	T0854	return	case missed (one folder in two roles), docs and table against code
 292	T0865	return	case missed (NOT beside a repeated operator)
+291	T0905	return	case missed (journal lists files the run never writes; edited manifest names files with allowed names)
