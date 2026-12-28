@@ -5624,17 +5624,17 @@ fn the_column_of_an_error_in_sql_of_a_block_t0626() {
     let mut data: Vec<String> = (1..=10).map(|i| format!("01 N{i} PIC S9(9) COMP-5 VALUE 0.")).collect();
     data.extend(["01 N PIC S9(9) COMP-5 VALUE 0.".to_string(), "01 H PIC X(10) VALUE \"a\".".to_string()]);
     let data: Vec<&str> = data.iter().map(String::as_str).collect();
-    // The block, where CBL_NONE is in the text which `run` sends, and the column of the error.
+    // The block, where CBL_NO26 is in the text which `run` sends, and the column of the error.
     let blocks: [(&[&str], usize, usize); 9] = [
-        (&["BEGIN SELECT 1 INTO :N FROM CBL_NONE; END;"], 29, 31),
-        (&["BEGIN SELECT LENGTH(:H||:H||:H) INTO :N", "FROM CBL_NONE; END;"], 46, 54),
-        (&["BEGIN SELECT LENGTH('x' || 'x') INTO :N", "FROM CBL_NONE; END;"], 46, 48),
-        (&["BEGIN SELECT COUNT(*) INTO :N FROM DUAL;", "SELECT LENGTH(:H || 'x'), 1 X INTO :N", "FROM CBL_NONE; END;"], 85, 89),
-        (&["BEGIN SELECT :N1,:N2,:N3,:N4,:N5,:N6,:N7,", ":N8,:N9,:N10 INTO :N FROM CBL_NONE; END;"], 60, 82),
-        (&["BEGIN IF :N = 1 THEN SELECT 1 INTO :N", "FROM CBL_NONE; END IF; END;"], 44, 46),
-        (&["BEGIN FOR R IN (SELECT :H X FROM CBL_NONE)", "LOOP NULL; END LOOP; END;"], 34, 36),
-        (&["BEGIN UPDATE CBL_NONE SET DUMMY = :H; END;"], 14, 14),
-        (&["BEGIN SELECT 1 INTO :N FROM DUAL;", ":N := CBL_NONE; END;"], 41, 41),
+        (&["BEGIN SELECT 1 INTO :N FROM CBL_NO26; END;"], 29, 31),
+        (&["BEGIN SELECT LENGTH(:H||:H||:H) INTO :N", "FROM CBL_NO26; END;"], 46, 54),
+        (&["BEGIN SELECT LENGTH('x' || 'x') INTO :N", "FROM CBL_NO26; END;"], 46, 48),
+        (&["BEGIN SELECT COUNT(*) INTO :N FROM DUAL;", "SELECT LENGTH(:H || 'x'), 1 X INTO :N", "FROM CBL_NO26; END;"], 85, 89),
+        (&["BEGIN SELECT :N1,:N2,:N3,:N4,:N5,:N6,:N7,", ":N8,:N9,:N10 INTO :N FROM CBL_NO26; END;"], 60, 82),
+        (&["BEGIN IF :N = 1 THEN SELECT 1 INTO :N", "FROM CBL_NO26; END IF; END;"], 44, 46),
+        (&["BEGIN FOR R IN (SELECT :H X FROM CBL_NO26)", "LOOP NULL; END LOOP; END;"], 34, 36),
+        (&["BEGIN UPDATE CBL_NO26 SET DUMMY = :H; END;"], 14, 14),
+        (&["BEGIN SELECT 1 INTO :N FROM DUAL;", ":N := CBL_NO26; END;"], 41, 41),
     ];
     let cases: Vec<(usize, PathBuf)> = blocks
         .iter()
@@ -5660,8 +5660,8 @@ fn the_column_of_an_error_in_sql_of_a_block_t0626() {
             format!(":{}{}", at + 1, &part[name.len()..])
         }).collect::<String>();
         let mut wrong = Vec::new();
-        if sent.find("CBL_NONE").map(|at| at + 1) != Some(there) {
-            wrong.push(format!("{i}: CBL_NONE is not at {there} of {sent}"));
+        if sent.find("CBL_NO26").map(|at| at + 1) != Some(there) {
+            wrong.push(format!("{i}: CBL_NO26 is not at {there} of {sent}"));
         }
         let args = ["--precompiler-option".to_string(), "PICX=VARCHAR2".to_string()];
         for (way, o) in [
