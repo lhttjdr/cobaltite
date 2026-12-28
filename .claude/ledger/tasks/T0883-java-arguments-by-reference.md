@@ -56,7 +56,7 @@ design/cases/calls.tsv; new rows there.
 
 Refused now, translated before (Java): a CALL which gives one object reference twice, or beside a name the program has for it, if one of them is changed; for INVOKE the run stops there. RETURN-CODE given to a contained program, if that names it and one of the two is changed. Such programs could show a wrong value before.
 
-GIVING T(I) where the callee changes I (calls-161, `unsettled` in T0884/T0885): Java now takes I after the call in both forms, as run does.
+GIVING T(I) where the callee changes I (calls-161): `1 7 3` for Micro Focus and IBM, `1 2 7` for GnuCOBOL. The code is that of T0884 (`found` in `call_one`, before the arguments are given); this branch alone still gives `1 2 7`, so **T0884 is merged before or together with it**. Tried as a file merge, not built: one conflict in calls.rs, the line `if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning)`, where `returning` of T0884 is to be kept and the `take_back` loop above it, which moved up, is to go; the arguments coming back earlier do not touch the held place. Then calls-161 becomes `ok`, and java.md says it.
 
 ## Added by the PM
 

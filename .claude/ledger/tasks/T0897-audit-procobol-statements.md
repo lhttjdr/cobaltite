@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -11,10 +11,10 @@ depends: []
 claims: [design/cases/procobol-statements.tsv]
 size: M
 estimate_h: 2
-actual_min: 58
-progress: 100
+actual_min: 65
+progress: 90
 started: 2026-12-29 01:59
-updated: 2026-12-29 03:03
+updated: 2026-12-29 03:10
 ---
 
 ## Brief
@@ -47,6 +47,18 @@ Pages: Pro*COBOL Programmer's Guide 10.2. None corrected. "All ways" = run, comp
 | 5 | PST046 | all ways: SELECT_ERROR entered inline is refused | 14-7, Table 14-2, 14-27 |
 | 6 | PST086 | all ways: a place-holder twice in a dynamic PL/SQL block is refused | 9-22 |
 | 7 | PST008 | Java only: WHENEVER DO PERFORM of a section with several paragraphs is refused | 8-12 |
+| 14 | PST105 | all ways: EXECUTE ... USING DESCRIPTOR ... INTO DESCRIPTOR with RETURNING is refused; `sql.md` (lines 606, 683) gives the same wrong reason | 10-17, 10-14, E-32 |
+
+An error with a number refused as "no page says which" (Error Messages 19, 154-7), all ways:
+
+| # | Rows | Refused now | Expected |
+| --- | --- | --- | --- |
+| 15 | PST102 | ALLOCATE of an allocated descriptor | SQL-02146 |
+| 16 | PST108, PST115 | GET and DEALLOCATE of one which is not allocated | SQL-02145 |
+| 17 | PST110, PST111, PST112, PST113 | SET VALUE above MAX, GET VALUE 0, COUNT above MAX; COUNT = 0 is not refused but accepted with 0 | SQL-02147, SQL-02147, SQL-02148, SQL-02148 |
+| 18 | PST114 | DESCRIBE OUTPUT of more columns than MAX | SQL-02149 |
+
+USQ037 is wider than PST110: SET VALUE between COUNT and MAX stays open.
 
 ### C. Invalid code accepted (expected: refused before the run)
 
@@ -71,18 +83,24 @@ Pages: Pro*COBOL Programmer's Guide 10.2. None corrected. "All ways" = run, comp
 
 ### Refused, where a second look may pay
 
-PST106 (TYPE_CODE=ANSI, DESCRIBE OUTPUT) and PST105 (INTO DESCRIPTOR with RETURNING): valid code, refused because no page gives the exact result.
+PST106 (TYPE_CODE=ANSI, DESCRIBE OUTPUT): valid code, refused because no page gives the exact result.
+
+PST088 (defect 3) and PST090 belong together: 9-4 says that a data definition statement is "executed once the PREPARE is completed".
 
 ## Time
 
 - 2026-12-29 01:59 → 2026-12-29 02:57 procobol-engineer (58 min)
+- 2026-12-29 03:03 → 2026-12-29 03:10 procobol-engineer (7 min)
 
 ## Log
 
 - 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
 - 2026-12-29 02:57 procobol-engineer: 921449849 (table, programs, tests, design page), 3583ca8c4 (merge of main, ledger only); precheck ok
+- 2026-12-29 03:10 procobol-engineer: corrections of Review 1 written, not committed: nothing was built or run at a database. The program built at 00:53 in the main checkout reads the new and changed programs with `check --for run,compile,java` and refuses the 8 `refused` rows without a database with their new `.why`, by `run` and by `check`.
 
 ## Result
+
+After Review 1 (not tested, not committed): 129 rows, 90 ok, 25 defect (18 defects), 12 refused, 2 unsettled. New: PST069-PST073, PST094-PST096, PST110-PST116. The states of the new rows are from reading the code. The rest of this section is of the first version.
 
 114 rows: 82 ok, 16 defect (13 defects), 14 refused, 2 unsettled (PST090, PST171). Commits 921449849, 3583ca8c4. Nothing corrected.
 

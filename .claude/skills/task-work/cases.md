@@ -49,6 +49,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
 - Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
 - Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.
 - Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.

@@ -2,7 +2,7 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0906-create-procedure
@@ -73,3 +73,30 @@ Commit 3c882c427, tip e80d17e0a (with T0570 and main). Cases: design/cases/proco
 ## Added by the PM
 From the audit T0870 (its "## Defects", rows in design/cases/procobol-host-variables.tsv of branch t0870-audit-hostvars): S1 is defect 9 above (CREATE TYPE BODY and PACKAGE BODY too); L1: noise on stderr at CREATE OR REPLACE.
 
+## Review 1 (RETURN)
+
+T0906 at e80d17e0a (3c882c427): **RETURN**, on three small corrections. I read the code only and ran nothing.
+
+**589ab591d:** nothing in it is missing from batch 291. It is an ancestor of 566d72cbb (merge-base is 589ab591d itself), and e5514dcee is the merge of main on top of it. It does not go beyond e5514dcee. e80d17e0a changes nothing in crates, apps, docs or design against 3c882c427.
+
+**Before the merge**
+1. `crates/cobaltite-description/src/sql.rs:1482` `definition`, and `CobolSql.java` `definition`: DROP TABLE and TRUNCATE TABLE of a private temporary table count as committing. SQL LR 19 and 23 say the opposite: DROP TABLE, "Dropping Private Temporary Tables": "will not commit an existing transaction"; TRUNCATE TABLE has the same sentence.
+   - Example: `OPEN C1` (FOR UPDATE), `EXECUTE IMMEDIATE 'DROP TABLE ORA$PTT_T3'`, `FETCH C1` is treated as ended; with a LOB open, the DROP is refused.
+   - Only CREATE was handled. PSU-017, PSU-019 and the guide row (`docs/using/input/sql.md:833`, zh, ja) need the two forms. The name prefix is a setting (PRIVATE_TEMP_TABLE_PREFIX), so say what holds for a prefix other than `ORA$PTT_`.
+2. `crates/cobaltite-description/src/sql/to_odbc.rs:227` calls the changed `bound`. OpenESQL's static CREATE PROCEDURE, FUNCTION and TRIGGER with a block now go to SQL Server, PostgreSQL, MySQL and DB2 with an added `;`, and bind by name.
+   - The evidence is for Oracle only; there is no case row, and the report names no ODBC test run. Keep the old text for ODBC, with a test of the text sent. Doubt: DB2 may reject a trailing `;`.
+3. `sqlwarn = [5]` is now accepted for OpenESQL answers too (`lib.rs:1230`, `sql.rs:6372`, Java the same), resting on a Pro*COBOL page. `docs/using/input/openesql.md:200` (zh and ja :192) still says SQLWARN2 to SQLWARN4, "as for Pro*COBOL". Refuse 5 there with a test, or give a page and change the three files.
+
+**The author's doubt (SQLWARN5 after ALTER ... COMPILE and CREATE FORCE VIEW)**
+- Guides 10.2, 19 and 23 name only `EXEC SQL CREATE {PROCEDURE | FUNCTION | PACKAGE | PACKAGE BODY}`. The measurement shows that the database gives ORA-24344, not that Pro*COBOL sets the flag. So the source "measured" of PSU-023 is wrong for the flag and SQLSTATE; the same gap covers TYPE, TYPE BODY, TRIGGER and dynamic text (PSU-009, PSU-011).
+- Before the merge: correct those sources, and say in the guide (three languages) that ALTER ... COMPILE and FORCE VIEW set it; only design and evidence say so now.
+- PM decision: under the policy for unsettled behaviour I would register a point. That can be a follow-up, as main gives no warning at all today.
+
+**May follow**
+- `database.rs` `trigger_block` (Java `endsWithSemicolon`): the first word CALL decides. `CREATE TRIGGER R ... WHEN (NEW.CALL = 1) BEGIN ...`, or `UPDATE OF CALL`, gets no `;` and is made INVALID, with only the warning. No case.
+- EXECUTE IMMEDIATE 'COMMIT' with a LOB open is now refused before it is sent (`sql.rs`, `before_commit`). Correct, but PSU-020 and its test have only DDL.
+- Dynamic CREATE PACKAGE without the last `;` was completed on main and is now sent as written, so it becomes INVALID. Right by the measurement, but Result does not name it as a change for existing programs.
+- `docs/using/input/sql.md:1141` (zh, ja): "`sqlwarn = [5]` gives that warning", but SQLSTATE stays 00000 unless the answer has `sqlstate = "01000"`. Add that to the example.
+- Doubt: Java takes any ORA-17110 of a DDL as SQLWARN5 (`compilationWarning`), Rust only ORA-24344. CREATE TABLE AS SELECT with an aggregate over NULLs (ORA-24347) could differ; measure it.
+
+**No fault found:** run/compiled/Java parity of the static and dynamic units, `:NEW` in dynamic triggers, REPLACE inside EXEC SQL (`--preprocess`), the message naming the database, and en/zh/ja of the changed paragraphs.
