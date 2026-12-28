@@ -34,7 +34,7 @@ ORACA=YES では、各文の後に ORACA が埋められます（8-17 から 8-2
 
 ## 警告と切り詰めたテキスト
 
-回答は SQLCA の SQLWARN2 から SQLWARN4 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
+回答は SQLCA の SQLWARN2 から SQLWARN5 のフラグを設定でき（8-8、8-9）、そのとき SQLWARN0 も設定されます：
 
 ```toml
 [[sql]]
@@ -43,7 +43,7 @@ rows = [[1500]]
 sqlwarn = [2]          # グループ関数が NULL を無視した
 ```
 
-- SQLWARN1 はテキストが切り詰められたときに設定され、SQLWARN5 から 7 は使われていません。
+- SQLWARN1 はテキストが切り詰められたときに設定されます。SQLWARN5 は[コンパイルできない PL/SQL の単位](sql.md)のもので、SQLWARN6 と 7 は使われていません。
 - `WHENEVER SQLWARNING` は SQLWARN0 のときも、`sqlcode = 0` でも働きます（8-11）。
 - ホスト変数より長いテキストは切り詰められ、その長さが標識変数に入ります。`PIC N` と `PIC G` ではどちらも文字数で数えます（4-30）。
 

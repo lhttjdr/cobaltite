@@ -569,6 +569,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
+| `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1206,6 +1207,14 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - There is no value: the first row, the last one, NULL, no change and an error would each be a guess.
 - Test: `close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l` (crates/cobaltite-interp/tests/sql, PostgreSQL, default level and `unguaranteed`).
 
+`USQ120`: the database ends a statement with the warning ORA-24344, "success with compilation error", and the statement is no static `EXEC SQL CREATE` of a procedure, function, package or package body, the only ones for which the guide has SQLWARN5 (Pro\*COBOL Programmer's Guide 10.2, 8-9; the same up to 26).
+
+- Such statements: `CREATE TYPE`, `TYPE BODY` and `TRIGGER`, `CREATE FORCE VIEW`, `ALTER ... COMPILE`, and each text of `EXECUTE IMMEDIATE` or `PREPARE`, also one which creates a procedure.
+- By default the program stops after the statement. The database has executed and committed it, as only its warning tells that the unit does not compile. A unit which compiles does not reach the point.
+- `measured`: SQLCODE 0, SQLSTATE 01000, SQLWARN0 and SQLWARN5 "W", as at the statements of the guide, with the warning of the point. Measured on Oracle Database Free 23.26.4 is that the database gives the same ORA-24344; that Pro\*COBOL sets the flag is concluded from it.
+- Tests: `the_warning_of_the_compilation_at_other_statements_8_9` (crates/cobaltite-rules), `the_units_of_plsql_which_a_program_makes_6_15_8_9` (apps/cobaltite-cli: run, compiled and Java, both levels).
+- What was searched is in [evidence/sql.md](evidence/sql.md).
+
 `USQ090` (ledger T0580): a host table in `USING` of `OPEN` of OpenESQL. Host arrays are for the input of `INSERT`, `UPDATE` and `DELETE`, `INTO` of `SELECT` and `FETCH`, and "multiple CALL, EXECUTE, INSERT, or UPDATE operations" (ホスト配列, BKDBDBHOSTU002 of Visual COBOL 11.0); `OPEN` has no `FOR`, and its page does not say what a table in its `USING` does (xth1742952515813 of 12.0, HRDBRHESQL0L of 11.0).
 
 - Refused when the program is lowered, before anything runs, with a database through ODBC as without.
@@ -1367,10 +1376,10 @@ The three must do the same at every level.
 
 ## Inventory
 
-[unspecified-inventory.tsv](unspecified-inventory.tsv) has 705 rows: places that refuse because a manual is silent or calls a result undefined, run-time rules without a value, and run-time rules accepted with evidence `open` or `assumed`.
+[unspecified-inventory.tsv](unspecified-inventory.tsv) lists the places that refuse because a manual is silent or calls a result undefined, the run-time rules without a value, and the run-time rules accepted with evidence `open` or `assumed`.
 
-- 447 were found in `crates/` by the phrases of refusal texts and filtered by hand; 4 are undefined run-time results; 21 are run-time rules without a value (the 20 stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); 14 are accepted rules; 3 are MQ; 216 were added by the area tasks (3 run-time rules by T0360, 3 by T0363, 12 by T0364, 12 by T0365, 5 by T0419, 1 by T0408, 1 by T0403, 1 by T0431, 1 by T0476, 8 by T0496, 2 by T0445, 1 by T0144, 2 by T0463, 2 by T0509, 3 by T0508, 1 by T0455, 3 by T0510, 1 by T0473, 1 by T0522, 1 by T0511, 1 by T0525, 1 by T0518, 2 by T0503, 2 by T0529, 1 by T0532, 1 by T0535, 5 by T0543, 1 by T0541, 5 by T0589, 1 by T0603, 6 by T0607, 10 by T0609, 3 by T0604, 2 by T0596, 1 by T0545, 3 by T0624, 1 by T0575, 1 by T0561, 5 by T0640, 1 by T0641, 1 by T0632, 1 by T0634, 1 by T0648, 1 by T0601, 2 by T0616, 2 by T0513, 4 by T0595, 1 by T0661, 8 for `UCA030` to `UCA037`, 1 for `UCA040`, 1 for `USQ114`, 1 for `UPL001`, 4 for `UFI026`, `UFI027`, `UFI029` and `UFI032`, 3 for `UFI025`, `UFI028` and `UFI030`, 8 for `UDI070` to `UDI077`, 7 for `UDT052` to `UDT058`, 6 for `UFI033` to `UFI038`, 6 for `UTP024` to `UTP029`, 2 for `UTP030` and `UTP031`, 36 by T0637, 31 of them for points which had none).
-- Classes are first guesses: 61 `undefined`, 7 `unspecified`, 637 `unknown`.
+- Where the rows come from: the phrases of refusal texts in `crates/`, filtered by hand; undefined run-time results; run-time rules without a value (the stand-ins of `SELDOM_NEEDED` and the refusal of the whole run); accepted rules; MQ; and every point registered since.
+- Classes are first guesses: `undefined`, `unspecified` or, for most rows, `unknown`.
 - Every registered point has a row, under its code or under the proposed one whose status names it (test `every_point_has_a_row_in_the_inventory`, crates/cobaltite-rules).
 - Codes are proposals. The registry task merges places that are one point, such as the same check in the interpreter and in compiled programs.
 
@@ -1397,7 +1406,7 @@ The three must do the same at every level.
 
 What the inventory shows:
 
-- 15 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068` and `UPL001` on Oracle Database Free.
+- 16 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120` and `UPL001` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

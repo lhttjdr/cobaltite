@@ -8610,3 +8610,301 @@ fn statements_of_pro_cobol() {
     assert!(wrong.is_empty(), "{} of {} rows:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// The units of PL/SQL which a program makes. Static: "To embed a CREATE FUNCTION, CREATE PROCEDURE or CREATE PACKAGE statement" the
+/// program has its text as a block of PL/SQL, whose last semicolon is before END-EXEC (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16), and
+/// the same goes for a trigger and the body of a type. By EXECUTE IMMEDIATE the text goes as it is, and :NEW of a trigger is no bind variable
+/// (PL/SQL Language Reference 19, ch. 10, "Correlation Names and Pseudorecords").
+/// A unit which does not compile is kept as INVALID: "The failure generates a warning, not an error" (6-16), SQLWARN5 with SQLWARN0 (8-9),
+/// ORA-24344 (Database Error Messages 19), for WHENEVER SQLWARNING (8-11) and an ORACA with ORASTXTF 2 (8-19) too.
+/// SQLWARN5 is for a static CREATE of a procedure, function, package or package body only (8-9). At any other statement which the database
+/// ends with ORA-24344 it is the point USQ120: the program stops by default, and `measured` sets the flag. Another warning, ORA-24347 of
+/// CREATE TABLE ... AS SELECT with NULLs in an aggregate function, is none of these, and CREATE MATERIALIZED VIEW gives none for them.
+/// By run, compiled and Java, at databases in AL32UTF8 and JA16SJIS.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn the_units_of_plsql_which_a_program_makes_6_15_8_9() {
+    use cobaltite_description::sql::database::Database;
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-stored-units-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 ORACA.",
+        "   05 ORACAID PIC X(8).",
+        "   05 ORACABC PIC S9(9) COMP.",
+        "   05 ORACCHF PIC S9(9) COMP.",
+        "   05 ORADBGF PIC S9(9) COMP.",
+        "   05 ORAHCHF PIC S9(9) COMP.",
+        "   05 ORASTXTF PIC S9(9) COMP.",
+        "   05 ORASTXT.",
+        "      49 ORASTXTL PIC S9(4) COMP.",
+        "      49 ORASTXTC PIC X(70).",
+        "   05 ORASFNM.",
+        "      49 ORASFNML PIC S9(4) COMP.",
+        "      49 ORASFNMC PIC X(70).",
+        "   05 ORASLNR PIC S9(9) COMP.",
+        "   05 ORAHOC PIC S9(9) COMP.",
+        "   05 ORAMOC PIC S9(9) COMP.",
+        "   05 ORACOC PIC S9(9) COMP.",
+        "   05 ORANOR PIC S9(9) COMP.",
+        "   05 ORANPR PIC S9(9) COMP.",
+        "   05 ORANEX PIC S9(9) COMP.",
+        "01 WHAT PIC X(6).",
+        "01 UNAME PIC X(8).",
+        "01 UTYPE PIC X(17).",
+        "01 CODE PIC -(6)9.",
+        "01 FLAGS PIC X(8).",
+        "01 STAT PIC X(7).",
+        "01 X PIC S9(4) COMP.",
+        "01 STMT PIC X(200).",
+    ];
+    // The name of the case, the text without its last semicolon, the unit, and whether the database has it as VALID without that semicolon.
+    let units: [(&str, &[&str], &str, &str, bool); 14] = [
+        ("PRC", &["CREATE PROCEDURE CBL_SU1(X OUT NUMBER) IS", "BEGIN X := 7; END"], "CBL_SU1", "PROCEDURE", false),
+        ("PRCR", &["CREATE OR REPLACE PROCEDURE CBL_SU1(", "X OUT NUMBER) IS BEGIN X := 8; END CBL_SU1"], "CBL_SU1", "PROCEDURE", false),
+        ("PRCE", &["CREATE OR REPLACE EDITIONABLE PROCEDURE", "CBL_SU1(X OUT NUMBER) IS BEGIN X := 9; END"], "CBL_SU1", "PROCEDURE", false),
+        ("FUN", &["CREATE FUNCTION CBL_SU2(X NUMBER)", "RETURN NUMBER AS BEGIN RETURN X * 2; END"], "CBL_SU2", "FUNCTION", false),
+        ("FUNR", &["CREATE OR REPLACE FUNCTION CBL_SU2(", "X NUMBER) RETURN NUMBER AS", "BEGIN RETURN X * 3; END"], "CBL_SU2", "FUNCTION", false),
+        ("PKG", &["CREATE OR REPLACE PACKAGE CBL_SU3 AS", "FUNCTION F(X NUMBER) RETURN NUMBER; END"], "CBL_SU3", "PACKAGE", false),
+        ("PKB", &["CREATE OR REPLACE PACKAGE BODY CBL_SU3 AS", "FUNCTION F(X NUMBER) RETURN NUMBER IS", "BEGIN RETURN X + 1; END; END"], "CBL_SU3", "PACKAGE BODY", false),
+        ("TYO", &["CREATE OR REPLACE TYPE CBL_SU4 AS OBJECT", "(A NUMBER, MEMBER FUNCTION F RETURN NUMBER)"], "CBL_SU4", "TYPE", true),
+        ("TYB", &["CREATE OR REPLACE TYPE BODY CBL_SU4 AS", "MEMBER FUNCTION F RETURN NUMBER IS", "BEGIN RETURN A * 5; END; END"], "CBL_SU4", "TYPE BODY", false),
+        ("TYV", &["CREATE OR REPLACE TYPE CBL_SU5 AS", "VARRAY(3) OF NUMBER"], "CBL_SU5", "TYPE", true),
+        ("TRG", &["CREATE OR REPLACE TRIGGER CBL_SU6", "BEFORE INSERT ON CBL_SUT FOR EACH ROW", "BEGIN CBL_SUP; END"], "CBL_SU6", "TRIGGER", false),
+        ("TRC", &["CREATE OR REPLACE TRIGGER CBL_SU7", "BEFORE DELETE ON CBL_SUT CALL CBL_SUP"], "CBL_SU7", "TRIGGER", true),
+        ("TRW", &["CREATE OR REPLACE TRIGGER CBL_SU7", "BEFORE UPDATE OF CALL ON CBL_SUT FOR EACH ROW", "WHEN (NEW.CALL = 1) BEGIN CBL_SUP; END"], "CBL_SU7", "TRIGGER", false),
+        ("BAD", &["CREATE OR REPLACE PROCEDURE CBL_SU8 IS", "BEGIN CBL_NOT_THERE; END"], "CBL_SU8", "PROCEDURE", false),
+    ];
+    let mut statements: Vec<String> = Vec::new();
+    let mut say = |lines: &[&str]| statements.extend(lines.iter().map(|l| format!("    {l}")));
+    say(&["GO TO MAIN-PART."]);
+    let paragraph = |name: &str| format!("\u{8}{name}.");
+    say(&[
+        &paragraph("SHOW-UNIT"),
+        "MOVE SQLCODE TO CODE. MOVE SQLWARN TO FLAGS.",
+        "MOVE \"none\" TO STAT.",
+        "EXEC SQL SELECT STATUS INTO :STAT FROM USER_OBJECTS",
+        "  WHERE OBJECT_NAME = RTRIM(:UNAME)",
+        "  AND OBJECT_TYPE = RTRIM(:UTYPE) END-EXEC.",
+        "DISPLAY WHAT CODE \" [\" FLAGS \"] \" STAT.",
+        &paragraph("WARNED"),
+        "DISPLAY \"WARNED \" SQLWARN5-OF ORASTXTC(1:34).",
+        "GO TO AFTER-WARNED.",
+        &paragraph("MAIN-PART"),
+        "EXEC SQL CREATE TABLE CBL_SUT (A NUMBER, CALL NUMBER)", "  END-EXEC.",
+        "EXEC SQL CREATE PROCEDURE CBL_SUP IS",
+        "  BEGIN NULL; END; END-EXEC.",
+    ]);
+    let mut expected = String::from("BEFORE\n");
+    let line = |what: &str, valid: bool| {
+        let (flags, status) = if valid { ("        ", "VALID  ") } else { ("W    W  ", "INVALID") };
+        format!("{what:<6}      0 [{flags}] {status}\n")
+    };
+    for (what, text, name, kind, whole) in &units {
+        let named = [format!("MOVE \"{name}\" TO UNAME. MOVE \"{kind}\" TO UTYPE.")];
+        say(&[&named[0], &format!("MOVE \"s{what}\" TO WHAT.")]);
+        let mut lines: Vec<String> = text.iter().map(|l| l.to_string()).collect();
+        lines[0].insert_str(0, "EXEC SQL ");
+        *lines.last_mut().unwrap() += ";";
+        lines.push("END-EXEC. PERFORM SHOW-UNIT.".to_string());
+        say(&lines.iter().map(String::as_str).collect::<Vec<_>>());
+        expected += &line(&format!("s{what}"), *what != "BAD");
+        // OR REPLACE by EXECUTE IMMEDIATE, without the semicolon and with it.
+        for (how, end) in [("n", ""), ("d", ";")] {
+            say(&["MOVE SPACES TO STMT.", "STRING"]);
+            let mut whole_text = text.join(" ");
+            if !whole_text.contains("OR REPLACE") {
+                whole_text = whole_text.replacen("CREATE", "CREATE OR REPLACE", 1);
+            }
+            whole_text += end;
+            let chars: Vec<char> = whole_text.chars().collect();
+            for part in chars.chunks(45) {
+                say(&[&format!("  \"{}\"", part.iter().collect::<String>())]);
+            }
+            say(&["  DELIMITED BY SIZE INTO STMT.", &format!("MOVE \"{how}{what}\" TO WHAT."), "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.", "PERFORM SHOW-UNIT."]);
+            expected += &line(&format!("{how}{what}"), *what != "BAD" && (*whole || how == "d") && !(*what == "TRC" && how == "d"));
+        }
+    }
+    // The units do what they say, and the trigger with :NEW.
+    say(&[
+        "EXEC SQL CREATE OR REPLACE PROCEDURE CBL_SU1(",
+        "  X OUT NUMBER) IS BEGIN X := 9; END; END-EXEC.",
+        "EXEC SQL EXECUTE BEGIN CBL_SU1(:X); END; END-EXEC.",
+        "MOVE X TO CODE. DISPLAY \"SU1\" CODE.",
+        "EXEC SQL SELECT CBL_SU3.F(4) INTO :X FROM DUAL END-EXEC.",
+        "MOVE X TO CODE. DISPLAY \"SU3\" CODE.",
+        "MOVE SPACES TO STMT.",
+        "STRING \"CREATE OR REPLACE TRIGGER CBL_SU6 BEFORE \"",
+        "  \"INSERT ON CBL_SUT FOR EACH ROW \"",
+        "  \"BEGIN :NEW.A := :NEW.A * 11; END;\"",
+        "  DELIMITED BY SIZE INTO STMT.",
+        "MOVE \"dNEW\" TO WHAT.",
+        "MOVE \"CBL_SU6\" TO UNAME. MOVE \"TRIGGER\" TO UTYPE.",
+        "EXEC SQL EXECUTE IMMEDIATE :STMT END-EXEC.",
+        "PERFORM SHOW-UNIT.",
+        "EXEC SQL PREPARE S1 FROM :STMT END-EXEC.",
+        "EXEC SQL EXECUTE S1 END-EXEC.",
+        "MOVE \"pNEW\" TO WHAT. PERFORM SHOW-UNIT.",
+        "EXEC SQL INSERT INTO CBL_SUT (A) VALUES (3) END-EXEC.",
+        "EXEC SQL SELECT A INTO :X FROM CBL_SUT END-EXEC.",
+        "MOVE X TO CODE. DISPLAY \"SU6\" CODE.",
+        "EXEC SQL CREATE TABLE CBL_SUN AS SELECT SUM(X) S FROM",
+        "  (SELECT 1 X FROM DUAL UNION ALL",
+        "  SELECT NULL FROM DUAL) END-EXEC.",
+        "MOVE \"sNUL\" TO WHAT.",
+        "MOVE \"CBL_SUN\" TO UNAME. MOVE \"TABLE\" TO UTYPE.",
+        "PERFORM SHOW-UNIT.",
+        "EXEC SQL CREATE MATERIALIZED VIEW CBL_SUM AS",
+        "  SELECT SUM(X) S FROM (SELECT 1 X FROM DUAL UNION ALL",
+        "  SELECT NULL FROM DUAL) END-EXEC.",
+        "MOVE \"sMAT\" TO WHAT. MOVE \"CBL_SUM\" TO UNAME.",
+        "MOVE \"MATERIALIZED VIEW\" TO UTYPE.",
+        "PERFORM SHOW-UNIT.",
+        "MOVE 2 TO ORASTXTF.",
+        "EXEC SQL WHENEVER SQLWARNING GO TO WARNED END-EXEC.",
+        "EXEC SQL CREATE OR REPLACE PROCEDURE CBL_SU8 IS",
+        "  BEGIN CBL_NOT_THERE; END; END-EXEC.",
+        "DISPLAY \"NOT WARNED\".",
+        &paragraph("AFTER-WARNED"),
+        "EXEC SQL WHENEVER SQLWARNING CONTINUE END-EXEC.",
+    ]);
+    expected += &format!("SU1{:>7}\nSU3{:>7}\n{}{}SU6{:>7}\n{}WARNED W CREATE OR REPLACE PROCEDURE CBL_SU\n", 9, 5, line("dNEW", true), line("pNEW", true), 33, line("sNUL", true) + &line("sMAT", true));
+    let statements: Vec<String> = statements.iter().map(|l| l.trim_start().strip_prefix('\u{8}').map(String::from).unwrap_or_else(|| l.replace("SQLWARN5-OF", "SQLWARN(6:1) \" \""))).collect();
+    let jars = [jdbc::ojdbc(), jdbc::orai18n()];
+    // SQLSTATE is a status variable with MODE=ANSI (8-28, Table 8-5): 01000, "warning" (Table 8-4), and 00000 after a good statement. ALTER ...
+    // COMPILE and CREATE FORCE VIEW have the same warning of the database, ORA-24344.
+    let ansi = "IDENTIFICATION DIVISION.
+PROGRAM-ID. ATDB.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+01 SQLCODE PIC S9(9) COMP-5.
+01 SQLSTATE PIC X(5).
+01 USR PIC X(9) VALUE \"COBALTITE\".
+01 PWD PIC X(9) VALUE \"COBALTITE\".
+EXEC SQL END DECLARE SECTION END-EXEC.
+01 CODE PIC -(6)9.
+PROCEDURE DIVISION.
+    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+    EXEC SQL CREATE OR REPLACE PROCEDURE CBL_SU8 IS
+      BEGIN CBL_NOT_THERE; END; END-EXEC.
+    MOVE SQLCODE TO CODE. DISPLAY CODE \" \" SQLSTATE.
+    EXEC SQL EXECUTE IMMEDIATE
+      'ALTER PROCEDURE CBL_SU8 COMPILE' END-EXEC.
+    MOVE SQLCODE TO CODE. DISPLAY CODE \" \" SQLSTATE.
+    EXEC SQL CREATE OR REPLACE FORCE VIEW CBL_SUV
+      AS SELECT A FROM CBL_NOT_THERE END-EXEC.
+    MOVE SQLCODE TO CODE. DISPLAY CODE \" \" SQLSTATE.
+    EXEC SQL CREATE OR REPLACE PROCEDURE CBL_SU8 IS
+      BEGIN NULL; END; END-EXEC.
+    MOVE SQLCODE TO CODE. DISPLAY CODE \" \" SQLSTATE.
+    EXEC SQL COMMIT WORK RELEASE END-EXEC.
+    STOP RUN.";
+    // A statement which is not one of 8-9, at the default level.
+    let others: [&[&str]; 6] = [
+        &["EXEC SQL CREATE OR REPLACE TRIGGER CBL_SU6", "  BEFORE INSERT ON CBL_SUT", "  BEGIN CBL_NOT_THERE; END; END-EXEC."],
+        &["EXEC SQL CREATE OR REPLACE TYPE CBL_SU4 AS OBJECT", "  (A CBL_NOT_THERE) END-EXEC."],
+        &["EXEC SQL CREATE OR REPLACE FORCE VIEW CBL_SUV", "  AS SELECT A FROM CBL_NOT_THERE END-EXEC."],
+        &["EXEC SQL ALTER PROCEDURE CBL_SU8 COMPILE END-EXEC."],
+        &["EXEC SQL EXECUTE IMMEDIATE", "  'CREATE OR REPLACE PROCEDURE CBL_SU8 IS BEG' END-EXEC."],
+        &["EXEC SQL PREPARE S1 FROM", "  'ALTER PROCEDURE CBL_SU8 COMPILE' END-EXEC.", "EXEC SQL EXECUTE S1 END-EXEC."],
+    ];
+    let mut wrong = Vec::new();
+    // By run, Java and compiled, with these arguments, and `clear` after each.
+    let ways = |name: &str, source: &Path, args: &[&str], database: &Path, jars: &[PathBuf], clear: &dyn Fn()| -> Vec<(String, Output)> {
+        let program = work.join(name);
+        let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(args).arg(source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name} not compiled: {}", shown(&made));
+        let strings: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+        let mut all = Vec::new();
+        for how in ["run", "java", "compiled"] {
+            let o = match how {
+                "run" => cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(args).arg("--input").arg(database).arg(source).current_dir(&work).output().unwrap(),
+                "java" => java_one_with(name, source, &strings, database, &work, None, jars).unwrap_or_else(|e| panic!("{name}: {e}")),
+                _ => Command::new(&program).env("COBALTITE_INPUT", database).current_dir(&work).output().unwrap(),
+            };
+            all.push((format!("{name} {how}"), o));
+            clear();
+        }
+        all
+    };
+    let noticed = |o: &Output| String::from_utf8_lossy(&o.stderr).lines().filter(|l| !l.trim().is_empty()).all(|l| l.contains("USQ120"));
+    for (set, at) in database_of_each_set() {
+        let clear = || {
+            let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
+            db.connect("COBALTITE", "COBALTITE", None).unwrap();
+            for unit in ["VIEW CBL_SUV", "MATERIALIZED VIEW CBL_SUM", "TABLE CBL_SUN", "TABLE CBL_SUT", "PROCEDURE CBL_SUP", "PROCEDURE CBL_SU1", "FUNCTION CBL_SU2", "PACKAGE CBL_SU3", "TYPE CBL_SU4", "TYPE CBL_SU5", "PROCEDURE CBL_SU8"] {
+                let _ = db.execute(&format!("DROP {unit}").as_str().into(), &mut []);
+            }
+        };
+        clear();
+        let jars = if set == "JA16SJIS" { &jars[..] } else { &jars[..1] };
+        let database = work.join(format!("{set}.toml"));
+        fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\nplsql = \"database\"\n")).unwrap();
+        let source = work.join(format!("{set}-units.cbl"));
+        fs::write(&source, t0535_program("ATDB", &data, &statements)).unwrap();
+        for (how, o) in ways(&format!("{set}-units"), &source, &["--precompiler-option", "ORACA=YES", "--unspecified", "USQ120=measured"], &database, jars, &clear) {
+            if !o.status.success() || !noticed(&o) || String::from_utf8_lossy(&o.stdout) != expected {
+                wrong.push(format!("{how}:\n{}", shown(&o)));
+            }
+        }
+        let source = work.join(format!("{set}-ansi.cbl"));
+        fs::write(&source, ansi.lines().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        for (how, o) in ways(&format!("{set}-ansi"), &source, &["--precompiler-option", "MODE=ANSI", "--unspecified", "USQ120=measured"], &database, jars, &clear) {
+            if !o.status.success() || !noticed(&o) || String::from_utf8_lossy(&o.stdout) != "      0 01000\n      0 01000\n      0 01000\n      0 00000\n" {
+                wrong.push(format!("{how} with MODE=ANSI:\n{}", shown(&o)));
+            }
+        }
+        for (n, lines) in others.iter().enumerate().filter(|_| set == "AL32UTF8") {
+            let mut statements = vec!["    EXEC SQL CREATE TABLE CBL_SUT (A NUMBER) END-EXEC.".to_string(), "    EXEC SQL CREATE PROCEDURE CBL_SU8 IS".to_string(), "      BEGIN CBL_NOT_THERE; END; END-EXEC.".to_string()];
+            statements.extend(lines.iter().map(|l| format!("    {l}")));
+            statements.push("    DISPLAY \"AFTER\".".to_string());
+            let source = work.join(format!("other{n}.cbl"));
+            fs::write(&source, t0535_program("OTHER", &[], &statements)).unwrap();
+            for (how, o) in ways(&format!("other{n}"), &source, &[], &database, jars, &clear) {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                let why = "not supported: the database executed and committed this statement with the warning ORA-24344";
+                if o.status.success() || String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || !errors.contains(why) || !errors.contains("USQ120 unspecified.sql.compile-warning-of-other-statement") {
+                    wrong.push(format!("{how} at the default level: {lines:?}\n{}", shown(&o)));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "expected:\n{expected}\n{}", wrong.join("\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A value of the database which is longer than its host variable without an indicator is refused with MODE=ORACLE (Pro*COBOL
+/// Programmer's Guide 10.2, 4-20 against 5-5), and in a host table without an indicator table with DBMS=V7 (7-4 against 10-6 of 8.0.5):
+/// the message names the database, which gave it, not a description of the input. By run, compiled and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_of_the_database_is_refused_by_its_name_4_20() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-longer-value-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let data = ["01 V PIC X(4).", "01 TB.", "   05 T PIC X(4) OCCURS 2."];
+    let programs: [(&str, &[&str], &[&str], &str); 2] = [
+        ("SCALAR", &["    EXEC SQL SELECT 'ABCDE' INTO :V FROM DUAL END-EXEC."], &[], "not supported: the database has \"ABCDE\" for :V, which has 4 "),
+        ("TABLE", &["    EXEC SQL SELECT 'ABCDE' INTO :T FROM DUAL", "      CONNECT BY LEVEL < 3 END-EXEC."], &["DBMS=V7"], "not supported: the database has \"ABCDE\" for :T(1), which has 4 "),
+    ];
+    let mut wrong = Vec::new();
+    for (name, statements, options, why) in programs {
+        let statements: Vec<String> = statements.iter().map(|s| s.to_string()).chain(["    DISPLAY \"NOT REFUSED\".".to_string()]).collect();
+        for how in ["run", "java", "compiled"] {
+            let o = if how == "compiled" {
+                let program = work.join(name);
+                let options = options.iter().flat_map(|o| ["--precompiler-option", o]);
+                let made = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(options).arg(work.join(format!("AL32UTF8-run{name}.cbl"))).arg("-o").arg(&program).output().unwrap();
+                assert!(made.status.success(), "not compiled: {}", shown(&made));
+                Command::new(&program).env("COBALTITE_INPUT", work.join("AL32UTF8.toml")).current_dir(&work).output().unwrap()
+            } else {
+                at_a_database("AL32UTF8", &at, &format!("{how}{name}"), &data, &statements, options, how == "java", &work)
+            };
+            if o.status.success() || String::from_utf8_lossy(&o.stdout) != "BEFORE\n" || !String::from_utf8_lossy(&o.stderr).contains(why) {
+                wrong.push(format!("{name} {how}:\n{}", shown(&o)));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    let _ = fs::remove_dir_all(&work);
+}

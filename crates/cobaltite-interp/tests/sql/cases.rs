@@ -258,7 +258,7 @@ fn one_row() {
     fails(&select("rows = [['A', '1']]"), get, &of(":PRICE needs a number, not a text"));
     fails(&select("rows = [['A', 1.234]]"), get, &of("1.234 does not fit into :PRICE"));
     fails(&select("rows = [[{ null = true }, 1]]"), get, "the description of the input has NULL for :NAME, which has no indicator");
-    fails(&select("rows = [['A']]"), get, "a row in the description of the input has 1 values, but there are 2 host variables: \
+    fails(&select("rows = [['A']]"), get, "a row of the description of the input has 1 values, but there are 2 host variables: \
         SELECT NAME, PRICE INTO :NAME, :PRICE:I FROM CUST WHERE N = :N");
     fails(&select("rows = [['A', 1], ['B', 2]]"), get, "the answer in line 2 of the description of the input has 2 rows, but this statement gets one: \
         SELECT NAME, PRICE INTO :NAME, :PRICE:I FROM CUST WHERE N = :N");
@@ -2821,7 +2821,7 @@ fn defaults_of_pro_cobol() {
     let long = answer("SELECT NAME ...", "rows = [['ABCDEFG']]");
     assert_eq!(oracle(&long, "SQL{SELECT NAME INTO :NAME:I FROM CUST}. DISPLAY NAME I SQLCODE SQLWARN0."), ok("ABCDE+0007+0000000000W\n"));
     let why = oracle(&long, "SQL{SELECT NAME INTO :NAME FROM CUST}.").1.unwrap_err();
-    assert!(why.contains("not supported") && why.contains("on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not"), "{why}");
+    assert!(why.contains("not supported: the description of the input has") && why.contains("on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not"), "{why}");
 
     // NULL without an indicator, with UNSAFE_NULL=NO (14-30).
     let null = answer("SELECT NAME ...", "rows = [[{ null = true }]]");
@@ -7232,7 +7232,7 @@ fn warnings_of_pro_cobol() {
     let long = answer("SELECT NAME ...", "rows = [['ABCDEFG']]");
     assert_eq!(run(&long, data, whenever), ("WARNED +000000000\n".to_string(), Ok(0)));
     assert_eq!(run(&plain, data, whenever), ("NO\n".to_string(), Ok(0)));
-    // Only 2, 3 and 4; and only for Pro*COBOL.
+    // Only 2 to 5; and only for Pro*COBOL.
     assert!(Description::parse("format = 1\n[[sql]]\nstatement = 'SELECT 1'\nsqlcode = 0\nsqlwarn = [1]\n", "in.toml", Path::new("")).is_err());
     let (_, result, _) = outcome(&warned, &source("SQL{SELECT NAME INTO :NAME FROM CUST}."));
     assert!(result.unwrap_err().contains("is for Pro*COBOL"));
@@ -7794,6 +7794,16 @@ fn lobs_of_pro_cobol() {
     assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &committed).1.unwrap_err().contains("the transaction in which it was got ended"));
     let open = format!("{select} SQL{{LOB OPEN :A-CLOB READ WRITE}}. SQL{{COMMIT}}.");
     assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open).1.unwrap_err().contains("as a LOB is open"));
+    // A data definition statement commits, by EXECUTE IMMEDIATE too, but ALTER SESSION does not (SQL Language Reference 19, chapter 10).
+    let then = |end: &str| run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open.replace("SQL{COMMIT}", &format!("SQL{{{end}}}. DISPLAY SQLCODE")));
+    for commits in ["COMMENT ON TABLE T IS 'X'", "EXECUTE IMMEDIATE 'COMMENT ON TABLE T IS X'", "EXECUTE IMMEDIATE 'PURGE RECYCLEBIN'", "EXECUTE IMMEDIATE 'COMMIT'", "DROP TABLE T"] {
+        let (out, result) = then(commits);
+        assert!(result.as_ref().is_err_and(|e| e.contains("as a LOB is open")) && !out.contains("+0000000000\n+0000000000"), "{commits}: {out} {result:?}");
+    }
+    for keeps in ["ALTER SESSION SET NLS_SORT = BINARY", "EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_SORT = BINARY'", "EXECUTE IMMEDIATE 'DROP TABLE ORA$PTT_T'"] {
+        let (out, result) = then(keeps);
+        assert!(result == Ok(0) && out.ends_with("+0000000000\n"), "{keeps}: {out} {result:?}");
+    }
     let read_only = format!("{select} SQL{{LOB OPEN :A-CLOB}}. MOVE 1 TO AMT. SQL{{LOB WRITE :AMT FROM :BUF INTO :A-CLOB}}.");
     assert!(run(&clob, &read_only).1.unwrap_err().contains("is open READ ONLY"));
     let buffered = format!("{select} SQL{{LOB ENABLE BUFFERING :A-CLOB}}. SQL{{SELECT C INTO :A-CLOB FROM T FOR UPDATE}}.");
@@ -11313,6 +11323,122 @@ fn create_package_body_of_pro_cobol() {
     let spec = "SQL{CREATE OR REPLACE PACKAGE P AS\n FUNCTION TWICE(N NUMBER) RETURN NUMBER;\n END P\n}. DISPLAY SQLCODE.";
     let (out, result, _) = outcome_for(other, &source(spec), true);
     assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    // In a static statement a name after a colon is a host variable (6-2), so that :NEW of a trigger is refused; by EXECUTE IMMEDIATE it goes.
+    let trigger = "CREATE TRIGGER R BEFORE INSERT ON T FOR EACH ROW BEGIN :NEW.A := 1; END";
+    let errors = lowered_for(&source(&format!("SQL{{{trigger}\n}}.")), true).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("OF NEW is not defined")), "{errors:?}");
+    for dynamic in [format!("SQL{{EXECUTE IMMEDIATE '{trigger};'}}"), format!("SQL{{PREPARE S1 FROM '{trigger};'}}. SQL{{EXECUTE S1}}")] {
+        let (out, result, _) = outcome_for(other, &source(&format!("{dynamic}. DISPLAY SQLCODE.")), true);
+        assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    }
+}
+
+/// The statements which commit and so end a cursor FOR UPDATE: the data definition statements (SQL Language Reference 19, chapter 10,
+/// "Data Definition Language (DDL) Statements"; Pro*COBOL Programmer's Guide 10.2, Table 2-1, 3-11), static, by EXECUTE IMMEDIATE and
+/// by PREPARE and EXECUTE. ALTER SESSION, SET ROLE and ALTER SYSTEM, "To control sessions" in Table 2-1, do not; nor do EXPLAIN PLAN and
+/// CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE), and DROP TABLE and TRUNCATE TABLE of
+/// a private temporary table (DROP TABLE, TRUNCATE TABLE: "will not commit an existing transaction"), known by the default prefix of its name,
+/// ORA$PTT_ (PRIVATE_TEMP_TABLE_PREFIX); a name with another prefix counts as that of another table.
+#[test]
+fn the_statements_which_commit_by_themselves_2_1_3_11() {
+    let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
+    let run = |statement: &str| {
+        let text = format!("SQL{{DECLARE C1 CURSOR FOR SELECT NAME FROM CUST FOR UPDATE}}. SQL{{OPEN C1}}. {statement}. SQL{{FETCH C1 INTO :NAME}}. DISPLAY NAME.");
+        let (out, result, _) = outcome_for(&open, &source(&text), true);
+        (out, result)
+    };
+    let ways = |text: &str, is_static: bool| {
+        let mut ways = vec![format!("SQL{{EXECUTE IMMEDIATE '{text}'}}"), format!("SQL{{PREPARE S1 FROM '{text}'}}. SQL{{EXECUTE S1}}")];
+        if is_static {
+            ways.push(format!("SQL{{{text}}}"));
+        }
+        ways
+    };
+    for (text, is_static) in [
+        ("ALTER TABLE T3 ADD (B INT)", true),
+        ("ANALYZE TABLE T3 DELETE STATISTICS", true),
+        ("ASSOCIATE STATISTICS WITH FUNCTIONS F1 USING ST1", false),
+        ("AUDIT TABLE", true),
+        ("COMMENT ON TABLE T3 IS X", false),
+        ("CREATE TABLE T3 (A INT)", true),
+        ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT) ON COMMIT PRESERVE DEFINITION", false),
+        ("DISASSOCIATE STATISTICS FROM FUNCTIONS F1", false),
+        ("DROP TABLE T3", true),
+        ("DROP TABLE MY$PTT_T3", true),
+        ("DROP TABLE ORA$PTT_U.T3", true),
+        ("DROP VIEW ORA$PTT_T3", true),
+        ("FLASHBACK TABLE T3 TO BEFORE DROP", false),
+        ("GRANT SELECT ON T3 TO U1", true),
+        ("NOAUDIT TABLE", true),
+        ("PURGE RECYCLEBIN", false),
+        ("RENAME T3 TO T4", true),
+        ("REVOKE SELECT ON T3 FROM U1", true),
+        ("TRUNCATE TABLE T3", true),
+        ("TRUNCATE TABLE MY$PTT_T3", true),
+    ] {
+        let by = text.split(' ').next().unwrap();
+        let why = format!("whether the cursor C1 is still open after {by} depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME");
+        for way in ways(text, is_static) {
+            assert_eq!(run(&way), (String::new(), Err(why.clone())), "{way}");
+        }
+    }
+    for (text, is_static) in [
+        ("ALTER SESSION SET NLS_SORT = BINARY", true),
+        ("ALTER SYSTEM FLUSH SHARED_POOL", true),
+        ("SET ROLE ALL", true),
+        ("EXPLAIN PLAN FOR SELECT 1 FROM DUAL", true),
+        ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT)", false),
+        ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT) ON COMMIT DROP DEFINITION", false),
+        ("DROP TABLE ORA$PTT_T3", true),
+        ("DROP TABLE U1.ora$ptt_T3", true),
+        ("DROP TABLE IF EXISTS ORA$PTT_T3", false),
+        ("TRUNCATE TABLE ORA$PTT_T3", true),
+        ("TRUNCATE TABLE U1.\"ORA$PTT_T3\"", false),
+    ] {
+        for way in ways(text, is_static) {
+            assert_eq!(run(&way), ("A    \n".to_string(), Ok(0)), "{way}");
+        }
+    }
+}
+
+/// SQLWARN5, which a unit of PL/SQL that does not compile sets, "because of a PL/SQL compilation error", and SQLWARN0 with it
+/// (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9), by an answer: the statement is no error, and WHENEVER SQLWARNING acts (8-11).
+#[test]
+fn sqlwarn5_by_an_answer_8_9() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("CREATE PROCEDURE P1 ...", "sqlcode = 0\nsqlwarn = [5]"));
+    let sqlca = "01 SQLCA. 05 SQLCODE PIC S9(9) COMP. 05 SQLERRD PIC S9(9) COMP OCCURS 6. 05 SQLWARN PIC X(8).";
+    let program = |rest: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{sqlca}\nPROCEDURE DIVISION.\n\
+             EXEC SQL WHENEVER SQLWARNING GOTO WARNED END-EXEC.\nEXEC SQL CREATE PROCEDURE {rest} IS\n BEGIN NOT_THERE; END;\nEND-EXEC.\n\
+             DISPLAY 'NO [' SQLWARN ']' SQLCODE. STOP RUN.\nWARNED. DISPLAY 'WARNED [' SQLWARN ']' SQLCODE.\n"
+        )
+    };
+    let run = |name: &str| {
+        let (out, result, _) = outcome_for(&toml, &program(name), true);
+        (out, result)
+    };
+    assert_eq!(run("P1"), ("WARNED [W    W  ]+000000000\n".to_string(), Ok(0)));
+    assert_eq!(run("P2"), ("NO [        ]+000000000\n".to_string(), Ok(0)));
+    for flags in ["[1]", "[6]"] {
+        let why = Description::parse(&format!("format = 1\n{}", toml.replace("[5]", flags)), "in.toml", Path::new("")).err().map(|e| e.to_string()).unwrap_or_default();
+        assert!(why.contains("sqlwarn must be a list of the numbers 2 to 5 of SQLWARN2 to SQLWARN5"), "{flags}: {why}");
+    }
+}
+
+/// SQLWARN5 of OpenESQL is among the flags which "are reserved" (SQLCA, iaf1742952518103 of Enterprise Developer 12.0), so an answer
+/// cannot set it; SQLWARN2 to SQLWARN4 it can.
+#[test]
+fn sqlwarn5_is_reserved_in_openesql_iaf1742952518103() {
+    let source = source("SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY '[' SQLWARN ']'.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let run = |flags: &str| {
+        let toml = answer("SELECT NAME ...", &format!("rows = [['A']]\nsqlwarn = {flags}"));
+        let (out, result, _) = open_esql(|| outcome(&toml, &source));
+        (out, result)
+    };
+    assert_eq!(run("[3, 4]"), ("[W  WW   ]\n".to_string(), Ok(0)));
+    let (out, result) = run("[5]");
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("has 5, which is for Pro*COBOL only: SQLWARN5 of OpenESQL is reserved (iaf1742952518103)")), "{out} {result:?}");
 }
 
 /// The connection string of the database through ODBC of the tests, without the user and the

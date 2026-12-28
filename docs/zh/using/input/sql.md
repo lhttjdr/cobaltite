@@ -640,7 +640,8 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`，然后 `CONNECT` | 释放该运行时上下文中该数据库（AT）上打开的游标和在其上准备的语句。在再次 OPEN 或 PREPARE 之前，这样的游标的 FETCH 和 CLOSE、这样的语句的 EXECUTE 和 DESCRIBE，以及为它声明的游标的 OPEN，在发送之前就被拒绝，在所有级别下都是如此，使用答案时与使用数据库时相同：没有页面说明它们的结果。CONNECT 之前它们属于 `USQ067` | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | 已关闭的游标的 `CLOSE` | 被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标：MODE=ORACLE 或 ANSI13 时为 0，MODE=ANSI 或 ANSI14 时为 SQL-02114（SQLCODE -2114，SQLSTATE 24000），不经答案也不经数据库；COMMIT 或 ROLLBACK 之后它也关闭数据库中的语句，游标随后算作被 CLOSE 关闭。从未打开或 OPEN 失败的游标的 CLOSE 属于 `USQ077`（见下）；MODE=ANSI 或 ANSI14 时在所有级别都被拒绝 | G 14-22，Table 8-4（8-24）；Error Messages 19，154-2（SQL-02114）；Precompilers 1.8，Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 未打开的游标的 `FETCH` | 从未打开、OPEN 失败、被 CLOSE 关闭，或如上被 COMMIT 或 ROLLBACK 结束：在交给答案或数据库之前就被拒绝，属于 `USQ077`，因为程序不能从已关闭的游标 FETCH，但没有页面说明该 FETCH 的结果。用 `USQ077=unguaranteed` 时照旧执行：使用数据库时以 Cobaltite 给出的 ORA-01001 "invalid cursor" 结束；使用答案时采用其答案。不属于该点的是：被 COMMIT 结束的 FOR UPDATE 游标（G 3-16），以及可能被 REQUEST BEGIN 或 END 结束的游标 | G 5-11、E-10、3-16；Error Messages 19，72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |
-| ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 像 COMMIT 一样结束游标，失败时也一样。Table 2-1 不是数据定义语句的完整列表，也没有区分 ALTER SESSION | G 3-11、E-57、Table 2-1；SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
+| ALTER、ANALYZE、ASSOCIATE 和 DISASSOCIATE STATISTICS、AUDIT、COMMENT、CREATE、DROP、FLASHBACK、GRANT、NOAUDIT、PURGE、RENAME、REVOKE、TRUNCATE，用 EXECUTE IMMEDIATE 时也一样 | 像 COMMIT 一样结束游标，失败时也一样 | G 3-11、E-57、Table 2-1；SQL Language Reference 19 和 23 第 10 章 | `the_statements_which_commit_by_themselves_2_1_3_11`、`defaults_of_pro_cobol` |
+| ALTER SESSION、ALTER SYSTEM、SET ROLE、EXPLAIN PLAN；不带 ON COMMIT PRESERVE DEFINITION 的 CREATE PRIVATE TEMPORARY TABLE；对私有临时表的 DROP TABLE 和 TRUNCATE TABLE | 不提交：游标和 LOB 定位符保持原样。对 DROP 和 TRUNCATE，名称以 `ORA$PTT_`（PRIVATE_TEMP_TABLE_PREFIX 的默认值）开头的表是私有临时表。使用其他前缀时，这两条语句按会提交的语句处理：其后对 FOR UPDATE 游标的 FETCH 被拒绝，有 LOB 打开时语句本身也被拒绝 | G Table 2-1，"To control sessions"；SQL Language Reference 19 第 10 章、CREATE TABLE、DROP TABLE 和 TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | 对已打开的游标 `OPEN` | MODE=ORACLE 时重新打开。MODE=ANSI、ANSI14 或 ANSI13 时为 SQL-02117（SQLCODE -2117，SQLSTATE 24000），不经答案也不经数据库，游标保持原位置打开。在这些模式下，对 REQUEST BEGIN 或 END 可能已关闭的游标 `OPEN` 在任何级别都被拒绝，因为没有页面说明它是否仍然打开，除非其后的 COMMIT 或 ROLLBACK 按选项关闭了该游标 | G 14-22、5-11、8-24 的 Table 8-4；Error Messages 19，154-3（SQL-02117）；Precompilers 1.8，Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
@@ -848,7 +849,29 @@ SQL 宏（19）由 `SQL_MACRO` 声明，它 "can appear in the following SQL sta
 - 21 之前报告 `SQL_MACRO (SCALAR)` 和 `SQL_MACRO (TABLE)`，带或不带 `TYPE =>`（PL/SQL Language Reference 21c 的 14-166）；
 - 宏的调用不报告，因为它与任何函数的调用相同：在 `FROM` 中（表宏），或从 21 起在其他函数可以出现的地方（标量宏）。
 
-Pro*COBOL 嵌入 `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`（Pro\*COBOL Programmer's Guide 23，"Creating Stored Subprograms"，6-16，CALL Example，6-18，SQLWARN5，8-10；PL/SQL Language Reference 23，"CREATE PACKAGE Statement"，15-35 到 15-39，和 "CREATE PACKAGE BODY Statement"，15-39 到 15-41）。语法按 PL/SQL 的规则解析包，因此 `:=` 是赋值而不是宿主变量，宿主变量与 PL/SQL 块中一样按名字绑定。数据库收到在最后一个 `END` 之后带分号的文本；与块一样，语法把该分号留在语句之外。测试：`create_package_and_body_of_pro_cobol`（语法）、`create_package_body_of_pro_cobol`（解释器和 Java）、tests/oracle/packagebody。
+Pro*COBOL 可以嵌入创建 PL/SQL 单元的语句，可带或不带 `OR REPLACE` 以及 `EDITIONABLE` 或 `NONEDITIONABLE`（Pro\*COBOL Programmer's Guide 10.2，"Creating Stored Subprograms"，6-15、6-16；PL/SQL Language Reference 23 第 15 章）：
+
+| 单元 | 在程序中 | 数据库收到的文本 |
+| --- | --- | --- |
+| `PROCEDURE`、`FUNCTION`、`PACKAGE`、`PACKAGE BODY`、`TYPE BODY`、带块的 `TRIGGER` | 静态 | 最后一个 `END` 之后带分号 |
+| `TYPE`、带 `CALL` 的 `TRIGGER` | 静态 | 末尾不带分号 |
+| 任何单元 | `EXECUTE IMMEDIATE` 或 `PREPARE` 的文本 | 与程序中的一样：以 `END` 结束的单元在那里需要自己的分号，否则数据库把它创建为无效；带 `CALL` 的触发器则不能有分号 |
+
+- 语法按 PL/SQL 的规则解析包，因此 `:=` 是赋值而不是宿主变量。
+- 触发器的 `:NEW` 和 `:OLD` 只能用 `EXECUTE IMMEDIATE`，或 `PREPARE` 加 `EXECUTE`。在静态语句中冒号后的名字是宿主变量，`:NEW.A` 会作为未定义而被拒绝。
+- 编译不通过的单元不是错误："The failure generates a warning, not an error"（6-16）。数据库把它保留为无效。静态 `CREATE` 过程、函数、包或包体之后，SQLCODE 是 0，SQLSTATE 是 01000，SQLWARN0 和 SQLWARN5 是 "W"（8-9），`WHENEVER SQLWARNING` 和 ORASTXTF 为 2 的 ORACA 都会看到它。
+- 数据库以同一警告 ORA-24344 结束其他语句时，指南没有说明这些字段的值：`CREATE` 类型、类型体或触发器，`CREATE FORCE VIEW`，`ALTER ... COMPILE`，以及 `EXECUTE IMMEDIATE` 或 `PREPARE` 的任何文本。这是 `USQ120` 点：默认情况下，数据库执行该语句之后程序停止。`--unspecified USQ120=measured` 设置同样的标志，并给出警告（[未写明的行为](../../unspecified-behaviour.md)）。
+- 使用描述文件的回答时，`sqlwarn = [5]` 设置这两个标志。没有 `sqlstate = "01000"` 时，SQLSTATE 仍为 00000：
+
+  ```toml
+  [[sql]]
+  statement = "CREATE PROCEDURE P1 ..."
+  sqlcode = 0
+  sqlstate = "01000"
+  sqlwarn = [5]
+  ```
+
+测试：`the_units_of_plsql_which_a_program_makes_6_15_8_9` 和 tests/oracle/packagebody（数据库；run、编译后的程序和 Java）、`create_package_body_of_pro_cobol`、`sqlwarn5_by_an_answer_8_9`、`replace_in_exec_sql_is_no_replace_statement`。
 
 以下也按决定不报告：
 

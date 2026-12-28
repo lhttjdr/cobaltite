@@ -7,7 +7,7 @@
 //! EXECSP of stored procedures, the cursors of their result sets, and GET NEXT RESULT SET; and SET OPTION,
 //! SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET DIAGNOSTICS. The others are refused.
 
-use super::database::bound;
+use super::database::bound_odbc as bound;
 use super::odbc::{self, Called, Changes, Column, ColumnKind, Concurrent, Connect, Diagnostic, OdbcError, Opening, Orientation, Param, Raw, Receiving, Reset, Scrolling, Way};
 use super::*;
 use crate::Datetime;

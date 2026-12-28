@@ -640,7 +640,8 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | `COMMIT ... RELEASE`、`ROLLBACK ... RELEASE`、その後 `CONNECT` | その実行時コンテキストでそのデータベース（AT）に開いたカーソルと、そこで準備した文を解放します。再び OPEN または PREPARE するまで、そのカーソルの FETCH と CLOSE、その文の EXECUTE と DESCRIBE、その文のカーソルの OPEN は、送る前に、どのレベルでも拒否します。回答でもデータベースでも同じです。結果を述べるページがないからです。CONNECT までは `USQ067` です | G 3-11、3-12、9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | 閉じたカーソルの `CLOSE` | CLOSE、COMMIT または ROLLBACK で閉じたカーソル：MODE=ORACLE または ANSI13 では 0、MODE=ANSI または ANSI14 では SQL-02114（SQLCODE -2114、SQLSTATE 24000）で、回答にもデータベースにも渡しません。COMMIT または ROLLBACK の後ではデータベースの文も閉じ、カーソルはその後 CLOSE で閉じたものとして扱います。一度も開いていない、または OPEN が失敗したカーソルの CLOSE は `USQ077` です（下記）。MODE=ANSI または ANSI14 ではどのレベルでも拒否します | G 14-22、Table 8-4（8-24）；Error Messages 19、154-2（SQL-02114）；Precompilers 1.8、Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 開いていないカーソルの `FETCH` | 一度も開いていない、OPEN が失敗した、CLOSE で閉じた、または上のとおり COMMIT か ROLLBACK で終了したカーソル：回答にもデータベースにも渡す前に拒否します。`USQ077` です。閉じたカーソルからは FETCH できませんが、その FETCH の結果を述べるページがないからです。`USQ077=unguaranteed` では従来どおり続けます：データベースでは Cobaltite が返す ORA-01001 "invalid cursor" で終わり、回答ではその回答を使います。この点に当たらないもの：COMMIT で終了した FOR UPDATE のカーソル（G 3-16）と、REQUEST BEGIN または END で終了したかもしれないカーソル | G 5-11、E-10、3-16；Error Messages 19、72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`、`statements_on_a_closed_cursor_usq077` |
-| ALTER、ANALYZE、AUDIT、COMMENT、CREATE、DROP、GRANT、NOAUDIT、RENAME、REVOKE、TRUNCATE | 失敗したときも含め、COMMIT と同じようにカーソルを終了します。Table 2-1 はデータ定義文の完全な一覧ではなく、ALTER SESSION を区別していません | G 3-11、E-57、Table 2-1、SQL Language Reference 23 第 10 章 | `defaults_of_pro_cobol` |
+| ALTER、ANALYZE、ASSOCIATE と DISASSOCIATE STATISTICS、AUDIT、COMMENT、CREATE、DROP、FLASHBACK、GRANT、NOAUDIT、PURGE、RENAME、REVOKE、TRUNCATE。EXECUTE IMMEDIATE でも同じ | 失敗したときも含め、COMMIT と同じようにカーソルを終了します | G 3-11、E-57、Table 2-1、SQL Language Reference 19 と 23 の第 10 章 | `the_statements_which_commit_by_themselves_2_1_3_11`、`defaults_of_pro_cobol` |
+| ALTER SESSION、ALTER SYSTEM、SET ROLE、EXPLAIN PLAN。ON COMMIT PRESERVE DEFINITION のない CREATE PRIVATE TEMPORARY TABLE。プライベート一時表の DROP TABLE と TRUNCATE TABLE | コミットしません。カーソルと LOB ロケータはそのままです。DROP と TRUNCATE では、名前が `ORA$PTT_`（PRIVATE_TEMP_TABLE_PREFIX の既定値）で始まる表をプライベート一時表とします。ほかの接頭辞では、この 2 つの文はコミットする文として扱います。そのあとの FOR UPDATE のカーソルの FETCH は拒否し、LOB が開いている間は文そのものも拒否します | G Table 2-1、"To control sessions"、SQL Language Reference 19 の第 10 章、CREATE TABLE、DROP TABLE、TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | 開いているカーソルの `OPEN` | MODE=ORACLE では開き直します。MODE=ANSI、ANSI14 または ANSI13 では SQL-02117（SQLCODE -2117、SQLSTATE 24000）で、回答にもデータベースにも行かず、カーソルは元の位置のまま開いています。これらのモードでは、REQUEST BEGIN または END が閉じたかもしれないカーソルの `OPEN` を、まだ開いているかを述べるページがないので、どのレベルでも拒否します。ただし、その後の COMMIT または ROLLBACK がオプションのとおりにカーソルを閉じた場合は除きます | G 14-22、5-11、8-24 の Table 8-4；Error Messages 19、154-3（SQL-02117）；Precompilers 1.8、Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
@@ -848,7 +849,29 @@ SQL マクロ（19）は `SQL_MACRO` で宣言します。この句は "can appe
 - `SQL_MACRO (SCALAR)` と `SQL_MACRO (TABLE)` は、`TYPE =>` の有無にかかわらず 21 より前に報告します（PL/SQL Language Reference 21c の 14-166）。
 - マクロの呼出しは報告しません。ほかの関数の呼出しと同じだからです。`FROM` の中で（表マクロ）、または 21 からはほかの関数が書ける所で（スカラー マクロ）。
 
-Pro*COBOL は `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` を埋め込みます（Pro\*COBOL Programmer's Guide 23、"Creating Stored Subprograms"、6-16、CALL Example、6-18、SQLWARN5、8-10；PL/SQL Language Reference 23、"CREATE PACKAGE Statement"、15-35 から 15-39、"CREATE PACKAGE BODY Statement"、15-39 から 15-41）。文法はパッケージを PL/SQL の規則で読みます。そのため `:=` は代入でホスト変数ではなく、ホスト変数は PL/SQL のブロックと同じく名前でバインドします。データベースは最後の `END` の後にセミコロンの付いたテキストを受け取ります。ブロックと同じく、文法はそのセミコロンを文の外に残します。テスト：`create_package_and_body_of_pro_cobol`（パーサ）、`create_package_body_of_pro_cobol`（インタプリタと Java）、tests/oracle/packagebody。
+Pro*COBOL には PL/SQL の単位を作る文を埋め込めます。`OR REPLACE` と、`EDITIONABLE` または `NONEDITIONABLE` は、あってもなくてもかまいません（Pro\*COBOL Programmer's Guide 10.2、"Creating Stored Subprograms"、6-15、6-16。PL/SQL Language Reference 23 の第 15 章）。
+
+| 単位 | プログラムでの書き方 | データベースが受け取るテキスト |
+| --- | --- | --- |
+| `PROCEDURE`、`FUNCTION`、`PACKAGE`、`PACKAGE BODY`、`TYPE BODY`、ブロックを持つ `TRIGGER` | 静的 | 最後の `END` の後にセミコロンが付く |
+| `TYPE`、`CALL` を持つ `TRIGGER` | 静的 | 末尾にセミコロンが付かない |
+| すべて | `EXECUTE IMMEDIATE` または `PREPARE` のテキスト | プログラムにあるとおり。`END` で終わる単位にはそこにセミコロンが必要で、なければデータベースは無効な単位を作ります。`CALL` を持つトリガーには付けられません |
+
+- 文法はパッケージを PL/SQL の規則で読みます。そのため `:=` は代入で、ホスト変数ではありません。
+- トリガーの `:NEW` と `:OLD` は、`EXECUTE IMMEDIATE`、または `PREPARE` と `EXECUTE` でだけ使えます。静的な文ではコロンの後の名前はホスト変数なので、`:NEW.A` は未定義として拒否されます。
+- コンパイルできない単位はエラーではありません。"The failure generates a warning, not an error"（6-16）。データベースはそれを無効なまま残します。手続き、関数、パッケージ、パッケージ本体の静的な `CREATE` のあとでは、SQLCODE は 0、SQLSTATE は 01000、SQLWARN0 と SQLWARN5 は "W" です（8-9）。`WHENEVER SQLWARNING` と、ORASTXTF が 2 の ORACA も、これに従います。
+- データベースがほかの文を同じ警告 ORA-24344 で終えたときの値を、ガイドは述べていません。型、型本体、トリガーの `CREATE`、`CREATE FORCE VIEW`、`ALTER ... COMPILE`、そして `EXECUTE IMMEDIATE` と `PREPARE` のすべてのテキストです。これは `USQ120` の点で、既定では、データベースが文を実行したあとにプログラムが止まります。`--unspecified USQ120=measured` は同じフラグを立て、警告を出します（[規定されていない動作](../../unspecified-behaviour.md)）。
+- 記述ファイルの回答では、`sqlwarn = [5]` がこの 2 つのフラグを立てます。`sqlstate = "01000"` がなければ、SQLSTATE は 00000 のままです。
+
+  ```toml
+  [[sql]]
+  statement = "CREATE PROCEDURE P1 ..."
+  sqlcode = 0
+  sqlstate = "01000"
+  sqlwarn = [5]
+  ```
+
+テスト：`the_units_of_plsql_which_a_program_makes_6_15_8_9` と tests/oracle/packagebody（データベース。run、コンパイルしたプログラム、Java）、`create_package_body_of_pro_cobol`、`sqlwarn5_by_an_answer_8_9`、`replace_in_exec_sql_is_no_replace_statement`。
 
 次も決定により報告しません：
 

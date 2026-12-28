@@ -189,7 +189,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。SQLCA を再定義する項目など、その記憶域の別の名前で見る場合も同じです。SQLCA 全体を転記するプログラムや渡すプログラムは拒否されませんが、警告が出ます。そのときの二つの値はプログラム自身が入れたもので、エラーの番号と重大度ではありません（[SQLCA 全体](sql.md#sqlca-全体)）。
 - -19701 など OpenESQL 自身のエラーには SQLSTATE がありません（hqm1742952528237）。SQLSTATE を参照するプログラムはそこで止まりますが、SQLCA 全体を転記するか渡すだけのプログラムは止まりません。
-- `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
+- `sqlwarn` は `SQLWARN2` から `SQLWARN4` を設定できます。5 は拒否します。OpenESQL の SQLCA では `SQLWARN5` は予約されています（iaf1742952518103）。
 
 まだ拒否するものは [compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) にあります。
 

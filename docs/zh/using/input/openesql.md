@@ -189,7 +189,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
 - `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们；通过其存储区的其他名称（如重定义 SQLCA 的项）查看时也一样。整体移动或传递 SQLCA 的程序不会被拒绝，但会得到警告：这时这两个字段是程序自己放入的内容，而不是错误的编号和严重程度（[整个 SQLCA](sql.md#整个-sqlca)）。
 - OpenESQL 自身的错误（如 -19701）没有 SQLSTATE（hqm1742952528237）。它使查看 SQLSTATE 的程序停止，但不使只整体移动或传递 SQLCA 的程序停止。
-- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
+- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`。5 会被拒绝：在 OpenESQL 的 SQLCA 中 `SQLWARN5` 是保留的（iaf1742952518103）。
 
 仍然拒绝的内容见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)。
 

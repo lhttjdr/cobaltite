@@ -830,7 +830,8 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `COMMIT ... RELEASE`, `ROLLBACK ... RELEASE`, then `CONNECT` | Free the cursors open at that database (AT) in that runtime context, and the statements prepared at it. Until OPEN or PREPARE again, FETCH and CLOSE of such a cursor, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it are refused before they are sent, at every level, with the answers as with the database: no page says what they give. Before CONNECT they are the point `USQ067` | G 3-11, 3-12, 9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | `CLOSE` of a closed cursor | A cursor which CLOSE, COMMIT or ROLLBACK closed: 0 with MODE=ORACLE or ANSI13, SQL-02114 (SQLCODE -2114, SQLSTATE 24000) with MODE=ANSI or ANSI14, without the answers or the database; after COMMIT or ROLLBACK it closes the statement at the database too, and the cursor then counts as closed by CLOSE. CLOSE of a cursor never opened, or whose OPEN failed, is the point `USQ077` (below); with MODE=ANSI or ANSI14 it is refused at every level | G 14-22, Table 8-4 on 8-24; Error Messages 19, 154-2 (SQL-02114); Precompilers 1.8, Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | `FETCH` of a cursor which is not open | Never opened, its OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as above: refused before anything goes to the answers or the database, the point `USQ077`, as a program cannot fetch from a closed cursor but no page says what the FETCH gives. With `USQ077=unguaranteed` it goes on as before: with the database it ends with ORA-01001 "invalid cursor", which Cobaltite gives; with the answers their answer is taken. Not the point: a cursor FOR UPDATE ended by COMMIT (G 3-16), and one which REQUEST BEGIN or END may have ended | G 5-11, E-10, 3-16; Error Messages 19, 72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077` |
-| ALTER, ANALYZE, AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE, TRUNCATE | End cursors as COMMIT does, also when they fail. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart | G 3-11, E-57, Table 2-1; SQL Language Reference 23, chapter 10 | `defaults_of_pro_cobol` |
+| ALTER, ANALYZE, ASSOCIATE and DISASSOCIATE STATISTICS, AUDIT, COMMENT, CREATE, DROP, FLASHBACK, GRANT, NOAUDIT, PURGE, RENAME, REVOKE, TRUNCATE, also by EXECUTE IMMEDIATE | End cursors as COMMIT does, also when they fail | G 3-11, E-57, Table 2-1; SQL Language Reference 19 and 23, chapter 10 | `the_statements_which_commit_by_themselves_2_1_3_11`, `defaults_of_pro_cobol` |
+| ALTER SESSION, ALTER SYSTEM, SET ROLE, EXPLAIN PLAN; CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION; DROP TABLE and TRUNCATE TABLE of a private temporary table | Do not commit: cursors and LOB locators stay as they are. For DROP and TRUNCATE a private temporary table is one whose name begins with `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX. With another prefix the two count as statements which commit: a FETCH of a cursor FOR UPDATE after them is refused, and so are they themselves while a LOB is open | G Table 2-1, "To control sessions"; SQL Language Reference 19, chapter 10, CREATE TABLE, DROP TABLE and TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | `OPEN` of an open cursor | Opens it again with MODE=ORACLE. With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 (SQLCODE -2117, SQLSTATE 24000), without the answers or the database, and the cursor stays open where it was. With these modes an OPEN of a cursor which REQUEST BEGIN or END may have closed is refused at every level, as no page says whether it is still open, unless a COMMIT or ROLLBACK after it closed the cursor as the options have it | G 14-22, 5-11, Table 8-4 on 8-24; Error Messages 19, 154-3 (SQL-02117); Precompilers 1.8, Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`, `defaults_of_pro_cobol`, `precompiler_options`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
@@ -1126,7 +1127,29 @@ The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the follow
 - `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
 - the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
 
-Pro*COBOL embeds `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` (Pro\*COBOL Programmer's Guide 23, "Creating Stored Subprograms", 6-16, the CALL Example, 6-18, and SQLWARN5, 8-10; PL/SQL Language Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement", 15-39 to 15-41). The grammar takes the package with the rules of PL/SQL, so `:=` is an assignment and not a host variable, and a host variable is bound by its name as in a block of PL/SQL. The database gets the text with the semicolon after its last `END`, which the grammar leaves outside the statement as it does for a block. Tests: `create_package_and_body_of_pro_cobol` (parser), `create_package_body_of_pro_cobol` (interpreter and Java), and tests/oracle/packagebody.
+Pro*COBOL embeds the statements which create a unit of PL/SQL, with or without `OR REPLACE` and `EDITIONABLE` or `NONEDITIONABLE` (Pro\*COBOL Programmer's Guide 10.2, "Creating Stored Subprograms", 6-15, 6-16; PL/SQL Language Reference 23, chapter 15):
+
+| Unit | In the program | The text which the database gets |
+| --- | --- | --- |
+| `PROCEDURE`, `FUNCTION`, `PACKAGE`, `PACKAGE BODY`, `TYPE BODY`, a `TRIGGER` with a block | Static | With the semicolon after its last `END` |
+| `TYPE`, a `TRIGGER` with `CALL` | Static | Without a semicolon at the end |
+| Any | The text of `EXECUTE IMMEDIATE` or `PREPARE` | As the program has it: a unit which ends with `END` needs its semicolon there, or the database makes it invalid; a trigger with `CALL` must have none |
+
+- The grammar takes a package with the rules of PL/SQL, so `:=` is an assignment and not a host variable.
+- `:NEW` and `:OLD` of a trigger are possible by `EXECUTE IMMEDIATE`, or `PREPARE` and `EXECUTE`, only. In a static statement a name after a colon is a host variable, and `:NEW.A` is refused as not defined.
+- A unit which does not compile is no error: "The failure generates a warning, not an error" (6-16). The database keeps it as invalid. After a static `CREATE` of a procedure, function, package or package body SQLCODE is 0, SQLSTATE 01000, and SQLWARN0 and SQLWARN5 are "W" (8-9), which `WHENEVER SQLWARNING` and an ORACA with ORASTXTF 2 see.
+- The guide does not tell what these have after any other statement which the database ends with the same warning, ORA-24344: `CREATE` of a type, type body or trigger, `CREATE FORCE VIEW`, `ALTER ... COMPILE`, and every text of `EXECUTE IMMEDIATE` or `PREPARE`. It is the point `USQ120`: the program stops there by default, after the database has executed the statement. `--unspecified USQ120=measured` sets the same flags, with a warning ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+- With the answers of a description, `sqlwarn = [5]` sets the two flags. SQLSTATE stays 00000 without `sqlstate = "01000"`:
+
+  ```toml
+  [[sql]]
+  statement = "CREATE PROCEDURE P1 ..."
+  sqlcode = 0
+  sqlstate = "01000"
+  sqlwarn = [5]
+  ```
+
+Tests: `the_units_of_plsql_which_a_program_makes_6_15_8_9` and tests/oracle/packagebody (the database; run, compiled and Java), `create_package_body_of_pro_cobol`, `sqlwarn5_by_an_answer_8_9`, `replace_in_exec_sql_is_no_replace_statement`.
 
 Not reported either, by decision:
 
