@@ -8,6 +8,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
+use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
@@ -44,6 +45,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
+        file_edges(g, places, model, q, ids, &cfgs[q]);
     }
 }
 
@@ -231,7 +233,7 @@ pub(crate) fn assign_of(p: &Program, select: &Rc<Tree>) -> Option<Assign> {
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
     let program = format!("program:{prog}");
     for file in &p.files {
-        let fd = format!("fd:{prog}/{}", file.name.to_uppercase());
+        let fd = fd_id(prog, &file.name);
         let at = file.select.as_ref().or(file.description.as_ref()).unwrap_or(&file.name_node);
         let mut props = places.of(at);
         props.insert("name".into(), json!(file.name.to_uppercase()));
@@ -268,6 +270,24 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
             g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
         }
     }
+}
+
+/// `READS` and `WRITES` from a statement to the files which it takes records from and puts them in; a GLOBAL file is of the
+/// program which describes it.
+fn file_edges(g: &mut Graph, places: &Places, model: &Model, q: usize, ids: &[String], cfg: &Cfg) {
+    for (step, files) in files_by_step(&model.programs, q) {
+        let Some(sid) = cfg.statements.get(&step) else { continue };
+        for ((owner, f), (reads, writes)) in files {
+            let fd = fd_id(&ids[owner], &model.programs[owner].files[f].name);
+            for (label, _) in [("READS", reads), ("WRITES", writes)].into_iter().filter(|x| x.1) {
+                g.edge(label, ("Statement", sid), ("FileDescription", &fd), places.unit());
+            }
+        }
+    }
+}
+
+fn fd_id(prog: &str, file: &str) -> String {
+    format!("fd:{prog}/{}", file.to_uppercase())
 }
 
 /// `READS` and `WRITES` from an EXEC SQL statement to its tables and columns.

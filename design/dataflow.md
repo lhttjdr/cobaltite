@@ -14,7 +14,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 | `crates/cobaltite-semantics/src/flow.rs` | `Flow`: the steps of a program and what follows each, with the case of the link | check, lint, graph, uses |
 | `crates/cobaltite-semantics/src/dataflow.rs` | Stores (files, tables, queues, maps, terminal) which a program reads and writes, and what goes in a CALL | `cobaltite dataflow`, graph |
 | `crates/cobaltite-graph/src/control.rs` | `Cfg`: the flow between statements only, basic blocks, `FLOWS_TO`, `PERFORMS` | graph |
-| `crates/cobaltite-graph/src/data.rs` | `USES`, `OVERLAPS`, `REACHES` with `Definitions`, `READS`, `WRITES` of SQL | graph |
+| `crates/cobaltite-graph/src/data.rs` | `USES`, `OVERLAPS`, `REACHES` with `Definitions`, `READS`, `WRITES` of SQL and of files | graph |
 | `crates/cobaltite-graph/src/sql.rs`, `cics.rs`, `mq.rs`, `calls.rs` | tables and columns, containers, parameters of the MQI, `CALLS` and `PASSES` | graph |
 
 ## Data and states
@@ -48,7 +48,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- Files: `READS` and `WRITES` to a file, keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012, 013, 016, 018, 020 to 028, 031, 033, 034, 177, 264 to 281, 290).
+- Files: keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012, 013, 016, 018, 020, 022 to 025, 031, 033, 034, 177, 266 to 278, 280, 290).
 - PERFORM: what it evaluates after a round (DFL-001, 007, 011, 019, 036 to 039, 282 to 285).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).

@@ -275,6 +275,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
+- `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件属于描述它的程序。
+  - `READS`：READ（HRLHLHPDFB02）和 RETURN（HRLHLHPDFB04）。
+  - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）和 RELEASE。
+  - SORT（HRLHLHPDFC04）和 MERGE：对 USING 文件是 `READS`，对 GIVING 文件是 `WRITES`。它们自己的文件（SD）有 USING 时得到 `WRITES`，有 GIVING 时得到 `READS`。
+  - GENERATE 和 TERMINATE：对报表的文件是 `WRITES`。
+  - OPEN、CLOSE、START、UNLOCK 和 INITIATE 不移动记录，两种边都没有。
 - 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。

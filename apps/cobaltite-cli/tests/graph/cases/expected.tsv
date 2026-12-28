@@ -58,27 +58,27 @@ defect	DFL018	reach M1.3:FS<M1.2
 defect	DFL019	reach 1:A<P1.1
 ok	DFL019	reach P1.1:A<P1.1
 defect	DFL020	uses 1=iw:RA iw:FS r:RK
-defect	DFL020	rw 1=R:F1
+ok	DFL020	rw 1=R:F1
 ok	DFL021	uses 1=iw:RA w:X iw:FS ia:RK
-defect	DFL021	rw 1=R:F1
+ok	DFL021	rw 1=R:F1
 defect	DFL022	uses 1=r:X w:RA iw:FS ir:RK
-defect	DFL022	rw 1=W:F1
+ok	DFL022	rw 1=W:F1
 defect	DFL023	uses 1=r:RA iw:FS ir:RK
 defect	DFL023	uses 2=iw:FS ir:RK
-defect	DFL023	rw 1=W:F1
-defect	DFL023	rw 2=W:F1
+ok	DFL023	rw 1=W:F1
+ok	DFL023	rw 2=W:F1
 defect	DFL024	uses 1=iw:RB ir:RL
 defect	DFL024	uses 2=r:RB ir:RL
-defect	DFL024	rw 1=R:F2
-defect	DFL024	rw 2=W:F2
+ok	DFL024	rw 1=R:F2
+ok	DFL024	rw 2=W:F2
 defect	DFL025	uses 1=r:RC ir:VL
 defect	DFL025	uses 2=iw:RC iw:VL
-defect	DFL026	rw 1=R:F1 W:F2 W:F3 R:S1 W:S1
-defect	DFL027	rw 1=R:F1 R:F2 W:F3 R:S1 W:S1
+ok	DFL026	rw 1=R:F1 W:F2 W:F3 R:S1 W:S1
+ok	DFL027	rw 1=R:F1 R:F2 W:F3 R:S1 W:S1
 ok	DFL028	uses P1.1=r:X w:SR
 ok	DFL028	uses P2.1=iw:SR w:Y
-defect	DFL028	rw P1.1=W:S1
-defect	DFL028	rw P2.1=R:S1
+ok	DFL028	rw P1.1=W:S1
+ok	DFL028	rw P2.1=R:S1
 ok	DFL029	reach 2:RD<1
 ok	DFL029	reach 3:RC<2
 ok	DFL030	reach 3:RA<1,2
@@ -488,7 +488,7 @@ ok	DFL263	reach 4:RA<1,2
 ok	DFL264	reach 6:RD<1
 ok	DFL265	uses N1.1=iw:RA
 ok	DFL265	reach N1.2:RA<N1.1
-defect	DFL265	rw N1.1=R:F1
+ok	DFL265	rw N1.1=R:F1
 defect	DFL266	uses 1=iw:RA iw:FS ir:RK ia:AK
 ok	DFL266	uses 2=iw:RA iw:FS ia:RK ia:AK
 ok	DFL266	uses 3=iw:RA iw:FS ia:RK ia:AK
@@ -559,8 +559,8 @@ ok	DFL279	reach 2:RB<
 defect	DFL280	reach 3:RB<1,2
 ok	DFL281	rw 1=
 ok	DFL281	rw 2=
-defect	DFL281	rw 3=W:F1
-defect	DFL281	rw 4=W:F1
+ok	DFL281	rw 3=W:F1
+ok	DFL281	rw 4=W:F1
 ok	DFL281	rw 5=
 defect	DFL282	uses 1=u:I r:C u:J r:L r:N
 defect	DFL282	reach 1:N<P1.1

@@ -397,6 +397,14 @@ How the edges are made:
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
+- `READS` and `WRITES` go from a statement that moves records to the `FileDescription`, without `host`, `into` and `from`. A
+  GLOBAL file belongs to the program that describes it.
+  - `READS`: READ (HRLHLHPDFB02) and RETURN (HRLHLHPDFB04).
+  - `WRITES`: WRITE (HRLHLHPDFC0E), REWRITE (HRLHLHPDFB05), DELETE (HRLHLHPDF80B) and RELEASE.
+  - SORT (HRLHLHPDFC04) and MERGE: `READS` of the USING files, `WRITES` of the GIVING files. Their own file (SD) gets `WRITES`
+    with USING and `READS` with GIVING.
+  - GENERATE and TERMINATE: `WRITES` of the files of the report.
+  - OPEN, CLOSE, START, UNLOCK and INITIATE move no record and have neither.
 - A write reaches a read when the statement which writes an item may be the last write of it before
   the statement which reads it, on some path through the control flow. It counts storage, not names:
   a write of a group reaches a read of an item in it, and a write of an item reaches a read of the

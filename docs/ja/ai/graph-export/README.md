@@ -275,6 +275,12 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
+- `READS` と `WRITES` は、レコードを移す文から `FileDescription` へ向かい、`host`、`into`、`from` を持たない。GLOBAL のファイルは、それを記述するプログラムのものである。
+  - `READS`：READ（HRLHLHPDFB02）と RETURN（HRLHLHPDFB04）。
+  - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）、RELEASE。
+  - SORT（HRLHLHPDFC04）と MERGE：USING のファイルは `READS`、GIVING のファイルは `WRITES`。文自身のファイル（SD）は、USING があれば `WRITES`、GIVING があれば `READS` を得る。
+  - GENERATE と TERMINATE：レポートのファイルは `WRITES`。
+  - OPEN、CLOSE、START、UNLOCK、INITIATE はレコードを移さず、どちらの辺も持たない。
 - 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
