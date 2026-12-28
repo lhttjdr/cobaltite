@@ -2,13 +2,13 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0962-json-indicating
+branch: t0962-json-indicating
 depends: [T0889]
 claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
 progress: 0

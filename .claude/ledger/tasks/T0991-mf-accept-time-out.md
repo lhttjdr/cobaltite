@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -32,7 +32,7 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 ## Time
 
 - 2026-12-29 07:42 → 2026-12-29 07:50 runtime-engineer
-- 2026-12-29 08:05 → 2026-12-29 08:27 runtime-engineer (with T0989)
+- 2026-12-29 08:05 → 2026-12-29 08:26 runtime-engineer (with T0989)
 
 ## Result
 
