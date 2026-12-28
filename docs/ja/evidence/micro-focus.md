@@ -991,7 +991,7 @@ Enterprise Developer と Visual COBOL の 3.0 ～ 5.0 は一部の図の描き�
 - ARITHMETIC：2.2 と 2.2 Update 1 は "$SET: 不可"（HRCDRHCDIR1A）、2.1 と 2.2 Update 2 からは "初期"。2.1 より前はすべて "$SET: No" です。1994 年の System Reference と、Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 と 4.2、Server Express 1.0、2.0、2.0.11 SP1、2.2 SP1 の cyadir がそうで、4.0 SP2、5.0、5.1 の cyadir は "$SET 不可" です。REUZE Developer 6.0d（レベル 14）の rhcdir1a と Studio Enterprise Edition 6.0 SP1（レベル 15）の HRCDRHCDIR1A も "$SET: No" です。レベル 13 のページはここになく、12 と 14 と同じに扱います。指定されたときコンパイラがどうするかを書いたページはありません。製品ごとに従います。
 - 2.3 のページにない値。T0400 から製品ごとに拒否します：NO-SOURCETABSTOP（HRCDRHCDIRCE、2.3 Update 1 から）、SIGN の方言とモードの値（HRCDRHCDIR61、2.3 Update 1 から）、COMP"opt"（HRCDRHCDIR1Z、2.3 Update 2 から）、RECMODE"RMCOBOL"（HRCDRHCDIR5H、2.3 Update 1 から）、CHECKDIV"ACOS" と "ISO2002"（HRCDRHCDIR1U、4.0 から）、DIALECT"ACU"（HRCDRHCDIR2P、2.3 Update 1 から）、NOPRINT-EXT（HRCDRHCDIR58、2.3 Update 1 から）。
 - INDD（HRCDRHCDIR3O）と USE（HRCDRHCDIR74）は 2.3 Update 2 で書き方が増えます。Cobaltite はどちらもすべての書き方で拒否します。
-- DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF）は T0401 から製品ごとに従います。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0、5.0 ～ 10.0 の日本語ページの項目一覧を 11.0 と項目ごとに比べました（`directive-sets/MF.toml` の `[[differs]]`）。
+- DIALECT の設定（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF）は T0401 から製品ごとに従います。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0、5.0 ～ 10.0 の日本語ページの項目一覧を 11.0 と項目ごとに比べました（`options.rs` の `MF_DIALECT_CHANGES`）。
   - 2.1 ～ 2.3 Update 2：OPT のない ALIGN、MF に FASTINIT がない、ANS85 とほとんどのメインフレーム方言に COMS85、HOSTNUMMOVE"2" と HOSTNUMCOMPARE"2"、RECMODE"COB370" と PERFORM-TYPE"COB370"、NOEXTINDEX と NOOLDSTRSUB、MF には NOFLAGCD、ANS85 に TRUNCCALLNAME"8" がない。
   - 2.1 ～ 2.2 Update 1 ではさらに：COMP5-BYTE-ORDER"NATIVE"（MF、ENTCOBOL、OS390、BS2000）、値のない INDD・OUTDD・STICKY-LINKAGE、FLAGCD"W"。2.3 Update 1 は ENTCOBOL に TRUNCCALLNAME"8" と HOSTFD を、DOSVS に HOSTFD を加えます。
   - 3.0 と 4.0：ANS85 とメインフレーム方言にまだ COMS85、HOSTNUMMOVE"2"、NOEXTINDEX。5.0：COMS85 なし。6.0 ～ 10.0 は 11.0 と同じ。
@@ -1173,7 +1173,7 @@ NOBWZSTAR は PICTURE に `*` がある項目の `BLANK WHEN ZERO` を拒否し�
 
 ## Micro Focus：レベル 16 より前の DIALECT"MF" と "ANS85"（T0420、2026-12-25）
 
-レベル 16 より下では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧に従います。上の T0424 の「変わりうる点」の段落と[レベル 13 ～ 15 の一覧の検索](#mf-directives-13-15)への答えです。一覧：`directive-sets/MF.toml` の `[[list]]`。テスト：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）と `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
+レベル 16 より下では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧に従います。上の T0424 の「変わりうる点」の段落と[レベル 13 ～ 15 の一覧の検索](#mf-directives-13-15)への答えです。コード：`options.rs` の `old_dialect_book`。テスト：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）と `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
 
 | レベルと製品 | 本 | 方言の働き |
 | --- | --- | --- |
@@ -1366,7 +1366,7 @@ UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最�
 | ED と VC 6.0 から 11.0 | 4.0 と同じ | 11.0 の HRCDRHCDIRB1、B2（ED には `FCDCAT` もある。Visual COBOL 6.0 の Readme に修正 #26440「TRUNC、BS2000-OFFLOAD および INFORETURN 指令の誤った記載」の訂正） |
 | ED 12.0（英語） | byc1742952256386：11.0 と同じ | oby1742953110336、ufl1742953110410：11.0 を Rocket の名前にしたもの（`ARITHMETIC"ROCKET"`、`PERFORM-TYPE"ROCKET"`、`NOLANGLEVEL`、`NOALTCOMMENT`） |
 
-3.0 から 12.0 の RM の一覧：`ALIGN"4 FIXED"`、`ASSIGN-PRINTER""`、`COMP"UNPACKED"`、`COMP1"BINARY"`、`COMP2"DECIMAL"`、`COMP-5"1"`、`COMP-6"3"`、`COPYSEARCH"RM"`、`COPYEXT",cbl,CBL"`、`DEFAULTCALLS"1024"`、`DISPLAY"CRT"`、`NOFASTINIT`、`FILETYPE"21"`、`FILESHARE`、`IBMCOMP`、`IDXFORMAT"21"`、`NOOLDINDEX`、`NOOPTIONAL-FILE`、`PARAMCOUNTCHECK`、`PERFORM-TYPE"RM"`、`RECMODE"RMCOBOL"`、`RETRYLOCK`、`RM"ANSI"`、`SEQUENTIAL"RECORD"`、`SIGN"TRAILING"`、`SIGN"EBCDIC"`、`NOTRUNC`。2.1 から 11.0 の BS2000 の一覧はすでに `directive-sets/MF.toml` にあります。レベル 11 から 15 の一覧は使っていません。そこではこの方言はいずれにせよ拒否されるためです。
+3.0 から 12.0 の RM の一覧：`ALIGN"4 FIXED"`、`ASSIGN-PRINTER""`、`COMP"UNPACKED"`、`COMP1"BINARY"`、`COMP2"DECIMAL"`、`COMP-5"1"`、`COMP-6"3"`、`COPYSEARCH"RM"`、`COPYEXT",cbl,CBL"`、`DEFAULTCALLS"1024"`、`DISPLAY"CRT"`、`NOFASTINIT`、`FILETYPE"21"`、`FILESHARE`、`IBMCOMP`、`IDXFORMAT"21"`、`NOOLDINDEX`、`NOOPTIONAL-FILE`、`PARAMCOUNTCHECK`、`PERFORM-TYPE"RM"`、`RECMODE"RMCOBOL"`、`RETRYLOCK`、`RM"ANSI"`、`SEQUENTIAL"RECORD"`、`SIGN"TRAILING"`、`SIGN"EBCDIC"`、`NOTRUNC`。2.1 から 11.0 の BS2000 の一覧はすでに `options.rs` の `MF_DIALECTS` と `DIALECT_DELTAS` にあります（T0401）。レベル 11 から 15 の一覧は使っていません。そこではこの方言はいずれにせよ拒否されるためです。
 
 ### DIALECT"RM" が変えるもの
 
