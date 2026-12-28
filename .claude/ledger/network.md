@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 03:12）
+# AOV 和 AOE（2026-12-29 03:13）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 87 个，剩余估计 154.5 h；有先后关系的 54 个，独立的 33 个。
+- 未完成 88 个，剩余估计 155.5 h；有先后关系的 54 个，独立的 34 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -94,6 +94,7 @@
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.1 h | 14.6 h | 13.1 h |  |
 | [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 卡住 | 1.3 h | 0 h | 1.3 h | 13.3 h | 14.6 h | 13.3 h |  |
 | [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 1.2 h | 0 h | 1.2 h | 13.4 h | 14.6 h | 13.4 h |  |
+| [T0938](tasks/T0938-windows-two-red-tests.md) | Windows 两个红测试 | 未开始 | 1 h | 0 h | 1 h | 13.6 h | 14.6 h | 13.6 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 卡住 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
