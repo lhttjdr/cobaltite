@@ -692,6 +692,15 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
     renewing it, as in the interpreter.
 - **STOP RUN** in a called program is the exception `StopRun`. `GOBACK` is a
   `return`, or the exception `GoBack` if it is inside of a performed paragraph.
+- **The exit status** of a translated program is that of `cobaltite run`:
+  - `StopRun` has the RETURN-CODE of the program which ends the run, whichever program the run started with (HRLHLHPDFC06). `main` takes
+    that, or what the first program gives back when it comes to its end, closes the files, and calls `Cobol.ends`.
+  - The class library of Micro Focus can end the run too (the system exception handler). It does not know a RETURN-CODE, so `run` of the
+    program or method which called the library gives `StopRun` its own (`StopRun.in`).
+  - A run-time error ends with 3, whatever RETURN-CODE has.
+  - On UNIX the system keeps the low 8 bits: 300 becomes 44.
+  - The tests write the code after what a program displays, where it is not 0 (`with_code` of `tests/common/mod.rs`), so each comparison
+    with the interpreter compares it. The cases are in `design/cases/calls.tsv`.
 - **STOP with a literal** is `Cobol.pause(text)`: it shows the text and waits for a line of the standard input, as
   the interpreter does (IBM SC27-8713-03, p. 457: the literal goes to the operator, and the program goes on after
   the operator). With a description of the input (`COBALTITE_INPUT`) it goes on at once, as there with one
@@ -799,26 +808,27 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   storage of the argument, an area as well, until its frame is given back, so the section also sees what it changes by
   the name of the argument; `BY CONTENT` copies into it. Control which goes on into such a section throws an `IllegalStateException`.
 - **RETURN-CODE** is one field for a program and those in it. Otherwise it is handed
-  on after each call if any of the programs uses it. For GnuCOBOL `CALL ... RETURNING` of a
+  on after each call if any of the programs uses it, or if a `CALL` without `GIVING` can call a program which has
+  `GIVING` after `GOBACK` or `EXIT PROGRAM` (Micro Focus). For GnuCOBOL `CALL ... RETURNING` of a
   program without `RETURNING` in its header moves its field to the item, and the one which calls
   keeps its own.
 - **The system area of Micro Focus:** a program which has no `RETURNING` in its header and
   `GIVING` after `GOBACK` or `EXIT PROGRAM` keeps the number given in `givenArea`, and
   `systemArea()` gives that, or else its RETURN-CODE.
   - After the call the item after `GIVING` or `RETURNING` gets it, or else the RETURN-CODE of
-    the program which called; the program which runs first gives it to `System.exit`.
-  - `STOP RUN GIVING` throws `Cobol.StopRun` with the number in `given`, which goes to `System.exit`
-    instead of a RETURN-CODE after the files are closed.
+    the program which called; the program which runs first gives it to `Cobol.ends`.
+  - `STOP RUN GIVING` throws `Cobol.StopRun` with the number, as a `STOP RUN` without it does with the RETURN-CODE.
   - An integer in `COMP-5` is given as its value; another item as its bytes, which
     `givenArea` has as `COMP-5` of the size of the area would, and `GIVING ADDRESS OF` as the
     address.
   - `givenKind` tells the type and usage of what was given, as the interpreter tells them
     apart: the item after `GIVING` of the `CALL` has to have the same, or the program ends,
     and gets the bytes (`area_kind` in `calls.rs`).
-  - An object reference after `RETURNING` of a `CALL` is refused, with a header too.
+  - An object reference after `RETURNING` of a `CALL` is refused, with a header too, and so is one after `GIVING` of `GOBACK`
+    or `EXIT PROGRAM`.
   - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
-  - RETURN-CODE gets them as a `MOVE` of what was given, which is refused for what is not an
-    integer.
+  - RETURN-CODE gets them as a `MOVE` of what was given, also of characters and edited numbers. A
+    binary item of 8 bytes without a sign (`P64`) gives its low 64 bits.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
     Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
   - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size, `BY VALUE` or after `RETURNING`, are refused.

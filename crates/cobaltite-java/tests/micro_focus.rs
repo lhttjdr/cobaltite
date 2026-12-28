@@ -366,11 +366,64 @@ fn giving_other_items() {
         with("GIVM1", "CALL 'GIVET' GIVING R DISPLAY 'NO' STOP RUN."),
         with("GIVM2", "MOVE 2 TO Z CALL 'MIXED' USING BY VALUE Z GIVING B DISPLAY 'NO' STOP RUN."),
         with("GIVM4", "CALL 'GIVEB' GIVING T DISPLAY 'NO' STOP RUN."),
+        // Characters which are no number, for RETURN-CODE.
+        with("GIVM3", "CALL 'GIVET' DISPLAY 'NO' STOP RUN."),
         with("GIVM", main),
     ];
     check_groups_by("mf-giving-items", &groups, &[], Dialect::MicroFocus);
-    let errors = translated_together(&with("GIVM3", "CALL 'GIVET' STOP RUN."), Dialect::MicroFocus).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("RETURN-CODE from what GGIVM3T gives back, T, which is not an integer")), "{errors:?}");
+}
+
+/// A CALL without GIVING gives RETURN-CODE what the program gave back, as a MOVE of it, whatever its type and usage, and that is
+/// the status of the run, also where no program names RETURN-CODE (HRLHLHPDF804, HRLHLHPDFC06). Characters which are no number
+/// end the run. GIV036 to GIV038 of design/cases/giving.tsv.
+#[test]
+fn given_back_without_giving_of_the_call_hrlhlhpdf804() {
+    let main = |id: &str, sub: &str| program(id, "", "", "", &format!("CALL '{sub}' DISPLAY 'on' STOP RUN."));
+    let shows = |id: &str, sub: &str| program(id, "", "", "", &format!("CALL '{sub}' DISPLAY RETURN-CODE STOP RUN."));
+    let cases = [
+        ("01 T PIC X(4) VALUE '0012'.", "GOBACK GIVING T.", Some(12)),
+        ("01 T PIC X(8) VALUE '00120000'.", "GOBACK GIVING T(1:4).", Some(12)),
+        ("01 T PIC X(8) VALUE '00120000'.", "EXIT PROGRAM GIVING T(1:4).", Some(12)),
+        ("01 T PIC ZZZ9.", "MOVE 42 TO T GOBACK GIVING T.", Some(42)),
+        ("01 T PIC 99/9.", "MOVE 123 TO T GOBACK GIVING T.", Some(123)),
+        ("01 T COMP-1.", "MOVE 42 TO T GOBACK GIVING T.", Some(42)),
+        ("01 T PIC 9(4)P.", "MOVE 120 TO T GOBACK GIVING T.", Some(120)),
+        ("01 T PIC 9(9) COMP-5.", "MOVE 4000000000 TO T GOBACK GIVING T.", Some(-294967296)),
+        ("01 T PIC S9(9) COMP.", "MOVE 300 TO T GOBACK GIVING T.", Some(300)),
+        ("01 T PIC X(4) VALUE 'wxyz'.", "GOBACK GIVING T.", None),
+        ("01 T USAGE POINTER.", "SET T TO NULL GOBACK GIVING T.", None),
+        ("01 T PIC X(4) VALUE '0012'.", "GOBACK GIVING ADDRESS OF T.", None),
+    ];
+    for (i, (item, end, code)) in cases.iter().enumerate() {
+        let sub = program(&format!("NOMS{i}"), item, "", "", end);
+        let Some(code) = code else {
+            let (what, group) = (format!("mf-given-no-number-{i}"), [vec![main(&format!("NOMM{i}"), &format!("NOMS{i}")), sub]]);
+            check_groups_by(&what, &group, &[], Dialect::MicroFocus);
+            let shown = common::java_shown(&what, &group, Dialect::MicroFocus).remove(0);
+            assert!(shown.starts_with("FAILED") && !shown.contains("not supported"), "{item} {end}: {shown}");
+            continue;
+        };
+        for (what, first) in [("status", main(&format!("NOMM{i}"), &format!("NOMS{i}"))), ("shown", shows(&format!("NOMN{i}"), &format!("NOMS{i}")))] {
+            let (what, group) = (format!("mf-given-{what}-{i}"), [vec![first, sub.clone()]]);
+            check_groups_by(&what, &group, &[], Dialect::MicroFocus);
+            let shown = common::java_shown(&what, &group, Dialect::MicroFocus).remove(0);
+            assert!(shown.trim_end().ends_with(&format!("ENDED WITH {code}")), "{item} {end}: {shown}");
+        }
+    }
+    // Two descriptions of one type and usage: the one which was given counts.
+    let two = "01 A PIC 9(4) VALUE 1234.\n01 B PIC S99V99 VALUE -12.34.\n01 K PIC 9 VALUE 0.";
+    let sub = program("NOMSTWO", two, "", "", "ADD 1 TO K IF K = 1 GOBACK GIVING A ELSE GOBACK GIVING B END-IF.");
+    let first = program("NOMMTWO", "", "", "", "CALL 'NOMSTWO' DISPLAY RETURN-CODE CALL 'NOMSTWO' DISPLAY RETURN-CODE STOP RUN.");
+    let group = [vec![first, sub]];
+    check_groups_by("mf-given-two", &group, &[], Dialect::MicroFocus);
+    let shown = common::java_shown("mf-given-two", &group, Dialect::MicroFocus).remove(0);
+    assert!(shown.contains("+000001234\n-000000012\n") && shown.trim_end().ends_with("ENDED WITH -12"), "{shown}");
+    // An object reference is no number either: run stops where it comes back, and Java, which has no bytes for it, refuses it before.
+    let object = [main("NOMMOBJ", "NOMSOBJ"), program("NOMSOBJ", "01 T OBJECT REFERENCE.", "", "", "GOBACK GIVING T.")].map(|p| format!("$SET OOCTRL(+P)\n{p}"));
+    let failure = common::interpreted_failure(&object, Dialect::MicroFocus);
+    assert!(failure.contains("T does not have a valid number in it"), "{failure}");
+    let errors = translated_together(&object, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert_eq!(errors, ["not supported in Java: GIVING of T, an object reference, which has no bytes in Java"]);
 }
 
 /// An item which is not a number after RETURNING of the CALL gets the one of the header, of the same description

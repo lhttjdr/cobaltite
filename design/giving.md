@@ -45,7 +45,8 @@ RETURN-CODE is not changed by `GIVING`. Without `GIVING` the area gets RETURN-CO
 | STOP RUN with an item which is not COMP-5, with a part, a pointer or an address; with `SIZE` | when the program is lowered |
 | A part whose computed length is not that of the area | the statement |
 | A part or a pointer given to the system by GOBACK | the statement |
+| An object reference, in Java, which has no bytes for it; `run` ends with error 163 where RETURN-CODE gets it | when the program is translated |
 
 ## Known limits
 
-- A compiled program ends at a CALL without `GIVING` of a program which gave back characters or a pointer; `run` moves them to RETURN-CODE. Not yet, as the move of the runtime takes the area as a number.
+- A compiled program ends at a CALL without `GIVING` of a program which gave back characters or a pointer; `run` and Java move them to RETURN-CODE. Not yet, as the move of the runtime takes the area as a number.

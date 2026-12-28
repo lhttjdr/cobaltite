@@ -286,6 +286,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 50 以上のセグメントの各段落は、制御がほかのセグメントから（`PERFORM`、`GO TO`、前のセグメントの終わりから）入ってきたときにその `GO TO` を新しくし、自分の番号を入れます。ほかの段落は 0 を入れます。
   - 実行したものから戻った制御は、インタプリタと同じく、新しくせずにそのセグメントに戻ります。
 - 呼び出されたプログラムの中の **STOP RUN** は例外 `StopRun` です。`GOBACK` は `return`、または実行中の段落の中にある場合は例外 `GoBack` です。
+- 翻訳したプログラムの**終了コード**は `cobaltite run` と同じです。
+  - `StopRun` は、実行がどのプログラムから始まったかにかかわらず、実行を終えたプログラムの RETURN-CODE を持ちます（HRLHLHPDFC06）。`main` はその値か、最初のプログラムが終わりまで進んだときに返す値を取り、ファイルを閉じて `Cobol.ends` を呼びます。
+  - Micro Focus のクラスライブラリも実行を終えることがあります（システム例外ハンドラー）。ライブラリは RETURN-CODE を知らないので、ライブラリを呼んだプログラムやメソッドの `run` が自分の値を `StopRun` に渡します（`StopRun.in`）。
+  - 実行時エラーは、RETURN-CODE の値にかかわらず 3 で終わります。
+  - UNIX ではシステムが下位 8 ビットだけを残します。300 は 44 になります。
+  - 終了コードが 0 でない場合、テストはそれをプログラムの表示の後に書きます（`tests/common/mod.rs` の `with_code`）。そのため、インタプリターとのどの比較も終了コードを比べます。ケースは `design/cases/calls.tsv` にあります。
 - **リテラル付きの STOP** は `Cobol.pause(text)` です。インタプリターと同じく、テキストを表示して標準入力の 1 行を待ちます（IBM SC27-8713-03、457 ページ：リテラルはオペレーターに伝えられ、オペレーターの介入の後に続きます）。入力の記述（`COBALTITE_INPUT`）があるときはすぐに続けます。これはインタプリターで `accept = "standard-input"` のない記述と同じです。`main` はプログラムの開始前に記述を読み、このキーはそこで、何も実行しないうちに拒否します。別に翻訳して、その `main` を通らずに（Java のコードなどから）始めたプログラムは、最初の文の前に記述を読みます（`Cobol.describe`、テスト `stop_with_a_literal`、T0461）。画面を使う実行では拒否します。Java には画面がありません。
 - **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。
 
@@ -321,15 +327,15 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - 中のプログラムはそれぞれオブジェクトを一つ持ちます。インタプリタがそれらに記憶域を一つしか持たないためです。
   - ポインタを使うもの、または節の `BY REFERENCE` のパラメータを持つものの呼び出しは拒否します。インタプリタがそのようなフレームにアドレスを与えないためです。
 - Micro Focus の**パラメータ付きの節**は、ほかの節と同じくメソッドです。パラメータ、RETURNING の項目、DECLARE の項目はフィールドです。PERFORM（関数としての節も）は、引数をローカル変数に計算し、節のフィールドを別のローカル変数に保持し、パラメータを設定してメソッドを呼び、フィールドを元に戻します。そのため節は自分自身を実行できます（`sections.rs`）。`BY REFERENCE` のパラメータは、引数（これも領域です）の記憶域を共有する `Cobol.Area` で、フレームが戻されるまでそうなので、節が引数の名前で変えたものも見えます。`BY CONTENT` は写します。制御がそのような節に入ると `IllegalStateException` を投げます。
-- **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
+- **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、または `GIVING` のない `CALL` が、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムを呼ぶ可能性がある場合（Micro Focus）、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
 - **Micro Focus のシステム領域：** 見出しに `RETURNING` がなく、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムは、与えた数を `givenArea` に保持し、`systemArea()` はそれを、なければそのプログラムの RETURN-CODE を返します。
-  - 呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `System.exit` に渡します。
-  - `STOP RUN GIVING` は、その数を `given` に持つ `Cobol.StopRun` を投げます。ファイルを閉じた後、RETURN-CODE の代わりにそれが `System.exit` に渡ります。
+  - 呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `Cobol.ends` に渡します。
+  - `STOP RUN GIVING` は、その数を持つ `Cobol.StopRun` を投げます。`GIVING` のない `STOP RUN` が RETURN-CODE を持って投げるのと同じです。
   - `COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。
   - `givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。
-  - `CALL` の `RETURNING` の後の項目がオブジェクト参照なら拒否します。見出しに `RETURNING` があるときも同じです。
+  - `CALL` の `RETURNING` の後の項目がオブジェクト参照なら拒否します。見出しに `RETURNING` があるときも、`GOBACK` や `EXIT PROGRAM` の `GIVING` の後がオブジェクト参照のときも同じです。
   - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
-  - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
+  - RETURN-CODE は与えたものの `MOVE` としてそれを受け取ります。文字や編集数字でも同じです。符号のない 8 バイトの 2 進項目（`P64`）は下位 64 ビットを与えます。
   - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
   - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と、`BY VALUE` または `RETURNING` の後の大きさの違う 2 進項目の複写は拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。

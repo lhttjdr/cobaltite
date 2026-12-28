@@ -31,20 +31,51 @@ final class Cobol {
     private Cobol() {
     }
 
-    /** Ends the program from anywhere in it. */
+    /** Ends the run from anywhere in it. */
     static final class StopRun extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
-        /** [MF] What GIVING of STOP RUN gives the system instead of RETURN-CODE (HRLHLHPDFC06), or null. */
-        final transient Integer given;
+        /**
+         * What the system gets: the RETURN-CODE of the program which ends the run, or [MF] what GIVING of its STOP RUN
+         * gives instead (HRLHLHPDFC06).
+         */
+        final int code;
+        /** The class library ended the run, which does not know the program that called it. */
+        private final boolean isOfLibrary;
 
+        /** Of a program whose RETURN-CODE is 0. */
         StopRun() {
-            this(null);
+            this(0);
         }
 
-        StopRun(Integer given) {
+        StopRun(int code) {
+            this(code, false);
+        }
+
+        private StopRun(int code, boolean isOfLibrary) {
             super("STOP RUN", null, false, false);
-            this.given = given;
+            this.code = code;
+            this.isOfLibrary = isOfLibrary;
+        }
+
+        static StopRun ofLibrary() {
+            return new StopRun(0, true);
+        }
+
+        /** The same in a program which called the class library: it is the one which ends the run, with this RETURN-CODE. */
+        StopRun in(int returnCode) {
+            return isOfLibrary ? new StopRun(returnCode) : this;
+        }
+    }
+
+    /** The code of the last run which ended, where {@link #exits} is false. */
+    static int ended;
+
+    /** The end of a run: the system gets this code. */
+    static void ends(int code) {
+        ended = code;
+        if (exits && code != 0) {
+            System.exit(code);
         }
     }
 
@@ -12139,7 +12170,7 @@ final class Cobol {
             if (typedLine() == null) {
                 throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
             }
-            throw new StopRun();
+            throw StopRun.ofLibrary();
         }
 
         /** [MF] An object which an exception handler is registered for: one of a class written in COBOL, or its class object (20.2.3). */

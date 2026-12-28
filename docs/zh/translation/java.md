@@ -286,6 +286,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 段号从 50 起的段的每个段落，在控制从另一个段进来时（通过 `PERFORM`、`GO TO` 或从前一个段的末尾）更新它的 `GO TO`，并把自己的段号放进去；其他段落放 0。
   - 从被执行的内容返回的控制回到原来的段，不更新它，与解释器相同。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
+- 翻译后程序的**退出码**与 `cobaltite run` 的相同：
+  - `StopRun` 带有结束运行的那个程序的 RETURN-CODE，与运行从哪个程序开始无关（HRLHLHPDFC06）。`main` 取这个值，或者取第一个程序运行到末尾时交回的值，然后关闭文件并调用 `Cobol.ends`。
+  - Micro Focus 的类库也能结束运行（系统异常处理程序）。它不知道 RETURN-CODE，所以由调用类库的程序或方法的 `run` 把自己的 RETURN-CODE 交给 `StopRun`（`StopRun.in`）。
+  - 运行时错误以 3 结束，不管 RETURN-CODE 是什么。
+  - 在 UNIX 上系统只保留低 8 位：300 变成 44。
+  - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`，T0461）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 
@@ -321,15 +327,15 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 的参数是一个与实参（同样是区域）共享存储的 `Cobol.Area`，直到其框架被恢复为止，所以节按实参名称修改的内容它也能看到；`BY CONTENT` 复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
+- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。
-  - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。
-  - `STOP RUN GIVING` 抛出 `Cobol.StopRun`，其 `given` 中是该数；关闭文件之后，它代替 RETURN-CODE 交给 `System.exit`。
+  - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `Cobol.ends`。
+  - `STOP RUN GIVING` 抛出带有该数的 `Cobol.StopRun`，与不带它的 `STOP RUN` 带着 RETURN-CODE 抛出一样。
   - `COMP-5` 的整数按其值给出；其他数据项按其字节给出，`givenArea` 像该区大小的 `COMP-5` 那样保存这些字节；`GIVING ADDRESS OF` 给出地址。
   - `givenKind` 按解释器的区分方式说明所给内容的类型和用法：`CALL` 的 `GIVING` 后的数据项必须与之相同，否则程序结束，相同时得到这些字节（`calls.rs` 中的 `area_kind`）。
-  - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此。
+  - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此；`GOBACK` 或 `EXIT PROGRAM` 的 `GIVING` 之后是对象引用时同样拒绝。
   - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
-  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
+  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，字符和编辑数字也是如此。8 字节的无符号二进制数据项（`P64`）给出其低 64 位。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
   - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本，以及 `BY VALUE` 或 `RETURNING` 之后大小不同的二进制数据项的副本被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。

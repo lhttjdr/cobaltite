@@ -48,7 +48,7 @@ Micro Focus については、その Language Reference によります：
   - 実行の状態として、HRLHLHPDFC06 はオペレーティングシステムが期待する型と用途を求めており、ほかのものから何が渡されるかは示していません。そのため `STOP RUN` は `COMP-5` の項目だけを受け付け、最初に実行されるプログラムの `GOBACK` は、項目の一部とポインターを、そこに達したときに拒否します。
   - `STOP RUN` の整数の後の `SIZE` は拒否されます：構文図にしかないからです（HRLHLHPDFC20IMG）。
 - `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。`RETURNING` を持つプログラムでは、IBM と同じく、両方の項目の記述が同じでなければなりません。
-  - 未対応：文字、項目の一部、`USAGE POINTER` の項目、`ADDRESS OF` が、`GIVING` のない `CALL` に返される場合。`run` はそれを `RETURN-CODE` に移します。コンパイルしたプログラムはそこでメッセージを出して終わり、Java はプログラムを拒否します。
+  - コンパイルしたプログラムでは未対応：文字、項目の一部、`USAGE POINTER` の項目、`ADDRESS OF` が、`GIVING` のない `CALL` に返される場合。`run` と Java はそれを `RETURN-CODE` に移します。コンパイルしたプログラムはそこでメッセージを出して終わります。
 - プログラムまたはメソッドの見出しの `RETURNING` の項目は、`CALL` または `INVOKE` の `RETURNING` の後の項目の記憶域そのものです："the storage for the returning item is allocated in the activating source unit"（HRLHLHDPF602、古い版では HRLHLHPDF307、[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字でもほかの項目でも、どの版でも同じです（T0661）：
   - 呼ばれるプログラムからは、項目がもともと持つ値が見えます。2 回目の呼び出しでも、再帰呼び出しでも同じです。項目を設定しなければ、値はそのまま残ります。
   - そこに入れたものはすぐに反映され、別の名前からも見えます。たとえば `USING` の後にもある同じ項目や、メソッドが使うオブジェクトのデータです。
@@ -70,7 +70,7 @@ Micro Focus については、その Language Reference によります：
   - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
 - <a id="objects-after-returning"></a>Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
-- Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただし、整数でないもの（`GIVING` の後の英数字項目など）から `RETURN-CODE` を得ることは拒否します。
+- Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。ただしオブジェクト参照は、実行の前に拒否します。
 
 <a id="the-call-convention-1024"></a>
 ### 呼び出し規則 1024

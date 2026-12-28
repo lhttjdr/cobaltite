@@ -487,6 +487,17 @@ fn whenever_of_pro_cobol() {
     assert_eq!((out.as_str(), result), ("ERR\nDONE\nB\n", Ok(0)));
 }
 
+/// WHENEVER ... STOP in a called program ends the run as STOP RUN there (Pro*COBOL Programmer's Guide 12.2, 8-14): with the
+/// RETURN-CODE of that program, not of the caller (Enterprise COBOL 6.4 Language Reference, PDF p. 485). calls-335 of
+/// design/cases/calls.tsv.
+#[test]
+fn whenever_stop_in_a_called_program_8_14() {
+    let called = source("SQL{WHENEVER SQLERROR STOP}. MOVE 4 TO RETURN-CODE. SQL{DELETE FROM T1}. DISPLAY 'NOT HERE'.").replace("PROGRAM-ID. P.", "PROGRAM-ID. B.");
+    let models = [source("MOVE 9 TO RETURN-CODE. CALL 'B'. DISPLAY 'NOT HERE'. STOP RUN."), called].map(|s| model_with(&s, Some(OracleOptions::default())));
+    let (out, result, _) = ran(&models, true, Some(&description(&answer("DELETE FROM T1", "sqlcode = -1"))));
+    assert_eq!((out.as_str(), result), ("", Ok(4)));
+}
+
 /// Pro*COBOL: WHENEVER ... DO PERFORM puts a PERFORM of the paragraph after each SQL statement in its
 /// scope (Pro*COBOL Programmer's Guide 12.2, 8-14), for which "the usual rules for PERFORMing a
 /// paragraph or section apply" (8-15); an action which names what is not in the program unit is an
