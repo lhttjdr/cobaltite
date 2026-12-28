@@ -2,7 +2,7 @@
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
 short: OpenTP1 两个程序同时运行
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high
@@ -92,6 +92,7 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 2026-12-29 01:24 runtime-engineer: all committed; precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
 - 2026-12-29 01:30 rules-reviewer: RETURN, first review of 385ff539e and 6fe3e906b (read only, nothing run): the call which takes a DAM file checks its blocks against the count from the start of the run (data.rs:1155 before :914), so WRIT can write past the end of a file which became shorter; the refusal of a damaged file at its first use has no test; first run with READ 'M', FCHU or OPEN 'F' only, and two limits of the guide, have no test.
 - 2026-12-29 01:59 runtime-engineer: all 5 points of Review 1 corrected in e44882aa6 (Answers below). precheck of e44882aa6 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 98, description 85, interp lib 2, runtime 210, rules 31, 0 failed. Also on e44882aa6: two_runs 80, mf_record_locks 41, mf_one_path 27, micro_focus_conventions 27, described 13, 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows. Proof on 8b4722a43 with the new tests: 2 of 6 fail there (blocks_are_counted_again, the_number_of_a_record_locked), the 4 others cover what was already right.
+- 2026-12-29 02:01 rules-reviewer: PASS, second review of e44882aa6 (read only, nothing run): all 5 points dealt with. May follow: design step 2 is wrong on the order (the lock now comes before 01600, 01604, 01605, 01641 of DAM); the second count check in has_blocks (data.rs:1181) can never fire, as has_file does not count again; `.new` has the default permissions until it is whole (data.rs:489, missed before).
 
 ## Result
 

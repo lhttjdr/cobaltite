@@ -2,7 +2,7 @@
 id: T0675
 title: Micro Focus - OpenTP1 processes on the same store and record locks (split piece 6)
 short: OpenTP1 多进程记录锁
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high
@@ -60,6 +60,7 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 - 2026-12-29 01:24 runtime-engineer: precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
 - 2026-12-29 01:30 rules-reviewer: RETURN, first review of a0798ed80 (read only, nothing run): UFI037 between processes is no case and its message still names the run unit; the guide says that the next I/O frees a lock, which is wrong for files which lock several records; EXTEND, line sequential, UFI028 and multiple locks between processes are possible now and have no case. By reading, every test of the locks fails without the fix, at the second OPEN.
 - 2026-12-29 01:59 runtime-engineer: all 4 points of Review 1 corrected in e44882aa6 (Answers below). precheck of e44882aa6 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 98, description 85, interp lib 2, runtime 210, rules 31, 0 failed. Also on e44882aa6: two_runs 80, mf_record_locks 41, mf_one_path 27, micro_focus_conventions 27, described 13, 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows. The new tests against 385ff539e, before the fix: 9 of 12 fail, among them every test of the locks between processes.
+- 2026-12-29 02:01 rules-reviewer: PASS, second review of e44882aa6 (read only, nothing run): all 4 points dealt with, UFI037 names the process at the default and gives 9/068 at unguaranteed. May follow: is_locked_elsewhere is not reset when the lock is one of another run, so UFI037 can then name a process of this run (keyed.rs:1936, interp files.rs:206).
 
 ## Result
 

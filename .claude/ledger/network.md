@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:00）
+# AOV 和 AOE（2026-12-29 02:02）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 77 个，剩余估计 121.7 h；有先后关系的 41 个，独立的 36 个。
+- 未完成 78 个，剩余估计 121.4 h；有先后关系的 43 个，独立的 35 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -24,7 +24,7 @@
 | [T0880](tasks/T0880-graph-places-and-index-names.md) | 数据流：重叠、INITIALIZE | 未开始 | 4 h | 8 h | 12 h | 8 h | 12 h | **0** | T0878, T0879（排队） |
 | [T0881](tasks/T0881-graph-cics-and-reports.md) | 数据流：CICS、报表 | 未开始 | 3 h | 12 h | 15 h | 12 h | 15 h | **0** | T0878, T0880（排队） |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h |  |
-| [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 进行中 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h | T0658 |
+| [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 审查或修改 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h | T0658 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 7 h | 10 h | 7 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 10 h | 15 h | 7 h | T0717, T0718, T0873 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 8 h | 10 h | 8 h |  |
@@ -46,12 +46,14 @@
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | EXIT PROGRAM GIVING | 审查或修改 | 0 h | 0 h | 0 h | 12.4 h | 12.4 h | 12.4 h |  |
 | [T0866](tasks/T0866-mf-giving-reference-modified.md) | GIVING 部分引用 | 进行中 | 0.6 h | 0 h | 0.6 h | 12.4 h | 13 h | 12.4 h | T0858 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 未开始 | 2 h | 0.6 h | 2.6 h | 13 h | 15 h | 12.4 h | T0866 |
-| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 审查或修改 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
+| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 待合并 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 未开始 | 2.5 h | 0 h | 2.5 h | 12.5 h | 15 h | 12.5 h | T0873, T0670 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.9 h | 15 h | 12.9 h | T0853 |
+| [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 待合并 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0698 |
-| [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0867（排队） |
+| [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0670, T0675 |
+| [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 1.7 h | 0 h | 1.7 h | 13.3 h | 15 h | 13.3 h | T0867（排队） |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 13.5 h | 13.5 h | 13.5 h |  |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.5 h | 15 h | 13.5 h | T0859, T0670 |
 | [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 未开始 | 0.8 h | 0.6 h | 1.4 h | 14.2 h | 15 h | 13.6 h | T0866 |
@@ -71,7 +73,6 @@
 | [T0598](tasks/T0598-mf-rm-files.md) | RM 状态码和锁 | 未开始 | 2.4 h | 0 h | 2.4 h | 12.6 h | 15 h | 12.6 h |  |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | 13～15 级内部函数 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0789](tasks/T0789-mf-bit-expressions.md) | USAGE BIT 其余部分 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
-| [T0870](tasks/T0870-audit-procobol-host-variables.md) | 补查：宿主变量 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0872](tasks/T0872-audit-plan.md) | 补查总计划 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0892](tasks/T0892-audit-strings-functions.md) | 补查：字符串和函数 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0893](tasks/T0893-audit-tables-sort.md) | 补查：表和排序 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
@@ -98,5 +99,5 @@
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 14.8 h | 15 h | 14.8 h |  |
 | [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL 绑定长度 | 审查或修改 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h |  |
 | [T0652](tasks/T0652-graph-with-interval-tests.md) | 图里的 SQL 测试 | 待合并 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h |  |
-| [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 审查或修改 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h |  |
 | [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 事件 | 待合并 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h |  |
+| [T0870](tasks/T0870-audit-procobol-host-variables.md) | 补查：宿主变量 | 审查或修改 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h |  |

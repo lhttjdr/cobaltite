@@ -15,3 +15,5 @@ batch	task	first review	cause of each return
 291	T0659	return	docs only: rows wider than their tests, design page missing
 291	T0570	return	case missed (bytes of the database set; host tables beside scalars); point not reached by a test
 291	T0698	return	case missed (order of release and words; two files; evidence by rule)
+291	T0670	pass	second review
+291	T0675	pass	second review

@@ -2,19 +2,19 @@
 id: T0867
 title: Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it
 short: 数据流：CALL RETURNING
-state: running
+state: review
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 57
+actual_min: 84
 progress: 100
 depends: [T0658]
 claims: [cobaltite-semantics uses.rs, graph export of CALL, docs/ai/graph-export]
 commits: [826dd910d, ae51ff614, 2a690a77c, 91e05e1c5]
-updated: 2026-12-29 01:27
+updated: 2026-12-29 02:01
 ---
 
 ## Brief
@@ -79,7 +79,7 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 
 ## Time
 - 2026-12-29 00:30 → 01:27 grammar-engineer (57 min)
-- 2026-12-29 01:34 → (open) grammar-engineer
+- 2026-12-29 01:34 → 02:01 grammar-engineer (27 min)
 
 ## Log
 - 2026-12-29 00:31 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
@@ -102,6 +102,8 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 - FORMAT is 21: `passing` `returning` is a new value; T0658 alone would have stayed at 20.
 - 6fc4f17eb and 826dd910d fail dialect_questions on their own; ae51ff614 corrects it. The tip is green.
 - Tests in the pool: precheck of ae51ff614 with tests ok (405 passed, 0 failed, 2 ignored), and a second run in semantics, lint, backend, lsp and cli, partly the same tests: 173 passed, 0 failed; precheck --no-tests of the tip 2a690a77c ok. Not run: golden, NIST, the whole workspace.
+
+- Tip 6688c0d7d: precheck with tests ok (410 passed, 0 failed, 2 ignored); lint, lsp, backend and the lint and calls tests of the cli: 160 passed, 0 failed. Not run: golden, NIST, the whole workspace.
 
 ## Notes for others
 - By reading, not run, on main too: `Done.reads` is `reads || needs`, and an ADD is no read, so for SUB `IF V = 1 MOVE 2 TO P. ADD 1 TO P.` the data flow may lack the way from the argument into SUB (calls.rs `passed`).
