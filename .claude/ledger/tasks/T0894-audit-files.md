@@ -3,7 +3,7 @@ id: T0894
 title: Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys
 short: 补查：文件
 after: [T0670]
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0894-audit-files
@@ -12,9 +12,11 @@ depends: []
 claims: [design/cases/files.tsv, design/files.md, apps/cobaltite-cli/tests/file_cases.rs, apps/cobaltite-cli/tests/file_cases.txt]
 size: M
 estimate_h: 2
-actual_min: 18
-progress: 60
-updated: 2026-12-29 01:59
+actual_min: 45
+finished: 2026-12-29 02:27
+commits: [5ba0e10a8]
+progress: 100
+updated: 2026-12-29 02:27
 ---
 
 ## Brief
@@ -27,7 +29,7 @@ Area: sequential, line sequential, relative and indexed files in one run: each s
 
 - 2026-12-29 01:27 → 2026-12-29 01:34 runtime-engineer (7 min)
 - 2026-12-29 01:48 → 2026-12-29 01:59 runtime-engineer (11 min; paused for the hand-back of T0670 and T0675)
-- 2026-12-29 02:00 → (open) runtime-engineer
+- 2026-12-29 02:00 → 2026-12-29 02:27 runtime-engineer (27 min)
 
 ## Cases
 
@@ -35,6 +37,7 @@ Area: sequential, line sequential, relative and indexed files in one run: each s
 
 - 2026-12-29 01:34 runtime-engineer: pages read, about 200 rows drafted from them (scratchpad t0894/rows.py, b.py), nothing run yet; paused for the returns of T0670 and T0675.
 - 2026-12-29 01:59 runtime-engineer: test, programs and table (233 rows) are in the worktree, not committed. First run of all rows: 31 of 230 differed, 5 of these through mistakes of the draft, corrected by the pages. The second run is under way. Left: read it, design/files.md, the defects here, precheck.
+- 2026-12-29 02:27 runtime-engineer: committed 5ba0e10a8. precheck against 2dc5767bc ok: rules 31, file_cases 2 passed, 0 failed. The last run before the commit: 241 rows, nothing skipped. The disk of the pool machine was full at 02:11; only my own folders were removed (t-t0670, src-t0670).
 
 ## Defects
 
