@@ -1,6 +1,7 @@
 ---
 id: T0598
 title: "RM status codes, locks and clauses under DIALECT\"RM\" (R5, split b)"
+short: RM 状态码和锁
 owner: runtime-engineer
 priority: high
 size: M
