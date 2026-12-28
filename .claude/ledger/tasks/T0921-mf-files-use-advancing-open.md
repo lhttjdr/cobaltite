@@ -11,11 +11,11 @@ depends: [T0894, T0920]
 claims: []
 size: M
 estimate_h: 6
-progress: 95
+progress: 90
 started: 2026-12-29 04:17
-updated: 2026-12-29 06:44
+updated: 2026-12-29 07:08
 commits: [c2f7b4ab8, 02ff8ca15]
-actual_min: 131
+actual_min: 149
 ---
 
 ## Brief
@@ -42,7 +42,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 04:17 → 2026-12-29 04:20 runtime-engineer (paused for T0920)
 - 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
 - 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
-- 2026-12-29 06:50 → (open) runtime-engineer (review 1)
+- 2026-12-29 06:50 → 2026-12-29 07:08 runtime-engineer (review 1, written, not compiled)
 
 ## Log
 
@@ -54,6 +54,8 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 
 - 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck of 02ff8ca15 against 3f53c385f: ok (all six steps).
 
+- 2026-12-29 07:08 Review 1: all eight points written in the worktree, uncommitted, never compiled. Next, on a pool machine: regenerate Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1, cobaltite-java --test unspecified) and hashes.tsv (COBALTITE_WRITE_OPTIONS_DUMP=1, cobaltite-rules --lib options::dump); check --workspace --tests; rules, runtime, interp, java whole; cli file_cases, compile, unspecified, rules; commit; precheck 3f53c385f.
+
 ## Result
 
 - Defect 5: OPEN OUTPUT of a Micro Focus program in a folder which is not there gives 9/009 (before: 30), of a folder 9/021 (before: 37); run, compiled, Java. OPEN I-O and EXTEND in a missing folder are rows 282 and 283 (T0947).
@@ -62,6 +64,15 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - Defect 9: WRITE BEFORE ADVANCING n of a line sequential file (HRLHLHPDFC0E). AFTER, PAGE and 0 lines: point UFI042, refused by default, `unguaranteed` writes them as a line advancing file. Search: docs/evidence/README.md#mf-line-sequential-advancing.
 - Guide: docs/using/files.md (en, zh, ja), its examples run by `files_as_the_guide_tells`. Rows FILES-336 to 369 are new.
 - Open: the books disagree on error 021: recoverable in the Japanese contents of Enterprise Developer 6.0 to 11.0, fatal in the English ones (7.0, 8.0, 12.0) and in Server Express. 9/021 rests on emrunt; the docs state the conflict.
+
+Review 1 (written, not tested; HRLHLHPDFC04, HRLHLHPDFA01, VII-51):
+
+- 1: USE procedures of the files of SORT and MERGE run, by name and by mode, in run, compiled and Java, for Micro Focus. After a WRITE beyond the boundaries SORT goes on (settled); after other errors a procedure which comes back asks for UFI043.
+- 2: the mode of an OPEN is set before the name is looked up; 38, 41 and 9/065 come after that already.
+- 3: the six old long names of retired points are told as their codes are.
+- 4: OPEN of a file open in another mode: one USE for either mode runs; with one for each UFI044. Search: docs/evidence/README.md#mf-use-second-open.
+- 5, 6: guide, with a tested program for SORT and tests of its messages. 7: the `no` rows want UFI042. 8: rows 400-403, 404. New rows FILES-370 to 404.
+- Open: IBM and ISO have the same rule for SORT (XI-11, XI-19), not executed; Java refuses the file mapping of COBOL 3.2 (rows 390-393).
 
 ## Added by the PM
 

@@ -6,7 +6,7 @@ state: planned
 priority: high
 size: S
 estimate_h: 3
-owner: manual-researcher
+owner: runtime-engineer
 worktree:
 branch:
 depends: [T0967, T0987]
@@ -34,3 +34,6 @@ Research (docs/evidence/micro-focus.md#mf-case-default):
 - Tests: MDR-095, CALLS-128 (unix: not found; windows: found), contained program, CANCEL, FOLD-CALL-NAME, Server Express level on unix = found.
 
 ## Notes for others
+
+## Decisions (pm, 2026-12-29 07:05)
+CASE at platform = unix from ED 2.1 and VC 2.3 U2 on; FOLD-CALL-NAME goes with CASE and folds both sides; an unquoted lower-case PROGRAM-ID with CASE is a registered point. Without platform: refused only where a name differs in case.

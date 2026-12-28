@@ -2,7 +2,7 @@
 id: T0999
 title: Graph - the warnings which check gives about reading the source are missing in manifest.json
 short: 图：清单里缺少读取源码的警告
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -10,8 +10,8 @@ owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0999-graph-warnings
 branch: t0999-graph-warnings
 depends: [T0996]
-claims: [crates/cobaltite-graph manifest]
-progress: 0
+claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
+progress: 75
 batch: 294
 ---
 
@@ -39,11 +39,17 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 
 - 2026-12-29: refused options left to T0959. Found: a source which cannot be parsed is in the manifest without an error (the tree of a part is taken as the whole).
 
+- Written, not built and not tested, uncommitted; copy: /tmp/claude-1000/s/124976812947/scratchpad/t0999/t0999.patch.
+- analyze reads with the parser of check, also with expand = false (the plain grammar parser does not have all its messages).
+- With a machine: cargo check --tests; -p cobaltite-parser, -p cobaltite-backend, -p cobaltite-graph; CLI graph_warnings, graph, line_endings, bad_bytes, project, json, with_data; -p cobaltite-rules --test manual_pages; design_cases; docs_contents; commit; precheck.
+
 ## Time
 
-- started 2026-12-29 06:56
+- 2026-12-29 06:56 to 07:07, 11 min; waits for a machine
 
 ## Result
 
 ## Notes for others
+- FORMAT of the graph stays 21: T0959 (refused_options) and this add to the shape; by the comment at FORMAT it rises once for the batch. Decision of the PM. Base layers are parsed again anyway, as the key has the hash of the executable.
+- T0959 changes crates/cobaltite-graph/src/lib.rs too, at another place (program()).
 - 2026-12-29 06:56 pm: refused options are done in T0959 (refused_options of each Program in the manifest, uncommitted). T0999 does the warnings of reading and preprocessing only, and follows that form.

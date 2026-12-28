@@ -6,7 +6,7 @@ state: planned
 priority: high
 size: S
 estimate_h: 2
-owner: manual-researcher
+owner: grammar-engineer
 worktree:
 branch:
 depends: [T0974]
@@ -34,3 +34,6 @@ Research (docs/evidence/micro-focus.md#mf-hash-in-names):
 - Tests: 01 #move, 01 #1st, a#c refused with its message.
 
 ## Notes for others
+
+## Decisions (pm, 2026-12-29 07:05)
+#1st is read as a name (two rules of the book); a#c is refused with a message of its own which names HRLHLHCLANU002.

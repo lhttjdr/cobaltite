@@ -39,3 +39,4 @@ Second round of T0950: all rows in ~/.cobaltite/patches/examples/micro-focus.tsv
 
 ## Split (pm, 2026-12-29 06:47)
 T0965 keeps literals and operators: c"\n…", x"0" with warning 1080, `< >`, o"52". Statements: T0988. JSON after OCCURS DEPENDING ON: T0989. SUPPRESS WHEN ALL: T0990. TIME-OUT AFTER: T0991.
+- 2026-12-29 07:05 pm: web searched for o"52": no page of native COBOL has it; the refusal stands (docs/evidence/micro-focus.md, 45f639019, now in batch 293).

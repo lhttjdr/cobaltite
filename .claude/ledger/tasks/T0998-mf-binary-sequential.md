@@ -74,3 +74,6 @@ Research of the second half (docs/evidence/micro-focus.md#mf-record-delimiter), 
 - national-dbcs.md says "Only for GnuCOBOL RECORD DELIMITER IS LINE-SEQUENTIAL makes a file LINE SEQUENTIAL": to correct.
 
 ## Notes for others
+
+## Decisions (pm, 2026-12-29 07:05)
+Row 4: at levels 1 to 9 BINARY SEQUENTIAL is refused, the message says that no book of these levels is at hand. Row 10 (with SEQUENTIAL"ADVANCING"): a registered point. RECORD DELIMITER IS LINE-SEQUENTIAL: by release as in Result; from 4.0 on without DIALECT"RM" a registered point.

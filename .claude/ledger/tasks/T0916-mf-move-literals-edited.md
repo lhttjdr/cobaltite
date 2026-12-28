@@ -2,16 +2,16 @@
 id: T0916
 title: Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names
 short: MF 编辑项与 MOVE 字面值
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0916-mf-edited-values
 branch: t0916-mf-edited-values
 depends: [T0915]
-claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml, crates/cobaltite-rules/unspecified/arithmetic.toml, crates/cobaltite-rules/src/lib.rs, crates/cobaltite-rules/src/file.rs, crates/cobaltite-rules/src/options/dump.rs, crates/cobaltite-rules/tests/options_dump/hashes.tsv, crates/cobaltite-runtime/src/moves.rs, crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/lib.rs, crates/cobaltite-interp/src/lib.rs, crates/cobaltite-interp/tests/micro_focus.rs, crates/cobaltite-native/src/lib.rs, crates/cobaltite-ir/src/lib.rs, crates/cobaltite-java/src/calls.rs, crates/cobaltite-java/src/Cobol.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-semantics/src/ids.rs, crates/cobaltite-semantics/tests/types.rs, apps/cobaltite-cli/src/run.rs, apps/cobaltite-cli/src/java.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/inline/digits.cbl, docs/using/numbers.md, docs/using/json.md, docs/execution/semantic-rules.md, docs/dialects/compatibility/README.md, docs/evidence/micro-focus.md, docs/unspecified-behaviour.md, docs/unspecified-inventory.tsv, design/move-arithmetic.md, design/cases/move-arithmetic.tsv, crates/cobaltite-llvm/src/emit.rs, apps/cobaltite-cli/tests/compile.rs]
+claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml, crates/cobaltite-rules/unspecified/arithmetic.toml, crates/cobaltite-rules/src/lib.rs, crates/cobaltite-rules/src/file.rs, crates/cobaltite-rules/src/options/dump.rs, crates/cobaltite-rules/tests/options_dump/hashes.tsv, crates/cobaltite-runtime/src/moves.rs, crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/lib.rs, crates/cobaltite-interp/src/lib.rs, crates/cobaltite-interp/tests/micro_focus.rs, crates/cobaltite-native/src/lib.rs, crates/cobaltite-ir/src/lib.rs, crates/cobaltite-java/src/calls.rs, crates/cobaltite-java/src/Cobol.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-semantics/src/ids.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-semantics/src/texts_as_numbers.rs, crates/cobaltite-ir/src/conditions.rs, crates/cobaltite-rules/src/options/settings.rs, crates/cobaltite-semantics/tests/types.rs, apps/cobaltite-cli/src/run.rs, apps/cobaltite-cli/src/java.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/inline/digits.cbl, docs/using/numbers.md, docs/using/json.md, docs/execution/semantic-rules.md, docs/dialects/compatibility/README.md, docs/evidence/micro-focus.md, docs/unspecified-behaviour.md, docs/unspecified-inventory.tsv, design/move-arithmetic.md, design/cases/move-arithmetic.tsv, crates/cobaltite-llvm/src/emit.rs, apps/cobaltite-cli/tests/compile.rs]
 size: M
 estimate_h: 4
-actual_min: 133
+actual_min: 142
 commits: [775de3eff]
 progress: 95
 ---
@@ -31,7 +31,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 - 2026-12-29 03:40 → 03:46 runtime-engineer (6 min)
 - 2026-12-29 04:22 → 04:26 runtime-engineer (4 min)
 - 2026-12-29 04:48 → 06:51 runtime-engineer (123 min)
-- 2026-12-29 06:56 → (open) runtime-engineer (return of review 1)
+- 2026-12-29 06:56 → 07:05 runtime-engineer (9 min, return of review 1)
 
 ## Log
 - 2026-12-29 04:21 runtime-engineer: stopped for the return of T0915. The code of all five defects is written, NOT COMMITTED, NOT BUILT, in the worktree, which is on dd41e18b9 (copy: /home/demo/.cobaltite/t0916/wip.patch). Next: build; set the rows of "Cases" right; add NUM-297 to 307 from /home/demo/.cobaltite/t0916/new-cases.txt (their results are from the pages, none was run); write the table with COBALTITE_WRITE_CASES=1; the test of the message; docs. Text to number reads only the last 31 characters (moves.rs `Source::number`, texts.rs, Cobol.java `min(31)`): NUM-307 needs 38. For "-5" and " 12" the local English manuals have only the sentence of HRLHLHPDFA02 and language-reference-57 of COBOL for UNIX 5.0 ("if the content of the sending item is not an integer, the results of the move are undefined"); the search in Japanese and on the web is still to do before the refusal.
@@ -42,6 +42,15 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 - 2026-12-29 05:50 runtime-engineer: on batch292 (8017eaf7e), still not committed (patch: /home/demo/.cobaltite/t0916/wip.patch; stash ids: stash-id beside it). Points UAR014 and UAR015 registered; rules types.texts-as-integers and types.moved-edited-values; guide, docs, design, evidence written; suites of the crates run once, failures set right, last run under way on i-08c0835d41f384824.
 
 - 2026-12-29 06:51 runtime-engineer: committed 775de3eff on batch292 (8017eaf7e). On i-08c0835d41f384824, same tree: suites of rules, runtime, ir, interp, java, llvm, native, semantics 3493 passed, 0 failed, 7 ignored (142 result lines); cli arithmetic_cases 3, compile, check_for, json, unspecified 102, 0 failed. precheck 8017eaf7e: commit, text, check, clippy, rules ok; its step tests was cut off (my time limit) and the machine went down before the second run. The tests it would run are all among those above.
+
+- 2026-12-29 07:05 runtime-engineer: the twelve points of review 1 are written, NOT COMPILED, NOT TESTED, NOT COMMITTED (no machine; rustfmt reads the main files). Worktree on 775de3eff, copy /home/demo/.cobaltite/t0916/wip2.patch. By point:
+  - 1: NUM-297 split, NUM-314 (VALUE 0 is "  0.00"), NUM-315 (report). Search: 1315 pages and programs name BLANK WHEN ZERO, none has such an item with a VALUE (docs/evidence/micro-focus.md, mf-value-blank-when-zero).
+  - 2, 3, 8, 12: crates/cobaltite-semantics/src/texts_as_numbers.rs decides for check and the lowering; `Settings::texts_are_integers` is off with RM and RM"ANSI", the only directives found to switch it. Test `check_tells_what_run_does_…` (21 programs, floating point, a report). Not in check: INITIALIZE REPLACING, as the guide says.
+  - 4: both codes in the levels test of micro_focus.rs. 5: guide examples in three languages, run by the guide test.
+  - 6: UAR015 only where the count matters. ALL "0" and ALL "AB" are taken; ALL "1" too for one digit of COMP-3, or COMP-5 with TRUNC"ACU". One digit of COMP or other COMP-5 stays refused, as the directives decide there whether it is cut.
+  - 7: the hidden item has the name of the real one. 9: NUM-310 and 320. 11: NUM-321 to 324.
+  - 10: level 88 of an edited item corrected (NUM-316 to 318, HRLHLHPDF40R, HRLHLHPDFC03). INITIALIZE ALL TO VALUE: does not apply, not supported. ALL to a national number: does not apply, national items are refused for Micro Focus.
+  - Next, on a machine: check; COBALTITE_WRITE_CASES=1 the_table (the tsv is still the old one); arithmetic_cases, semantics, ir, interp micro_focus, rules, runtime, java, llvm, native, cli compile, check_for, json; commit; precheck 8017eaf7e.
 
 ## Result
 Commit 775de3eff. Defects 4, 5, 6, 7, 9 corrected in run, compiled and Java; the table has 313 rows (new: NUM-297 to 313).
