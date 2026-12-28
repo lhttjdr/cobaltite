@@ -2,7 +2,7 @@
 id: T1032
 title: Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses
 short: MF：C::N 静态项 check 误报
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -97,3 +97,7 @@ Minor
 In order by reading: `OB::M(A)` is `update` except BY VALUE, BY CONTENT or an expression; subscripts stay read. `alias` is left out only for literal parts of one record with no common byte, and stays for T(I), T(1) E(1) and A(1:4) A(4:2). REF1, RECORD1, Java and EIBCALEN2 have tests. The refusal test covers a format 22 base; the format 23 table is in en, zh and ja. DFL rows from 470 on agree with expected.tsv (script), no id twice.
 Not checked: compilation, warnings, golden, `ADDRESS EIB(...)`, other readers of the graph outside this repository.
 For cases.md: a name looked up "around" a statement: also from the OBJECT method to CLASS-OBJECT, and from a property. A format number raised: search the tests for the old number.
+
+## Review 3 (2026-12-29, pass by reading)
+
+Text: review of T1038; points 1 and 2 are added before the commit.

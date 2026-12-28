@@ -2,7 +2,7 @@
 id: T1038
 title: Micro Focus classes: run refuses TYPE C::N and C::T(2)
 short: MF 类：带 TYPE 或下标的静态项
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -74,3 +74,23 @@ Affected (Micro Focus): programs with `TYPE C::N`, `C::T(2)`, `C::"N"`, `SELF::N
 - Found with the old binary, not of this task: `01 N PIC 9 VALUE 1 STATIC` in the OBJECT-STORAGE SECTION of OBJECT gives each object its own N (two objects, each "bump" shows 2). STATIC is ignored there without a word. HRLHLHCPRO01U992 makes data static with STATIC, but shows it only directly below CLASS-ID, not in OBJECT: search, then one item for the class or a refusal. Probably a silent wrong result, needs a task.
 - Not yet: run, compile and Java for a STATIC item of another class (`D::N`), refused.
 - T1033: `COMPUTE TYPE C::N = 1` takes TYPE as a data name, as `SET TYPE C::N TO 5` does.
+
+## Review 1 (RETURN)
+
+Review by reading of t1032/review-2.patch and t1038/t1038.patch. Nothing was compiled or tested; "tried" means the old binary.
+
+**T1032/T1026: PASS by reading, with points 1 and 2 added before the commit.** My four points are answered. One correction: for `BANK::RATE` in an OBJECT method, `run` does not take the method. It refuses with "RATE here", which is safe and which the guide says.
+1. Tests missing: `C::N` for a STATIC item in the OBJECT paragraph (only CLASS-OBJECT is tested, the guide claims both), and the new id of a VALUETYPE-ID program (nothing pins it).
+2. `RATE OF BANK`, where a method RATE exists: the graph has no `USES` and tells nothing. `members_unknown` skips method names, and `is_invocation` takes OF only for properties. Tell `member`, and add the `unknown` row to DFL-558, which has none.
+
+**T1038: RETURN for points 3 and 4.** I found no wrong logic.
+3. **Not every form is on GUID-CF8F85BD.** It has only `type-specifier::member-name`, so `TYPE C::N` is covered. For the others, name the page that carries each form in the test, design and docs; search first, and refuse what no page supports:
+   - `C::T(2)`: the page allows `( )` only for items defined with OCCURS, and not for elements of an array which a member access returns. Record why T counts as the first.
+   - `C::S(2:3)`: the page has only `[offset:length]`, counted from 0. The parentheses need another page.
+   - `C::"N"`: the literal is shown only as `self::"gpa"` (GUID-C5989ABA). `C::C1` and `SELF::C1` (level 88): not on either page.
+4. **"One message" holds only for visible items.** D::N without PUBLIC (PRIVATE is the default) is not resolved. By reading, `run` says "not supported: N here" or "not supported: TYPE D::N", not "N, which belongs to another program" as methods.md says in all three languages. Correct the guide and test a private item.
+
+Minor: no row for `SUB::N` with N inherited and PUBLIC or PROTECTED (DFL-560 has only a private one); the new compiled test does not cover `TYPE D::N` and `N OF D`.
+
+In order: the class copy is one, also for a class which inherits (tried with plain N: 1, then 2). SELF takes the object's item. A visible D::N is refused through the shared lowering. The expected output of oo-type-static agrees with my hand calculation. The format 23 table tells `USES` instead of `member` and the VALUETYPE id, and a 22 base is refused; en, zh and ja agree. All DFL rows from 470 agree with expected.tsv (script).
+Not checked: compilation, warnings, Java output, golden.
