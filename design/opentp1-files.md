@@ -25,8 +25,8 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 ## Steps
 
 1. At the start every table and DAM file is checked. A table which cannot be right while another run has it is left for step 2.
-2. The first call which uses the data of a file takes the lock, then reads the table again if the file has something else. The first call which locks for updates makes the lock one for this run alone. Both come after the status codes of the arguments and before anything is changed.
-3. A commit prepares all files: opens those changed in place and notes the old bytes; writes `.new` for a table which loses records, and gives the old one a second name, `.old`. Then it changes them one by one. After a failure it goes back in the other order.
+2. The first call which uses the data of a file takes the lock, then reads the table again if the file has something else, or counts the blocks of a DAM file. A block number is checked only after that. STAT counts the blocks without a lock. The first call which locks for updates makes the lock one for this run alone. Both come after the status codes of the arguments and before anything is changed.
+3. A commit prepares all files: opens those changed in place and notes the old bytes; writes `.new` for a table which loses records, and makes a copy of the old one, `.old`, which gets that name once it is whole. Then it changes them one by one. After a failure it goes back in the other order.
 4. At a normal end the open transaction is committed first, and the locks go after that.
 
 ## Decisions
@@ -34,14 +34,14 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 - **Refuse, and give no status code**: 01602 and 01736 tell of a lock inside one OpenTP1 system; no page has two systems with one file. The lock is for the whole file, so a status would come where OpenTP1 gives none.
 - **No waiting** but for about 0.2 s, in which others look at the lock: so two runs which take two files in opposite orders cannot hang.
 - **Until the end of the run**, not of the transaction: the table in memory stays right without reading it at each transaction.
-- **A second name for the old table**, not its content in memory: a full disk cannot keep it from being put back.
+- **A copy of the old table on the disk**, made before anything is changed: a full disk cannot keep it from being put back. A hard link would change with the table if the run were killed and a later commit wrote in place.
 - **Each process is a run unit** (PCBL0114, (9)). UNLOCK, COMMIT and ROLLBACK are told for the locks of the run unit (HRLHLHPDFC0A, HRLHLHPDF808, HRLHLHPDFB06), so they leave those of other processes.
 
 ## Refusals
 
 - Any use beside a run which updates, and an update beside a run which reads: at the call, in `Call::has_file`.
-- A READ which waits for a lock of another process: at the READ. The text of the runtime names a file of the run unit; the interpreter puts the process in its place (`refuse_change`).
-- The points UFI033, UFI034 and UFI035 as inside a run unit; UFI036 only inside one process.
+- A READ which waits for a lock of another process: at the READ. The text of the runtime names a file of the run unit; the interpreter puts the process in its place (`told_of_lock`).
+- The points UFI028, UFI033, UFI034, UFI035 and UFI037 as inside a run unit; UFI036 only inside one process.
 
 ## Known limits
 

@@ -475,8 +475,8 @@ impl<S> Connection<S> {
         }
     }
 
-    /// [MF] Whether an OPEN gives 9/065 by the modes alone where another file, also one of another process of the run, has the
-    /// path open: see [`crate::one_path`].
+    /// [MF] Whether an OPEN looks at the other files which have the path open, also those of other processes of the run, and gives 9/065 where they
+    /// do not go together: see [`crate::one_path`].
     pub fn looks_at_run_units(&self) -> bool {
         self.one_path.as_ref().is_some_and(|o| o.is_told)
     }

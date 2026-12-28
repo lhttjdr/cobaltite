@@ -441,7 +441,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **它们是什么。**DAM 文件是一个主机文件，块一个接一个；TAM 表是一个主机文件，记录一条接一条，中间没有别的内容。表 `[[opentp1.dam]]` 和 `[[opentp1.tam]]` 有 `damfile`、`tamtable`（DEFI0107、DEFI0109）以及命令 `damload` 和 `tamcre`（3000-3-D53-C0 的 OPER0423、OPER0586）的操作数。文件必须在运行之前存在；那时检查它们的长度和键，有错则什么都不执行。没有这些文件的系统在 `[opentp1]` 中写 `dam = []` 或 `tam = []`。
 - **何时写入。**事务的改动在提交时写入文件。回滚或失败的运行使文件保持原样。运行正常结束时仍未结束的事务会提交，与 OpenTP1 相同（PROG0060）。`recoverable = false` 的 DAM 文件的块立即写入。
   - 提交要么写入事务的所有文件，要么一个也不写。改动第一个文件之前，先以写方式打开所有文件；后面的文件失败时，把已改动的恢复原样，然后运行失败。
-  - 运行没有 OpenTP1 用来恢复的日志。如果在提交期间被强行终止，可能有些块和记录是新的，有些是旧的，TAM 表旁也可能留下文件 `<名称>.<进程号>.new` 和 `<名称>.<进程号>.old`，即提交之后和之前的表。它们不妨碍以后的运行。删除了记录的表是整体替换的，所以不是旧表就是新表。
+  - 运行没有 OpenTP1 用来恢复的日志。如果在提交期间被强行终止，可能有些块和记录是新的，有些是旧的，TAM 表旁也可能留下文件：`<名称>.<进程号>.old` 是提交之前的表的副本，`<名称>.<进程号>.new` 可能不完整。它们不妨碍以后的运行。删除了记录的表是整体替换的，所以不是旧表就是新表。
   - 如果提交失败，而已替换的表又无法恢复，旧表会留在旁边的 `<名称>.<进程号>.old` 中，消息会给出这个文件名。就地改动的块和记录没有这样的副本，消息会说明这一点。
 - **分别启动的两个运行**只有在双方都只读取时，才能同时使用同一个 DAM 文件或 TAM 表。
   - 一个运行更新某个文件，或为更新而锁定它时，另一个运行对该文件数据的任何使用都在调用处被拒绝，消息中有 `which another run has: separate runs can have it together only as long as all of them read it`。更新另一个运行正在读取的文件也同样被拒绝。该调用什么都不做。被拒绝的运行失败：它尚未提交的内容不会进入文件，已写入 `recoverable = false` 的 DAM 文件的块则保留。
@@ -478,7 +478,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
 - **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
   - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，凡是一个运行单元之内可以同时打开的情况，各进程也可以同时打开该文件，并相互锁定记录：一个进程锁定的记录，另一个进程得 9/068（见 [execution.md](../../dialects/compatibility/execution.md)）。
-  - 服务程序返回后，锁仍然保留。该进程自己对该文件的下一次 I/O、`UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` 会释放它；其他进程的操作不释放任何锁。
+  - 服务程序返回后，锁仍然保留。该进程自己对该文件的下一次 I/O（`START` 除外）会释放它；如果文件一次锁定多条记录（`LOCK ON MULTIPLE RECORDS`），则只有该进程自己的 `UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` 会释放它（HRLHLHPDF209）。其他进程的操作不释放任何锁。
   - 对另一个进程已锁定的记录执行 `READ WITH WAIT`，或在 `RETRYLOCK` 下执行 `READ`，会被拒绝：那个进程要等这个进程交还控制才能继续，所以会永远等待。不使用它们时，状态为 9/068。
   - 在这些设置下，对另一个进程以写方式打开的文件执行带 `USING` 的 `SORT` 会被拒绝。
 - **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。

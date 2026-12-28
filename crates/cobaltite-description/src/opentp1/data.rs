@@ -380,6 +380,9 @@ impl Records {
     }
 }
 
+/// What a message of a file read at its first use says.
+const END: &str = "nothing of the call was executed";
+
 /// How many blocks the DAM file has. `end` as in [`Records::read`].
 fn blocks_of(f: &DamFile, end: &str) -> Result<u32, String> {
     let size = std::fs::metadata(&f.file).map_err(|e| format!("the DAM file {}: cannot read {}: {e}; {end}", f.name, f.file.display()))?.len();
@@ -446,8 +449,8 @@ fn read_blocks(path: &Path, length: usize, blocks: &[u32]) -> Result<Vec<u8>, St
 enum Change {
     /// Parts of the file: where, what comes there, and what is there now, less or nothing at the end of the file.
     Parts { path: PathBuf, file: std::fs::File, size: u64, parts: Vec<(u64, Vec<u8>, Vec<u8>)> },
-    /// All of it: `new` is the file which takes its place, and `old` a second name of the one which is there now, or a copy of it. So nothing has to be
-    /// written to take the change back, which a full disk would not let.
+    /// All of it: `new` is the file which takes its place, and `old` a copy of the one which is there now. So nothing has to be written to take
+    /// the change back, which a full disk would not let.
     Whole { path: PathBuf, new: PathBuf, old: PathBuf, step: Step },
 }
 
@@ -456,7 +459,7 @@ enum Change {
 enum Step {
     Prepared,
     Applied,
-    /// The old file could not be put back: it stays under its second name.
+    /// The old file could not be put back: it stays as the copy.
     Kept,
 }
 
@@ -481,7 +484,7 @@ impl Change {
         std::fs::OpenOptions::new().write(true).open(path)?;
         // Of a link the file it leads to is replaced.
         let path = std::fs::canonicalize(path)?;
-        let change = Change::Whole { new: beside(&path, "new"), old: second_name(&path)?, path, step: Step::Prepared };
+        let change = Change::Whole { new: beside(&path, "new"), old: copy_beside(&path)?, path, step: Step::Prepared };
         if let Change::Whole { path, new, .. } = &change {
             std::fs::write(new, content)?;
             std::fs::set_permissions(new, std::fs::metadata(path)?.permissions())?;
@@ -554,9 +557,9 @@ impl Drop for Change {
     }
 }
 
-/// Gives the file at `path` a second name beside it, a hard link, or makes a copy where the file system has none. A name which is there stays as it
-/// is, as it can have what an earlier run could not put back.
-fn second_name(path: &Path) -> std::io::Result<PathBuf> {
+/// Makes a copy of the file at `path` beside it, which has its name only once it is whole. It is no hard link: after a kill that would change with
+/// the file. A copy which is there stays as it is, as it can have what an earlier run could not put back.
+fn copy_beside(path: &Path) -> std::io::Result<PathBuf> {
     let mut n = 1;
     let old = loop {
         let old = beside(path, &if n == 1 { "old".into() } else { format!("old{n}") });
@@ -565,11 +568,10 @@ fn second_name(path: &Path) -> std::io::Result<PathBuf> {
         }
         n += 1;
     };
-    if std::fs::hard_link(path, &old).is_err() {
-        if let Err(e) = std::fs::copy(path, &old) {
-            let _ = std::fs::remove_file(&old);
-            return Err(e);
-        }
+    let part = beside(path, "new");
+    if let Err(e) = std::fs::copy(path, &part).and_then(|_| std::fs::rename(&part, &old)) {
+        let _ = std::fs::remove_file(&part);
+        return Err(e);
     }
     Ok(old)
 }
@@ -909,7 +911,6 @@ impl Call<'_> {
                 FromRuns::Unlocked(updates)
             }
         };
-        const END: &str = "nothing of the call was executed";
         if !tam {
             files.blocks[file] = blocks_of(&self.services.dam()[file], END)?;
         } else if !files.tables[file].are_in(&self.services.tam()[file]) {
@@ -1145,30 +1146,44 @@ impl Call<'_> {
     }
 
     /// The blocks which a call names: D pairs of the first and the last block, I and J, from byte 12 of id2.
-    fn dam_blocks(&self, args: &dyn Arguments, session: &Session, files: &Files) -> Ends<Blocks> {
+    fn dam_blocks(&self, args: &dyn Arguments, session: &Session, files: &mut Files) -> Ends<Blocks> {
         let opened = files.opened[self.opened(args, session, files)?].clone();
         let file = &self.services.dam()[opened.file];
         let (d, e) = (long_at(args, self.policy, 0, 24)?, long_at(args, self.policy, 0, 28)?);
         if d < 1 {
             return status("01609");
         }
-        let count = files.blocks[opened.file];
-        let mut blocks = Vec::new();
+        let mut parts = Vec::new();
         for k in 0..d as usize {
             let (i, j) = (long_at(args, self.policy, 1, 12 + 8 * k)?, long_at(args, self.policy, 1, 16 + 8 * k)?);
             // J = 0 is for the block I only.
             let last = if j == 0 { i } else { j };
-            if i < 0 || last < i || last as u32 >= count {
+            if i < 0 || last < i {
                 return status("01606");
             }
-            blocks.extend(i as u32..=last as u32);
+            parts.push(i as u32..=last as u32);
         }
+        // How many blocks the file has is known only once no other run can change it.
+        self.has_file(false, opened.file, false, files)?;
+        if parts.iter().any(|p| *p.end() >= files.blocks[opened.file]) {
+            return status("01606");
+        }
+        let blocks: Vec<u32> = parts.into_iter().flatten().collect();
         let owner = if file.recoverable { self.branch(session) } else { Some(Owner::Process(session.process)) };
         if file.recoverable {
             self.not_rolled_back(session)?;
         }
         let length = blocks.len() * file.block_length;
         Ok(Blocks { opened, owner, blocks, length, given: e.into() })
+    }
+
+    /// [`Call::has_file`] for updates of the blocks. Where the system had to give back the lock to change it, another run can have left a shorter file.
+    fn has_blocks(&self, b: &Blocks, files: &mut Files) -> Ends<()> {
+        self.has_file(false, b.opened.file, true, files)?;
+        if b.blocks.iter().any(|&k| k >= files.blocks[b.opened.file]) {
+            return status("01606");
+        }
+        Ok(())
     }
 
     /// Whether the call waits for a lock: `item` of the call, or data name G of OPEN for a space.
@@ -1255,7 +1270,9 @@ impl Call<'_> {
         } else if let Some(k) = b.blocks.iter().find(|&&k| files.changed_blocks.get(&(b.opened.file, k)).is_some_and(|(o, _)| Some(*o) != b.owner)) {
             return self.decide("UTP017", &format!("without a lock of the block {k}, which another branch of a transaction has changed and not committed: what is read depends on the state of that (PCBL0043)"));
         }
-        self.has_file(false, b.opened.file, for_update, files)?;
+        if for_update {
+            self.has_blocks(&b, files)?;
+        }
         let mut data = read_blocks(&file.file, file.block_length, &b.blocks)?;
         for (part, &k) in data.chunks_mut(file.block_length).zip(&b.blocks) {
             if let Some((_, bytes)) = files.changed_blocks.get(&(b.opened.file, k)) {
@@ -1384,7 +1401,7 @@ impl Call<'_> {
         if file.recoverable {
             self.can_be_committed()?;
         }
-        self.has_file(false, b.opened.file, true, files)?;
+        self.has_blocks(b, files)?;
         let parts = data.chunks(file.block_length).zip(&b.blocks);
         if file.recoverable {
             for (part, &k) in parts {
@@ -1416,8 +1433,10 @@ impl Call<'_> {
         let Some(name) = &file.physical_name else {
             return refused(format!("{} needs the physical file name of the logical file {}, which the description of the input does not tell: physical-name; nothing of the call was executed", self.what, file.name));
         };
+        // It takes no lock, as it uses no data: before the first use of the file another run can have changed its length.
+        let count = if files.from_runs.contains_key(&(false, i)) { files.blocks[i] } else { blocks_of(file, END)? };
         set_long_at(args, 0, 28, file.block_length as i32)?;
-        set_long_at(args, 0, 32, files.blocks[i] as i32)?;
+        set_long_at(args, 0, 32, count as i32)?;
         let attribute = match file {
             DamFile { deferred: true, .. } => b'D',
             DamFile { cacheless: true, .. } => b'C',
@@ -1787,8 +1806,13 @@ mod tests {
         assert_eq!((all(), count()), (["aabbcc", "old", "last"].map(String::from), 3));
         apply_all(prepare()).unwrap();
         assert_eq!((all(), count()), (["aaXXccYY", "renewed", ""].map(String::from), 3));
+        // The copy is no other name of the file: after a kill at this point an update in place leaves it as it is.
+        let prepared = prepare();
+        write("renamed", "NEW");
+        assert_eq!(std::fs::read_to_string(beside(&std::fs::canonicalize(at("renamed")).unwrap(), "old")).unwrap(), "old");
+        write("renamed", "old");
         // Prepared and not applied.
-        drop(prepare());
+        drop(prepared);
         assert_eq!((all(), count()), (["aabbcc", "old", "last"].map(String::from), 3));
         // The old table cannot be put back, here as a folder has its name meanwhile: it stays beside it, and the message names it. Nor does a
         // second failure overwrite it.

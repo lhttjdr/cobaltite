@@ -42,6 +42,15 @@ pub(crate) struct OpenFile {
 /// For messages of the runtime which name another file of the run unit.
 const OF_PROCESS: &str = "a file of another process of the run (PCBL0114, (9))";
 
+/// What the runtime says of a lock, with the process where another process of OpenTP1 has it: that is a run unit of its own (PCBL0114, (9)), and goes on
+/// only when this one gives back control.
+fn told_of_lock(why: String) -> String {
+    if !record_locks::is_locked_elsewhere() {
+        return why;
+    }
+    why.replace("another file of the same run unit", OF_PROCESS).replace("another file of the run unit", OF_PROCESS)
+}
+
 /// The file at a path, whatever the path looks like.
 fn real(path: &Path) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| path.into())
@@ -194,7 +203,7 @@ impl<'a> Machine<'a> {
         if file.keyed.as_ref().is_none_or(|k| k.number.is_none()) || is_there() {
             return Ok(());
         }
-        cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(Problem::Text)
+        cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(|why| Problem::Text(told_of_lock(why)))
     }
 
     /// Sets the RELATIVE KEY.
@@ -786,9 +795,7 @@ impl<'a> Machine<'a> {
         let programs = self.programs;
         let name = &programs[self.current.program].files[id].name;
         match self.file(id).refused_change(name, statement) {
-            // Another process of OpenTP1 has the lock, which is a run unit of its own and waits until this one gives back control.
-            Some(why) if record_locks::is_locked_elsewhere() => Err(Problem::Text(why.replace("another file of the same run unit", OF_PROCESS).replace("another file of the run unit", OF_PROCESS))),
-            Some(why) => Err(Problem::Text(why)),
+            Some(why) => Err(Problem::Text(told_of_lock(why))),
             None => Ok(()),
         }
     }
