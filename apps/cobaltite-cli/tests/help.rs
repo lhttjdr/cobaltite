@@ -43,23 +43,44 @@ fn full_names(dialect: &str) -> Vec<String> {
     releases::vendor(dialect).unwrap().versions().iter().map(|v| format!("{dialect}:{v}")).collect()
 }
 
-/// The help of `run` names the dialects with which it executes a program, and no other.
-#[test]
-fn dialects_of_run() {
-    let named = part("The rules are those of --dialect, which can be ", ", except that characters");
-    let named: BTreeSet<&str> = named.split([' ', ',']).filter(|w| w.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == ':') && !w.is_empty()).collect();
-    let program = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("help-{}.cbl", std::process::id()));
-    std::fs::write(&program, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       PROCEDURE DIVISION.\n           DISPLAY \"RUN\".\n           STOP RUN.\n").unwrap();
-    let all = cobaltite_parser::DIALECTS.iter().map(|d| d.name).chain(["FUJITSU64", "HITACHI64", "ISO:1985"]);
-    let runs: BTreeSet<&str> = all
+fn dialects() -> impl Iterator<Item = &'static str> {
+    cobaltite_parser::DIALECTS.iter().map(|d| d.name).chain(["FUJITSU64", "HITACHI64", "ISO:1985"])
+}
+
+/// The dialects with which `command` takes a program, and prints `output`.
+fn dialects_which(command: &str, output: &str) -> BTreeSet<&'static str> {
+    let program = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("help-{command}-{}.cbl", std::process::id()));
+    std::fs::write(&program, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 AMOUNT PIC 9(4) COMP.\n       PROCEDURE DIVISION.\n           DISPLAY \"RUN\".\n           STOP RUN.\n").unwrap();
+    let taken = dialects()
         .filter(|name| {
-            let out = cobaltite(&["run", "--dialect", name, program.to_str().unwrap()]);
-            assert_eq!(out.status.success(), String::from_utf8_lossy(&out.stdout).starts_with("RUN"), "{name}: {out:?}");
+            let out = cobaltite(&[command, "--dialect", name, program.to_str().unwrap()]);
+            assert_eq!(out.status.success(), String::from_utf8_lossy(&out.stdout).contains(output), "{name}: {out:?}");
             out.status.success()
         })
         .collect();
     std::fs::remove_file(&program).unwrap();
-    assert_eq!(named, runs);
+    taken
+}
+
+/// The names of dialects in `text`.
+fn dialects_in(text: &str) -> BTreeSet<&str> {
+    text.split(|c: char| !(c.is_ascii_alphanumeric() || c == ':')).filter(|w| dialects().any(|d| d == *w)).collect()
+}
+
+/// The help of `--dialect` parts the dialects into those with which `layout` prints a layout, and those with which it does not.
+#[test]
+fn dialects_of_layout() {
+    let (with, without) = (part("--dialect <name> ", "Also, but not for layout, "), part("Also, but not for layout, ", " Some have versions"));
+    let layout = dialects_which("layout", "AMOUNT");
+    assert_eq!(dialects_in(&with), layout);
+    assert_eq!(dialects_in(&without), dialects().filter(|d| !layout.contains(d)).collect());
+}
+
+/// The help of `run` names the dialects with which it executes a program, and no other.
+#[test]
+fn dialects_of_run() {
+    let named = part("The rules are those of --dialect, which can be ", ", except that characters");
+    assert_eq!(dialects_in(&named), dialects_which("run", "RUN"));
 }
 
 /// The versions which `--dialect` takes, and those whose storage pages were read, are those of `releases/*.toml`.
@@ -96,7 +117,7 @@ fn versions_of_pro_cobol() {
     assert_eq!(all.last().unwrap(), pro_cobol::LATEST);
 }
 
-/// Every option which the command reads is in the help, and the commands of `--project` and `--json` are those which the
+/// Every option which the command reads is in the help, and the commands of `--project`, `--unspecified` and `--json` are those which the
 /// messages about other commands name.
 #[test]
 fn options() {
@@ -114,8 +135,14 @@ fn options() {
         let text = String::from_utf8(out.stderr).unwrap();
         commands(text.trim().split_once(" is only for ").unwrap_or_else(|| panic!("{text}")).1.trim_end_matches('.'))
     };
-    let heading = help.lines().zip(help.lines().skip(1)).find(|(_, next)| next.starts_with("  --project <folder>")).unwrap().0;
-    assert_eq!(commands(heading.trim_start_matches("Options for ").trim_end_matches(':')), refused(&["--project", "."]));
+    // The commands in the heading above `option`.
+    let heading = |option: &str| {
+        let lines: Vec<&str> = help.lines().collect();
+        let at = lines.iter().position(|l| l.starts_with(&format!("  {option} <"))).unwrap();
+        commands(lines[..at].iter().rfind(|l| l.starts_with("Options for ")).unwrap().trim_start_matches("Options for ").trim_end_matches(':'))
+    };
+    assert_eq!(heading("--project"), refused(&["--project", "."]));
+    assert_eq!(heading("--unspecified"), refused(&["--unspecified", "measured"]));
     assert_eq!(commands(&part("--json For ", ": the outcome")), refused(&["--json"]));
 }
 

@@ -248,6 +248,16 @@ Options for check, lint, format, run, test, ir, sql, java, compile, export, find
                                    are found by a look at the files. Not together
                                    with the options which tell the same.
 
+Options for check, run, test, ir, java and compile:
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
+
 Options for export and find:
   --index <file>                   Where the index is kept between runs, so that
                                    only what changed is indexed again; by
@@ -317,12 +327,12 @@ Options for all commands:
   --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
                                    default), MF (Micro Focus), FUJITSU,
                                    FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
-                                   (COBOL2002) or GC (GnuCOBOL, 64-bit). Layout
-                                   and check follow its storage rules. ISO:1985
-                                   is the COBOL 85 standard, with the storage
-                                   of GnuCOBOL. Also,
+                                   (COBOL2002), GC (GnuCOBOL, 64-bit) or RM
+                                   (RM/COBOL). Layout and check follow its
+                                   storage rules. ISO:1985 is the COBOL 85
+                                   standard, with the storage of GnuCOBOL. Also,
                                    but not for layout, ILE, ACU (ACUCOBOL-GT),
-                                   RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
+                                   TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
                                    default: ISO:1985, :2002, :2014, :2023,
                                    IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
@@ -345,14 +355,6 @@ Options for all commands:
                                    problems.
   --json                           For check, lint, run, test and rules: the outcome as one JSON
                                    document on standard output (docs/using/json.md).
-  --unspecified <level>|<key>=<level>
-                                   What to do where no manual settles what a
-                                   program does: refuse (the default), measured
-                                   or unguaranteed; for all points, or for a
-                                   code, prefix, name or class. Wins over the
-                                   [unspecified] of a project. Can be given
-                                   more than once
-                                   (docs/unspecified-behaviour.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
