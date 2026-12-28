@@ -33,6 +33,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
 - "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
 - A conversion rule (INTO, FROM): fixed and VARYING records, the directive that turns it off, RETURN and RELEASE, each from its own page.
 - A reader without a clause is not counted among the users of a file: what does the last CLOSE of another run do beside it? A description that changes its kind (INPUT, then I-O), and several record lengths in one run.
@@ -60,6 +61,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up
 - A syntax marked for one dialect only (%only) is also tried in strict mode of every other dialect that takes it; cobc measured, not assumed
 - A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
 - A directive sets again what a user's rule file has set: does every directive do that, or only the one which means the rule?
@@ -71,6 +73,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
 - A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
 - A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
 - A list of files that may be removed (journal, manifest): only names this run can write, exactly; a file of the user under such a name after an unfinished run; an edited list.
