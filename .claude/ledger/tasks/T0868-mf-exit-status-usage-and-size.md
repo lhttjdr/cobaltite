@@ -2,7 +2,7 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: review
+state: running
 worktree: ../koopa-rs-t0868-status-of-run
 branch: t0868-status-of-run
 priority: high
@@ -85,3 +85,19 @@ precheck of 2128f2931 against 0f9732ca3: ok (317 s)
 - design/giving.md is missing (only the case table exists): write it here, with the points of T0858 and T0866.
 - GIV018 (GOBACK of a whole item which is not COMP-5, first program) has no test.
 - From the review of T0866: `S9(7)V99 COMP-5` 1.50 exits 150, `S9(8)P` 50 exits 5, all three ways: `is_comp_5` (statements.rs:2282) does not look at the scale. HOSTFD with the file not open, first program, `GOBACK GIVING FR(1:4)`: run and compiled say "not supported", Java UFI039.
+
+## Review 1 (RETURN)
+
+T0868 review of f95df1046 + merge 2128f2931: **RETURN** (read only, branch not built; "main" results are from the existing debug binary).
+
+Must change:
+1. **The size rule ignores the release (confirmed)**, `crates/cobaltite-ir/src/statements.rs:2275,2310` (`self.return_code.size` at every level). HRLHLHPDFC06 names RTNCODE-SIZE only in VC 3.0+ and most ED books from 3.0 (VS2017) on. VC 2.3 U2, ED 2.1-2.3, ED 3.0/4.0 (not VS2017), SE and NX only say "typically S9(9) COMP-5", with the size of the area set by the operating environment. `$SET RTNCODE-SIZE"2"` + `GOBACK GIVING` S9(9) COMP-5 runs on main with `MF:VC-2.3` (exit 6). It now stops, citing a page which does not say so there. Decide by level: keep S9(9) there, or register a point. Add rows and tests at 2.3 and 3.0, and say it in design, guide and execution.md (3 languages).
+2. **Wrong message, UCA041 hidden (confirmed by reading)**, `statements.rs:2331`. If the item misses the caller's size and is also UCA041, only the caller's text is given. Example: `RTNCODE-SIZE"2"`, S9(4) COMP, GOBACK in the first program. It is refused before the run with "has to have the 4 bytes of the system area", without the code, though `unguaranteed` accepts it. Following the message leads to the 2-byte refusal. P64 with `RTNCODE-SIZE"4"` and S9(9) COMP is the same. This contradicts GIV-018 and the docs ("when it is reached"), and the guide's table lacks the message. The Java test covers only `unguaranteed`: add the default and `measured`.
+3. **GIV-040 says compiled "yes" without a compiled test**; its Java test has only `unguaranteed`. Add STOP RUN with a non-COMP-5 item, default and `unguaranteed`, compiled, and the default in Java. `giving-part-status-mf.shows` and `hostfd-status-part-mf.shows` should also name UCA041.
+4. **GIV-046 "the run ends with the number" is not tested for the guide's programs**, `micro_focus_conventions.rs:~509`: only "done" is compared, never status 4, and only in run. The guide's command and TOML block are not run either. Check the status in all three ways.
+
+In order: refusing a non-COMP-5 item is supported by every edition read (type and usage "expected by the operating system"). The merge lost no row (48 on both sides, new form) and no rule of design/giving.md. Apart from 1 and 2, en, zh, ja, inventory and totals agree. I found no run/compiled/Java difference by reading.
+
+For the PM to decide: GOBACK in the first program refuses only when reached, so output, files and SQL are already done. The guide says so and main does it for parts and pointers, but it now hits whole COMP items. All three ways know the first program at the start, so refusing before the run looks possible.
+Later: with `unguaranteed`, `decide` runs when lowering, so a program that is only called also gets the UCA041 warning; "no point is asked" (GIV-045, unspecified-behaviour.md) is then not true.
+Proposed line for cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."

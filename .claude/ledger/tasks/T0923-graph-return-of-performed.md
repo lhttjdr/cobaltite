@@ -2,7 +2,7 @@
 id: T0923
 title: Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM
 short: 图：嵌套 PERFORM 后的路径丢失
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0923-perform-return
@@ -48,6 +48,7 @@ Rule: HRLHLHPDFB01 (control goes back when the last statement of the range has b
 
 ## Time
 - 2026-12-29 02:29 → 02:44 runtime-engineer (15 min)
+- 2026-12-29 03:43 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 02:29 runtime-engineer: started; the defect is still there on 774d3ec6e (`ends` after a return is dropped in `edges_of`)

@@ -2,11 +2,11 @@
 id: T0916
 title: Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names
 short: MF 编辑项与 MOVE 字面值
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0916-mf-edited-values
+branch: t0916-mf-edited-values
 depends: [T0915]
 claims: []
 size: M
@@ -21,6 +21,7 @@ Every corrected row changes from `defect` to `ok`, in run, compiled programs and
 ## Cases
 
 ## Time
+- 2026-12-29 03:40 → (open) runtime-engineer
 
 ## Log
 

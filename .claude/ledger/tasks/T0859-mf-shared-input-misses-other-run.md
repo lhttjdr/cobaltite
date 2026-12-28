@@ -2,19 +2,19 @@
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
 short: 索引文件第二个 SELECT
-state: running
+state: review
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.0
-actual_min: 147
+actual_min: 193
 started: 2026-12-29 00:01
 finished:
-commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3]
-updated: 2026-12-29 02:40
-progress: 90
+commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3, 81e78d49b, 2bf5d8621]
+updated: 2026-12-29 03:44
+progress: 100
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---
@@ -60,7 +60,7 @@ Does not apply:
 
 - 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
 - 2026-12-29 01:00 → 02:40 runtime-engineer (100 min, returns 1 and 2)
-- 2026-12-29 02:58 → (open) runtime-engineer
+- 2026-12-29 02:58 → 03:44 runtime-engineer (46 min, correction after review 2)
 
 ## Log
 
@@ -78,6 +78,7 @@ Does not apply:
 - 2026-12-29 00:52 rules-reviewer: RETURN (first round, 6f3b5353c; by reading, not run). (1) Java CobolFile.java:4101 `join` takes the RunRecords in JOINED which only G's ledger holds, also when another run has removed the side file: F reads old records, status 00. Run 1 (Java): OPEN INPUT SHARING ALL F, OPEN INPUT G; run 3: OPEN INPUT SHARING ALL; run 1: CLOSE F; run 3: CLOSE; run 1: OPEN F again, CLOSE G; run 2: I-O REWRITE, CLOSE; run 1: READ F. Rust joins anew (Moves). (2) Longer records, G first: the refusal is not needed (keyed.rs:994, KeyedFile.java:554 take the length of the store and not of F); CLOSE F without a READ gives 30 and "changes are lost" for an INPUT file; G opened again, CLOSE F, OPEN F is "internal error" in Rust and 00 in Java. (3) "they are gone" is reached when the side file is removed by hand. EXTEND 9/065: supported by table 2 of HRLHLHPDFA07. Gates: one at a time, no two orders.
 
 - 2026-12-29 02:40 runtime-engineer: blocked, waits for a machine named by the PM; what is left is under "Correction after review 2".
+- 2026-12-29 03:44 runtime-engineer: correction after review 2 committed as 81e78d49b, lines of the inventory as 2bf5d8621; state review.
 
 ## Result
 
@@ -92,6 +93,15 @@ Commits 6f3b5353c, f57ae3fc8 and the merge of main 0a6ccfad7 on t0859-keyed-seco
 - Tests before the merge of main (which has no code of the product): runtime, java, rules, interp, CLI two_runs, compile, unspecified: 3249 passed, 0 failed.
 - Long run of f57ae3fc8: 252,224 sequences (all 52,224 of up to 4 turns, 200,000 by the seed 859), 0 failed; its generator could not make the two orders of review 2.
 - Not run: golden, NIST, Windows, cobaltite-gui, speed.
+
+Correction after review 2 (81e78d49b, 2bf5d8621 on efcfe08e3):
+
+- Sequences: 27,890 (16,776 = all of up to 3 turns, 11,114 by the seed 859), 0 failed; the same code, merged with 566d72cbb without a commit. The long run (4 turns, 200,000) was not repeated with the new generator.
+- Tests of that merged tree (runtime, java, rules, interp, CLI two_runs, compile, unspecified, two_runs_sequences): 3288 passed, 2 failed, both in design_cases (form of the case tables). On the tree of the commit design_cases 4/4, manual_pages 3/3, two_runs 88/88.
+- precheck of 81e78d49b against e44882aa6: all ok but three line numbers of the inventory, with tests 344 passed, 0 failed. Of 2bf5d8621 (--no-tests): ok.
+- The merge with 566d72cbb is not committed: five case tables of batch 291 are in the old form, and nothing links giving.tsv, until 247fa695b is merged. Two tables of this base (opentp1-files-between-runs, mf-record-locks-between-processes) are taken from 247fa695b as they are there.
+- Open, seen once: in one run of two_runs on a loaded machine (load about 80) compiled programs of `sequential_file_of_a_run_which_was_first_hrlhlhpdf209_hrlhlhpdfa07` ended by a signal. Kernel log at 18:27:50 UTC: three programs `program`, segfault at ip 0. Three runs which had held the file for 17 to 19 s failed at their end, and one second run had no exit code. No out-of-memory kill. The test passed in 8 later runs. Cause not found; the change does not touch sequential files.
+- Not run: golden (no grammar), NIST, Windows, cobaltite-gui, speed.
 
 For design/files-between-runs.md: a run can read a relative file by several record lengths; the ledger takes the description of the header it finds, if one of the open descriptions has it. In Java a side file which is only held (no member) is looked at again before it is joined: gone, marked 'x' or another file key means a new join.
 
@@ -108,7 +118,7 @@ May follow:
 6. Result: "LONGRUN" placeholder; no counts for 0a6ccfad7.
 Points of the first review: met. With e44882aa6: no conflicts, fits by reading.
 
-## Correction after review 2 (uncommitted in the worktree, waits for a machine)
+## Correction after review 2 (81e78d49b, 2bf5d8621)
 
 Branch at efcfe08e3: e44882aa6 and 01434891b (T0873, which has design/files-between-runs.md) are merged.
 

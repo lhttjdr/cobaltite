@@ -47,3 +47,4 @@ batch	task	first review	cause of each return
 292	T0897	pass	second look
 292	T0875	pass	first review
 292	T0889	pass	third look passed
+292	T0868	return	size rule taken to releases whose pages do not have it, one message hides the point, GIV-040 and GIV-046 without tests in all ways
