@@ -265,39 +265,84 @@ error = 6550
 message = ["ORA-06550: line 1, column 35:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
-name = "a CLOB in IN with a number is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+name = "a CLOB in IN with a number is PLS-00383 at the CLOB"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
 block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (1) THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
 
 [[case]]
-name = "a CLOB in BETWEEN with numbers is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator"
+name = "a CLOB in BETWEEN with numbers is PLS-00392 at the CLOB"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
 block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C BETWEEN 1 AND 2 THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
 
 [[case]]
-name = "a CLOB as the selector of a CASE with a number is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE C WHEN 1 THEN 'T' END; END;"
+name = "a CLOB as the selector of a CASE with a number is PLS-00615 at the CLOB"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE C WHEN 1 THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
 
 [[case]]
-name = "a CLOB before LIKE with a number is refused as not measured"
+name = "LIKE of a CLOB and a number compares the text of the number"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured: C LIKE 1 and 1 LIKE C are FALSE for the CLOB 'banana'"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := CASE WHEN C LIKE 1 THEN 'T' ELSE 'F' END; :2 := CASE WHEN 1 LIKE C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "F" }, { value = "F" }]
+
+[[case]]
+name = "LIKE of a CLOB and a DATE is refused as not measured"
 manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE 1 THEN 'T' ELSE 'F' END; END;"
+block = "DECLARE C CLOB := '%'; BEGIN :1 := CASE WHEN SYSDATE LIKE C THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
 refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
 
 [[case]]
-name = "a CLOB as the pattern of LIKE with a number is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
-block = "DECLARE C CLOB := '%'; BEGIN :1 := CASE WHEN 1 LIKE C THEN 'T' ELSE 'F' END; END;"
+name = "a CLOB in IN with a DATE is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (SYSDATE) THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
+refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+
+[[case]]
+name = "a CLOB with a DATE whose type only the run knows is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators, LIKE Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C = CASE WHEN 1 = 1 THEN SYSDATE END THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first"
+
+[[case]]
+name = "LIKE of a CLOB with a DATE whose type only the run knows is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators, LIKE Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE CASE WHEN 1 = 1 THEN SYSDATE END THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first"
+
+[[case]]
+name = "a CLOB with a DATE as the selector of a CASE is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators, LIKE Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE C WHEN SYSDATE THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a number in IN with a CLOB is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN 1 IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+
+[[case]]
+name = "the CLOB of || in IN with a number is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C || '1' IN (1) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
 
 [[case]]
 name = "a comparison of a CLOB with a BLOB is PLS-00306"
@@ -314,10 +359,11 @@ error = 6550
 message = ["ORA-06550: line 1, column 44:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
-name = "a comparison of a CLOB with a DATE is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; BEGIN IF C = DATE '2024-01-31' THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with a DATE is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
+block = "DECLARE C CLOB := '1'; X BOOLEAN; BEGIN X := C = DATE '2024-01-31'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
 name = "UPPER, SUBSTR, REPLACE, TRIM, LTRIM, LPAD, CONCAT, TO_CHAR, ASCII, NVL, COALESCE and GREATEST of a CLOB"
@@ -338,6 +384,79 @@ gives = [
   { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" },
   { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "CLOB" }, { value = "VARCHAR2" },
 ]
+
+[[case]]
+name = "GREATEST and LEAST of a CLOB give a VARCHAR2"
+manual = "SQL Language Reference 19, ch. 7, GREATEST, LEAST; measured"
+block = "DECLARE C CLOB := 'banana'; Q NCLOB := 'abc'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'VARCHAR2'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'CLOB'; END; BEGIN :1 := W(GREATEST(C, 'x')); :2 := GREATEST(C, 'x'); :3 := GREATEST('x', C); :4 := GREATEST(C, Q); :5 := LEAST(C, C); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "VARCHAR2" }, { value = "x" }, { value = "x" }, { value = "banana" }, { value = "banana" }]
+
+[[case]]
+name = "GREATEST of a CLOB and a number is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, GREATEST; measured"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := GREATEST(C, 1); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00306: wrong number or types of arguments in call to 'GREATEST'", "..."]
+
+[[case]]
+name = "LEAST of a number and a CLOB is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, LEAST; measured of GREATEST(1, C)"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := LEAST(1, C); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 41:", "PLS-00306: wrong number or types of arguments in call to 'LEAST'", "..."]
+
+[[case]]
+name = "GREATEST of a CLOB and a DATE is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, GREATEST"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := GREATEST(C, SYSDATE); END;"
+binds = [{ type = "text" }]
+refused = "GREATEST or LEAST of a CLOB or an NCLOB and a value which is not a text, which was not measured"
+
+[[case]]
+name = "UPPER and LOWER of a CLOB use the case mapping of the national character set"
+manual = "SQL Language Reference 19, ch. 7, UPPER, LOWER; measured: UPPER of the CLOB U+0250 is U+2C6F, of the VARCHAR2 U+0250"
+block = "DECLARE C CLOB := 'ɐ'; V VARCHAR2(9) := 'ɐ'; BEGIN :1 := UPPER(C); :2 := UPPER(V); END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "Ɐ" }, { value = "ɐ" }]
+
+[[case]]
+name = "the text functions of an NCLOB give a national text"
+manual = "SQL Language Reference 19, ch. 7, INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE, DECOMPOSE; measured"
+block = "DECLARE QN NCLOB := 'Robert'; QC NCLOB := 'e' || UNISTR('\\0301'); QE NCLOB := 'é'; BEGIN :1 := LENGTHB(INITCAP(QN)); :2 := LENGTHB(NLS_INITCAP(QN)); :3 := LENGTHB(TRANSLATE(QN, 'R', 'S')); :4 := LENGTHB(SOUNDEX(QN)); :5 := LENGTHB(COMPOSE(QC)); :6 := LENGTHB(DECOMPOSE(QE)); :7 := TRANSLATE(QN, 'R', 'S'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "12" }, { value = "12" }, { value = "12" }, { value = "8" }, { value = "2" }, { value = "4" }, { value = "Sobert" }]
+
+[[case]]
+name = "NLS_INITCAP, NLS_UPPER and NLS_LOWER of an NVARCHAR2 give a text in its character set"
+manual = "SQL Language Reference 19, ch. 7, NLS_INITCAP, NLS_UPPER, NLS_LOWER: in the same character set as char"
+block = "DECLARE N NVARCHAR2(9) := 'ab'; BEGIN :1 := LENGTHB(NLS_INITCAP(N)); :2 := LENGTHB(NLS_UPPER(N)); :3 := LENGTHB(NLS_LOWER(N)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "4" }, { value = "4" }]
+
+[[case]]
+name = "REGEXP_COUNT of a freed CLOB is NULL"
+manual = "SQL Language Reference 19, ch. 7, REGEXP_COUNT; measured"
+block = "DECLARE C CLOB := 'abc'; BEGIN DBMS_LOB.CREATETEMPORARY(C, TRUE); DBMS_LOB.FREETEMPORARY(C); :1 := REGEXP_COUNT(C, 'a'); END;"
+binds = [{ type = "text" }]
+gives = [{}]
+
+[[case]]
+name = "REGEXP_SUBSTR of a freed CLOB is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, REGEXP_SUBSTR"
+block = "DECLARE C CLOB := 'abc'; BEGIN DBMS_LOB.CREATETEMPORARY(C, TRUE); DBMS_LOB.FREETEMPORARY(C); :1 := REGEXP_SUBSTR(C, 'a'); END;"
+binds = [{ type = "text" }]
+refused = "REGEXP_SUBSTR of a freed CLOB or NCLOB, which was not measured"
+
+[[case]]
+name = "the column of an error counts the bytes of the characters before it"
+manual = "PL/SQL Language Reference 19, ch. 3, Database Character Set; measured: one character of 4 bytes and five of 3 bytes move the column by 13"
+block = "DECLARE G CLOB := 'a😀b'; J CLOB := 'あい'; BEGIN :1 := ABS(G); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 61:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]
 
 [[case]]
 name = "LOWER, INITCAP, NLS_*, RTRIM, RPAD, TRANSLATE, SOUNDEX, COMPOSE and DECOMPOSE of a CLOB"
@@ -403,20 +522,27 @@ gives = [{ value = "null" }, { value = "null" }, { value = "null" }]
 
 [[case]]
 name = "UPPER and LOWER of an NCLOB use the national case mapping, and the character functions give an NCLOB"
-manual = "SQL Language Reference 19, ch. 7, UPPER, LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, LPAD, RPAD, CONCAT, NLS_UPPER, NLS_LOWER, NVL, REGEXP_REPLACE; measured case mapping of AL16UTF16 (docs/evidence/plsql.md, character case)"
-block = "DECLARE Q NCLOB := 'ɐ'; R NCLOB := 'Ɐ'; BEGIN :1 := UPPER(Q); :2 := LOWER(R); :3 := UPPER(SUBSTR(Q, 1, 1)); :4 := UPPER(REPLACE(Q, 'x', 'y')); :5 := UPPER(TRIM(Q)); :6 := UPPER(LTRIM(Q, 'x')); :7 := UPPER(RTRIM(Q, 'x')); :8 := UPPER(LPAD(Q, 1, 'x')); :9 := UPPER(RPAD(Q, 1, 'x')); :10 := UPPER(CONCAT(Q, 'x')); :11 := UPPER(NVL(Q, 'x')); :12 := UPPER(NLS_UPPER(Q)); :13 := UPPER(NLS_LOWER(R)); :14 := UPPER(REGEXP_REPLACE(Q, 'x', 'y')); END;"
-binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+manual = "SQL Language Reference 19, ch. 7, UPPER, LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, CONCAT, NLS_UPPER, NLS_LOWER, NVL, REGEXP_REPLACE; measured"
+block = "DECLARE Q NCLOB := 'ɐ'; R NCLOB := 'Ɐ'; BEGIN :1 := UPPER(Q); :2 := LOWER(R); :3 := UPPER(SUBSTR(Q, 1, 1)); :4 := UPPER(REPLACE(Q, 'x', 'y')); :5 := UPPER(TRIM(Q)); :6 := UPPER(LTRIM(Q, 'x')); :7 := UPPER(RTRIM(Q, 'x')); :8 := UPPER(CONCAT(Q, 'x')); :9 := UPPER(NVL(Q, 'x')); :10 := UPPER(NLS_UPPER(Q)); :11 := UPPER(NLS_LOWER(R)); :12 := UPPER(REGEXP_REPLACE(Q, 'x', 'y')); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
 gives = [
   { value = "Ɐ" }, { value = "ɐ" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" },
-  { value = "Ɐ" }, { value = "Ɐ" }, { value = "ⱯX" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" },
+  { value = "ⱯX" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" }, { value = "Ɐ" },
 ]
 
 [[case]]
-name = "SUBSTR of a CLOB past its end or with a length below 1 is NULL"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR: if substring_length is less than 1, then Oracle returns null"
-block = "DECLARE C CLOB := 'abc'; BEGIN :1 := CASE WHEN SUBSTR(C, 100) IS NULL THEN 'null' ELSE 'not' END; :2 := CASE WHEN SUBSTR(C, 2, 0) IS NULL THEN 'null' ELSE 'not' END; END;"
-binds = [{ type = "text" }, { type = "text" }]
-gives = [{ value = "null" }, { value = "null" }]
+name = "LPAD of an NCLOB with a character other than ASCII is refused, as that of a text"
+manual = "SQL Language Reference 19, ch. 7, LPAD: n is the total length of the return value as it is displayed on your terminal screen"
+block = "DECLARE Q NCLOB := 'ɐ'; BEGIN :1 := LPAD(Q, 1, 'x'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a text with characters other than ASCII"
+
+[[case]]
+name = "SUBSTR of a CLOB past its end is an empty CLOB, and with a length below 1 NULL"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR: if substring_length is less than 1, then Oracle returns null; measured"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := CASE WHEN SUBSTR(C, 100) IS NULL THEN 'null' ELSE 'not' END; :2 := CASE WHEN SUBSTR(C, 2, 0) IS NULL THEN 'null' ELSE 'not' END; :3 := SUBSTR(C, 100); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "not" }, { value = "null" }, {}]
 
 [[case]]
 name = "TO_CHAR of a CLOB longer than a VARCHAR2 of PL/SQL is ORA-06502"
@@ -443,28 +569,32 @@ error = 6502
 message = ["ORA-06502: PL/SQL: value or conversion error...", "..."]
 
 [[case]]
-name = "a comparison of a CLOB with a TIMESTAMP is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; BEGIN IF C = TIMESTAMP '2024-01-31 00:00:00' THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with a TIMESTAMP is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
+block = "DECLARE C CLOB := '1'; X BOOLEAN; BEGIN X := C = TIMESTAMP '2024-01-31 00:00:00'; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
-name = "a comparison of a CLOB with an INTERVAL is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; BEGIN IF C = INTERVAL '1' DAY THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with an INTERVAL is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
+block = "DECLARE C CLOB := '1'; X BOOLEAN; BEGIN X := C = INTERVAL '1' DAY; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 48:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
-name = "a comparison of a CLOB with a ROWID is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; R ROWID; BEGIN IF C = R THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with a NULL ROWID is NULL"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured: CASE WHEN C = R is the ELSE"
+block = "DECLARE C CLOB := '1'; R ROWID; BEGIN :1 := CASE WHEN C = R THEN 'true' WHEN NOT (C = R) THEN 'false' ELSE 'null' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "null" }]
 
 [[case]]
-name = "a comparison of a CLOB with a cursor variable is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; TYPE T IS REF CURSOR; V T; BEGIN IF C = V THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with a cursor variable is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
+block = "DECLARE C CLOB := '1'; TYPE T IS REF CURSOR; V T; X BOOLEAN; BEGIN X := C = V; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
 name = "a comparison of a CLOB with a record is PLS-00306"
@@ -481,59 +611,83 @@ error = 6550
 message = ["ORA-06550: line 1, column 67:", "PLS-00306: wrong number or types of arguments in call to '='", "..."]
 
 [[case]]
-name = "a comparison of a CLOB with a RAW is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '1'; BEGIN IF C = HEXTORAW('41') THEN NULL; END IF; END;"
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+name = "a comparison of a CLOB with a RAW takes its hexadecimal characters"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured: C = HEXTORAW('41') is FALSE for the CLOB 'banana'"
+block = "DECLARE C CLOB := 'banana'; D CLOB := '41'; BEGIN :1 := CASE WHEN C = HEXTORAW('41') THEN 'T' ELSE 'F' END; :2 := CASE WHEN D = HEXTORAW('41') THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "F" }, { value = "T" }]
 
 [[case]]
-name = "SUBSTRB of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR: SUBSTRC, SUBSTR2 and SUBSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := SUBSTRB(C, 1, 1); END;"
+name = "SUBSTRB of a CLOB is ORA-22998"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured in AL32UTF8 and JA16SJIS"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := SUBSTRB(C, 1, 1); END;"
 binds = [{ type = "text" }]
-refused = "SUBSTRB of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+error = 22998
+message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", "..."]
 
 [[case]]
-name = "SUBSTRC of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR: SUBSTRC, SUBSTR2 and SUBSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := SUBSTRC(C, 1); END;"
-binds = [{ type = "text" }]
-refused = "SUBSTRC of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+name = "SUBSTRC, SUBSTR2 and SUBSTR4 of a CLOB"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR, although it does not allow them a CLOB; measured: SUBSTRC(C, 1), SUBSTR2(C, 1) and SUBSTR4(C, 1)"
+block = "DECLARE C CLOB := 'banana'; G CLOB := 'a😀b'; BEGIN :1 := SUBSTRC(C, 1); :2 := SUBSTR2(C, 1); :3 := SUBSTR4(C, 1); :4 := SUBSTRC(G, 3); :5 := SUBSTR2(G, 4); :6 := SUBSTR4(G, 3); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "banana" }, { value = "banana" }, { value = "banana" }, { value = "b" }, { value = "b" }, { value = "b" }]
 
 [[case]]
-name = "SUBSTR2 of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR: SUBSTRC, SUBSTR2 and SUBSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := SUBSTR2(C, 1); END;"
+name = "SUBSTRC of a CLOB whose result has no characters is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := SUBSTRC(C, 100); END;"
 binds = [{ type = "text" }]
-refused = "SUBSTR2 of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+refused = "SUBSTRC of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2, which was not measured"
 
 [[case]]
-name = "SUBSTR4 of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR: SUBSTRC, SUBSTR2 and SUBSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := SUBSTR4(C, 1); END;"
+name = "SUBSTR4 of a CLOB for an overloaded parameter is refused, as its type was not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := 'banana'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'V'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'C'; END; BEGIN :1 := W(SUBSTR4(C, 1)); END;"
 binds = [{ type = "text" }]
-refused = "SUBSTR4 of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+refused = "a call of the overloaded W with an argument whose type is not known before it runs"
 
 [[case]]
-name = "INSTR2 of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, INSTR: INSTRC, INSTR2 and INSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := INSTR2(C, 'a'); END;"
-binds = [{ type = "text" }]
-refused = "INSTR2 of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+name = "INSTR2 of a CLOB counts a character beyond U+FFFF as two, INSTRC and INSTR4 as one"
+manual = "SQL Language Reference 19, ch. 7, INSTR, although it does not allow them a CLOB; measured"
+block = "DECLARE G CLOB := 'a😀b'; BEGIN :1 := INSTR2(G, 'b'); :2 := INSTRC(G, 'b'); :3 := INSTR4(G, 'b'); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "4" }, { value = "3" }, { value = "3" }]
 
 [[case]]
-name = "INSTR4 of a CLOB is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, INSTR: INSTRC, INSTR2 and INSTR4 do not allow a CLOB or an NCLOB"
-block = "DECLARE C CLOB := 'ab'; BEGIN :1 := INSTR4(C, 'a'); END;"
+name = "LENGTHB of a BLOB is its bytes"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured"
+block = "DECLARE B BLOB := HEXTORAW('41'); BEGIN :1 := LENGTHB(B); END;"
 binds = [{ type = "text" }]
-refused = "INSTR4 of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured"
+gives = [{ value = "1" }]
 
 [[case]]
-name = "a character function whose LOB result has no characters is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, TRIM"
-block = "DECLARE C CLOB := '   '; BEGIN :1 := TRIM(C); END;"
+name = "LENGTHC of a BLOB is PLS-00306"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured"
+block = "DECLARE B BLOB := HEXTORAW('41'); BEGIN :1 := LENGTHC(B); END;"
 binds = [{ type = "text" }]
-refused = "a character function of a CLOB or an NCLOB whose result has no characters, which was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 47:", "PLS-00306: wrong number or types of arguments in call to 'LENGTHC'", "..."]
+
+[[case]]
+name = "a character function whose LOB result has no characters gives an empty LOB, no NULL"
+manual = "SQL Language Reference 19, ch. 7, UPPER, SUBSTR, TRIM, REPLACE, LTRIM; measured"
+block = "DECLARE C CLOB := 'banana'; X CLOB := EMPTY_CLOB(); BEGIN :1 := CASE WHEN UPPER(X) IS NULL THEN 'null' ELSE 'not' END; :2 := CASE WHEN SUBSTR(X, 1) IS NULL THEN 'null' ELSE 'not' END; :3 := CASE WHEN TRIM(X) IS NULL THEN 'null' ELSE 'not' END; :4 := CASE WHEN REPLACE(X, 'a', 'b') IS NULL THEN 'null' ELSE 'not' END; :5 := CASE WHEN REPLACE(C, 'banana', '') IS NULL THEN 'null' ELSE 'not' END; :6 := CASE WHEN TRIM(TO_CLOB('   ')) IS NULL THEN 'null' ELSE 'not' END; :7 := CASE WHEN LTRIM(C, 'banana') IS NULL THEN 'null' ELSE 'not' END; :8 := CASE WHEN TO_CHAR(X) IS NULL THEN 'null' ELSE 'not' END; :9 := LENGTH(REPLACE(C, 'banana', '')); :10 := LENGTH(TRIM(TO_CLOB('   '))); :11 := LENGTH(LTRIM(C, 'banana')); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "not" }, { value = "not" }, { value = "not" }, { value = "not" }, { value = "not" }, { value = "not" }, { value = "not" }, { value = "null" }, { value = "0" }, { value = "0" }, { value = "0" }]
+
+[[case]]
+name = "LPAD of an empty CLOB is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, LPAD"
+block = "BEGIN :1 := LPAD(EMPTY_CLOB(), 3, 'a'); END;"
+binds = [{ type = "text" }]
+refused = "LPAD of a CLOB or an NCLOB without characters, or to less than 1 character, which was not measured"
+
+[[case]]
+name = "RPAD of a CLOB to 0 characters is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, RPAD"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := RPAD(C, 0); END;"
+binds = [{ type = "text" }]
+refused = "RPAD of a CLOB or an NCLOB without characters, or to less than 1 character, which was not measured"
 
 [[case]]
 name = "LPAD of a CLOB to more than 1000000 characters is refused as not measured"
@@ -543,11 +697,25 @@ binds = [{ type = "text" }]
 refused = "LPAD or RPAD of a CLOB or an NCLOB to more than 1000000 characters, which was not measured"
 
 [[case]]
-name = "SUBSTR of a CLOB with a character beyond U+FFFF is refused as not measured"
+name = "SUBSTR of a CLOB counts a character beyond U+FFFF as two"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE G CLOB := 'a😀b'; BEGIN :1 := SUBSTR(G, 2, 2); :2 := LENGTH(SUBSTR(G, 2, 2)); :3 := LENGTH(SUBSTR(G, 2)); :4 := SUBSTR(G, 4); :5 := LENGTH(SUBSTR(G, 2, 1)); :6 := SUBSTR(G, 100); :7 := SUBSTR(G, 2, 0); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "😀" }, { value = "2" }, { value = "3" }, { value = "b" }, { value = "0" }, {}, {}]
+
+[[case]]
+name = "SUBSTR of a CLOB from the second half of a character beyond U+FFFF is refused as not measured"
 manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := 'a😀b'; BEGIN :1 := SUBSTR(C, 1); END;"
+block = "DECLARE G CLOB := 'a😀b'; BEGIN :1 := SUBSTR(G, 3); END;"
 binds = [{ type = "text" }]
-refused = "SUBSTR of a CLOB or an NCLOB with a character beyond U+FFFF, whose positions were not measured"
+refused = "SUBSTR of a CLOB or an NCLOB which cuts a character beyond U+FFFF"
+
+[[case]]
+name = "SUBSTR of a CLOB from before its first character is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := 'banana'; BEGIN :1 := SUBSTR(C, -7); END;"
+binds = [{ type = "text" }]
+refused = "SUBSTR of a CLOB or an NCLOB from a position before its first character, which was not measured"
 
 [[case]]
 name = "a CAST of the CLOB of || to a DATE is PLS-00382"

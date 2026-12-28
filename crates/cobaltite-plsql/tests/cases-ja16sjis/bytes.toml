@@ -267,3 +267,19 @@ block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := INSTRB(C, 'ア'); END;"
 binds = [{ type = "text" }]
 error = 22998
 message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", "..."]
+
+[[case]]
+name = "SUBSTRB of a CLOB in JA16SJIS is ORA-22998"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured in AL32UTF8 and JA16SJIS"
+block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := SUBSTRB(C, 1, 1); END;"
+binds = [{ type = "text" }]
+error = 22998
+message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", "..."]
+
+[[case]]
+name = "the column of an error counts the bytes of JA16SJIS"
+manual = "LR 23, 3-1, Database Character Set; the bytes measured in AL32UTF8"
+block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := ABS(C); END;"
+binds = [{ type = "number" }]
+error = 6550
+message = ["ORA-06550: line 1, column 39:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]

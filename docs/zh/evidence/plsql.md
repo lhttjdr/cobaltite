@@ -172,6 +172,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 包中没有的名称，如 `DBMS_OUTPUT.NOPE` 或 `STANDARD.NOPE`，在该名称处报 PLS-00302。
   - 函数或过程名之后的名称在最后一个名称处报 PLS-00225 "subprogram or cursor 'SYSDATE' reference is out of scope"：`SYSDATE.X`、`SYSDATE.X.Y`、`UPPER.X(1)`，块中的函数也一样。
   - 拒绝：调用结果之后的名称（`SYSDATE().X`，Oracle 报 PLS-00487），以及作为值或目标、由多个未知名称组成的调用。
+- **错误的列按字节计。** 它前面的字符按其在数据库字符集中的字节数计（在 AL32UTF8 中实测：行中的 `'a😀b'`、`'あいう'` 和 `'あい'` 使列增加 13）。
 - **ORA-06550 列出多少个错误。** Oracle 列出前 20 个，"Statement ignored" 和 "Item ignored" 也计入：11 条语句各有一个错误时，列出十个。之后是 `Help:` 行。
 - **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
   - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
@@ -288,8 +289,10 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - ROUND 把一半舍入到偶数，而手册写的是 FLOOR(n + 0.5)：`ROUND(2.5d)` 是 `2.0E+000`，`ROUND(3.5f)` 是 `4.0E+000`。
   - NaN 和无穷的 CEIL、FLOOR、ROUND 和 TRUNC 就是其本身。SIGN 小于 0 时是 -1，0、-0 和 NaN 时是 1。
   - 指定小数位数的 ROUND 和 TRUNC 按精确的二进制值给出 NUMBER：`ROUND(2.55d, 1)` 是 2.5，而 NUMBER 2.55 的 ROUND 是 2.6；`TRUNC(2.55d, 2)` 是 2.54。NaN 是 ORA-06502；无穷或超出 NUMBER 范围的值按下面的方式拒绝。
-  - 两种类型的 EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH 和 TANH 返回 BINARY_DOUBLE（SQL Language Reference 19 第 7 章，EXP、LN、SIN 等："If the argument is BINARY_FLOAT, then the function returns BINARY_DOUBLE"；POWER、LOG、ATAN2："If any argument is BINARY_FLOAT or BINARY_DOUBLE"）。特殊值是 IEEE 的：`EXP(Inf)` 是 Inf、`EXP(-Inf)` 是 0，`LN(0)` 是 -Inf、`LN(-1)` 是 NaN，`ASIN(2)` 和 `ACOS(2)` 是 NaN，`ATAN(±Inf)` 是 ±pi/2，`SINH(±Inf)` 是 ±Inf，`TANH(±Inf)` 是 ±1，`POWER(0, -1)` 是 Inf，`POWER(NaN, 0)` 是 1，`LOG(0, 2)` 是 0，`ATAN2(0, 0)` 是 0。其 17 位数字与 Oracle Database Free 23.26.4 相同（实测：`EXP(2d)` 是 `7.3890560989306504E+000`，`SIN(2d)` 是 `9.0929742682568171E-001`，`TANH(2d)` 是 `9.640275800758169E-001`，`LOG(10d, 1000)` 是 `2.9999999999999996E+000`）。
-  - REMAINDER 取两个参数中较高的类型，除数为 0 或被除数为无穷时为 NaN，-0 保留符号：`REMAINDER(5.5d, 2.1d)` 是 `-8.0000000000000027E-001`，`REMAINDER(7f, 2)` 是 `-1.0E+000`，`REMAINDER(5d, 0)` 和 `REMAINDER(Inf, 2)` 是 NaN，`REMAINDER(5d, Inf)` 是 `5.0E+000`。第一个参数是数值时 GREATEST 和 LEAST 取数值优先级最高的参数并以该类型返回，NaN 最高：`GREATEST(1, 2d)` 是 `2.0E+000`，`GREATEST(0.1f, 0.1d)` 是 `1.0000000149011612E-001`，`LEAST(1d, NaN)` 是 `1.0E+000`；第一个参数是文本时结果是文本（`GREATEST('1', 2d)` 是 `2.0E+000`）。不相等时 NULLIF 返回第一个参数：`NULLIF(0.1f, 0.1d)` 是 `1.00000001E-001`。
+  - 两种类型的 EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH 和 TANH 返回 BINARY_DOUBLE（SQL Language Reference 19 第 7 章，EXP、LN、SIN 等："If the argument is BINARY_FLOAT, then the function returns BINARY_DOUBLE"；POWER、LOG、ATAN2："If any argument is BINARY_FLOAT or BINARY_DOUBLE"）。特殊值是 IEEE 的：`EXP(Inf)` 是 Inf、`EXP(-Inf)` 是 0，`LN(0)` 是 -Inf、`LN(-1)` 是 NaN，`ASIN(2)` 和 `ACOS(2)` 是 NaN，`ATAN(±Inf)` 是 ±pi/2，`SINH(±Inf)` 是 ±Inf，`TANH(±Inf)` 是 ±1，`POWER(0, -1)` 是 Inf，`POWER(NaN, 0)` 是 1，`LOG(0, 2)` 是 +0。两个任意符号的 0 的 ATAN2 是 0，而 IEEE 在第二个是 -0 时为 pi。其 17 位数字与 Oracle Database Free 23.26.4 相同（实测：`EXP(2d)` 是 `7.3890560989306504E+000`，`SIN(2d)` 是 `9.0929742682568171E-001`，`TANH(2d)` 是 `9.640275800758169E-001`，`LOG(10d, 1000)` 是 `2.9999999999999996E+000`）。
+  - REMAINDER 取两个参数中较高的类型，除数为 0 或被除数为无穷时为 NaN：`REMAINDER(5.5d, 2.1d)` 是 `-8.0000000000000027E-001`，`REMAINDER(7f, 2)` 是 `-1.0E+000`，`REMAINDER(5d, 0)` 和 `REMAINDER(Inf, 2)` 是 NaN，`REMAINDER(5d, Inf)` 是 `5.0E+000`。余数 0 是 +0，尽管其页面说符号与 n2 相同（实测：`1 / REMAINDER(-4d, 2)` 是 Inf）。第一个参数是数值时 GREATEST 和 LEAST 取数值优先级最高的参数并以该类型返回，NaN 最高：`GREATEST(1, 2d)` 是 `2.0E+000`，`GREATEST(0.1f, 0.1d)` 是 `1.0000000149011612E-001`，`LEAST(1d, NaN)` 是 `1.0E+000`；第一个参数是文本时结果是文本（`GREATEST('1', 2d)` 是 `2.0E+000`）。不相等时 NULLIF 返回第一个参数：`NULLIF(0.1f, 0.1d)` 是 `1.00000001E-001`。
+  - 两个二进制数的 BITAND 是数字（`BITAND(5d, 3d)` 是 1）；不是 32 位整数的值作为未实测拒绝。与 PLS_INTEGER 一起时是 PLS-00307。
+  - 字符函数按文本接受二进制数（`LTRIM(1.5d)` 是 `1.5E+000`）。作为位置或字符数时拒绝。
 - **日期。** DATE 加 BINARY_DOUBLE 加上其天数（`+ 0.1d` 是 02:24:00）。NaN 是 ORA-06502，无穷是 ORA-01841。
 - **静态 SQL。** 这两种类型的变量以文本形式放在 TO_BINARY_FLOAT 或 TO_BINARY_DOUBLE 中送给语句，所以在语句中仍是其类型（`bd := 0.1d` 时 `SELECT bd + 1 INTO v FROM DUAL` 是 `1.1000000000000001E+000`）。这两种类型的列以文本形式返回，能精确还原值。NaN 的 SELECT INTO 到 NUMBER 是 ORA-03087 “unable to convert BINARY_FLOAT or BINARY_DOUBLE NaN (Not a Number) value to NUMBER”，无穷是 ORA-01426。DBMS_SQL 把 BINARY_FLOAT 描述为类型 100（4 字节），BINARY_DOUBLE 为 101（8 字节）。
 - **拒绝。**
@@ -876,9 +879,24 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - TO_CLOB 和 TO_NCLOB 接受文本、数值、日期、RAW（得到其十六进制字符）、CLOB 或 NCLOB，TO_BLOB 接受 RAW、十六进制字符的文本或 BLOB。结果是新的 LOB，参数为 NULL 时是 NULL（SQL Language Reference 19 第 7 章）。CLOB 的 TO_CLOB 和 NCLOB 的 TO_NCLOB 保留参数的打开状态，其他的没有打开。BOOLEAN 是 PLS-00306，TO_BLOB 的 CLOB 或数值也是。
     - 没有字节的 BLOB 的 RAWTOHEX 是 NULL。
     - LENGTH 和 INSTR 接受 CLOB 或 NCLOB，INSTR 的子串也可以是 CLOB，均按字符计数（SQL Language Reference 19 第 7 章）。U+FFFF 以上的字符算两个。空 CLOB 的 LENGTH 是 0，BLOB 的是字节数。INSTR 的位置为 0 时结果是 0，出现次数小于 1 是 ORA-01428，参数为 NULL 时是 NULL，BLOB 是 PLS-00306。已释放的 LOB 是 ORA-22275。
-    - CLOB 或 NCLOB 按数据库字符集中的非补空格文本比较，可以与 CHAR、VARCHAR2、NVARCHAR2、另一个 CLOB 或 NCLOB 比较，也可以用在 IN、BETWEEN、LIKE（值或模式）和 CASE 的选择器中（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator；PL/SQL Language Reference 19 第 3 章 Comparison Operators；实测：`C = 'banana'` 为 TRUE，`C = 'banana '` 为 FALSE，`C < 'c'` 为 TRUE，`C = Q` 为 FALSE，`C = H` 为 FALSE，`Q = 'abc'` 为 TRUE，两个空定位符相等，`C IN ('banana')` 为 TRUE，`C BETWEEN 'a' AND 'c'` 为 TRUE，`C LIKE 'b%'` 为 TRUE，`'banana' LIKE C` 为 TRUE，`CASE C WHEN 'banana'` 为 TRUE）。NULL 定位符或 NULL 字面量得到 NULL。与数字、BOOLEAN 或 BLOB 比较时，六个比较运算符在运算符处报 PLS-00306（实测：C = B、C = TRUE 和 `(C || '1') = 1`；C = 1 按同一规则）；C 与 DATE、TIMESTAMP、INTERVAL、RAW、ROWID 或游标比较作为未实测拒绝，IN、BETWEEN、LIKE 和 CASE 的选择器与非文本比较也作为未实测拒绝。记录或集合与 C 比较在运算符处报 PLS-00306。已释放的 LOB 是 ORA-22275。
-    - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR 和 REGEXP_REPLACE 接受 CLOB 或 NCLOB，并返回同种 LOB；CONCAT 就是 `||`，与 NCLOB 或国家字符集文本连接时返回 NCLOB（SQL Language Reference 19 第 7 章；实测：`W(UPPER(C))` 是 CLOB，`UPPER('banana')` 是 `'BANANA'`，`SUBSTR('banana', 2, 3)` 是 `'ana'`，REPLACE 是 `'bonono'`，TRIM 是 `'banana'`，LTRIM 是 `'anana'`，LPAD 是 `'...banana'`，CONCAT 是 `'bananax'`，`REGEXP_COUNT(L, 'a')` 是 1）。NCLOB 与 NVARCHAR2 一样属于国家字符集：UPPER 和 LOWER 用国家字符集的大小写映射（按 NVARCHAR2 实测：`UPPER(N'ɐ')` 是 `N'Ɐ'`，`LOWER(N'Ɐ')` 是 `N'ɐ'`，而数据库字符集中 `UPPER('ɐ')` 是 `'ɐ'`），NCLOB 的 INITCAP、SOUNDEX、COMPOSE 和 DECOMPOSE 得到国家字符集文本，长度限制同 NVARCHAR2；NLS_INITCAP 和 TRANSLATE 返回 VARCHAR2（SQL Language Reference 19 第 7 章 NLS_INITCAP："The string returned is of VARCHAR2 data type"）。TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE 和 NLSSORT 先把 CLOB 转换成 VARCHAR2，超过 32767 字节时是 ORA-06502；NULL CLOB 的字符函数得到 NULL。ASCII 接受 CLOB 或 NCLOB（实测：`ASCII('ab')` 是 97）。已释放的 CLOB 是 ORA-22275。返回 LOB 的函数结果没有字符时作为未实测予以拒绝。LPAD 和 RPAD 对 ASCII 以外的字符与文本一样拒绝，超过 1000000 个字符作为未实测拒绝。
-    - LENGTHC、LENGTH2 和 LENGTH4 接受 CLOB，与其页面的例外相反（SQL Language Reference 19 第 7 章 LENGTH；实测：CLOB `'ab'` 的 LENGTHC 是 2，`'a😀b'` 的是 3，LENGTH2 是 4，LENGTH4 是 3）；INSTRC 也接受（实测：CLOB `'banana'` 中查找 `'an'` 的 INSTRC 是 2）。CLOB 或 NCLOB 在 AL32UTF8 和 JA16SJIS 中的 LENGTHB 和 INSTRB 是 ORA-22998（实测）；在其他数据库字符集中作为未实测拒绝。CLOB 的 SUBSTR 返回 CLOB 或 NULL，含 U+FFFF 以上的字符时作为未实测拒绝。CLOB 的 SUBSTRB、SUBSTRC、SUBSTR2、SUBSTR4、INSTR2 和 INSTR4 作为未实测拒绝。
+    - CLOB 或 NCLOB 按数据库字符集中的非补空格文本比较（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator；PL/SQL Language Reference 19 第 3 章 Comparison Operators）。在 Oracle Database Free 23.26.4 上实测：
+      - 与 CHAR、VARCHAR2、NVARCHAR2、CLOB 或 NCLOB 比较：`C = 'banana'` 为 TRUE，`C = 'banana '` 为 FALSE，`C < 'c'` 为 TRUE，`Q = 'abc'` 为 TRUE，两个空定位符相等。IN、BETWEEN、LIKE（值或模式）和 CASE 的选择器也这样比较。NULL 定位符或 NULL 字面量得到 NULL，已释放的 LOB 是 ORA-22275。
+      - RAW 按其十六进制字符比较，ROWID 按其文本比较（只实测了 NULL 的 ROWID）；LIKE 旁的数字按其文本比较（`C LIKE 1`）。
+      - 与数字、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、游标变量、记录或集合比较时，比较运算符在运算符处报 PLS-00306。
+      - 与数字一起时，IN 是 PLS-00383，BETWEEN 是 PLS-00392，CASE 的选择器是 PLS-00615，都在 CLOB 处。这些位置的其他类型、IN 前的数字与列表中的 CLOB、不是变量的 CLOB 没有实测，予以拒绝；CLOB 与 DATE 的 LIKE 也一样。
+    - 字符函数接受 CLOB 或 NCLOB，支持 LOB 的函数返回 LOB（SQL Language Reference 19 第 7 章）。实测：
+      - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR 和 REGEXP_REPLACE 返回同种 LOB。CONCAT 就是 `||`，与 NCLOB 或国家字符集文本连接时返回 NCLOB。
+      - 没有字符的 LOB 结果是空 LOB，不是 NULL：`UPPER(EMPTY_CLOB())`、对空格的 TRIM、`REPLACE(C, 'banana', '')` 和超出末尾的 SUBSTR 长度为 0。SUBSTR 的长度小于 1 时是 NULL，NULL CLOB 的函数也是 NULL。
+      - CLOB 和 NCLOB 的 UPPER 和 LOWER 使用国家字符集的大小写映射：CLOB `'ɐ'` 的 UPPER 是 `'Ɐ'`，而 VARCHAR2 `'ɐ'` 的 UPPER 是 `'ɐ'`。
+      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST 和 LEAST 先把 CLOB 转换成 VARCHAR2，超过 32767 字节时是 ORA-06502。NCLOB 的 INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE 和 DECOMPOSE 得到国家字符集文本（`'Robert'` 的 `LENGTHB(TRANSLATE(Q, 'R', 'S'))` 是 12）。CLOB 与数字的 GREATEST 和 LEAST 是 PLS-00306。
+      - SUBSTR 把 U+FFFF 以上的字符算作两个，与 LENGTH 和 INSTR 相同。只取其前一半时（`'a😀b'` 的 `SUBSTR(G, 2, 1)`）长度为 0。
+      - ASCII 接受 CLOB 或 NCLOB。已释放的 CLOB 是 ORA-22275，但 REGEXP_COUNT 得到 NULL。
+      - 作为未实测拒绝：以其他方式切开 U+FFFF 以上字符的 SUBSTR，或从第一个字符之前开始的 SUBSTR；对没有字符的 LOB、到小于 1 或超过 1000000 个字符的 LPAD 和 RPAD；CLOB 与日期的 GREATEST 和 LEAST；已释放 CLOB 的其他 REGEXP 函数。ASCII 以外字符的 LPAD 和 RPAD 与文本一样拒绝。
+    - LENGTHC、LENGTH2、LENGTH4、INSTRC、INSTR2、INSTR4、SUBSTRC、SUBSTR2 和 SUBSTR4 接受 CLOB，与其页面的例外相反（SQL Language Reference 19 第 7 章 LENGTH、INSTR、SUBSTR）。实测：
+      - 对 `'a😀b'`，LENGTHC 是 3，LENGTH2 是 4，LENGTH4 是 3；查找 `'b'` 的 INSTRC 是 3，INSTR2 是 4，INSTR4 是 3。`SUBSTRC(C, 1)`、`SUBSTR2(C, 1)` 和 `SUBSTR4(C, 1)` 是 `'banana'`。
+      - CLOB 或 NCLOB 的 LENGTHB、INSTRB 和 SUBSTRB 在 AL32UTF8 和 JA16SJIS 中是 ORA-22998。在其他数据库字符集中作为未实测拒绝。
+      - BLOB 的 LENGTHB 是其字节数，BLOB 的 LENGTHC 是 PLS-00306。
+      - SUBSTRC、SUBSTR2 和 SUBSTR4 是否返回 LOB 没有实测。因此拒绝没有字符或长于 VARCHAR2 的结果，以及把它们作为重载子程序的参数。
     - 在 CLOB 不能转换的地方使用 CLOB（PL/SQL User's Guide 10.2 Table 3-1）是编译错误，`||` 和 TO_CLOB 的结果也一样，为 NULL 时也一样：
       - 赋值、默认值、字段、RETURN 和 CAST（如到 NUMBER 或 DATE）在值处报 PLS-00382。
       - 参数、ABS 等函数、IS NAN、AT TIME ZONE、RAISE_APPLICATION_ERROR 的错误号和算术运算是 PLS-00306。算术运算的位置是表达式的开头，包括其括号。
@@ -890,7 +908,6 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
       - 不带括号的 EMPTY_CLOB 和 EMPTY_BLOB，Oracle 接受这种写法。
       - BLOB 的 TO_CLOB，以及带字符集或 MIME 类型的 TO_CLOB 和 TO_BLOB。
       - 在 DBMS_LOB 中，子程序要修改 LOB 时传入 VARCHAR2 或 RAW 变量；Oracle 会修改该变量。
-      - CLOB 与 DATE、TIMESTAMP、INTERVAL、RAW、ROWID、记录、集合或游标的比较，以及 CLOB 的 SUBSTRB、SUBSTRC、SUBSTR2、SUBSTR4、INSTR2 和 INSTR4。
     - 测试：`tests/cases/lob_functions.toml`、`dbms_lob.toml`、`utl_raw.toml` 和 `dbms_random.toml`。
   - 一个 LOB 变量赋给另一个时，复制它的值、类型（CLOB 和 NCLOB 属于同一种字符类型）以及赋值时的打开状态：打开的 `a` 赋值给 `c` 后 `c` 也是打开的；`b := a` 之后再打开 `a` 或写入 `b` 不影响另一个。BFILE 不能赋值。把 LOB 追加到自己会使其值加倍。
   - FREETEMPORARY 释放临时 LOB；变量不是 NULL（IS NULL 为 FALSE），其定位符失效，GETLENGTH 和 ISOPEN 报 ORA-22275，再次 FREETEMPORARY 什么也不做。

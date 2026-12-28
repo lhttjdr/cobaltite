@@ -48,6 +48,16 @@ fn in_word(c: char) -> bool {
     c.is_alphanumeric() || c == '$' || c == '#' || c == '_'
 }
 
+/// The columns which a character takes in the line and column of an error: its bytes in the database
+/// character set, into which the text of a block is converted (measured on Oracle Database Free
+/// 23.26.4 in AL32UTF8: after 'a😀b', 'あいう' and 'あい' in a line, the columns are 13 higher than
+/// those of the characters). A character which the set does not have is refused before the block runs.
+pub(crate) fn columns_of(c: char) -> u32 {
+    let mut buffer = [0u8; 4];
+    let c = c.encode_utf8(&mut buffer);
+    crate::charset::bytes(c).unwrap_or(c.len()) as u32
+}
+
 pub fn tokens(text: &str) -> Result<Vec<Token>, Unlexed> {
     let chars: Vec<char> = text.chars().collect();
     let mut out = Vec::new();
@@ -59,7 +69,7 @@ pub fn tokens(text: &str) -> Result<Vec<Token>, Unlexed> {
                 *line += 1;
                 *column = 1;
             } else {
-                *column += 1;
+                *column += columns_of(chars[*i]);
             }
             *i += 1;
         }

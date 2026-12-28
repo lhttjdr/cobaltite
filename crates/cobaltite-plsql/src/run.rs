@@ -1105,7 +1105,7 @@ fn source_byte(source: &str, p: Pos) -> Option<usize> {
             line += 1;
             column = 1;
         } else {
-            column += 1;
+            column += crate::lexer::columns_of(c);
         }
     }
     if line == p.line && column == p.column {
@@ -5184,6 +5184,29 @@ impl<'a> Checker<'_, '_, 'a> {
         }
     }
 
+    /// IN, BETWEEN or a CASE of a value and others, one of them a CLOB. Of a CLOB variable beside a number it is the error at the
+    /// CLOB, which its message names (measured). Another expression of a CLOB beside a number, whose name in the message was not
+    /// measured, a number beside a CLOB of the others, and the other types which are no text are refused.
+    fn clob_beside_others(&mut self, value: &Expr, others: &[Option<Family>], then: &Then, error: impl Fn(&str) -> (u32, String)) {
+        let clob = |f: &Option<Family>| matches!(f, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
+        let text = |f: &Option<Family>| matches!(f, None | Some(Family::Text | Family::Raw)) || clob(f);
+        let first = family_of(self.m, value);
+        if clob(&first) && others.iter().all(text) || !clob(&first) && (text(&first) || !others.iter().any(clob)) {
+            return;
+        }
+        if let (true, ExprKind::Name(n), true) = (clob(&first), &value.kind, value.parentheses.is_empty()) {
+            if let ([one], true) = (n.as_slice(), others.iter().all(|f| text(f) || *f == Some(Family::Number))) {
+                let (pls, message) = error(&one.text);
+                self.errors.push(Compiled { at: value.at, pls, message, then: then.clone() });
+                return;
+            }
+        }
+        self.refuse(format!(
+            "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured in IN, BETWEEN and CASE (line {}, column {}). Put the value into a VARCHAR2 first",
+            value.at.line, value.at.column
+        ));
+    }
+
     /// The types of the operands of operators, where the compiler knows them: PLS-00306 for
     /// BOOLEAN where a number or text is wanted or the reverse (measured: TRUE = 1, 1 + TRUE).
     /// The NULL literal fits any of them (measured: NULL AND FALSE is FALSE).
@@ -5219,28 +5242,14 @@ impl<'a> Checker<'_, '_, 'a> {
                 let comparison = matches!(op, Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual);
                 // PL/SQL compares a CLOB as a text ("Using CLOB values with comparison operators
                 // can create temporary LOB values", LR 19, ch. 3): with a text, a CLOB or an NCLOB;
-                // with a number, a BOOLEAN or a BLOB it is PLS-00306 (measured), and the other
-                // types were not measured.
+                // with a RAW, which is its hexadecimal characters, and a ROWID too (measured). With a
+                // number, a date, an interval, a BOOLEAN, a BLOB or a cursor it is PLS-00306 (measured).
                 let clob_left = matches!(lf, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
                 let clob_right = matches!(rf, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
                 if comparison && (clob_left || clob_right) {
-                    let (other_f, other_e): (Option<Family>, &Expr) = if clob_left { (rf, right) } else { (lf, left) };
-                    match other_f {
-                        None | Some(Family::Text | Family::Lob(LobType::Clob | LobType::Nclob)) => {
-                            if other_f == Some(Family::Text) && matches!(match_type_of_expr(self.m, other_e), MatchType::Raw | MatchType::Rowid) {
-                                self.refuse(format!(
-                                    "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put it into a VARCHAR2 first",
-                                    op_at.line, op_at.column
-                                ));
-                            }
-                        }
-                        Some(Family::Number | Family::Boolean | Family::Lob(LobType::Blob | LobType::Bfile)) => {
-                            self.errors.push(Compiled { at: *op_at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
-                        }
-                        _ => self.refuse(format!(
-                            "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put it into a VARCHAR2 first",
-                            op_at.line, op_at.column
-                        )),
+                    let other = if clob_left { rf } else { lf };
+                    if !matches!(other, None | Some(Family::Text | Family::Raw | Family::Lob(LobType::Clob | LobType::Nclob))) {
+                        self.errors.push(Compiled { at: *op_at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
                     }
                 } else {
                     let (wrong, at) = match op {
@@ -5297,6 +5306,9 @@ impl<'a> Checker<'_, '_, 'a> {
                 let fs = [family_of(self.m, value), family_of(self.m, low), family_of(self.m, high)];
                 if fs.contains(&Some(Family::Boolean)) && fs.iter().any(|f| *f != Some(Family::Boolean)) {
                     self.errors.push(Compiled { at: e.at, pls: 306, message: "wrong number or types of arguments in call to 'BETWEEN'".into(), then: then.clone() });
+                } else {
+                    // Measured: C BETWEEN 1 AND 2.
+                    self.clob_beside_others(value, &fs[1..], &then, |_| (392, "Type mismatch in arguments to BETWEEN".into()));
                 }
                 self.op_types(value, then.clone());
                 self.op_types(low, then.clone());
@@ -5311,12 +5323,23 @@ impl<'a> Checker<'_, '_, 'a> {
                         break;
                     }
                 }
+                let families: Vec<_> = list.iter().map(|x| family_of(self.m, x)).collect();
+                // Measured: C IN (1).
+                self.clob_beside_others(value, &families, &then, |c| (383, format!("type mismatch found at '{c}' inside an IN or NOT IN clause")));
                 self.op_types(value, then.clone());
                 for x in list {
                     self.op_types(x, then.clone());
                 }
             }
             ExprKind::Like { value, pattern, escape, .. } => {
+                let fs = [family_of(self.m, value), family_of(self.m, pattern)];
+                let clob = |f: &Option<Family>| matches!(f, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
+                if fs.iter().any(clob) && !fs.iter().all(|f| clob(f) || matches!(f, None | Some(Family::Text | Family::Raw | Family::Number))) {
+                    self.refuse(format!(
+                        "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put the value into a VARCHAR2 first",
+                        value.at.line, value.at.column
+                    ));
+                }
                 self.op_types(value, then.clone());
                 self.op_types(pattern, then.clone());
                 if let Some(x) = escape {
@@ -5533,6 +5556,9 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
                 if let Some(x) = selector {
+                    let families: Vec<_> = whens.iter().map(|(w, _)| family_of(self.m, w)).collect();
+                    // Measured: CASE C WHEN 1.
+                    self.clob_beside_others(x, &families, &then, |c| (615, format!("type mismatch found at '{c}' between CASE operand and WHEN operands")));
                     self.op_types(x, then.clone());
                 }
                 for (w, r) in whens {
@@ -7597,6 +7623,8 @@ impl<'a> Checker<'_, '_, 'a> {
                         // Measured: CAST(NULL AS BOOLEAN) in parentheses.
                         ExprKind::Cast { .. } if casts_to_boolean(value) => begins(value),
                         ExprKind::Name(n) if n.len() > 1 => n.last().map_or(value.at, |n| n.at),
+                        // Measured: the operator of a comparison, as for PLS-00363 ([`shown_at`]).
+                        ExprKind::Binary { op: Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual, op_at, .. } if value.parentheses.is_empty() => *op_at,
                         _ => value.at,
                     };
                     self.errors.push(Compiled { at, pls: 382, message: "expression is of wrong type".into(), then: ignored });
@@ -9061,6 +9089,11 @@ impl Machine<'_> {
                 if v.is_null_like() || p.is_null_like() {
                     return Ok(Value::Null);
                 }
+                // A number beside a CLOB is its text (measured: C LIKE 1 and 1 LIKE C).
+                let number_text = |x: &Value, other: &Value| -> Done<Value> {
+                    Ok(if functions::is_char_lob(other) && numeric(x).is_some() { Value::text(as_text(x, e.at)?) } else { x.clone() })
+                };
+                let (v, p) = (number_text(&v, &p)?, number_text(&p, &v)?);
                 match (compared_text(&v, e.at)?, compared_text(&p, e.at)?) {
                     (Some((t, _)), Some((pat, _))) => boolean(Some(like(&t, &pat, esc)), *not),
                     _ if functions::is_char_lob(&v) || functions::is_char_lob(&p) => {
