@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways
@@ -11,10 +11,10 @@ depends: []
 claims: [a new test file of cobaltite-cli and its list of exceptions]
 size: L
 estimate_h: 5
-actual_min: 88
+actual_min: 157
 started: 2026-12-29 01:24
-progress: 75
-updated: 2026-12-29 02:51
+progress: 95
+updated: 2026-12-29 04:43
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ T0882 changes the harness of the cobaltite-java tests (exit status): do not edit
 
 ## Time
 - 2026-12-29 01:24 → 2026-12-29 02:52 runtime-engineer (88 min)
-- 2026-12-29 03:34 → (open) runtime-engineer
+- 2026-12-29 03:34 → 2026-12-29 04:43 runtime-engineer (69 min)
 
 ## Design
 - **Programs**: `three_ways/corpus.rs` reads every `tests/*.rs` of all crates with `syn` and follows each `#[test]` with the values known from the text (literals, `format!`, helper functions of the file and its modules, closures, loops over lists). A text with a PROGRAM-ID which reaches something outside of the file is a program; lists of them run together; the dialects are those named on the way. Nothing is registered. Programs in files (`tests/**/*.cbl`, `*_cases.txt`) come next to them. NIST has its own comparison of `run` and Java reports (nist.rs) and stays there.
@@ -109,6 +109,9 @@ design/cases/three-ways.tsv of the branch
 - 2026-12-29 03:50 runtime-engineer: 247fa695b taken in; full run on i-0a94cfdbb3aaaaa7b: 35354 programs, 90 lines missing (new programs, crashes of the translator which the workers hid). Defects 36 to 40.
 - 2026-12-29 04:05 runtime-engineer: tables complete; each worker is kept on one processor with all it starts; sample and unit tests pass; last full run started.
 - 2026-12-29 04:27 runtime-engineer: folders cobol/ and java/ made for each program (files in them are compared too); 16 programs at once in all (COBALTITE_TEST_JOBS); ps: 19 cobaltite in all on the machine during a run of 162 programs. At load 181, 113 of 145 cobaltite processes were of two_runs of another task, 31 of three_ways. Last full run started.
+- 2026-12-29 04:43 runtime-engineer: full run: 35354 programs, 12 min 25 s with 16 at once on a shared machine, one line of messages.tsv not needed any more, removed; after it the sample and precheck pass. Committed 158cce47d.
 
 ## Result
-Runner, tables and design page are in the worktree, not committed. Findings: "## Defects". Left: build, full run, corrections of the tables, precheck; then two commits (programs of the tests, generated programs).
+Commit 158cce47d on 247fa695b. One commit, not two: a second state would have needed one more full run. Precheck against 247fa695b: ok.
+The full run failed only for one line of messages.tsv that no program needed; the line is out and the full run was not repeated.
+Not done: `*_cases.txt` files are not read (the case tests compare the three ways themselves); programs with EXEC SQL, CICS or DL/I; 4042 programs in versions whose storage rules are not known; 2 minutes for all programs (108 min of CPU: about 3.5 min on 32 free cores). A difference of a program with a pipe fails nothing.

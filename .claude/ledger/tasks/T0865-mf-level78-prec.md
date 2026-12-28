@@ -2,17 +2,17 @@
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
 short: LEVEL78-PREC
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.7
-actual_min: 77
+actual_min: 102
 progress: 100
 depends: [T0853]
-commits: [7fb148669, 6c8323a8c, 78e76fee5, 0e7e128d8]
+commits: [7fb148669, 6c8323a8c, 78e76fee5, 0e7e128d8, 413d0da06, cd3ff8a21]
 ---
 
 ## Brief
@@ -61,6 +61,7 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 - 2026-12-29 02:20 runtime-engineer: committed 7fb148669; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
 - 2026-12-29 02:43 runtime-engineer: return, point 1 written, not built, not committed: an operator after the operand of NOT is UDT059 too (`is_untold`), L78-017, guide and docs in three languages.
 - 2026-12-29 04:01 runtime-engineer: return, point 1 in 78e76fee5 (LVP-017); the ids of the table are LVP-001 and on, as a prefix has no digits.
+- 2026-12-29: 413d0da06 merges batch 292 (25e07bca6); cd3ff8a21 has points (a) to (c) of review 2.
 
 ## Result
 
@@ -69,6 +70,23 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 - Point `UDT059`: AND, OR, EXCLUSIVE OR, NOT beside another operator with the directive. Refused at every level of the policy.
 - `**`, B-AND, B-OR, B-XOR in a level 78 from 11.0 on (rule `types.constant-powers-and-bits`). `(6 AND 3) + 1` was not understood by the grammar: corrected.
 - Cases: `design/cases/mf-level-78.tsv` (16). Search record: `docs/evidence/micro-focus.md#mf-level78-prec`.
+
+Precheck (its one failure is design_cases: 263 lines, all for procobol-statements.tsv, which is the same in batch292):
+
+```
+precheck of cd3ff8a21 against 25e07bca6: FAILED: rules (438 s)
+  commit ok, text ok, check ok, clippy ok, rules FAILED, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 39 passed, 1 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-backend --lib: 3 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --lib --test compile --test copybooks --test graph --test guide_copybooks --test guide_directives: 148 passed, 0 failed, 2 ignored (6 binaries)
+  cargo test -p cobaltite-cobol --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-grammars --lib: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test micro_focus: 201 passed, 0 failed, 5 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test micro_focus: 145 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-rules --lib --test mf_directives: 145 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-semantics --lib: 35 passed, 0 failed, 0 ignored (1 binaries)
+```
 
 ## Notes for others
 

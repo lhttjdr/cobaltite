@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A shortcut which leaves code out (never called, never used): who else can call it, such as the class library, an entry point, an item?
 - What refuses the first program: also cobaltite test, in all three ways.
 - A rule on items: also the special registers, in each size a directive gives them.
 - A remedy in a message: write it in the most literal way for each refused form, and run it.

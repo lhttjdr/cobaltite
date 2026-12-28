@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -74,3 +74,31 @@ Notes for others:
 - The graph joins a CALL with every program of the name in the project; it does not know the scope of contained programs (a private T of one program and a separate T are both joined, `ambiguous`).
 - calls-260: RETURN-CODE as an argument has the bytes of COMP-5, the page says COMP (T0886).
 - A PASSES edge into the WORKING-STORAGE of an INITIAL program is there although its VALUE overwrites the copy.
+
+## Review 1 (RETURN)
+
+T0885 RETURN: 4 points must change. I read all code hunks of the 7 commits, not every case program. "main" = the built binary of the main checkout. The branch was not run: its behaviour below is from its code.
+
+**Must change**
+1. **Java leaves out CANCEL without a word (regression, d4cf1bef9, kept in e09653407)**, `cobaltite-java/src/calls.rs`, `cancel()`: `if !self.world.is_called(id) { continue; }`. `is_called` knows only CALL statements, not a program which the class library calls (entryCallback).
+   - Program: `INVOKE entryCallback "new" USING N RETURNING C`, `INVOKE C "invoke"` twice, `CANCEL "S"`, `invoke`; S counts in WORKING-STORAGE. Main: run and Java both show `S1 S2 S1`. Branch: no code for the CANCEL, no note, so `S1 S2 S3`.
+   - Same root, wrong on main already: `CANCEL N` by item (Java `S3`, run `S1`), and S cancelling the active main program (run stops "M is cancelled before it came back", Java goes on). Correct or refuse all three when `calls_back` is set, with rows.
+   - Files: `/tmp/claude-1000/s/124976812947/scratchpad/t0885-review/p/cb.cbl`, `cb2.cbl`, `cb3.cbl`.
+2. **The guide is missing.** No file in `docs/using` changed in any language; `calls.md` there is only about prototypes. These need who is affected, old and new result, and what to do (old = run on main):
+   - MF, program T (not COMMON) in a recursive program calls "T", with a separate T: old `in1 out`, new T itself (`a.cbl`). No message.
+   - GC, `S2 AS "EXTY"`, CALL "S2": old ran; new not found, or ON EXCEPTION is taken (`b.cbl`; cobc 3.2 agrees with the new result).
+   - GC, T (not COMMON) calls "T", with a separate T: old `in sep`, new stops as a recursive call (`e2.cbl`; cobc -std=ibm and mf stop too, -std=default recurses).
+   - AS in a contained program (MF, IBM): old ran, new refused (`c.cbl`). AS with a name MAPNAME changes: now refused.
+   - MF, `S2 AS "EXTY"` beside a program EXTY, CALL "EXTY": old called EXTY, new stops (`d.cbl`).
+   - MF and IBM, COMMON T calls "T": old stopped, new calls the separate T (`e.cbl`). MF, SET TO ENTRY of a missing program: old stopped at SET, new goes on (`f.cbl`).
+3. **A name clash through AS is refused only at the CALL, after the program has begun**, `cobaltite-runtime/src/programs.rs`, `find_program`: "there are several programs". CALLS-289 hides it, as its CALL is the first statement. Two programs of one name do this on main already (`i.cbl` shows `before`, then stops; `check --for run,compile` reports nothing). For AS it is new and stops programs that ran, so refuse it before the run, with a DISPLAY before the CALL in the row.
+4. **One refusal has no test**: a parameter outside the LINKAGE SECTION in a program for CICS (`cobaltite-ir/src/lower.rs`, "which gives it DFHEIBLK and DFHCOMMAREA"). No test or case has its message, and the table has no row.
+
+**May follow**
+- AS in a contained program is refused for IBM, ISO and RM too, with the Micro Focus page HRLHLHPDFX02 in the message; the IBM, ISO and RM comments on `run.finding-programs` give pages for COMMON only.
+- GC-run.toml and `run.rs` say only a COMMON program is found inside itself; by the code and cobc also one which is not COMMON. No GC test has that case.
+- Doubt: `is_seen_inside` in semantics takes RECURSIVE of an outer program in every dialect, the lowering only for MF. With IBM, check and graph could name another program than run calls.
+- Doubt: SET TO ENTRY of a routine run serves by name (MQ..., CBLTDLI), then CALL: the message says "there was no program".
+
+**In order**: the pages (2.1 en) support parameters outside the LINKAGE SECTION, COMMON scope, ADDRESS OF, OMITTED and SET TO ENTRY as built. LOCAL-STORAGE, level 05, STICKY-LINKAGE"2", MAPNAME and contained AS are refused with their message in a row. Java refuses every OMITTED, and the docs say so. The compatibility notes agree in en, zh and ja, except that I did not compare the zh and ja text on AS.
+**Note**: the worktree has a merge in progress (staged, uncommitted); I read 0f5ed5b1a only.
