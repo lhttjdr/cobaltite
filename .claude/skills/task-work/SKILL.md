@@ -38,6 +38,7 @@ The PM sends the table to `rules-reviewer` for a short look while you write the 
 
 Builds and tests run locally on the development machine (`mise exec -- cargo test --locked -p <crate> …`, or with the mise shell active). A worktree seeded with `tools/dev/seed-target.sh` and the shared sccache cache makes the first build short.
 
+- The dev machine has 4 cores: take `flock /tmp/cobaltite-build.lock` around cargo there, and when a pool machine is up (`~/.cobaltite/ec2/pool.sh list`) run checks and tests on it instead, in `~/src-<task>` and `~/t-<task>`.
 - The code of a task and its tests are committed together; nothing untested is committed and nothing red is pushed. "Needs EC2" is only for what the dev machine cannot run (Oracle, MQ, Windows via win.sh, the full merge test with golden full/NIST): log it for the PM and run the rest locally.
 
 ## Before you report
