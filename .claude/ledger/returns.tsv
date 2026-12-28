@@ -58,3 +58,7 @@ batch	task	first review	cause of each return
 292	T0710	pass	second review passed
 292	T0882	return	a new not-yet stops programs which ran right before
 292	T0906	pass	second review passed; table to be put into the new form
+292	T0698	pass	third look passed
+292	T0932	pass	second look passed
+292	T0938	return	constants known only at run time folded; cases missing for measured functions
+292	T0926	return	--index writes over any file, before the check; known limits not in the guide

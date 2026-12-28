@@ -35,6 +35,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- Every option that names a file (--index, --coverage=), not only -o: is a file of the user there written over, and is it written before a later refusal?
 - A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.
 - A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
 - A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?

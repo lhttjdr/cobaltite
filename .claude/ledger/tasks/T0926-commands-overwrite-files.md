@@ -11,7 +11,9 @@ depends: [T0905]
 claims: []
 size: S
 estimate_h: 2.5
-progress: 70
+progress: 95
+commits: [928489f7d]
+actual_min: 39
 ---
 
 ## Brief
@@ -24,7 +26,7 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 ## Time
 
 - 2026-12-29 02:42 → 02:48
-- 2026-12-29 03:33 → (open) runtime-engineer
+- 2026-12-29 03:33 → 04:06
 
 ## Log
 
@@ -40,10 +42,30 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 
 ## Result
 
-Code, tests, design and docs written, not compiled. Waits for a machine.
+Commit 928489f7d on 247fa695b.
+
+- Tests (tree of the commit): 27 test files and the unit tests of `cobaltite-cli`, `cobaltite-native`, and `design_cases`, `every_form`, `manual_pages` of `cobaltite-rules`: 657 passed, 0 failed, 2 ignored (ArcadeDB). `jacoco_report_maps_to_the_cobol` skipped: no javac or JaCoCo on the machine.
+- Precheck against 247fa695b: ok (commit, text, check, clippy, rules 40, tests 41 passed).
+- Not run: golden, NIST, Oracle, MQ, Windows, macOS.
+- Not yet: `java --classes` lets javac replace an `X.class` unchecked; a report or table edited by hand is written over (design/written-files.md, Known limits).
 
 ## Added by the PM
 
 From T0905 (read, not tried): `run --coverage` and `coverage jacoco` write over a JSON file that is no coverage file; compiled programs replace any such file; `parse -o <folder>` writes two sources of one name to one XML file.
 
 From "Review 2" of T0905, "May follow": two small windows of the exception, a row and a test for it, one sentence of the design.
+
+## Review 1 (RETURN)
+
+T0926 review of 928489f7d on 247fa695b: **RETURN**. Points 1 to 3 before the merge. Read only; only point 1 was tried.
+1. **A file of the user is lost: `export`/`find --index <file>`** (`apps/cobaltite-cli/src/project.rs:27,51`, `index_cache.rs:59-78`). `Kept::load` says "not an index which this program wrote", then `save` replaces the file. Tried with main's `target/debug/cobaltite` (the commit does not touch `index_cache.rs`): `export --project p -o out --index notes.txt`, and with `--index p/b.cbl`, a source of the project. Both exit 0, both files are now the index. By reading, it is also written before the check at `project.rs:223`, so a refused `export` says "Nothing was written" after the loss; the test helper skips `.cobaltite` (`written_files.rs:61`).
+   - To do: refuse a non-empty file which is no index, or one that is a source, before anything is written. Add a row, tests for `export` and `find`, and design and guide (en, zh, ja). Name `.cobaltite/` and `.cobaltite-analyze/` there too.
+2. **The two known limits are only in `design/written-files.md`.** All three guides say every other file is refused (`docs/using/written-files.md:7`), which is wrong for `X.class` with `java --classes`; that option is not in the table. Nor do they say that hand edits in a CSV, XML, HTML or test report are lost. State both in en, zh, ja.
+3. **A new refusal has no row and no test**: "this is a folder, not a file" (`targets.rs:88`).
+
+**May follow**
+- `targets::write` renames a new file into place, so `format` on a hard-linked source cuts the link, and the owner can change (by reading; a rename does this). Write in place if there is more than one link, or tell it in the design.
+- `written_files.rs:221` uses counts without programs, so `f0.html` is never written there: test a second run and a user's `f0.html`. Two Java classes of one name have no row either.
+- `analyze --program` now puts its unit files in the system's temporary folder, all units if no source has the name: a small tmpfs may fill up. `test --compiled/--java` still takes and removes an existing `cobaltite-test-<pid>` (`unit_test.rs:595`).
+**Held, by reading:** the other writers listed in the brief check before they write; I found no repeated run, also with other options, that is refused; symbolic links, dangling ones too; names by case on Windows and macOS; exit codes as in the guide; en, zh and ja agree. Not run by me: tests, precheck, Windows, macOS.
+Proposed line for `cases.md`: "Every option that names a file (`--index`, `--coverage=`), not only `-o`: is a file of the user there written over, and is it written before a later refusal?"

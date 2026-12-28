@@ -51,7 +51,7 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 4. **National items**: `MOVE ZERO TO N IF N = ZERO AND N NOT = SPACE`: Y, Java N (#84a510c9); `N IS ALPHABETIC`, `ALPHABETIC-LOWER`, `NUMERIC`: Y, Java N (#8529b950, #756b7c9e, #c9db33af, 3 generated); `INSPECT N TALLYING K FOR LEADING SPACES` of ' ab': 01, Java 00 (#7c4fa50b); `N(4:2)` of N(4) is not refused (#f9249a2f); MOVE ZERO to N(2:2), and its comparison (2 generated).
 5. **COMPUTE N = A * A / A / A ON SIZE ERROR**, A = 18 nines, IBM: run SE and 0, Java 1.00 (#2436e671). To decide by the page which is right: the number of digits on the way.
 6. **DIVIDE SV BY 7 GIVING TV REMAINDER R**, TV PIC 9(3)PP, SV 1234.50, GC: run +534 (the quotient as it is stored, 100), Java +2. cobc tells which. `generated::GC divide-remainder display-scaled`
-7. **EXITPROGRAM directive** in the first program: Java goes on after EXIT PROGRAM / GOBACK, or ends with 0 for 3 (#0a6cb0e0, #42479043).
+7. EXITPROGRAM directive: right with 247fa695b (seen by the tool, its lines are gone).
 8. **INIT-BY-TYPE**: the first value of an index-name is another one (#e5098721, #7aa365ca).
 9. **A record too short by its OCCURS DEPENDING ON, the file not open**: status 48 for 44 (#0fe002ab, #89c8f8d1).
 10. **COMP-5 with SYNCHRONIZED without VALUE**, GC: 0000 where run has other bytes (#3699ece0).
@@ -60,6 +60,11 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 13. **BY VALUE to a parameter which is described without it**: run refuses at the CALL, Java 0 (#854e5c6b, #2bc2f585).
 14. **USE FOR DEBUGGING**: 14 programs which run refuses at the start (several for one name, together with ALL PROCEDURES, a data item for IBM, an item in it which is not supported): Java translates them without a word (#24ea6686, #66a94252).
 15. **GOBACK GIVING of an item with spaces**: run 163, compiled ends with 32, Java with 0 (#de2ad4d4). The compiled side is T0884's area.
+
+### Crashes (found by the second session)
+36. **`cobaltite java` panics**, crates/cobaltite-java/src/areas.rs:720 "it is in a group of the area": an elementary item of level 01 whose area is needed. Smallest: `01 X PIC X(8) VALUE "old". ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION .. DISPLAY W X.` (#eb1c0554, 10 of these, and tests/compile/environment-undefined-mf.cbl), and `PROCEDURE DIVISION USING Q RETURNING P` with P 9(4) (#ce012400, #ada961f0, #488e67b4; 9). 20 programs, all MF.
+37. **`cobaltite java` panics**, crates/cobaltite-java/src/sharing.rs:94 index out of bounds: `01 L GLOBAL PIC X(4).` in the LINKAGE SECTION, `SET ADDRESS OF L` in a contained program (#d7bb4b76).
+38. **run, compile and java overflow their stack**: `01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.` (#c6b5ad3a, #e53ee0b3): the size of A depends on A.
 
 ### Java stops or does not compile, where run goes on
 16. **An item with P in its PICTURE compared with a text or in EVALUATE**: `IF TV = SPACES`, TV 9(3)PP: `Cobol.digits(tv, 3) + "00".isEmpty()`, parentheses missing (#69c925a9, #7d82df4d, 16 generated).
@@ -83,6 +88,9 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 32. **EXEC CICS or DL/I without a description of the input**: run refuses at the start, the compiled program runs to the first EXEC (seen in about 600 programs before those with EXEC were left out; with a COMMAREA only: #b9964560).
 33. A program which calls itself without its parameter: another message, as the program is looked at first (#2b00b6f0).
 
+39. **GOBACK GIVING of characters, called without GIVING** (`GOBACK GIVING E(1:4)`): run goes on, compiled "not supported in a compiled program yet" when it is reached, after output (#5fdf5b69 and 4 more; tests hold it): has to be refused at the start, or done.
+40. **Java: a numeric item as argument for a PIC X(2) parameter** which moves "ZZ" to it: "'ZZ' is not a number" (tests/compile/calls.cbl); T0883's area.
+
 ### Messages only (reasons in messages.tsv)
 34. Java names no item in the run-time errors (about 500 pairs), has the position of the statement or none, shows texts of its library ("Index 3 out of bounds for length 3", "/ by zero", "Rounding necessary", "Overflow"), and leaves out the code of an unspecified point (UOO001 ..). Bad for the AI loop: it reads these messages.
 35. `cobaltite java` does not tell the rules which are only assumed when it translates; run and compile do.
@@ -98,6 +106,8 @@ design/cases/three-ways.tsv of the branch
 
 - 2026-12-29 02:46 runtime-engineer: machine given back. Run there before: all programs in the workers (f2), the 236 different ones of the tests and 61 generated ones with the real commands. After that, not built yet: the tables (not_yet 118 lines, messages, differences 284 lines in 48 causes), `.cbl` files as a source, (position) and (code) in messages.tsv, design/three-ways.md and its cases.
 - 2026-12-29 02:51 runtime-engineer: findings sorted; nothing committed, as the last changes are not compiled. Needs a machine: a build, a full run (about 15 min on a loaded machine), corrections of the tables, precheck.
+- 2026-12-29 03:50 runtime-engineer: 247fa695b taken in; full run on i-0a94cfdbb3aaaaa7b: 35354 programs, 90 lines missing (new programs, crashes of the translator which the workers hid). Defects 36 to 40.
+- 2026-12-29 04:05 runtime-engineer: tables complete; each worker is kept on one processor with all it starts; sample and unit tests pass; last full run started.
 
 ## Result
 Runner, tables and design page are in the worktree, not committed. Findings: "## Defects". Left: build, full run, corrections of the tables, precheck; then two commits (programs of the tests, generated programs).
