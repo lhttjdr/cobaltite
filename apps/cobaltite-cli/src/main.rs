@@ -106,8 +106,9 @@ Commands:
                                    ACCEPT reads the standard input. With --input
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are
-                                   those of --dialect, which can be IBM, GC, or
-                                   ISO:1985 for the standard,
+                                   those of --dialect, which can be IBM, MF, GC,
+                                   ISO:1985 for the standard, or RM, of which
+                                   only some rules are known,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the
@@ -161,7 +162,8 @@ Commands:
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no EXTERNAL data.
+                                   than for run: see
+                                   docs/dialects/compatibility/README.md.
                                    Programs which call each other have to be
                                    given together.
                                    With --classes, javac compiles them to class
@@ -239,7 +241,7 @@ Options for layout, flow, uses, check, lint and analyze:
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
 
-Options for check, lint, run, ir, sql, java, compile, export, find, analyze and rules:
+Options for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
@@ -255,7 +257,8 @@ Options for export and find:
 Options for all commands:
   --format <format>                Source format: FIXED (default), FREE,
                                    VARIABLE or TANDEM (HP NonStop). Also
-                                   --free-format, --variable-format.
+                                   --fixed-format, --free-format,
+                                   --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
                                    Copybooks of CICS, IBM MQ, Language
                                    Environment and OpenTP1 which are not found
@@ -322,14 +325,16 @@ Options for all commands:
                                    RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
                                    default: ISO:1985, :2002, :2014, :2023,
-                                   IBM:4.2 to IBM:6.4, MF:LEVEL-1 to MF:LEVEL-22 (the
-                                   levels of MFLEVEL) and FUJITSU:10.2 to :13.
+                                   IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
+                                   the products of Micro Focus, MF:COBOL-3.2 to
+                                   MF:VC-12.0, and the levels of its MFLEVEL,
+                                   MF:LEVEL-1 to MF:LEVEL-24.
                                    A version has the storage rules of its
                                    dialect only where its storage pages were
                                    read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
                                    MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
                                    need --rules, and check warns.
-                                   The command dialects lists them.
+                                   The message for an unknown name lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
                                    (.toml), or built-in ones such as GC and

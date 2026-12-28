@@ -47,7 +47,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
 - Executes programs (`cobaltite run`), by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85
-  standard (`--dialect ISO:1985`), with ASCII
+  standard (`--dialect ISO:1985`), and those which are known of RM/COBOL (`--dialect RM`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
   indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM and Micro Focus classes and methods written in COBOL. What is [missing](#in-progress) is
