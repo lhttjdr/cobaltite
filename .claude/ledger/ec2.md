@@ -778,3 +778,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-28 22:39 pm: pool: i-0f210427d64a994ef taken down 22:38 (`down` works, no replacement started). In use: i-037820be35d4244ed (batch 290), i-0482c093373cffc28 (split full test). Day total 1.33 USD.
 - 2026-12-28 22:42 pm: pool: i-0800b48b1ccab121b up 22:41 for the T0599 fix (batch 290).
 - 2026-12-28 22:54 pm: pool: i-0800b48b1ccab121b down.
+- 2026-12-28 23:18 pm: the user approved: the full test of batch 290 runs split in the pool instead of on the 128-core box, once the trial of pool-merge.sh is green as a whole; if batch 290 is green there, push. If the trial's Oracle is not green, the 128-core box is used as approved before.
