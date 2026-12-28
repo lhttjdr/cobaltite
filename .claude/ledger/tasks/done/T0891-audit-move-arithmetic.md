@@ -2,7 +2,7 @@
 id: T0891
 title: Audit of finished work - MOVE, arithmetic, numeric formats, ROUNDED, SIZE ERROR, editing
 short: 补查：MOVE 和算术
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0891-audit-move-arithmetic

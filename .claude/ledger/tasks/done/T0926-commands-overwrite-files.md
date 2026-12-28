@@ -2,7 +2,7 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0926-overwrite
@@ -11,7 +11,7 @@ depends: [T0905]
 claims: []
 size: S
 estimate_h: 2.5
-progress: 95
+progress: 100
 commits: [928489f7d, 8e35597bd]
 actual_min: 62
 ---

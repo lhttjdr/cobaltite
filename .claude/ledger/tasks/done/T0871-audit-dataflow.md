@@ -2,7 +2,7 @@
 id: T0871
 title: Audit of finished work - data flow and graph for the indexer
 short: 补查：数据流
-state: review
+state: merged
 worktree: ../koopa-rs-t0871-audit-dataflow
 branch: t0871-audit-dataflow
 priority: high

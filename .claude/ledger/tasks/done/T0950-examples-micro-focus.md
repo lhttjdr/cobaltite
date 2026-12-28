@@ -2,7 +2,7 @@
 id: T0950
 title: Unsettled points read again in the vendor's examples - Micro Focus
 short: MF 未定点对照示例
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 depends: []

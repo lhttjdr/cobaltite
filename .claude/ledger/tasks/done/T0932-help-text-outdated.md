@@ -2,7 +2,7 @@
 id: T0932
 title: The help of the command says what runs now
 short: 命令帮助过时
-state: ready-to-merge
+state: merged
 actual_min: 12
 commits: [78f13ca02, 07b04f8d0]
 started: 2026-12-29 03:14

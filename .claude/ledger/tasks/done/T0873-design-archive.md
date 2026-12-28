@@ -2,7 +2,7 @@
 id: T0873
 title: Detailed design of finished work archived in design/, and a test that keeps the case tables true
 short: 设计存档
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0873-design-archive
 branch: t0873-design-archive
 priority: high

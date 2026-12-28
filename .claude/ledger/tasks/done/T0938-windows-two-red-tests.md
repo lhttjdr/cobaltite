@@ -2,7 +2,7 @@
 id: T0938
 title: Windows - two red tests on GitHub (last digit of SIN and others, a path in a literal)
 short: Windows 两个红测试
-state: ready-to-merge
+state: merged
 actual_min: 35
 commits: [48c17c402, c942570ee, 87dbb466e]
 started: 2026-12-29 03:14

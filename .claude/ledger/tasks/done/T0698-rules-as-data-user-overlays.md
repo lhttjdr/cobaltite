@@ -2,7 +2,7 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high

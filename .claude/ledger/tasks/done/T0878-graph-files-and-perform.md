@@ -2,7 +2,7 @@
 id: T0878
 title: Data flow - files (READ, keys, FILE STATUS, records of one FD) and what a PERFORM evaluates later
 short: 数据流：文件、PERFORM
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0878-graph-files

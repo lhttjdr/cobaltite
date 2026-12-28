@@ -2,7 +2,7 @@
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
 short: COPYDIR
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high

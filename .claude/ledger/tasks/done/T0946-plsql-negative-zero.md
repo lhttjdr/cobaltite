@@ -7,7 +7,7 @@ commits: [c942570ee, 87dbb466e]
 worktree: /home/demo/Workspaces/koopa-rs-t0938-windows
 branch: t0938-windows
 updated: 2026-12-29 04:14
-state: ready-to-merge
+state: merged
 priority: medium
 size: S
 estimate_h: 0.5

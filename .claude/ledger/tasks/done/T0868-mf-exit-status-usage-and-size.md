@@ -2,7 +2,7 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0868-status-of-run
 branch: t0868-status-of-run
 priority: high

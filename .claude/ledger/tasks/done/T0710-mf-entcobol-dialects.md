@@ -2,7 +2,7 @@
 id: T0710
 title: Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390)
 short: 大型机方言
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0710-entcobol-dialects
 branch: t0710-entcobol-dialects
 priority: high

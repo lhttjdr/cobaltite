@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace

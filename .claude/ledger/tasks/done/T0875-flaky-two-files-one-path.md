@@ -2,7 +2,7 @@
 id: T0875
 title: Test two_files_on_one_path_refused_ufi024 (Java) fails now and then
 short: 偶尔失败的 Java 测试
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0875-flaky-files
 branch: t0875-flaky-files
 priority: high

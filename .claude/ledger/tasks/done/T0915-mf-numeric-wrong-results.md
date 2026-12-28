@@ -2,7 +2,7 @@
 id: T0915
 title: Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits
 short: MF 数值错误结果和比较
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0915-mf-numeric
@@ -13,7 +13,7 @@ size: M
 estimate_h: 5
 progress: 100
 started: 2026-12-29 02:21
-actual_min: 108
+actual_min: 57
 commits: [8a67af57d, 6c0db4ffa, ce79af35a, 4b75f106a, 1eea484f8, dd41e18b9, 48416f5a8]
 updated: 2026-12-29 04:48
 ---

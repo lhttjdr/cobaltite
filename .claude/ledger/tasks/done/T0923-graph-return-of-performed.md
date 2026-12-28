@@ -2,7 +2,7 @@
 id: T0923
 title: Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM
 short: 图：嵌套 PERFORM 后的路径丢失
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0923-perform-return

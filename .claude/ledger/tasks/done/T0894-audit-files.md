@@ -3,7 +3,7 @@ id: T0894
 title: Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys
 short: 补查：文件
 after: [T0670]
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0894-audit-files

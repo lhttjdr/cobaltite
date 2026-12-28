@@ -12,9 +12,9 @@ depends: [T0873, T0670]
 claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL, crates/cobaltite-native, crates/cobaltite-llvm, unknown.rs and undefined.rs and hostfd.rs of crates/cobaltite-ir, crates/cobaltite-runtime/src/undefined.rs, crates/cobaltite-rules/unspecified/files.toml: UFI041]
 size: M
 estimate_h: 4
-actual_min: 159
-progress: 100
-updated: 2026-12-29 05:25
+actual_min: 180
+progress: 75
+updated: 2026-12-29 05:58
 ---
 
 ## Brief
@@ -88,6 +88,16 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 - Next, on a machine: T0889 first (lists, commit, merge into this branch); then Unspecified.java again (UPL002), check, tests of cobaltite-rules, -plsql, -description, -interp (sql), -semantics (options), -lint, -java (sql, unspecified), cobaltite-cli (compile, guide_sqlerrd); options_dump hashes of INTLEVEL if they changed; precheck. With Oracle: cases_of_plsql_by_oracle (both sets), the programs of apps/cobaltite-cli/tests/oracle which show SQLERRD(3) after a failure.
 - To measure on Oracle Database Free, then as cases in sql.toml: FETCH, EXECUTE IMMEDIATE and a conversion error in the second target; a host variable of INTO after an exception.
 - 2026-12-29 02:49 docs-writer: part 1, SQLERRD(3), is in the worktree, NOT committed (on top of 123b6d372). Run on the pool: interp sql 329 of 332, Java sql 361 of 364, compile 4 of 4; the three failures of each are corrected since (two tests which expected the old value, one of mine). Open: docs (en, zh, ja), inventory, evidence, design rows, the whole of these tests again.
+
+- 2026-12-29 05:58 Review 1: points 1 to 9 written, uncommitted in the worktree, not compiled and not tested (no machine yet).
+  - 1: a SELECT INTO without a row leaves the old value (Example 12-3). A host variable and EXECUTE IMMEDIATE ... INTO are read the same way; the measurement agrees.
+  - 2: 8-13 tests SQLERRD(3) after an error but tells no value, so USQ118 stays a point.
+  - 3: FETCH and SELECT INTO of host tables give the rows before the error, run and Java; Oracle test `rows_of_host_tables_before_an_error_7_6`.
+  - 4: MOVE of SQLERRD(3) by its own name carries the mark. A MOVE of the number from a copy of the SQLCA is still a look (guide, design).
+  - 7: ORA-01405 ends at the look.
+  - 9: the warning at `unguaranteed` stays one for each failed statement; the guide and PCR-089 say so. Counts are 451, UFI 26, USQ 83, UPL 2.
+  - New: CREATE TABLE ... AS SELECT is no longer USQ119 (README of 10.1 and 11.1, bug 414298: the rows count). `row-count` gives them; with a database not known.
+  - Left: `Unspecified.java` (COBALTITE_WRITE_UNSPECIFIED=1), compile, tests, Oracle, commit, precheck.
 
 ## Result
 

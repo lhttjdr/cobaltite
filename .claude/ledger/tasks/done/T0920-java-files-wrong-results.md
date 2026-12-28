@@ -2,7 +2,7 @@
 id: T0920
 title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number
 short: Java 文件读写错误结果
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
@@ -13,7 +13,7 @@ size: M
 estimate_h: 4
 progress: 100
 commits: [957e6e047, b575b6a31, c0984bdfb, e195c1028, 8d9ca8c77]
-actual_min: 132
+actual_min: 121
 started: 2026-12-29 02:28
 updated: 2026-12-29 04:46
 ---

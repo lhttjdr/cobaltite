@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: ready-to-merge
+state: merged
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
