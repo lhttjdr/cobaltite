@@ -45,6 +45,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- What is told of a value (evidence, warning, origin) belongs to the file and release that gave it: ask at a release before the user's `since`, and after a second file that extends a built-in one.
 - `X` and `NOX`; without a value, with `()`, with `""`; as `$SET`, on the command line and in a directive file.
 - A rule file is read by the program before the review: a file that does not parse is no work done.
 - Which other rules use the grammar rule, and who reads the changed node: names, uses, flow, IR, Java, native, graph, lint, strict mode.

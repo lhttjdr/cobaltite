@@ -49,7 +49,7 @@
 | [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 审查或修改 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 未开始 | 2.5 h | 0 h | 2.5 h | 12.5 h | 15 h | 12.5 h | T0873, T0670 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.9 h | 15 h | 12.9 h | T0853 |
-| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 审查或修改 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |
+| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0698 |
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0867（排队） |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 13.5 h | 13.5 h | 13.5 h |  |
