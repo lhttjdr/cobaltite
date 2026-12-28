@@ -241,7 +241,7 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 ## 文法
 
-文法は Koopa に由来する `.kg` ファイルで、[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg) にあります。実行時に読み込まれます：変更するには、フォルダをコピーして `--grammars <folder>` で渡すか、アプリケーションで文法フォルダとして設定します。コンパイルは不要です。文を追加したり規則を変えたりするには、内蔵の文法を拡張する小さなファイルで足ります。[docs/execution/semantic-rules.md](docs/ja/execution/semantic-rules.md#文法の一部だけを変える) を参照してください。
+文法は Koopa に由来する `.kg` ファイルで、[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg) にあります。内蔵の文法は Cobaltite のビルド時に前もって処理されます。自分のファイルは実行時に読み込まれます：変更するには、フォルダをコピーして `--grammars <folder>` で渡すか、アプリケーションで文法フォルダとして設定します。コンパイルは不要です。文を追加したり規則を変えたりするには、内蔵の文法を拡張する小さなファイルで足ります。[docs/execution/semantic-rules.md](docs/ja/execution/semantic-rules.md#文法の一部だけを変える) を参照してください。
 
 2026 年 10 月 31 日時点の Koopa 自身の文法（[4fa7939](https://github.com/krisds/koopa/commit/4fa7939)）に合わせてあり、さらに [issue 8](https://github.com/krisds/koopa/issues/8)（`COPY` 文を含む `PROCEDURE DIVISION USING`）と [issue 15](https://github.com/krisds/koopa/issues/15)（`XML GENERATE` の句、および関数の引数中の添字）の修正、`crates/cobaltite-parser/tests/issues.rs` にある問題の修正が加えてあります。Koopa が水として読み飛ばす構文を多数追加しました。`crates/cobaltite-semantics/tests/understood` にその例があります。方言の構文はそれぞれのマニュアルから取りました。コンパイラが受け付けるものと比較したのは GnuCOBOL だけです。
 

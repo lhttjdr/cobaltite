@@ -364,7 +364,8 @@ from. See [docs/using/rule-files.md](docs/using/rule-files.md) for a file of you
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
-[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
+[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). The built-in ones are
+prepared when Cobaltite is built; files of your own are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed. To add a
 statement or change a rule, a small file which extends the built-in ones is enough, see

@@ -11,7 +11,7 @@ use cobaltite_core::grammar::MarkDef;
 use cobaltite_core::grammar::{Expr, Opt, Visibility};
 use cobaltite_core::trees::Tree;
 
-use crate::loader::{grammar_def, LoadError};
+use crate::loader::{grammar_def, GrammarDef, LoadError};
 
 fn rust_str(s: &str) -> String {
     format!("{:?}", s)
@@ -144,6 +144,32 @@ fn code(e: &Expr) -> Code {
     }
 }
 
+/// Code which defines all rules of a grammar.
+pub fn rules_code(def: &GrammarDef) -> String {
+    let mut out = String::new();
+    for rule in &def.rules {
+        let visibility = match rule.visibility {
+            Visibility::Public => "Public",
+            Visibility::Hiding => "Hiding",
+            Visibility::Private => "Private",
+        };
+        writeln!(out).unwrap();
+        writeln!(out, "    // {}", rule.qualified).unwrap();
+        write!(
+            out,
+            "    b.rule(g, {}, {}, Visibility::{}, {},\n        ",
+            rust_str(&rule.qualified),
+            rust_str(&rule.name),
+            visibility,
+            rule.allow_keywords
+        )
+        .unwrap();
+        code(&rule.body).render(&mut out, 8);
+        writeln!(out, ");").unwrap();
+    }
+    out
+}
+
 pub struct Generator {
     /// Source file name, for the header comment.
     pub source_name: String,
@@ -174,26 +200,7 @@ impl Generator {
         writeln!(out).unwrap();
         writeln!(out, "/// Adds (or overrides) all rules of the {} grammar in grammar `g`.", def.name).unwrap();
         writeln!(out, "pub fn define(b: &mut GrammarsBuilder, g: Gid) {{").unwrap();
-        for rule in &def.rules {
-            let visibility = match rule.visibility {
-                Visibility::Public => "Public",
-                Visibility::Hiding => "Hiding",
-                Visibility::Private => "Private",
-            };
-            writeln!(out).unwrap();
-            writeln!(out, "    // {}", rule.qualified).unwrap();
-            write!(
-                out,
-                "    b.rule(g, {}, {}, Visibility::{}, {},\n        ",
-                rust_str(&rule.qualified),
-                rust_str(&rule.name),
-                visibility,
-                rule.allow_keywords
-            )
-            .unwrap();
-            code(&rule.body).render(&mut out, 8);
-            writeln!(out, ");").unwrap();
-        }
+        out.push_str(&rules_code(&def));
         writeln!(out, "}}").unwrap();
         Ok(out)
     }

@@ -1,0 +1,11 @@
+id	situation	expected	source	run	compiled	java	test	state
+GRF-001	start with the embedded grammars	no text is parsed	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::embedded_grammars_are_not_parsed	ok
+GRF-002	folder of a user with a changed CICS.kg	that file is parsed, no other; its rule is there	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_file_of_a_user_is_parsed	ok
+GRF-003	folder of a user with an unchanged copy of CICS.kg	that file is parsed, no other	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_file_of_a_user_is_parsed	ok
+GRF-004	folder of a user with a file which extends Cobol	that file is parsed, no other; its rule and the built-in ones are there	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::only_the_extension_of_a_user_is_parsed	ok
+GRF-005	text changed in memory under the name of an embedded file	it is parsed	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/start.rs::a_changed_text_is_parsed_whatever_its_name	ok
+GRF-006	stored definition of each embedded file	equal to one parsed now: names, modifiers, lines, bodies	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/src/lib.rs::stored_definitions_are_those_of_the_text	ok
+GRF-007	every kind of expression the loader makes	comes back as it was	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-kg/src/stored.rs::every_expression_comes_back	ok
+GRF-008	an expression the loader never makes, such as a function	error which names the rule and the kind	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-kg/src/stored.rs::what_no_grammar_file_has_is_not_stored	ok
+GRF-009	error in a file of a user	message with file, line and rule	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/stages.rs::grammar_errors_name_the_rule_and_line	ok
+GRF-010	error in an extension laid over a stored definition	message with file and line of the extension	design/grammar-files.md	n/a	n/a	n/a	crates/cobaltite-grammars/tests/stages.rs::extending_a_grammar	ok
