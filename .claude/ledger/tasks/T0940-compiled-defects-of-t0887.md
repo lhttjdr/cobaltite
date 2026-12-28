@@ -2,7 +2,7 @@
 id: T0940
 title: Compiled programs differ from run: panic of CALL ON EXCEPTION, recursion, NULL argument, EXTERNAL file, EXEC without description
 short: 编译版与运行不一致 6 项
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 6

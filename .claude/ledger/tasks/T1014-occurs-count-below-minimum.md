@@ -2,7 +2,7 @@
 id: T1014
 title: OCCURS DEPENDING ON: a count below the minimum runs without a word
 short: 变长表：计数低于下限未提示
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -34,6 +34,19 @@ TABLE-266 to 311 of design/cases/tables-sort.tsv (programs in apps/cobaltite-cli
 | IBM, ISO 1985, RM: below integer-1, 0 for `1 TO` / `0 TO` | stops / goes on (306 to 310) |
 | GC | not looked at below, measured (311) |
 
+### The registered point URR060
+
+Rows of the second patch, default level in the rows above.
+
+| Situation | default | `unguaranteed` |
+| --- | --- | --- |
+| below integer-1: MF, IBM, ISO | stops, with URR060 | goes on with the count, warning |
+| the same in MOVE, LENGTH, INITIALIZE, SEARCH, SORT, ALL, WRITE | stops, with URR060 | goes on, warning |
+| 0 for `1 TO`, IBM and ISO | stops, with URR060 | goes on with none, warning |
+| below 0, above integer-2 | stops, without a code | stops the same |
+| ALL with no occurrence | stops, without a code | stops the same |
+| RM, below integer-1 (error 102) | stops, without a code | stops the same |
+
 ## Log
 
 - 2026-12-29 Pages in docs/evidence/README.md#occurs-count. Every Micro Focus edition has the same rule, so nothing by release; no directive changes it.
@@ -43,6 +56,7 @@ TABLE-266 to 311 of design/cases/tables-sort.tsv (programs in apps/cobaltite-cli
 ## Time
 
 - 2026-12-29 07:35 → 07:54 runtime-engineer (pages, measurement, rows, code, tests, docs; nothing compiled)
+- 2026-12-29 07:54 → (open) runtime-engineer (the registered point, no machine)
 
 ## Result
 

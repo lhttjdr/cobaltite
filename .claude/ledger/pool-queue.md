@@ -65,7 +65,7 @@ A batch does not wait for one late task: it moves to the next.
 | 17 | T0921 USE procedures, SORT files | a2669d37411dab32b | generate Unspecified.java and hashes, file_cases, interp, java, compile, precheck |
 | 18 | T0794 relative key | a6e28e92842e92fe5 | 30 min, list in the task file |
 | 19 | T0984 VALUE OF FILE-ID | a44a00c6955ab606b | related tests, golden full, precheck a632f396f |
-| 21 | T0884, T0936 (patches t0884-review1, then t0936-on-t0884; 6b97c66f2 must not be merged without them) | a2070999b06986733 | check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace, precheck |
+| 21 | T0884, T0936, T1025 (patches t0884-review1, t0936-on-t0884, t1025-on-t0936; also native, semantics, cli json, unit_test, check_for; 6b97c66f2 must not be merged without them) | a2070999b06986733 | check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace, precheck |
 | 22 | T0883, then T1011 (patches t0883-return3 on 1a1e5556a, t1011-on-t0883-return3) | a8859a99a48c79b8e | call_cases, all of cobaltite-java, design_cases, manual_pages, precheck against 9fbf66312 |
 | 24 | T0979, T0893 with T1014 | a44a00c6955ab606b | generate hashes.tsv and Unspecified.java first; rules, interp, java whole, file_cases, table_cases, precheck against bbe682b59; before row 19 (T0984), which is rebased on it |
 | 25 | T0933, T0954 (patch t0933/review2.patch; 8e8f41761 alone is red, do not batch it) | a47fa1f6f4d8f93d9 | Oracle: procobol_statements, interp SQL, java, rules, whole suite oracle, description with oracle, oracle-pdb-test.sh task and merge, samples with the guide, precheck |

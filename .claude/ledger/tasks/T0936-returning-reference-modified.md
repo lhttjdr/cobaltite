@@ -35,7 +35,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
 Affected: none which ran before: every such program was refused. IBM and GC stay refused, with the page or the measurement in the message.
 
 Open:
-- INVOKE ... RETURNING of a part is still refused; the class library of Personal COBOL 1.1 uses it 8 times (base.cbl:299, chararry.cbl:1075, ...), so it is valid.
+- INVOKE ... RETURNING of a part and a length known only at run time: written in T1025. The class library of Personal COBOL 1.1 uses it 8 times (base.cbl:299, chararry.cbl:1075, ...), so it is valid.
 - RM/COBOL is refused before the run for run.pointers and run.program-names, also `giving-rm`; execution.md says giving-rm is tested in run and compiled. Only the refusal is compared.
 
 To run when a machine is up: as T0884, and pcw library refusals (unchanged by reading).
