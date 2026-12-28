@@ -21,7 +21,11 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 
 ## Log
 
+- 2026-12-29 08:31 manual-researcher: case table for part (a) begun in t0997-mf-research (reading and table only).
+
 ## Time
+
+- 2026-12-29 08:31 → (open) manual-researcher
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T0919
 title: Micro Focus - OPEN of an indexed file whose keys differ gives 00 instead of 39
 short: MF 索引文件键不一致时应报 39
-state: planned
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: 
@@ -11,7 +11,7 @@ depends: [T0894, T0859, T0875]
 claims: []
 size: M
 estimate_h: 5
-progress: 0
+progress: 90
 ---
 
 ## Brief
@@ -49,3 +49,5 @@ Nothing of the brief is left. Without a test, named so in the table: IXF-052 (EX
 ## Added by the PM
 
 "Review 1" of T0894, points 6 to 8: editions of KEYCHECK and NOKEYCHECK, DUPLICATES on one side has no page, and what OPEN does with a file that holds no key information.
+
+PM 2026-12-29: settled by T0695 point by point; closed when T0695 is merged.
