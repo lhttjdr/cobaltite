@@ -6,14 +6,14 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 333
+actual_min: 373
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 09:43
+updated: 2026-12-28 22:21
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
-commits: [b1fb5d8e9, ca0aadf00]
+commits: [b1fb5d8e9, ca0aadf00, c9dda8ef3]
 ---
 
 ## Brief
@@ -34,10 +34,12 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-28 01:25 → 03:38 runtime-engineer (code first, pieces C to F; blocked: needs EC2)
 - 2026-12-28 03:38 → 04:53 runtime-engineer (review fixes; still blocked: needs EC2)
 - 2026-12-28 04:53 → 05:32 runtime-engineer (second look fixes; still blocked: needs EC2)
+- 2026-12-28 21:22 → 22:21 java agent of batch 290 (40 min; the other 19 min are in T0707)
 
 ## Log
 
 - 2026-12-27 15:14 pm: created from the review of T0674.
+- 2026-12-28 22:21 java agent: Java failure `lock_mode_and_sharing` was the channel of RunRecords, closed with its last member while a file which joined the records (no member) still had the changes: RunRecords.hold/letGo (c9dda8ef3). Java's closeWithLedger has no guard as Rust's had. Cross-check test `close_puts_changes_beside_a_file_into_it…` in cobaltite-java/tests/micro_focus.rs is uncommitted: it needs the uncommitted keyed.rs; commit the two together. Whole cobaltite-java on the pool: 923/923.
 - 2026-12-27 15:43 runtime-engineer: plan written into Result, no code.
 - 2026-12-27 15:44 runtime-engineer: plan accepted by the PM; decisions at the end of Result. Waits for T0674 in main.
 - 2026-12-27 18:35: pieces A and B written with tests and docs (en/zh/ja), read twice, not compiled, nothing committed; needs EC2. `C:/Users/lhttjdr/.cobaltite/patches/T0844-A.patch` (base 07a061646, tree b553ae2f), then `T0844-B.patch` (tree c639c9dd, which is the worktree); both checked with git apply.

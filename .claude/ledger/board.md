@@ -1,4 +1,4 @@
-# Board (updated 2026-12-28 12:00)
+# Board (updated 2026-12-28 22:21)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 477/497 merged, 1 active, 6 blocked | 96% of 716.7 h | 311.3 | 29.9 h | see 进度 | 0 without estimate |
-| Medium priority | 139/232 merged, 1 active, 3 blocked | 56% of 304.4 h | 82.2 | 132.7 h | see 进度 | 5 without estimate |
+| High priority | 477/498 merged, 1 active, 6 blocked | 96% of 717.1 h | 312.3 | 30.3 h | see 进度 | 0 without estimate |
+| Medium priority | 139/232 merged, 2 active, 2 blocked | 56% of 304.4 h | 82.8 | 132.7 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -36,6 +36,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | planned | 0% | T0690 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | planned | 0% | T0690, T0850 |
+| [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | planned | 0% | T0707 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -106,7 +107,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 12:00)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 22:21)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -525,9 +526,9 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0720](tasks/done/T0720-procobol-raw-host-tables.md) | Pro*COBOL - host tables of RAW in PL/SQL blocks and CALL | procobol-engineer | high | dropped | 0% | T0686 |
 | [T0721](tasks/done/T0721-mf-printer-assignment-unix.md) | Micro Focus - ASSIGN TO PRINTER on UNIX: the default file and its mapping | runtime-engineer | high | dropped | 100% |  |
 | [T0722](tasks/done/T0722-openesql-set-option-diagnostics.md) | OpenESQL - the remaining options of SET OPTION; ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS | procobol-engineer | high | dropped | 0% | T0685 |
+| [T0842](tasks/T0842-plsql-clob-functions-binary-math.md) | PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers | procobol-engineer | medium | review | 95% | T0840 |
 | [T0791](tasks/T0791-file-bit-pages.md) | File the manual pages found for USAGE BIT in reference/ (README, SHA256SUMS, S3) | manual-researcher | medium | ready-to-merge | 95% | T0774 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
-| [T0842](tasks/T0842-plsql-clob-functions-binary-math.md) | PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers | procobol-engineer | medium | blocked | 95% | T0840 |
 | [T0856](tasks/T0856-java-hostnummove-hostnumcompare.md) | Java - MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE (run does them, Java refuses all, valid numbers too) | java-engineer | medium | blocked | 90% | T0704 |
 | [T0018](tasks/T0018-diagrams-other-dialects.md) | Syntax diagrams as specs: IBM, Fujitsu, Hitachi, RM | grammar-engineer | medium | planned | 0% |  |
 | [T0031](tasks/T0031-docs-translations.md) | Bring zh and ja docs up to the English | docs-writer | medium | planned | 0% | T0001 |

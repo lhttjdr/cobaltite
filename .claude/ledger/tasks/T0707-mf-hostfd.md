@@ -6,13 +6,13 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 254
+actual_min: 273
 progress: 72
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 11:32
+updated: 2026-12-28 22:21
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -27,10 +27,12 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 - 2026-12-28 06:01 → 2026-12-28 06:15 runtime-engineer (14 min)
 - 2026-12-28 08:59 → 2026-12-28 09:50 runtime-engineer (51 min)
 - 2026-12-28 11:10 → 2026-12-28 11:32 runtime-engineer (22 min)
+- 2026-12-28 21:22 → 2026-12-28 22:21 java agent of batch 290 (19 min; the other 40 min are in T0844)
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
+- 2026-12-28 22:21 java agent: Java refused GOBACK GIVING of an item in the record area at translation; the item is now checked at the end under the name of the system area (c9dda8ef3, test `giving_of_a_record_area_as_in_the_interpreter…`). Found: EXIT PROGRAM GIVING FB OF FR does not parse with MF:VC-2.3-U2, GOBACK GIVING FB OF FR does.
 - 2026-12-27 20:00 runtime-engineer: stopped, as the user pauses new work. **No code, test or doc is written**: only reading and design. The worktree has the index tree 79146f76f and no change of mine; patches/T0707.patch is therefore an empty file. Nothing compiled or run, EC2 not used.
 
 ### Found

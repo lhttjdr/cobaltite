@@ -1,19 +1,19 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: blocked
+state: review
 priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 238
+actual_min: 275
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 11:16
+updated: 2026-12-28 22:04
 claims: [cobaltite-plsql]
-commits: [e31e013c5, 935e75899]
+commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5]
 ---
 
 ## Brief
@@ -33,6 +33,8 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 04:00 → 04:42 procobol-engineer (42 min, the 10 points of the review of the second part)
 - 2026-12-28 05:30 → 05:38 procobol-engineer (8 min, the 4 points of the second look)
 - 2026-12-28 05:40 → 05:53 procobol-engineer (13 min, attempted EC2 run; box reports stopped)
+- 2026-12-28 21:23 → 21:49 procobol-engineer (26 min, batch 290: probe-7 against the interpreter)
+- 2026-12-28 21:53 → 22:04 procobol-engineer (11 min, follow-up of the review of 77c7eee0d, probe-8)
 - 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
 
 ## Log
@@ -100,6 +102,12 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 11:16 procobol-engineer: box up at 10:09: `cargo check --locked --workspace --tests` completed, only warning was unused `at` in `lob_result`, now `_at`; check run showed no other warnings. Probe-7 upload/run started in both containers and was killed when the box stopped at 10:16; /run/oracle-ready had all 4 task/merge containers ready. Removed the temporary probe copy from the worktree; patch T0842-2.patch renewed (15 files, 1824 lines) with _at. PM says box stopped, wait for next message; probe-7 (335 lines) still unrun.
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+- 2026-12-28 21:49 procobol-engineer: probe-7 (310 rows, both databases; outputs and tsv in /home/demo/.cobaltite/patches/batch290) against the interpreter: 73 rows differed in AL32UTF8, now 3: EXP('1.5') (Oracle's noise in the last digit, documented) and LPAD/RPAD of an NCLOB 'ɐ' (refused, T0497). JA16SJIS: the probe's client sent every non-ASCII byte as '?', so its non-ASCII rows say nothing about JA16SJIS; with the same '?' texts all rows agree but EXP and COMPOSE(QC) (é is not in JA16SJIS). Commit 77c7eee0d. The new cases have not run on Oracle yet.
+- 2026-12-28 21:57 procobol-engineer: probe-8 for the Oracle run: `/home/demo/.cobaltite/patches/batch290/T0842-probe-8.sql` (not run). After the Oracle test (whose containers stay with COBALTITE_ORACLE_KEEP=1), from the devbox:
+  `cd /home/demo/.cobaltite/patches/batch290 && for c in cobaltite-oracle cobaltite-oracle-ja16sjis; do /home/demo/.cobaltite/ec2/r.sh "sudo docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 $c sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1" < T0842-probe-8.sql > probe8-$c.txt; done; grep -h '^charset\|^kana' probe8-*.txt`
+  The kana line must show 83,41,83,43 (JA16SJIS) or e3,82,a2,e3,82,a4 (AL32UTF8); 3f means that the client spoilt the text and the rest says nothing.
+- 2026-12-28 22:04 procobol-engineer: follow-up of the review committed as d980ab0f5. cobaltite-plsql 76/76, cobaltite-description `--lib sql` 68/68, cobaltite-rules `manual_pages` 3/3, check without warnings. Not run on Oracle: the cases of 77c7eee0d and d980ab0f5, and probe-8. Oracle run of the cases:
+  `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`
 
 ## Result
 
@@ -114,7 +122,7 @@ Programs which ran on main and stop now, each refused as not measured: with a NU
 Second part. Patch: C:/Users/lhttjdr/.cobaltite/patches/T0842-2.patch (13 files, on main cee675998), also uncommitted in the worktree; not compiled. Probe: C:/Users/lhttjdr/.cobaltite/patches/T0842-probe-7.sql (not run).
 - BINARY_FLOAT/BINARY_DOUBLE: EXP, LN, SIN, COS, TAN, ASIN, ACOS, ATAN, SINH, COSH, TANH, POWER, LOG, ATAN2, REMAINDER, GREATEST, LEAST, NULLIF, ROUND/TRUNC to digits. Values and last digits as probe-1; REMAINDER through fmod + adjustment (oracle exact; probe value matches).
 - CLOB/NCLOB: comparisons, IN, BETWEEN, LIKE, CASE selector as nonpadded text in the database character set (PLS-00306 with number/BOOLEAN/BLOB; other types refused not measured). UPPER, LOWER, NLS_UPPER, NLS_LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, LPAD, RPAD, CONCAT, REGEXP_SUBSTR/REPLACE return LOB; TO_CHAR (character), INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE, DECOMPOSE, NLSSORT convert to VARCHAR2 (<=32767 bytes); LENGTHC/2/4 and INSTRC measured; LENGTHB/INSTRB ORA-22998; ASCII and REGEXP take CLOB; freed ORA-22275; empty LOB results, SUBSTRB/C/2/4, INSTR2/4, SUBSTR with >U+FFFF, LPAD/RPAD >1e6 and unmeasured comparisons refused with a way around. Tests in binary_float.toml and lob_functions.toml; casts_and_literals (2484, 7), overloads (1458, 5). Docs en/zh/ja updated.
-- Not compiled or run: EC2 needed (commands in Log). Cannot commit while untested.
+- Batch 290: commit 77c7eee0d, compiled and tested locally; cases on Oracle still to run: `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`.
 
 ## Review
 
