@@ -407,7 +407,7 @@ which runs all tests gives each suite its own callees.
 
 ## Is reparsing the bottleneck? (2026-12-22)
 
-**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now; the user decided on 2026-12-22 not to build one for now (T0113). The grammars that `check` and `lint` built twice in each process with `--project` are built once now (2026-12-22, item 2 below). The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
+**No. On programs of real size the parse after an edit is already incremental and is a small part of a cycle; the CFG/DFD graph is the bottleneck, then the semantic model, and in the command-per-process loop the start-up.** A red-green tree is not worth building now; the user decided on 2026-12-22 not to build one for now. The grammars that `check` and `lint` built twice in each process with `--project` are built once now (2026-12-22, item 2 below). The REACHES of the graph, which grew far faster than the program, were the first thing to fix when this was measured; they are fixed (2026-12-22, item 1 below).
 
 How it was measured:
 
@@ -480,7 +480,7 @@ were one for several programs of a class; those are fixed.
   signature in the name of each method ([Names of programs](graph-export/README.md#names-of-programs),
   format 13); the coverage file of `run` has the same ids now. Pinned by
   `apps/cobaltite-cli/tests/analyze_sources.rs`.
-- Fixed later (T0338): two programs with one PROGRAM-ID in two files of a project had the same ids;
+- Fixed later: two programs with one PROGRAM-ID in two files of a project had the same ids;
   they now have the unit after the name, `T@src/t.cbl` ([Names of programs](graph-export/README.md#names-of-programs)).
 - The classes of Micro Focus with `CLASS-OBJECT` have no programs in the projects of `gc` and
   `ibm`, whose syntax does not have it; that is the dialect, not a defect.

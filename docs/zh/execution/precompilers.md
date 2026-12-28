@@ -87,7 +87,7 @@ Cobaltite 不生成第 1 步的 COBOL：它的解释器直接执行 `EXEC SQL`�
 
 尚未完成的工作记在工作台账中：
 
-- 真实的 Db2（T0062）、经 ODBC 的 OpenESQL 的其余部分（T0512、T0513、T0514、T0545、T0580）和 SQL PL 的解释器（T0067）；T-SQL 的解释器已经设计（T0068），暂时搁置；
-- IBM MQ：由描述文件给出结果（T0355），然后是 Cobaltite 自己的 MQI，并以真实的 IBM MQ 核对（T0117）；MQCNO、MQOD 和 MQPMO 的后续版本（T0472）；
-- CICS 的翻译器选项，以及 `CHARSET"EBCDIC"` 下的 CICS 和 DL/I（T0470）；
-- 日立 OpenTP1 的通信功能（T0470）。
+- 真实的 Db2、经 ODBC 的 OpenESQL 的其余部分和 SQL PL 的解释器；T-SQL 的解释器已经设计，暂时搁置；
+- IBM MQ：由描述文件给出结果，然后是 Cobaltite 自己的 MQI，并以真实的 IBM MQ 核对；MQCNO、MQOD 和 MQPMO 的后续版本；
+- CICS 的翻译器选项，以及 `CHARSET"EBCDIC"` 下的 CICS 和 DL/I；
+- 日立 OpenTP1 的通信功能。

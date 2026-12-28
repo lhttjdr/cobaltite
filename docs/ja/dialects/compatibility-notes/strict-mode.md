@@ -72,12 +72,12 @@
   - これらのレベルだけの欠けはありません。出典なしで受け付ける構文はレベル 19 も受け付け、同じ `known:` 行によります。
   - ある版の amc サイトにだけあり、その版の読めるページが名指さない図だけでは、構文の年代を決めません。
 - 3.0 と違う構文を描く 2.x の図には専用の仕様を作り、16 から 18 で必要な文法の印を付けます：通信記述名による修飾（`lrclan20.gif`、`lrclan26.gif`）、`>=` と `<=` の前の `NOT` も `NOT EQUALS` も `NOT EXCEEDS` もない比較条件（`lrpdf605.gif`）、算術式のない添え字（`lrclan24.gif`）などです。
-- どの図族も 2.1 を名指すか、2.x 用の仕様を持つか、`before:` を持ちます（2026-12-22）。2.1 の英語ページが参照する図は、2.1 のサイト（ED21）が返すものなら 2.1 の根拠になります。PM が 2026-12-25 に ED21 を認めました（T0486）。Wayback Machine が保存した 140 の図のうち 139 が保存と同じバイト列だからです。ED22U1、ED22U2、ED23 では、図のバイト列だけでは根拠にしません（T0102）。amc はこれらのバンドルで 3.0 のファイルを返すからです。バンドルの読めるページが名指し、`reference/` に保存した図は、その版の根拠になります（PM 2026-12-25、T0485）：
+- どの図族も 2.1 を名指すか、2.x 用の仕様を持つか、`before:` を持ちます（2026-12-22）。2.1 の英語ページが参照する図は、2.1 のサイト（ED21）が返すものなら 2.1 の根拠になります。PM が 2026-12-25 に ED21 を認めました。Wayback Machine が保存した 140 の図のうち 139 が保存と同じバイト列だからです。ED22U1、ED22U2、ED23 では、図のバイト列だけでは根拠にしません。amc はこれらのバンドルで 3.0 のファイルを返すからです。バンドルの読めるページが名指し、`reference/` に保存した図は、その版の根拠になります（PM 2026-12-25）：
   - GUID-F9CE37EA、JVM COBOL の `STRING`。ED23 のページ GUID-0BD5F787 が名指します（2.3）。
   - GUID-7FC564F6、コレクションの `REWRITE`。ED23 のページ GUID-54161CCB が名指します（2.3）。
-    - その `FROM` のリテラルは、`KEY` のリテラルと同じくレベル 16 から受け付けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げるからです（PM 2026-12-25、T0531、T0536）。
-- `ENUM-ID` の PARTIAL、FINAL、ABSTRACT、CUSTOM-ATTRIBUTE はレベル 16 と 17 でだけ受け付けます（2026-12-25、T0485）。2.1 から 2.2 Update 1 の日本語版 HRLHLHPDFX13 がこれらを描き（lhpdfx15）、日本語のページが根拠です。英語版 2.1 と 2.2 Update 2 以降はこれらのない ENUMID2010IMG を描くので、今はどの仕様にもありません（テスト `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
-  - ED21 により、`OPERATOR-ID`（`B-NOT`、`B-LEFT`、`B-RIGHT`、`EXTENSION` を含むので、文法はすべてのレベルで受け付けます）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` の書き方 5、`USE FOR DEBUGGING`、ネイティブの `CLASS-ID`、`XML PARSE` の 3.0 の仕様が 2.1 を名指し、描くものが少ない日本語の 2.x の仕様は削除しました（T0485）。2.1 の `XML GENERATE` は 2.2 から 2.2 Update 2 の図です。
+    - その `FROM` のリテラルは、`KEY` のリテラルと同じくレベル 16 から受け付けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げるからです（PM 2026-12-25）。
+- `ENUM-ID` の PARTIAL、FINAL、ABSTRACT、CUSTOM-ATTRIBUTE はレベル 16 と 17 でだけ受け付けます（2026-12-25）。2.1 から 2.2 Update 1 の日本語版 HRLHLHPDFX13 がこれらを描き（lhpdfx15）、日本語のページが根拠です。英語版 2.1 と 2.2 Update 2 以降はこれらのない ENUMID2010IMG を描くので、今はどの仕様にもありません（テスト `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
+  - ED21 により、`OPERATOR-ID`（`B-NOT`、`B-LEFT`、`B-RIGHT`、`EXTENSION` を含むので、文法はすべてのレベルで受け付けます）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` の書き方 5、`USE FOR DEBUGGING`、ネイティブの `CLASS-ID`、`XML PARSE` の 3.0 の仕様が 2.1 を名指し、描くものが少ない日本語の 2.x の仕様は削除しました。2.1 の `XML GENERATE` は 2.2 から 2.2 Update 2 の図です。
   - テスト `micro_focus_operators_from_2_1_operatoridext2010img` が、16 以降のすべてのレベルでこれらの演算子を固定します。
 - 2.x のページが挙げ、3.0 と同じバイト列の 15 枚の図（`reference/micro-focus/enterprise-developer-3.0-ja` に保存）は、そのページの本文と照合しました：11 枚は一致します。4 枚（マネージ COBOL リファレンスの DISPLAY、EXIT、メソッド、MOVE）は一部が図だけに頼り、仕様にそう書いています。2.1 の本文が同じ項目を指すとき、2.x の仕様は 3.0 の被演算子名を使い（HRLHLHPDF60B と 60C の比較条件）、RM/COBOL バージョン 2.0 の章の ACCEPT と DISPLAY の波括弧を 3.0 と同じく読みます。そのため、名前や描き方だけで異なる検査はありません。
 - 2.x のマネージド COBOL リファレンス（www.amc.rocketsoftware.co.jp/manuals/ED21 から ED23）も同じように確認します。その各図族は、描いている 2.x の版を名指すか、`@2.1-2.2U2` などの仕様を持つか、`before:` を持ちます（docs/evidence/README.md）。
@@ -230,7 +230,7 @@ MOVE の書き方 3、メソッド定義の書き方 2、修飾の書き方 5、
 
 ### どの表も予約しない語
 
-あるバージョンの表が予約しない語は、データ名が書ける場所ではどこでも名前であり、他の方言がそれをキーワードとしていても同じです。テスト `words_which_are_names_elsewhere` は各バージョンと各レベルについて文法のすべての語を試します。まだどこかでキーワードになる語は `crates/cobaltite-parser/tests/names_elsewhere.tsv` に挙げてあり（T0564）、この一覧が変わるとテストは失敗します。
+あるバージョンの表が予約しない語は、データ名が書ける場所ではどこでも名前であり、他の方言がそれをキーワードとしていても同じです。テスト `words_which_are_names_elsewhere` は各バージョンと各レベルについて文法のすべての語を試します。まだどこかでキーワードになる語は `crates/cobaltite-parser/tests/names_elsewhere.tsv` に挙げてあり、この一覧が変わるとテストは失敗します。
 
 - `DISPLAY` と `ACCEPT` の画面の指定（`BLINK`、`BELL`、`HIGHLIGHT`、`REVERSE-VIDEO`、`AUTO`、`SECURE`、色など）は、下線付きで必須の `WITH` の後でだけ認識します（`DISPLAY` 形式 3、HRLHLHPDF80D。`ACCEPT` 形式 5、HRLHLHPDF801。Server Express 4.0 SP2 の `lhpdf80d` 形式 3 の "a WITH phrase"）。`WITH` がないとき、プログラムがその語を宣言していれば別の作用対象です。その場合 `DISPLAY A BLINK` は項目 `BLINK` を表示します。宣言していなければ、厳格モードは `BLINK` を `WITH` のない指定として報告します。`PREPROCESS"window1"` のとき、`WITH` が要らないのは `ACCEPT` の `BEFORE TIME` だけです（BKUIUIWNSYS003F001）。テスト `micro_focus_screen_phrases_after_with_hrlhlhpdf80d`。
 - `BOLD`、`BLINKING`、`UNDERLINED`、`COLOR`、`COLOUR`、`SCROLL` は `WITH` の後でも Micro Focus の指定ではありません。どのバージョンの構文図にもなく（HRLHLHPDF80D、HRLHLHPDF801）、予約語表も ACUCOBOL-GT の語としてだけ挙げています（2.3 Update 2 の HRLHLHARES01U005 の ACU の列）。`DISPLAY A WITH BLINK BOLD` は `A` に続けて項目 `BOLD` を表示します。プログラムにその項目がなければ、厳格モードはこの指定を報告します。テスト `micro_focus_words_which_are_no_phrases_after_with_hrlhlhpdf80d`。

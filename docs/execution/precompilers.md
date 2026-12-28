@@ -98,7 +98,7 @@ matters in two places: the character set of the program (`CHARSET`), and how it 
 
 Open work is kept in the work ledger:
 
-- real Db2 (T0062), the rest of OpenESQL through ODBC (T0512, T0513, T0514, T0545, T0580) and the interpreter of SQL PL (T0067); the interpreter of T-SQL is designed (T0068) and shelved;
-- IBM MQ: answered by a description (T0355), then Cobaltite's own MQI checked against a real IBM MQ (T0117); the later versions of MQCNO, MQOD and MQPMO (T0472);
-- the translator options of CICS, and CICS and DL/I under `CHARSET"EBCDIC"` (T0470);
-- the communication functions of OpenTP1 for Hitachi (T0470).
+- real Db2, the rest of OpenESQL through ODBC and the interpreter of SQL PL; the interpreter of T-SQL is designed and shelved;
+- IBM MQ: answered by a description, then Cobaltite's own MQI checked against a real IBM MQ; the later versions of MQCNO, MQOD and MQPMO;
+- the translator options of CICS, and CICS and DL/I under `CHARSET"EBCDIC"`;
+- the communication functions of OpenTP1 for Hitachi.

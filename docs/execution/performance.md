@@ -212,7 +212,7 @@ Latency of an edit until its diagnostics (ms, single edits, lowest to highest):
 | 30,000 lines | 24,084–33,190 | 3,087–3,314 | 250 | 753–840 | 1,878–1,995 | 125–156 | 13–18 |
 
 - Where the edit is makes no difference: start, middle and end are within 5% of each other.
-- T0148 expected about 0.46 s, 1.05 s and 3.3 s from the phases it measured; the server now takes 0.45 s, 0.98–1.01 s and 3.23–3.26 s (medians of the places).
+- Expected were about 0.46 s, 1.05 s and 3.3 s from the phases it measured; the server now takes 0.45 s, 0.98–1.01 s and 3.23–3.26 s (medians of the places).
 - Before the change the edits alternated between two levels, in the server and in `lsp_phases` alike, so not because of load: at 30,000 lines 32–33 s for the first, third and fifth edit at a place, 24–25 s for the second and fourth (the index phase 30.5 s against 21.8 s), and so at the other sizes. The cause was not found. Now the even edits are 3–8% faster at 10,000 and 30,000 lines, and no faster at 3,000.
 - Dropping the version before takes 6–9, 26–42 and 92–108 ms. It happens during the wait.
 

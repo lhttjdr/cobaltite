@@ -17,12 +17,12 @@
 3.0 之前的语言参考。它们的语法图都是 GIF 图片、扫描件或 PDF 中的绘图，不是 3.0 以后的文本形式；2.1 到 2.3 Update 2 的图已转写（每个家族都列出它们、为它们另有规格，或写有 `before:`；见下文）；其余的只转写了级别 12 的九张图（[下文](#级别-12-的图)）：
 
 - `MF:LEVEL-1`：LEVEL II COBOL，语言参考有两份扫描件（`level-ii-cobol/`：1984 年 2 月，1985 年 5 月）。图中的 OCR 文本是乱的。
-- `MF:LEVEL-2` 到 `MF:LEVEL-9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
+- `MF:LEVEL-2` 到 `MF:LEVEL-9`：这里没有语言参考，查过的档案中也没有（见 `reference/` 的 README），用浏览器搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。只有级别 1 到 10 的保留字，来自 HP MPE/iX 5.0 重印的 COBOL for UNIX 语言参考（`cobol-for-unix-hp-mpeix-5.0/`，只有几页）。
 - `MF:OC-4.1`（级别 10）：`object-cobol-4.1/` 有语言参考各章（37 页），520 张图中有 210 张；`object-cobol-developer-suite-4.1.40/` 27 页，521 张中有 134 张；`object-cobol-4.1.20-unix/` 18 页，315 张中有 1 张；`object-cobol-developer-suite-4.2/` 7 页。
-- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）；`net-express-3.0-ja/` 日文 Net Express 3.0 J 的完整语言参考及其补充主题（678 页和 171 页的 PDF，语法图画在其中；其文本没有 Unicode 映射，因此按页面阅读），尚未转写（T0438）。amc 上 Server Express 2.0 J 的语言参考与 `server-express-2.2-ja/` 字节相同，因此没有新的图（[证据](../../evidence/README.md#browser-search-t0435)）。
-- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-4.0-ja/bklr.pdf` 日文 Net Express 4.0 J 的完整语言参考（741 页，2003 年 5 月，含语法图；文本同 3.0 J），尚未转写（T0438）；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
+- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（级别 11）：`net-express-3.0/` 27 页，525 张图都没有；`net-express-3.1/` 28 页，389 张中有 50 张；`server-express-2.0/` 28 页，390 张中有 68 张；`server-express-2.2-sp1/` 27 页，389 张都没有；`server-express-2.2-ja/` 完整的语言参考（118 页，544 张图）；`net-express-3.0-ja/` 日文 Net Express 3.0 J 的完整语言参考及其补充主题（678 页和 171 页的 PDF，语法图画在其中；其文本没有 Unicode 映射，因此按页面阅读），尚未转写。amc 上 Server Express 2.0 J 的语言参考与 `server-express-2.2-ja/` 字节相同，因此没有新的图（[证据](../../evidence/README.md#browser-search-t0435)）。
+- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（级别 12）：`net-express-4.0/` 26 页，378 张图中有 3 张；`net-express-4.0-ja/bklr.pdf` 日文 Net Express 4.0 J 的完整语言参考（741 页，2003 年 5 月，含语法图；文本同 3.0 J），尚未转写；`net-express-5.0/` 418 页，图不在；`net-express-5.0-ja/lrpubb.pdf`（日文，222 页）；`net-express-5.1-wp1/` 完整的语言参考（832 页，图是指向 Rocket 网站的链接）；`server-express-4.0-sp1/` 完整的语言参考（395 页），页面引用的语法图都在；`server-express-4.0-sp1-ja/` 日文的完整版本（119 页，432 张图，缺 9 张）；`server-express-4.0-sp2/` 有英文和日文（`classic/lr…`）；`server-express-5.0/` 406 页，454 张图中有 3 张；`server-express-5.0-ja/` 和 `server-express-5.1-ja/` 是日文的完整版本（各 287 页、512 张图）；`server-express-5.1-wp2/` 完整的语言参考（832 页，图是链接）。
 - `MF:SX-1.0`（这里的资料都没说它的级别）：`server-express-1.0/` 有 22 页语言参考，340 张图都没有。Server Express 2.0.11 SP1：27 页，389 张中有 112 张。
-- `MF:LEVEL-13` 到 `MF:LEVEL-15`：这里没有语言参考，查过的档案中也没有，T0435 用浏览器的搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。
+- `MF:LEVEL-13` 到 `MF:LEVEL-15`：这里没有语言参考，查过的档案中也没有，用浏览器搜索也没有找到（[证据](../../evidence/README.md#browser-search-t0435)）。
 - `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`（级别 16 到 18）：日文的完整语言参考（436、436、428、425、425 页），以及英文的 Enterprise Developer 2.1（886 个文件）。3.0 的 592 个语法图规格中，有 267 个在五个版本中的图片字节与 3.0 完全相同，16 个是另一张图，其余的在 2.x 没有的页面上，或者 2.x 页面引用了但没有的图。
 - `MF:VC-2.3-U1`、`MF:VC-2.3-U2`（级别 18；`MF:LEVEL-18` 代表 VC-2.3-U2）：Enterprise Developer 2.3 Update 1 和 2 以及 Visual COBOL 2.3 Update 2 的日文语言参考（456、457、464 页；`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`，[证据](../../evidence/micro-focus.md)）。多数页面显示 2.3 的图，部分显示 3.0 的图，由 3.0 的规格写明；语法需要区分时，其标记写明产品，如 `MF<VC-2.3-U1`（[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
@@ -197,7 +197,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 未修改：
 
 - 报表组中 `BLANK WHEN` 的 `ZEROS` 有 `OSVS` 和 `MF` 而没有 `VSC2`，但带 `VSC2` 的 FLAG 方言都没有报表编写。
-- RM/COBOL 和 BS2000 的格式属于 `DIALECT"RM"` 和 `DIALECT"BS2000"`，这两者被拒绝。两者按版本设置和启用什么、目前被什么拒绝：见[证据](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)（T0592）。
+- RM/COBOL 和 BS2000 的格式属于 `DIALECT"RM"` 和 `DIALECT"BS2000"`，这两者被拒绝。两者按版本设置和启用什么、目前被什么拒绝：见[证据](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)。
 - 没有 `FUNCTION` 的名字只有在 `REPOSITORY` 段命名后才是函数，没有该段时仍是数据名（HRLHLHCLAN30IMG）。
 
 ### 其他标题下的图像
@@ -282,7 +282,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 - `GIVING` 前不写 `TO` 的 `ADD`：3.0 和 4.0 的 `lrpdf807` 把 “...TO” 框为 ANS85 OSVS，所以不写是 1974 年标准的写法，各版规则也都是把 `GIVING` 前的作用对象相加。
 - `CALL [...AS] NESTED` 和 `CALL ...AS` 原型（3.0 的 `lrpdf829`，ISO2002 MF）。
 - `SHARING WITH READ ONLY`（3.0 的 `lrpdf206` 到 `209`；4.0 起没有）。
-- 在 `DATA DIVISION` 之后、位于最前面时省略工作存储节的节头，只在级别 20 和 21（5.0 到 7.0 的 GUID-CDE1F36E 把它的括号框为 MF，与 `DATA DIVISION` 和 `FILE SECTION` 相同）。部头也省略时，只在标识部或环境部之后接受（2026-12-25，T0485）：条目之前没有任何头的程序会从任何错误的条目开始。
+- 在 `DATA DIVISION` 之后、位于最前面时省略工作存储节的节头，只在级别 20 和 21（5.0 到 7.0 的 GUID-CDE1F36E 把它的括号框为 MF，与 `DATA DIVISION` 和 `FILE SECTION` 相同）。部头也省略时，只在标识部或环境部之后接受（2026-12-25）：条目之前没有任何头的程序会从任何错误的条目开始。
 - 方法中两个头都省略、条目紧跟 `METHOD-ID`、其后是 `LOCAL-STORAGE SECTION`：级别 10（Object COBOL 4.1）、20 和 21。级别 10 的证据是 Personal COBOL 1.1 的类库（guibase.cbl 的方法 "ConvertErrorCode"）；Object COBOL 4.1 的 lrcpro03 并未把节头框起。其后没有 `LOCAL-STORAGE SECTION` 时，这样的条目是托管 COBOL 的局部数据项。省略节头时，常量（78）可以是第一个条目。
 
 不收的：
@@ -306,7 +306,7 @@ Enterprise Developer 11.0 的语法图（544 个，加上第五批发现的 JVM 
 级别 20 之前：
 
 - 只有 `SYMBOLIC CHARACTERS`，`NUMERIC SIGN` 没有 `LEADING` 也没有 `CHARACTER`，没有 `XML-SCHEMA`（`lrpdf204`，3.0 的 HRLHLHPDF205）；
-- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 与其 `KEY` 字面量一样自级别 16 起可以：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法，2.3 起的 JVM COBOL 参考也画了它（GUID-7FC564F6），只是 2.1 至 2.2 Update 2 的图没有画（T0531、T0536）；
+- `RELEASE` 和记录的 `REWRITE` 的 `FROM` 后不能是字面量（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）；集合的 `REWRITE` 与其 `KEY` 字面量一样自级别 16 起可以：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法，2.3 起的 JVM COBOL 参考也画了它（GUID-7FC564F6），只是 2.1 至 2.2 Update 2 的图没有画；
 - `METHOD-ID` 没有 `SYNC`、`STATIC`、`EXTENSION`、属性子句和 `USING`，访问修饰符、`FINAL` 和 `ABSTRACT` 只能写在 `IS` 之后（lrpdf109）。
 
 3.0 和 4.0 的 lrpdfx03 虽然不画，级别 19 仍保留：
@@ -518,7 +518,7 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4，`refere
 
 已转写：300 个中的 298 个（99.3%，2026-12-18），以测试的输出为准。
 
-3.1 至 3.4、4.1 和 5.1.1 的语言参考也在 `reference/ibm/` 中（3.1、3.3 和 5.1.1 自 T0435 起），但其语法图尚未转写，因此版本表中 3.x、4.1 和 5.1 的行并不依据它们（T0439）。
+3.1 至 3.4、4.1 和 5.1.1 的语言参考也在 `reference/ibm/` 中，但其语法图尚未转写，因此版本表中 3.x、4.1 和 5.1 的行并不依据它们。
 
 ### 语法图是如何找出的
 
@@ -699,15 +699,15 @@ ACUCOBOL-GT 8.1.3 参考手册（`reference/acucobol/acucobol-gt-8.1.3-reference
 
 `lists/acucobol/` 中每章一个列表（第 6 章分为三个），275 行全部是 `syntax`。带下划线的词是必需的，其余大写词是可选的；这从页面图像读出，因为 PDF 的文本没有这些线。
 
-版本：格式转写自手册的一个版本，方言 `ACU` 没有版本，所以不按版本报告。9.2.5、10.0、10.0.1 和 10.2 的参考手册也已在 `reference/acucobol/` 中（自 T0435 起），但尚未与这些格式比对（T0439）；在此之前，每行依据下面的发行说明代表 8.1.3 至 10.2：
+版本：格式转写自手册的一个版本，方言 `ACU` 没有版本，所以不按版本报告。9.2.5、10.0、10.0.1 和 10.2 的参考手册也已在 `reference/acucobol/` 中，但尚未与这些格式比对；在此之前，每行依据下面的发行说明代表 8.1.3 至 10.2：
 
 - extend 9.0 至 10.2 的发行说明没有改变其中任何格式，所以每行都属于 8.1.3 至 10.2。
-- 它们加入了手册中没有格式的语法：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0，ECN-3984）、以 `$` 代替 `FUNCTION`（10.2，ECN-4489），以及函数 `TRIM`、`COUNT-LEADING` 和 `COUNT-TRAILING`（10.2，ECN-4490）。语法对 `ACU` 已支持前者，尚未支持后者（T0019）。
+- 它们加入了手册中没有格式的语法：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0，ECN-3984）、以 `$` 代替 `FUNCTION`（10.2，ECN-4489），以及函数 `TRIM`、`COUNT-LEADING` 和 `COUNT-TRAILING`（10.2，ECN-4490）。语法对 `ACU` 已支持前者，尚未支持后者。
 - 这里没有 11.0 的发行说明，只有其附录 F。
 
 ### 规格接受的内容
 
-210 个 spec 完全通过。4250 个句子中 2777 个被接受（65.3%）；其余 1473 个各是一行 `known:`，写明语法缺少什么及其页码。其中大部分是图形语句和短语（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`，`DISPLAY` 和 `ACCEPT` 的窗口和控件，屏幕节的控件，`USAGE HANDLE OF`）；较小的缺口如下（T0019）：
+210 个 spec 完全通过。4250 个句子中 2777 个被接受（65.3%）；其余 1473 个各是一行 `known:`，写明语法缺少什么及其页码。其中大部分是图形语句和短语（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`，`DISPLAY` 和 `ACCEPT` 的窗口和控件，屏幕节的控件，`USAGE HANDLE OF`）；较小的缺口如下：
 
 - `RECORD-POSITION OF`（第 5-19 页）和 `IS SPECIAL-NAMES`（第 5-45 页）；
 - 屏幕项的 `PROCEDURE` 短语和 `POSITION`（第 5-115、5-117 页）；

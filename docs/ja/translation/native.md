@@ -6,7 +6,7 @@
 
 関連：[java](java.md) · [compatibility](../dialects/compatibility/README.md) · [文書の目次](../README.md#文書の目次)
 
-`cobaltite compile` は、LLVM を使って COBOL プログラムからネイティブプログラムを作ります。サポートされているものは [compatibility.md](../dialects/compatibility/README.md#プログラムのコンパイル) に、まだ残っている作業は T0051、T0052、T0053 です。この文書は `crates/cobaltite-llvm` と `crates/cobaltite-native` を変更する人のためのものです。
+`cobaltite compile` は、LLVM を使って COBOL プログラムからネイティブプログラムを作ります。サポートされているものは [compatibility.md](../dialects/compatibility/README.md#プログラムのコンパイル) にあり、それ以外は拒否します。この文書は `crates/cobaltite-llvm` と `crates/cobaltite-native` を変更する人のためのものです。
 
 ## 使い方
 
