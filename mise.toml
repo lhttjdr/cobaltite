@@ -22,5 +22,8 @@ experimental = true
 # gets the same object back without rustc running.
 RUSTC_WRAPPER = "sccache"
 SCCACHE_DIR = "/home/demo/Workspaces/.sccache"
+# sccache cannot cache incremental compilations (CARGO_INCREMENTAL defaults to 1 in
+# dev/test profiles): every crate would be a cache miss. Choose the shared cache.
+CARGO_INCREMENTAL = "0"
 # GnuCOBOL for the tests that need cobc (crates/cobaltite-java, golden, runtime).
 COBALTITE_COBC = "cobc"
