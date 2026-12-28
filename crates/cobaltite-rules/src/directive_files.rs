@@ -10,7 +10,7 @@ use std::sync::LazyLock;
 
 use toml_edit::{Document, Item, TableLike, Value};
 
-use crate::releases::{self, Vendor};
+use crate::releases::{self, kept, later, table, Since, Vendor};
 use crate::{check_format, line_at, Problem, RuleError};
 
 // `FILES`: those of `directives`, by the names of the vendors, as build.rs lists them.
@@ -51,32 +51,6 @@ impl InSource {
             InSource::Never(why) => Some(why),
             _ => None,
         }
-    }
-}
-
-/// From where on something holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Start {
-    /// This release, and all which come from it.
-    Release(&'static str),
-    /// Every release of this level or above, on all lines of products.
-    Level(u32),
-}
-
-/// What holds from the first release on, and what from later ones on, in the order of the releases.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Since<T> {
-    first: T,
-    later: Vec<(Start, T)>,
-}
-
-impl<T> Since<T> {
-    fn at(&self, vendor: &Vendor, release: &str) -> &T {
-        let holds = |start: &Start| match start {
-            Start::Release(from) => vendor.descends(release, from),
-            Start::Level(from) => vendor.meant(release).and_then(|r| r.level).is_some_and(|level| level >= *from),
-        };
-        self.later.iter().rev().find(|(start, _)| holds(start)).map_or(&self.first, |(_, what)| what)
     }
 }
 
@@ -348,11 +322,6 @@ impl Directives {
     }
 }
 
-/// The texts of a file are kept for the whole run, as the refusals of the options are.
-fn kept(text: &str) -> &'static str {
-    Box::leak(text.to_string().into_boxed_str())
-}
-
 fn read(file: &str, source: &str) -> Result<Directives, Problem> {
     let document = Document::parse(source).map_err(|e| (e.message().trim().to_string(), e.span()))?;
     check_format(document.get("format"), "a file of directives", FORMAT)?;
@@ -393,10 +362,6 @@ fn read(file: &str, source: &str) -> Result<Directives, Problem> {
         return Err((format!("no directive uses the text {key} of why"), span));
     }
     Ok(all)
-}
-
-fn table<'a>(item: &'a Item, of: &str) -> Result<&'a dyn TableLike, Problem> {
-    item.as_table_like().ok_or_else(|| (format!("{of} must be a table"), item.span()))
 }
 
 /// That a table has no other keys than these.
@@ -723,38 +688,4 @@ fn default_form(own: &dyn TableLike, name: &str) -> Result<Option<Option<&'stati
         Some(form) => Ok(Some(Some(kept(form)))),
         None => Err((format!("default of {name} must be a form of it, as NO{name} or {name}\"1\", or false"), item.span())),
     }
-}
-
-/// What `since` of a table says, each read by `read`, which gets the name of the table too.
-fn later<T>(vendor: &Vendor, own: &dyn TableLike, of: &str, mut read: impl FnMut(&Item, &str) -> Result<T, Problem>) -> Result<Vec<(Start, T)>, Problem> {
-    let Some(since) = own.get("since") else { return Ok(Vec::new()) };
-    let mut all: Vec<(Start, T)> = Vec::new();
-    let mut last = None;
-    for (key, item) in table(since, &format!("since of {of}"))?.iter() {
-        let wrong = |message: String| Err((message, item.span()));
-        let releases = vendor.releases();
-        let (start, place) = match key.strip_prefix("level ") {
-            Some(level) => {
-                let level = level.parse::<u32>().ok().filter(|l| vendor.has_level(*l));
-                let Some(level) = level else { return wrong(format!("since of {of} names \"{key}\", which no release has")) };
-                (Start::Level(level), releases.iter().position(|r| r.stands_for.is_none() && r.level >= Some(level)))
-            }
-            None => match releases.iter().position(|r| r.name == key) {
-                None => return wrong(format!("since of {of} names {key}, which is no release of {}", vendor.name)),
-                // It is one release, but reads as all of its level, which can be on two lines.
-                Some(at) if releases[at].stands_for.is_some() => {
-                    let level = releases[at].level.unwrap_or_default();
-                    return wrong(format!("since of {of} names {key}, which only stands for a release: give that release, or \"level {level}\""));
-                }
-                Some(at) => (Start::Release(releases[at].name), Some(at)),
-            },
-        };
-        // The last one which holds counts, so a release must not be after one which comes from it.
-        if last.is_some() && place <= last {
-            return wrong(format!("since of {of} must be in the order of the releases, but {key} is not after the one before it"));
-        }
-        last = place;
-        all.push((start, read(item, of)?));
-    }
-    Ok(all)
 }

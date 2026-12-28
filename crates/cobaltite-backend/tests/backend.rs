@@ -955,7 +955,7 @@ fn the_text_of_an_editor_is_read_as_its_settings_say_usr001_guid_69ac447d() {
     }
 }
 
-/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked; 3.0 is not
 /// known), the backend gives no offsets and lengths, in the
 /// layouts and the declarations alike, and says why once, as `cobaltite layout` refuses such a version (T0415,
 /// T0425). The names, the rows of the records and the clauses stay. At 11.0, whose pages were read, they are there.

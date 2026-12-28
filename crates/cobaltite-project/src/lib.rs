@@ -895,7 +895,7 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
 
 /// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
 /// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:LEVEL-12"`, at which those rules are not known to
-/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:LEVEL-12`
+/// hold (cobaltite_rules::storage_checked). What lays out or runs programs refuses such settings, as `--dialect MF:LEVEL-12`
 /// on the command line; `rules`, or another dialect, gives the storage rules. None for rule files, which say what
 /// they are for, and for a syntax of another dialect, as the storage rules are then chosen apart from it.
 pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {

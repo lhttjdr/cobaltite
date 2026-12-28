@@ -788,7 +788,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                     "RM" => Some(cobaltite_semantics::Dialect::Rm),
                     other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
                     // A version, as MF:VC-2.3-U2, has the storage rules of its dialect only where they are known to hold
-                    // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
+                    // there (cobaltite_rules::storage_checked: the pages were read); Rules::with_syntax then gives what
                     // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
                     _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
                     _ => match o.syntax.name {
@@ -874,7 +874,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like. A version of Micro Focus or Fujitsu whose storage pages
-        // were not read (cobaltite_rules::STORAGE_CHECKED) has the built-in rules of its dialect for check, which
+        // were not read (cobaltite_rules::storage_checked) has the built-in rules of its dialect for check, which
         // warns (unchecked_storage), as layout and run refuse it.
         "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
         "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
