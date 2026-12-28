@@ -2,16 +2,18 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1020-library-told
+branch: t1020-library-told
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-semantics (calls), crates/cobaltite-lint]
 progress: 0
+started: 2026-12-29 07:36
+updated: 2026-12-29 07:36
 batch: 294
 ---
 
@@ -21,7 +23,11 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
 
 ## Log
 
+- 2026-12-29 07:36 runtime-engineer: started; worktree from batch293 (6297cc619); case table first, no code.
+
 ## Time
+
+- 2026-12-29 07:36 → (open) runtime-engineer
 
 ## Result
 

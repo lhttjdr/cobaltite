@@ -36,6 +36,7 @@ design/cases/tables-and-linkage.tsv of the branch (TLK-001 to 009), page design/
 - 2026-12-29 04:47 runtime-engineer: paused for the review of T0887, on again at 05:07.
 - 2026-12-29 05:31 runtime-engineer: corrected with tests. cobc 3.2 on the program of 38: "'A' is not numeric"; HRLHLHPDF40F: data-name-1 "must describe an integer". Refused at the description, also when no statement uses the table.
 - 2026-12-29 05:45 runtime-engineer: i-08c0835d41f384824 has a load of over 200 (several tasks): compile.rs 36/36 took 8 min, the suites of ir, interp and java about 25 min.
+- 2026-12-29 06:42 runtime-engineer: review 1 taken up on the tip of batch 293. A circular LINKAGE table is left alone unless used; Java refuses a first program with RETURNING, with the guide in docs/using/calls.md. Lists of three_ways: full run 1 on 21741df75 (38156 programs, 97 findings, all read), full run 3 on d4a4615a6 (38321 programs, 6 findings, all read).
 
 ## Time
 - 2026-12-29 04:44 → 2026-12-29 04:47 runtime-engineer

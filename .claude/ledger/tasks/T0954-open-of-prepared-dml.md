@@ -2,7 +2,7 @@
 id: T0954
 title: Pro*COBOL - OPEN of a cursor of a prepared INSERT, UPDATE or DELETE is refused, but it is valid and executes the statement
 short: OPEN 动态 INSERT 等被拒绝
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 depends: [T0933]
@@ -13,7 +13,7 @@ size: S
 estimate_h: 2
 progress: 95
 commits: [8e8f41761]
-updated: 2026-12-29 07:21
+updated: 2026-12-29 07:39
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ Found by T0951 in Oracle's examples; row `NEW-OPEN-DML` of `~/.cobaltite/patches
 
 - 2026-12-29 05:36 procobol-engineer: code in Rust and Java, rows PST-195 to PST-199, samples 10 and 12 with INSERT, UPDATE, DELETE and CREATE TABLE in three ways, docs, design and search written; only `open_executes_a_statement_which_is_no_query_11_22` has run (ok). SQLERRD(3) is settled by 8-9 (first sentence) and the samples: no point registered. FETCH after it is refused: no page.
 - 2026-12-29 07:21 procobol-engineer: NOT TO BE MERGED YET: 8e8f41761 is red. Its row PST-200 has no program of its own, which `every_row_has_its_program_and_expectation` (cobaltite-cli, tests/procobol_statements.rs) and `statements_of_pro_cobol` need. My report said the checks were ok; I had not run procobol_statements, and precheck does not run it. 3a96c5475 and 41a1cbd07 have no such row, but the test has not run on them either. The correction (a program for PST-200) is written and waits for a machine; then `-p cobaltite-cli --test procobol_statements` and the row at Oracle.
+- 2026-12-29 07:39 Review 1, 6 and 7 corrected, uncommitted and untested, in the patch of T0933: PST-091 shows SQLCODE and has SQLDFND 9 before each DESCRIBE, PST-200 is a program of its own; OPEN of a text known in part keeps its refusal (`open_of_a_text_known_in_part_11_22`).
 
 ## Time
 

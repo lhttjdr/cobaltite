@@ -2,7 +2,7 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t0933-procobol-wrong-results
 depends: [T0897]
 claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md, "in sql.rs and CobolSql.java only: PREPARE, `prepared`, `opened_again`, `ansi_put_rows` and their neighbours", "PREPARE and a parse without execution in sql/to_database.rs, database.rs, oracle.rs, interpreted.rs and CobolDatabase.java", "docs/using/input: PREPARE, descriptors, SQL-02122", tools/oracle-db.sh, tools/oracle-pdb.sh, design/test-databases.md]
 progress: 95
-actual_min: 138
+actual_min: 150
 commits: [3a96c5475, 41a1cbd07]
-updated: 2026-12-29 07:20
+updated: 2026-12-29 07:39
 ---
 
 ## Brief
@@ -38,7 +38,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 04:28 → 2026-12-29 05:38 procobol-engineer (70 min, T0954 from 05:22 in it)
 - 2026-12-29 06:16 → 2026-12-29 06:17 procobol-engineer
 - 2026-12-29 06:17 → 2026-12-29 07:20 procobol-engineer (63 min, T0954 in it)
-- 2026-12-29 07:27 → (open) procobol-engineer, the corrections of Review 1
+- 2026-12-29 07:27 → 07:39 procobol-engineer, the corrections of Review 1
 
 ## Log
 
@@ -50,6 +50,14 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 06:17 procobol-engineer: main bdf588081 (batch 292) taken into the uncommitted worktree, six docs files put together again; stash 776b33f20 has the state before. Waiting for a machine: none is named for this task, nothing was compiled since 05:30.
 - 2026-12-29 06:58 procobol-engineer: committed 3a96c5475 (T0933) and 41a1cbd07 (points (a) to (d) of the review of T0864). On i-02ce7c4a7bf3fb690: `cargo check --workspace --tests` without warnings, interpreter SQL tests 341/341, manual_pages 3/3, docs_contents 3/3, design_cases 4/4, all rows PST08 to PST10, PST12, PST18, PST035, `prepare_in_java_needs_dbms_sql_9_14`, tools/oracle-pdb-test.sh task and task ja16sjis ok.
 - 2026-12-29 07:20 procobol-engineer: precheck of 8e8f41761 ok (102 s, without T0911). `samples_of_the_guide` passes without testing where the guide is not found: only runs with COBALTITE_PROCOBOL_GUIDE=$HOME/ref/pro-cobol-12.1-programmers-guide-ja count.
+- 2026-12-29 07:39 Review 1 corrected, uncommitted and untested (waits for a machine; only `javac` of the runtime and the check of rows were run). Patch: `~/.cobaltite/patches/t0933/review1.patch` on 8e8f41761, has T0954 too.
+  1. EXECUTE or OPEN of a prepared DDL at another connection is refused, nothing sent (PST-202, 203). No page says what it gives; one report on the web has SQL-02122 for an EXECUTE elsewhere (docs/evidence/README.md).
+  2. The first EXECUTE after PREPARE of DDL is 0 (Example 2 of DBMS_SQL); a second one is the point USQ122: default stops, `measured` does nothing (PST-187, 201). The list of changes is a table of nine lines, each with a program (PST-194, 187, 213, 201, 184, 214, 212, 215, 205, 195).
+  3, 4. sql.md in three languages; search records for SQL-02117/02122, REQUEST BEGIN/END, FETCH after a new PREPARE, USQ122.
+  5. PREPARE which ends after RELEASE or without a connection marks its statement (PST-204); blocks with mock and interpreter are -1012 (`prepare_of_a_block_without_a_connection_3_1`).
+  Doubt confirmed by reading: the old rows stayed. FETCH after a new PREPARE, or after an OPEN with an error (static cursors too), is refused until a good OPEN (PST-205 to 207, `fetch_after_the_statement_is_prepared_again_c_6`).
+  Minor: `<id>.quiet` names the ways without the warning, all others must warn; TDB-39; the SQLSTATE of the four answers was needless and is out; PST-208 to 211, 216.
+  To see at the run: PST-033 `.quiet` (compiled, java) and the warnings of PST-181, 187, 190, 204 are what I expect, not seen.
 
 ## Result
 
