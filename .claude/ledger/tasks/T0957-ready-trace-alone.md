@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0957-mf-small
 branch: t0957-mf-small
 depends: [T0709]
 claims: [crates/cobaltite-grammars/kg/Directives.kg]
-progress: 0
+progress: 85
 batch: 294
 ---
 
@@ -22,6 +22,8 @@ With the directive TRACE, `READY TRACE.` with its full stop alone on a line is t
 Found by T0709.
 
 ## Log
+
+- 2026-12-29 06:33 runtime-engineer: code, tests, docs (en, zh, ja) and cases MFD-32, MFD-33 written, uncommitted, on 5ffa3efb9 (T0708/T0709). Run of the grammar crates, cli, java and golden full: golden passed, 6 tests failed by 4 causes (3 in the cases of T0958; `ENTER` after operands was taken for names, corrected in `verbPhrase`). Rerun on i-08c0835d41f384824, which ends at 06:52; the precheck may need another machine.
 
 ## Time
 

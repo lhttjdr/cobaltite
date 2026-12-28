@@ -2,13 +2,13 @@
 id: T0960
 title: Java - the message of a run-time error names another statement than run
 short: Java 错误位置与 run 不同
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
-owner: java-engineer
-worktree:
-branch:
+owner: runtime-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t0953-crashes
+branch: t0953-crashes
 depends: [T0887]
 claims: [crates/cobaltite-java]
 progress: 0
@@ -26,7 +26,11 @@ A misleading message, so high. Done when the lines of both are gone from `differ
 
 ## Log
 
+- 2026-12-29 06:29 runtime-engineer: started without a machine, with defect 44 of T0887 (Java must MOVE what CALL RETURNING gives back, IBM).
+
 ## Time
+
+- 2026-12-29 06:29 - 
 
 ## Result
 

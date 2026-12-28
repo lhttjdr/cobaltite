@@ -11,7 +11,7 @@ depends: []
 claims: [design/cases/mf-directives.tsv]
 size: M
 estimate_h: 2
-actual_min: 104
+actual_min: 129
 progress: 100
 updated: 2026-12-29
 ---
@@ -69,12 +69,27 @@ Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, com
 | 18 | MDR-223 | NOIOCONV with WRITE FROM a numeric item: `cobaltite java` ends well, its Java does not compile (`setM(text)`, String to int) | the group move, or a refusal | HRCDRHCDIR3U |
 | 19 | MDR-056 to 061, 131 | the message of a division by zero and of a subscript is that of the Java library ("Division by zero", "Index 4 out of bounds for length 3"); place and status are the same | the message of run | - |
 
+### E. Found by the review: results of a page
+
+| # | Rows | Now | Expected | Page |
+| --- | --- | --- | --- | --- |
+| 20 | MDR-168 to 170 | refused: OPEN EXTEND of a missing file with NOOPTIONAL-FILE, also where RM sets it | 35, no file | BKCGCGRMCIS002F015 (ED 2.3 U1), HRLHLHPDFA07 |
+| 21 | MDR-065 to 072 | refused, UAR001: FP-ROUNDING with a floating receiver or sender | 009/008 (VSC2, COBOL370 and its like), 008/008 (OSVS), 008/007 (ISO2002, NO) | HRCDRHCDIR8R |
+| 22 | MDR-272, 274 | refused, UDI033: DE-EDIT"1" | 30456 | HRCDRHCDIR2K |
+| 23 | MDR-028, 076, 287 | refused: NATIVE"EBCDIC" alone, ODOOSVS, IDENTIFIERLEN"30" | rows | HRCDRHCDIR4I, 4N, 8Z, GUID-E0DE015B |
+| 24 | MDR-342 | NOBOUND with BOUNDOPT: the subscript 102 of 50 stops the run (as 11) | element 2 | HRCDRHCDIR1I |
+| 25 | MDR-353, 354 | silent: NOKEYCHECK, READ and START by a key which the file does not have give 00 | 39 | HRCDRHCDIR3Z |
+| 26 | MDR-337, 338 | COMP-6"1", and COMP-6"2" with a sign (as 12) | rows | HRCDRHCDIR21 |
+
+20 to 24 and 26: T0968 (24 with 11). 25: T0967 (with 4).
+
 Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok). HRCDRHCDIR1T sets SIGN at the end; HRCDRHCDIR0X says that this cannot be overridden. docs/evidence/micro-focus.md#mf-charset-sign.
 
 ## Time
 
 - 2026-12-29 04:32 → 05:15 runtime-engineer (first part, without a machine)
 - 2026-12-29 05:15 → 06:16 runtime-engineer (evidence search, driver, all three ways)
+- 2026-12-29 06:20 → 06:45 runtime-engineer (rows after review 1)
 
 ## Log
 
@@ -82,10 +97,32 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 
 - 06:16 a36ddafa9 on 3f53c385f (batch292): directive_cases 1/1 (331 programs, run, compiled, Java; nothing skipped), design_cases 4/4, precheck ok (261 s).
 
+- 06:42 3140a204a: the rows after review 1 (points 1 to 9). directive_cases 1/1 (354 programs, run, compiled, Java; nothing skipped), design_cases 4/4, manual_pages 3/3, docs_contents 3/3.
+
 ## Result
+
+After review 1: 3140a204a. 376 rows: 290 ok, 35 refused, 49 defect, 2 unsettled; new rows MDR-332 to 354. New defects 20 to 26 (section E). MDR-341 (INITPTR off with a dialect of the mainframe) and the order of cobopt, COBOPT and DIRECTIVES files are right.
+
+First commit:
 
 Commit a36ddafa9. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMCOUNTCHECK, distance of ALIGN). 331 of them are programs of directive_cases. 18 defects are in all three ways, 4 only in Java (D). In 52 programs without a defect Java refuses, in 3 also the compiled program (`no` in the table).
 
 ## Note
 
 CASE is the default on UNIX (HRCDRHCDIR1R, `MF-run.toml`), yet `CALL "s"` finds S with platform unix (calls-128).
+
+## Review 1 (RETURN)
+
+T0896 review
+Done: Micro Focus directive audit finished. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMCOUNTCHECK, ALIGN distance). 331 are programs, checked in run, compiled and Java, except the known defects.
+- SIGN after CHARSET"EBCDIC" is settled, no point needed: a later SIGN has no effect (MDR-331, ok). HRCDRHCDIR1T sets SIGN "at the end", and HRCDRHCDIR0X says such a setting cannot be overridden. HRCDRHCDIR61 (5.0 to 11.0) says "immediately"; I read that as compatible, so please have the reviewer look at it. No vendor example has both directives; Google and DuckDuckGo gave no results.
+- Defects 1 to 12 occur in all three ways (MDR-328 is refused in Java).
+- New, Java only: 16 OLDNEXTSENTENCE has no effect (silent, MDR-080); 17 INIT-BY-TYPE leaves an index without its 1 (silent, MDR-113, 114); 18 NOIOCONV with WRITE FROM a number generates Java that does not compile (MDR-223); 19 Java's own wording for division by zero and subscripts, place and status the same.
+Commits: a36ddafa9 in t0896-audit-mf-directives, on the tip of batch292 (3f53c385f)
+Tests: directive_cases 1/1 (nothing skipped), design_cases 4/4, docs_contents 3/3, manual_pages 3/3. precheck of a36ddafa9 against 3f53c385f: ok (261 s); commit, text, check, clippy, rules, tests ok; 40 + 1 passed, 0 failed
+Docs: design/mf-directives.md, design/cases/mf-directives.tsv, docs/evidence/micro-focus.md#mf-charset-sign (English only)
+Affected: none, no product code changed
+Time: 61 minutes this session (104 in all), progress 95%
+Open: directive_cases took 290 to 345 s with 16 at once on a machine at load 200 to 320; not measured on a quiet one. T0967 is not started.
+Needs: who takes 16 to 18? I suggest adding them to T0967 (wrong results; same rows and driver). T0967 should branch from a36ddafa9, since it needs these rows and the driver. It also needs a machine; i-08c0835d41f384824 ends at 06:52.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0896-audit-mf-directives.md (Defects A to D, Result)

@@ -2,16 +2,18 @@
 id: T0963
 title: Micro Focus - B-AND, B-OR, B-XOR, B-NOT in COMPUTE are refused
 short: MF 位运算 B-AND 等
-state: planned
+state: blocked
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0983-cics-abend-reset
+branch: t0983-cics-abend-reset
 depends: []
 claims: [expressions in crates/cobaltite-ir and runtime]
-progress: 0
+progress: 60
+started: 2026-12-29 06:26
+updated: 2026-12-29 06:36
 batch: 294
 ---
 
@@ -77,9 +79,15 @@ BIT-030	Level 78 with B-AND, B-OR, B-XOR	done already: LVP-005 of design/cases/m
 
 ## Log
 - 2026-12-29 05:27 manual-researcher: section Evidence written (pages, cases, what no page tells); no code, state unchanged.
+- 2026-12-29 06:36 runtime-engineer: written, not compiled, not tested, not committed (unstaged in the worktree; the index is T0983). `crates/cobaltite-ir/src/bitwise.rs`, `NumberFunction::Bits`, `Cobol.bits`; limit by version in `Cobol.kg`; points UAR014 to UAR016; rows NUM-158 (the "true" of it was wrong: 2 B-AND 4 is 0) and NUM-309 to NUM-322; guide `docs/using/bitwise.md`.
+  - Choices: BINARY-LONG UNSIGNED and the like are taken as COMP-5 (HRLHLHPDF40Q); every item inside a computed operand has to be COMP-5 or COMP-X too; items over 8 bytes and ARITHMETIC"OSVS" refused.
+  - To run: parser `--test dialects --test diagrams`, ir, interp `--test micro_focus`, java `--test unspecified --test micro_focus`, rules (all), cli `--test arithmetic_cases --test guide_strict`, golden full (grammar).
 
 ## Time
+- 2026-12-29 06:26 → 2026-12-29 06:36 runtime-engineer
 
 ## Result
 
 ## Notes for others
+- The marks MF<12 in the expressions of `Cobol.kg` and the rows of `names_elsewhere.tsv` are what T0849 asks for; `micro_focus_bitwise_operators_by_version_hrlhlpdf603s002` has names at levels 9 and OC-4.1. Its other versions (2.3, 4.0 as programs that run) are not tried.
+- 2026-12-29 06:36 pm: blocked: written, not compiled; the pool has reached the money of 2026-12-29. Next: test and commit T0983 first, then T0963 (grammar: golden full too).

@@ -2,7 +2,7 @@
 id: T0927
 title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
 short: MF 控制流错误结果
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0927-control-flow
@@ -12,8 +12,8 @@ claims: []
 size: M
 estimate_h: 5
 progress: 100
-commits: [249525689, 623ff6eb7, 1a8f6cb8c, 8856ff4d4]
-actual_min: 158
+commits: [249525689, 623ff6eb7, 1a8f6cb8c, 8856ff4d4, 304af4a7d]
+actual_min: 189
 ---
 
 ## Brief
@@ -26,6 +26,7 @@ design/cases/control-flow.tsv in the worktree, 179 rows: 147 to 179 are new. Exp
 ## Time
 - 2026-12-29 03:34 → 2026-12-29 06:11 runtime-engineer (158 min)
 - 2026-12-29 02:36 → 03:04 runtime-engineer: 28 min (code, rows, tests and docs written; nothing built)
+- 2026-12-29 06:14 → 2026-12-29 06:45 runtime-engineer (31 min)
 
 ## Log
 Uncommitted in the worktree, not built, not tested; copy in ~/.cobaltite/patches/batch292/t0927.
@@ -47,6 +48,8 @@ To do on a machine: check, write hashes.tsv and Unspecified.java (env variables 
 - 2026-12-29 05:22 Same tree: runtime, ir, rules, semantics, interp passed but for 2 (guide test: `$SET` in column 8, corrected; files.tsv of batch 292, corrected there); cli compile 36, unspecified 20, nist 5 passed (9 programs each for IBM, GC, ISO; no failure); control_cases: rows 013 and 177 now right in all three ways through batch 292, set to ok. Then merged batch 292 at 93385836b.
 
 - 2026-12-29 06:11 8856ff4d4 (merge of batch 292 at bbe682b59): precheck ok; interp, ir, runtime, semantics and cli compile whole: 84 binaries, 2255 passed, 0 failed. Java whole suite not run again since the merge (before it 938 passed).
+
+- 2026-12-29 06:45 Return 2: 304af4a7d (merge of main bdf588081). EXIT SECTION is followed by `ways_from`; EXIT PARAGRAPH, EXIT PERFORM and NEXT SENTENCE have no gap (rows 181 to 183). Rows CTL-180 to CTL-186, CTL-180 not in Java (EXIT SECTION is not translated). precheck against 577c832ca ok; control_cases 185 rows, the Pro*COBOL one is a test of its own.
 
 ## Result
 Defects 1, 2, 3, 5 and 11 are corrected in run, compiled programs and Java; 179 rows in design/cases/control-flow.tsv. All 9 points of review 1 are done in 8856ff4d4 (merge commit; compare with bbe682b59).
@@ -99,3 +102,7 @@ Time: 158 min this session, progress 100%
 Open: new task for you: GnuCOBOL `performs-left` gives a wrong result. cobc 3.2 keeps left PERFORMs active by default and with -std=mf, we end them when repeated (URR058). 20 rows of the case table stay `defect`, outside this task; CTL-176 (a class-name with a numeric item is not refused) is new for T0928. CTL-013 and CTL-177 became right through batch 292 and are `ok`. The limit of 10,000,000 is ours, no page gives a number.
 Needs: review; the whole Java suite in the batch test.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0927-mf-control-flow-wrong-results.md (Log, Result). Folders on the pool machines are removed.
+
+## Review 3 (pm, 2026-12-29 06:47): PASS
+
+EXIT SECTION as a way, read against sections.rs; precheck ok; tip 304af4a7d.
