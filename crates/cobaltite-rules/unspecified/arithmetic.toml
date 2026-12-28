@@ -75,7 +75,7 @@ searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COB
 name = "unspecified.arithmetic.digits-beyond-picture-mf"
 class = "unknown"
 scope = "MF"
-what = "which digits characters get of a binary item with a numeric picture (COMP-5, COMP-X, or COMP with NOTRUNC) whose value has more digits than its picture, in a MOVE to them or a comparison with them"
+what = "which digits characters get of a binary item with a numeric picture (COMP-5, COMP-X, COMP with NOTRUNC, or COMP whose bytes were filled through a group) whose value has more digits than its picture, or of PIC X(16) COMP-X or COMP-5 with more than 38 digits, in a MOVE to them or a comparison with them"
 searched = "MOVE (HRLHLHPDFA02), the comparison (HRLHLHPDF60C), USAGE (HRLHLHPDF40Q), the sizes of binary items (HRLHLHCLANU935, 939, 940, 943) and TRUNC (HRCDRHCDIR73) of COBOL for UNIX 5.0 to Visual COBOL 12.0; the vendor's forum tells it of PIC X(n) COMP-X only; docs/evidence/micro-focus.md#mf-binary-beyond-picture"
 values = ["last-digits"]
 

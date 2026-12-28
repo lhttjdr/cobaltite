@@ -2668,7 +2668,7 @@ final class Cobol {
         BigInteger all = value.toBigInteger().abs();
         if (all.compareTo(BigInteger.TEN.pow(count)) >= 0) {
             if (point[1].equals("refuse")) {
-                throw new IllegalStateException("not supported: moving a binary item with the value " + all + " to characters, or comparing it with them, as its picture has "
+                throw new IllegalStateException("not supported: moving a binary item with the value " + all + " to characters, or comparing it with them, as its picture or its type has "
                     + count + " digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C) (" + point[2] + ")");
             }
             noted(point[2]);

@@ -699,7 +699,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI073`：3.0 より前の `SSRANGE"2"`（HRCDRHCDIR6Q）。`SSRANGE` と同じに実行します。
   - `UDI074`：2.2 Update 2 より前の `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。ここでは効果がありません。
   - テスト：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` と `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
-- `UAR013`（MF）：PICTURE が数字の 2 進項目の値が PICTURE より多い桁を持つとき（`COMP-5`、`COMP-X`、`NOTRUNC` の `COMP` で起こります）、文字への `MOVE` や文字との比較でどの桁を使うか。項目が何を保持するかを述べるページはあります（HRLHLHCLANU940、HRLHLHCLANU943）が、文字への `MOVE` での扱いを述べるページはありません（HRLHLHPDFA02、[証拠](evidence/micro-focus.md#mf-binary-beyond-picture)）。
+- `UAR013`（MF）：PICTURE が数字の 2 進項目の値が PICTURE より多い桁を持つとき、文字への `MOVE` や文字との比較でどの桁を使うか。`COMP-5`、`COMP-X`、`NOTRUNC` の `COMP` で起こり、既定の `TRUNC` の `COMP` でも、集団項目を通してバイトを入れると起こります。38 桁を超える `PIC X(16)` の `COMP-X` と `COMP-5` も同じです。対処：[使い方](using/numbers.md)。項目が何を保持するかを述べるページはあります（HRLHLHCLANU940、HRLHLHCLANU943）が、文字への `MOVE` での扱いを述べるページはありません（HRLHLHPDFA02、[証拠](evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 値の桁が多いときだけ、その文で拒否します。`unguaranteed` は PICTURE の桁数だけ末尾の桁を使い、警告を出します。`measured` は拒否します。
   - この点に当たらないもの：`COMP-5` と `COMP-X` の `PIC X(n)`。桁数を述べるページがあります（HRLHLHPDF40Q）。
   - テスト：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。

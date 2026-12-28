@@ -55,8 +55,8 @@ fn beyond_picture(value: u128, digits: u32) -> Result<(), Fault> {
 pub fn beyond_picture_text(value: u128, digits: u32) -> String {
     use cobaltite_rules::unspecified::{registry, Decision};
     let place = format!(
-        "not supported: moving a binary item with the value {value} to characters, or comparing it with them, as its picture has \
-         {digits} digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C)"
+        "not supported: moving a binary item with the value {value} to characters, or comparing it with them, as its picture or \
+         its type has {digits} digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C)"
     );
     match UNSPECIFIED.with(|p| registry().decide("UAR013", &p.borrow())) {
         Decision::Refuse(r) => r.with(&place),

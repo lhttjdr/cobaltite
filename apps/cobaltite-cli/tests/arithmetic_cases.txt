@@ -3962,7 +3962,7 @@ move a to x display "[" x "]"
 --- unguaranteed UAR013
 [5535  ]
 
-=== NUM-294 10 ** 38 in the bytes of 38 digits of COMP-3 stops the run in intermediate code: error 163 (HRLHLHPDF40G HRLHLHDPF60RU033 HRRTRHRTSW0E)
+=== NUM-294 10 ** 38 in the bytes of 38 digits of COMP-3, which this edition has with INTLEVEL"4", stops the run in intermediate code: error 163 (HRLHLHPDF40G HRLHLHDPF60RU033 HRRTRHRTSW0E)
 --- run right compiled right java right
 01 b pic 9(38) comp-3.
 01 x redefines b pic x(20).
@@ -3997,3 +3997,21 @@ if x = a display "1" end-if
 evaluate b when x display "2" end-evaluate
 --- told
 cannot be compared with characters, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)
+
+=== NUM-308 X(16) COMP-X with 10 ** 38 moved to PIC X: no page tells which digits (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 g.
+   02 a pic x(16) comp-x.
+01 x pic x(40).
+procedure division.
+move x"4B3B4CA85A86C47A098A223FFFFFFFFF" to g
+move a to x display "[" x "]"
+move x"4B3B4CA85A86C47A098A224000000000" to g
+move a to x display "[" x "]"
+--- told
+its type has 38 digits and no page tells what becomes of the others
+--- out
+[99999999999999999999999999999999999999  ]
+--- unguaranteed UAR013
+[99999999999999999999999999999999999999  ]
+[00000000000000000000000000000000000000  ]

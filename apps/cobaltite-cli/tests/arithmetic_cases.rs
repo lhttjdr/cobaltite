@@ -321,3 +321,98 @@ fn arithmetic_cases() {
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+const GUIDE: [&str; 3] = [
+    include_str!("../../../docs/using/numbers.md"),
+    include_str!("../../../docs/zh/using/numbers.md"),
+    include_str!("../../../docs/ja/using/numbers.md"),
+];
+
+/// The examples of the user guide on numbers which stop a program (docs/using/numbers.md, the same in the three languages): the
+/// program stops with its message in run, compiled and Java, for each kind of item named there (HRLHLHPDFA02, HRLHLHPDF60C,
+/// HRLHLHCLANU940); a DISPLAY item keeps all digits; UAR013=unguaranteed takes the last, as an option and in cobaltite.toml.
+#[test]
+fn the_guide_on_numbers_hrlhlhpdfa02() {
+    let [english, chinese, japanese] =
+        GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [program, message, remedy, command, settings] = &english[..] else { panic!("{english:?}") };
+    let message = message.trim();
+
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let runtimes = Runtimes::default();
+    // What each way which can be used here does with this program.
+    let every = |source: &str, level: Option<&str>, is_java: bool| -> Vec<Output> {
+        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. CODES.", "PROGRAM-ID. M.")).unwrap();
+        let mut all = vec![cobaltite("run", &folders[0], level).output().unwrap()];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
+        }
+        if is_java {
+            all.push(in_java(&folders[2], &work, &runtimes, level).output);
+        }
+        all
+    };
+    let changed = |text: &str, old: &str, new: &str| {
+        assert!(text.contains(old), "{old}: {text}");
+        text.replace(old, new)
+    };
+    #[track_caller]
+    fn shows(o: &Output, expected: &str) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == expected, "{}", shown(o));
+    }
+
+    let item = "01 CODE-N PIC 9(4) COMP-5.";
+    let store = "MOVE 65535 TO CODE-N";
+    let through_group = |text: &str| changed(&changed(text, item, "01 CODE-G.\n          05 CODE-N PIC 9(4) COMP."), store, "MOVE X\"FFFF\" TO CODE-G");
+    let redefined = |text: &str| changed(&changed(text, item, "01 CODE-N PIC 9(4) COMP.\n       01 CODE-G REDEFINES CODE-N PIC X(2)."), store, "MOVE X\"FFFF\" TO CODE-G");
+    let kinds: [(&dyn Fn(&str) -> String, bool); 5] = [
+        (&|text| text.to_string(), true),
+        (&|text| changed(text, item, "01 CODE-N PIC 9(4) COMP-X."), true),
+        // Java refuses NOTRUNC before it translates.
+        (&|text| format!("$SET NOTRUNC\n{}", changed(text, item, "01 CODE-N PIC 9(4) COMP.")), false),
+        (&through_group, true),
+        (&redefined, true),
+    ];
+    for (kind, is_java) in kinds {
+        for source in [kind(program), kind(&changed(program, "DISPLAY CODE-X", "DISPLAY \"A\"")).replace("MOVE CODE-N TO CODE-X", "DISPLAY \"S\" IF CODE-N = \"5535\" DISPLAY \"E\" END-IF")] {
+            let before = if source.contains("DISPLAY \"S\"") { "S" } else { "" };
+            for o in every(&source, None, is_java) {
+                let (out, errors) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+                assert!(o.status.code().is_some_and(|c| c != 0) && out.trim_end() == before && errors.contains(message) && errors.contains("UAR013"), "{source}{}", shown(&o));
+            }
+        }
+        every(&kind(remedy), None, is_java).iter().for_each(|o| shows(o, "65535"));
+        for o in every(&kind(program), Some("UAR013=unguaranteed"), is_java) {
+            shows(&o, "5535");
+            assert!(String::from_utf8_lossy(&o.stderr).contains("UAR013"), "{}", shown(&o));
+        }
+        let not_affected = changed(program, "MOVE CODE-N TO CODE-X", "IF CODE-N = 65535 DISPLAY \"E\" END-IF\n           ADD CODE-N 1 GIVING CODE-D\n           DISPLAY CODE-D");
+        let not_affected = changed(&changed(&not_affected, "           DISPLAY CODE-X\n", ""), "01 CODE-X PIC X(5).", "01 CODE-D PIC 9(5).");
+        every(&kind(&not_affected), None, is_java).iter().for_each(|o| shows(o, "E\n65536"));
+    }
+    every(&changed(remedy, "MOVE CODE-D TO CODE-X", "IF CODE-D = \"65535\" MOVE \"SAME\" TO CODE-X END-IF"), None, true).iter().for_each(|o| shows(o, "SAME"));
+
+    // The command and the settings as they are in the guide.
+    fs::write(work.join("CODES.cbl"), program).unwrap();
+    // A command within the text, the same in the three languages.
+    let in_the_text = |start: &str| {
+        let [english, chinese, japanese] = GUIDE.map(|page| page.split_once(start).unwrap().1.split('`').next().unwrap());
+        assert!(english == chinese && english == japanese);
+        format!("{}{english}", start.trim_start_matches('`'))
+    };
+    let run = |words: &str| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words.split_whitespace().skip(1)).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    shows(&run(command), "5535");
+    let plain = changed(command, " --unspecified UAR013=unguaranteed", "");
+    assert_eq!(run(&plain).status.code(), Some(3));
+    fs::write(work.join("cobaltite.toml"), settings).unwrap();
+    let in_project = in_the_text("`cobaltite run --project ");
+    shows(&run(&in_project), "5535");
+    fs::remove_dir_all(&work).unwrap();
+}

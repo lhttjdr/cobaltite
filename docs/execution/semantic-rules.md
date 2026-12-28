@@ -843,8 +843,8 @@ Twelve rules have values which are only for Micro Focus:
     does. The same digits count when the item is moved to characters or compared with them, and
     digits before them are lost: `X(5) COMP-X` with 1099511627775 moved to `PIC X(13)` gives `099511627775 `
     ([evidence](../evidence/micro-focus.md#mf-binary-beyond-picture)). For a numeric picture no page tells it: a value with more
-    digits than the picture, of `PIC 9(n) COMP-5` or `COMP-X` or of `COMP` with `NOTRUNC`, is refused at the statement
-    ([UAR013](../unspecified-behaviour.md#registered-points)). The item itself holds all that its bytes hold, as a PIC X
+    digits than the picture, of `PIC 9(n) COMP-5` or `COMP-X`, of `COMP` with `NOTRUNC`, or of `COMP` whose bytes were filled through a group, is
+    refused at the statement ([UAR013](../unspecified-behaviour.md#registered-points), [what to do](../using/numbers.md)). The item itself holds all that its bytes hold, as a PIC X
     COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0). 9 to 16 bytes have 21, 24, 26, 28, 31, 33, 36
     and 38 digits (HRLHLHPDF40Q from 4.0 on).
 
