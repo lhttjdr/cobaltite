@@ -73,7 +73,7 @@ pub struct Outcome {
     pub not_run: bool,
     /// The output of `run` has [`super::generated::END`] as its last line.
     pub is_at_the_end: bool,
-    /// Not compared, and why.
+    /// Not compared, and why: only what a program is, known before anything runs. What happens to a program which runs is in `differs`.
     pub left_out: Option<String>,
     /// What all of them showed, if something differs.
     pub shown: String,
@@ -113,10 +113,22 @@ impl Did {
         format!("status {:?}, files {names:?}\n--- out\n{}\n--- errors\n{}", self.status, String::from_utf8_lossy(&self.out), String::from_utf8_lossy(&self.errors))
     }
 
+    /// Whether a defect of the program which ran ended it, not the COBOL program: a signal, a panic, a stack without room.
+    fn is_broken(&self) -> bool {
+        self.status.is_none() || is_broken(&self.errors)
+    }
+
     fn differs(&self, other: &Did) -> String {
         let parts = [("status", self.status != other.status), ("out", self.out != other.out), ("errors", self.errors != other.errors), ("files", self.files != other.files)];
         parts.iter().filter(|p| p.1).map(|p| p.0).collect::<Vec<_>>().join("+")
     }
+}
+
+/// The messages of Rust and of the JVM for what no program should come to.
+fn is_broken(errors: &[u8]) -> bool {
+    let text = String::from_utf8_lossy(errors);
+    let is_panic = |l: &str| l.starts_with("thread '") && l.contains(" panicked at ");
+    text.lines().any(|l| is_panic(l) || l.contains("has overflowed its stack") || l.contains("StackOverflowError") || l.contains("A fatal error has been detected by the Java Runtime"))
 }
 
 fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
@@ -132,12 +144,43 @@ fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
 }
 
 /// Without the note on the rules which are only assumed, which `compile` tells when it compiles and `java` does not tell,
-/// and with the names of the sources as they were given.
+/// and with the names of the sources as they were given, and without the name of the folder, which each way has for itself.
 fn told(errors: &[u8], folder: &Path) -> Vec<u8> {
     let text: String = errors.iter().map(|b| *b as char).collect();
     let above = format!("{}/", folder.parent().unwrap().display());
     let kept = text.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).map(|l| format!("{l}\n")).collect::<String>();
-    kept.replace(&above, "../").chars().map(|c| c as u8).collect()
+    let own = format!("../{}/", folder.file_name().unwrap().to_string_lossy());
+    kept.replace(&above, "../").replace(&own, "./").chars().map(|c| c as u8).collect()
+}
+
+/// The process ends when the thread which starts it does, however that ends: an interrupted test leaves nothing behind.
+/// With a limit, neither it nor what it starts takes more seconds of a processor.
+pub fn guarded(c: &mut Command, limit: Option<u32>) -> &mut Command {
+    use std::os::unix::process::CommandExt;
+    let parent = std::process::id();
+    // SAFETY: only calls of the system, which allocate nothing.
+    unsafe { c.pre_exec(move || guard(parent, limit)) }
+}
+
+/// [`guarded`] for this process, which `parent` has just made.
+fn guard(parent: u32, limit: Option<u32>) -> std::io::Result<()> {
+    // SAFETY: the limits are a plain value, which the call reads.
+    unsafe {
+        if libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL) != 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        // The parent ended before the call.
+        if libc::getppid() as u32 != parent {
+            libc::_exit(1);
+        }
+        if let Some(limit) = limit {
+            let limit = libc::rlimit { rlim_cur: limit.into(), rlim_max: limit.into() };
+            if libc::setrlimit(libc::RLIMIT_CPU, &limit) != 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Runs a command in `folder`; none if it did not end in time.
@@ -146,6 +189,7 @@ fn output(c: &mut Command, folder: &Path, input: Option<&Path>) -> Option<Output
     use std::os::unix::process::CommandExt;
     let input = input.map_or_else(Stdio::null, |i| Stdio::from(fs::File::open(i).unwrap()));
     c.current_dir(folder).stdin(input).stdout(Stdio::piped()).stderr(Stdio::piped()).env("LC_ALL", "C.UTF-8").env_remove("ORACLE_HOME").process_group(0);
+    guarded(c, Some(3 * LIMIT));
     let mut child = c.spawn().unwrap_or_else(|e| panic!("{c:?}: {e}"));
     let group = child.id() as i32;
     let mut errors = child.stderr.take().unwrap();
@@ -279,40 +323,57 @@ impl Kit {
         };
         let input = here.join("in");
         let run = |folder: &str| output(command("run").args(case.names()), &here.join(folder), Some(&input)).map(|o| did(o, &[], &here.join(folder)));
-        let Some(ran) = run("run") else { return left_out("run did not end in time") };
-        let mut result = Found { ran: &ran, outcome: Outcome::default(), again: &mut || run("again") };
+        let Some(ran) = run("run") else { return no_end() };
+        let mut again = || run("again");
+        let mut result = Found::of(&ran, &mut again);
         let options = native::options().expect("the workers compile programs");
-        let Some(made) = output(command("compile").args(options).args(["-o", "../program"]).args(case.names()), &here.join("compiled"), None) else { return left_out("compile did not end in time") };
+        let made = output(command("compile").args(options).args(["-o", "../program"]).args(case.names()), &here.join("compiled"), None);
         // Of the sources or of the settings, before anything runs: the same for both.
-        let not_run = !made.status.success() && ran.out.is_empty() && ran.status == made.status.code() && told(&made.stderr, &here.join("compiled")) == ran.errors;
-        if made.status.success() {
-            let done = output(&mut Command::new(here.join("program")), &here.join("compiled"), Some(&input)).map(|o| did(o, &made.stderr, &here.join("compiled")));
+        let is_same = |made: &Output| !made.status.success() && ran.out.is_empty() && ran.status == made.status.code() && told(&made.stderr, &here.join("compiled")) == ran.errors;
+        let not_run = !ran.is_broken() && made.as_ref().is_some_and(is_same);
+        result.outcome.not_run = not_run;
+        if !not_run && result.is_made("compiled", made.as_ref()) {
+            let before = &made.as_ref().unwrap().stderr;
+            let done = output(&mut Command::new(here.join("program")), &here.join("compiled"), Some(&input)).map(|o| did(o, before, &here.join("compiled")));
             result.compare("compiled", Ok(done));
-        } else if !not_run && made.status.code() != Some(1) {
-            result.compare("compiled", Err(String::from_utf8_lossy(&made.stderr).into_owned()));
-        } else if !not_run {
-            result.refuses("compiled", &made.stderr);
         }
-        let Some(made) = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None) else { return left_out("java did not end in time") };
-        if not_run {
-            result.outcome.not_run = true;
-            if made.status.success() {
+        let made = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None);
+        let is_refused = made.as_ref().is_some_and(|m| m.status.code() == Some(1) && !is_broken(&m.stderr));
+        if !(not_run && is_refused) && result.is_made("java", made.as_ref()) {
+            if not_run {
                 result.accepts();
+            } else {
+                // The notes are for who reads the classes.
+                let before: Vec<u8> = String::from_utf8_lossy(&made.unwrap().stderr).lines().filter(|l| !l.contains(": note: ")).map(|l| format!("{l}\n")).collect::<String>().into_bytes();
+                let done = self.java(server, &here, case, number, &before);
+                result.compare("java", done);
             }
-        } else if made.status.success() {
-            // The notes are for who reads the classes.
-            let before: Vec<u8> = String::from_utf8_lossy(&made.stderr).lines().filter(|l| !l.contains(": note: ")).map(|l| format!("{l}\n")).collect::<String>().into_bytes();
-            let done = self.java(server, &here, case, number, &before);
-            result.compare("java", done);
-        } else if made.status.code() == Some(1) {
-            result.refuses("java", &made.stderr);
-        } else {
-            result.compare("java", Err(String::from_utf8_lossy(&made.stderr).into_owned()));
         }
         let outcome = result.outcome;
         let _ = fs::remove_dir_all(&here);
         outcome
     }
+}
+
+/// What the real commands say, where they ran, is what counts. Only a worker sees where the output of a generated program ends.
+pub fn settled(worker: Option<Outcome>, real: Option<Outcome>) -> Outcome {
+    let worker = worker.unwrap_or_default();
+    match real {
+        Some(real) => Outcome { is_at_the_end: worker.is_at_the_end, ..real },
+        None => worker,
+    }
+}
+
+/// Whether the snippets of a source which these ways refuse have to run alone: something differs, the source did not come to its
+/// end, or other ways refuse it than each of its snippets.
+pub fn is_to_be_split(ways: &[&str], o: &Outcome) -> bool {
+    let refused: BTreeSet<&str> = o.refused.iter().map(|r| r.0.as_str()).collect();
+    !o.differs.is_empty() || !o.is_at_the_end || o.not_run || o.left_out.is_some() || refused != ways.iter().copied().collect()
+}
+
+/// `run` itself has no end: nothing to compare with.
+fn no_end() -> Outcome {
+    Outcome { differs: vec!["run no end".into()], shown: "=== run: no end\n".into(), ..Default::default() }
 }
 
 fn left_out(why: &str) -> Outcome {
@@ -325,33 +386,70 @@ struct Found<'a> {
     outcome: Outcome,
     /// `run` once more.
     again: &'a mut dyn FnMut() -> Option<Did>,
+    /// Whether it did the same then, once it was asked.
+    is_the_same: Option<bool>,
 }
 
-impl Found<'_> {
+impl<'a> Found<'a> {
+    fn of(ran: &'a Did, again: &'a mut dyn FnMut() -> Option<Did>) -> Found<'a> {
+        let mut found = Found { ran, outcome: Outcome::default(), again, is_the_same: None };
+        if ran.is_broken() {
+            // The message has the number of the thread, so a second run would never be the same.
+            found.tell("run", "panics", "");
+            found.is_the_same = Some(true);
+        }
+        found
+    }
+
     fn compare(&mut self, way: &str, done: Result<Option<Did>, String>) {
         let (what, shown) = match &done {
             Err(why) => ("not made".to_string(), why.clone()),
             Ok(None) => ("no end".to_string(), String::new()),
+            Ok(Some(done)) if done.is_broken() => ("panics".to_string(), done.shown()),
             Ok(Some(done)) => (self.ran.differs(done), done.shown()),
         };
-        let messages = match &done {
-            Ok(Some(done)) if what == "errors" => {
-                let (ours, theirs) = (String::from_utf8_lossy(&self.ran.errors), String::from_utf8_lossy(&done.errors));
-                let count = ours.lines().count().max(theirs.lines().count());
-                let line = |all: &str, i: usize| all.lines().nth(i).unwrap_or_default().to_string();
-                (0..count).map(|i| [way.to_string(), line(&ours, i), line(&theirs, i)]).filter(|m| m[1] != m[2]).collect()
-            }
-            _ => Vec::new(),
-        };
-        if what.is_empty() || self.outcome.left_out.is_some() {
+        if what.is_empty() {
             return;
         }
-        if what != "not made" && (self.again)().as_ref() != Some(self.ran) {
-            self.outcome = left_out("run is not the same twice");
+        // What is wrong whatever `run` does.
+        if !["not made", "no end", "panics"].contains(&&*what) && !self.is_the_same_twice() {
             return;
         }
-        self.outcome.messages.extend(messages);
+        if let Ok(Some(done)) = done.as_ref().map(|d| d.as_ref().filter(|_| what == "errors")) {
+            let (ours, theirs) = (String::from_utf8_lossy(&self.ran.errors), String::from_utf8_lossy(&done.errors));
+            let count = ours.lines().count().max(theirs.lines().count());
+            let line = |all: &str, i: usize| all.lines().nth(i).unwrap_or_default().to_string();
+            self.outcome.messages.extend((0..count).map(|i| [way.to_string(), line(&ours, i), line(&theirs, i)]).filter(|m| m[1] != m[2]));
+        }
         self.tell(way, &what, &shown);
+    }
+
+    /// Whether there is something to compare with; if not, that is told once.
+    fn is_the_same_twice(&mut self) -> bool {
+        if self.is_the_same.is_none() {
+            let again = (self.again)();
+            self.is_the_same = Some(again.as_ref() == Some(self.ran));
+            if self.is_the_same == Some(false) {
+                self.tell("run", "not the same twice", &again.map_or("no end".into(), |a| a.shown()));
+            }
+        }
+        self.is_the_same == Some(true)
+    }
+
+    /// Whether a command made the program of a way; if not, what is wrong is told.
+    fn is_made(&mut self, way: &str, made: Option<&Output>) -> bool {
+        let Some(made) = made else {
+            self.tell(way, "not made in time", "");
+            return false;
+        };
+        let errors = String::from_utf8_lossy(&made.stderr);
+        match made.status.code() {
+            Some(0) => return true,
+            _ if made.status.code().is_none() || is_broken(&made.stderr) => self.tell(way, "panics", &errors),
+            Some(1) => self.refuses(way, &errors),
+            _ => self.tell(way, "not made", &errors),
+        }
+        false
     }
 
     fn tell(&mut self, way: &str, what: &str, shown: &str) {
@@ -362,14 +460,29 @@ impl Found<'_> {
         self.outcome.shown.push_str(&format!("=== {way}: {shown}\n"));
     }
 
-    fn refuses(&mut self, way: &str, errors: &[u8]) {
-        let lines = String::from_utf8_lossy(errors);
-        self.outcome.refused.extend(lines.lines().filter(|l| l.contains("not supported")).map(|l| (way.to_string(), l.to_string())));
+    /// Each message is a refusal, whatever its words: `not_yet.tsv` has those with a reason.
+    fn refuses(&mut self, way: &str, errors: &str) {
+        let is_error = |l: &&str| !l.trim().is_empty() && !l.starts_with("What the program does may depend on") && !l.starts_with("warning: ") && !l.contains(": warning: ") && !l.contains(": note: ");
+        let refused: Vec<(String, String)> = errors.lines().filter(is_error).map(|l| (way.to_string(), without_position(l).to_string())).collect();
+        if refused.is_empty() {
+            return self.tell(way, "not made", errors);
+        }
+        self.outcome.refused.extend(refused);
     }
 
     fn accepts(&mut self) {
         self.tell("java", "takes what run refuses", "");
     }
+}
+
+/// The `<file>:<line>:<column>` before a message, if there is one, and the message.
+pub fn position(message: &str) -> (Option<&str>, &str) {
+    let is_place = |place: &str| place.rsplitn(3, ':').take(2).all(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+    message.split_once(": ").filter(|(place, _)| is_place(place)).map_or((None, message), |(place, text)| (Some(place), text))
+}
+
+pub fn without_position(message: &str) -> &str {
+    position(message).1
 }
 
 /// Reads `<number> <id>` from the standard input, the case being in `<number>.json`, and answers with a line `@@ <number> <outcome>`.
@@ -469,9 +582,9 @@ fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usi
     }
     let input = here.join("in");
     let run = |folder: &str| forked(&programs, &sources, &here.join(folder), &input);
-    let Some(ran) = run("run") else { return left_out("run did not end in time") };
-    let mut result = Found { ran: &ran, outcome: Outcome::default(), again: &mut || run("again") };
-
+    let Some(ran) = run("run") else { return no_end() };
+    let mut again = || run("again");
+    let mut result = Found::of(&ran, &mut again);
     result.outcome.is_at_the_end = String::from_utf8_lossy(&ran.out).trim_end().ends_with(super::generated::END);
     match compiled {
         Err(errors) => result.outcome.refused.extend(errors.into_iter().map(|e| ("compiled".to_string(), e))),
@@ -511,12 +624,14 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
     use std::os::fd::AsRawFd;
     let above = folder.parent().unwrap();
     let (out, errors) = (above.join("out"), above.join("errors"));
+    let parent = std::process::id();
     // SAFETY: only this thread of the worker does anything; the others wait for it or for a process.
     let child = unsafe { libc::fork() };
     assert!(child >= 0, "no process could be made");
     if child == 0 {
         let done = std::panic::catch_unwind(|| {
             let (input, mut out, mut errors) = (fs::File::open(input).unwrap(), fs::File::create(&out).unwrap(), fs::File::create(&errors).unwrap());
+            guard(parent, Some(3 * LIMIT)).unwrap();
             // SAFETY: the three are open; what the program starts gets them too.
             unsafe {
                 libc::setpgid(0, 0);
@@ -569,4 +684,108 @@ fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path,
     }
     let read = |f: &Path| fs::read(f).unwrap_or_default();
     Some(Did { status: libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status)), out: read(&out), errors: told(&read(&errors), folder), files: files(folder) })
+}
+
+/// Made-up results: each of them has to be told.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::process::ExitStatusExt;
+
+    fn did(status: Option<i32>, out: &str, errors: &str) -> Did {
+        Did { status, out: out.into(), errors: errors.into(), files: BTreeMap::new() }
+    }
+
+    fn panic(thread: u32) -> Did {
+        did(Some(101), "", &format!("\nthread 'main' ({thread}) panicked at crates/a.rs:1:2:\nindex out of bounds\n"))
+    }
+
+    /// `run` twice, then a way.
+    fn compared(first: &Did, second: Option<Did>, way: Result<Option<Did>, String>) -> Outcome {
+        let mut again = || second.clone();
+        let mut found = Found::of(first, &mut again);
+        found.compare("java", way);
+        found.outcome
+    }
+
+    fn made(status: i32, errors: &str) -> Option<Output> {
+        Some(Output { status: std::process::ExitStatus::from_raw(status), stdout: Vec::new(), stderr: errors.into() })
+    }
+
+    #[test]
+    fn a_panic_is_always_a_difference() {
+        let good = did(Some(0), "A", "");
+        // The number of the thread is another one in the second run.
+        assert_eq!(compared(&panic(1), Some(panic(2)), Ok(Some(good.clone()))).differs, ["run panics", "java status+out+errors"]);
+        assert_eq!(compared(&panic(1), Some(panic(2)), Ok(Some(panic(3)))).differs, ["run panics", "java panics"], "the same in both is one too");
+        assert_eq!(compared(&did(None, "", "\nthread 'main' has overflowed its stack\n"), None, Ok(Some(good.clone()))).differs[0], "run panics");
+        assert_eq!(compared(&good, Some(good.clone()), Ok(Some(did(None, "A", "")))).differs, ["java panics"], "a signal");
+        assert_eq!(compared(&good, Some(did(Some(0), "B", "")), Ok(Some(panic(1)))).differs, ["java panics"], "whatever run does");
+        assert_eq!(compared(&good, None, Ok(Some(did(Some(1), "", "Exception in thread \"main\" java.lang.StackOverflowError\n")))).differs, ["java panics"]);
+        // The words in a message of the program are none.
+        assert!(!did(Some(0), "", "p.cbl:1:2: it panicked at noon\n").is_broken());
+    }
+
+    #[test]
+    fn what_does_not_end_or_is_not_the_same_twice_is_a_difference() {
+        let good = did(Some(0), "A", "");
+        assert_eq!(compared(&good, Some(did(Some(0), "B", "")), Ok(Some(did(Some(0), "C", "")))).differs, ["run not the same twice"]);
+        assert_eq!(compared(&good, None, Ok(Some(did(Some(0), "C", "")))).differs, ["run not the same twice"]);
+        assert_eq!(compared(&good, Some(good.clone()), Ok(None)).differs, ["java no end"]);
+        assert_eq!(no_end().differs, ["run no end"]);
+        let mut again = || None;
+        let mut found = Found::of(&good, &mut again);
+        assert!(!found.is_made("compiled", None));
+        assert_eq!(found.outcome.differs, ["compiled not made in time"]);
+        assert!(found.outcome.left_out.is_none());
+        assert!(compared(&good, None, Ok(Some(good.clone()))).differs.is_empty());
+    }
+
+    #[test]
+    fn each_end_with_1_of_a_command_is_told() {
+        let good = did(Some(0), "A", "");
+        let of = |status: i32, errors: &str| {
+            let mut again = || None;
+            let mut found = Found::of(&good, &mut again);
+            let is_made = found.is_made("java", made(status, errors).as_ref());
+            (is_made, found.outcome.refused, found.outcome.differs)
+        };
+        let refused = |why: &str| (false, vec![("java".to_string(), why.to_string())], Vec::<String>::new());
+        assert_eq!(of(1 << 8, "a.cbl:1:2: not supported in Java: X\n"), refused("not supported in Java: X"));
+        assert_eq!(of(1 << 8, "What the program does may depend on rules which are only assumed: a\na.cbl:1:2: warning: b\na.cbl:1:2: N is not known\n"), refused("N is not known"));
+        assert_eq!(of(1 << 8, "a.cbl:1:2: warning: b\n"), (false, vec![], vec!["java not made".to_string()]), "without a message");
+        assert_eq!(of(3 << 8, "x"), (false, vec![], vec!["java not made".to_string()]));
+        assert_eq!(of(6, ""), (false, vec![], vec!["java panics".to_string()]));
+        assert_eq!(of(0, ""), (true, vec![], vec![]));
+    }
+
+    #[test]
+    fn the_real_commands_decide() {
+        let taken = Outcome { is_at_the_end: true, differs: vec!["run no end".into()], ..Default::default() };
+        let real = Outcome { refused: vec![("java".into(), "no".into())], ..Default::default() };
+        let settled_ = settled(Some(taken.clone()), Some(real.clone()));
+        assert_eq!((settled_.refused, settled_.is_at_the_end, settled_.differs), (real.refused.clone(), true, vec![]), "a refusal which the worker does not have");
+        assert_eq!(settled(None, Some(real.clone())).refused, real.refused, "after a worker which stopped");
+        assert_eq!(settled(Some(taken), None).differs, ["run no end"]);
+    }
+
+    #[test]
+    fn a_refused_source_is_split() {
+        let of = |refused: &[&str]| Outcome { is_at_the_end: true, refused: refused.iter().map(|w| (w.to_string(), "no".into())).collect(), ..Default::default() };
+        assert!(!is_to_be_split(&[], &of(&[])));
+        assert!(!is_to_be_split(&["java"], &of(&["java", "java"])));
+        assert!(is_to_be_split(&[], &of(&["java"])), "refused only together");
+        assert!(is_to_be_split(&["java"], &of(&["java", "compiled"])));
+        assert!(is_to_be_split(&[], &Outcome::default()), "not at its end");
+        assert!(is_to_be_split(&[], &Outcome { differs: vec!["java out".into()], ..of(&[]) }));
+    }
+
+    /// A process of a test which is interrupted ends with it, and none has a processor for ever.
+    #[test]
+    fn no_process_stays_behind() {
+        let mut child = std::thread::spawn(|| guarded(Command::new("sleep").arg("600"), None).spawn().unwrap()).join().unwrap();
+        assert_eq!(child.wait().unwrap().signal(), Some(libc::SIGKILL), "the thread which started it is gone");
+        let shown = guarded(Command::new("sh").args(["-c", "sh -c 'ulimit -t'"]), Some(60)).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&shown.stdout), "60\n", "what it starts has the limit too");
+    }
 }

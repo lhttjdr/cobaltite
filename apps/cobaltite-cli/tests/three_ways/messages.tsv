@@ -1,6 +1,6 @@
 # way	part of the message of run	part of the message of the way	why
-# (position): the same but for the position, which is missing or that of the statement. (code): the same but for the code of the unspecified point at its end.
-java	(position)	(position)	Java has the position of the statement, or none
+# (position): the same but for the position, which is missing. (code): the same but for the code of the unspecified point at its end. No line is for another position.
+java	(position)	(position)	Java has no position there
 java	(code)	(code)	Java does not have the codes of the unspecified points
 java	 does not have a valid number in it, but X	 is not a number	Java does not name the item
 java	 does not have a valid number in it, but X	 is not what its picture shows	Java does not name the item
@@ -26,10 +26,9 @@ java	 is not a valid argument of the function	 is not from 1601 to 9999	the word
 java	 is not a valid argument of the function	Invalid date 	Java shows the exception of its library
 java	RETURN for 	there is no SORT which can give a record of 	the words for RETURN outside of a SORT
 java	RELEASE for 	there is no SORT to which a record for 	the words for RELEASE outside of a SORT
-java	 for SORT failed with the status 	 failed with the status 	Java names the path instead of the SORT
-java	 are not in the order of the keys of MERGE	 are not in the order of the keys of MERGE	Java names the sort file instead of the input
-java	 goes up to byte 5, but the program was called with something of 4 bytes	 is not within 	Java checks a shorter argument at the CALL
 java	 is passed BY REFERENCE or BY CONTENT, but 	 cannot be called here	Java does not tell why a call does not fit
+java	 of the same run unit has it open 	 of the same run unit has it open 	Java has the path of the file as it was given, run the whole path
+java	File name too long (os error 36)	File name too long	Java shows the exception of its library
 compiled	 is used, but the program was called without it	 is used, but the program was called without it	compiled programs look at the operands of a comparison in the other order
 compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
 compiled	 is used, but the program was called without it	 is called again before it came back, but it is not RECURSIVE	a program which calls itself without its parameter: compiled programs look at the program first

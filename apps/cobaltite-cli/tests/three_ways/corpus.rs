@@ -27,15 +27,28 @@ pub struct Found {
     pub dialects: BTreeSet<String>,
 }
 
+/// What a test file has.
+#[derive(Default)]
+pub struct Programs {
+    pub found: Vec<Found>,
+    /// The functions with `#[test]` which give none, as `<file>::<function>`.
+    pub without: Vec<String>,
+    /// Those which were followed only up to [`STEPS`].
+    pub cut: Vec<String>,
+}
+
 /// The programs of the functions with `#[test]` in a test file.
-pub fn of_file(root: &Path, file: &Path) -> Vec<Found> {
+pub fn of_file(root: &Path, file: &Path) -> Programs {
     let name = file.strip_prefix(root).unwrap().display().to_string().replace('\\', "/");
     let mut all = Reader { modules: BTreeMap::new() };
     all.read(file, "");
-    let mut found = Vec::new();
+    let mut programs = Programs::default();
+    // A file which is not Rust is an error of the build of its tests.
     let tests: Vec<Rc<syn::ItemFn>> = all.modules[""].tests.clone();
     for test in tests {
-        let mut run = Run { all: &all, found: Vec::new(), dialects: BTreeSet::new(), steps: 0, depth: 0, taken: BTreeSet::new() };
+        let place = format!("{name}::{}", test.sig.ident);
+        let before = programs.found.len();
+        let mut run = Run { all: &all, found: Vec::new(), dialects: BTreeSet::new(), has_found: false, steps: 0, depth: 0, taken: BTreeSet::new() };
         let mut env = Env::new("");
         let mut dialects = BTreeSet::new();
         let mut each: Vec<(Vec<String>, BTreeSet<String>)> = Vec::new();
@@ -45,6 +58,9 @@ pub fn of_file(root: &Path, file: &Path) -> Vec<Found> {
             dialects.extend(run.dialects.iter().cloned());
             each.extend(run.found.drain(..).map(|f| (f, run.dialects.clone())));
         }
+        if run.is_over() {
+            programs.cut.push(place.clone());
+        }
         let taken = run.taken;
         for (sources, own) in each {
             // Also given in a group.
@@ -52,10 +68,13 @@ pub fn of_file(root: &Path, file: &Path) -> Vec<Found> {
                 continue;
             }
             let dialects = if own.is_empty() { dialects.clone() } else { own };
-            found.push(Found { place: format!("{name}::{}", test.sig.ident), sources, dialects });
+            programs.found.push(Found { place: place.clone(), sources, dialects });
+        }
+        if programs.found.len() == before {
+            programs.without.push(place);
         }
     }
-    found
+    programs
 }
 
 #[derive(Default)]
@@ -172,14 +191,18 @@ struct Run<'a> {
     all: &'a Reader,
     found: Vec<Vec<String>>,
     dialects: BTreeSet<String>,
+    /// Whether it has given a program.
+    has_found: bool,
     steps: usize,
     depth: usize,
     /// Programs which are in a group.
     taken: BTreeSet<String>,
 }
 
-/// More than any test needs; a test which goes beyond gives what was found until then.
-const STEPS: usize = 400_000;
+/// The most steps for a test with programs, and for one in which none is found until then. A test which goes beyond gives what was found
+/// until then, and is told.
+const STEPS: usize = 2_000_000;
+const STEPS_WITHOUT: usize = 400_000;
 
 fn is_program(text: &str) -> bool {
     text.len() < 200_000 && text.to_ascii_uppercase().contains("PROGRAM-ID")
@@ -207,6 +230,7 @@ impl Run<'_> {
         match value {
             Text(t) if is_program(t) => {
                 if !self.found.iter().any(|f| f.len() == 1 && f[0] == *t) {
+                    self.has_found = true;
                     self.found.push(vec![t.clone()]);
                 }
             }
@@ -223,6 +247,7 @@ impl Run<'_> {
         if texts.len() > 1 && texts.len() == all.len() {
             self.taken.extend(texts.iter().cloned());
             if !self.found.contains(&texts) {
+                self.has_found = true;
                 self.found.push(texts);
             }
         } else {
@@ -424,9 +449,13 @@ impl Run<'_> {
         all.into_iter().map(|e| self.value(e, env)).collect()
     }
 
+    fn is_over(&self) -> bool {
+        self.steps > if self.has_found { STEPS } else { STEPS_WITHOUT }
+    }
+
     fn value(&mut self, e: &Expr, env: &mut Env) -> Flow<Value> {
         self.steps += 1;
-        if self.steps > STEPS {
+        if self.is_over() {
             return Err(Unknown);
         }
         Ok(match e {
@@ -596,7 +625,7 @@ impl Run<'_> {
                     // `return` in a loop whose conditions are not known ends the round only.
                     let _ = self.block(&f.body, env);
                     env.names.truncate(names);
-                    if self.steps > STEPS {
+                    if self.is_over() {
                         return Err(Unknown);
                     }
                 }
