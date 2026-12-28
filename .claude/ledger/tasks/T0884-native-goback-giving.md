@@ -2,7 +2,7 @@
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
 short: 编译版 GOBACK GIVING
-state: blocked
+state: review
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
@@ -12,7 +12,7 @@ commits: [e1bbde574, 1c040884c, 7fcaddab1, 6b97c66f2]
 claims: []
 size: M
 estimate_h: 2
-actual_min: 139
+actual_min: 150
 progress: 85
 updated: 2026-12-29
 ---
@@ -34,6 +34,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:49 → 03:02 grammar-engineer
 - 2026-12-29 03:10 → 05:13, 06:14 → 07:08 grammar-engineer (up to 05:08 half counted in T0868: an estimate)
 - 2026-12-29 07:15 → 07:22 grammar-engineer (review 1)
+- 2026-12-29 07:22 → 07:33 grammar-engineer (GIV-079, IBM)
 
 ## Log
 
@@ -61,22 +62,28 @@ design/cases/calls.tsv; new rows there.
   - New rows GIV-072 to GIV-079; GIV-079 is unsettled (IBM, the program changes the number of occurrences too).
   - To run when a machine is up: workspace check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace; then commit and precheck. flow_trace can show new gaps for the new programs.
 
+- 2026-12-29 07:40: GIV-079 settled by a page, **no registered point**. IBM assigns the item "using the rules for the MOVE statement" (Enterprise COBOL 6.4 LR p. 323), and MOVE evaluates length, subscripts and reference modification of a receiving field "immediately before the data is moved" (p. 401; SET p. 442). p. 67 holds only "unless otherwise specified by the rules for a statement". So the IBM half of the decision of 03:02 (`1 7 3`) was wrong: IBM is `1 2 7` again, as on main. Micro Focus stays `1 7 3` (HRLHLHPDF804 has no MOVE rule for identifier-8).
+  - Changed: `holds_returning_subscripts` only for the system area; the IBM programs, rows GIV-055, 077 to 079, returning.md, execution.md (en, zh, ja), design, evidence `subscript-of-returning` (with the Programming Guides, no example with a subscript).
+  - New, GIV-091: compiled programs found the item before a CALL which only the description answers, wrong for IBM and GC. `cbl_described_given` gives the value afterwards; runtime VERSION 37.
+  - Patch ~/.cobaltite/patches/batch294/t0884-review1.patch (on 6b97c66f2). Not compiled, not tested, not committed. The worktree has T0936 on top.
+
 ## Result
 
 - H"nn" after GIVING also in the dialects of GnuCOBOL.
 - Compiled: RETURN-CODE after a CALL without GIVING is a MOVE by the description of what was given back, as in run and Java. CALLS-371, 374 to 377 and 355 to 357 are yes / ok, so execution.md needs no exception but the object reference in Java.
-- Defect 6: MF and IBM find the item after RETURNING / GIVING before the CALL (ANSI X3.23-1985 IV-18), `1 7 3`; GC afterwards (measured).
+- Defect 6: MF evaluates the subscripts of the item after RETURNING / GIVING before the CALL (ANSI X3.23-1985 IV-18), `1 7 3`; IBM (LR 6.4 pp. 323, 401) and GC (measured) afterwards.
 - Changes results: docs/using/returning.md (en, zh, ja), examples tested in run, compiled and Java.
 - Golden full ran for the grammar change (e1bbde574) only, not again after the merge; NIST and the full suite are left to the batch.
 
 Affected (docs/using/returning.md, en, zh, ja, who, old and new, what to do):
-- MF and IBM, run and compiled: `RETURNING/GIVING T(I)` where the called program changes I: the element named before the CALL, earlier the one after the change. In Java the same for a GLOBAL or EXTERNAL I; for an argument it was right before. With I out of range before the CALL and set right by the program the run now ends at the CALL.
+- MF, run and compiled: `RETURNING/GIVING T(I)` where the called program changes I: the element named before the CALL, earlier the one after the change. In Java the same for a GLOBAL or EXTERNAL I; for an argument it was right before. With I out of range before the CALL and set right by the program the run now ends at the CALL.
+- IBM and GC, compiled, a CALL which only the description of the input answers and which sets the subscript: the element of after the CALL, as run; earlier the one before.
+- Not affected: IBM otherwise, as on main.
 - Not affected, as on main: an item of the LINKAGE SECTION whose address the called program sets. With 6b97c66f2 alone such a program stops or gives to the old storage: do not merge it without the correction of review 1.
 - MF, compiled only: RETURN-CODE after a CALL without GIVING from an item which is not COMP-5 or has decimals: the number, earlier the raw bytes; characters or an address which are no number: error 163.
 
 Open:
 - The graph lacks what a called program writes to a GLOBAL or EXTERNAL item which the CALL has as a subscript after GIVING (known gap `global-across-call`; one line in known.tsv for giving-subscript-mf, which also hides a lost write of an argument there).
-- GC, a program known only from the input description: compiled finds the element before the CALL, run after it (by reading, not tested).
 - Reference modification after RETURNING is refused: T0936.
 - Java `lock_mode_and_sharing_..._ufi025` failed once under load, then passed 4 times; cause not looked for.
 - For cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."
@@ -152,3 +159,7 @@ Lines for .claude/skills/task-work/cases.md
 
 - When an item is found (before or after a statement): try each thing its place depends on by itself, that is subscript, address of a LINKAGE item, OCCURS DEPENDING ON, reference modification. The page may name only some of them.
 - A condition that leaves out one kind of item (`cut`, `slides`, `part`): a row with that kind and the property the rule is about, together.
+
+### Decision (PM, 2026-12-29)
+
+IBM takes subscript, place and length after the CALL (LR 6.4 p. 323 with p. 401); GIV-079 is settled and not registered. This replaces the decision of 03:02 for IBM.

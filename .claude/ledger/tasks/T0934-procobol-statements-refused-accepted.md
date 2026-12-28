@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 4
@@ -23,6 +23,7 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 ## Time
 
 - 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
+- 2026-12-29 07:40 → (open) procobol-engineer
 
 ## Log
 

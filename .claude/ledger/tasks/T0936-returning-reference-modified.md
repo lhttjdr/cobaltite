@@ -2,14 +2,16 @@
 id: T0936
 title: CALL - a part of an item after RETURNING or GIVING is refused though no page forbids it
 short: RETURNING 部分引用被拒绝
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
 depends: [T0884]
 claims: []
-progress: 0
+progress: 70
+actual_min: 8
+worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
 ---
 
 ## Brief
@@ -18,8 +20,24 @@ progress: 0
 
 ## Time
 
+- 2026-12-29 07:33 → 07:41 grammar-engineer (with a part of T0884, GIV-091)
+
 ## Log
 
+- 2026-12-29 07:41: researched and written on top of T0884, **not compiled, not tested, not committed** (no machine). Patch ~/.cobaltite/patches/batch294/t0936-on-t0884.patch, applies after t0884-review1.patch.
+
 ## Result
+
+- Evidence: docs/evidence/README.md#part-after-returning. MF allows it (HRLHLHCLANU045F005; HRLHLHPDF804 has no exception), RM/COBOL too (LRM 12 p. 283); IBM forbids it (LR 6.4 p. 323), cobc 3.2 refuses it (measured).
+- MF: run, compiled, Java and the call convention 1024 (run, compiled). Only the part is set, its start counts before the CALL. Rows GIV-058, GIV-080 to 090.
+- Refused, not yet: a length which is only known at run time (GIV-087).
+
+Affected: none which ran before: every such program was refused. IBM and GC stay refused, with the page or the measurement in the message.
+
+Open:
+- INVOKE ... RETURNING of a part is still refused; the class library of Personal COBOL 1.1 uses it 8 times (base.cbl:299, chararry.cbl:1075, ...), so it is valid.
+- RM/COBOL is refused before the run for run.pointers and run.program-names, also `giving-rm`; execution.md says giving-rm is tested in run and compiled. Only the refusal is compared.
+
+To run when a machine is up: as T0884, and pcw library refusals (unchanged by reading).
 
 ## Notes for others

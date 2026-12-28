@@ -2,16 +2,16 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
 branch: t0988-mf-statements
-depends: [T0965]
+depends: [T0965, T0989]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 20
+progress: 40
 batch: 294
 ---
 
@@ -21,7 +21,7 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 
 ## Cases
 
-`design/mf-statements.md` and `design/cases/mf-statements.tsv` (MFS-001 to 076) in the worktree, not committed, no code.
+`design/mf-statements.md` and `design/cases/mf-statements.tsv` (116 rows, MFS-001 to 141) in the worktree, not committed. Code for WITH DETAIL only.
 
 ## Log
 
@@ -31,14 +31,24 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 07:10 MFD-28 (test exhibit_and_trace_with_outdd...) asserts that EXHIBIT is refused also with NOOUTDD: it changes with the code.
 - 2026-12-29 07:10 DISK FROM a qualified name needs Cobol.kg (diskClause): golden full.
 - 2026-12-29 07:11 PM: table in review; MFS-033 (HRLHLHEXAM03) should run, decided after the review; CBL_ALLOC_MEM is T1009; the open EXHIBIT points go to the researcher.
+- 2026-12-29 07:40 Table and page corrected by Review 1, missing rows added. The rows need the anchors of 66ad22976 (docs/evidence/micro-focus.md): merge t0997-mf-research first.
+- 2026-12-29 07:40 WITH DETAIL written in run, compiled and Java, with the new point UXJ030 (unguaranteed: error output). NOTHING compiled or tested. Saved: ~/.cobaltite/patches/T0988.patch, on top of T0989.patch (both apply to 2c4b76e1e). In the worktree T0989 is in the index and T0988 is not.
+- 2026-12-29 07:40 To run: as T0989, and cli `--test compile` json-detail-mf, `-p cobaltite-interp --test markup json_parse_with_detail`, `-p cobaltite-java --test markup json_parse_with_detail`, COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java was changed by hand).
+- 2026-12-29 07:40 Not written, as the files are changed by tasks which are not merged:
+  - EXHIBIT: `Operation::Display` gets the field `file` and `display()` the file of OUTDD in t0708-indd-outdd (also in t0957-mf-small). With it EXHIBIT with OUTDD (MFS-022) can write to that file.
+  - Design for EXHIBIT CHANGED: a field in `Operation::Display` with pairs of name and value; what was shown last is in the run unit by program and statement, and one byte in the storage of the program tells whether it was cancelled since.
+  - DISK FROM: `assigned.rs`, `files.rs` (T0984), Cobol.kg (T0965, T0984, T0957).
+  - Currency string: `edit.rs`, `lower.rs` (T0916).
+  - RETURNING: giving.tsv (T0884).
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
+- 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0989)
 
 ## Result
 
-Design only so far. Blocked on the review of the table.
+Table and WITH DETAIL written, not compiled. The other four statements are open.
 
 ## Notes for others
 

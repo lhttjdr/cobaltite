@@ -2,16 +2,17 @@
 id: T1019
 title: analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost
 short: analyze：带数字的类名被截断
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
+actual_min: 12
 owner: runtime-engineer
 worktree: ../koopa-rs-t0981-graph-object-data
 branch: t0981-graph-object-data
 depends: [T0981]
 claims: [crates/cobaltite-graph (inherited.rs)]
-progress: 0
+progress: 75
 batch: 294
 ---
 
@@ -55,10 +56,35 @@ Graph (design/cases/dataflow.tsv):
 
 - Facts with the binary of main of 00:53, before the code: N1 to N6 give the wrong "is in the same source" in `check`, and `run` refuses them ("WITH DATA of DFL with DFL"), so valid programs are refused. Names without digits run (Par/Chi, Data-Par, P-INHERITS). The statements of GETTER are not in the graph.
 
+- Rows and tests written before the code. Rows added to the table above while looking for other places: DFL-520 to 525. DFL-523 is a fault of the T0981 code found on reading it.
+- Old binary: `SAV3 INHERITS FROM ACC2 WITH DATA` with ACC1 first in CLASS-CONTROL displays 1 (data of ACC1) in `run` and in the compiled program, without a message; with letters in place of the digits it displays 2. JSON_TABLE with the column COL1 gives `READS` of TAB1.COL1, with COLA none.
+- New code: only the syntax was checked (rustfmt). Not compiled, no test run.
+
 ## Time
 
-- 2026-12-29 07:29 → (open) runtime-engineer
+- 2026-12-29 07:29 → 2026-12-29 07:41 runtime-engineer
 
 ## Result
 
+Waits for a machine; after T1010 and T0981, on whose tree it lies. In the worktree T1010 and T0981 are staged together, T1019 is unstaged. Patches in /tmp/claude-1000/s/124976812947/scratchpad/t1019: t1010-staged.patch, t0981.patch, t1019.patch, in this order on ccad0fab3.
+
+- inherited.rs: CLASS-ID and CLASS-CONTROL are read by their nodes, names whole.
+- Other places which cut names: invoked.rs (class in a message), calls.rs `mentions` (EIBCALEN2 was taken for EIBCALEN), graph sql.rs (columns of JSON_TABLE), graph again.rs (RECURSIVE in the name of a program).
+- Graph: `inherited-data`, `accessor`; `OB::Prop` and `Prop OF OB` as invocation; `A(1)::B(2)` of data is none.
+
+To run:
+
+- `cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-graph`
+- `cargo test --locked --no-fail-fast -p cobaltite-interp --test objects`
+- `cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test graph_cases --test with_data --test analyze_sources --test flow_trace --test check_for`
+- `cargo test --locked --no-fail-fast -p cobaltite-rules --test design_cases --test manual_pages --test docs_contents`
+- `cargo check --locked --workspace --tests`, then `tools/dev/precheck.sh` on the committed branch.
+
+Affected: programs with WITH DATA and a digit in the names of the classes. `run` and `compile` could take the data of another class without a message; now that of the class named. Refused ones run. docs/using/with-data.md (en, zh, ja), with a tested example.
+
 ## Notes for others
+
+- Defects seen, not fixed, rows `defect`: an item named by `SELF::N` has no `USES`, read or write (DFL-524); `MOVE 3 TO T(1)::E(2)` gives a write of T too (DFL-525).
+- `check` says "PROPERTY-VALUE is not defined" in a GETTER (GUID-DC9A6B61), a valid program. No row.
+- `java` says "N is not defined" for a class with WITH DATA whose class `run` finds.
+- The statements of GETTER and SETTER are only told (`accessor`), not in the flow.

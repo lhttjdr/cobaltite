@@ -2,7 +2,7 @@
 id: T0989
 title: Micro Focus - JSON with items after OCCURS DEPENDING ON
 short: MF：JSON 中变长表之后的项目
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -36,7 +36,7 @@ JSON GENERATE and PARSE of a group with items after an item with OCCURS DEPENDIN
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
-- 2026-12-29 07:17 → (open) runtime-engineer
+- 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0988)
 
 ## Result
 
