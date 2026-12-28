@@ -2011,3 +2011,26 @@ Searched for the two sections above:
 
 - **Local:** the 128 pages and programs of `reference/micro-focus/` with `CBL_ALLOC_MEM` or `CBL_FREE_MEM`; every page and program with a LINKAGE item of `PIC X` and a longer reference modification; the pages of `SSRANGE`, `BOUND`, `BOUNDOPT`, `CHECK` and `CHECKREFMOD`; the change list of Enterprise Developer 7.0.
 - **Web, in English:** searched with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for HRCLRHCALL1B, amc.rocketsoftware.co.jp did not answer, and dl.microfocus.com leads to microfocus.com, which refuses.
+
+<a id="mf-binlit-acusync-current-date"></a>
+
+## Micro Focus: BINLIT, ACUSYNC and CURRENT-DATE
+
+The result of each directive follows from its page. The pages show no program with output for them.
+
+- **`BINLIT`** (GUID-9B910ADC of 2.3 to 11.0): `"NUMERIC"`, the default, treats binary `b""` literals as numeric, `"BOOLEAN"` as boolean. So `b"101"` is 5 by default.
+  - An item of `PIC 1` sets `BINLIT(BOOLEAN)` "at that point" of the program.
+  - The value in base 2 is supported by an example: GUID-B2EFD991 declares three bytes with `h"2a"`, `o"52"` and `b"101010"`, which are the same number, 42, in three bases. It is managed COBOL.
+  - `"BOOLEAN"` is needed for a boolean literal as a constant condition (`YG_KLQcp4_rj44fxtt1Gug` of Visual COBOL 11.0).
+  - Not told: the most digits of a numeric `b""`, and its size where the size counts (`DISPLAY`, `MOVE` to an alphanumeric item, `LENGTH OF`). The page of numeric literals (HRLHLHCLANU014F002) does not have the form.
+- **`ACUSYNC`** (GUID-363C40C7 of 2.3 to 11.0): a group with a synchronized item is aligned on the boundary of its most restrictive synchronized item, and is padded at its end to a multiple of that size. A group with a `DOUBLE SYNC` item is always on an 8-byte boundary and a multiple of 8 bytes long. Without the directive `SYNC` works as usual.
+  - ACUCOBOL-GT, whose `SYNC` the directive follows: data of 1 to 2 bytes stand on a multiple of 2, 3 to 4 bytes on 4, 5 to 8 bytes on 8; only binary items are affected; the filler counts in the size of the group; a group begins where its first elementary item begins (BKRFRFDATAS046 of extend 10.2; Reference Manual 8.1.3, p. 5-79 to 5-80).
+  - `DOUBLE` has 8 bytes (BKRFRFDATAS043 of extend 10.2).
+  - Worked out: a group with a `DOUBLE SYNC` item and then a `PIC X` has 16 bytes, and so has one with the `PIC X` first.
+  - Not told: `ACUSYNC` together with `NOIBMCOMP`, with which "the SYNCHRONIZED clause is treated as documentary only" (HRLHLHPDF40N); and whether `MFSYNC` lowers its boundary.
+- **`CURRENT-DATE`** (HRCDRHCDIR2C of 2.1 to 11.0; Object COBOL 4.1; Reuze 6.0D): the values are `DDMMYY` and `MMDDYY`, in upper or lower case. `MMDDYY` is the default; `DDMMYY` stores the register "in European format".
+  - The register (HRLHLHCLANU020) is `X(8)` in the form `MM/DD/YY`, and "The format of the contents of the CURRENT-DATE special register is sensitive to the CURRENT-DATE directive". So `DDMMYY` gives `DD/MM/YY`. No page writes this form out.
+  - It is "valid only as the sending area of a MOVE statement".
+  - Server Express 2.0 to 5.1 has the values `DDMMYYYY` and `MMDDYYYY`, the latter as default, on the page of the directive, while the register stays `X(8)` with `MM/DD/YY`. Server Express 1.0 names both spellings. How a year of four digits is stored is not told.
+- **Searched for examples:** every page and program of `reference/micro-focus/` with the three names, with a `b""` literal and with the register `CURRENT-DATE`. There is no example with a result.
+- **Web, in English:** searched with WebSearch/WebFetch, no browser: the same pages, and a knowledge base entry on `CURRENT-DATE` in the Rocket community (19528), which repeats the page.
