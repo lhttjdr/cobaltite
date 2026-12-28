@@ -116,3 +116,7 @@ Decisions asked:
 ## Result
 
 ## Notes for others
+
+### PM decision, 2026-12-29
+
+1. Part B: Java takes the values of run now; T1045 registers overlap as a point in all three ways later. 2. A11 to A13 in run and compiled, and A13 in Java: T1046. 3. C2 (DISPLAY of a number overwritten through an address): in this task.
