@@ -64,6 +64,7 @@ Programs: `calls-NNN` is the row of `design/cases/calls.tsv`; those marked (t) a
 
 ## Log
 - 2026-12-29 01:18 runtime-engineer: rows written from HRLHLHPDF804, 902, 907, 908, 805, 306, 409, 806, X02, FC06, HRLHLHDPF602, HRLHLHCLANU020, then run on the pool machine; 48e8c15b4; precheck ok.
+- 2026-12-29 01:24 rules-reviewer: first review of 48e8c15b4: RETURN. Expected results without a page: calls-069, 161, 104, 112, 175 (unsettled); calls-012 is settled (0 at entry: a defect); calls-193 hides that SET TO ENTRY of a missing program stops; defect 12 needs HRLHLHCLANU008 (recursive exception, T itself); the programs of the 29 rows not run are not in the commit; no test ties calls.tsv to call_cases.txt.
 
 ## Result
 232 rows: 166 ok, 50 defect (13 causes), 13 refused, 3 unsettled. Not looked up row by row which right rows had a test already; call_cases now runs the 203 which run does right (output, exit status, message; run, compiled, Java) and was seen to fail when three defects were marked right. No product code changed.

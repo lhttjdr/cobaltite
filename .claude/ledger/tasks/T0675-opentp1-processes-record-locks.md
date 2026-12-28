@@ -1,16 +1,19 @@
 ---
 id: T0675
 title: Micro Focus - OpenTP1 processes on the same store and record locks (split piece 6)
-state: running
+state: review
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 0.6
-progress: 5
+progress: 100
+actual_min: 33
+finished: 2026-12-29 01:24
+commits: [a0798ed80]
 started: 2026-12-29 00:51
-updated: 2026-12-29 00:51
+updated: 2026-12-29 01:24
 claims: [cobaltite-interp files.rs and opentp1.rs, cobaltite-runtime one_path.rs, record_locks.rs, connection.rs, opentp1.rs of cobaltite-cli/tests]
 depends: [T0672, T0844]
 ---
@@ -23,7 +26,7 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 
 ## Time
 
-- 2026-12-29 00:51 -> (open) runtime-engineer
+- 2026-12-29 00:51 → 2026-12-29 01:24 runtime-engineer (33 min)
 
 ## Cases
 
@@ -52,3 +55,11 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 
 - 2026-12-26 12:38 pm: created from the split of T0666.
 - 2026-12-29 00:51 runtime-engineer: case table stands. keyed.rs is T0859's: not touched; its texts "of the same run unit" are put right in the interpreter.
+- 2026-12-29 01:24 runtime-engineer: precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. Before the last merge of main also two_runs 80, mf_record_locks 27, mf_one_path 41, 0 failed.
+
+## Result
+
+- Client and service groups have a file open together where one run unit could, with record locks; each process is a run unit of its own (`enter_run_unit`), so UNLOCK, COMMIT and ROLLBACK leave the locks of others and UFI036 is not asked between them.
+- Refused: a READ which would wait for another process; SORT USING; versions without locks inside a run unit.
+- Cases: design/cases/mf-record-locks-between-processes.tsv (21), each with a test.
+- keyed.rs (T0859) not touched: its texts name "another file of the same run unit", which `refuse_change` of the interpreter replaces. Once T0859 is merged the text can come from keyed.rs itself.
