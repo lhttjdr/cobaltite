@@ -1070,7 +1070,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
                             && match n.repr {
                                 Repr::Zoned(_) | Repr::National(_) => true,
                                 Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::Binary | Repr::WholeBinary | Repr::Wrapped { .. } => any_usage,
-                                // Indexes and counters of the program's own.
+                                // BINARY-LONG and the like, see below, and indexes and counters of the program's own.
                                 Repr::Native { .. } | Repr::Integer { .. } => false,
                             }
                     }
@@ -1082,6 +1082,12 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
             };
             match allowed {
                 true => Ok(o),
+                // Compared as if moved, but "identifier-2 must be a numeric or numeric-edited item" for them (HRLHLHPDFA02).
+                false if any_usage && matches!(&o, Operand::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale <= 0)) => error(
+                    node,
+                    "an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE cannot be compared with characters, as it can \
+                     only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)",
+                ),
                 false if any_usage => error(node, "only an integer can be compared with characters (HRLHLHPDF60C)"),
                 false => error(node, "only an integer with USAGE DISPLAY can be compared with characters"),
             }

@@ -15,6 +15,7 @@ thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
+    static BEYOND_PICTURE_IS_POINT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static UNSPECIFIED: std::cell::RefCell<cobaltite_rules::unspecified::Policy> = std::cell::RefCell::new(cobaltite_rules::unspecified::Policy::default());
 }
 
@@ -40,6 +41,29 @@ pub fn unpacked_text(byte: u8) -> String {
     }
 }
 
+/// [MF] A binary item has the value `value`, with more digits than the `digits` of its picture, where its characters are
+/// asked for (UAR013): decided with the policy of the run, `Err` with the refusal.
+fn beyond_picture(value: u128, digits: u32) -> Result<(), Fault> {
+    use cobaltite_rules::unspecified::registry;
+    match UNSPECIFIED.with(|p| registry().decide("UAR013", &p.borrow()).noted()) {
+        Ok(_last_digits) => Ok(()),
+        Err(_) => Err(Fault::BeyondPicture { value, digits }),
+    }
+}
+
+/// What [`Fault::BeyondPicture`] says; the Java translation throws the same text.
+pub fn beyond_picture_text(value: u128, digits: u32) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let place = format!(
+        "not supported: moving a binary item with the value {value} to characters, or comparing it with them, as its picture has \
+         {digits} digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C)"
+    );
+    match UNSPECIFIED.with(|p| registry().decide("UAR013", &p.borrow())) {
+        Decision::Refuse(r) => r.with(&place),
+        Decision::Accept { .. } => unreachable!("UAR013 is accepted, so nothing is refused"),
+    }
+}
+
 /// [MF] SPZERO: whether the statement being executed was compiled with it, so that a space in a numeric item of USAGE
 /// DISPLAY is the digit 0 where its value is used; its bytes stay as they are (HRCDRHCDIR64). The interpreter sets it
 /// before each operation, from the block of the statement (`Block::spaces_zero` of cobaltite-ir).
@@ -57,6 +81,12 @@ pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
     let out = f();
     SPACES_ZERO.with(|s| s.set(was));
     out
+}
+
+/// [MF] Whether a binary item with more digits than its picture is the point UAR013 where its characters are asked for,
+/// before the run unit starts. For the other dialects the last digits are.
+pub fn set_beyond_picture_is_point(on: bool) {
+    BEYOND_PICTURE_IS_POINT.with(|b| b.set(on));
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
@@ -290,11 +320,14 @@ impl Number {
     /// as these are the fewest which hold its digits.
     pub fn digits_shown(&self, size: usize) -> u32 {
         match self.repr {
-            Repr::Wrapped { .. } if self.scale == 0 && self.digits == Number::digits_held(size) => {
-                Number::digits_of_alphanumeric(size).unwrap_or(self.digits)
-            }
+            Repr::Wrapped { .. } if self.is_of_alphanumeric(size) => Number::digits_of_alphanumeric(size).unwrap_or(self.digits),
             _ => self.digits,
         }
+    }
+
+    /// Whether COMP-5 or COMP-X of so many bytes has a picture of X.
+    fn is_of_alphanumeric(&self, size: usize) -> bool {
+        self.scale == 0 && self.digits == Number::digits_held(size)
     }
 
     /// The digits which the largest number in so many bytes has.
@@ -389,8 +422,8 @@ impl Number {
                     }
                     value = value.and_then(|v| v.checked_mul(10)?.checked_add(n as i128));
                 }
-                // With 38 digits the half byte which no digit uses can make 39 of them, more than a number has here.
-                let value = value.ok_or(Fault::NotNumeric)?;
+                // With 38 digits the half byte which no digit uses can make 39 of them, more than a number has.
+                let value = value.filter(|v| *v < power(38)).ok_or(Fault::NotNumeric)?;
                 match last & 15 {
                     0..=9 => return Err(Fault::NotNumeric),
                     half if self.signed && self.signs.packed_negative(half) => -value,
@@ -576,6 +609,27 @@ impl Number {
         // the bytes hold, loses its first digits: "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that
         // is what is relevant in a move from numeric to alphanumeric", so 1099511627775 is "099511627775 " (the vendor's
         // forum, docs/evidence/micro-focus.md#mf-binary-beyond-picture).
+        let digits = self.digits_shown(bytes.len());
+        let value = self.get(bytes)?.value.unsigned_abs();
+        if value >= power(digits) as u128 && self.is_beyond_a_point(bytes.len()) && BEYOND_PICTURE_IS_POINT.with(|b| b.get()) {
+            beyond_picture(value, digits)?;
+        }
+        self.last_digits(bytes)
+    }
+
+    /// [MF] Whether no page tells which digits characters get of a number of so many bytes which has more than its picture:
+    /// a binary item with a numeric picture (UAR013). Those of a picture of X are told, see [`Number::digits_shown`], but
+    /// for 38 digits, where a picture of 9 is the same here.
+    pub fn is_beyond_a_point(&self, size: usize) -> bool {
+        match self.repr {
+            Repr::Wrapped { .. } => !self.is_of_alphanumeric(size) || self.digits == 38,
+            Repr::Binary | Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. } => true,
+            _ => false,
+        }
+    }
+
+    /// The last digits, as many as `DISPLAY` counts, whatever is before them.
+    pub(crate) fn last_digits(&self, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
         let digits = self.digits_shown(bytes.len());
         let value = self.get(bytes)?.value.unsigned_abs() % power(digits) as u128;
         Ok(format!("{value:0width$}", width = digits as usize).into_bytes())
@@ -1230,6 +1284,10 @@ mod tests {
         let mut bytes = [0x99; 20];
         bytes[19] = 0x9F;
         assert!(matches!(n.get(&bytes), Err(Fault::NotNumeric)));
+        // 10 ** 38, for which an `i128` has room, and a number of 38 digits has not.
+        let mut least = [0; 20];
+        (least[0], least[19]) = (0x10, 0x0F);
+        assert!(matches!(n.get(&least), Err(Fault::NotNumeric)));
         bytes[0] = 0x09;
         assert_eq!(n.get(&bytes).unwrap().value, 10i128.pow(38) - 1);
     }

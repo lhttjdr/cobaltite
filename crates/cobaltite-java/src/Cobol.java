@@ -2660,6 +2660,26 @@ final class Cobol {
         throw new IllegalStateException(text);
     }
 
+    /**
+     * [MF] The digits of a binary item, without its sign: one with more digits than its picture is UAR013. `point` is what is
+     * decided at it: code, "accept" or "refuse", and the text (`Number::characters` of the interpreter).
+     */
+    static String digitsOfPicture(BigDecimal value, int count, String[] point) {
+        BigInteger all = value.toBigInteger().abs();
+        if (all.compareTo(BigInteger.TEN.pow(count)) >= 0) {
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException("not supported: moving a binary item with the value " + all + " to characters, or comparing it with them, as its picture has "
+                    + count + " digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C) (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+        return digits(value, count);
+    }
+
+    static String digitsOfPicture(long value, int count, String[] point) {
+        return digitsOfPicture(BigDecimal.valueOf(value), count, point);
+    }
+
     /** The digits of an integer, without its sign. */
     static String digits(BigDecimal value, int count) {
         String all = value.toBigInteger().abs().toString();

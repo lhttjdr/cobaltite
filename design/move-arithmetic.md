@@ -5,6 +5,7 @@
 How numbers and texts are kept, moved, computed, edited and compared, for programs of Micro Focus with the default directives and with those that change it (TRUNC, NOTRUNC, IBMCOMP, COMP-5, SIGN, HOSTARITHMETIC, CHECKDIV, BYTE-MODE-MOVE, SPZERO).
 
 - Cases: [cases/move-arithmetic.tsv](cases/move-arithmetic.tsv). Each row is a program in `apps/cobaltite-cli/tests/arithmetic_cases.txt`; `arithmetic_cases` runs it with `run`, compiled and in Java, and `the_table_has_the_cases` keeps table and programs the same.
+- The pages here and in the table are those of Enterprise Developer 2.1 in English, those of directives of its Japanese edition, and those of the run-time system of Visual COBOL 11.0 in Japanese, unless another edition is named.
 - The rules by dialect, with their pages: [semantic-rules.md](../docs/execution/semantic-rules.md), "Moves and comparisons" and the run rules.
 - Not here: national and DBCS items, bits, functions, STRING and INSPECT, the screen, the computed fields of files and SQL.
 
@@ -52,7 +53,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 
 ### A comparison of a number with characters
 
-1. An integer of any usage becomes its digits, without the sign, as MOVE to characters gives them (HRLHLHPDF60C, HRLHLHPDFA02). A number with decimals is refused before the run.
+1. An integer of any usage becomes its digits, without the sign, as MOVE to characters gives them (HRLHLHPDF60C, HRLHLHPDFA02). A number with decimals is refused before the run, and so is an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE, which can only be moved to numbers (HRLHLHPDFA02).
 2. Bytes that are no number end the run with error 163.
 3. The digits are compared with the text as characters, the shorter side extended with spaces.
 
@@ -65,7 +66,9 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 - **The sign of a number is left out when it is compared with characters.** The page has the number moved to a DISPLAY item, but its first rule makes the comparison one of characters, and MOVE of a signed number to characters does not move the sign (HRLHLHPDF60C, HRLHLHPDFA02).
 - **Bytes that are no number end the run with error 163 in all three ways.** The vendor has this for intermediate code, and for generated code with CHECKNUM (HRRTRHRTSW0E, switch F, on by default); without CHECKNUM, the default, a generated program goes on with an undefined result (HRCDRHCDIR1V).
 - **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2").
-- **A binary item is moved to characters with the digits of its type**, 2, 4, 7, 9, 12 and so on for `X(n)`; digits before them are lost (HRLHLHPDF40Q and the vendor's forum, [evidence](../docs/evidence/micro-focus.md#mf-binary-beyond-picture)). Showing all digits of the value was ruled out by the output which the vendor gives.
+- **COMP-5 and COMP-X of `X(n)` are moved to characters with the digits of their type**, 2, 4, 7, 9, 12 and so on; digits before them are lost (HRLHLHPDF40Q and the vendor's forum, [evidence](../docs/evidence/micro-focus.md#mf-binary-beyond-picture)). Showing all digits of the value was ruled out by the output which the vendor gives.
+- **A numeric picture has no such page**, so a value with more digits than the picture is the point UAR013, asked where the characters are needed (`Number::characters`, `Cobol.digitsOfPicture`): DISPLAY, arithmetic and moves to numbers have all digits.
+- **A COMP-3 item holds 38 digits at most.** Its bytes have room for one more, which is error 163 as other bytes that are no number.
 
 ## Refusals
 
@@ -76,6 +79,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | Division by zero without ON SIZE ERROR | at the statement | - |
 | A size error without ON SIZE ERROR whose value no page gives | at the statement | - |
 | Characters that are no number | at the statement, error 163 | - |
+| A binary item with a numeric picture and more digits than it, moved to or compared with characters | at the statement | UAR013 |
 
 Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", a MOVE to several items which can change its own subscript, overlapping items, changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
 

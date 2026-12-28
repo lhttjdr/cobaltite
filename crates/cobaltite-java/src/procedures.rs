@@ -644,6 +644,11 @@ impl Translator<'_> {
         if self.follows_jumps {
             self.following_jumps(&mut out);
         }
+        if out.iter().any(|l| l.contains(crate::texts::POINT_BEYOND_PICTURE)) {
+            out.push(String::new());
+            out.push("    /** [MF] UAR013, for the digits of a binary item beyond its picture, moved to characters or compared with them. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BEYOND_PICTURE, self.decided_point("UAR013")));
+        }
         if self.is_called() {
             catch_go_back(&mut out);
         } else {

@@ -796,7 +796,7 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
             let value = n.get(bytes)?.value;
             // Only those of the picture are shown, even if it has more.
             if n.repr == Repr::WholeBinary {
-                (n.characters(bytes)?, value < 0)
+                (n.last_digits(bytes)?, value < 0)
             } else {
                 let width = n.all_digits(bytes.len()) as usize;
                 (format!("{:0width$}", value.unsigned_abs()).into_bytes(), value < 0)

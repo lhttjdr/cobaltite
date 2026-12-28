@@ -580,6 +580,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 - 字节数：有符号时 19-21 位占 9，22-23 位占 10，24-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-35 位占 15，36-38 位占 16；无符号时 19 位占 8，20-21 位占 9，22-24 位占 10，25-26 位占 11，27-28 位占 12，29-31 位占 13，32-33 位占 14，34-36 位占 15，37-38 位占 16。使用 `IBMCOMP` 时 `COMP` 和 `COMP-5` 占 16 字节，但无符号的 19 位占 8 字节。
 - `COMP` 和 `COMP-X` 先存最高字节，`COMP-5` 按机器的字节序。`COMP` 按图形截断；`COMP-5` 和 `COMP-X` 容纳其字节所能容纳的值，9 的个数决定 `ON SIZE ERROR`。
+- 值的位数多于 9 的个数时，传送到字符项或与字符比较会在该语句处拒绝（[UAR013](../../unspecified-behaviour.md#已登记的点)），因为没有页面说明取哪些位。
 - 拒绝：`COMP-X` 的 `DISPLAY`（位数较少时也一样）；读取无符号 16 字节中 2 ** 127 及以上的值；`IBMCOMP` 下超过 8 字节的 `SYNCHRONIZED`（UDT051）；`BY VALUE`；Pro*COBOL（10.2，4-5）和 OpenESQL（BKDBDBDTYPS008）的宿主变量；`EXEC CICS` 命令的数字中超过 8 字节的值。
 - 测试：`micro_focus_binary_sizes`、`micro_focus_long_binaries_by_level_hrlhlhclanu943` 和 `micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943`（布局），`binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`（运行和 Java），`binary-38-digits-mf`（编译），`binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`（OpenESQL），`numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943`（CICS）。
 

@@ -12,6 +12,11 @@
 //! `--- out` before it) or is refused (without). A case with `--- unsettled` is one which no page
 //! settles: with words, it is refused with them; with `--- out` alone, it is accepted without a word, and the three ways only
 //! have to agree on what they show, which is no evidence.
+//!
+//! A case with `--- unguaranteed <code>` stops at this point of `docs/unspecified-behaviour.md` by default. It is run a second time
+//! with `--unspecified <code>=unguaranteed`: this part has what is shown then, and the warning has to name the point.
+//!
+//! The pages are those of Enterprise Developer 2.1 where `edition` names no other.
 
 use std::collections::{BTreeMap, HashMap};
 use std::fs;
@@ -32,6 +37,8 @@ struct Case {
     out: Option<String>,
     told: Option<String>,
     is_settled: bool,
+    /// The code of a point, and what is shown where it is accepted.
+    unguaranteed: Option<(String, String)>,
 }
 
 /// A program is written whole, or as its data and its procedure division alone.
@@ -60,7 +67,10 @@ fn cases() -> Vec<Case> {
         let (mut source, mut parts) = (String::new(), HashMap::new());
         let mut part = None;
         for line in rest.lines() {
-            if let Some(name) = line.strip_prefix("--- ") {
+            if let Some(code) = line.strip_prefix("--- unguaranteed ") {
+                part = Some(code);
+                parts.insert(code, Vec::new());
+            } else if let Some(name) = line.strip_prefix("--- ") {
                 assert!(["out", "told", "unsettled"].contains(&name), "{id}: {name}");
                 part = Some(name);
                 parts.insert(name, Vec::new());
@@ -74,12 +84,37 @@ fn cases() -> Vec<Case> {
         let mut take = |name: &str| parts.remove(name).map(|lines: Vec<&str>| lines.join("\n").trim_end_matches('\n').to_string());
         let (out, told, unsettled) = (take("out"), take("told"), take("unsettled"));
         assert!(told.as_ref().is_none_or(|w| !w.is_empty()), "{id}: which message is expected?");
+        let unguaranteed = part.filter(|p| !["out", "told", "unsettled"].contains(p)).map(|code| (code.to_string(), take(code).unwrap()));
         let is_settled = unsettled.is_none();
         let words = told.or(unsettled.filter(|w| !w.is_empty()));
         assert!(out.is_some() || words.is_some(), "{id}: nothing is expected");
-        all.push(Case { id: id.into(), title: title.into(), ways, source: whole(&source), is_settled, told: words, out });
+        all.push(Case { id: id.into(), title: title.into(), ways, source: whole(&source), is_settled, told: words, out, unguaranteed });
     }
     all
+}
+
+/// The edition of a page: the Language Reference of Enterprise Developer 2.1 in English, and for the pages which only
+/// Japanese folders of `reference/` have, those of the directives and of the switches of the run-time system, another.
+fn edition(page: &str) -> &'static str {
+    match page {
+        p if p.starts_with("HRCDRH") => "ED 2.1 ja",
+        p if p.starts_with("HRRTRH") => "VC 11.0 ja",
+        _ => "ED 2.1 en",
+    }
+}
+
+/// The pages as `design/README.md` has them: `HRLHLHPDFA02, HRLHLHPDF40Q (ED 2.1 en), HRCDRHCDIR73 (ED 2.1 ja)`.
+fn source(pages: &str) -> String {
+    let (files, pages): (Vec<&str>, Vec<&str>) = pages.split(' ').partition(|p| p.contains('/'));
+    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    for page in pages {
+        match groups.iter_mut().find(|(of, _)| *of == edition(page)) {
+            Some((_, of)) => of.push(page),
+            None => groups.push((edition(page), vec![page])),
+        }
+    }
+    let groups = groups.iter().map(|(of, pages)| format!("{} ({of})", pages.join(", ")));
+    groups.chain(files.iter().map(|f| f.to_string())).collect::<Vec<_>>().join(", ")
 }
 
 /// The row of the case in `design/cases/move-arithmetic.tsv`.
@@ -92,6 +127,12 @@ fn row(case: &Case) -> String {
         (None, Some(shown)) if !case.is_settled => format!("no page tells; accepted without a word, {shown}"),
         (None, shown) => shown.unwrap(),
     };
+    if case.ways[0] == "refused" {
+        expected = format!("not yet: refused before the run; the page has {expected}");
+    }
+    if let Some((code, out)) = &case.unguaranteed {
+        expected += &format!("; {code}=unguaranteed: a warning, shown: {}", out.replace('\n', " / "));
+    }
     let wrong: Vec<&str> = WAYS.iter().zip(&case.ways).filter(|(_, state)| *state == "wrong").map(|(way, _)| *way).collect();
     if !wrong.is_empty() {
         expected += &format!(" (wrong in: {})", wrong.join(", "));
@@ -99,19 +140,27 @@ fn row(case: &Case) -> String {
     let state = match () {
         _ if !wrong.is_empty() => "defect",
         _ if !case.is_settled => "unsettled",
-        _ if case.ways[0] == "refused" => "refused",
+        _ if case.ways[0] == "refused" || case.unguaranteed.is_some() => "refused",
         _ => "ok",
     };
-    let [run, compiled, java] = case.ways.each_ref().map(|state| if state == "refused" { "no" } else { "yes" });
-    format!("{0}\t{title}\t{expected}\t{pages}\t{run}\t{compiled}\t{java}\tapps/cobaltite-cli/tests/arithmetic_cases.rs arithmetic_cases {0}\t{state}", case.id)
+    // Where none can do it yet, the test runs the refusal of `run`.
+    let [run, compiled, java] = [0, 1, 2].map(|way| if case.ways[way] == "refused" && (way > 0 || state != "refused") { "no" } else { "yes" });
+    let (id, source) = (&case.id, source(pages));
+    format!("{id}\t{title}\t{}\t{source}\t{run}\t{compiled}\t{java}\tapps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases\t{state}", expected.trim_end())
 }
 
 /// Every row of the table has its program, and every program its row, with the same title, pages, result and state.
+/// `COBALTITE_WRITE_CASES=1` writes the table from the programs.
 #[test]
 fn the_table_has_the_cases() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv")).unwrap().replace("\r\n", "\n");
     let rows: Vec<&str> = table.lines().skip(1).collect();
     let cases = cases();
+    if std::env::var_os("COBALTITE_WRITE_CASES").is_some() {
+        let all: Vec<String> = table.lines().take(1).map(String::from).chain(cases.iter().map(row)).collect();
+        fs::write(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/move-arithmetic.tsv"), all.join("\n") + "\n").unwrap();
+        return;
+    }
     for (at, case) in cases.iter().enumerate() {
         assert_eq!(rows.get(at).copied(), Some(row(case).as_str()));
     }
@@ -168,9 +217,13 @@ impl Runtimes {
     }
 }
 
-fn cobaltite(command: &str, folder: &Path) -> Command {
+/// `level`: a point which is accepted, `UAR013=unguaranteed`.
+fn cobaltite(command: &str, folder: &Path, level: Option<&str>) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
     c.arg(command).args(["--format", "FREE", "--dialect", "MF", "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+    if let Some(level) = level {
+        c.args(["--unspecified", level]);
+    }
     c
 }
 
@@ -180,8 +233,8 @@ struct Done {
     is_translated: bool,
 }
 
-fn in_java(folder: &Path, work: &Path, runtimes: &Runtimes) -> Done {
-    let made = cobaltite("java", folder).args(["-o", "."]).output().unwrap();
+fn in_java(folder: &Path, work: &Path, runtimes: &Runtimes, level: Option<&str>) -> Done {
+    let made = cobaltite("java", folder, level).args(["-o", "."]).output().unwrap();
     if !made.status.success() {
         return Done { output: made, is_translated: false };
     }
@@ -206,7 +259,7 @@ fn arithmetic_cases() {
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     let mut cases = cases();
-    // For work on a few of them: COBALTITE_CASES=num-024,num-199.
+    // For work on a few of them: COBALTITE_CASES=NUM-024,NUM-199.
     if let Ok(ids) = std::env::var("COBALTITE_CASES") {
         let ids: Vec<&str> = ids.split(',').collect();
         cases.retain(|c| ids.contains(&c.id.as_str()));
@@ -224,29 +277,40 @@ fn arithmetic_cases() {
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         let mut wrong = Vec::new();
         for (way, (folder, state)) in WAYS.iter().zip(folders.iter().zip(&case.ways)) {
-            let done = match (*way, options) {
-                ("run", _) => {
-                    let output = cobaltite("run", folder).output().unwrap();
-                    // 1 is a program which is refused before it starts, 3 one which stops.
-                    Done { is_translated: output.status.code() != Some(1), output }
-                }
-                ("java", _) => in_java(folder, &work, &runtimes),
-                (_, Err(_)) => continue,
-                (_, Ok(options)) => {
-                    let made = cobaltite("compile", folder).args(options).args(["-o", "program"]).output().unwrap();
-                    match made.status.success() {
-                        true => Done { output: Command::new(folder.join("program")).current_dir(folder).stdin(Stdio::null()).output().unwrap(), is_translated: true },
-                        false => Done { output: made, is_translated: false },
+            let done = |level: Option<&str>| {
+                Some(match (*way, options) {
+                    ("run", _) => {
+                        let output = cobaltite("run", folder, level).output().unwrap();
+                        // 1 is a program which is refused before it starts, 3 one which stops.
+                        Done { is_translated: output.status.code() != Some(1), output }
                     }
-                }
+                    ("java", _) => in_java(folder, &work, &runtimes, level),
+                    (_, Err(_)) => return None,
+                    (_, Ok(options)) => {
+                        let made = cobaltite("compile", folder, level).args(options).args(["-o", "program"]).output().unwrap();
+                        match made.status.success() {
+                            true => Done { output: Command::new(folder.join("program")).current_dir(folder).stdin(Stdio::null()).output().unwrap(), is_translated: true },
+                            false => Done { output: made, is_translated: false },
+                        }
+                    }
+                })
             };
+            let Some(first) = done(None) else { continue };
             let is_as_told = match state.as_str() {
-                "right" => fits(case, &done.output),
-                "wrong" => !fits(case, &done.output),
-                _ => !done.is_translated && done.output.status.code() == Some(1) && done.output.stdout.is_empty() && !fits(case, &done.output),
+                "right" => fits(case, &first.output),
+                "wrong" => !fits(case, &first.output),
+                _ => !first.is_translated && first.output.status.code() == Some(1) && first.output.stdout.is_empty() && !fits(case, &first.output),
             };
             if !is_as_told {
-                wrong.push(format!("{way}, {state} in the case: {}", shown(&done.output)));
+                wrong.push(format!("{way}, {state} in the case: {}", shown(&first.output)));
+            }
+            if let Some((code, out)) = case.unguaranteed.as_ref().filter(|_| state != "refused") {
+                let o = done(Some(&format!("{code}=unguaranteed"))).unwrap().output;
+                let warnings = String::from_utf8_lossy(&o.stderr).lines().filter(|l| l.contains("warning: ") && l.contains(&format!("{code} "))).count();
+                let is_out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n").trim_end_matches('\n') == out;
+                if !(o.status.success() && is_out && warnings == 1) {
+                    wrong.push(format!("{way}, {code}=unguaranteed: {}", shown(&o)));
+                }
             }
         }
         (!wrong.is_empty()).then(|| format!("{} {}\n{}", case.id, case.title, wrong.join("\n")))

@@ -1636,12 +1636,12 @@ Where it was looked for:
 <a id="mf-binary-beyond-picture"></a>
 ## Micro Focus: a binary item beyond its digits, moved to or compared with characters
 
-The digits of the type of the item count, and the digits before them are lost. No manual says it for a value with more digits; the vendor's forum does, for `PIC X(n) COMP-X`.
+For `PIC X(n)` of `COMP-X` and `COMP-5` the digits of the type count, and the digits before them are lost: HRLHLHPDF40Q gives the digits, and the vendor's forum shows the move. For a numeric picture nothing was found; it is the point UAR013 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
 
-- `reference/micro-focus/community/comp-x-behavior-20793.html` (community.rocketsoftware.com, forum of Visual COBOL, thread 20793): "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that is what is relevant in a move from numeric to alphanumeric". The program there moves 1099511627775 to `PIC X(13)`: `X(5) COMP-X` gives `099511627775 `, and `PIC 9(13)` in 5 bytes gives `1099511627775`. The reason given: "Micro Focus chose the digit length that would always fit". The page names the author only as a member of the vendor's community.
+- `reference/micro-focus/community/comp-x-behavior-20793.html` (community.rocketsoftware.com, forum of Visual COBOL, thread 20793 of April 2014): "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that is what is relevant in a move from numeric to alphanumeric". The program there moves 1099511627775 to `PIC X(13)`: `X(5) COMP-X` gives `099511627775 `, and `PIC 9(13)` in 5 bytes gives `1099511627775`. The reason given: "Micro Focus chose the digit length that would always fit". The page names the author only as a member of the vendor's community.
 - The digits of `X(n)`: "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (HRLHLHPDF40Q, lrpdf4 of Net Express 3.0 to 4.0).
-- Concluded, not said by the thread: `PIC 9(n)` of `COMP-5` and `COMP-X`, and `COMP` with `NOTRUNC`, have the digits of their picture there, as these are their type.
-- Concluded for a comparison: "The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C), so it has the same digits.
+- Not said by the thread: `PIC 9(n)` of `COMP-5` and `COMP-X`, and `COMP` with `NOTRUNC`, with a value of more digits than the picture. That the digits of the picture count there too is the choice of `unguaranteed`.
+- For a comparison: "The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C), so it has the same digits.
 - 9 to 16 bytes: HRLHLHPDF40Q lists 17 numbers of digits for 16 sizes from the editions with 38 digits on. No page tells which one is not used. The executor takes 21, 24, 26, 28, 31, 33, 36 and 38, the most digits which always fit the bytes, as the thread says of the vendor's choice.
 
 Searched without result:

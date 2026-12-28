@@ -127,6 +127,9 @@ impl Test {
     }
 }
 
+/// [MF] The constant with what is decided for a binary item which has more digits than its picture (UAR013).
+pub(crate) const POINT_BEYOND_PICTURE: &str = "POINT_OF_DIGITS_BEYOND_PICTURE";
+
 impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
@@ -264,7 +267,12 @@ impl Translator<'_> {
                 None => {
                     // [MF] PIC X(2) COMP-X as an integer item of 4 digits (HRLHLHPDF40Q), as `Number::characters`.
                     let digits = n.digits_shown(whole);
-                    Text::known(format!("Cobol.digits({path}, {digits})"), digits as usize)
+                    let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+                    let code = match is_mf && n.is_beyond_a_point(whole) {
+                        true => format!("Cobol.digitsOfPicture({path}, {digits}, {POINT_BEYOND_PICTURE})"),
+                        false => format!("Cobol.digits({path}, {digits})"),
+                    };
+                    Text::known(code, digits as usize)
                 }
             };
             match zeros {
