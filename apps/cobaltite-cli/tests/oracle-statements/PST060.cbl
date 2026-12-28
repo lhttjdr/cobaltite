@@ -1,0 +1,44 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST060.
+      * PST060: a host variable of the query changed after OPEN and
+      * before FETCH. Expected: the active set is that of OPEN; after
+      * OPEN again that of the new value (G 10.2, 5-10).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 A PIC S9(4) COMP VALUE 1.
+       01 N PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS060'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS060 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS060 VALUES (1, 'a') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS060 VALUES (2, 'b') END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM CBL_PS060 WHERE
+             K >= :A ORDER BY K END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           MOVE 2 TO A.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "first" E1.
+           EXEC SQL CLOSE C1 END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "again" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS060 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -1,0 +1,33 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST027.
+      * PST027: SQLGLM after an error with more than 70 bytes. Expected:
+      * the whole message; SQLERRMC has its first 70 bytes (G 10.2, 8-9,
+      * 8-10).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 MSG-TEXT PIC X(200).
+       01 MAX-SIZE PIC S9(9) COMP VALUE 200.
+       01 MSG-LENGTH PIC S9(9) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN RAISE_APPLICATION_ERROR(-20001,
+             RPAD('m', 80, 'n') || 'END'); END; END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "error" E1.
+           DISPLAY SQLERRMC.
+           MOVE SPACES TO MSG-TEXT.
+           CALL "SQLGLM" USING MSG-TEXT, MAX-SIZE, MSG-LENGTH.
+           DISPLAY MSG-TEXT(1:94).
+           IF MSG-LENGTH > 93 DISPLAY "length" END-IF.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

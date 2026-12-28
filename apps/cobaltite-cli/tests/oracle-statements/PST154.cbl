@@ -1,0 +1,50 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST154.
+      * PST154: a statement prepared in a program, executed in the next
+      * one of the source. Expected: one statement of the source (G
+      * 10.2, E-21, 9-14).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS154'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS154 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL PREPARE S1 FROM
+             'INSERT INTO CBL_PS154 VALUES (:A, ''p'')' END-EXEC.
+           CALL "PS154B".
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS154
+             END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS154 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
+       END PROGRAM PST154.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PS154B.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       01 M PIC S9(4) COMP VALUE 7.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL EXECUTE S1 USING :M END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
+           EXIT PROGRAM.
+       END PROGRAM PS154B.

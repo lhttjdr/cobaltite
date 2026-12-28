@@ -1,0 +1,58 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST120.
+      * PST120: two connections, COMMIT at the default one and ROLLBACK
+      * at the other. Expected: only the rows of the default one stay;
+      * one SQLCA for both (G 10.2, 3-3, 3-10, 3-12, 8-5).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 N PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS120'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS120 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL DECLARE DB1 DATABASE END-EXEC.
+           EXEC SQL AT DB1 CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "connect" E1.
+           EXEC SQL INSERT INTO CBL_PS120 VALUES (1, 'def') END-EXEC.
+           EXEC SQL AT DB1 INSERT INTO CBL_PS120 VALUES (2, 'db1')
+             END-EXEC.
+           EXEC SQL COMMIT END-EXEC.
+           EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS120
+             END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "rows" E1.
+           EXEC SQL AT DB1 SELECT COUNT(*) INTO :N FROM CBL_PS120
+             END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "at DB1" E1.
+           EXEC SQL AT DB1 ROLLBACK END-EXEC.
+           EXEC SQL AT DB1 SELECT COUNT(*) INTO :N FROM CBL_PS120
+             END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "at DB1" E1.
+           EXEC SQL AT DB1 INSERT INTO CBL_PS120 VALUES (1, 'db1')
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "at DB1" E1.
+           EXEC SQL SELECT COUNT(*) INTO :N FROM CBL_PS120 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "default" E1.
+           EXEC SQL AT DB1 COMMIT WORK RELEASE END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS120 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -1,0 +1,41 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST029.
+      * PST029: ORACA with ORASTXTF 1: a good statement after one which
+      * failed. Expected: the text saved is that of the failing one, and
+      * stays (G 10.2, 8-19).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+           EXEC SQL INCLUDE ORACA END-EXEC.
+       01 TXT PIC X(40).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS029'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS029 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           MOVE 1 TO ORASTXTF.
+           MOVE "INSERT INTO CBL_PS029 VALUES (NULL, 'x')" TO TXT.
+           EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "error" E1.
+           DISPLAY ORASTXTC(1:37).
+           MOVE "INSERT INTO CBL_PS029 VALUES (2, 'x')" TO TXT.
+           EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "good" E1.
+           DISPLAY ORASTXTC(1:37).
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS029 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
