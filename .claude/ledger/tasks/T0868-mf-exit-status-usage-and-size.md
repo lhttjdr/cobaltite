@@ -10,7 +10,8 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.8
 actual_min: 0
-progress: 0
+progress: 5
+started: 2026-12-29 02:03
 depends: [T0866]
 claims: [end of the run in cobaltite-ir, -interp, -native, -java; RTNCODE-SIZE]
 ---
@@ -26,9 +27,38 @@ Take care: point 1 may stop programs which run today; name them in the report an
 
 ## Cases
 
+Pages: FC06 = HRLHLHPDFC06, F907 = HRLHLHPDF907, F908 = HRLHLHPDF908, F804 = HRLHLHPDF804, 5S = HRCDRHCDIR5S. All 32 versions of FC06 in reference/ were read: the item "must be of the type and usage that is expected by the operating system. Typically ... PIC S9(9) USAGE COMP-5", and "as if a MOVE statement had been executed". From 3.0 on (20 of them): "this declaration depends on the value of the RTNCODE-SIZE Compiler directive".
+Two sizes: status of the run = RTNCODE-SIZE (2, 4, 8; the size of RETURN-CODE); system area for a caller = size of an address (F804), 4 or 8.
+S = STOP RUN, G1 = GOBACK in the first program (also X with EXITPROGRAM"GOBACK"), GC/XC = GOBACK/EXIT PROGRAM when called. Every row in run, compiled, Java.
+
+| # | Case | Expected | Source |
+| --- | --- | --- | --- |
+| 1 | S, G1: S9(9), 9(9) COMP-5, size 4 | its value | FC06 |
+| 2 | S, G1: S9(4) COMP-5 with RTNCODE-SIZE"2"; S9(18) COMP-5 with "8", without P64 | its value; refused on main (4 bytes wanted) | FC06, 5S |
+| 3 | S, G1: S9(9) COMP-5 with P64 RTNCODE-SIZE"4"; with P64 alone (UNIX) S9(18) COMP-5 | its value; the first is refused on main | FC06, 5S |
+| 4 | S, G1: COMP-5 of another size than RTNCODE-SIZE (S9(9) with "2" or "8") | refused, the message names RTNCODE-SIZE; S9(9) with "2" runs on main | FC06 |
+| 5 | GC, XC: size of the system area, whatever RTNCODE-SIZE | as today | F907, F804 |
+| 6 | G where only one of the two sizes fits (P64 RTNCODE-SIZE"4": S9(9) or S9(18)) | runs where it fits; ends at the statement in the other role; neither fits: refused before the run | FC06, F907 |
+| 7 | S, G1: COMP, COMP-3, DISPLAY, COMP-X, X, group, part of an item, with the bytes of the status | point UCA041: refused by default (S before the run, G when it is reached); unguaranteed: the MOVE of the page to COMP-5 | FC06 |
+| 8 | the same with an item which MOVE cannot send to a number (pointer, floating point COMP-1: see code) | refused at every level | FC06 |
+| 9 | GC, XC of the items of 7 | bytes, usage checked by the CALL: as today | F804 |
+| 10 | RETURN-CODE itself, level 78, 0, ZERO, LENGTH OF | as today | FC06 |
+| 11 | integer beyond the status (40000 with "2") or beyond the area | refused; G where only one role holds it: as row 6 | FC06, F907 |
+| 12 | G1 ADDRESS OF: "an arbitrary returned value is set" | runs as today | F908 |
+| 13 | no GIVING: RETURN-CODE of 2, 4, 8 bytes | unchanged | FC06 |
+| 14 | X in the first program, ANSI | evaluates nothing, no point asked | F907 |
+| 15 | remedy in the guide: S9(9) COMP-5 item, or MOVE to RETURN-CODE | runs, same status | FC06 |
+| 16 | GIV018 (whole item, not COMP-5, first program) becomes row 7 | test | FC06 |
+
+Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which is not COMP-5 in the first program (row 7); S9(9) COMP-5 there with RTNCODE-SIZE"2" (row 4).
+
 ## Time
 
+- 2026-12-29 02:03 → (open) grammar-engineer
+
 ## Log
+
+- 2026-12-29 02:05 grammar-engineer: case table stands (16 rows). Refusal as a registered point UCA041, as the type is a rule of the page but its breach has no stated result.
 
 ## Result
 

@@ -36,6 +36,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.
 - What the database writes into an item (FETCH, RETURNING, OUT) is not a MOVE: NULL, JUSTIFIED, STRING, floating point, extra decimals; and rows before a failed row of a host table are kept.
 - A size limit in the bytes of the database set as well as of NLS_LANG (half-width katakana: 1 byte in Shift_JIS, 3 in UTF-8).
 - A refusal or point for a scalar bind: is the host table of the same type under it too?
