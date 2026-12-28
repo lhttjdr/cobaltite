@@ -10,7 +10,7 @@ owner: procobol-engineer
 worktree: ../koopa-rs-t0933-procobol-wrong-results
 branch: t0933-procobol-wrong-results
 depends: [T0897]
-claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md]
+claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md, "in sql.rs and CobolSql.java only: PREPARE, `prepared`, `opened_again`, `ansi_put_rows` and their neighbours", "PREPARE and a parse without execution in sql/to_database.rs, database.rs, oracle.rs, interpreted.rs and CobolDatabase.java", "docs/using/input: PREPARE, descriptors, SQL-02122", tools/oracle-db.sh, tools/oracle-pdb.sh, design/test-databases.md]
 progress: 5
 actual_min: 3
 updated: 2026-12-29 04:27
@@ -34,6 +34,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 ## Time
 
 - 2026-12-29 04:22 → 2026-12-29 04:25 procobol-engineer (3 min)
+- 2026-12-29 04:28 → (open) procobol-engineer
 
 ## Log
 

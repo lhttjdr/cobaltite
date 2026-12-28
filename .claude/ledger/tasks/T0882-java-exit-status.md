@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: running
+state: review
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -11,12 +11,12 @@ depends: []
 claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a NULL pointer]
 size: M
 estimate_h: 2
-actual_min: 127
-progress: 95
-updated: 2026-12-29 03:54
+actual_min: 160
+progress: 100
+updated: 2026-12-29 04:30
 started: 2026-12-29 01:20
-finished: 2026-12-29 03:54
-commits: [65fcd34aa, 71cc72b95, 92a1541e1, aa4e40a60]
+finished: 2026-12-29 04:30
+commits: [65fcd34aa, 71cc72b95, 92a1541e1, aa4e40a60, 9fbf66312]
 ---
 
 ## Brief
@@ -37,6 +37,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 01:20 → 02:32 java-engineer (72 min)
 - 2026-12-29 02:43 → 02:54 java-engineer (review 1, code written, not built)
 - 2026-12-29 03:10 → 03:54 java-engineer (44 min; batch 291 and T0889 merged, built, tested, committed)
+- 2026-12-29 03:57 → 04:30 java-engineer (33 min; review 2)
 
 ## Log
 
@@ -49,7 +50,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:54 java-engineer (review 1): written, staged, uncommitted (merge of 869912824 of T0866 in progress), neither compiled nor tested as no machine is named. Point 1: `main` keeps `stop.code` whenever a program of the run can give a code. Point 2: `moves_of_given` in calls.rs moves what was given as run does, by its kind. Point 3: one `int code`. Point 4: rows calls-346 to 369. Expected values come from `run` of the main checkout's binary of 00:53 and, for GC, cobc 3.2; those of calls-351 and 352 (STOP RUN GIVING, which that binary lacks) from HRLHLHPDFC06 alone.
 - 2026-12-29 03:54 java-engineer: aa4e40a60 (merge of 247fa695b with the corrections of review 1). On the tree with batch 291, before T0889: all of cobaltite-java, compile, unit_test, manual_pages, interp sql green; call_cases 260 of 261 (calls-361: the harness left out CobolSort.java, corrected). With T0889: call_cases 263 of 263, design_cases, every_form green. Precheck against 247fa695b ok (728 s).
 - 2026-12-29 03:54 java-engineer: calls.tsv was not in T0889 (only in branches cut from the audit): converted with scratchpad/convert_calls.py, which the other branches with that table can run on theirs (a converted row stays as it is); page design/calls.md written, as each table needs one. Ids in call_cases.txt stay in small letters. CALLS-009 and 010 have programs now. Eleven rows `refused` of the audit without a test are `no-test`.
-- 2026-12-29 04:21 java-engineer (review 2): point 1: `has_large` is gone, `Cobol.fromBytes` reads 8 bytes without a sign exactly, so scaled items are right too and nothing stays "not yet" but object references (point 3, row and refusal before the run); point 2: P64 in the docs; point 4: internal errors with a comment. micro_focus 138, objects 87, call_cases, design_cases, manual_pages green; precheck under way.
+- 2026-12-29 04:21 java-engineer (review 2): point 1: `has_large` is gone, `Cobol.fromBytes` reads 8 bytes without a sign exactly, so scaled items are right too and nothing stays "not yet" but object references (point 3, row and refusal before the run); point 2: P64 in the docs; point 4: internal errors with a comment. micro_focus 138, objects 87, call_cases, design_cases, manual_pages green; precheck of 9fbf66312 against 247fa695b ok (473 s).
 
 ## Result
 

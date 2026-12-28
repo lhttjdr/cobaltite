@@ -147,3 +147,13 @@ May follow:
 4. Rust and Java are mixed in one order only in the seed part, which can be 0 sequences on a slow machine and still pass (`two_runs_sequences.rs:681, 736`). Run `known()` with mixed ways, or fail at 0.
 
 Checked by reading, no other finding: review 2 points 1 to 3 are met; membership is taken before the data file is read, and saving and joining are both under the gate; header, entries and first-writer description agree in Rust and Java; the expected results come from an independent model; the guide row is in en, zh and ja.
+
+## Correction after review 3 (8064e9fcd)
+
+- 1: `is_saved` / `isSaved`: the side file which the run still holds open tells whether its changes are in the data file, by the `x` or by state B in its header. Then the run begins with the data file, also if that has the bytes of before. Without either the OPEN is refused as before (FBR-086).
+- 2: `Step::Back` (REWRITE with "old") in the orders by chance; two known orders (no change; change and reversal), FBR-098.
+- 3: `is_removed` / `wasRemoved` also compare the identity of the file, if the run is no user. Test with the mark taken away, as after a kill between removing and marking: FBR-099, FBR-100.
+- 4: known orders run in each way, and with run and Java mixed both ways round; at least 500 orders by the seed are always done, else the test fails.
+- 247fa695b is merged (482c61eb9).
+- Red with the old code: both known orders in every way and mixed (refused OPEN), and FBR-099 (`00 old`).
+- Green: runtime, java, rules, interp without a failure; CLI two_runs 88, two_runs_sequences 2, compile 35, opentp1 101, unspecified 20; design_cases 4, manual_pages 3.
