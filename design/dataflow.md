@@ -23,7 +23,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - `implicit`: the statement does not name the item; a clause of the file, SPECIAL-NAMES or the SQLCA does.
 - `may_keep`: a write which may leave the old value: the records after a READ, or an item of a PERFORM which only gets a value when an inner one is done.
 - Steps of the flow: `Statement`, `Start` and `End` of a procedure, `Perform`, `Round` (what a PERFORM does after each round), `Finish`. Only statements are vertices of the graph.
-- Storage: level 01 and 77 items; one which REDEFINES another is in its storage.
+- Storage: level 01 and 77 items; one which REDEFINES another is in its storage. The records of a file, and of the files with SAME RECORD AREA, are one storage (`first_there`).
 
 ## Steps
 
@@ -49,7 +49,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- Files: keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012, 013, 016, 018, 020, 022 to 025, 031, 033, 034, 177, 266 to 278, 280, 290).
+- Files: keys, FILE STATUS in a USE procedure (DFL-018, 020, 022 to 025, 031, 033, 034, 177, 266 to 278, 290).
 - PERFORM: the FROM value is taken as read again in each round (DFL-011).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).

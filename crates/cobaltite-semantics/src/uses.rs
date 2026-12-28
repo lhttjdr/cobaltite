@@ -1456,7 +1456,7 @@ fn components(edges: &[Vec<usize>]) -> (Vec<u32>, usize) {
 }
 
 /// Whether two items of a program share storage: the same, one in the other, or one where the
-/// other is by REDEFINES or RENAMES.
+/// other is by REDEFINES or RENAMES, or in another record of the same record area.
 pub fn share_storage(p: &Program, a: ItemId, b: ItemId) -> bool {
     first_there(p, p.record_of(a)) == first_there(p, p.record_of(b)) && overlap(p, a, b)
 }
@@ -1503,12 +1503,13 @@ pub(crate) fn gives_back(step: &StepKind) -> bool {
             && kind.child_named("endpoint").is_some_and(|e| matches!(name_of(&e).as_str(), "PROGRAM" | "METHOD" | "FUNCTION")))
 }
 
-/// The item of which one redefines the storage, or itself.
-fn first_there(p: &Program, mut item: ItemId) -> ItemId {
+/// The item of which one redefines the storage, or itself; for a record of a file the first one in the record area.
+pub fn first_there(p: &Program, mut item: ItemId) -> ItemId {
     while let Some(i) = p.items[item].redefines {
         item = i;
     }
-    item
+    let x = &p.items[item];
+    x.file.filter(|_| x.parent.is_none()).and_then(|f| p.files[f].first_record).unwrap_or(item)
 }
 
 #[cfg(test)]

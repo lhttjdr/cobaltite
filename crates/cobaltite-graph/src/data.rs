@@ -10,7 +10,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::{first_there, share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
@@ -268,6 +268,9 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         g.edge("DEFINES", ("Program", &program), ("FileDescription", &fd), places.unit());
         for &r in &file.records {
             g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
+            if let Some(first) = file.first_record.filter(|&first| first != r && p.items[r].redefines.is_none()) {
+                g.edge("OVERLAPS", ("DataItem", &ids[r]), ("DataItem", &ids[first]), places.unit());
+            }
         }
     }
 }
@@ -463,13 +466,9 @@ fn spans(p: &Program) -> Vec<(usize, usize)> {
 }
 
 /// The item whose storage an item is in: its level 01 or 77 item, or the one which that
-/// redefines. Two items can share storage ([`share_storage`]) only if this is the same.
+/// redefines, or the first record of the record area. Two items can share storage ([`share_storage`]) only if this is the same.
 fn storage_root(p: &Program, item: usize) -> usize {
-    let mut at = p.record_of(item);
-    while let Some(r) = p.items[at].redefines {
-        at = r;
-    }
-    at
+    first_there(p, p.record_of(item))
 }
 
 /// Clears the bits `from..to`.

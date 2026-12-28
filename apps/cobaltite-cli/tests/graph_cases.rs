@@ -264,6 +264,27 @@ fn rows_and_lines_agree() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// The records of a file share their storage (HRLHLHPDFB02), and those of the files with SAME RECORD AREA (HRLHLHPDF20A).
+#[test]
+fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-overlaps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    // F1 and F2 share the record area, F3 and F4 only the area.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\". SELECT F2 ASSIGN \"F2\". SELECT F3 ASSIGN \"F3\". SELECT F4 ASSIGN \"F4\".\n\
+        I-O-CONTROL. SAME RECORD AREA FOR F2 F1 SAME AREA FOR F3 F4.\nDATA DIVISION.\nFILE SECTION.\n\
+        FD F1.\n01 R1 PIC X.\n01 R1B PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\n01 R3B PIC X.\nFD F4.\n01 R4 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "overlaps");
+    let _ = std::fs::remove_dir_all(&root);
+    let last = |v: &serde_json::Value| v.as_str().unwrap().rsplit('/').next().unwrap().to_string();
+    let found: BTreeSet<String> =
+        graph.iter().filter(|v| v["label"] == "OVERLAPS").map(|v| format!("{}>{}", last(&v["start"]["id"]), last(&v["end"]["id"]))).collect();
+    assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
+}
+
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
 /// but no edge, and an argument beyond the parameters has none. ENTRY has parameters of its own (HRLHLHPDF902).
 #[test]

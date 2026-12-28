@@ -459,6 +459,8 @@ How the edges are made:
     is `in('REACHES').item`, from the read.
 - `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
+  - The 01 records of a file share their storage (HRLHLHPDFB02), and so do those of the files with SAME RECORD AREA
+    (HRLHLHPDF20A): each has the edge to the first of them. SAME AREA without RECORD gives none.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
   defined by the program: it is no part of the record.
 - Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:
