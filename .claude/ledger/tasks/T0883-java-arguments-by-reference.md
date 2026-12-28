@@ -45,3 +45,5 @@ design/cases/calls.tsv; new rows there.
 ## Added by the PM
 
 From T0882 ("Notes for others" in its file: places in calls.rs for defects 4, 5, 7). Two small ones with it: a method that never uses its RETURNING item gives Java that does not compile (`return this.;`); the test helper `model_with` (crates/cobaltite-interp/tests/sql/cases.rs) drops the tree, so WHENEVER has no effect in the second of two programs in one source.
+
+- From the review of T0882, point 5: `perform until 1 = 2 ... end-perform display "no"` gives Java that javac refuses (unreachable statement), also without a CALL.

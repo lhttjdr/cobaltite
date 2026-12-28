@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?
+- What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
 - Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
 - A directive that "reverses" or "changes" a rule: read the directive's page as well as the statement's; if they disagree, the row is `unsettled`.
 - A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.

@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: review
+state: running
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -58,3 +58,52 @@ The tree of commit 65fcd34aa alone (without the second) was not run by itself; t
 - T0883: after `run()` of the called object `call_one` (calls.rs) writes first the system area or `returnCode = s.returnCode` (1328), then `take_back` for each argument (1332). So GIVING X with X among the arguments (defect 5) and RETURN-CODE as an argument (defect 7) are overwritten by the copy: with shared storage no copy is made (`shared_storage`), else the order has to change. `take_back` (1669) computes the subscripts again (defect 4). The harness now shows a wrong status of these programs too.
 - Open, not of this task: a method with RETURNING whose item it never uses gives Java which does not compile (`return this.;`).
 - Test helper: `model_with` of interp/tests/sql/cases.rs drops the tree, so a WHENEVER in the second of two programs side by side in one source has no effect in the tests. The cobaltite command is right (checked with run and java). Two sources are used in the new test.
+
+## Review 1 (RETURN)
+
+T0882 review 1: RETURN (92a1541e1 against main, and by reading against 34afca91e)
+I ran about 40 programs of my own with the branch binary on i-07ff7ea71a070f35c. The worktree is unchanged. Programs: /tmp/claude-1000/s/124976812947/scratchpad/T0882-review/{p,p2/p}.
+
+**Before the merge**
+
+1. **Confirmed, wrong result: the code of STOP RUN is still lost when the first program does not use RETURN-CODE itself.**
+   - Place: crates/cobaltite-java/src/procedures.rs:1009-1030. `code` is None if `self.uses_return_code` is false, so `is_kept` is false and `stop.code` is dropped. That flag belongs to the first program, not to the run. `main` has to keep `stop.code` whenever it catches StopRun and any program of the run can give a code.
+   - In each program below M names no RETURN-CODE, and S has `move 4 to return-code stop run`. run gives 4, Java gives 0:
+     - a1 (MF): `call "S" giving x goback.`, where S also has a `goback giving 5` on another path. The same with an open file (g5).
+     - a5 (MF): `call "S" returning x`, S with `procedure division returning r`.
+     - a4 (IBM): the same as a5.
+     - a3 (GC): `call "S" returning x`, no RETURNING in the header.
+   - f1 (MF): `INVOKE G "fail"`, whose method does `MOVE 5 TO RETURN-CODE STOP RUN`, with no class library that calls back. run 5, Java 0. If M names RETURN-CODE, Java gives 5.
+   - No row covers this: calls-319 has GIVING only with GOBACK, and the fixture of calls-331 names RETURN-CODE in M. Until it is fixed, "the exit status is that of `cobaltite run`" in translation/java.md and compatibility/README.md (en, zh, ja) is not true.
+
+2. **Confirmed: programs that ran right in Java are now refused.**
+   - Place: calls.rs:205-210, with the refusal in `call_one` at about 1270. A CALL by item without GIVING takes every visible program as a target, also one that is only called elsewhere with GIVING.
+   - c1 (MF): `move "A" to n call n call "B" giving r display r goback.`, B: `goback giving t` with t PIC X(4). run shows `in A`, `wxyz`, status 0. Java of the main checkout's binary (00:53, before these commits) does the same. The branch refuses with "RETURN-CODE from what B gives back, t, which is not an integer".
+   - c4 is the same with B never called.
+   - The Result names only a direct CALL of such a program, and the only test is for that. The remedy "GIVING on the CALL" does not fit here, as A gives no X(4).
+   - Either do what run does with these bytes, or name this case in the Result and docs, with a remedy that was tried and a test for the CALL by item.
+
+3. **Conflict by meaning with 34afca91e.** Git reports conflicts in Cobol.java, CobolUnit.java, procedures.rs and the three java.md. calls.rs, statements.rs and tests/common/mod.rs merge without a word.
+   - Keep one field, `int code`. `STOP RUN GIVING` then throws `StopRun(value)`; `given` and the `is_given` block in `main` go. If both constructors stay, `new StopRun(7)` takes the int one and `given` is null.
+   - Point 1 then also hits `STOP RUN GIVING 5` in S under a plain `call "S"` when nobody names RETURN-CODE: `code` is None and Java would end with 0. The called-program case of `stop_run_giving_hrlhlhpdfc06` does not show it, as its M has `MOVE 3 TO RETURN-CODE`. Add this program as a row.
+   - `System.exit(given)` of that commit must become `Cobol.ends`, else it ends the JVM of the RUNNER. CobolUnit prints `stop.code`.
+   - docs java.md of that commit names `given` and `System.exit`: rewrite in all three languages.
+   - By reading only: that commit adds parts and pointers after GIVING. With a plain CALL they now come under the refusal of point 2 (`E(1:4)`, `P`). Neither branch has a row for it.
+
+**May follow**
+
+4. Rows are missing for ways to end that I ran and found equal in run and Java: STOP RUN in a declarative (MF, IBM, GC), in a SORT INPUT PROCEDURE, after ENTRY, in a recursive program, in a contained program (plain CALL and GIVING), GIVING through a procedure pointer and through an ENTRY name in an item, RTNCODE-SIZE"8" with 4294967301 (status 5).
+5. Not from this diff, a task of its own: `perform until 1 = 2 … end-perform display "no"` gives Java that javac refuses ("unreachable statement"), also without a CALL (g2, e8).
+6. design/ has only the table and no `design/calls.md`. This belongs to T0869.
+
+**In order**
+- Defect 17: NOT ON EXCEPTION, nested ON EXCEPTION, EVALUATE, IF with both branches ending, GO TO, PERFORM UNTIL and a NULL pointer with ON EXCEPTION all compile and stop as run does.
+- Status over 255, 256, negative, and GOBACK GIVING of the first program are covered by rows.
+- The harness compares the status, and docs changed in all three languages.
+- Not checked: CICS, NIST Java, golden. The merge with 34afca91e was not built.
+
+**Lines for cases.md (Common)**
+- "What is carried from a called program to `main`: does the first program take part in it at all? The first program names nothing, calls with GIVING or RETURNING, or only INVOKEs."
+- "A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?"
+
+Needs: the author corrects 1 and 2. For 3, the PM decides whether the author takes 34afca91e into the branch (I suggest this) or it is resolved in batch 292.

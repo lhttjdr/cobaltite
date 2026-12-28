@@ -1,4 +1,4 @@
-# AOV 和 AOE（2026-12-29 02:41）
+# AOV 和 AOE（2026-12-29 02:42）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
@@ -62,7 +62,7 @@
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 12.1 h | 13.6 h | 12 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 13.6 h | 16.6 h | 12 h | T0708 |
-| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 审查或修改 | 0 h | 0 h | 0 h | 12.6 h | 12.6 h | 12.6 h |  |
+| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0 h | 0 h | 0 h | 12.6 h | 12.6 h | 12.6 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 进行中 | 4 h | 0 h | 4 h | 12.6 h | 16.6 h | 12.6 h | T0882 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 12.6 h | 16.6 h | 12.6 h | T0873, T0670 |
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 13.6 h | 13.6 h | 13.6 h | T0873 |
