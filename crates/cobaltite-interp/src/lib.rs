@@ -2312,7 +2312,15 @@ impl<'a> Machine<'a> {
             Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
-                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
+                let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
+                let (from, to) = (self.source(a)?, self.source(b)?);
+                // One of the two at most is a number, whose name is told.
+                let order = compare(from, to, self.collation()).map_err(|fault| match (from, to) {
+                    (Source::Item(Kind::Number(_), bytes), _) => not_valid(fault, a, bytes),
+                    (_, Source::Item(Kind::Number(_), bytes)) => not_valid(fault, b, bytes),
+                    _ => Problem::Fault(fault),
+                })?;
+                relation.holds(order)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J).
             Condition::MixedTexts(a, relation, b, mixed) => {

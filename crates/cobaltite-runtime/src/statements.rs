@@ -57,11 +57,22 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
     if checked || unchecked.stores_as_checked(kind) {
-        return put_number(kind, bytes, number, rounded, true);
+        return put_number(&checked_kind(kind, unchecked), bytes, number, rounded, true);
     }
-    let fits = if unchecked.reports() { put_number(kind, &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
+    let fits = if unchecked.reports() { put_number(&checked_kind(kind, unchecked), &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
     let stored = stored_kind(kind, unchecked);
     Ok(put_number(&stored, bytes, number, rounded, false)? && fits)
+}
+
+/// The kind by which a size error is found: [MF] a NOTRUNC binary item as one which holds the digits of its picture, whose
+/// bytes are the same, with [`Unchecked::BY_PICTURE`].
+fn checked_kind(kind: &Kind, unchecked: Unchecked) -> std::borrow::Cow<'_, Kind> {
+    match kind {
+        Kind::Number(n) if n.repr == crate::Repr::WholeBinary && unchecked.is_by_picture() => {
+            std::borrow::Cow::Owned(Kind::Number(crate::Number { repr: crate::Repr::Binary, ..*n }))
+        }
+        _ => std::borrow::Cow::Borrowed(kind),
+    }
 }
 
 /// The kind as which a target without ON SIZE ERROR is stored: [RM] a binary item as one which keeps what its bytes
@@ -114,37 +125,42 @@ fn loses(kind: &Kind, size: usize, number: &impl Arithmetic, rounded: bool) -> b
 ///
 /// [`Number::cuts`]: crate::Number::cuts
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct Unchecked(u8);
+pub struct Unchecked(u16);
 
 impl Unchecked {
     /// Every target keeps the digits which fit.
     pub const CUT: Unchecked = Unchecked(0);
     /// DISPLAY, COMP-3 and COMP-6 targets.
-    pub const DECIMAL: u8 = 1;
+    pub const DECIMAL: u16 = 1;
     /// Numeric-edited and national targets, and those with a digit in each byte (COMP2"DECIMAL"), which
     /// HRCDRHCDIR8C does not name.
-    pub const OTHER: u8 = 2;
+    pub const OTHER: u16 = 2;
     /// Binary targets which hold the digits of the picture: COMP, BINARY and COMP-4 with TRUNC"ANSI".
-    pub const BINARY: u8 = 4;
+    pub const BINARY: u16 = 4;
     /// Targets which hold their bytes, where the result does not fit these.
-    pub const BYTES: u8 = 8;
+    pub const BYTES: u16 = 8;
     /// HOSTARITHMETIC is set, but the statement has what its page leaves out: for the message.
-    pub const HOST: u8 = 16;
+    pub const HOST: u16 = 16;
     /// [RM] Binary targets keep what their bytes hold, and are undefined beyond them, with [`Unchecked::BINARY`]
     /// (RM/COBOL LRM pp. 19-20, 202).
-    pub const BINARY_BYTES: u8 = 32;
+    pub const BINARY_BYTES: u16 = 32;
     /// NOT ON SIZE ERROR without ON SIZE ERROR, where that is as without a phrase: whether there was a size error
     /// is still found, for the phrase (see [`store_result`]).
-    pub const REPORTS: u8 = 64;
+    pub const REPORTS: u16 = 64;
     /// [MF] Net Express 3.0 to 4.0: NOTRUNC binary items keep the bytes which fit despite [`Unchecked::BYTES`],
     /// which COMP-5 and COMP-X still have (e_tGrNvvqQi1SuyfwFUsHw of those versions).
-    pub const WHOLE_CUT: u8 = 128;
+    pub const WHOLE_CUT: u16 = 128;
+    /// [MF] A NOTRUNC binary item has a size error by the digits of its picture, though it holds its bytes: "Regardless
+    /// of the setting of any directive, an arithmetic statement gives the size error condition if the result has more
+    /// decimal digits than specified in the PICTURE" (HRLHLHCLANU939; lrclan of Net Express 3.0 to 4.0). This counts with
+    /// ON SIZE ERROR and NOT ON SIZE ERROR, see [`store_result`]; without them the item gets what its bytes hold.
+    pub const BY_PICTURE: u16 = 256;
 
-    pub const fn new(bits: u8) -> Unchecked {
+    pub const fn new(bits: u16) -> Unchecked {
         Unchecked(bits)
     }
 
-    pub const fn bits(self) -> u8 {
+    pub const fn bits(self) -> u16 {
         self.0
     }
 
@@ -156,6 +172,11 @@ impl Unchecked {
     /// Whether a size error is still found for NOT ON SIZE ERROR: see [`Unchecked::REPORTS`].
     pub const fn reports(self) -> bool {
         self.0 & Unchecked::REPORTS != 0
+    }
+
+    /// Whether the picture of a NOTRUNC binary item decides on a size error: see [`Unchecked::BY_PICTURE`].
+    pub const fn is_by_picture(self) -> bool {
+        self.0 & Unchecked::BY_PICTURE != 0
     }
 
     /// [MF] Whether a target with NOT ON SIZE ERROR alone ([`Unchecked::REPORTS`]) is stored as with ON SIZE ERROR:

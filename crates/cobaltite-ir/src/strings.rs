@@ -915,7 +915,7 @@ fn same_size(a: &Operand, by: &Operand, node: &Tree) -> Result<()> {
         Operand::Item(p) if p.part.is_some() || p.varies() => None,
         Operand::Item(p) => match &*p.kind {
             // Without its sign.
-            Kind::Number(n) => Some(n.digits as usize),
+            Kind::Number(n) => Some(n.digits_shown(p.size) as usize),
             k => Some(p.size / if k.is_wide() { 2 } else { 1 }),
         },
         Operand::Function(_) => None,

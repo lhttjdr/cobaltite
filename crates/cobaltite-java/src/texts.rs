@@ -261,11 +261,15 @@ impl Translator<'_> {
             let all = Place { part: None, size: whole, ..p.clone() };
             let digits = match self.tested_text(&all, &path).filter(|_| is_plain) {
                 Some(text) => text,
-                None => Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize),
+                None => {
+                    // [MF] PIC X(2) COMP-X as an integer item of 4 digits (HRLHLHPDF40Q), as `Number::characters`.
+                    let digits = n.digits_shown(whole);
+                    Text::known(format!("Cobol.digits({path}, {digits})"), digits as usize)
+                }
             };
             match zeros {
                 0 => digits,
-                _ => Text::known(format!("{} + \"{}\"", digits.full, "0".repeat(zeros)), digits.size + zeros),
+                _ => Text::known(format!("({} + \"{}\")", digits.full, "0".repeat(zeros)), digits.size + zeros),
             }
         } else {
             Text::of(path, whole)

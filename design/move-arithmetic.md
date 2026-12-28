@@ -41,7 +41,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 1. The operands are read. Bytes that are no number end the run with error 163.
 2. The value is computed once, each intermediate result cut to 40 digits.
 3. For each receiving item in turn, its subscripts are evaluated, the value is rounded or cut to its decimals, and the size is checked after that.
-4. A result that fits is stored. Where it does not, the item keeps its value if the statement has ON SIZE ERROR. Without the phrase the value is undefined, so the run stops, except where a page gives the value (HOSTARITHMETIC, TRUNC, and NOTRUNC, COMP-5 and COMP-X while the bytes hold it).
+4. A result that fits is stored. With ON SIZE ERROR the picture of a NOTRUNC binary item decides, not its bytes (HRLHLHCLANU939); with NOT ON SIZE ERROR alone the picture only decides whether the phrase is carried out. Where it does not fit, the item keeps its value if the statement has ON SIZE ERROR. Without the phrase the value is undefined, so the run stops, except where a page gives the value (HOSTARITHMETIC, TRUNC, and NOTRUNC, COMP-5 and COMP-X while the bytes hold it).
 5. After the last item, one of the phrases is carried out, once.
 
 ### MOVE
@@ -50,13 +50,22 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
 3. A group on either side makes it a move of bytes.
 
+### A comparison of a number with characters
+
+1. An integer of any usage becomes its digits, without the sign, as MOVE to characters gives them (HRLHLHPDF60C, HRLHLHPDFA02). A number with decimals is refused before the run.
+2. Bytes that are no number end the run with error 163.
+3. The digits are compared with the text as characters, the shorter side extended with spaces.
+
 ## Decisions
 
 - **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1.
 - **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E).
 - **A size error without ON SIZE ERROR stops the run**, because the page calls the value undefined (HRLHLHPDF60TU902). Storing some digits was ruled out: the program would go on with a value nobody promised.
 - **MOVE to an item without a sign gives the absolute value, but COMP-X and COMP-5 get the complement of two** (HRLHLHPDFA02, HRLHLHCLANU943).
+- **The sign of a number is left out when it is compared with characters.** The page has the number moved to a DISPLAY item, but its first rule makes the comparison one of characters, and MOVE of a signed number to characters does not move the sign (HRLHLHPDF60C, HRLHLHPDFA02).
+- **Bytes that are no number end the run with error 163 in all three ways.** The vendor has this for intermediate code, and for generated code with CHECKNUM (HRRTRHRTSW0E, switch F, on by default); without CHECKNUM, the default, a generated program goes on with an undefined result (HRCDRHCDIR1V).
 - **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2").
+- **A binary item is moved to characters with the digits of its type**, 2, 4, 7, 9, 12 and so on for `X(n)`; digits before them are lost (HRLHLHPDF40Q and the vendor's forum, [evidence](../docs/evidence/micro-focus.md#mf-binary-beyond-picture)). Showing all digits of the value was ruled out by the output which the vendor gives.
 
 ## Refusals
 

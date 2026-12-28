@@ -282,7 +282,7 @@ impl Number {
         Number::digits_of_bytes(size).min(38)
     }
 
-    /// The digits of the picture as `DISPLAY` counts them, for a number of so many bytes. Such an
+    /// The digits of the picture as `DISPLAY`, and a MOVE to or a comparison with characters, count them, for a number of so many bytes. Such an
     /// item of an alphanumeric picture holds all that its bytes hold: a PIC X COMP-X item gets the
     /// statuses 254 and 255 (pracon of Server Express 2.0), so it has the digits of its bytes; but it
     /// is shown as the integer item which the USAGE clause makes it equal to, see
@@ -381,14 +381,16 @@ impl Number {
                 if negative { -value } else { value }
             }
             Repr::Packed => {
-                let mut value = 0i128;
+                let mut value = Some(0i128);
                 let (last, rest) = bytes.split_last().ok_or(Fault::NotNumeric)?;
                 for n in rest.iter().flat_map(|b| [b >> 4, b & 15]).chain([last >> 4]) {
                     if n > 9 {
                         return Err(Fault::NotNumeric);
                     }
-                    value = value * 10 + n as i128;
+                    value = value.and_then(|v| v.checked_mul(10)?.checked_add(n as i128));
                 }
+                // With 38 digits the half byte which no digit uses can make 39 of them, more than a number has here.
+                let value = value.ok_or(Fault::NotNumeric)?;
                 match last & 15 {
                     0..=9 => return Err(Fault::NotNumeric),
                     half if self.signed && self.signs.packed_negative(half) => -value,
@@ -570,8 +572,13 @@ impl Number {
         if let Repr::Zoned(_) = self.repr {
             return Ok(self.zoned(bytes).0.into_owned());
         }
-        let value = self.get(bytes)?.value.unsigned_abs() % power(self.digits) as u128;
-        Ok(format!("{value:0width$}", width = self.digits as usize).into_bytes())
+        // [MF] PIC X(2) COMP-X is "equivalent to specifying an integer item" with 4 digits (HRLHLHPDF40Q). A larger number, which
+        // the bytes hold, loses its first digits: "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that
+        // is what is relevant in a move from numeric to alphanumeric", so 1099511627775 is "099511627775 " (the vendor's
+        // forum, docs/evidence/micro-focus.md#mf-binary-beyond-picture).
+        let digits = self.digits_shown(bytes.len());
+        let value = self.get(bytes)?.value.unsigned_abs() % power(digits) as u128;
+        Ok(format!("{value:0width$}", width = digits as usize).into_bytes())
     }
 
     /// Puts digits back which [`characters`](Number::characters) gave, some of
@@ -1213,5 +1220,17 @@ mod tests {
         let x = n(Repr::Wrapped { is_little: false }, false);
         assert!(!cuts(x, 1, "-5") && cuts(x, 1, "-150"));
         assert_eq!(stored(x, 1, "163"), [163]);
+    }
+
+    /// [MF] 39 half bytes of a COMP-3 item of 38 digits, of which one is of no digit, are no number where they are more than
+    /// an `i128` has: they are not cut without a word (HRLHLHPDF40G).
+    #[test]
+    fn packed_38_digits_hrlhlhpdf40g() {
+        let n = Number { repr: Repr::Packed, digits: 38, scale: 0, signed: false, signs: Signs::Ascii };
+        let mut bytes = [0x99; 20];
+        bytes[19] = 0x9F;
+        assert!(matches!(n.get(&bytes), Err(Fault::NotNumeric)));
+        bytes[0] = 0x09;
+        assert_eq!(n.get(&bytes).unwrap().value, 10i128.pow(38) - 1);
     }
 }

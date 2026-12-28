@@ -1632,3 +1632,20 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+<a id="mf-binary-beyond-picture"></a>
+## Micro Focus: a binary item beyond its digits, moved to or compared with characters
+
+The digits of the type of the item count, and the digits before them are lost. No manual says it for a value with more digits; the vendor's forum does, for `PIC X(n) COMP-X`.
+
+- `reference/micro-focus/community/comp-x-behavior-20793.html` (community.rocketsoftware.com, forum of Visual COBOL, thread 20793): "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that is what is relevant in a move from numeric to alphanumeric". The program there moves 1099511627775 to `PIC X(13)`: `X(5) COMP-X` gives `099511627775 `, and `PIC 9(13)` in 5 bytes gives `1099511627775`. The reason given: "Micro Focus chose the digit length that would always fit". The page names the author only as a member of the vendor's community.
+- The digits of `X(n)`: "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (HRLHLHPDF40Q, lrpdf4 of Net Express 3.0 to 4.0).
+- Concluded, not said by the thread: `PIC 9(n)` of `COMP-5` and `COMP-X`, and `COMP` with `NOTRUNC`, have the digits of their picture there, as these are their type.
+- Concluded for a comparison: "The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C), so it has the same digits.
+- 9 to 16 bytes: HRLHLHPDF40Q lists 17 numbers of digits for 16 sizes from the editions with 38 digits on. No page tells which one is not used. The executor takes 21, 24, 26, 28, 31, 33, 36 and 38, the most digits which always fit the bytes, as the thread says of the vendor's choice.
+
+Searched without result:
+
+- The rules of `MOVE` (HRLHLHPDFA02), of the comparison (HRLHLHPDF60C), of the usages (HRLHLHPDF40Q), of the size of binary items (HRLHLHCLANU935, 939, 940, 943) and the directive `TRUNC` (HRCDRHCDIR73) tell what the item holds, not what `MOVE` to characters does with a value beyond its digits.
+- All HTML pages of the 20 folders of `reference/micro-focus` from COBOL for UNIX 5.0 to Visual COBOL 12.0, by regular expressions for these words.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the thread; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.

@@ -2429,6 +2429,10 @@ impl Lowerer<'_> {
                 bits |= Unchecked::WHOLE_CUT;
             }
         }
+        // For IBM and GnuCOBOL the bytes decide (TRUNC(BIN), no binary-truncate).
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
+            bits |= Unchecked::BY_PICTURE;
+        }
         Unchecked::new(bits)
     }
 }
