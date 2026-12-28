@@ -67,6 +67,7 @@
 
 - [evidence](evidence/README.md)：マニュアルやページを探した記録。
 - [unspecified-behaviour](unspecified-behaviour.md)：マニュアルが定めていない動作を Cobaltite がどう扱うか：拒否、測定値、保証なしの受け入れ。
+- [design](../../design/README.md)：各部分の内部の働きと、そのケースの表（英語のみ）。
 - 残りの作業は文書ではなく、メンテナーの作業台帳にあります。
 
 ## 翻訳
