@@ -879,7 +879,8 @@ impl Call<'_> {
                 path.display()
             ))
         };
-        let no_lock = |e: std::io::Error| Stop::Refused(format!("cannot lock {name} ({}): {e}; nothing of the call was executed", path.display()));
+        // No program reaches this: the lock was had for reading, and to change it needs nothing new of the system.
+        let no_lock = |e: std::io::Error| Stop::Refused(format!("internal error: the lock on {name} ({}) cannot be changed: {e}", path.display()));
         let warning = |e: Option<std::io::Error>| {
             let why = e.map(|e| format!(": {e}")).unwrap_or_default();
             format!("warning: other runs are not kept from {name} ({}), so what one of them writes can be lost: no lock can be had beside it{why}", path.display())
