@@ -2,7 +2,7 @@
 id: T0587
 title: "MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar"
 owner: manual-researcher
-priority: medium
+priority: high
 size: S
 estimate_h: 2
 actual_min: 0

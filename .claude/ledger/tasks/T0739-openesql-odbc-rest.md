@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 state: planned
-priority: medium
+priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.5

@@ -2,7 +2,7 @@
 id: T0816
 title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE
 state: planned
-priority: medium
+priority: high
 owner: manual-researcher
 size: S
 estimate_h: 0.3
