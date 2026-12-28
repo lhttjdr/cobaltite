@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: review
+state: running
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
@@ -49,3 +49,86 @@ docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file in the worktree, not com
 - IXF-049: settled, 46.
 - IXF-058: 39 with the default settings; Server Express 1.0 by taking its ON/OFF text as a misprint. NOKEYCHECK with the configuration at its default there: not settled.
 - IXF-111 is T1015: row changed to `defect`, not yet, with its reason. No other row changed.
+
+## Review 1 (RETURN)
+
+T0695, look at the case table and design page before the code
+
+**Verdict: RETURN the table.** The architecture (header in the data file, old files untouched, NOKEYCHECK executed) is right. Ten points must be corrected before code. The state I read is the table of 07:21; docs/evidence/micro-focus.md was gaining a section "mf-keys-of-an-indexed-file" meanwhile.
+
+Must fix
+1. **IXF-068 cannot be met as written (confirmed by a run).** READ NEXT by the record key, then WRITE, does not keep the order of duplicates. I wrote keys 2, then 1, with one alternate value. By that key the old file reads 2, 1 and the copy reads 1, 2. Duplicates come in the order written (WRITE, HRLHLHPDFC0E, VC 11.0). Reading by the alternate key keeps the order for that key only; with two alternates no single order may exist (IXF-004). The way to get the record needs another method, or the guide must state the loss.
+2. **NOKEYCHECK is not one rule for all releases (IXF-038 to 048, 057).**
+   - Server Express 2.0: 39 already at OPEN (fhcnfg), as in 057.
+   - Server Express 2.0.11 SP1 and 2.2 SP1: opened without checks, 39 at READ/START with KEY (cyadir).
+   - Server Express 4.0 SP2: mgfile says that with OFF the handler "still checks that the keys … are a subset". classic/fhcnfg of the same release says no check at OPEN. This is a contradiction, so it needs an `unsettled` row.
+   - mgfile is cited as support in 041, 042, 046, 082 and 085, but its sentence on the check is not mentioned.
+   - Object COBOL 4.1, OCDS 4.1.40/4.2 and Server Express 1.0: the directive drops only the check of the number. 058 covers KEYCHECK only; NOKEYCHECK with a moved key has no row.
+3. **IXF-026 (same alternates, other order: 39) is not supported.** HRLHLHPDF209 asks for data description, place and number, not order. HRCDRHCDIR3Z asks that all keys are given and match, which they do. The "ordinal position" in fhexfh 7.2.4 tells how a call names a key. 046 matches the same keys by place, so the two rows use different readings. Such a program runs today with the right result (tried: 00 and the right record). Mark it `unsettled` and search; do not give 39 as `ours`.
+4. **IXF-035 contradicts the page that 034 cites.** HRLHLHGLOS01 lists the smallest and largest record size among the fixed file attributes. OPEN (HRLHLHPDFA07) leaves to the system which are checked. So 00 is not settled. The header also has no smallest size, so it could not be compared later.
+5. **IXF-049 is settled: 46.** READ (HRLHLHPDFB02) sets the position to "no next record"; HRLHLPDF613U908 gives 46. The new evidence section says so, the row does not. The same after START.
+6. **IXF-039: "the record area is left" is wrong for READ.** HRLHLHPDFB02 says its contents are unknown after a failed READ. Take it out.
+7. **IXF-029 and 058 say "00 as today until settled".** An unsettled point must be refused or registered, not accepted silently. The new evidence settles 058 for Object COBOL 4.1: fhexfh KeyCheck, "All key position and attributes must match" = 39. 029 still has HRLHLHPDF209 ("same data description") against it, so it needs a registered point or the argument in the row. 028 (group for its items) has the same problem.
+8. **A half-written header is read as records.** I cut the header to 18 bytes with record length 6: the binary of today opens it with 00 and gives "cobalt". Step 4 has no rule for a file shorter than the header that begins with part of its text. IXF-010 promises the result without a mechanism. Refuse any proper beginning of the text.
+9. **IXF-090 and the decision "replaced in one step" are not always true.** If the folder is closed to the run, `write_in_place` (keyed.rs, about line 469) writes over the file; its comment says a break leaves "some of both contents". Split the row.
+10. **The mark `RMKF` at offset 6 has no source for its place.** rm_cobol.rs and the design refer to docs/evidence/README.md#rm-cobol-file-formats. That section names the mark once, as "also of Fujitsu … cited only", without an offset. Record the source, or say that it is an assumption. Also, "never written over" in the design is false with IDXFORMAT"0" OUTPUT; 108 lacks that mode.
+
+The five choices
+- **a. Header in the data file: agree.** It travels with copies and is replaced with the records. For the planned layout with fixed records I built a file: the indexed OPEN of today's binary gives 39, as 072 says. But **an older sequential program gets 00 and reads the header as records** (tried). 072 and the guide must say so. Crash cases: points 8 and 9.
+- **b. Old files never get the record: agree**, as the first writer need not name all keys. But 063 lets KEYCHECK go unchecked without a word. "Something that the run cannot know: is it told?" is in cases.md. Decide openly: a warning once for each file, or a stated reason against it.
+- **c. 39 for number, place, length: agree** (HRCDRHCDIR3Z, HRLHLHPDF209, HRLHLPDF613U907). **DUPLICATES: agree**, more weakly: it is a flag of the key definition (fhexfh 7.2.4), and Object COBOL 4.1 says "attributes". **Order: do not agree** (point 3).
+- **d. NOKEYCHECK executed: agree for Server Express 2.0.11 on and VC/ED 2.1 to 11.0** (the page is the same in the editions I read), not for the releases in point 2. Refusing the other record key at the statement (048) is right. 044 is a reasonable reading, but the text of URR055 says that no page tells this. Its `what` and `searched`, the inventory and unspecified-behaviour.md must change in the same commit.
+- **e. 21 from 2.2 Update 2: agree.** I checked the pages: FILETYPE has 21 = RM from ED 2.2 U2 and sets IDXFORMAT; IDXFORMAT has 16 to 255 reserved up to 2.3 and names 21 from ED 2.3 U1 and VC 2.3 U2. The draft code accepts 21 in every release.
+
+Affected: yes, and not told yet
+The task file lists tests that change, not users; no docs/using page is changed or named. All of this begins only **after a file is made anew**, not at the upgrade, and the guide must say that.
+- Stop with 39: a reader that names fewer keys (037; 080, which reverses the `ok` row FBR-044), other alternates, another fixed length that happens to divide the file (034), sequential and relative readers (073).
+- Refused: LINE SEQUENTIAL (074), other dialects with other keys (077), COBOL 3.2 at its default FALSE (060).
+- NOKEYCHECK with another record key: now stops after OPEN, so output can come before the refusal.
+- Two runs with other keys: 39 in place of exit code 3 (084); docs/using/input/README.md quotes the old message.
+- Byte comparisons, external tools, older Cobaltite and Java classes translated earlier. The help text of `run` says "Indexed files are kept as sequential ones".
+
+Missing rows
+- NOKEYCHECK: READ KEY and START KEY that name a record key the file does not have: 39 (048 has only the forms without KEY)
+- NOKEYCHECK: START without KEY, and READ NEXT after a failed START (46)
+- NOKEYCHECK: SORT and MERGE USING with an alternate, and with the record key, that does not match (URR055 is tested there today)
+- NOKEYCHECK: REWRITE that changes an unnamed alternate; sequential WRITE out of order (21)
+- MERGE USING with other keys (033 has SORT only)
+- KEYCHECK and NOKEYCHECK, one row for each release group of point 2, OCDS 4.1.40/4.2 included
+- FILETYPE"21" before 2.2 Update 2 (095 has only IDXFORMAT)
+- IDXFORMAT"21" in Server Express 4.0 to 6.0 and Net Express (the design says no page; the table has no result), and in VC/ED 12.0 and 13.0 (12.0: the DIALECT"RM" page sets 21)
+- INTEROP against IDXFORMAT: HRCDRHCDIR3N of VC 11.0 says INTEROP wins; INTEROP is refused today
+- A file with part of the header; a file whose folder is closed to the run; a hard link to a file with the header
+- A sequential program of an older version on a file with the header
+- OUTPUT with IDXFORMAT"0" on a file with `RMKF`
+- URR054, URR055 and each new point also at a non-default level
+
+Minor
+- "No page tells" for a broken header (069): run-time error 041, "index file is corrupt" (emfsta, Server Express 4.0 SP2), speaks for 9/041. Look at it before 39.
+- 077 says its manual "is not looked at yet": look first. GnuCOBOL can be measured.
+- 011 and 012 cite OPEN for 05; the status is on HRLHLPDF613U903 and U904.
+- 010 and 051 ("as today", "refused or taken as today") name no result, so they cannot fail.
+- 009 is the same file as 067. 005, 006 and 072 need an older reader: say how they are tested.
+- 019 passes without any code; tie it to 020.
+- 074 and 077 are refused because a page is silent, but have code "none": register them.
+- Design, Known limits: the directive of Server Express 2.0 also compares the number only.
+
+Proposed for cases.md
+- A program that copies a file to a new format: duplicates of two alternate keys, written in another order than the record key.
+- A new file header: a file cut inside it, and what the older version does with it in each organization.
+- A page cited for one half of a rule: does another page of the same release say the opposite?
+- "As today" is not an expected result: write the status or the message.
+
+Not checked
+Nothing was built. I did not compile or review the draft code. Not read: the EXTERNAL pages, the pages of COBOL 3.2 (059 to 062), GUID-8F9ACEE9, BKCGCGRMSCS003 and HRFLRHEXFH26. Rows 083 to 091 (several runs) were judged by reading only. The binary I used is older than the branch.
+
+### Decisions (PM, 2026-12-29)
+
+- Header in the data file, old files never changed, NOKEYCHECK executed by release: yes.
+- IXF-026 (other order of the same keys): 00. HRCDRHCDIR3Z asks that all keys are given and match. Search once more for a page that says the opposite; only then 39.
+- IXF-028, 029 (group for its items, another class at the same place): 00, since a key counts as alphanumeric without IXNUMKEY (HRLHLHPDF209) and the file handler has one type of key (fhbtrv). With IXNUMKEY and another class: a registered point.
+- IXF-035 (smallest record size): the header holds it, so nothing is lost; the difference alone is a registered point.
+- IXF-049: 46. IXF-058: 39 with KEYCHECK; NOKEYCHECK in the oldest products by the pages of each release, a contradiction inside one release is a registered point.
+- IXF-063 (old file without the record): a warning once for each file when KEYCHECK is written by the user; with the default only the guide says it.
+- A file cut inside its header is refused; look at run-time error 041 (9/041) first.
+- IXF-068: the guide gives no way that changes the order of duplicates without saying so.

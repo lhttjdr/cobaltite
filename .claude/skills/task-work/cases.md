@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- "As today" is not an expected result: write the status or the message.
 - A list of phrases that hold statements: each exception in it is tried with a jump as its only way out.
 - A count with limits: one below the minimum as well as one above the maximum.
 - A register expected to be 0 or spaces after a statement gets another value before it.
@@ -89,6 +90,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A new file header: a file cut inside it, and what the older version does with it in each organization.
+- A program that copies a file to a new format: duplicates of two alternate keys, written in another order than the record key.
 - a message that changes are lost: does another run which still holds the old file save them later?
 - a status given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
 - a USE procedure, by name and by mode: also for the files of SORT and MERGE (USING, GIVING), whose page says that it runs
@@ -134,6 +137,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A page cited for one half of a rule: does another page of the same release say the opposite?
 - "The manual does not tell" about one statement: read the page of the clause (OCCURS) and the Programming Guide too.
 - a point is retired: its long name in a setting gets the same message as its code
 - A page that speaks against the chosen result stays cited, with the reason why it does not decide.
