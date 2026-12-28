@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 
 use toml_edit::{Document, Item, TableLike, Value};
 
+use crate::layers::Has;
 use crate::releases::{self, kept, later, table, Since, Vendor};
 use crate::{check_format, line_at, Problem, RuleError};
 
@@ -272,18 +273,21 @@ impl Directives {
         &self.file
     }
 
-    /// The values which the file names of a directive, and why this release does not have them, or why no page tells it.
-    pub fn values(&self, name: &str, release: &str) -> Vec<(String, Option<&'static str>)> {
+    /// The values which the file names of a directive, and whether this release has them. `is_under`: another file under this
+    /// one has the directive too, so that a value of which this one only says what it does is not said to be there.
+    pub(crate) fn values(&self, name: &str, release: &str, is_under: bool) -> Vec<(String, Has)> {
         let Some((d, _)) = self.find(name) else { return Vec::new() };
         let mut all = Vec::new();
         for form in &d.forms {
             let Kind::Values(values) = &form.which.kind else { continue };
-            let why = match form.state.at(self.vendor, release) {
-                State::There => None,
-                State::Missing(why) => Some(why.unwrap_or_default()),
-                State::Untold(_, why) => Some(*why),
+            let is_said = !is_under || form.says_state || form.state.later_at(self.vendor, release).is_some();
+            let has = match form.state.at(self.vendor, release) {
+                _ if !is_said => Has::NotSaid,
+                State::There => Has::Yes,
+                State::Missing(why) => Has::No(why.unwrap_or_default()),
+                State::Untold(code, why) => Has::Untold(code, why),
             };
-            all.extend(values.iter().map(|v| (v.to_string(), why)));
+            all.extend(values.iter().map(|v| (v.to_string(), has)));
         }
         all
     }

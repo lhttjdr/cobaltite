@@ -48,11 +48,13 @@ pub(crate) struct Step {
     pub(crate) vendor: Option<&'static str>,
     /// `None`: nothing, so what the files before it say holds.
     pub(crate) value: Since<Option<Said>>,
+    /// How the file which says it, or one which extends that, knows it.
+    evidence: Option<Evidence>,
 }
 
 impl Step {
     pub(crate) fn new(key: String, file: &str, first: Option<Said>) -> Step {
-        Step { key, file: file.to_string(), vendor: None, value: Since { first, later: Vec::new() } }
+        Step { key, file: file.to_string(), vendor: None, value: Since { first, later: Vec::new() }, evidence: None }
     }
 }
 
@@ -61,7 +63,6 @@ impl Step {
 pub struct Layers {
     /// In the order in which they count: of two which say something the later one holds.
     steps: Vec<Step>,
-    evidence: BTreeMap<String, Evidence>,
     /// The vendor which the files of users name, with the releases which they add, and the first of these files.
     vendor: Option<(&'static Vendor, String)>,
     /// Those of users, in the order of the files.
@@ -104,10 +105,21 @@ pub struct OfDirective {
     pub file: String,
     pub line: u32,
     pub page: Option<&'static str>,
-    /// `Some(None)`: the release has it; why not otherwise. `None`: the file of a user does not say it.
-    pub missing: Option<Option<&'static str>>,
-    /// The values which the file names, and why the release does not have them.
-    pub values: Vec<(String, Option<&'static str>)>,
+    pub has: Has,
+    /// The values which the file names.
+    pub values: Vec<(String, Has)>,
+}
+
+/// What a file says of whether a release has a directive, or a value of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Has {
+    Yes,
+    /// Not, and why; empty where the file gives no reason.
+    No(&'static str),
+    /// No page tells it: the code of the point which decides, and what is not told.
+    Untold(&'static str, &'static str),
+    /// The file of a user says nothing of it, so what is under it holds.
+    NotSaid,
 }
 
 /// The vendor and the release for which values are asked.
@@ -124,20 +136,20 @@ impl Layers {
     }
 
     pub(crate) fn add(&mut self, steps: Vec<Step>) {
-        for step in steps {
-            // What the files before said of its evidence was of their value.
-            self.evidence.remove(&step.key);
-            self.steps.push(step);
-        }
+        self.steps.extend(steps);
     }
 
-    /// How the rules are known whose keys `is` takes. Whether one of them differs by release, and so may be there while
-    /// it has no value now.
-    pub(crate) fn tell(&mut self, how: Evidence, is: impl Fn(&str) -> bool) -> bool {
+    /// How `file` knows the rules whose keys `is` takes: its own value of each, or the inherited ones if it has none, as what
+    /// it says of its own value tells nothing of the one which holds at other releases. Whether one of them differs by
+    /// release, and so may be there while it has no value now.
+    pub(crate) fn tell(&mut self, how: Evidence, file: &str, is: impl Fn(&str) -> bool) -> bool {
+        let own: std::collections::BTreeSet<String> = self.steps.iter().filter(|s| s.file == file).map(|s| s.key.clone()).collect();
         let mut is_there = false;
-        for step in self.steps.iter().filter(|s| is(&s.key)) {
-            self.evidence.insert(step.key.clone(), how);
+        for step in self.steps.iter_mut().filter(|s| is(&s.key)) {
             is_there |= !step.value.later.is_empty();
+            if step.file == file || !own.contains(&step.key) {
+                step.evidence = Some(how);
+            }
         }
         is_there
     }
@@ -221,13 +233,26 @@ impl Rules {
     pub fn directive_origins(&self, name: &str) -> Vec<OfDirective> {
         let Some((vendor, own)) = self.release_in_layers() else { return Vec::new() };
         let name = name.to_ascii_uppercase();
-        let of = |d: &Directives, release: &str, missing: Option<Option<&'static str>>| {
+        let of = |d: &Directives, release: &str, has: Has, is_under: bool| {
             let (of, line) = d.written(&name)?;
-            Some(OfDirective { name: of, file: d.file().to_string(), line, page: d.page(&name), missing, values: d.values(&name, release) })
+            let mut values = d.values(&name, release, is_under);
+            // A release which does not have the directive has none of its values.
+            if let Has::No(_) = has {
+                values.iter_mut().filter(|(_, v)| *v == Has::Yes).for_each(|(_, v)| *v = has);
+            }
+            Some(OfDirective { name: of, file: d.file().to_string(), line, page: d.page(&name), has, values })
         };
-        let of_users = self.layers.directives().filter_map(|d| of(d, own, d.says_missing(&name, own)));
+        let built_in = crate::directive_files::of(vendor.name);
+        let is_known = built_in.is_some_and(|d| d.written(&name).is_some());
+        let said = |missing: Option<Option<&'static str>>| match missing {
+            Some(why) => why.map_or(Has::Yes, Has::No),
+            None if is_known => Has::NotSaid,
+            None => Has::Yes,
+        };
+        let of_users = self.layers.directives().filter_map(|d| of(d, own, said(d.says_missing(&name, own)), is_known));
         let release = vendor.built_in(own).map_or(own, |r| r.name);
-        let built_in = crate::directive_files::of(vendor.name).and_then(|d| of(d, release, Some(d.missing(&name, release))));
+        let has = |d: &Directives| if d.has(&name, release) == Some(false) { Has::No(d.missing(&name, release).unwrap_or_default()) } else { Has::Yes };
+        let built_in = built_in.and_then(|d| of(d, release, has(d), false));
         of_users.chain(built_in).collect()
     }
 
@@ -270,7 +295,7 @@ pub(crate) fn for_release(rules: &mut Rules, before: Option<(&'static Vendor, &'
                 rules.known.remove(key);
             }
             Some((step, said)) => {
-                let known = Known { value: said.value.clone(), file: step.file.clone(), evidence: layers.evidence.get(key).copied() };
+                let known = Known { value: said.value.clone(), file: step.file.clone(), evidence: step.evidence };
                 rules.known.insert(key.to_string(), known);
             }
         }
@@ -290,6 +315,10 @@ pub(crate) fn finish(rules: &mut Rules) -> Result<(), String> {
     }
     let last = rules.release_in_layers().map(|(vendor, _)| (vendor, vendor.latest));
     for_release(rules, last);
+    let (at, layers) = (rules.release_in_layers(), rules.layers.clone());
+    for (key, known) in &mut rules.known {
+        known.evidence = layers.said(key, at).and_then(|(step, _)| step.evidence);
+    }
     Ok(())
 }
 

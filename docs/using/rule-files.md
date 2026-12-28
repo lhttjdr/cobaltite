@@ -91,5 +91,6 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 ```
 
 - It shows the value, how it is known, the file and the line, the release from which on it holds, the comment of the file beside it, and what it is in place of. For `storage` it also says where the pages of the release were not read.
+- The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
 - The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
 - `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.

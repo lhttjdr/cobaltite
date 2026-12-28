@@ -936,11 +936,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     // Pro*COBOL: the version of --sql oracle:8.0.5, the latest without one (crate::pro_cobol).
     let pro_cobol = (o.sql == Some(Precompiler::Oracle)).then(|| o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST));
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // Where the files of directives are depends on the version, and none is not the latest there, as in a project.
     let rules_of_files = o.rules.with_syntax(&named_dialect);
-    // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions.
+    // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions, and first of all for the words,
+    // which can differ by release.
     o.rules = o.rules.with_syntax(&own_release.unwrap_or_else(|| o.syntax.full_name()));
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);

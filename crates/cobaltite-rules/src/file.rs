@@ -172,7 +172,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     let of_layers = |key: &str| ["vendor", "since"].contains(&key) || !is_built_in && ["release", "directive", "why"].contains(&key);
     for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_layers(k)) {
         values(key, item, &mut |key, value| {
-            if key == "syntax" && !is_built_in {
+            if key == "syntax" {
                 return layers::set_syntax(rules, value);
             }
             put(rules, &id, key, value)?;
@@ -196,17 +196,17 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
         steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&text, v)))).collect();
     }
     std::sync::Arc::make_mut(&mut rules.layers).add(steps);
-    // This is also for what this file has inherited.
+    // This is also for what this file has inherited and does not say itself.
     if let Some(item) = document.get("evidence") {
-        evidence(rules, item).map_err(in_file)?;
+        evidence(rules, &id, item).map_err(in_file)?;
     }
     Ok(())
 }
 
 /// For single rules, or all in a section: `"storage.binary" = "measured"`. The
 /// one for the smaller part counts.
-fn evidence(rules: &mut Rules, item: &Item) -> Result<(), Problem> {
-    let (known, layers) = (&mut rules.known, std::sync::Arc::make_mut(&mut rules.layers));
+fn evidence(rules: &mut Rules, file: &str, item: &Item) -> Result<(), Problem> {
+    let (known, layers) = (&rules.known, std::sync::Arc::make_mut(&mut rules.layers));
     let table = item.as_table_like().ok_or_else(|| ("evidence must be a table".into(), item.span()))?;
     let mut all: Vec<(&str, &Item)> = table.iter().collect();
     all.sort_by_key(|(key, _)| key.len());
@@ -217,12 +217,9 @@ fn evidence(rules: &mut Rules, item: &Item) -> Result<(), Problem> {
         let key = known_key(key);
         let section = format!("{key}.");
         // A rule which only an earlier release has is no more known here, but there it is.
-        let mut is_there = layers.tell(how, |k| k == key || k.starts_with(&section));
-        for (_, k) in known.iter_mut().filter(|(k, _)| **k == key || k.starts_with(&section)) {
-            k.evidence = Some(how);
-            is_there = true;
-        }
-        if !is_there {
+        // `finish` gives it to the values which count.
+        let is_there = layers.tell(how, file, |k| k == key || k.starts_with(&section));
+        if !is_there && !known.keys().any(|k| *k == key || k.starts_with(&section)) {
             return Err(problem("is of no use: there is no such rule with a value".into()));
         }
     }

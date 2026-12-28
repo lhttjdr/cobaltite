@@ -322,3 +322,42 @@ fn origins_of_values() {
     assert_eq!(rules.origins("run.size-error-bytes")[0].line, 7);
     assert!(rules.origins("run.no-such").is_empty() && rules.keys_in_files().contains("run.quote"));
 }
+
+/// How a value is known goes with the value: that of a built-in file keeps its own evidence at the releases where it holds, also
+/// where the file of a user says another value and its evidence for one release only.
+#[test]
+fn evidence_goes_with_the_value() {
+    let key = "run.size-error-bytes";
+    let built_in = Rules::of(cobaltite_rules::Dialect::MicroFocus);
+    let how = |rules: &Arc<Rules>, release: &str| rules.with_syntax(&format!("MF:{release}")).known.get(key).and_then(|k| k.evidence);
+    assert!(built_in.known[key].evidence.is_some_and(|e| e != Evidence::Measured));
+    for (evidence, ours) in [("", None), ("[evidence]\n'run.size-error-bytes' = 'measured'\n", Some(Evidence::Measured))] {
+        let rules = load("evidence", &format!("{OURS}{evidence}[since.'VC-2.3-U2-OURS'.run]\nsize-error-bytes = 'cut'\n")).unwrap();
+        assert_eq!(how(&rules, "VC-2.3-U2-OURS"), ours);
+        for release in ["NE-3.0", "VC-2.3-U2", "VC-3.0", "VC-11.0"] {
+            assert_eq!(how(&rules, release), how(&built_in, release), "{release} {evidence}");
+        }
+        // As loaded, without another release.
+        assert_eq!(rules.known[key].evidence, built_in.known[key].evidence, "{evidence}");
+    }
+    // Of a value which the file only inherits it tells how that is known.
+    let rules = load("evidence-inherited", "[since.'VC-3.0'.run]\nquote = 'apostrophe'\n[evidence]\n'run.size-error-bytes' = 'measured'\n").unwrap();
+    assert_eq!((how(&rules, "NE-3.0"), how(&rules, "VC-3.0")), (Some(Evidence::Measured), Some(Evidence::Measured)));
+}
+
+/// Of two files the later one tells the syntax as a whole: neither the release nor the warning of the earlier one stays.
+#[test]
+fn a_later_syntax_replaces_the_release() {
+    let listed = format!("{HEAD}syntax = 'MF:VC-2.3-U2-OURS'\n{OURS}[since.'VC-2.3-U2-OURS'.run]\nquote = 'apostrophe'\n");
+    let patch = "format = 1\nname = 'a'\nextends = ['MF']\nsyntax = 'MF:VC-2.3-U2-HF07'\n";
+    let folder = Folder::new("later-syntax", &[("a.toml", &listed), ("hf.toml", patch), ("b.toml", "format = 1\nname = 'b'\nextends = ['MF']\n")]);
+    let ours = folder.load(&["a.toml"]).unwrap();
+    assert_eq!((ours.own_release.as_deref(), ours.known["run.quote"].value.as_str()), (Some("VC-2.3-U2-OURS"), "\"apostrophe\""));
+    assert!(folder.load(&["hf.toml"]).unwrap().syntax_warning().is_some());
+    for first in ["a.toml", "hf.toml"] {
+        let both = folder.load(&[first, "b.toml"]).unwrap();
+        let plain = folder.load(&["b.toml"]).unwrap();
+        assert_eq!((&both.syntax, &both.own_release, both.syntax_warning()), (&plain.syntax, &None, None), "{first}");
+        assert_eq!(both.known["run.quote"].value, plain.known["run.quote"].value, "{first}");
+    }
+}

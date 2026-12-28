@@ -532,4 +532,4 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 - `release`：这些值所属的发行版；由规则文件添加时，是那里的名字。
 - `storage_checked`：是否读过该发行版关于存储的页面；键不在 `storage` 中，或没有版本时，为 `null`。
 - `why`：一条规则一项；给出节时，其中每条规则一项。没有值的规则，`value` 为 `null`。`from`：每个文件所说的内容，有效的排在最前；`since` 是从哪个发行版起，`comment` 是文件中值旁边的注释。
-- 指令用 `directive` 代替 `key`，`from` 中有 `file`、`line`、`page`、`has`（文件没有说明时为 `null`）、`missing`（该发行版为何没有它）和 `values`，其中每项有 `value` 和 `missing`。
+- 指令用 `directive` 代替 `key`，`from` 中有 `file`、`line`、`page`、`has`（文件没有说明时为 `null`）、`missing`（该发行版为何没有它）和 `values`。没有任何页面说明该发行版是否有它时，`has` 为 `null`，`untold` 是没有说明的内容，`point` 是作决定的代码（[手册未规定的行为](../unspecified-behaviour.md)）；否则两者都为 `null`。`values` 的每项有 `value` 以及同样的 `has`、`missing`、`untold` 和 `point`。

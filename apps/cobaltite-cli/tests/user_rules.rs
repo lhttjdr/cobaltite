@@ -221,3 +221,54 @@ fn where_a_rule_is_from() {
         assert_eq!(f.command(arguments).0, Some(2), "{arguments}");
     }
 }
+
+/// Words by release count for the release which `--dialect` chooses, as for that of a project: there where the release has
+/// them, and nowhere else.
+#[test]
+fn words_of_a_release() {
+    let f = Folder::new("words");
+    let program = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. W.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 TRACE-ITEM PIC X VALUE 'T'.\n       PROCEDURE DIVISION.\n           DISPLAY TRACE-ITEM.\n           STOP RUN.\n";
+    f.write("W.cbl", program);
+    let file = |since: &str| format!("format = 1\nname = 'w'\nextends = ['MF']\nvendor = 'MF'\n[release.'VC-2.3-U2-OURS']\nparent = 'VC-2.3-U2'\n[since.'{since}'.names.words]\nTRACE-ITEM = 'reserved'\n");
+    for (since, release, is_reserved) in [("VC-2.3-U2-OURS", "VC-2.3-U2-OURS", true), ("VC-2.3-U2-OURS", "VC-2.3-U2", false), ("VC-3.0", "VC-2.3-U2", false), ("VC-3.0", "VC-3.0", true)] {
+        f.write("words.toml", &file(since));
+        f.write("cobaltite.toml", &format!("[project]\nsources = ['.']\n[source]\ndialect = 'MF:{release}'\nstrict = true\nrules = ['words.toml']\n"));
+        for arguments in [format!("check --strict --rules words.toml --dialect MF:{release} W.cbl"), "check --project . W.cbl".to_string()] {
+            let (code, out, errors) = f.command(&arguments);
+            let is_told = format!("{out}{errors}").contains("5:11: TRACE-ITEM is a reserved word of ");
+            assert_eq!((is_told, code), (is_reserved, Some(is_reserved.into())), "{since} {release} {arguments}: {out}{errors}");
+        }
+    }
+}
+
+/// `--why` of a directive tells apart what a release has, what it has not, what no page tells (UDI074, HRCDRHCDIR21,
+/// GUID-338E190E), and what the file of a user leaves to the built-in one (CHECKDIV"ACOS", HRCDRHCDIR1U).
+#[test]
+fn whether_a_release_has_a_directive() {
+    let f = Folder::new("has");
+    let own = "[directive.OUR-MODE]\n[[directive.OUR-MODE.form]]\nvalue = 'FAST'\nnothing = true\n[[directive.CHECKDIV.form]]\nvalue = 'ACOS'\nsince.'VC-3.0' = { has = true }\n";
+    f.write("has.toml", &format!("format = 1\nname = 'h'\nextends = ['MF']\nvendor = 'MF'\n{own}"));
+    let text = |arguments: &str| f.passes(&format!("rules {arguments}")).0;
+    let value = |arguments: &str, file: usize, value: &str| {
+        let all: serde_json::Value = serde_json::from_str(&text(&format!("--json {arguments}"))).unwrap();
+        all["why"][0]["from"][file]["values"].as_array().unwrap().iter().find(|v| v["value"] == value).unwrap().clone()
+    };
+    // Said for 3.0 only: before it the file says nothing, and the built-in one holds.
+    let before = "--rules has.toml --dialect MF:VC-2.3-U2 --why CHECKDIV";
+    let (ours, built_in) = (value(before, 0, "ACOS"), value(before, 1, "ACOS"));
+    assert!(ours["has"].is_null() && ours["missing"].is_null() && ours["point"].is_null(), "{ours}");
+    assert!(built_in["has"] == false && built_in["missing"].as_str().unwrap().contains("HRCDRHCDIR1U"), "{built_in}");
+    assert!(text(before).contains("\"ACOS\": the file does not say whether this release has it\n"), "{}", text(before));
+    assert_eq!(value("--rules has.toml --dialect MF:VC-3.0 --why CHECKDIV", 0, "ACOS")["has"], true);
+    // A directive of the file alone is there.
+    assert_eq!(value("--rules has.toml --dialect MF:VC-3.0 --why OUR-MODE", 0, "FAST")["has"], true);
+    // No page tells it.
+    let untold = "--dialect MF:VC-2.2 --why COMP-6";
+    let three = value(untold, 0, "3");
+    assert!(three["has"].is_null() && three["missing"].is_null() && three["point"] == "UDI074" && three["untold"].as_str().unwrap().contains("HRCDRHCDIR21"), "{three}");
+    assert!(text(untold).contains("\"3\": no page tells whether this release has it (UDI074), as the page of COMP-6"), "{}", text(untold));
+    assert_eq!(value("--dialect MF:VC-2.2-U2 --why COMP-6", 0, "3")["has"], true);
+    // A release without the directive has none of its values: ALPHA-LIT-CONT came with 8.0 (GUID-134D0D5E).
+    let (before, there) = ("--dialect MF:VC-5.0 --why ALPHA-LIT-CONT", "--dialect MF:VC-8.0 --why ALPHA-LIT-CONT");
+    assert_eq!((&value(before, 0, "MARGIN")["has"], &value(there, 0, "MARGIN")["has"]), (&false.into(), &true.into()));
+}

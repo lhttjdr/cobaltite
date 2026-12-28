@@ -11,7 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_parser::CodeTarget;
 use cobaltite_rules::oracle::{in_force, OracleOptions};
 use cobaltite_rules::oracle_config::Source;
-use cobaltite_rules::Known;
+use cobaltite_rules::{Has, Known};
 use serde_json::{json, Value};
 
 use crate::reading::{Failed, Reading, Shared};
@@ -126,8 +126,8 @@ fn why(o: &Options, key: &str) -> Result<String, String> {
         let mut all: Vec<Value> = keys.iter().map(|key| rule_json(o, key)).collect();
         all.extend(directives.first().map(|first| {
             let from = directives.iter().map(|d| {
-                let values = d.values.iter().map(|(value, missing)| json!({ "value": value, "missing": missing })).collect::<Vec<_>>();
-                json!({ "file": d.file, "line": d.line, "page": d.page, "has": d.missing.map(|why| why.is_none()), "missing": d.missing.flatten(), "values": values })
+                let values = d.values.iter().map(|(value, has)| has_json(json!({ "value": value }), has)).collect::<Vec<_>>();
+                has_json(json!({ "file": d.file, "line": d.line, "page": d.page, "values": values }), &d.has)
             });
             json!({ "directive": first.name, "from": from.collect::<Vec<_>>() })
         }));
@@ -161,20 +161,37 @@ fn why(o: &Options, key: &str) -> Result<String, String> {
         text += &format!("\n{}\n", first.name);
     }
     for d in &directives {
-        let has = match d.missing {
-            Some(None) => ": this release has it",
-            Some(Some(_)) => ": this release does not have it, ",
-            None => "",
-        };
-        text += &format!("  from {}:{}{has}{}\n", d.file, d.line, d.missing.flatten().unwrap_or_default());
+        text += &format!("  from {}:{}: {}\n", d.file, d.line, has_text(&d.has));
         if let Some(page) = d.page {
             text += &format!("    page: {page}\n");
         }
-        for (value, missing) in &d.values {
-            text += &format!("    \"{value}\": {}\n", missing.map_or("this release has it".to_string(), |why| format!("this release does not have it, {why}")));
+        for (value, has) in &d.values {
+            text += &format!("    \"{value}\": {}\n", has_text(has));
         }
     }
     Ok(text)
+}
+
+fn has_text(has: &Has) -> String {
+    match has {
+        Has::Yes => "this release has it".to_string(),
+        Has::No("") => "this release does not have it".to_string(),
+        Has::No(why) => format!("this release does not have it, {why}"),
+        Has::Untold(code, why) => format!("no page tells whether this release has it ({code}), {why}"),
+        Has::NotSaid => "the file does not say whether this release has it".to_string(),
+    }
+}
+
+/// `of` with `has`, `missing`, `untold` and `point`.
+fn has_json(mut of: Value, has: &Has) -> Value {
+    let (is_there, missing, untold, point) = match *has {
+        Has::Yes => (Some(true), None, None, None),
+        Has::No(why) => (Some(false), Some(why), None, None),
+        Has::Untold(code, why) => (None, None, Some(why), Some(code)),
+        Has::NotSaid => (None, None, None, None),
+    };
+    (of["has"], of["missing"], of["untold"], of["point"]) = (json!(is_there), json!(missing), json!(untold), json!(point));
+    of
 }
 
 fn rule_json(o: &Options, key: &str) -> Value {

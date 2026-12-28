@@ -91,5 +91,6 @@ cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
 ```
 
 - 它显示值、依据的种类、文件和行号、从哪个发行版起成立、文件中旁边的注释，以及它取代了什么。对 `storage`，还会说明是否没有读过该发行版的页面。
+- 依据的种类跟随值：您的文件的 `[evidence]` 说明其自身的值以及它只是继承的规则是如何得知的。内置文件的值保留自己的依据。
 - 键可以是规则（`run.quote`）、节（`storage`）或 Micro Focus 的指令（`CHECKDIV`）。
 - `--json` 以 [JSON](json.md) 给出相同的内容。不能与 `--project` 一起使用，因为项目中各文件的规则可以不同。

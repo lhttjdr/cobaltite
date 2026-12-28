@@ -532,4 +532,4 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 - `release`：値がどのリリースのものか。規則ファイルが加えたリリースなら、そのファイルの名前です。
 - `storage_checked`：そのリリースの記憶域のページを読んだかどうか。キーが `storage` の外のとき、またはバージョンがないときは `null` です。
 - `why`：規則なら一つ、節ならその規則ごとに一つ。値のない規則の `value` は `null` です。`from`：それぞれのファイルの内容で、使われるものが先頭です。`since` はどのリリースからか、`comment` はファイルの中で値に添えられた注釈です。
-- 指令では `key` の代わりに `directive` があり、`from` には `file`、`line`、`page`、`has`（ファイルに記述がなければ `null`）、`missing`（そのリリースにない理由）、`values`（それぞれ `value` と `missing`）が入ります。
+- 指令では `key` の代わりに `directive` があり、`from` には `file`、`line`、`page`、`has`（ファイルに記述がなければ `null`）、`missing`（そのリリースにない理由）、`values` が入ります。そのリリースにあるかどうかをどのページも述べていないときは、`has` が `null`、`untold` が述べられていない内容、`point` がそれを決めるコードになり（[マニュアルに定めのない動作](../unspecified-behaviour.md)）、それ以外では両方とも `null` です。`values` のそれぞれには `value` と、同じ `has`、`missing`、`untold`、`point` があります。
