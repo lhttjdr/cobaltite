@@ -477,8 +477,8 @@ impl<S> Connection<S> {
 
     /// [MF] Whether an OPEN gives 9/065 by the modes alone where another file, also one of another process of the run, has the
     /// path open: see [`crate::one_path`].
-    pub fn is_shared_by_mode(&self) -> bool {
-        self.one_path.as_ref().is_some_and(OnePath::is_by_mode)
+    pub fn looks_at_run_units(&self) -> bool {
+        self.one_path.as_ref().is_some_and(|o| o.is_told)
     }
 
     /// OPEN of the file `name`, before LINAGE is looked at and the status is told, with `locking` if it has that. `Err`: why

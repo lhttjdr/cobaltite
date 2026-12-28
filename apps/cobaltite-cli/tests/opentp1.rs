@@ -973,7 +973,6 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         .collect();
     let (code, out, messages) = p.run_programs(&[], &description, &(made.clone() + &procedure), &others);
     assert_eq!((code, out), (0, format!("{start}{expected}")), "{messages}");
-    let (run, g) = ("the run itself", "the process of the service group G");
     // Micro Focus: the status 9/065, whose second byte is X"41", and the file stays as the other one has it. SORT has none to give
     // it to.
     let answer = |group: &str| format!("{group} 00000\n  0002 [OK        ]\n");
@@ -989,8 +988,7 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         let (code, out, messages) = p.run_programs(&[], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(&format!("opening {file} (STORE) failed with the status 9/065")), "{code} {out}\n{messages}");
     }
-    // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS
-    // (HRLHLHDMSO01U913), it is refused, and so it is with a version or dialect whose rule is another or not told.
+    // With a version or dialect whose rule is another or not told it is refused.
     for (dialect, rules) in [("MF:LEVEL-10", "MF"), ("GC", "GC")] {
         p.run_programs(&[], &description, "", &others);
         p.write("main.cbl", &program(&format!("{made}{}    DISPLAY 'BEFORE'\n{}", mine("UPDT--"), theirs("G", "UPDT--"))));
@@ -999,31 +997,194 @@ fn processes_do_not_share_an_open_file_pcbl0114_hrlhlhcpro01u019_hrlhlhpdfa07_bk
         let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
         assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains("not supported: opening F (") && messages.contains("a file which the run itself has open"), "{dialect}: {code} {out}\n{messages}");
     }
-    let refused = [
-        (mine("UPDT--"), theirs("G", "UPDT--"), "F", run),
-        (mine("UPDT--"), theirs("G", "LOOK--"), "F", run),
-        (mine("LOOK--"), theirs("G", "UPDT--"), "F", run),
-        (mine("LOOK--"), theirs("G", "MAKE--"), "F", run),
-        (theirs("G", "UPDT--"), mine("UPDT--"), "F", g),
-        (theirs("G", "LOOK--"), mine("UPDT--"), "F", g),
-        (theirs("G", "UPDT--"), theirs("H", "UPDT--"), "F", g),
-        (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "FROM-F", run),
-        (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "TO-F", run),
-    ];
-    // The first three cases, I-O and I-O, I-O and INPUT, INPUT and I-O, are only of STORE, which has the last two directives alone: with
-    // MS the COMP items of the other programs would not be binary.
-    let directives: [(&str, &[&str], usize); 3] = [("AUTOLOCK", &["--directives", "AUTOLOCK"], refused.len()), ("FILESHARE", &[], 3), ("MS\"2\"", &[], 3)];
-    for (directive, options, cases) in directives {
+    // Where both can have it open by locks for each record, with AUTOLOCK (HRCDRHCDIR1F), FILESHARE (HRCDRHCDIR36) and MS (HRLHLHDMSO01U913), they have it
+    // together, but OUTPUT (HRLHLHPDFA07). SORT has no locks for records, and is refused. Only STORE has the last two directives: with MS the COMP
+    // items of the other programs would not be binary.
+    let steps = [("", "UPDT--", "00"), ("G", "UPDT--", "00"), ("H", "LOOK--", "00"), ("", "ADDSC1", "00"), ("G", "FINDC1", "00"), ("G", "SHUT--", "00"), ("G", "MAKE--", "9A"), ("", "SHUT--", "00")];
+    let procedure: String = steps.iter().map(|(g, act, _)| if g.is_empty() { mine(act) } else { theirs(g, act) }).collect();
+    for (directive, options) in [("AUTOLOCK", &["--directives", "AUTOLOCK"][..]), ("FILESHARE", &[]), ("MS\"2\"", &[])] {
         let mut others = others.clone();
         if options.is_empty() {
             others[0].insert_str(0, &format!("      $SET {directive}\n"));
         }
-        for (first, last, file, holder) in &refused[..cases] {
-            let (code, out, messages) = p.run_programs(options, &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
-            assert!(code != 0 && out.ends_with("BEFORE\n"), "{directive}: {code} {out}\n{messages}");
-            assert!(messages.contains(&format!("not supported: opening {file} (")) && messages.contains(&format!("a file which {holder} has open: processes of the run (PCBL0114, (9)) can have the same file open only if all of them read it")), "{directive}, {holder}\n{messages}");
-        }
+        // With MS a file which has no other one with it, H for INPUT, shares it too.
+        let (code, out, messages) = p.run_programs(options, &description, &(made.clone() + &procedure), &others);
+        let expected: String = steps.iter().map(|(g, act, status)| format!("{} {} {status}\n{}", &act[..4], &act[4..], if g.is_empty() { String::new() } else { answer(g) })).collect();
+        assert_eq!((code, out), (0, format!("{start}{expected}")), "{directive}: {messages}");
     }
+    let sorts = [
+        (mine("UPDT--"), call("G", "SORT", 0, 10, "SORT"), "OPEN INPUT of the file FROM-F (STORE), which the file F of another process of the run, a run unit of its own, has open I-O: with AUTOLOCK or FILESHARE both can have it open"),
+        (mine("LOOK--"), call("G", "KEEP", 0, 10, "KEEP"), "opening TO-F (STORE) failed with the status 9/065"),
+    ];
+    for (first, last, text) in sorts {
+        let (code, out, messages) = p.run_programs(&["--directives", "AUTOLOCK"], &description, &format!("{made}{first}    DISPLAY 'BEFORE'\n{last}"), &others);
+        assert!(code != 0 && out.ends_with("BEFORE\n") && messages.contains(text), "{code} {out}\n{messages}");
+    }
+}
+
+/// The program STORE, which does with the file F what its parameter tells: four letters and the key of a record. `more` has the actions which only some
+/// clauses have.
+fn keeper(head: &str, organization: &str, clauses: &str, more: &str) -> String {
+    let (kind, reads) = match organization {
+        "INDEXED" => ("INDEXED ACCESS DYNAMIC\n        RECORD KEY K", "READ F"),
+        "RELATIVE" => ("RELATIVE ACCESS DYNAMIC\n        RELATIVE KEY N", "READ F"),
+        _ => ("SEQUENTIAL", "READ F"),
+    };
+    let deletes = if organization == "SEQUENTIAL" { "" } else { "        WHEN 'DELE' DELETE F\n" };
+    head.to_string()
+        + &fixed(&format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. STORE.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'STORE'\n        ORGANIZATION {kind}\n        {clauses}\n        FILE STATUS S.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n   02 K PIC X(2).\n   02 V PIC X(3).\nWORKING-STORAGE SECTION.\n01 S.\n   02 S1 PIC X.\n   02 S2 PIC X.\n01 N PIC 9(4).\nLINKAGE SECTION.\n01 ACT.\n   02 ACT-V PIC X(4).\n   02 ACT-K PIC 9(2).\n\
+             PROCEDURE DIVISION USING ACT.\n    MOVE ACT-K TO N\n    IF ACT-V = 'READ' MOVE SPACES TO R END-IF\n    IF ACT-V NOT = 'SHUT' AND 'FREE' AND 'COMM' AND 'ROLL'\n        MOVE ACT-K TO K\n        MOVE 'new' TO V\n    END-IF\n    EVALUATE ACT-V\n\
+             \x20       WHEN 'MAKE'\n            OPEN OUTPUT F\n            PERFORM VARYING N FROM 1 BY 1 UNTIL N > 3\n                MOVE N(3:2) TO K\n                MOVE 'old' TO V\n                WRITE R\n            END-PERFORM\n            CLOSE F\n\
+             \x20       WHEN 'UPDT' OPEN I-O F\n        WHEN 'LOOK' OPEN INPUT F\n        WHEN 'SHUT' CLOSE F\n        WHEN 'READ' {reads}\n        WHEN 'REWR' REWRITE R\n{deletes}{more}    END-EVALUATE\n\
+             \x20   EVALUATE TRUE\n        WHEN S1 = '9' AND S2 = X'44' DISPLAY ACT ' 9/068'\n        WHEN S1 = '9' AND S2 = X'41' DISPLAY ACT ' 9/065'\n        WHEN ACT-V = 'READ' AND S = '00' DISPLAY ACT ' ' R\n        WHEN OTHER DISPLAY ACT ' ' S\n    END-EVALUATE\n    EXIT PROGRAM.\n"
+        ))
+}
+
+const UNLOCKS: &str = "        WHEN 'FREE' UNLOCK F\n        WHEN 'COMM' COMMIT\n        WHEN 'ROLL' ROLLBACK\n";
+const LOCKS: &str = "        WHEN 'KEEP' READ F WITH LOCK\n        WHEN 'WAIT' READ F WITH WAIT\n";
+const ADDS: &str = "        WHEN 'ADDS' WRITE R\n";
+
+/// Steps of [`keeper`]: the group whose process does it, none for the run itself, what, and what that displays.
+type Steps<'s> = &'s [(&'s str, &'s str, &'s str)];
+
+/// The calls of STORE for the steps, and what they display.
+fn steps_of(steps: Steps) -> (String, String) {
+    let act = |g: &str, act: &str| match g {
+        "" => format!("    MOVE '{act}' TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n"),
+        _ => format!("    MOVE '{act}' TO IN-DATA\n    MOVE 6 TO IN-LEN\n{}", call(g, "STORE", 0, 10, g)),
+    };
+    let shown = |g: &str, act: &str, what: &str| format!("{act} {what}\n{}", if g.is_empty() { String::new() } else { format!("{g} 00000\n  0002 [OK        ]\n") });
+    (steps.iter().map(|(g, a, _)| act(g, a)).collect(), steps.iter().map(|(g, a, what)| shown(g, a, what)).collect())
+}
+
+fn serves() -> String {
+    service("SERVES", &format!("    MOVE A(1:6) TO WS-NAME\n    CALL 'STORE' USING WS-NAME\n{OK}"))
+}
+
+fn of_the_store() -> String {
+    programs(&[("G", "STORE", "SERVES"), ("H", "STORE", "SERVES")]) + "[files]\nSTORE = \"STORE\"\n"
+}
+
+/// All steps have to go as told; with `refused` one more after them is refused with these texts.
+fn locks_of_processes(name: &str, options: &[&str], store: &str, steps: Steps, refused: Option<(&str, &str, &[&str])>) {
+    let p = Place::new(&format!("process-locks-{name}"));
+    let (procedure, shown) = steps_of(steps);
+    let last = refused.map(|(g, act, _)| steps_of(&[(g, act, "")]).0).unwrap_or_default();
+    let (code, out, messages) = p.run_programs(options, &of_the_store(), &(rpc1("OPEN", "OPEN") + &procedure + &last), &[store.to_string(), serves()]);
+    assert_eq!(out, format!("OPEN 00000\n{shown}"), "{name}: {code}\n{messages}");
+    match refused {
+        None => assert_eq!(code, 0, "{name}: {messages}"),
+        Some((_, _, texts)) => assert!(code != 0 && texts.iter().all(|t| messages.contains(t)) && !messages.contains("same run unit"), "{name}: {code}\n{messages}"),
+    }
+}
+
+/// The processes of the client and of the service groups are run units of their own (PCBL0114, (9)) which have a relative or indexed file together
+/// (HRLHLHPDFA07, HRLHLHPDF611): a record which one has locked gives READ, REWRITE and DELETE of another one the status 9/068 (BKFHFHSHAFS010,
+/// BKFHFHSHAFS012, HRLHLHPDFB07, HRLHLHPDF80B). The lock stays when the service program comes back, until the next I/O of its own process, REWRITE too
+/// (BKFHFHSHAFS008), or CLOSE. COMMIT, ROLLBACK (HRLHLHPDF808, HRLHLHPDFB06) and UNLOCK (HRLHLHPDFC0A) free only what their own run unit has locked. Each finds at
+/// once what another one wrote.
+#[test]
+fn record_locks_between_processes_pcbl0114_hrlhlhpdfa07_hrlhlhpdf611_bkfhfhshafs008_bkfhfhshafs010_bkfhfhshafs012_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a() {
+    let automatic: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("H", "LOOK00", "00"),
+        ("", "READ01", "01old"), ("G", "READ01", "9/068"), ("G", "REWR01", "9/068"), ("G", "DELE01", "9/068"), ("H", "READ01", "9/068"),
+        ("G", "READ02", "02old"), ("", "READ03", "03old"), ("G", "READ01", "01old"), ("", "READ02", "02old"), ("", "REWR02", "00"), ("G", "READ02", "02new"),
+        ("H", "READ02", "9/068"), ("G", "ADDS04", "00"), ("H", "READ02", "02new"),
+        ("", "READ04", "04new"), ("G", "COMM00", "00"), ("G", "ROLL00", "00"), ("G", "FREE00", "00"), ("G", "READ04", "9/068"),
+        ("", "COMM00", "00"), ("G", "READ04", "04new"), ("", "FREE00", "00"), ("", "REWR04", "9/068"), ("G", "ROLL00", "00"), ("", "READ04", "04new"),
+        ("", "FREE00", "00"), ("G", "READ04", "04new"), ("G", "SHUT00", "00"), ("", "DELE04", "00"), ("", "READ01", "01old"), ("", "SHUT00", "00"), ("H", "READ01", "01old"), ("H", "READ04", "23"), ("H", "SHUT00", "00"),
+        ("G", "UPDT00", "00"), ("G", "REWR03", "00"),
+    ];
+    let manual: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("G", "KEEP01", "00"), ("", "READ01", "9/068"), ("", "KEEP01", "9/068"), ("", "READ02", "02old"),
+        ("", "FREE00", "00"), ("", "REWR01", "9/068"), ("G", "FREE00", "00"), ("", "REWR01", "00"), ("G", "READ01", "01new"),
+    ];
+    for organization in ["INDEXED", "RELATIVE"] {
+        let of = |head: &str, clauses: &str, more: &str| keeper(head, organization, clauses, more);
+        locks_of_processes(&format!("automatic-{organization}"), &[], &of("", "LOCK MODE IS AUTOMATIC", &[ADDS, UNLOCKS].concat()), automatic, None);
+        locks_of_processes(&format!("autolock-{organization}"), &[], &of("      $SET AUTOLOCK\n", "", &[ADDS, UNLOCKS].concat()), automatic, None);
+        locks_of_processes(&format!("manual-{organization}"), &[], &of("", "LOCK MODE IS MANUAL", &[LOCKS, UNLOCKS].concat()), manual, None);
+    }
+}
+
+/// The same for a record sequential file, whose READ takes the next record and stays before one with 9/068 (HRLHLHPDFB03, HRLHLHPDF611, BKFHFHSHAFS012).
+#[test]
+fn record_locks_of_sequential_files_between_processes_pcbl0114_hrlhlhpdfb03_hrlhlhpdf611_bkfhfhshafs012() {
+    let steps: Steps = &[
+        ("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ00", "01old"), ("G", "READ00", "9/068"), ("", "READ00", "02old"), ("G", "READ00", "01old"), ("G", "REWR01", "00"),
+        ("G", "READ00", "9/068"), ("", "SHUT00", "00"), ("G", "READ00", "02old"), ("", "LOOK00", "00"), ("", "READ00", "01new"),
+    ];
+    locks_of_processes("sequential", &[], &keeper("", "SEQUENTIAL", "LOCK MODE IS AUTOMATIC", UNLOCKS), steps, None);
+}
+
+/// READ WITH WAIT (HRLHLHPDFB03) and RETRYLOCK (HRCDRHCDIR5P) of a record which another process has locked are refused, as that one goes on only when
+/// this one gives back control. What no page settles is asked as inside a run unit, UFI033 at the OPEN, UFI034 and UFI035 at the record, and names the
+/// other process. UFI036 is not: UNLOCK frees what its own run unit has locked (HRLHLHPDFC0A).
+#[test]
+fn what_is_refused_of_locks_between_processes_hrlhlhpdfb03_hrcdrhcdir5p_ufi033_ufi034_ufi035_pcbl0114() {
+    let manual = keeper("", "INDEXED", "LOCK MODE IS MANUAL", LOCKS);
+    let both = [("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00")];
+    let with = |more: Steps<'static>| [&both[..], more].concat();
+    let process = "a file of another process of the run (PCBL0114, (9))";
+    let waits: &[&str] = &["WITH WAIT: ", process, "has locked it, which cannot free it while the READ waits"];
+    locks_of_processes("wait-service", &[], &manual, &with(&[("", "KEEP01", "00")]), Some(("G", "WAIT01", waits)));
+    locks_of_processes("wait-client", &[], &manual, &with(&[("G", "KEEP01", "00"), ("", "WAIT02", "00")]), Some(("", "WAIT01", waits)));
+    let retries = keeper("      $SET AUTOLOCK RETRYLOCK\n", "RELATIVE", "", "");
+    locks_of_processes("retry", &[], &retries, &with(&[("", "READ01", "01old")]), Some(("G", "READ01", &["RETRYLOCK", process])));
+
+    let sharing = keeper("", "INDEXED", "SHARING WITH ALL OTHER", "");
+    let other = "which the file F of another process of the run, a run unit of its own, has open I-O";
+    locks_of_processes("sharing", &[], &sharing, &both[..2], Some(("G", "UPDT00", &["UFI033", other])));
+    locks_of_processes("sharing-accepted", &["--unspecified", "UFI033=unguaranteed"], &sharing, &with(&[("", "READ01", "01old"), ("G", "REWR01", "00"), ("", "READ01", "01new")]), None);
+    let automatic = keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", "");
+    let failed = with(&[("", "READ01", "01old"), ("", "READ09", "23")]);
+    locks_of_processes("failed", &[], &automatic, &failed, Some(("G", "READ01", &["UFI035", "as it is not known whether", process])));
+    let accepted = [&failed[..], &[("G", "READ01", "01old")]].concat();
+    locks_of_processes("failed-accepted", &["--unspecified", "UFI035=unguaranteed"], &automatic, &accepted, None);
+
+    let ignores = keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", "        WHEN 'IGNO' READ F WITH IGNORE LOCK\n");
+    let ignored = with(&[("", "IGNO01", "00")]);
+    locks_of_processes("ignored", &[], &ignores, &ignored, Some(("G", "READ01", &["UFI034", "as it is not known whether", process])));
+    locks_of_processes("ignored-accepted", &["--unspecified", "UFI034=unguaranteed"], &ignores, &[&ignored[..], &[("G", "READ01", "01old")]].concat(), None);
+
+    // In a version before the locks inside a run unit (HRFLRHEXFH1W) there are none here either.
+    let p = Place::new("process-locks-early");
+    p.run_programs(&[], &of_the_store(), &(rpc1("OPEN", "OPEN") + &steps_of(&both[..]).0), &[automatic, serves()]);
+    let arguments: Vec<&str> = RUN.iter().map(|a| if *a == "MF" { "MF:LEVEL-12" } else { *a }).chain(["--rules", "MF", "p0.cbl", "p1.cbl"]).collect();
+    let (code, out, messages) = shown(p.command(&arguments).output().unwrap());
+    assert!(code != 0 && out == format!("OPEN 00000\n{}", steps_of(&both[..2]).1) && messages.contains(other) && messages.contains("which are not done here"), "{code} {out}\n{messages}");
+
+    // Two descriptions of a sequential file which differ, in the program of the service.
+    let p = Place::new("process-locks-differ");
+    let store = keeper("", "SEQUENTIAL", "LOCK MODE IS AUTOMATIC", "");
+    let other_store = store.replace("PROGRAM-ID. STORE", "PROGRAM-ID. STORE2").replace("V PIC X(3)", "V PIC X(4)");
+    let (procedure, shown) = steps_of(&both[..2]);
+    let last = steps_of(&[("G", "UPDT00", "")]).0;
+    let sources = [store, serves().replace("CALL 'STORE'", "CALL 'STORE2'"), other_store];
+    let (code, out, messages) = p.run_programs(&[], &of_the_store(), &(rpc1("OPEN", "OPEN") + &procedure + &last), &sources);
+    assert!(code != 0 && out == format!("OPEN 00000\n{shown}") && messages.contains(other) && messages.contains("the two do not describe its records in the same way"), "{code} {out}\n{messages}");
+}
+
+/// Another run beside one with two processes which have the file open: it finds the locks of both (BKFHFHSHAFS012), and what they left open is written at the end of
+/// the run (HRLHLHCPRO01U019).
+#[test]
+fn another_run_beside_two_processes_bkfhfhshafs012_hrlhlhcpro01u019() {
+    let p = Place::new("process-locks-run");
+    let sources = [keeper("", "INDEXED", "LOCK MODE IS AUTOMATIC", ""), serves()];
+    let (procedure, shown_first) = steps_of(&[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ01", "01old"), ("G", "REWR03", "00"), ("G", "READ02", "02old")]);
+    let description = of_the_store();
+    let accepts = description.replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1);
+    let (first, out) = p.waiting_with(&accepts, &(rpc1("OPEN", "OPEN") + &procedure + WAIT), &sources);
+    assert_eq!(out, format!("OPEN 00000\n{shown_first}"));
+    let (procedure, shown_second) = steps_of(&[("", "UPDT00", "00"), ("", "READ01", "9/068"), ("", "READ02", "9/068"), ("", "READ03", "03new")]);
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &sources);
+    assert_eq!((code, out), (0, shown_second), "{messages}");
+    assert_eq!(first.end().0, 0);
+    let (procedure, shown_last) = steps_of(&[("", "UPDT00", "00"), ("", "READ01", "01old"), ("", "READ02", "02old"), ("", "READ03", "03new")]);
+    let (code, out, messages) = p.run_programs(&[], &description, &procedure, &sources);
+    assert_eq!((code, out), (0, shown_last), "{messages}");
 }
 
 /// A service program is a branch of the client's transaction (PCBL0030): INFO gives 00001, and
@@ -2282,9 +2443,16 @@ const WAIT: &str = "    DISPLAY 'WAITS'\n    ACCEPT WS-NAME\n";
 impl Place {
     /// Starts a run of `procedure`, up to its first [`WAIT`], with what it displayed.
     fn waiting(&self, procedure: &str) -> (Waiting, String) {
-        self.write("first.toml", &files().replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1));
+        self.waiting_with(&files().replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1), procedure, &[])
+    }
+
+    /// The same with this description, which takes ACCEPT from the standard input, and other programs.
+    fn waiting_with(&self, description: &str, procedure: &str, others: &[String]) -> (Waiting, String) {
+        self.write("first.toml", description);
         self.write("first.cbl", &program(procedure));
-        let arguments: Vec<&str> = RUN[..5].iter().copied().chain(["first.toml", "first.cbl"]).collect();
+        let names: Vec<String> = (0..others.len()).map(|i| format!("f{i}.cbl")).collect();
+        others.iter().zip(&names).for_each(|(text, name)| self.write(name, text));
+        let arguments: Vec<&str> = RUN[..5].iter().copied().chain(["first.toml", "first.cbl"]).chain(names.iter().map(String::as_str)).collect();
         let mut child = self.command(&arguments).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
         let out = std::io::BufReader::new(child.stdout.take().unwrap());
         let mut run = Waiting(child, out);

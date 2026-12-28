@@ -446,7 +446,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **分别启动的两个运行**只有在双方都只读取时，才能同时使用同一个 DAM 文件或 TAM 表。
   - 一个运行更新某个文件，或为更新而锁定它时，另一个运行对该文件数据的任何使用都在调用处被拒绝，消息中有 `which another run has: separate runs can have it together only as long as all of them read it`。更新另一个运行正在读取的文件也同样被拒绝。该调用什么都不做。被拒绝的运行失败：它尚未提交的内容不会进入文件，已写入 `recoverable = false` 的 DAM 文件的块则保留。
   - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
-  - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行对这样的文件执行 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
+  - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
   - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
   - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
@@ -476,7 +476,11 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **无应答的 RPC**（C = 1）也执行它，就在 CALL 处执行，所以它显示的内容总在同一位置。它没有应答区，也没有长度。
 - **一个服务组是一个单独的进程**（PCBL0114，(9)）：其程序有自己的存储、EXTERNAL 记录和文件。存储从一次服务保留到下一次，INITIAL 程序除外（PCBL0030）。它的文件在运行结束时关闭。
 - **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 且需要对每条记录加锁时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+  - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，凡是一个运行单元之内可以同时打开的情况，各进程也可以同时打开该文件，并相互锁定记录：一个进程锁定的记录，另一个进程得 9/068（见 [execution.md](../../dialects/compatibility/execution.md)）。
+  - 服务程序返回后，锁仍然保留。该进程自己对该文件的下一次 I/O、`UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` 会释放它；其他进程的操作不释放任何锁。
+  - 对另一个进程已锁定的记录执行 `READ WITH WAIT`，或在 `RETRYLOCK` 下执行 `READ`，会被拒绝：那个进程要等这个进程交还控制才能继续，所以会永远等待。不使用它们时，状态为 9/068。
+  - 在这些设置下，对另一个进程以写方式打开的文件执行带 `USING` 的 `SORT` 会被拒绝。
 - **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。
 - **事务。**作为客户端事务的一部分被调用时，它是该事务的一个分支：INFO 得 00001，BEGIN 和其他结束事务的请求得 00905，U-ROLL 得 00000，之后该事务只能回滚（PCBL0139 至 PCBL0145）。否则它在事务之外，可以有自己的事务。
 - **在已经只能回滚的事务中的 CALL** 与其他 CALL 一样执行服务并得 00000。这是我们的读法：PCBL0114 没有为此给出别的状态码。

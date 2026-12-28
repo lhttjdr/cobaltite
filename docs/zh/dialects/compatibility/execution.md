@@ -826,7 +826,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - 规则来自共享模式（HRLHLHCPRO01U019、BKFHFHSHAFS002）和 `OPEN` 的表（HRLHLHPDFA07）：适用于同一程序的文件、运行单元中其他程序的文件，以及 `SORT` 和 `MERGE` 的 `USING` 和 `GIVING`。
-- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用可能需要对每条记录加锁的 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，两个进程之间的这类 `OPEN` 被拒绝，双方都是 `INPUT` 时除外。
+- 这是文件的使用者之间的规则（BKFHFHSHAFS002），所以在带有 OpenTP1 服务程序的运行中，各进程之间也适用（[input.md](../../using/input/README.md#opentp1)）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，两个进程与一个运行单元的两个文件一样，可以同时打开该文件，并对每条记录加锁。
 - 状态的第二个字节是数字 65，即 X"41"（BKFHFHSHAFS012）。没有 `FILE STATUS` 和声明部分时，运行以 `failed with the status 9/065` 结束。
 - 同一路径指磁盘上的同一文件：符号链接、硬链接、路径的其他写法，以及都在 `LPT1` 上的两个无名打印机也算在内。`/dev/null` 这样的设备不算，因为它不保存记录。
 - 另一个文件 `CLOSE` 之后，或其程序被 `CANCEL` 之后，`OPEN` 成功。`EXTERNAL` 文件对所有程序是同一个文件，所以第二次 `OPEN` 的状态是 41。不存在的 `OPTIONAL` 文件以 `INPUT` 打开时没有打开任何文件；`I-O` 和 `EXTEND` 会创建它，之后它与其他文件一样处于打开状态。
@@ -881,7 +881,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
 
 ### Micro Focus 的记录锁
 
-一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。两个运行之间，记录顺序文件、相对文件和索引文件都有记录锁（[两个运行](#两个运行使用同一个-micro-focus-相对文件或索引文件)）。OpenTP1 的各进程之间，以及带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：需要记录锁的第二个 `OPEN` 被拒绝。
+一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，它们相互锁定记录，在 `run`、Java 和编译后的程序中都是如此。对另一个文件已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012）。两个运行之间，记录顺序文件、相对文件和索引文件都有记录锁（[两个运行](#两个运行使用同一个-micro-focus-相对文件或索引文件)）。在 `run` 中，从相同的版本起，OpenTP1 的各进程之间也有记录锁。每个进程是一个单独的运行单元（PCBL0114，(9)）：`COMMIT`、`ROLLBACK` 和 `UNLOCK` 不影响其他进程的锁（HRLHLHPDF808、HRLHLHPDFB06、HRLHLHPDFC0A），所以只在一个进程之内才询问 `UFI036`；会等待另一个进程的 `READ` 被拒绝。带 `USING` 的 `SORT` 或 `MERGE` 没有记录锁：需要记录锁的第二个 `OPEN` 被拒绝。
 
 以 `I-O` 打开的文件中，锁定记录的是下列语句；以 `INPUT` 打开的文件不锁定记录：
 
