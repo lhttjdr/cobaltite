@@ -720,11 +720,11 @@ impl Grammars {
     /// time: the keywords in a scope asked it of the same nodes again and again (3.3 million
     /// calls while the 121 scopes of Micro Focus were read).
     pub fn can_match_empty_inputs(&self, p: P) -> bool {
-        match self.starts_cache.can_match_empty.get(p) {
-            Some(cell) => *cell.get_or_init(|| self.can_match_empty_guarded(p, &mut FastSet::default())),
-            // Not there yet, while the grammars are built.
-            None => self.can_match_empty_guarded(p, &mut FastSet::default()),
-        }
+        *self.starts_cache.can_match_empty[p].get_or_init(|| {
+            #[cfg(test)]
+            kept_tests::COMPUTED.set(kept_tests::COMPUTED.get() + 1);
+            self.can_match_empty_guarded(p, &mut FastSet::default())
+        })
     }
 
     fn can_match_empty_guarded(&self, p: P, visiting: &mut FastSet<P>) -> bool {
@@ -1160,6 +1160,8 @@ impl GrammarsBuilder {
             starts_cache: StartsCache::default(),
         };
         gs.optimized = vec![None; n];
+        // The optimizer asks these for the same nodes again and again.
+        gs.starts_cache.can_match_empty.resize_with(n, OnceLock::new);
         normalise_texts(&mut gs);
         if self.optimize {
             for p in choices {
@@ -1169,7 +1171,10 @@ impl GrammarsBuilder {
         let n = gs.nodes.len();
         gs.optimized.resize(n, None);
         gs.keywords_in_scope = (0..n).map(|_| OnceLock::new()).collect();
+        // What a node can match does not depend on the optimizer, so the answers stay.
+        let kept = std::mem::take(&mut gs.starts_cache.can_match_empty);
         gs.starts_cache = StartsCache::new(n);
+        gs.starts_cache.can_match_empty = kept;
         for node in &gs.nodes {
             match node {
                 Node::Keyword { word: t, .. } | Node::Number { text: t, .. } | Node::Token { text: t, .. } => {
@@ -1451,6 +1456,7 @@ fn dispatch_table(gs: &mut Grammars, g: Gid, ps: &[P]) -> P {
 fn push_node(gs: &mut Grammars, n: Node) -> P {
     gs.nodes.push(n);
     gs.optimized.push(None);
+    gs.starts_cache.can_match_empty.push(OnceLock::new());
     gs.nodes.len() - 1
 }
 
@@ -1489,6 +1495,48 @@ fn optimize_node(gs: &mut Grammars, p: P) {
     gs.optimized[p] = replacement;
 }
 
+
+#[cfg(test)]
+mod kept_tests {
+    use super::dsl::*;
+    use super::*;
+    use std::cell::Cell;
+
+    thread_local! {
+        /// How often it was worked out whether a node can match nothing.
+        pub static COMPUTED: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// Whether a node can match nothing is worked out once, also while the grammars are built, and it is
+    /// what it is without the optimizer.
+    #[test]
+    fn whether_a_node_can_match_nothing_is_worked_out_once() {
+        let build = |optimize: bool| {
+            let mut b = GrammarsBuilder::new().optimize(optimize);
+            let g = b.grammar("g", Box::new(BasicBehavior { namespace: "g".into(), case_sensitive: false }));
+            b.simple_rule(g, "empty", optional(vec![keyword("A")]));
+            b.simple_rule(g, "full", seq(vec![r("empty"), keyword("B")]));
+            b.simple_rule(g, "again", choice(vec![r("again"), r("empty")]));
+            for i in 0..20 {
+                let own = keyword(&format!("K{i}"));
+                b.simple_rule(g, &format!("choice{i}"), choice(vec![own, r("full"), seq(vec![r("full"), r("empty")]), r("again")]));
+            }
+            b.finish().unwrap()
+        };
+        COMPUTED.set(0);
+        let g = build(true);
+        let asked = g.starts_cache.can_match_empty.iter().filter(|c| c.get().is_some()).count();
+        assert!(asked > 20, "the optimizer asks: {asked}");
+        assert_eq!(COMPUTED.get(), asked);
+
+        let plain = build(false);
+        for (name, &p) in &g.grammars[0].rules {
+            assert_eq!(g.can_match_empty_inputs(p), plain.can_match_empty_inputs(plain.grammars[0].rules[name]), "{name}");
+        }
+        let empty = |name: &str| g.can_match_empty_inputs(g.rule("g", name).unwrap());
+        assert!(empty("empty") && !empty("full") && empty("again"));
+    }
+}
 
 #[cfg(test)]
 mod needed_tests {
