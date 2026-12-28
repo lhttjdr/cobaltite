@@ -9,7 +9,7 @@ owner: docs-writer
 size: L
 estimate_h: 4.0
 actual_min: 0
-progress: 0
+progress: 20
 depends: []
 started: 2026-12-29 00:54
 updated: 2026-12-29 00:54
@@ -39,6 +39,7 @@ Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code i
 
 ## Log
 - 2026-12-29 00:54 docs-writer: started; the test of the tables first, then pages a to h
+- 2026-12-29 (after 00:54) docs-writer: test df34620f3 (design_cases, 3 passed); page a files-between-runs committed, 74 rows. Two defects seen by a run of the main build: a foreign `<name>.cobaltite-records` is deleted by keyed I-O; an unreadable one is taken as none
 
 ## Result
 

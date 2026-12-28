@@ -4,7 +4,7 @@
 # What a review would return and a machine can find, before a commit goes to review. It looks at the
 # commits since <base> (default main; for a branch cut from a batch, the commit it was cut from), and
 # tells only of what they add. Run it in the worktree, with everything committed:
-#   flock /tmp/cobaltite-build.lock tools/dev/precheck.sh
+#   tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
 #
 #   commit   nothing is left uncommitted: what is checked is what the reviewer gets
 #   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;

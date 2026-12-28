@@ -33,6 +33,9 @@ Area: Pro*COBOL static and dynamic SQL against a real Oracle database: input and
 ## Log
 - 2026-12-29 00:51 procobol-engineer: started
 
+- 2026-12-29 01:09 procobol-engineer: 113 programs with expected results written from the guide (numbers, characters, indicators, host tables, cursors, SQLCA, dynamic SQL), runner and an OCI probe ready; none run at the database yet. i-05e0c71f4d977f67c does not answer since 00:57 (load 958, 2 GB free at 00:59, a merge test in ~/t and ~/t-release)
+
 ## Result
 
 ## Notes for others
+- 2026-12-29 01:09: i-05e0c71f4d977f67c times out during the ssh banner exchange (out of memory). T0870 waits for it or needs another machine with Oracle.

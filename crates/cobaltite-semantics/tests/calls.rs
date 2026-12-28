@@ -108,6 +108,9 @@ fn the_programs_an_item_names() {
     unknown("", "MOVE L TO X. CALL X.", "X is given the value of L, and L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION");
     unknown("", "MOVE 'A' TO W. STRING W 'B' DELIMITED BY SIZE INTO X. CALL X.", "X is set by STRING");
     unknown("", "CALL 'SUB' USING X. CALL X.", "X is passed to a program, which may change it");
+    // [MF] The program can change the item after RETURNING (HRLHLHDPF602).
+    let m = model(&program("MAIN", "", "", "CALL 'S' RETURNING W. CALL W."), Dialect::MicroFocus);
+    assert!(m.programs[0].issues.iter().any(|i| i.text == "the programs which W names are not all known: W is passed to a program, which may change it; it can name SUB"), "{:?}", m.programs[0].issues);
     unknown("01 Z PIC X(8) VALUE ZERO.", "MOVE Z TO X. CALL X.", "X is given the value of Z, and the VALUE of Z is not an alphanumeric literal");
     assert_eq!(of("", "CALL L.").1, ["the programs which L names are not known: L is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"]);
 }
@@ -665,4 +668,114 @@ fn literal_names_with_a_prefix() {
     let p = &m.programs[0];
     assert!(p.calls.iter().all(|c| c.to == ["SUB"]), "{:?}", p.calls.iter().map(|c| &c.to).collect::<Vec<_>>());
     assert!(p.issues.iter().all(|i| i.id != remarks::UNKNOWN_PROGRAM), "{:?}", p.issues.iter().map(|i| &i.text).collect::<Vec<_>>());
+}
+
+/// [MF] The item after RETURNING of a CALL has the storage of that in the header of the called program (HRLHLHDPF602), so what
+/// that program does with it decides, as for an argument by reference. Without RETURNING in its header it gives the item a value
+/// (HRLHLHPDF804). GIVING in the header is RETURNING, and no parameter.
+#[test]
+fn what_is_done_with_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804() {
+    let of = |caller: &str, using: &str, sub: &str| findings_of(Dialect::MicroFocus, caller, P, using, sub);
+    let set = "MOVE 1 TO A. CALL 'SUB' RETURNING A.";
+    let shown = "CALL 'SUB' RETURNING A. DISPLAY A.";
+    for header in [" RETURNING P", " GIVING P"] {
+        assert_eq!(of(set, header, "DISPLAY P. MOVE 2 TO P."), [] as [&str; 0], "{header}");
+        assert_eq!(of(set, header, "MOVE 2 TO P."), [UNUSED], "{header}");
+        assert_eq!(of(shown, header, "MOVE 2 TO P."), [] as [&str; 0], "{header}");
+        assert_eq!(of(shown, header, "DISPLAY P."), ["A is used by SUB, but never given a value"], "{header}");
+        assert_eq!(of(shown, header, "GOBACK."), ["A is used, but never given a value"], "{header}");
+    }
+    assert_eq!(of(&set.replace("RETURNING", "GIVING"), " RETURNING P", "MOVE 2 TO P."), [UNUSED]);
+    assert_eq!(of(set, "", "MOVE 2 TO RETURN-CODE."), [UNUSED]);
+    assert_eq!(of(shown, "", "MOVE 2 TO RETURN-CODE."), [] as [&str; 0]);
+    // By a name in an item.
+    assert_eq!(of("MOVE 1 TO A. CALL W RETURNING A.", " RETURNING P", "MOVE 2 TO P."), [UNUSED]);
+    // Beside an argument, which keeps its place.
+    assert_eq!(of("MOVE 1 TO A. MOVE 1 TO B. CALL 'SUB' USING B RETURNING A.", " USING Q RETURNING P", "DISPLAY P. MOVE 2 TO Q."), ["B is given a value, but it is never used"]);
+    // The program passes its item on, as the item after RETURNING or as an argument.
+    let on = |call: &str, last: &str, header: &str| {
+        let files = [("MAIN", "", set), ("SUB", " RETURNING P", call), ("SUB2", header, last)].map(|(name, using, procedure)| units_of(&program(name, P, using, procedure), Dialect::MicroFocus));
+        link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    for (call, header) in [("CALL 'SUB2' RETURNING P.", " RETURNING Q"), ("CALL 'SUB2' USING P.", " USING Q")] {
+        assert_eq!(on(call, "DISPLAY Q.", header), [] as [&str; 0], "{call}");
+        assert_eq!(on(call, "MOVE 2 TO Q.", header), [UNUSED], "{call}");
+        // A program which is not known may read it.
+        assert_eq!(on(&call.replace("SUB2", "OTHER"), "GOBACK.", ""), [] as [&str; 0], "{call}");
+    }
+    // Other dialects: only given a value, which is said without the other program.
+    assert_eq!(findings_of(Dialect::Ibm, set, P, " RETURNING P", "DISPLAY P. MOVE 2 TO P."), [] as [&str; 0]);
+    assert!(model(&program("MAIN", "", "", set), Dialect::Ibm).programs[0].issues.iter().any(|i| i.text == UNUSED));
+}
+
+/// [MF] The item after RETURNING keeps its value where the program gives its own none, on some path or at all, or only a part
+/// (HRLHLHDPF602); the program can use its item by another name; and the item can be an argument as well.
+#[test]
+fn item_after_returning_in_part_and_by_other_names_hrlhlhdpf602() {
+    let of = |caller: &str, linkage: &str, using: &str, sub: &str| findings_of(Dialect::MicroFocus, caller, linkage, using, sub);
+    let set = "MOVE 1 TO A. CALL 'SUB' RETURNING A.";
+    let shown = "MOVE 1 TO A. CALL 'SUB' RETURNING A. DISPLAY A.";
+    let group = "01 P.\n 05 P1 PIC 9(2).\n 05 P2 PIC 9(2).";
+    let over = "01 P PIC 9(4).\n01 X REDEFINES P PIC X(4).";
+    for (linkage, sub) in [(P, "IF V = 1 MOVE 2 TO P."), (P, "GOBACK."), (group, "MOVE 2 TO P1.")] {
+        assert_eq!(of(shown, linkage, " RETURNING P", sub), [] as [&str; 0], "{sub}");
+        assert_eq!(of(set, linkage, " RETURNING P", sub), [UNUSED], "{sub}");
+    }
+    for (linkage, sub, expected) in [
+        (over, "DISPLAY X.", &[][..]), (over, "MOVE 'AB' TO X.", &[UNUSED]), (group, "DISPLAY P1.", &[]), (P, "DISPLAY P(1:2).", &[]), (P, "MOVE '12' TO P(1:2).", &[UNUSED]),
+    ] {
+        assert_eq!(of(set, linkage, " RETURNING P", sub), expected, "{sub}");
+    }
+    let twice = "MOVE 1 TO A. CALL 'SUB' USING A RETURNING A.";
+    assert_eq!(of(twice, P, " USING Q RETURNING P", "DISPLAY Q. MOVE 2 TO P."), [] as [&str; 0]);
+    assert_eq!(of(twice, P, " USING Q RETURNING P", "MOVE 2 TO P."), [UNUSED]);
+}
+
+/// [MF] What no page tells is not taken as known: the call convention 1024 with RETURNING in only one of the CALL and the
+/// header, where it is the first parameter (HHMXCHMIXL19; UCA018); different conventions, by which "the COBOL system may
+/// become corrupt" (HRLHLHPDF804; UCA019); an ENTRY of a program whose header has RETURNING; and which of two programs of one
+/// name is called.
+#[test]
+fn unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804() {
+    let of = |sets: [&str; 2], caller: &str, using: &str, sub: &str| {
+        let files = [("MAIN", "", caller, sets[0]), ("SUB", using, sub, sets[1])]
+            .map(|(name, using, procedure, set)| units_of(&format!("{set}{}", program(name, P, using, procedure)), Dialect::MicroFocus));
+        link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    let returning = "MOVE 1 TO A. CALL 'SUB' RETURNING A.";
+    let using = "MOVE 1 TO A. CALL 'SUB' USING A.";
+    for (sets, caller, header, is_known) in [
+        ([first, first], returning, " RETURNING P", true),
+        ([first, first], returning, " USING P", false),
+        ([first, first], returning, "", false),
+        ([first, ""], returning, " RETURNING P", false),
+        (["", first], returning, " RETURNING P", false),
+        (["", first], returning, "", false),
+        (["", ""], using, " USING P RETURNING Q", true),
+        ([first, first], using, " USING P RETURNING Q", false),
+        ([first, first], using, " USING P", true),
+    ] {
+        let expected: &[&str] = if is_known { &[UNUSED] } else { &[] };
+        assert_eq!(of(sets, caller, header, "MOVE 2 TO P."), expected, "{sets:?} {caller}{header}");
+    }
+    let entry = "MOVE 2 TO P. GOBACK. ENTRY 'E2'. MOVE 3 TO RETURN-CODE. GOBACK.";
+    assert_eq!(of(["", ""], "MOVE 1 TO A. CALL 'E2' RETURNING A.", " RETURNING P", entry), [] as [&str; 0]);
+    assert_eq!(of(["", ""], "MOVE 1 TO A. CALL 'E2' RETURNING A.", " USING P", entry), [UNUSED]);
+    let files = [("MAIN", "", returning), ("SUB", " RETURNING P", "MOVE 2 TO P."), ("SUB", "", "GOBACK.")]
+        .map(|(name, using, procedure)| units_of(&program(name, P, using, procedure), Dialect::MicroFocus));
+    assert_eq!(link(&files)[0].len(), 0);
+}
+
+/// A call prototype tells how a program is described, not what it does ("In a call prototype the Procedure Division is never
+/// executed", HRLHLHPDF601).
+#[test]
+fn prototype_does_not_tell_what_is_done_hrlhlhpdf601() {
+    let prototype = "PROGRAM-ID. SUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC 9(4).\nPROCEDURE DIVISION HEADER.\nEND PROGRAM SUB.\n";
+    for (header, phrase) in [("RETURNING P", "RETURNING A"), ("USING P", "USING A")] {
+        let main = program("MAIN", "", "", &format!("MOVE 1 TO A. CALL 'SUB' {phrase}. STOP RUN."));
+        let units = units_of(&format!("{}{main}", prototype.replace("HEADER", header)), Dialect::MicroFocus);
+        let found: Vec<String> = link(&[units])[0].iter().map(|f| f.text.clone()).collect();
+        assert_eq!(found, [] as [&str; 0], "{header}");
+    }
 }
