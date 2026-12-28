@@ -160,3 +160,4 @@ batch	task	first review	cause of each return
 294	T0893	pass	point 4, by reading; tests not run
 294	T0695	return	second look: only the data of one test case (IXF-133); no third look
 294	T0934	return	a choice between two pages not registered, unclear message, a point tested only at the default, no second program or copybook, affected groups missing
+294	T1037	return	compiled programs still cut the status to 8 bits on Windows

@@ -2,7 +2,7 @@
 id: T1037
 title: Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct
 short: Windows 上另外 5 个测试失败
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -40,3 +40,25 @@ GitHub run 52384149347 (Windows, batch 292), saved in ~/.cobaltite/logs/win-292.
 To run: written_files, json, call_cases, copybooks, flow_trace, design_cases, manual_pages, docs_contents, micro_focus_conventions (status guide), precheck.
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+T1037, review by reading: **RETURN. One must-fix: compiled programs still cut the status to 8 bits.**
+
+**Must-fix**
+1. crates/cobaltite-native/src/lib.rs:565 ends with `ctx.exit(code as u8 as i32)`, and the patch does not touch it. On Windows a compiled program with RETURN-CODE 300 ends with 44, and one with -1 ends with 255.
+   - status.md (en, zh, ja), design/calls.md and the seven `windows <n>` cases all say compiled programs give the whole number.
+   - The Windows log could not show it: before, the cases expected 44, which compiled programs gave.
+   - Remedy: `ctx.exit(code)`; UNIX cuts the number itself. Then name compiled programs in status.md under "Who is affected" and in the column of the old result: today both name only `run`.
+
+**Minor**
+2. targets.rs, `checked`: `to_string_lossy` gives two Linux names that differ only in bytes that are not UTF-8 one text, so two files are taken as one (older defect). Compare the `OsString`, and lower case only on Windows and macOS.
+3. written-files.md (en, zh, ja) does not tell the old result: `export -o out --index ./out/calls.csv` ended with 0 and the table took the place of the index (I ran it on the older main binary). One sentence is enough.
+
+**Right**
+- `place`: `.`, `..`, separators, links, absolute paths, upper and lower case, and a folder that is not there yet. An index named by a link to a table not yet written lost nothing in my run on the older binary.
+- Every command that writes several files at once calls `targets::checked`: java, probe, export, parse, the coverage report, `test`. `compile` writes one file per call.
+- `run` and `run --json`: the whole i32 on Windows, set only when the program returned; errors keep 3. Linux is unchanged. Java gives the whole number (Windows log).
+- `cobaltite test` has its own exit codes and does not use this path. I found no CALL "SYSTEM" path that this changes, and CICS programs end through the same two places as others.
+- UFI015: told. docs/using/input/README.md says the refusal is for UNIX and does not apply on Windows; unspecified-behaviour.md also names UNIX.
+- json.md and the table in status.md agree in the three languages, and json.rs checks the table for `run`.

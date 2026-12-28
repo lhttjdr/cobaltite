@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 5
@@ -11,10 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1020-library-told
 branch: t1020-library-told
 depends: []
 claims: [crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-java, crates/cobaltite-graph, crates/cobaltite-interp, crates/cobaltite-lint, apps/cobaltite-cli]
-progress: 20
-actual_min: 8
+progress: 70
+actual_min: 33
 started: 2026-12-29 07:36
-updated: 2026-12-29 07:51
+updated: 2026-12-29 08:16
 batch: 294
 ---
 
@@ -27,13 +27,24 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
 - 2026-12-29 07:36 runtime-engineer: started; worktree from batch293 (6297cc619); case table first, no code.
 - 2026-12-29 07:44 runtime-engineer: tried with target/debug/cobaltite of 00:53 and cobc 3.2; case table (84 rows: 54 defect, 29 no-test, 1 unsettled) in design/cases/library-routines.tsv, page design/library-routines.md, searches and cobc measurements in docs/evidence/README.md of the worktree, uncommitted. Only a script of mine checked them, not cargo test design_cases. calls.tsv is T0869's, so the table is a file of its own. Progress 20 %: step 1 of the brief. Blocked: the table waits for its review.
 - 2026-12-29 07:44 runtime-engineer: size S is too small, it is M: list of names, three ways, check, lint, graph, guide in three languages. About 4 h are left, by T0877 and T0879 (249 and 198 min), which also changed all ways.
+- 2026-12-29 08:16 runtime-engineer: table reworked (135 rows), code, tests, guide page and docs written by the changed rule. Nothing compiled, no cargo test run; tried with the binary of 00:53 only that the 87 programs of the cases parse and what they did before. Uncommitted in the worktree and saved as patches. Blocked: needs a pool machine, and T0883 for calls.rs of cobaltite-java.
 
 ## Time
 
 - 2026-12-29 07:36 → 2026-12-29 07:44 runtime-engineer (8 min)
-- 2026-12-29 07:51 → (open) runtime-engineer
+- 2026-12-29 07:51 → 2026-12-29 08:16 runtime-engineer (25 min)
 
 ## Result
+
+Written, not compiled and not tested. Patches, from 6297cc619:
+
+- `~/.cobaltite/patches/T1020/main.patch`: all but the next.
+- `~/.cobaltite/patches/T1020/java-calls.patch`: `crates/cobaltite-java/src/calls.rs` and `apps/cobaltite-cli/tests/library_routines_java.rs`. Both go into one commit: the table names the Java test, and without this part Java still takes ON EXCEPTION silently though the warning says otherwise.
+- On batch293 at 6392beb6e both apply; only the index lines in `docs/README.md` (en, zh, ja) conflict.
+
+Parts: `design/library-routines.md`. For users, with old and new results: `docs/using/library-routines.md`.
+
+To run on a machine: `cargo check --locked --workspace --tests`; `-p cobaltite-rules`; `-p cobaltite-cli --test library_routines --test library_routines_java --test graph --test graph_cases --test check_for --test lint --test unit_test --test json --test scan --test call_cases --test three_ways`; `-p cobaltite-semantics -p cobaltite-interp -p cobaltite-java -p cobaltite-native -p cobaltite-graph -p cobaltite-lint`.
 
 ## Notes for others
 
@@ -43,6 +54,14 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
   3. The list is longer than the 229: MF_CLIENT_STATE_* (7), mFFH and MFFH_MODIFY_* (3), and the C$, M$ and I$ routines in the contents of VC 11.0 ja. Taken in.
   4. A CALL which is not reached stops the program too (LIB-004, LIB-005).
 - Claims needed beside those above: cobaltite-rules (the list), cobaltite-ir, cobaltite-native, cobaltite-llvm, cobaltite-java, cobaltite-graph, cobaltite-cli. T0883 has calls.rs of cobaltite-java now.
+
+- 2026-12-29 08:16 runtime-engineer:
+  1. `check --for`: "a finding of its severity; exit 1 stays" is written so: warning (the default) and error give exit 1, info 0, off or an allow comment nothing. It is not in `refused_by`. Say so if meant otherwise.
+  2. `lint` ends with 1 for programs with such a CALL, as CAL003 is a warning by default.
+  3. The states in the table are those which the tests have to confirm; `ok` and `refused` are not proven yet.
+  4. Known defects left, rows LIB-069 and LIB-129: check and lint do not tell SET ... TO ENTRY; with CHARSET"EBCDIC" a number is not recognised.
+  5. `editions.tsv` does not have the HRCLRHCALL pages which are being fetched into `reference/micro-focus/enterprise-developer-7.0-en`; the table names the contents of the book there. After `tools/dev/editions.py` the IDs can be put in. These pages can also tell more on the clash of names and on limits to systems; not read, but for three.
+  6. T1021 to T1023 and T1009 take the routines which they execute off `crates/cobaltite-rules/libraries.tsv` in the same commit.
 
 ### Decisions (PM, 2026-12-29)
 
