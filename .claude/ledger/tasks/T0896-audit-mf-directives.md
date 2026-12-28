@@ -2,7 +2,7 @@
 id: T0896
 title: Audit of finished work - Micro Focus directives
 short: 补查：MF 指令
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0896-audit-mf-directives
@@ -11,7 +11,7 @@ depends: []
 claims: [design/cases/mf-directives.tsv]
 size: M
 estimate_h: 2
-actual_min: 104
+actual_min: 129
 progress: 100
 updated: 2026-12-29
 ---
@@ -81,7 +81,7 @@ Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, com
 | 25 | MDR-353, 354 | silent: NOKEYCHECK, READ and START by a key which the file does not have give 00 | 39 | HRCDRHCDIR3Z |
 | 26 | MDR-337, 338 | COMP-6"1", and COMP-6"2" with a sign (as 12) | rows | HRCDRHCDIR21 |
 
-20 to 23, 26: T0968. 24, 25: T0967 (24 with 11, 25 with 4).
+20 to 24 and 26: T0968 (24 with 11). 25: T0967 (with 4).
 
 Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok). HRCDRHCDIR1T sets SIGN at the end; HRCDRHCDIR0X says that this cannot be overridden. docs/evidence/micro-focus.md#mf-charset-sign.
 
@@ -89,6 +89,7 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 
 - 2026-12-29 04:32 → 05:15 runtime-engineer (first part, without a machine)
 - 2026-12-29 05:15 → 06:16 runtime-engineer (evidence search, driver, all three ways)
+- 2026-12-29 06:20 → 06:45 runtime-engineer (rows after review 1)
 
 ## Log
 
@@ -96,7 +97,13 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 
 - 06:16 a36ddafa9 on 3f53c385f (batch292): directive_cases 1/1 (331 programs, run, compiled, Java; nothing skipped), design_cases 4/4, precheck ok (261 s).
 
+- 06:42 3140a204a: the rows after review 1 (points 1 to 9). directive_cases 1/1 (354 programs, run, compiled, Java; nothing skipped), design_cases 4/4, manual_pages 3/3, docs_contents 3/3.
+
 ## Result
+
+After review 1: 3140a204a. 376 rows: 290 ok, 35 refused, 49 defect, 2 unsettled; new rows MDR-332 to 354. New defects 20 to 26 (section E). MDR-341 (INITPTR off with a dialect of the mainframe) and the order of cobopt, COBOPT and DIRECTIVES files are right.
+
+First commit:
 
 Commit a36ddafa9. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMCOUNTCHECK, distance of ALIGN). 331 of them are programs of directive_cases. 18 defects are in all three ways, 4 only in Java (D). In 52 programs without a defect Java refuses, in 3 also the compiled program (`no` in the table).
 

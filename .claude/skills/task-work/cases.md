@@ -47,6 +47,8 @@ Every line comes from a review return. Go through the common part and the part o
 - A page that says "undefined", or says nothing, cannot support an `ok` row: a registered point, `measured:` or `defect`. A Micro Focus page ID is given with its edition: the same ID is another page in another release.
 - One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
+- an analysis shared by run, check, graph and lint has a test at each output it changes, not only at the one the task is about
+- a rule on a range of procedures is tried with a THRU whose last name is a section with paragraphs, and with the section alone
 
 ## Files and locks
 
@@ -121,3 +123,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A list given by the user (suites, parts): empty, only blanks, other separators. A run that selects nothing fails.
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.
+- a comparison that counts characters: every place that trims (end of a comment, end of an EXEC line) with U+3000 and a form feed

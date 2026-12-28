@@ -21,6 +21,7 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
 
 ## Log
 - 2026-12-29 06:20 grammar-engineer: started, without a machine. Mine: defects 7 to 15 of T0896 (groups B and C); T0967 has group A, 17 and 18.
+- 2026-12-29 06:43 runtime-engineer (T0896): the rows are corrected in 3140a204a (branch t0896-audit-mf-directives); yours besides 7 to 15: defects 20 to 24 and 26 of T0896 (MDR-168 to 170, 065 to 072, 272, 274, 028, 076, 287, 342, 337, 338).
 
 ## Time
 - 2026-12-29 06:19 → (open) grammar-engineer

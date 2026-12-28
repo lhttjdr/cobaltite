@@ -49,7 +49,16 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 
 - 2026-12-29 05:09 runtime-engineer: batch292 merged (1692256d4). Vendor samples on GitHub and X-COBOL read: no evidence of the bytes of AFTER, PAGE and 0 -> point UFI042, search in docs/evidence/README.md#mf-line-sequential-advancing. URR014 and URR015 retired: X3.23-1985 VII-51 and X-34 settle them (X-34 read in the PDF). Code, 34 new rows, docs in three languages and the guide page written; first tests run on i-08c0835d41f384824.
 
+- 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck running.
+
 ## Result
+
+- Defect 5: OPEN OUTPUT of a Micro Focus program in a folder which is not there gives 9/009 (before: 30), of a folder 9/021 (before: 37); run, compiled, Java. OPEN I-O and EXTEND in a missing folder are rows 282 and 283 (T0947).
+- Defect 6: compiled programs do not read the RELATIVE KEY item in sequential access.
+- Defect 8: USE for INPUT, OUTPUT, I-O, EXTEND by X3.23-1985 VII-51 and X-34. URR014 and URR015 are retired; a setting which names one stops with a message.
+- Defect 9: WRITE BEFORE ADVANCING n of a line sequential file (HRLHLHPDFC0E). AFTER, PAGE and 0 lines: point UFI042, refused by default, `unguaranteed` writes them as a line advancing file. Search: docs/evidence/README.md#mf-line-sequential-advancing.
+- Guide: docs/using/files.md (en, zh, ja), its examples run by `files_as_the_guide_tells`. Rows FILES-336 to 369 are new.
+- Open: the books disagree on error 021: recoverable in the Japanese contents of Enterprise Developer 6.0 to 11.0, fatal in the English ones (7.0, 8.0, 12.0) and in Server Express. 9/021 rests on emrunt; the docs state the conflict.
 
 ## Added by the PM
 

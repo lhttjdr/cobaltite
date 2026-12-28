@@ -88,3 +88,4 @@ T0887 review (one point open) and T0953 review.
 **Needs:** a machine for about 12 min for that full run, best on 59f57390f, as it confirms both sets of tables.
 
 **Details:** /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0887-three-ways-compared.md and T0953-crashes-found-by-three-ways.md
+- 2026-12-29 06:41 pm: batch 293 at 21741df75 is red in three_ways (two stale lines, see scratchpad batch293/three-ways-red.log). T0953 merges that tip, runs three_ways in full, renews the lists; no full test of batch 293 before that is in.

@@ -98,3 +98,6 @@ batch	task	first review	cause of each return
 293	T0969	pass	tests read with LF, lists of a rule file always LF; CR LF copy green
 293	T0887	pass	points answered; counts of wide lines after the batch's full run
 293	T0953	return	unused LINKAGE table with DEPENDING ON a group stops a program which ran; Java runs a first program with RETURNING which run refuses
+293	T0903	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
+293	T0975	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
+293	T0976	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only

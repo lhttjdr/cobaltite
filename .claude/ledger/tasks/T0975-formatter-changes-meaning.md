@@ -2,7 +2,7 @@
 id: T0975
 title: Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept
 short: 格式化工具改变程序含义的 4 处
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -51,3 +51,69 @@ Existing check: `shape` of the tree before and after. Its gaps: spaces are left 
 Commit 2a079697e in t0903-audit-format-lint, on main 3f53c385f.
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+T0903 / T0975 / T0976, tip 4175764ae against 3f53c385f: **RETURN** (2 must-fix, 4 should-fix, 4 minor)
+
+I reviewed the commit, not the worktree. The worktree now has uncommitted edits in 9 files (rules/sql.rs, file.rs, mod.rs, docs and others). Nothing was built. "Run" below means main's binary; every statement about the branch comes from reading.
+
+**Must fix**
+
+1. `apps/cobaltite-cli/src/format.rs:618`, `:1133`, `:1200` against `:286-289`: valid Japanese sources are now refused.
+   - Input (Shift_JIS or UTF-8): `DISPLAY "A" *> 注記` with a trailing U+3000, or an EXEC line that ends in U+3000.
+   - The layout still uses `trim_end()`, which drops U+3000. The new `unusual()` comparison counts it, so the whole file is refused as "this is a defect of the formatter". A form feed at the end of a `*>` comment behaves the same.
+   - Run: main formats both U+3000 files and silently drops the character. Branch: by reading.
+   - Fix: trim only space and tab in these three places, and in the `trim_end()` of `shape_into` (:1650). FML-086 covers only a U+3000 inside a literal, so add rows for the end of a comment, the end of an EXEC line, and between words.
+
+2. `crates/cobaltite-lint/src/rules/sql.rs`, `SqlWalk::statement`: the action of WHENEVER is read from `exec.tokens()`, which includes sequence numbers and comment lines.
+   - Input: `000700 EXEC SQL WHENEVER SQLERROR` / `000800     GOTO ERR END-EXEC.`, or a comment line between the two.
+   - The action becomes `000800` or `*`. Every later SQL statement without its own test is then reported by SQL005, and now in the following programs of the file too.
+   - Run on main: both forms give the wrong finding, and the same source without numbers and comment gives none. The branch rewrote this code and kept the fault.
+   - `tests_sqlcode` reads its text the same way, so a comment containing "SQLCODE" inside a condition counts as a test. Use `text_of` in both. `cases.md` already has this rule ("text_of, never from all_text").
+
+**Should fix**
+
+3. `sql.rs`, `tests_sqlcode`: a condition-name of SQLCODE is not seen as a test.
+   - Input: `01 SQLCODE PIC S9(9) COMP-5. 88 SQL-OK VALUE 0.`, then a DELETE and `IF NOT SQL-OK ...`. SQL005 reports the DELETE.
+   - Run on main; unchanged on the branch by reading. It was there before this branch, but it is the same kind of false hit T0976 is about, and FIL001 accepts condition-names (FML-066). There is no row for it.
+
+4. `uses.rs:228`, `:874`, `:937`, `calls.rs:1022` and `resolve.rs:380` change `check`, `uses` and the data flow, but the only tests are lint tests.
+   - START of a thread: STATUS, RETURNING and IDENTIFIED change from read to write. Main's `uses` shows "used: 9" for S and H.
+   - A called CICS program without USING: its parameters become unknown, so the caller's arguments count as read and written.
+   - ORACA flags are read at each SQL statement.
+   - ASSIGN TO DYNAMIC names an item in every dialect that takes the word.
+   - Needed: one test on the uses or data flow output for each. Also a sentence in docs/using on the CAL002 change, which `check` shows too; the CAL002 row of lint.md is unchanged.
+   - For `run` I found no change with DYNAMIC: main executes it for MF only and stops for no dialect, GC, ACU, RM, FUJITSU and HITACHI. By reading, `cobaltite-ir` decides the file name through `assigned.rs`, which the branch does not touch.
+
+5. `rules/mod.rs:183`, `falls_out`: `(first..last).contains(&p)` does not cover the paragraphs of the last section of a THRU.
+   - Input: `PERFORM P1. PERFORM A-S THRU B-S.`, with P1 and P2 in B-S. P1 falls into P2 only inside the THRU, yet FLW004 reports it. That contradicts lint.md and the design page.
+   - By reading; main reports it too. `PERFORM B-S` alone has the same effect: decide it and write it down.
+
+6. `design/cases/format-lint.tsv`: `ok` rows that claim more than their test does (by reading).
+   - FML-013: names `>>IF` and the DATA DIVISION. `kept_lines_run_the_same` has only `$IF` inside a statement, and its doc comment claims `>>IF` too.
+   - FML-017: "tabs before and in literals". Only a tab inside a literal is tested.
+   - FML-080: names CHANNEL and INPUTMSG. Only `TRANSID` with `COMMAREA` is tested.
+
+   Extend the tests, or split the rows as `no-test`.
+
+**Minor**
+
+7. `rules/cics.rs`, `can_fail`: `RETURN IMMEDIATE` is treated as having no condition. The INVREQ list of RETURN (SC34-7402-00, RESP2 2) names IMMEDIATE beside CHANNEL and COMMAREA. Add it to the code and to lint.md in all three languages.
+
+8. `rules/cics.rs`, `NO_CONDITION`: POP is still in the list, but POP HANDLE has INVREQ, whose default action ends the task (same manual). T0903 defect 17 named it. FML-080 dropped it without a word, so give it a row or a reason.
+
+9. `calls.rs:1024`: the translator gives exactly two parameters, but the branch makes them unknown. `CALL 'U' USING E C D` is therefore no longer reported by CAL002. State this as a limit in the design page.
+
+10. The T0975 case "x"00" outside a literal: bytes stay, or refused" has no row and no test.
+
+**Checked, nothing found**
+- `::` member names, the x"00" and x"1A" paths, column 1 of free format, and commas between numbers.
+- MET001, FLW006, SQL003 in PL/SQL, and WHENEVER across programs apart from finding 2.
+- The changed en, zh and ja passages say the same, hold conclusions only and have no task ids.
+
+**Proposed lines for `cases.md`**
+- "A new comparison that counts characters: every place that trims (end of a comment, end of an EXEC line) with U+3000 and a form feed."
+- "A rule on a range of procedures: a THRU whose last name is a section with paragraphs."
+
+Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
