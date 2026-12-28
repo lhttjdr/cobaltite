@@ -1101,20 +1101,44 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// The tables whose OCCURS DEPENDING ON names a group with such a table, itself or another one: the length of the group is no
-    /// number, and can depend on itself. The object has to be an integer (HRLHLHPDF40F; cobc 3.2: "is not numeric").
+    /// The tables whose OCCURS DEPENDING ON names a group whose length depends on itself: it has such a table, whose number is that group
+    /// again, or a group of which the same is so. The object has to be an integer (HRLHLHPDF40F; cobc 3.2: "is not numeric").
     fn circular_tables(&self) -> Vec<Error> {
         let items = &self.program.items;
         let tables = (0..items.len()).filter(|&i| items[i].occurs.is_some_and(|o| o.variable) && items[i].copy_of.is_none());
-        tables
-            .filter_map(|table| {
-                let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"])?;
-                let name = self.name(&on).ok()?;
-                let Target { program, definition: Definition::Item(id) } = self.resolved(&name.node).ok()?? else { return None };
-                let (_, owner) = self.around(program)?;
-                owner.varies(id).then(|| Error { position: position(&on), text: format!("{} is not an integer", upper(&on)) })
-            })
-            .collect()
+        let circular = tables.filter_map(|t| self.object_of(t)).filter(|(_, group)| self.is_circular(*group, &mut Vec::new()));
+        circular.map(|(on, _)| Error { position: position(&on), text: format!("{} is not an integer", upper(&on)) }).collect()
+    }
+
+    /// The name after DEPENDING ON of a table, and the item which it names.
+    fn object_of(&self, table: ItemId) -> Option<(Rc<Tree>, (ProgramId, ItemId))> {
+        let item = &self.program.items[table];
+        let on = item.node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"])?;
+        let (_, there) = self.around(item.copy_of.map_or(self.id, |c| c.0))?;
+        let name = there.name(&on).ok()?;
+        match there.resolved(&name.node).ok()?? {
+            Target { program, definition: Definition::Item(id) } => Some((on, (program, id))),
+            _ => None,
+        }
+    }
+
+    /// Whether the length of an item depends on that of one in `above`, or on its own.
+    fn is_circular(&self, item: (ProgramId, ItemId), above: &mut Vec<(ProgramId, ItemId)>) -> bool {
+        if above.contains(&item) {
+            return true;
+        }
+        let Some((_, owner)) = self.around(item.0) else { return false };
+        above.push(item);
+        let mut below = owner.program.items[item.1].children.clone();
+        let mut found = false;
+        while let Some(i) = below.pop().filter(|_| !found) {
+            let of = &owner.program.items[i];
+            below.extend(&of.children);
+            let number = if of.occurs.is_some_and(|o| o.variable) { owner.object_of(i) } else { None };
+            found = number.is_some_and(|(_, n)| owner.is_circular(n, above));
+        }
+        above.pop();
+        found
     }
 
     /// The grammar takes `EXIT X.` for a paragraph X after a sentence without a period. But

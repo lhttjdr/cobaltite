@@ -19,12 +19,12 @@ A place of a program around the one which uses it is `Area::Outer`, `Area::Outer
 
 ## 4. Steps
 
-1. Before the statements are lowered, each table with DEPENDING ON whose object is a group with such a table is refused at the name of the object.
+1. Before the statements are lowered, each table with DEPENDING ON whose object is a group whose length depends on itself is refused at the name of the object.
 2. Java gives an area to each item whose bytes something looks at: also to the receiving items of ACCEPT FROM ENVIRONMENT and to the item of RETURNING of the first program.
 
 ## 5. Decisions
 
-- The object "must describe an integer" (HRLHLHPDF40F, enterprise-developer 2.1). Only a group which itself varies is refused where it is described, as its length could depend on itself. Any other object which is no integer is refused by the statement which uses the table.
+- The object "must describe an integer" (HRLHLHPDF40F, enterprise-developer 2.1). A group whose length depends on itself has no length, so it is refused where it is described. Any other object which is no integer is refused by the statement which uses the table.
 - cobc 3.2 refuses such a group too: "'A' is not numeric".
 
 ## 6. Refusals
@@ -35,4 +35,4 @@ A place of a program around the one which uses it is `Area::Outer`, `Area::Outer
 ## 7. Known limits
 
 - `cobaltite check` does not tell of such a table, as it does not lower the program.
-- A table whose number is a group of fixed length, or another item which is no integer, is not refused when no statement uses it.
+- A table whose number is another group, or an item which is no integer, is not refused when no statement uses it.

@@ -2281,30 +2281,31 @@ fn global_items_after_variable_tables() {
 }
 
 /// The object of OCCURS DEPENDING ON "must describe an integer" (HRLHLHPDF40F, Syntax Rules); cobc 3.2: "'A' is not numeric". A group
-/// whose length depends on such a table is refused where it is described, whether a statement uses it or not.
+/// whose length depends on itself is refused where it is described, whether a statement uses it or not.
 #[test]
 fn tables_whose_number_is_a_group_with_such_a_table_hrlhlhpdf40f() {
     use cobaltite_semantics::Dialect;
-    let of = |data: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\nSTOP RUN.\n");
-    let nested = "01 A GLOBAL. 02 K PIC 9. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K.\nPROCEDURE DIVISION.\nSTOP RUN.\n\
-        IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 Z. 02 Y PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n\
-        PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n";
-    let nested = of("@").split('@').next().unwrap().to_string() + nested;
-    let cases = [
-        ("its own group", of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A."), vec!["A"]),
-        ("a group around that", of("01 A. 02 C. 03 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A."), vec!["A"]),
-        ("each the group of the other", of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON G.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A."), vec!["G", "A"]),
-        ("a group with another such table", of("01 K PIC 9.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A."), vec!["A"]),
-        ("the group of a program around it", nested, vec!["A"]),
-    ];
-    for (what, source, groups) in &cases {
+    let of = |data: &str, procedure: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\nSTOP RUN.\n");
+    let refused = |what: &str, source: &str, groups: &[&str]| {
         for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
             let errors = lowered_by(source, dialect).map(|_| ()).unwrap_err();
             let expected: Vec<String> = groups.iter().map(|g| format!("{g} is not an integer")).collect();
             assert!(errors.len() == expected.len() && errors.iter().zip(&expected).all(|(e, x)| e.contains(x)), "{what}: {errors:?}");
         }
-    }
-    // Beside them: the number is an item of the same group, before the table.
+    };
+    refused("its own group", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A"]);
+    refused("a group around that", &of("01 A. 02 C. 03 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A"]);
+    refused("each the group of the other", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON G.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["G", "A"]);
+    refused("a group which depends on itself", &of("01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", ""), &["A", "A"]);
+    let nested = of("01 A GLOBAL. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", "").replace("STOP RUN.\n", "STOP RUN.\n\
+        IDENTIFICATION DIVISION. PROGRAM-ID. Q.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 Z. 02 Y PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n\
+        PROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM Q.\nEND PROGRAM P.\n");
+    refused("in a program and in one in it", &nested, &["A", "A"]);
+    // No circle: the statement which uses the table is refused, and a program which does not use it runs.
+    let other = "01 K PIC 9 VALUE 1.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K.\n01 G. 02 H PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
+    refused("a group with another such table", &of(other, "DISPLAY G."), &["A"]);
+    check(other, "DISPLAY K.", "1\n");
+    // The number is an item of the same group, before the table.
     check("01 A. 02 K PIC 9 VALUE 2. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON K VALUE 7.", "DISPLAY A.", "277\n");
 }
 
