@@ -166,3 +166,4 @@ batch	task	first review	cause of each return
 294	T1032	return	an OBJECT method does not see the method of CLASS-OBJECT: run takes the item; a false not defined from a GETTER; missing tests of equal names
 294	T1026	return	second look: two tests still expect graph format 22
 294	T0911	return	third look: a COMMIT inside a block is not seen, FETCH gives a row from the buffer
+294	T1020	return	a remark on cobc told to Micro Focus and IBM programs, the library of the first program taken in compiled runs, reachable rows without a test

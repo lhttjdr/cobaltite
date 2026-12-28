@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 5
@@ -130,3 +130,30 @@ T1020, case table and design page: **RETURNED. The direction is right, but there
 - GnuCOBOL: a program of the user with the name of a routine ends the run at the CALL, not before the run.
 - X"41" with the name of a program: the row is `unsettled`; an item with "A" stays a missing program.
 - `check --for`: reported as a finding of its severity; exit 1 stays, and lint suppressions and rules work on it.
+
+## Review 2 (RETURN)
+
+T1020: RETURN, by two small code points (1, 2); the rest is sound. By reading only: no cargo, none of the new tests was run. I did run cobc 3.2.0.
+
+**Must fix**
+1. Wrong text for MF and IBM. `crates/cobaltite-rules/src/libraries.rs`, `refused` and `warned`, add "cobc 3.2 takes its own routine, not the given program" whenever `is_given`, whatever the library. `is_given` also counts programs the CALL cannot see. Scenario: MF, PC_PRINT_FILE contained in another program (LIB-022, `no-test`): the MF user reads about cobc. Java passes the given programs only for GnuCOBOL when the name is in an item, so there the texts differ too. Say it only where `is_before_programs`; test LIB-022 in run, compiled and Java, literal and item.
+2. Compiled, programs of two dialects. `name_in` (`crates/cobaltite-native/src/programs.rs:45`) takes the library of `programs.first()`; `cbl_find_program` and `cbl_program_address` take the caller's, as run does. Scenario: first program IBM, an MF one does `CALL X"91"`: `cbl_described` reads the byte as text, so the run ends on the encoding and `[[calls]]` for the number is not matched. `cbl_described` has `caller`: pass it, check the other users of `name_in`, add a row.
+
+**Tests and table**
+3. Reachable but `no-test`: LIB-013, 016, 017, 024, 042–044 (X"AF" still works), 053 (WHENEVER ... DO CALL, new Java and run code), 058, 061, 125, 128, 130. First 042–044 and 053. LIB-059 is `ok`, but run, compiled and Java are only `read`.
+4. LIB-069 (SET ... TO ENTRY not told by check and lint) and LIB-129 (EBCDIC number) are `defect`: each needs a ledger task.
+5. The guide's examples are tested in `run` only (LIB-136), while the page says compiled and Java are the same. Run program, stub and `missing = true` compiled, and program and stub in Java.
+
+**Minor**
+6. SET ... TO ENTRY has no ON EXCEPTION, but the refusal says "so ON EXCEPTION is not taken" and the warning "also with ON EXCEPTION".
+7. PM: graph format. Main has 21, batch 293 takes 22; T1020 and T1026 (its ledger) both say 23, and T1010 wants it too. In one batch: one number and one joined "22 | 23" table; otherwise number them at the merge. CAL003 clashes with nobody.
+
+**Asked, and good**
+- GnuCOBOL ending the run is supported by measurement, not a must-fix. The evidence had the clash only for `-std=mf`. I measured CBL_TOUPPER with a user program of that name in the same source, by literal and item: cobc's own routine runs with `-std=default`, `mf`, `ibm` and `cobol2014`. An ENTRY of that name loses too (item: `default`, `mf`, `ibm`; literal: `default`). Please add this to `docs/evidence/README.md#gnucobol-library-routines`. Java by item is right as well (`find` leaves such programs out of the `switch`).
+- MF and IBM: a user's program which the CALL can see wins in all three ways. No page settles this for MF; the evidence says so.
+- The nine points are answered. Numbers, CALL by item, CANCEL and `cobaltite test` agree between the ways, apart from 1 and 2.
+- Guide in en, zh, ja: affected, old, new and remedy are there and say the same; a test compares the code blocks.
+
+### PM decision, 2026-12-29
+
+Batch 294 raises the graph format once, to 23, for T1010, T1026, T1032 and T1020 together, with one joined table "22 | 23"; whoever is merged later adds his lines to it.

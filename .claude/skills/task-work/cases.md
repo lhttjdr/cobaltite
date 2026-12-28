@@ -178,6 +178,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A run with programs of two dialects: each message and rule goes by the program that has the statement, not by the first; a row for it in compiled runs too.
 - Before a point is called silent: is there a later edition whose page can be read (toc.json of reference/ and the vendor's mirror)?
 - A page cited for one half of a rule: does another page of the same release say the opposite?
 - "The manual does not tell" about one statement: read the page of the clause (OCCURS) and the Programming Guide too.
