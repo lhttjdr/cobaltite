@@ -1,0 +1,362 @@
+//! `REACHES` between the programs of one source file, for the storage which more than one of them can name: the items with
+//! GLOBAL and the records with EXTERNAL.
+//!
+//! A CALL is taken as what the entry it goes to does to that storage ([`Effect`]): the writes which are there when the program
+//! comes back, and those from before the CALL which are still there. So what one caller wrote does not come back to
+//! another one. The reads of a called program get what is there at any of the CALLs of it.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::calls::{external_name, within, Local};
+use cobaltite_semantics::flow::{StepId, StepKind};
+use cobaltite_semantics::{share_storage, Model, Program, Use};
+
+use crate::control::Cfg;
+use crate::data::{events, node_index, storage_root, Def, Into};
+
+/// The storage of an item which other programs of the run unit can name.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Storage {
+    /// Of the program and the first item there.
+    Global(usize, usize),
+    /// Of a record.
+    External(String),
+    /// Of the records of a file, by its name.
+    ExternalFile(String),
+}
+
+/// Which items of the programs of a source file others can name. Empty for a file with one program.
+pub(crate) struct Shared {
+    storage: Vec<HashMap<usize, Storage>>,
+}
+
+impl Shared {
+    pub fn new(model: &Model) -> Shared {
+        if model.programs.len() < 2 {
+            return Shared { storage: model.programs.iter().map(|_| HashMap::new()).collect() };
+        }
+        let of = |(owner, p): (usize, &Program)| {
+            let mut out = HashMap::new();
+            for (i, item) in p.items.iter().enumerate().filter(|(_, item)| item.parent.is_none()) {
+                let root = storage_root(p, i);
+                let file = item.file.map(|f| &p.files[f]);
+                let external_file = file.and_then(|f| external_name(f.description.as_ref()?, &f.name));
+                if let Some(name) = external_file {
+                    out.insert(root, Storage::ExternalFile(name));
+                } else if item.external {
+                    let name = item.name.as_deref().unwrap_or_default();
+                    out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_uppercase())));
+                } else if item.global || file.is_some_and(|f| f.global) {
+                    out.entry(root).or_insert(Storage::Global(owner, root));
+                }
+            }
+            out
+        };
+        Shared { storage: model.programs.iter().enumerate().map(of).collect() }
+    }
+
+    /// Whether other programs can name the storage which has an item as its first one.
+    pub fn has(&self, owner: usize, root: usize) -> bool {
+        self.storage[owner].contains_key(&root)
+    }
+}
+
+type Bits = Vec<u64>;
+
+fn set(bits: &mut Bits, i: usize) {
+    bits[i / 64] |= 1 << (i % 64);
+}
+
+fn add(to: &mut Bits, from: &Bits) {
+    to.iter_mut().zip(from).for_each(|(a, b)| *a |= b);
+}
+
+/// What the program does from an entry until it goes back: the writes it leaves, and which of those before it
+/// can still be there.
+#[derive(Clone, PartialEq, Eq)]
+struct Effect {
+    leaves: Bits,
+    keeps: Bits,
+}
+
+/// A CALL in a program: the numbers of the entries it can go to, and whether it may also do nothing that is known here.
+struct Called {
+    to: Vec<usize>,
+    only_these: bool,
+}
+
+/// The flow of one program, with its writes and its CALLs by the node.
+struct Body {
+    before: Vec<Vec<usize>>,
+    after: Vec<Vec<usize>>,
+    writes: Vec<Vec<usize>>,
+    calls: Vec<Vec<Called>>,
+    leaves: Vec<usize>,
+}
+
+struct Solver<'a> {
+    bodies: Vec<Body>,
+    /// For each write which ends earlier ones: which.
+    ends: Vec<Option<Bits>>,
+    effects: Vec<Effect>,
+    /// The program and the first nodes of each entry.
+    entries: Vec<(usize, &'a [usize])>,
+    words: usize,
+}
+
+impl Solver<'_> {
+    fn none(&self) -> Bits {
+        vec![0; self.words]
+    }
+
+    /// What is there after a node, from what is there before it. `new` false: without the writes that happen there.
+    fn after(&self, body: &Body, node: usize, before: &Bits, new: bool) -> Bits {
+        let mut bits = before.clone();
+        for &d in &body.writes[node] {
+            if let Some(ended) = &self.ends[d] {
+                bits.iter_mut().zip(ended).for_each(|(b, e)| *b &= !e);
+            }
+        }
+        for call in &body.calls[node] {
+            let mut back = if call.only_these { self.none() } else { bits.clone() };
+            for &e in &call.to {
+                let effect = &self.effects[e];
+                back.iter_mut().zip(&bits).zip(&effect.keeps).for_each(|((b, x), k)| *b |= x & k);
+                if new {
+                    add(&mut back, &effect.leaves);
+                }
+            }
+            bits = back;
+        }
+        if new {
+            body.writes[node].iter().for_each(|&d| set(&mut bits, d));
+        }
+        bits
+    }
+
+    /// What is there before and after each node, if `start` is there before the first nodes of the entries. `only` the
+    /// nodes which can be reached from these.
+    fn run(&self, q: usize, start: &[(&[usize], &Bits)], new: bool, only: bool) -> (Vec<Bits>, Vec<Bits>) {
+        let body = &self.bodies[q];
+        let n = body.before.len();
+        let mut todo: BTreeSet<usize> = if only { start.iter().flat_map(|(nodes, _)| nodes.iter().copied()).collect() } else { (0..n).collect() };
+        let mut reached = vec![!only; n];
+        if only {
+            let mut stack: Vec<usize> = todo.iter().copied().collect();
+            while let Some(x) = stack.pop() {
+                if !std::mem::replace(&mut reached[x], true) {
+                    stack.extend(&body.after[x]);
+                }
+            }
+            todo = (0..n).filter(|&x| reached[x]).collect();
+        }
+        let (mut before, mut after) = (vec![self.none(); n], vec![self.none(); n]);
+        for (nodes, bits) in start {
+            nodes.iter().for_each(|&x| add(&mut before[x], bits));
+        }
+        let given = before.clone();
+        while let Some(x) = todo.pop_first() {
+            let mut bits = given[x].clone();
+            body.before[x].iter().filter(|&&p| reached[p]).for_each(|&p| add(&mut bits, &after[p]));
+            let next = self.after(body, x, &bits, new);
+            before[x] = bits;
+            if next != after[x] {
+                after[x] = next;
+                todo.extend(&body.after[x]);
+            }
+        }
+        (before, after)
+    }
+
+    fn effect(&self, e: usize) -> Effect {
+        let (q, nodes) = self.entries[e];
+        let body = &self.bodies[q];
+        let at_end = |start: &Bits, new: bool| {
+            let (_, after) = self.run(q, &[(nodes, start)], new, true);
+            // A program without a statement goes back at once.
+            let mut out = if nodes.is_empty() { start.clone() } else { self.none() };
+            body.leaves.iter().for_each(|&x| add(&mut out, &after[x]));
+            out
+        };
+        Effect { leaves: at_end(&self.none(), true), keeps: at_end(&vec![u64::MAX; self.words], false) }
+    }
+}
+
+/// The first byte of an item and the one after its last, in its record, if they are known: of an item in a table those of the
+/// whole table.
+fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
+    let mut of = item;
+    let mut at = Some(item);
+    while let Some(i) = at {
+        if p.items[i].occurs.is_some() {
+            of = i;
+        }
+        at = p.items[i].parent;
+    }
+    let l = p.items[of].layout?;
+    (!l.moves && l.bits.is_none()).then(|| (l.offset, l.offset + l.total()))
+}
+
+/// For each program its reads of shared storage, with the writes that reach them.
+pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared) -> Vec<Into<'a>> {
+    let mut out: Vec<Into> = model.programs.iter().map(|_| BTreeMap::new()).collect();
+    if shared.storage.iter().all(HashMap::is_empty) {
+        return out;
+    }
+    // Every write of shared storage: its program and what it is there.
+    let mut defs: Vec<(usize, Def)> = Vec::new();
+    let mut reads: Vec<(usize, usize, usize, usize)> = Vec::new();
+    let mut spans: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
+    for (q, list) in by_program.iter().enumerate() {
+        let (writes, gets) = events(model, q, &cfgs[q], list, &mut spans);
+        defs.extend(writes.into_iter().filter(|d| shared.has(d.owner, d.root)).map(|d| (q, d)));
+        reads.extend(gets.into_iter().filter(|&(_, owner, item)| shared.has(owner, storage_root(&model.programs[owner], item))).map(|(node, owner, item)| (q, node, owner, item)));
+    }
+    if defs.is_empty() || reads.is_empty() {
+        return out;
+    }
+    let storage = |owner: usize, item: usize| &shared.storage[owner][&storage_root(&model.programs[owner], item)];
+    let mut of_storage: HashMap<&Storage, Vec<usize>> = HashMap::new();
+    for (d, (_, def)) in defs.iter().enumerate() {
+        of_storage.entry(storage(def.owner, def.item)).or_default().push(d);
+    }
+    let words = defs.len().div_ceil(64);
+    let ends = defs
+        .iter()
+        .map(|(_, d)| {
+            d.kills.then(|| {
+                let mut bits = vec![0; words];
+                let p = &model.programs[d.owner];
+                for &e in &of_storage[storage(d.owner, d.item)] {
+                    let other = &defs[e].1;
+                    let ended = if other.owner == d.owner {
+                        other.root == d.root && (d.first..spans[&d.owner][d.item].1).contains(&other.first)
+                    } else {
+                        // Another description of an EXTERNAL record: a write of all of the record, or of all its bytes.
+                        let is_record = p.items[d.item].parent.is_none() && p.items[d.item].redefines.is_none() && p.items[d.item].file.is_none();
+                        is_record || matches!((range(p, d.item), range(&model.programs[other.owner], other.item)), (Some(a), Some(b)) if a.0 <= b.0 && b.1 <= a.1)
+                    };
+                    if ended {
+                        set(&mut bits, e);
+                    }
+                }
+                bits
+            })
+        })
+        .collect();
+    let index: Vec<_> = cfgs.iter().map(node_index).collect();
+    let mut entries: Vec<(usize, Vec<usize>)> = Vec::new();
+    let mut entry_of: HashMap<(usize, StepId), usize> = HashMap::new();
+    for (q, p) in model.programs.iter().enumerate() {
+        for &step in &p.flow.entries {
+            entry_of.insert((q, step), entries.len());
+            let nodes = cfgs[q].entries.get(&step).into_iter().flatten().filter_map(|n| index[q].get(n).copied()).collect();
+            entries.push((q, nodes));
+        }
+    }
+    let calls = within(model);
+    let mut bodies: Vec<Body> = Vec::new();
+    for (q, cfg) in cfgs.iter().enumerate() {
+        let n = cfg.nodes.len();
+        let mut body = Body {
+            before: vec![Vec::new(); n],
+            after: vec![Vec::new(); n],
+            writes: vec![Vec::new(); n],
+            calls: (0..n).map(|_| Vec::new()).collect(),
+            leaves: cfg.leaves.iter().filter_map(|x| index[q].get(x).copied()).collect(),
+        };
+        for (a, b) in &cfg.edges {
+            if let (Some(&x), Some(&y)) = (index[q].get(a), index[q].get(b)) {
+                body.after[x].push(y);
+                body.before[y].push(x);
+            }
+        }
+        for c in &calls[q] {
+            if let Some(&x) = index[q].get(&crate::control::Node::Statement(c.step)) {
+                let to: Vec<usize> = c.to.iter().filter_map(|e| entry_of.get(e).copied()).collect();
+                let only_these = c.only_these && to.len() == c.to.len();
+                body.calls[x].push(Called { to, only_these });
+            }
+        }
+        bodies.push(body);
+    }
+    for (d, (q, def)) in defs.iter().enumerate() {
+        bodies[*q].writes[def.node].push(d);
+    }
+    let none = vec![0; words];
+    let effects = vec![Effect { leaves: none.clone(), keeps: none.clone() }; entries.len()];
+    let entries: Vec<(usize, &[usize])> = entries.iter().map(|(q, nodes)| (*q, &nodes[..])).collect();
+    let mut solver = Solver { bodies, ends, effects, entries, words };
+    // Programs can call each other in a round: from nothing up to what does not change any more. Both parts only grow.
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for e in 0..solver.entries.len() {
+            let effect = solver.effect(e);
+            if effect != solver.effects[e] {
+                solver.effects[e] = effect;
+                changed = true;
+            }
+        }
+    }
+    // What is there when each entry is called.
+    let mut at_entry: Vec<Bits> = vec![none; solver.entries.len()];
+    let mut before: Vec<Vec<Bits>> = vec![Vec::new(); cfgs.len()];
+    let mut todo: BTreeSet<usize> = (0..cfgs.len()).collect();
+    while let Some(q) = todo.pop_first() {
+        let start: Vec<(&[usize], &Bits)> = solver.entries.iter().zip(&at_entry).filter(|((of, _), _)| *of == q).map(|((_, nodes), bits)| (*nodes, bits)).collect();
+        let (at, _) = solver.run(q, &start, true, false);
+        for (x, calls) in solver.bodies[q].calls.iter().enumerate() {
+            for &e in calls.iter().flat_map(|c| &c.to) {
+                let mut bits = at_entry[e].clone();
+                add(&mut bits, &at[x]);
+                if bits != at_entry[e] {
+                    at_entry[e] = bits;
+                    todo.insert(solver.entries[e].0);
+                }
+            }
+        }
+        before[q] = at;
+    }
+    let statement = |q: usize, node: usize| cfgs[q].of_node(cfgs[q].nodes[node]);
+    for (q, node, owner, item) in reads {
+        let Some(to) = statement(q, node) else { continue };
+        for &d in of_storage.get(storage(owner, item)).into_iter().flatten() {
+            if before[q][node][d / 64] & (1 << (d % 64)) == 0 {
+                continue;
+            }
+            let (from, def) = &defs[d];
+            let shares = if def.owner == owner {
+                share_storage(&model.programs[owner], def.item, item)
+            } else {
+                match (range(&model.programs[def.owner], def.item), range(&model.programs[owner], item)) {
+                    (Some(a), Some(b)) => a.0 < b.1 && b.0 < a.1,
+                    _ => true,
+                }
+            };
+            if let Some(from) = statement(*from, def.node).filter(|_| shares) {
+                out[q].entry((&data_ids[owner][item], to)).or_default().insert(from);
+            }
+        }
+    }
+    out
+}
+
+/// The CALLs of a program which go, or may go, to a program of another file, if a program of this one has a record or a
+/// file with EXTERNAL: `external`. What is called there can read and write these, and no edge tells it.
+pub(crate) fn unknowns(model: &Model, q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let has_external = |p: &Program| p.items.iter().any(|i| i.external) || p.files.iter().any(|f| f.description.as_ref().is_some_and(|d| external_name(d, &f.name).is_some()));
+    if !model.programs.iter().any(has_external) {
+        return HashMap::new();
+    }
+    let p = &model.programs[q];
+    // The queue manager knows no data of the program but the arguments.
+    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
+    let of = |c: &Local| match &p.flow.steps[c.step].kind {
+        StepKind::Statement(t) if c.elsewhere && !is_mq(c) => Some((Rc::as_ptr(t), vec!["external"])),
+        _ => None,
+    };
+    within(model)[q].iter().filter_map(of).collect()
+}

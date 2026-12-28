@@ -488,6 +488,18 @@ How the edges are made:
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
     so what was in it before stays a possible source.
+- Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
+  GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
+  with these clauses.
+  - What is there at the CALL reaches the reads of the called program; what is there when it goes back (GOBACK, EXIT
+    PROGRAM, the end of the procedure division) reaches the reads after the CALL. What one CALL leaves is there at the next
+    one, and what one caller wrote does not come back to another.
+  - A write in the called program that is always done ends the earlier ones. They stay possible if the CALL has ON
+    EXCEPTION or ON OVERFLOW, or may go to a program which is not in the file.
+  - The set is of the item in the program that reads it; its writes are statements of any program of the file.
+  - Two descriptions of one EXTERNAL record are compared by their bytes.
+  - Not between files: a CALL which goes, or may go, to a program of another file has `external` in `unknown` if a program of
+    its file has a record or a file with EXTERNAL.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
@@ -794,6 +806,8 @@ What the analysis cannot know is said so, never guessed.
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
     `declarative` edges and the `USES` of the items of that file are missing;
   - `not-found`: a CALL whose program is not in the project;
+  - `external`: a CALL which goes, or may go, to a program of another file, where a program of this file has a record or a
+    file with EXTERNAL: that program can read and write them, and `REACHES` does not have it ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.

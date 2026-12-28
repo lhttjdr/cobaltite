@@ -130,6 +130,8 @@ pub enum StepKind {
     Finish,
 }
 
+pub use crate::uses::gives_back;
+
 /// What can be executed; see [`Flow::reach`].
 #[derive(Debug, Default)]
 pub struct Reach {

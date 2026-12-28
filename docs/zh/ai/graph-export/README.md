@@ -334,6 +334,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - PERFORM 在每轮之后也有动作：把 BY 的值加到它所变化的项上，并在 WITH TEST AFTER 时判断条件（HRLHLHPDFB01）。循环内的写到达这些读；循环之前的写只有在一轮之后仍保留时才到达。`USES` 和 `REACHES` 把它们记在 PERFORM 语句上；被变化的项既被读也被写。
   - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 以 FROM 和在每轮之后终止对其项的写；有 AFTER 时，只终止每轮都变化的那个项的写，而且只在一轮之后。没有 AFTER 时，PERFORM 语句本身的判断仍会得到 FROM 之前的写，循环体和之后的语句不会：这样的边是多出来的，不表示那个值真的被读到。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
+- 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
+  - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
+  - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。
+  - 集合属于读它的程序中的那个项；其中的写可以是该文件任何程序的语句。
+  - 同一条 EXTERNAL 记录的两种描述按字节比较。
+  - 文件之间不跟随：该文件有程序带 EXTERNAL 的记录或文件时，调用（或可能调用）其他文件中程序的 CALL 在 `unknown` 中有 `external`。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
@@ -514,6 +520,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
+  - `external`：调用（或可能调用）其他文件中程序的 CALL，而该文件有程序带 EXTERNAL 的记录或文件：那个程序可以读写它们，`REACHES` 中没有这一点（[数据流](#数据流)）；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。

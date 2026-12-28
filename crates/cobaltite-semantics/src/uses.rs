@@ -1632,7 +1632,7 @@ fn says_part(node: &Rc<Tree>) -> bool {
 }
 
 /// Whether a step returns to the caller, if there is one.
-pub(crate) fn gives_back(step: &StepKind) -> bool {
+pub fn gives_back(step: &StepKind) -> bool {
     let StepKind::Statement(s) = step else { return matches!(step, StepKind::Finish) };
     let Some(kind) = s.children().into_iter().find(|c| c.is_node()) else { return false };
     kind.is_node_named("gobackStatement")

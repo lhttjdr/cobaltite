@@ -31,7 +31,7 @@ MAIN.
     MOVE SPACES TO BUF-PARTS
     MOVE "12345678" TO BUF
     DISPLAY BUF-L
-*> A GLOBAL item, written here and in the nested program.
+*> A GLOBAL item, written here, read and written in the nested program.
     MOVE "N" TO FLAG
     CALL "INNER"
     DISPLAY FLAG
@@ -40,8 +40,8 @@ IDENTIFICATION DIVISION.
 PROGRAM-ID. INNER.
 PROCEDURE DIVISION.
 WORK.
-    MOVE "Y" TO FLAG
     DISPLAY FLAG
+    MOVE "Y" TO FLAG
     GOBACK.
 END PROGRAM INNER.
 END PROGRAM KILLS.

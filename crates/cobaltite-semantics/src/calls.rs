@@ -1596,6 +1596,49 @@ pub fn link_all<P: Clone>(files: &[Vec<Unit<P>>]) -> (Vec<Vec<Finding<P>>>, Sett
     (findings, settled)
 }
 
+/// Where a CALL goes in its own file.
+#[derive(Clone, Debug)]
+pub struct Local {
+    /// The statement, a step of the flow of the program.
+    pub step: StepId,
+    /// The entries of programs of the file which it can go to: the program and the step in its flow.
+    pub to: Vec<(ProgramId, StepId)>,
+    /// These are all, and it always gets to one of them and waits for it: no program of another file, no phrase for a
+    /// CALL which fails, no thread of its own.
+    pub only_these: bool,
+    /// The names of the programs, those known.
+    pub names: Vec<String>,
+    /// It may go to a program of another file.
+    pub elsewhere: bool,
+}
+
+/// For each program of a model where its calls go in it. Not those of CICS, whose programs run apart.
+pub fn within(model: &Model) -> Vec<Vec<Local>> {
+    let files = [summarize(model)];
+    let l = Linker::names(&files);
+    let headers: Vec<Vec<Header>> = model.programs.iter().map(headers).collect();
+    let of = |u: usize, c: &Call| {
+        let names = if c.to.is_empty() { &c.candidates } else { &c.to };
+        let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, false, n)).collect();
+        let to = found.iter().flatten().filter_map(|&(_, i, e)| Some((i, headers[i].get(e)?.step))).collect();
+        let fails = match &model.programs[u].flow.steps[c.step].kind {
+            StepKind::Statement(s) => ["onOverflow", "onException", "threadPhrase"].iter().any(|n| first_below(s, n).is_some()),
+            _ => true,
+        };
+        let all_here = c.unknown.is_none() && !names.is_empty() && found.iter().all(Option::is_some);
+        Local { step: c.step, to, only_these: all_here && !fails, names: names.clone(), elsewhere: !all_here }
+    };
+    files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
+}
+
+/// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
+/// literal of AS or BY, or its own name (HRLHLHPDF409).
+pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {
+    let clause = first_below(entry, "externalClause")?;
+    let literal = first_below(&clause, "literal").and_then(|l| unquoted(&text_of(&l)));
+    Some(literal.unwrap_or_else(|| name.to_uppercase()))
+}
+
 /// What is done with the arguments of each call in each program of a model,
 /// given what there is in other files.
 pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
@@ -1632,6 +1675,13 @@ fn agrees<P>(call: &Call<P>, entry: &Entry) -> bool {
 
 impl<'a, P: Clone> Linker<'a, P> {
     fn new(files: &'a [Vec<Unit<P>>]) -> Self {
+        let mut l = Linker::names(files);
+        l.settle();
+        l
+    }
+
+    /// Only to find programs by their names.
+    fn names(files: &'a [Vec<Unit<P>>]) -> Self {
         let mut l = Linker { files, public: HashMap::new(), does: HashMap::new() };
         for (f, units) in files.iter().enumerate() {
             for (u, unit) in units.iter().enumerate().filter(|(_, unit)| unit.parent.is_none()) {
@@ -1640,7 +1690,6 @@ impl<'a, P: Clone> Linker<'a, P> {
                 }
             }
         }
-        l.settle();
         l
     }
 

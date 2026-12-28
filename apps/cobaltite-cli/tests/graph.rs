@@ -638,7 +638,7 @@ fn definitions_of_a_global_item_in_two_programs() {
         .filter(|v| v["label"] == "DEFINES_INTO" && flag.contains(v["end"]["id"].as_str().unwrap()))
         .map(|v| v["start"]["id"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#1"].iter().map(|s| s.to_string()).collect());
+    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#2"].iter().map(|s| s.to_string()).collect());
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
 }
@@ -768,8 +768,8 @@ fn embedded() {
 /// through a branch, through a PERFORM, through a REDEFINES and a table element. `kills.cbl`:
 /// a write of a group replaces an earlier write of its field; a write by reference modification
 /// or of a table element replaces nothing; in a REDEFINES pair the redefining record replaces
-/// its field but the record it redefines does not; a GLOBAL item written in a nested program
-/// reaches only that program's reads (a CALL carries no data flow).
+/// its field but the record it redefines does not; what is written to a GLOBAL item before a CALL reaches the
+/// nested program, and what that writes reaches the reads after the CALL (HRLHLHPDF40A).
 #[test]
 fn data() {
     check("data");

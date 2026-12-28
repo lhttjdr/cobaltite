@@ -34,12 +34,24 @@ pub(crate) struct Cfg {
     pub edges: Vec<(Node, Node)>,
     /// The PERFORM of each step that is a round of it.
     pub rounds: HashMap<StepId, StepId>,
+    /// The nodes with which each entry of the program ([`Flow::entries`]) begins.
+    pub entries: HashMap<StepId, Vec<Node>>,
+    /// The nodes after which the program goes back to the one that called it.
+    pub leaves: Vec<Node>,
 }
 
 impl Cfg {
     /// The id of the statement which a step is of: a round is of its PERFORM.
     pub fn statement(&self, step: StepId) -> Option<&String> {
         self.statements.get(self.rounds.get(&step).unwrap_or(&step))
+    }
+
+    /// The id of the statement which a node is of.
+    pub fn of_node(&self, node: Node) -> Option<&String> {
+        match node {
+            Node::Statement(s) | Node::Round(s) => self.statement(s),
+            Node::Empty(_) => None,
+        }
     }
 }
 
@@ -84,6 +96,27 @@ impl Walk<'_> {
             }
             StepKind::Finish => {}
         }
+    }
+
+    /// The nodes which control comes to first from the start of a step, the procedures whose end it goes through on the
+    /// way, and whether it comes to the end of the procedure division.
+    fn from(&self, step: StepId) -> (Vec<Node>, Vec<usize>, bool) {
+        let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        self.follow(step, Case::Next, &mut seen, &mut out, &mut ends);
+        let finishes = seen.iter().any(|(s, _)| matches!(self.flow.steps[*s].kind, StepKind::Finish));
+        (out.into_iter().map(|(n, _)| n).collect(), ends, finishes)
+    }
+
+    /// The same for what follows a step.
+    fn all_from(&self, step: StepId) -> (Vec<Node>, Vec<usize>, bool) {
+        let mut all = (Vec::new(), Vec::new(), false);
+        for (t, _) in &self.flow.steps[step].cases {
+            let (nodes, ends, finishes) = self.from(*t);
+            all.0.extend(nodes);
+            all.1.extend(ends);
+            all.2 |= finishes;
+        }
+        all
     }
 
     /// What follows a node, with the procedures whose end it goes through.
@@ -332,8 +365,42 @@ pub(crate) fn control(
         Node::Round(s) => (order(Node::Statement(rounds[&s])), 1),
         n => (order(n), 0),
     });
-    let edges = edges_of(&Walk { rounds: true, ..walk }, p, index, &nodes);
-    Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds }
+    let walk = Walk { rounds: true, ..walk };
+    let edges = edges_of(&walk, p, index, &nodes);
+    let entries = flow.entries.iter().map(|&e| (e, walk.from(e).0)).collect();
+    let leaves = leaves_of(&walk, p, index, &nodes);
+    Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds, entries, leaves }
+}
+
+/// The nodes after which the program goes back to its caller: GOBACK and the like, and those from which it comes to
+/// the end of the procedure division, also from the end of what a PERFORM or a USE procedure performs.
+fn leaves_of(walk: &Walk, p: &Program, index: usize, nodes: &[Node]) -> Vec<Node> {
+    let steps = &walk.flow.steps;
+    let mut out: BTreeSet<Node> = BTreeSet::new();
+    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
+    for &n in nodes {
+        let step = match n {
+            Node::Statement(s) | Node::Round(s) => s,
+            Node::Empty(q) => walk.flow.procedures[q].0,
+        };
+        let (_, ends, finishes) = walk.all_from(step);
+        ends.into_iter().for_each(|q| exits.entry(q).or_default().push(n));
+        if finishes || cobaltite_semantics::flow::gives_back(&steps[step].kind) {
+            out.insert(n);
+        }
+    }
+    for s in steps {
+        let StepKind::Perform { last, .. } = s.kind else { continue };
+        if s.cases.iter().any(|&(t, _)| walk.from(t).2) {
+            out.extend(exits.get(&last).into_iter().flatten());
+        }
+    }
+    for (statement, section) in declaratives(p, index, steps) {
+        if steps[statement].after.is_some_and(|t| walk.from(t).2) {
+            out.extend(exits.get(&section).into_iter().flatten());
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// The statements for which a USE procedure can be executed when they are. SORT and MERGE have it in the flow:

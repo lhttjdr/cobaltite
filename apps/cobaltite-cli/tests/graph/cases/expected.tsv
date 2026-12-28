@@ -46,8 +46,8 @@ ok	DFL014	reach 3:A<P1.2
 ok	DFL014	reach 3:B<P2.3
 ok	DFL014	reach P1.4:SR<P1.3
 ok	DFL014	reach P2.4:SK<P2.2,P1.3
-defect	DFL015	reach M1.3:GA<M1.1,N1.2
-defect	DFL015	reach N1.1:GA<M1.1
+ok	DFL015	reach M1.3:GA<N1.2
+ok	DFL015	reach N1.1:GA<M1.1
 ok	DFL016	reach 2:RB<1
 ok	DFL017	uses 2=iw:RA w:X
 ok	DFL017	reach 4:X<1,2
@@ -479,7 +479,7 @@ ok	DFL256	reach 2:HR-NAME<1
 ok	DFL257	reach 4:A<2,P9.1
 ok	DFL258	uses 3=r:CV w:HV-NAME
 ok	DFL258	rw 2=R:EMP R:EMP.ENAME
-defect	DFL261	reach M1.3:EX1<M1.1,S1.1
+ok	DFL261	reach M1.3:EX1<S1.1
 ok	DFL262	uses 2=iw:RA
 ok	DFL262	reach 4:RA<2
 ok	DFL262	reach 1:A<3
@@ -578,7 +578,7 @@ ok	DFL287	reach P1.1:SW<P2.2
 ok	DFL287	reach P2.3:SW<P2.2
 ok	DFL287	reach P2.4:RA<P2.1
 ok	DFL287	flow P2.1>P2.2[at-end] P2.3[next]
-defect	DFL288	reach M1.2:RA<S1.1
+ok	DFL288	reach M1.2:RA<S1.1
 defect	DFL289	reach DP.1:FS<N1.1
 ok	DFL290	reach DP.1:FS<M1.1
 ok	DFL290	reach M1.2:FS<M1.1
@@ -644,3 +644,18 @@ ok	DFL344	uses 1=w:N r:A w:B
 ok	DFL345	reach 3:B<1,2
 ok	DFL346	uses 1=u:A r:B
 ok	DFL346	reach 2:A<1
+ok	DFL347	reach M1.3:GA<M1.1
+ok	DFL347	reach M1.6:GA<M1.4
+ok	DFL347	reach N1.1:GA<M1.1,M1.4
+ok	DFL348	reach M1.3:GA<M1.1,N1.2
+ok	DFL349	reach M1.4:GA<M1.1,N1.1
+ok	DFL350	reach M1.3:GA<M1.1
+ok	DFL351	reach M1.3:GA<N2.1
+ok	DFL352	reach M1.3:EX1<M1.1,S1.2
+ok	DFL352	reach S1.1:EB<M1.1
+ok	DFL353	reach M1.3:P1<S1.1
+ok	DFL354	reach N1.3:GA<K1.1
+ok	DFL355	reach N1.1:GA<N1.2
+ok	DFL356	reach M1.3:GA<
+ok	DFL357	unknown M1.2:not-found,external
+ok	DFL357	reach M1.3:EX1<M1.1

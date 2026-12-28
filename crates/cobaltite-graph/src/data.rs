@@ -37,10 +37,12 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     // The ids of the sets of writes are told apart across all programs of the unit: the item of a
     // GLOBAL item read in a nested program is of the program that has it.
     let mut sets = Sets::default();
+    let shared = crate::shared::Shared::new(model);
+    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, &shared) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            reaches(g, places, model, q, &cfgs[q], list, data_ids, &mut sets);
+            reaches(g, places, model, q, &cfgs[q], list, data_ids, &shared, std::mem::take(&mut between[q]), &mut sets);
         }
     }
     for (q, p) in model.programs.iter().enumerate() {
@@ -480,7 +482,7 @@ fn spans(p: &Program) -> Vec<(usize, usize)> {
 
 /// The item whose storage an item is in: its level 01 or 77 item, or the one which that
 /// redefines, or the first record of the record area. Two items can share storage ([`share_storage`]) only if this is the same.
-fn storage_root(p: &Program, item: usize) -> usize {
+pub(crate) fn storage_root(p: &Program, item: usize) -> usize {
     first_there(p, p.record_of(item))
 }
 
@@ -500,24 +502,25 @@ fn clear_bits(bits: &mut [u64], from: usize, to: usize) {
 
 /// A write which may reach reads.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Def {
-    owner: usize,
-    root: usize,
-    first: usize,
-    node: usize,
-    item: usize,
-    kills: bool,
+pub(crate) struct Def {
+    pub owner: usize,
+    pub root: usize,
+    pub first: usize,
+    pub node: usize,
+    pub item: usize,
+    pub kills: bool,
 }
 
-/// Reaching definitions: a write reaches a read of storage it shares if some path between them
-/// has no write that gives all of the written item a value.
-///
-/// The writes are ordered by the storage they are in (program, then [`storage_root`]), and in
-/// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
-/// of all of an item replaces are a range inside it. The data flow runs over the nodes in
-/// reverse postorder, and a read looks only at the bits of its own storage.
-#[allow(clippy::too_many_arguments)]
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], sets: &mut Sets) {
+/// The reads of a program, by the item and the statement, with the writes which reach them.
+pub(crate) type Into<'a> = BTreeMap<(&'a String, &'a String), BTreeSet<&'a String>>;
+
+pub(crate) fn node_index(cfg: &Cfg) -> HashMap<Node, usize> {
+    cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect()
+}
+
+/// The writes of the statements of a program, and its reads: the node, the program of the item and the item. Both in
+/// order, each once.
+pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], spans_of: &mut HashMap<usize, Vec<(usize, usize)>>) -> (Vec<Def>, Vec<(usize, usize, usize)>) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
         // The item which a PERFORM varies the most often, before its test.
@@ -525,9 +528,8 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
         _ => false,
     };
-    let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
+    let index = node_index(cfg);
     let node_of = |u: &Use| u.step.and_then(|s| index.get(&if cfg.rounds.contains_key(&s) { Node::Round(s) } else { Node::Statement(s) }).copied());
-    let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
     // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
@@ -573,8 +575,26 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     defs.dedup();
     reads.sort();
     reads.dedup();
+    (defs, reads)
+}
+
+/// Reaching definitions: a write reaches a read of storage it shares if some path between them
+/// has no write that gives all of the written item a value.
+///
+/// The writes are ordered by the storage they are in (program, then [`storage_root`]), and in
+/// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
+/// of all of an item replaces are a range inside it. The data flow runs over the nodes in
+/// reverse postorder, and a read looks only at the bits of its own storage.
+#[allow(clippy::too_many_arguments)]
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], shared: &crate::shared::Shared, between: Into, sets: &mut Sets) {
+    let index = node_index(cfg);
+    let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
+    let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
+    // What other programs can name is done for all programs together.
+    defs.retain(|d| !shared.has(d.owner, d.root));
+    reads.retain(|&(_, owner, item)| !shared.has(owner, storage_root(&model.programs[owner], item)));
     if defs.is_empty() || reads.is_empty() {
-        return;
+        return definitions(g, places, between, sets);
     }
     // The range of the writes of each storage.
     let mut storage: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
@@ -666,10 +686,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             }
         }
     }
-    let statement = |node: usize| match cfg.nodes[node] {
-        Node::Statement(s) | Node::Round(s) => cfg.statement(s),
-        Node::Empty(_) => None,
-    };
+    let statement = |node: usize| cfg.of_node(cfg.nodes[node]);
     let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();
     let mut pairs: BTreeSet<(usize, usize, usize, usize)> = BTreeSet::new();
     for &(node, owner, item) in &reads {
@@ -694,7 +711,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         }
     }
     // Each read of an item, with the writes that reach it.
-    let mut into: BTreeMap<(&String, &String), BTreeSet<&String>> = BTreeMap::new();
+    let mut into: Into = between;
     for (from_node, node, owner, item) in pairs {
         if let (Some(from), Some(to)) = (statement(from_node), statement(node)) {
             into.entry((&data_ids[owner][item], to)).or_default().insert(from);
@@ -741,7 +758,7 @@ impl Sets {
 /// the ids of its writes, sorted: the same writes give the same id in every run, whatever else
 /// changed in the program. A set whose id another set of the unit has (in this program or an
 /// earlier one) takes the next salt; one which is the same set as that one shares its vertex.
-fn definitions(g: &mut Graph, places: &Places, into: BTreeMap<(&String, &String), BTreeSet<&String>>, sets: &mut Sets) {
+fn definitions(g: &mut Graph, places: &Places, into: Into, sets: &mut Sets) {
     let mut ids: HashMap<(&String, &BTreeSet<&String>), String> = HashMap::new();
     for ((item, read), writes) in &into {
         let id = match ids.get(&(*item, writes)) {

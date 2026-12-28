@@ -18,6 +18,7 @@ mod calls;
 mod cics;
 mod control;
 mod data;
+mod shared;
 pub mod mq;
 mod ids;
 mod sql;
@@ -337,7 +338,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
         program_props.insert("storage_unknown".into(), json!(why));
     }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(shared::unknowns(model, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {

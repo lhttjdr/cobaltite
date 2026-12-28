@@ -31,6 +31,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 2. `uses.rs` walks the program. The environment and data divisions come first, and give what each file and SPECIAL-NAMES use behind the statements (`OfFile`, `Behind`). Then each name in a statement gives a use, by the place of the name in its statement (`access`).
 3. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body.
 4. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. The writes of one storage are a range of bits, ordered by the place in the record.
+   - `shared.rs` does the same for GLOBAL and EXTERNAL storage over all programs of the file. Each entry of a program has an effect: the writes it leaves, and which earlier ones it keeps. They are found from nothing upwards, so programs may call each other in a round. A CALL applies the effect of the entries it can go to; the writes there at a CALL go into the entry only for the reads of the called program.
 5. The set of the writes which reach a read becomes one `Definitions` vertex, shared by the reads with the same set.
 
 ## Decisions
@@ -53,7 +54,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 Not yet, with the rows (`defect`) which show each:
 
 - PERFORM: the FROM value is taken as read again in each round (DFL-011), and the first test as reached by what the item had before FROM (DFL-300): FROM and the test are one node.
-- Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
+- Between programs: USE GLOBAL (DFL-289); GLOBAL and EXTERNAL storage between source files, told as `external` (DFL-357); a program that is passed a GLOBAL item and writes it by its own name.
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
 - FINAL TABLE of Db2 (DFL-047, 082).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
