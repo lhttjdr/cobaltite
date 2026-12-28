@@ -40,3 +40,16 @@ The interpreter sizes texts and elements of host tables as the database path (sq
 - Interpreter beside the database with NLS_LANG US7ASCII refuses `:1 := SYSDATE`; Oracle gives 9 bytes.
 - National binds have a fixed NVARCHAR2(8191) in the interpreter, the database path sizes them to the value.
 - The Oracle size tests take about 4 minutes under load.
+
+## Review 1 (RETURN, a762258d7; T0659 only for 6 and 7)
+
+`interpreted.rs`, `sizes.rs`: crates/cobaltite-description/src/sql/; `run.rs`: crates/cobaltite-plsql/src/.
+
+1. interpreted.rs:765-795 `bind_sizes`: only the bytes of the client are checked. NLS_LANG JA16SJIS, database AL32UTF8, PICX=VARCHAR2, `H PIC X(10923) VALUE ALL X"B1"`, `BEGIN :N := LENGTH(:H); END;` (32769 bytes in the database): the database path gives ORA-01460 (pinned in oracle.rs `gave`, "BLK", "B1", 10923), Java refuses (`convertedOver`), the interpreter gives 10923. Refuse before the block; row and test; measure elements of host tables too.
+2. interpreted.rs:1181 `texts` for `text_given_unsized`: looks only at `Bound::One`. JA16EUC both, `BT PIC X(9000) OCCURS 2`, `:BT(1) := RPAD('a', 8001);`: ORA-06502, the database path binds 24000. The README says such a block is refused.
+3. interpreted.rs:822 `text_given_cut` for elements: a new place of USQ056 that no program reaches: test at the default and with `measured` (US7ASCII, `BT PIC X(8000) OCCURS 2`, RPAD 8001). docs/unspecified-behaviour.md:1017 tells only the database path for tables.
+4. interpreters.md:294-306 (zh, ja): too long host-table elements stop now also when only read (AL32UTF8, `BT PIC X(40000) OCCURS 2`); say so, and that `plsql = "database"` refuses them too: shorter elements.
+5. run.rs:10752 `target_type`: `R.F` has its type for every INTO now (`SELECT SYSDATE INTO R.D`): tests and a row, also for a field which is a record.
+6. plsql-binds.tsv: PLB022 INSERT results not in the test nor in docs/evidence/sql.md; PLB015 `java` yes but its test is in NOT_YET (`an_element_of_a_host_table_sized_to_it_t0569` runs Java); PLB014, 015 `compiled` yes, but the tests run no compiled program.
+7. `design/<area>.md` missing: the page plsql-interpreter.md comes with T0873; add the section there or a page of its own.
+Doubts: run.rs:10391 USING OUT of a RAW(20) variable has 32767 bytes inside: measure or name as open. docs/evidence/sql.md quotes 10.2, 4-6 as "Oracle assumes"; the page has "Oracle9i assumes".

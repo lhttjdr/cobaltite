@@ -36,6 +36,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A size limit in the bytes of the database set as well as of NLS_LANG (half-width katakana: 1 byte in Shift_JIS, 3 in UTF-8).
+- A refusal or point for a scalar bind: is the host table of the same type under it too?
 - Both character sets of the database; optimizer levels when a conversion is concerned.
 - Each error number measured for the form itself, not for its neighbour. "Measured" names the probe and its line.
 - IN, OUT, IN OUT; arrays; indicators; the refusal names the argument that is wrong, not the first one of its type.

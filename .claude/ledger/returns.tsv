@@ -12,3 +12,5 @@ batch	task	first review	cause of each return
 291	T0675	return	forms freed by the change without a case; message for another process; docs wrong for multiple locks
 291	T0867	return	case missed (one item passed twice: false remark); remark lost without a row; places without a test
 291	T0873	return	undefined taken as known (4 rows), rows wider than their tests (5), gaps of the checking test
+291	T0659	return	docs only: rows wider than their tests, design page missing
+291	T0570	return	case missed (bytes of the database set; host tables beside scalars); point not reached by a test
