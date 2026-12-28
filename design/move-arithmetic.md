@@ -1,0 +1,77 @@
+# MOVE, arithmetic, numbers and editing
+
+## Purpose and limits
+
+How numbers and texts are kept, moved, computed, edited and compared, for programs of Micro Focus with the default directives and with those that change it (TRUNC, NOTRUNC, IBMCOMP, COMP-5, SIGN, HOSTARITHMETIC, CHECKDIV, BYTE-MODE-MOVE, SPZERO).
+
+- Cases: [cases/move-arithmetic.tsv](cases/move-arithmetic.tsv). Each row is a program in `apps/cobaltite-cli/tests/arithmetic_cases.txt`; `arithmetic_cases` runs it with `run`, compiled and in Java, and `the_table_has_the_cases` keeps table and programs the same.
+- The rules by dialect, with their pages: [semantic-rules.md](../docs/execution/semantic-rules.md), "Moves and comparisons" and the run rules.
+- Not here: national and DBCS items, bits, functions, STRING and INSPECT, the screen, the computed fields of files and SQL.
+
+## Parts
+
+| File | What it has | Used by |
+| --- | --- | --- |
+| `crates/cobaltite-semantics/src/types.rs` | Which category can be moved to and compared with which | check, and the refusals of the three ways |
+| `crates/cobaltite-ir/src/operands.rs`, `conditions.rs`, `statements.rs` | Operands, expressions, conditions; what is refused when the program is lowered | run, compiled, Java |
+| `crates/cobaltite-ir/src/arithmetic.rs` | Which kind of numbers an expression is computed in | run, compiled |
+| `crates/cobaltite-ir/src/os_vs.rs` | Digits of intermediate results with ARITHMETIC"OSVS" | run, compiled, Java |
+| `crates/cobaltite-runtime/src/number.rs` | `Number`: usage, sign, digits and scale; `put` stores, `cuts` tells what would be lost | run, compiled |
+| `crates/cobaltite-runtime/src/edit.rs` | `Editing`: the picture as symbols; editing and de-editing | run, compiled |
+| `crates/cobaltite-runtime/src/moves.rs` | MOVE, comparison, class test, DISPLAY | run, compiled |
+| `crates/cobaltite-runtime/src/forty.rs`, `decimal.rs`, `exact.rs`, `float.rs`, `floating.rs` | The kinds of numbers: 40 digits (Micro Focus), 30 or 31 digits, without limit, hexadecimal and binary floating point | run, compiled |
+| `crates/cobaltite-java/src/numbers.rs`, `places.rs`, `Cobol.java` | A second implementation of all of it | Java |
+
+A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java` too. The rows run all three ways for this reason.
+
+## Data and states
+
+| Usage | Bytes | What it holds |
+| --- | --- | --- |
+| DISPLAY | one for each 9; the sign in bit 40h of the first or last digit, or a character of its own | the digits of the picture |
+| COMP-3 | half a byte for each digit and the sign: F without a sign, C or D with one; the unused half is zero | the digits of the picture |
+| COMP, BINARY, COMP-4 | the fewest which hold the digits, or 2, 4, 8, 16 with IBMCOMP; the high byte first | the digits of the picture; the bytes with NOTRUNC |
+| COMP-X, COMP-5 | the same; COMP-5 in the order of the machine | what the bytes hold |
+| COMP-1, COMP-2 | 4 and 8, IEEE | computing with them is the point UAR001 |
+
+## Steps
+
+### An arithmetic statement
+
+1. The operands are read. Bytes that are no number end the run with error 163.
+2. The value is computed once, each intermediate result cut to 40 digits.
+3. For each receiving item in turn, its subscripts are evaluated, the value is rounded or cut to its decimals, and the size is checked after that.
+4. A result that fits is stored. Where it does not, the item keeps its value if the statement has ON SIZE ERROR. Without the phrase the value is undefined, so the run stops, except where a page gives the value (HOSTARITHMETIC, TRUNC, and NOTRUNC, COMP-5 and COMP-X while the bytes hold it).
+5. After the last item, one of the phrases is carried out, once.
+
+### MOVE
+
+1. What is sent is evaluated once, before the first item.
+2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
+3. A group on either side makes it a move of bytes.
+
+## Decisions
+
+- **The register has 40 digits and is truncated, not rounded** (HRLHLPDF603S005): `1 / 3 * 3` is below 1.
+- **REMAINDER is computed from the quotient as it is stored**, cut and not rounded (HRLHLHPDF80E).
+- **A size error without ON SIZE ERROR stops the run**, because the page calls the value undefined (HRLHLHPDF60TU902). Storing some digits was ruled out: the program would go on with a value nobody promised.
+- **MOVE to an item without a sign gives the absolute value, but COMP-X and COMP-5 get the complement of two** (HRLHLHPDFA02, HRLHLHCLANU943).
+- **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2").
+
+## Refusals
+
+| What | Where | Code |
+| --- | --- | --- |
+| COMP-1 and COMP-2 in an expression or a comparison | before the run | UAR001 |
+| An exponent that may not be an integer | before the run | UAR004 |
+| Division by zero without ON SIZE ERROR | at the statement | - |
+| A size error without ON SIZE ERROR whose value no page gives | at the statement | - |
+| Characters that are no number | at the statement, error 163 | - |
+
+Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCDIC", a MOVE to several items which can change its own subscript, overlapping items, changing some digits of a number, a currency string. Compiled programs refuse SPZERO, and Java does too.
+
+## Known limits
+
+- External floating-point pictures (`+9.9(3)E+99`) and the bitwise operators B-AND, B-OR, B-XOR and B-NOT are not there yet: programs with them are refused.
+- The rows with the state `defect` in the table are known to differ from the page.
+- Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.
