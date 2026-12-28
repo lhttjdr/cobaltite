@@ -1641,6 +1641,7 @@ The pages contradict each other, so it is refused ([UDT060](../unspecified-behav
 - Class Condition (HRLHLHPDF60H): without `NOT` "the result of the class test is always false" for a zero-length group item, with `NOT` "always true", and `ZEROLENGTHFALSE` reverses the truth value.
 - `ZEROLENGTHFALSE` (HRCDRHCDIR7G; in English rhcdir7g.htm of the 6.0 copy, and cyadir of Object COBOL 4.1): it "changes the way that class tests involving zero-length items are carried out". When it is set, "all comparisons ... return false; when it is not set, they all return true. For conformance to ANSI you must set" it. Its comment names comparisons only.
 - ISO/IEC FCD 1989:2001, class condition, general rules 1 and 2: false without `NOT`. So by the page of the directive this is the result with it, and by the page of the condition the one without it.
+- Examples: none. No page of `reference/micro-focus`, all versions and languages, has an `IF` with a class condition near a text on length zero.
 
 <a id="mf-set-zero-with-blanks"></a>
 ## Micro Focus: SET of a condition-name with the literal 0 for an item with BLANK WHEN ZERO
@@ -1650,6 +1651,7 @@ One page has two sentences which give different results, so it is refused by def
 - The VALUE Clause (HRLHLHPDF40R): for a numeric-edited item a numeric literal gives "the same as if the numeric literal were moved", and "initialization takes place independent of any BLANK WHEN ZERO or JUSTIFIED clause".
 - The SET Statement (HRLHLHPDFC03) refers to the rules of the `VALUE` clause. The BLANK WHEN ZERO Clause (HRLHLHPDF404) does not name `VALUE`.
 - RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
+- Examples: none. No page or program in `reference/micro-focus` has a level 88 with a `VALUE` after an item with `BLANK WHEN ZERO`.
 
 <a id="mf-control-flow-messages"></a>
 ## Micro Focus: compiler messages on conditions
