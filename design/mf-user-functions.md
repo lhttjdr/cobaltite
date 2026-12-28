@@ -41,6 +41,7 @@ What a function defined by `FUNCTION-ID` does, and a reference to it, where both
 - **Too many arguments are ignored; one that is missing is run-time error 203 at the look** (HRLHLHPDF620S001, HRLHLHCLANU045F004).
 - **A numeric result stands where an intrinsic numeric function can stand:** in expressions and as the source of `MOVE`, not in `DISPLAY`.
 - **The example of the chapter shows `000010`,** though the page prints `000.010`: `DISPLAY` of `PIC 999V999` has no point.
+- **The directive `REPOSITORY"UPDATE ON"` is taken and writes no file** (HRCDRHCDIR5N). The vendor compiles its examples with it, and the function is found in the source without the file.
 - **The first program of the source is started,** never a function in front of it.
 
 ## Refusals
@@ -63,4 +64,4 @@ None of it is built yet. What the first step leaves out, each refused with its n
 
 - **Second step:** a function that refers to itself, `LOCAL-STORAGE`, and Java. Several activations need their own `LOCAL-STORAGE`, linkage and `PERFORM` ranges, and share `WORKING-STORAGE`.
 - **Third step:** prototypes, a function in another source, `AS` in `REPOSITORY`, `OPTIONAL` and `OMITTED`. They need the outside name and the omitted-argument condition (HRLHLHPDF60L).
-- **Not planned:** the external repository (`REPOSITORY(UPDATE)`, `CHECKING`), `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, `CONTENT-OF`, EXEC SQL and EXEC CICS in a function.
+- **Not planned:** reading and writing the external repository, `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, `CONTENT-OF`, EXEC SQL and EXEC CICS in a function.

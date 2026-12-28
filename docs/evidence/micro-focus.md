@@ -2209,3 +2209,5 @@ The pages settle definition, reference, arguments and state. They do not tell wh
 - **Examples of the vendor:**
   - `usedef` (`qve1742953075164`) prints "Current balance = 000.010" for `PIC 999V999`, which has no point in `DISPLAY`. No second example shows a result.
   - `factorial` (HRLHLHEXAM05; `edi1742953059744`) refers to itself, lacks two periods, and has `FUNCTION-ID. factorial.` in one `REPOSITORY`. It shows no output.
+- **The directive:** the vendor compiles `factorial` with `repository(update on)` (HRLHLHEXAM05), and a post of its staff (D. Sacre, community.rocketsoftware.com, 1321) says that Net Express needs `REPOSITORY"UPDATE ON"` for a program with user functions, and that the source has the name of the main program.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on conditions. The pages of COBOL-IT and IBM are no evidence here.
