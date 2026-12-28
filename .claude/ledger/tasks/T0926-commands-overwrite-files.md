@@ -2,7 +2,7 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0926-overwrite
@@ -77,3 +77,20 @@ T0926 review of 928489f7d on 247fa695b: **RETURN**. Points 1 to 3 before the mer
 - `analyze --program` now puts its unit files in the system's temporary folder, all units if no source has the name: a small tmpfs may fill up. `test --compiled/--java` still takes and removes an existing `cobaltite-test-<pid>` (`unit_test.rs:595`).
 **Held, by reading:** the other writers listed in the brief check before they write; I found no repeated run, also with other options, that is refused; symbolic links, dangling ones too; names by case on Windows and macOS; exit codes as in the guide; en, zh and ja agree. Not run by me: tests, precheck, Windows, macOS.
 Proposed line for `cases.md`: "Every option that names a file (`--index`, `--coverage=`), not only `-o`: is a file of the user there written over, and is it written before a later refusal?"
+
+## Review 2 (PASS)
+
+T0926 second review, 928489f7d..8e35597bd (the tip moved from 6f9bae65b; only one punctuation mark in the zh and ja guides differs): **PASS**, on condition that the precheck of 8e35597bd is ok; I have not seen its counts. By reading only; I ran nothing this time.
+1. **`--index`: closed.** `export` and `find` check the file, the program sources and the five tables together, before anything is indexed or written (`project.rs:27-35`). A source, also an empty one, is refused, and so is text or JSON that is no index; an index of another version is taken. A refused table no longer leaves an index behind. Rows WRF-030 to 034, with tests for both commands.
+2. **Limits: closed.** The guide has a section "What is not noticed" in en, zh and ja. `java --classes` now also refuses a class file without its Java source of cobaltite beside it (`java.rs:172`).
+3. **Folder refusal: closed**, WRF-035, tried with seven commands.
+
+**The guide tells what stops now:** `--index` and `--classes` are in the table in all three languages, with the message for a foreign file, the exit status and what to do. After an upgrade, old Java classes are to be removed together with their `.class` files.
+**Nothing found broken:** the names and headers of the tables are unchanged, hard links are written in place, and `test` makes its own temporary folder.
+
+**To confirm before the batch:** WRF-037 and the class-file part of WRF-041 return early with "Skipped: no javac", and the first test run had no javac. If the machine still has none, a second `java --classes` run into one folder was never executed. Run `written_files -- --nocapture` once with javac and look for `Skipped`.
+
+**May follow**
+- The index is still saved by its own rename (`index_cache.rs:77`), not by `targets::write`: a symbolic or hard link given to `--index` is replaced or cut. No text of the user is lost, but design step 3 says "A link stays".
+- The guide does not quote the new messages for a class file, a folder, or a file which is read.
+- Two Java classes of one name still have no row.
