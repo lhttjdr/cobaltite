@@ -2034,3 +2034,24 @@ The result of each directive follows from its page. The pages show no program wi
   - Server Express 2.0 to 5.1 has the values `DDMMYYYY` and `MMDDYYYY`, the latter as default, on the page of the directive, while the register stays `X(8)` with `MM/DD/YY`. Server Express 1.0 names both spellings. How a year of four digits is stored is not told.
 - **Searched for examples:** every page and program of `reference/micro-focus/` with the three names, with a `b""` literal and with the register `CURRENT-DATE`. There is no example with a result.
 - **Web, in English:** searched with WebSearch/WebFetch, no browser: the same pages, and a knowledge base entry on `CURRENT-DATE` in the Rocket community (19528), which repeats the page.
+
+<a id="mf-value-zero-edited"></a>
+
+## Micro Focus: VALUE ZERO of a numeric-edited item
+
+No page and no example shows the contents of `PIC ZZ9 VALUE ZERO`. The text of the rules speaks for zeros (`000`), not for the edited zero (`  0`), but does not say so outright. It is settled that `SET` puts in the same as `VALUE` does.
+
+- **For zeros:**
+  - The value is as if moved only "if the value is a numeric literal" (HRLHLHPDF40R of Enterprise Developer 2.1). The same page names "the figurative constant ZERO, or a numeric literal representing the value zero" as two things.
+  - Every other value is "aligned in the data item as if the data item had been described as alphanumeric", and editing characters "have no effect on initialization" (HRLHLHPDF40R).
+  - `ZERO` is numeric "when moved to a numeric or numeric-edited item", and "belongs to the category alphanumeric in all other cases" (HRLHLHPDFA02).
+  - A figurative constant in a `VALUE` clause which represents a string is repeated up to the size of the item (HRLHLHCLANU014F004).
+- **Against it, but weaker:** `ZERO` represents "the value "0", or one or more of the character "0" depending on the context" (HRLHLHCLANU014F004); and `INITIALIZE ... TO VALUE` moves a literal which gives "the same result as the initial value" (HRLHLHPDF90B), while no `MOVE` to `PIC ZZ9` gives `000`. The second also fails for a text such as `"1.5   "`.
+- **Level 88:**
+  - `SET` places the literal "according to the rules of the VALUE clause" (HRLHLHPDFC03).
+  - The condition compares as a relation condition does (HRLHLHPDF60I), and an edited item with a figurative constant is an alphanumeric comparison (HRLHLHPDF60C): `ZERO` is `000` there.
+  - With zeros in both places the condition is true after `SET`. With the edited zero in the item and `000` in the comparison it is never true.
+- **ISO:** the draft of 2001 has editing characters which "do not cause editing of the initial value", and leaves the edited form to the programmer (VALUE clause, syntax rule 7).
+- **GnuCOBOL 3.2,** measured with `-std=default` and `-std=mf`, no evidence for Micro Focus: `VALUE ZERO` gives `000`, `SET` of the level 88 gives `  0`, and the condition is then false.
+- **Searched without result:** every page and program of `reference/` with an edited picture and `VALUE ZERO`. The only program is thread-2 of the Pro\*COBOL samples (`PIC Z(4) VALUE ZERO`, `PIC +(7).99 VALUE ZERO`), which moves to both items before it shows them.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser. A thread of bug-gnucobol (2017-05, msg00015 and msg00017) says that Micro Focus accepts `PIC .999 VALUE ZERO` without a warning, not what the item contains.
