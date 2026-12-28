@@ -6,14 +6,14 @@ priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 289
+actual_min: 301
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 23:53
+updated: 2026-12-29 00:07
 claims: [cobaltite-plsql]
-commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5, 7f670e1dc]
+commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5, 7f670e1dc, 288011fba]
 ---
 
 ## Brief
@@ -37,6 +37,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 21:53 → 22:04 procobol-engineer (11 min, follow-up of the review of 77c7eee0d, probe-8)
 - 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
 - 2026-12-28 23:39 → 23:53 procobol-engineer (14 min, PLS-00383 of IN; probes 8 to 10)
+- 2026-12-28 23:55 → 00:07 procobol-engineer (12 min, some 7 of them waiting for the machines; return of 7f670e1dc)
 
 ## Log
 
@@ -111,6 +112,14 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`
 - 2026-12-28 23:53 procobol-engineer: 7f670e1dc. Probes 8, 9 and 10 ran on both databases (kana right: 83,41,83,43 and e3,82,a2,e3,82,a4); scripts, `run-probes.sh`, results `probe{8,9,10}-*.txt` and the test output `T0842-oracle-run.txt` are in /home/demo/.cobaltite/patches/batch290/. On the final tree: cobaltite-plsql 76/76, by_oracle 2/2 (AL32UTF8, JA16SJIS), description `--lib sql` 68/68, manual_pages 3/3, workspace check without warnings.
   Follow-ups with data: (1) probe-9 has IN, BETWEEN, CASE, LIKE of 12 by 12 types; the pairs without a CLOB or a BOOLEAN (N IN (D) is PLS-00383, RAW with a number F) are not compared with the interpreter. (2) TRUE IN (1), TRUE IN (V) are T in Oracle, refused here. (3) The position of an error in SQL counts bytes of the database character set (DBMS_SQL.LAST_ERROR_POSITION after 'アイ': 17 in AL32UTF8, 15 in JA16SJIS; static SQL likewise), while `sql_text` in run.rs has UTF-8 offsets: the column of an ORA-00904 after kana in JA16SJIS may be of the wrong token; not tested through OCI.
+- 2026-12-28 23:55 reviewer: **RETURN** of 7f670e1dc (by reading; nothing built or run).
+  1. LIKE of a CLOB with a record or a collection is no longer refused before the block runs (run.rs:5337-5342: `no_text` lacks Family::Composite and Family::Record; the old check refused them). `C LIKE X`, X a null nested table: the run gives NULL, so the CASE gives 'F', not measured. X := T(1) or a record: what stands before runs, then `as_text` refuses at the LIKE. Refuse both in the checker, with a case like lob_functions.toml:797, and name LIKE in the "not measured" item of the evidence (en, zh, ja).
+  2. No case reaches the new refusal "the error of IN, BETWEEN or CASE of this value ..., whose text was not measured" (run.rs, mismatch_beside, `None` of argument_show): add one, or make it an internal error if no program gets there.
+  Small: `B IN (I)`, I a PLS_INTEGER or a BINARY_DOUBLE, is refused as "which Oracle converts", but probe 9 has PLS-00383/00392/00615; the guide (en, zh, ja) lists BOOLEAN with a number or a text under "not measured", though it was measured (TRUE).
+  Right: the rest of the CLOB and BOOLEAN rows of probes 8-10, both character sets; SUBSTRC/2/4; the three languages agree, no ids or history.
+- 2026-12-28 23:58 procobol-engineer: 288011fba fixes the return of 7f670e1dc. Local: cobaltite-plsql 76/76, description `--lib sql` 68/68, manual_pages 3/3, check of plsql and description without warnings. by_oracle on this commit waits for the machines of the full test (pm-latest).
+- 2026-12-29 00:00 reviewer: **PASS** of 288011fba (by reading; nothing built or run). Both points of the return are fixed, each with a case; PLS_INTEGER and BINARY_DOUBLE variables agree with probe 9. Small, no return: a BINARY_FLOAT variable is missing in `binary` (run.rs:5194), so `TRUE IN (X)` is still refused as "which Oracle converts", where probe 10 has PLS-00383. The new cases have not run on Oracle yet.
+- 2026-12-29 00:07 procobol-engineer: by_oracle on 288011fba (tree 3cca28614) 2/2, AL32UTF8 and JA16SJIS, on i-05e0c71f4d977f67c, left up. Output: /home/demo/.cobaltite/patches/batch290/T0842-oracle-run2.txt
 
 ## Result
 

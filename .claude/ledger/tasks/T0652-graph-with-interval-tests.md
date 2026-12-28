@@ -2,7 +2,7 @@
 id: T0652
 title: Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL
 state: planned
-priority: medium
+priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.2

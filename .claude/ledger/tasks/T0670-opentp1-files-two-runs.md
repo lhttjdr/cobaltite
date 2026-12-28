@@ -2,7 +2,7 @@
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
 state: planned
-priority: medium
+priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5

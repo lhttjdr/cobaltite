@@ -2,7 +2,7 @@
 id: T0570
 title: "PL/SQL interpreter text_bind does not follow the T0551 bind sizes: values of 24573-32767 bytes differ from the database path"
 owner: procobol-engineer
-priority: medium
+priority: high
 size: S
 estimate_h: 1
 actual_min: 0

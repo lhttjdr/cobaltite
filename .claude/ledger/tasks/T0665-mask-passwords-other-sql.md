@@ -2,7 +2,7 @@
 id: T0665
 title: Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links)
 state: planned
-priority: medium
+priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.4

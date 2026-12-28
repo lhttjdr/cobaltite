@@ -1,7 +1,9 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
-state: planned
+state: running
+worktree: ../koopa-rs-t0859-keyed-second-select
+branch: t0859-keyed-second-select
 priority: high
 owner: runtime-engineer
 size: M
@@ -22,6 +24,8 @@ Wrong result (old record, status 00), in Rust and Java alike; found by reading i
 First show both with failing tests in two_runs.rs (run, compiled, Java), with the manual page that says what a reader sees; then fix both sides. No data loss seen: the changes stay in the side file.
 
 ## Time
+
+- 2026-12-29 00:01 → (open) runtime-engineer
 
 ## Log
 

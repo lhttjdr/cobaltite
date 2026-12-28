@@ -2,7 +2,7 @@
 id: T0658
 title: Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program
 state: planned
-priority: medium
+priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.2

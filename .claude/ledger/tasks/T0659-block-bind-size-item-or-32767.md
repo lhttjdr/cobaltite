@@ -2,7 +2,7 @@
 id: T0659
 title: Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW)
 state: planned
-priority: medium
+priority: high
 owner: procobol-engineer
 size: S
 estimate_h: 0.5

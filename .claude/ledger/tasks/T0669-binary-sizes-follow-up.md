@@ -2,7 +2,7 @@
 id: T0669
 title: Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes
 state: planned
-priority: medium
+priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.4

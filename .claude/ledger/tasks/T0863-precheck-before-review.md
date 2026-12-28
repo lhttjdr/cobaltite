@@ -1,7 +1,9 @@
 ---
 id: T0863
 title: Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages
-state: planned
+state: running
+worktree: ../koopa-rs-t0863-precheck
+branch: t0863-precheck
 priority: high
 owner: general-purpose
 size: M
@@ -27,6 +29,8 @@ Measure it on the commits returned in batch 290 (5c7839e27, d2be68043, 2a066e083
 Beside it, for file sharing: tests that generate the order of OPEN/CLOSE of two descriptions and compare with a simple model (T0844 and T0859 had only hand-picked orders). Own task if it is large.
 
 ## Time
+
+- 2026-12-29 00:01 → (open) general-purpose
 
 ## Log
 
