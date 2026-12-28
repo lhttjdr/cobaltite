@@ -72,6 +72,7 @@ A batch does not wait for one late task: it moves to the next.
 | 26 | T0909 (patches/batch294/t0909/t0909-review3.patch on 99ca27a8b), then T0939 (t0939.patch there) | aeb6b6bad1430491a | generate Unspecified.java; plsql sessions, interp and java sql, guide_sqlerrd, compile, rules, whole Oracle suite, precheck |
 | 27 | T0989, then the part of T0988 that is written (patches T0989.patch, T0988.patch on 2c4b76e1e) | a7be1d6f5ce35482e | after rows 4 and 12; generate Unspecified.java first; commands in the logs |
 | 28 | T0695 (patches/batch294/t0695.patch on 3c50d95ab) | a6e28e92842e92fe5 | options_dump regenerated first; indexed_cases, check, runtime, java, precheck; commands in the task file |
+| 29 | T0911 (patch in patches/batch294/t0911/ on 369fc56a9, being written) | a2dcfee5e01b87042 | after row 26 (T0909); Oracle: new tests and the OCI measurements after COMMIT and ROLLBACK; precheck |
 
 Delete a row when its task is committed.
 
