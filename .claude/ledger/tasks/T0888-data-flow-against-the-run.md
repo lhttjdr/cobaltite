@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace
@@ -90,3 +90,51 @@ Low, or not settled
 - Every difference is covered by a line of known.tsv (51 lines, 33 causes): 13 new entries under Defects, the others from T0871. Lines with `*` for programs also hide a new defect of the same shape.
 - Tests on i-07ff7ea71a070f35c: cobaltite-interp and cobaltite-ir whole, cobaltite-cli compile, flow_trace, nist (golden full); `cargo check --workspace --tests` without warnings; precheck of d4259173c ok (commit, text, check, clippy, rules, tests: 31, 16, 5, 4 passed, 0 failed). The rest of the workspace was not run.
 - Cost without the recorder: 4.44 s against 4.41 s of user time (about 1 %) in a loop of 5 million rounds.
+
+## Review 1 (RETURN)
+
+T0888 review 1 of d4259173c: **RETURN** (four points, all in the comparison, recorder and its docs; the default path of `cobaltite run` is fine)
+
+I checked this with an instrumented copy of the commit on i-07ff7ea71a070f35c: `flow_trace`, NIST IBM golden full, and mutated traces. The copy and its folders are deleted; the worktree is unchanged.
+
+**Before the merge** (all confirmed)
+
+1. **A statement of the run which the graph lacks is skipped without a word.** `tests/flow/mod.rs:348` and `:369` (`else { continue }`), and no count shows it.
+   - Mutation: with every `Statement` vertex taken out of the trace of `edges.cbl`, the result is `uses: 0, reaches: 0`, reported `[]`. The test passes.
+   - It already hides a real defect. In `report-mf.cbl` the run reads REGION and AMOUNT at lines 22, 28, 29 and 33 (the RD entries), and the graph has 0 USES for GENERATE. That is no. 16 of T0871, but it is not in `known.tsv`, `flow-trace.md` or Defects, so nothing would notice when T0881 corrects it.
+   - The same skip drops accesses in `report`, `rwhardpage-*`, `debugging`, `arguments`, `described`, `segments`, `sections-mf`, and in NIST DB101A, DB102A, DB104A, DB105A, DB204A and RW101A to RW104A.
+   - Needed: a site with uses and no statement is a finding (reports: the GENERATE, or a cause of its own), with a mutation test.
+
+2. **An empty record counts as compared.** `compare` returns `None` only if the file is missing (`mod.rs:307`), but `run.rs:622` writes the file also when `run_recording` failed at its start.
+   - 34 of the "406 programs" have no access at all, e.g. `calls-ebcdic-refused-mf`, `cics-called-ibm`, `parameters-wrong`, `screens-display-gc`. `REFUSED` (`flow_trace.rs:16`) names one. A program which `run` begins to refuse tomorrow passes, against FLT-010.
+   - `--coverage` or COBALTITE_COVERAGE together with the trace also gives an empty record and no message (`run.rs:617`: the agent wins).
+   - `nist.rs:1053`: a program with no file is left out; only "none at all" fails.
+   - Needed: empty or missing fails unless the program is listed (some empty ones run properly, e.g. `extfh-idxformat-mf`, exit 0); trace with coverage is refused or told.
+
+3. **The recorder drops accesses for which it has no place, and the design says the opposite.** `memory.rs`, `wrote` and `read_of` (`named_from` gives `None`); `design/flow-trace.md` "no statement gets past the recorder".
+   - 923 different accesses in `flow_trace`, by verb: INVOKE writes 269, EXEC CICS writes 196 (`cics.rs:612` writes the EIB without a place), EXIT and GOBACK 344, DISPLAY reads 29, EXEC DLI 18, CALL writes 18, ALLOCATE writes 8.
+   - By reading, one cause: `pointers.rs:77` reads the pointer of a based item without a place, so `SET ADDRESS OF R TO P. DISPLAY R` does not record that DISPLAY needs the address.
+   - Also untold: `mod.rs:353` skips what has no kind; RestoreFrame (`lib.rs:1928`, `renewed`) and `shallow_copy` (`objects.rs:1326`) lose the writers.
+   - Needed: count them, print them with the totals, and list the kinds under "Known limits". Tracing them all may follow.
+
+4. **`depending-on read - * - count *` in `known.tsv` hides every lost read of a count item.** The kind `count` goes by bare name over all programs of the run (`mod.rs:293`, `flow_trace.rs:37`).
+   - Mutation: `01 N`, a table DEPENDING ON N, `MOVE N TO W. DISPLAY N.` With both USES of N taken out, reported `[]`.
+   - Needed: tell the implicit read of the count from a read of N which the statement names, or limit the programs; and go by item, not by name.
+
+**May follow**
+
+5. `nested-perform reaches no-path * * * *` covers any REACHES lost through control flow, in every program (3250 findings in NIST IBM alone). A new defect of GO TO, declaratives or ALTER is hidden until that cause is corrected. `flow-trace.md` should say so now; the line should go first. The `ended` line for ADD, IF, MOVE and WRITE likewise hides a MOVE which wrongly ends a definition.
+6. No test for: a trace file which cannot be written, `cut`, and each `unknown` which counts as told (`alter`, `sql-text`, `mq-arguments`, `layout`, `analysed: false`). `told` is 0 in `flow_trace`, so only NIST reaches that code. FLT has no rows for them.
+7. FLT-007 compares standard output only, not messages or exit status.
+8. Doubt: NIST `run` now always records, so the suite no longer runs `run_in`; and the `.flow` file counts towards `MOST_BYTES` (64 MB, `nist.rs:627`), so a large record could end a program.
+
+**In order**
+- Without the variable: the changes in `files.rs`, `lib.rs`, `strings.rs` and `pointers.rs` keep the behaviour, by reading. I did not measure the speed again.
+- With it, on one small program: same output, exit 0. If the file cannot be written: a message on stderr, output and exit 0 unchanged.
+- SORT procedures and declaratives run as blocks, so their accesses go to the right statement.
+- e44882aa6: merges without a conflict. It changes only the texts of lock messages in `files.rs`, so there is no conflict by meaning. I did not compile the merged tree.
+
+Tests: instrumented `flow_trace` 3/3; NIST IBM golden full 1/1 (391 programs). GnuCOBOL and ISO not run.
+Docs: none for users, rightly (test variable only).
+Needs: a second round after 1 to 4; not for batch 291.
+Proposed for `cases.md`, "Tools and tests": "A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail."

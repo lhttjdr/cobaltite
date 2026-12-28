@@ -8,12 +8,12 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
 branch: t0920-java-files
 depends: [T0894]
-claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), file_cases.rs/.txt, design/cases/files.tsv, design/files.md]
+claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), got_record of cobaltite-ir files.rs, options.md and java.md (three languages), file_cases.rs/.txt, design/cases/files.tsv, design/files.md]
 size: M
 estimate_h: 4
-progress: 10
+progress: 70
 started: 2026-12-29 02:28
-updated: 2026-12-29 02:29
+updated: 2026-12-29 02:42
 ---
 
 ## Brief
@@ -44,5 +44,8 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 ## Log
 
 - 2026-12-29 02:29 runtime-engineer: case table stands. Causes: READ INTO uses the characters read, not the item (set_record, files.rs); records which only FROM or INTO name are kept as text, edited ones too (find_passing_records); a file whose own records are not named does not fill the shared area (find_files); KeyedFile.java does not know the records of Micro Focus with headers, so an indexed file with records of several lengths has another format on the disk than that of run.
+- 2026-12-29 02:42 runtime-engineer: code and rows of defects 2, 3, 4, 7, 11 written. First run (258 rows, before the review): every row which was wrong in Java holds; 4 rows differed: three because the test compiled the Java runtime without CobolSort, one because my program was wrong. Both corrected since.
+- 2026-12-29 02:42 runtime-engineer: review of T0894 taken in. A1 holds: run made a numeric move for RECORD VARYING and stopped with error 163 (READ INTO and RETURN INTO), also for line sequential files with the clause. Corrected in got_record (cobaltite-ir), so for the three ways. Not built or tested yet: the pool machine went down.
+- 2026-12-29 02:42 runtime-engineer: two states kept for two commits, in scratchpad/t0920/genA (part A, 277 rows) and gen (with B to F, 295 rows). The test now compares the files which the three ways leave, in every row.
 
 ## Result

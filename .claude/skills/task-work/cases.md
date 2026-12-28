@@ -70,6 +70,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
 - A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
 - A list of files that may be removed (journal, manifest): only names this run can write, exactly; a file of the user under such a name after an unfinished run; an edited list.
 - A list that may only get shorter: what if a merge loses the answer, the thing behind a key changes, or the entry leaves with a row that shows nothing?
