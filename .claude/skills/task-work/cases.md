@@ -16,6 +16,7 @@ Every line comes from a review return. Go through the common part and the part o
 - Every version and product of a level, not only the newest; the first version that has the feature and the one before it.
 - Kanji: Shift_JIS, EUC, UTF-8; characters against bytes.
 - A statement that does nothing in some situation (first program, not called): are all checks written before it (left out, unknown, undefined, HOSTFD) left out too, in Java as well?
+- A case table with expected results: two rows with the same statement expect the same; a row marked `defect` fails today, and the test fails when it holds or when its program is missing.
 
 ## Files and locks
 

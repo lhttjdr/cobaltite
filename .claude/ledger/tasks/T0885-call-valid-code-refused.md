@@ -12,7 +12,8 @@ size: L
 estimate_h: 4
 actual_min: 0
 progress: 0
-updated: 2026-12-29
+started: 2026-12-29 01:20
+updated: 2026-12-29 01:20
 ---
 
 ## Brief
@@ -27,6 +28,10 @@ Defects 11 to 16 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": program, 
 
 design/cases/calls.tsv; new rows there.
 
+## Time
+- 2026-12-29 01:20 → (open) runtime-engineer
+
 ## Log
+- 2026-12-29 01:20 runtime-engineer: started
 
 ## Result

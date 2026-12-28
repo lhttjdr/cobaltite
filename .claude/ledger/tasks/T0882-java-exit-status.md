@@ -11,8 +11,9 @@ claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a
 size: M
 estimate_h: 2
 actual_min: 0
-progress: 0
-updated: 2026-12-29
+progress: 5
+updated: 2026-12-29 01:20
+started: 2026-12-29 01:20
 ---
 
 ## Brief
@@ -28,6 +29,12 @@ Defects 1 and 17 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": program, 
 
 design/cases/calls.tsv; new rows there.
 
+## Time
+
+- 2026-12-29 01:20 → (open) java-engineer
+
 ## Log
+
+- 2026-12-29 01:20 java-engineer: started; read the defects, the main of the translator and the harness.
 
 ## Result

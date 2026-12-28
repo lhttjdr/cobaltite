@@ -29,6 +29,12 @@ Defects 1, 2, 3, 6, 7, 9 of T0871 (`tasks/T0871-audit-dataflow.md`, "## Defects"
 
 design/cases/dataflow.tsv.
 
+## Time
+
+- 2026-12-29 01:17 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 01:20 runtime-engineer: read uses.rs, data.rs, control.rs; order 1, 2, 3, 6, 7, 9.
 
 ## Result
