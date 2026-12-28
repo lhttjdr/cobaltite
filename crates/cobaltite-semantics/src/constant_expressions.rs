@@ -431,7 +431,8 @@ pub fn why_constant_has_no_value(code: &str) -> &'static str {
         }
         "UDT059" => {
             "AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first \
-             (chq1747658133654): put parentheses around the part which comes first"
+             (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, \
+             as in (a AND NOT b) AND c"
         }
         _ => "LENGTH OF an item with OCCURS, and no page tells whether that is one occurrence or all of them",
     }

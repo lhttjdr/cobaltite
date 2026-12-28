@@ -148,6 +148,11 @@ fn level78_prec_with_logical_operators_chq1747658133654() {
     let mixed = "       78 FLAG-MASK  VALUE 6 AND 3 + 1.\n";
     f.write("MASKS.cbl", &changed(&program, mixed, &starting("       78 FLAG-MASK  VALUE (6 AND 3) + 1.\n")));
     f.shows(&command, starting("66 3").trim());
+    // NOT with an operator after its operand, and the form which the message names.
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE 6 AND NOT 3 AND 5.\n"));
+    f.tells(&command, "and around NOT with the operator before it, as in (a AND NOT b) AND c");
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE (6 AND NOT 3) AND 5.\n"));
+    f.shows(&command, "66 4");
     f.write("MASKS.cbl", &changed(&program, "      $SET LEVEL78-PREC\n", &starting("      $SET NOLEVEL78-PREC\n")));
     f.shows(&command, "132 3");
 }

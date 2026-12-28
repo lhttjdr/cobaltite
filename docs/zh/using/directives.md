@@ -472,7 +472,7 @@ cobaltite run --dialect MF:VC-11.0 MASKS.cbl
 ```
 
 ```
-not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c
 ```
 
 - **解决办法：** 用括号括住要先算的部分。程序随后显示：

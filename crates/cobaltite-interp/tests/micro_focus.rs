@@ -821,7 +821,7 @@ fn level_78_logical_operators_in_normal_order_are_the_point_udt059_chq1747658133
                 let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
                 let place = format!("not supported: {name}, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC");
                 assert!(
-                    errors.iter().any(|e| e.starts_with(&place) && e.contains(clause) && e.contains(point) && e.ends_with("no level accepts it)")),
+                    errors.iter().any(|e| e.starts_with(&place) && e.contains(": put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c") && e.contains(clause) && e.contains(point) && e.ends_with("no level accepts it)")),
                     "{levels:?} {value} {more}: {errors:?}"
                 );
             }
