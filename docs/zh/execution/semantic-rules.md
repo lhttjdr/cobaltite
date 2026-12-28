@@ -325,6 +325,13 @@ pointer = { integer = true }
 
 IBM 的规则来自其 Language Reference 6.4 中的表格。GnuCOBOL 的规则是测得的，每一对都用 `-std=default`、`ibm` 和 `mf` 测过。其他方言只有这两者一致的部分。以前有两处错误：指针与数字的比较在所有方言中都被接受，而这两者都不允许；IBM 的压缩十进制数与文本的比较没有被报告。
 
+Micro Focus 允许任何 USAGE 的整数与字符比较："The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size"（HRLHLHPDF60C）。
+
+- `COMP`、`COMP-3`、`COMP-5` 和 `COMP-X` 项按其数字比较，不带符号，与 `MOVE` 到字符项的结果相同（HRLHLHPDFA02）。
+- 带小数的数字被拒绝，因为该操作数 "must be an integer data item or an integer literal"。
+- `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE` 的项被拒绝，因为它们只能传送到数字项或数字编辑项（HRLHLHPDFA02）。
+- 其他方言在此处拒绝二进制项和压缩十进制项。
+
 ## 文法中的标记
 
 `%only(MF GC)` 标出文法的一部分，而不改变解析的内容。下面这些标记的作用方式相同，作用到它们所开始的序列的末尾：
@@ -478,7 +485,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 72 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 73 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 ### 源程序中的选项
 
@@ -487,6 +494,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
 - `arithmetic = "os-vs"`：OS/VS COBOL 的中间结果（GC26-3857-3 的附录 D），用于 Micro Focus 的 `ARITHMETIC"OSVS"`；参见 [compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。与之配合时 `max-digits` 应为 18。
 - `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
+- `display-numbers = "micro-focus-compat"` 和 `"micro-focus-sep"`：同 `"micro-focus"`，但符号在最后一位数字里或在前面，用于 Micro Focus 在 IBM 大型机方言下的 `DISPSIGN"COMPAT"` 和 `"SEP"`（GUID-D16C5A95）。
 - `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
 - `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
 
@@ -503,7 +511,7 @@ Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`co
 
 ### Micro Focus
 
-`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 72 条中的 69 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
+`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 73 条中的 70 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
 
 - 每条都注明了所在的页。
 - 其余 3 条未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
@@ -528,7 +536,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - Object COBOL 4.1 及其 Programmer's Guide，以及 UNIX 版 4.1.20；
 - HP MPE/iX 上的 COBOL for UNIX 5.0；
 - 这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面；
-- 2026-12-21 旧手册下载结束后，Mainframe Express 2.5 SP1 和 3.0、Server Express 2.0.11 SP1、4.0 和英文的 4.0 SP1、Object COBOL Developer Suite 4.1.40 和 4.2、Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1，以及英文的 Enterprise Developer 2.1：都没有更多说明（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）。
+- Mainframe Express 2.5 SP1 和 3.0、Server Express 2.0.11 SP1、4.0 和英文的 4.0 SP1、Object COBOL Developer Suite 4.1.40 和 4.2、Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1，以及英文的 Enterprise Developer 2.1：都没有更多说明（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）。
 
 有十二条规则具有仅用于 Micro Focus 的值：
 
@@ -537,6 +545,10 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
 - `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
   - `"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。
+- `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
+  - `"group"`：按组项传送，不作转换（标准，X3.23-1985 VII-45；IBM，Enterprise COBOL 4.2 和 6.5）。
+  - `"group-except-lines"`：同上，但行顺序文件按 `MOVE` 的规则传送，因为该子句对它不起作用（Micro Focus，HRLHLHPDFB04、HRLHLHPDF40I）。
+  - `"move"`：与没有该子句的文件相同（GnuCOBOL，用 cobc 3.2 实测）。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
@@ -547,8 +559,8 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"wraps"` 只是字节以内存放的情况：算术语句的结果超出字节时值未定义，见下面的 `size-error-bytes`。
   - 依据：HRLHLHCLANU943（限制 COMP-5 和 COMP-X 的是存储而不是 9 的个数，TRUNC 不适用）；HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内）；Server Express 4.0 SP2 的示例 `pic 99 comp-x value 255` 和 `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。检索记录见 [evidence.md](../evidence/micro-focus.md#mf-comp5-value-storage)。
   - 测试 `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（解释器，`micro_focus.rs`）。
-- 16 字节、无符号且最高位为 1 的二进制项，其值不小于 2 ** 127。这个数可以存入，但读取时会被拒绝（有 `ON SIZE ERROR` 时也是如此），因为容纳不下它的 39 位数字。它绝不会是负数（T0655）。
-  - Micro Focus 可通过 `BINARY (16)` 和 `COMP-5 (16)` 得到这样的项：字节数为 1 到 16，最多 38 位数字（HRLHLHPDF40Q）；37 或 38 位数字或 `X(16)` 的 `COMP-5` 和 `COMP-X` 也会得到（HRLHLHCLANU935，T0660）。这样的项能容纳 "the largest binary number for which the allocated storage has space"（HRLHLHCLANU943）。
+- 16 字节、无符号且最高位为 1 的二进制项，其值不小于 2 ** 127。这个数可以存入，但读取时会被拒绝（有 `ON SIZE ERROR` 时也是如此），因为容纳不下它的 39 位数字。它绝不会是负数。
+  - Micro Focus 可通过 `BINARY (16)` 和 `COMP-5 (16)` 得到这样的项：字节数为 1 到 16，最多 38 位数字（HRLHLHPDF40Q）；37 或 38 位数字或 `X(16)` 的 `COMP-5` 和 `COMP-X` 也会得到（HRLHLHCLANU935）。这样的项能容纳 "the largest binary number for which the allocated storage has space"（HRLHLHCLANU943）。
   - RM/COBOL 对 19 到 30 位数字使用 16 字节；"the value is always interpreted as a positive number"（User's Guide 12，第 466-467 页）。
   - GnuCOBOL 只有 37 或 38 位数字的 `COMP-X` 是 16 字节，这里不执行；cobc 3.2 在那里因缓冲区溢出而终止。IBM 最多 18 位数字，占 8 字节。
   - 测试 `sixteen_bytes_without_a_sign_hrlhlhpdf40q`（运行时和解释器）、`sixteen_bytes_without_a_sign`（RM/COBOL）、`more_than_eight_bytes_hrlhlhpdf40q`（Java）、`binary-sixteen-bytes-mf`（编译）。
@@ -559,8 +571,9 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 一般规则：“When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined”（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；直到 Net Express 3.0 都相同）。有 `ON SIZE ERROR` 时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
   - `HOSTARITHMETIC` 设定 `size-error-decimal = "host-arithmetic"`：源中没有浮点项、没有 `**` 和内部函数、操作数和中间结果都不超过 31 位时，`DISPLAY` 或 `COMP-3` 目标截去高位数字（HRCDRHCDIR8C）。除此之外，以及该页没有提到的数字编辑项和 national 目标，值仍未定义。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
+  - 有 `ON SIZE ERROR` 时，由 `NOTRUNC` 二进制项的 PICTURE 决定，而不是由其字节决定："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` 的 13 + 150 是溢出，保留 13。只有 `NOT ON SIZE ERROR` 时该项得到 163，并跳过该短语。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
-  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z；T0216）。
+  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
   - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
   - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](../evidence/README.md#not-on-size-error-alone)。
@@ -585,7 +598,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。
   - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。
   - `COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
-  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。
+  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。该项转记到字符项或与字符比较时，也按同样的位数，更高的位会丢失：`X(5) COMP-X` 的 1099511627775 转记到 `PIC X(13)` 得到 `099511627775 `（[证据](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE 为数字时没有页面说明：`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` 下的 `COMP`，或通过组项填入字节的 `COMP`，其值的位数多于 PICTURE 时，在该语句处拒绝（[UAR013](../unspecified-behaviour.md#已登记的点)，[应该怎么做](../using/numbers.md)）。该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。
 
 手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 
@@ -670,7 +683,7 @@ byte-order = "big-endian"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](../dialects/compatibility/README.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 72 条规则中的 49 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 73 条规则中的 50 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on
@@ -692,6 +705,7 @@ cobaltite probe out.txt --dialect GC -o our.toml
 - 用于 `accept` 的 `PROBE32` 读取一行输入，该输入必须是 `5`。
 - `PROBE33` 至 `PROBE44` 用于 `run.files` 以及带文件的 `SORT`。它们会生成所需的文件 `PROBEF1`、`PROBEF2` 和 `PROBEX1`，因此请在空文件夹中执行它们。`PROBENO` 必须不存在。在必须在程序之外为文件指定名称的地方（例如 z/OS），除 `PROBENO` 外都需要这样做。`PROBEX1` 是索引文件，带有一个备用键。`PROBE50` 也会生成 `PROBEX1`，并指定 `PROBEX2`，但不打开它。
 - `PROBE61` 用于 `files.missing-for-update`，以 `I-O` 打开 `PROBEN2`，以 `EXTEND` 打开 `PROBEN3`，这两个文件必须不存在，因此在 z/OS 上不需要为它们分配名称。在文件被当作 `OPTIONAL` 的地方，它会创建这两个文件。
+- `PROBE64` 用于 `files.into-with-varying`，会创建 `PROBEN4`。
 - 无法打开其文件的程序会显示 `NOT MEASURED` 和 `FILE STATUS`，该规则于是属于没有测得的规则。在 z/OS 上，`files.length-of-record` 和 `files.write-without-advancing` 预计会这样：它们的程序把文件再按一个字节的记录读一遍，这只在文件就是字节的地方才行得通。
 - `files.status` 由三种情况得出，尽管它决定的情况更多：写入和读取时的备用键重复，以及对不存在的记录执行 `REWRITE`。记录过大或文件缺失的状态码没有尝试。`files.external-after-cancel` 尝试的是 `CANCEL`，而不是 `INITIAL` 程序的结束。
 

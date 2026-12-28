@@ -72,7 +72,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The code pages are those of the default `MFCODESET"0437"`: EBCDIC CCSID 37 and the PC code page 437
     (HHDATHCONF03 of Visual COBOL 8.0). The table is that of IBM CDRA for them, package `002501B5`, the files
     `01B50025.S-RC-D` and `002501B5.S-RC-D`, variant `S-RC-D` (round trip, the default of CDRA), from `cdctables.zip`
-    of IBM, downloaded 2026-12-17 (the SHA-256 are in [reference](../../../reference/README.md) and in
+    of IBM (the SHA-256 are in [reference](../../../reference/README.md) and in
     [charset.rs](../../../crates/cobaltite-runtime/src/charset.rs)).
   - The two tables are inverse to each other, so all 256 bytes are
     converted and come back as they were; "ASCII" beyond 0x7F is the code page 437, which the manual names (8.11).
@@ -126,14 +126,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `EXEC CICS` run in EBCDIC, with the EIB ([CICS](../../execution/cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
-    `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`.
-    A dialect is taken only when every directive of its page is (HRCDRHCDIR2P). Checked one by one (2026-12-17; the
-    test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs pins the lists): `ACU`, `ANS85` and `MF`
-    are taken. The others are kept refused by these directives (see below for why each is refused and what was searched):
-    - The cheapest of them, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
-      `"OS390"`: by `INDD` and `OUTDD` (HRCDRHCDIRB3, B5, B9, BC). In 2.1 to 2.2 Update 1 also by
-      `STICKY-LINKAGE` without a value, which its page does not have (HRCDRHCDIR6S), but not for `"ENTCOBOL"` and `"OS390"`.
+    `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages. A dialect is taken only when every
+    directive of its page is (HRCDRHCDIR2P); else it is refused with the first of them which is not supported: `NOANS85` for
+    `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`. The test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs
+    pins the lists. `ACU`, `ANS85` and `MF` are taken, and from 2.1 on
+    [`"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and `"OS390"`](#dialects-of-the-mainframe-which-run). The others
+    are kept refused by these directives (see below for why each is refused and what was searched):
 
     - `FCDCAT`, which the pages of the mainframe dialects have (that of `"ENTCOBOL"` from 2.3 Update 1 on, the others from 3.0
       on), is left out of the lists here: it acts only through the catalog of Enterprise Server (GUID-9803B53C), which is not
@@ -228,7 +226,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       18 and below 12 no such page is here.
     - With `LOCKING IS MANUAL` it has `UNLOCK` free all locks, which is done (above).
     - It tells nothing of a numeric field without `UPDATE`, of `FROM`
-      and `TO` together, or of `BACK` and `FORE`. The web was searched for these too (2026-12-17), finding
+      and `TO` together, or of `BACK` and `FORE`. The web was searched for these too, finding
       HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0, HRCDRHCDIR10 of 2.3 to 4.0 and HRLHLHDMSO01U906 of 3.0 to 9.0
       among others; nothing changed (search record in [evidence.md](../../evidence/micro-focus.md#mf-ms-web-search)).
 - Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
@@ -247,8 +245,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   error as always. A division in another statement without `ON SIZE ERROR`, such as `COMPUTE` or a condition, by
   something other than a literal which is not zero, is refused, as the page tells only of the quotient and the
   remainder.
-- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A, fetched
-  2026-12-22) and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
+- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A)
+  and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
   `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
   neither it nor `TRUNC"ACU"`.
 - `TRUNC"ACU"` is only in what `DIALECT"ACU"` and `ACU` set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0) and in
@@ -322,7 +320,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The bytes of `BINARY (n)`, `COMP (n)`, `COMP-4 (n)` and `COMP-5 (n)` are raised by `IBMCOMP` to the next word, 2, 4,
     8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by a word of 2, 4 or 8. The boundary
     for more than 8 bytes, also of `COMP` and `COMP-5` with 19 digits or more, no page tells, so it is refused ([UDT051](../../unspecified-behaviour.md#registered-points), test
-    `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (T0596; tests
+    `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (tests
     `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` and `ibmcomp_raises_given_bytes_hrlhlhpdf40q`).
   - `POINTER`, `PROCEDURE-POINTER`,
     `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` items with `SYNC` are uncertain under
@@ -367,7 +365,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Of the other directives which `P64` sets, `FCD3` is the default already. `INTLEVEL"5"`, which it sets in Server
       Express 2.0 to 5.1 and Enterprise Developer 2.1 to 4.0, counts at levels 11 to 17 as below.
     - `INTLEVEL"4"` or above gives `COMP`, `COMP-5` and `COMP-X` up to 38 digits or 16 characters at levels 11 to 17, where
-      `"2"`, the default, gives 18 or 8 (HRCDRHCDIR3T, HRLHLHCLANU943; T0660; test
+      `"2"`, the default, gives 18 or 8 (HRCDRHCDIR3T, HRLHLHCLANU943; test
       `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`).
       - `"5"` counts as `"4"`: cyadir of Server Express 4.0 SP2 to 5.1 asks for `INTLEVEL"4"` "or above" for the new syntax,
         and its `ARITHMETIC"TRUNC20"` needs `"2"`, so that items of more than 18 digits cannot be used.
@@ -395,7 +393,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so items with them
     are refused. Searched: the Language Reference of
     Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
-    to 11.0; on the web on 2026-12-17 for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
+    to 11.0; on the web for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
     newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing
     on those.
   - The tests `micro_focus_64_bits` and
@@ -509,7 +507,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     its page (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2 has only its name) names the
     values which ISO2002 adds to the file statuses and the behaviour of `RETURNING` of `PROCEDURE DIVISION` and `CALL`
     without describing them, and the Language Reference only marks the syntax of ISO2002.
-  - Checked again on 2026-12-17, with nothing more found: search record in
+  - Checked again, with nothing more found: search record in
     [evidence.md](../../evidence/micro-focus.md#mf-noans85-iso2002).
 - `RM` of Micro Focus (HRCDRHCDIR5R) sets `COMP-6"1"`, `DISPLAY"CRT"`, `SEQUENTIAL"LINE"`, `NOTRUNC`, `OLDINDEX`,
   `NOOPTIONAL-FILE`, `RETRYLOCK` and `ALIGN"2 FIXED"`, and signed numeric items have their sign trailing and
@@ -543,7 +541,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (HRLHLHDRMF01U923, BKCGCGRMSCS003), so `RM` alone does not change them; a missing file gives 35. With `FILETYPE"21"`
     the statuses of every file are those of RM/COBOL, so `FILE STATUS` with a file is refused before the run at every
     level ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)). The pages of 2.2
-    and 2.3 (levels 17 and 18) are not here, and the site refused to give them (2026-12-17).
+    and 2.3 (levels 17 and 18) are not here, and the site refused to give them.
   - `RM"BEEP"` is refused, as its page does not tell whether it sets
     `RM"ANSI"` as well.
   - A program with `DIALECT"RM"` is not run. Before Enterprise Developer and Visual COBOL 2.3 Update 1, and so in
@@ -638,32 +636,32 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
     `filetype-0-extfh-mf` (compile tests of cobaltite-cli).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
-  without a reason, each from its page (2026-12-17; the test `micro_focus_rest_of_the_list` in options.rs pins each,
+  without a reason, each from its page (the test `micro_focus_rest_of_the_list` in options.rs pins each,
   and their defaults are taken):
   - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does, from
     the `$SET` on which sets it; with `ALPHASTART"0"`
     (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B` (any number
-    up to 255 since T0507, see [options.md](options.md)); with
+    up to 255, see [options.md](options.md)); with
     `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
   - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
-    mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
+    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`),
+    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
     [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
-    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and, since T0226, `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
-    (`"0"` is accepted since 2026-12-22, the other numbers since T0496); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
+    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
+    (the other numbers are accepted); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
-    `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted since T0217).
-- `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
-  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
+    `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
+- `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program.
+  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"`. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
   - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
   - Its page lets a `$SET` anywhere count for the whole program: here it counts for the whole source, the last one counting.
   - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
@@ -834,14 +832,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `LINAGE` and `REPORT` for them, as no page tells what they do together. `ADV` and `NOADV` do nothing (HRCDRHCDIR7J). `SEQUENTIAL"ANSI"` is refused:
   the books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 call it no
   more than "ANSI-conforming RECORD SEQUENTIAL", and neither the books of file handling here nor the web (searched
-  for that phrase and for `SEQUENTIAL"ANSI"`, 2026-12-17) tell more.
+  for that phrase and for `SEQUENTIAL"ANSI"`) tell more.
 - `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) makes `PROGRAM-ID` of its format 1, with a comment entry after the
   program name, in place of format 2, with `AS` and the attributes (HRLHLHPDFX02 of Enterprise Developer 11.0). So
   in strict mode a comment entry is reported without it, the default, and `AS` and the attributes with it; `FLAG`
   reports a comment entry in any case. `FILETYPE` other than `"0"` and `"21"` (HRCDRHCDIR37) is refused, as files in
   other formats are not done here; `"21"` is in [execution.md](execution.md#the-file-handler-configuration-of-micro-focus).
 - `ASSIGN-PRINTER` of Micro Focus with its empty value (HRCDRHCDIR1E; sej1742953123279 of 12.0) names the file of an
-  `ASSIGN TO PRINTER` without a file name after its `SELECT`, since T0604. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
+  `ASSIGN TO PRINTER` without a file name after its `SELECT`. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
   `PRTOUT`.
   - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
   - `ASSIGN-PRINTER"filename"` writes to the file it names, which can have a path and an extension, in every version and on every
@@ -872,7 +870,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The cut of a long name to the limit of the operating system is not done. A name has at most 128 bytes in UTF-8
     (`IDENTIFIERLEN`, GUID-E0DE015B), below the 255 of Linux and Windows. Only in a source in ISO-2022-JP can it have more,
     because of the escape sequences: it is then refused.
-  - With `NOASSIGN-PRINTER`, the default, a clause without a name depends on the platform of the rules (T0638):
+  - With `NOASSIGN-PRINTER`, the default, a clause without a name depends on the platform of the rules:
     - UNIX: the file `LPT1` in the current directory (15.2.3 of prdevc, Server Express 2.0), mapped by `dd_LPT1` and the
       other steps of the filename mapping (BKCGCGRMCIS002F004). Pages of COBOL 3.2, Object COBOL 4.1, Server Express 2.0
       and 4.0 SP2, Visual COBOL 8.0 and Enterprise Developer 11.0 say so; for the other versions, 12.0 included, it is
@@ -881,7 +879,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       spooler (BKFHFHNAMES012), see [Pipes of Micro Focus](execution.md#pipes-of-micro-focus). `PRINT-EXT` and `COBPRINTER`, which is for `DISPLAY UPON PRINTER`, do nothing.
     - Windows: refused, as the output goes to the device `LST:` (HRCDRHCDIR1E).
     - Not told: refused, with how to tell it.
-  - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
+  - `PRINTER-1` is the second printer (HRLHLHPDF209): without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
     `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
     `PRINTER-2`: that is an item as any other.
@@ -924,7 +922,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `EBC-COL-SEQ"2"`, the order of the code set table which `MFCODESET` sets.
   - `SORTTYPE"SYNCSORT"`, as the page tells no more than its name.
   - `METHODDEFAULT"value"` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only.
-  - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72, since T0398; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
+  - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
     - Before 2.2: not there, as the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it; `NOCHECKREFMOD` is refused too.
     - 2.2 to 2.3, `MF:LEVEL-16` and `MF:LEVEL-17`: the page of 2.3 has no restriction, but does not tell what a failed check does: the point `UDI008` ([unspecified-behaviour.md](../../unspecified-behaviour.md)), refused at every level of the policy.
     - 2.3 Update 1 to 5.0, `MF:LEVEL-18` to `MF:LEVEL-20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).
@@ -967,8 +965,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Statements which reach the area in ways which are not followed are refused before anything runs, unless both points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
   - `measured` refuses both points, as no source may be measured for Micro Focus.
   - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
-- Refused for Micro Focus: `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), which
-  make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
+- `INDD` and `OUTDD` of Micro Focus (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)
+  make `ACCEPT` and `DISPLAY` read and write a file. The directives are taken, and [the statements which would use the file are
+  refused](#dialects-of-the-mainframe-which-run) (`UDI030`), as no version tells when the file is opened and closed, nor what
   happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
 - `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, in Japanese; HRLHLPDF603S005 of Enterprise Developer 2.1, in English, quoted below, and of Visual COBOL 8.0, in Japanese):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
@@ -1013,7 +1012,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   compiler, not which; "Siemens BS2000 COBOL Syntax Support" (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0) lists the
   syntax which behaves differently with it, which is not supported here, and leaves the rest to the manual of Siemens; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
   need an add-on of BS2000 for the run-time system, which no manual describes.
-- Searched on the web on 2026-12-17 for the directives of Micro Focus which are refused here because the books here do
+- Searched on the web for the directives of Micro Focus which are refused here because the books here do
   not tell enough (`COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`,
   `PERFORM-TYPE"MVS"`, `RTNCODE-TYPE`, `DPC-IN-DATA`); where and with which words: search record in
   [evidence.md](../../evidence/micro-focus.md#mf-refused-directives-web). What was found:
@@ -1174,3 +1173,34 @@ cobc 3.2 (measured; also with `GC+ACU` and `GC+RM`; test `comp_1_of_a_group_is_t
 (the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
 names in the `ASSIGN` clauses after them, also in the same program, even between `ASSIGN` and the name, and for the
 programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item where it is not declared.
+
+## Dialects of the mainframe which run
+
+`DIALECT"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and `"OS390"` run from 2.1 on, with the list of their page in each version (HRCDRHCDIRB3, B5, B9, BC). What the user has to change is in the [guide](../../using/directives.md#dialects-of-the-mainframe).
+
+| What they set | What is done |
+| --- | --- |
+| `INDD`, `OUTDD` (HRCDRHCDIR3O, 4Z) | `ACCEPT` without `FROM` or from `SYSIN`, and `DISPLAY` without `UPON` or upon `SYSOUT`, are refused before anything runs, at every level of the policy (`UDI030`). Other devices do not use the files. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
+| `STICKY-LINKAGE` without a value (HRCDRHCDIR6S): 2.1 to 2.2 Update 1, not `"ENTCOBOL"` and `"OS390"` | A program with parameters is refused (`UDI075`), as its page has only `"1"` and `"2"`, until one of them comes after `DIALECT`. |
+| `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
+| `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
+| For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
+| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`. |
+| `HOSTFD` (HRCDRHCDIR8S), in the versions whose page has it | As by itself: the record area is there only while the file is open. |
+| `FCDCAT` | Left out, see above. |
+
+`DISPSIGN` (GUID-D16C5A95), from 4.0 on (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63), counts only with a dialect of the IBM mainframe:
+
+| Value | What `DISPLAY` shows |
+| --- | --- |
+| `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
+| `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
+
+- `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.
+- Refused at every level of the policy: `"COMPAT"` of a signed number with `SIGN"ASCII"` (`UDI076`), whose byte is not the letter of the mainframe, also of `COMP`, `COMP-3` and `COMP-5`, which are converted to `USAGE DISPLAY` first (HRLHLHPDF80D), but not of a separate sign; `"SEP"` of `SIGN TRAILING SEPARATE` (`UDI077`), as the page has the sign always in front and the Cumulative Changes (p. 28) have it where the data definition has it.
+- Before 4.0 and without such a dialect the sign is separate (HRLHLHPDF80D).
+- `DISPSIGN` with any other value is refused.
+
+At levels 11 to 15 all dialects of the mainframe are refused, as only the lists of 2.1 and later are carried out.
+
+Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`.

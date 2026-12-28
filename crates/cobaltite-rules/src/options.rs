@@ -32,7 +32,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, MAINFRAME_DIALECT_BEFORE_16, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_mainframe_dialect, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -377,9 +377,15 @@ mod tests {
         assert_eq!(level_of("MF:VC-12.0"), level_of("MF:VC-11.0"));
         assert_eq!(micro_focus_dialect_name("rocket"), "MF");
         assert_eq!(micro_focus_dialect_name("entcobol"), "ENTCOBOL");
-        // The dialects of the mainframe compilers are all refused for other directives which they set
-        // (INDD and OUTDD; see docs/dialects/compatibility/README.md); BS2000 too, whose size is not decided.
-        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "MVS", "OS390", "ENTCOBOL", "BS2000"] {
+        // As the dialects set it; those which are refused for other directives of their lists have none, BS2000 too, whose size is
+        // not decided.
+        for (dialect, latest, before_8) in [("VSC23", 4, 4), ("VSC24", 4, 4), ("COBOL370", 8, 8), ("COBOL371", 8, 8), ("COBOL372", 8, 8), ("ENTCOBOL", 8, 4), ("OS390", 8, 4)] {
+            assert_eq!(pp(&format!("DIALECT\"{dialect}\"")), Some(latest), "{dialect}");
+            let mut old = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-7.0"));
+            assert_eq!(old.apply(&Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll), [""; 0], "{dialect}");
+            assert_eq!(old.rules.storage.procedure_pointer, Some(before_8), "{dialect}");
+        }
+        for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "MVS", "BS2000"] {
             let all = refusals(Dialect::MicroFocus, Line::Set(format!("DIALECT\"{dialect}\"")), Place::BeforeAll);
             assert!(!all.is_empty(), "{dialect}");
         }
@@ -625,7 +631,7 @@ mod tests {
             assert_eq!(settings.hostfd, taken, "{line}");
             assert_eq!(set(line).hostfd, taken, "{line}");
         }
-        for wrong in ["INDD\"SYSIN 80 R\"", "INDD", "OUTDD\"SYSOUT 121 R\"", "SYSPUNCH\"0\""] {
+        for wrong in ["INDD\"SYSIN 0 R\"", "OUTDD\"SYSOUT 121 X\"", "SYSPUNCH\"0\""] {
             let all = refusals(Dialect::MicroFocus, Line::Set(wrong.into()), Place::BeforeAll);
             assert!(all.len() == 1 && all[0].starts_with(&format!("not supported: the option {wrong}")), "{all:?}");
         }
@@ -986,7 +992,7 @@ mod tests {
         for (line, refused, from) in [
             ("ILPARAMS\"X\"", "MF:LEVEL-16", "MF:LEVEL-17"),
             ("EOF-1A", "MF:LEVEL-17", "MF:LEVEL-18"),
-            ("DISPSIGN\"ALL\"", "MF:LEVEL-18", "MF:LEVEL-19"),
+            ("DISPSIGN\"SEP\"", "MF:LEVEL-18", "MF:LEVEL-19"),
             ("ILSMARTTRIM", "MF:LEVEL-18", "MF:LEVEL-19"),
         ] {
             assert!(at(refused, line)[0].contains(&format!("no directive of level {}", &refused["MF:LEVEL-".len()..])), "{line}: {:?}", at(refused, line));
@@ -1463,18 +1469,16 @@ mod tests {
             assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), refused("MF", "DIALECT\"DOSVS\""), "{syntax}");
         }
         // COB370 to COB372, the names on their page in 2.1 to 2.3 Update 2, and COBOL370 to COBOL372, those of the list of
-        // DIALECT there, give the same list, which is refused by either name as it sets INDD; the lists of 3.0 and later have
-        // HOSTFD before it.
-        let sets_of_file = sets;
-        let sets = |line: &str, item: &str| format!("not supported: the option {line}, as it sets {item}: not supported: the option {item}, as ");
+        // DIALECT there, give the same list, which is taken by either name.
         for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             for (old, new) in [("COB370", "COBOL370"), ("COB371", "COBOL371"), ("COB372", "COBOL372")] {
-                for line in [format!("DIALECT\"{old}\""), format!("DIALECT\"{new}\"")] {
-                    let item = if matches!(syntax, "MF:VC-2.1" | "MF:VC-2.2-U1" | "MF:LEVEL-16" | "MF:LEVEL-17") { "INDD" } else { "INDD\"SYSIN 80 R\"" };
-                    let all = refused(syntax, &line);
-                    assert!(all.len() == 1 && all[0].starts_with(&sets(&line, item)), "{syntax}: {all:?}");
-                }
-                let called = sets_of_file.called(&old.to_lowercase(), release_of_micro_focus(&rules(syntax)));
+                let made = [old, new].map(|d| {
+                    let (made, out) = applied(syntax, &format!("DIALECT\"{d}\""), Place::BeforeAll);
+                    assert_eq!(out, [""; 0], "{syntax} {d}");
+                    made
+                });
+                assert!(made[0].does_same(&made[1]) && made[0].mf_dialect == new, "{syntax} {old}");
+                let called = sets.called(&old.to_lowercase(), release_of_micro_focus(&rules(syntax)));
                 assert_eq!(called.map(|d| d.name), Some(new));
             }
         }
@@ -1485,11 +1489,8 @@ mod tests {
                     assert_eq!(applied(syntax, &line, place).1, [format!("not supported: the option {line}, {}", why("dialect-cob370-of-2.1-to-2.3-u2"))], "{syntax} {place:?}");
                 }
             }
-            // Which item of the list of 11.0 is the first refused at level 12 is no matter here.
-            let line = "DIALECT\"COBOL370\"";
-            let wanted = if syntax == "MF:LEVEL-12" { format!("not supported: the option {line}, as it sets ") } else { sets(line, "INDD\"SYSIN 80 R\"") };
-            let all = refused(syntax, line);
-            assert!(all.len() == 1 && all[0].starts_with(&wanted) && !all[0].contains("COBFSTATCONV") && !all[0].contains("HOSTFD"), "{syntax}: {all:?}");
+            let wanted: Vec<String> = (syntax == "MF:LEVEL-12").then(|| format!("not supported: the option DIALECT\"COBOL370\", {MAINFRAME_DIALECT_BEFORE_16}")).into_iter().collect();
+            assert_eq!(refused(syntax, "DIALECT\"COBOL370\""), wanted, "{syntax}");
         }
         // RECMODE: COB370 up to 2.3, COBOL370 from 2.3 Update 1 (HRCDRHCDIR5H); COB370 from level 12 on (rhcdir5h of Server
         // Express 4.0 SP2 and 5.1, REUZE Developer 6.0d; levels 13 to 15 as 12 and 16), up to level 11 neither (F, V and OSVS in
@@ -1662,9 +1663,12 @@ mod tests {
             let out = settings.apply(&Line::Set("DIALECT\"ANS85\"".into()), Place::Outside);
             assert_eq!(out, [format!("not supported: the option DIALECT\"ANS85\", {}", why("dialect-came-with-level-11"))], "{syntax}");
         }
-        // The other dialects stay refused there for what they set.
-        for syntax in ["MF:LEVEL-11", "MF:LEVEL-12", "MF:LEVEL-15"] {
-            assert!(applied(syntax, "DIALECT\"OSVS\"").1[0].starts_with("not supported: the option DIALECT\"OSVS\", as it sets "), "{syntax}");
+        // Those of the mainframe are refused there, whatever the lists of 2.1 and later set (rhcdirb3 to bc of REUZE Developer 6.0d).
+        for syntax in ["MF:LEVEL-11", "MF:SX-2.2", "MF:NE-3.0", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:NE-5.1", "MF:LEVEL-13", "MF:LEVEL-15"] {
+            for dialect in ["OSVS", "DOSVS", "VSC21", "VSC22", "VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "MVS", "OS390"] {
+                let line = format!("DIALECT\"{dialect}\"");
+                assert_eq!(applied(syntax, &line).1, [format!("not supported: the option {line}, {MAINFRAME_DIALECT_BEFORE_16}")], "{syntax}");
+            }
         }
 
         // RECMODE and PERFORM-TYPE: the values of the mainframe dialects came with level 12 (rhcdir5h, rhcdir53 of Server
@@ -1843,15 +1847,23 @@ mod tests {
         }
         // The other dialects are not touched.
         assert!(Settings::new(Rules::of(Dialect::Ibm)).preserves_case);
-        // PRESERVECASE given is taken. DIALECT"ENTCOBOL", with which the default would be PRESERVECASE, is refused for
-        // INDD, which it sets, so that case does not arise.
+        // PRESERVECASE given is taken. With DIALECT"ENTCOBOL" it is the default there; what is given holds, before or after it.
         for syntax in ["MF:VC-2.3", "MF:VC-2.1", "MF:LEVEL-16"] {
             let mut settings = of(syntax);
             assert_eq!(settings.apply(&Line::Set("PRESERVECASE".into()), Place::BeforeAll), [""; 0], "{syntax}");
             assert!(settings.preserves_case, "{syntax}");
-            let mut settings = of(syntax);
-            let all = settings.apply(&Line::Set("DIALECT\"ENTCOBOL\"".into()), Place::BeforeAll);
-            assert!(all.len() == 1 && all[0].contains("as it sets INDD") && !settings.preserves_case, "{syntax}: {all:?}");
+            for (line, keeps) in [
+                ("DIALECT\"ENTCOBOL\"", true),
+                ("DIALECT\"OS390\"", false),
+                ("DIALECT\"ENTCOBOL\" DIALECT\"MF\"", false),
+                ("DIALECT\"ENTCOBOL\" NOPRESERVECASE", false),
+                ("NOPRESERVECASE DIALECT\"ENTCOBOL\"", false),
+                ("PRESERVECASE DIALECT\"OS390\"", true),
+            ] {
+                let mut settings = of(syntax);
+                assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{syntax} {line}");
+                assert_eq!(settings.preserves_case, keeps, "{syntax} {line}");
+            }
         }
         // From outside, SOURCE-ENCODING"OEM" is no change there, and ANSI is one.
         let outside = |syntax: &str, text: &str| {
@@ -2718,13 +2730,13 @@ mod tests {
     /// A dialect is taken only when every directive of its page is (HRCDRHCDIR2P): these are all the
     /// directives which keep each refused, set one after the other as the page has them (HRCDRHCDIRB0 to BC,
     /// GUID-890698BF for DOSVS; cyadir of Server Express 2.0 for SAA1 and SAA2). Why each is refused is in
-    /// docs/dialects/compatibility/README.md. ACU, ANS85, MF and RM have none.
+    /// docs/dialects/compatibility/README.md. ACU, ANS85, MF, RM and the dialects of the mainframe from VS COBOL II release 3
+    /// on, but for MVS, have none.
     #[test]
     fn micro_focus_dialects_and_what_keeps_them_refused() {
-        let mainframe = ["INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
-        let osvs = ["NOANS85", "INDD\"SYSIN 80 R\"", "ODOOSVS", "OUTDD\"SYSOUT 121 R\""];
-        let vsc2 = ["NOANS85", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\""];
-        let mvs = ["FLAGAS\"S\"", "NOFLAGSTD", "INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"", "PERFORMTYPE\"MVS\""];
+        let osvs = ["NOANS85", "ODOOSVS"];
+        let vsc2 = ["NOANS85"];
+        let mvs = ["FLAGAS\"S\"", "NOFLAGSTD", "PERFORMTYPE\"MVS\""];
         // SWITCHTYPE"2", which BS2000-OFFLOAD sets, is taken since T0216 (HRCDRHCDIR6V).
         let bs2000 = |switches: Option<&'static str>| [&["NOANS85", "BS2000", "FLAGAS\"S\"", "NOFLAGSTD", "ISO2002"][..], switches.as_slice()].concat();
         let saa = ["NOCOBOLDIR", "COMS85", "FLAGCD\"W\"", "NESTCALL", "ODOOSVS"];
@@ -2738,14 +2750,14 @@ mod tests {
             ("DOSVS", osvs.to_vec()),
             ("VSC21", vsc2.to_vec()),
             ("VSC22", vsc2.to_vec()),
-            ("VSC23", mainframe.to_vec()),
-            ("VSC24", mainframe.to_vec()),
-            ("COBOL370", mainframe.to_vec()),
-            ("COBOL371", mainframe.to_vec()),
-            ("COBOL372", mainframe.to_vec()),
-            ("ENTCOBOL", mainframe.to_vec()),
+            ("VSC23", vec![]),
+            ("VSC24", vec![]),
+            ("COBOL370", vec![]),
+            ("COBOL371", vec![]),
+            ("COBOL372", vec![]),
+            ("ENTCOBOL", vec![]),
             ("MVS", mvs.to_vec()),
-            ("OS390", mainframe.to_vec()),
+            ("OS390", vec![]),
             ("BS2000", bs2000(Some("SWITCHTYPE\"3\""))),
             ("SAA1", [&["NOANS85"][..], &saa].concat()),
             ("SAA2", saa.to_vec()),
@@ -2772,10 +2784,10 @@ mod tests {
         }
     }
 
-    /// The same by product, for the dialects of COBOL for MVS and later, which come closest: the directives of their lists
-    /// which are refused (HRCDRHCDIRB3, B5, B9, BC of 2.1 to 5.0). COMS85, which they set up to 4.0, is none of them.
+    /// The same by product, for the dialects of the mainframe which are taken: no directive of their lists is refused alone
+    /// (HRCDRHCDIRB3, B5, B9, BC of 2.1 to 5.0), but STICKY-LINKAGE without a value.
     #[test]
-    fn what_keeps_mainframe_dialects_refused_by_product_hrcdrhcdirb3_b5_b9_bc() {
+    fn no_directive_of_mainframe_dialects_is_refused_by_product_hrcdrhcdirb3_b5_b9_bc() {
         let keeps = |dialect: &str, syntax: &str| {
             let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
             let list = micro_focus_dialect_of(dialect, &rules).unwrap();
@@ -2795,7 +2807,6 @@ mod tests {
             found.sort();
             found
         };
-        let always = ["INDD", "OUTDD"];
         for dialect in ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"] {
             for (syntaxes, more) in [
                 // STICKY-LINKAGE without a value, where its page asks for one (HRCDRHCDIR6S).
@@ -2804,13 +2815,143 @@ mod tests {
                 (&["MF:VC-2.3-U1", "MF:VC-2.3-U2"], None),
                 (&["MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF"], None),
             ] {
-                let mut wanted: Vec<&str> = always.iter().copied().chain(more).collect();
-                wanted.sort_unstable();
+                let wanted: Vec<&str> = more.into_iter().collect();
                 for syntax in syntaxes {
                     assert_eq!(keeps(dialect, syntax), wanted, "{dialect} {syntax}");
                 }
             }
         }
+    }
+
+    /// The dialects of the mainframe which are taken, by product and from each place, with what they set of INDD, OUTDD and
+    /// STICKY-LINKAGE (HRCDRHCDIRB3, B5, B9, BC): what comes after DIALECT counts, what comes before is set again.
+    #[test]
+    fn mainframe_dialects_and_directives_around_them_hrcdrhcdirb3_b5_b9_bc() {
+        let applied = |syntax: &str, line: &str, place: Place| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(s.apply(&Line::Set(line.into()), place), [""; 0], "{syntax} {line} {place:?}");
+            s
+        };
+        let files = |s: &Settings| (s.indd.clone(), s.outdd.clone());
+        let given = |indd: &str, outdd: &str| (Some(indd.to_string()), Some(outdd.to_string()));
+        let plain = given("INDD", "OUTDD");
+        let sized = given("INDD\"SYSIN 80 R\"", "OUTDD\"SYSOUT 121 R\"");
+        for dialect in ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"] {
+            let line = format!("DIALECT\"{dialect}\"");
+            for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF:VC-12.0", "MF"] {
+                let is_first = matches!(syntax, "MF:VC-2.1" | "MF:VC-2.2" | "MF:VC-2.2-U1");
+                let wanted = if is_first { &plain } else { &sized };
+                let untold = is_first && !matches!(dialect, "ENTCOBOL" | "OS390");
+                for place in [Place::BeforeAll, Place::Outside] {
+                    let s = applied(syntax, &line, place);
+                    assert_eq!((&files(&s), s.mf_dialect), (wanted, dialect), "{syntax} {place:?}");
+                    assert_eq!((s.keeps_links, s.links_untold), (Some(true), untold), "{syntax} {dialect}");
+                    for after in ["STICKY-LINKAGE\"1\"", "STICKY-LINKAGE\"2\"", "NOSTICKY-LINKAGE"] {
+                        assert!(!applied(syntax, &format!("{line} {after}"), place).links_untold, "{syntax} {dialect} {after}");
+                        assert_eq!(applied(syntax, &format!("{after} {line}"), place).links_untold, untold, "{syntax} {dialect} {after}");
+                    }
+                    assert_eq!(files(&applied(syntax, &format!("{line} NOINDD NOOUTDD"), place)), (None, None), "{syntax}");
+                    assert_eq!(&files(&applied(syntax, &format!("NOINDD NOOUTDD {line}"), place)), wanted, "{syntax}");
+                    assert_eq!(files(&applied(syntax, &format!("{line} INDD\"A\" OUTDD\"B 10 L\""), place)), given("INDD\"A\"", "OUTDD\"B 10 L\""), "{syntax}");
+                }
+            }
+        }
+        // DIALECT"MF" sets NOINDD and NOOUTDD (HRCDRHCDIRB7).
+        assert_eq!(files(&applied("MF", "DIALECT\"ENTCOBOL\" DIALECT\"MF\"", Place::BeforeAll)), (None, None));
+    }
+
+    /// INDD (HRCDRHCDIR3O) and OUTDD (HRCDRHCDIR4Z): the name of the file, the size of its records and L or R. Up to level 12
+    /// also A or E (cyadir of Server Express 2.0). From level 14 to 2.2 Update 1 the page of INDD has only the name.
+    #[test]
+    fn values_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z() {
+        for syntax in ["MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3"] {
+            for (line, always) in [("INDD", true), ("INDD\"F\"", true), ("OUTDD\"F 80 L\"", true), ("INDD\"F 80\"", false), ("INDD\"F 80 L\"", false)] {
+                let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                let out = s.apply(&Line::Set(line.into()), Place::BeforeAll);
+                let why = format!("not supported: the option {line}, as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)");
+                let is_taken = always || matches!(syntax, "MF:VC-2.2-U2" | "MF:VC-2.3");
+                assert_eq!(out, if is_taken { vec![] } else { vec![why] }, "{syntax} {line}");
+            }
+        }
+        for name in ["INDD", "OUTDD"] {
+            for value in ["", "\"F\"", "\"F 80\"", "\"F 80 L\"", "\"F 80 r\""] {
+                assert_eq!(refusals(Dialect::MicroFocus, Line::Set(format!("{name}{value}")), Place::BeforeAll), [""; 0], "{name}{value}");
+            }
+            let why = "as its value is the name of a file, then the size of its records, a number, and then L or R (HRCDRHCDIR3O, HRCDRHCDIR4Z)";
+            for value in ["\"F 0\"", "\"F X\"", "\"F 80 X\"", "\"F 80 L A\"", "\"F 80 L A B\""] {
+                let line = format!("{name}{value}");
+                assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.clone()), Place::BeforeAll), [format!("not supported: the option {line}, {why}")]);
+            }
+            for (value, is_right) in [("\"F 80 L A\"", true), ("\"F 80 L e\"", true), ("\"F 80 L X\"", false), ("\"F 80 L A B\"", false)] {
+                for syntax in ["MF:LEVEL-12", "MF:SX-2.2"] {
+                    let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                    assert_eq!(s.apply(&Line::Set(format!("{name}{value}")), Place::BeforeAll).is_empty(), is_right, "{syntax} {name}{value}");
+                }
+            }
+        }
+    }
+
+    /// DISPSIGN (GUID-D16C5A95) counts with the dialects of the IBM mainframe only, wherever it stands, and is there from 4.0 on
+    /// (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63); its values are COMPAT, the default, and SEP.
+    #[test]
+    fn dispsign_guid_d16c5a95() {
+        use crate::run::Shown::*;
+        let applied = |syntax: &str, line: &str| {
+            let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            let out = s.apply(&Line::Set(line.into()), Place::BeforeAll);
+            (s.rules.run.shown, out)
+        };
+        let fine = |shown| (Some(shown), Vec::<String>::new());
+        for syntax in ["MF:VC-4.0", "MF:LEVEL-19", "MF:VC-5.0", "MF:VC-11.0", "MF"] {
+            for (line, shown) in [
+                ("DISPSIGN\"COMPAT\"", MicroFocus),
+                ("DISPSIGN\"SEP\"", MicroFocus),
+                ("DIALECT\"ANS85\" DISPSIGN\"SEP\"", MicroFocus),
+                ("DIALECT\"ENTCOBOL\"", MicroFocusCompat),
+                ("DIALECT\"VSC23\"", MicroFocusCompat),
+                ("DIALECT\"OS390\" DISPSIGN\"COMPAT\"", MicroFocusCompat),
+                ("DIALECT\"COBOL370\" DISPSIGN\"SEP\"", MicroFocusSep),
+                ("DISPSIGN\"SEP\" DIALECT\"ENTCOBOL\"", MicroFocusSep),
+                ("DISPSIGN\"SEP\" DIALECT\"ENTCOBOL\" DISPSIGN\"COMPAT\"", MicroFocusCompat),
+                ("DISPSIGN\"SEP\" DIALECT\"ENTCOBOL\" DIALECT\"MF\"", MicroFocus),
+            ] {
+                assert_eq!(applied(syntax, line), fine(shown), "{syntax} {line}");
+            }
+            for value in ["", "\"ALL\"", "\"X\"", "\"1\""] {
+                assert!(!applied(syntax, &format!("DISPSIGN{value}")).1.is_empty(), "{syntax} {value}");
+            }
+        }
+        for syntax in ["MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-3.0"] {
+            assert_eq!(applied(syntax, "DIALECT\"ENTCOBOL\""), fine(MicroFocus), "{syntax}");
+            assert_eq!(applied(syntax, "DISPSIGN\"SEP\"").1.len(), 1, "{syntax}");
+        }
+        assert!(applied("MF:VC-3.0", "DISPSIGN\"SEP\"").1[0].contains("which came with 4.0"));
+    }
+
+    /// What a rule file has for `run.display-numbers` and `run.program-names` holds after a directive which has nothing to do with
+    /// them; DIALECT and DISPSIGN (GUID-D16C5A95), and FOLD-CALL-NAME (HRCDRHCDIR38), change them, and the file's holds again after.
+    #[test]
+    fn rules_of_a_file_hold_after_other_directives_guid_d16c5a95() {
+        use crate::run::Shown::*;
+        let applied = |line: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+            (rules.run.shown, rules.run.program_names) = (Some(MicroFocusSep), Some(ProgramNames::LowerCase));
+            let mut s = Settings::new(rules.into());
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            (s.rules.run.shown.unwrap(), s.rules.run.program_names.unwrap())
+        };
+        for (line, shown) in [
+            ("TRUNC", MicroFocusSep),
+            ("DISPSIGN\"COMPAT\"", MicroFocusSep),
+            ("NOTRUNC BOUND", MicroFocusSep),
+            ("DIALECT\"ENTCOBOL\"", MicroFocusCompat),
+            ("DIALECT\"ENTCOBOL\" TRUNC", MicroFocusCompat),
+            ("DIALECT\"ENTCOBOL\" DIALECT\"MF\"", MicroFocusSep),
+        ] {
+            assert_eq!(applied(line).0, shown, "{line}");
+        }
+        assert_eq!(applied("TRUNC").1, ProgramNames::LowerCase);
+        assert_eq!(applied("FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"").1, ProgramNames::AnyCase);
     }
 
     /// DEFAULTCALLS (HRCDRHCDIR2M) by the bits of the call convention (HHMXCHMIXL19, rmz1742952253454): each bit alone and
@@ -3444,12 +3585,12 @@ mod tests {
         }
         assert_eq!(mf("NOKEYCHECK KEYCHECK", Place::BetweenPrograms), [""; 0]);
         assert_eq!(mf("KEYCHECK", Place::InProgram), [""; 0]);
-        // 137 directives of the last release: 10 have "初期", AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP, DB2, DIALECT, IBMCOMP,
+        // 138 directives of the last release: 11 have "初期", AUTOLOCK, BELL, CALL-RECOVERY, CHECKDIV, DATAMAP, DB2, DIALECT, DISPSIGN, IBMCOMP,
         // RECMODE and REENTRANT, the others "最初の行".
         let of = |is: fn(InSource) -> bool| -> Vec<&str> {
             directive_files::micro_focus().names().filter(|n| is(in_source(n, &plain.rules))).collect()
         };
-        assert_eq!(of(|p| matches!(p, InSource::Initial(_))), ["AUTOLOCK", "BELL", "CALL-RECOVERY", "CHECKDIV", "DATAMAP", "DB2", "DIALECT", "IBMCOMP", "RECMODE", "REENTRANT"]);
+        assert_eq!(of(|p| matches!(p, InSource::Initial(_))), ["AUTOLOCK", "BELL", "CALL-RECOVERY", "CHECKDIV", "DATAMAP", "DB2", "DIALECT", "DISPSIGN", "IBMCOMP", "RECMODE", "REENTRANT"]);
         assert_eq!(of(|p| matches!(p, InSource::FirstLine(_))).len(), 127);
         // What a directive does which cannot be in $SET is in `apply_passing` for each: at every release only these.
         for release in releases::micro_focus().versions() {

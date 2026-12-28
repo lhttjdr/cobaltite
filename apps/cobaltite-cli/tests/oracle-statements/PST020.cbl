@@ -1,0 +1,69 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST020.
+      * PST020: SQLSTATE of constraints: unique, NOT NULL, check,
+      * foreign key, WITH CHECK OPTION. Expected: 23000, 23000
+      * (ORA-01400; 10.2 has it only in the range of 72000), 23000,
+      * 23000, 44000 (19, Table 8-4; G 10.2, 8-23 to 8-26).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 SQLSTATE PIC X(5).
+       01 N PIC S9(4) COMP.
+       01 V PIC X(10).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS020'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP VIEW CBL_PS020U'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS020 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(5) NOT NULL, W NUMBER(3) CHECK (W > 0), P NUMBER
+             REFERENCES CBL_PS020) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS020 VALUES (1, 'a', 1, NULL)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "success" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS020 VALUES (1, 'a', 1, NULL)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "unique" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS020 VALUES (2, NULL, 1, NULL)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "not null" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS020 VALUES (2, 'a', -1, NULL)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "check" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS020 VALUES (2, 'a', 1, 77)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "foreign key" E1 " " SQLSTATE.
+           EXEC SQL CREATE VIEW CBL_PS020U AS SELECT * FROM CBL_PS020
+             WHERE K < 5 WITH CHECK OPTION END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS020U VALUES (9, 'a', 1, NULL)
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "check option" E1 " " SQLSTATE.
+           EXEC SQL SELECT W INTO :N FROM CBL_PS020 WHERE K = 1
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "success" E1 " " SQLSTATE.
+           EXEC SQL DROP VIEW CBL_PS020U END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS020 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, host_name_end, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -434,7 +434,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_dynamic = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. })
             || matches!(s.action, SqlAction::Open { .. }) && self.program.cursor.is_some_and(|c| matches!(c.query, Query::Prepared(_)));
         let to_bind = |text: &str| -> Done<(String, Vec<usize>)> {
-            let (t, names) = bound(text).or_else(wrong)?;
+            let (t, names) = if is_dynamic { bound_dynamic(text) } else { bound(text) }.or_else(wrong)?;
             let at: Option<Vec<usize>> = match is_dynamic {
                 true => (names.len() == binds.len()).then(|| (0..names.len()).collect()),
                 false => names.iter().map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect(),
@@ -708,7 +708,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text, declared: 0 });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
-                db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
+                match db.execute(&t, &mut given) {
+                    Err(e) => Err(e),
+                    Ok(n) if changes => Ok(changed(first, n, nothing_found, mode)),
+                    Ok(_) => Ok(compiled(db, &self.unspecified, !is_dynamic && makes_subprogram(&t), &text)?),
+                }
             }
             // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
             // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
@@ -893,7 +897,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let first = words(&t).into_iter().next().unwrap_or_default();
                         Ok(match ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()) {
                             true => changed(&first, n, nothing_found, mode),
-                            false => done(None),
+                            false => compiled(db, &self.unspecified, false, &text)?,
                         })
                     }
                     Ok(_) => Ok(Answer::of_database(None, sets(&reads, &at, &given)?, Ending::default())),
@@ -1439,6 +1443,29 @@ pub(super) fn variable_cursor(handle: u64) -> String {
 fn done(rows: Option<u64>) -> Answer {
     let rows = rows.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
     Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
+}
+
+/// The answer to a statement `text` which may have made a unit of PL/SQL: where that does not compile,
+/// "Oracle9i generates a warning, not an error" (Pro*COBOL Programmer's Guide 10.2, 6-16), SQLWARN5 and
+/// with it SQLWARN0 (8-8, 8-9), and SQLSTATE has the class of a warning, 01000 (Table 8-4). `settled`: it is
+/// a static CREATE of a procedure, function, package or package body, which 8-9 names. For any other statement
+/// the flag is the point USQ120; the database has executed the statement then, as only its warning tells it.
+fn compiled(db: &mut InText<'_>, levels: &[(String, String)], settled: bool, text: &str) -> Done<Answer> {
+    let mut a = done(None);
+    if db.db.compiled_with_errors() {
+        if !settled {
+            let decide = |code: &str| decide_at(code, levels);
+            decided(decide("USQ120"), format!(
+                "not supported: the database executed and committed this statement with the warning ORA-24344, \"success with compilation \
+                 error\", and no manual tells what SQLWARN and SQLSTATE have then: SQLWARN5 is for a static EXEC SQL CREATE of a PROCEDURE, \
+                 FUNCTION, PACKAGE or PACKAGE BODY (Pro*COBOL Programmer's Guide 10.2, 8-9): {}",
+                short(text)
+            ))?;
+        }
+        a.ending.warnings.push(5);
+        a.ending.state = Some("01000".into());
+    }
+    Ok(a)
 }
 
 /// The text of a statement without `FOR :n` or `FOR n` before it, which tells how many elements

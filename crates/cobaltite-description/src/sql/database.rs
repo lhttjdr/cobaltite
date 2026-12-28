@@ -353,6 +353,12 @@ pub trait Database {
     /// A statement which is not a query. A block of PL/SQL, or CALL, changes `binds` to what it
     /// gives back. The rows which it changed, for SQLERRD(3).
     fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64>;
+    /// Whether the last statement of [`Database::execute`] made a unit of PL/SQL which does not
+    /// compile: the database keeps it as invalid and tells a warning, ORA-24344 "success with
+    /// compilation error" (Database Error Messages 19), and no error. Taken.
+    fn compiled_with_errors(&mut self) -> bool {
+        false
+    }
     /// A block of PL/SQL or another statement, as [`Database::execute`]; the interpreter of
     /// PL/SQL without a database takes the statements of SQL of a block to `answers`, the answers
     /// of the description of the input.
@@ -1036,6 +1042,10 @@ impl Database for Logged {
         self.inner.out_char(decided)
     }
 
+    fn compiled_with_errors(&mut self) -> bool {
+        self.inner.compiled_with_errors()
+    }
+
     fn text_cut(&mut self) -> Option<(usize, u32)> {
         self.inner.text_cut()
     }
@@ -1165,9 +1175,34 @@ pub(super) fn host_name_end(chars: &[char], start: usize) -> usize {
 /// their colons. In SQL each is a bind variable of its own, as the database binds them by their
 /// places; in a block of PL/SQL, where it binds them by their names, a host variable is one bind
 /// variable wherever it is, INTO is its own, and a colon before `=` is that of `:=`. A block ends
-/// with a semicolon, which the text in the program does not have.
+/// with a semicolon, which the text in the program does not have, and so does the text of a stored
+/// unit ([`ends_with_semicolon`]).
 pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
-    let block = super::is_plsql_block(text) || is_create_package(text);
+    bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text))
+}
+
+/// [`bound`] for a database through ODBC (OpenESQL): only a block and CREATE PACKAGE get a semicolon at the end and have bind
+/// variables by name. That of other units is for Oracle ([`ends_with_semicolon`]).
+pub(super) fn bound_odbc(text: &str) -> Result<(String, Vec<String>), String> {
+    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package))
+}
+
+/// [`bound`] for the text of dynamic SQL, which goes as the program has it. That of a stored unit
+/// keeps its end, with the semicolon or without it; a trigger has no bind variables ([`makes_trigger`]).
+pub(super) fn bound_dynamic(text: &str) -> Result<(String, Vec<String>), String> {
+    if makes_trigger(text) {
+        return Ok((text.to_string(), Vec::new()));
+    }
+    bound_text(text, super::is_plsql_block(text))
+}
+
+/// Whether the text of a dynamic statement creates a trigger. The names after its colons, `:NEW.A` or `:OLD.A`, are its rows and no
+/// bind variables (PL/SQL Language Reference 19, ch. 10, "Correlation Names and Pseudorecords").
+pub(super) fn makes_trigger(text: &str) -> bool {
+    stored_unit(text) == Some(Unit::Trigger)
+}
+
+fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> {
     let chars: Vec<char> = text.chars().collect();
     let is_name = is_host_char;
     let mut out = String::with_capacity(text.len());
@@ -1273,23 +1308,80 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
     Ok((out, names))
 }
 
-/// Whether a text is `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which
-/// Pro*COBOL embeds as PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16; PL/SQL Language
-/// Reference 23, 15-35 to 15-41): its text ends with a semicolon, which the program does not have
-/// (the grammar leaves the last `;` outside the statement), and its bind variables are by name.
-fn is_create_package(text: &str) -> bool {
+/// A unit of PL/SQL which `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE]` makes ([`stored_unit`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Unit {
+    /// A PROCEDURE or FUNCTION.
+    Subprogram,
+    /// A PACKAGE or PACKAGE BODY.
+    Package,
+    Trigger,
+    Type,
+    TypeBody,
+}
+
+/// The unit of PL/SQL of a text which creates one (PL/SQL Language Reference 19, ch. 15).
+fn stored_unit(text: &str) -> Option<Unit> {
     let w = crate::words(text);
-    if w.first().map(String::as_str) != Some("CREATE") {
-        return false;
+    let is = |i: usize, word: &str| w.get(i).is_some_and(|x| x == word);
+    if !is(0, "CREATE") {
+        return None;
     }
     let mut i = 1;
-    if w.get(i).map(String::as_str) == Some("OR") && w.get(i + 1).map(String::as_str) == Some("REPLACE") {
+    if is(i, "OR") && is(i + 1, "REPLACE") {
         i += 2;
     }
-    if matches!(w.get(i).map(String::as_str), Some("EDITIONABLE" | "NONEDITIONABLE")) {
+    if is(i, "EDITIONABLE") || is(i, "NONEDITIONABLE") {
         i += 1;
     }
-    w.get(i).map(String::as_str) == Some("PACKAGE")
+    match w.get(i)?.as_str() {
+        "PROCEDURE" | "FUNCTION" => Some(Unit::Subprogram),
+        "PACKAGE" => Some(Unit::Package),
+        "TRIGGER" => Some(Unit::Trigger),
+        "TYPE" if is(i + 1, "BODY") => Some(Unit::TypeBody),
+        "TYPE" => Some(Unit::Type),
+        _ => None,
+    }
+}
+
+/// Whether the text of a static statement creates a unit of PL/SQL which ends with the semicolon of
+/// its last END, which the statement does not have, as the grammar leaves the last `;` before
+/// END-EXEC outside it. Pro*COBOL embeds CREATE FUNCTION, PROCEDURE and PACKAGE as PL/SQL
+/// (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16; 23, 6.8.1). Without the semicolon Oracle Database
+/// Free 23.26.4 makes an invalid unit, but not of a TYPE, and it takes a trigger whose body is CALL
+/// only without it.
+fn ends_with_semicolon(text: &str) -> bool {
+    match stored_unit(text) {
+        Some(Unit::Subprogram | Unit::Package | Unit::TypeBody) => true,
+        Some(Unit::Trigger) => trigger_block(text),
+        Some(Unit::Type) | None => false,
+    }
+}
+
+/// Whether `text` creates a procedure, function, package or package body, the units whose errors of compilation SQLWARN5 is
+/// for (Pro*COBOL Programmer's Guide 10.2, 8-9).
+pub(super) fn makes_subprogram(text: &str) -> bool {
+    matches!(stored_unit(text), Some(Unit::Subprogram | Unit::Package))
+}
+
+/// Whether the body of the trigger `text` is a block or a compound trigger, not CALL: BEGIN, DECLARE or COMPOUND TRIGGER after
+/// the ON of its event, outside of parentheses (PL/SQL Language Reference 19, ch. 15, CREATE TRIGGER). Before ON, and in WHEN (...),
+/// such words are names of columns.
+fn trigger_block(text: &str) -> bool {
+    let w = crate::words(text);
+    let (mut depth, mut on) = (0usize, false);
+    for (i, word) in w.iter().enumerate() {
+        match word.as_str() {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            _ if depth > 0 => {}
+            "ON" => on = true,
+            "BEGIN" | "DECLARE" if on => return true,
+            "COMPOUND" if on && w.get(i + 1).is_some_and(|x| x == "TRIGGER") => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn is_word(chars: &[char], i: usize, word: &str) -> bool {
@@ -1448,6 +1540,54 @@ pub fn state_of_ora(code: i32) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The end of the text of a unit of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16; PL/SQL Language Reference 19, ch. 15): a static
+    /// one gets the semicolon of its END, a type and a trigger with CALL none; the text of dynamic SQL stays as it is, with `:NEW` of a trigger.
+    #[test]
+    fn the_end_of_a_unit_of_plsql_6_15() {
+        for head in [
+            "CREATE PROCEDURE P IS BEGIN NULL;",
+            "CREATE OR REPLACE FUNCTION F RETURN NUMBER AS BEGIN RETURN 1;",
+            "create or replace noneditionable package P as N NUMBER;",
+            "CREATE EDITIONABLE PACKAGE BODY P AS",
+            "CREATE TYPE BODY T AS MEMBER FUNCTION F RETURN NUMBER IS BEGIN RETURN 1; END;",
+            "CREATE TRIGGER R AFTER INSERT ON T BEGIN NULL;",
+            "CREATE TRIGGER R FOR INSERT ON T COMPOUND TRIGGER AFTER STATEMENT IS BEGIN NULL; END AFTER STATEMENT;",
+            "CREATE TRIGGER R AFTER INSERT ON T DECLARE N NUMBER; BEGIN NULL;",
+            // CALL is no reserved word: a column in the event and in the condition, and a table.
+            "CREATE TRIGGER R AFTER UPDATE OF CALL ON T BEGIN NULL;",
+            "CREATE TRIGGER R AFTER INSERT ON T FOR EACH ROW WHEN (NEW.CALL = 1) BEGIN NULL;",
+            "CREATE TRIGGER R AFTER INSERT ON CALL BEGIN NULL;",
+        ] {
+            let text = format!("{head} END");
+            assert_eq!(bound(&text).unwrap(), (format!("{text};"), Vec::new()));
+            assert_eq!(bound_dynamic(&text).unwrap(), (text.clone(), Vec::new()));
+            assert_eq!(bound_dynamic(&format!("{text};")).unwrap(), (format!("{text};"), Vec::new()));
+        }
+        for text in ["CREATE TYPE T AS OBJECT (A NUMBER)", "CREATE TRIGGER R AFTER INSERT ON T CALL P", "CREATE TRIGGER R AFTER UPDATE OF COMPOUND ON T CALL P", "CREATE TABLE T (A NUMBER)", "CREATE OR REPLACE VIEW V AS SELECT 1 A FROM DUAL"] {
+            assert_eq!(bound(text).unwrap(), (text.to_string(), Vec::new()));
+            assert_eq!(bound_dynamic(text).unwrap(), (text.to_string(), Vec::new()));
+        }
+        let trigger = "CREATE TRIGGER R BEFORE INSERT ON T FOR EACH ROW BEGIN :NEW.A := :OLD.A; END;";
+        assert_eq!(bound_dynamic(trigger).unwrap(), (trigger.to_string(), Vec::new()));
+        assert_eq!(crate::sql::binds(trigger), (Vec::new(), Vec::new(), false));
+    }
+
+    /// The text of a static CREATE for a database through ODBC goes without a semicolon of ours: that of `bound` is what Oracle needs
+    /// (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16). Host variables stay one bind variable for each place.
+    #[test]
+    fn a_unit_through_odbc_goes_as_it_is() {
+        for text in [
+            "CREATE PROCEDURE P AS BEGIN SELECT 1; END",
+            "CREATE FUNCTION F () RETURNS INT BEGIN RETURN 1; END",
+            "CREATE TRIGGER R AFTER INSERT ON T FOR EACH ROW BEGIN SET @A = 1; END",
+        ] {
+            assert_eq!(bound_odbc(text).unwrap(), (text.to_string(), Vec::new()));
+            assert_eq!(bound(text).unwrap().0, format!("{text};"));
+        }
+        assert_eq!(bound_odbc("CREATE PROCEDURE P AS SELECT :A, :A").unwrap(), ("CREATE PROCEDURE P AS SELECT :1, :2".to_string(), vec!["A".to_string(), "A".to_string()]));
+        assert_eq!(bound_odbc("BEGIN P(:A, :A); END").unwrap(), ("BEGIN P(:1, :1); END;".to_string(), vec!["A".to_string()]));
+    }
 
     #[test]
     fn host_variables_are_bind_variables() {

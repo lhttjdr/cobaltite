@@ -72,6 +72,17 @@ pub enum RestOfArea {
     Undefined,
 }
 
+/// How INTO of READ and RETURN moves the record of a file whose RECORD clause has VARYING.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum IntoWithVarying {
+    /// As from any other file.
+    Move,
+    /// As a group is moved.
+    Group,
+    /// The same, but for lines the RECORD clause does not count: by the rules of MOVE.
+    GroupExceptLines,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -295,6 +306,18 @@ pub enum Shown {
     /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
     /// separate, or COMP-X, are refused.
     MicroFocus,
+    /// The same, with the sign of the dialects of the IBM mainframe and DISPSIGN"COMPAT" (GUID-D16C5A95): in the last digit,
+    /// as with `AsStored`, or in the first with SIGN LEADING; one which is separate stays where it is.
+    MicroFocusCompat,
+    /// The same with DISPSIGN"SEP": a sign of its own in front.
+    MicroFocusSep,
+}
+
+impl Shown {
+    /// By the rules of Micro Focus, whatever is done with the sign.
+    pub fn follows_micro_focus(self) -> bool {
+        matches!(self, Shown::MicroFocus | Shown::MicroFocusCompat | Shown::MicroFocusSep)
+    }
 }
 
 /// Which classes, methods, INVOKE and object references a compiler has.
@@ -557,6 +580,7 @@ const SELDOM_NEEDED: Run = Run {
     rest_of_area: Some(RestOfArea::Undefined),
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
+    into_with_varying: Some(IntoWithVarying::Group),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -843,6 +867,8 @@ run_rules! {
             ("as-stored", Shown::AsStored),
             ("sign-in-front", Shown::SignInFront),
             ("micro-focus", Shown::MicroFocus),
+            ("micro-focus-compat", Shown::MicroFocusCompat),
+            ("micro-focus-sep", Shown::MicroFocusSep),
         ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
@@ -1044,6 +1070,12 @@ run_rules! {
         ("by-records-or-range", RecordLengths::ByRecordsOrRange),
         ("fixed", RecordLengths::Fixed),
         ("variable", RecordLengths::Variable),
+    ]);
+    /// See [`IntoWithVarying`].
+    into_with_varying: IntoWithVarying = "files.into-with-varying", |v| choice(v, &[
+        ("move", IntoWithVarying::Move),
+        ("group", IntoWithVarying::Group),
+        ("group-except-lines", IntoWithVarying::GroupExceptLines),
     ]);
 
     /// See [`Reports`].

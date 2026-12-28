@@ -25,13 +25,13 @@
 
 ### 分析
 
-- 记录布局：按 IBM Enterprise COBOL（默认）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002 或 GnuCOBOL 的存储规则，给出每个数据项的偏移量和长度。
+- 记录布局：按 IBM Enterprise COBOL（默认）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL 或 RM/COBOL 的存储规则，给出每个数据项的偏移量和长度。
 - 名称：每个数据名、文件名、节名和段落名所指的对象，以及哪些未定义或有歧义。
 - 控制流：`PERFORM`、`GO TO`、顺序落入（fall through），以及永远不会执行的代码。
 - 数据使用：数据项在哪里被赋值和使用，从未被使用的值，以及未赋值就被使用的数据项。
 - 类型：按各编译器所接受的规则，找出类型或长度与其用法不符的数据项和常量。
 - 程序间调用：`CALL` 的实参是否与被调程序的 `USING` 相符，`EXEC CICS LINK` 和 `XCTL` 的 `COMMAREA` 是否与其 `DFHCOMMAREA` 相符，以及被调程序如何使用它们。
-- 执行程序（`cobaltite run`），按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 和 Micro Focus 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
+- 执行程序（`cobaltite run`），按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准（`--dialect ISO:1985`）的规则，以及 RM/COBOL（`--dialect RM`）已知的规则，使用 ASCII 而非 EBCDIC 字符：算术运算、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、常用内部函数、可变长度的表、顺序文件、索引文件和相对文件、`SORT`、报表、给定源程序之间的 `CALL`，以及对 IBM 和 Micro Focus 而言用 COBOL 编写的类和方法。[尚缺少](#进行中)的内容会被报告，此时什么都不执行。输入可以[在文件中描述](docs/zh/using/input/README.md)：`ACCEPT`、文件、参数、日期、不存在的程序的返回值，以及 `EXEC SQL` 的结果。
 - 执行 COBOL 85 的[通信模块](docs/zh/execution/communication.md)（不适用于 IBM）：`RECEIVE`、`SEND` 和队列，也可以在同时运行的程序之间进行（`cobaltite mcs`）。
 - 通过以这类输入[执行程序](docs/zh/using/input/README.md#查找动态-sql)来找出动态 SQL（`cobaltite sql`），并将其与程序本身给出的内容区分开来。
 - 将程序翻译为 Java（`cobaltite java`），生成的代码便于阅读和维护：段落变成方法，组项变成类，注释得以保留。适用于计算、条件、循环、段落、文件、`SORT`、报表、`CALL` 和 `EXEC SQL`，按 IBM、Micro Focus、GnuCOBOL 或 COBOL 85 标准的规则；[支持的内容](docs/zh/dialects/compatibility/README.md#翻译为-java)。注释会指出程序可能丢失数位的地方。
@@ -99,7 +99,7 @@
 | Micro Focus | `MF` | 是 | 是 | 是 |
 | GnuCOBOL | `GC` | 是 | 是 | 是，64 位 |
 | ACUCOBOL-GT | `ACU` | 是 | 否 | 否 |
-| RM/COBOL | `RM` | 是 | 否 | 否 |
+| RM/COBOL | `RM` | 是 | 否 | 是 |
 | Fujitsu NetCOBOL | `FUJITSU`、`FUJITSU64` | 是 | 是 | 是，32 位和 64 位 |
 | Hitachi COBOL2002 | `HITACHI`、`HITACHI64` | 是 | 否 | 是，32 位和 64 位 |
 | HP NonStop COBOL | `TANDEM` | 是 | 是 | 否 |

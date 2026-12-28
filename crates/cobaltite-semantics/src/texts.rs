@@ -84,6 +84,16 @@ struct Build {
     pointer: Option<Rc<Tree>>,
 }
 
+/// What a name stands for, by the resolved names of a program: that of a node, or of the first one in it.
+pub(crate) fn target_in(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<Target> {
+    if let Some(&t) = targets.get(&Rc::as_ptr(node)) {
+        return Some(t);
+    }
+    let skip = ["subscript", "referenceModifier", "qualifier"];
+    let inside = node.children().into_iter().filter(|c| c.is_node() && !skip.iter().any(|s| c.is_node_named(s)));
+    inside.into_iter().find_map(|c| target_in(targets, &c))
+}
+
 impl<'a> Texts<'a> {
     pub fn new(programs: &'a [Program], id: ProgramId, oracle: bool, varchar: bool) -> Texts<'a> {
         let p = &programs[id];
@@ -103,12 +113,7 @@ impl<'a> Texts<'a> {
 
     /// What a name refers to, outside of its subscripts and qualifiers.
     pub fn target(&self, node: &Rc<Tree>) -> Option<Target> {
-        if let Some(&t) = self.targets.get(&Rc::as_ptr(node)) {
-            return Some(t);
-        }
-        let skip = ["subscript", "referenceModifier", "qualifier"];
-        let inside = node.children().into_iter().filter(|c| c.is_node() && !skip.iter().any(|s| c.is_node_named(s)));
-        inside.into_iter().find_map(|c| self.target(&c))
+        target_in(&self.targets, node)
     }
 
     /// Whether the two items of a group are those of a VARCHAR: PIC X(n) VARYING, or the

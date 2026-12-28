@@ -401,7 +401,7 @@ END PROGRAM M.
 --- out
 TT
 === CTL-013 an integer of another usage against characters is as if moved to DISPLAY (HRLHLHPDF60C (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4242,7 +4242,7 @@ END PROGRAM M.
 --- told
 N cannot have this class condition
 === CTL-177 a negative packed item against characters is without its sign (HRLHLHPDF60C (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.

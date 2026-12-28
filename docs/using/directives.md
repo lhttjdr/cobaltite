@@ -6,7 +6,7 @@ Also here: a record which gets another length by a directive, [`COMP-1` groups w
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
 
 ## From the message to the remedy
 
@@ -40,6 +40,10 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` has a path, and there is no such file | [Correct `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` or `COBOPT` sets other folders for COBCPY than `--cobcpy` or `cobaltite.toml`, and its line counts | [Take one of the two out](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | Colons part the folders of `COPYPATH` only for UNIX, from 10.0 on | [Write `;` between the folders](../dialects/compatibility/sources.md#cobcpy-and-copypath), or [set the platform](copybooks.md#set-the-platform) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` and the other dialects of the mainframe set `OUTDD`: a `DISPLAY` then writes to a file, not to the terminal | [Write `NOOUTDD` after `DIALECT`](#dialects-of-the-mainframe) |
+| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | The same for `ACCEPT` and `INDD` | [Write `NOINDD` after `DIALECT`](#dialects-of-the-mainframe) |
+| `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | From 2.1 to 2.2 Update 1 some of these dialects set `STICKY-LINKAGE` without its value | [Write `STICKY-LINKAGE"1"` or `"2"` after `DIALECT`](#dialects-of-the-mainframe) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | With `LEVEL78-PREC` no page tells whether `AND` or `+` comes first | [Put parentheses around the part which comes first](#operators-of-level-78-with-level78-prec) |
 
 ## ODOSLIDE with boolean data items
 
@@ -356,6 +360,59 @@ directives = ['DBCS"3"']
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
 ```
 
+## Dialects of the mainframe
+
+**With `DIALECT"ENTCOBOL"`, `"OS390"`, `"COBOL370"` to `"COBOL372"`, `"VSC23"` and `"VSC24"`, write `NOINDD NOOUTDD` after `DIALECT` if `DISPLAY` and `ACCEPT` are to use the terminal.** These dialects set `INDD` and `OUTDD`, with which the two statements use files, and Cobaltite does not do that yet. This program is refused:
+
+```cobol
+      $SET DIALECT"ENTCOBOL"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(5) VALUE -120.
+       PROCEDURE DIVISION.
+           DISPLAY "AMOUNT " AMOUNT
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BALANCE.cbl
+```
+
+- **Remedy:** the directives in this order, as `DIALECT` sets both again when it comes later:
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD
+```
+
+```
+AMOUNT 0012}
+```
+
+- **No change is needed** if the program has only `DISPLAY … UPON CONSOLE` and `ACCEPT … FROM CONSOLE`, `DATE` and the like: these do not use the files.
+- **The sign in the last digit** is how `DISPLAY` shows a negative number with these dialects from 4.0 on: `}` is 0 with a minus, `J` to `R` are 1 to 9. For a sign in front, add `DISPSIGN"SEP"`:
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD DISPSIGN"SEP"
+```
+
+```
+AMOUNT -00120
+```
+
+- **`DISPSIGN` itself is refused** in two cases. Before 4.0 the directive does not exist: remove it, `DISPLAY` then shows the sign separately. From 4.0 on it needs the value `"COMPAT"` or `"SEP"`: write one of the two.
+- **The data is EBCDIC,** also in the files which the program writes. For ASCII data write `CHARSET"ASCII"` after `DIALECT`. `DISPLAY` of a signed number, also of `COMP`, `COMP-3` and `COMP-5`, then needs `SIGN"EBCDIC"` or `DISPSIGN"SEP"` too, or it is refused (`UDI076`).
+- **With 2.1 to 2.2 Update 1** `COBOL370` to `COBOL372`, `VSC23` and `VSC24` set `STICKY-LINKAGE` without the value which it needs. A program with parameters is refused until `STICKY-LINKAGE"1"` or `"2"` comes after `DIALECT`. The two differ in a parameter which the caller leaves out.
+- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, which changes what the program does: ASCII data, `COMP` cut to its picture, and the end of `PERFORM` as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. `DISPLAY` of a number with a sign is refused there, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
+
+```
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
+```
+
+- **Not run yet:** `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`, and all of these dialects before 2.1. See [differences between the versions](../dialects/dialect-versions.md).
+
 ## COMP-1 groups with DIALECT"ACU"
 
 **A program is affected if it has `DIALECT"ACU"` or `COMP1"BINARY"`, and a group with `COMP-1` whose items have a `PICTURE`. It is not refused: each of these items has two bytes and a sign, whatever its picture.** An item with a `USAGE` of its own keeps that. `DIALECT"ACU"` sets `COMP1"BINARY"`. `DIALECT"RM"` does so too, but a program with it is not run yet, only analysed. This program shows the length of its record, 4. Without the directive it is 8, as each item is then a floating-point number of four bytes:
@@ -389,4 +446,46 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## Operators of level 78 with LEVEL78-PREC
+
+**A program is affected if it has `LEVEL78-PREC` (from 11.0 on) and a level 78 whose value has `AND`, `OR`, `EXCLUSIVE OR` or `NOT` beside another operator, such as `+`.** The directive gives arithmetic its usual order: `**`, then `*` and `/`, then `+` and `-`, then `B-AND`, `B-XOR` and `B-OR`. So `6 + 5 * 12` is 66, not 132. No page tells where the four others belong. This program is refused:
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c
+```
+
+- **Remedy:** put parentheses around the part which is to come first. The program then shows:
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **`NOT` with an operator after its operand** is refused too, as in `6 AND NOT 3 AND 5`: `NOT` can be that of `3` or of `3 AND 5`. Write `(6 AND NOT 3) AND 5`.
+- **Without the directive,** the default, all operators go from left to right, and the program is taken: `PAGE-LINES` is then 132. To set that for the constants after a line, write
+
+```
+      $SET NOLEVEL78-PREC
 ```

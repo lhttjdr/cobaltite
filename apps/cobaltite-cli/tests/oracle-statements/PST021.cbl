@@ -1,0 +1,59 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST021.
+      * PST021: SQLSTATE of data: too long, too large, by zero, no
+      * number, month, ESCAPE. Expected: 72000 (ORA-12899), 22003,
+      * 22012, 42000 (ORA-01722), 22008, 22025, 22019 (G 10.2, 8-23 to
+      * 8-26 (Table 8-4)).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 SQLSTATE PIC X(5).
+       01 N PIC S9(4) COMP.
+       01 V PIC X(10).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS021'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS021 (K NUMBER(3), V VARCHAR2(5))
+             END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS021 VALUES (1, 'abcdef') END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "too long" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS021 VALUES (1000, 'a') END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "too large" E1 " " SQLSTATE.
+           EXEC SQL INSERT INTO CBL_PS021 VALUES (1, 'a%') END-EXEC.
+           EXEC SQL SELECT 1 / (K - 1) INTO :N FROM CBL_PS021 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "by zero" E1 " " SQLSTATE.
+           EXEC SQL SELECT TO_NUMBER(V) INTO :N FROM CBL_PS021 END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "no number" E1 " " SQLSTATE.
+           EXEC SQL UPDATE CBL_PS021 SET V = 'b' WHERE
+             TO_DATE('2026-13-01', 'YYYY-MM-DD') = SYSDATE END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "month" E1 " " SQLSTATE.
+           EXEC SQL SELECT K INTO :N FROM CBL_PS021 WHERE V LIKE 'a!b'
+             ESCAPE '!' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "after escape" E1 " " SQLSTATE.
+           EXEC SQL SELECT K INTO :N FROM CBL_PS021 WHERE V LIKE 'a!b'
+             ESCAPE '!!' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "escape of two" E1 " " SQLSTATE.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS021 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

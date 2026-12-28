@@ -676,3 +676,137 @@ fn headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51() {
         "not supported: SUB is called with 0 of the 1 parameters of its USING, which it needs all of with NOPARAMCOUNTCHECK (HRCDRHCDIR51)"
     );
 }
+
+/// UCA041: the item after GIVING as the status of the run "must be of the type and usage that is expected by the operating system", typically
+/// S9(9) COMP-5 (HRLHLHPDFC06), and no page tells what the system gets of another one. It is refused before the run,
+/// for STOP RUN and for GOBACK of the program which runs first (HRLHLHPDF908), and a program which was called gives it back (HRLHLHPDF907).
+/// `unguaranteed` accepts it; a pointer, which no MOVE sends to a number, is refused at every level.
+#[test]
+fn status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908() {
+    let data = "WORKING-STORAGE SECTION.\n01 B PIC S9(9) COMP VALUE 5.\n01 X PIC X(8) VALUE '00050006'.\n01 G.\n  05 G1 PIC X(4) VALUE LOW-VALUES.\n01 P USAGE POINTER.";
+    let main = |statement: &str| program("MAIN", "", data, "", &format!("    DISPLAY 'A'\n    {statement}."));
+    let levels = &["measured", "UCA041=measured"];
+    for (item, name) in [("B", "B"), ("X(5:4)", "X(5:4)"), ("G", "G")] {
+        let place = format!("not supported: {name} after GIVING as the status of the run, as it is not COMP-5");
+        for statement in ["STOP RUN GIVING", "GOBACK GIVING", "GOBACK RETURNING"] {
+            refused_at(&[&main(&format!("{statement} {item}"))], "", &place, "UCA041", levels);
+            assert_eq!(shown(lowered(&[&main(&format!("{statement} {item}"))], &["UCA041=unguaranteed"])), "A\n", "{statement} {item}");
+        }
+        // EXITPROGRAM"GOBACK" (GUID-4C982429); with "ANSI" the program goes on, and no point is asked (HRLHLHPDF907).
+        refused_at(&[&format!("$SET EXITPROGRAM\"GOBACK\"\n{}", main(&format!("EXIT PROGRAM GIVING {item}")))], "", &place, "UCA041", levels);
+        assert_eq!(shown(lowered(&[&main(&format!("EXIT PROGRAM GIVING {item}\n    DISPLAY 'B'"))], &[])), "A\nB\n");
+    }
+    for level in [&[][..], &["unguaranteed"]] {
+        assert!(shown(lowered(&[&main("GOBACK GIVING P")], level)).starts_with("not supported: P after GIVING as the status of the run, as it is not COMP-5 and cannot be moved to a number"));
+        assert!(lowered(&[&main("STOP RUN GIVING P")], level).is_err_and(|e| e.join("").contains("cannot be moved to a number")));
+    }
+    // COMP-5, but no integer: decimals, or P in the PICTURE.
+    for picture in ["S9(7)V99", "S9(8)P"] {
+        let main = |statement: &str| program("MAIN", "", &format!("WORKING-STORAGE SECTION.\n01 D PIC {picture} COMP-5 VALUE 50."), "", &format!("    DISPLAY 'A'\n    {statement} GIVING D."));
+        let place = "not supported: D after GIVING as the status of the run, as it is not an integer";
+        refused_at(&[&main("GOBACK")], "", place, "UCA041", levels);
+        refused_at(&[&main("STOP RUN")], "", place, "UCA041", levels);
+    }
+    let caller = program("CALLER", "", "WORKING-STORAGE SECTION.\n01 R PIC S9(9) COMP.\n01 N PIC 9(3).", "", "    CALL 'MAIN' GIVING R\n    MOVE R TO N\n    DISPLAY N\n    STOP RUN.");
+    // In a program which is only called no point is asked: it runs at the default, and is not warned of where the point is accepted.
+    let called = format!("{caller}{}", main("GOBACK GIVING B"));
+    assert_eq!(shown(lowered(&[&called], &[])), "A\n005\n");
+    let warned = |source: &str| -> (Vec<String>, Vec<String>) {
+        let programs = lowered(&[source], &["UCA041=unguaranteed"]).unwrap();
+        let codes = |all: &[cobaltite_rules::unspecified::Notice]| all.iter().map(|n| n.code.to_string()).filter(|c| c == "UCA041").collect();
+        (programs.iter().flat_map(|p| codes(&p.unspecified_notices)).collect(), codes(&programs[0].as_first.notices))
+    };
+    assert_eq!(warned(&called), (vec![], vec![]));
+    assert_eq!(warned(&main("GOBACK GIVING B")), (vec![], vec!["UCA041".to_string()]));
+    assert_eq!(warned(&main("STOP RUN GIVING B")), (vec!["UCA041".to_string()], vec![]));
+    // A pointer too is what the caller gets.
+    let caller = program("CALLER", "", "WORKING-STORAGE SECTION.\n01 R USAGE POINTER.", "", "    CALL 'MAIN' GIVING R\n    IF R = NULL DISPLAY 'NULL' END-IF\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&format!("{caller}{}", main("SET P TO NULL GOBACK GIVING P"))], &[])), "A\nNULL\n");
+}
+
+/// The size of the status by release. From Visual COBOL 3.0 on it is that of RTNCODE-SIZE (HRLHLHPDFC06). The page of 2.3 Update 2, of Server
+/// Express 5.0 and of Net Express 5.0 does not name the directive: "typically" S9(9) COMP-5, whatever RTNCODE-SIZE says, or an item with the length of the
+/// system area, 8 bytes with P64. Nothing runs before a refusal.
+#[test]
+fn status_of_the_run_size_by_release_hrlhlhpdfc06() {
+    let main = |set: &str, picture: &str, statement: &str| format!("$SET {set}\n{}", program("MAIN", "", &format!("WORKING-STORAGE SECTION.\n01 F PIC {picture} COMP-5 VALUE 6."), "", &format!("    DISPLAY 'A'\n    {statement}.")));
+    let made = |syntax: &str, source: &str| match lowered_at(&[source], syntax, &[]) {
+        Ok(programs) => shown(Ok(programs)),
+        Err(errors) => errors.join("\n"),
+    };
+    let two = "RTNCODE-SIZE\"2\"";
+    for syntax in ["MF:VC-2.3", "MF:VC-2.3-U2", "MF:SX-5.0", "MF:NE-5.0"] {
+        for statement in ["GOBACK GIVING F", "STOP RUN GIVING F", "GOBACK GIVING 70000", "STOP RUN GIVING 70000"] {
+            assert_eq!(made(syntax, &main(two, "S9(9)", statement)), "A\n", "{syntax} {statement}");
+        }
+        for statement in ["GOBACK GIVING F", "STOP RUN GIVING F"] {
+            let text = made(syntax, &main(two, "S9(4)", statement));
+            let why = if statement.starts_with("STOP") { "F after GIVING has to have the 4 bytes of the status of the run (HRLHLHPDFC06)" } else { "F after GIVING has to have the 4 bytes of the system area" };
+            assert_eq!(text, why, "{syntax} {statement}");
+        }
+    }
+    // Before 2.1 what P64 makes of RETURN-CODE is not known, so nothing runs with it.
+    for syntax in ["MF:VC-2.3", "MF:VC-2.3-U2"] {
+        for (picture, statement) in [("S9(9)", "GOBACK GIVING F"), ("S9(9)", "STOP RUN GIVING F"), ("S9(18)", "GOBACK GIVING F"), ("S9(18)", "STOP RUN GIVING F")] {
+            assert_eq!(made(syntax, &main("P64", picture, statement)), "A\n", "{syntax} {picture} {statement}");
+        }
+        assert_eq!(made(syntax, &main("P64", "S9(4)", "STOP RUN GIVING F")), "F after GIVING has to have the 4 or 8 bytes of the status of the run (HRLHLHPDFC06)");
+    }
+    for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF"] {
+        for statement in ["GOBACK GIVING", "STOP RUN GIVING"] {
+            assert_eq!(made(syntax, &main(two, "S9(4)", &format!("{statement} F"))), "A\n", "{syntax} {statement}");
+            let size = "the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
+            assert_eq!(made(syntax, &main(two, "S9(9)", &format!("{statement} F"))), format!("F after GIVING has to have {size}"), "{syntax} {statement}");
+            assert_eq!(made(syntax, &main(two, "S9(4)", &format!("{statement} 70000"))), format!("70000 does not fit in {size}"), "{syntax} {statement}");
+        }
+        // Neither for a caller nor as the status: the message has both sizes.
+        let both = "F after GIVING has to have the 4 bytes of the system area, or the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06) if the run starts with this program";
+        assert_eq!(made(syntax, &main(two, "S9(18)", "GOBACK GIVING F")), both, "{syntax}");
+    }
+}
+
+/// An item which has the size of the status but not that for a caller, and is not COMP-5: the message has the code UCA041 and tells that only the status
+/// can be accepted (HRLHLHPDFC06, HRLHLHPDF907). Accepted, the first program runs, and a program which was called ends at the statement.
+#[test]
+fn status_of_the_run_not_comp_5_of_another_size_uca041_hrlhlhpdfc06_hrlhlhpdf907() {
+    for (set, picture, bytes) in [("RTNCODE-SIZE\"2\"", "S9(4) COMP", 4), ("P64 RTNCODE-SIZE\"4\"", "S9(9) COMP", 8)] {
+        let main = program("MAIN", "", &format!("WORKING-STORAGE SECTION.\n01 B PIC {picture} VALUE 5."), "", "    DISPLAY 'A'\n    GOBACK GIVING B.");
+        let first = format!("$SET {set}\n{main}");
+        let place = format!("not supported: B after GIVING as the status of the run, as it is not COMP-5, and a program which called this one can only get {bytes} bytes");
+        refused_at(&[&first], "", &place, "UCA041", &["measured", "UCA041=measured"]);
+        assert_eq!(shown(lowered(&[&first], &["UCA041=unguaranteed"])), "A\n", "{set}");
+        let caller = program("CALLER", "", "", "", "    CALL 'MAIN'\n    DISPLAY 'NO'\n    STOP RUN.");
+        let text = shown(lowered(&[&format!("$SET {set}\n{caller}{main}")], &["UCA041=unguaranteed"]));
+        assert_eq!(text, format!("A\nB after GIVING has to have the {bytes} bytes of the system area"), "{set}");
+    }
+}
+
+/// The examples of docs/using/status.md, which are the same in the three languages, with their messages and remedies: an item which is not
+/// COMP-5 (HRLHLHPDFC06), the same number through RETURN-CODE, and an item of another size than RTNCODE-SIZE gives (HRCDRHCDIR5S).
+#[test]
+fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let all = blocks(include_str!("../../../docs/using/status.md"));
+    assert_eq!(all, blocks(include_str!("../../../docs/zh/using/status.md")));
+    assert_eq!(all, blocks(include_str!("../../../docs/ja/using/status.md")));
+    // The sources in fixed format, without the columns before the text.
+    let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
+    // The last one is a test suite, which `cobaltite test` runs (apps/cobaltite-cli/tests/unit_test.rs).
+    let [usage, through_return_code, size, _] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ") && !b.starts_with("MFUT_")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    let [of_usage, of_size] = messages[..] else { panic!("{messages:?}") };
+
+    refused_at(&[usage], "", of_usage, "UCA041", &["measured", "UCA041=measured"]);
+    refused_at(&[&usage.replace("GOBACK GIVING", "STOP RUN GIVING")], "", of_usage, "UCA041", &["measured"]);
+    assert_eq!(shown(lowered(&[usage], &["UCA041=unguaranteed"])), "done\n");
+    let remedy = usage.replace("PIC S9(9) COMP VALUE", "PIC S9(9) COMP-5 VALUE");
+    assert_ne!(&remedy, usage);
+    assert_eq!(shown(lowered(&[&remedy], &[])), "done\n");
+    assert_eq!(shown(lowered(&[through_return_code], &[])), "done\n");
+
+    assert_eq!(shown(lowered(&[size], &[])), of_size);
+    assert_eq!(shown(lowered_at(&[size], "MF:VC-2.3", &[])), "done\n");
+    for remedy in [size.replace("S9(9)", "S9(4)"), size.replace("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"4\"")] {
+        assert_eq!(shown(lowered(&[&remedy], &[])), "done\n", "{remedy}");
+    }
+}

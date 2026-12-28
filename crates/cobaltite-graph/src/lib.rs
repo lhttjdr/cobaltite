@@ -11,7 +11,7 @@ use cobaltite_core::password::in_statement;
 use cobaltite_core::sources::SourceBytes;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{Model, Program};
+use cobaltite_semantics::Model;
 use serde_json::{json, Map, Value};
 
 mod calls;
@@ -19,6 +19,7 @@ mod cics;
 mod control;
 mod data;
 pub mod mq;
+mod returns;
 mod ids;
 mod sql;
 pub use ids::program_ids;
@@ -201,7 +202,7 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, p, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
+        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -325,7 +326,8 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+    let p = &model.programs[index];
     let id = format!("program:{prog}");
     let mut program_props = places.of(&p.node);
     program_props.insert("name".into(), json!(own));
@@ -336,7 +338,7 @@ fn program(g: &mut Graph, places: &Places, p: &Program, index: usize, (prog, own
         program_props.insert("storage_unknown".into(), json!(why));
     }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {

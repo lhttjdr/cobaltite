@@ -26,7 +26,7 @@
 | `VARCHAR` | YES：层号 49 的两项组成的组是 VARCHAR；默认 NO，此时它是两个宿主变量（4-21、14-31）。 |
 | `ASSUME_SQLCODE` | YES：MODE=ANSI 或 ANSI14 时，`SQLCODE` 在 Declare Section 之外也是状态变量，并且必须声明（Table 8-6，8-29）。不能与 DECLARE_SECTION=NO 一起用（8-28）。 |
 | `DBMS` | V7 或 V8：没有指示变量时截断文本不算错误（7-4）。没有指示变量表的宿主表会被拒绝，因为 8.0.5 版指南说这时以 ORA-01406 停止（10-6）。 |
-| `PICX` | 默认的 CHARF 发送 `PIC X` 宿主变量时带着末尾空格（全是空格的也一样），经数据库时作为与数据项同样大小的 CHAR，Oracle 与 CHAR 比较时补空格比较，与 VARCHAR2 比较时不补（T0352）；宿主表的元素也一样，各自作为其大小的 CHAR 发送，PL/SQL 块以元素为其字节数的 CHAR 表收到（6-11，Table 6-1；19c，6.6 GUID-F737A34F）；CONNECT 的用户名和密码不带末尾空格；PL/SQL 块也以数据项字节数的 CHAR 收到标量（19c，4.1.2.2 GUID-C6E97CC3），块赋给它的值比这些字节长时属于 `USQ051`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）；Java 也把它放在块中的 CHAR 里，但 CALL 可能赋值的标量被拒绝（尚未支持）。VARCHAR2 去掉末尾空格，作为 VARCHAR2 发送，因此全是空格的成为空文本，Oracle 把它当作 NULL。VARCHAR2 时，`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。ANSI 描述符的 TYPE 和 SQLDA 的 BNDDVTYP 不论 PICX 如何都决定其值的发送方式：VARCHAR2（1）去掉空格，LONG（8）和 CHARF（96）保留空格，CHARF 作为 CHAR 发送（10-3，Table 11-2 on 11-12；`descriptor_texts_1_8_96_and_their_blanks_4_23`，tests/oracle `ansicharf`）。Java 用 setFixedCHAR 绑定 CHAR；字节原样发送时（在 AL32UTF8 的数据库中对不是有效 UTF-8 的字节用 setCHAR，或在 JA16SJIS 的数据库中作为 RAW），在语句文本中把它转换为 `CHAR(n BYTE)`，使其同样补空格比较，超过 CHAR 的 2000 字节时，以及字节以单独的 JA16SJIS 首字节结尾时（Oracle Free 23.26.4 在该转换中丢弃它）拒绝（tests/oracle `samecharset-charf`，tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。无论哪种，回答都按去掉末尾空格的值匹配。 |
+| `PICX` | 默认的 CHARF 发送 `PIC X` 宿主变量时带着末尾空格（全是空格的也一样），经数据库时作为与数据项同样大小的 CHAR，Oracle 与 CHAR 比较时补空格比较，与 VARCHAR2 比较时不补；宿主表的元素也一样，各自作为其大小的 CHAR 发送，PL/SQL 块以元素为其字节数的 CHAR 表收到（6-11，Table 6-1；19c，6.6 GUID-F737A34F）；CONNECT 的用户名和密码不带末尾空格；PL/SQL 块也以数据项字节数的 CHAR 收到标量（19c，4.1.2.2 GUID-C6E97CC3），块赋给它的值比这些字节长时属于 `USQ051`（[未规定的行为](../../unspecified-behaviour.md#exec-sql-的点)）；Java 也把它放在块中的 CHAR 里，但 CALL 可能赋值的标量被拒绝（尚未支持）。VARCHAR2 去掉末尾空格，作为 VARCHAR2 发送，因此全是空格的成为空文本，Oracle 把它当作 NULL。VARCHAR2 时，`EXEC SQL VAR ... IS CHAR` 是 VARCHAR2（1），会去掉末尾空格；ANSI 动态 SQL 中 PIC X 的类型码是 1（4-23、4-37、14-25）。ANSI 描述符的 TYPE 和 SQLDA 的 BNDDVTYP 不论 PICX 如何都决定其值的发送方式：VARCHAR2（1）去掉空格，LONG（8）和 CHARF（96）保留空格，CHARF 作为 CHAR 发送（10-3，Table 11-2 on 11-12；`descriptor_texts_1_8_96_and_their_blanks_4_23`，tests/oracle `ansicharf`）。Java 用 setFixedCHAR 绑定 CHAR；字节原样发送时（在 AL32UTF8 的数据库中对不是有效 UTF-8 的字节用 setCHAR，或在 JA16SJIS 的数据库中作为 RAW），在语句文本中把它转换为 `CHAR(n BYTE)`，使其同样补空格比较，超过 CHAR 的 2000 字节时，以及字节以单独的 JA16SJIS 首字节结尾时（Oracle Free 23.26.4 在该转换中丢弃它）拒绝（tests/oracle `samecharset-charf`，tests/oracle-sjis `charf-82a0`、`invalid-82`、`invalid-4182`）。无论哪种，回答都按去掉末尾空格的值匹配。 |
 | `SELECT_ERROR` | NO：`SELECT ... INTO` 找到的行多于它能容纳的行时不算错误；有 ORDER BY 时取前面的行，没有时取哪些行未知，所以回答必须给出它实际得到的行（14-27）。 |
 | `COMMON_PARSER` | YES：没有冒号的宿主变量会被拒绝（Programmer's Guide 11.2，14-33）。那里的其他限制属于连接数据库的预编译器，这里没有。 |
 | `DEFINE` | `EXEC ORACLE IFDEF` 的符号（2-18、14-14），与 `--define` 相同。 |
@@ -348,11 +348,11 @@ COPY 的副本文件中的 `EXEC SQL`（或 ORACLE、TOOLS、IAF）块被拒绝�
 
 | 取值 | 手册 | Cobaltite 的做法 |
 |---|---|---|
-| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此 `run` 对它们不作提示，只有当 END-EXEC 本身越过第 72 列、语句没有结尾时，解析器才给出警告；lint 规则 `SQL008`（`lint.sql.identification-area`，info，[lint.md](../lint.md#lint-sql-identification-area)）显示 EXEC SQL 或 EXEC ORACLE 块各行在这些列中的文本。没有给出 FORMAT 时也一样（用户于 2026-12-22 决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
+| `ANSI`（默认） | 第 1 到 6 列为序号，第 7 列为指示区，A 区为 8 到 11 列，B 区为 12 到 72 列（26，Coding Areas，GUID-776F3ADD；10.2，2-8）。8.0.5 还写道：“You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)”（Programmer's Guide 8.0.5，3-2）；后来的指南删去了括号中的话，不再提第 73 到 80 列 | 只接受 FIXED 格式，它的程序正文同样到第 72 列为止。第 73 到 80 列按 8.0.5 所说被忽略：后来的指南没有说到时，以较早的指南为准；FIXED 格式同样略去这些列，因此 `run` 对它们不作提示，只有当 END-EXEC 本身越过第 72 列、语句没有结尾时，解析器才给出警告；lint 规则 `SQL008`（`lint.sql.identification-area`，info，[lint.md](../lint.md#lint-sql-identification-area)）显示 EXEC SQL 或 EXEC ORACLE 块各行在这些列中的文本。没有给出 FORMAT 时也一样（由用户决定）。按 FREE、VARIABLE 或 TANDEM 格式读取的行被拒绝，Micro Focus 的 `$SET SOURCEFORMAT` 之后的行也一样 |
 | `TERMINAL` | 1.8 和 8.0.5：第 1 到 6 列“are dropped”（8.0.5 为“are omitted”），“making column 7 the leftmost column”（Pro\*COBOL Supplement 1.8，A42524-1，第 1 章 Coding Area；Programmer's Guide 8.0.5，3-2）。8.1.5 到 26：“COBOL statements can begin in column 1 (the left-most column), or column 1 can be the indicator area”（8.1.5，2-12；26，GUID-776F3ADD） | 拒绝：各版本的描述有两种，而且 Cobaltite 不读取 TERMINAL 格式（见 [compatibility.md](../../dialects/compatibility/README.md)） |
 | `VARIABLE` | 从 11.1 起才有（11.1，14-17；26，GUID-B054DAC4）。“Pro\*Cobol now supports B area length up to 253 when a Pro\*Cobol application is precompiled with the FORMAT=VARIABLE IRECLEN=300 options”（26，5.7 Flexible B Area Length，GUID-B871F7A4；11.1，5-16）。手册没有给出只有 VARIABLE 时的行长，所以行长就是 IRECLEN | VARIABLE 格式：没有给出格式时设为它；按其他格式读取的行被拒绝。11.1 之前的版本拒绝（`--sql oracle:10.2`）。一行有 IRECLEN 列，默认 80 列 |
 
-没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户于 2026-12-22 这样决定。
+没有 FORMAT 时适用 ANSI，因为手册把它作为默认值（26，GUID-B054DAC4；10.2，14-16）。用户这样决定。
 
 <a id="procobol-ireclen"></a>
 
@@ -363,11 +363,11 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 | 语法与默认值 | `IRECLEN=integer`，默认 80，“Specifies the record length of the input file”（8.0.5，7-25；9.2，14-25；10.2，14-19；11.1，14-20；26，14.8.25，GUID-251BA944；Programmer's Guide to the Oracle Precompilers 1.8，A42525-1，第 6 章） | 没有给出时为 80 |
 | 内联 | “Cannot be entered inline”（同上各页；ORECLEN 见 10.2，14-24 和 26，GUID-0CB1B401） | IRECLEN、ORECLEN 和 FORMAT 在 `EXEC ORACLE OPTION` 中被拒绝 |
 | 取值 | “The maximum value allowed is system-dependent”：没有哪一页给出最大值 | 任何正整数 |
-| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（用户于 2026-12-22 决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
+| 与 ORECLEN | “The value you specify for IRECLEN should not exceed the value of ORECLEN”（同上各页）；ORECLEN 默认 80（26，GUID-0CB1B401） | IRECLEN 大于 ORECLEN 时拒绝（由用户决定）。FORMAT=VARIABLE 的例子给了 IRECLEN=300 而没有给 ORECLEN（26，GUID-B871F7A4），与此矛盾；在这里它需要 ORECLEN=300 或更大 |
 
 - 第 IRECLEN 列之后的文本被拒绝，因为没有哪一页说明 Pro\*COBOL 怎样处理它。FORMAT=ANSI 且取默认值 80 时，一行的第 73 到 80 列是标识区，其后不能再有文本。
 - 没有哪一页说明制表符之后的文本在哪一列，所以 EXEC SQL 块中的行含有制表符时被拒绝，Micro Focus 已把它换成空格时也一样，即使只换成一个空格；手册把输入行的格式交给编译器（GUID-776F3ADD、GUID-B054DAC4）。这是[手册未定的行为](../../unspecified-behaviour.md#exec-sql-的点)中的点 `USQ052`：使用 `--unspecified USQ052=unguaranteed` 且方言为 MF 时，该行按 SOURCETABSTOP（HRCDRHCDIRCE）读取，并在警告下运行。块中注释行第 7 列之后的制表符被接受，因为那里的文本全是注释（[见下](#procobol-block-area-ends)）。
-- 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户于 2026-12-22 的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
+- 列、IRECLEN 和 ORECLEN 按读取源程序所用编码（`--encoding`）的字节计数，这是用户的决定。依据是间接的，没有哪一页对输入行这样说（[evidence.md](../../evidence/sql.md#procobol-multibyte-columns)）：
   - bug 265143 和 606918（8.0.5 与 10.1 的 README）按字节截断生成的行：“72 *bytes* not columns”；
   - Pro\*C 把源程序按 NLS_LANG 字符集的字节读取（COMP_CHARSET，Pro\*C/C++ 9.2）；
   - 编码区“can be overridden by your compiler's rules”（26，GUID-776F3ADD）。

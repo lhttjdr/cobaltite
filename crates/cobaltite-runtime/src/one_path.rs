@@ -32,6 +32,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashSet};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -666,14 +667,36 @@ fn identity(path: &Path) -> Option<Identity> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(_) => return Some(Identity { number: None, made: None }),
     };
-    let number = winapi_util::file::information(&file).ok().map(|i| (i.volume_serial_number(), i.file_index()));
-    // An index of only zeros or only ones is none.
-    Some(Identity { number: number.filter(|n| !matches!(n.1, 0 | u64::MAX)), made: file.metadata().and_then(|m| m.created()).ok() })
+    identity_of(&file)
 }
 
 #[cfg(not(any(unix, windows)))]
 fn identity(path: &Path) -> Option<Identity> {
     path.exists().then_some(Identity { number: None, made: None })
+}
+
+/// Whether the file at `path` is the open one: `None` if no file is there, or if it is not known.
+pub(crate) fn is_at(file: &File, path: &Path) -> Option<bool> {
+    are_one(identity_of(file)?, identity(path)?)
+}
+
+#[cfg(unix)]
+fn identity_of(file: &File) -> Option<Identity> {
+    use std::os::unix::fs::MetadataExt;
+    let is = file.metadata().ok()?;
+    Some(Identity { number: Some((is.dev(), is.ino())), made: None })
+}
+
+#[cfg(windows)]
+fn identity_of(file: &File) -> Option<Identity> {
+    let number = winapi_util::file::information(file).ok().map(|i| (i.volume_serial_number(), i.file_index()));
+    // An index of only zeros or only ones is none.
+    Some(Identity { number: number.filter(|n| !matches!(n.1, 0 | u64::MAX)), made: file.metadata().and_then(|m| m.created()).ok() })
+}
+
+#[cfg(not(any(unix, windows)))]
+fn identity_of(_: &File) -> Option<Identity> {
+    None
 }
 
 /// Whether two files are one: `None` if that is not known.
@@ -1193,6 +1216,8 @@ impl OnePath {
         let is_by_table = match () {
             _ if has_mark(path, FOR_READERS, tries) => mode == OpenMode::Input && is_by_words(Sharing::AllOther),
             _ if has_mark(path, WRITES, tries) => is_by_words(Sharing::AllOther),
+            // One of those who only read shares with readers only, whatever the others do.
+            _ if mode != OpenMode::Input && has_mark(path, READS, tries) => false,
             // Beside those which only read this one is alone itself.
             _ => is_exclusive,
         };
@@ -1778,6 +1803,39 @@ mod tests {
         }
         let left: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(left, ["data"]);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// Who finds the lock taken looks for the marks with the gate: while another run has it, which can make or take off a mark then, the look waits, and finds what is
+    /// there after that. Here it is the mark of one which writes and shares with all by the words of SHARING, so the point UFI025 (HRLHLHPDFA07).
+    #[test]
+    fn the_look_for_marks_waits_for_the_gate_ufi025_hrlhlhpdfa07() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-look-with-gate-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("data");
+        std::fs::write(&path, b"").unwrap();
+        let had = |of, is_alone| match run_lock::take(&run_lock::beside(&path, of), is_alone, 1) {
+            Ok(run_lock::Taken::Lock(lock)) => lock,
+            _ => panic!("no {of}"),
+        };
+        let open = || {
+            let one_path = OnePath { is_told: true, shares: vec![Some(Shares::AllOther)], locks: Vec::new(), is_lines: false, policy: Policy::default() };
+            one_path.take("F", &path, OpenMode::Input, None, None, false, None)
+        };
+        let _others = (had(LOCK, true), had(SHARED, false));
+        // Without a mark the other one is alone, and nothing is asked.
+        assert!(matches!(open(), Ok(Elsewhere::Locked)));
+        let gate = had(GATE, true);
+        std::thread::scope(|scope| {
+            let looks = scope.spawn(|| open().err());
+            // Longer than it tries the lock, and shorter than it waits for the gate.
+            std::thread::sleep(run_lock::PAUSE * (run_lock::TRIES + TRIES_OF_GATE / 2) as u32);
+            assert!(!looks.is_finished());
+            let _mark = had(WRITES, false);
+            drop(gate);
+            let why = looks.join().unwrap().expect("is refused");
+            assert!(why.contains("which another run has open") && why.contains("UFI025"), "{why}");
+        });
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

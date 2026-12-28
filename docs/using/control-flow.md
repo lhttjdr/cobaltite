@@ -12,7 +12,7 @@ Related: [the rules, with their pages](../dialects/compatibility/README.md#perfo
 | --- | --- |
 | A `GO TO` out of the range of a `PERFORM` | [The `PERFORM` stays active](#go-to-out-of-a-perform) |
 | A procedure which performs itself | It runs, and each `PERFORM` comes back to its own place |
-| `NOT` before `>=`, `<=` or `<>` in an abbreviated condition | [`NOT` counts for one relation only](#not-in-abbreviated-conditions), also with `--dialect IBM` |
+| `NOT` before `>=`, `<=`, `<>`, `EXCEEDS`, `EQUALS` or `UNEQUAL` in an abbreviated condition | [`NOT` counts for one relation only](#not-in-abbreviated-conditions), also with `--dialect IBM` |
 | `SET … TO TRUE` for a `JUSTIFIED` or an edited item | [The literal is placed as by `VALUE`](#set-to-true), also with `--dialect IBM` and `RM` |
 
 ## Results of earlier builds and now
@@ -23,14 +23,19 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | --- | --- | --- | --- |
 | A paragraph which performs itself three deep and then displays `B` | MF | `B` twice | `B` three times |
 | A `PERFORM` left by `GO TO` and executed again; later control comes to its end by `GO TO` or by falling through | MF | goes on to the next paragraph | goes back behind the `PERFORM` which was left |
+| `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
+| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF | runs to its end | stops with the text of error 154 |
 | `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
+| `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
+| `IF A = 9 OR NOT EXCEEDS 4 OR 3`, where `A` is 5; also `NOT EQUALS 5 OR 5`, `NOT UNEQUAL TO 7 OR 3`, `NOT <> 7 OR 3` | MF, IBM | false | true |
 | `SET XA TO TRUE`, where `X` is `PIC X(3) JUSTIFIED` and `XA` is `VALUE "A"` | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`, where `E` is `PIC ZZ9` and `E7` is `VALUE "7"` | MF, IBM, RM | `[  7]` | `[7  ]` |
 | `SET E0 TO TRUE`, where `E` is `PIC ZZ9 BLANK WHEN ZERO` and `E0` is `VALUE 0` | MF | spaces | refused before it runs (`UDT061`) |
 | `IF G ALPHABETIC`, where the group `G` has the length 0 | MF | true | stops there (`UDT060`) |
 | `$SET OLDNEXTSENTENCE` between two statements | MF | refused | `NEXT SENTENCE` after it does what `CONTINUE` does |
+| `OLDNEXTSENTENCE` before the program, in Java, also for `NEXT SENTENCE` in a `WHEN` of `SEARCH` | MF | goes to the next sentence | does what `CONTINUE` does, as in `run` and compiled programs |
 
-To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform).
+To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
 
 ## From the message to the remedy
 
@@ -91,6 +96,56 @@ Let each range end by itself, and test afterwards what it found. This program di
            EXIT.
 ```
 
+### A PERFORM within a loop made by GO TO
+
+Here `P` is left by `GO TO O` the first time. The second `PERFORM P` comes back, but the first one is still active when `O` ends, so its end is not recognised: the program displays `O` and `N`, never `BACK`.
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           ADD 1 TO I
+           PERFORM P
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           IF I = 1 GO TO O.
+```
+
+Write the loop without the `GO TO`. This program displays `O` and `BACK`:
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           PERFORM WITH TEST AFTER UNTIL I > 1
+               ADD 1 TO I
+               PERFORM P
+           END-PERFORM
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           CONTINUE.
+```
+
 ## NOT in abbreviated conditions
 
 `NOT` is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Write the condition in full if another meaning is wanted.
@@ -98,6 +153,8 @@ Let each range end by itself, and test afterwards what it found. This program di
 | Written | Means |
 | --- | --- |
 | `A = 9 OR NOT >= 5 OR 3` | `A = 9 OR NOT (A >= 5) OR A >= 3` |
+| `A NOT >= 5 OR 3` | `NOT (A >= 5) OR A >= 3` |
+| `A = 9 OR NOT EXCEEDS 4 OR 3` | `A = 9 OR NOT (A > 4) OR A > 3` |
 | `A = 9 OR NOT > 5 OR 3` | `A = 9 OR NOT (A > 5) OR NOT (A > 3)` |
 
 ## SET TO TRUE

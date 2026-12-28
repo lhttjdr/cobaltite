@@ -68,7 +68,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 | 项目里的目录，如 `out/` | 与其他目录相同；不会被当作源文件读取 |
 | 文件 | 拒绝 |
 
-- 写入期间，目录里有 `analyze.unfinished`，旧的 `manifest.json` 最先删除。有 `analyze.unfinished` 或没有 `manifest.json` 的目录不是完整的层：那次运行被中断或出错结束。用同一个 `-o` 再运行一次即可。不要往它的 `units/` 里放文件：与单元文件同名的文件（如 `units/src/payroll.cbl.cgu.gz`）会被当作那次运行写的而删除。
+- 写入期间，目录里有 `analyze.unfinished`，旧的 `manifest.json` 最先删除。有 `analyze.unfinished` 或没有 `manifest.json` 的目录不是完整的层：那次运行被中断或出错结束。用同一个 `-o` 再运行一次即可。不要往它的 `units/` 里放文件：与单元文件同名的文件（如 `units/src/payroll.cbl.cgu.gz`）会被当作那次运行写的而删除。运行中断时正在写或正在删除的输出文件（如 `links.jsonl`）也是如此。
 - 两次运行同时写同一个目录时，后一次被拒绝。
 - 要使用被拒绝的目录，请自己清空它，或指定另一个目录：
 
@@ -282,12 +282,23 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 没有语句的段落自成一块 `block:P/S/PARA#0`，`statements` 为空；没有语句的节是 `block:P/S/#0`。
 - 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
 - 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
-- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。
+- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。最后一个过程本身以 PERFORM 结尾时，内层过程末尾的块也有一条 `return` 回到外层 PERFORM 之后。
+  - 被执行的过程末尾是其他会执行过程的语句时也一样：SORT 和 MERGE（INPUT、OUTPUT PROCEDURE）、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL，以及有 USE 过程的 I/O 语句。
+  - 从内层范围用 GO TO 到达外层范围的末尾，在每种方言下都算作外层的返回。PERFORM-TYPE"MF" 时只有最内层的范围返回（HRCDRHCDIR53），所以这时图里可能有实际运行不会走的 `return`，以及经它到达读的写。
+  - 没有这些返回的可执行文件写出的图，`FLOWS_TO` 和 `REACHES` 边较少。换用新的可执行文件后，每个单元都会重新导出，因为键里含有它的哈希（[单元](units.md)）；格式不变。
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
 - EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- SORT（HRLHLHPDFC04）和 MERGE（HRLHLHPDFA01）自己打开、读、写和关闭文件，并在那里执行这些文件的 USE 过程。USING 文件以 INPUT 打开，GIVING 文件以 OUTPUT 打开；程序中的 OPEN 以什么模式打开它们不影响这里。
+  - USING：从 SORT 或 MERGE 出发的 `declarative`；有输出过程时，从节的末尾以 `perform` 到输出过程。MERGE 在输出过程取记录时读这些文件，在它之后关闭它们：所以从其文件的每个 RETURN 和从输出过程的末尾也有 `declarative`。
+  - GIVING：从输入过程的末尾出发的 `declarative`；没有输入过程时从该语句出发。
+  - 节的末尾还以 `declarative` 回到节的开头，并从 USING 的节到 GIVING 的节：这些操作可能不止一个失败。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- 还有两种路径暂时没有边，因此其上的写到达不了后面的读：
+  - XML PARSE：从处理过程的末尾回到其开头，处理下一个事件；
+  - HANDLE CONDITION、AID 和 ABEND：从 CICS 实际跳转的那个命令到标签。HANDLE 与该命令之间的写到达不了标签。
 
 ## 数据流
 
@@ -295,14 +306,37 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
   - CALL 的 RETURNING 或 GIVING 之后的项是 `write`；Micro Focus 的是 `update`，因为被调程序头部的项就使用它的存储（HRLHLHDPF602），使用调用约定 1024 时它是第一个参数（HHMXCHMIXL19）：被调程序可以读它，也可以让它保持原样；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
-  - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
-  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；
+  - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
+  - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
+  - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
+- 文件各子句点名的项，是该文件各语句的隐含使用：
+
+  | 子句 | `read` | `write` |
+  | --- | --- | --- |
+  | RECORD KEY | 无 KEY 的随机 READ（HRLHLHPDFB02）、WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、随机 DELETE（HRLHLHPDF80B）、无 KEY 的 START（HRLHLHPDFC05） | |
+  | ALTERNATE RECORD KEY | WRITE、REWRITE | |
+  | RELATIVE KEY | 随机的 READ、WRITE、REWRITE、DELETE，无 KEY 的 START | 顺序 READ、ACCESS SEQUENTIAL 的 WRITE |
+  | RECORD VARYING DEPENDING ON（HRLHLHPDF40I） | WRITE、REWRITE、RELEASE | READ、RETURN |
+  | LINAGE（HRLHLHPDF40E） | WRITE、OPEN OUTPUT | |
+
+  - 随机指 ACCESS RANDOM，或 ACCESS DYNAMIC 且没有 NEXT 或 PREVIOUS。
+  - READ 或 START 有 KEY 时，读的是其中点名的项或分割键，其他键是 `any`。
+  - 有 FIRST 或 LAST 而没有 KEY 的 START（ISO 2002 和 GnuCOBOL）不读键：键是 `any`。
+  - WRITE FROM 和 REWRITE FROM 先填记录，所以之前的写不到达记录中的键。
+  - 这里的 `write` 不终止之前的写，因为语句可能失败。
+- `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件（HRLHLHPDF40A）属于描述它的程序。
+  - `READS`：READ（HRLHLHPDFB02）和 RETURN（HRLHLHPDFB04）。
+  - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）和 RELEASE。
+  - SORT（HRLHLHPDFC04）和 MERGE：对 USING 文件是 `READS`，对 GIVING 文件是 `WRITES`。它们自己的文件（SD）有 USING 时得到 `WRITES`，有 GIVING 时得到 `READS`。
+  - GENERATE 和 TERMINATE：对报表的文件是 `WRITES`。
+  - OPEN、CLOSE、START、UNLOCK、INITIATE 和 DELETE FILE（HRLHLHPDF80C）不移动记录，两种边都没有。
 - 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
-  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。
+  - PERFORM 在每轮之后也有动作：把 BY 的值加到它所变化的项上，并在 WITH TEST AFTER 时判断条件（HRLHLHPDFB01）。循环内的写到达这些读；循环之前的写只有在一轮之后仍保留时才到达。`USES` 和 `REACHES` 把它们记在 PERFORM 语句上；被变化的项既被读也被写。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 以 FROM 和在每轮之后终止对其项的写；有 AFTER 时，只终止每轮都变化的那个项的写，而且只在一轮之后。没有 AFTER 时，PERFORM 语句本身的判断仍会得到 FROM 之前的写，循环体和之后的语句不会：这样的边是多出来的，不表示那个值真的被读到。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
-  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，逐个三元组得到格式 11 的 `REACHES` 边（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
+  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
   - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID（有测试）。两个集合 ID 相同时（未见过；64 位）在单元的所有程序之间区分开，因为 GLOBAL 项的集合来自每个读它的程序：按程序和读的顺序，后一个先对一个盐值做哈希。
   - 上层不保留有变化的单元的顶点：它删除该单元的全部顶点，再整个重写（`delete.jsonl`、`apply.sql`）。集合 ID 跟随语句 ID，而语句 ID 按其在段落中的位置编号（`<段落>#n`）：
@@ -321,6 +355,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
     一次写到达的读：`out('DEFINES_INTO').out('REACHES')`。每个集合的 `item` 从读出发是 `in('REACHES').item`。
 - `OVERLAPS` 连接存储重叠、但互不包含的两个项：一个项和它 REDEFINES 的项；66 级项和它 RENAMES 的最外层各项。它们的组成部分也相互重叠。
+  - 一个文件的各 01 记录共用存储（HRLHLHPDFB02），SAME RECORD AREA 中各文件的记录也是（HRLHLHPDF20A）：每个记录有一条边指向其中第一个。没有 RECORD 的 SAME AREA 不产生边。
 - 66 级项的 ID 带它的记录名 `data:P/REC.ALIAS`，与 COBOL 的限定方式一致；它由程序定义（DEFINES），不是记录的组成部分。
 - 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
   - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
@@ -478,6 +513,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
+  - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。

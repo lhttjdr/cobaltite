@@ -48,6 +48,7 @@ design/cases/calls.tsv; new rows there.
   - By reading: with GC a described program in a compiled program takes the element before, run afterwards. Not changed.
   - Trees for the three commits in order A, B with defect 2, defect 6: ['A=3f1a4c7b91a940c65d7120d429131d11923e0b7a', 'B=cfafb8ddc6a9ef3ab3eadd92d6ad9b0d5fb72af0', 'C=c162133d982e6e869404d6daa3b4cafbdebbfce6'].
 - 2026-12-29 03:11: machine i-0cd464944c086fd77; base is 0f9732ca3 (batch 291). A alone in the worktree, tests and golden full run. B and defect 6 are kept in refs/wip/t0884.
+- 2026-12-29 03:33: A committed as e1bbde574 (parser, grammars, kg, semantics, interp without failures; golden full 510/510 and 459/459, 0 differ). B with defect 2 committed as 1c040884c (cli compile 35/35, llvm lib, manual_pages, docs_contents, dialect_questions). Defect 6 in the worktree, tests follow after the precheck of T0868. Then the merge of T0868, which has T0889 and the new form of the table.
 
 ## Result
 
@@ -62,3 +63,7 @@ Also a part of an item, a pointer and ADDRESS OF given back to a CALL without GI
 ## Also here
 
 From T0882 (case table of calls): calls-355 to calls-357, compiled programs give a wrong RETURN-CODE from numbers with decimals or with two descriptions.
+
+## Notes for others
+
+- pm 2026-12-29: from T0882: CALLS-371 and 374 to 376 are wrong compiled: set them to yes / ok when they pass, fill in CALLS-377 compiled. If not, docs/dialects/compatibility/execution.md:88 (three languages) must say so.

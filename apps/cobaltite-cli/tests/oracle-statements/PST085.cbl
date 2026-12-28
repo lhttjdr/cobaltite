@@ -1,0 +1,43 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST085.
+      * PST085: a place-holder which appears twice in a dynamic
+      * statement. Expected: each appearance has its host variable (G
+      * 10.2, 9-11).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 LONG-TEXT PIC X(200).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 A PIC S9(4) COMP VALUE 5.
+       01 B PIC S9(4) COMP VALUE 7.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS085'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS085 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS085 VALUES (5, 'x') END-EXEC.
+           MOVE SPACES TO LONG-TEXT.
+           STRING "UPDATE CBL_PS085 SET K = K + :P WHERE K = :P"
+             DELIMITED BY SIZE INTO LONG-TEXT.
+           EXEC SQL PREPARE S1 FROM :LONG-TEXT END-EXEC.
+           EXEC SQL EXECUTE S1 USING :B, :A END-EXEC.
+           MOVE SQLCODE TO E1.
+           MOVE SQLERRD(3) TO E2.
+           DISPLAY "update" E1 E2.
+           EXEC SQL SELECT K INTO :A FROM CBL_PS085 END-EXEC.
+           MOVE A TO E1.
+           DISPLAY "k" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS085 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

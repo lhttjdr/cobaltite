@@ -14,7 +14,7 @@
 | --- | --- |
 | 用 `GO TO` 离开 `PERFORM` 的范围 | [该 `PERFORM` 保持活动](#用-go-to-离开-perform) |
 | 执行自身的过程 | 可以运行，每个 `PERFORM` 回到自己的位置 |
-| 缩写条件中 `>=`、`<=` 或 `<>` 之前的 `NOT` | [`NOT` 只对一个关系有效](#缩写条件中的-not)，`--dialect IBM` 也是如此 |
+| 缩写条件中 `>=`、`<=`、`<>`、`EXCEEDS`、`EQUALS` 或 `UNEQUAL` 之前的 `NOT` | [`NOT` 只对一个关系有效](#缩写条件中的-not)，`--dialect IBM` 也是如此 |
 | 对 `JUSTIFIED` 项或编辑项使用 `SET … TO TRUE` | [字面量按 `VALUE` 的方式放置](#set-to-true)，`--dialect IBM` 和 `RM` 也是如此 |
 
 ## 早期构建与现在的结果
@@ -25,14 +25,19 @@
 | --- | --- | --- | --- |
 | 执行自身三层、之后显示 `B` 的段落 | MF | `B` 两次 | `B` 三次 |
 | 用 `GO TO` 离开后又再次执行的 `PERFORM`；以后控制通过 `GO TO` 或顺序执行到达它的末尾 | MF | 继续到下一个段落 | 回到被离开的那个 `PERFORM` 之后 |
+| `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
+| 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF | 运行到结束 | 以错误 154 的文字停止 |
 | `IF A = 9 OR NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
+| `IF A NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
+| `IF A = 9 OR NOT EXCEEDS 4 OR 3`，其中 `A` 是 5；还有 `NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` | MF, IBM | 假 | 真 |
 | `SET XA TO TRUE`，其中 `X` 是 `PIC X(3) JUSTIFIED`，`XA` 是 `VALUE "A"` | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`，其中 `E` 是 `PIC ZZ9`，`E7` 是 `VALUE "7"` | MF, IBM, RM | `[  7]` | `[7  ]` |
 | `SET E0 TO TRUE`，其中 `E` 是 `PIC ZZ9 BLANK WHEN ZERO`，`E0` 是 `VALUE 0` | MF | 空格 | 运行之前拒绝（`UDT061`） |
 | `IF G ALPHABETIC`，其中组 `G` 的长度为 0 | MF | 真 | 在该处停止（`UDT060`） |
 | 两个语句之间的 `$SET OLDNEXTSENTENCE` | MF | 拒绝 | 其后的 `NEXT SENTENCE` 与 `CONTINUE` 作用相同 |
+| 程序之前的 `OLDNEXTSENTENCE`，在 Java 中，也包括 `SEARCH` 的 `WHEN` 中的 `NEXT SENTENCE` | MF | 转到下一个句子 | 与 `CONTINUE` 作用相同，和 `run` 及编译的程序一样 |
 
-要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)。
+要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
 
 ## 从消息到办法
 
@@ -93,6 +98,56 @@
            EXIT.
 ```
 
+### GO TO 循环中的 PERFORM
+
+这里第一次用 `GO TO O` 离开 `P`。第二个 `PERFORM P` 会返回，但 `O` 结束时第一个仍然活动，所以 `O` 的末尾不被识别：程序显示 `O` 和 `N`，从不显示 `BACK`。
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           ADD 1 TO I
+           PERFORM P
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           IF I = 1 GO TO O.
+```
+
+请不用 `GO TO` 来写循环。下面的程序显示 `O` 和 `BACK`：
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           PERFORM WITH TEST AFTER UNTIL I > 1
+               ADD 1 TO I
+               PERFORM P
+           END-PERFORM
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           CONTINUE.
+```
+
 ## 缩写条件中的 NOT
 
 `NOT` 只在 `GREATER`、`>`、`LESS`、`<`、`EQUAL` 和 `=` 之前是运算符的一部分。如果想要别的含义，请写出完整的条件。
@@ -100,6 +155,8 @@
 | 写法 | 含义 |
 | --- | --- |
 | `A = 9 OR NOT >= 5 OR 3` | `A = 9 OR NOT (A >= 5) OR A >= 3` |
+| `A NOT >= 5 OR 3` | `NOT (A >= 5) OR A >= 3` |
+| `A = 9 OR NOT EXCEEDS 4 OR 3` | `A = 9 OR NOT (A > 4) OR A > 3` |
 | `A = 9 OR NOT > 5 OR 3` | `A = 9 OR NOT (A > 5) OR NOT (A > 3)` |
 
 ## SET TO TRUE

@@ -167,9 +167,11 @@ fn key_on(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path, today: Op
     part("current", current.as_bytes());
     let grammars = (!job.settings.grammar_dir.is_empty()).then(|| PathBuf::from(&job.settings.grammar_dir));
     let kept = std::path::absolute(kept).unwrap_or_else(|_| kept.to_path_buf());
+    // [MF] The folders of COPYDIR (nge1742953117033), which a $SET in the source can name, are looked in as those of COPYPATH.
+    let copy_dirs: Vec<&str> = read.variables.iter().filter_map(|v| v.strip_prefix(cobaltite_cobol::copybooks::COPY_DIR_USED)).collect();
     for folder in read.folders.iter().map(PathBuf::from).chain(grammars.clone()) {
         part("folder", folder.to_string_lossy().as_bytes());
-        part("listing", listing(&folder, &kept, &job.settings).as_bytes());
+        part("listing", listing(&folder, &kept, &job.settings, &copy_dirs).as_bytes());
     }
     let in_grammars = grammars.iter().flat_map(|g| std::fs::read_dir(g).into_iter().flatten().flatten().map(|e| e.path()));
     for file in read.files.iter().map(PathBuf::from).chain(in_grammars) {
@@ -207,9 +209,9 @@ pub fn unchanged_since(job: &IndexJob, read: &ReadInputs, since: SystemTime) -> 
 /// `kept`; another text if it is not there. Not those of programs either (an extension of
 /// sources which is not one of copybooks), unless the folder is one of the copybook paths, where a
 /// copybook can have the extension of programs, or directives may set the extensions (COPYEXT)
-/// or the folders (COPYPATH, which is not in $SET, HRCDRHCDIRCQ; COBCPY too):
+/// or the folders (COPYPATH, which is not in $SET, HRCDRHCDIRCQ; COBCPY too), or it is one of `copy_dirs`, those of COPYDIR:
 /// so a program which is added or removed beside the source does not change the key.
-fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings) -> String {
+fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings, copy_dirs: &[&str]) -> String {
     let canonical = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf()));
     let here = canonical(folder);
     let copybooks: Vec<String> = settings.copybook_extensions_or_default().iter().map(|e| e.trim().trim_start_matches('.').to_lowercase()).collect();
@@ -228,7 +230,8 @@ fn listing(folder: &Path, kept: &Path, settings: &cobaltite_api::ParserSettings)
     };
     // Those of cobol.dir, directives.mf and cobopt too; where they are refused, the unit has only that.
     let outside = cobaltite_project::outside_directives(settings).unwrap_or_default();
-    let keeps_programs = settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
+    let keeps_programs = copy_dirs.iter().any(|p| canonical(Path::new(p)) == here)
+        || settings.copybook_paths.iter().any(|p| canonical(Path::new(p)) == here)
         || settings.cobcpy.iter().map(PathBuf::from).chain(outside.cobcpy.iter().flatten().cloned()).any(|p| canonical(&working.join(p)) == here)
         || include.iter().any(|p| canonical(&working.join(p)) == here)
         || settings.directives.iter().chain(&outside.outside).any(|d| ["COPYEXT", "COPYPATH"].iter().any(|n| d.to_uppercase().contains(n)));
@@ -304,12 +307,16 @@ mod tests {
         std::fs::write(dir.join("X.cbl"), "").unwrap();
         let kept = dir.join("kept");
         let plain = cobaltite_api::ParserSettings { source_extensions: vec!["cbl".into()], ..Default::default() };
-        assert!(!listing(&dir, &kept, &plain).contains("X.cbl"));
+        assert!(!listing(&dir, &kept, &plain, &[]).contains("X.cbl"));
         let folder = dir.to_string_lossy().into_owned();
         let copypath = cobaltite_api::ParserSettings { directives: vec![format!("COPYPATH\"{folder}\"")], ..plain.clone() };
-        assert!(listing(&dir, &kept, &copypath).contains("X.cbl"));
+        assert!(listing(&dir, &kept, &copypath, &[]).contains("X.cbl"));
         let cobcpy = cobaltite_api::ParserSettings { cobcpy: vec![folder], ..plain.clone() };
-        assert!(listing(&dir, &kept, &cobcpy).contains("X.cbl"));
+        assert!(listing(&dir, &kept, &cobcpy, &[]).contains("X.cbl"));
+        // The folders of COPYDIR (nge1742953117033), which a $SET can give, and no other folder.
+        let (here, other) = (dir.join("."), dir.join("other"));
+        assert!(listing(&dir, &kept, &plain, &[here.to_str().unwrap()]).contains("X.cbl"));
+        assert!(!listing(&dir, &kept, &plain, &[other.to_str().unwrap()]).contains("X.cbl"));
         // From cobol.dir and directives.mf too (HHBUCHCOMP09; chw1776857187575 of Visual COBOL 12.0).
         for (name, text) in [("cobol.dir", "COPYPATH(books)\n"), ("directives.mf", "@root\n[*.cbl]\nCOPYPATH(books)\n")] {
             let project = dir.join(name.replace('.', "-"));
@@ -320,9 +327,9 @@ mod tests {
                 directives_source: project.join("P.cbl").to_string_lossy().into_owned(),
                 ..plain.clone()
             };
-            assert!(!listing(&dir, &kept, &settings).contains("X.cbl"), "{name}");
+            assert!(!listing(&dir, &kept, &settings, &[]).contains("X.cbl"), "{name}");
             std::fs::write(project.join(name), text).unwrap();
-            assert!(listing(&dir, &kept, &settings).contains("X.cbl"), "{name}");
+            assert!(listing(&dir, &kept, &settings, &[]).contains("X.cbl"), "{name}");
         }
         let _ = std::fs::remove_dir_all(&dir);
     }

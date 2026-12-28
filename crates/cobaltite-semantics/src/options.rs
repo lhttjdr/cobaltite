@@ -109,10 +109,10 @@ impl OptionsSoFar {
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
     /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], those after
-    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`],
-    /// and those after which OLDNEXTSENTENCE is on or off, see [`old_next_sentences`].
+    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`], those after which
+    /// LEVEL78-PREC is on or off, see [`constants_in_normal_order`], and those after which OLDNEXTSENTENCE is, see [`old_next_sentences`].
     #[allow(clippy::type_complexity)]
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
@@ -124,12 +124,13 @@ impl OptionsSoFar {
         let mut dbcs_space = Vec::new();
         let mut next_sentence = Vec::new();
         let mut binary_literals = Vec::new();
+        let mut order = Vec::new();
         let mut names = names.into_iter().peekable();
         for (i, (d, _)) in directives.iter().enumerate().skip(before) {
             while let Some((name, _)) = names.next_if(|(_, after)| *after <= i) {
                 assigned.extend((self.current != *settings).then(|| (name, Arc::new(self.current.clone()))));
             }
-            let (was, was_dbcs_space) = (self.current.spaces_zero, self.current.dbcs_space);
+            let (was, was_dbcs_space, was_in_order) = (self.current.spaces_zero, self.current.dbcs_space, self.current.constants_in_normal_order);
             let continued = self.current.next_sentence_continues;
             // Also one which gives the same again counts: an item of PICTURE 1 can have set the other since.
             let had = self.current.binary_literals_are_boolean.take();
@@ -147,10 +148,13 @@ impl OptionsSoFar {
             if self.current.dbcs_space != was_dbcs_space {
                 dbcs_space.push((d.clone(), self.current.dbcs_space));
             }
+            if self.current.constants_in_normal_order != was_in_order {
+                order.push((d.clone(), self.current.constants_in_normal_order));
+            }
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned, spaces_zero, dbcs_space, binary_literals, next_sentence)
+        (settings, assigned, spaces_zero, dbcs_space, binary_literals, order, next_sentence)
     }
 
     /// [MF] Refuses FLAG with FLAGSTD (HRCDRHCDIR3E), once for each pair: after all the directives before a program, one of
@@ -277,14 +281,14 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
 /// which sets it off (HRCDRHCDIR64; the legend of cyadir of Object COBOL 4.1). `on`: before the program; `changes`: the
 /// directives in it after which it is on or off, in their order.
 pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
-    statements_where(unit, on, changes, false)
+    statements_where(unit, on, changes, &|n| n.ends_with("Statement"))
 }
 
 /// [MF] The NEXT SENTENCE statements of a program, and of those in it, and the WHEN phrases of SEARCH, compiled with
 /// OLDNEXTSENTENCE, by the address of their node, among other statements: it is "$SET: Any", so it counts for those after
 /// the `$SET` which sets it (HRCDRHCDIR4Q). `on` and `changes` as for SPZERO.
 pub(crate) fn old_next_sentences(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
-    statements_where(unit, on, changes, false)
+    statements_where(unit, on, changes, &|n| n.ends_with("Statement") || n == "when")
 }
 
 /// [MF] The statements and data description entries of a program, and of those in it, compiled with the other setting of
@@ -294,13 +298,21 @@ pub(crate) fn old_next_sentences(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>
 /// sets it back. `on`: DBSPACE before the program; `changes`: the directives in it after which it is on or off.
 pub(crate) fn turned_dbcs_space(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
     let turned: Vec<(Rc<Tree>, bool)> = changes.iter().map(|(d, now)| (d.clone(), *now != on)).collect();
-    statements_where(unit, false, &turned, true)
+    statements_where(unit, false, &turned, &|n| n.ends_with("Statement") || n == "dataDescriptionEntry")
 }
 
-/// The statements and WHEN phrases, and with `entries` the data description entries, after which a setting is on, by the address of their
+/// [MF] The level 78 entries of a program, and of those in it, whose operators have the order of arithmetic expressions, by the
+/// address of their node: LEVEL78-PREC is "$SET: Any" (chq1747658133654 of Visual COBOL 11.0), and a directive in a later $SET counts
+/// for what is compiled after that $SET (HHBUCHCOMP08 of Enterprise Developer 2.3). `on`: before the program; `changes`: the
+/// directives in it after which it is on or off.
+pub(crate) fn constants_in_normal_order(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    statements_where(unit, on, changes, &|n| n == "constantEntry")
+}
+
+/// The nodes with a name which `counts`, as statements, after which a setting is on, by the address of their
 /// node. `on`: before the unit; `changes`: the directives in it after which it is on or off, in their order.
-fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], entries: bool) -> std::collections::HashSet<usize> {
-    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], entries: bool, out: &mut std::collections::HashSet<usize>) {
+fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], counts: &dyn Fn(&str) -> bool) -> std::collections::HashSet<usize> {
+    fn walk(node: &Rc<Tree>, on: &mut bool, changes: &[(Rc<Tree>, bool)], counts: &dyn Fn(&str) -> bool, out: &mut std::collections::HashSet<usize>) {
         for c in node.children() {
             if let Some((_, now)) = changes.iter().find(|(d, _)| Rc::ptr_eq(d, &c)) {
                 *on = *now;
@@ -310,14 +322,14 @@ fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], ent
                 continue;
             }
             // A directive line can be the first child of the statement after it; it counts before the statement.
-            let is_counted = c.name().is_some_and(|n| n.ends_with("Statement") || n == "when" || entries && n == "dataDescriptionEntry");
+            let is_counted = c.name().is_some_and(counts);
             if is_counted {
                 leading(&c, on, changes);
             }
             if *on && is_counted {
                 out.insert(Rc::as_ptr(&c) as usize);
             }
-            walk(&c, on, changes, entries, out);
+            walk(&c, on, changes, counts, out);
         }
     }
     /// The directives among `changes` before the first text of `node` which is not a directive or a comment.
@@ -334,7 +346,7 @@ fn statements_where(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)], ent
     let mut out = std::collections::HashSet::new();
     if on || !changes.is_empty() {
         let mut now = on;
-        walk(unit, &mut now, changes, entries, &mut out);
+        walk(unit, &mut now, changes, counts, &mut out);
     }
     out
 }

@@ -94,6 +94,8 @@ external-after-cancel = "open"
 lines-of-page = "by-advancing"
 # (VII-31)
 record-contains = "all-records"
+# READ, general rule 8b (VII-45), and RETURN, general rule 6b
+into-with-varying = "group"
 
 [run.sort]
 # As if there was an OPEN, with the declaratives which it has (XI-19, XI-20).
@@ -170,6 +172,7 @@ run = "open"
 "run.files.external-after-cancel" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
+"run.files.into-with-varying" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"
 "run.sort.file-status" = "manual"

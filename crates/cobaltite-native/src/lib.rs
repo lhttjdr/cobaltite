@@ -37,7 +37,7 @@ use std::path::PathBuf;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::performs::{too_deep, MOST_PERFORMS};
+use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
@@ -239,6 +239,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(&meta.programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_beyond_picture_is_point(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -771,7 +772,7 @@ pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u
     ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
-    let unchecked = statements::Unchecked::new(unchecked as u8);
+    let unchecked = statements::Unchecked::new(unchecked as u16);
     let fits = match ctx.num(h).clone() {
         Num::Forty(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
         Num::Exact(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
@@ -1022,11 +1023,15 @@ pub unsafe extern "C" fn cbl_order_floating(ctx: *mut Ctx, a: u32, b: u32, liter
 
 /// How two sources compare as characters, in the order of the program: -1, 0 or 1.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64) -> i32 {
+pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64, name: u32) -> i32 {
     let ctx = &mut *ctx;
-    let result = compare(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), ctx.meta.programs[program as usize].collation.as_ref());
+    let (a, b) = (ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)));
+    let result = compare(a, b, ctx.meta.programs[program as usize].collation.as_ref());
     match result {
         Ok(o) => ordering(o),
+        // One of the two at most is a number: `name` is that of it.
+        Err(Fault::NotNumeric) if matches!(a, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, ap, al, name),
+        Err(Fault::NotNumeric) if matches!(b, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, bp, bl, name),
         Err(fault) => ctx.fault(fault),
     }
 }
@@ -2022,8 +2027,8 @@ pub struct Performs {
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
-    /// What cbl_save_frame kept: the frame, how many PERFORMs were active, and its bytes.
-    frames: Vec<(u32, usize, Vec<u8>)>,
+    /// What cbl_save_frame kept.
+    frames: KeptFrames,
 }
 
 /// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
@@ -2033,7 +2038,7 @@ struct Performed {
     by: u32,
     last: u32,
     then: u32,
-    debugs: Option<(Outcome, Option<usize>)>,
+    debugs: Option<Box<(Outcome, Option<usize>)>>,
 }
 
 impl Performs {
@@ -2057,7 +2062,7 @@ pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Perfo
         false => std::mem::take(&mut ctx.sticky[program as usize]),
         true => Vec::new(),
     };
-    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: Vec::new() }));
+    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: KeptFrames::default() }));
     ctx.stacks.push(p);
     p
 }
@@ -2103,11 +2108,9 @@ pub unsafe extern "C" fn cbl_decide(ctx: *mut Ctx, program: i32, decision: i32, 
 pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    let mut kept = Vec::new();
-    for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
-        kept.extend_from_slice(std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
-    }
-    p.frames.push((frame, p.all.len(), kept));
+    let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
+    let parts = ranges.iter().map(|&(start, end)| std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
+    p.frames.keep(frame as usize, p.all.len(), parts);
 }
 
 /// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
@@ -2116,18 +2119,14 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
 pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    while let Some((f, depth, kept)) = p.frames.pop() {
-        if f != frame || depth > p.all.len() {
-            continue;
-        }
+    p.frames.give_back(frame as usize, p.all.len(), |kept| {
         let mut at = 0;
         for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
             let len = (end - start) as usize;
             std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), memory.add(start as usize), len);
             at += len;
         }
-        break;
-    }
+    });
 }
 
 /// The call is for the declarative whose last procedure is `last`, for a program in this one.
@@ -2207,7 +2206,7 @@ pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u
     let p = &mut *p;
     let ctx = &mut *p.ctx;
     ctx.debugs[p.program as usize] += 1;
-    p.all.push(Performed { by, last, then, debugs: Some((ctx.outcome, ctx.declared.take())) });
+    p.all.push(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
 }
 
 /// Whether the switch for USE FOR DEBUGGING is on, and no section for it is performed in the
@@ -2244,7 +2243,7 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     };
     match returned {
         Some(Performed { then, debugs, .. }) => {
-            if let Some((outcome, declared)) = debugs {
+            if let Some((outcome, declared)) = debugs.map(|d| *d) {
                 let ctx = &mut *p.ctx;
                 ctx.debugs[p.program as usize] -= 1;
                 (ctx.outcome, ctx.declared) = (outcome, declared);

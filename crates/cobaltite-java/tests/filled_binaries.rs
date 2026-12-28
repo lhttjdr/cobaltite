@@ -52,17 +52,19 @@ fn redefined_and_in_a_group_hrcdrhcdir73() {
     }
 }
 
-/// What DISPLAY and a MOVE to characters show of them, and 8 bytes without a sign, which are more than a `long`.
+/// What DISPLAY and a MOVE to characters show of them (for Micro Focus the MOVE is the point UAR013: NUM-293 of
+/// design/cases/move-arithmetic.tsv), and 8 bytes without a sign, which are more than a `long`.
 #[test]
 fn shown_and_in_eight_bytes_hrcdrhcdir73() {
     let data = "01 A PIC 9(9) COMP VALUE 0.\n01 AX REDEFINES A PIC X(4).\n01 H PIC S9(4) COMP VALUE 0.\n01 HX REDEFINES H PIC X(2).\n\
                 01 V PIC 9(2)V99 COMP VALUE 0.\n01 VX REDEFINES V PIC X(2).\n\
                 01 L PIC 9(18) COMP VALUE 0.\n01 LX REDEFINES L PIC X(8).\n01 X PIC X(20).\n01 E PIC -(17)9.";
-    let procedure = "MOVE HIGH-VALUES TO AX LX. MOVE X'7FFF' TO HX VX. DISPLAY A. DISPLAY H. DISPLAY V. DISPLAY L. MOVE A TO X DISPLAY X.\n\
+    let procedure = "MOVE HIGH-VALUES TO AX LX. MOVE X'7FFF' TO HX VX. DISPLAY A. DISPLAY H. DISPLAY V. DISPLAY L.@MOVE@\n\
                      MOVE X'8000' TO HX. DISPLAY H. IF L > 999999999999999999 DISPLAY 'LARGE' END-IF.\n\
                      COMPUTE E = L / 1000 DISPLAY E. MOVE L TO E DISPLAY E. MOVE 5 TO L DISPLAY L. STOP RUN.";
     for (dialect, by) in ALL {
-        let program = vec![source("SHOWN", data, procedure)];
+        let moved = if by == "mf" { "" } else { " MOVE A TO X DISPLAY X." };
+        let program = vec![source("SHOWN", data, &procedure.replace("@MOVE@", moved))];
         assert!(interpreted_by(&program, dialect).contains(&("LARGE\n".to_string() + &lines(&[18446744073709551]))), "{by}");
         check_groups_by(&format!("filled-shown-{by}"), &[program], &[], dialect);
     }

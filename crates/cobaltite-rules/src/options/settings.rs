@@ -251,6 +251,10 @@ pub struct Settings {
     /// statement compiled with it uses the value of the item (HRCDRHCDIR64). "$SET: Any", Phase Both: each statement has
     /// its own, see `Program::spaces_zero` of cobaltite-semantics.
     pub spaces_zero: bool,
+    /// LEVEL78-PREC of Micro Focus, at this place of the source: the operators in the VALUE of a level 78 have the order of
+    /// arithmetic expressions, not one after the other from left to right (chq1747658133654 of Visual COBOL 11.0). "$SET: Any":
+    /// each level 78 has its own, see `Program::normal_order` of cobaltite-semantics.
+    pub constants_in_normal_order: bool,
     /// BINLIT of Micro Focus, at this place of the source: `Some(true)` if b"" literals are booleans, `Some(false)` if numbers;
     /// `None`, not given, is NUMERIC, but an item of PICTURE 1 sets BOOLEAN from there on (GUID-9B910ADC), see
     /// `Program::boolean_literals` of cobaltite-semantics.
@@ -306,6 +310,19 @@ pub struct Settings {
     /// HOSTFD of Micro Focus: the record area of a file is there only while the file is open, not for EXTERNAL and SORT
     /// files and those of SAME RECORD AREA (HRCDRHCDIR8S). With NOHOSTFD, its default, the area is there always.
     pub hostfd: bool,
+    /// INDD of Micro Focus, as it was given or set by DIALECT: ACCEPT without FROM or from SYSIN reads a file (HRCDRHCDIR3O).
+    /// `None` with NOINDD, its default.
+    pub indd: Option<String>,
+    /// OUTDD of Micro Focus: DISPLAY without UPON or upon SYSOUT, EXHIBIT and TRACE write to a file (HRCDRHCDIR4Z).
+    pub outdd: Option<String>,
+    /// STICKY-LINKAGE without a value, which its page does not have (HRCDRHCDIR6S), but the lists of some dialects from 2.1 to
+    /// 2.2 Update 1: whether it is that with "1" or "2" is not told. `keeps_links` is then that of both.
+    pub links_untold: bool,
+    /// DISPSIGN"SEP" of Micro Focus, not "COMPAT", its default. It counts with the dialects of the IBM mainframe only
+    /// (GUID-D16C5A95), see `Settings::show_signs`.
+    pub display_sign_separate: bool,
+    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one: a rule file may have it.
+    pub shown_before_dialect: Option<crate::run::Shown>,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -464,6 +481,8 @@ pub struct Settings {
     /// data names. With NOPRESERVECASE, the default up to 2.3 unless DIALECT"ENTCOBOL" is set, they are upper case, "as
     /// COBOL normally does" (HRCDRHCDIRC9; see `directives/MF.toml`).
     pub preserves_case: bool,
+    /// Whether PRESERVECASE or NOPRESERVECASE was given, not the default by the release and the dialect.
+    pub preserve_case_given: bool,
     /// The translator of CICS puts the EIB and DFHCOMMAREA into the LINKAGE SECTION and the USING phrase: LINKAGE,
     /// the default, of the translator of CICS TS (CICS TS 5.3 Application Programming Guide SC34-7401-00, p. 89), or
     /// LINKAGE=YES of CICSECM of Enterprise Developer (HRCORHCPRE04). `false` with NOLINKAGE (p. 91) or LINKAGE=NO.
@@ -641,6 +660,8 @@ pub(crate) enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
+    /// LEVEL78-PREC and NOLEVEL78-PREC.
+    ConstantsInNormalOrder(bool),
     /// FP-ROUNDING: `sending` sets `rounds_after_floating`, `receiving` `rounds_with_floating_receiver`.
     RoundsAfterFloating { sending: bool, receiving: bool },
     CallNamesCut(Option<usize>),
@@ -673,6 +694,11 @@ pub(crate) enum Effect {
     NativeFloats(bool),
     ConvertsFileStatus(bool),
     HostFd(bool),
+    /// The directive as it was given, `None` for its form with NO.
+    InDd(Option<String>),
+    OutDd(Option<String>),
+    LinksUntold,
+    DisplaySignSeparate(bool),
     Trace(bool),
     IgnoreExec(bool),
     SourceEncoding(Encoding),
@@ -835,6 +861,7 @@ impl Settings {
             host_num_move: false,
             host_num_compare: false,
             spaces_zero: false,
+            constants_in_normal_order: false,
             binary_literals_are_boolean: None,
             perform_depth: None,
             sticky_perform: false,
@@ -850,6 +877,11 @@ impl Settings {
             native_floats: false,
             converts_file_status: false,
             hostfd: false,
+            indd: None,
+            outdd: None,
+            links_untold: false,
+            display_sign_separate: false,
+            preserve_case_given: false,
             traces: false,
             ignores_exec: false,
             flags: Flags::default(),
@@ -860,6 +892,7 @@ impl Settings {
             report_line: 256,
             rm: None,
             sign_before_rm: None,
+            shown_before_dialect: None,
             mf_dialect: "",
             sequential_lines: false,
             sequential_advancing: false,
@@ -989,6 +1022,39 @@ impl Settings {
              done here, such as the comparison of a literal of digits with an unsigned number of USAGE DISPLAY, and ACCEPT and DISPLAY \
              (sjz1742952238557)",
         )
+    }
+
+    /// [MF] What DISPLAY does with signs: DISPSIGN "has an effect only when an IBM mainframe dialect is used", where "COMPAT" is
+    /// its default (GUID-D16C5A95), and only in the releases which have it, from 4.0 on. Without it the sign is
+    /// separate (HRLHLHPDF80D). A rule file which has another value than those of Micro Focus keeps it, and any value of a rule
+    /// file holds until DIALECT or DISPSIGN changes what is shown, and again when the dialect is gone.
+    fn show_signs(&mut self, before: &Settings, s: &Setting) {
+        use crate::run::Shown;
+        if Family::of(&self.rules) != Some(Family::MicroFocus) || !self.rules.run.shown.is_some_and(Shown::follows_micro_focus) {
+            return;
+        }
+        let by_directives = |s: &Settings| {
+            let counts = is_mainframe_dialect(s.mf_dialect) && missing_at_level("DISPSIGN", &s.rules).is_none();
+            counts.then_some(if s.display_sign_separate { Shown::MicroFocusSep } else { Shown::MicroFocusCompat })
+        };
+        let (old, new) = (by_directives(before), by_directives(self));
+        if old == new {
+            return;
+        }
+        if old.is_none() {
+            self.shown_before_dialect = before.rules.run.shown;
+        }
+        let (shown, evidence) = match new {
+            Some(shown) => (Some(shown), Evidence::Manual),
+            // That of rules/MF-run.toml, or of the rule file.
+            None => (self.shown_before_dialect.take(), Evidence::Assumed),
+        };
+        let value = match shown {
+            Some(Shown::MicroFocusCompat) => "\"micro-focus-compat\"",
+            Some(Shown::MicroFocusSep) => "\"micro-focus-sep\"",
+            _ => "\"micro-focus\"",
+        };
+        self.change(&[("run.display-numbers", value)], evidence, &s.text);
     }
 
     pub fn start_anew(&self) -> bool {
@@ -1361,12 +1427,13 @@ impl Settings {
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
+            Effect::ConstantsInNormalOrder(on) => self.constants_in_normal_order = on,
             Effect::BinaryLiterals(are_boolean) => self.binary_literals_are_boolean = Some(are_boolean),
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
             Effect::AreaCheck(checks) => self.area_check = checks,
-            Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links) = (Some(keeps), false),
-            Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links) = (Some(true), true),
+            Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(keeps), false, false),
+            Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), true, false),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
             Effect::KeyCheck(checks) => self.checks_keys = checks,
             Effect::SharesFiles(shares) => self.shares_files = shares,
@@ -1403,7 +1470,7 @@ impl Settings {
             Effect::ParameterCountCheck(checks) => self.checks_parameter_count = checks,
             Effect::DefaultCalls(first) => self.default_returning_first = first,
             Effect::Prototype(check) => self.prototype = check,
-            Effect::PreserveCase(keeps) => self.preserves_case = keeps,
+            Effect::PreserveCase(keeps) => (self.preserves_case, self.preserve_case_given) = (keeps, true),
             Effect::CicsTranslator { linkage, length } => {
                 self.cics_linkage = linkage.unwrap_or(self.cics_linkage);
                 self.cics_default_length = length.unwrap_or(self.cics_default_length);
@@ -1426,6 +1493,10 @@ impl Settings {
             Effect::NativeFloats(native) => self.native_floats = native,
             Effect::ConvertsFileStatus(converts) => self.converts_file_status = converts,
             Effect::HostFd(hostfd) => self.hostfd = hostfd,
+            Effect::InDd(directive) => self.indd = directive,
+            Effect::OutDd(directive) => self.outdd = directive,
+            Effect::LinksUntold => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), false, true),
+            Effect::DisplaySignSeparate(is_separate) => self.display_sign_separate = is_separate,
             Effect::Trace(traces) => self.traces = traces,
             Effect::IgnoreExec(ignores) => self.ignores_exec = ignores,
             // HRCDRHCDIR5Q: REWRITE-LS cannot be in $SET.
@@ -1473,6 +1544,8 @@ impl Settings {
                         _ => None,
                     };
                     let effect = match by_set(family)(&each, &self.rules) {
+                        // The lists of some dialects from 2.1 to 2.2 Update 1 have it without the value which its page asks for.
+                        _ if each.text == "STICKYLINKAGE" => Effect::LinksUntold,
                         _ if instead.is_some() => rules(instead.expect("it is there")),
                         // Only the list of DIALECT"MF" of level 11 has these two (cyadir of Server Express 2.0 and 2.2 SP1).
                         // NOAPOST is no directive there: the opposite of APOST is QUOTE, which the list sets as well.
@@ -1507,6 +1580,11 @@ impl Settings {
                         self.change(&sets.without_dialect, Evidence::Manual, &s.text);
                     }
                     self.change(own(dialect), Evidence::Manual, &s.text);
+                    // "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set)" is the default up to
+                    // 2.3 (HRCDRHCDIRC9).
+                    if !self.preserve_case_given && default_form("PRESERVECASE", &self.rules) == Some("NOPRESERVECASE") {
+                        self.preserves_case = dialect == "ENTCOBOL";
+                    }
                     if eight_byte_procedure_pointers(dialect, self.rules.mf_level()) {
                         let eight = rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
                         if let Err(why) = self.take(s, eight, family, Place::BeforeAll) {
@@ -1542,10 +1620,12 @@ impl Settings {
             Effect::Unsettled(why) => return Err(refused(&format!("the option {}", s.text), &why)),
             Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
+        self.show_signs(&before, s);
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
         match (self.folds_to_lower, self.rules.run.program_names) {
             (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
-            (false, Some(ProgramNames::LowerCase)) => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            // Not where a rule file has it.
+            (false, Some(ProgramNames::LowerCase)) if before.folds_to_lower => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
             _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
@@ -1602,10 +1682,12 @@ impl Settings {
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
         // description, see `Program::dbcs_space_turned` of cobaltite-semantics.
+        // LEVEL78-PREC and NOLEVEL78-PREC: each level 78 after them has its setting ("$SET: Any", chq1747658133654), see
+        // `Program::normal_order` of cobaltite-semantics.
         // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
         // cobaltite-semantics.
         let is_for_statements_after = can_be == Some(InSource::Anywhere)
-            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "BINLIT" | "OLDNEXTSENTENCE" | "NOOLDNEXTSENTENCE");
+            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT" | "OLDNEXTSENTENCE" | "NOOLDNEXTSENTENCE");
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
@@ -1856,6 +1938,10 @@ impl Settings {
             // From 11 on a level changes here only what INITIALIZE does with pointers.
             given_mf_level: s.given_mf_level.filter(|&level| level <= 10),
             init_pointers_given: Some(s.initializes_pointers()),
+            preserve_case_given: false,
+            // What DISPLAY does by it is in the rules.
+            display_sign_separate: false,
+            shown_before_dialect: None,
             ..s.clone()
         };
         plain(self) == plain(other)

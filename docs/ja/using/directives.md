@@ -8,7 +8,7 @@
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
 
 ## メッセージから対処へ
 
@@ -42,6 +42,10 @@
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` か `COBOPT` が COBCPY に設定するフォルダが `--cobcpy` や `cobaltite.toml` のものと違い、その行が有効です | [どちらかを外す](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | コロンが `COPYPATH` のフォルダを区切るのは、UNIX 向けで 10.0 以降のときだけです | [フォルダの間に `;` を書く](../dialects/compatibility/sources.md#cobcpy-と-copypath)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く | [`DIALECT` の後に `NOOUTDD` を書く](#メインフレーム方言) |
+| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | `ACCEPT` と `INDD` について同じ | [`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
+| `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 から 2.2 Update 1 では、一部のメインフレーム方言が値のない `STICKY-LINKAGE` を設定する | [`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書く](#メインフレーム方言) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | `LEVEL78-PREC` のもとで `AND` と `+` のどちらが先かを述べたページがない | [先に計算する部分を括弧で囲む](#level78-prec-とレベル-78-の演算子) |
 
 ## ODOSLIDE とブール項目
 
@@ -358,6 +362,59 @@ directives = ['DBCS"3"']
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
 ```
 
+## メインフレーム方言
+
+**`DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` から `"COBOL372"`、`"VSC23"`、`"VSC24"` で `DISPLAY` と `ACCEPT` に端末を使わせるには、`DIALECT` の後に `NOINDD NOOUTDD` を書きます。** これらの方言は `INDD` と `OUTDD` を設定し、この 2 つの文はファイルを使うようになりますが、Cobaltite はまだそれに対応していません。次のプログラムは拒否されます。
+
+```cobol
+      $SET DIALECT"ENTCOBOL"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(5) VALUE -120.
+       PROCEDURE DIVISION.
+           DISPLAY "AMOUNT " AMOUNT
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BALANCE.cbl
+```
+
+- **対処：** 指令をこの順に書きます。`DIALECT` が後にあると、2 つとも設定し直されるためです。
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD
+```
+
+```
+AMOUNT 0012}
+```
+
+- **変更が要らない場合：** プログラムにあるのが `DISPLAY … UPON CONSOLE` と、`ACCEPT … FROM CONSOLE` や `DATE` などだけの場合です。これらはそのファイルを使いません。
+- **符号は最後の数字に入ります。** 4.0 以降、これらの方言の `DISPLAY` は負の数をこのように表示します。`}` は負の 0、`J` から `R` は 1 から 9 です。符号を前に表示するには `DISPSIGN"SEP"` を加えます。
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD DISPSIGN"SEP"
+```
+
+```
+AMOUNT -00120
+```
+
+- **`DISPSIGN` 自体が拒否される場合が 2 つあります。** 4.0 より前にはこの指令がありません。削除してください。`DISPLAY` は符号を独立して表示します。4.0 以降は値 `"COMPAT"` か `"SEP"` が必要です。どちらかを書いてください。
+- **データは EBCDIC です。** プログラムが書くファイルも同じです。ASCII のデータにするには `DIALECT` の後に `CHARSET"ASCII"` を書きます。その場合、符号付きの数（`COMP`、`COMP-3`、`COMP-5` も含む）の `DISPLAY` には `SIGN"EBCDIC"` か `DISPSIGN"SEP"` も必要で、なければ拒否されます（`UDI076`）。
+- **2.1 から 2.2 Update 1 では、** `COBOL370` から `COBOL372`、`VSC23`、`VSC24` が設定する `STICKY-LINKAGE` に必要な値がありません。パラメーターのあるプログラムは、`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書くまで拒否されます。両者の違いは、呼び出し側が省いたパラメーターの扱いです。
+- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨て、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。符号付きの数の `DISPLAY` は、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
+
+```
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
+```
+
+- **まだ実行できないもの：** `OSVS`、`DOSVS`、`VSC21`、`VSC22`、`MVS` と、2.1 より前のこれらの方言すべて。[バージョンごとの違い](../dialects/dialect-versions.md)を参照してください。
+
 ## DIALECT"ACU" での COMP-1 の集団項目
 
 **プログラムに `DIALECT"ACU"` または `COMP1"BINARY"` があり、`COMP-1` の集団項目の中の項目に `PICTURE` があれば、影響を受けます。拒否はされません。これらの項目は、ピクチャにかかわらず 2 バイトの符号付きになります。** 自分の `USAGE` を持つ項目は、その用途のままです。`DIALECT"ACU"` は `COMP1"BINARY"` を設定します。`DIALECT"RM"` も設定しますが、それを持つプログラムはまだ実行できず、解析だけができます。次のプログラムはレコードの長さを表示し、4 になります。この指令がなければ、各項目は 4 バイトの浮動小数点数なので 8 です：
@@ -391,4 +448,46 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## LEVEL78-PREC とレベル 78 の演算子
+
+**`LEVEL78-PREC`（11.0 から）があり、レベル 78 の値の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が `+` などの別の演算子と並ぶプログラムが対象です。** この指令は算術を通常の順序にします。`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR`、`B-OR` の順です。したがって `6 + 5 * 12` は 132 ではなく 66 です。ほかの四つがどこに入るかを述べたページはありません。次のプログラムは拒否されます。
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c
+```
+
+- **対処：** 先に計算する部分を括弧で囲みます。するとプログラムは次のように表示します。
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **`NOT` の作用対象の後に演算子があるとき**も拒否します。たとえば `6 AND NOT 3 AND 5` では、`NOT` は `3` にも `3 AND 5` にも掛かりえます。`(6 AND NOT 3) AND 5` と書いてください。
+- **この指令がないとき**（既定）は、すべての演算子を左から右へ計算し、プログラムは受け入れられます。`PAGE-LINES` は 132 になります。ある行より後の定数をそうするには、次のように書きます。
+
+```
+      $SET NOLEVEL78-PREC
 ```

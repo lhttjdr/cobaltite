@@ -8,8 +8,9 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
+use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::{first_there, share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
@@ -44,6 +45,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
+        file_edges(g, places, model, q, ids, &cfgs[q]);
     }
 }
 
@@ -231,7 +233,7 @@ pub(crate) fn assign_of(p: &Program, select: &Rc<Tree>) -> Option<Assign> {
 fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]) {
     let program = format!("program:{prog}");
     for file in &p.files {
-        let fd = format!("fd:{prog}/{}", file.name.to_uppercase());
+        let fd = fd_id(prog, &file.name);
         let at = file.select.as_ref().or(file.description.as_ref()).unwrap_or(&file.name_node);
         let mut props = places.of(at);
         props.insert("name".into(), json!(file.name.to_uppercase()));
@@ -266,8 +268,39 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
         g.edge("DEFINES", ("Program", &program), ("FileDescription", &fd), places.unit());
         for &r in &file.records {
             g.edge("HAS_RECORD", ("FileDescription", &fd), ("DataItem", &ids[r]), places.unit());
+            if let Some(first) = file.first_record.filter(|&first| first != r && p.items[r].redefines.is_none()) {
+                g.edge("OVERLAPS", ("DataItem", &ids[r]), ("DataItem", &ids[first]), places.unit());
+            }
         }
     }
+}
+
+/// `READS` and `WRITES` from a statement to the files which it takes records from and puts them in; a GLOBAL file is of the
+/// program which describes it. What is not known is told by [`files_unknown`].
+fn file_edges(g: &mut Graph, places: &Places, model: &Model, q: usize, ids: &[String], cfg: &Cfg) {
+    for (step, of_step) in files_by_step(&model.programs, q) {
+        let Some(sid) = cfg.statements.get(&step) else { continue };
+        for ((owner, f), (reads, writes)) in of_step.files {
+            let fd = fd_id(&ids[owner], &model.programs[owner].files[f].name);
+            for (label, _) in [("READS", reads), ("WRITES", writes)].into_iter().filter(|x| x.1) {
+                g.edge(label, ("Statement", sid), ("FileDescription", &fd), places.unit());
+            }
+        }
+    }
+}
+
+/// The statements for files of which one is not known: its name, or that of a record or a report, does not tell it.
+pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let steps = &programs[q].flow.steps;
+    let of_statement = |(step, of_step): (usize, cobaltite_semantics::dataflow::StepFiles)| match &steps[step].kind {
+        StepKind::Statement(t) if of_step.is_unknown => Some((Rc::as_ptr(t), vec!["file"])),
+        _ => None,
+    };
+    files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
+}
+
+fn fd_id(prog: &str, file: &str) -> String {
+    format!("fd:{prog}/{}", file.to_uppercase())
 }
 
 /// `READS` and `WRITES` from an EXEC SQL statement to its tables and columns.
@@ -342,7 +375,7 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     let mut found: BTreeMap<(String, String), BTreeMap<&'static str, Found>> = BTreeMap::new();
     let new = || Found { implicit: true, parameters: BTreeSet::new(), version: Some(u32::MAX) };
     for (owner, u) in list {
-        let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
+        let Some(sid) = u.step.and_then(|s| cfg.statement(s)) else { continue };
         let mq = mq_parameter(model, u);
         let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
         let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert_with(new);
@@ -375,13 +408,16 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     }
 }
 
-/// The statements which always give what they write a value: MOVE, INITIALIZE, SET, and the
-/// arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
+/// The statements which always give what they write a value: MOVE, INITIALIZE, SET, PERFORM VARYING
+/// one item, and the arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
 /// ACCEPT when they fail, STRING and UNSTRING for the positions they do not reach, a size error.
 fn always_stores(statement: &Rc<Tree>) -> bool {
     let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { return false };
     match inner.name().unwrap_or_default() {
         "moveStatement" | "initializeStatement" | "setStatement" => true,
+        // What it writes is the item which it varies, FROM. With AFTER it comes back here for the test in rounds which leave the
+        // outer item as it is.
+        "performStatement" => inner.child_named("varying").is_some_and(|v| !v.has_child("after")),
         "computeStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => {
             find(&inner, "onSizeError").is_none() && find(&inner, "notOnSizeError").is_none()
         }
@@ -443,13 +479,9 @@ fn spans(p: &Program) -> Vec<(usize, usize)> {
 }
 
 /// The item whose storage an item is in: its level 01 or 77 item, or the one which that
-/// redefines. Two items can share storage ([`share_storage`]) only if this is the same.
+/// redefines, or the first record of the record area. Two items can share storage ([`share_storage`]) only if this is the same.
 fn storage_root(p: &Program, item: usize) -> usize {
-    let mut at = p.record_of(item);
-    while let Some(r) = p.items[at].redefines {
-        at = r;
-    }
-    at
+    first_there(p, p.record_of(item))
 }
 
 /// Clears the bits `from..to`.
@@ -488,16 +520,29 @@ struct Def {
 fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], sets: &mut Sets) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
+        // The item which a PERFORM varies the most often, before its test.
+        Some(StepKind::Round(_)) => u.access == Access::Update && !u.may_keep,
         Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
         _ => false,
     };
     let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
-    let node_of = |u: &Use| u.step.and_then(|s| index.get(&Node::Statement(s)).copied());
+    let node_of = |u: &Use| u.step.and_then(|s| index.get(&if cfg.rounds.contains_key(&s) { Node::Round(s) } else { Node::Statement(s) }).copied());
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
+    // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
+    let mut filled: HashMap<Option<usize>, Vec<(usize, usize)>> = HashMap::new();
+    for (owner, u) in list.iter().filter(|(_, u)| !u.implicit && u.access == Access::Write) {
+        let Some(StepKind::Statement(t)) = u.step.map(|s| &flow.steps[s].kind) else { continue };
+        if t.children().iter().any(|c| c.is_node_named("writeStatement") || c.is_node_named("rewriteStatement")) {
+            filled.entry(u.step).or_default().push((*owner, u.item));
+        }
+    }
     for (owner, u) in list {
         let Some(n) = node_of(u) else { continue };
+        if u.implicit && u.access == Access::Read && filled.get(&u.step).into_iter().flatten().any(|&(o, i)| o == *owner && share_storage(&model.programs[o], i, u.item)) {
+            continue;
+        }
         // An argument of the MQI is read, written or both as its parameter's direction says; a
         // call may still leave it (it ends no earlier write).
         let (access, by_reference) = match mq_parameter(model, u) {
@@ -508,7 +553,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         };
         let p = &model.programs[*owner];
         if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write));
+            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write && !u.may_keep));
             let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
             defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills });
         }
@@ -596,33 +641,38 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             bits
         })
         .collect();
-    let mut todo: std::collections::BinaryHeap<std::cmp::Reverse<usize>> = (0..n).map(std::cmp::Reverse).collect();
     let mut queued = vec![true; n];
     let mut scratch = vec![0u64; words];
-    while let Some(std::cmp::Reverse(r)) = todo.pop() {
-        let x = order[r];
-        queued[x] = false;
-        scratch.iter_mut().for_each(|w| *w = 0);
-        for &p in &preds[x] {
-            for (w, v) in scratch.iter_mut().zip(&out[p]) {
-                *w |= v;
+    // Whole passes in this order, until nothing changes. A node behind waits for the next pass:
+    // the end of a paragraph which thousands of statements perform is computed once in a pass,
+    // not once for each of them.
+    let mut again = true;
+    while std::mem::take(&mut again) {
+        for (r, &x) in order.iter().enumerate() {
+            if !std::mem::take(&mut queued[x]) {
+                continue;
             }
-        }
-        for &(from, to) in &kill[x] {
-            clear_bits(&mut scratch, from, to);
-        }
-        gen[x].iter().for_each(|&d| set(&mut scratch, d));
-        if scratch != out[x] {
-            std::mem::swap(&mut out[x], &mut scratch);
-            for &s in &succs[x] {
-                if !std::mem::replace(&mut queued[s], true) {
-                    todo.push(std::cmp::Reverse(rank[s]));
+            scratch.iter_mut().for_each(|w| *w = 0);
+            for &p in &preds[x] {
+                for (w, v) in scratch.iter_mut().zip(&out[p]) {
+                    *w |= v;
+                }
+            }
+            for &(from, to) in &kill[x] {
+                clear_bits(&mut scratch, from, to);
+            }
+            gen[x].iter().for_each(|&d| set(&mut scratch, d));
+            if scratch != out[x] {
+                std::mem::swap(&mut out[x], &mut scratch);
+                for &s in &succs[x] {
+                    queued[s] = true;
+                    again |= rank[s] <= r;
                 }
             }
         }
     }
     let statement = |node: usize| match cfg.nodes[node] {
-        Node::Statement(s) => cfg.statements.get(&s),
+        Node::Statement(s) | Node::Round(s) => cfg.statement(s),
         Node::Empty(_) => None,
     };
     let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();

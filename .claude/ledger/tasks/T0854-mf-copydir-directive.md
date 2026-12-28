@@ -2,17 +2,17 @@
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
 short: COPYDIR
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.5
-actual_min: 50
+actual_min: 103
 progress: 100
 depends: [T0690, T0850, T0853]
-commits: [206f2a48a]
+commits: [206f2a48a, 687b9d3ca, 86aa80782, 78e76fee5, 0e7e128d8, 413d0da06, cd3ff8a21]
 ---
 
 ## Brief
@@ -53,12 +53,15 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 50 counted here)
+- 2026-12-29 02:37 → 2026-12-29 02:43 and 03:10 → 2026-12-29 04:01 runtime-engineer (return, one session for T0854, T0865 and T0875; 28 counted here)
 
 ## Log
 
 - 2026-12-27 pm: created from the open points of T0850.
 - 2026-12-29 02:20 runtime-engineer: committed 206f2a48a; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
 - 2026-12-29 02:43 runtime-engineer: return: points 2 to 6 written, not built, not committed: place of COPYDIR by index and not by folder; the key counts programs only in the folders of COPYDIR (recorded in copybooks.rs `readings_with_copy_dirs`); docs and CDR-010 corrected, CDR-026 to CDR-031 new; compiled program tests/compile/copydir-mf. Lines of UCB001, 002, 006 to 008 and UDI002 in the inventory were off and are corrected. Next: main merged in, tests, one commit, precheck.
+- 2026-12-29 04:01 runtime-engineer: return answered. Batch 291 merged in (687b9d3ca; one conflict in options/dump.rs, one hash changed). Points 2 to 6 in 78e76fee5, 86aa80782 is the OFR table. Case tables in the form of design_cases, design pages `design/mf-copydir.md` and `design/mf-level-78.md`. The design_cases test of T0859 says that the pages nge1742953117033, mtq1742953117195 and chq1747658133654 are in no edition: `PAGE` of its `tools/dev/editions.py` does not take names with `_1` behind the ID (`nge1742953117033_1.html`), which are in reference/SHA256SUMS. To be corrected there.
+- 2026-12-29: 413d0da06 merges batch 292 (25e07bca6); cd3ff8a21 has points (a) to (c) of review 2.
 
 ## Result
 
@@ -66,6 +69,23 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 - Refused where no page tells and two files differ (UCB012 to UCB014 of the inventory): against the folder of the program and the copybook paths, the library, COPYSEARCH"RM"; `$` in the folder (UCB015). Search record: `docs/evidence/micro-focus.md#mf-copydir`.
 - The key of the index cache lists all files of a folder which only a `$SET` names. `find copybooks` and `export` without expanding apply the `$SET` lines before each COPY.
 - Cases: `design/cases/mf-copydir.tsv` (25). Preprocessing is shared, so the cases are tested with run only.
+
+Precheck (its one failure is design_cases: 263 lines, all for procobol-statements.tsv, which is the same in batch292):
+
+```
+precheck of cd3ff8a21 against 25e07bca6: FAILED: rules (438 s)
+  commit ok, text ok, check ok, clippy ok, rules FAILED, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 39 passed, 1 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-backend --lib: 3 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-cli --lib --test compile --test copybooks --test graph --test guide_copybooks --test guide_directives: 148 passed, 0 failed, 2 ignored (6 binaries)
+  cargo test -p cobaltite-cobol --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-grammars --lib: 9 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test micro_focus: 201 passed, 0 failed, 5 ignored (1 binaries)
+  cargo test -p cobaltite-ir --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test micro_focus: 145 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-rules --lib --test mf_directives: 145 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-semantics --lib: 35 passed, 0 failed, 0 ignored (1 binaries)
+```
 
 ## Notes for others
 
@@ -121,3 +141,15 @@ Checked, nothing wrong
 
 Needs: author fixes 1 to 3 with tests; the second look can be limited to those places.
 Details: trial scripts and outputs in /tmp/claude-1000/s/124976812947/scratchpad/review-t0865/ (`try.sh`, `two.sh`, `three.sh`, `out.txt`, `out2.txt`, `out3.txt`). Nothing in the worktree was changed; I removed only my own folder on the machine.
+
+## Review 2 (PASS)
+
+T0854 **PASS**, T0865 **PASS**, both at 0e7e128d8. I read only, no builds. The author's `t0854/pre4.log` in the scratchpad has the precheck of 0e7e128d8: all steps ok, 727 passed, 0 failed, 7 ignored. The task files lack this block; please have it added.
+**Points 1 to 6:** all met, each with a row and a test at its place: 1 LVP-017; 2 CDR-026 (five spellings; the place comes from how the list is built, `copybooks.rs:344-363`); 3 CDR-010, 011, 027 and the docs in three languages; 4 CDR-029; 5 CDR-030 (compiled) and 031 (Java); 6 CDR-028. The log does not show whether the compile test ran or skipped for lack of clang.
+**`6 AND NOT 3 AND 5`:** no page settles it, so the refusal is right. 3vJulV6IiNNG6rwOOvyK~w ranks B-NOT, not NOT. The picture GUID-B76959B4 draws `[operator [NOT] operand]…`, which shows where NOT stands, not how far it reaches under BODMAS.
+**Programs which ran before:** none hit. The main checkout's binary refuses LEVEL78-PREC itself, with `MF` and `MF:VC-11.0`. Without the directive the values stay 18, 22 and 4 (tested).
+**Message:** only partly says what to write. "Put parentheses around the part which comes first" (`constant_expressions.rs:434`) suggests `20 + (NOT 3) + 2`, but the MF grammar has no NOT first in parentheses (`Cobol.kg:3457`, RM only), nor has the picture. The main binary gives "Incomplete parse" for it, and the branch does not change that part. `(6 AND NOT 3) AND 5` works, and the guide says so.
+**Docs:** the guide, option and folder tables and UDT059 say the same in en, zh and ja, and match the program.
+**Copybook from another folder without a word:** none found. Without COPYDIR the order of folders is unchanged; with it, differing files are refused and both are named.
+**May follow:** (a) the UDT059 message names the form for NOT, `(a AND NOT b) AND c`, with a test and the quotes in the three guides. I would do this first, as the remedy misleads. (b) `docs/evidence/micro-focus.md#mf-level78-prec` and `searched` of UDT059 (`data.toml:183`) name the picture and why it does not settle NOT. (c) LVP-017 holds two results (refused with the directive, 18 and 4 without); split it, with HRLHLHPDF40R for the second.
+**Proposed line for `cases.md`, Common:** "A remedy in a message: write it in the most literal way for each refused form, and run it."

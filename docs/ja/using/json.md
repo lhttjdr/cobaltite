@@ -40,13 +40,13 @@
   - 新しいフィールドは版を変えずに加わることがあるので、読む側は知らないフィールドを無視してください。
 - `command`：`check`（lint では `lint`。[lint の文書](#lint-の文書) を参照）。
 - `files`：検査したファイル。位置の `file` と同じ書き方です。
-- `diagnostics`：ファイルの順に並びます。
+- `diagnostics`：どのファイルのものでもない設定についてのものが最初で、その後はファイルの順に並びます。
   - 各ファイルでは、まず構文解析器のもの、次に検査のものです。
   - その後に `--for` の拒否、最後にファイル間の呼び出しのものが来ます。
 - `for`：`--for` があるときだけあります。[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照してください。
 - `summary`：重大度ごとの診断の数。
 - `exit`：終了コードで、プロセスの終了コードと同じです。
-- 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、文書ができる前に終わるとき（終了コード 2 と 3）だけです。
+- 文書は 1 行で書かれ、標準出力にはほかに何も書かれません。標準エラーに書かれるのは、設定についての警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`。文書にも入ります）と、文書ができる前に終わるときの理由（終了コード 2 と 3）だけです。
 
 ## 診断
 
@@ -59,7 +59,7 @@
 | `group` | 注意と `lint` の結果だけ：ルールのグループ、`flow` など |
 | `source` | 注意と `lint` の結果だけ：ルールの出典：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style`、`lint` |
 | `text` | メッセージ。テキスト出力と同じ |
-| `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
+| `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ。設定についてのメッセージはどのファイルのものでもないので `null` |
 | `refused_by` | `--for` があるときだけ：それを拒否するコマンド。`["run", "compile"]` など（[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照） |
 
 種類と重大度の対応：
@@ -106,6 +106,8 @@
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
 | `check.dialect.strict` | 方言にない構文（--strict） |
 | `check.dialect.storage-unchecked` | 記憶域の規則が成り立つとわかっていない方言のバージョン。check はその規則のまま続ける |
+| `check.dialect.patch-unlisted` | 一覧にない方言のパッチ。その前のリリースとして扱われる（[規則ファイル](rule-files.md#一覧にないパッチ)）。どのファイルのものでもない |
+| `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |
@@ -298,7 +300,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 ファイルは、各コマンドと同じく、まとめて扱います。ソース以外にも依存するものは、コマンド自身だけが報告します。
 
-- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラムも、単独で検査できます。
+- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラムも、単独で検査できます。最初に実行されるプログラムの [`GOBACK GIVING` が渡す状態](status.md)も報告しません。
 - 入力の記述（`--input`）：これがなければ EXEC SQL、EXEC CICS、EXEC DLI は実行されません。
 - メッセージ制御システム（`--mcs`）：これがなければ COMMUNICATION SECTION のあるプログラムは実行されません。
 - 実行時構成。
@@ -333,7 +335,7 @@ COPY の連鎖には `--preprocess` が必要です。これがないと copyboo
 
 `cobaltite lint --json` は、`"command": "lint"` の check の文書を出します（[lint.md](lint.md) の「出力」）。
 
-- `diagnostics` は check の診断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`。書き方は check と同じで `id` は null）と、ルールの結果です。ルールの結果は `kind` が `lint`、`id` がルールのコード（ほかに `name`、`group`、`source`）、`severity` が設定でのその重大度です（`error`、`warning`、`info`。`off` のルールは出ません）。check の注意は `remark` の診断ではなく、ルールの結果です。
+- `diagnostics` は check の診断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`。書き方も ID も check と同じです）と、ルールの結果です。ルールの結果は `kind` が `lint`、`id` がルールのコード（ほかに `name`、`group`、`source`）、`severity` が設定でのその重大度です（`error`、`warning`、`info`。`off` のルールは出ません）。check の注意は `remark` の診断ではなく、ルールの結果です。
 - `files` と `summary` は check と同じです。`exit`：エラー、または重大度が error か warning の結果があれば 1。info は数えません。
 - 順序：各ファイルの中で、構文解析器の診断、エラーと uncertain の結果、ルールの結果。ファイルの後は、ファイルの間（呼び出し）の結果、最後に各ファイルで何も無効にしなかった抑止コメント（`MET001`、`MET002`）です。
 

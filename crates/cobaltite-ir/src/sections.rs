@@ -36,6 +36,47 @@ pub(crate) struct Sections {
     /// The values of sections used as functions in the statement which is lowered, by the
     /// node of the name.
     pub values: HashMap<*const Tree, Place>,
+    /// Where control can go from each procedure, see [`Lowerer::can_come_to`]; found when it is first asked for.
+    pub ways: std::cell::OnceCell<Ways>,
+}
+
+/// Where control can go from the statements of the procedures of a program: to the ranges which they perform, and to all from
+/// the target of a GO TO on.
+pub(crate) struct Ways {
+    /// Of each procedure. `None` if it can go anywhere: EXEC, and a GO TO which is altered.
+    from: Vec<Option<Vec<Range<ProcedureId>>>>,
+}
+
+impl Ways {
+    /// Whether control which goes to one of `starts` can come to `to`, and how many procedures and ranges were looked at: each
+    /// procedure at most once, whatever the number of ways to it.
+    fn come_to(&self, starts: &[Range<ProcedureId>], to: ProcedureId) -> (bool, usize) {
+        // The next procedure from each on which was not looked at.
+        let mut next: Vec<usize> = (0..=self.from.len()).collect();
+        fn unseen(next: &mut [usize], mut i: usize) -> usize {
+            while next[i] != i {
+                next[i] = next[next[i]];
+                i = next[i];
+            }
+            i
+        }
+        let mut looked_at = starts.len();
+        let mut stack = starts.to_vec();
+        while let Some(range) = stack.pop() {
+            if range.contains(&to) {
+                return (true, looked_at);
+            }
+            let mut p = unseen(&mut next, range.start);
+            while p < range.end {
+                next[p] = p + 1;
+                let Some(ranges) = &self.from[p] else { return (true, looked_at) };
+                looked_at += 1 + ranges.len();
+                stack.extend(ranges.iter().cloned());
+                p = unseen(&mut next, p + 1);
+            }
+        }
+        (false, looked_at)
+    }
 }
 
 /// What a frame keeps.
@@ -114,35 +155,36 @@ impl Lowerer<'_> {
     /// altered GO TO goes is not looked for: they can. A declarative can be performed from anywhere.
     pub fn can_come_to(&self, node: &Rc<Tree>, to: ProcedureId) -> bool {
         let procedures = &self.program.procedures;
-        let mut seen = vec![false; procedures.len()];
+        let ways = self.sections.ways.get_or_init(|| Ways {
+            from: (0..procedures.len()).map(|p| if self.altered.contains(&p) { None } else { self.ways_from(&procedures[p].node) }).collect(),
+        });
+        let Some(mut starts) = self.ways_from(node) else { return true };
+        starts.extend((0..procedures.len()).filter(|&p| self.declarative_of(Some(p)).is_some()).map(|p| p..p + 1));
+        // A section is executed by its paragraphs.
+        ways.come_to(&starts, to).0 || procedures[to].section.is_some_and(|s| ways.come_to(&starts, s).0)
+    }
+
+    /// Where the statements in `node` go, by [`Ways`].
+    fn ways_from(&self, node: &Rc<Tree>) -> Option<Vec<Range<ProcedureId>>> {
+        let procedures = &self.program.procedures;
+        // The paragraphs of a section are procedures of their own, right after it.
+        let end = |last: ProcedureId| (last + 1..procedures.len()).find(|&p| procedures[p].section != Some(last)).unwrap_or(procedures.len());
+        let mut out: Vec<Range<ProcedureId>> = Vec::new();
         let mut stack = vec![node.clone()];
-        stack.extend((0..procedures.len()).filter(|&p| self.declarative_of(Some(p)).is_some()).map(|p| procedures[p].node.clone()));
         while let Some(node) = stack.pop() {
             if node.name().is_some_and(|n| n.starts_with("exec")) {
-                return true;
+                return None;
             }
-            let mut found: Vec<Range<usize>> = Vec::new();
             let names: Vec<ProcedureId> =
                 nodes(&node).iter().filter(|n| n.is_node_named("procedureName")).filter_map(|n| self.any_procedure(n).ok()).collect();
             match node.name().unwrap_or_default() {
-                "goToStatement" => found.extend(names.iter().map(|&n| n..procedures.len())),
-                _ => found.extend(names.first().zip(names.last()).map(|(&a, &b)| a.min(b)..a.max(b) + 1)),
-            }
-            for i in found.into_iter().flatten() {
-                // The paragraphs of a section are procedures of their own, after it.
-                let within = (0..procedures.len()).filter(|&p| p == i || procedures[p].section == Some(i));
-                for p in within {
-                    if self.altered.contains(&p) {
-                        return true;
-                    }
-                    if !std::mem::replace(&mut seen[p], true) {
-                        stack.push(procedures[p].node.clone());
-                    }
-                }
+                // All after the first one of its targets.
+                "goToStatement" => out.extend(names.iter().min().map(|&n| n..procedures.len())),
+                _ => out.extend(names.first().zip(names.last()).map(|(&a, &b)| a.min(b)..end(a.max(b)))),
             }
             stack.extend(node.children().iter().filter(|c| c.is_node() && !c.is_node_named("sourceUnit")).cloned());
         }
-        seen[to] || procedures[to].section.is_some_and(|s| seen[s])
+        Some(out)
     }
 
     /// The memory which each of [`Program::frames`] keeps, once all is lowered.
@@ -528,4 +570,25 @@ fn merged(mut ranges: Vec<Range<usize>>) -> Vec<Range<usize>> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Ways;
+
+    /// Each question looks at each procedure once, with 3,000 procedures of which each has ten GO TOs back and forth and a
+    /// PERFORM of many others: 30,000 ways, not one for each way and procedure.
+    #[test]
+    fn ways_are_followed_once() {
+        let n = 3000;
+        let from = |p: usize| (0..10).map(|k| (p * 7 + k * 311) % n..n - 1).chain([p / 2..p]).collect();
+        let ways = Ways { from: (0..n).map(|p| if p == n - 1 { Some(vec![]) } else { Some(from(p)) }).collect() };
+        let (comes, looked_at) = ways.come_to(&[1..2], n - 1);
+        assert!(!comes);
+        assert!(looked_at > n && looked_at <= 1 + n * 12, "{looked_at}");
+        assert!(ways.come_to(&[1..2], 5).0);
+        // What can go anywhere comes to all.
+        let ways = Ways { from: vec![Some(vec![1..2]), None, Some(vec![])] };
+        assert!(ways.come_to(&[0..1], 2).0 && !ways.come_to(&[2..3], 0).0);
+    }
 }

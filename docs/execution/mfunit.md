@@ -29,6 +29,7 @@ cobaltite test [-<runner option>]... <test suite> [<other source>]...
 - A test case passes when its return code is 0 and no unit test routine said that it failed
   (GUID-338FFB06, GUID-530BEEE6). `GOBACK RETURNING` gives the code of that call only
   (HRLHLHPDF907); `MOVE … TO RETURN-CODE` stays for the teardown.
+- The runner calls the suite, so what `GOBACK RETURNING` names is not [the status of a run](../using/status.md): the return code is what a `MOVE` of it gives, as for a `CALL` without `GIVING` (HRLHLHPDF804), also of an item which is not `COMP-5`. It has the size of an address, whatever `RTNCODE-SIZE` says. Characters or an address which are no number end the test case with an error. `EXIT PROGRAM` goes back to the runner too. All three runs do the same (test `a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06`).
 - Test cases run in the order of the source; no page tells the order.
 - `mfunit.cpy` is built in, with the prefixes, the names of the routines and `MFU-PASS-RETURN-CODE`.
   Without `--project`, `cobaltite test` adds `--dialect MF` and `--preprocess`.
@@ -169,9 +170,9 @@ procedures and branches of each test case, in a session named after it, interpre
   each in `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv`), and none of them shows these
   either: they say what the Japanese pages say, GUID-338FFB06 that a test case which runs to its end
   without a routine of failure or with return code zero passes, and GUID-5C286FF5 and GUID-82574520
-  use `goback returning MFU-FAIL-RETURN-CODE` without its value (2026-12-18). The other 17 were not
+  use `goback returning MFU-FAIL-RETURN-CODE` without its value. The other 17 were not
   kept.
-- The same, again on 2026-12-22, in the English and Japanese pages of Visual COBOL and Enterprise
+- The same, again, in the English and Japanese pages of Visual COBOL and Enterprise
   Developer 7.0 to 12.0 on docs.rocketsoftware.com, through its search
   ([evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)):
   - GUID-F0EE10E3 of 12.0 still shows only test cases which passed or errored;

@@ -35,6 +35,9 @@ pub struct Use {
     /// The statement does not name it, but something in the data or the
     /// environment division does, or it is SQLCODE.
     pub implicit: bool,
+    /// The item may also keep the value it had, as the records of a file when a READ fails, or
+    /// what a PERFORM varies when it is done.
+    pub may_keep: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
 }
@@ -113,9 +116,40 @@ struct OfFile {
     status: Vec<Named>,
     /// With the name of the file, for the operating system.
     at_open: Vec<Named>,
-    /// The relative key, the length of a record and so on. Whether it is set
-    /// or used depends on how the file is read and written.
-    others: Vec<Named>,
+    /// The keys, the length of a record and so on. Whether it is set or used depends on how the
+    /// file is read and written: [`Finder::role`].
+    others: Vec<FileItem>,
+}
+
+/// An item which a clause of a file names.
+#[derive(Clone)]
+struct FileItem {
+    named: Named,
+    role: Role,
+    /// The name of the split key which it is a part of.
+    split: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    /// RECORD KEY.
+    Prime,
+    Alternate,
+    Relative,
+    /// RECORD VARYING DEPENDING ON.
+    Size,
+    /// In LINAGE.
+    Page,
+    Other,
+}
+
+/// What a statement for a file does with one of its items.
+enum Deed {
+    Is(Access),
+    /// Gives it a value if it succeeds.
+    MaySet,
+    /// Nothing but what the statement says of it by its name.
+    Named,
 }
 
 type Named = (Target, Rc<Tree>);
@@ -147,6 +181,8 @@ struct Place<'t> {
     /// The file, in its SELECT statement or description.
     file: Option<usize>,
     clause: &'t str,
+    /// The item which a PERFORM varies, after a round: whether it always gets a value there.
+    varied: Option<bool>,
 }
 
 impl<'a> Finder<'a> {
@@ -211,55 +247,66 @@ impl<'a> Finder<'a> {
     }
 
     fn walk(&mut self, node: &Rc<Tree>, place: Place) {
-        for c in node.children().into_iter().filter(|c| c.is_node()) {
-            if let Some(&outcome) = self.references.get(&Rc::as_ptr(&c)) {
-                // Qualifiers only say which item is meant; unless it is an
-                // object, of which the property is used.
-                if !node.is_node_named("qualifier") || self.is_object(outcome) {
-                    self.reference(&c, outcome, place);
-                }
-                continue;
+        node.children().iter().filter(|c| c.is_node()).for_each(|c| self.visit(node, c, place));
+    }
+
+    /// One of the nodes in a node.
+    fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Place) {
+        if let Some(&outcome) = self.references.get(&Rc::as_ptr(c)) {
+            // Qualifiers only say which item is meant; unless it is an
+            // object, of which the property is used.
+            if !node.is_node_named("qualifier") || self.is_object(outcome) {
+                self.reference(c, outcome, place);
             }
-            let mut place = place;
-            let p = &self.model.programs[self.id];
-            let name = c.name().unwrap_or_default().to_string();
-            match name.as_str() {
-                "identificationDivision" => continue,
-                _ if is_unit(&c) => continue,
-                // These say where an item is, and how a table is sorted.
-                "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => continue,
-                // These say which items of a group JSON or XML has, and how.
-                "naming" | "typing" | "suppression" => continue,
-                "statement" => {
-                    place.step = self.steps.get(&Rc::as_ptr(&c)).copied().or(place.step);
-                }
-                // Evaluated after the first round, when the loop may have set it.
-                "by" if matches!(node.name(), Some("varying" | "after")) => place.step = self.round(place.step),
-                "until" if tests_after(&c) => place.step = self.round(place.step),
-                "selectStatement" => {
-                    place.file = p.files.iter().position(|f| f.select.as_ref().is_some_and(|s| Rc::ptr_eq(s, &c)));
-                }
-                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => {
-                    let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, &c) || Rc::ptr_eq(d, node));
-                    place.file = p.files.iter().position(described);
-                }
-                "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
-                    place.clause = &name;
-                }
-                "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
-                    self.embedded(&c, place);
-                    continue;
-                }
-                "acceptScreenFormat" | "acceptFromWindow" | "acceptFromOther" => {
-                    let items: Vec<(Named, Access)> =
-                        self.behind.accept.iter().map(|((t, n), a)| ((*t, n.clone()), *a)).collect();
-                    for (item, access) in items {
-                        self.implicit(&[item], access, place.step);
-                    }
-                }
-                _ => {}
+            return;
+        }
+        let p = &self.model.programs[self.id];
+        let name = c.name().unwrap_or_default().to_string();
+        let mut place = place;
+        match name.as_str() {
+            "identificationDivision" => return,
+            _ if is_unit(c) => return,
+            // These say where an item is, and how a table is sorted.
+            "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => return,
+            // These say which items of a group JSON or XML has, and how.
+            "naming" | "typing" | "suppression" => return,
+            "statement" => {
+                place.step = self.steps.get(&Rc::as_ptr(c)).copied().or(place.step);
             }
-            self.walk(&c, place);
+            // Evaluated after the first round, when the loop may have set it.
+            "by" if matches!(node.name(), Some("varying" | "after")) => place.step = self.round(place.step),
+            "until" if tests_after(c) => place.step = self.round(place.step),
+            "selectStatement" => {
+                place.file = p.files.iter().position(|f| f.select.as_ref().is_some_and(|s| Rc::ptr_eq(s, c)));
+            }
+            "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => {
+                let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, c) || Rc::ptr_eq(d, node));
+                place.file = p.files.iter().position(described);
+            }
+            "recordKeyClause" | "alternateRecordKeyClause" | "relativeKeyClause" | "acuRelativeKey" | "recordIsVaryingClause" | "linageClause" | "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
+                place.clause = &name;
+            }
+            "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
+                self.embedded(c, place);
+                return;
+            }
+            "acceptScreenFormat" | "acceptFromWindow" | "acceptFromOther" => {
+                let items: Vec<(Named, Access)> =
+                    self.behind.accept.iter().map(|((t, n), a)| ((*t, n.clone()), *a)).collect();
+                for (item, access) in items {
+                    self.implicit(&[item], access, place.step);
+                }
+            }
+            _ => {}
+        }
+        self.walk(c, place);
+        // After each round what comes BY is added to the item ([MF] HRLHLHPDFB01).
+        let varies = c.is_node_named("varying") && node.is_node_named("performStatement") || c.is_node_named("after") && node.is_node_named("varying");
+        if let Some(item) = c.child_named("identifier").filter(|_| varies) {
+            // The last one always, unless the condition comes first; the others when the one after them is done.
+            let last = if c.is_node_named("varying") { !c.has_child("after") } else { node.children_named("after").last().is_some_and(|a| Rc::ptr_eq(a, c)) };
+            let always = last && c.child_named("until").is_some_and(|u| !tests_after(&u));
+            self.visit(c, &item, Place { step: self.round(place.step), varied: Some(always), ..place });
         }
     }
 
@@ -290,7 +337,16 @@ impl<'a> Finder<'a> {
                     }
                     // What is done with it is up to the program which is called.
                     _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
-                    _ => self.add(t, if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any }, node, place.step),
+                    _ => {
+                        let access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
+                        if let Some(always) = place.varied.filter(|_| access == Access::Write) {
+                            let from = self.found[t.program].len();
+                            self.add(t, Access::Update, node, place.step);
+                            self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = !always);
+                        } else {
+                            self.add(t, access, node, place.step);
+                        }
+                    }
                 }
                 continue;
             }
@@ -311,7 +367,17 @@ impl<'a> Finder<'a> {
                     match clause {
                         "fileStatusClause" => of_file.status.push(named),
                         "assignClause" => of_file.at_open.push(named),
-                        _ => of_file.others.push(named),
+                        _ => {
+                            let role = match clause {
+                                "recordKeyClause" => Role::Prime,
+                                "alternateRecordKeyClause" => Role::Alternate,
+                                "relativeKeyClause" | "acuRelativeKey" => Role::Relative,
+                                "recordIsVaryingClause" => Role::Size,
+                                "linageClause" => Role::Page,
+                                _ => Role::Other,
+                            };
+                            of_file.others.push(FileItem { named, role, split: split_key(node) });
+                        }
                     }
                 }
                 _ => self.add(t, Access::Any, node, None),
@@ -405,7 +471,8 @@ impl<'a> Finder<'a> {
     /// If a statement does something to a file: what comes with that.
     fn file_of(&mut self, t: Target, node: &Rc<Tree>, step: Option<StepId>) {
         let path = path(node);
-        let Some(statement) = path.first() else { return };
+        // USE is never executed ([MF] HRLHLHPDFC0C): it only names the files.
+        let Some(statement) = path.first().filter(|s| !s.is_node_named("useStatement")) else { return };
         let file = match t.definition {
             Definition::File(f) => f,
             // WRITE record
@@ -416,14 +483,79 @@ impl<'a> Finder<'a> {
             }
             _ => return,
         };
+        if ["readStatement", "returnStatement"].iter().any(|n| statement.is_node_named(n)) {
+            self.may_set(&self.records(t.program, file), step);
+        }
         let Some(f) = self.files.get(&(t.program, file)) else { return };
         let copy = |names: &[Named]| names.iter().map(|(t, n)| (*t, n.clone())).collect::<Vec<_>>();
-        let (status, others) = (copy(&f.status), copy(&f.others));
+        let (status, others) = (copy(&f.status), f.others.clone());
         let opens = ["openStatement", "sortStatement", "mergeStatement", "deleteFileStatement"];
         let at_open = if opens.iter().any(|n| statement.is_node_named(n)) { copy(&f.at_open) } else { Vec::new() };
         self.implicit(&at_open, Access::Read, step);
-        self.implicit(&others, Access::Any, step);
+        for item in others {
+            match self.role(&item, (t.program, file), statement, &path) {
+                Deed::Is(access) => self.implicit(&[item.named], access, step),
+                Deed::MaySet => self.may_set(&[item.named], step),
+                Deed::Named => {}
+            }
+        }
         self.implicit(&status, Access::Write, step);
+    }
+
+    /// What a statement does with an item which a clause of the file names. [MF] The keys: HRLHLHPDFB02 (READ),
+    /// HRLHLHPDFC0E (WRITE), HRLHLHPDFB05 (REWRITE), HRLHLHPDF80B (DELETE), HRLHLHPDFC05 (START); the length of the record:
+    /// HRLHLHPDF40I; LINAGE: HRLHLHPDF40E. [`Access::Any`] where the pages do not say that it is read or set.
+    fn role(&self, item: &FileItem, (program, file): (ProgramId, usize), statement: &Rc<Tree>, path: &[Rc<Tree>]) -> Deed {
+        use Deed::{Is, MaySet};
+        const READ: Deed = Is(Access::Read);
+        const ANY: Deed = Is(Access::Any);
+        let select = self.model.programs[program].files[file].select.as_ref();
+        let mode = select.and_then(|s| first_below(s, "accessModeClause"));
+        let has = |word: &str| mode.as_ref().is_some_and(|m| says(m, word));
+        let in_sequence = !has("RANDOM") && !has("DYNAMIC");
+        let children = statement.children();
+        let is_word = |c: &Rc<Tree>, words: &[&str]| !c.is_node() && words.iter().any(|w| c.text().eq_ignore_ascii_case(w));
+        // What the KEY phrase names: an item, or a split key.
+        let key = children.iter().position(|c| is_word(c, &["KEY"]));
+        let names: Vec<&Rc<Tree>> = key.map_or(Vec::new(), |k| children[k..].iter().filter(|c| c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")).collect());
+        let kind = statement.name().unwrap_or_default();
+        let next = in_sequence || !has("RANDOM") && children.iter().any(|c| is_word(c, &["NEXT", "PREVIOUS", "PRIOR", "REVERSED", "BACKWARD", "FIRST", "LAST"]));
+        match (item.role, kind) {
+            (Role::Prime | Role::Alternate | Role::Relative, "readStatement" | "startStatement") if key.is_some() => {
+                let is_part = item.split.as_ref().is_some_and(|s| names.iter().any(|n| name_of(n) == *s));
+                match names.iter().any(|n| self.first_reference(n) == Some(item.named.0)) {
+                    _ if is_part => READ,
+                    true => Deed::Named,
+                    false => ANY,
+                }
+            }
+            // [ISO] FIRST and LAST take the first or the last record of the file, whatever the key has (FCD 1989:20xx of 2010,
+            // 14.9.37.3, rules 11, 12, 18 and 19, pp. 576 and 577).
+            (Role::Prime | Role::Relative, "startStatement") if children.iter().any(|c| is_word(c, &["FIRST", "LAST"])) => ANY,
+            (Role::Prime | Role::Relative, "startStatement") => READ,
+            (Role::Prime, "readStatement") if !next => READ,
+            (Role::Prime | Role::Alternate, "writeStatement" | "rewriteStatement") => READ,
+            (Role::Prime | Role::Relative, "deleteStatement") | (Role::Relative, "rewriteStatement") if !in_sequence => READ,
+            (Role::Relative, "readStatement") => if next { MaySet } else { READ },
+            (Role::Relative, "writeStatement") => if in_sequence { MaySet } else { READ },
+            (Role::Size, "writeStatement" | "rewriteStatement" | "releaseStatement") => READ,
+            (Role::Size, "readStatement" | "returnStatement") => MaySet,
+            (Role::Page, "writeStatement") => READ,
+            (Role::Page, "openStatement") => {
+                let name = children.iter().position(|c| path.iter().any(|n| Rc::ptr_eq(n, c)));
+                let before = &children[..name.unwrap_or(0)];
+                let mode = before.iter().rev().find(|c| is_word(c, &["INPUT", "OUTPUT", "I-O", "EXTEND"]));
+                if mode.is_some_and(|m| is_word(m, &["OUTPUT"])) { READ } else { ANY }
+            }
+            _ => ANY,
+        }
+    }
+
+    /// The records of a file: they share their storage, and what is read is in all of them ([MF] HRLHLHPDFB02, READ).
+    fn records(&self, program: ProgramId, file: usize) -> Vec<Named> {
+        let p = &self.model.programs[program];
+        let node = |i: ItemId| p.items[i].name_node.clone().unwrap_or_else(|| p.items[i].node.clone());
+        p.files[file].records.iter().map(|&i| (Target { program, definition: Definition::Item(i) }, node(i))).collect()
     }
 
     /// Embedded statements.
@@ -465,6 +597,15 @@ impl<'a> Finder<'a> {
         }
     }
 
+    /// Gives them a value without naming them, if it succeeds.
+    fn may_set(&mut self, items: &[Named], step: Option<StepId>) {
+        for (t, node) in items {
+            let from = self.found[t.program].len();
+            self.push(*t, Access::Write, node, step, true);
+            self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = true);
+        }
+    }
+
     fn push(&mut self, t: Target, access: Access, node: &Rc<Tree>, step: Option<StepId>, implicit: bool) {
         let item = match t.definition {
             Definition::Item(i) => i,
@@ -472,7 +613,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, argument });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument });
     }
 }
 
@@ -533,6 +674,20 @@ pub(crate) fn path(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
         out.push(parent);
     }
     Vec::new()
+}
+
+/// The name of the split key, `RECORD KEY IS name = item ...`, which an item is named for ([MF] HRLHLHPDF209).
+fn split_key(node: &Rc<Tree>) -> Option<String> {
+    let mut at = node.parent();
+    while let Some(n) = at.filter(|n| !n.is_node_named("selectStatement")) {
+        if n.is_node_named("recordKeyDefinition") {
+            let children = n.children();
+            let is_split = children.iter().any(|c| !c.is_node() && (c.text() == "=" || c.text().eq_ignore_ascii_case("SOURCE")));
+            return children.iter().find(|c| c.is_node()).filter(|_| is_split).map(|c| name_of(c));
+        }
+        at = n.parent();
+    }
+    None
 }
 
 /// Whether a PERFORM has its condition, in `until`, WITH TEST AFTER.
@@ -1426,7 +1581,7 @@ fn components(edges: &[Vec<usize>]) -> (Vec<u32>, usize) {
 }
 
 /// Whether two items of a program share storage: the same, one in the other, or one where the
-/// other is by REDEFINES or RENAMES.
+/// other is by REDEFINES or RENAMES, or in another record of the same record area.
 pub fn share_storage(p: &Program, a: ItemId, b: ItemId) -> bool {
     first_there(p, p.record_of(a)) == first_there(p, p.record_of(b)) && overlap(p, a, b)
 }
@@ -1479,12 +1634,13 @@ pub(crate) fn gives_back(step: &StepKind) -> bool {
             && kind.child_named("endpoint").is_some_and(|e| matches!(name_of(&e).as_str(), "PROGRAM" | "METHOD" | "FUNCTION")))
 }
 
-/// The item of which one redefines the storage, or itself.
-fn first_there(p: &Program, mut item: ItemId) -> ItemId {
+/// The item of which one redefines the storage, or itself; for a record of a file the first one in the record area.
+pub fn first_there(p: &Program, mut item: ItemId) -> ItemId {
     while let Some(i) = p.items[item].redefines {
         item = i;
     }
-    item
+    let x = &p.items[item];
+    x.file.filter(|_| x.parent.is_none()).and_then(|f| p.files[f].first_record).unwrap_or(item)
 }
 
 #[cfg(test)]

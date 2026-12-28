@@ -11,10 +11,10 @@ depends: [T0869]
 claims: [PROCEDURE DIVISION USING, finding of programs, CALL arguments ADDRESS OF and OMITTED, SET TO ENTRY]
 size: L
 estimate_h: 4
-actual_min: 83
-progress: 85
+actual_min: 171
+progress: 95
 started: 2026-12-29 01:20
-updated: 2026-12-29 02:43
+updated: 2026-12-29 04:37
 ---
 
 ## Brief
@@ -31,7 +31,8 @@ design/cases/calls.tsv; new rows there.
 
 ## Time
 - 2026-12-29 01:20 → 02:43 runtime-engineer (83 min)
-- 2026-12-29 03:09 → (open) runtime-engineer
+- 2026-12-29 03:09 → 04:37 runtime-engineer (88 min)
+- 2026-12-29 04:38 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 01:20 runtime-engineer: started
@@ -44,6 +45,12 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:41 runtime-engineer: the disk of i-062e733718aeab4a7 was full again (0 free at 02:41:43 JST; 98 % half a minute before, while my Java tests were building, among others). My folders are removed, 5 GB free at 02:42. Failures of others with "No space left" around 17:41 UTC come from it.
 - 2026-12-29 02:42 runtime-engineer: stopped, as the machine goes down at 02:48. Second worktree removed.
 
+- 2026-12-29 03:12 runtime-engineer: machine i-0df59ad9d056aa3b5. Batch 291 merged, corrections on top. rustc of the shared machine crashed at 03:27 (SIGSEGV of several processes at once, also of others, gone on the second try).
+- 2026-12-29 03:42 runtime-engineer: the 4 failures of files_and_calls were the full disk: green now. nested_and_shared failed, a defect of mine in d4cf1bef9: Java did not find programs within a program of a second file ("there is no program"), as is_in_scope went by the number within the file. Corrected, with row 308. calls-009 and 010 are right by batch 291.
+- 2026-12-29 03:45 runtime-engineer: 247fa695b merged, the 308 rows in the new form (ids CALLS-001 to 308, same numbers); row 247 now tests its refusal by its message.
+
+- 2026-12-29 04:37 runtime-engineer: precheck of 0f5ed5b1a against aa4e40a60 ok; in review.
+
 ## Result
 
 Commits, in order: 949efc0a3 table of T0869; 07b5e194c defect 11; d362c1673 defect 13; d4cf1bef9 defect 12; 013633155 defect 14; 267a71081 defect 15; e90be7579 defect 16.
@@ -55,22 +62,43 @@ Commits, in order: 949efc0a3 table of T0869; 07b5e194c defect 11; d362c1673 defe
 - 15: run and compiled. Java refuses every OMITTED.
 - 16: all three. SET TO ENTRY of a missing program does not stop any more.
 
-**Not ready for a merge: the tip e90be7579 is red, and its corrections are written but neither built nor tested** (uncommitted in the worktree, 20 files).
+Then: 1c43e388e merge of batch 291, f36459964 merge of 247fa695b, e09653407 corrections (rule `run.finding-programs`; Java finds nested programs of a second file; Java CANCEL of the main program; rows), 0f5ed5b1a merge of T0882 (aa4e40a60; goes in before this one). The commits before 0f5ed5b1a were not tested singly, and d4cf1bef9 to 1c43e388e are red by themselves.
 
-Tested at e90be7579 (not at each commit between):
-- semantics, ir, runtime, native, llvm, graph, backend, project, interp: 104 `test result: ok`, no failure. CLI: analyze_sources 15/15, calls 1/1, graph 69 (2 ignored).
-- precheck --no-tests: commit, text, check, clippy ok; `rules` FAILED: dialect_questions (two new questions for GnuCOBOL in semantics).
-- call_cases: 5 of 306 differ. calls-067, 241, 242: the texts I had written had one digit too few for S9(9) COMP-5 (as in the other rows, PROBE22). calls-142: right in Java now. calls-032: a defect of d4cf1bef9, Java left out CANCEL of the main program without a word, where it refused before.
-- cobaltite-java: unittests, communication, descriptions ok; files_and_calls has 4 failures (description_without_sql_files_or_stop_docs_using_input, micro_focus_entry_points, files, undefined_rest_of_area). The disk was full: "No space left" is seen for the first; the log of the others is cut, so their cause is not known. The later binaries of the crate have no result.
+Tests at 0f5ed5b1a: check without warnings; rules, runtime, semantics 44 result lines; CLI call_cases (366 programs), analyze_sources, graph, calls; interp programs, micro_focus, micro_focus_probes; all of cobaltite-java 29 result lines; no failure. At the tree with batch 291 also ir, graph, native, llvm, backend, project and all of interp, no failure.
 
-Corrections in the worktree:
-- Java: CANCEL asks first whether the program can be active, by literal and by item; new row calls-307 (item).
-- Rule `run.finding-programs` ("standard", "gnucobol") in place of the questions for the dialect, with the pages for IBM, RM and ISO 1985; docs in three languages (70 rules).
-- Texts of calls-067, 241, 242; calls-142 ok.
+Two defects of mine from d4cf1bef9, found by the tests and corrected: Java left out CANCEL of the active main program without a word (calls-032, 307 now 376); Java did not find programs in a program of a second file (row 377).
 
-To do on the next machine: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options::dump` and copy `crates/cobaltite-rules/tests/options_dump/hashes.tsv` back; all of cobaltite-rules; interp programs and micro_focus_probes; semantics calls; all of cobaltite-java; call_cases; precheck 48e8c15b4. Then commit.
+My rows 301 to 308 are 370 to 377 since the merge, as T0882 has 301 to 369. call_cases.txt runs programs of several files (`*>file`), and row 247 tests its refusal by its message. The rows 089, 161, 170, 171 and 176 are left to T0884, whose branch has the table in the old form: convert it first.
 
 Notes for others:
 - The graph joins a CALL with every program of the name in the project; it does not know the scope of contained programs (a private T of one program and a separate T are both joined, `ambiguous`).
 - calls-260: RETURN-CODE as an argument has the bytes of COMP-5, the page says COMP (T0886).
 - A PASSES edge into the WORKING-STORAGE of an INITIAL program is there although its VALUE overwrites the copy.
+
+## Review 1 (RETURN)
+
+T0885 RETURN: 4 points must change. I read all code hunks of the 7 commits, not every case program. "main" = the built binary of the main checkout. The branch was not run: its behaviour below is from its code.
+
+**Must change**
+1. **Java leaves out CANCEL without a word (regression, d4cf1bef9, kept in e09653407)**, `cobaltite-java/src/calls.rs`, `cancel()`: `if !self.world.is_called(id) { continue; }`. `is_called` knows only CALL statements, not a program which the class library calls (entryCallback).
+   - Program: `INVOKE entryCallback "new" USING N RETURNING C`, `INVOKE C "invoke"` twice, `CANCEL "S"`, `invoke`; S counts in WORKING-STORAGE. Main: run and Java both show `S1 S2 S1`. Branch: no code for the CANCEL, no note, so `S1 S2 S3`.
+   - Same root, wrong on main already: `CANCEL N` by item (Java `S3`, run `S1`), and S cancelling the active main program (run stops "M is cancelled before it came back", Java goes on). Correct or refuse all three when `calls_back` is set, with rows.
+   - Files: `/tmp/claude-1000/s/124976812947/scratchpad/t0885-review/p/cb.cbl`, `cb2.cbl`, `cb3.cbl`.
+2. **The guide is missing.** No file in `docs/using` changed in any language; `calls.md` there is only about prototypes. These need who is affected, old and new result, and what to do (old = run on main):
+   - MF, program T (not COMMON) in a recursive program calls "T", with a separate T: old `in1 out`, new T itself (`a.cbl`). No message.
+   - GC, `S2 AS "EXTY"`, CALL "S2": old ran; new not found, or ON EXCEPTION is taken (`b.cbl`; cobc 3.2 agrees with the new result).
+   - GC, T (not COMMON) calls "T", with a separate T: old `in sep`, new stops as a recursive call (`e2.cbl`; cobc -std=ibm and mf stop too, -std=default recurses).
+   - AS in a contained program (MF, IBM): old ran, new refused (`c.cbl`). AS with a name MAPNAME changes: now refused.
+   - MF, `S2 AS "EXTY"` beside a program EXTY, CALL "EXTY": old called EXTY, new stops (`d.cbl`).
+   - MF and IBM, COMMON T calls "T": old stopped, new calls the separate T (`e.cbl`). MF, SET TO ENTRY of a missing program: old stopped at SET, new goes on (`f.cbl`).
+3. **A name clash through AS is refused only at the CALL, after the program has begun**, `cobaltite-runtime/src/programs.rs`, `find_program`: "there are several programs". CALLS-289 hides it, as its CALL is the first statement. Two programs of one name do this on main already (`i.cbl` shows `before`, then stops; `check --for run,compile` reports nothing). For AS it is new and stops programs that ran, so refuse it before the run, with a DISPLAY before the CALL in the row.
+4. **One refusal has no test**: a parameter outside the LINKAGE SECTION in a program for CICS (`cobaltite-ir/src/lower.rs`, "which gives it DFHEIBLK and DFHCOMMAREA"). No test or case has its message, and the table has no row.
+
+**May follow**
+- AS in a contained program is refused for IBM, ISO and RM too, with the Micro Focus page HRLHLHPDFX02 in the message; the IBM, ISO and RM comments on `run.finding-programs` give pages for COMMON only.
+- GC-run.toml and `run.rs` say only a COMMON program is found inside itself; by the code and cobc also one which is not COMMON. No GC test has that case.
+- Doubt: `is_seen_inside` in semantics takes RECURSIVE of an outer program in every dialect, the lowering only for MF. With IBM, check and graph could name another program than run calls.
+- Doubt: SET TO ENTRY of a routine run serves by name (MQ..., CBLTDLI), then CALL: the message says "there was no program".
+
+**In order**: the pages (2.1 en) support parameters outside the LINKAGE SECTION, COMMON scope, ADDRESS OF, OMITTED and SET TO ENTRY as built. LOCAL-STORAGE, level 05, STICKY-LINKAGE"2", MAPNAME and contained AS are refused with their message in a row. Java refuses every OMITTED, and the docs say so. The compatibility notes agree in en, zh and ja, except that I did not compare the zh and ja text on AS.
+**Note**: the worktree has a merge in progress (staged, uncommitted); I read 0f5ed5b1a only.

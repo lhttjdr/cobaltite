@@ -113,6 +113,9 @@ same-area = "record-area-if-keyed"
 advancing-names = "by-name"
 lines-of-page = "by-advancing"
 record-contains = "all-records"
+# "If the file description entry contains a RECORD IS VARYING clause, the implied move is a group move" (READ and RETURN
+# in the Language References of Enterprise COBOL 4.2 and 6.5).
+into-with-varying = "group"
 
 [run.sort]
 missing-files = "error"
@@ -142,6 +145,7 @@ tables = "native"
 "run.files.advancing-names" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
+"run.files.into-with-varying" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.display-numbers" = "manual"

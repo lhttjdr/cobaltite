@@ -53,13 +53,13 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals, old_next_sentences) = match parent {
+            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals, normal_order, old_next_sentences) = match parent {
                 Some(p) => {
                     let parent = &model.programs[p];
-                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone(), parent.old_next_sentences.clone())
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone(), parent.normal_order.clone(), parent.old_next_sentences.clone())
                 }
                 None => {
-                    let (settings, assigned, changes, dbcs_space, binary_literals, next_sentence) = options.of_unit(&c);
+                    let (settings, assigned, changes, dbcs_space, binary_literals, order, next_sentence) = options.of_unit(&c);
                     let old_next_sentences = crate::options::old_next_sentences(&c, settings.next_sentence_continues, &next_sentence);
                     let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
                     let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
@@ -67,10 +67,11 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                         true => crate::options::boolean_literals(&c, settings.binary_literals_are_boolean == Some(true), &binary_literals),
                         false => Default::default(),
                     };
-                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(old_next_sentences))
+                    let normal_order = crate::options::constants_in_normal_order(&c, settings.constants_in_normal_order, &order);
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(normal_order), Rc::new(old_next_sentences))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
             p.boolean_literals = boolean_literals;
@@ -127,6 +128,7 @@ fn program(
     before: &[Program],
     settings: Arc<Settings>,
     assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
+    normal_order: Rc<std::collections::HashSet<usize>>,
     encodings: &FileEncodings,
     precompiler: Precompiler,
 ) -> Program {
@@ -155,6 +157,7 @@ fn program(
         old_next_sentences: Rc::default(),
         dbcs_space_turned: Rc::default(),
         boolean_literals: Rc::default(),
+        normal_order,
         refused: Vec::new(),
         items: Vec::new(),
         conditions: Vec::new(),
@@ -184,7 +187,7 @@ fn program(
     for d in directives {
         let Some((name_node, value)) = constant_of_directive(d) else { continue };
         let name = name_node.all_text().trim().to_uppercase();
-        p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true, unknown: None });
+        p.constants.push(Constant { name: name.clone(), node: d.clone(), name_node, global: true, value, by_directive: true, unknown: None, in_normal_order: false });
         p.define(&name, Definition::Constant(p.constants.len() - 1));
     }
     // [MF OO COBOL] The data of Base of the class library, for a class which inherits WITH DATA from
@@ -195,7 +198,7 @@ fn program(
             if p.names.contains_key(name) {
                 continue;
             }
-            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false, unknown: None });
+            p.constants.push(Constant { name: name.to_string(), node: class.clone(), name_node: class.clone(), global: true, value: value.to_string(), by_directive: false, unknown: None, in_normal_order: false });
             p.define(name, Definition::Constant(p.constants.len() - 1));
         }
     }
@@ -238,6 +241,7 @@ fn program(
                         value: c.value.clone(),
                         by_directive: c.by_directive,
                         unknown: c.unknown,
+                        in_normal_order: c.in_normal_order,
                     });
                     p.define(&name, Definition::Constant(p.constants.len() - 1));
                 }
@@ -276,6 +280,7 @@ fn program(
         DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
+    p.record_areas(unit);
     p
 }
 
@@ -315,6 +320,25 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
+    /// The records of a file share their storage ([MF] HRLHLHPDFB02), and those of the files in one SAME RECORD AREA clause
+    /// too (HRLHLHPDF20A). SAME AREA without RECORD is about the space of the files, not of the records.
+    fn record_areas(&mut self, unit: &Rc<Tree>) {
+        let mut areas: Vec<usize> = (0..self.files.len()).collect();
+        for clause in part(unit, "environmentDivision").iter().flat_map(|d| all_below(d, "sameAreaClause")) {
+            if !clause.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
+                continue;
+            }
+            let names = clause.children_named("fileName");
+            let named: Vec<usize> = names.iter().filter_map(|n| self.files.iter().position(|f| f.name == name_of(n))).map(|f| areas[f]).collect();
+            let Some(&first) = named.iter().min() else { continue };
+            areas.iter_mut().filter(|a| named.contains(a)).for_each(|a| *a = first);
+        }
+        for f in 0..self.files.len() {
+            let same = areas.iter().zip(&self.files).filter(|(a, _)| **a == areas[f]);
+            self.files[f].first_record = same.filter_map(|(_, x)| x.records.first().copied()).next();
+        }
+    }
+
     /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
     /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
     /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
@@ -601,6 +625,7 @@ impl Program {
             is_sort_file: false,
             global: false,
             records: Vec::new(),
+            first_record: None,
         });
         let i = self.files.len() - 1;
         self.define(&name, Definition::File(i));
@@ -1231,6 +1256,7 @@ impl DataBuilder<'_> {
     fn constant(&mut self, node: &Rc<Tree>) {
         let Some(name_node) = node.child_named("entryName") else { return };
         let name = name_of(&name_node);
+        let in_normal_order = self.p.normal_order.contains(&(Rc::as_ptr(node) as usize));
         let value = ["constantValueClause", "literal", "identifier"].iter().find_map(|n| node.child_named(n));
         let value = match value {
             Some(v) if v.is_node_named("constantValueClause") => {
@@ -1238,7 +1264,8 @@ impl DataBuilder<'_> {
                 // Those with items are worked out once these are laid out, or, for Micro Focus, where a PICTURE
                 // uses them (`with_lengths_of_items`).
                 let compiled = crate::constant_expressions::date_compiled(&self.p.settings);
-                match crate::constant_expressions::value(&v, self.rules.constant_logic, compiled, &earlier, &|_| None, &|_| None) {
+                let operators = crate::constant_expressions::Operators::of(&self.p.settings, in_normal_order);
+                match crate::constant_expressions::value(&v, operators, compiled, &earlier, &|_| None, &|_| None) {
                     Some(n) => n.to_string(),
                     None => constant_value(&v),
                 }
@@ -1254,6 +1281,7 @@ impl DataBuilder<'_> {
             value,
             by_directive: false,
             unknown: None,
+            in_normal_order,
         });
         self.p.define(&name, Definition::Constant(self.p.constants.len() - 1));
     }
@@ -1285,7 +1313,6 @@ impl DataBuilder<'_> {
         let issues = self.p.issues.len();
         let rules = self.p.settings.rules.clone();
         crate::layout::compute(self.p, &rules);
-        let logic = self.rules.constant_logic;
         let compiled = crate::constant_expressions::date_compiled(&self.p.settings);
         let mut values = Vec::new();
         for i in pending {
@@ -1293,7 +1320,8 @@ impl DataBuilder<'_> {
             let Some(clause) = p.constants[i].node.child_named("constantValueClause") else { continue };
             let earlier = |n: &str| p.constants[..i].iter().rev().find(|c| c.name == n).map(|c| c.value.clone());
             let length = |n: &str| crate::constant_expressions::item_length(p, n, &self.open);
-            if let Some(v) = crate::constant_expressions::value(&clause, logic, compiled, &earlier, &length, &|_| None) {
+            let operators = crate::constant_expressions::Operators::of(&p.settings, p.constants[i].in_normal_order);
+            if let Some(v) = crate::constant_expressions::value(&clause, operators, compiled, &earlier, &length, &|_| None) {
                 values.push((i, v));
             }
         }

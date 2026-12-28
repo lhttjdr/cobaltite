@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: running
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -11,10 +11,10 @@ depends: []
 claims: [design/cases/procobol-statements.tsv]
 size: M
 estimate_h: 2
-actual_min: 65
-progress: 90
+actual_min: 78
+progress: 100
 started: 2026-12-29 01:59
-updated: 2026-12-29 03:10
+updated: 2026-12-29 03:25
 ---
 
 ## Brief
@@ -91,16 +91,23 @@ PST088 (defect 3) and PST090 belong together: 9-4 says that a data definition st
 
 - 2026-12-29 01:59 → 2026-12-29 02:57 procobol-engineer (58 min)
 - 2026-12-29 03:03 → 2026-12-29 03:10 procobol-engineer (7 min)
+- 2026-12-29 03:12 → 2026-12-29 03:25 procobol-engineer (13 min)
 
 ## Log
 
 - 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
 - 2026-12-29 02:57 procobol-engineer: 921449849 (table, programs, tests, design page), 3583ca8c4 (merge of main, ledger only); precheck ok
 - 2026-12-29 03:10 procobol-engineer: corrections of Review 1 written, not committed: nothing was built or run at a database. The program built at 00:53 in the main checkout reads the new and changed programs with `check --for run,compile,java` and refuses the 8 `refused` rows without a database with their new `.why`, by `run` and by `check`.
+- 2026-12-29 03:25 procobol-engineer: main merged (5337afdb8), af74bfc4d; i-0cd464944c086fd77
 
 ## Result
 
-After Review 1 (not tested, not committed): 129 rows, 90 ok, 25 defect (18 defects), 12 refused, 2 unsettled. New: PST069-PST073, PST094-PST096, PST110-PST116. The states of the new rows are from reading the code. The rest of this section is of the first version.
+After Review 1: 129 rows, 89 ok, 25 defect (18 defects), 13 refused, 2 unsettled. Commit af74bfc4d, on 5337afdb8 (merge of main with batch 291). New: PST069-PST073, PST094-PST096, PST110-PST116.
+
+- `procobol_statements`: 3 of 3. `statements_of_pro_cobol` at FREEPDB1 (run, compiled, Java): 115 of the 116 rows with a database as the table says; PST072 not. The FETCH of a held cursor which ROLLBACK closed is refused (USQ077), and my "SQLCODE below 0" had no page: the row is `refused` now, and PST07x ran green again. The whole 116 were not run again after that.
+- precheck of af74bfc4d against 34af1c436: ok.
+
+The rest of this section is of the first version.
 
 114 rows: 82 ok, 16 defect (13 defects), 14 refused, 2 unsettled (PST090, PST171). Commits 921449849, 3583ca8c4. Nothing corrected.
 
@@ -146,3 +153,20 @@ T0897 (3583ca8c4): RETURN. This was read only, nothing was run. Three of the fiv
   - The list `design/open-forms/procobol-statements.txt` (T0889, 446 lines) is not tied to these rows yet.
 - `.why` texts C1, DB7, RELEASE, MODE and MAX (PST062, 063, 123, 142, 044, 048) would match any message with that word; name words only the right refusal has.
 - Doubt: PST008 uses E1 as a data name and as a paragraph. Rename the paragraph so that the Java refusal is tested alone.
+
+## Review 2 (PASS)
+
+T0897 second look (af74bfc4d): PASS. Read only; the test counts are the author's.
+
+**Points of review 1:** 1, 2, 4 and 5 are met. PST102/108 have -2146/-2145, PST105 uses REF DATA, and the new sources carry their rows (Enterprise COBOL 6.4 p. 320 is the BY REFERENCE page). Point 3 is met in part: PST084/096 are split and the local search is recorded, but the web was not searched (the entry says so), and ORA-01008/01006 were measured for EXECUTE IMMEDIATE of PL/SQL, not for this EXECUTE USING. No block: the refusal is already on main.
+
+**New rows:** right by their pages (Error Messages 19, 154-2, 154-3, 154-7; 10.2, 58-6, 58-7; guide 10.2 and 19). PST072 as `refused` is right: 19, E.14 closes the cursor, and no page we hold says what the FETCH gives (USQ077).
+
+**What it breaks:** nothing found. No product code changed, the merge of main lost no test of `oracle.rs`, and 129 rows = 89 + 25 + 13 + 2. The 116 database rows were not rerun as a whole after PST072 changed; the batch test covers that.
+
+**May follow (for the tasks, not this commit)**
+- PST084/096: web search, measure an INSERT with too few and too many binds, and register the point. It is a plain "not supported" text without a USQ code, so no policy level applies.
+- Defect 14 also touches USQ027: inventory, `docs/unspecified-behaviour.md`, `sql/cases.rs:3686`.
+- Defects 15 to 18 also change the "What is refused, as the manuals do not tell it" list in `docs/using/input/sql.md` (en, zh, ja). The task file names `sql.md` only for 14.
+- PST113 (defect 17): COUNT = 0 is accepted today, so correcting it gives existing programs -2148. The report and the guide must say so.
+- Task file: defects 1 and 13 still cite 12-9 and 2-2/3-10; take the pages from the table.

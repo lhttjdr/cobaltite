@@ -24,6 +24,7 @@ cobaltite test [-<运行器选项>]... <测试套件> [<其他源文件>]...
   所以 WORKING-STORAGE 和 RETURN-CODE 保持之前的调用留下的值（HRLHLHCLANU020）。
 - 测试用例在返回码为 0、并且没有单元测试例程报告失败时通过（GUID-338FFB06、GUID-530BEEE6）。
   `GOBACK RETURNING` 只给出这一次调用的返回码（HRLHLHPDF907）；`MOVE … TO RETURN-CODE` 则会保留到拆卸。
+- 套件由运行器调用，所以 `GOBACK RETURNING` 所指的不是[运行的状态](../using/status.md)：返回码是对它进行 `MOVE` 得到的值，与没有 `GIVING` 的 `CALL` 相同（HRLHLHPDF804），不是 `COMP-5` 的数据项也一样。不论 `RTNCODE-SIZE` 是什么，它的大小与地址相同。不是数字的字符或地址使测试用例以错误结束。`EXIT PROGRAM` 也返回运行器。三种运行方式都如此（测试 `a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06`）。
 - 测试用例按源文件中的顺序运行；没有页面说明顺序。
 - 内置 `mfunit.cpy`，其中有各前缀、例程的名字和 `MFU-PASS-RETURN-CODE`。不带 `--project` 时，
   `cobaltite test` 会加上 `--dialect MF` 和 `--preprocess`。
@@ -125,8 +126,8 @@ Cobaltite 自己的 `--coverage[=<file>]` 和 `COBALTITE_COVERAGE` 统计每个�
   （`http://web.archive.org/web/<capture>id_/https://www.microfocus.com/documentation/visual-cobol/vc90/EclUNIX/<page>`，
   每个都在 `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` 中），其中也没有这些：它们说的与日文页面相同，
   GUID-338FFB06 说运行到结束、没有调用表示失败的例程或返回码为零的测试用例算作通过，GUID-5C286FF5 和 GUID-82574520
-  使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值（2026-12-18）。其余 17 个没有被保存。
-- 同样的内容，2026-12-22 又通过 docs.rocketsoftware.com 的搜索查了 Visual COBOL 和 Enterprise Developer 7.0 至 12.0 的英文和日文页面（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
+  使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值。其余 17 个没有被保存。
+- 同样的内容又通过 docs.rocketsoftware.com 的搜索查了 Visual COBOL 和 Enterprise Developer 7.0 至 12.0 的英文和日文页面（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
   - 12.0 的 GUID-F0EE10E3 仍然只有通过或出错的测试用例；
   - GUID-82AD0B05 使用 `MFU-FAIL-RETURN-CODE` 但没有给出值；
   - 没有页面给出失败的测试用例的 Status 行或 `<failure>` 元素。7.0 至 9.0 的 Jenkins 示例只显示控制台：`Completed test case : … - Failed`。

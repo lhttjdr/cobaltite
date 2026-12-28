@@ -11,10 +11,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 | End of the program text of variable format | ◐ column 250, in bytes. GC ✔: text after it ignored (cobc 3.2, measured); MF ◐: text after it refused, as its pages give only the limit, "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999, `OBGYGeKWSP4ZyaeXvNcpBQ`); IBM: refused, as its extended source format (area B to column 252, SC28-3117-01, p. 45) is not supported, and so is `SRCFORMAT` in a `PROCESS` or `CBL` statement (SC28-3118-01, p. 284); other dialects refused. A character across column 250 is not executed ([input.md](../../using/input/README.md#the-encoding-of-the-source)) |
 | Continuation of a literal with multibyte characters | IBM ✔ refused, also a DBCS literal (SC28-3117-01, p. 48; of DBCS characters, SC27-8713-03, p. 58); MF ✔ continues a mixed literal (HRLHLHDBCS01S015, "This restriction has been removed") and refuses an N or G literal (HRLHLHDBCS01S012, HRLHLHDBCS01S013); GC continues all ([input.md](../../using/input/README.md#the-encoding-of-the-source)) |
 | Names which literals give, in an encoding of more than one byte a character | ◐ lowered as the characters of the literal in `--encoding`, as the program names: ENTRY (HRLHLHPDF902), EXTERNAL, METHOD-ID (HRLHLHOOXT07), the file of a class, MAP, a national CALL name, MAPNAME (HRCDRHCDIR8X; refused for a name beyond ASCII of more than 8 bytes, as no page tells whether it counts characters or bytes); the 127 bytes of an entry point name counted in that encoding (HRPGRHPROG03); bytes which are no character refused. `cobaltite run` reads the names of CALL, CANCEL, INVOKE, ASSIGN and environment variables at run time in it and refuses bytes of no character (BKFHFHNAMEU002); on UNIX file names and the names and values of environment variables go to the system as the bytes of the program, on Windows as characters. So are the names of EXEC CICS commands, such as `LINK PROGRAM`, `FILE`, `QUEUE` and `MAPSET` ([cics.md](../../execution/cics.md#values-and-characters)), and what CICS puts into the data: the texts of `cics` of the description and the names which `ASSIGN PROGRAM`, `RETRIEVE` and the EIB give, in the bytes of that encoding, a character without one code in it refused. So are these texts of the description ([input.md](../../using/input/README.md#texts-of-the-description)): the values for `ACCEPT` (HRLHLHPDF801), `parm`, `parameters`, what `calls` set by CALL (HRLHLHPDF902) and `LINK`, `environment` (HRLHLHPDF80D), `arguments`, the messages of `communication`, the request of `cics.web` which `WEB EXTRACT` gives (HRRHCAPISE0I), the texts of `ims` (segments and messages) and the `keys` typed for `ACCEPT` on the screen; Java puts `parm` and `parameters` in that encoding too, refusing the same characters with the same messages; the names of DL/I are compared as bytes of ASCII, and others name nothing ([dli.md](../../execution/dli.md#how-it-works)). Compiled programs do the same, and so do both with the names in the area of a CD (atcomm), refusing one which does not fit in 12 bytes of the encoding. So does Java, with the names which the class library takes in data and the variables which the program sets, but refuses on UNIX a part of a file name beyond ASCII which goes to the file system after the filename mapping where the JVM would give other bytes, and a name with a character of more than one code where it would need the bytes (see [Translating to Java](README.md#translating-to-java)). Java refuses every program with a CD, naming the CD, so it reads no name of one in any encoding (atcomm; `tests/communication.rs` of cobaltite-java). `--started-by` and `COBALTITE_STARTED_BY` count 12 characters, and the bytes of the encoding when the area is filled ([communication.md](../../execution/communication.md#running-a-program)). ◐, as Java only refuses the names in a CD and does not do them ([input.md](../../using/input/README.md#the-encoding-of-the-source)) |
-| Characters with two codes of the encoding in literals (Shift_JIS ≒ X'8790'/X'81E0', 纊 X'ED40'/X'FA5C') | ✔ the interpreter, compiled programs and Java keep the code of the source in alphanumeric literals (VALUE, 88, MOVE, comparisons, DISPLAY, WRITE, `ALL`, 78 constants), through continuation, COPY and REPLACING; the two codes are two characters (GUID-8D8BB85B, HRLHLHDBCS0ZU902). The graph of `analyze` has `bytes` for such a statement ([graph-export.md](../../ai/graph-export/README.md#characters-with-two-codes)). Refused: text not read from a file, a code which is not known, national literals with such a character (HRLHLHCLANU014F003). ◐ only for the text of EXEC SQL: the interpreter and compiled programs send the code of the source to Oracle (T0279), while Java sends the character, which a database of another character set converts the code to as well, and refuses such a statement at a database of the set of NLS_LANG, tested at one in JA16SJIS by tests/oracle-sjis (static-8790, dynamic-8790; [input.md](../../using/input/sqlca.md#the-same-character-set-as-the-database)); `CALL "SQLGLS"` gives the code of the source in the interpreter, compiled programs and Java (T0300, Pro\*COBOL Programmer's Guide 10.2, 8-16), and so does ORASTXTC of the ORACA (T0315, 19, 8.4.5.8); ORASFNMC has the name of the file in the bytes of the encoding of the source, and is not known when the name has such a character (T0319, 19, 8.4.5.9) |
+| Characters with two codes of the encoding in literals (Shift_JIS ≒ X'8790'/X'81E0', 纊 X'ED40'/X'FA5C') | ✔ the interpreter, compiled programs and Java keep the code of the source in alphanumeric literals (VALUE, 88, MOVE, comparisons, DISPLAY, WRITE, `ALL`, 78 constants), through continuation, COPY and REPLACING; the two codes are two characters (GUID-8D8BB85B, HRLHLHDBCS0ZU902). The graph of `analyze` has `bytes` for such a statement ([graph-export.md](../../ai/graph-export/README.md#characters-with-two-codes)). Refused: text not read from a file, a code which is not known, national literals with such a character (HRLHLHCLANU014F003). ◐ only for the text of EXEC SQL: the interpreter and compiled programs send the code of the source to Oracle, while Java sends the character, which a database of another character set converts the code to as well, and refuses such a statement at a database of the set of NLS_LANG, tested at one in JA16SJIS by tests/oracle-sjis (static-8790, dynamic-8790; [input.md](../../using/input/sqlca.md#the-same-character-set-as-the-database)); `CALL "SQLGLS"` gives the code of the source in the interpreter, compiled programs and Java (Pro\*COBOL Programmer's Guide 10.2, 8-16), and so does ORASTXTC of the ORACA (19, 8.4.5.8); ORASFNMC has the name of the file in the bytes of the encoding of the source, and is not known when the name has such a character (19, 8.4.5.9) |
 | Other formats, such as COBOLX of GnuCOBOL | ✘ |
 | Conditional compilation: `>>IF`, `>>EVALUATE`, `$IF` | ✔ |
-| The `$` of a line of `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` | MF ✔ column 7 in fixed and variable format, column 1 in free format; elsewhere refused, also after a tab or in a copybook (HHBUCHCOMP08 of Visual COBOL 11.0; HRLHLHCOMP0J of Enterprise Developer 2.1; qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). GC ◐: ✔ also further right in fixed and variable format (cobc 3.2, measured); an indented line of free format is refused, outside blocks of `EXEC SQL`, though cobc 3.2 runs it as a directive: reading it needs directive parsing which knows those blocks (T0457). For MF and without a dialect such a line is refused too. See [input.md](../../using/input/README.md#directives-of-micro-focus) |
+| The `$` of a line of `$SET`, `$IF`, `$ELSE`, `$END`, `$DISPLAY` | MF ✔ column 7 in fixed and variable format, column 1 in free format; elsewhere refused, also after a tab or in a copybook (HHBUCHCOMP08 of Visual COBOL 11.0; HRLHLHCOMP0J of Enterprise Developer 2.1; qEqyn_rdUHZxTI1S~ofKyA of Visual COBOL 12.0). GC ◐: ✔ also further right in fixed and variable format (cobc 3.2, measured); an indented line of free format is refused, outside blocks of `EXEC SQL`, though cobc 3.2 runs it as a directive: reading it needs directive parsing which knows those blocks. For MF and without a dialect such a line is refused too. See [input.md](../../using/input/README.md#directives-of-micro-focus) |
 | `COPY` with `PREFIXING`, `SUFFIXING` and `JOINING` | ◐ by the manual of Micro Focus (HRLHLHCOMP02 of Visual COBOL 11.0), not compared with the compiler ²³ |
 | Conditional precompilation of Pro\*COBOL: `EXEC ORACLE DEFINE`, `IFDEF`, `IFNDEF`, `ELSE`, `ENDIF` | ◐ each on a line of its own, as a directive ²⁴ |
 | Lines with `$` in column 1 inside `EXEC SQL` ... `END-EXEC`, as `$IF` of PL/SQL, with Pro\*COBOL | ✔ part of the block, not directives of Micro Focus, as Pro\*COBOL takes the block before the compiler reads the program (Pro\*COBOL Programmer's Guide 10.2, p. 1-1). Outside the blocks, and with OpenESQL or no precompiler, they are directives as before; the pages of OpenESQL are silent on them inside a block (test `dollar_lines_in_blocks_of_pro_cobol`) |
@@ -164,7 +164,7 @@ A scan of a whole repository with `check` (also `layout`, `flow` and `uses`) loo
 threads as there are CPUs, or as `--jobs` says. What it shows is the same with any number, in the order of the
 files.
 
-Measured on the machine of the tests (128 CPUs) on 2026-12-20, with a made-up repository of 1,000 Pro\*COBOL
+Measured on the machine of the tests (128 CPUs), with a made-up repository of 1,000 Pro\*COBOL
 programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000 3000`):
 
 - 104 shared copybooks (100 of records, 4 of paragraphs), copied with `REPLACING`;
@@ -178,7 +178,7 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
-The memory was measured again on 2026-12-21 with the same corpus, after the memory steps in
+The memory was measured again with the same corpus, after the memory steps in
 [performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
 machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
 `scan_mem`, was 39.0 MB.
@@ -199,8 +199,7 @@ machine busy with other tests); the output was the same. One file of 3,000 lines
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
-- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
-  steps of 2026-12-21, [performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21)), so the peak memory grows with the number of threads.
+- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines ([performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21)), so the peak memory grows with the number of threads.
 - `analyze` (the graph export, docs/ai/graph-export/README.md) on 100 of these programs, 3,000 lines each:
 
   | | Time | CPU | Peak memory | Written |
@@ -252,7 +251,6 @@ first depends on the dialect:
 **With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
 when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**
 
-- This changed: the folder of the program used to come first for every dialect.
 - Where a copybook is missing, or a built-in one is taken, but a file of its name is next to the
   program, the message names the folders which were looked in and tells why that file is not
   taken.
@@ -262,7 +260,7 @@ when Cobaltite runs from that folder, or when the folder is one of the copybook 
 **GnuCOBOL: the first folder.** Cobaltite follows what cobc 3.2 does, which differs from its
 guides; for GnuCOBOL that is the baseline, as for executing programs.
 
-- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
+- cobc 3.2.0, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
   folder above `main`, it did not find a copybook next to `T.cbl`, but found one in the current
   folder.
 - The guides say "the folder in which the program being compiled resides": 7.1.8 of the
@@ -314,9 +312,27 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - Refused from 2.3 Update 2 on, with its page named: a folder with any other environment variable, as the page says that an environment variable cannot be its parameter; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.
 - NOCOPYPATH: the page does not tell whether the compiler then looks in COBCPY again or in no folder. A copybook which the two readings find in other files is refused.
 
+**COPYDIR gives folders which are looked in before those of COPYPATH, from 11.0 on, and without a version** (nge1742953117033): each `COPYDIR"folder"` adds one to the list, in the order given, and NOCOPYDIR empties it.
+
+- The folders of COPYPATH, or of COBCPY without it, are still looked in, after the list ("in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"; mtq1742953117195).
+- `$SET COPYDIR"folder"` may stand anywhere in the source and counts for the `COPY` statements after it ("$SET: Any"). It can be given outside the source too, as the other directives.
+- A relative folder is of the current folder of the compiler, as for COPYPATH. A folder with spaces is in the quotes of the directive, `COPYDIR"/u/my copy"`. One which is not there is passed over.
+- A name with a folder is not looked for in them, as in no other folder of a list (HHBUCHCOMP0D).
+- OpenESQL's `EXEC SQL INCLUDE` looks in them as `COPY` does (HRDBRHESQL0J); that of Pro\*COBOL does not.
+
+No page places COPYDIR against the other folders ([search record](../../evidence/micro-focus.md#mf-copydir)). A `COPY` for which the answer matters is refused, and the message names both files:
+
+| Not told | Taken | Refused |
+| --- | --- | --- |
+| Whether the list comes before the folder of the program and the copybook paths, or only before COPYPATH and COBCPY | The copybook is in one of them alone, or both are the same file | They have different files |
+| Whether the library of `COPY X OF LIB` is a folder under those of COPYDIR | No folder of COPYDIR has `X` or `LIB/X`, or it is the same file either way | One has it, and it would not be the same file either way |
+| Whether `COPYSEARCH"RM"`, which looks in the current folder, looks in them | No folder of COPYDIR has it, or the same file | One has it, and the current folder none or another file |
+
+Refused where the directive stands: a `$` in the folder, as its page does not tell whether an environment variable can be there; more than one folder (`COPYDIR"a;b"`), as it "Specifies a single directory"; none (`COPYDIR""`); and COPYDIR and NOCOPYDIR before 11.0, which do not have them.
+
 **GnuCOBOL: the current folder, `-I` in its order, then COBCPY in its order**, each folder with all its extensions before the next. With a library, it is a folder under those of COBCPY too.
 
-- cobc 3.2.0, 2026-12-25, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.
+- cobc 3.2.0, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.
 
 **Extensions.** For a name without one, each dialect tries these, in this order:
 
@@ -335,7 +351,7 @@ A project which does not set `extensions` has `cpy` and `copy` as those of copyb
 
 The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 
-- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
+- cobc 3.2.0, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
   in the folder of `T.cbl`, with copybooks there and in `../lib`.
 - The guides give the same extensions in the same order, but the name as it is last: 7.1.8
   "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
@@ -363,7 +379,7 @@ Enterprise COBOL 6.4).
 
 Evidence for GnuCOBOL:
 
-- cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy` in
+- cobc 3.2.0 on Linux, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy` in
   its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
 
 Evidence for Micro Focus:

@@ -31,7 +31,30 @@ pub struct Journal {
     first: u64,
     /// Keeps others from using the same one. The file itself cannot be locked,
     /// as Windows would not let it be replaced.
-    _lock: File,
+    _lock: Lock,
+}
+
+/// Given back when it is dropped, not only by closing the file: the lock belongs to the open file, and a process
+/// which another thread starts has that one too until its program is there. The lock would stay as long, and a
+/// service which is started again at once would be told that another one uses the journal.
+struct Lock(File);
+
+impl Lock {
+    fn of(journal: &Path) -> Result<Lock, String> {
+        let failed = |e: io::Error| format!("{}: {e}", journal.display());
+        let file = OpenOptions::new().create(true).write(true).truncate(false).open(with(journal, ".lock")).map_err(failed)?;
+        match file.try_lock() {
+            Ok(()) => Ok(Lock(file)),
+            Err(TryLockError::WouldBlock) => Err(format!("{}: another service uses this journal", journal.display())),
+            Err(TryLockError::Error(e)) => Err(failed(e)),
+        }
+    }
+}
+
+impl Drop for Lock {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
 }
 
 impl Journal {
@@ -39,12 +62,8 @@ impl Journal {
     /// only these. The second one tells if something in it was not complete.
     pub fn open(path: &Path, engine: &mut Engine) -> Result<(Journal, Option<String>), String> {
         let failed = |e: io::Error| format!("{}: {e}", path.display());
-        let lock = OpenOptions::new().create(true).write(true).truncate(false).open(with(path, ".lock")).map_err(failed)?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Err(format!("{}: another service uses this journal", path.display())),
-            Err(TryLockError::Error(e)) => return Err(failed(e)),
-        }
+        // Each of the errors below gives it back too.
+        let lock = Lock::of(path)?;
         let bytes = match fs::read(path) {
             Ok(bytes) => bytes,
             Err(e) if e.kind() == io::ErrorKind::NotFound => Vec::new(),
@@ -184,4 +203,30 @@ fn checksum(bytes: &[u8]) -> u32 {
         table
     };
     !bytes.iter().fold(!0, |c, b| TABLE[((c ^ *b as u32) & 0xFF) as usize] ^ (c >> 8))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::Configuration;
+
+    /// A process which another thread starts has the open files of this one until its program is there, and with
+    /// them their locks. The journal can be opened again at once all the same.
+    #[test]
+    fn free_while_a_process_which_starts_has_the_lock() {
+        let folder = std::env::temp_dir().join(format!("cobaltite-journal-started-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("journal");
+        let configuration = Configuration::parse("format = 1", "mcs.toml", &folder).unwrap();
+        let open = || Journal::open(&path, &mut Engine::new(&configuration));
+        let (journal, _) = open().unwrap();
+        assert!(open().err().unwrap().contains("another service uses this journal"));
+        // The same open file, as such a process has it.
+        let theirs = journal._lock.0.try_clone().unwrap();
+        drop(journal);
+        drop(open().unwrap());
+        drop(theirs);
+        fs::remove_dir_all(&folder).unwrap();
+    }
 }

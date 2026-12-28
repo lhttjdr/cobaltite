@@ -537,7 +537,7 @@ Enterprise Developer 11.0 的“CICS サポート”页面（日文，[reference
   - 这时命令针对本系统：“in which case the resource to be accessed is assumed to be on the local system”（ASSIGN，dfhp4_assign），“unless the SYSID option names the local system”（function shipping，dfht124），`LINK` 则是“CICS ignores the name”（dfhp4_link）。
   - 其他系统是 `SYSIDERR`，除非 `cics.systems` 描述了它：这时文件和队列的命令被传送到那里，见[功能传送](#function-shipping)。`cics.conditions` 可以为这样的命令给出别的条件。
 - 页面没有列出 `DEQ` 的 `UOW`、`GET CONTAINER` 的 `BYTEOFFSET`、`READNEXT`、`READPREV` 和 `REWRITE` 的 `NOSUSPEND`，以及 `GETMAIN` 的 `EXECUTABLE`。对 IBM，Cobaltite 按 CICS 的 API 参考处理它们；对 Micro Focus 则拒绝（报错）（见 [CICSECM 的 FUNCTION 和 OPTION](#cicsecm-的-function-和-option)）。
-- Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。这是 T0467 和 T0136。
+- Enterprise Developer 支持许多在这里被拒绝的选项，还有一些命令。页面说受支持的命令约有 220 个，这里执行其中的 79 种形式。
   - 选项，例如 `LINK` 和 `CANCEL` 指向描述中远程系统的 `SYSID`、`SEND MAP` 的 `SET`、容器数据的转换、`ADDRESS ACEE`，以及 `ASSIGN` 中关于屏幕的选项。前三项 CICS 怎么做见[下文](#five-options-of-enterprise-developer)。
   - 命令，例如资源的 `INQUIRE` 和 `SET`。
 - 语法把 `FEPI`、`GDS` 和 `TRACE` 作为命令接受，因为 Enterprise Developer 的页面有它们；运行时它们会被拒绝。
@@ -617,7 +617,7 @@ API 参考读的是 CICS TS 5.3 的 PDF（SC34-7402-00），引文注明 6.x 的
 - 可以做的：`SET` 之后对该页做 `SEND TEXT MAPPED`（Enterprise Developer 支持，HRRHCAPIAS09），作为一次往返，前提是解释器拒绝读取页面字节的程序。
 
 <a id="conversion-of-containers"></a>
-容器的转换。代码页、`CONVERTST(NOCONVERT)` 以及 CCSID 不变的数据都会执行；CCSID 会改变的数据被拒绝，因为那需要没有任何页面给出的转换表，UTF-16 的 CCSID 1200、1201 和 1202 之间除外。区域的 CCSID 是描述中 `cics` 的 `ccsid`（2026-12-22 决定）；需要它而它未设置的命令被拒绝，消息会指出这个设置。
+容器的转换。代码页、`CONVERTST(NOCONVERT)` 以及 CCSID 不变的数据都会执行；CCSID 会改变的数据被拒绝，因为那需要没有任何页面给出的转换表，UTF-16 的 CCSID 1200、1201 和 1202 之间除外。区域的 CCSID 是描述中 `cics` 的 `ccsid`；需要它而它未设置的命令被拒绝，消息会指出这个设置。
 
 - 代码页：`FROMCODEPAGE` 和 `INTOCODEPAGE` 接受“an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)”，并且“CICS converts the IANA name into a CCSID”（PUT CONTAINER dfhp4_putcontainerchannel，GET CONTAINER dfhp4_getcontainerchannel）。
   - 名字是“CICS-supported conversions”（dfht8kn，Intercommunication Guide 5.3，SC34-7415-00，第 35 章，表 33 到 69）中“IANA character set name”一栏的名字：例如 37 是 `ibm037`，819 是 `iso-8859-1` 和 `iso_8859-1`，1200 是 `utf-16`，1208 是 `utf-8`，1047 没有。

@@ -1,0 +1,26 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST125.
+      * PST125: CONNECT :USR-PWD with user/password in one host
+      * variable. Expected: connected as that user (G 10.2, 3-4, E-13).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 USR-PWD PIC X(19) VALUE "COBALTITE/COBALTITE".
+       01 WHO PIC X(12).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR-PWD END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "connect" E1.
+           EXEC SQL SELECT USER INTO :WHO FROM DUAL END-EXEC.
+           DISPLAY WHO ".".
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

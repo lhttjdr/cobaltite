@@ -15,12 +15,12 @@ For 3.0 to 11.0 no book is missing: the whole Language Reference in Japanese is 
 The Language References before 3.0. In all of them the syntax diagrams are GIF images, scans or drawings in a PDF, not text as in 3.0 on; those of 2.1 to 2.3 Update 2 are transcribed (each family names them, has a spec of its own for them, or says `before:`; below); of the others only nine pictures of level 12 are ([below](#pictures-of-level-12)):
 
 - `MF:LEVEL-1`: LEVEL II COBOL, the Language Reference in two scans (`level-ii-cobol/`: February 1984, May 1985). The OCR text of the diagrams is garbled.
-- `MF:LEVEL-2` to `MF:LEVEL-9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`), also not by the search with a browser of T0435 ([evidence](../../evidence/README.md#browser-search-t0435)). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
+- `MF:LEVEL-2` to `MF:LEVEL-9`: no Language Reference here, nor found in the archives searched (see the README of `reference/`), also not by a search with a browser ([evidence](../../evidence/README.md#browser-search-t0435)). Only the reserved words of levels 1 to 10, from the HP MPE/iX 5.0 reprint of COBOL for UNIX (`cobol-for-unix-hp-mpeix-5.0/`, a few pages).
 - `MF:OC-4.1` (level 10): `object-cobol-4.1/` has the chapters of the Language Reference (37 pages), with 210 of the 520 diagram images; `object-cobol-developer-suite-4.1.40/` 27 pages and 134 of 521 images; `object-cobol-4.1.20-unix/` 18 pages and 1 of 315; `object-cobol-developer-suite-4.2/` 7 pages.
-- `MF:NE-3.0`, `MF:NE-3.1`, `MF:SX-2.0`, `MF:SX-2.2` (level 11): `net-express-3.0/` 27 pages and none of the 525 images; `net-express-3.1/` 28 pages and 50 of 389; `server-express-2.0/` 28 pages and 68 of 390; `server-express-2.2-sp1/` 27 pages and none of the 389; `server-express-2.2-ja/` the whole Language Reference (118 pages, 544 pictures); `net-express-3.0-ja/` the whole Language Reference of Net Express 3.0 J in Japanese and its Additional Topics (PDFs of 678 and 171 pages with the diagrams drawn in them; their text has no Unicode map, so they are read as pages), not yet transcribed (T0438). The Language Reference of Server Express 2.0 J on amc has the same bytes as `server-express-2.2-ja/`, so it adds no pictures ([evidence](../../evidence/README.md#browser-search-t0435)).
-- `MF:NE-4.0`, `MF:NE-5.0`, `MF:NE-5.1`, `MF:SX-4.0-SP1`, `MF:SX-4.0-SP2`, `MF:SX-5.0` (level 12): `net-express-4.0/` 26 pages and 3 of 378 images; `net-express-4.0-ja/bklr.pdf` the whole Language Reference of Net Express 4.0 J in Japanese (741 pages, May 2003, with the diagrams; text as in 3.0 J), not yet transcribed (T0438); `net-express-5.0/` 418 pages, the images not here; `net-express-5.0-ja/lrpubb.pdf` (Japanese, 222 pages); `net-express-5.1-wp1/` the whole Language Reference (832 pages, the images as links to Rocket's site); `server-express-4.0-sp1/` the whole Language Reference (395 pages) with the diagram images its pages refer to; `server-express-4.0-sp1-ja/` the whole one in Japanese (119 pages, 432 pictures, 9 missing); `server-express-4.0-sp2/` in English and in Japanese (`classic/lr…`); `server-express-5.0/` 406 pages and 3 of 454 images; `server-express-5.0-ja/` and `server-express-5.1-ja/` the whole ones in Japanese (287 pages and 512 pictures each); `server-express-5.1-wp2/` the whole Language Reference (832 pages, the images as links).
+- `MF:NE-3.0`, `MF:NE-3.1`, `MF:SX-2.0`, `MF:SX-2.2` (level 11): `net-express-3.0/` 27 pages and none of the 525 images; `net-express-3.1/` 28 pages and 50 of 389; `server-express-2.0/` 28 pages and 68 of 390; `server-express-2.2-sp1/` 27 pages and none of the 389; `server-express-2.2-ja/` the whole Language Reference (118 pages, 544 pictures); `net-express-3.0-ja/` the whole Language Reference of Net Express 3.0 J in Japanese and its Additional Topics (PDFs of 678 and 171 pages with the diagrams drawn in them; their text has no Unicode map, so they are read as pages), not yet transcribed. The Language Reference of Server Express 2.0 J on amc has the same bytes as `server-express-2.2-ja/`, so it adds no pictures ([evidence](../../evidence/README.md#browser-search-t0435)).
+- `MF:NE-4.0`, `MF:NE-5.0`, `MF:NE-5.1`, `MF:SX-4.0-SP1`, `MF:SX-4.0-SP2`, `MF:SX-5.0` (level 12): `net-express-4.0/` 26 pages and 3 of 378 images; `net-express-4.0-ja/bklr.pdf` the whole Language Reference of Net Express 4.0 J in Japanese (741 pages, May 2003, with the diagrams; text as in 3.0 J), not yet transcribed; `net-express-5.0/` 418 pages, the images not here; `net-express-5.0-ja/lrpubb.pdf` (Japanese, 222 pages); `net-express-5.1-wp1/` the whole Language Reference (832 pages, the images as links to Rocket's site); `server-express-4.0-sp1/` the whole Language Reference (395 pages) with the diagram images its pages refer to; `server-express-4.0-sp1-ja/` the whole one in Japanese (119 pages, 432 pictures, 9 missing); `server-express-4.0-sp2/` in English and in Japanese (`classic/lr…`); `server-express-5.0/` 406 pages and 3 of 454 images; `server-express-5.0-ja/` and `server-express-5.1-ja/` the whole ones in Japanese (287 pages and 512 pictures each); `server-express-5.1-wp2/` the whole Language Reference (832 pages, the images as links).
 - `MF:SX-1.0` (its level no manual here names): `server-express-1.0/` 22 pages of the Language Reference and none of its 340 images. Server Express 2.0.11 SP1: 27 pages and 112 of 389 images.
-- `MF:LEVEL-13` to `MF:LEVEL-15`: no Language Reference here, nor found in the archives searched, also not by the search with a browser of T0435 ([evidence](../../evidence/README.md#browser-search-t0435)).
+- `MF:LEVEL-13` to `MF:LEVEL-15`: no Language Reference here, nor found in the archives searched, also not by a search with a browser ([evidence](../../evidence/README.md#browser-search-t0435)).
 - `MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3` (levels 16 to 18): the whole Language Reference in Japanese (436, 436, 428, 425 and 425 pages), and Enterprise Developer 2.1 in English (886 files). Of the 592 specifications of diagrams of 3.0, 267 have in all five the same image bytes as 3.0, 16 another image, and the rest are on pages which 2.x does not have or images which it names but are not here.
 - `MF:VC-2.3-U1`, `MF:VC-2.3-U2` (level 18; `MF:LEVEL-18` stands for VC-2.3-U2): the Language Reference in Japanese of Enterprise Developer 2.3 Update 1 and 2 and of Visual COBOL 2.3 Update 2 (456, 457 and 464 pages; `enterprise-developer-2.3-u1-ja`, `enterprise-developer-2.3-u2-ja`, `visual-cobol-2.3-u2-ja`, [evidence](../../evidence/micro-focus.md)). Most pages show the pictures of 2.3, some those of 3.0, which the specs of 3.0 name; where the grammar needs it, its marks name the product, as `MF<VC-2.3-U1` ([strict-mode.md](strict-mode.md#micro-focus-2x)).
 
@@ -195,7 +195,7 @@ The boxes of the file description of the report writer and of `CODE` (HRLHLHRWRI
 Not changed:
 
 - `ZEROS` of `BLANK WHEN` in a report group has `OSVS` and `MF` but not `VSC2`, and no dialect of FLAG with `VSC2` has the report writer.
-- The formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused. What the two set and enable, by version, and what keeps them refused: [evidence](../../evidence/micro-focus.md#mf-dialect-rm-bs2000) (T0592).
+- The formats of RM/COBOL and BS2000 are those of `DIALECT"RM"` and `DIALECT"BS2000"`, which are refused. What the two set and enable, by version, and what keeps them refused: [evidence](../../evidence/micro-focus.md#mf-dialect-rm-bs2000).
 - A name without `FUNCTION` is a function only after the `REPOSITORY` paragraph names it, so without one it stays a data name (HRLHLHCLAN30IMG).
 
 ### Images under other headings
@@ -280,7 +280,7 @@ Taken from the older diagrams for Micro Focus:
 - `ADD` without `TO` before `GIVING`: `lrpdf807` of 3.0 and 4.0 boxes "... TO" ANS85 OSVS, so leaving it out is of the standard of 1974, and the rules of all versions add up the operands before `GIVING`.
 - `CALL [... AS] NESTED` and `CALL ... AS` a prototype (`lrpdf829` of 3.0, ISO2002 MF).
 - `SHARING WITH READ ONLY` (`lrpdf206` to `209` of 3.0; not in 4.0 and later).
-- The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division too, only after the identification or the environment division (2026-12-25, T0485): a program with no header at all before its entries would start at any wrong entry.
+- The header of the working-storage section left out where it comes first after `DATA DIVISION`, at levels 20 and 21 (GUID-CDE1F36E of 5.0 to 7.0 boxes its brackets MF, as those of `DATA DIVISION` and `FILE SECTION`). Without the header of the division too, only after the identification or the environment division (2026-12-25): a program with no header at all before its entries would start at any wrong entry.
 - In a method, both headers left out, the entries right after `METHOD-ID` and `LOCAL-STORAGE SECTION` after them, at levels 10 (Object COBOL 4.1), 20 and 21. The evidence for level 10 is the class library of Personal COBOL 1.1 (guibase.cbl, method "ConvertErrorCode"); lrcpro03 of Object COBOL 4.1 does not box the header. Without `LOCAL-STORAGE SECTION` after them, such entries are the local data items of managed COBOL. A constant (78) can be the first entry where the header is left out.
 
 Not taken:
@@ -304,7 +304,7 @@ Before level 21:
 Before level 20:
 
 - `SYMBOLIC CHARACTERS` only, `NUMERIC SIGN` without `LEADING` and without `CHARACTER`, no `XML-SCHEMA` (`lrpdf204`, HRLHLHPDF205 of 3.0);
-- no literal after `FROM` in `RELEASE` and in `REWRITE` of a record (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); `REWRITE` of a collection takes one from level 16, as its `KEY` literal: the example of GUID-54161CCB has it from 2.1 on, COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form, and the JVM COBOL reference of 2.3 on draws it (GUID-7FC564F6), though the picture of 2.1 to 2.2 Update 2 does not (T0531, T0536);
+- no literal after `FROM` in `RELEASE` and in `REWRITE` of a record (lrpdfb11, lrpdfc40, lrpdfc02, lrpdfc03); `REWRITE` of a collection takes one from level 16, as its `KEY` literal: the example of GUID-54161CCB has it from 2.1 on, COBCH1644 of 2.2 to 2.2 Update 2 (GUID-CE0C473B) names it the correct form, and the JVM COBOL reference of 2.3 on draws it (GUID-7FC564F6), though the picture of 2.1 to 2.2 Update 2 does not;
 - in `METHOD-ID` no `SYNC`, `STATIC`, `EXTENSION`, attribute clause or `USING`, and the access modifiers, `FINAL` and `ABSTRACT` only after `IS` (lrpdf109).
 
 Kept at level 19, although lrpdfx03 of 3.0 and 4.0 does not draw them:
@@ -516,7 +516,7 @@ The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS 
 
 Transcribed: 298 of 300 (99.3%, 2026-12-18), as the test prints it.
 
-The Language References of 3.1 to 3.4, 4.1 and 5.1.1 are in `reference/ibm/` too (3.1, 3.3 and 5.1.1 since T0435), but their diagrams are not transcribed, so the rows of 3.x, 4.1 and 5.1 of the versions table do not rest on them (T0439).
+The Language References of 3.1 to 3.4, 4.1 and 5.1.1 are in `reference/ibm/` too, but their diagrams are not transcribed, so the rows of 3.x, 4.1 and 5.1 of the versions table do not rest on them.
 
 ### How the diagrams were found
 
@@ -697,15 +697,15 @@ The denominator is 275:
 
 The lists in `lists/acucobol/` have one file a chapter (chapter 6 in three), and all 275 rows are `syntax`. Underlined words are required and other upper-case words optional; this is read from the page images, as the text of the PDF does not have the lines.
 
-Versions: the formats are transcribed from one version of the manual, and the dialect `ACU` has no versions, so nothing is reported by version. The Reference Manuals of 9.2.5, 10.0, 10.0.1 and 10.2 are in `reference/acucobol/` too (since T0435), but are not yet compared with these formats (T0439); until then each row stands for 8.1.3 to 10.2 by the release notes:
+Versions: the formats are transcribed from one version of the manual, and the dialect `ACU` has no versions, so nothing is reported by version. The Reference Manuals of 9.2.5, 10.0, 10.0.1 and 10.2 are in `reference/acucobol/` too, but are not yet compared with these formats; until then each row stands for 8.1.3 to 10.2 by the release notes:
 
 - The release notes of extend 9.0 to 10.2 change none of its formats, so each row is of 8.1.3 to 10.2.
-- They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second (T0019).
+- They add syntax which the manual has no format of: `DISPLAY ... UPON ENVIRONMENT-VALUE` (9.0, ECN-3984), `$` in place of `FUNCTION` (10.2, ECN-4489), and the functions `TRIM`, `COUNT-LEADING` and `COUNT-TRAILING` (10.2, ECN-4490). The grammar has the first for `ACU`, not yet the second.
 - There are no release notes of 11.0 here, only its Appendix F.
 
 ### What the specs take
 
-210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are these (T0019):
+210 specs pass in full. Of the 4250 sentences, 2777 are taken (65.3%); each of the other 1473 is a `known:` line which names what the grammar lacks, with its page. Most of them are the graphical statements and phrases (`MODIFY`, `INQUIRE`, `DESTROY`, `CREATE`, the windows and controls of `DISPLAY` and `ACCEPT`, the controls of the screen section, `USAGE HANDLE OF`); the smaller gaps are these:
 
 - `RECORD-POSITION OF` (p. 5-19) and `IS SPECIAL-NAMES` (p. 5-45);
 - the `PROCEDURE` phrase and `POSITION` of a screen entry (pp. 5-115, 5-117);

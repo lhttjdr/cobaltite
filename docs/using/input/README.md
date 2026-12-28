@@ -92,9 +92,9 @@ The columns of fixed and variable format count bytes of the encoding of the sour
 - Micro Focus: FLAGEUC, message 1092, a Shift_JIS katakana of half width expands to two bytes in EUC and moves the source code (Visual COBOL 8.0, HRCDRHCDIRCH); a line of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
 - IBM: a column is "a byte position within a print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
 - GnuCOBOL: cobc 3.2 counts bytes, measured with `-std=default`, `mf`, `ibm`, `cobol85`, `cobol2002`, `cobol2014`, `rm`, `mvs`, `bs2000`, `xopen`, `ibm-strict`, `mf-strict` and `rm-strict`, and in variable format (`-fformat=variable`).
-- Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
+- Pro\*COBOL: bytes, as the user decided (see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
 - Copybooks of `COPY` and members of `EXEC SQL INCLUDE` are counted as the program is. So is variable format, whose columns 1 to 6 and 7 are the sequence number and the indicator as in fixed format.
-- UTF-8 (since 2026-12-22): MF, IBM and GC count its bytes too, not characters and not the widths of Koopa ([evidence.md](../../evidence/README.md#utf8-source-columns)):
+- UTF-8: MF, IBM and GC count its bytes too, not characters and not the widths of Koopa ([evidence.md](../../evidence/README.md#utf8-source-columns)):
   - Micro Focus, on indirect evidence (◐): no page gives the unit of a column of fixed format in a UTF-8 source. Its only measure of a Unicode source line is "256 bytes of source when represented in UTF8 encoding" in free format (Visual COBOL 12.0, `qEqyn_rdUHZxTI1S~ofKyA`; `HRLHLHINTR01U008` from 3.0), and its glossary makes a column the storage of one character of USAGE DISPLAY (`UlZubuEfG3a7MzmmzMWEYg`).
   - IBM: COBOL for Linux on x86 1.2 compiles in the code page of the locale, UTF-8 among them (SC28-3118-01, pp. 201 and 205), and a column is "a byte position" (SC28-3117-01, p. 648). Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353).
   - GnuCOBOL: cobc 3.2 counts bytes of UTF-8 with `-std=default`, `mf` and `ibm`, in fixed and variable format (measured).
@@ -162,7 +162,7 @@ A character which the encoding of the source has more than one code for keeps, i
 
 - For Micro Focus the two codes are two characters: DBCS characters are compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and a literal is not converted while RUNTIME-ENCODING is the encoding of the source (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2). So `MOVE '≒'` of X'8790' does not equal a literal of X'81E0'.
 - The reader records the code of each such character by its place, in the source and in every copybook; a literal takes those of its own tokens, through continued literals, COPY and COPY REPLACING. One literal may have both codes.
-- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered (T0273).
+- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered.
 - The graph of `analyze` tells the two codes apart: a `Statement` whose text has a code which encoding the text does not give has `bytes`, the hex of the text as the source has it ([graph-export.md](../../ai/graph-export/README.md#characters-with-two-codes)).
 - Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
 - Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
@@ -275,7 +275,7 @@ A name which a literal gives is the characters of the literal in the encoding of
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus: with `PREPROCESS(BASIS)` from outside the source, the file parsed is an edit control file, and what is compiled is its edit of the subject program which its first line names (T0484).** Its `INSERT` and `DELETE` statements edit that program by the sequence numbers in columns 1 to 6. The result goes on as any source, through `COPY`, `REPLACE` and the directives, and each line keeps its own file and line for the messages.
+**Micro Focus: with `PREPROCESS(BASIS)` from outside the source, the file parsed is an edit control file, and what is compiled is its edit of the subject program which its first line names.** Its `INSERT` and `DELETE` statements edit that program by the sequence numbers in columns 1 to 6. The result goes on as any source, through `COPY`, `REPLACE` and the directives, and each line keeps its own file and line for the messages.
 
 - The pages: The BASIS Mechanism, The BASIS Statement, The DELETE Statement and The INSERT Statement (HRLHLHCOMP0C to 0F of Enterprise Developer 2.1 to 11.0; VXx5lDb2L5_aJr7hhpO9UQ, vTyNVv4vLDFqVfCDM8LkGA, XgQvFVBOD_q4sctJW7NFmA and Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0), and Sequence Numbers (HRLHLHCPRO01U979).
 - `BASIS` is the first line. Each statement starts in columns 1 to 66, after an optional sequence number in columns 1 to 6 followed by a space; the identification area is not read.
@@ -332,7 +332,7 @@ A value has to fit: it is an error if characters or digits would be lost. `{ hex
 gives the bytes as they are for any item, and needs exactly as many as that has.
 
 <a id="digits-of-numbers"></a>
-A number keeps all the digits which are written, up to 38, and is refused otherwise (T0653).
+A number keeps all the digits which are written, up to 38, and is refused otherwise.
 
 - With a point or an exponent: `9223372036854775808.0`, `123456789.123456789`, `1.25e1`. Zeros at the end count for nothing, so `12.50` is 12.5.
 - An integer without a point has the 64 bits of TOML. A larger one is refused with its line; write it with `.0` at its end.
@@ -1050,6 +1050,7 @@ A run which ends with exit code 3 and one of these messages:
 | `as its RELATIVE KEY has another number` | no manual tells whether the `RELATIVE KEY` of a relative file has the number of the locked record after `READ NEXT`. If the program does not use the item then, add `--unspecified UFI037=unguaranteed`: it stays as it was. Or leave the `RELATIVE KEY` out of a file which is only read in sequence |
 | `with locks for each record, which are not done here` | there are no locks for records in this case: two files of different organizations, a version before Server Express 5.0 or level 13, `SORT` with `USING`, two hard links to one file, or an indexed file which another program changed while the first file has it open. Close the first file before the second `OPEN` |
 | `the two do not describe its records in the same way` | two sequential files: give both the same `ORGANIZATION`, the same `RECORDING MODE` and the same record length |
+| `they are gone, as something else removed the file` | `<name>.cobaltite-records` was deleted while programs had the relative or indexed file open: it has the changes which are not in the data file yet. Do not delete or move the files `<name>.cobaltite-…` while a program runs; restore the data file if changes are missing |
 | `the system does not tell whether these are two names, hard links, of one file` | on Windows, for a drive whose files have no index, such as some network drives: two files are open at once and one of them can be changed. Copy one of the files to a local drive and run the program with that copy |
 
 ## A full disk (Micro Focus)

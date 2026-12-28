@@ -117,7 +117,7 @@ fn abbreviated_conditions() {
 
 /// NOT before `>=` in an abbreviated condition, by dialect (run.abbreviated-not): a logical operator, which the next object does
 /// not take over, for Micro Focus (HRLHLHPDF60Q) and IBM (Language Reference of 6.4, pp. 287, 288); part of the operator for
-/// RM/COBOL (message 0066) and GnuCOBOL (measured, PROBE64). NOT before `>` is part of it for all.
+/// RM/COBOL (message 0066) and GnuCOBOL (measured, PROBE65). NOT before `>` is part of it for all.
 #[test]
 fn not_in_abbreviated_conditions_by_dialect_hrlhlhpdf60q() {
     use cobaltite_semantics::Dialect;
@@ -134,7 +134,7 @@ fn not_in_abbreviated_conditions_by_dialect_hrlhlhpdf60q() {
 
 /// SET condition-name TO TRUE of a JUSTIFIED item, by dialect (run.set-condition): by the rules of VALUE for Micro Focus
 /// (HRLHLHPDFC03, HRLHLHPDF40R), IBM (Language Reference of 6.4, pp. 198, 443) and RM/COBOL (Format 4 of SET), and a MOVE for
-/// GnuCOBOL (measured, PROBE65).
+/// GnuCOBOL (measured, PROBE66).
 #[test]
 fn set_to_true_of_a_justified_item_by_dialect_hrlhlhpdfc03() {
     use cobaltite_semantics::Dialect;

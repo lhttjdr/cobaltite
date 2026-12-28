@@ -995,8 +995,8 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
   - 2.1 to 2.3 Update 2: ALIGN without OPT; no FASTINIT in MF; COMS85 in ANS85 and most mainframe dialects; HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2"; RECMODE"COB370" and PERFORM-TYPE"COB370"; NOEXTINDEX and NOOLDSTRSUB, and NOFLAGCD in MF; no TRUNCCALLNAME"8" in ANS85.
   - 2.1 to 2.2 Update 1 besides: COMP5-BYTE-ORDER"NATIVE" (MF, ENTCOBOL, OS390, BS2000), INDD, OUTDD and STICKY-LINKAGE without a value, FLAGCD"W"; 2.3 Update 1 adds TRUNCCALLNAME"8" and HOSTFD to ENTCOBOL and HOSTFD to DOSVS.
   - 3.0 and 4.0: COMS85 still in ANS85 and the mainframe dialects, HOSTNUMMOVE"2", NOEXTINDEX; 5.0: no COMS85; 6.0 to 10.0 are 11.0.
-  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2); those dialects are refused in any case.
-- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, as the list they give sets INDD and OUTDD and is refused by either, so no program depends on the name. Should these ever be done, the name becomes a point of the registry of unspecified behaviour.
+  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2). Programs with these dialects run with that reading.
+- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, and give the same list.
   - 2.1 to 2.3: the DIALECT page (HRCDRHCDIR2P) lists COBOL370 only, a link to HRCDRHCDIRB3; that page says DIALECT"COB370", "COB371" and "COB372", and its English title is "COB370, COB371 and COB372 DIALECT settings".
   - 2.3 Update 1 and 2: the DIALECT page lists the titles of the pages of the dialects, "COB370, COB371, COB372"; HRCDRHCDIRB3 as in 2.3.
   - 3.0 to 11.0: HRCDRHCDIRB3 says DIALECT"COBOL370" to "COBOL372"; its Japanese title keeps COB370, the English title is "COBOL370, COBOL371 and COBOL372 DIALECT settings" (the feedback subject of the page of 3.0; the tables of contents of the English 7.0 to 12.0).
@@ -1632,6 +1632,54 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+`STICKY-LINKAGE` without a value, which the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` have from 2.1 to 2.2 Update 1: no page tells which value it is. Looked at: HRCDRHCDIR6S of 2.1 to 2.2 Update 1, whose syntax has only `"1"` and `"2"`; the lists of the same dialects from 2.2 Update 2 on, and those of `ENTCOBOL` and `OS390` of 2.1 (HRCDRHCDIRB3, B5, B9, BC), which have a value.
+
+`DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
+
+<a id="mf-level78-prec"></a>
+## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
+
+No page tells where these four belong in the order which `LEVEL78-PREC` gives the operators of a level 78. Conclusion: the point UDT059 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0): "Changes the precedence to use normal arithmetic rules (BODMAS) when evaluating an expression for level 78 VALUE clauses". BODMAS has no logical operators.
+- The VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0, HRLHLHPDF40R): AND, OR, EXCLUSIVE OR and NOT "act on the binary representation in a bit-wise manner", as B-AND, B-OR, B-XOR and B-NOT do. It does not say that they have the same place in the order.
+- The order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007): unary signs and B-NOT, `**`, `*` and `/`, `+` and `-`, B-AND, B-XOR, B-OR. In conditions NOT comes before AND and AND before OR, but beside no arithmetic operator.
+- The picture of a constant-expression (GUID-B76959B4, in HRLHLHPDF40R of 5.0 to 11.0) has `NOT` between an operator and the operand after it, as in `6 AND NOT 3`. That shows where it stands, not how far it reaches: it is from before the directive, when all went from left to right. With `6 AND NOT 3 AND 5` it can be of `3` or of `3 AND 5`. It has no `NOT` at the start or right after a parenthesis.
+- What is new in 11.0 (cr3SCeRhPDPy3KgIJ8~e8Q; kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp) names the directive for arithmetic ("数値演算") in the VALUE clause only.
+- All HTML pages of `reference/micro-focus` for `LEVEL78` and `BODMAS`: no other page.
+- The web, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha.
+
+<a id="mf-copydir"></a>
+## Micro Focus: the place of the folders of COPYDIR
+
+No page tells whether the folders of `COPYDIR` come before the folder of the program and the copybook paths, whether the library of a `COPY` is a folder under them, whether `COPYSEARCH"RM"` looks in them, or whether an environment variable can be in one. Conclusion: refused where the answer matters ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- COPYDIR (nge1742953117033 of Visual COBOL 11.0 and 12.0): "those directories are searched in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first". Only the order against COPYPATH.
+- COPYPATH (mtq1742953117195): the same order, and environment variables cannot be its parameter. It does not say so for COPYDIR.
+- Copybook search order (HHBUCHCOMP0D up to 12.0; ppe1742952220123 of 13.0): the folder of the program, the copybook paths, COBCPY. It does not name COPYDIR.
+- COPYSEARCH (GUID-FBE3DF53): `"RM"` and `"RM-EXPANDED"`, without COPYDIR.
+- COBCPY and a library: table 6-1 of the chapter Compiler of Server Express 4.0 SP2 has no folder of the library under COBCPY. Nothing of the kind for COPYDIR.
+- What is new in 11.0 (kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp): the same sentence as the page of COPYDIR.
+- All HTML pages of `reference/micro-focus` for `COPYDIR`: no other page.
+- The web for COPYDIR and NOCOPYDIR, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of COPYPATH and of what is new. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha. The Japanese mirror of Enterprise Developer 11.0 has none of the four pages (404).
+
+<a id="mf-binary-beyond-picture"></a>
+## Micro Focus: a binary item beyond its digits, moved to or compared with characters
+
+For `PIC X(n)` of `COMP-X` and `COMP-5` the digits of the type count, and the digits before them are lost: HRLHLHPDF40Q gives the digits, and the vendor's forum shows the move. For a numeric picture nothing was found; it is the point UAR013 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- `reference/micro-focus/community/comp-x-behavior-20793.html` (community.rocketsoftware.com, forum of Visual COBOL, thread 20793 of April 2014): "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that is what is relevant in a move from numeric to alphanumeric". The program there moves 1099511627775 to `PIC X(13)`: `X(5) COMP-X` gives `099511627775 `, and `PIC 9(13)` in 5 bytes gives `1099511627775`. The reason given: "Micro Focus chose the digit length that would always fit". The page names the author only as a member of the vendor's community.
+- The digits of `X(n)`: "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (HRLHLHPDF40Q, lrpdf4 of Net Express 3.0 to 4.0).
+- Not said by the thread: `PIC 9(n)` of `COMP-5` and `COMP-X`, and `COMP` with `NOTRUNC`, with a value of more digits than the picture. That the digits of the picture count there too is the choice of `unguaranteed`.
+- For a comparison: "The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C), so it has the same digits.
+- 9 to 16 bytes: HRLHLHPDF40Q lists 17 numbers of digits for 16 sizes from the editions with 38 digits on. No page tells which one is not used. The executor takes 21, 24, 26, 28, 31, 33, 36 and 38, the most digits which always fit the bytes, as the thread says of the vendor's choice.
+
+Searched without result:
+
+- The rules of `MOVE` (HRLHLHPDFA02), of the comparison (HRLHLHPDF60C), of the usages (HRLHLHPDF40Q), of the size of binary items (HRLHLHCLANU935, 939, 940, 943) and the directive `TRUNC` (HRCDRHCDIR73) tell what the item holds, not what `MOVE` to characters does with a value beyond its digits.
+- All HTML pages of the 20 folders of `reference/micro-focus` from COBOL for UNIX 5.0 to Visual COBOL 12.0, by regular expressions for these words.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the thread; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.
 
 <a id="mf-class-of-empty-group"></a>
 ## Micro Focus: a class condition of a group of length 0

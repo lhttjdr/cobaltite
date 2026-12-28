@@ -14,7 +14,7 @@
 | --- | --- |
 | `PERFORM` の範囲の外への `GO TO` | [その `PERFORM` は有効なまま](#go-to-で-perform-の外へ出る) |
 | 自分自身を実行する手続き | 動き、どの `PERFORM` も自分の場所に戻る |
-| 略記した条件の `>=`、`<=`、`<>` の前の `NOT` | [`NOT` は一つの比較にだけ効く](#略記した条件の-not)。`--dialect IBM` でも同じ |
+| 略記した条件の `>=`、`<=`、`<>`、`EXCEEDS`、`EQUALS`、`UNEQUAL` の前の `NOT` | [`NOT` は一つの比較にだけ効く](#略記した条件の-not)。`--dialect IBM` でも同じ |
 | `JUSTIFIED` の項目または編集項目への `SET … TO TRUE` | [定数を `VALUE` と同じように置く](#set-to-true)。`--dialect IBM` と `RM` でも同じ |
 
 ## 以前のビルドと現在の結果
@@ -25,14 +25,19 @@
 | --- | --- | --- | --- |
 | 自分自身を 3 段まで実行し、その後 `B` を表示する段落 | MF | `B` が 2 回 | `B` が 3 回 |
 | `GO TO` で外へ出た後にもう一度実行した `PERFORM`。後で制御が `GO TO` または順次実行でその終わりに来る | MF | 次の段落へ進む | 外へ出た `PERFORM` の後に戻る |
+| `O` が `P` を実行し、`P` が `GO TO O` で外へ出て、`O` が 2 回目に自分の終わりに来る（[例](#go-to-で作ったループの中の-perform)） | MF | `PERFORM O` の後に戻る | `O` の次の段落へ進む |
+| 1 回の実行の中で `GO TO` により `PERFORM` の外へ 10,000,000 回出る。大きなファイルのレコードのループなど | MF | 最後まで動く | エラー 154 の文言で止まる |
 | `IF A = 9 OR NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
+| `IF A NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
+| `IF A = 9 OR NOT EXCEEDS 4 OR 3`（`A` は 5）。`NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` も同じ | MF, IBM | 偽 | 真 |
 | `SET XA TO TRUE`（`X` は `PIC X(3) JUSTIFIED`、`XA` は `VALUE "A"`） | MF, IBM, RM | `[  A]` | `[A  ]` |
 | `SET E7 TO TRUE`（`E` は `PIC ZZ9`、`E7` は `VALUE "7"`） | MF, IBM, RM | `[  7]` | `[7  ]` |
 | `SET E0 TO TRUE`（`E` は `PIC ZZ9 BLANK WHEN ZERO`、`E0` は `VALUE 0`） | MF | 空白 | 実行前に拒否（`UDT061`） |
 | `IF G ALPHABETIC`（集団 `G` の長さは 0） | MF | 真 | そこで止まる（`UDT060`） |
 | 二つの文の間の `$SET OLDNEXTSENTENCE` | MF | 拒否 | その後の `NEXT SENTENCE` は `CONTINUE` と同じ働き |
+| プログラムの前の `OLDNEXTSENTENCE`。Java の場合で、`SEARCH` の `WHEN` の中の `NEXT SENTENCE` も含む | MF | 次の完結文へ進む | `run` やコンパイルしたプログラムと同じく、`CONTINUE` と同じ働き |
 
-最初の `SET` で以前の結果にするには、`MOVE "A" TO X` と書きます。`NOT` では、条件を省略せずに書きます。外へ出る `PERFORM` では、[その範囲を終わらせます](#go-to-で-perform-の外へ出る)。
+最初の `SET` で以前の結果にするには、`MOVE "A" TO X` と書きます。`NOT` では、条件を省略せずに書きます。外へ出る `PERFORM` では、[その範囲を終わらせます](#go-to-で-perform-の外へ出る)。こうすれば、長い実行でもエラー 154 になりません。
 
 ## メッセージから直し方へ
 
@@ -93,6 +98,56 @@
            EXIT.
 ```
 
+### GO TO で作ったループの中の PERFORM
+
+ここでは 1 回目に `GO TO O` で `P` の外へ出ます。2 回目の `PERFORM P` は戻りますが、`O` が終わるときに 1 回目のものがまだ有効なので、`O` の終わりは認識されません。`O` と `N` が表示され、`BACK` は表示されません。
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           ADD 1 TO I
+           PERFORM P
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           IF I = 1 GO TO O.
+```
+
+ループは `GO TO` を使わずに書いてください。次のプログラムは `O` と `BACK` を表示します。
+
+```cobol
+       PROGRAM-ID. AGAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+       MAIN-LINE.
+           PERFORM O
+           DISPLAY 'BACK'
+           STOP RUN.
+       O.
+           PERFORM WITH TEST AFTER UNTIL I > 1
+               ADD 1 TO I
+               PERFORM P
+           END-PERFORM
+           DISPLAY 'O'.
+       N.
+           DISPLAY 'N'
+           STOP RUN.
+       P.
+           CONTINUE.
+```
+
 ## 略記した条件の NOT
 
 `NOT` は、`GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` の前でだけ演算子の一部です。別の意味にしたいときは、条件を省略せずに書いてください。
@@ -100,6 +155,8 @@
 | 書き方 | 意味 |
 | --- | --- |
 | `A = 9 OR NOT >= 5 OR 3` | `A = 9 OR NOT (A >= 5) OR A >= 3` |
+| `A NOT >= 5 OR 3` | `NOT (A >= 5) OR A >= 3` |
+| `A = 9 OR NOT EXCEEDS 4 OR 3` | `A = 9 OR NOT (A > 4) OR A > 3` |
 | `A = 9 OR NOT > 5 OR 3` | `A = 9 OR NOT (A > 5) OR NOT (A > 3)` |
 
 ## SET TO TRUE

@@ -146,5 +146,7 @@ storage = "measured"
 "types.hp-octal-literals" = "measured"
 "calls.null-arguments" = "measured"
 run = "measured"
+# Not what was measured, see GC-run.toml.
+"run.performs-left" = "open"
 move = "measured"
 compare = "measured"

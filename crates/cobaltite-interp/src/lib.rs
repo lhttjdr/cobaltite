@@ -17,6 +17,8 @@ mod files;
 mod sorting;
 mod functions;
 mod markup;
+mod memory;
+pub use memory::{Flow, Named, Reached, Used};
 mod mq;
 mod opentp1;
 mod objects;
@@ -41,7 +43,7 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::performs::{too_deep, MOST_PERFORMS};
+use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
@@ -184,6 +186,16 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
     m.finish(result)
 }
 
+
+/// As [`run_in`], recording what each statement read and wrote (design/flow-trace.md).
+pub fn run_recording<'a>(programs: &'a [Program], world: World<'a>, flow: &mut Flow) -> Result<i32, Failure> {
+    let mut m = start(programs, world)?;
+    m.memory.record(programs);
+    let result = m.run();
+    *flow = m.memory.recorded();
+    m.finish(result)
+}
+
 /// What a run of these programs refuses before the first statement because of the programs alone, whichever of them starts
 /// it, for `cobaltite check --for run`: for each the index of the program, the position and why. A run ends with the first.
 pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
@@ -275,6 +287,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_beyond_picture_is_point(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -319,6 +332,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
         let text = format!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name);
         return Err(Failure::Program { program: 0, position: Position::default(), text });
     }
+    // [MF] The status which GOBACK cannot give (HRLHLHPDFC06, UCA041).
+    if let Some(e) = programs[0].as_first.refused.first() {
+        return Err(Failure::Program { program: 0, position: e.position.clone(), text: e.text.clone() });
+    }
     m.main_parameters()?;
     let given = m.current.parameters.iter().filter(|p| p.is_some()).count();
     if let Err(text) = cobaltite_ir::check_main_program(&programs[0], given) {
@@ -338,9 +355,9 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new(), first_returned: None };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None };
     let outcome = Outcome::Succeeded;
-    let (memory, callers) = (Vec::new(), Vec::new());
+    let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
@@ -378,7 +395,7 @@ struct Performed {
     last: ProcedureId,
     then: BlockId,
     /// It is a section for debugging: what the last operation came to before it.
-    debugs: Option<(Outcome, Option<usize>)>,
+    debugs: Option<Box<(Outcome, Option<usize>)>>,
 }
 
 /// A program which was called at least once.
@@ -427,8 +444,8 @@ struct Frame<'a> {
     /// Where what each call of the program has of its own is, LOCAL-STORAGE and the like: as
     /// `base`, unless the program was called again before it came back.
     local: usize,
-    /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active.
-    saved: Vec<(usize, usize, Vec<u8>)>,
+    /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active: the bytes, then who wrote each.
+    saved: KeptFrames,
     /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
     /// comes back (11.4.2).
     again: Option<&'a cobaltite_ir::Invoke>,
@@ -464,7 +481,7 @@ struct Machine<'a> {
     observed: RefCell<Vec<(usize, usize, bool)>>,
     programs: &'a [Program],
     /// The data of all programs.
-    memory: Vec<u8>,
+    memory: memory::Memory,
     loaded: Vec<Option<Loaded>>,
     /// The files of all programs.
     files: Vec<files::Connector<'a>>,
@@ -648,12 +665,14 @@ impl<'a> Machine<'a> {
             // after anything which can run other statements.
             for (operation, position) in &block.operations {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
+                self.memory.at(id, self.callers.len(), position);
                 let done = self.operation(operation, position);
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
             }
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
+            self.memory.at(id, self.callers.len(), &block.end_position);
             let next = self.next(at, &block.end);
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
@@ -742,12 +761,12 @@ impl<'a> Machine<'a> {
                     for &f in &l.files {
                         self.files[f].renew(p);
                     }
-                    self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
+                    self.memory.renewed(base..base + p.memory.len()).copy_from_slice(&p.memory);
                 }
                 // A call before it came back has its own, see `activation`.
                 if !self.is_active(id) {
                     for part in &p.local {
-                        self.memory[base + part.start..base + part.end].copy_from_slice(&p.memory[part.clone()]);
+                        self.memory.renewed(base + part.start..base + part.end).copy_from_slice(&p.memory[part.clone()]);
                     }
                 }
                 Ok(base)
@@ -878,7 +897,7 @@ impl<'a> Machine<'a> {
             start
         });
         for part in &p.local {
-            self.memory[start + part.start..start + part.end].copy_from_slice(&p.memory[part.clone()]);
+            self.memory.renewed(start + part.start..start + part.end).copy_from_slice(&p.memory[part.clone()]);
         }
         start
     }
@@ -1199,7 +1218,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: Vec::new(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1366,6 +1385,10 @@ impl<'a> Machine<'a> {
             return Ok(Some(then));
         }
         let Some(caller) = self.callers.pop() else {
+            // The runner called this test suite.
+            if by_exit && self.programs[self.current.program].exit_closes_files {
+                self.close_files(self.current.program)?;
+            }
             self.given = giving;
             return Ok(None);
         };
@@ -1572,7 +1595,7 @@ impl<'a> Machine<'a> {
                 first
             }
             End::Debug { first, last, then, ref subscripts } => {
-                let debugs = Some((self.outcome, self.declared.take()));
+                let debugs = Some(Box::new((self.outcome, self.declared.take())));
                 for (to, n) in subscripts {
                     let n = self.evaluate(n)?;
                     self.put(to, n, false, false)?;
@@ -1583,7 +1606,7 @@ impl<'a> Machine<'a> {
             End::Return { procedure, next } => match self.returned(procedure) {
                 Some(p) => {
                     if let Some(before) = p.debugs {
-                        (self.outcome, self.declared) = before;
+                        (self.outcome, self.declared) = *before;
                     }
                     self.is_back = true;
                     p.then
@@ -1613,7 +1636,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: Vec::new(), again: None, given_null, first_returned: None };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -1642,7 +1665,7 @@ impl<'a> Machine<'a> {
                 }
                 next
             }
-            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
+            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() && !self.programs[self.current.program].is_suite => or,
             End::Leave { ref given, or } => {
                 let then = self.leave(given.as_ref(), or.is_some())?;
                 // The service program of OpenTP1 came back, and not one which it called.
@@ -1741,7 +1764,7 @@ impl<'a> Machine<'a> {
                     }
                     // [MF] COMP without a value: a MOVE of a number which does not fit a binary item (HRCDRHCDIR1Z).
                     if self.programs[self.current.program].comp_overflow_undefined
-                        && cobaltite_runtime::comp_overflows_by_move(&t.kind, &self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?
+                        && cobaltite_runtime::comp_overflows_by_move(&t.kind, self.memory.peek(range.clone()), source).map_err(|f| not_valid(f, from, &copy))?
                     {
                         return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
                     }
@@ -1866,9 +1889,12 @@ impl<'a> Machine<'a> {
                     let at = range.start + *offset;
                     self.undefined.defines(at..at + bytes.len());
                 }
-                let target = &mut self.memory[range];
+                let target = self.memory.part(range.clone());
                 for (offset, bytes) in pieces {
                     statements::fill(target, *offset, bytes);
+                }
+                for (offset, bytes) in pieces {
+                    self.memory.wrote(range.start + *offset..range.start + *offset + bytes.len());
                 }
             }
             Operation::String { items, into, pointer } => {
@@ -1900,28 +1926,27 @@ impl<'a> Machine<'a> {
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
             Operation::SaveFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                let mut kept = Vec::new();
-                for r in &programs[self.current.program].frames[*n] {
-                    kept.extend_from_slice(&self.memory[base + r.start..base + r.end]);
+                let (memory, ranges) = (&self.memory, &programs[self.current.program].frames[*n]);
+                let parts = ranges.iter().map(|r| memory.peek(base + r.start..base + r.end));
+                self.current.saved.keep(*n, self.current.performs.len(), parts);
+                for r in ranges {
+                    memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
                 }
-                let depth = self.current.performs.len();
-                self.current.saved.push((*n, depth, kept));
             }
             // What was kept by a PERFORM which did not come back is left.
             Operation::RestoreFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                let active = self.current.performs.len();
-                while let Some((m, depth, kept)) = self.current.saved.pop() {
-                    if m != *n || depth > active {
-                        continue;
-                    }
+                let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[*n]);
+                self.current.saved.give_back(*n, self.current.performs.len(), |kept| {
+                    let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
+                    let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
                     let mut at = 0;
-                    for r in &programs[self.current.program].frames[*n] {
-                        self.memory[base + r.start..base + r.end].copy_from_slice(&kept[at..at + r.len()]);
+                    for r in ranges {
+                        let writers = writers.get(at..at + r.len()).unwrap_or_default();
+                        memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
                         at += r.len();
                     }
-                    break;
-                }
+                });
             }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
@@ -2045,7 +2070,7 @@ impl<'a> Machine<'a> {
         if !self.programs[self.current.program].comp_overflow_undefined {
             return Ok(());
         }
-        match cobaltite_runtime::comp_overflows_by_move(&to.kind, &self.memory[range.clone()], source) {
+        match cobaltite_runtime::comp_overflows_by_move(&to.kind, self.memory.peek(range.clone()), source) {
             Ok(true) => Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name))),
             Ok(false) | Err(_) => Ok(()),
         }
@@ -2054,7 +2079,7 @@ impl<'a> Machine<'a> {
     /// The same for what was typed or found outside, which is a number if `to` is numeric, see
     /// [`statements::put_converted`].
     pub(crate) fn comp_fits_typed(&self, to: &Place, range: &std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
-        if self.programs[self.current.program].comp_overflow_undefined && statements::converted_overflows(&to.kind, &self.memory[range.clone()], line) {
+        if self.programs[self.current.program].comp_overflow_undefined && statements::converted_overflows(&to.kind, self.memory.peek(range.clone()), line) {
             return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
         }
         Ok(())
@@ -2072,13 +2097,13 @@ impl<'a> Machine<'a> {
     fn put_result(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let range = self.range(to)?;
         // [MF] COMP without a value: a number which does not fit a binary item, also with ON SIZE ERROR (HRCDRHCDIR1Z).
-        if self.programs[self.current.program].comp_overflow_undefined && cobaltite_runtime::comp_overflows(&to.kind, &self.memory[range.clone()], number.clone(), rounded) {
+        if self.programs[self.current.program].comp_overflow_undefined && cobaltite_runtime::comp_overflows(&to.kind, self.memory.peek(range.clone()), number.clone(), rounded) {
             return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
         }
         // Before anything is raised, defined or stored.
         statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {
-            let mut copy = self.memory[range.clone()].to_vec();
+            let mut copy = self.memory.peek(range.clone()).to_vec();
             let would_fit = match &*to.kind {
                 Kind::Number(n) => n.put(&mut copy, number.clone(), rounded, true),
                 Kind::Edited(e) => e.put(&mut copy, number.clone(), rounded, true),
@@ -2124,6 +2149,7 @@ impl<'a> Machine<'a> {
             };
             return Err(Problem::Text(text));
         }
+        self.memory.found(self.callers.len(), place, start, &(address..address + size), || memory::owner(self.programs, self.current.program, place));
         Ok(address..address + size)
     }
 
@@ -2161,7 +2187,7 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = statements::occurrences(self.evaluate(&cut.count)?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.max, name).map_err(Problem::Text)?;
             all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)
@@ -2320,7 +2346,15 @@ impl<'a> Machine<'a> {
             Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
-                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
+                let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
+                let (from, to) = (self.source(a)?, self.source(b)?);
+                // One of the two at most is a number, whose name is told.
+                let order = compare(from, to, self.collation()).map_err(|fault| match (from, to) {
+                    (Source::Item(Kind::Number(_), bytes), _) => not_valid(fault, a, bytes),
+                    (_, Source::Item(Kind::Number(_), bytes)) => not_valid(fault, b, bytes),
+                    _ => Problem::Fault(fault),
+                })?;
+                relation.holds(order)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J).
             Condition::MixedTexts(a, relation, b, mixed) => {

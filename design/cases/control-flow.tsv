@@ -11,7 +11,7 @@ CTL-009	figurative constants take the size of the other operand	status 0, shown:
 CTL-010	a numeric-edited item is alphanumeric	status 0, shown: TTFF	HRLHLHPDF60B, HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-011	a group is compared as characters	status 0, shown: TFTT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-012	a nonnumeric literal in parentheses	status 0, shown: TT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
-CTL-013	an integer of another usage against characters is as if moved to DISPLAY	status 0, shown: TTTFT	HRLHLHPDF60C (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-013	an integer of another usage against characters is as if moved to DISPLAY	status 0, shown: TTTFT	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-014	a number with decimals cannot be compared with an alphanumeric item	refused before anything runs, told: only an integer	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
 CTL-015	arithmetic expressions as operands	status 0, shown: TTFTTTT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-016	an index-name by its occurrence number	status 0, shown: TTFTTT	HRLHLHPDF60D (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
@@ -175,6 +175,6 @@ CTL-173	AFTER with a table element	status 0, shown: 0101010202010202/0301	HRLHLH
 CTL-174	the class of a group with OCCURS DEPENDING ON which has a length	status 0, shown: TFT	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-175	NUMERIC of a group with signed items	status 0, shown: TF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-176	a class-name with a numeric item cannot be used	refused before anything runs, told: N cannot have this class condition	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
-CTL-177	a negative packed item against characters is without its sign	status 0, shown: TF	HRLHLHPDF60C (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-177	a negative packed item against characters is without its sign	status 0, shown: TF	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
 CTL-178	PERFORMs left by GO TO without end	stops, shown: a, told: a GO TO out of the range of a PERFORM leaves it active (error 154)	HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
 CTL-179	a PERFORM left by GO TO 299999 times, which takes as long each time	status 0, shown: 300000	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok

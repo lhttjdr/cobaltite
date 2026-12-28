@@ -90,6 +90,14 @@ impl Folder {
         self.refused("", &[&["analyze", "--project", "p"], args].concat(), 3, says);
     }
 
+    /// The whole output `name` as a run leaves it which was stopped once its unit files were written.
+    fn stopped(&self, name: &str) {
+        for file in BASE.iter().filter(|n| !n.starts_with("units/")) {
+            fs::remove_file(self.at(name).join(file)).unwrap();
+        }
+        self.write(&format!("{name}/{JOURNAL}"), &format!("{HEADER}\"schema.sql\"\n\nnull\n\"units/src/a.cbl.cgu.gz\"\n\"units/src/b.cbl.cgu.gz\"\n"));
+    }
+
     /// The files of an output, by their names.
     fn output(&self, name: &str) -> BTreeMap<String, String> {
         let folder = self.at(name);
@@ -301,13 +309,10 @@ fn links_are_followed_before_the_checks() {
 #[test]
 fn an_output_which_was_not_finished_is_written_anew() {
     let f = Folder::new();
-    // A run which ends with an error in the middle.
     f.accepted(&["-o", "out"]);
     let whole = f.output("out");
     f.write("out/notes.txt", "mine");
-    let run = f.analyze(&["-o", "out", "--program", "NOSUCH"]);
-    assert_eq!(run.status.code(), Some(3));
-    assert!(f.at("out").join(JOURNAL).exists() && !f.at("out/manifest.json").exists());
+    f.stopped("out");
     // No base for an upper layer.
     assert_eq!(f.analyze(&["--base", "out/manifest.json", "-o", "upper"]).status.code(), Some(3));
     // A foreign file in it is still one.
@@ -338,16 +343,38 @@ fn an_output_which_was_not_finished_is_written_anew() {
 fn a_file_put_into_an_output_which_was_not_finished_is_refused() {
     let f = Folder::new();
     f.accepted(&["-o", "out"]);
-    for out in ["out", "new"] {
-        assert_eq!(f.analyze(&["-o", out, "--program", "NOSUCH"]).status.code(), Some(3));
-        for name in ["apply.sql", "changes.json", "schema.sql", "links.jsonl", "graph.ndjson.gz", "manifest.json", "units/mine.txt"] {
-            f.write(&format!("{out}/{name}"), "mine");
-            f.analyze_refused(&["-o", out], &[name, "Nothing was removed"]);
-            fs::remove_file(f.at(out).join(name)).unwrap();
-        }
-        f.accepted(&["-o", out]);
-        assert_eq!(f.output(out).keys().map(String::as_str).collect::<Vec<_>>(), BASE);
+    let out = "out";
+    f.stopped(out);
+    for name in ["apply.sql", "changes.json", "schema.sql", "links.jsonl", "graph.ndjson.gz", "manifest.json", "units/mine.txt"] {
+        f.write(&format!("{out}/{name}"), "mine");
+        f.analyze_refused(&["-o", out], &[name, "Nothing was removed"]);
+        fs::remove_file(f.at(out).join(name)).unwrap();
     }
+    f.accepted(&["-o", out]);
+    assert_eq!(f.output(out).keys().map(String::as_str).collect::<Vec<_>>(), BASE);
+}
+
+/// The exception which the docs name: a file under a name which the stopped run was about to write or to remove
+/// cannot be told from its own, and goes.
+#[test]
+fn a_file_named_as_one_of_the_stopped_run_is_taken_as_its_own() {
+    let f = Folder::new();
+    f.accepted(&["-o", "out"]);
+    let whole = f.output("out");
+    // A unit file, and the file beside `units/` which it was about to write.
+    f.stopped("out");
+    let journal = fs::read_to_string(f.at("out").join(JOURNAL)).unwrap();
+    f.write(&format!("out/{JOURNAL}"), &format!("{journal}\"links.jsonl\"\n"));
+    f.write("out/units/src/a.cbl.cgu.gz", "mine");
+    f.write("out/links.jsonl", "mine");
+    f.accepted(&["-o", "out"]);
+    assert_eq!(f.output("out"), whole);
+    // Stopped while it removed the earlier output, whose names are told.
+    f.stopped("out");
+    f.write(&format!("out/{JOURNAL}"), &format!("{HEADER}\"schema.sql\"\n\"units/src/a.cbl.cgu.gz\"\n\"units/src/b.cbl.cgu.gz\"\n"));
+    f.write("out/schema.sql", "mine");
+    f.accepted(&["-o", "out"]);
+    assert_eq!(f.output("out"), whole);
 }
 
 /// A manifest which was edited names files of the user as those of the output, whose own files are gone.
@@ -372,6 +399,24 @@ fn an_edited_manifest_brings_in_no_file_of_the_user() {
     }
     f.accepted(&["-o", "out"]);
     assert_eq!(fs::read_to_string(f.at("out/graph.ndjson.bak")).unwrap(), "mine");
+}
+
+/// The program is looked for before the earlier output goes.
+#[test]
+fn a_program_which_is_not_there_leaves_the_earlier_output() {
+    let f = Folder::new();
+    f.accepted(&["-o", "out"]);
+    let whole = f.output("out");
+    // A name in no source, and one which only a comment has.
+    f.write("p/src/a.cbl", &source("A", "DISPLAY 'A'").replace("       PROCEDURE", "      * ONLYHERE\n       PROCEDURE"));
+    for name in ["NOSUCH", "ONLYHERE"] {
+        let run = f.analyze(&["-o", "out", "--program", name]);
+        assert_eq!(run.status.code(), Some(3), "{name}");
+        assert_eq!(f.output("out"), whole, "{name}");
+    }
+    f.analyze_refused(&["-o", "new", "--program", "NOSUCH"], &["is not in the project"]);
+    f.accepted(&["-o", "out", "--program", "A"]);
+    assert_eq!(f.output("out").keys().map(String::as_str).collect::<Vec<_>>(), BASE[..6]);
 }
 
 #[test]

@@ -730,7 +730,7 @@ What this means for the commands of Cobaltite:
 - The pages do not list `UOW` of `DEQ`, `BYTEOFFSET` of `GET CONTAINER`, `NOSUSPEND` of `READNEXT`, `READPREV` and
   `REWRITE`, and `EXECUTABLE` of `GETMAIN`. For IBM, Cobaltite takes them as the API reference of CICS has them; for Micro Focus they are refused (see [FUNCTION and OPTION of CICSECM](#function-and-option-of-cicsecm)).
 - Enterprise Developer supports many options which are refused here, and commands. Of about 220 commands which the pages
-  say are supported, 79 forms are executed here. This is T0467 and T0136.
+  say are supported, 79 forms are executed here.
   - Options such as `SYSID` of `LINK` and `CANCEL` to a described remote system, `SET` of `SEND MAP`, the conversion of the data of
     containers, `ADDRESS ACEE`, and the options of `ASSIGN` for the screen. What CICS
     does with the first three is [below](#five-options-of-enterprise-developer).
@@ -883,7 +883,7 @@ gives that stream byte for byte, and IBM says it can change, so `SET` stays refu
 The conversion of containers. Code pages, `CONVERTST(NOCONVERT)` and data whose CCSID stays the same are executed;
 data whose CCSID would change is refused, as that needs conversion tables which no page gives, except between the
 CCSIDs of UTF-16 1200, 1201 and 1202. The CCSID of the region
-is `ccsid` in `cics` of the description (decided on 2026-12-22); a command which needs it while it is not set is
+is `ccsid` in `cics` of the description; a command which needs it while it is not set is
 refused with a message which names the setting.
 
 - Code pages: `FROMCODEPAGE` and `INTOCODEPAGE` take "an IANA-registered alphanumeric charset name or a Coded

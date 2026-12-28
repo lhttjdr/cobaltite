@@ -11,6 +11,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 - Start one when tasks are ready to compile, not before. About 3 tasks a machine; tasks with Oracle together on one, at most 2 with wide builds beside its databases (they take the memory).
 - Another one when the load stays above 32 or a machine runs out of memory. Fewer when the load is below about 8 for 15 minutes.
 - Keep about 1 USD of the day for the full test of the batch.
+- Right after `up`, `tools/dev/pool-run.sh --seed <id>`: main is built there once (1 to 3 minutes, 5.6 GB) and every task starts from it. Before any task uses the machine: one that starts without a seed stays without it until `--clean`.
 - `up` ends with 3 (limit) or 4 (no Spot capacity): wait or put tasks together; no retry loop.
 - `down` as soon as nobody uses a machine; first the last log line of its tasks, since an agent between two commands shows no process. Not the machines this session did not start.
 
@@ -33,3 +34,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 3. `ec2.md`: cost of the round.
 4. `node rebuild-board.js "<YYYY-MM-DD HH:MM>"` in the ledger folder, commit `.claude/ledger` on main, push. Read the Windows run on GitHub.
 5. Report to the user (skill `progress`).
+
+## Never
+
+- Never change or delete files of a build folder (`strip`, `sweep`, `rm` in `~/t-*`) while a run uses it: programs and compilers which have them loaded crash. Free disk only with `pool-run.sh --clean` of finished tasks, or by moving a task.

@@ -418,6 +418,29 @@ values = ["as-2.2-update-2"]
 value = "as-2.2-update-2"
 why = "the value which the list of ACU has from 2.2 Update 2 on (GUID-338E190E), packed decimal without a sign (HRCDRHCDIR21 of 5.0)"
 
+# The lists of the dialects of 2.1 to 2.2 Update 1.
+[UDI075]
+name = "unspecified.directives.sticky-linkage-without-value"
+class = "unknown"
+scope = "MF"
+what = "whether STICKY-LINKAGE without a value, which DIALECT sets up to Enterprise Developer 2.2 Update 1, is that with 1 or with 2"
+searched = "HRCDRHCDIR6S (STICKY-LINKAGE) of Enterprise Developer 2.1, which asks for 1 or 2, HRCDRHCDIRB3 and HRCDRHCDIRBC (the dialects) of 2.1 to 2.2 Update 1; the same pages of 2.2 Update 2 on set 1, those of ENTCOBOL and OS390 of 2.1 set 2 (HRCDRHCDIRB5, HRCDRHCDIRB9)"
+
+# DISPSIGN of the dialects of the IBM mainframe.
+[UDI076]
+name = "unspecified.directives.dispsign-compat-ascii-signs"
+class = "unknown"
+scope = "MF"
+what = "what DISPLAY shows with DISPSIGN\"COMPAT\" of a number with SIGN\"ASCII\" whose sign is included in a digit, or would be after the conversion to USAGE DISPLAY: the byte which it has here, or the letter which it has on the mainframe"
+searched = "GUID-D16C5A95 (DISPSIGN) of Visual COBOL and Enterprise Developer 8.0 to 11.0, which has the sign shown unformatted as on the mainframe; HRLHLHPDF80D (DISPLAY); the Cumulative Changes up to Visual COBOL 12.0"
+
+[UDI077]
+name = "unspecified.directives.dispsign-sep-trailing-separate"
+class = "unknown"
+scope = "MF"
+what = "where DISPLAY shows the sign of a number with SIGN TRAILING SEPARATE with DISPSIGN\"SEP\""
+searched = "GUID-D16C5A95 (DISPSIGN) of Visual COBOL and Enterprise Developer 8.0 to 11.0, which has the sign always in front; the Cumulative Changes from Server Express to Visual COBOL 12.0, p. 28, which have it in front or at the end by the data definition"
+
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"
 UDI041 = "proposed by the inventory (T0356) for a test of OLDCOPY, the same place as UDI031 (T0361)"

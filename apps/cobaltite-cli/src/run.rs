@@ -252,6 +252,14 @@ fn is_utf8(encoding: &str) -> bool {
     matches!(encoding.trim().to_lowercase().as_str(), "" | "utf-8" | "utf8")
 }
 
+/// The points which the policy accepted for what only a run that starts with the first program meets, as warnings of its
+/// file, but one which the file was warned of already.
+pub fn warn_as_first(all: &Lowered, sink: &mut Sink) {
+    let Some(first) = all.programs.first() else { return };
+    let of_file = || all.programs.iter().filter(|p| p.source == first.source).flat_map(|p| &p.unspecified_notices);
+    accepted_notices(first.as_first.notices.iter().filter(|n| !of_file().any(|t| t.code == n.code)), &all.sources[0], sink);
+}
+
 /// Tells on which rules it depends what the program does.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
@@ -276,6 +284,15 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
 
 /// As [`lowered`], with coverage counted or not (`Options::coverage`).
 pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_as(o, coverage, false, sink)
+}
+
+/// As [`lowered_into`], of the test suite which the first program is, and what it calls.
+pub fn lowered_suite(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_as(o, o.coverage.is_some(), true, sink)
+}
+
+fn lowered_as(o: &Options, coverage: bool, has_suite: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     // Coverage has the ids of `analyze`, `@<unit>` included (docs/ai/graph-export/README.md, "Names of
@@ -287,7 +304,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         })?,
         _ => crate::coverage::SharedIds::default(),
     };
-    let each = each_lowered(&files, coverage, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+    let each = each_lowered(&files, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
     lowered_together(each, sink)
 }
 
@@ -315,11 +332,12 @@ impl Each {
     }
 }
 
-/// Lowers each of the files, which `read` reads, telling `sink` what is refused.
-pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
+/// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
+/// is a test suite.
+pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
-    for file in files {
+    for (k, file) in files.iter().enumerate() {
         let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = read(file, sink)? else {
             // Those of its lines are told of it, not of the next file.
             tell_reached(file, sink);
@@ -335,7 +353,8 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::cover
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
-        let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
+        let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
+        let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
         tell_reached(file, sink);
         match lowering {
             Ok(programs) => {
@@ -531,12 +550,16 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
         None => crate::coverage::Agent::from_env(),
     };
+    if agent.is_some() && crate::flow_trace::file().is_some() {
+        return Err(wrong("COBALTITE_FLOW_TRACE cannot be used with --coverage or COBALTITE_COVERAGE: a run records the one or the other.".into()));
+    }
     let all = match lowered_with(o, agent.is_some(), &mut sink) {
         Ok(all) => all,
         // Not executed, as a source has mistakes.
         Err(code) if o.json && code == ExitCode::from(1) => return run_document(o, sink, None, None, &[], &[]),
         Err(code) => return Err(code),
     };
+    warn_as_first(&all, &mut sink);
     report_assumed(&all, &mut sink);
     if let (true, Some(d)) = (has_described_one, &described) {
         let encoding = all.programs.first().and_then(|p| p.source_encoding.as_deref());
@@ -582,6 +605,8 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
     };
     let world = World { input: &mut input, out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: o.switches.clone().unwrap_or_default(), arguments: o.arguments.clone(), debugging: o.debugging, mcs, described: described.as_mut(), terminal: console.as_mut().map(|c| c as &mut dyn Terminal) };
     let mut counts = cobaltite_interp::Coverage::default();
+    let recorded = crate::flow_trace::file();
+    let mut flow = cobaltite_interp::Flow::default();
     let result = match &agent {
         Some(a) if listener.is_some() => {
             let listener = listener.take().expect("listening");
@@ -613,9 +638,15 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
             r
         }
         Some(_) => cobaltite_interp::run_counted(&all.programs, world, &mut counts),
+        None if recorded.is_some() => cobaltite_interp::run_recording(&all.programs, world, &mut flow),
         None => cobaltite_interp::run_in(&all.programs, world),
     };
     drop(console);
+    if let Some(file) = &recorded {
+        if let Err(e) = crate::flow_trace::write(file, &all, &flow) {
+            complain(&format!("{}: {e}", file.display()));
+        }
+    }
     // The points of behaviour no manual settles which the run reached and accepted.
     let reached = cobaltite_interp::reached();
     // Also after a failure, as JaCoCo writes at the end of the run, whatever its end.
@@ -653,7 +684,8 @@ type Reached = cobaltite_rules::unspecified::Notices<(usize, Position)>;
 /// The document of `run --json` (docs/using/json.md). Without `ran` nothing was executed, as a source
 /// has mistakes.
 fn run_document(o: &Options, sink: Sink, ran: Option<(&Lowered, &Result<i32, Failure>, &Reached)>, described: Option<&Described>, written: &[u8], written_errors: &[u8]) -> Result<ExitCode, ExitCode> {
-    let Sink::Json(paths, diagnostics) = sink else { unreachable!("run_document is only for --json") };
+    let Sink::Json(paths, mut diagnostics) = sink else { unreachable!("run_document is only for --json") };
+    diagnostics.splice(0..0, crate::reading::settings_diagnostics());
     let files = inputs(o, 0)?;
     let (end, return_code, failure, exit) = match ran {
         None => ("not-run", None, None, json::exit::FOUND),

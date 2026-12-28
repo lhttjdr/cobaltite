@@ -10,10 +10,12 @@ use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
 
 use crate::index_cache::{Kept, Tool};
+use crate::targets::{self, Made};
 use crate::Options;
 
-/// The index of the project of `--project`, or of the current folder.
-fn indexed(o: &Options) -> Result<Index, ExitCode> {
+/// The index of the project of `--project`, or of the current folder. Before it is made and kept, `targets`, which the
+/// command writes afterwards, are checked with the file of `--index`.
+fn indexed(o: &Options, mut targets: Vec<(PathBuf, Made)>) -> Result<Index, ExitCode> {
     let root = o.project.clone().unwrap_or_else(|| PathBuf::from("."));
     let mut workspace = Workspace::open(&root).map_err(|e| {
         eprintln!("{}: {e}", root.display());
@@ -22,6 +24,15 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
     let root = workspace.project().root().to_path_buf();
     let jobs = workspace.jobs(&workspace.programs());
     jobs.iter().for_each(|j| crate::reading::tell_settings(&j.settings));
+    // One at the default place in `.cobaltite` is of cobaltite, whatever it holds.
+    if let Some(file) = o.index.as_ref().filter(|_| !o.no_cache) {
+        targets.push((file.clone(), Made::Index));
+    }
+    let sources: Vec<PathBuf> = jobs.iter().map(|j| PathBuf::from(&j.file)).collect();
+    targets::checked(&targets, &sources).map_err(|e| {
+        eprintln!("{e}");
+        ExitCode::from(2)
+    })?;
     // What is kept from the runs before: the files for which nothing changed are not indexed again.
     let kept = (!o.no_cache).then(|| Kept::load(&o.index.clone().unwrap_or_else(|| root.join(".cobaltite").join("index.json"))));
     let tool = if kept.is_some() { Tool::of(&workspace) } else { Tool::default() };
@@ -186,12 +197,22 @@ fn graph_rows(index: &Index) -> Vec<Vec<String>> {
     edges.into_iter().map(|((caller, callee), (n, sure))| vec![caller, callee, n.to_string(), if sure { "yes" } else { "partly" }.to_string()]).collect()
 }
 
+/// The tables of `export`, each with its first row, the names of its columns.
+const TABLES: [(&str, &[&str]); 5] = [
+    ("calls.csv", &CALLS),
+    ("call-graph.csv", &["caller", "callee", "calls", "known"]),
+    ("external.csv", &["program", "caller", "file", "line"]),
+    ("missing-copybooks.csv", &["copybook", "library", "file", "programs", "copied in", "line"]),
+    ("copybooks.csv", &["copybook", "path", "file", "programs", "copied in", "line"]),
+];
+
 pub fn cmd_export(o: &Options) -> ExitCode {
     let Some(folder) = &o.output else {
         eprintln!("Use -o <folder> for the CSV files.");
         return ExitCode::from(2);
     };
-    let index = match indexed(o) {
+    let known = TABLES.iter().map(|(name, header)| (folder.join(name), Made::Shape(row(header), ""))).collect();
+    let index = match indexed(o, known) {
         Ok(i) => i,
         Err(code) => return code,
     };
@@ -209,20 +230,14 @@ pub fn cmd_export(o: &Options) -> ExitCode {
             None => missing.push([vec![c.name.clone(), c.library.clone().unwrap_or_default()], at].concat()),
         }
     }
-    let files = [
-        ("calls.csv", table(&CALLS, call_rows(&index, &calls))),
-        ("call-graph.csv", table(&["caller", "callee", "calls", "known"], graph_rows(&index))),
-        ("external.csv", table(&["program", "caller", "file", "line"], external)),
-        ("missing-copybooks.csv", table(&["copybook", "library", "file", "programs", "copied in", "line"], missing)),
-        ("copybooks.csv", table(&["copybook", "path", "file", "programs", "copied in", "line"], found)),
-    ];
+    let rows = [call_rows(&index, &calls), graph_rows(&index), external, missing, found];
     if let Err(e) = std::fs::create_dir_all(folder) {
         eprintln!("{}: {e}", folder.display());
         return ExitCode::from(1);
     }
-    for (name, text) in files {
+    for ((name, header), rows) in TABLES.iter().zip(rows) {
         let path = folder.join(name);
-        if let Err(e) = std::fs::write(&path, text) {
+        if let Err(e) = targets::write(&path, table(header, rows).as_bytes()) {
             eprintln!("{}: {e}", path.display());
             return ExitCode::from(1);
         }
@@ -241,7 +256,7 @@ pub fn cmd_find(o: &Options) -> ExitCode {
         eprintln!("{FIND}");
         return ExitCode::from(2);
     }
-    let index = match indexed(o) {
+    let index = match indexed(o, Vec::new()) {
         Ok(i) => i,
         Err(code) => return code,
     };
