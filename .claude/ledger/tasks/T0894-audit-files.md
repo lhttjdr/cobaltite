@@ -45,11 +45,11 @@ Each has its program in `apps/cobaltite-cli/tests/file_cases.txt`; the rows are 
 1. **OPEN of an indexed file whose keys differ gives 00 instead of 39** (all; files-040 place of the key, 041 longer key, 042 an alternate key more).
    - Pages: HRLHLHPDF209 (places and number of the keys must be those the file was made with), HRLHLPDF613U907 (39), HRCDRHCDIR3Z (KEYCHECK is the default).
    - Cause: the file does not hold its keys; keyed.rs (`open`, `keys_differ`) and KeyedFile.java see a conflict only where two records have the same key. The program then reads and writes by a wrong key.
-   - docs/dialects/compatibility/execution.md claims it ("Later levels give 39 whatever the file has"); key_check_hrcdrhcdir3z holds only as its data has equal values. NOKEYCHECK (URR055) and URR054 look at the same `keys_differ`, so their refusals are missed too.
+   - docs/dialects/compatibility/execution.md claims it ("Later levels give 39 whatever the file has"); key_check_hrcdrhcdir3z holds only as its data has equal values. NOKEYCHECK (URR055) and URR054 look at the same `keys_differ`, so by reading their refusals are missed too.
    - Also likely: fewer alternate keys, DUPLICATES on one side, SORT USING of such a file.
 2. **Java: RECORD VARYING ... DEPENDING ON of indexed and relative files**: READ gives the longest length and spaces, not the length of the record (files-117, 118; HRLHLHPDF40I). Sequential files are right.
 3. **Java: READ INTO of an elementary numeric record moves characters**, not the number: 1234.00 for 0123.40, and a wrong value for a signed one (files-063, 234 to 237, every organization; HRLHLHPDFB02, HRLHLHPDFA02). Cause: `set_record` in cobaltite-java/src/files.rs builds a text for INTO. Also likely: RETURN INTO, which goes through the same function.
-4. **Java: SAME RECORD AREA**: after READ of a sequential file the record of the other file does not have what was read, and it is written so (files-228; HRLHLHPDF20A). MOVE (239) and an indexed file (238) are right.
+4. **Java: SAME RECORD AREA**: after READ of a sequential file the record of the other file does not have what was read: spaces (files-228; HRLHLHPDF20A). MOVE (239) and an indexed file (238) are right.
 5. **OPEN OUTPUT of a folder, or in a folder which is not there**: not 9/021 and 9/009 (all; files-037, 039; RT021 and RT009 in emrunt, no other code in fhscod, Server Express 2.0). Cause: `not_opened` in runtime files.rs knows only 35, 37 and 30.
 
 ### Valid program stopped or refused
@@ -66,3 +66,7 @@ Each has its program in `apps/cobaltite-cli/tests/file_cases.txt`; the rows are 
 12. files-016 (OPEN EXTEND, NOT OPTIONAL, missing: 35), 028 (CLOSE WITH LOCK, another SELECT of the path: 00), 065 (short last record: 04), 103 (same key in sequence: 21), 107 (record 0: 24), 127 (REWRITE of another length: 44, while HRLHLPDF613U908 has 45). To be searched, then registered or corrected.
 
 ## Result
+
+- Table design/cases/files.tsv (241 rows: 196 ok, 33 defect, 12 unsettled), page design/files.md, programs apps/cobaltite-cli/tests/file_cases.txt, test file_cases.rs: every row in run, compiled and Java; output, status, message where the row has one, and files. The ids of table and programs are compared both ways; a defect which holds fails.
+- Defects: above, by severity. Nothing was corrected.
+- Not covered: check, lint and graph of these programs; Windows; dialects other than MF; versions before Enterprise Developer; files between runs (own tables).

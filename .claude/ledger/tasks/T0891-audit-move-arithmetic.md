@@ -2,7 +2,7 @@
 id: T0891
 title: Audit of finished work - MOVE, arithmetic, numeric formats, ROUNDED, SIZE ERROR, editing
 short: 补查：MOVE 和算术
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0891-audit-move-arithmetic
@@ -11,10 +11,12 @@ depends: []
 claims: [design/cases/move-arithmetic.tsv, design/move-arithmetic.md, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 90
+actual_min: 55
+progress: 100
 started: 2026-12-29 01:24
-updated: 2026-12-29
+updated: 2026-12-29 02:19
+finished: 2026-12-29 02:19
+commits: [2e1a95f52]
 ---
 
 ## Brief
@@ -58,11 +60,24 @@ External floating-point pictures (num-096 097, HRLHLHPDF40G) and B-AND, B-OR, B-
 - MOVE of more than the bytes of COMP-X and COMP-5 hold: the low bytes are kept (num-228).
 
 ## Time
-- 2026-12-29 01:24 → (open) runtime-engineer
+- 2026-12-29 01:24 → 2026-12-29 02:19 runtime-engineer (55 min)
 
 ## Log
 - 2026-12-29 01:24 runtime-engineer: started; reading the pages of MOVE, arithmetic, PICTURE, USAGE and TRUNC.
 
 - 2026-12-29 01:35 runtime-engineer: table of 198 rows written from the pages, each with a program; first run on the pool machine.
 
+- 2026-12-29 02:19 runtime-engineer: 2e1a95f52; arithmetic_cases 2/2, manual_pages 3/3, precheck ok (304 s). The test was seen to fail when a right row was marked wrong, a defect was marked right and a refused row was marked right.
+
 ## Result
+242 rows: 211 ok, 21 defect (9 causes; a tenth, number 8, has no row), 3 refused, 7 unsettled. All rows are run by `arithmetic_cases` in run, compiled and Java (output, message, zero or non-zero status), the defects and unsettled ones too; `the_table_has_the_cases` ties the table to the programs. No product code changed.
+Rows without a test before: not matched row by row. Measured instead: for 21 rows no test cited any of their pages (HRLHLHDPF60RU032, HRLHLHCLANU036 and 939, HRLHLPDF603U007 and others). No test covered the defects, as the suites were green with them.
+About 12 expected results of the first draft were my own mistakes (counts of digits, places of a floating sign) and were corrected against the page after a run, not copied from the output.
+check was run on the first 224 rows: no false problem for a valid one. lint gave no crash. graph was called with wrong arguments and so was not tried.
+Not covered: GnuCOBOL, IBM and other dialects (the pool has no cobc); older levels of Micro Focus; MF options which only existing tests have (COMP, SPZERO in detail, ARITHMETIC"OSVS" beyond one row, HOST-NUMMOVE beyond one row); COMP-1 and COMP-2 with UAR001 accepted; the exact exit status where a run stops; Windows; release builds.
+arithmetic_cases takes about 190 s on the shared pool machine.
+
+## Notes for others
+- `check` is silent or has only a remark where run refuses: a number with decimals to PIC X (num-026 027), MOVE SPACE to a number (num-030), a number with decimals compared with a text (num-177).
+- CHECKDIV"COBOL370" ends with "division by zero" without the number 048 of its page (HRCDRHCDIR1U), num-139.
+- `2 ** (3 ** 2)` is refused as UAR004 although the exponent is always an integer (num-223).
