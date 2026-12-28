@@ -59,9 +59,6 @@ java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_
 java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#a2b0328d	USE FOR DEBUGGING which run refuses
 java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c17ba16d	USE FOR DEBUGGING which run refuses
 java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c8e3584a	USE FOR DEBUGGING which run refuses
-compiled panics	crates/cobaltite-interp/tests/described.rs::calls#d7600bf4	a CALL of a program which is missing with ON EXCEPTION, where a description of the input could have it: compiled code ends with a panic
-compiled panics	crates/cobaltite-interp/tests/gnucobol.rs::calls#ae7bd819	a CALL of a program which is missing with ON EXCEPTION, where a description of the input could have it: compiled code ends with a panic
-java panics	crates/cobaltite-interp/tests/pointers.rs::global_linkage_items#d7bb4b76	a GLOBAL item in the LINKAGE SECTION: cobaltite java panics
 java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_to_characters#c2654949	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
@@ -70,6 +67,11 @@ java not made	apps/cobaltite-cli/tests/line_endings.rs::analyze_decides_the_line
 java not made	apps/cobaltite-cli/tests/line_endings.rs::gnucobol_reads_mixed_endings_as_measured#75a55fbd	a carriage return alone in a line, which Java copies into a comment
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e69cfa9	a comparison of a national item with ZERO or a figurative constant
 java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a comparison of a national item with ZERO or a figurative constant
+java status+out+errors	crates/cobaltite-java/tests/pointers.rs::elementary_item_of_returning_beside_parameters_hrlhlhdpf602#c796e79c	a first program with RETURNING: Java does not refuse
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::item_after_returning_in_part_and_by_other_names_hrlhlhdpf602#ce012400	a first program with RETURNING: Java does not refuse
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::item_after_returning_in_part_and_by_other_names_hrlhlhdpf602#7b35aa62	a first program with RETURNING: Java does not refuse
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ada961f0	a first program with RETURNING: Java does not refuse
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#899e8d12	a first program with RETURNING: Java does not refuse
 java status+errors	apps/cobaltite-cli/tests/check_for.rs::a_program_which_is_called_hrlhlhpdf307#643517c8	a first program with RETURNING: Java does not refuse
 java status+errors	apps/cobaltite-cli/tests/graph.rs::item_after_returning_hrlhlhdpf602_hhmxchmixl19#d8c4a146	a first program with RETURNING: Java does not refuse
 java status+errors	apps/cobaltite-cli/tests/graph.rs::passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804#61332a4b	a first program with RETURNING: Java does not refuse
@@ -125,32 +127,8 @@ java not made	crates/cobaltite-interp/tests/micro_focus_conventions.rs::nonnumer
 java not made	crates/cobaltite-interp/tests/micro_focus_conventions.rs::nonnumeric_items_with_the_standard_convention_hrlhlhpdf804_hrlhlhpdf620s007_hrlhlhpdf620s008#9aa3cf82	a statement after a CALL which never comes back: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/calls.rs::the_name_in_an_item#79bada3b	a statement after a CALL which never comes back: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/calls.rs::the_name_in_an_item#90181e5c	a statement after a CALL which never comes back: the Java does not compile
-compiled panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#c6b5ad3a	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
-java panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#c6b5ad3a	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
-compiled panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#e53ee0b3	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
-java panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#e53ee0b3	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
 compiled status+errors	crates/cobaltite-interp/tests/gnucobol.rs::external_files#f921e5b0	an EXTERNAL file which one program writes with ADVANCING and another without: not refused in compiled code
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
-java panics	apps/cobaltite-cli/tests/compile/environment-undefined-mf.cbl#87f1a668	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602#02a99e87	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602#042d62f1	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602#13814a70	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602#488e67b4	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/objects.rs::micro_focus_returned_object_is_checked_where_the_call_put_it_hrlhlhpdf620s008_hrlhlhdpf602#825a649b	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#2616e332	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#4f6fff3c	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#6c6c934a	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#6c8aa137	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#80f04431	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#a0c28665	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#e841f26b	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#eb1c0554	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#fe1d8c03	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-interp/tests/outside.rs::variables_of_micro_focus#ff8298b1	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#899e8d12	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-semantics/tests/calls.rs::an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602#ada961f0	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-semantics/tests/calls.rs::item_after_returning_in_part_and_by_other_names_hrlhlhdpf602#7b35aa62	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
-java panics	crates/cobaltite-semantics/tests/calls.rs::item_after_returning_in_part_and_by_other_names_hrlhlhdpf602#ce012400	an elementary item of level 01 or 77 whose area is needed: cobaltite java panics
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#82deab9b	an index-name in a table of a type which is used twice: the Java does not compile
@@ -470,8 +448,6 @@ run no end	generated::IBM perform-varying display-scaled Alone	the program has a
 run no end	generated::GC perform-varying display-scaled ElementByItem	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
 run no end	generated::GC perform-varying display-scaled Field	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
 run no end	generated::GC perform-varying display-scaled External	the program has a loop without an end: 1 is added to an item with P in its PICTURE, which cannot have it
-run panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#c6b5ad3a	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
-run panics	crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985#e53ee0b3	a table whose OCCURS DEPENDING ON names its own group: run and compile overflow their stack
 java out	generated::IBM call-returning edited-text LinkageElement from display ElementByExpression	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them
 java out	generated::IBM call-returning edited-text Field from comp-unsigned Field	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them
 java out	generated::IBM call-returning edited-text Element from comp-5 Linkage	CALL RETURNING an edited item: run and compiled code edit the characters which are given back once more, Java keeps them

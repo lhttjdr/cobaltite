@@ -233,7 +233,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
         }
         for_each_place(l, &mut |p: &mut Place| {
             let up = match p.area {
-                Area::Outer(up) | Area::OuterParameter(up, _) => up,
+                Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
                 _ => 0,
             };
             let owner = (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));

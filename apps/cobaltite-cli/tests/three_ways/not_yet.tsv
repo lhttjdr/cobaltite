@@ -64,6 +64,7 @@ java	RECORD CONTAINS	record lengths other than those of the records
 java	which is not an integer	RETURN-CODE from a number with decimals
 java	not supported in Java: ROUNDED for 	ROUNDED with P in the picture
 java	RTNCODE-TYPE"COMP5"	native COBOL only
+java	SET of ADDRESS OF	the address of an item of a program around this one
 java	SET of a switch where	switches of each program (SWITCH-TYPE)
 java	not supported in Java: SORT 	SORT of a table in a table
 java	SPZERO of Micro Focus	spaces as zeros

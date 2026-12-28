@@ -428,3 +428,64 @@ fn items_named_as_methods_of_areas() {
     let procedure = "SET P TO ADDRESS OF G SET ADDRESS OF L TO P DISPLAY L DISPLAY OFFSET ROOT-AREA PIECE-FIRST PIECE-SIZE SHARE-WITH";
     check_groups_by("ptr-names", &groups("PNAMES", data, &[procedure]), &[], Dialect::GnuCobol);
 }
+
+/// A GLOBAL item of the LINKAGE SECTION in a program which is in that one (HRLHLHPDF40A): Java has its place, and refuses to
+/// set its address from there.
+#[test]
+fn global_linkage_items_in_a_contained_program_hrlhlhpdf40a() {
+    let nested = |name: &str, outer: &str, inner: &str| {
+        format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. {name}. DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X(3). 01 R PIC X(4) VALUE 'ABCD'.
+LINKAGE SECTION. 01 L GLOBAL. 05 L1 PIC X. 05 L2 PIC X OCCURS 3.
+PROCEDURE DIVISION. {outer} STOP RUN.
+IDENTIFICATION DIVISION. PROGRAM-ID. S. DATA DIVISION. WORKING-STORAGE SECTION. 01 A PIC X. 01 B PIC X. LINKAGE SECTION. 01 K PIC X(4).
+PROCEDURE DIVISION USING K. {inner} GOBACK.
+END PROGRAM S. END PROGRAM {name}.
+"
+        )
+    };
+    let used = nested("GLNK1", "SET ADDRESS OF L TO ADDRESS OF R CALL 'S' USING R DISPLAY L R", "DISPLAY L '-' L2(2) MOVE 'X' TO L1 MOVE 'Y' TO L2(3)");
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        check_groups_by("ptr-global", &[vec![used.clone()]], &[], dialect);
+    }
+    let set = nested("GLNK2", "CALL 'S' USING R DISPLAY L", "SET ADDRESS OF L TO ADDRESS OF K MOVE 'XY' TO L");
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
+        let errors = translated_together(&[set.clone()], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported in Java: SET of ADDRESS OF L")), "{errors:?}");
+    }
+}
+
+/// ACCEPT ... FROM ENVIRONMENT into an item of level 01 or 77 which is in no other storage (HRLHLHPDF801).
+#[test]
+fn accept_from_environment_into_an_elementary_item_is_refused_hrlhlhpdf801() {
+    let data = "WORKING-STORAGE SECTION.\n01 NM PIC X(8) VALUE 'NOTHERE'.\n01 X PIC X(8) VALUE 'old'.\n77 Y PIC X(4).\n01 G. 05 Z PIC X(4).";
+    for item in ["X", "Y", "Z", "G"] {
+        let source = program("ENVEL", data, &format!("ACCEPT {item} FROM ENVIRONMENT NM ON EXCEPTION DISPLAY 'NO' END-ACCEPT DISPLAY {item}. STOP RUN."));
+        let errors = translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("the arguments, the command line and the values of environment variables")), "{item}: {errors:?}");
+    }
+}
+
+/// The item of RETURNING of a program with parameters, both of level 01 without items in them (HRLHLHDPF602): of one which another
+/// program calls, and of the first one, which only a program outside can call.
+#[test]
+fn elementary_item_of_returning_beside_parameters_hrlhlhdpf602() {
+    let called = |name: &str| {
+        let data = "LINKAGE SECTION.\n01 P PIC 9(4).\n01 Q PIC 9(4).";
+        program(name, data, "DISPLAY Q. MOVE 2 TO P. GOBACK.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING Q RETURNING P.")
+    };
+    let main = program("RETEL", "WORKING-STORAGE SECTION.\n01 A PIC 9(4) VALUE 7.\n01 B PIC 9(4) VALUE 8.", "CALL 'RETELS' USING A RETURNING B DISPLAY A B STOP RUN.");
+    check_groups_by("ptr-returning", &[vec![main, called("RETELS")]], &[], Dialect::MicroFocus);
+    let classes = translated_together(&[called("RETELF")], Dialect::MicroFocus).unwrap();
+    assert!(classes[0].source.contains("Cobol.reach(qArea, \"Q\")"), "{}", classes[0].source);
+}
+
+/// An OCCURS DEPENDING ON which names a group whose length depends on such a table is refused as in `run` (HRLHLHPDF40F).
+#[test]
+fn circular_tables_are_refused_hrlhlhpdf40f() {
+    let source = program("CIRC", "WORKING-STORAGE SECTION.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.", "STOP RUN.");
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+        let errors = translated_together(&[source.clone()], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("A is not an integer")), "{errors:?}");
+    }
+}

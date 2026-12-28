@@ -1070,6 +1070,8 @@ impl<'a> Lowerer<'a> {
                 text: format!("the name {name} has more than {n} characters, the most which the dialect allows"),
             }));
         }
+        // Else only a statement which uses such a group would tell it.
+        all.extend(self.circular_tables());
         for e in all {
             self.fail(e);
         }
@@ -1097,6 +1099,22 @@ impl<'a> Lowerer<'a> {
                 self.fail(e);
             }
         }
+    }
+
+    /// The tables whose OCCURS DEPENDING ON names a group with such a table, itself or another one: the length of the group is no
+    /// number, and can depend on itself. The object has to be an integer (HRLHLHPDF40F; cobc 3.2: "is not numeric").
+    fn circular_tables(&self) -> Vec<Error> {
+        let items = &self.program.items;
+        let tables = (0..items.len()).filter(|&i| items[i].occurs.is_some_and(|o| o.variable) && items[i].copy_of.is_none());
+        tables
+            .filter_map(|table| {
+                let on = items[table].node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"])?;
+                let name = self.name(&on).ok()?;
+                let Target { program, definition: Definition::Item(id) } = self.resolved(&name.node).ok()?? else { return None };
+                let (_, owner) = self.around(program)?;
+                owner.varies(id).then(|| Error { position: position(&on), text: format!("{} is not an integer", upper(&on)) })
+            })
+            .collect()
     }
 
     /// The grammar takes `EXIT X.` for a paragraph X after a sentence without a period. But
@@ -2088,6 +2106,10 @@ impl<'a> Lowerer<'a> {
         let (_, owner) = self.around(program).expect("it is this one or around it");
         if owner.program.items[id].layout.is_some_and(|l| l.moves) {
             return error(on, format!("{} cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself", upper(on)));
+        }
+        // A group with such a table, whose length would depend on itself if this is the table.
+        if owner.varies(id) {
+            return error(on, format!("{} is not an integer", upper(on)));
         }
         let is_copied = items[table].copy_of.is_some() || owner.program.is_in_type(id);
         if !is_copied {
