@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace
@@ -157,3 +157,14 @@ Proposed for `cases.md`, "Tools and tests": "A comparison counts what it skips (
 8. Both right. The record no longer counts for MOST_BYTES. NIST with COBALTITE_NIST_JAVA=1 runs without the recorder, so the merge test has the suite both ways.
 
 New defect: RD entries, DEBUG-ITEM at the start of a procedure and the end of a program without a statement have uses in the run and no statement in the graph (reports: no. 16 of T0871).
+
+## Review 2 (RETURN)
+
+T0888 review 2 of c1bf33102: **RETURN**, one small point. Points 1 to 7 of review 1 are met, 8 is answered. By reading; no build, no mutation run.
+**Must change** (missed before: these lines were already in d4259173c)
+1. `known.tsv:17-18` `global-across-call` (`CALL`, `-`, `below:working-storage|linkage|file`, all programs) hides every lost USES of a CALL argument, not only GLOBAL and EXTERNAL. An argument BY REFERENCE is seen only as `below` (`recording.rs:127`: "7 r X below"). If the graph lost X of `CALL "B" USING X`, the line covers it, and the REACHES is then not asked for. `flow-trace.md:62-66` and `:81` do not say so. Fix: `named_from` (`memory.rs:215`) knows which case it is (found by the CALL itself, or the GLOBAL way), so give GLOBAL a kind of its own, with a mutation test on an argument. The least I would accept: say it at `flow-trace.md:62`, and the split becomes a task.
+2. Same list, text only: `perform-evaluates` (`:8`) also covers a lost read of the first test or of FROM; `sql-locators` (`:38`) any host variable which is read but has `write`; `declarative-status` (`:16`) any I/O status ended wrongly. If only text changes for 1 and 2, the PM can check it without a third review.
+**In order:** SEARCH ... WHEN is told (`flow-trace.md:65`), not in the output; that is enough. Missing, empty and cut records fail in both tests. All 37 programs of REFUSED end with 1, 2 or 3 on main's binary of 00:53, `extfh-idxformat-mf` with 3. Without the variable a run behaves the same (`put_back`, `counting` and `writers` do nothing without a recorder; the coverage refusal needs both settings).
+**May follow:** (a) `mod.rs:331` tests the raw `uses`: a record whose uses are all skipped ("no item", "of the caller") passes with 0 compared; test `counts.uses` too. (b) No test for the recorder's own cut (`memory.rs:14`, only the JSON is changed) or for `no-statement` with `analysed: false` (`mod.rs:384`). (c) `registers-rm` (MOVE) covers any lost read by a MOVE in that program.
+**For the batch:** full NIST was not run again after the last `known.tsv` lines, and NIST with Java or compiled compares nothing. The merge needs plain `nist` with COBALTITE_GOLDEN=full.
+Proposed for `cases.md`, "Tools and tests": "A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see."
