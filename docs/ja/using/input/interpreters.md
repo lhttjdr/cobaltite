@@ -151,10 +151,10 @@ plsql = "interpreter"
       - そうでなければ 32767 バイトに収まる最大の文字数（US7ASCII で 32767、JA16SJIS で 16383、UTF8 で 10922）。ブロックはこれを VARCHAR2 として受け取ります。
       - それも超えればそのバイト数に必要な文字数で、データベースは LONG として受け取ります：ブロックは受け取り、SQL は LONG か CLOB の列に入れる場合を除き ORA-01461 で拒否します。
       - PIC N の値も同じで、UTF-8 で数えます：最大 4 バイトの 8191 文字、超えれば LONG です。
-      - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。run が以前拒否していた ODPI-C の DPI-1019にはもう達しません。
+      - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。ODPI-C の DPI-1019 には達しません。
       - ブロックの VARCHAR2 のホスト表（6-10 から 6-13）の要素は、いちばん長い要素と宣言の長さに合わせた大きさにします（`an_element_of_a_host_table_sized_to_it_t0569`）：
         - 収まるなら NLS_LANG の 8000 文字（EXEC SQL VAR STRING のように CHAR として送る表は 2000 文字）、そうでなければ 32767 バイトに収まる最大の文字数です。32767 バイトは PL/SQL の VARCHAR2 の上限です（PL/SQL Language Reference 19、"VARCHAR2 Data Type"）。
-        - その文字数のバイト数（AL32UTF8 で 32764、JA16SJIS と UTF8 で 32766、US7ASCII で 32767）を超える要素は、run でも Java でもブロックの前に拒否します。32767 バイトを超える CHARF も同じです。ODPI-C には表のための動的なバッファがないからです。以前は、8000 文字を超える要素で run が DPI-1019 で終わっていました。
+        - その文字数のバイト数（AL32UTF8 で 32764、JA16SJIS と UTF8 で 32766、US7ASCII で 32767）を超える要素は、run でも Java でもブロックの前に拒否します。32767 バイトを超える CHARF も同じです。ODPI-C には表のための動的なバッファがないからです。
         - Java は、ちょうど 32767 バイトの要素（NLS_LANG が US7ASCII）も未対応として拒否します。
       - Java も同じですが、JDBC が run と同じように送れない値は除きます：ブロックか CALL の 32767 バイトを超えるテキスト（Java はブロックのローカルの VARCHAR2 に入れます）と、UTF-8 で 32764 バイトを超える PIC N（JDBC は NCLOB として送ります）は、何も送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。
       - run の結果は、前に別のバインドの長さで実行した同じ文のテキストのカーソルを Oracle が共有するかどうかに左右されません。Oracle Database Free 23.26.4 での実測：動的 SQL を一度 PREPARE し、長さを昇順、降順、毎回新しいテキストで実行しました。CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N、静的 SQL の VARCHAR で、NLS_LANG は US7ASCII、AL32UTF8、JA16SJIS、長さは 2000、4000、8191、16383、32767 バイトの前後です。NLS_LANG が US7ASCII のとき、静的なブロック（8191 から 32767 バイト）と INSERT（9000 から 40000 バイト。CLOB への挿入、ホスト表、RETURNING 付きも含む）でも同じです。Java の結果は run と同じです。

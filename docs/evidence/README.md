@@ -880,7 +880,7 @@ The 2.3 pages give the name of the file and its options, but not where `extfh.cf
 - IDXFORMAT: "0" is "オペレーティング システムのデフォルトの形式 (8 と同等)" in the directive (HRCDRHCDIR3N, 2.3 Update 2 to 11.0) and in the option (HRFLRHEXFH15); the directive wins over the file. HRCDRHCDIR3N also says that IDXFORMAT"2" cannot be used with ANS85.
 - The tools: curl against the amc mirror; the table of contents (`tocView.html`) of VC23U2 gives 404, so the pages were followed from BKFHFHCNFGU002 by their links.
 
-## Micro Focus: IDXFORMAT of EXTERNAL files (T0430, 2026-12-25)
+## Micro Focus: IDXFORMAT of EXTERNAL files
 
 No page tells which program's `IDXFORMAT` an EXTERNAL indexed file is opened with when the programs which describe it differ, so such runs are refused ([execution.md](../dialects/compatibility/execution.md#the-file-handler-configuration-of-micro-focus)).
 
@@ -1112,7 +1112,7 @@ Searched without result (2026-12-25):
   - Google and DuckDuckGo were not tried because they show captchas (T0435).
 - Wayback Machine: not needed, as the Net Express 3.1 and Server Express 2.0 and 4.0 SP2 COBSQL pages are already in `reference/`.
 
-## Micro Focus: the copybooks of the XML Extensions, searched again (T0449, 2026-12-25)
+## Micro Focus: the copybooks of the XML Extensions, searched again
 
 The text of `lixmlrpl.cpy`, and with it what each XML Extensions statement turns into, is still not found: it ships only with the product (`sample/xmlext`). The books do give the text of the two smaller copybooks, the layout of `lixmlall.cpy` and part of `lixmldef.cpy`, which the record of 2026-12-23 ([micro-focus.md](micro-focus.md#mf-xml-extensions)) had missed.
 

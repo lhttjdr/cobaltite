@@ -439,7 +439,7 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` 等语句不是编译器的语法。复制到 WORKING-STORAGE 中的副本 `lixmlall.cpy` 用 `REPLACE` 把它们变成对库 xmlif 的调用（GUID-A1EA9089、GUID-5C5BE432；RM/COBOL XML Extensions User's Guide 12.20 中的 "source text replacement"，`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
   - 两本书都没有给出 `lixmlall.cpy` 和 `lixmlrpl.cpy` 的文本，`lixmldef.cpy` 只给出了数据项 `XML-data-group`（GUID-889B3758），也没有给出 xmlif 的入口点，而它们读写的文档遵循指令 XMLGEN 生成的模型文件，其格式没有说明（GUID-8813ACAB、GUID-F39B1215）。
   - 只有两个较小的副本给出了全文，但它们含的是 XML 语句而不是调用，所以帮不上忙：`lixmltrm.cpy` 显示 `XML-Status`，执行 `Display-Status`，运行 `XML TERMINATE`，再执行一次 `Display-Status`（GUID-4119B965）；`lixmldsp.cpy` 是段 `Display-Status`，在 `XML-IsSuccess` 为假时重复 `XML GET STATUS-TEXT` 和 `Display XML-StatusText`，直到 `XML-NoMore`（GUID-AAA1CAEE）。
-  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again-t0449-2026-12-25)。
+  - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
 依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
@@ -1151,7 +1151,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 
 - 文件处理器配置文件的 `IDXFORMAT` 是这里不实现的格式时，若某个程序打开该文件，而描述它的某个程序没有 `IDXFORMAT`，则无论哪个程序在前，运行都在开始时被拒绝（`extfh-idxformat-external-mf`、`extfh-idxformat-external-first-mf`）。只在其内部程序中打开的 `GLOBAL` 文件同样被拒绝（`extfh-idxformat-global-mf`）。
 - 描述中格式与其他程序不同的程序在被调用时被拒绝，与 EXTERNAL 文件描述中的其他差异相同（`external-idxformat-differs-mf`）。`"0"`、`"8"` 和没有该指令视为同一格式（`external-idxformat-same-mf`）。
-- 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25)。
+- 查找过的：EXTERNAL 子句（HRLHLHPDF409）指向文件处理的手册，File Control Entry（HRLHLHPDF209）只列出必须相同的子句；见[检索记录](../../../evidence/README.md#micro-focus-idxformat-of-external-files)。
 
 JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONVERTSTATUS`。`cobaltite-runtime` 的测试 `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3` 和 `where_the_file_is_bkfhfhcnfgu002`，`cobaltite-interp` 的 `index_format_hrcdrhcdir3n`，以及 `cobaltite-cli` 编译测试的 `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上述五个 EXTERNAL 和 GLOBAL 用例以及 `extfh-option-mf`（解释器和原生代码）固定了这些行为。
 

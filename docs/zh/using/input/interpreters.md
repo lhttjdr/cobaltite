@@ -150,10 +150,10 @@ plsql = "interpreter"
       - 否则用 32767 字节内最多的字符数（US7ASCII 为 32767，JA16SJIS 为 16383，UTF8 为 10922），块把它当作 VARCHAR2。
       - 再否则用其字节所需的字符数，数据库把它当作 LONG：块接受它，SQL 除了放入 LONG 或 CLOB 列以外以 ORA-01461 拒绝。
       - PIC N 的值同样处理，按 UTF-8：8191 个最多 4 字节的字符，否则为 LONG。
-      - 块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中的宿主表都适用，宿主表的各行取其最长值的大小。run 以前拒绝的 ODPI-C 的 DPI-1019不会再出现。
+      - 块、SQL 语句、OPEN、RETURNING 以及 INSERT、UPDATE、DELETE 中的宿主表都适用，宿主表的各行取其最长值的大小。不会出现 ODPI-C 的 DPI-1019。
       - 块中 VARCHAR2 宿主表（6-10 至 6-13）的元素按其中最长的值和声明长度确定大小（`an_element_of_a_host_table_sized_to_it_t0569`）：
         - 放得下时为 NLS_LANG 的 8000 个字符（按 CHAR 传送的表，如 EXEC SQL VAR STRING，为 2000 个），否则为 32767 字节内最多的字符数，32767 字节是 PL/SQL 的 VARCHAR2 的上限（PL/SQL Language Reference 19，"VARCHAR2 Data Type"）。
-        - 元素的字节数超过这些字符的字节数（AL32UTF8 为 32764，JA16SJIS 和 UTF8 为 32766，US7ASCII 为 32767）时，run 和 Java 都在块之前拒绝，超过 32767 字节的 CHARF 也一样：ODPI-C 没有用于表的动态缓冲区。以前元素超过 8000 个字符时 run 以 DPI-1019 结束。
+        - 元素的字节数超过这些字符的字节数（AL32UTF8 为 32764，JA16SJIS 和 UTF8 为 32766，US7ASCII 为 32767）时，run 和 Java 都在块之前拒绝，超过 32767 字节的 CHARF 也一样：ODPI-C 没有用于表的动态缓冲区。
         - Java 还把恰好 32767 字节的元素（NLS_LANG 为 US7ASCII）作为尚不支持拒绝。
       - Java 做法相同，只有 JDBC 无法像 run 那样发送的值除外：块或 CALL 中超过 32767 字节的文本（Java 把它放在块的局部 VARCHAR2 中）和超过 32764 字节 UTF-8 的 PIC N（JDBC 以 NCLOB 发送）在发送任何内容之前作为 Java 中尚不支持拒绝，在默认级别和 `unguaranteed` 下都一样。
       - run 的结果不取决于 Oracle 是否共享之前以其他绑定长度执行过的同一语句文本的游标。在 Oracle Database Free 23.26.4 上实测：动态 SQL 准备一次，以升序、降序和每次一个新文本的长度执行，覆盖 CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N 和静态 SQL 中的 VARCHAR，NLS_LANG 取 US7ASCII、AL32UTF8 和 JA16SJIS，长度在 2000、4000、8191、16383 和 32767 字节附近。NLS_LANG 为 US7ASCII 时，静态的块（8191 到 32767 字节）和 INSERT（9000 到 40000 字节，包括插入 CLOB、宿主表和带 RETURNING 的）也一样。Java 与 run 的结果相同。

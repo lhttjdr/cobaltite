@@ -439,7 +439,7 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
   - `XML INITIALIZE`、`XML EXPORT FILE`、`XML IMPORT TEXT`、`XML TRANSFORM FILE` などの文はコンパイラの構文ではありません。WORKING-STORAGE にコピーするコピーブック `lixmlall.cpy` が、`REPLACE` によってそれらをライブラリ xmlif の呼び出しに変えます（GUID-A1EA9089、GUID-5C5BE432。RM/COBOL XML Extensions User's Guide 12.20 の "source text replacement"、`reference/rm-cobol/rm-cobol-12.20-xml-extensions.pdf`）。
   - どちらの書籍も `lixmlall.cpy` と `lixmlrpl.cpy` のテキストを示さず、`lixmldef.cpy` は項目 `XML-data-group`（GUID-889B3758）だけで、xmlif の入口も示しておらず、読み書きする文書は指令 XMLGEN が作るモデル ファイルに従いますが、その形式は書かれていません（GUID-8813ACAB、GUID-F39B1215）。
   - 全文があるのは小さい二つのコピーブックだけで、中身は呼び出しではなく XML 文なので役に立ちません：`lixmltrm.cpy` は `XML-Status` を表示し、`Display-Status` を実行し、`XML TERMINATE` を実行してから、もう一度 `Display-Status` を実行します（GUID-4119B965）。`lixmldsp.cpy` は段落 `Display-Status` で、`XML-IsSuccess` が偽のとき `XML-NoMore` になるまで `XML GET STATUS-TEXT` と `Display XML-StatusText` を繰り返します（GUID-AAA1CAEE）。
-  - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および[登録集を探した記録](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again-t0449-2026-12-25)。
+  - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および[登録集を探した記録](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
 ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
@@ -1151,7 +1151,7 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 
 - ファイル ハンドラー構成ファイルの `IDXFORMAT` がここで扱わない形式のとき、あるプログラムがそのファイルを開き、それを記述するプログラムのどれかに `IDXFORMAT` がなければ、どのプログラムが先でも実行は開始時に拒否します（`extfh-idxformat-external-mf`、`extfh-idxformat-external-first-mf`）。内側のプログラムでだけ開かれる `GLOBAL` ファイルも同じく拒否します（`extfh-idxformat-global-mf`）。
 - 記述の形式が他と異なるプログラムは、EXTERNAL ファイルの記述の他の違いと同じく、呼ばれたときに拒否します（`external-idxformat-differs-mf`）。`"0"`、`"8"`、指令なしは同じ形式とみなします（`external-idxformat-same-mf`）。
-- 調べたもの：EXTERNAL 句（HRLHLHPDF409）はファイル処理のマニュアルを参照させ、ファイル管理記述項（HRLHLHPDF209）は同じでなければならない句だけを挙げています。[検索記録](../../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25)を参照してください。
+- 調べたもの：EXTERNAL 句（HRLHLHPDF409）はファイル処理のマニュアルを参照させ、ファイル管理記述項（HRLHLHPDF209）は同じでなければならない句だけを挙げています。[検索記録](../../../evidence/README.md#micro-focus-idxformat-of-external-files)を参照してください。
 
 JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、今のところ `WRITETHRU` と `CONVERTSTATUS` だけを読みます。`cobaltite-runtime` のテスト `options_of_the_list_hrflrhexfh0p`、`lines_of_the_file_guid_040699e3`、`where_the_file_is_bkfhfhcnfgu002`、`cobaltite-interp` の `index_format_hrcdrhcdir3n`、`cobaltite-cli` のコンパイル テストの `extfh-idxformat-mf`、`extfh-idxformat-sort-mf`、`extfh-idxformat-none-mf`、`extfh-idxformat-given-mf`、上の 5 つの EXTERNAL と GLOBAL のケース、`extfh-option-mf`（インタープリターとネイティブ コード）がこれを固定します。
 

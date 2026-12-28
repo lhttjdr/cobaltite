@@ -290,6 +290,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - `StopRun` 带有结束运行的那个程序的 RETURN-CODE，与运行从哪个程序开始无关（HRLHLHPDFC06）。`main` 取这个值，或者取第一个程序运行到末尾时交回的值，然后关闭文件并调用 `Cobol.ends`。
   - Micro Focus 的类库也能结束运行（系统异常处理程序）。它不知道 RETURN-CODE，所以由调用类库的程序或方法的 `run` 把自己的 RETURN-CODE 交给 `StopRun`（`StopRun.in`）。
   - 运行时错误以 3 结束，不管 RETURN-CODE 是什么。
+  - `GOBACK` 的 `GIVING` 之后的数据项不能作为状态时（`UCA041`），如果该程序最先运行，`main` 在第一条语句之前以它的消息结束（[应该改写成什么](../using/status.md)）。
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。

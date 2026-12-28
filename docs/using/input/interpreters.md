@@ -327,8 +327,7 @@ it goes to the answers of the description of the input; a statement without an a
         it, SQL refuses it with ORA-01461 except into a LONG or CLOB column.
       - A PIC N value the same way, in UTF-8: 8191 characters of up to 4 bytes, else a LONG.
       - This holds for blocks, SQL statements, OPEN, RETURNING and host tables in INSERT, UPDATE or
-        DELETE, whose rows get the size of their longest value. ODPI-C's DPI-1019, which run refused
-        before, is no longer reached.
+        DELETE, whose rows get the size of their longest value. ODPI-C's DPI-1019 is not reached.
       - The elements of a host table of VARCHAR2 in a block (6-10 to 6-13) are sized to the longest of
         them and to their declared length (`an_element_of_a_host_table_sized_to_it_t0569`):
         - 8000 characters of NLS_LANG where they fit (2000 for a table which goes as CHAR, such as
@@ -336,8 +335,7 @@ it goes to the answers of the description of the input; a statement without an a
           (PL/SQL Language Reference 19, "VARCHAR2 Data Type").
         - An element with more bytes than those characters have (32764 in AL32UTF8, 32766 in JA16SJIS
           and UTF8, 32767 in US7ASCII) is refused before the block, in run and in Java, and so is
-          a CHARF of more than 32767 bytes: ODPI-C has no dynamic buffer for a table. Before, run ended with
-          DPI-1019 for any element above the 8000 characters.
+          a CHARF of more than 32767 bytes: ODPI-C has no dynamic buffer for a table.
         - Java refuses an element of exactly 32767 bytes too (NLS_LANG in US7ASCII), as not supported yet.
       - Java does the same, except where JDBC cannot send a value as run does: a text of more than
         32767 bytes in a block or CALL (Java has it in a local VARCHAR2 of the block) and a PIC N of

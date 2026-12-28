@@ -698,6 +698,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - The class library of Micro Focus can end the run too (the system exception handler). It does not know a RETURN-CODE, so `run` of the
     program or method which called the library gives `StopRun` its own (`StopRun.in`).
   - A run-time error ends with 3, whatever RETURN-CODE has.
+  - An item after `GIVING` of `GOBACK` which cannot be the status (`UCA041`) ends `main` with its message before the first statement,
+    if the program runs first ([what to write instead](../using/status.md)).
   - On UNIX the system keeps the low 8 bits: 300 becomes 44.
   - The tests write the code after what a program displays, where it is not 0 (`with_code` of `tests/common/mod.rs`), so each comparison
     with the interpreter compares it. The cases are in `design/cases/calls.tsv`.

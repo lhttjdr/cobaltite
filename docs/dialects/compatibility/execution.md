@@ -624,7 +624,7 @@ These are refused, as it is not known what the compiler does:
     help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs `Display-Status`
     again (GUID-4119B965); `lixmldsp.cpy` is the paragraph `Display-Status`, which repeats `XML GET STATUS-TEXT`
     and `Display XML-StatusText` until `XML-NoMore` when `XML-IsSuccess` is false (GUID-AAA1CAEE).
-  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and [the search for the copybooks](../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again-t0449-2026-12-25).
+  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and [the search for the copybooks](../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again).
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
@@ -1702,7 +1702,7 @@ it is opened with. The interpreter and native code agree:
   in the descriptions of an EXTERNAL file are (`external-idxformat-differs-mf`). `"0"`, `"8"` and no directive count
   as the same format (`external-idxformat-same-mf`).
 - Searched: the EXTERNAL clause (HRLHLHPDF409) refers to the manuals of file handling, and the File Control Entry
-  (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files-t0430-2026-12-25).
+  (HRLHLHPDF209) lists only clauses which must be the same; see [the search record](../../evidence/README.md#micro-focus-idxformat-of-external-files).
 
 The JVM translation reads only `WRITETHRU` and `CONVERTSTATUS` of the file handler configuration file yet. The tests `options_of_the_list_hrflrhexfh0p`,
 `lines_of_the_file_guid_040699e3` and `where_the_file_is_bkfhfhcnfgu002` of `cobaltite-runtime`,
