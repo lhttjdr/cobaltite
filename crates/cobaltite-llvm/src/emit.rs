@@ -3006,7 +3006,9 @@ impl<'a> Gen<'a> {
                 if let Some(or) = or {
                     let leave = self.label();
                     let or = self.to(*or);
-                    self.line(format!("br i1 %main, label %{or}, label %{leave}"));
+                    // The runner called a test suite, which `main` does here.
+                    let goes_on = if self.programs[program].is_suite { "false" } else { "%main" };
+                    self.line(format!("br i1 {goes_on}, label %{or}, label %{leave}"));
                     self.start(&leave);
                     // EXIT PROGRAM with RM, see `Program::exit_closes_files` in cobaltite-ir.
                     if self.programs[program].exit_closes_files {

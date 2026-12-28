@@ -10,9 +10,9 @@
 
 - どのプログラムでも `STOP RUN GIVING`。
 - 最初に実行されるプログラムの `GOBACK GIVING` と、`EXITPROGRAM"GOBACK"` があるときのそのプログラムの `EXIT PROGRAM GIVING`。
-- 影響を受けないもの：ほかのプログラムから呼び出されたプログラムの `GOBACK GIVING` と `EXIT PROGRAM GIVING`、整数、`RETURN-CODE`、`GIVING` のない文。
+- 影響を受けないもの：ほかのプログラムから呼び出されたプログラムの `GOBACK GIVING` と `EXIT PROGRAM GIVING`、整数、どの大きさの `RETURN-CODE` も、`GIVING` のない文、それに [`cobaltite test`](../execution/mfunit.md) のテスト ケースが返すもの。テスト ランナーが呼び出すからです。
 
-何も実行されません。`run`、`compile`、Java に翻訳したプログラムは、最初の文の前にメッセージを出します。`X(1:N)` のように計算で決まる長さだけは、その文に達したときに比べます。
+何も実行されません。`run`、`compile`、Java に翻訳したプログラムは、最初の文の前にメッセージを出します。実行が決して達しない `GOBACK GIVING` も同じで、最初に実行されるプログラムを止めます。`X(1:N)` のように計算で決まる長さだけは、その文に達したときに比べます。
 
 そのソースをまったく実行できないとき（`STOP RUN` の場合と、`compile` のすべての場合）、終了コードは 1 です。最初に実行されるプログラムとしてだけ拒否するとき、`run` と Java の終了コードは 3 です。
 
@@ -93,6 +93,42 @@ RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-
 
 - **対処：** 2 バイトなら `PIC S9(4) COMP-5`、4 バイトなら `PIC S9(9) COMP-5`、8 バイトなら `PIC S9(18) COMP-5` にするか、別の `RTNCODE-SIZE` を使います。
 - ほかのプログラムから呼び出されたプログラムが返す項目の大きさは、`RTNCODE-SIZE` に関係なく、アドレスの大きさ、つまり 4 か 8 バイトです。1 つのプログラムを両方の形で使い、二つの大きさが違うときは、`RETURN-CODE` を使ってください。
+
+<a id="in-a-test-suite"></a>
+## テスト スイートの場合
+
+**`cobaltite test` はスイートを呼び出すので、そこでは `GOBACK GIVING` や `EXIT PROGRAM GIVING` の後の項目は `COMP-5` でなくてもかまいません。** テスト ケースの戻りコードは、その項目を数字に `MOVE` した値です。
+
+次の 2 つは、今もスイート全体を拒否します。
+
+- 大きさがアドレス（4 または 8 バイト）と違う項目。`RTNCODE-SIZE` が何であっても同じです。
+- `COMP-5` でない項目の `STOP RUN GIVING`（`UCA041`）。
+
+スイートの結果が、以前の Cobaltite と違うことがあります。
+
+| テスト ケースの中 | 以前 | 今 |
+| --- | --- | --- |
+| `EXIT PROGRAM` | 次の文へ進む。ただし `--compiled` と `--java` では違う | テスト ケースを終える |
+| 小数部のある項目の `GOBACK GIVING`（`PIC S9(7)V99 COMP-5` の 5.99） | そのバイト、599 | 整数部、5 |
+| `COMP-5` でない項目の `GOBACK GIVING` | バイトを `COMP-5` の数値として | その数値 |
+
+```cobol
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           GOBACK.
+       ENTRY "MFUT_CODE".
+           EXIT PROGRAM GIVING RC.
+           DISPLAY "not reached".
+       END PROGRAM SUITE.
+```
+
+```
+MFUT_CODE: failed
+  RETURN-CODE 4
+```
 
 <a id="accept-the-point"></a>
 ## この点を受け入れる

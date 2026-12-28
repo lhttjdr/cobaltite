@@ -1244,6 +1244,49 @@ fn status_of_the_run_refused_before_it_starts_uca041_hrlhlhpdfc06_hrlhlhpdf908()
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `goback returning return-code` (GUID-82574520): the register is taken as without GIVING, by a MOVE to COMP-5 (HRLHLHPDFC06, HRLHLHPDF907),
+/// in each size which RTNCODE-SIZE gives it (HRCDRHCDIR5S), before Visual COBOL 3.0 and from it on, as the status and by a program which
+/// called this one. And S9(9) COMP-5 with addresses of 8 bytes before 3.0, whose page has it as the usual status.
+#[test]
+fn return_code_after_giving_in_each_size_guid_82574520_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("status-register-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |set: &str, end: &str| {
+        let main = ["PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 F PIC S9(9) COMP-5.", "01 E PIC 9(4).", "PROCEDURE DIVISION."];
+        let calls = ["    CALL \"S\" MOVE RETURN-CODE TO E DISPLAY E.", "    CALL \"S\" GIVING F DISPLAY F.", "    MOVE 6 TO RETURN-CODE.", end, "END PROGRAM M."];
+        let called = ["PROGRAM-ID. S.", "PROCEDURE DIVISION.", "    MOVE 300 TO RETURN-CODE.", "    GOBACK RETURNING RETURN-CODE.", "END PROGRAM S."];
+        format!("      $SET {set}\n") + &main.iter().chain(&calls).chain(&called).map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let mut cases = Vec::new();
+    for dialect in ["MF:VC-2.3", "MF:VC-3.0"] {
+        for size in [2, 4, 8] {
+            for end in ["    GOBACK RETURNING RETURN-CODE.", "    STOP RUN GIVING RETURN-CODE."] {
+                cases.push((dialect, source(&format!("RTNCODE-SIZE\"{size}\""), end), "0300\n+0000000300\n", 6));
+            }
+        }
+    }
+    for end in ["GOBACK GIVING F.", "STOP RUN GIVING F."] {
+        let lines = ["PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 F PIC S9(9) COMP-5 VALUE 7.", "PROCEDURE DIVISION.", end, "END PROGRAM M."];
+        cases.push(("MF:VC-2.3", "      $SET P64\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>(), "", 7));
+    }
+    for (i, (dialect, text, out, status)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("r{i}.cbl")), work.join(format!("r{i}")));
+        fs::write(&file, text).unwrap();
+        let rules: &[&str] = if *dialect == "MF:VC-3.0" { &["--rules", "MF"] } else { &[] };
+        let ran = cobaltite().args(["run", "--dialect", dialect]).args(rules).arg(&file).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).args(rules).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{text}: {}", shown(&compiled));
+        for o in [&ran, &Command::new(&program).output().unwrap()] {
+            assert_eq!((o.status.code(), &*String::from_utf8_lossy(&o.stdout)), (Some(*status), *out), "{dialect}\n{text}: {}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// The programs, the command and the settings of docs/using/status.md: a remedy ends with the status 4, by `run` and compiled, and so does the
 /// program where UCA041 is accepted, with the warning (HRLHLHPDFC06, HRCDRHCDIR5S). In Java: `micro_focus.rs` of cobaltite-java.
 #[test]
@@ -1257,7 +1300,8 @@ fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
     let guide = include_str!("../../../docs/using/status.md").replace('\r', "");
     let blocks: Vec<&str> = guide.split("```").skip(1).step_by(2).collect();
     let sources: Vec<&str> = blocks.iter().filter_map(|b| b.strip_prefix("cobol\n")).collect();
-    let [usage, through_return_code, size] = sources[..] else { panic!("{} sources", sources.len()) };
+    // The last one is a test suite, which `unit_test.rs` runs.
+    let [usage, through_return_code, size, _] = sources[..] else { panic!("{} sources", sources.len()) };
     let command = blocks.iter().find_map(|b| b.strip_prefix("\ncobaltite ")).unwrap().trim();
     let settings = blocks.iter().find_map(|b| b.strip_prefix("toml\n")).unwrap();
     let file = work.join("JOB.cbl");

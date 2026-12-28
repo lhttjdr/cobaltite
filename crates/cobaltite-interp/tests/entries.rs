@@ -12,11 +12,17 @@ fn lowered_in(source: &str, dialect: Dialect) -> Result<Vec<cobaltite_ir::Progra
 }
 
 fn lowered_as(source: &str, dialect: Dialect, format: SourceFormat) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_by(source, dialect, format, cobaltite_ir::lower_debugging)
+}
+
+type Lower = fn(&cobaltite_semantics::Model, cobaltite_ir::Options, bool) -> Result<Vec<cobaltite_ir::Program>, Vec<cobaltite_ir::Error>>;
+
+fn lowered_by(source: &str, dialect: Dialect, format: SourceFormat, lower: Lower) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: Rules::of(dialect), ..Options::of(dialect) });
-    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+    lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }, true).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
 
 fn lowered(source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
@@ -41,7 +47,7 @@ fn refused(source: &str, expected: &str) {
 
 /// As the runner calls them: what is shown, and what came of the calls.
 fn called(source: &str, entries: &[&str]) -> (String, Called) {
-    let programs = lowered(source).unwrap();
+    let programs = lowered_by(source, Dialect::MicroFocus, SourceFormat::FREE, cobaltite_ir::lower_suite).unwrap();
     let mut out = Vec::new();
     let called = {
         let world = World { input: &mut std::io::empty(), out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };

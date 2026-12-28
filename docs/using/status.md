@@ -10,9 +10,9 @@ Who is affected:
 
 - `STOP RUN GIVING` in every program.
 - `GOBACK GIVING` in the program which runs first, and `EXIT PROGRAM GIVING` there with `EXITPROGRAM"GOBACK"`.
-- Not affected: `GOBACK GIVING` and `EXIT PROGRAM GIVING` in a program which another one called, an integer, `RETURN-CODE`, and the statements without `GIVING`.
+- Not affected: `GOBACK GIVING` and `EXIT PROGRAM GIVING` in a program which another one called, an integer, `RETURN-CODE` in every size, the statements without `GIVING`, and what a test case of [`cobaltite test`](../execution/mfunit.md) gives back, as the test runner calls it.
 
-Nothing runs: the message comes before the first statement, from `run`, `compile` and the translated Java program. Only a length which is computed, as in `X(1:N)`, is compared when the statement is reached.
+Nothing runs: the message comes before the first statement, from `run`, `compile` and the translated Java program. That is so for a `GOBACK GIVING` which the run would never reach too: it stops the program which runs first. Only a length which is computed, as in `X(1:N)`, is compared when the statement is reached.
 
 The exit code is 1 where no run can start with the source (`STOP RUN`, and always from `compile`), and 3 where only the program which runs first is refused, by `run` and in Java.
 
@@ -90,6 +90,41 @@ RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-
 
 - **Remedy:** `PIC S9(4) COMP-5` for 2 bytes, `PIC S9(9) COMP-5` for 4 and `PIC S9(18) COMP-5` for 8, or another `RTNCODE-SIZE`.
 - A program which another one called gives back an item with the size of an address, 4 or 8 bytes, whatever `RTNCODE-SIZE` is. If a program is used in both ways and the two sizes differ, use `RETURN-CODE`.
+
+## In a test suite
+
+**`cobaltite test` calls the suite, so an item after `GOBACK GIVING` or `EXIT PROGRAM GIVING` need not be `COMP-5` there.** The return code of the test case is what a `MOVE` of the item to a number gives.
+
+Two things still refuse the whole suite:
+
+- an item which has not the size of an address, 4 or 8 bytes, whatever `RTNCODE-SIZE` is;
+- `STOP RUN GIVING` of an item which is not `COMP-5` (`UCA041`).
+
+A suite can come to another result than with an earlier Cobaltite:
+
+| In a test case | Earlier | Now |
+| --- | --- | --- |
+| `EXIT PROGRAM` | went on with the next statement, but not with `--compiled` and `--java` | ends the test case |
+| `GOBACK GIVING` of an item with decimals, 5.99 in `PIC S9(7)V99 COMP-5` | the bytes, 599 | the integer, 5 |
+| `GOBACK GIVING` of an item which is not `COMP-5` | the bytes as a `COMP-5` number | its number |
+
+```cobol
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           GOBACK.
+       ENTRY "MFUT_CODE".
+           EXIT PROGRAM GIVING RC.
+           DISPLAY "not reached".
+       END PROGRAM SUITE.
+```
+
+```
+MFUT_CODE: failed
+  RETURN-CODE 4
+```
 
 ## Accept the point
 

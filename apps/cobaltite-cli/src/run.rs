@@ -284,6 +284,15 @@ pub fn lowered_into(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
 
 /// As [`lowered`], with coverage counted or not (`Options::coverage`).
 pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_as(o, coverage, false, sink)
+}
+
+/// As [`lowered_into`], of the test suite which the first program is, and what it calls.
+pub fn lowered_suite(o: &Options, sink: &mut Sink) -> Result<Lowered, ExitCode> {
+    lowered_as(o, o.coverage.is_some(), true, sink)
+}
+
+fn lowered_as(o: &Options, coverage: bool, has_suite: bool, sink: &mut Sink) -> Result<Lowered, ExitCode> {
     let mut reader = Reader::new(o, CodeTarget::Native)?;
     let files = inputs(o, 0)?;
     // Coverage has the ids of `analyze`, `@<unit>` included (docs/ai/graph-export/README.md, "Names of
@@ -295,7 +304,7 @@ pub fn lowered_with(o: &Options, coverage: bool, sink: &mut Sink) -> Result<Lowe
         })?,
         _ => crate::coverage::SharedIds::default(),
     };
-    let each = each_lowered(&files, coverage, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
+    let each = each_lowered(&files, coverage, has_suite, &shared_ids, sink, |file, sink| reader.read(file, sink))?;
     lowered_together(each, sink)
 }
 
@@ -323,11 +332,12 @@ impl Each {
     }
 }
 
-/// Lowers each of the files, which `read` reads, telling `sink` what is refused.
-pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
+/// Lowers each of the files, which `read` reads, telling `sink` what is refused. With `has_suite` the first program of the first one
+/// is a test suite.
+pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_ids: &crate::coverage::SharedIds, sink: &mut Sink, mut read: impl FnMut(&Path, &mut Sink) -> Result<Option<Source>, ExitCode>) -> Result<Each, ExitCode> {
     let (mut lowered, mut sources, mut models, mut trees, mut texts, mut ids) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut code = 0;
-    for file in files {
+    for (k, file) in files.iter().enumerate() {
         let Some(Source { tree, rules, utf8, encoding, hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, .. }) = read(file, sink)? else {
             // Those of its lines are told of it, not of the next file.
             tell_reached(file, sink);
@@ -343,7 +353,8 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, shared_ids: &crate::cover
         }
         trees.push(tree.clone());
         let model = cobaltite_semantics::analyze(&tree, cobaltite_semantics::Options { rules: rules.clone(), hirdb, pro_cobol, open_esql, oracle, directives, byte_order_mark, source_bytes, encoding: Some(encoding), ..Default::default() });
-        let lowering = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8, coverage });
+        let lower = if has_suite && k == 0 { cobaltite_ir::lower_suite } else { cobaltite_ir::lower_debugging };
+        let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
         tell_reached(file, sink);
         match lowering {
             Ok(programs) => {

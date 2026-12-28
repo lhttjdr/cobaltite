@@ -120,6 +120,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
     /// See [`crate::Program::as_first`].
     pub(crate) as_first: std::cell::RefCell<AsFirst>,
+    /// See [`crate::Program::is_suite`].
+    pub(crate) is_suite: bool,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -270,6 +272,15 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
 /// if the debugging switch is never on when the program runs: they are comments, and nothing
 /// is done for them after the statements.
 pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as(model, options, debugs, false)
+}
+
+/// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
+pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as(model, options, debugs, true)
+}
+
+fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
     let known = |settings: &cobaltite_rules::options::Settings| {
@@ -329,7 +340,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && places.iter().flatten().count() == 1, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -388,6 +399,7 @@ fn program<'a>(
     utf8: bool,
     coverage: bool,
     debugs: bool,
+    is_suite: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
     whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
@@ -470,6 +482,7 @@ fn program<'a>(
         dbcs_notice: std::cell::RefCell::new(None),
         notices: Default::default(),
         as_first: Default::default(),
+        is_suite,
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -801,6 +814,7 @@ fn program<'a>(
         addresses_linkage: false,
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
+        is_suite,
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another

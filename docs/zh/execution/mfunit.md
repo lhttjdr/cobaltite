@@ -24,6 +24,7 @@ cobaltite test [-<运行器选项>]... <测试套件> [<其他源文件>]...
   所以 WORKING-STORAGE 和 RETURN-CODE 保持之前的调用留下的值（HRLHLHCLANU020）。
 - 测试用例在返回码为 0、并且没有单元测试例程报告失败时通过（GUID-338FFB06、GUID-530BEEE6）。
   `GOBACK RETURNING` 只给出这一次调用的返回码（HRLHLHPDF907）；`MOVE … TO RETURN-CODE` 则会保留到拆卸。
+- 套件由运行器调用，所以 `GOBACK RETURNING` 所指的不是[运行的状态](../using/status.md)：返回码是对它进行 `MOVE` 得到的值，与没有 `GIVING` 的 `CALL` 相同（HRLHLHPDF804），不是 `COMP-5` 的数据项也一样。不论 `RTNCODE-SIZE` 是什么，它的大小与地址相同。不是数字的字符或地址使测试用例以错误结束。`EXIT PROGRAM` 也返回运行器。三种运行方式都如此（测试 `a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06`）。
 - 测试用例按源文件中的顺序运行；没有页面说明顺序。
 - 内置 `mfunit.cpy`，其中有各前缀、例程的名字和 `MFU-PASS-RETURN-CODE`。不带 `--project` 时，
   `cobaltite test` 会加上 `--dialect MF` 和 `--preprocess`。

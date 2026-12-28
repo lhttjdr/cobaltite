@@ -259,7 +259,7 @@ pub type Accepted = (String, cobaltite_rules::unspecified::Notice);
 pub fn translate_noting(models: &[&sem::Model], options: Options) -> (Result<Vec<Class>, Vec<Error>>, Vec<Accepted>) {
     let lowered = models.iter().enumerate().map(|(k, m)| {
         let encoding = options.encodings.get(k);
-        lowered(m, encoding.map_or(options.utf8, |e| e.utf8), encoding, options.files.get(k).map(String::as_str))
+        lowered(m, encoding.map_or(options.utf8, |e| e.utf8), encoding, options.files.get(k).map(String::as_str), options.unit_test && k == 0)
     });
     let lowered = lowered.collect();
     translate_lowered(models, lowered, options)
@@ -268,10 +268,12 @@ pub fn translate_noting(models: &[&sem::Model], options: Options) -> (Result<Vec
 /// The programs of a source, or why it cannot be lowered: see [`lowered`].
 pub type Lowering = Result<Vec<ir::Program>, Vec<Error>>;
 
-/// Lowers a source for [`translate_lowered`], in the encoding of the source (`Options::encodings`); `file` is its name.
-pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>) -> Lowering {
+/// Lowers a source for [`translate_lowered`], in the encoding of the source (`Options::encodings`); `file` is its name. With
+/// `has_suite` its first program is the suite of [`Options::unit_test`].
+pub fn lowered(model: &sem::Model, utf8: bool, encoding: Option<&SourceEncoding>, file: Option<&str>, has_suite: bool) -> Lowering {
     // Java executes programs as `cobaltite run` does without --debugging: USE FOR DEBUGGING is left out.
-    let lowering = lowered_in(encoding, || ir::lower_debugging(model, ir::Options { utf8, coverage: false }, false));
+    let lower = if has_suite { ir::lower_suite } else { ir::lower_debugging };
+    let lowering = lowered_in(encoding, || lower(model, ir::Options { utf8, coverage: false }, false));
     lowering.map_err(|text| vec![Error { position: Position { file: file.map(Into::into), ..Position::default() }, text }]).and_then(|l| l)
 }
 
@@ -833,7 +835,7 @@ impl<'a> Translator<'a> {
         let mut operations: HashMap<At, Vec<&ir::Operation>> = HashMap::new();
         let mut ends: HashMap<At, Vec<&ir::End>> = HashMap::new();
         let mut temporary_writes: HashMap<usize, Vec<&ir::Operation>> = HashMap::new();
-        let never = calls::never_given(lowered, !world.starts(id));
+        let never = calls::never_given(lowered, !world.starts(id) && !lowered.is_suite);
         for b in lowered.blocks.iter().enumerate().filter(|(i, _)| !never.contains(i)).map(|(_, b)| b) {
             for (operation, position) in &b.operations {
                 operations.entry(key(position)).or_default().push(operation);

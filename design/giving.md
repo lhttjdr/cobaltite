@@ -37,6 +37,7 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 | `GOBACK` | area for the caller | status |
 | `EXIT PROGRAM` | area for the caller | goes on; status with `EXITPROGRAM"GOBACK"` |
 
+- A **test suite** of `cobaltite test` (`Program::is_suite`, set by `lower_suite`) is no first program, though it has no caller in COBOL: the test runner calls it. Its area is that for a caller, filled by a `MOVE`.
 - The `RETURN-CODE` of the program is not changed. Without `GIVING` the area gets it as a `MOVE` to `COMP-5`.
 
 ## Steps
@@ -59,6 +60,8 @@ Java knows when it translates whether a program is called. `never_given` leaves 
 - **Two sizes, not one.** HRLHLHPDFC06 has the size of the declaration depend on `RTNCODE-SIZE`; HRLHLHPDF804 has the area of a caller as a pointer. An item which fits one of the two runs in that role, as a program can be used in both. Ruled out: one size for both, which refuses S9(4) `COMP-5` with `RTNCODE-SIZE"2"`.
 - **The status is moved, what a caller gets is copied.** "The run unit operates as if a MOVE statement had been executed" (HRLHLHPDFC06); the item after `GIVING` of the `CALL` needs the same type and usage (HRLHLHPDF804), so the bytes are right for it.
 - **Another usage than `COMP-5`, or one with decimals or `P`, is a registered point, `UCA041`.** The page wants what the operating system expects and does not tell what it gets otherwise. Accepted, it is the `MOVE`; a group is moved by its bytes, as `COMP-5` of the size of the status.
+- **`RETURN-CODE` after `GIVING` is the statement without `GIVING`**, in each size: "goback returning return-code" (GUID-82574520), and the area gets the register as a `MOVE` to `COMP-5` (HRLHLHPDFC06, HRLHLHPDF907). Ruled out: to look at its size and usage as those of an item, which refuses the register of 2 bytes.
+- **The test runner is a caller.** It calls the entry points (GUID-E6B7EBE0), and a code which is not 0 fails the test case (GUID-338FFB06); no page of the framework asks for a usage. So it gets what `RETURN-CODE` gets after a `CALL` without `GIVING` (HRLHLHPDF804), and `EXIT PROGRAM` goes back to it. Ruled out: the status of a run, which stops a whole suite for one test case.
 - **An integer** is a numeric literal without decimals, `H"nn"` included (HRLHLHCLANU014F002). `ZERO` stands for a numeric literal (HRLHLHCLANU014F004). `0` is in the example `goback returning 0` (GUID-3F646409).
 - **`GOBACK GIVING ADDRESS OF` in the first program runs**: "an arbitrary returned value is set in the system area" (HRLHLHPDF908).
 
@@ -71,6 +74,7 @@ Java knows when it translates whether a program is called. `never_given` leaves 
 | One which fits only as the status, in a called program; a computed length | when it is reached | none |
 | One which fits only for a caller, in the program which runs first | before the run | none |
 | The status from an item which is not `COMP-5`, or not an integer | before the run | `UCA041` |
+| Characters which are no number, a pointer or an address, given to the test runner | when it is reached, the test case errors | none |
 | The status from a pointer; `STOP RUN GIVING ADDRESS OF` | before the run, at every level | none |
 | `SIZE` after the integer of `STOP RUN`, `NULL`, a section used as a function | before the run | none |
 | A program with `RETURNING` in its header, for `GOBACK` and `EXIT PROGRAM` | before the run | none |

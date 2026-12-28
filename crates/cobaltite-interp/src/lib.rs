@@ -1369,6 +1369,10 @@ impl<'a> Machine<'a> {
             return Ok(Some(then));
         }
         let Some(caller) = self.callers.pop() else {
+            // The runner called this test suite.
+            if by_exit && self.programs[self.current.program].exit_closes_files {
+                self.close_files(self.current.program)?;
+            }
             self.given = giving;
             return Ok(None);
         };
@@ -1640,7 +1644,7 @@ impl<'a> Machine<'a> {
                 }
                 next
             }
-            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() => or,
+            End::Leave { or: Some(or), .. } if self.callers.len() == self.cics.depth() && !self.programs[self.current.program].is_suite => or,
             End::Leave { ref given, or } => {
                 let then = self.leave(given.as_ref(), or.is_some())?;
                 // The service program of OpenTP1 came back, and not one which it called.

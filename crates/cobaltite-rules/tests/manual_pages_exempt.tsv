@@ -22,7 +22,6 @@ GUID-EA6054B9	pending: the restrictions of MFUnit test cases, which are not chec
 GUID-10D3F8CE	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
 GUID-56868D50	source: among the MFUnit pages searched for MFU-FAIL-RETURN-CODE and the failure report, which no page gives (mfunit.md, What was looked for)
 GUID-5C286FF5	source: an example which uses MFU-FAIL-RETURN-CODE without its value (mfunit.md, What was looked for)
-GUID-82574520	source: an example which uses MFU-FAIL-RETURN-CODE without its value (mfunit.md, What was looked for)
 GUID-59EAB9A1	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show
 ivi1742952477591	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show
 lnp1742952472170	source: that OpenESQL uses ODBC drivers and data sources (docs/using/input/openesql.md, OpenESQL); an overview, nothing a test can show

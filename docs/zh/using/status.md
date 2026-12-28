@@ -10,9 +10,9 @@ Cobaltite 拒绝 `STOP RUN` 或 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后的�
 
 - 任何程序中的 `STOP RUN GIVING`。
 - 最先运行的程序中的 `GOBACK GIVING`，以及带 `EXITPROGRAM"GOBACK"` 时该程序中的 `EXIT PROGRAM GIVING`。
-- 不受影响：被其他程序调用的程序中的 `GOBACK GIVING` 和 `EXIT PROGRAM GIVING`、整数、`RETURN-CODE`，以及没有 `GIVING` 的语句。
+- 不受影响：被其他程序调用的程序中的 `GOBACK GIVING` 和 `EXIT PROGRAM GIVING`、整数、任何大小的 `RETURN-CODE`、没有 `GIVING` 的语句，以及 [`cobaltite test`](../execution/mfunit.md) 的测试用例返回的内容，因为它由测试运行器调用。
 
-什么都不会运行：`run`、`compile` 和翻译成 Java 的程序都在第一条语句之前给出消息。只有计算出来的长度（如 `X(1:N)`）在执行到该语句时才比较。
+什么都不会运行：`run`、`compile` 和翻译成 Java 的程序都在第一条语句之前给出消息。运行永远不会执行到的 `GOBACK GIVING` 也一样，它也会使最先运行的程序停止。只有计算出来的长度（如 `X(1:N)`）在执行到该语句时才比较。
 
 源文件根本不能运行时（`STOP RUN`，以及 `compile` 的所有情况），退出码是 1；只有作为最先运行的程序才被拒绝时，`run` 和 Java 的退出码是 3。
 
@@ -93,6 +93,42 @@ RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-
 
 - **办法：** 2 字节用 `PIC S9(4) COMP-5`，4 字节用 `PIC S9(9) COMP-5`，8 字节用 `PIC S9(18) COMP-5`，或者改用另一个 `RTNCODE-SIZE`。
 - 被其他程序调用的程序返回的数据项，大小是地址的大小，即 4 或 8 字节，与 `RTNCODE-SIZE` 无关。如果一个程序两种方式都用，而两个大小不同，请使用 `RETURN-CODE`。
+
+<a id="in-a-test-suite"></a>
+## 在测试套件中
+
+**`cobaltite test` 调用套件，所以在那里 `GOBACK GIVING` 或 `EXIT PROGRAM GIVING` 之后的数据项不必是 `COMP-5`。** 测试用例的返回码是把该数据项 `MOVE` 到数字所得到的值。
+
+有两种情况仍然使整个套件被拒绝：
+
+- 数据项的大小与地址不同（4 或 8 字节），不论 `RTNCODE-SIZE` 是什么；
+- `STOP RUN GIVING` 的数据项不是 `COMP-5`（`UCA041`）。
+
+套件的结果可能与较早的 Cobaltite 不同：
+
+| 在测试用例中 | 以前 | 现在 |
+| --- | --- | --- |
+| `EXIT PROGRAM` | 继续执行下一条语句，但带 `--compiled` 和 `--java` 时不是 | 结束测试用例 |
+| `GOBACK GIVING` 有小数位的数据项，如 `PIC S9(7)V99 COMP-5` 中的 5.99 | 它的字节，599 | 整数部分，5 |
+| `GOBACK GIVING` 不是 `COMP-5` 的数据项 | 把字节当作 `COMP-5` 数字 | 它的数值 |
+
+```cobol
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           GOBACK.
+       ENTRY "MFUT_CODE".
+           EXIT PROGRAM GIVING RC.
+           DISPLAY "not reached".
+       END PROGRAM SUITE.
+```
+
+```
+MFUT_CODE: failed
+  RETURN-CODE 4
+```
 
 <a id="accept-the-point"></a>
 ## 接受这个点

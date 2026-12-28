@@ -400,6 +400,28 @@ fn status_of_the_run_size_by_release_hrlhlhpdfc06() {
             assert!(errors.iter().any(|e| e.contains("bytes of the status of the run")), "{syntax}: {errors:?}");
         });
     }
+    // RETURN-CODE is taken as without GIVING, in each of its sizes (GUID-82574520, HRCDRHCDIR5S).
+    for (n, syntax) in ["MF:VC-2.3", "MF:VC-3.0"].into_iter().enumerate() {
+        let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
+        common::with_rules(rules, || {
+            for size in [2, 4, 8] {
+                for (k, end) in ["GOBACK RETURNING", "STOP RUN GIVING"].into_iter().enumerate() {
+                    let calls = format!("CALL 'SSUB' MOVE RETURN-CODE TO E DISPLAY E CALL 'SSUB' GIVING F DISPLAY F MOVE 6 TO RETURN-CODE {end} RETURN-CODE.");
+                    let main = program("SREG", "01 F PIC S9(9) COMP-5.\n01 E PIC 9(4).", "", "", &calls);
+                    let sub = program("SSUB", "", "", "", "MOVE 300 TO RETURN-CODE GOBACK RETURNING RETURN-CODE.");
+                    let source = format!("$SET RTNCODE-SIZE\"{size}\"\n{main}{sub}");
+                    assert_eq!(common::interpreted_by(&[source.clone()], Dialect::MicroFocus), "0300\n+0000000300\n");
+                    common::check_exit_code(&format!("mf-status-register-{n}-{size}-{k}"), &source, Dialect::MicroFocus, 6);
+                }
+            }
+        });
+    }
+    // S9(9) COMP-5, the usual status, before 3.0 with addresses of 8 bytes too.
+    for (k, end) in ["GOBACK", "STOP RUN"].into_iter().enumerate() {
+        let source = format!("$SET P64\n{}", program("SN", "01 F PIC S9(9) COMP-5 VALUE 7.", "", "", &format!("DISPLAY 'A' {end} GIVING F.")));
+        let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.3")).clone();
+        common::with_rules(rules, || common::check_exit_code(&format!("mf-status-release-usual-{k}"), &source, Dialect::MicroFocus, 7));
+    }
     // Before 3.0 also an item with the length of the system area, 8 bytes with P64.
     let source = format!("$SET P64\n{}", program("SL", "01 L PIC S9(18) COMP-5 VALUE 4294967304.", "", "", "DISPLAY 'A' GOBACK GIVING L."));
     let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-2.3")).clone();
@@ -411,7 +433,8 @@ fn status_of_the_run_size_by_release_hrlhlhpdfc06() {
 fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
     let guide = include_str!("../../../docs/using/status.md").replace('\r', "");
     let sources: Vec<String> = guide.split("```").filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
-    let [usage, through_return_code, size] = &sources[..] else { panic!("{} sources", sources.len()) };
+    // The last one is a test suite, which `cobaltite test` runs (apps/cobaltite-cli/tests/unit_test.rs).
+    let [usage, through_return_code, size, _] = &sources[..] else { panic!("{} sources", sources.len()) };
     let remedies = [usage.replace("S9(9) COMP VALUE", "S9(9) COMP-5 VALUE"), through_return_code.clone(), size.replace("S9(9)", "S9(4)"), size.replace("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"4\"")];
     for (n, source) in remedies.iter().enumerate() {
         common::check_exit_code(&format!("mf-status-guide-{n}"), source, Dialect::MicroFocus, 4);

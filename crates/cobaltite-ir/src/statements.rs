@@ -474,7 +474,7 @@ impl Lowerer<'_> {
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
-        let goes_on = (gives && !self.program.settings.exit_program_goes_back).then(|| {
+        let goes_on = (gives && !self.program.settings.exit_program_goes_back && !self.is_suite).then(|| {
             let (called, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
@@ -2219,7 +2219,7 @@ impl Lowerer<'_> {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
         // EXIT PROGRAM is only read in a program which was called, unless it is GOBACK there (GUID-4C982429).
-        let first = !s.is_node_named("exitStatement") || self.program.settings.exit_program_goes_back;
+        let first = !s.is_node_named("exitStatement") || self.program.settings.exit_program_goes_back || self.is_suite;
         self.system_area_with(given, s, Roles { called: true, first })
     }
 
@@ -2262,6 +2262,11 @@ impl Lowerer<'_> {
                 if !roles.called {
                     return error(given, no_status(&text_of(given)));
                 }
+                // The runner of a test suite needs a number, as RETURN-CODE does.
+                if self.is_suite {
+                    let text = no_number(&text_of(given));
+                    self.when(Condition::Not(Box::new(Condition::Called)), s, |l| l.add(Operation::Fail(text), s));
+                }
                 let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
                 let area = Place { kind: Rc::new(Kind::Pointer(pointer)), ..area };
                 self.point(vec![area.clone()], at, given, s)?;
@@ -2274,7 +2279,7 @@ impl Lowerer<'_> {
                     8 => i64::try_from(n.value).is_ok(),
                     _ => false,
                 };
-                let sizes = self.status_sizes(area.size);
+                let sizes = self.status_sizes(area.size, roles);
                 let longest = *sizes.iter().max().expect("there is a size");
                 let text = text_of(given);
                 let called = (!fits(area.size)).then(|| format!("{text} does not fit in the {} bytes of the system area", area.size));
@@ -2284,6 +2289,9 @@ impl Lowerer<'_> {
                 let n = if fits(area.size) { n } else { Decimal::new(n.value as i32 as i128, 0) };
                 Operand::Number(n, digits)
             }
+            // RETURN-CODE is what the area gets without GIVING too, as a MOVE to COMP-5, whatever size and usage it has here
+            // (HRLHLHPDFC06, HRLHLHPDF907; `goback returning return-code` in GUID-82574520).
+            Value::Operand(Operand::Item(p)) if self.is_return_code(&p) => Operand::Item(p),
             Value::Operand(Operand::Item(p)) => return self.item_in_system_area(p, area, given, s, roles),
             Value::Operand(Operand::Figurative(_) | Operand::Text(_) | Operand::Number(..)) => return neither(given),
             _ => return unsupported(given),
@@ -2295,12 +2303,20 @@ impl Lowerer<'_> {
     /// [MF] The sizes which an item can have as the status of the run (HRLHLHPDFC06). From Visual COBOL 3.0 on the page has it depend on
     /// RTNCODE-SIZE, the size of RETURN-CODE. The books before have the item hold what the system area holds, which is `area`, the size
     /// of an address (HRLHLHPDF804), and be typically S9(9) COMP-5, whatever RTNCODE-SIZE says.
-    fn status_sizes(&self, area: usize) -> Vec<usize> {
+    fn status_sizes(&self, area: usize, roles: Roles) -> Vec<usize> {
         match self.program.settings.rules.mf_status_has_rtncode_size() {
+            // The runner of a test suite is a caller, but STOP RUN ends the run there too.
+            _ if self.is_suite && roles.called => vec![area],
             true => vec![self.return_code.size],
             false if area == 4 => vec![4],
             false => vec![4, area],
         }
+    }
+
+    /// Whether it is the special register RETURN-CODE, all of it.
+    fn is_return_code(&self, p: &Place) -> bool {
+        let code = &self.return_code;
+        p.part.is_none() && p.item == code.item && (&p.name, &p.area, p.address, p.size) == (&code.name, &code.area, code.address, code.size)
     }
 
     /// These sizes, as the messages have them.
@@ -2333,7 +2349,7 @@ impl Lowerer<'_> {
     /// See [`system_area_with`](Self::system_area_with).
     fn item_in_system_area(&mut self, p: Place, area: Place, given: &Rc<Tree>, s: &Tree, roles: Roles) -> Result<Place> {
         let name = if p.part.is_some() { text_of(given) } else { p.name.clone() };
-        let sizes = self.status_sizes(area.size);
+        let sizes = self.status_sizes(area.size, roles);
         let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian) && p.part.is_none();
         // Decimals and P in the PICTURE make it another type than the integer which the area is.
         let is_scaled = matches!(&*p.kind, Kind::Number(n) if n.scale != 0);
@@ -2359,7 +2375,13 @@ impl Lowerer<'_> {
         };
         let called = sized(&[area.size], &of_area);
         let mut first = sized(&sizes, &of_status);
-        if first.is_ok() && roles.first && (!is_comp_5 || is_scaled) {
+        // What the runner of a test suite gets is no status, but a MOVE of the item, as RETURN-CODE does (HRLHLHPDF804).
+        let to_runner = self.is_suite && roles.called;
+        if to_runner {
+            if first.is_ok() && check_move(&Operand::Item(p.clone()), &area.name, &area.kind, given).is_err() {
+                first = Err(no_number(&name));
+            }
+        } else if first.is_ok() && roles.first && (!is_comp_5 || is_scaled) {
             let why = if is_comp_5 { "it is not an integer" } else { "it is not COMP-5" };
             // A program which called this one cannot get it at any level.
             let nor = match called.is_err() && roles.called {
@@ -2420,14 +2442,17 @@ impl Lowerer<'_> {
         }
         // For the system: "as if a MOVE statement had been executed" to COMP-5 (HRLHLHPDFC06). A group is moved by its bytes, those
         // of the status, so it is COMP-5 of them.
-        let from = match self.is_plain_group(&p) {
+        let from = match self.is_plain_group(&p) && !to_runner {
             true => Place { kind: Rc::new(Kind::Number(self.native(match p.size { 2 => 5, 4 => 10, _ => 19 }))), ..p.clone() },
             false => p.clone(),
         };
         let to = area.clone();
         let to_system = |l: &mut Self| -> Result<()> {
             if let Err(text) = first {
-                l.refuse_as_first(text, given, s);
+                match to_runner {
+                    true => l.add(Operation::Fail(text), s),
+                    false => l.refuse_as_first(text, given, s),
+                }
             } else if checked(l, first, of_status) {
                 let from = Operand::Item(from);
                 l.check_moved(&from, s);
@@ -2657,6 +2682,11 @@ fn stop_run_gives(s: &Rc<Tree>) -> Option<Vec<Rc<Tree>>> {
 struct Roles {
     called: bool,
     first: bool,
+}
+
+/// What a program which is called without GIVING ends with when it gives back the bytes of an address, which are no number.
+fn no_number(name: &str) -> String {
+    format!("{name} does not have a valid number in it, which RETURN-CODE and the runner of the test suite need (HRLHLHPDF804)")
 }
 
 /// The refusal, at every level, of what a MOVE cannot send to a number as the status of the run.

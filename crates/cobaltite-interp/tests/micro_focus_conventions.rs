@@ -791,8 +791,9 @@ fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
     assert_eq!(all, blocks(include_str!("../../../docs/ja/using/status.md")));
     // The sources in fixed format, without the columns before the text.
     let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
-    let [usage, through_return_code, size] = &sources[..] else { panic!("{} sources", sources.len()) };
-    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    // The last one is a test suite, which `cobaltite test` runs (apps/cobaltite-cli/tests/unit_test.rs).
+    let [usage, through_return_code, size, _] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ") && !b.starts_with("MFUT_")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
     let [of_usage, of_size] = messages[..] else { panic!("{messages:?}") };
 
     refused_at(&[usage], "", of_usage, "UCA041", &["measured", "UCA041=measured"]);
