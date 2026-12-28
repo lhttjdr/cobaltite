@@ -27,8 +27,8 @@ FLOAT-DECIMAL-16 = 8
 FLOAT-BINARY-128 = 16
 FLOAT-DECIMAL-34 = 16
 
-# What only RM/COBOL and the dialects RM and ACU of Micro Focus have (RM.toml; `dialect_rules` of the directives of
-# Micro Focus), here and in [names] and [types]: a group without subordinate items is an entry without a PICTURE.
+# What only RM/COBOL and the dialects RM and ACU of Micro Focus have (RM.toml; `directive-sets/MF.toml`), here and in
+# [names] and [types]: a group without subordinate items is an entry without a PICTURE.
 [storage]
 empty-groups = "error"
 

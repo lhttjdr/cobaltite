@@ -573,10 +573,10 @@ fn lists_of_options_are_whole() {
         }
     }
     wanted.extend(directive_files::micro_focus().forms_and_defaults());
-    wanted.extend(MF_DIALECTS.iter().map(|(dialect, _)| *dialect).chain(DIALECTS.iter().copied()).map(|d| format!("DIALECT\"{d}\"")));
+    wanted.extend(directive_sets::micro_focus().dialects().iter().map(|d| d.name).chain(DIALECTS.iter().copied()).map(|d| format!("DIALECT\"{d}\"")));
     wanted.extend(AFTER.iter().map(|a| a.to_string()));
     missing.extend(wanted.into_iter().filter(|w| !of_mf.contains(w)).map(|w| format!("mf.txt: {w}")));
-    missing.extend(MF_DIALECTS.iter().filter(|(dialect, _)| !DIALECTS.contains(dialect)).map(|(dialect, _)| format!("DIALECTS: {dialect}")));
+    missing.extend(directive_sets::micro_focus().dialects().iter().filter(|d| !DIALECTS.contains(&d.name)).map(|d| format!("DIALECTS: {}", d.name)));
 
     let of_ibm: std::collections::BTreeSet<&str> = lines_of(OF_IBM).collect();
     let of_ibm_wanted = IBM_WITHOUT_EFFECT.iter().flat_map(|name| [name.to_string(), format!("NO{name}"), format!("{name}(1)")]);

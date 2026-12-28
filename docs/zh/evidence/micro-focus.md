@@ -990,7 +990,7 @@ Enterprise Developer 和 Visual COBOL 的 3.0 到 5.0 有几张图画法不同�
 - ARITHMETIC：2.2 和 2.2 Update 1 为 "$SET: 不可"（HRCDRHCDIR1A），2.1 和 2.2 Update 2 起为 "初期"。2.1 之前一律为 "$SET: No"：1994 年的 System Reference，Object COBOL 4.1、Object COBOL Developer Suite 4.1.40 和 4.2、Server Express 1.0、2.0、2.0.11 SP1 和 2.2 SP1 的 cyadir；4.0 SP2、5.0 和 5.1 的 cyadir 为 "$SET 不可"；REUZE Developer 6.0d（级别 14）的 rhcdir1a 和 Studio Enterprise Edition 6.0 SP1（级别 15）的 HRCDRHCDIR1A 为 "$SET: No"。这里没有级别 13 的页面，按 12 和 14 处理。没有页面说明编译器遇到它时怎么做。按产品遵循。
 - 2.3 的页面没有的取值，自 T0400 起按产品拒绝：NO-SOURCETABSTOP（HRCDRHCDIRCE，2.3 Update 1 起）、SIGN 的方言值和模式值（HRCDRHCDIR61，2.3 Update 1 起）、COMP"opt"（HRCDRHCDIR1Z，2.3 Update 2 起）、RECMODE"RMCOBOL"（HRCDRHCDIR5H，2.3 Update 1 起）、CHECKDIV"ACOS" 和 "ISO2002"（HRCDRHCDIR1U，4.0 起）、DIALECT"ACU"（HRCDRHCDIR2P，2.3 Update 1 起）、NOPRINT-EXT（HRCDRHCDIR58，2.3 Update 1 起）。
 - INDD（HRCDRHCDIR3O）和 USE（HRCDRHCDIR74）在 2.3 Update 2 增加了写法；Cobaltite 对两者的所有写法都拒绝。
-- 自 T0401 起，DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC，DOSVS 为 GUID-890698BF）按产品区分。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0 以及 5.0 到 10.0 的日文页面的项目列表与 11.0 逐项比较过（`options.rs` 中的 `MF_DIALECT_CHANGES`）：
+- 自 T0401 起，DIALECT 的设定组（HRCDRHCDIRB0 到 HRCDRHCDIRBC，DOSVS 为 GUID-890698BF）按产品区分。2.1、2.2、2.2 Update 1、2.2 Update 2、2.3、2.3 Update 1、2.3 Update 2、3.0、4.0 以及 5.0 到 10.0 的日文页面的项目列表与 11.0 逐项比较过（`directive-sets/MF.toml` 中的 `[[differs]]`）：
   - 2.1 到 2.3 Update 2：ALIGN 不带 OPT；MF 中没有 FASTINIT；ANS85 和大多数大型机方言中有 COMS85；HOSTNUMMOVE"2" 和 HOSTNUMCOMPARE"2"；RECMODE"COB370" 和 PERFORM-TYPE"COB370"；NOEXTINDEX 和 NOOLDSTRSUB，MF 中还有 NOFLAGCD；ANS85 中没有 TRUNCCALLNAME"8"。
   - 2.1 到 2.2 Update 1 另外：COMP5-BYTE-ORDER"NATIVE"（MF、ENTCOBOL、OS390、BS2000），不带值的 INDD、OUTDD 和 STICKY-LINKAGE，FLAGCD"W"；2.3 Update 1 给 ENTCOBOL 加了 TRUNCCALLNAME"8" 和 HOSTFD，给 DOSVS 加了 HOSTFD。
   - 3.0 和 4.0：ANS85 和大型机方言中仍有 COMS85，还有 HOSTNUMMOVE"2"、NOEXTINDEX；5.0：没有 COMS85；6.0 到 10.0 与 11.0 相同。
@@ -1172,7 +1172,7 @@ NOBWZSTAR 拒绝图像中有 `*` 的项的 `BLANK WHEN ZERO`；没有 CURRENCY-S
 
 ## Micro Focus：级别 16 之前的 DIALECT"MF" 和 "ANS85"（T0420，2026-12-25）
 
-级别 16 以下，`DIALECT"MF"` 和 `DIALECT"ANS85"` 按各产品联机帮助中的列表处理。这回答了上面 T0424 的“可能变化”一段和[级别 13 到 15 列表的检索](#mf-directives-13-15)。代码：`options.rs` 中的 `old_dialect_book`。测试：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）和 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
+级别 16 以下，`DIALECT"MF"` 和 `DIALECT"ANS85"` 按各产品联机帮助中的列表处理。这回答了上面 T0424 的“可能变化”一段和[级别 13 到 15 列表的检索](#mf-directives-13-15)。列表：`directive-sets/MF.toml` 中的 `[[list]]`。测试：`micro_focus_dialects_before_16_rhcdirb7_rhcdirb0`（cobaltite-rules）和 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`（cobaltite-interp）。
 
 | 级别和产品 | 手册 | 方言的效果 |
 | --- | --- | --- |

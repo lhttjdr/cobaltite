@@ -268,6 +268,43 @@ since."VC-3.0" = { has = true }
 - `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
 - `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。
 
+#### 设置其他指令的指令
+
+`DIALECT` 的每个方言在各发行版设置什么，以及 `ACU`、`RM`、`NORM` 和 `MS` 设置什么，都写在 [directive-sets](../../../crates/cobaltite-rules/directive-sets) 中，每个厂商一个文件；目前只有 Micro Focus。文件开头说明了每个键。
+
+```toml
+books = ["NE-3.0", "SX-2.0", "...", "VC-5.0", "VC-6.0"]
+each-dialect-from = "VC-2.1"
+
+[dialect.ACU]
+page = "GUID-04C1CFF2-F851-4315-8425-CD03165272E6"
+rules = { "names.keys-qualified-by-file" = true }
+sets = '''ACU ACUCOMMENT ACUSYNC ... TRUNC"ACU"'''
+
+[[differs]]
+dialects = ["ANS85"]
+at = ["VC-5.0"]
+remove = '''...'''
+add = '''...'''
+```
+
+| 键 | 含义 |
+| --- | --- |
+| `books` | 从这些发行版起，方言的页面有所不同；一个发行版的“书”是它所来自的最后一个 |
+| `each-dialect-from` | 第一个包含每个方言列表的书 |
+| `[directive.<名字>]` | 一个指令设置什么，及其页面 |
+| `[dialect.<名字>]` | 按最后一本书，一个方言设置什么；顺序与页面相同，因为后面的项覆盖前面的项 |
+| `also`、`called` | 方言的其他名字：始终有效，或只在某些书中有效 |
+| `rules` | 方言在列表之外设置的规则；其他任何方言都把它们恢复为 `[without-dialect]` 的值 |
+| `instead` | 列表中的某个指令在该方言中设置的规则，代替它单独使用时的作用 |
+| `[[differs]]` | 某些书的列表与最后一本的差别：`remove` 和 `add` |
+| `[[list]]` | 完整的列表，用于 `each-dialect-from` 之前的书；带 `only-grammars = true` 时只用于文法读取的内容 |
+| `[[untold]]` | 在某些书中因没有页面给出列表而被拒绝的方言，以及理由 `why` |
+| `[grammars]` | 设置拒绝该方言时，文法读取哪本书的列表 |
+
+- 列表不同的新发行版只需在 `books` 末尾加一项，并为它前面的那本书写 `[[differs]]`，不用改 Rust。
+- 以下都是错误，能指明位置时给出行号（`tests/directive_sets.rs`）：未知的键、发行版、规则或值；`books` 不按发行版的顺序；重复的方言；`[[differs]]`、`[[untold]]` 或 `[[list]]` 中有文件没有的方言，或不能写在那里的书；同一方言在同一本书中有两个列表或两个理由；`[without-dialect]` 没有恢复的规则；`instead` 中有列表所没有的指令。
+
 ## 移动和比较
 
 每一对种类是一条规则，其值为 `true`、`false` 或未知：

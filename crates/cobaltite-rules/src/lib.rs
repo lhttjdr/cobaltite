@@ -9,6 +9,7 @@
 pub mod cobsql;
 mod common_directives;
 pub mod directive_files;
+pub mod directive_sets;
 pub mod directives;
 mod file;
 mod kinds;

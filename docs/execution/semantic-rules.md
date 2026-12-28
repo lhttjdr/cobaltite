@@ -342,6 +342,48 @@ Two tests watch over what differs by release:
 - `tests/dialect_questions.rs` has the places in the code which still ask for the dialect. The list may only get
   shorter.
 
+#### Directives which set others
+
+What `DIALECT` sets with each dialect, by release, and what `ACU`, `RM`, `NORM` and `MS` set is in
+[directive-sets](../../crates/cobaltite-rules/directive-sets), one file for each vendor; Micro Focus is the only one so far. Its
+head tells every key.
+
+```toml
+books = ["NE-3.0", "SX-2.0", "...", "VC-5.0", "VC-6.0"]
+each-dialect-from = "VC-2.1"
+
+[dialect.ACU]
+page = "GUID-04C1CFF2-F851-4315-8425-CD03165272E6"
+rules = { "names.keys-qualified-by-file" = true }
+sets = '''ACU ACUCOMMENT ACUSYNC ... TRUNC"ACU"'''
+
+[[differs]]
+dialects = ["ANS85"]
+at = ["VC-5.0"]
+remove = '''...'''
+add = '''...'''
+```
+
+| Key | Meaning |
+| --- | --- |
+| `books` | the releases from which on the pages of the dialects are others; the book of a release is the last one from which it comes |
+| `each-dialect-from` | the first book which has a list of each dialect |
+| `[directive.<name>]` | what a directive sets, with its page |
+| `[dialect.<name>]` | what a dialect sets by the last book, in the order of its page, as a later item overrides an earlier one |
+| `also`, `called` | other names of a dialect: always, or only in some books |
+| `rules` | rules which a dialect sets beside its list; any other dialect sets them back to `[without-dialect]` |
+| `instead` | the rules which a directive of the list sets there, in place of what it does alone |
+| `[[differs]]` | how the lists of some books differ from the last one: `remove` and `add` |
+| `[[list]]` | a whole list, for the books before `each-dialect-from`; with `only-grammars = true` only for what the grammars read |
+| `[[untold]]` | a dialect which is refused in some books, as no page gives its list, and `why` |
+| `[grammars]` | the book whose lists the grammars read where the settings refuse the dialect |
+
+- A new release with other lists needs a new last entry in `books` and `[[differs]]` for the one before it, but no change of Rust.
+- These are errors, with their line where one can be named (`tests/directive_sets.rs`): an unknown key, release, rule or value; `books`
+  out of the order of the releases; a dialect given twice; `[[differs]]`, `[[untold]]` or `[[list]]` with a dialect which the
+  file does not have or a book in which it cannot be; two lists or two reasons for one dialect in one book; a rule which
+  `[without-dialect]` does not set back; and an `instead` for a directive which the list does not have.
+
 ## Moves and comparisons
 
 Each pair of kinds is a rule, which is `true`, `false` or not known:
