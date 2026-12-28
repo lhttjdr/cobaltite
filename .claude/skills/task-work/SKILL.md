@@ -32,7 +32,7 @@ For a task that changes behaviour, write a table into the task file ("## Cases")
 - Valid programs that look like the refused ones and must still run; programs that run on main today and would stop.
 - What no page and no measurement settles: refused, at which place, before anything runs.
 
-The PM sends the table to `rules-reviewer` for a short look while you write the code. Each line becomes a test. Measure what a real Oracle or cobc can answer before the code, not after the review.
+The PM sends the table to `rules-reviewer` for a short look while you write the code. Each line becomes a test. With the code, the table goes into `design/cases/<area>.tsv` and the change of the design into `design/<area>.md` of the repository (format: `design/README.md`): the task file is no archive. Measure what a real Oracle or cobc can answer before the code, not after the review.
 
 ## Code, then test
 

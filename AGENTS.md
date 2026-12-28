@@ -26,6 +26,7 @@ The folder is still called `koopa-rs`. The project is called **Cobaltite**.
 | `reference/` | Vendor manuals and standards: the evidence for every claim |
 | `testdata/koopa` | Koopa's grammar tests |
 | `tools/` | Golden-file generators, the AI-loop drill, database helper scripts |
+| `design/` | Detailed design: how each area works and its table of cases |
 | `docs/` | Docs in English, with translations in `docs/zh` and `docs/ja` |
 | `vendor/oracle` | A patched copy of the `oracle` crate, outside the workspace |
 

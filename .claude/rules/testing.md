@@ -11,6 +11,10 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - No one-off checks by eye: write them as specs or cases that run with `cargo test`.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages`; `cited_pages_are_tested` fails if no test names the page.
 
+## Detailed design
+
+- `design/` holds the detailed design (詳細設計): a page and a case table for each area, format in `design/README.md`. A change of behaviour changes them in the same commit; each row of a table names its test.
+
 ## Which tests to run
 
 - While working: only the tests related to the change (`-p <crate> --test <file> <name>`, `COBALTITE_NIST=<programs>`). The full suite runs once per merge batch. Say plainly what has not been fully tested.
