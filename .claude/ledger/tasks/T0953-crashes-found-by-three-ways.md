@@ -2,7 +2,7 @@
 id: T0953
 title: Crashes found by comparing the three ways - Java translation, stack overflow, compiled CALL with ON EXCEPTION
 short: 三种方式对比发现的崩溃
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0953-crashes
@@ -12,9 +12,9 @@ claims: [crates/cobaltite-java/src/areas.rs, crates/cobaltite-java/src/sharing.r
 size: S
 estimate_h: 2
 progress: 100
-actual_min: 62
+actual_min: 135
 started: 2026-12-29 04:44
-updated: 2026-12-29 06:28
+updated: 2026-12-29 07:53
 ---
 
 ## Brief
@@ -37,10 +37,12 @@ design/cases/tables-and-linkage.tsv of the branch (TLK-001 to 009), page design/
 - 2026-12-29 05:31 runtime-engineer: corrected with tests. cobc 3.2 on the program of 38: "'A' is not numeric"; HRLHLHPDF40F: data-name-1 "must describe an integer". Refused at the description, also when no statement uses the table.
 - 2026-12-29 05:45 runtime-engineer: i-08c0835d41f384824 has a load of over 200 (several tasks): compile.rs 36/36 took 8 min, the suites of ir, interp and java about 25 min.
 - 2026-12-29 06:42 runtime-engineer: review 1 taken up on the tip of batch 293. A circular LINKAGE table is left alone unless used; Java refuses a first program with RETURNING, with the guide in docs/using/calls.md. Lists of three_ways: full run 1 on 21741df75 (38156 programs, 97 findings, all read), full run 3 on d4a4615a6 (38321 programs, 6 findings, all read).
+- 2026-12-29 07:53 runtime-engineer: 2649ae5f0 (merge of d4a4615a6 with the review points and the lists). Full three_ways green on that tree (38321 programs, 548 s). unit_test was red on d4a4615a6 already by ways.rs (javac without -XX:-UsePerfData, from T0887): corrected.
 
 ## Time
 - 2026-12-29 04:44 → 2026-12-29 04:47 runtime-engineer
 - 2026-12-29 05:07 → 2026-12-29 06:28 runtime-engineer (22 min of it for T0887)
+- 2026-12-29 06:42 → 2026-12-29 07:53 runtime-engineer (with T0960 beside it while the runs went on)
 
 ## Result
 c95a9c49c and 59f57390f on f2fc62968 (T0887). The second refuses only circles, so that no program which ran before stops. Precheck against f2fc62968 ok; suites of ir, interp and java 0 failed; compile.rs 36/36.
@@ -50,6 +52,12 @@ c95a9c49c and 59f57390f on f2fc62968 (T0887). The second refuses only circles, s
 
 - `cobaltite check` passes a program with a circular table (a table whose length depends on itself): it does not lower, so only run, compile and Java refuse it.
 - An object of DEPENDING ON which is another group or no integer is refused only where a statement uses the table; cobc refuses it always.
+
+Found by the full run, for new tasks:
+
+- Java, IBM: DISPLAY of a numeric EXTERNAL item without a value stops with "' ' is not a number"; run shows a space (dfl386). Beside the known ACCEPT into an EXTERNAL item.
+- Compiled, MF: GOBACK GIVING of an item which is not COMP-5 to a CALL without GIVING gives a wrong RETURN-CODE without a word (row CALLS-376 and 25 lines of differences.tsv); of characters it stops only when it is reached.
+- run, MF: a program which comes to the end of its text and whose RETURN-CODE does not fit the item after RETURNING: the message has the place `0:0`.
 
 ## Review 1 (RETURN)
 

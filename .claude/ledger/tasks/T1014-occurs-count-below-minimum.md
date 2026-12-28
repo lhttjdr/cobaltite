@@ -2,7 +2,7 @@
 id: T1014
 title: OCCURS DEPENDING ON: a count below the minimum runs without a word
 short: 变长表：计数低于下限未提示
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -60,3 +60,8 @@ Written, **nothing compiled or tested**. Uncommitted in the worktree together wi
 
 - T0989: its `min` in cobaltite-ir/src/markup.rs has the same limits for MF, by its own code. At the merge it should come from `rules.occurs_count.least(..)`; for the others it has 0 so far. Where the table is the last item of the group, the check of the group comes first: "in G is 1, and has to be from 2 to 4" in place of "of T is 1 …". Its test has an item behind the table and is not touched. Both change CobolMarkup.java and markup.rs of cobaltite-java.
 - IBM calls the behaviour outside the range undefined. It is a plain stop with a rule file as the way out, not a registered point.
+
+### Decisions (PM, 2026-12-29)
+
+- IBM calls a count outside the limits undefined, so it is a registered point: refused by default, at `unguaranteed` it runs with a warning as today. The same wherever the page does not say that the run stops. Programs with `1 TO n` and a count of 0 are common, and one setting has to be enough for them.
+- The limits come from one place: T0989 uses `rules.occurs_count.least(..)`; whoever is merged second does it.

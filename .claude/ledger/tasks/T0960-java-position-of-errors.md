@@ -28,6 +28,8 @@ A misleading message, so high. Done when the lines of both are gone from `differ
 
 - 2026-12-29 06:29 runtime-engineer: started without a machine, with defect 44 of T0887 (Java must MOVE what CALL RETURNING gives back, IBM).
 
+- 2026-12-29 07:53 runtime-engineer: written in ../koopa-rs-t0960-position (branch t0960-position on 2649ae5f0, uncommitted; patch /tmp/claude-1000/s/124976812947/scratchpad/T0960/all.patch). Java suite green before the last move of a test; 94 lines of differences.tsv go. Left: read r6.log (three_ways of the programs concerned), precheck, commits (defect 44 apart, T0887 texts apart).
+
 ## Time
 
 - 2026-12-29 06:29 - 

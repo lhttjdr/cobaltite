@@ -2,7 +2,7 @@
 id: T0979
 title: Tables: SEARCH before the first paragraph in Java, INITIALIZE of a group with OCCURS DEPENDING ON
 short: 表：3 处静默错误结果
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

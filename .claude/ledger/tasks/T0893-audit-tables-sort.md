@@ -2,7 +2,7 @@
 id: T0893
 title: Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE
 short: 补查：表和排序
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0893-audit-tables-sort
