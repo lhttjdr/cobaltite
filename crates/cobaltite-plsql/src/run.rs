@@ -8997,8 +8997,7 @@ impl Machine<'_> {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
-                Value::Float(f) => Value::Float(-f),
-                Value::Double(d) => Value::Double(-d),
+                v @ (Value::Float(_) | Value::Double(_)) => binary::negated(v),
 
                 // -(-2147483648) is ORA-01426 (measured); SIMPLE_INTEGER wraps around.
                 Value::Integer(i, wrap) => {
@@ -11112,6 +11111,10 @@ impl Machine<'_> {
                 None => Err(()),
             };
             let v = match v {
+                // A zero which the compiler computed has no sign (measured: 1 / x of a variable x := -5d * 0d is Inf).
+                Ok(e) if matches!(data_type, Type::BinaryDouble { .. } | Type::BinaryFloat { .. }) && self.is_folded(e) => {
+                    self.value(e).and_then(|v| fitted(binary::unsigned(v), &data_type, not_null, name.at))
+                }
                 Ok(e) => self.value_into(e, &data_type).and_then(|v| fitted(v, &data_type, not_null, name.at)),
                 // The initial values of the fields of a record (LR 23, ch. 6, "Initial Values of
                 // Record Variables"), raised at the line of the declaration (measured: a field

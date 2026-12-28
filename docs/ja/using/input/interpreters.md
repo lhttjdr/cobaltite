@@ -252,6 +252,8 @@ plsql = "interpreter"
 - NaN と無限大を含む IEEE の算術と比較、IS [NOT] NAN と IS [NOT] INFINITE。
 - NUMBER、PLS_INTEGER、テキストとの Oracle のテキスト形式（`1.5E+000`）での変換、TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR、TO_NUMBER、DATE に日数を足すこと。
 - 一つの値の ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT、SIGN、桁数を指定した ROUND と TRUNC（NUMBER）、EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH、TANH、REMAINDER、GREATEST、LEAST、NULLIF。
+- EXP、LN、LOG、POWER、ATAN2 と三角関数、双曲線関数の最後の桁は、どのシステムでも同じです。42000 個の値の測定では、11 個の最後の桁が Oracle と異なりました：EXP が 8 個、SIN が 2 個、COSH が 1 個です（[証拠](../../../evidence/plsql.md#plsql-binary-float)）。
+- Oracle が IEEE 754 と異なる点では、Oracle の値になります：1 または -1 の POWER と `**` は、指数が無限大のとき NaN です。`POWER(-Inf, Inf)` は -Inf です。`/`、MOD、単項のマイナスによるゼロには符号がないため、`1 / -0d` は Inf です（[証拠](../../../evidence/plsql.md#plsql-binary-float)）。
 - 静的 SQL でのこの二つの型の変数と列。
 - 拒否するもの：無限大か 1.0E+126 以上の値を NUMBER に入れること（Oracle は `~` と表示される NUMBER にする）、この二つの型のほかの SQL 関数、テキストや BOOLEAN への CAST、その列の BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - テスト：crates/cobaltite-plsql/tests/cases/binary_float.toml（Oracle Database Free 23.26.4 と照合）。

@@ -11,6 +11,7 @@
 use regex::{Regex, RegexBuilder};
 
 use crate::case_map;
+use crate::elementary;
 use crate::math;
 
 use super::*;
@@ -720,6 +721,8 @@ impl Machine<'_> {
                 Ok(if f == "TO_BINARY_FLOAT" {
                     Value::Float(match &v[0] {
                         Value::Float(x) => *x,
+                        // As binary::as_float does.
+                        v if v.text_of().is_some() => x as f32 + 0.0,
                         _ => x as f32,
                     })
                 } else {
@@ -1244,36 +1247,17 @@ impl Machine<'_> {
             // Reference 19, ch. 7, EXP, LN, SIN and the like).
             ("EXP" | "LN" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "SINH" | "COSH" | "TANH", [x]) => {
                 let a = binary::as_double(x, at)?;
-                let r = match f {
-                    "EXP" => a.exp(),
-                    "LN" => a.ln(),
-                    "SIN" => a.sin(),
-                    "COS" => a.cos(),
-                    "TAN" => a.tan(),
-                    "ASIN" => a.asin(),
-                    "ACOS" => a.acos(),
-                    "ATAN" => a.atan(),
-                    "SINH" => a.sinh(),
-                    "COSH" => a.cosh(),
-                    _ => a.tanh(),
-                };
+                let r = elementary::of_one(f, a).ok_or_else(|| not_yet(&format!("the function {f}")))?;
                 Ok(Value::Double(r))
             }
             // "If any argument is BINARY_FLOAT or BINARY_DOUBLE, then the function returns
             // BINARY_DOUBLE" (SQL Language Reference 19, ch. 7, POWER, LOG, ATAN2); the special
             // values are IEEE's, as Oracle gives them (measured: POWER(0, -1) is Inf, LOG(0, 2) 0,
             // ATAN2(0, 0) 0).
-            ("POWER", [x, y]) => Ok(Value::Double(binary::as_double(x, at)?.powf(binary::as_double(y, at)?))),
-            ("LOG", [base, n]) => {
-                let (b, x) = (binary::as_double(base, at)?, binary::as_double(n, at)?);
-                // A result of 0 is +0 (measured: 1 / LOG(0d, 2) is Inf).
-                Ok(Value::Double(x.ln() / b.ln() + 0.0))
-            }
+            ("POWER", [x, y]) => Ok(Value::Double(elementary::power(binary::as_double(x, at)?, binary::as_double(y, at)?))),
+            ("LOG", [base, n]) => Ok(Value::Double(elementary::log(binary::as_double(base, at)?, binary::as_double(n, at)?))),
             // Of two zeros of any sign it is 0, not the pi of IEEE (measured: ATAN2(0d, -0d), ATAN2(-0d, -0d)).
-            ("ATAN2", [y, x]) => {
-                let (y, x) = (binary::as_double(y, at)?, binary::as_double(x, at)?);
-                Ok(Value::Double(if y == 0.0 && x == 0.0 { 0.0 } else { y.atan2(x) }))
-            }
+            ("ATAN2", [y, x]) => Ok(Value::Double(elementary::atan2(binary::as_double(y, at)?, binary::as_double(x, at)?))),
             // A number, no binary one (measured: BITAND(5d, 3d), BITAND(5f, 3f) and BITAND(5d, 3f) are 1). Whether it is that of PLS_INTEGER,
             // which rounds a fraction and has 32 bits, or that of NUMBER, which cuts it (SQL Language Reference 19, ch. 7, BITAND),
             // was not measured, so only the values on which they agree are done.
@@ -1349,6 +1333,8 @@ impl Machine<'_> {
                     let o = order(&x, &best, at)?;
                     if (greatest && o == Greater) || (!greatest && o == Less) {
                         best = x;
+                    } else if let Some(zero) = binary::equal_zeros(&x, &best) {
+                        best = zero;
                     }
                 }
                 return Ok(best);
