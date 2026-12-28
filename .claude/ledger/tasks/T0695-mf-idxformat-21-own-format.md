@@ -24,6 +24,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 
 - 2026-12-29 06:49 → 07:18 runtime-engineer (part of it for T0794)
 - 2026-12-29 07:18 → 07:21 runtime-engineer: evidence search
+- 2026-12-29 07:24 → runtime-engineer: corrections of the table, code
 
 ## Log
 

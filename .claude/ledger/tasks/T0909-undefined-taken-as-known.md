@@ -2,8 +2,8 @@
 id: T0909
 title: Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file
 short: 手册说未定义却给了值
-state: running
-commits: [d01eac4a6, 7bbbf22be, 685eb6b99]
+state: review
+commits: [d01eac4a6, 7bbbf22be, 685eb6b99, d876ccd1f, c50e306e1, 99ca27a8b]
 worktree: ../koopa-rs-t0909-undefined
 branch: t0909-undefined
 priority: high
@@ -12,9 +12,9 @@ depends: [T0873, T0670]
 claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL, crates/cobaltite-native, crates/cobaltite-llvm, unknown.rs and undefined.rs and hostfd.rs of crates/cobaltite-ir, crates/cobaltite-runtime/src/undefined.rs, crates/cobaltite-rules/unspecified/files.toml: UFI041]
 size: M
 estimate_h: 4
-actual_min: 180
-progress: 75
-updated: 2026-12-29 05:58
+actual_min: 271
+progress: 100
+updated: 2026-12-29 07:29
 ---
 
 ## Brief
@@ -74,8 +74,11 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 - 2026-12-29 03:04 → 2026-12-29 03:19 docs-writer: 15 min (no machine)
 
 - 2026-12-29 03:31 → 2026-12-29 05:25 docs-writer: 114 min
+- 2026-12-29 05:58 → 2026-12-29 07:29 docs-writer: 91 min
 
 ## Log
+- 2026-12-29 07:28 docs-writer: precheck of 99ca27a8b against 3f53c385f ok, all steps. Oracle: only `rows_of_host_tables_before_an_error_7_6`, 1/1, run at d876ccd1f and again at c50e306e1. Folder on i-02ce7c4a7bf3fb690 removed.
+- 2026-12-29 07:16 docs-writer: first precheck of c50e306e1 failed: clippy (`_` over Operation in statements.rs of cobaltite-java) and one compile test which expected ORA-01405 to end at the statement. Both corrected in 99ca27a8b.
 - 2026-12-29 05:25 docs-writer: precheck.sh of 685eb6b99 on i-0cd464944c086fd77 ok. Folders on both machines removed.
 - 2026-12-29 05:20 docs-writer: 685eb6b99. Whole Oracle suite on i-0cd464944c086fd77 (AL32UTF8 and JA16SJIS) at 7bbbf22be: 212 passed, 4 failed; all four pass at 685eb6b99 (run alone). Three showed SQLERRD(3) after an error or the kept value after CREATE TABLE; `connect_at_a_database_using_guid_8e024106` had PIC X(40) for a connect string which tools/oracle-pdb.sh can make longer.
 - 2026-12-29 04:38 docs-writer: merged 247fa695b; d01eac4a6 and 7bbbf22be. Without a database: rules, plsql, description, lint, runtime, semantics, interp sql and mf_hostfd, java sql, mf_hostfd and unspecified, cli compile, guide_sqlerrd and two_runs. precheck.sh of 7bbbf22be on i-0cd464944c086fd77 ok (611 s). One commit for the three parts, as they share sql.rs, CobolSql.java, the registry and the docs. The whole Oracle suite runs.
@@ -101,7 +104,8 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 
 ## Result
 
-- SQLERRD(3): USQ118 (after an error), USQ119 (CALL, CREATE ... AS SELECT, EXPLAIN PLAN); run, compiled and Java end where the program looks at it. Definition statements have 0, not the value before.
+- After review 1: SELECT INTO without a row leaves its variable (Example 12-3), no point; FETCH and SELECT INTO of host tables give the rows before an error; ORA-01405 (USQ032) ends at the look; MOVE of SQLERRD(3) carries the mark; CREATE TABLE ... AS SELECT is no longer USQ119: `row-count` of the answer gives the rows, with a database not known, and no level accepts it.
+- SQLERRD(3): USQ118 (after an error), USQ119 (CALL, CREATE MATERIALIZED VIEW ... AS SELECT, EXPLAIN PLAN); run, compiled and Java end where the program looks at it. Definition statements have 0, not the value before.
 - INTO in PL/SQL: UPL002, `measured` as Oracle Database Free 23.26.4 leaves it (15 cases). An element of a host table after TOO_MANY_ROWS was not measured: refused at `measured` too.
 - HOSTFD: UFI041. Without HOSTFD the rest of a shorter record stays spaces; the guide says that they are not guaranteed (UKC-053).
 - INTLEVEL: warning PRT003.

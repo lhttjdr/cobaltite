@@ -22,7 +22,7 @@ Findings 1 to 6 of the second review of T0879 (tasks/T0879, last review section)
 
 ## Cases
 
-Rows of design/cases/dataflow.tsv (sources there); written before the code. DFL-233 changes to `update`.
+Rows of design/cases/dataflow.tsv (sources there). They were written after the first draft of the code, not before it as asked; the expectations are by hand from the pages, before any output of the new code, which has not been run. DFL-233 changes to `update`.
 
 | Row | Case | Expected |
 | --- | --- | --- |
