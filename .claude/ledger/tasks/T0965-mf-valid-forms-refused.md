@@ -26,3 +26,6 @@ Control literal `c"\n…"` (8kfo6_Dgq24rHRNIhKKfRg, 12.0); SUPPRESS WHEN ALL (fh
 ## Result
 
 ## Notes for others
+
+## Notes for others (pm, 2026-12-29 05:39)
+Second round of T0950: all rows in ~/.cobaltite/patches/examples/micro-focus.tsv (column 7 = expected result); list of the 12.0 pages in visual-cobol-12.0-pages.lst beside it. Pages cited by a test must be mirrored to reference/ first. Added: JSON with items after OCCURS DEPENDING ON; x"0" with warning 1080; EXHIBIT NAMED qualified; CURRENCY SIGN with PICTURE SYMBOL Q; JSON WITH DETAIL; ASSIGN TO DISK FROM data-name.

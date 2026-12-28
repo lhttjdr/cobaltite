@@ -26,3 +26,6 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 ## Result
 
 ## Notes for others
+
+## Notes for others (pm, 2026-12-29 05:39)
+Second round of T0950: all rows in ~/.cobaltite/patches/examples/micro-focus.tsv (column 7 = expected result); list of the 12.0 pages in visual-cobol-12.0-pages.lst beside it. Pages cited by a test must be mirrored to reference/ first. First UFI007 (an overlong line continues in the next READ, HRLHLHCPRO01U912), UFI002, UCB001, UXJ002, then the 17 class-library points.

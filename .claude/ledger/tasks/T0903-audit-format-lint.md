@@ -64,7 +64,7 @@ To decide, not graded: FML-040 (FLW004 inside its own THRU range) and FML-067 (F
 
 ## Log
 
-- Before and after `format`, run of each program in five styles, binary of batch 292: 411 programs of tests/compile and 5 more groups of files (2080 results: 2065 same, `described` differs between two runs of itself, `sql-ibm` only in the name of the folder, `eof-1a-mf` is FML-029); 679 programs in the texts of Rust tests; the first 516 of 1321 programs of the GnuCOBOL test suite (900 s limit; differences only in the words and spaces of a source quoted in a message); 16 samples of Oracle formatted. In the differences only the place of the first one was looked at. NIST was not run before and after; `cobol85` of format.rs holds that it formats.
+- Before and after `format`, run of each program in five styles, binary of batch 292: 416 programs of tests/compile (2080 results: 2065 same, `described` differs between two runs of itself, `sql-ibm` only in the name of the folder, `eof-1a-mf` is FML-029); 679 programs in the texts of Rust tests; the first 522 of 1321 programs of the GnuCOBOL test suite (900 s limit; differences only in the words and spaces of a source quoted in a message); 16 samples of Oracle formatted. In the differences only the place of the first one was looked at. NIST was not run before and after; `cobol85` of format.rs holds that it formats.
 - lint and check on the 411 programs and the samples of Oracle: each hit of the rules looked at; the defects above are what was wrong.
 - The probes and scripts are not in the repository; each defect has its text above.
 

@@ -2,7 +2,7 @@
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
 short: 设置按文件生效
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0877-policy-of-file
@@ -12,9 +12,9 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 161
+actual_min: 217
 commits: [65fad9da7, 57189d60d, 880b205da]
-progress: 95
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -27,7 +27,7 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 ## Time
 
 - 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
-- 2026-12-29 04:42 → runtime-engineer (Review 1)
+- 2026-12-29 04:42 → 05:38 runtime-engineer (Review 1; T0893 beside it while tests ran)
 
 ## Cases
 
@@ -71,6 +71,7 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 - Two-file tests: UFI015, UFI020 to UFI022 of an EXTERNAL file, UCA021 of an entryCallback, the return to the first program compiled (UDI016). Rows PRT-002, PRT-013 to PRT-016.
 - Affected, checked with main's binary: files which are not EXTERNAL took the policy of their own program before too. Changed are the points of calls (UCA001, UCA002, UCA018, UCA040) and those of EXTERNAL files.
 - Tests: cobaltite-java and cobaltite-rules before the last edit: 1264 passed, 1 failed (editions missing in the new rows, corrected). On 880b205da: 9 CLI test files 315 passed, 0 failed.
+- cobaltite-java on 880b205da: 938 passed, 0 failed (31 binaries).
 - Precheck of 880b205da against 3aca5b0c6: ok, six steps, 411 s; 40, 136, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed.
 
 ## Review 1 (RETURN)
