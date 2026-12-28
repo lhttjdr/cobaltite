@@ -2,7 +2,7 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
@@ -11,8 +11,8 @@ depends: [T0870]
 claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs, crates/cobaltite-java/src/sharing.rs, crates/cobaltite-java/tests/sql.rs, crates/cobaltite-semantics/src/build.rs]
 size: M
 estimate_h: 5
-progress: 95
-actual_min: 360
+progress: 96
+actual_min: 372
 commits: [20344cbcb, dcd85443f, debdb8dad, 0845060c4, 369fc56a9]
 ---
 
@@ -54,6 +54,7 @@ Also answers without a database
 - 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
 - 2026-12-29 04:16 → 2026-12-29 07:59 procobol-engineer (223 min, much of it waiting for loaded machines)
 - 2026-12-29 08:05 → 2026-12-29 08:16 procobol-engineer (11 min, review 2, without a machine; the first part of T0912 is in it)
+- 2026-12-29 08:21 → 2026-12-29 08:33 procobol-engineer (12 min, point 2 of the third look, without a machine)
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
@@ -64,14 +65,19 @@ Also answers without a database
 - 2026-12-29 04:09 Precheck of debdb8dad ok (counts of the inventory corrected); new tests shown to fail on main
 - 2026-12-29 07:59 Round 2 done, main bdf588081 merged, 0845060c4 and 369fc56a9. All 78 Oracle tests green, precheck ok
 - 2026-12-29 08:16 Review 2, all points and the minor ones written, nothing built with cargo or run at a database, nothing committed: `~/.cobaltite/patches/batch294/t0911/t0911-review2-on-369fc56a9.patch` (also the work tree). Checked here only: javac of the runtime, rustfmt parses the Rust, `cobaltite check` of two of the new COBOL programs, the table (208 rows, 0 faults). See "To run after review 2".
+- 2026-12-29 08:33 Point 2 of the third look, as the PM decided: nothing fetched ahead for FOR UPDATE and CURRENT OF, the database answers each FETCH; `out_of_sequence` is gone from Rust and Java. In Java executeQuery fetches row 1 itself, so such a cursor opens as a REF CURSOR of a block (`openedForUpdate`). Test `a_cursor_for_update_is_answered_by_the_database_3_16`, PHV-209 to 216. Patch `~/.cobaltite/patches/batch294/t0911/t0911-review3-on-369fc56a9.patch` (tree d7d481a89), nothing committed. Checked here only: javac, rustfmt parses, `cobaltite check` of the five new programs, 216 rows and 0 faults, the text step of precheck. The rest of precheck started a `cargo check` on the devbox by my mistake; stopped after about a minute and its target removed.
 
 ## To run after review 2
 Machine with Oracle; user of its own for the probe (`m1lib.py`/`ocilib.py` have T0911).
-1. Measurement `design/probes/procobol-sqlca/m8.py` > `oci-8.txt` (name it in the README of the probes and in PHV-203/204): FOR UPDATE, PREFETCH 0, 1, 2, 5, 0 to 7 fetches, COMMIT, ROLLBACK, COMMENT, 3 fetches; a savepoint; the text of ORA-01002 of a block against that of the fetch. Expected by 3-16: ORA-01002 at each fetch after the end. A row there means that the client contradicts 3-16: report it before anything is registered. The code gives ORA-01002 either way.
+1. Measurements `design/probes/procobol-sqlca/m8.py` > `oci-8.txt` and `J8.java` > `jdbc-8.txt` (name them in the README of the probes and in PHV-203, 204, 209, 214, 215): FOR UPDATE with PREFETCH 0, 1, 2, 5 and 0 to 7 fetches; COMMIT, ROLLBACK, COMMENT, COMMIT in a block and in a procedure; ROLLBACK TO; an error in the select list and in the WHERE. The rows with PREFETCH=0 and those of the REF CURSOR are what run and Java do now.
+   - PHV-214 (ROLLBACK TO a savepoint from before the OPEN) expects -1002 without a measurement, state `unsettled`: correct row and `fuasave` after it.
+   - A FETCH after NOT FOUND and then COMMIT (7 fetches) is in no test: the client may answer NOT FOUND without asking. Add it with what m8 and J8 show.
+   - The error in the WHERE at OPEN (PHV-215) rests on "locks the rows" of 3-16: confirm.
 2. `cargo check --locked --workspace --tests` (0 warnings).
-3. `-p cobaltite-cli --test oracle` with `--ignored`: `rows_which_an_open_fetches_ahead_14_26_5_13_usq121`, `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`, `the_units_of_plsql_which_a_program_makes_6_15_8_9`, `statements_on_a_closed_cursor_usq077`, the test with `failed_open` (texts over 32767 bytes, ORA-01461), `statements_of_pro_cobol`, `with_the_database_and_with_the_answers`, `in_java_with_the_database` (forupdate, hostcurs); then the whole suite once.
+3. `-p cobaltite-cli --test oracle` with `--ignored`: `rows_which_an_open_fetches_ahead_14_26_5_13_usq121`, `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `a_cursor_for_update_is_answered_by_the_database_3_16`, `flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`, `the_units_of_plsql_which_a_program_makes_6_15_8_9`, `statements_on_a_closed_cursor_usq077`, the test with `failed_open` (texts over 32767 bytes, ORA-01461), `statements_of_pro_cobol`, `with_the_database_and_with_the_answers`, `in_java_with_the_database` (forupdate, hostcurs); then the whole suite once.
 4. `-p cobaltite-description`, `-p cobaltite-rules`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql`; `-p cobaltite-cli` docs and design tests (`docs_contents`, the case tables); `tools/dev/precheck.sh`.
-5. The new tests `untested`, `ahead1`, `mviewtable`, `sumfirst` on 369fc56a9: they must fail there.
+5. The new tests `untested`, `ahead1`, `fuablock`, `fuatwo`, `mviewtable`, `sumfirst` on 369fc56a9: they must fail there.
+6. The Java tests of `raw-forupdate` in tests/oracle-sjis (JA16SJIS): such a query now opens in a block too.
 
 ## Result
 

@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- The marks of a case (run, compiled, java) are compared with its row by a script before the report.
 - A page cited for several forms: each form is looked up on it; a form that is not there gets its own page or stays refused.
 - A message page cited for a rule: is it about this construct, or about a neighbour?
 - A format number is raised: search the tests for the old number.
