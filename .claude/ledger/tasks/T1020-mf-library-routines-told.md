@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 5
@@ -50,3 +50,63 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
 3. LIB-004, 005: a CALL that is never reached stops the run too: what cannot be executed is refused before anything runs (design rule); the message names the remedy.
 4. LIB-008, 009: the names beyond the 229 are in the list. Yes.
 5. The wider claims are given; crates/cobaltite-java/src/calls.rs only after T0883.
+
+## Review 1 (RETURN)
+
+T1020, case table and design page: **RETURNED. The direction is right, but there are 9 must-fix points.** Read only. "Tried" means target/debug/cobaltite of 00:53.
+
+**Must fix**
+1. **The numbers have no remedy (LIB-037 to 040, 045).** The refusal text for a number names none. A PROGRAM-ID cannot be X"91". `[[calls]] program = "\u0091"` is not matched ("not used", rc 3; tried). With decision 3, a guarded `CALL X"91"` could only be run by editing the source. Give `[[calls]]` a form for a number, and add it to the text and as a row.
+2. **The remedy is missing or costly elsewhere.**
+   - Java takes no `[[calls]]` (LIB-031). For MF a stub program is the only way there, but the message offers both.
+   - GnuCOBOL refuses the stub program too (LIB-075), so GC in Java has no way at all, and that text names no remedy.
+   - `--input` makes DATE, files and other missing programs errors: a program that ran with rc 0 stopped at ACCEPT FROM DATE once a description was given (tried).
+3. **LIB-001, 003, 032 and "ON EXCEPTION is not for these": the reason is wrong as a general rule.** The pages limit routines by system. PC_FIND_DRIVES, PC_READ_DRIVE and PC_SET_DRIVE: "only available in the DOS, Windows and OS/2 environments" (fhdire, Object COBOL 4.1). PC_TEST_PRINTER: DOS only (prcblr). There ON EXCEPTION can be the right branch. Keep the refusal, but give the reason as "not known whether this system has it". The message should offer `missing = true`, which takes the branch today (tried: start, E, abc end).
+4. **LIB-040 and 041.** `CALL X"41"` with ON EXCEPTION runs today (start, E, rc 0). The only source is the title of COBCH0782, a compiler message. If it holds, LIB-041 (program A wins) contradicts it; no page settles that, so 041 is `unsettled`. An item holding "A" must stay a missing program; no row says so.
+5. **Wrong pages.** X"91" is not in uicblr (LIB-039); it is in prcblr and fhdire of Object COBOL 4.1. X"F4" and X"F5" (LIB-037) are in neither chapter cited; they are in prcblr of Server Express 2.0.
+6. **LIB-079 and 080, IBM.** "The books are not in reference" does not cover all: the Enterprise COBOL 6.4 Migration Guide names CEE3ABD and ILBOABN0. ILBOABN0 has neither prefix, so even check would be silent. The Programming Guide also calls CEEDATE, CEEGTST, CEESIABS, CEESSSQT, CEETDLI, IGZCA2D and IGZCD2A. Take the list from both books.
+7. **The example routine disappears.** Nearly all rows use CBL_TOUPPER, which T1021 (same batch) implements. Use one that stays missing, and one row that an implemented routine is off the list.
+8. **LIB-060.** Java is `n/a`, but `cobaltite test --java` exists.
+9. **"Affected" and the guide are not planned.** Only LIB-004 mentions the guide. The page needs old and new result, message and remedy for: a guarded CALL, dead code, ON EXCEPTION by literal and by item, SET TO ENTRY, X"41", a GC program of that name, Java translation (guarded and ON EXCEPTION programs translate today, rc 0), and `check --for`, now exit 1. For CBL_EXIT_PROC and CBL_ERROR_PROC (LIB-055) it must say that a stub means the procedure never runs.
+
+**PM decision 3: as written I think it does more harm than good.** A program with `IF A = "xyz" CALL "CBL_TOUPPER"` gives the right result today (start, abc end, rc 0; tried) and would stop. Such CALLs are typical of error paths, and points 1 and 2 leave some of these programs without a remedy.
+- Instead: name every such CALL in a warning before the first statement, and end the run at the CALL when it is reached, never taking ON EXCEPTION. No wrong result passes, and it matches items (LIB-032), X"AF" (LIB-043) and missing programs (LIB-010).
+- Cost: output and files written before the stop remain, which goes against "executes nothing". CHAIN in a branch not taken is refused before the run today (tried), so this is an exception to the rule and the PM's or user's to decide.
+- If decision 3 stays, points 1 and 2 come first.
+
+**Missing rows**
+- `missing = true` in `[[calls]]`: with ON EXCEPTION, without it, and for an item.
+- `[[calls]]` for a number, and `repeat = true`.
+- A routine the page limits to DOS or Windows, with ON EXCEPTION.
+- The name in hexadecimal (X"43424C5F…"), as a national literal, and a two-byte X"4142".
+- X"91" functions 11 to 16, 35, 60 and 61, and X"84" to X"88", X"94" to X"97" (prcblr, Object COBOL 4.1).
+- IBM: a program of the user named CEEDAYS (runs today, tried), `[[calls]]`, an item, ON EXCEPTION, lower case (names fold to capitals).
+- CEETDLI beside CBLTDLI (LIB-063); today "there is no program" (tried).
+- GC: a given program of the name that nobody calls still runs; X"F4" and X"F5".
+- `check --for` for a program that runs only with `--input`: always exit 1, or a way to say so?
+- One row per remedy in a message, run as written, in each way.
+
+**Minor**
+- LIB-008, 009, 037, 056 and 062 hold several cases each; one refused statement per row.
+- LIB-042, 046, 054 and 063 say "as it is" or "as now"; write the status or message.
+- LIB-075: the clash was measured with `-std=mf` only; the row should say so or cover `-std=default`.
+- 25 `defect` rows have no way marked `yes`; they were read, not seen.
+- LIB-066: for compile only a remark, though the program always ends at its start without an answer.
+
+**Fits:** objects linked in later do not apply, as `compile` takes all sources at once. MF programs of the user win (LIB-019, tried; ENTRY rows only read). X"A7" and X"B0" as bytes before decoding is sound.
+
+**Not checked:** cobc measurements repeated, compiled programs, lint, graph, RM and ACU lists, LIB-049 to 053, page IDs of the 93 title-only routines, `design_cases`.
+
+**For cases.md**
+- A remedy named in a message is tried in run, compiled and Java, for each form refused (name, number, item); a form without one is a finding.
+- A refusal of a library routine: does its page limit it to some systems? Then ON EXCEPTION can be the right branch.
+- The example of a "not supported" row must not be what another task of the batch implements.
+
+### Decisions on the review (PM, 2026-12-29)
+
+- Decision 3 is replaced: every CALL of such a routine is named in a warning before the first statement, and the run ends at the CALL when it is reached; ON EXCEPTION is never taken by itself. This is the rule for missing programs and for names in items. check and lint report it.
+- compile: warning; the compiled program ends at the CALL in the same way, not at its start (LIB-030, 066).
+- `[[calls]]` gets a form for a number; `missing = true` is named in the message as the way to take ON EXCEPTION. Java: what `[[calls]]` cannot do there is said in the message of Java, which names only what works.
+- GnuCOBOL: a program of the user with the name of a routine ends the run at the CALL, not before the run.
+- X"41" with the name of a program: the row is `unsettled`; an item with "A" stays a missing program.
+- `check --for`: reported as a finding of its severity; exit 1 stays, and lint suppressions and rules work on it.

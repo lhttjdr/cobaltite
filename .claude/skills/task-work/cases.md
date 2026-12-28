@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A remedy named in a message is tried in run, compiled and Java, for each form refused (name, number, item); a form without one is a finding.
+- A refusal of a library routine: does its page limit it to some systems? Then ON EXCEPTION can be the right branch.
+- The example of a "not supported" row must not be what another task of the batch implements.
 - "What is running": also what the class library (callback, entryCallback) and the test runner start.
 - A panic with an index: compute the reported number from the source before correcting, and give the contained program enough items that it would not panic.
 - An example of the guide that claims which ran before: run it with the old binary first.
