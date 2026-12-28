@@ -1,0 +1,431 @@
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671	condition-name-1
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:USING
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 condition-name-3
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:AND
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:literal-2 literal-3
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:AND~2
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-1 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-1 (subscripted)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 (subscripted)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-3 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-3 (subscripted)
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E	when-phrase
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:EVERY NUMERIC
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ATTRIBUTE
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ELEMENT
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:NONNUMERIC
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ATTRIBUTE~2
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ELEMENT~2
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ATTRIBUTE~3
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ELEMENT~3
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:CONTENT
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:CONTENT~2
+mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:CONTENT~3
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C	WHEN ZERO
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZEROES
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZEROS
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:SPACE
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:SPACES
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:LOW-VALUE
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:LOW-VALUES
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:HIGH-VALUE
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:HIGH-VALUES
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZERO
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:OR
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZEROES~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZEROS~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:SPACE~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:SPACES~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:LOW-VALUE~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:LOW-VALUES~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:HIGH-VALUE~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:HIGH-VALUES~2
+mf/GUID-27D6C615-0638-461D-BFA2-FC746383BE0C:ZERO ...
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F	identifier-5 BOOLEAN using-phrase-1
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:FROM
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:JSON
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:BOOL
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:identifier-5 (qualified)
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:identifier-5 (subscripted)
+mf/GUID-2EF825BF-1C22-4F8F-82ED-3A641F17379F:identifier-5 (reference-modified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9	JSON PARSE identifier-1 INTO identifier-2
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:WITH DETAIL
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:NAME OF identifier-3 IS literal-1
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:OF identifier-3 IS literal-1 ...
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:SUPPRESS identifier-4
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:SUPPRESS identifier-4 ...
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:ON EXCEPTION imperative-statement-1
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:NOT ON EXCEPTION imperative-statement-2
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-1 (qualified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-1 (subscripted)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-1 (reference-modified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-2 (qualified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-2 (subscripted)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-2 (reference-modified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-3 (qualified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-3 (subscripted)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-3 (reference-modified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-4 (qualified)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-4 (subscripted)
+mf/GUID-680B224B-38F3-4997-8585-48B69C76D4C9:identifier-4 (reference-modified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116	identifier-6 BOOLEAN condition-name-1
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:JSON
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:BOOL
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:USING
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:literal-2
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (qualified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (subscripted)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (reference-modified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:condition-name-1 (qualified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:condition-name-1 (subscripted)
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581	WHEN ZERO
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROES
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROS
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:SPACE
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:SPACES
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:LOW-VALUE
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:LOW-VALUES
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:HIGH-VALUE
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:HIGH-VALUES
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZERO
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:OR
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROES~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROS~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:SPACE~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:SPACES~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:LOW-VALUE~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:LOW-VALUES~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:HIGH-VALUE~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:HIGH-VALUES~2
+mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZERO ...
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B	JSON GENERATE identifier-1 FROM identifier-2
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:COUNT IN identifier-3
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:NAME OF identifier-4 IS literal-1
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:OF identifier-4 IS literal-1 ...
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:SUPPRESS identifier-5
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:SUPPRESS identifier-5 ...
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ON EXCEPTION imperative-statement-1
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:NOT ON EXCEPTION imperative-statement-2
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-1 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-1 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-1 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-2 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-2 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-2 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-3 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-3 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-3 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-4 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-4 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-4 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-5 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-5 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-5 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:COUNT BYTES IN identifier-11
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:COUNT CHARACTERS IN identifier-3
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ENCODING identifier-7
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ENCODING literal-3
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:FROM CODEPAGE
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:INDICATING indicating-phrase-1 ALSO indicating-phrase-1
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ALSO indicating-phrase-1 ...
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:OMITTED
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:SUPPRESS when-phrase
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:SUPPRESS generic-suppression-phrase
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:CONVERTING converting-phrase
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ALSO converting-phrase
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ALSO converting-phrase ...
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-11 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-11 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-11 (reference-modified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-7 (qualified)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-7 (subscripted)
+mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:identifier-7 (reference-modified)
+mf/GUID-DEEDFECB-74EF-47FF-AAA0-8C9FE539A5B8	when-phrase
+mf/GUID-DEEDFECB-74EF-47FF-AAA0-8C9FE539A5B8:EVERY NUMERIC
+mf/GUID-DEEDFECB-74EF-47FF-AAA0-8C9FE539A5B8:NONNUMERIC
+mf/HRLHLHPDFC48IMG	XML PARSE identifier-1 PROCESSING PROCEDURE procedure-name-1
+mf/HRLHLHPDFC48IMG:ENCODING codepage
+mf/HRLHLHPDFC48IMG:RETURNING NATIONAL
+mf/HRLHLHPDFC48IMG:VALIDATING identifier-2
+mf/HRLHLHPDFC48IMG:FILE xml-schema-name-1
+mf/HRLHLHPDFC48IMG:PROCESSING PROCEDURE procedure-name-1
+mf/HRLHLHPDFC48IMG:THROUGH procedure-name-2
+mf/HRLHLHPDFC48IMG:THRU
+mf/HRLHLHPDFC48IMG:EXCEPTION imperative-statement-1
+mf/HRLHLHPDFC48IMG:NOT EXCEPTION imperative-statement-2
+mf/HRLHLHPDFC48IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC48IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC48IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC48IMG:codepage (qualified)
+mf/HRLHLHPDFC48IMG:codepage (subscripted)
+mf/HRLHLHPDFC48IMG:codepage (reference-modified)
+mf/HRLHLHPDFC48IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC48IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC48IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC48IMG:procedure-name-1 (qualified)
+mf/HRLHLHPDFC48IMG:procedure-name-2 (qualified)
+mf/HRLHLHPDFC49IMG	XML GENERATE identifier-1 FROM identifier-2
+mf/HRLHLHPDFC49IMG:COUNT identifier-3
+mf/HRLHLHPDFC49IMG:ENCODING codepage
+mf/HRLHLHPDFC49IMG:XML-DECLARATION
+mf/HRLHLHPDFC49IMG:ATTRIBUTES
+mf/HRLHLHPDFC49IMG:NAMESPACE identifier-4
+mf/HRLHLHPDFC49IMG:NAMESPACE literal-4
+mf/HRLHLHPDFC49IMG:NAMESPACE-PREFIX identifier-5
+mf/HRLHLHPDFC49IMG:NAMESPACE-PREFIX literal-5
+mf/HRLHLHPDFC49IMG:NAME identifier-6 literal-6
+mf/HRLHLHPDFC49IMG:NAME identifier-6 literal-6 ...
+mf/HRLHLHPDFC49IMG:TYPE identifier-7 ATTRIBUTE
+mf/HRLHLHPDFC49IMG:ELEMENT
+mf/HRLHLHPDFC49IMG:CONTENT
+mf/HRLHLHPDFC49IMG:TYPE identifier-7 ATTRIBUTE ...
+mf/HRLHLHPDFC49IMG:SUPPRESS identifier-8-when-phrase
+mf/HRLHLHPDFC49IMG:SUPPRESS generic-suppress-phrase
+mf/HRLHLHPDFC49IMG:SUPPRESS identifier-8-when-phrase ...
+mf/HRLHLHPDFC49IMG:EXCEPTION imperative-statement-1
+mf/HRLHLHPDFC49IMG:NOT EXCEPTION imperative-statement-2
+mf/HRLHLHPDFC49IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-3 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC49IMG:codepage (qualified)
+mf/HRLHLHPDFC49IMG:codepage (subscripted)
+mf/HRLHLHPDFC49IMG:codepage (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-4 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-4 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-5 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-5 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-5 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-6 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-6 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-6 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-7 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-7 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-7 (reference-modified)
+mf/HRLHLHPDFC49IMG:identifier-8-when-phrase (qualified)
+mf/HRLHLHPDFC49IMG:identifier-8-when-phrase (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-8-when-phrase (reference-modified)
+mf/HRLHLHPDFC49IMG:SUPPRESS identifier-8
+mf/HRLHLHPDFC49IMG:SUPPRESS when-phrase
+mf/HRLHLHPDFC49IMG:SUPPRESS identifier-8 ...
+mf/HRLHLHPDFC49IMG:identifier-8 (qualified)
+mf/HRLHLHPDFC49IMG:identifier-8 (subscripted)
+mf/HRLHLHPDFC49IMG:identifier-8 (reference-modified)
+mf/HRLHLHXMLS01IMG	SELECT file-name-1 ASSIGN literal-1 ORGANIZATION XML STATUS data-name-5
+mf/HRLHLHXMLS01IMG:LINE
+mf/HRLHLHXMLS01IMG:NOT
+mf/HRLHLHXMLS01IMG:ASSIGN data-name-1
+mf/HRLHLHXMLS01IMG:ADDRESS data-name-2
+mf/HRLHLHXMLS01IMG:ASSIGN pointer-name-1 LENGTH data-name-3
+mf/HRLHLHXMLS01IMG:DOCUMENT-TYPE literal-2
+mf/HRLHLHXMLS01IMG:EXTERNAL
+mf/HRLHLHXMLS01IMG:DOCUMENT-TYPE data-name-4
+mf/HRLHLHXMLS01IMG:OMITTED
+mf/HRLHLHXMLS01IMG:CHECK INPUT
+mf/HRLHLHXMLS01IMG:VALIDITY
+mf/HRLHLHXMLS01IMG:OUTPUT
+mf/HRLHLHXMLS01IMG:CHECK INPUT ...
+mf/HRLHLHXMLS01IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-2 (qualified)
+mf/HRLHLHXMLS01IMG:pointer-name-1 (qualified)
+mf/HRLHLHXMLS01IMG:pointer-name-1 (subscripted)
+mf/HRLHLHXMLS01IMG:data-name-3 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-4 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-5 (qualified)
+mf/HRLHLHXMLS02IMG	XD file-name-1 . record-description-entry
+mf/HRLHLHXMLS02IMG:XD record-description-entry ...
+mf/HRLHLHXMLS03IMG	COUNT data-name-1
+mf/HRLHLHXMLS03IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS04IMG	IDENTIFIED data-name-1
+mf/HRLHLHXMLS04IMG:IDENTIFIED literal-1
+mf/HRLHLHXMLS04IMG:ATTRIBUTE
+mf/HRLHLHXMLS04IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS05IMG	NAMESPACE data-name-1
+mf/HRLHLHXMLS05IMG:NAMESPACE literal-1
+mf/HRLHLHXMLS05IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS06IMG	PROCESSING-INSTRUCTION
+mf/HRLHLHXMLS07IMG	CLOSE file-name-1
+mf/HRLHLHXMLS08IMG	DELETE file-name-1 KEY data-name-1
+mf/HRLHLHXMLS08IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS09IMG	OPEN INPUT file-name-1
+mf/HRLHLHXMLS09IMG:OUTPUT
+mf/HRLHLHXMLS09IMG:I-O
+mf/HRLHLHXMLS09IMG:EXTEND
+mf/HRLHLHXMLS10IMG	READ file-name-1
+mf/HRLHLHXMLS10IMG:NEXT KEY data-name-1
+mf/HRLHLHXMLS10IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS11IMG	REWRITE record-name-1 KEY data-name-1
+mf/HRLHLHXMLS11IMG:record-name-1 (qualified)
+mf/HRLHLHXMLS11IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS12IMG	START file-name-1 KEY data-name-1
+mf/HRLHLHXMLS12IMG:INDEX identifier-1
+mf/HRLHLHXMLS12IMG:INDEX literal-1
+mf/HRLHLHXMLS12IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS12IMG:identifier-1 (qualified)
+mf/HRLHLHXMLS12IMG:identifier-1 (subscripted)
+mf/HRLHLHXMLS12IMG:identifier-1 (reference-modified)
+mf/HRLHLHXMLS13IMG	WRITE record-name-1
+mf/HRLHLHXMLS13IMG:KEY data-name-1
+mf/HRLHLHXMLS13IMG:ALL
+mf/HRLHLHXMLS13IMG:PROCESSING-INSTRUCTION data-name-2
+mf/HRLHLHXMLS13IMG:PLAIN-TEXT
+mf/HRLHLHXMLS13IMG:KEY literal-1
+mf/HRLHLHXMLS13IMG:record-name-1 (qualified)
+mf/HRLHLHXMLS13IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS13IMG:data-name-2 (qualified)
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9	identifier-7 NULL fig-constant-1
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:FROM
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:JSON
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:USING
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (qualified)
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (subscripted)
+mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (reference-modified)
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3	identifier-8 NULL fig-constant-1
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:JSON
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:USING
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (qualified)
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (subscripted)
+mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (reference-modified)
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8	NULL FOR ALL
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:JSON
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:FOR identifier-8
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (qualified)
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (subscripted)
+mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (reference-modified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80	identifier-9 NULL condition-name-2
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:JSON
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:USING
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:NULL literal-4 IN identifier-10
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (qualified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (subscripted)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (reference-modified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (qualified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (subscripted)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (qualified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (subscripted)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (reference-modified)
+mf/indicating_phrase_1_json_parse	identifier-9 NULL using-phrase-2
+mf/indicating_phrase_1_json_parse:JSON
+mf/indicating_phrase_1_json_parse:IN identifier-10
+mf/indicating_phrase_1_json_parse:identifier-9 (qualified)
+mf/indicating_phrase_1_json_parse:identifier-9 (subscripted)
+mf/indicating_phrase_1_json_parse:identifier-9 (reference-modified)
+mf/indicating_phrase_1_json_parse:identifier-10 (qualified)
+mf/indicating_phrase_1_json_parse:identifier-10 (subscripted)
+mf/indicating_phrase_1_json_parse:identifier-10 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a	JSON PARSE identifier-1 INTO identifier-2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:WITH DETAIL
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ENCODING identifier-6
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ENCODING literal-4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM CODEPAGE
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IGNORING NULL FOR ALL ALSO NULL FOR ALL
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FOR identifier-8
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FOR identifier-8~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO NULL FOR ALL ...
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:INDICATING identifier-9 NULL condition-name-1 ALSO identifier-9 NULL condition-name-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL condition-name-2 AND condition-name-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL literal-2 AND literal-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IN identifier-10
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL condition-name-2 AND condition-name-3~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL literal-2 AND literal-3~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IN identifier-10~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO identifier-9 NULL condition-name-1 ...
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NAME OF identifier-3 IS literal-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:OMITTED
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:OF identifier-3 IS literal-1 ...
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:SUPPRESS identifier-4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:SUPPRESS identifier-4 ...
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING identifier-7 BOOLEAN condition-name-1 ALSO identifier-7 BOOLEAN condition-name-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~5
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:BOOL
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING condition-name-2 condition-name-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING literal-2 literal-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING identifier-7 NULL fig-constant-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~6
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM~3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~7
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:BOOL~2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~5
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO condition-name-2 condition-name-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO literal-2 literal-3
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO identifier-7 NULL fig-constant-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM~4
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~8
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~6
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO identifier-7 BOOLEAN condition-name-1 ...
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ON EXCEPTION imperative-statement-1
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NOT ON EXCEPTION imperative-statement-2
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-1 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-1 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-1 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-2 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-2 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-2 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-6 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-6 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-6 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-8 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-8 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-8 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-1 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-1 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-2 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-2 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-3 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-3 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-3 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-3 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-3 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-4 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-4 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-4 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-7 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-7 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-7 (reference-modified)
+mf/lrpdfc48	XML PARSE identifier-1 PROCESSING PROCEDURE procedure-name-1
+mf/lrpdfc48:THROUGH procedure-name-2
+mf/lrpdfc48:THRU
+mf/lrpdfc48:EXCEPTION imperative-statement-1
+mf/lrpdfc48:NOT EXCEPTION imperative-statement-2
+mf/lrpdfc48:identifier-1 (qualified)
+mf/lrpdfc48:identifier-1 (subscripted)
+mf/lrpdfc48:identifier-1 (reference-modified)
+mf/lrpdfc48:procedure-name-1 (qualified)
+mf/lrpdfc48:procedure-name-2 (qualified)
+mf/using_phrase_2_json_parse	condition-name-1
+mf/using_phrase_2_json_parse:USING
+mf/using_phrase_2_json_parse:condition-name-2 AND condition-name-3
+mf/using_phrase_2_json_parse:literal-2 AND literal-3
+mf/using_phrase_2_json_parse:condition-name-1 (qualified)
+mf/using_phrase_2_json_parse:condition-name-1 (subscripted)
+mf/using_phrase_2_json_parse:condition-name-2 (qualified)
+mf/using_phrase_2_json_parse:condition-name-2 (subscripted)
+mf/using_phrase_2_json_parse:condition-name-3 (qualified)
+mf/using_phrase_2_json_parse:condition-name-3 (subscripted)

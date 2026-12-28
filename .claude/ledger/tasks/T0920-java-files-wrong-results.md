@@ -48,7 +48,8 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 - 2026-12-29 02:42 runtime-engineer: review of T0894 taken in. A1 holds: run made a numeric move for RECORD VARYING and stopped with error 163 (READ INTO and RETURN INTO), also for line sequential files with the clause. Corrected in got_record (cobaltite-ir), so for the three ways. Not built or tested yet: the pool machine went down.
 - 2026-12-29 02:42 runtime-engineer: two states kept for two commits, in scratchpad/t0920/genA (part A, 277 rows) and gen (with B to F, 295 rows). The test now compares the files which the three ways leave, in every row.
 
-- 2026-12-29 03:10 runtime-engineer: machine i-0cd464944c086fd77; batch 291 (0f9732ca3) merged in; first run of file_cases with 295 rows.
+- 2026-12-29 03:10 runtime-engineer: machine i-0cd464944c086fd77; batch 291 (0f9732ca3) merged in; first run of file_cases with 295 rows.- 2026-12-29 03:16 runtime-engineer: file_cases with 295 rows: 294 hold, also with the files compared byte for byte. One differs: OPEN I-O of a sequential file which may only be read is 30 in Java, 37 in run; corrected, with rows for EXTEND and the other organizations. Older Java files with records of several lengths: status 39 and a warning which names docs/using/java-files.md (new page, en/zh/ja, its example is tested), in the three ways. The SORT refusal stays: for T0922.
+
 ## Result
 
 ## Added by the PM (for the resume)

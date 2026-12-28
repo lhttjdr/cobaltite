@@ -2,6 +2,8 @@
 
 ## Purpose and limits
 
+Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
+
 `cobaltite graph` tells which statements read and write which items, and which writes reach which reads ([docs/ai/graph-export](../docs/ai/graph-export/README.md)). A run knows the truth for the way it took. The tests record it and look for each such edge in the graph, so that an edge which is missing without a word fails a test.
 
 - An edge which the run shows and the graph lacks is a defect of the graph, unless `unknown` of the graph tells it.

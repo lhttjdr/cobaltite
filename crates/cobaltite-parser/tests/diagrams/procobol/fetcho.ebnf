@@ -1,0 +1,6 @@
+id: fetcho
+page: GUID-D3BCFCE9-99BC-4CC3-99D6-A554A8FE8B28 FETCH
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] FETCH { cursor | :cursor_variable }
+  { USING DESCRIPTOR SQLDA_descriptor | INTO :host_variable [ [ INDICATOR ] :indicator_variable ] [ "," :host_variable [ [ INDICATOR ] :indicator_variable ] ] ... } END-EXEC

@@ -1,0 +1,5 @@
+id: lobcreat
+page: GUID-4767A821-65A7-4124-A401-3EE3551A9F86 LOB CREATE TEMPORARY
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB CREATE TEMPORARY :src END-EXEC
