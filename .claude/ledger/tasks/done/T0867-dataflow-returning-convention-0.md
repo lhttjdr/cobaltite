@@ -2,7 +2,7 @@
 id: T0867
 title: Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it
 short: 数据流：CALL RETURNING
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high

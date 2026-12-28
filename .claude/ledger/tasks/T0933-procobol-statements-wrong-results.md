@@ -25,3 +25,7 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 ## Result
 
 ## Notes for others
+
+## Also here, from the review of T0897
+
+PST088 and PST090 are one question: DDL is executed once the PREPARE is completed (G 9-4).

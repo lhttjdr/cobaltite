@@ -2,7 +2,7 @@
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
 short: GIVING 部分引用
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
 priority: high
@@ -10,7 +10,7 @@ owner: grammar-engineer
 size: S
 estimate_h: 0.7
 actual_min: 99
-progress: 95
+progress: 100
 started: 2026-12-29 00:25
 finished: 2026-12-29 02:42
 updated: 2026-12-29 02:43

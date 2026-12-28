@@ -2,7 +2,7 @@
 id: T0773
 title: Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level
 short: Visual COBOL 13.0 资料
-state: ready-to-merge
+state: merged
 priority: high
 owner: manual-researcher
 size: M

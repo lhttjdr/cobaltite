@@ -2,7 +2,7 @@
 id: T0905
 title: analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base
 short: analyze -o 误删目录
-state: ready-to-merge
+state: merged
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0905-analyze-output

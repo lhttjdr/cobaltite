@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: blocked
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol

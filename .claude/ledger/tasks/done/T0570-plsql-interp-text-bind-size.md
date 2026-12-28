@@ -8,7 +8,7 @@ size: S
 estimate_h: 1
 actual_min: 89
 progress: 100
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0570-plsql-bind-sizes
 branch: t0570-plsql-bind-sizes
 depends: T0551 T0571

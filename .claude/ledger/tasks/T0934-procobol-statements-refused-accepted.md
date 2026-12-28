@@ -25,3 +25,7 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 ## Result
 
 ## Notes for others
+
+## Also here, from the review of T0897
+
+PST105 INTO DESCRIPTOR with RETURNING refused (14; docs/using/input/sql.md:606 and 683 give the wrong reason), and errors with an SQL-021xx number refused as unknown or accepted in silence (15 to 18, PST102, 108, 113).

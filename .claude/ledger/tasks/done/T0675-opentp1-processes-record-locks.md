@@ -2,7 +2,7 @@
 id: T0675
 title: Micro Focus - OpenTP1 processes on the same store and record locks (split piece 6)
 short: OpenTP1 多进程记录锁
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high

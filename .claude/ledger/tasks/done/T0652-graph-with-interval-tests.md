@@ -2,7 +2,7 @@
 id: T0652
 title: Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL
 short: 图里的 SQL 测试
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high

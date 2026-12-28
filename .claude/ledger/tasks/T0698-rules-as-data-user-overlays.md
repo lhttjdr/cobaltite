@@ -2,7 +2,7 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: review
+state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.6
 actual_min: 126
-progress: 100
+progress: 60
 started: 2026-12-29 00:41
 commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8, 631d65196]
 updated: 2026-12-29 02:52

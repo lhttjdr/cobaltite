@@ -2,7 +2,7 @@
 id: T0853
 title: Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data
 short: 按版本的规则
-state: ready-to-merge
+state: merged
 worktree: ../koopa-rs-t0853-rules-since
 branch: t0853-rules-since
 priority: high
