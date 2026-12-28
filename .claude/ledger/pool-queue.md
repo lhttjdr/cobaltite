@@ -30,7 +30,7 @@ Hours: estimate of the whole, and what is left by the progress of the tasks (age
 | 291 | Pushed 2026-12-29 03:13, 34af1c436 | 13 | 0 |
 | 292 | Pushed 2026-12-29 05:57, 3f53c385f | 77 | 0 |
 | 293 | What is begun: T0869, T0870 (rows returned, with T0885, T0886, T0911), T0931, T0893, T0903, T0911, T0909, T0877, T0708, T0709, T0695, T0794, T0907, T0908, T0912, T0914, T0883, T0885, T0933, T0954, T0956, T0985, T0887, T0953, T0973, T0968, T0879, T0959, T0977, T0978, T0896, T0967, T0969, T0927, T0884, T0899, T0934, T0936, T0937, T0939, T0940, T0945 | 47 | 44 |
-| 294 | T0913, T0987, T0986, T0984, T0983, T0982, T0981, T0979, T0980, T0974, T0975, T0976, T0957, T0958, T0960, T0961, T0962, T0963, T0964, T0965, T0988, T0989, T0990, T0991, T0992, T0993, T0994, T0996, T0997, T0998, T0999, T1000, T1001, T1002, T1003, T1004, T1006, T1007, T1009, T1010, T1011, T1012, T1013, T1014, T1015, T1016, T1017, T1018, T1019, T1020, T1021, T1022, T1023, T1024, T1025, T1026, T1027, T1028, T1029, T1030, T1031, T1032, T1033, T0966, T0970, T0971, T0972, T0955, T0916, T0880, T0881, T0924, T0919, T0921, T0922, T0928, T0929, T0876, T0886, T0910, T0941, T0942, T0947; audits T0892, T0893, T0895, T0898, T0900 to T0904, T0917, T0918 | 199 | 199 |
+| 294 | T0913, T0987, T0986, T0984, T0983, T0982, T0981, T0979, T0980, T0974, T0975, T0976, T0957, T0958, T0960, T0961, T0962, T0963, T0964, T0965, T0988, T0989, T0990, T0991, T0992, T0993, T0994, T0996, T0997, T0998, T0999, T1000, T1001, T1002, T1003, T1004, T1006, T1007, T1009, T1010, T1011, T1012, T1013, T1014, T1015, T1016, T1017, T1018, T1019, T1020, T1021, T1022, T1023, T1024, T1025, T1026, T1027, T1028, T1029, T1030, T1031, T1032, T1033, T1034, T1035, T0966, T0970, T0971, T0972, T0955, T0916, T0880, T0881, T0924, T0919, T0921, T0922, T0928, T0929, T0876, T0886, T0910, T0941, T0942, T0947; audits T0892, T0893, T0895, T0898, T0900 to T0904, T0917, T0918 | 199 | 199 |
 | 295 | What the audits find, first; T0504, T0587, T0627, T0651, T0665, T0669, T0683, T0739, T0758, T0789, T0816, T0849; T0598, T0614, T0694 | 23 + ? | 23 + ? |
 | alone, after a push | T0691; T0717, T0718, T0874 | 12 | 12 |
 | 296 | Micro Focus in Java and compiled, graph: T0925, T0654, T0664, T0680, T0714, T0747, T0790, T0804, T0642, T0625, T0502, T0726, T0727, T0729, T0748, T0563, T0671, T0740, T0778, T0742, T0750, T0751, T0791 | 30 | 30 |
@@ -45,7 +45,7 @@ A batch does not wait for one late task: it moves to the next.
 
 | Order | Task | Agent | Needs |
 | --- | --- | --- | --- |
-| 1 | T0953: three_ways in full on batch 293, lists renewed | a4fa61e1dd340653e | 12 min of a whole machine; then the full test of batch 293 |
+| 1 | T0953 is merged into batch293, three_ways in full is green: now golden full and the full test of batch 293; then T0960 (20 min) | merge-tester a0189c6a992de3b58; T0960: a4fa61e1dd340653e | up to 3 machines, about 22 min |
 | 1a | T1010, T0981, T1019, T1026 (patches t1010-staged, t0981, t1019, t1026 in patches/batch294/t1019, in this order on ccad0fab3); T1019 corrects a silent wrong result of WITH DATA in run and compile | aee1f359a2476d442 | commands in the task files; before row 13 (T0959), whose rows from DFL-401 move up; both edit uses.rs |
 | 2 | T0907 PL/SQL with connect | ab7f3299d1a48192a | Oracle; five red tests alone first |
 | 3 | T0903, T0975, T0976 formatter and lint | a116c33b83e7541e0 | lint, format, precheck |
