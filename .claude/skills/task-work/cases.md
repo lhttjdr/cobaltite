@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
+- A numeric literal also as H"nn", and as a level 78 with that value.
 - A rule that joins several places of a CALL: which value arrives only after the program ends (RETURN-CODE), and which places share a record but not the bytes (T(1) and T(2), two fields).
 - The program is called by another one, or it is the first program of the run: is an operand read at all?
 - The statement ends well, ends with a status or exception, or is not reached.

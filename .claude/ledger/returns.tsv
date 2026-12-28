@@ -20,3 +20,5 @@ batch	task	first review	cause of each return
 291	T0864	pass	first review, 10 points may follow
 291	T0870	return	table: other page contradicts the expectation (3 rows), measured without its probe, tests narrower than rows
 291	T0867	pass	second review
+291	T0858	pass	third review
+291	T0866	return	case missed (CALL without GIVING; H"nn"), page cited does not say it

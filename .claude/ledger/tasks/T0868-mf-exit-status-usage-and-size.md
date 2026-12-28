@@ -68,3 +68,4 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 
 - design/giving.md is missing (only the case table exists): write it here, with the points of T0858 and T0866.
 - GIV018 (GOBACK of a whole item which is not COMP-5, first program) has no test.
+- From the review of T0866: `S9(7)V99 COMP-5` 1.50 exits 150, `S9(8)P` 50 exits 5, all three ways: `is_comp_5` (statements.rs:2282) does not look at the scale. HOSTFD with the file not open, first program, `GOBACK GIVING FR(1:4)`: run and compiled say "not supported", Java UFI039.

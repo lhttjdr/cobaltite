@@ -2,7 +2,7 @@
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
 short: GIVING 部分引用
-state: review
+state: running
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
 priority: high
@@ -122,3 +122,14 @@ Programs that change: Java with EXITPROGRAM"GOBACK" ends the run at EXIT PROGRAM
 - Refused still: STOP RUN GIVING of an item which is not COMP-5, and GOBACK of a part or a pointer in the first program (T0868); SIZE, NULL, a section used as a function, national items, a part up to the end of an item with OCCURS DEPENDING ON.
 - GIV018 has no test: GOBACK in the first program with a whole item which is not COMP-5 gives its bytes as COMP-5 (T0868).
 - There is no design/giving.md, only the case table.
+
+## Review 1 (RETURN, 34afca91e)
+
+Before the merge:
+1. statements.rs:2277-2300 `system_area_with`: a CALL without GIVING of a program which gives a part or a pointer: `GOBACK GIVING E(1:4)` with '00120000', then DISPLAY RETURN-CODE: run 12, compiled 842084400 silently, Java refuses. 'abcd' or a pointer: run 163, compiled a number. ADDRESS OF differs the same way. No row. Decided by the PM: compiled programs refuse a part, a pointer and ADDRESS OF there until T0884; rows for the three.
+2. `GIVING H"07"` (HRLHLHCLANU014F002: H"nn" is a numeric literal): STOP RUN gives 7, GOBACK and EXIT PROGRAM refuse (statements.rs:2244), strict MF reports all three (Cobol.kg:6490-6496, 7855-7861, gobackStatement). `78 K VALUE H'07'` runs. No row, no test.
+3. HRLHLHNOTN does not allow 0 or ZERO ("neither signed nor zero unless explicitly allowed"); the result is right by the example `goback returning 0` (GUID-3F646409, ED 11.0): cite that. giving.tsv GIV007, GIV002; Cobol.kg:6487; statements.rs:2250; tests; compatibility-notes en/zh/ja.
+May follow:
+6. The notes say cobc takes no SIZE; strict GC accepts `STOP RUN GIVING 1 SIZE 2` (Cobol.kg:7860 has no mark).
+7. GIV011, GIV032 and the pointer and parameter part of GIV031 say compiled `yes` without a compiled test.
+Points 4 and 5 are in T0868.

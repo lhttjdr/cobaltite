@@ -58,7 +58,7 @@
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | EXIT PROGRAM GIVING | 审查或修改 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
-| [T0866](tasks/T0866-mf-giving-reference-modified.md) | GIVING 部分引用 | 审查或修改 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0858 |
+| [T0866](tasks/T0866-mf-giving-reference-modified.md) | GIVING 部分引用 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0858 |
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0859, T0670 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0698 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0866 |
