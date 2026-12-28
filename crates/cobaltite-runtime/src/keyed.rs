@@ -89,6 +89,14 @@ const OUT_OF_ORDER: Status = *b"21";
 const NO_SUCH_NUMBER: Status = *b"24";
 const DOES_NOT_FIT: Status = *b"39";
 
+/// What is told with the status 39 for a file which `has_one_length`. `KeyedFile.java` has the same text.
+fn one_length_text(path: &str, size: usize) -> String {
+    format!(
+        "warning: {path} is an indexed file whose records all have {size} characters, not one with records of several lengths. Older versions of \
+         the Java runtime wrote such files: docs/using/java-files.md tells how to convert it"
+    )
+}
+
 /// [MF] Why an OPEN with NOKEYCHECK of a file whose keys do not match is refused (HRCDRHCDIR3Z), see
 /// [`KeyedFile::without_key_check`].
 pub fn unchecked_keys_text(name: &str) -> String {
@@ -1657,6 +1665,9 @@ impl KeyedFile {
         // 4.0 SP2), whose orders are then not read here: see `without_key_check`.
         let Some((places, records)) = self.records_in(content, orders) else {
             self.keys_differ = orders;
+            if self.has_one_length(content, orders) {
+                eprintln!("{}", one_length_text(&path.display().to_string(), self.largest));
+            }
             return DOES_NOT_FIT;
         };
         let mut data_order: Vec<Vec<u8>> = Vec::with_capacity(records.len());
@@ -1727,6 +1738,20 @@ impl KeyedFile {
         open.lend();
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
+    }
+
+    /// Whether the content is that of an indexed file with records of one length, where this one has records of several: older
+    /// versions of the Java runtime wrote it so.
+    fn has_one_length(&self, content: &[u8], orders: bool) -> bool {
+        let mut rest = content;
+        if orders {
+            let Some((count, _)) = rest.split_first_chunk::<8>() else { return false };
+            let before = u64::from_be_bytes(*count).checked_mul(8 * (self.keys.len() as u64 - 1)).and_then(|n| usize::try_from(n).ok()?.checked_add(8));
+            let Some(records) = before.and_then(|n| rest.get(n..)) else { return false };
+            rest = records;
+        }
+        let has_header = rest.split_first_chunk::<FILE_HEADER>().is_some_and(|(h, _)| Headed::from_file_header(h).is_some());
+        self.organization == Organization::Headed && !self.keys.is_empty() && !rest.is_empty() && !has_header && rest.len() % self.largest == 0
     }
 
     /// The records with their keys, and for each alternate key their places if

@@ -72,6 +72,17 @@ pub enum RestOfArea {
     Undefined,
 }
 
+/// How INTO of READ and RETURN moves the record of a file whose RECORD clause has VARYING.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum IntoWithVarying {
+    /// As from any other file.
+    Move,
+    /// As a group is moved.
+    Group,
+    /// The same, but for lines the RECORD clause does not count: by the rules of MOVE.
+    GroupExceptLines,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -569,6 +580,7 @@ const SELDOM_NEEDED: Run = Run {
     rest_of_area: Some(RestOfArea::Undefined),
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
+    into_with_varying: Some(IntoWithVarying::Group),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -1041,6 +1053,12 @@ run_rules! {
         ("by-records-or-range", RecordLengths::ByRecordsOrRange),
         ("fixed", RecordLengths::Fixed),
         ("variable", RecordLengths::Variable),
+    ]);
+    /// See [`IntoWithVarying`].
+    into_with_varying: IntoWithVarying = "files.into-with-varying", |v| choice(v, &[
+        ("move", IntoWithVarying::Move),
+        ("group", IntoWithVarying::Group),
+        ("group-except-lines", IntoWithVarying::GroupExceptLines),
     ]);
 
     /// See [`Reports`].

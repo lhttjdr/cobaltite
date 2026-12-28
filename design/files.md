@@ -1,0 +1,73 @@
+# Files of one run
+
+How sequential, line sequential, relative and indexed files work in one program run: `OPEN`, `CLOSE`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START`, their status, declaratives, record lengths and names. The cases are in [files.tsv](cases/files.tsv), for Micro Focus on UNIX.
+
+Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is named; in other editions the same ID can be another page. Directives (HRCDR...) are cited from Enterprise Developer 11.0 in Japanese, file names (emrunt, fhscod, fhfsta, fhorgs, fhfile, fhcnfg, fhmisc) from Server Express 2.0.
+
+## Purpose and limits
+
+- All dialects use the same code. What they do differently comes from the rule files (`files.*` of `MF-run.toml`, `IBM-run.toml`, `GC-run.toml` and others).
+- Not here: files which several runs, or several descriptions in one run, have open at once; pipes; `SORT` and `MERGE`; reports.
+
+## Parts
+
+| Part | What |
+| --- | --- |
+| `crates/cobaltite-ir/src/files.rs` | Reads `SELECT`, `FD` and the statements. Refuses what cannot be executed, before anything runs |
+| `crates/cobaltite-ir/src/declaratives.rs` | Which `USE` procedure belongs to a file |
+| `crates/cobaltite-runtime/src/files.rs` | `SequentialFile`: record sequential, line sequential and printer files; `FileRules`; the path from an assigned name |
+| `crates/cobaltite-runtime/src/keyed.rs` | `KeyedFile`: indexed and relative files |
+| `crates/cobaltite-runtime/src/connection.rs` | One of both, and what `run` and compiled programs share |
+| `crates/cobaltite-interp/src/files.rs` | The statements in `run`: record area, status item, `RELATIVE KEY`, `LINAGE-COUNTER`, declaratives |
+| `crates/cobaltite-llvm`, `crates/cobaltite-native` | The same statements in compiled programs, with the files of the runtime |
+| `crates/cobaltite-java/src/files.rs`, `keyed.rs` | The statements in Java; `CobolFile.java` and `KeyedFile.java` are a second implementation of the files |
+
+## Data and states
+
+- **Sequential files** are read and written as they go. Records of one length follow each other; records of different lengths have a header for the file and for each record.
+- **Line sequential files** have lines without the spaces at their end. For Micro Focus a character below x"20" has x"00" before it, and the platform of the rules decides how a line ends.
+- **Relative and indexed files** are in memory while open and written when closed. A relative file has, for each number, the length of the record and room for the longest one.
+- **An indexed file does not hold the description of its keys.** Its records are in the file as in a sequential one. `OPEN` sees that the keys of the program are others only where the records show it: two with the same value of a key without duplicates.
+- **A file** is closed, open in a mode, or closed with lock. An open one has a position: before a record, at a record which was read, or none after a failed `READ` or `START`.
+
+## Steps
+
+1. A statement gets its operands: the record area, the length from `DEPENDING ON`, the number from `RELATIVE KEY` where the access is not sequential.
+2. The file does it and gives a status.
+3. The status goes to the item of `FILE STATUS`; then the record area, the length, `RELATIVE KEY` and `LINAGE-COUNTER` are set, and `INTO` moves the record.
+4. `AT END` or `INVALID KEY` of the statement is executed, else the `USE` procedure for the file. With neither and without a `FILE STATUS`, a failure ends the run with a message.
+5. At the end of the run open files are closed, in the same way as by `CLOSE`.
+
+## Decisions
+
+- **Status codes** are those of the manual (HRLHLPDF613U903 to HRLHLPDF613U908), and 9/nnn where the run-time error has no other code (fhscod of Server Express 2.0).
+- **`RELATIVE KEY` is not read in sequential access**: only `READ` and `WRITE` set it (HRLHLHPDFC0E, HRLHLHPDFB02).
+- **`INTO` and `FROM` are a `MOVE`** by the kinds of the record and the item (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB05; X3.23-1985 VII-45), for Micro Focus and ISO. Two differences are under Known limits: here `READ INTO` of IBM takes the record as characters, and cobc does so for GnuCOBOL, but not Cobaltite. Exceptions, which move as groups are moved:
+  - `READ INTO` and `RETURN INTO` if the file has `RECORD VARYING` (HRLHLHPDFB04; X3.23-1985 VII-45, general rule 8b, for `READ`). Not for line sequential files, where the clause has no effect (HRLHLHPDF40I). `WRITE`, `REWRITE` and `RELEASE FROM` have no such exception. The rule `files.into-with-varying` decides: also a group move for IBM (Enterprise COBOL 6.5, READ and RETURN) and ISO, for GnuCOBOL as from a file without the clause (measured).
+  - `READ INTO` and `WRITE FROM` with `NOIOCONV` (HRCDRHCDIR3U). The page does not name `RETURN`.
+- **`REWRITE` to another length** within `RECORD VARYING` is done for indexed and relative files: HRLHLHPDFB05 asks for the same length only for sequential ones, and X3.23-1985 IX, `REWRITE` general rule 12, for a length within the clause. HRLHLPDF613U908 has 45 "(all files)" for it.
+- **Records of several lengths in an indexed file** have a header for the file and for each record, the same bytes from `run`, compiled programs and Java. A file without that header whose records all have the longest length, as older versions of the Java runtime wrote them, gives 39, and a warning names [the page](../docs/using/java-files.md) with the remedy. In a relative file each slot has the length of its record (fhfile of Server Express 2.0, 14.3.4).
+- **`SAME RECORD AREA`**: what is read is in the records of all the files, whichever of them the program names (HRLHLHPDF20A).
+- **The keys of an indexed file at `OPEN`**: with `KEYCHECK`, the default, all have to be named and match, else 39 (HRCDRHCDIR3Z, Enterprise Developer). Older manuals differ: KEYCHECK of Object COBOL 4.1 to Server Express 2.0 (cyadir) only compares the number of keys, and `KEYCHECK=OFF` of the file handler in Server Express 2.0 (fhcnfg) still wants the keys which are named to match.
+- **A run-time error can be recoverable in one edition and fatal in another**, and only a recoverable one gives a status: 021 is fatal in Server Express (emrunt) and recoverable in Enterprise Developer 6.0 and later.
+- **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
+
+## Refusals
+
+- What the lowering does not know is refused with its place in the source before the program starts. The rows with `no` in the table are such refusals.
+- A `USE` procedure for a mode asks for the point `URR014`.
+- `NOANS85` and `ANS85"SYNTAX"`, whose statuses the manuals tell for few conditions, are refused before the run; so is `OPEN EXTEND` with `NOOPTIONAL-FILE` of a file without `OPTIONAL`.
+- A line longer than the record, a control character without x"00" before it, and `REWRITE` of a line by a shorter one end the run at the statement, as not known.
+
+## Known limits
+
+Not yet, though the manual describes it; each is a row marked `defect`:
+
+- `OPEN` of an indexed file with another place, length or number of keys gives 00: the file does not hold them. So `READ` by such a key with `NOKEYCHECK` does not give 39. A file cannot tell that its keys are unknown.
+- `OPEN I-O` of an indexed or relative file which may only be read gives 00, not an error.
+- `REWRITE` of a line by a shorter one ends the run, though it is successful (HRLHLHPDFB05); only what is left of the old line is not told.
+- A part record at the end of a file gives 04, not 9/018 (emrunt), and `OPEN` in a folder which is not there 30, not 9/009.
+- `ADVANCING` for a line sequential file; `USE` for a mode; split keys; `SUPPRESS`; `START WITH SIZE`; `DELETE FILE`; `REVERSED`; `ASSIGN TO DISK` and `TO LINE ADVANCING FILE`.
+- Java refuses a `SORT` file whose `RECORD` clause has more characters than its records.
+- IBM: `READ INTO` of a numeric record without `RECORD VARYING` is to follow the rules of `MOVE` (Enterprise COBOL 4.2 and 6.5, READ). Here the record is taken as characters: `PIC 9(3)V9` with 12.3 is 123.00 in an edited item, and a `COMP-3` record ends the run as no valid number.
+- GnuCOBOL: `READ INTO` and `RETURN INTO` take the record of every file as characters (measured with cobc 3.2: `PIC 9(3)V9` with 12.3 is 123 in a number). Here a numeric record without `RECORD VARYING` keeps its decimals.

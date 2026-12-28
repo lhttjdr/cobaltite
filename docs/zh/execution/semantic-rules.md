@@ -545,6 +545,10 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - `files.length-of-record = "micro-focus"`：记录长度不一的文件有其自己的文件头。
 - `files.record-contains = "fixed"`：只有 `RECORD VARYING` 和 `RECORDING MODE V` 才产生这样的文件。
   - `"by-records"`：同 `"all-records"`，但只有一个数的 `RECORD CONTAINS` 不会使以不同长度描述的记录具有同一长度（`RECMODE"OSVS"`，HRCDRHCDIR5H）。
+- `files.into-with-varying`：`FD` 或 `SD` 有 `RECORD VARYING` 时，`READ` 和 `RETURN` 的 `INTO` 如何传送记录。
+  - `"group"`：按组项传送，不作转换（标准，X3.23-1985 VII-45；IBM，Enterprise COBOL 4.2 和 6.5）。
+  - `"group-except-lines"`：同上，但行顺序文件按 `MOVE` 的规则传送，因为该子句对它不起作用（Micro Focus，HRLHLHPDFB04、HRLHLHPDF40I）。
+  - `"move"`：与没有该子句的文件相同（GnuCOBOL，用 cobc 3.2 实测）。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。
@@ -701,6 +705,7 @@ cobaltite probe out.txt --dialect GC -o our.toml
 - 用于 `accept` 的 `PROBE32` 读取一行输入，该输入必须是 `5`。
 - `PROBE33` 至 `PROBE44` 用于 `run.files` 以及带文件的 `SORT`。它们会生成所需的文件 `PROBEF1`、`PROBEF2` 和 `PROBEX1`，因此请在空文件夹中执行它们。`PROBENO` 必须不存在。在必须在程序之外为文件指定名称的地方（例如 z/OS），除 `PROBENO` 外都需要这样做。`PROBEX1` 是索引文件，带有一个备用键。`PROBE50` 也会生成 `PROBEX1`，并指定 `PROBEX2`，但不打开它。
 - `PROBE61` 用于 `files.missing-for-update`，以 `I-O` 打开 `PROBEN2`，以 `EXTEND` 打开 `PROBEN3`，这两个文件必须不存在，因此在 z/OS 上不需要为它们分配名称。在文件被当作 `OPTIONAL` 的地方，它会创建这两个文件。
+- `PROBE64` 用于 `files.into-with-varying`，会创建 `PROBEN4`。
 - 无法打开其文件的程序会显示 `NOT MEASURED` 和 `FILE STATUS`，该规则于是属于没有测得的规则。在 z/OS 上，`files.length-of-record` 和 `files.write-without-advancing` 预计会这样：它们的程序把文件再按一个字节的记录读一遍，这只在文件就是字节的地方才行得通。
 - `files.status` 由三种情况得出，尽管它决定的情况更多：写入和读取时的备用键重复，以及对不存在的记录执行 `REWRITE`。记录过大或文件缺失的状态码没有尝试。`files.external-after-cancel` 尝试的是 `CANCEL`，而不是 `INITIAL` 程序的结束。
 

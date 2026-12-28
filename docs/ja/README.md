@@ -23,6 +23,8 @@
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
+- [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
+- [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。

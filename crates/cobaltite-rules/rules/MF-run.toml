@@ -342,6 +342,9 @@ lines-of-page = "by-advancing"
 # RECMODE"F": only RECORD VARYING and RECORDING MODE V make a file with records of different
 # lengths (HRCDRHCDIR5H, HRLHLHPDF40J). RECORD CONTAINS n TO m does not.
 record-contains = "fixed"
+# RETURN INTO is a group move if the SD has RECORD VARYING (HRLHLHPDFB04). For READ INTO HRLHLHPDFB02 is silent, and
+# X3.23-1985 has the same (VII-45, general rule 8b). The clause means nothing for lines (HRLHLHPDF40I).
+into-with-varying = "group-except-lines"
 # All the storage of the files is shared, and so they cannot be open at the same time; the
 # organization does not matter (HRLHLHPDF20A).
 same-area = "storage"
@@ -430,6 +433,7 @@ size-error-bytes = "undefined"
 "run.files.external-after-cancel" = "manual"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
+"run.files.into-with-varying" = "manual"
 "run.files.same-area" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"

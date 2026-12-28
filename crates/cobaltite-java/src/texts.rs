@@ -481,24 +481,9 @@ impl Translator<'_> {
             let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
             return self.put_bytes(&number, &format!("Cobol.right({}, {})", text.full, to.size));
         }
-        if let Some(n) = self.number_as_bytes(to) {
+        if self.number_as_bytes(to).is_some() {
             let text = self.text(from, to.size)?;
-            let is_digits = matches!(n, Format::Fixed(n, _) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
-            // A number which can have any characters gets them as they are, as from a group ("Group
-            // moves", p. 405 of the Language Reference of 6.4), not their value.
-            let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
-            let is_plain = is_digits && text.size == to.size && !is_tested;
-            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
-            if is_plain {
-                return self.moved_text(text, &number);
-            }
-            let size = to.size;
-            let code = match text.size.cmp(&size) {
-                std::cmp::Ordering::Equal if !text.varies => text.full,
-                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
-                _ => format!("Cobol.pad({}, {size})", text.code),
-            };
-            return self.put_bytes(&number, &code);
+            return self.moved_text(text, to);
         }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
@@ -640,6 +625,24 @@ impl Translator<'_> {
                 return Ok(self.set_text(&all, &target, &code));
             }
             return Ok(self.set_text(&all, &target, &format!("Cobol.replaceStart({old}, {length}, {})", text.code)));
+        }
+        if let Some(n) = self.number_as_bytes(to) {
+            let is_digits = matches!(n, Format::Fixed(n, _) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
+            // A number which can have any characters gets them as they are, as from a group ("Group
+            // moves", p. 405 of the Language Reference of 6.4), not their value.
+            let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
+            let is_plain = is_digits && text.size == to.size && !is_tested;
+            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
+            if is_plain {
+                return self.moved_text(text, &number);
+            }
+            let size = to.size;
+            let code = match text.size.cmp(&size) {
+                std::cmp::Ordering::Equal if !text.varies => text.full,
+                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
+                _ => format!("Cobol.pad({}, {size})", text.code),
+            };
+            return self.put_bytes(&number, &code);
         }
         let target = self.path(to)?;
         if number_of(to).is_some() {

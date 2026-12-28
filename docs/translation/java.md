@@ -1189,7 +1189,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
   of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
   `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
-  `WRITE ... FROM` and `READ ... INTO` gets no field.
+  `WRITE ... FROM` and `READ ... INTO` gets no field if it is a group or plain text, for which the `MOVE` changes
+  no characters. A number, an edited or a `JUSTIFIED` record has its field, and is moved by the rules of `MOVE`.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,
   and `withLength(n)` comes before `write`. What is written is the start of the
   record area, as in COBOL, so records of several lengths are a `Cobol.Area`.
@@ -1203,7 +1204,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   (`CobolFile.freeAllRecords()`). For GnuCOBOL there are no locks, and `UNLOCK` only sets the `FILE STATUS`.
 - **The rules for files** are each followed alone, as in the interpreter: `asGnuCobol()` for the
   statuses of GnuCOBOL (`files.status`), `counted()`, `varying()` or `headed(...)` for the length before a record
-  (`files.length-of-record`), `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
+  (`files.length-of-record`), for a file with keys too: an indexed file with `headed()` has the same bytes as one of `run`, `ofMicroFocus()` for lines (`files.line-sequential`), and `over(...)` and, for a relative file, `keepsRest()` for the rest of the
   area (`files.rest-of-area`). So the standard has the statuses of IBM with the lengths and the area of
   GnuCOBOL.
 - **`CLOSE`** with `LOCK`, `NO REWIND`, `REEL` or `UNIT` is `closeWithLock()`, `closeNoRewind()` or
@@ -1229,7 +1230,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   interpreter does not follow, such as `ACCEPT`. What is put into an area is not undefined any more;
   a `MOVE` to a part of such an item puts only that part.
 - **`SAME RECORD AREA`**: the records of the files which share it are in one `Cobol.Area`, as large as the
-  largest of them; a smaller record is a part of it. Also those of a `SORT` file. The area is declared before the
+  largest of them; a smaller record is a part of it. `READ` fills it also where the program only names the record of
+  another of the files. Also those of a `SORT` file. The area is declared before the
   record which is described first, whatever the order of the `SELECT`s is.
 - **`RECORD CONTAINS` with more characters than a record** (`has_longer_area`): the records are a `Cobol.Area`
   as long as the clause, as the storage of the interpreter is, and its bytes after the first record start as the

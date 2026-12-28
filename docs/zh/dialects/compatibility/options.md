@@ -155,7 +155,8 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 接受并实现：
   - `NOALTER`（HRCDRHCDIR16）：拒绝 `ALTER`，因为页面只说程序中没有它。
   - `NOBWZSTAR`（1L）：图像中有 `*` 时，`BLANK WHEN ZERO` 是错误 `check.data.bwz-star`，报在该子句上，数据部的每个节都一样，什么都不执行（Server Express 1.0 至 2.2 SP1 的 cyadir 说 "rejected"；Enterprise Developer 2.1 至 11.0 的 HRCDRHCDIR1L 说"使用できない"）。默认的 `BWZSTAR` 下，该项为零时显示为空白。
-  - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。
+  - `NOIOCONV`（3U）：`READ INTO` 和 `WRITE FROM` 按组项传送。该页没有提到 `RETURN INTO`，它仍按 `MOVE` 的规则传送。
+  - 不论哪种形式，如果 `FD` 或 `SD` 有 `RECORD VARYING`，`READ INTO` 和 `RETURN INTO` 都按组项传送（HRLHLHPDFB04；`READ` 依据 X3.23-1985 VII-45）。行顺序文件除外，该子句对它不起作用（HRLHLHPDF40I）。
   - `NOQUAL` 和 `NOQUALPROC`（5B、5C）：拒绝限定名或限定的过程名，因为页面只说源程序中没有它们。
   - `NOTERMPAGE`（6Y）：报表的最后一页不填充（见下文 TERMPAGE）。
   - `NOREWRITE-LS`（5Q）：拒绝对行顺序文件的 `OPEN I-O`。只能从源程序外给出，因为页面不允许它出现在 `$SET` 中。
