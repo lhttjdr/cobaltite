@@ -3468,7 +3468,9 @@ def constantValueClause =
     # [MF] HRLHLHPDF40R: SIZE OF, LENGTH OF a number (its digits), parentheses.
     | %except(MF<20) %only(MF RM) ((LENGTH | SIZE) [OF] literal)
     | %except(MF<20) %only(MF RM) (SIZE [OF] dataName)
+    # In them the picture has a constant-expression again (GUID-B76959B4), so AND, OR, NOT, NEXT and START OF as well.
     | %except(MF<20) %only(MF RM) ('(' arithmeticExpression ')')
+    | %except(MF<20) %only(MF RM) ('(' value ')')
     | %only(MF>=20 RM) 'DATE-COMPILED'  # [MF] the compilation date, YYYYMMDD (HRLHLHPDF40R), first in 5.0 (level 20)
     # [MF] TRUE and FALSE are drawn for level 78 from 2.3 Update 2 (level 18): HRLHLHPDF402 of ED23U2
     # and VC23U2 draws HRLHLHPDF310IMG with the bytes of 3.0; lrpdf310 of Enterprise Developer 2.1
@@ -3498,6 +3500,7 @@ def constantValueClause =
         | integer
         | alphanumericLiteral
         | %except(MF<20) ('(' arithmeticExpression ')')
+        | %except(MF<20) %only(MF RM) ('(' value ')')
         )
       | %at ('+' | '-') numericLiteral       # GNU COBOL: the 2 of 5-2 has the sign.
       )+

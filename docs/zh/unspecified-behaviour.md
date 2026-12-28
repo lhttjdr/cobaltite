@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 445 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 446 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 18、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -321,6 +321,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
 | `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -749,6 +750,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认在执行任何内容之前拒绝，位置是子类的 `METHOD-ID`，带 `OVERRIDE` 时也一样。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 与其他方法一样，执行对象所属类的方法，并给出警告。
   - 应该改写成什么：[使用说明](using/methods.md#private)。
+- `UDT059`（MF）：使用 `LEVEL78-PREC` 时，若 78 级的 `VALUE` 中 `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列，哪一个先算。“normal arithmetic rules (BODMAS)”（chq1747658133654）和算术表达式的次序（3vJulV6IiNNG6rwOOvyK~w）都没有这四个（[证据](../evidence/micro-focus.md#mf-level78-prec)）。没有记录值，所以在使用常量的地方（过程部，以及 PICTURE、OCCURS 或 VALUE 子句）每个级别都拒绝。表达式中只有其中一种，或用括号括住先算的部分时，不受影响。
 - `UNC020`（台账 T0431，MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -1359,10 +1361,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 702 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 703 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；213 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT058` 7 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，`UTP030`、`UTP031` 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，634 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；214 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT059` 8 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，`UTP030`、`UTP031` 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，635 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1370,7 +1372,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 |---|---|---|---|
 | `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
-| `UDT` | 57 | 6 undefined、51 unknown | 3 个 GnuCOBOL |
+| `UDT` | 58 | 6 undefined、52 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
 | `UCA` | 31 | 4 undefined、1 unspecified、26 unknown | 无 |

@@ -1632,3 +1632,15 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+<a id="mf-level78-prec"></a>
+## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
+
+No page tells where these four belong in the order which `LEVEL78-PREC` gives the operators of a level 78. Conclusion: the point UDT059 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0): "Changes the precedence to use normal arithmetic rules (BODMAS) when evaluating an expression for level 78 VALUE clauses". BODMAS has no logical operators.
+- The VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0, HRLHLHPDF40R): AND, OR, EXCLUSIVE OR and NOT "act on the binary representation in a bit-wise manner", as B-AND, B-OR, B-XOR and B-NOT do. It does not say that they have the same place in the order.
+- The order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007): unary signs and B-NOT, `**`, `*` and `/`, `+` and `-`, B-AND, B-XOR, B-OR. In conditions NOT comes before AND and AND before OR, but beside no arithmetic operator.
+- What is new in 11.0 (cr3SCeRhPDPy3KgIJ8~e8Q; kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp) names the directive for arithmetic ("数値演算") in the VALUE clause only.
+- All HTML pages of `reference/micro-focus` for `LEVEL78` and `BODMAS`: no other page.
+- The web, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha.

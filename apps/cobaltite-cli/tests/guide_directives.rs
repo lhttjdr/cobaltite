@@ -136,6 +136,22 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
     f.shows(&command, "000000010");
 }
 
+/// LEVEL78-PREC with AND beside another operator (chq1747658133654, the point UDT059): the message, the parentheses, and the
+/// default, from left to right.
+#[test]
+fn level78_prec_with_logical_operators_chq1747658133654() {
+    let f = Folder::new("level-78");
+    let (program, command) = (starting("      $SET LEVEL78-PREC"), starting("cobaltite run --dialect MF:VC-11.0 MASKS.cbl"));
+    f.write("MASKS.cbl", &program);
+    f.tells(&command, starting("not supported: FLAG-MASK").trim());
+    f.tells(&command, &quoted().into_iter().find(|m| m.contains("LEVEL78-PREC")).unwrap());
+    let mixed = "       78 FLAG-MASK  VALUE 6 AND 3 + 1.\n";
+    f.write("MASKS.cbl", &changed(&program, mixed, &starting("       78 FLAG-MASK  VALUE (6 AND 3) + 1.\n")));
+    f.shows(&command, starting("66 3").trim());
+    f.write("MASKS.cbl", &changed(&program, "      $SET LEVEL78-PREC\n", &starting("      $SET NOLEVEL78-PREC\n")));
+    f.shows(&command, "132 3");
+}
+
 /// ODOSLIDE with a boolean data item after a variable-length table (GUID-653C3E8B, HRCDRHCDIR4N): the message, a record of its own,
 /// the item before the table up to 4.0, and NOODOSLIDE. The other two messages of the table with the same program changed.
 #[test]
@@ -280,7 +296,7 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
 fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     let f = Folder::new("places");
     let rows = quoted();
-    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, _, _, _, value, read_by_then, no_file, warning, colon] = &rows[15..] else { panic!("{rows:?}") };
+    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, _, _, _, value, read_by_then, no_file, warning, colon] = &rows[15..28] else { panic!("{rows:?}") };
     f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
     f.write("unix.toml", &starting("format = 1\n"));
     let project = |dialect: &str| f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{dialect}\"\nrules = [\"MF\"]\n"));

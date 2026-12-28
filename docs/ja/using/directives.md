@@ -42,6 +42,7 @@
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` か `COBOPT` が COBCPY に設定するフォルダが `--cobcpy` や `cobaltite.toml` のものと違い、その行が有効です | [どちらかを外す](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | コロンが `COPYPATH` のフォルダを区切るのは、UNIX 向けで 10.0 以降のときだけです | [フォルダの間に `;` を書く](../dialects/compatibility/sources.md#cobcpy-と-copypath)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | `LEVEL78-PREC` のもとで `AND` と `+` のどちらが先かを述べたページがない | [先に計算する部分を括弧で囲む](#level78-prec-とレベル-78-の演算子) |
 
 ## ODOSLIDE とブール項目
 
@@ -391,4 +392,45 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## LEVEL78-PREC とレベル 78 の演算子
+
+**`LEVEL78-PREC`（11.0 から）があり、レベル 78 の値の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が `+` などの別の演算子と並ぶプログラムが対象です。** この指令は算術を通常の順序にします。`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR`、`B-OR` の順です。したがって `6 + 5 * 12` は 132 ではなく 66 です。ほかの四つがどこに入るかを述べたページはありません。次のプログラムは拒否されます。
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first
+```
+
+- **対処：** 先に計算する部分を括弧で囲みます。するとプログラムは次のように表示します。
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **この指令がないとき**（既定）は、すべての演算子を左から右へ計算し、プログラムは受け入れられます。`PAGE-LINES` は 132 になります。ある行より後の定数をそうするには、次のように書きます。
+
+```
+      $SET NOLEVEL78-PREC
 ```

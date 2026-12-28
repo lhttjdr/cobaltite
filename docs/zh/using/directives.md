@@ -42,6 +42,7 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` 是一个路径，而该文件不存在 | [更正 `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` 或 `COBOPT` 为 COBCPY 设置的文件夹与 `--cobcpy` 或 `cobaltite.toml` 的不同，以该行为准 | [去掉两者之一](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | 只有用于 UNIX、并且从 10.0 起，冒号才分隔 `COPYPATH` 的文件夹 | [在文件夹之间写 `;`](../dialects/compatibility/sources.md#cobcpy-与-copypath)，或[设置平台](copybooks.md#设置平台) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | 使用 `LEVEL78-PREC` 时，没有页面说明 `AND` 和 `+` 哪个先算 | [用括号括住先算的部分](#使用-level78-prec-时-78-级的运算符) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -391,4 +392,45 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## 使用 LEVEL78-PREC 时 78 级的运算符
+
+**程序使用 `LEVEL78-PREC`（11.0 起），并且某个 78 级的值中 `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与 `+` 等另一种运算符并列时，会受影响。** 该指令让算术按通常的次序进行：先 `**`，再 `*` 和 `/`，再 `+` 和 `-`，然后是 `B-AND`、`B-XOR`、`B-OR`。因此 `6 + 5 * 12` 是 66，而不是 132。没有页面说明另外四个排在哪里。下面的程序被拒绝：
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first
+```
+
+- **解决办法：** 用括号括住要先算的部分。程序随后显示：
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **不使用该指令时**（默认），所有运算符从左到右计算，程序会被接受，`PAGE-LINES` 则为 132。要让某一行之后的常量这样计算，请写
+
+```
+      $SET NOLEVEL78-PREC
 ```

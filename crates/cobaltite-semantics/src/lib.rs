@@ -194,6 +194,10 @@ pub struct Program {
     /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
     /// Developer 2.3). The programs in it have the same set.
     pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The level 78 entries, nodes `constantEntry`, whose operators have the order of arithmetic expressions, by the address of
+    /// their node: those after LEVEL78-PREC, before the program or in it, up to NOLEVEL78-PREC ("$SET: Any", chq1747658133654 of Visual
+    /// COBOL 11.0). The programs in it have the same set.
+    pub normal_order: Rc<std::collections::HashSet<usize>>,
     /// [MF] The b"" literals, nodes `booleanLiteral`, which are booleans and not numbers, by the address of their node: BINLIT,
     /// which an item of PICTURE 1 sets as well (GUID-9B910ADC). The programs in it have the same set.
     pub boolean_literals: Rc<std::collections::HashSet<usize>>,
@@ -471,8 +475,11 @@ pub struct Constant {
     pub(crate) by_directive: bool,
     /// [MF] The point of the registry (docs/unspecified-behaviour.md) for which a constant expression of level 78 has
     /// no value: `UDT047` for `NEXT` and `START OF` which count from a place no page tells, `UDT048` for `LENGTH OF` an
-    /// item with `OCCURS` (see `constant_expressions::after_layout`).
+    /// item with `OCCURS`, `UDT059` for a logical operator beside another one with LEVEL78-PREC (see
+    /// `constant_expressions::after_layout`).
     pub unknown: Option<&'static str>,
+    /// [MF] Whether it is in [`Program::normal_order`].
+    pub(crate) in_normal_order: bool,
 }
 
 #[derive(Debug)]

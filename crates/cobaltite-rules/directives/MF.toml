@@ -3072,6 +3072,22 @@ no = true
 plain = true
 setting = { "no_mf" = true }
 
+# "$SET: Any": each level 78 after it has its setting, see `Program::normal_order` of cobaltite-semantics.
+[LEVEL78-PREC]
+page = "chq1747658133654"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[LEVEL78-PREC.form]]
+plain = true
+setting = { "constants_in_normal_order" = true }
+
+[[LEVEL78-PREC.form]]
+no = true
+plain = true
+setting = { "constants_in_normal_order" = false }
+
 [LINE-COUNT]
 page = "HRCDRHCDIR41"
 set = "first-line"

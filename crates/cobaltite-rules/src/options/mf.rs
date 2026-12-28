@@ -537,6 +537,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("comma_in_subscripts", SettingValue::Bool(b)) => Some(Effect::CommaInSubscripts(b)),
         ("command_line_linkage", SettingValue::Bool(b)) => Some(Effect::CommandLineLinkage(b)),
         ("comp_overflow_undefined", SettingValue::Bool(b)) => Some(Effect::CompOverflow(b)),
+        ("constants_in_normal_order", SettingValue::Bool(b)) => Some(Effect::ConstantsInNormalOrder(b)),
         ("converts_file_status", SettingValue::Bool(b)) => Some(Effect::ConvertsFileStatus(b)),
         ("hostfd", SettingValue::Bool(b)) => Some(Effect::HostFd(b)),
         ("declare_in_local_storage", SettingValue::Bool(b)) => Some(Effect::DeclareInLocalStorage(b)),
@@ -619,7 +620,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
             | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
-            | "comp_overflow_undefined" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
+            | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
