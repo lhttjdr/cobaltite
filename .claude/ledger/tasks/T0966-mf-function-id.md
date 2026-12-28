@@ -25,7 +25,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 
 ## Time
 
-- 2026-12-29 08:31 → (open) manual-researcher
+- 2026-12-29 08:31 → 08:41 manual-researcher
 
 ## Result
 
@@ -40,3 +40,11 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
 - Today: "USEDEF is not a program", "FACTORIAL is not a program"; no dialect has user functions. To use again: `prototypes.rs` and `prototypes/called_as.rs` of cobaltite-semantics, `calls.rs` of cobaltite-ir. run refuses a recursive call of a program with pointers or BASED items.
 - Candidates to stay refused: the external repository (.rdf, REPOSITORY UPDATE and CHECKING), a function in another source without a prototype, ANY LENGTH, object references, MANAGED-FNC-PARAM-BY, the returning item before it is set.
 - Split, as it is more than 6 hours: (a) definition and call in one source, run and compiled; (b) recursion, LOCAL-STORAGE, Java; (c) prototypes, OMITTED, REPOSITORY AS.
+
+### Table for part (a) (manual-researcher, 2026-12-29 08:41)
+
+`design/cases/mf-user-functions.tsv` (102 rows, MUF-, 8 unsettled), `design/mf-user-functions.md`, evidence `#mf-user-functions`; branch t0997-mf-research, 73b428859, 435a6409b and the commit after it. Not run: `design_cases`, `manual_pages`.
+
+- Without REPOSITORY the name is refused in the default dialect, also behind FUNCTION; ENTCOBOL takes it with the word. The example of the chapter is one of ENTCOBOL.
+- Part (b): recursion, LOCAL-STORAGE, Java (MUF-084, 085, 089, 091). Part (c): prototypes, a function in another source, AS in REPOSITORY, OPTIONAL and OMITTED (MUF-059, 086).
+- REPOSITORY"UPDATE ON" stays taken, without a file (MUF-087).

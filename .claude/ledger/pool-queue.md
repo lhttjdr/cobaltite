@@ -81,6 +81,7 @@ A batch does not wait for one late task: it moves to the next.
 | 35 | T0961 (patches/batch294/t0961.patch on 6392beb6e); being joined with rows 21 and 33 into one tree on batch293 | a2070999b06986733 | with row 21 |
 | 36 | T1015 (patches/batch294/t1015-on-t0695.patch); being joined with rows 18 and 28 on batch293, koopa-rs-join-files-294; at the merge 35 pages from patches/batch294/reference/micro-focus go into reference/ and to S3 | a6e28e92842e92fe5 | with row 28; closes T0919 |
 | 37 | T1016 (patches/batch294/t1016-after-t0934.patch); rows 25, 26, 29, 30 and this one are being joined on batch293, koopa-rs-join-sql-294 | a47fa1f6f4d8f93d9 | Oracle; one compile for all |
+| 38 | T1024 (patches/batch294/t1024/t1024.patch on T0933's tree; goes on top of koopa-rs-join-sql-294) | aeb6b6bad1430491a | Oracle, with row 37 |
 
 Delete a row when its task is committed.
 

@@ -28,11 +28,13 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - 2026-12-29 08:24 Table corrected by review 1 (83 rows: 62 ok, 15 refused, 6 no-test; the states hold only after the tests ran), page rewritten, code, tests, guide docs/using/screens.md (en, zh, ja) and three points USC048, USC049, USC050 written. NOT compiled, no Rust test run; `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0991.patch, to apply on 13ddc242c (branch t0991-accept-time-out: 6297cc619 of batch 293 with 141b09210 merged in, docs only).
 - 2026-12-29 08:20 By mistake precheck.sh was started on the devbox in a throwaway worktree, and its `cargo check` ran about 3 minutes until it was stopped; it gave no result. Worktree and its target are deleted.
 - To run on a machine: `cargo check --locked --workspace --tests`; `-p cobaltite-interp --test screens_time_out --test unspecified_screens --test screens --test screens_gnucobol`; `-p cobaltite-console`; `-p cobaltite-runtime`; `-p cobaltite-description`; `-p cobaltite-parser --test dialects --test diagrams --test gnucobol_words --test issues`; `-p cobaltite-semantics`; `-p cobaltite-java --test unspecified` (Unspecified.java was changed by hand); `-p cobaltite-rules`; `-p cobaltite-cli --test check_for --test flow_trace --test compile` (screens-*). Grammar changed: `COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden --no-fail-fast`; diagram overview only if it changes; precheck.sh 13ddc242c.
+- 2026-12-29 08:41 Points 1, 2, 8 and 9 of review 2 corrected; ~/.cobaltite/patches/T0991.patch renewed (on 13ddc242c, applied with the same tree); `precheck.py text` finds nothing. Not compiled. 84 rows: 66 ok, 16 refused, 2 no-test (half a kanji, with its reason; ACCEPT FROM ESCAPE KEY, which does not apply). To run besides the list above: `-p cobaltite-semantics --test uses --test flow`, `-p cobaltite-interp --test screens_gnucobol`, `-p cobaltite-parser --test dialects`.
 
 ## Time
 
 - 2026-12-29 07:42 → 2026-12-29 07:50 runtime-engineer
 - 2026-12-29 08:05 → 2026-12-29 08:26 runtime-engineer (with T0989)
+- 2026-12-29 08:37 → 2026-12-29 08:41 runtime-engineer
 
 ## Result
 
@@ -43,7 +45,7 @@ Affected (docs/using/screens.md, en, zh, ja):
 - `BEFORE TIME 0` of the window syntax: a key which was typed before is now read; the ACCEPT ended without a look at it. No setting for the old way.
 - `check --strict`: no message any more for TIME-OUT without WITH, a new one for TIMEOUT without AFTER.
 
-Open: BEFORE TIME given twice still takes the last one without a word (as before; no page looked up for it). No tests: insert mode and half a kanji at the time-out, data flow and graph of the phrase, TIMEOUT below 1 of GnuCOBOL, the word as a name by level.
+Open: BEFORE TIME given twice still takes the last one without a word (as before; no page looked up for it). No test: half a kanji at the time-out (reason in ATO-044).
 
 ## Notes for others
 

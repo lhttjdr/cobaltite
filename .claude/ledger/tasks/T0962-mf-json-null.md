@@ -2,7 +2,7 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0962-json-indicating
 branch: t0962-json-indicating
 depends: [T0889]
 claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
-progress: 0
+progress: 15
 batch: 294
 ---
 
@@ -84,9 +84,14 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 ## Log
 - 2026-12-29 05:27 manual-researcher: section Evidence written (pages, cases, what no page tells); no code, state unchanged.
 
+- 2026-12-29 08:37 Case table (69 rows: 62 defect, 4 unsettled, 3 no-test) and design page written, uncommitted: design/cases/json-null.tsv, design/json-null.md. No code. Waits for the review of the table. "Now" was tried with target/debug/cobaltite of 00:53 (MF: refused; the path of IBM 6.4, which would be used: runs).
+- The Programming Guide of IBM 6.4 is in reference/ now: p. 614-615 and 621 have both phrases with output, but not JSON-STATUS.
+- Found in the shared code: a second INDICATING or CONVERTING NULL for one item is lost without a word; in an array shorter than its table the indicators of the missing occurrences stay as they were; `uses` has "set or used" for the items of all these phrases.
+- Not here: WITH DETAIL (T0988) and a table without occurrences (T0989) are in the applied patches.
+
 ## Time
 
-- 2026-12-29 08:26 → (open) runtime-engineer
+- 2026-12-29 08:26 → 2026-12-29 08:37 runtime-engineer
 
 ## Result
 

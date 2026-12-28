@@ -46,3 +46,5 @@ RETURN-CODE may have the state "not 0, number not told": a comparison with 0 run
 ## Review 2 of the table (2026-12-29, RETURN, small)
 
 Text: last review in the file of T1021, points 1 and 7 to 10. PM: MLF-012 is run (0, replaced) as `ours:` with fhdire (OC 4.1) and mgcblr (SE 4.0 SP2); a read-only target gives 9/37. After the corrections the table needs no third look.
+
+- 2026-12-29 08:41 (manual-researcher), after review 2: MLF-012, 074, 088 corrected, MLF-100 added (100 rows, 24 unsettled). A copy replaces a target which exists; join puts no quotation marks around its result. Commit 363142450.
