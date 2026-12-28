@@ -43,6 +43,8 @@ The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a sepa
 
 Code, tests and docs written; nothing compiled or committed (box off). Patch: C:/Users/lhttjdr/.cobaltite/patches/T0599.patch on main a1fefba5f (1937 lines, 24 files, applies cleanly). State blocked: needs EC2. Details in the Log (what was built, commands to run).
 
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+
 ## Notes for others
 
 - T0690/T0693: options.rs and directives/MF.toml were not touched; why_not_run is untouched (not in this base; T0693's patch keeps it). T0599's tests do not call lowering with mf_dialect="RM"; they mutate Settings and call build/layout/resolve, so they pass before and after T0693 and while DIALECT"RM" is refused to run.
