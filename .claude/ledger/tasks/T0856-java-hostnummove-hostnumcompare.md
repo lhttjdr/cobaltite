@@ -1,16 +1,16 @@
 ---
 id: T0856
 title: Java - MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE (run does them, Java refuses all, valid numbers too)
-state: ready-to-merge
+state: blocked
 priority: medium
 owner: java-engineer
 size: S
 estimate_h: 0.8
-actual_min: 55
-progress: 85
+actual_min: 176
+progress: 90
 depends: [T0704]
 started: 2026-12-28 01:25
-updated: 2026-12-28 03:00
+updated: 2026-12-28 11:16
 claims: [crates/cobaltite-java (MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE), its tests, docs (en, zh, ja)]
 branch: t0856-java-hostnum
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0856-java-hostnum
@@ -24,6 +24,9 @@ Translated Java refuses every MOVE and comparison these directives check. Make i
 
 - 2026-12-28 01:25 → 02:12 java-engineer (47 min)
 - 2026-12-28 02:30 → 02:38 java-engineer (8 min)
+- 2026-12-28 05:47 → 05:57 java-engineer (10 min)
+- 2026-12-28 08:55 → 09:46 java-engineer (51 min)
+- 2026-12-28 10:16 → 11:16 java-engineer (60 min)
 
 ## Log
 
@@ -46,9 +49,14 @@ Translated Java refuses every MOVE and comparison these directives check. Make i
   - 2: `is_valid` (`stored.rs`) returns `Result<Option<String>>` and gives `None` when `tested_text` is None (no characters: a plain field kept as a number, or a special register); `host_num_move_guard` writes no guard then, `zoned_move_guard` likewise (it already had `tested_text` Some, so no change there), and `Condition::Class` of a number without characters is `true`, `false` when negated. Test groups `HNP18` (`$SET HOST-NUMMOVE`, `01 N PIC 9(3) VALUE 100`, `MOVE N TO M DISPLAY M`, `100\n`) and `HNP19` (`$SET HOST-NUMCOMPARE`, `IF N > 5`, `Y\n`) added; `docs/translation/java.md` en/zh/ja say an item Java keeps as a number has no guard and its class `NUMERIC` is true.
   - 3: the MOVE guard's text is a second copy of `check_moved`'s because Java translates a MOVE from its syntax tree, not from the IR blocks. The two stay related by `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t`: for every failing MOVE and comparison it compares the Java failure line with `interpreted_failure` of the same program for the interpreter's `moved`/`compared` text, so a change of either text fails the test. The SPZERO guard is not copied: Java refuses every SPZERO program in `rules.rs` (`SPACES_ZERO`) before translation. `Operation::Fail` at a `moveStatement` node is produced only by `check_moved`; the other IR Fail producers are ENTRY (`entries.rs`, entryStatement), call-prototype copies (`prototypes.rs`, callStatement, refused in Java), parameterized section fall-through (`statements.rs:369`, paragraph/section node) and report routines (`reports.rs`), so skipping it at `moveStatement` while `host_num_move` is set cannot hide another failure today; a new IR Fail producer on a MOVE statement would have to narrow that skip.
 
+- 2026-12-28 05:57 java-engineer: EC2 run attempted at 05:47: `ec2.sh t0856-java-hostnum 'cargo check --locked --workspace --tests'` got `ssh: connect to host 35.79.226.2 port 22: Connection timed out`; `box.sh admit` and `box.sh status` say `stopped`; `box.sh run 'echo hi'` times out too. No command ran, nothing committed; In use line removed; blocked again (needs box up).
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+- 2026-12-28 11:16 java-engineer: EC2 at 08:55: `cargo check --locked --workspace --tests` green, 0 warnings (tree e15afa03). Targeted `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` first red only in the test's class-name prefix (`Hnb1`, not `HNB1`; the Java failure text was already the interpreter's `moved`/`compared` message), fixed by matching the prefix without case. Rerun on tree cdd0588a: 1/1 passed (5.35 s); all groups, including plain HNP18/HNP19, matched the interpreter. The box stopped at ~09:46 during the combined `-p cobaltite-java` + `manual_pages` run; the 10:16 attempt got `Connection reset` (box stopped at ~10:20). Full `-p cobaltite-java` and `manual_pages` have NOT run; nothing committed; patch renewed after the test fix.
+
 ## Result
 
-Code, tests and docs written (including the points of the review of 2026-12-28) but not compiled or tested (box off); patch C:/Users/lhttjdr/.cobaltite/patches/T0856.patch renewed on main cee675998, `state: blocked` (needs EC2). Tests to run are in the Log of 2026-12-28 02:12.
+Code, tests and docs written (including the points of the review of 2026-12-28). On EC2: `cargo check --locked --workspace --tests` green (0 warnings); `host_nummove_and_host_numcompare_hrcdrhcdir8u_8t` 1/1 passed (tree cdd0588a, after the test prefix fix). Not yet run: full `-p cobaltite-java` and `-p cobaltite-rules --test manual_pages`; no commit. Patch C:/Users/lhttjdr/.cobaltite/patches/T0856.patch on main cee675998, `state: blocked` (needs EC2 for the remaining tests and the commit).
 
 ## Notes for others
 

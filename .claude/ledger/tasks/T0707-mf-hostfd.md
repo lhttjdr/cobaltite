@@ -6,13 +6,13 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 167
-progress: 55
+actual_min: 333
+progress: 100
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 04:15
+updated: 2026-12-28 23:05
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -24,10 +24,16 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 
 - 2026-12-27 19:49 → 2026-12-27 20:00 runtime-engineer (11 min)
 - 2026-12-28 01:26 → 2026-12-28 04:02 runtime-engineer (156 min)
+- 2026-12-28 06:01 → 2026-12-28 06:15 runtime-engineer (14 min)
+- 2026-12-28 08:59 → 2026-12-28 09:50 runtime-engineer (51 min)
+- 2026-12-28 11:10 → 2026-12-28 11:32 runtime-engineer (22 min)
+- 2026-12-28 21:22 → 2026-12-28 22:21 java agent of batch 290 (19 min; the other 40 min are in T0844)
+- 2026-12-28 21:20 → 23:05 runtime-engineer (about 60 min of it; the rest is in T0608)
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
+- 2026-12-28 22:21 java agent: Java refused GOBACK GIVING of an item in the record area at translation; the item is now checked at the end under the name of the system area (c9dda8ef3, test `giving_of_a_record_area_as_in_the_interpreter…`). Found: EXIT PROGRAM GIVING FB OF FR does not parse with MF:VC-2.3-U2, GOBACK GIVING FB OF FR does.
 - 2026-12-27 20:00 runtime-engineer: stopped, as the user pauses new work. **No code, test or doc is written**: only reading and design. The worktree has the index tree 79146f76f and no change of mine; patches/T0707.patch is therefore an empty file. Nothing compiled or run, EC2 not used.
 
 ### Found
@@ -63,6 +69,45 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
     5. Full merge test once per batch; nothing run on branch.
   - Expected risks to check first on EC2: syntax of free-format EXEC CICS/DLI/INVOKE/DECLARE CURSOR/screen statements in the lowering-refusal test; Java translation of `SET P TO ADDRESS OF FA`, XML GENERATE, GLOBAL file and cursor under both unguaranteed; Java `CobolFile.hostfd` visibility; the options_dump counts; `docs/contents` and `manual_pages` for new page-name HRERRHRERR2B (named in options.rs comment).
 
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+
 ## Result
 
 Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main `cee675998`; not compiled, not committed. State blocked: needs EC2. Details, expected test commands and hashes rows are in the log above.
+
+## Review
+
+- 2026-12-28 05:20 reviewer (read only, nothing compiled; EC2 off): **RETURNED**.
+
+1. Native does not compile: `crates/cobaltite-native/src/undefined.rs:15-63` puts `pub(crate) fn opened`, `clear`, `closed_file`, `defines`, `check_read`, `mark_accepted` and `has_read` inside `struct Undefined`; the struct's closing brace and `impl Undefined {` were removed. Restore `}` after line 24 and wrap the methods in `impl Undefined { ... }`; the workspace cannot parse this file.
+2. Closed hostfd files do not keep status 48/47 for FROM/FDCLEAR statements. `hostfd.rs:311-342` excludes only the `Operation::Write`/`Rewrite` itself; `crates/cobaltite-ir/src/files.rs:1430-1437` lowers `WRITE ... FROM`/`REWRITE ... FROM` to `Operation::Move` before it (`statements.rs:1020`), and `files.rs:1518-1537` (FDCLEAR) adds `Operation::Fill` after it. The runtime check (`cobaltite-interp/src/files.rs:716-722` called from `lib.rs:1656`; Java `undefined.rs:54-72`; LLVM `emit/undefined.rs:69-71`) sees the Move/Fill target in closed F and raises UFI039 instead of status 48. Scenario: `$SET HOSTFD`, F closed, `WRITE FR FROM W` or `REWRITE FR FROM W` stops with `UFI039 ... F is not open` before the WRITE; with `$SET FDCLEAR`, even plain closed `WRITE FR` stops at the generated Fill. The test named in the Result covers only `WRITE FR` without FROM/FDCLEAR.
+3. ADDRESS OF in a condition is neither refused nor checked: `hostfd.rs:424-437` refuses only `Operation::Point { at: Address::Of/In }`, while `Condition::Addresses` is created by `pointers.rs:486-489`, and `condition_files` (`hostfd.rs:376-387`) handles only six variants (also omits `Condition::Same` and `InstanceOf`). Scenario: `$SET HOSTFD`, F closed, `IF ADDRESS OF FA = P DISPLAY 'x' END-IF` lowers and prints `x`, with no UFI039 and no lowering refusal. Same hole in interp `files.rs:736-742`, Java `texts.rs:866-867`/`undefined.rs:78-84`, LLVM `emit/undefined.rs:195-204`.
+4. `GOBACK GIVING`/`EXIT PROGRAM GIVING` is not in `end_files`: `hostfd.rs:347-372` leaves `End::Leave` empty, `crates/cobaltite-ir/src/undefined.rs:371-375` (`end_sent`) handles only commands, and `end_forgotten` gives an empty list for Leave. Scenario: a subprogram with `$SET HOSTFD`, F closed and `GOBACK GIVING FB` returns FB without UFI039 (and no UFI040 when unfilled), in run, compiled and Java. Also `UNSTRING` `DELIMITER IN`/`COUNT IN`: `hostfd.rs:439-449` checks only `into.to`, and `crates/cobaltite-ir/src/undefined.rs:563` forgets only `x.to`, not `x.delimiter`/`x.count`. Scenario: `OPEN F`, `UNSTRING W DELIMITED BY ',' INTO A COUNT IN FB` with FB in F's record area and A outside lowering accepts; after UNSTRING fills FB its Opened mark remains, so later `DISPLAY FB` falsely refuses UFI040.
+5. Native loses UFI040 marks across programs by file name: `crates/cobaltite-native/src/programs.rs:161-184` calls `closed_file(&name)` on CANCEL/EXIT PROGRAM, and `native/src/undefined.rs:36-38` -> `crates/cobaltite-runtime/src/undefined.rs:85-86` removes every `Opened(file)` mark in the run, not just that file's range. Scenario: T has hostfd file F open and unfilled; T calls/CANCELs U which has any hostfd file also named F (even never opened); closing U clears T's mark, and native then uses unfilled F without UFI040 while interp (`files.rs:814-824`, by range) and Java (`data.rs:880-884`, by area) refuse.
+6. Runtime accepted mode for CICS/DLI area operands misses the UFI039 warning: `hostfd.rs:369` uses `unknown::end_places`, whose CICS/DLI `command_uses` (`crates/cobaltite-ir/src/undefined.rs:380-430`) uses `inside` only, not the area place. With both points `unguaranteed`, `EXEC CICS RETURN COMMAREA(FA)` and DLI `INTO(FA)` pass lowering but `end_files` does not record UFI039 in interp, LLVM or Java. Default/partial levels still refuse at lowering.
+7. Required tests are missing: `crates/cobaltite-interp/tests/mf_hostfd/cases.rs` tests only `FILE STATUS` among the SELECT/FD branches (`hostfd.rs:526-543` leaves RELATIVE KEY, RECORD DEPENDING ON, ASSIGN item and LINAGE untested); there is no SORT-file exclusion test (`hostfd.rs:36-38`), no runtime `NOHOSTFD` test, no accepted-both screen/CICS/DLI/INVOKE test, and the compile fixtures (`apps/cobaltite-cli/tests/compile.rs:231-241`) do not cover the new native INITIALIZE/FILLER Fill branch, EXTERNAL or SAME RECORD AREA. Each refusal branch needs a test at its place.
+8. Docs/inventory out of date: `docs/unspecified-inventory.tsv:702-703` has no `:line` in the site column (`crates/cobaltite-interp/src/files.rs:708` and `crates/cobaltite-runtime/src/undefined.rs:148` are the decide sites); `docs/unspecified-behaviour.md:1359-1362`, `docs/zh/unspecified-behaviour.md:1358-1361` and `docs/ja/unspecified-behaviour.md:1359-1362` still say 697 rows, 629 unknown and 208 added (after the two new rows the file has 700 data rows and 632 unknown; update the totals). The three-language guide, option-effects, compatibility README, options counts and CJK spacing otherwise match; no vendor comparison was added.
+
+- Doubts:
+  - `refuse_select_items` only matches direct `Expression::Item` for LINAGE (`hostfd.rs:537-542`); `LINAGE IS FB + 1` with FB in a hostfd area is not refused at lowering.
+  - `hashes.tsv` rows and `Unspecified.java` are not in the patch; the log notes both as EC2 steps before commit (expected).
+
+- 2026-12-28 06:15 runtime-engineer: review return (8 points) fixed, NOT COMPILED: the box is stopped (box.sh status stopped; ssh to 35.79.226.2 timed out; same as T0693 at 05:54), so no cargo command ran and no commit was made. Patch T0707.patch renewed (78 files, 3975 lines, on main cee675998), also uncommitted in the worktree. progress 70.
+  1. native/undefined.rs: struct Undefined closed before the new methods, `impl Undefined {` added; opened stores the range of each file index (so point 5 clears that range, not by name).
+  2. WRITE/REWRITE FROM implicit Move and FDCLEAR implicit Fill: new Program.hostfd_implicit (position and file of each Write/Rewrite), hostfd::operation_files(program, operation, position) adds that file to `own` for Move/Fill; callers in interp/LLVM/Java pass the position. Tests: WRITE FR FROM W and FDCLEAR on a closed file -> status 48.
+  3. Condition::Addresses/Same/InstanceOf added to hostfd::condition_files; ADDRESS OF/address in Condition::Addresses refused at lowering unless both points unguaranteed (recursive in Not/And/Or/Observed).
+  4. End::Leave { given } added to end_files and undefined::end_uses, checked in interp/LLVM/Java end handling; UNSTRING DELIMITER IN/COUNT IN added to lowering refusal and undefined::forgotten. Tests: GOBACK GIVING FB closed (UFI039) and open unfilled (UFI040); UNSTRING delimiter/count.
+  5. native closed_file(file index) clears the range stored at open; programs::close_files passes the index (another program's same-named file no longer clears T's mark).
+  6. end_files CICS/DLI/INVOKE now uses special_end_places (areas themselves, names, numbers), so accepted-both area operands get UFI039 notices.
+  7. Tests added to cases.rs: items_of_select_and_fd_hrcdrhcdir8s (RELATIVE KEY, RECORD DEPENDING ON, ASSIGN item, compound LINAGE IS FB + 1), sort_file_is_not_affected_hrcdrhcdir8s, nohostfd_runtime_hrcdrhcdir8s, accepted-both screen/CICS/DLI/INVOKE checks, WRITE FROM/FDCLEAR closed, UNSTRING delimiter/count, GOBACK GIVING; compile fixtures hostfd-initialize-mf (INITIALIZE/FILLER), hostfd-same-area-mf, hostfd-external-mf and compile.rs list.
+  8. docs/unspecified-inventory.tsv: UFI039 :708 and UFI040 :148 added; docs/unspecified-behaviour.md en/zh/ja totals 700 rows, 632 unknown, 211 added by the area tasks.
+  - duplicated check: nothing compiled; first EC2 step still `cargo check --locked --workspace --tests`; same test list as the log above plus the new fixtures.
+
+- 2026-12-28 11:32 runtime-engineer: EC2 check at 09:29 on the box (tree f8020c8): cobaltite-ir 3 compile errors (Operand not imported; Option::for_each; &mut l on RefMut) and interp/java errors (lifetime 'a shadowed/required in check_hostfd_*; quoted_text takes &str; Vec<Cow> extend) fixed: hostfd public functions now return owned (FileId, String); Java quoted_text with &str; Cow::Borrowed; then the box was stopped at 10:09/11:10 before the rerun. Patch T0707.patch renewed (78 files). No commit; nothing since compiled; needs EC2. Also changed LINAGE test to `LINAGE IS FB LINES` (the grammar takes dataName or integer, not an expression; refuse_select_items still uses expression_uses).
+
+### Batch 290 (2026-12-28 23:05, runtime-engineer)
+
+- Commits on `batch290`: 5c7839e27 (GLOBAL fields and condition-names, carry rule of MOVE, fixtures, PCW list 98 to 89), 8911ba963 (review return, 4 points).
+- 8911ba963: `forgetting_uses` checks what Outside, CANCEL, SORT of a table, SET UP/DOWN BY, FREE and ALLOCATE read; LENGTH OF and FUNCTION LENGTH of a GLOBAL field of fixed length are allowed in an inner program; tests for a second 01, REDEFINES and two levels; compiled fixture hostfd-environment-mf; docs example CANCEL instead of STRING. Java refuses SORT of a table and the environment statements before the marks are looked for (the translator panicked there).
+- Tests on the pool (adc9d1399 + this change): interp mf_hostfd 10/10, options 38/38; java mf_hostfd 11/11, files_and_calls 23/23; cobaltite-ir 4/4; manual_pages 3/3; cli compile 34/34; no warnings in the workspace.
+- Open: FREE and ALLOCATE have no case in cases.rs. ACCEPT item FROM ARGUMENT-VALUE which fails leaves its item as it is, but its marks are forgotten, so UFI040 can be missed after it. SET P TO Q with undefined bytes in Q is not checked (HOSTFD refuses it at lowering unless both points are unguaranteed; the gap is for the marks of a short READ).

@@ -6,14 +6,14 @@ priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 210
+actual_min: 275
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 05:05
+updated: 2026-12-28 22:04
 claims: [cobaltite-plsql]
-commits: [e31e013c5, 935e75899]
+commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5]
 ---
 
 ## Brief
@@ -31,6 +31,11 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-27 21:01 → 21:05 procobol-engineer (4 min)
 - 2026-12-28 01:26 → 03:00 procobol-engineer (94 min)
 - 2026-12-28 04:00 → 04:42 procobol-engineer (42 min, the 10 points of the review of the second part)
+- 2026-12-28 05:30 → 05:38 procobol-engineer (8 min, the 4 points of the second look)
+- 2026-12-28 05:40 → 05:53 procobol-engineer (13 min, attempted EC2 run; box reports stopped)
+- 2026-12-28 21:23 → 21:49 procobol-engineer (26 min, batch 290: probe-7 against the interpreter)
+- 2026-12-28 21:53 → 22:04 procobol-engineer (11 min, follow-up of the review of 77c7eee0d, probe-8)
+- 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
 
 ## Log
 
@@ -87,6 +92,22 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   9. binary_call catch-all comment corrected; test for LTRIM(1.5d) and SUBSTR(1d,1); guides restore "the other SQL functions of these types".
   10. Tests added: NCLOB UPPER/LOWER chain (national mapping), TO_CHAR/INITCAP/NLS_INITCAP long CLOB/NCLOB ORA-06502, TIMESTAMP/INTERVAL/ROWID/cursor refusals, record/collection PLS-00306 (cols 69/67), REMAINDER zero sign, ROUND/TRUNC huge digits; truncated() bounds and clamped_scale (2e9 -> n or 0, no power-of-10 expansion); SUBSTR NULL test. CONCAT(E,'x') runtime type vs family left for probe-7 rows 176-181.
   - Still open before EC2: probe-7 unrun; first compile; counts (casts 7, overloads 5) unverified; docs W() types for INITCAP/SOUNDEX/COMPOSE/DECOMPOSE/NLSSORT still pending probe-7; CONCAT NULL type pending probe-7.
+- 2026-12-28 05:38 procobol-engineer: second-look 4 points fixed by reading; nothing compiled or run; patch renewed (15 files, 1824 lines; cases-ja16sjis added); probe-7 335 lines.
+  1. Huge-digits case expects 2.5499999999999998 for the binary 2.55d (to_number 17 digits) and 2.55 for NUMBER; verified against binary::to_number/truncated/round_scale logic.
+  2. Removed "probe 7" citations from test manuals; evidence says measured only for C=B, C=TRUE, (C||'1')=1 and C=1 follows the same rule. Probe-7 added TIMESTAMP/INTERVAL/ROWID/cursor/record/collection comparisons, NCLOB national-text LENGTHB/value checks for INITCAP/NLS_INITCAP/TRANSLATE/SOUNDEX/COMPOSE/DECOMPOSE (plus UPPER/NLS_UPPER/SUBSTR/REPLACE/TRIM/LPAD/REGEXP_REPLACE/CONCAT and UPPER Q), long NCLOB NLS_INITCAP/INITCAP/TO_CHAR, TRUNC/ROUND 2e9.
+  3. Added JA16SJIS cases for LENGTHB and INSTRB of a CLOB (ORA-22998) in cases-ja16sjis/bytes.toml.
+  4. zh wording fixed; UPPER(N'ɐ')/LOWER(N'Ɐ') measured for NVARCHAR2; reverted NLS_INITCAP and TRANSLATE output type for NVARCHAR2/NCHAR/NCLOB to VARCHAR2 (as on main and NLS_INITCAP page); NCLOB national text claim now only INITCAP/SOUNDEX/COMPOSE/DECOMPOSE (probe-7 measures LENGTHB of results); docs en/zh/ja updated.
+  - Still open: probe-7 unrun (335 lines), first compile, counts, and Oracle cases; state blocked needs EC2.
+- 2026-12-28 05:53 procobol-engineer: EC2 run attempted right after dispatch: `box.sh status` says stopped, `ec2.sh` and `box.sh run` time out at 35.79.226.2:22; removed my ec2.md line. Nothing ran; patch T0842-2.patch (15 files, 1824 lines) and probe-7 (335 lines) stand. Needs the box started (PM only) and another dispatch.
+- 2026-12-28 11:16 procobol-engineer: box up at 10:09: `cargo check --locked --workspace --tests` completed, only warning was unused `at` in `lob_result`, now `_at`; check run showed no other warnings. Probe-7 upload/run started in both containers and was killed when the box stopped at 10:16; /run/oracle-ready had all 4 task/merge containers ready. Removed the temporary probe copy from the worktree; patch T0842-2.patch renewed (15 files, 1824 lines) with _at. PM says box stopped, wait for next message; probe-7 (335 lines) still unrun.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+- 2026-12-28 21:49 procobol-engineer: probe-7 (310 rows, both databases; outputs and tsv in /home/demo/.cobaltite/patches/batch290) against the interpreter: 73 rows differed in AL32UTF8, now 3: EXP('1.5') (Oracle's noise in the last digit, documented) and LPAD/RPAD of an NCLOB 'ɐ' (refused, T0497). JA16SJIS: the probe's client sent every non-ASCII byte as '?', so its non-ASCII rows say nothing about JA16SJIS; with the same '?' texts all rows agree but EXP and COMPOSE(QC) (é is not in JA16SJIS). Commit 77c7eee0d. The new cases have not run on Oracle yet.
+- 2026-12-28 21:57 procobol-engineer: probe-8 for the Oracle run: `/home/demo/.cobaltite/patches/batch290/T0842-probe-8.sql` (not run). After the Oracle test (whose containers stay with COBALTITE_ORACLE_KEEP=1), from the devbox:
+  `cd /home/demo/.cobaltite/patches/batch290 && for c in cobaltite-oracle cobaltite-oracle-ja16sjis; do /home/demo/.cobaltite/ec2/r.sh "sudo docker exec -i -e NLS_LANG=AMERICAN_AMERICA.AL32UTF8 $c sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1" < T0842-probe-8.sql > probe8-$c.txt; done; grep -h '^charset\|^kana' probe8-*.txt`
+  The kana line must show 83,41,83,43 (JA16SJIS) or e3,82,a2,e3,82,a4 (AL32UTF8); 3f means that the client spoilt the text and the rest says nothing.
+- 2026-12-28 22:04 procobol-engineer: follow-up of the review committed as d980ab0f5. cobaltite-plsql 76/76, cobaltite-description `--lib sql` 68/68, cobaltite-rules `manual_pages` 3/3, check without warnings. Not run on Oracle: the cases of 77c7eee0d and d980ab0f5, and probe-8. Oracle run of the cases:
+  `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`
 
 ## Result
 
@@ -101,7 +122,7 @@ Programs which ran on main and stop now, each refused as not measured: with a NU
 Second part. Patch: C:/Users/lhttjdr/.cobaltite/patches/T0842-2.patch (13 files, on main cee675998), also uncommitted in the worktree; not compiled. Probe: C:/Users/lhttjdr/.cobaltite/patches/T0842-probe-7.sql (not run).
 - BINARY_FLOAT/BINARY_DOUBLE: EXP, LN, SIN, COS, TAN, ASIN, ACOS, ATAN, SINH, COSH, TANH, POWER, LOG, ATAN2, REMAINDER, GREATEST, LEAST, NULLIF, ROUND/TRUNC to digits. Values and last digits as probe-1; REMAINDER through fmod + adjustment (oracle exact; probe value matches).
 - CLOB/NCLOB: comparisons, IN, BETWEEN, LIKE, CASE selector as nonpadded text in the database character set (PLS-00306 with number/BOOLEAN/BLOB; other types refused not measured). UPPER, LOWER, NLS_UPPER, NLS_LOWER, SUBSTR, REPLACE, TRIM, LTRIM, RTRIM, LPAD, RPAD, CONCAT, REGEXP_SUBSTR/REPLACE return LOB; TO_CHAR (character), INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE, DECOMPOSE, NLSSORT convert to VARCHAR2 (<=32767 bytes); LENGTHC/2/4 and INSTRC measured; LENGTHB/INSTRB ORA-22998; ASCII and REGEXP take CLOB; freed ORA-22275; empty LOB results, SUBSTRB/C/2/4, INSTR2/4, SUBSTR with >U+FFFF, LPAD/RPAD >1e6 and unmeasured comparisons refused with a way around. Tests in binary_float.toml and lob_functions.toml; casts_and_literals (2484, 7), overloads (1458, 5). Docs en/zh/ja updated.
-- Not compiled or run: EC2 needed (commands in Log). Cannot commit while untested.
+- Batch 290: commit 77c7eee0d, compiled and tested locally; cases on Oracle still to run: `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`.
 
 ## Review
 
@@ -170,3 +191,11 @@ Right by reading: the PLS-00382, 00306 and 00862 of a CLOB with their places, CA
   9. **The catch-all in `binary_call` is reachable and the guide no longer names it (functions.rs:1250-1251).** The comment "No program gets here" is false: `LTRIM(1.5d)` and `SUBSTR(1d, 1)` compile (`takes` allows Family::Number) and end with "not supported yet in PL/SQL: LTRIM of a BINARY_FLOAT or a BINARY_DOUBLE"; no test. All three guides dropped "the other SQL functions of these types" from the Refused list, so the guide no longer tells this. Restore the limit or do those functions.
   10. **Tests missing for claims in the docs:** the NCLOB result of UPPER/LOWER/NLS_*/SUBSTR/REPLACE/TRIM/... ("an NCLOB for an NCLOB"); ORA-06502 for a long CLOB (TO_CHAR, INITCAP, ...); comparisons with TIMESTAMP, INTERVAL, ROWID, record, collection and cursor (DATE and RAW cover the two code paths); REMAINDER's zero sign. Minor: `TRUNC(2.55d, 2000000000)` passes `integer()` and `Number::modulo` expands ~1e9 digits (hangs/OOM) though Oracle gives 2.55 (the same path exists for NUMBER TRUNC).
   - Right by reading: the overload counts (26 binary and 5 CLOB lines; the 5 left are the V arithmetic) and the CAST counts (49 CLOB lines: number_kind gives LENGTHC Natural, INSTRC Pls, LENGTHB/INSTRB/REGEXP_*/ASCII Whole(Integer), matching the measured 00382 rows); every probe-1 binary value and format; REMAINDER's adjustment; `||`, order and LIKE changes; zh and ja say the same as en, with no task ids or history.
+
+- 2026-12-28 reviewer: **RETURNED**, second look at the 10 points (renewed T0842-2.patch, 14 files, by reading; nothing compiled or run; probe-7 still not run: no output file, and the log says so). Lines are those of the worktree, in crates/cobaltite-plsql.
+  - The 10 points are done (E0507 via is_national(&v[0]), binds on the infinity case, INITCAP/NLS_INITCAP input via text, NCLOB national in the listed functions and extreme, measured list cleaned, IN/BETWEEN/LIKE/CASE messages, US7ASCII unit test, catch-all comment and tests, new tests), and the NCLOB path, clamped_scale/truncated arithmetic and the new comparison cases read right. What remains:
+  1. **A new case has a wrong expected value (binary_float.toml:381-385).** `:1 := TRUNC(2.55d, 2000000000)` and `:2 := ROUND(2.55d, 2000000000)` expect "2.55". `binary::to_number(2.55d)` is the 17-digit NUMBER 2.5499999999999998 (as measured for 0.1d), and both the clamped scale in `truncated` (scale >= fraction returns n) and `round_scale` (last >= n-1 returns n) keep all 17 digits: the bind text is "2.5499999999999998", so the case fails (and probe-7 rows 288-289 decide Oracle's same value). :5 and :6 (NUMBER) are "2.55" and "0" and right.
+  2. **Three manuals cite "probe 7", which has not been run, and assert its results.** binary_float.toml:382 (the huge-digits case above); lob_functions.toml:262 ("a comparison of a CLOB variable with a number is PLS-00306", error 6550 at column 35, probe-7 row 236); lob_functions.toml:361 (INSTRC(G,'b')=3, probe-7 row 148). Evidence line 895 says the six operators with a number are PLS-00306 "measured: C = B, C = TRUE, (C || '1') = 1": C = 1 with a variable is not measured yet (only || is, probe-1). Cite probe-1 or mark these not measured until probe-7 runs. Also probe-7 does not cover the new TIMESTAMP, ROWID, cursor, record and collection comparison cases, the NCLOB INITCAP/NLS_INITCAP/TRANSLATE/SOUNDEX/COMPOSE/DECOMPOSE national-text results, or the long-NCLOB NLS_INITCAP case, contrary to the log ("probe-7 covers every new case/claim").
+  3. **The JA16SJIS arm of `byte_lob_words` (functions.rs:1988) is reached by no test.** The unit test in tests/cases.rs covers only US7ASCII, and lob_functions.toml runs with Options::default() (AL32UTF8, the `None` arm); cases-ja16sjis has no LENGTHB/INSTRB of a CLOB. Its comment says "in those two they are ORA-22998", but only one is exercised in the interpreter (Oracle ran probe-1 in JA16SJIS). Add a JA16SJIS DatabaseCharset case there or a case in cases-ja16sjis; likewise UTF8/JA16EUC now take the refusal arm untested.
+  4. **Docs, small.** zh evidence:880 says "NCLOB 和国家字符集一样属于国家字符集" (should be "与 NVARCHAR2 一样属于国家字符集", as ja); en:896, zh:880, ja:880 write "measured: `UPPER('ɐ')` is `'Ɐ'`" but a bare literal is VARCHAR2 and gives `ɐ` (as the earlier "character case" paragraph says: write `N'ɐ'` or the NVARCHAR2/NCLOB value). The same line claims INITCAP, NLS_INITCAP, TRANSLATE, SOUNDEX, COMPOSE and DECOMPOSE of an NCLOB give national text with the NVARCHAR2 limit; only the NLS_INITCAP long-NCLOB error is tested and probe-7 has no row for them; `is_national` also changes TRANSLATE and NLS_INITCAP of NVARCHAR2/NCHAR from VARCHAR2 (on main) to national text, with no test or doc mention (check the page and add a case).
+  - Note: `clamped_scale` can never clamp, as `integer()` and `binary::to_pls_integer` raise ORA-01426 beyond i32 before it; probe-7 rows 61-62 (ROUND(2.55d, ±1e10)) still decide whether Oracle raises or returns 2.55.

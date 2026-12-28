@@ -1,19 +1,19 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 294
+actual_min: 456
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 05:05
+updated: 2026-12-28 22:45
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
-commits: [b1fb5d8e9, ca0aadf00]
+commits: [b1fb5d8e9, ca0aadf00, c9dda8ef3]
 ---
 
 ## Brief
@@ -33,10 +33,14 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-27 20:00 → 20:48 runtime-engineer (EC2 runs)
 - 2026-12-28 01:25 → 03:38 runtime-engineer (code first, pieces C to F; blocked: needs EC2)
 - 2026-12-28 03:38 → 04:53 runtime-engineer (review fixes; still blocked: needs EC2)
+- 2026-12-28 04:53 → 05:32 runtime-engineer (second look fixes; still blocked: needs EC2)
+- 2026-12-28 21:22 → 22:21 java agent of batch 290 (40 min; the other 19 min are in T0707)
+- 2026-12-28 21:22 → 22:45 runtime-engineer (batch 290: test failures)
 
 ## Log
 
 - 2026-12-27 15:14 pm: created from the review of T0674.
+- 2026-12-28 22:21 java agent: Java failure `lock_mode_and_sharing` was the channel of RunRecords, closed with its last member while a file which joined the records (no member) still had the changes: RunRecords.hold/letGo (c9dda8ef3). Java's closeWithLedger has no guard as Rust's had. Cross-check test `close_puts_changes_beside_a_file_into_it…` in cobaltite-java/tests/micro_focus.rs is uncommitted: it needs the uncommitted keyed.rs; commit the two together. Whole cobaltite-java on the pool: 923/923.
 - 2026-12-27 15:43 runtime-engineer: plan written into Result, no code.
 - 2026-12-27 15:44 runtime-engineer: plan accepted by the PM; decisions at the end of Result. Waits for T0674 in main.
 - 2026-12-27 18:35: pieces A and B written with tests and docs (en/zh/ja), read twice, not compiled, nothing committed; needs EC2. `C:/Users/lhttjdr/.cobaltite/patches/T0844-A.patch` (base 07a061646, tree b553ae2f), then `T0844-B.patch` (tree c639c9dd, which is the worktree); both checked with git apply.
@@ -83,6 +87,25 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
   4: header_differs_text used in joined too, and checkEntryHeader in Java gives the same message (no "which another run has open" for a leftover side file); new test leftover_entries_of_another_description (plain and shared, ways, guide contains the text). refused_by_side_file for keyed MF programs only looks for a later/malformed version; setup_ledger checks header and states with the data read once (corrupt state test plain MF all ways, GC all ways), so setup branches are no longer shadowed. UFI034 between runs default and unguaranteed added in unsettled_locks test. GC pending and corrupt data now every way. read_entries: a full entry with bad checksum is an error (Rust unit test). Shared readers no longer write/cut the side file in sync (alone parameter, Rust/Java). is_locked io error now treated as locked in Rust and Java. unlock/free_locks fallback publish_locks; gated side-file error is a refusal (Stopped::Side in Rust, IllegalStateException in Java). Rust area clone on shared READ only when WITH WAIT/RETRYLOCK (waiting_possible). New test a_run_that_comes_later_reads_the_side_file (mixed pairs, shared header a/apply path).
   5: execution.md en line 1366; unspecified-behaviour.md en/zh/ja UFI028 and UFI033-036; inventory line refs UFI024/025/028/030/033/038 updated to current lines; guides (en/zh/ja) add DELETE for 9/068 and quote the leftover description message (tested).
   EC2 and speed commands as at 03:36; add tests one_path two_runs_by_the_table, keyed header unit test, and these new two_runs tests to the related set.
+
+- 2026-12-28 05:32 runtime-engineer: second look done; patch renewed on main cee675998 (applies on main 2a070ef6a), 20 files, not compiled.
+  1: Stopped::Side now reported at WRITE and START too: interp files.rs write/start_reading and native cbl_write/cbl_start_key call refuse_change; Java gated takes the statement name and throws the same text for every statement (fileName added). New test a_side_file_error_at_read_write_and_start (all ways, statement named, data unchanged).
+  2: Java full-length bad-checksum refusal tested through the run_records probe (badchecksum -> error); shared INPUT half entry uncut test a_shared_reader_leaves_a_half_entry_uncut (all ways); setup_ledger shared header description/read branches and own header parse are internal errors (tested paths: leftover plain/shared, corrupt plain/shared/GC, bad checksum plain/shared/GC); Java twins likewise.
+  Residuals: SideState::Broken -> refused_by_side_file and Java refuseLaterVersion say the changes in the side file cannot be read (wrong checksum/not entries), not the data length/checksum; test a_wrong_checksum_of_the_side_file (MF plain/shared, GC, all ways); Java applies lengths for relative REWRITE entries; Java isLockQueryFailed makes WAIT/RETRYLOCK refuse as Rust; pending/differs guide strings asserted in changes_beside test (en/zh/ja).
+  Related test list now includes a_wrong_checksum_of_the_side_file, a_shared_reader_leaves_a_half_entry_uncut, a_side_file_error_at_read_write_and_start, run_records probe badchecksum.
+
+- 2026-12-28 05:55 runtime-engineer: EC2 attempt failed: box.sh status is stopped (aws i-07551972fe8713faa stopped, no public IP), ssh to 35.79.226.2 times out; no cargo ran, nothing tested. Removed my In use line; needs the PM to start the box.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+
+- 2026-12-28 11:15 runtime-engineer: EC2 on the second start: cargo check --locked --workspace --tests EXIT=0, 0 warnings after fixing 7 test compile errors (two_runs ways/types). Box stopped again by PM before the test list; patch renewed (5b312ae15 tree), nothing committed. Waiting for box up.
+- 2026-12-28 22:45 runtime-engineer: batch 290. d7aaaaad0: CLOSE with side file, lost changes of other runs (sync_entries), header_and_entries. Pool: runtime 215/215, two_runs 78/78, json 25, unit_test 15, mf_record_locks run 41 and Java 41, micro_focus 129 (log ~/.cobaltite/patches/batch290/pool/locks-p2.log).
+- Not committed, one piece: one_path.rs (UFI025 told by marks), two_runs.rs, execution.md (en/zh/ja) and ~/.cobaltite/patches/batch290/T0844-java-CobolFile.patch (Entry.bytes 8 bytes too long; isMarkedBy inverted; the marks). two_runs is red without the Java patch.
+- Golden: the sources of KOOPA_JAVA need CR LF. Same test program: LF clone 3 failed, CR LF clone 3 passed (COBALTITE_GOLDEN=full).
+
+- 2026-12-28 22:49 pm: d7aaaaad0 + 01796c94a reviewed: RETURN. A run whose INPUT description is closed last leaves the data file old (regression against main); crash order of header and cut; 4 small points. Sent to the author.
+
+- 2026-12-28 23:11 pm: 7f4ea46b1 re-reviewed: PASS.
 
 ## Result
 
@@ -237,3 +260,11 @@ Doubts, not blockers:
 - Java `applyEntry` for a relative REWRITE (line 733) and `add` never update `lengths`; Rust stores `entry.length`. Same for the MF default (`kept_area` false), but differs when `run.files.rest-of-area = kept` is set for an MF file.
 - A leftover `cobrec2` header with no entries is never removed by the last reader (`Member::drop`/`Member.leave` test `is_ours`, which is only `cobrec1`/empty); it stays and every later OPEN hashes the whole data file. Small.
 - Speed: the note is acceptable to wait for the box, but two costs look avoidable and should not wait: (a) `keyed.rs:1793` and `:1820` clone the whole record area (`before = self.shared_ledger().map(|_| area.to_vec())`) on every shared READ, even without `WITH WAIT`/`RETRYLOCK` or a lock; save it lazily only when a wait is possible; (b) `side_state`/`sideState` reads and FNV-hashes the whole data file at every OPEN of every dialect when a valid `cobrec2` header exists, and MF does it twice per OPEN (`connection.rs:518` and `:547`; Java `refuseLaterVersion` called twice in `isTakenFromRuns`), which is O(data size) per OPEN for a large indexed file. Also `sync_with`/`syncEntries` allocate an 8-byte start per gated operation until a header exists (Rust `read_start().to_vec()`, Java `ByteBuffer.allocate(8)`).
+
+### Second look, renewed T0844-CF.patch (22 files, 2026-12-28)
+
+By reading only; nothing compiled. Points 1-3, 5 and the lazy clone/lock-error/read_entries checks of the first review are fixed and the new tests sit at their fixes (`leftover_entries_of_another_description`, `a_second_select_does_not_free_the_lock_of_another_run`, `two_descriptions_of_one_keyed_file_with_left_changes`, UFI034 in `unsettled_locks_of_another_run_keyed`, all ways for pending/corrupt; `Area` imported; `hold` skips keyed; Java channel closed only when last; en/zh/ja docs, unspecified-behaviour and inventory lines 840/971/1018/2219/2414/2415 match). **RETURNED** for two points.
+
+1. **`Stopped::Side` is not refused at WRITE or START in Rust, and lingers (certain by reading).** `keyed.rs:1473-1477` sets `open.stopped = Some(Stopped::Side(..))` and returns None; `KeyedFile::write` (`keyed.rs:1791-1800`) and `start` (`keyed.rs:1858`) return status 30. The interpreter and compiled runtime call `refused_change` only after READ, REWRITE and DELETE (`crates/cobaltite-interp/src/files.rs:486, 685, 706`; `crates/cobaltite-native/src/lib.rs:1810, 1895, 1920`), never after WRITE (`files.rs:526-566`, native `1875`) or START (`start_reading`, native `1930`). So a `WRITE` or `START` whose `sync_entries` fails is silent status 30, `stopped` stays, and a later successful READ/REWRITE/DELETE is refused with that statement's name ("not supported: READ of a record ... cannot be read"); if the program only CLOSEs, the refusal is never told. Java `KeyedFile.gated` (`KeyedFile.java:952`) throws immediately for every statement, with another text ("not supported: the changes beside the data file of the file F (data) cannot be read: ..." vs Rust "not supported: WRITE of a record of the file F: the changes beside the data file cannot be read: ..."). The new `Stopped::Side` / Java exception has no test at all: add one (side file damaged while open) after READ, WRITE and START in all ways, and make Rust consume/report `Side` in write/start too (or return the refusal with the status from Connection for every statement).
+2. **Tests still missing for changed/new places.** (a) `read_entries` now refuses a full-length bad-checksum entry in Java too (`CobolFile.java:4308-4313`) but only the Rust unit test (`run_records.rs:964-968`) exists; no Java run_records or two_runs case reads a damaged last entry. (b) No test shows that a shared `INPUT` reader under the shared gate leaves a half entry in the side file uncut (`keyed.rs:1231-1264`, `KeyedFile.java:672-715`; only OPEN with `alone=true` cuts). (c) The refusals of `setup_ledger` at `keyed.rs:958, 985, 1010, 1042, 1062, 1069` (and Java `KeyedFile.java` equivalents) are still unreachable in normal flow or untested (shadowed by `refused_by_side_file`/`joined`); per rule 3 remove them or make them internal errors with a comment, or drive each with a test.
+Residual doubts, not blocking: a side file whose last entry has a bad checksum now comes out of `side_state` as `SideState::Differs`, so every dialect says "the data file does not have the length and checksum ..." when the data file is intact; a lock-query io error maps to `LockSeen::File`/`true` on both sides but a READ WITH WAIT/RETRYLOCK then refuses as "another file of the same run unit has locked it ... wait for ever" in Rust while Java waits for ever; Java `applyEntry` for relative REWRITE still does not update `lengths` (as before). The guide quotes for the pending and differing-state messages still have no guide test.

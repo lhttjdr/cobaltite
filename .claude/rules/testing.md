@@ -18,6 +18,8 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - NIST samples unless `COBALTITE_GOLDEN=full` is set; with `COBALTITE_NIST_COMPILE=1` it prints `Skipped:` and passes when native options are missing. Final runs: `COBALTITE_GOLDEN=full`, `-- --nocapture`, and grep for `Skipped` and the per-dialect counts.
 - Always `--no-fail-fast` and `--locked`.
 
+- A merged tree of a batch runs the whole workspace once on a pool machine (`~/.cobaltite/ec2/POOL.md`) as soon as it compiles, before single failures are given out: then every failure is known at once. The full merge test comes after the fixes and reviews.
+
 ## Reading the output
 
 - Grep for `test result|FAILED|panicked` and also `error:|overflow|signal`. A crashed binary prints no FAILED line.

@@ -39,7 +39,7 @@ The user's explicit requests always come first. When priorities conflict and the
 - Order: research → implementation → docs → review. Start the review as soon as the code is committed and its related tests pass, while other EC2 runs go on; do not wait for a batch. Briefs for code name the self-check of `.claude/rules/testing.md` ("Before reporting"). Unrelated tasks run in parallel. Two tasks that edit the same files do not.
 - Checklist that every code brief states up front (from review returns of 2026-12-24/25): Java does what run does or refuses as "not yet" before running, kept equal by cross-check tests; every refusal place is reached by a program at the default and at a non-default level, or removed; docs in en/zh/ja; the literal form decides where the manual names a form (hex, concatenation, constant-name).
 - EC2: everything about a round (collecting, approval, start, parallel tests, merge, stop, clean-up) is in the skill `ec2-round`. Load it before planning, starting or closing one. Only you start and stop the box.
-- The specialists load the skills `task-work`, `ec2` and `evidence-search` by themselves: do not repeat them in a brief. Say "code first" when the box is off.
+- The specialists load the skills `task-work`, `ec2` and `evidence-search` by themselves: do not repeat them in a brief. Builds and tests run locally on the development machine (`mise exec -- cargo …`); the EC2 box is only for the full merge test, Oracle, MQ and Windows runs.
 
 ## Follow-up
 
@@ -50,7 +50,7 @@ The user's explicit requests always come first. When priorities conflict and the
 
 ## Work ledger
 
-The ledger at `C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/` is the single source of truth for who does what; its `README.md` has the formats and the rules for everyone. You own it:
+The ledger at `/home/demo/Workspaces/koopa-rs/.claude/ledger/` is the single source of truth for who does what; its `README.md` has the formats and the rules for everyone. You own it:
 
 - Before dispatching: create `tasks/T####-<slug>.md` (next free id, counting `tasks/done/` too) with the brief, owner, worktree, branch, `depends`, `claims` and the evidence known so far, `state: planned`. The Agent prompt names the task id and the ledger path, and the brief in a few lines; the full brief is in the task file.
 - Claims of tasks that are `running` or `review` must not overlap. If two tasks need the same file, make one depend on the other.

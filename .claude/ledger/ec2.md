@@ -8,116 +8,7 @@ stale: check with `pgrep` before trusting them.
 ## In use
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
-
 
 - 2026-12-27 04:16 pm: box up 04:15 (user approved: at most 3 h, 3-9 USD) for batch 284. Cap 07:15.
 - 2026-12-26 00:37 T0588 runtime-engineer used ~10 min (check workspace --tests 0 warnings; graph lib 29/29, cli graph 47/47 (2 ignored), description mq 13/13, cli mq_mode 6/6, rules manual_pages 3/3; target/tmp removed; box left up)
@@ -851,3 +742,40 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-27 21:05 procobol-engineer T0842: done with the box (21:01 to 21:05); 935e75899; target/tmp removed; box left up.
 - 2026-12-27 21:45 pm: box stopped by itself (idle) about 21:36. Round of batch 289: 19:59 to 21:36, 1.6 h, about 2.5 USD, CPU 40 %. The approval of 19:58 is used up. For the next start: remove ~/win-batch289, ~/win-batch289.json and the link ~/standard-85/w/batch289; merge-warm stays; / is 86 % full.
 - 2026-12-28 02:39 pm: old SSH rule 60.87.146.228/32 removed from cobaltite-build at the user's word; only 60.120.196.153/32 remains (port 22).
+- 2026-12-28 05:34 pm: box up 05:34 (approved 05:33 "准备好了就启动ec2": at most 3 h, 3-5 USD) for batch 290, 9 tasks. Cap 08:34. / is ext4 (no reflink), /dev/shm tmpfs; disk 14 GB free (86 %); old links removed, worktree links made in /dev/shm/w. Style this round: authors compile on the box before and beside the review.
+
+- 2026-12-28 05:54 runtime-engineer T0693: box.sh status says stopped and ssh to 35.79.226.2 times out (box.sh admit says the box is stopped); no T0693 tests run; needs the PM to start the box.
+
+- 2026-12-28 09:43 pm: paused by the user. Box up 08:50 (new IP 18.181.215.181) and stopped 09:43 by the PM: 53 min, about 1.2 USD (the 05:34 start stopped itself at 05:47 idle, 13 min, about 0.3 USD). All authors and the merger stopped; nothing committed; patches in C:/Users/lhttjdr/.cobaltite/patches/ (T0690-3, T0693, T0844-CF, T0707, T0855, T0842-2, T0856, T0608, T0599); merged tree 9301af5d3 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290. For the next start: /dev/shm is wiped, links must be made again; start a build within 7 min or hold an ssh connection (the idle check stops the box after 7 min without cargo or an ssh login).
+- 2026-12-28 10:09 pm: box up 10:09 (continuation of batch 290) and stopped by itself (idle) about 10:25 when the PM session ended and the ssh keeper died: 16 min, about 0.4 USD. While it was up: T0855 committed 094c8870b (tests green), ec2.sh incremental sync tested (first sync 1m36 s; bare repo ~/standard-85/w/ec2.git stays on disk). Approvals: "继续吧" of 10:07 is used up by the 10:09 start. For the next start: /dev/shm is wiped (links again); start a build or hold an ssh connection within 7 min.
+- 2026-12-28 11:22 runtime-engineer T0693: EC2 results before the PM stopped the box: options::dump hashes.tsv copied (4 new rows), cargo check 0 warnings, cobaltite-rules all green, semantics and java micro_focus green, interp mf_run_time_directives 1 failed (line sequential platform in test, fixed locally); parser/cli tests not run; patch renewed, waiting for the next box start.
+- 2026-12-28 12:00 pm: hold for the move of koopa-rs development to the remote dev machine (user decision, relayed by the session "网络速度慢的原因"): do not start the EC2 box until the move plan is known. Box is stopped (last start 10:09-10:25, 16 min). State of batch 290 for the handover:
+  - main = 3d3c97cf4 (code; batch 289) + ledger commits. Batch 290 is NOT merged.
+  - 9 tasks, all code-first, patches in C:/Users/lhttjdr/.cobaltite/patches/ (latest: T0855 03:23, T0856 11:27, T0693 11:22, T0844-CF 11:21, T0842-2 11:20, T0608 11:19, T0599 11:23, T0707 11:33, T0690-3 11:41); worktrees C:/Users/lhttjdr/Workspace/koopa-rs-<name> (t0855-graph-copybooks, t0856-java-hostnum, t0693-mf-filetype21, t0844-record-locks, t0842-plsql-part2, t0608-opentp1-mcf, t0599-rm-syntax, t0707-mf-hostfd, t0690-rules-steps).
+  - T0855 is committed (094c8870b on t0855-graph-copybooks; tests green on EC2). The other 8: compile check green on the box for T0693, T0844, T0842, T0856, T0690, T0599 (T0707 and T0608 re-checked locally only); tests NOT yet run for them, nothing committed.
+  - Merged tree of all 9: 5fdac5d398eaa7028304102c54f6fac49d189213 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290 (branch batch290); build script and EC2 command list in C:/Users/lhttjdr/.cobaltite/patches/batch290/ (README.txt, EC2.txt).
+  - Left: on EC2 the list (probe-7 first in both Oracle containers for T0842, Oracle cases, options_dump write/copy/check, Unspecified.java write/copy/check, win.sh tests, full-merge4.sh with COBALTITE_WRITE_OVERVIEW=1 since T0599 changed Cobol.kg); authors commit on their branches when green; merge-tester merges, pushes, closes batch 290.
+  - ec2.sh is the peer session's incremental version (bare repo ~/standard-85/w/ec2.git on the box; sync.lock). The idle check on the box stops it after 7 min without cargo or an ssh login: start a build at once after `up`.
+
+## Dev machine (devbox) — EC2 via instance role
+- The devbox runs as IAM role `devbox-instance` (account 007066903008, region ap-northeast-1).
+- Needed to run `box.sh up/down/status` from the devbox: `ec2:DescribeInstances`, `DescribeInstanceStatus`, `DescribeSpotInstanceRequests`, `DescribeSecurityGroups`, `DescribeSubnets`, `DescribeVpcs`, `DescribeImages`, `StartInstances`, `StopInstances`, `CreateTags`, `AuthorizeSecurityGroupIngress`, `RevokeSecurityGroupIngress`, `RunInstances`, `RequestSpotInstances`, `CancelSpotInstanceRequests`, `CreateSecurityGroup`, `iam:PassRole` (for the Spot request role if any), and `ce:GetCostAndUsage` for the bill.
+- Policy document prepared at `~/.cobaltite/ec2/devbox-ec2-policy.json` (attach it to the role `devbox-instance` in the AWS console: IAM → Roles → devbox-instance → Permissions → Add permissions → Create inline policy → JSON).
+- Existing EC2 box: instance i-07551972fe8713faa (cobaltite-build, Spot persistent), key ~/.cobaltite/ec2/key.pem.
+
+- 2026-12-28 19:00 pm (devbox): box up 19:00 at the user's word "可以起box了". The devbox role has EC2 rights since then (Describe/Start/Stop/CreateTags/Run/...; NOT ModifyInstanceAttribute: cannot change the type of an existing instance). i-07551972fe8713faa (m6a.32xlarge, 128 vCPU, Spot ~1.47 USD/h, persistent) started again at 35.78.187.95; Oracle containers up; 15 GB free on /. A second old box i-02654fcefdec8f109 (c7a.32xlarge, stopped since 2026-12-24, tag cobaltite-build) also showed in `describe-instances` by tag and made `box.sh up` fail with "there is one already"; its id was parked in id.parked-... and it is not touched (costs only its disk).
+- Instance size for the round: kept m6a.32xlarge as it is (128 vCPU, 493 GB, 1.47 USD/h; c7i.16xlarge 1.22, m6a.16xlarge 1.15 at 19:00). Changing the type needs ModifyInstanceAttribute, which the role lacks; to be told to the user.
+- 2026-12-28 19:10 pm: devbox runs the box now: ec2.sh on the devbox works (its `cd` now looks in /home/demo/Workspaces first); worktree links in /dev/shm/w made; T0855 synced in 5.6 s; probe-7 of T0842 ran on both Oracle containers (cobaltite-oracle, cobaltite-oracle-ja16sjis, 320 lines each, output /tmp/probe7-*.txt).
+- 2026-12-28 21:25 pm: box is stopped (last start 20:24; AWS: User initiated). No tests ran in it. Four agents cut off by the model connection; four new ones on batch290 since 21:23, local only.
+- 2026-12-28 21:25 pm: user approved ONE start for batch 290 (full merge test, Oracle, MQ; at most 3 h, about 4.5 USD), once the local tests are green and the review passed.
+- 2026-12-28 21:43 pm: elastic build pool (one Spot machine per task, 0 when idle, shared sccache in S3): the user has given it to another session; do not build it here. The devbox role could not RunInstances/CreateImage at 21:32. Automatic starts and a daily limit are not decided: ask before each start.
+- 2026-12-28 22:14 pm: elastic pool ready (another session built it): read ~/.cobaltite/ec2/POOL.md first. User's rule: up to 3 machines and about 10 USD a day without asking; always `down` after use; the full test of batch 290 stays on the 128-core box. `up` works (72 s, 53 s), sync 12 s, cold build of cobaltite-java 123 s and of cli + interp 133 s. sccache was installed by hand on each machine (not in the image yet).
+- In use, pool: i-0f210427d64a994ef (batch 290 Java, since 22:08) and i-037820be35d4244ed (batch 290 locks, T0608, T0707, since 22:09). i-0924bea66d2518ca5 belongs to the other session: do not touch.
+- 2026-12-28 22:25 pm: a full merge test takes 13 to 15 min on the 128-core box (787, 835, 900 s in the last batches), not 1.5 to 2 h: that was the length of whole rounds. Estimate batch 290 with 30 to 45 min of box.
+- 2026-12-28 22:25 pm: the split full test over the pool (pool-merge.sh) is being written now at the user's word, by a merge-tester; it uses the third machine and at most 4 USD.
+- 2026-12-28 22:25 pm: first runs of the other crates on the merged tree found 5 failures (rules dialect_questions and unspecified, runtime run_records and one_path, semantics rm_empty_group) and 12 in cli two_runs. Lesson: a merged tree gets a run of the whole workspace on a pool machine at once, before single failures are given out.
+- 2026-12-28 22:26 pm: user's decision: both 128-core boxes go. i-02654fcefdec8f109 is deleted already. i-07551972fe8713faa: the PM destroys it with `box.sh destroy`, without asking again, only after BOTH (1) batch 290 is pushed and (2) the split full test ran green in the pool; first save what is needed from its disk (POOL.md, point 4). Until then keep it.
+- 2026-12-28 22:39 pm: pool: i-0f210427d64a994ef taken down 22:38 (`down` works, no replacement started). In use: i-037820be35d4244ed (batch 290), i-0482c093373cffc28 (split full test). Day total 1.33 USD.
+- 2026-12-28 22:42 pm: pool: i-0800b48b1ccab121b up 22:41 for the T0599 fix (batch 290).
+- 2026-12-28 22:54 pm: pool: i-0800b48b1ccab121b down.
+- 2026-12-28 23:18 pm: the user approved: the full test of batch 290 runs split in the pool instead of on the 128-core box, once the trial of pool-merge.sh is green as a whole; if batch 290 is green there, push. If the trial's Oracle is not green, the 128-core box is used as approved before.

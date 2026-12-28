@@ -1,8 +1,8 @@
-// PreToolUse hook for Bash and PowerShell (.claude/settings.json): the few rules of .claude/rules without exceptions.
-//   1. No cargo or rustc on this workstation; the EC2 box compiles (rules/build-ec2.md).
-//   2. The private folder at the root of drive C stays untouched (rules/workflow.md); for the file
+// PreToolUse hook for Bash (.claude/settings.json): the few rules of .claude/rules without exceptions.
+//   1. The private folder at the root of drive C stays untouched (rules/workflow.md); for the file
 //      tools the deny rules in settings.json do this.
-//   3. Only the PM, never a subagent, starts, stops or destroys the EC2 box; destroying asks the user.
+//   2. Only the PM, never a subagent, starts, stops or destroys the EC2 box; destroying asks the user.
+// Local builds are allowed on the development machine (user, 2026-12-28: "本地可编译").
 // Test: node --test .claude/hooks/guard.test.mjs
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -65,9 +65,6 @@ export function decide(input) {
     return ["deny", "This folder is private: never list, size, read or delete it. Leave it out of scans with -not -path '*--BUNNY--*' (.claude/rules/workflow.md)."];
   }
   for (const { program, args: rest } of found) {
-    if (["cargo", "rustc", "rustdoc"].includes(program)) {
-      return ["deny", "No local builds: run this on the EC2 box with ec2.sh or box.sh run (skill ec2). If the box is down, stop and report it."];
-    }
     const box = program === "box.sh" ? rest[0] : rest[0]?.endsWith("box.sh") && /^(?:ba)?sh$/.test(program) ? rest[1] : null;
     if (box && ["up", "down", "destroy"].includes(box)) {
       if (input.agent_id) return ["deny", `Only the PM runs box.sh ${box}. Report to the PM instead.`];
