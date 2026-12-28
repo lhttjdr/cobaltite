@@ -2,13 +2,13 @@
 id: T1038
 title: Micro Focus classes: run refuses TYPE C::N and C::T(2)
 short: MF 类：带 TYPE 或下标的静态项
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1038-type-static
+branch: t1038-type-static
 depends: [T1032]
 claims: [crates/cobaltite-ir, crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ GUID-CF8F85BD allows TYPE C::N and a subscripted C::T(2); run refuses both. Also
 ## Log
 
 ## Time
+
+- 2026-12-29 08:16 → (open) runtime-engineer
 
 ## Result
 

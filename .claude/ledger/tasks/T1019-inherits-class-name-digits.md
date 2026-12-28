@@ -51,11 +51,17 @@ Graph (design/cases/dataflow.tsv):
 | DFL-517 | `SELF::N` of an item, no property method | no invocation: only the own write |
 | DFL-518 | PROPERTY-ID with GETTER (GUID-DC9A6B61) | the statements of accessors are not in the graph: the `Program` of the property has `accessor` in `unknown` |
 | DFL-519 | `OB::Pq`, a name which the file does not have | it may be a property method, which can invoke a method here: both writes |
+| DFL-520 | JSON_TABLE with the column COL1 (SQL Language Reference 12.1, p. 7-154) | `READS` of TAB1 and TAB1.DOC, none of a column COL1 |
+| DFL-521 | a program named DFL521-RECURSIVE, which calls a program outside the file (HRLHLHPDFX02) | no `next-call` |
+| DFL-522 | the same with the phrase RECURSIVE | `next-call` |
+| DFL-523 | `MOVE 3 TO T(1)::E(2)` between a write and a read of N (MINrWe_o30Xc_kMAiR6GUg, VC 10.0) | no invocation: only the own write of N reaches the read |
+| DFL-524 | `SELF::N` read and written (GUID-AD6B1202) | `USES` of N, read and write; `defect` in T1019, `ok` since T1026 |
+| DFL-525 | `MOVE 3 TO T(1)::E(2)` (MINrWe_o30Xc_kMAiR6GUg) | only E is written, not T; `defect` in T1019, `ok` since T1026 |
 
 ## Log
 
 - Facts with the binary of main of 00:53, before the code: N1 to N6 give the wrong "is in the same source" in `check`, and `run` refuses them ("WITH DATA of DFL with DFL"), so valid programs are refused. Names without digits run (Par/Chi, Data-Par, P-INHERITS). The statements of GETTER are not in the graph.
-- Written before the code: DFL-514 to 522 and the tests of N1 to N13, of EIBCALEN2 and of the class in the message of INVOKED. Written after it: DFL-523 (subscripts after `::`, a fault of the T0981 code found on reading it), 524 and 525 (`defect`), and the test of the example in docs/using. DFL-520 to 525 are not in the table above, only in design/cases/dataflow.tsv.
+- Written before the code: DFL-514 to 522 and the tests of N1 to N13, of EIBCALEN2 and of the class in the message of INVOKED. Written after it: DFL-523 (subscripts after `::`, a fault of the T0981 code found on reading it), 524 and 525 (`defect`), and the test of the example in docs/using. The lines DFL-520 to 525 were put into the table above after the review.
 - DFL-518: the id of the method was corrected to `DFL518/CLASS-OBJECT/SHOW()` after a look at the output of the old binary; the expectation is the same.
 - Old binary: `SAV3 INHERITS FROM ACC2 WITH DATA` with ACC1 first in CLASS-CONTROL displays 1 (data of ACC1) in `run` and in the compiled program, without a message; with letters in place of the digits it displays 2. JSON_TABLE with the column COL1 gives `READS` of TAB1.COL1, with COLA none.
 - New code: only the syntax was checked (rustfmt). Not compiled, no test run.

@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: planned
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -42,13 +42,32 @@ Pages: Programmer's Guide 10.2 unless named. "M" = measured at Oracle Database F
 - C20 OpenESQL through ODBC: unchanged; floating point goes by its bytes already (to_odbc.rs); JUSTIFIED has no page | -
 - C21 SQLWARN(5) of UPDATE/DELETE without WHERE (point of T0906): settled as USQ115, PHV098, with 8.0 SQLWARN4 | 5-8, 8-9, E-66; 8.0.5, 9-25
 
+A NUMBER of 39 or 40 digits. "Oracle guarantees the portability of numbers with precision of up to 20 base-100 digits, which is equivalent to 39 or 40 decimal digits depending on the position of the decimal point" (SQL Language Reference 10.2, 2-10; the same in 19 and 23, ch. 2, NUMBER Data Type). 1/3 has 40 digits, 12/7 has 39, and so has nearly every AVG or division. Today run, compiled and Java refuse each of them: "is no NUMBER of Oracle (SQL Language Reference 23, 2-12)" (`oracle_number`, `oracleNumber`).
+- C22 `SELECT 1 / 3`, `12 / 7`, `-1 / 3`, `AVG(V)` INTO S9(4) COMP, S9(3)V9(4) COMP-3, S9(5)V99 DISPLAY: 0, 1, 0 and .3333, 1.7142, -.3333, and .33, 1.71, -.33: decimals beyond the item are cut, never rounded; 2/3 into V99 is .66 | 4-5, 4-6
+- C23 the same by FETCH, into a host table, from a cursor variable, RETURNING, OUT and IN OUT of a block, CALL ... INTO, a FETCH into a descriptor (DECIMAL, INTEGER) and an SQLDA: as C22 | 4-5, 10-12, 11-12
+- C24 into COMP-2 and COMP-1: the nearest binary number of all 40 digits, not of the first 38 | 4-5; M for 1/3
+- C25 a tie: 18014398509481986 + 1/POWER(10,23) (40 digits) into COMP-2 is 18014398509481988, the first 38 digits alone give ...984 | 4-5; to measure
+- C26 into PIC X(45) and VARCHAR: '.' and 40 digits (oci-4.txt: length 41); 12/7 '1.' and 38 digits; into X(8): refused as C17 | 4-8; M for the length, the text to measure
+- C27 1E30/3 into S9(18) COMP and S9(18) COMP-3: ORA-01455, ORA-01457, item as for other numbers too large; 1E125/3 into COMP-2: its nearest | 4-31, 8-24; to measure
+- C28 1E-20/3 (40 digits and an exponent, in the text of the client) into S9(4) COMP and V9(4) COMP-3: 0; into COMP-2: its nearest | 4-5
+- C29 a number with 40 digits compared again: `WHERE V = :D` with D fetched from it finds no row for COMP-3, as D has fewer digits | 4-5
+- C30 41 digits or more: no NUMBER, refused as today; an answer (`rows = [[...]]`) with 39 or 40 digits: as the database; with 41: refused | SQL Language Reference 10.2, 2-10
+- C31 through ODBC (`to_odbc.rs`): unchanged, more than 38 digits are refused with the text of that place (no page of Oracle speaks for it) | -
+- C32 the PL/SQL interpreter: a host variable OUT which gets 1/3 there: the same as with the database | PL/SQL Language Reference 19, NUMBER Data Type
+Proposed form: `Decimal` holds 38 digits (i128), so that `Value::Number` cannot have 40. `oracle_number` gives the number cut to 38 digits and beside it the one or two digits after them (`Value::Number(Decimal, rest)` or a `Value::Long` for these only). COMP, COMP-3 and DISPLAY need the cut one alone, as a host item has at most 38 digits and cutting twice is cutting once; COMP-1, COMP-2 and PIC X take the text with all digits. Java keeps the whole BigDecimal and cuts at the same place. Ruled out: rounding to 38 digits (2/3 would end in 7, and a number of nines would carry).
+docs: sqlca.md "Numbers" (three languages) says up to 38 digits: 40 from a database and in `rows`.
+
+Questions for the review: 1. the form above, a second field or a value of its own; 2. C25 is hardly met, but the first 38 digits alone would be a wrong value without a word: keep it?; 3. AVG and division are common, so C22 to C24 could go before the rest of the task, as a part of its own.
+
 Places in the code: put_row, set_host, set_external_host, give_as, host_text, without_decimals, number_as_characters, cut_refused of sql.rs; given.rs; column_define of sql/oracle.rs (DATE and RAW come as text); cobaltite_ir::undefined and native/src/undefined.rs for C06.
 
 ## Time
 - 2026-12-29 04:10 → 2026-12-29 04:14 procobol-engineer
+- 2026-12-29 08:16 (time counted in T0911)
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
+- 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
 
 ## Result
 

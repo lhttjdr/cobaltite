@@ -2,7 +2,7 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
@@ -12,7 +12,7 @@ claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crate
 size: M
 estimate_h: 5
 progress: 95
-actual_min: 349
+actual_min: 360
 commits: [20344cbcb, dcd85443f, debdb8dad, 0845060c4, 369fc56a9]
 ---
 
@@ -53,6 +53,7 @@ Also answers without a database
 ## Time
 - 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
 - 2026-12-29 04:16 → 2026-12-29 07:59 procobol-engineer (223 min, much of it waiting for loaded machines)
+- 2026-12-29 08:05 → 2026-12-29 08:16 procobol-engineer (11 min, review 2, without a machine; the first part of T0912 is in it)
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
@@ -62,6 +63,15 @@ Also answers without a database
 - 2026-12-29 03:52 main (batch 291) merged, all of it run again and green, dcd85443f. Database user T0911 dropped, probe folders removed
 - 2026-12-29 04:09 Precheck of debdb8dad ok (counts of the inventory corrected); new tests shown to fail on main
 - 2026-12-29 07:59 Round 2 done, main bdf588081 merged, 0845060c4 and 369fc56a9. All 78 Oracle tests green, precheck ok
+- 2026-12-29 08:16 Review 2, all points and the minor ones written, nothing built with cargo or run at a database, nothing committed: `~/.cobaltite/patches/batch294/t0911/t0911-review2-on-369fc56a9.patch` (also the work tree). Checked here only: javac of the runtime, rustfmt parses the Rust, `cobaltite check` of two of the new COBOL programs, the table (208 rows, 0 faults). See "To run after review 2".
+
+## To run after review 2
+Machine with Oracle; user of its own for the probe (`m1lib.py`/`ocilib.py` have T0911).
+1. Measurement `design/probes/procobol-sqlca/m8.py` > `oci-8.txt` (name it in the README of the probes and in PHV-203/204): FOR UPDATE, PREFETCH 0, 1, 2, 5, 0 to 7 fetches, COMMIT, ROLLBACK, COMMENT, 3 fetches; a savepoint; the text of ORA-01002 of a block against that of the fetch. Expected by 3-16: ORA-01002 at each fetch after the end. A row there means that the client contradicts 3-16: report it before anything is registered. The code gives ORA-01002 either way.
+2. `cargo check --locked --workspace --tests` (0 warnings).
+3. `-p cobaltite-cli --test oracle` with `--ignored`: `rows_which_an_open_fetches_ahead_14_26_5_13_usq121`, `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`, `the_units_of_plsql_which_a_program_makes_6_15_8_9`, `statements_on_a_closed_cursor_usq077`, the test with `failed_open` (texts over 32767 bytes, ORA-01461), `statements_of_pro_cobol`, `with_the_database_and_with_the_answers`, `in_java_with_the_database` (forupdate, hostcurs); then the whole suite once.
+4. `-p cobaltite-description`, `-p cobaltite-rules`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql`; `-p cobaltite-cli` docs and design tests (`docs_contents`, the case tables); `tools/dev/precheck.sh`.
+5. The new tests `untested`, `ahead1`, `mviewtable`, `sumfirst` on 369fc56a9: they must fail there.
 
 ## Result
 

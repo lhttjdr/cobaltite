@@ -2,7 +2,7 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1024-execute-other-connection
 branch: t1024-execute-other-connection
 depends: [T0933]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 0
+progress: 25
+actual_min: 9
 batch: 294
 ---
 
@@ -76,7 +77,7 @@ G = Pro*COBOL Programmer's Guide 10.2. All rows: run, compiled and Java alike, w
 - 2026-12-29 Search done and written into docs/evidence/README.md of the worktree (unstaged, over T0933's staged patch). Pages found online: ~/.cobaltite/patches/batch294/t1024/pages, for `reference/` with the code. Case table written; waits for its review.
 
 ## Time
-- 2026-12-29 08:08 → (open) docs-writer
+- 2026-12-29 08:08 → 08:16, docs-writer (with the correction of T0939 and T1028 between)
 
 ## Result
 

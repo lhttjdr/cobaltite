@@ -4,7 +4,7 @@ title: Audit of finished work - OpenTP1 and OpenESQL
 short: 补查：OpenTP1、OpenESQL
 state: running
 priority: high
-owner: runtime-engineer
+owner: procobol-engineer
 worktree: ../koopa-rs-t0901-audit-opentp1-openesql
 branch: t0901-audit-opentp1-openesql
 depends: []
@@ -21,6 +21,9 @@ updated: 2026-12-29
 One area of the audit; how: tasks/T0872-audit-other-areas.md ("How an audit is done"). Defects are noted, not corrected; the PM makes the tasks.
 
 Area: OpenTP1 calls with their status codes over a transaction; OpenESQL statements, options and SQLCA.
+
+## Time
+- 2026-12-29 08:16 → (open) procobol-engineer
 
 ## Cases
 
