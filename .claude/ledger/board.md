@@ -1,4 +1,4 @@
-# Board (updated 2026-12-28 22:21)
+# Board (updated 2026-12-28 22:22)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 477/498 merged, 1 active, 6 blocked | 96% of 717.1 h | 312.3 | 30.3 h | see 进度 | 0 without estimate |
+| High priority | 477/499 merged, 1 active, 6 blocked | 96% of 718.1 h | 312.3 | 31.3 h | see 进度 | 0 without estimate |
 | Medium priority | 139/232 merged, 2 active, 2 blocked | 56% of 304.4 h | 82.8 | 132.7 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
@@ -37,6 +37,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | planned | 0% | T0690 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | planned | 0% | T0690, T0850 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | planned | 0% | T0707 |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | planned | 0% | T0844 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -107,7 +108,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 22:21)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 22:22)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

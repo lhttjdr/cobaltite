@@ -1,0 +1,30 @@
+---
+id: T0859
+title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
+state: planned
+priority: high
+owner: runtime-engineer
+size: M
+estimate_h: 1.0
+actual_min: 0
+progress: 0
+depends: [T0844]
+claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
+---
+
+## Brief
+
+Wrong result (old record, status 00), in Rust and Java alike; found by reading in the review of c9dda8ef3, not run yet. F and G are two SELECTs of one relative or indexed file; run 2 opens it I-O with LOCK MODE AUTOMATIC and does a REWRITE.
+
+- Case A: OPEN INPUT G (no SHARING), OPEN INPUT SHARING WITH ALL OTHER F, CLOSE G; after the REWRITE of run 2, READ F gives the old record. G made the records without a ledger and F joins them without setting one up (KeyedFile.java `load`: `other == null && kept.ledger == null`; keyed.rs:1606-1618, only for a new store).
+- Case B: open F, open G, close F, reopen F, close G, then run 2 as above. F's ledger points at the removed side file, run 2 writes a new one.
+
+First show both with failing tests in two_runs.rs (run, compiled, Java), with the manual page that says what a reader sees; then fix both sides. No data loss seen: the changes stay in the side file.
+
+## Time
+
+## Log
+
+- 2026-12-28 22:22 pm: created from the review of c9dda8ef3 (batch 290). Not part of batch 290.
+
+## Result
