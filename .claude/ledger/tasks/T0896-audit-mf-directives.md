@@ -2,7 +2,7 @@
 id: T0896
 title: Audit of finished work - Micro Focus directives
 short: 补查：MF 指令
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0896-audit-mf-directives
@@ -80,6 +80,11 @@ Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, com
 | 24 | MDR-342 | NOBOUND with BOUNDOPT: the subscript 102 of 50 stops the run (as 11) | element 2 | HRCDRHCDIR1I |
 | 25 | MDR-353, 354 | silent: NOKEYCHECK, READ and START by a key which the file does not have give 00 | 39 | HRCDRHCDIR3Z |
 | 26 | MDR-337, 338 | COMP-6"1", and COMP-6"2" with a sign (as 12) | rows | HRCDRHCDIR21 |
+| 27 | MDR-149 | refused: `BINLIT"NUMERIC"`, the default: MOVE B"101" to a number | 005 | GUID-9B910ADC |
+| 28 | MDR-314 | refused: ACUSYNC, the length of a group with COMP-2 SYNC (message: 13) | 24 | GUID-363C40C7 |
+| 29 | MDR-146, 147 | refused: CURRENT-DATE as DDMMYY, and MMDDYY by default | rows | HRCDRHCDIR2C |
+
+27 to 29: no task yet.
 
 20 to 24 and 26: T0968 (24 with 11). 25: T0967 (with 4).
 
@@ -90,6 +95,7 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 - 2026-12-29 04:32 → 05:15 runtime-engineer (first part, without a machine)
 - 2026-12-29 05:15 → 06:16 runtime-engineer (evidence search, driver, all three ways)
 - 2026-12-29 06:20 → 06:45 runtime-engineer (rows after review 1)
+- 2026-12-29 06:58 → 07:06 runtime-engineer (rows after review 2, without a machine)
 
 ## Log
 
@@ -98,6 +104,10 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 - 06:16 a36ddafa9 on 3f53c385f (batch292): directive_cases 1/1 (331 programs, run, compiled, Java; nothing skipped), design_cases 4/4, precheck ok (261 s).
 
 - 06:42 3140a204a: the rows after review 1 (points 1 to 9). directive_cases 1/1 (354 programs, run, compiled, Java; nothing skipped), design_cases 4/4, manual_pages 3/3, docs_contents 3/3.
+
+- 07:06 after review 2, points 1 to 8, not committed, not run on a machine: 281 to 284 with a DBCS level and an encoding (282 to 284 are now ok), 146, 147, 149, 314 defect, 169 with DISPLAY"CONSOLE", 250 with NOBOUNDOPT, 347, 349, 351 from NOTRUNC, sources of 289, 307, 339, a text to look for in every `stops`, the reason of each `no`. Driver: `encoding`, `told-java`, `environment` needs `=`, `stops` needs `told`.
+- Tried with `run` of target/debug (older than the branch): 347 of 354 as the rows say; six others need the code of T0967, 341 passed on the machine before. Compiled and Java: not tried; the texts of `told` there come from reading.
+- To commit apart from T0967: `git apply --cached /tmp/claude-1000/s/124976812947/scratchpad/t0896/t0896-review2.patch` on 3140a204a, tested in a checkout of its own (directive_cases, design_cases, manual_pages, docs_contents, precheck). The working tree has the same with the rows of T0967. The patch is in a temporary folder: a restart can clear it.
 
 ## Result
 

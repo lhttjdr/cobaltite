@@ -53,3 +53,6 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 - FORMAT of the graph stays 21: T0959 (refused_options) and this add to the shape; by the comment at FORMAT it rises once for the batch. Decision of the PM. Base layers are parsed again anyway, as the key has the hash of the executable.
 - T0959 changes crates/cobaltite-graph/src/lib.rs too, at another place (program()).
 - 2026-12-29 06:56 pm: refused options are done in T0959 (refused_options of each Program in the manifest, uncommitted). T0999 does the warnings of reading and preprocessing only, and follows that form.
+
+## Decisions (pm, 2026-12-29 07:06)
+1. A source that cannot be parsed keeps the programs before the bad place in the graph, with the error and `incomplete: true` at the unit: a reader of the graph sees what is known and that it is not all. 2. FORMAT is 22 once for T0879, T0959 and T0999; the first one merged raises it, the text for 22 names all three.

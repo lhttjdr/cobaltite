@@ -21,7 +21,7 @@ BINARY SEQUENTIAL is valid and refused (FILES-343). RECORD DELIMITER IS LINE-SEQ
 
 ## Cases
 
-BINARY SEQUENTIAL only; the half of RECORD DELIMITER waits for the research. Written from the pages, no code yet. All ways share the IR (`files.rs`, `organizationClause`), so run, compiled and Java change together. Every row gets a program in `file_cases.txt` and a row in `design/cases/files.tsv`.
+BINARY SEQUENTIAL (1 to 23) and RECORD DELIMITER (24 to 40). Written from the pages and the decisions of the PM, no code yet. All ways share the IR (`files.rs`, `organizationClause`), so run, compiled and Java change together. Every row gets a program in `file_cases.txt` and a row in `design/cases/files.tsv`.
 
 What the pages say:
 
@@ -33,13 +33,14 @@ What the pages say:
 | 1 | `ORGANIZATION IS BINARY SEQUENTIAL`; without IS | record sequential: `ab  c   ` without line ends | HRLHLHDRMF01U904; HRLHLHDRMF02IMG | refused (FILES-343) |
 | 2 | `BINARY SEQUENTIAL` without ORGANIZATION | the same | HRLHLHPDF206IMG (6.0 on, drawn); before it as the grammar takes it | refused |
 | 3 | releases: `MF:COBOL-3.2`, `MF:OC-4.1`, `MF:SX-4.0-SP2`, `MF:VC-2.1`, `MF:VC-5.0`, `MF:VC-6.0`, `MF` | the same in all | compatibility-guide-102 (since 2.0); HRLHLHDRMF01U904 | refused |
-| 4 | `MF:LEVEL-1` to `LEVEL-9` | to decide: the book gives version 2.0, not the level which it is; the grammar takes it at each | compatibility-guide-102 | refused |
+| 4a | `MF:LEVEL-1` to `LEVEL-3` | refused before anything runs: it came with language level 2.0 (COBOL/2 1.0), and level 3 ends with 1.5 | compatibility-guide-102, -84, -85; language-reference-81 | refused |
+| 4b | `MF:LEVEL-4` to `LEVEL-9` | decided: refused, as no book of these levels is at hand. New evidence for running it as 1, see "To confirm" | as 4a | refused |
 | 5 | `RM"ANSI"` with BINARY SEQUENTIAL | line sequential | HRLHLHDRMF01U904 | refused |
 | 6 | `RM"ANSI"` with SEQUENTIAL and without ORGANIZATION | record sequential, unchanged | HRLHLHDRMF01U904; HRCDRHCDIR5R | runs |
 | 7 | `RM` with BINARY SEQUENTIAL | record sequential | compatibility-guide-102; HRLHLHDRMF01U904 | refused |
 | 8 | `RM` with SEQUENTIAL and without ORGANIZATION | line sequential, unchanged | HRCDRHCDIR5R; compatibility-guide-102 | runs |
 | 9 | `SEQUENTIAL"LINE"` without RM, with BINARY SEQUENTIAL | record sequential, as 7 | compatibility-guide-102 with HRCDRHCDIR5R | refused |
-| 10 | `SEQUENTIAL"ADVANCING"` with BINARY SEQUENTIAL | open: record sequential by the same reading, but no page names the two together | fhdfed; HRCDRHCDIR5X | refused |
+| 10 | `SEQUENTIAL"ADVANCING"` with BINARY SEQUENTIAL | registered point (new code): refused by default and with `measured` (no source); `unguaranteed`: record sequential, with a warning | no page names the two together; searched: fhdfed, HRCDRHCDIR5X, compatibility-guide-102, HRLHLHDRMF01U904 | refused |
 | 11 | `SEQUENTIAL"RECORD"` | as 1 | HRCDRHCDIR5X | refused |
 | 12 | `SEQUENTIAL"ANSI"` | the directive stays refused | HRCDRHCDIR5X | refused |
 | 13 | order: `RM"ANSI" NORM`, `RM RM"ANSI"`, `RM"ANSI" SEQUENTIAL"RECORD"` | as 1; as 5; as 5, as the rule names RM"ANSI" and not the directive which it sets | HRLHLHDRMF01U904; HRCDRHCDIR5R | refused |
@@ -53,15 +54,40 @@ What the pages say:
 | 21 | GnuCOBOL | as SEQUENTIAL, unchanged | cobc 3.2 (FILES-342) | runs |
 | 22 | IBM, ISO | unknown to the grammar, unchanged | grammar | refused |
 | 23 | `check`, `check --for run`, graph (organization of the file), FLAG and strict mode | graph names the organization; the `known:` lines of the two specs stay | HRLHLHPDF206IMG, HRLHLHDRMF02IMG | to look at (`cobaltite-graph/src/data.rs:242`) |
-| 24 | RECORD DELIMITER BINARY-SEQUENTIAL or LINE-SEQUENTIAL with BINARY SEQUENTIAL | waits for the research | HRLHLHPDF209; GUID-C343BC7C | ignored |
+| 24 | RECORD DELIMITER with any name, `MF:LEVEL-1` to `MF:VC-3.0` | no effect | "documentary only": HRLHLHPDF209 (2.1 to 3.0), lhpdf209, lrpdf2 | runs so |
+| 25 | from `MF:VC-4.0` on: LINE-SEQUENTIAL with ORGANIZATION SEQUENTIAL, with and without IS | registered point (new code): refused by default and with `measured`; `unguaranteed`: no effect, as today, with a warning | HRLHLHPDF209 (4.0 to 11.0) against GUID-DE0AF376 | ignored without a word |
+| 26 | the same without ORGANIZATION | the same point | as 25 | ignored without a word |
+| 27 | the release before and the first: `MF:VC-3.0` and `MF:VC-4.0`; `MF`, `MF:VC-12.0`, `MF:LEVEL-19` | no effect; from 4.0 on the point | HRLHLHPDF209 of 3.0 and 4.0 | ignored |
+| 28 | LINE-SEQUENTIAL with ORGANIZATION LINE SEQUENTIAL | line sequential, no point | both readings the same | runs |
+| 29 | LINE-SEQUENTIAL where a directive makes the file line sequential (`RM`, `SEQUENTIAL"LINE"`; `RM"ANSI"` with BINARY SEQUENTIAL) | line sequential, no point | both readings the same | runs; the last refused |
+| 30 | LINE-SEQUENTIAL with RECORD SEQUENTIAL or BINARY SEQUENTIAL, from 4.0 on | record sequential, no point: in format 1 only BINARY-SEQUENTIAL is more than documentary (our reading) | HRLHLHPDF209; GUID-DE0AF376 | runs; BINARY refused |
+| 31 | LINE-SEQUENTIAL with `SEQUENTIAL"ADVANCING"`, from 4.0 on | the point of 25 | as 25 | ignored |
+| 32 | BINARY-SEQUENTIAL with SEQUENTIAL, RECORD or BINARY SEQUENTIAL, or none, where the file is record sequential | record sequential, no point | both readings the same | runs; BINARY refused |
+| 33 | BINARY-SEQUENTIAL with SEQUENTIAL or none under `RM` or `SEQUENTIAL"LINE"`, from 4.0 on | the same contradiction, so the point of 25 (not named in the decision) | as 25 | line sequential, the clause ignored |
+| 34 | BINARY-SEQUENTIAL with LINE SEQUENTIAL | line sequential, no point: in format 2 only LINE-SEQUENTIAL is more than documentary (our reading) | HRLHLHPDF209 | runs |
+| 35 | STANDARD-1, another or a misspelt name | no effect at each release | HRLHLHPDF209; GUID-C343BC7C | runs |
+| 36 | RECORD DELIMITER of a relative, indexed or sort file | as today, to look at in the grammar; no effect if taken | HRLHLHPDF209 | to look at |
+| 37 | `DIALECT"RM"` | the directive stays refused, so COBCH1773 is not reached | HRCDRHCDIR2P; GUID-C343BC7C, GUID-6B4CFA02 | refused |
+| 38 | the point in a program which never opens the file; two such files | refused before anything runs; each file is named | rule of the project | ignored |
+| 39 | GnuCOBOL: LINE-SEQUENTIAL makes the file line sequential | unchanged | cobc 3.2 | runs |
+| 40 | other dialects | unchanged | their grammar | runs |
 
-Programs which run today and change: none by rows 1 to 23, as BINARY SEQUENTIAL is refused for Micro Focus everywhere.
+Programs which run today and change:
 
-To decide: row 4 (accept at each level, or find the level of version 2.0) and row 10 (record sequential, or a registered point).
+- by BINARY SEQUENTIAL (1 to 23): none, as it is refused for Micro Focus everywhere;
+- by RECORD DELIMITER (25 to 27, 31, 33): programs at 4.0 and later, so also at plain `MF`, stop by default. The guide (en, zh, ja) needs a tested example: write the kind of file in ORGANIZATION and take the clause out, or `--unspecified <code>=unguaranteed`.
+
+Docs to correct with it: `national-dbcs.md:655` (en, zh, ja), "Only for GnuCOBOL ... makes a file LINE SEQUENTIAL".
+
+To confirm by the PM:
+
+- 4b: a book does date it. compatibility-guide-102 has BINARY SEQUENTIAL from language level 2.0, which compatibility-guide-84 and -85 give as COBOL/2 1.0; language-reference-81 has MF(4) as COBOL/2 1.1, language level 2.1. So levels 4 to 9 have it and 1 to 3 do not. The message "no book of these levels is at hand" would not be true. Proposed: run at 4 to 9.
+- 33: the same point for BINARY-SEQUENTIAL where a directive makes the file line sequential.
 
 ## Log
 - 07:04 research done, commit 45f639019 in t0997-mf-research (worktree koopa-rs-t0997-mf-research). Not implemented.
-- 2026-12-29: case table of BINARY SEQUENTIAL written (runtime-engineer); compatibility-guide-102 settles plain RM.
+- 2026-12-29 07:05: case table of BINARY SEQUENTIAL written (runtime-engineer); compatibility-guide-102 settles plain RM.
+- 2026-12-29 07:06: table completed with the decisions and the research; rows 4b and 33 to confirm.
 
 ## Time
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
@@ -77,3 +103,6 @@ Research of the second half (docs/evidence/micro-focus.md#mf-record-delimiter), 
 
 ## Decisions (pm, 2026-12-29 07:05)
 Row 4: at levels 1 to 9 BINARY SEQUENTIAL is refused, the message says that no book of these levels is at hand. Row 10 (with SEQUENTIAL"ADVANCING"): a registered point. RECORD DELIMITER IS LINE-SEQUENTIAL: by release as in Result; from 4.0 on without DIALECT"RM" a registered point.
+
+## Confirmed (pm, 2026-12-29 07:06)
+Row 4: runs at levels 4 to 9 (compatibility-guide-102, language-reference-81), refused at 1 to 3. Row 33: the same registered point as RECORD DELIMITER IS LINE-SEQUENTIAL.
