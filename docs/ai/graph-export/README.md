@@ -473,8 +473,8 @@ How the edges are made:
     INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
     the earlier one, not an element of a table nor a part by reference modification. PERFORM VARYING ends those of its
     item with FROM and after each round; with AFTER only those of the item which changes in each round, and only after a
-    round. An `EXEC SQL`
-    statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
+    round. Without AFTER, the test of the PERFORM statement itself still gets the writes before FROM; the body of the
+    loop and what follows do not. Such an edge is one too many: the value is not really read. An `EXEC SQL` statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
     so what was in it before stays a possible source.
