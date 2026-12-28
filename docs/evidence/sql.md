@@ -1034,6 +1034,22 @@ No SQL Reference of Oracle has the predicate, up to 26ai (G57157-02, July 30, 20
   - Bing, in English and Chinese: only pages on other subjects.
   - Google (429) and DuckDuckGo asked for a check, which was not passed.
 
+<a id="procobol-units-of-plsql"></a>
+
+## Pro\*COBOL: units of PL/SQL made by CREATE, and their last semicolon
+
+A unit which ends with `END` needs the semicolon after it, or the database makes it invalid with ORA-24344. The guide does not tell what goes to the database, so it is measured on Oracle Database Free 23.26.4, in AL32UTF8 and in JA16SJIS, by ODPI-C and JDBC.
+
+| Unit | With the last semicolon | Without it |
+| --- | --- | --- |
+| PROCEDURE, FUNCTION, PACKAGE, PACKAGE BODY, TYPE BODY, TRIGGER with a block | VALID | INVALID |
+| TYPE | VALID | VALID |
+| TRIGGER with CALL | INVALID | VALID |
+
+- **The warning**: ODPI-C gives ORA-24344 as the last warning of the connection, JDBC an `SQLWarning` of the statement (Database Error Messages 19: "success with compilation error"). `ALTER ... COMPILE` and `CREATE FORCE VIEW` give it too. Pro\*COBOL tells it in SQLWARN5 (Programmer's Guide 10.2, 8-9), with "The failure generates a warning, not an error" (6-16).
+- **No commit**: a cursor FOR UPDATE is fetched from after ALTER SESSION, SET ROLE, EXPLAIN PLAN and CREATE PRIVATE TEMPORARY TABLE; after COMMENT and ALTER TABLE it is ORA-01002 (SQL Language Reference 19, ch. 10).
+- **Tests**: `the_units_of_plsql_which_a_program_makes_6_15_8_9` (cobaltite-cli, run, compiled and Java, both databases), `the_statements_which_commit_by_themselves_2_1_3_11` (cobaltite-interp).
+
 <a id="procobol-raw-bind-of-a-block-t0526"></a>
 
 ## Pro\*COBOL: the size of a bind of a block against the size of its host variable

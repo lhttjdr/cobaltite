@@ -4017,8 +4017,29 @@ final class CobolSql {
         throw new CobolDescription.Why("is not known: the oldest Error Messages manual here is that of 8.0.5");
     }
 
-    /** `DEFINITIONS`: the first words of the data definition statements of Pro*COBOL. */
-    private static final List<String> DEFINITIONS = List.of("ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE", "DROP", "GRANT", "NOAUDIT", "RENAME", "REVOKE", "TRUNCATE");
+    /** `DEFINITIONS`: the first words of the data definition statements, which commit before and after themselves. */
+    private static final List<String> DEFINITIONS = List.of("ALTER", "ANALYZE", "ASSOCIATE", "AUDIT", "COMMENT", "CREATE", "DISASSOCIATE", "DROP",
+            "FLASHBACK", "GRANT", "NOAUDIT", "PURGE", "RENAME", "REVOKE", "TRUNCATE");
+
+    /**
+     * `definition`: the first word of the data definition statement of these words, which commits; null for any other statement, as ALTER
+     * SESSION and ALTER SYSTEM (SQL Language Reference 19, chapter 10), and CREATE PRIVATE TEMPORARY TABLE but with ON COMMIT PRESERVE
+     * DEFINITION (chapter 15, CREATE TABLE).
+     */
+    static String definition(List<String> words) {
+        if (words.isEmpty() || !DEFINITIONS.contains(words.get(0))) {
+            return null;
+        }
+        String of = words.get(0);
+        String next = words.size() > 1 ? words.get(1) : "";
+        if (of.equals("ALTER") && (next.equals("SESSION") || next.equals("SYSTEM"))) {
+            return null;
+        }
+        if (of.equals("CREATE") && next.equals("PRIVATE") && java.util.Collections.indexOfSubList(words, List.of("PRESERVE", "DEFINITION")) < 0) {
+            return null;
+        }
+        return of;
+    }
 
     /** `CHARSET_PAGES` */
     private static final String CHARSET_PAGES = "Pro*COBOL Programmer's Guide 12.2, 4-33, 4-34";
@@ -4806,6 +4827,8 @@ final class CobolSql {
         /** The handle of the runtime context of the statement, 0 for the default one (`Executing::context`). */
         long context;
         boolean truncated;
+        /** `Executing::by_database`: the values of the statement come from the database, not from an answer of the description. */
+        boolean byDatabase;
         String parsed;
         boolean cutsAtNull;
         OpenEsqlOptions detectsDates;
@@ -6091,8 +6114,9 @@ final class CobolSql {
             sourceBytesKept(s);
             textInNlsLang(s);
             if (s.oracle != null) {
-                List<String> w = CobolDescription.words(s.text);
-                boolean commits = !w.isEmpty() && (w.get(0).equals("COMMIT") && !w.contains("FORCE") || DEFINITIONS.contains(w.get(0)));
+                boolean dynamicText = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
+                List<String> w = CobolDescription.words(!dynamicText ? s.text : other == null ? "" : other);
+                boolean commits = !w.isEmpty() && w.get(0).equals("COMMIT") && !w.contains("FORCE") || definition(w) != null;
                 if (commits) {
                     beforeCommit(s);
                 }
@@ -6110,6 +6134,7 @@ final class CobolSql {
             }
             String[] setting = dateSetting(s);
             Result2 result = answered(s, other, values);
+            byDatabase = result.ending.fromDatabase;
             if (s.refusedByDatabase != null && result.ending.code >= 0) {
                 int code = result.ending.code;
                 String from = "SQL Language Reference 23, CREATE VIEW and DELETE";
@@ -6239,7 +6264,7 @@ final class CobolSql {
                 lockMayBeHeld();
             }
             String first = what.isEmpty() ? "" : what.get(0);
-            String definition = s.oracle != null && DEFINITIONS.contains(first) ? first : null;
+            String definition = s.oracle != null ? definition(what) : null;
             String endedBy;
             if (definition != null) {
                 endedBy = definition;
@@ -8447,7 +8472,7 @@ final class CobolSql {
                         }
                         boolean changes = List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(first);
                         long n = db.execute(t, given);
-                        return changes ? changed(first, n, nothingFound, mode) : done(null);
+                        return changes ? changed(first, n, nothingFound, mode) : compiled(db, done(null));
                     }
                     case "Call" -> {
                         CobolDescription.Pair<String, List<String>> bound = CobolDatabase.bound(callText);
@@ -8638,7 +8663,7 @@ final class CobolSql {
                         if (!isPlsqlBlock(t)) {
                             List<String> tw = CobolDescription.words(t);
                             String f = tw.isEmpty() ? "" : tw.get(0);
-                            return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : done(null);
+                            return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : compiled(db, done(null));
                         }
                         return ofDatabase(null, sets(reads, b.second, binds, given, hosts), new CobolDescription.Ending());
                     }
@@ -8883,6 +8908,18 @@ final class CobolSql {
             return ofDatabase(null, new ArrayList<>(), ending(0, null, null, n));
         }
 
+        /**
+         * `compiled`: the answer `a` to a statement which may have made a unit of PL/SQL: where that does not compile, SQLWARN5 and SQLSTATE
+         * 01000 (Pro*COBOL Programmer's Guide 10.2, 6-16, 8-8, 8-9, Table 8-4).
+         */
+        private static CobolDescription.Answer compiled(CobolDatabase.Database db, CobolDescription.Answer a) {
+            if (db.compiledWithErrors()) {
+                a.ending.warnings.add(5);
+                a.ending.state = "01000";
+            }
+            return a;
+        }
+
         /** `changed`: UPDATE and DELETE of no rows are NOT FOUND (8-7, 8-15); INSERT of no rows is +100 with MODE=ANSI (8-7). */
         private static CobolDescription.Answer changed(String first, long n, int notFound, String mode) {
             CobolDescription.Answer a = done(n);
@@ -8964,7 +9001,7 @@ final class CobolSql {
 
         /** The text for the database, and for each of its bind variables which host variable (or value of USING) it is. */
         private static CobolDescription.Pair<String, List<Integer>> toBind(String text, boolean isDynamic, List<CobolDatabase.Bind> binds, List<Host> hosts) {
-            CobolDescription.Pair<String, List<String>> b = CobolDatabase.bound(text);
+            CobolDescription.Pair<String, List<String>> b = isDynamic ? CobolDatabase.boundDynamic(text) : CobolDatabase.bound(text);
             List<Integer> at = new ArrayList<>();
             if (isDynamic) {
                 if (b.second.size() != binds.size()) {
@@ -10177,7 +10214,7 @@ final class CobolSql {
             OracleSqlda d = s.intoOracle;
             long room = sqldaRoom(d);
             if (row.size() != room) {
-                throw wrong("a row in the description of the input has " + row.size() + " values, but SQLDNUM is " + room + ": " + shortly(s.text));
+                throw wrong("a row of " + giver() + " has " + row.size() + " values, but SQLDNUM is " + room + ": " + shortly(s.text));
             }
             long nRow = occurrence == null ? 1 : occurrence;
             for (long j = 1; j <= room; j++) {
@@ -10436,7 +10473,7 @@ final class CobolSql {
         /** `Executing::put_row`: puts a row into the host variables; false if Pro*COBOL stops at a NULL without an indicator. */
         boolean putRow(Sql s, Long occurrence, List<CobolDescription.Cell> row) {
             if (row.size() != s.into.size()) {
-                throw wrong("a row in the description of the input has " + row.size() + " values, but there are " + s.into.size() + " host variables: " + shortly(s.text));
+                throw wrong("a row of " + giver() + " has " + row.size() + " values, but there are " + s.into.size() + " host variables: " + shortly(s.text));
             }
             for (int k = 0; k < row.size(); k++) {
                 Host h0 = s.into.get(k);
@@ -10756,6 +10793,11 @@ final class CobolSql {
             noted(d);
         }
 
+        /** `Executing::giver`: what gives the values of the statement, for the messages about them. */
+        private String giver() {
+            return byDatabase ? "the database" : "the description of the input";
+        }
+
         /** `Executing::cut_refused`: where a value longer than its host variable, or its buffer of Method 4, is refused instead of cut. */
         void cutRefused(Sql s, String name, boolean hasIndicator, OracleOptions o, String t, int size, String unit, boolean isTable, boolean fromBlock) {
             // Of a RAW: the guides tell only of a "truncated string value" that a block cuts it (Pro*COBOL Programmer's Guide 26, 6.1.3.2
@@ -10766,12 +10808,12 @@ final class CobolSql {
                         + "but not of a RAW: " + shortly(s.text));
             }
             if (!hasIndicator && isTable && !o.dbms.equals("Native")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
+                throw wrong("not supported: " + giver() + " has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: with DBMS=V7 "
                         + "or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on "
                         + "10-6 that it stops a host table without an indicator table with ORA-01406: " + shortly(s.text));
             }
             if (!hasIndicator && o.dbms.equals("Native") && o.mode.equals("Oracle")) {
-                throw wrong("not supported: the description of the input has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: the "
+                throw wrong("not supported: " + giver() + " has " + debug(t) + " for " + name + ", which has " + size + " " + unit + " and no indicator: the "
                         + "Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: " + shortly(s.text));
             }
         }
@@ -12334,7 +12376,7 @@ final class CobolSql {
                 List<CobolDescription.Cell> row = rows.get(i);
                 long at = array != null ? i + 1 : 1;
                 if (row.size() != area.count) {
-                    throw wrong("a row in the description of the input has " + row.size() + " values, but the descriptor " + key.name() + " has COUNT " + area.count + ": " + shortly(s.text));
+                    throw wrong("a row of " + giver() + " has " + row.size() + " values, but the descriptor " + key.name() + " has COUNT " + area.count + ": " + shortly(s.text));
                 }
                 for (int j = 0; j < row.size(); j++) {
                     AnsiEntry entry = area.items.get(j);
@@ -14724,6 +14766,9 @@ final class CobolSql {
     }
 
     static Binds bindsOf(String text) {
+        if (CobolDatabase.makesTrigger(text)) {
+            return new Binds(new ArrayList<>(), new ArrayList<>(), false);
+        }
         int[] b = text.codePoints().toArray();
         List<CobolDatabase.RowPattern> patterns = CobolDatabase.rowPatterns(b);
         List<String> inputs = new ArrayList<>();

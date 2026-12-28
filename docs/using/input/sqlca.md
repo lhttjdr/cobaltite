@@ -32,7 +32,7 @@ In a compiled program bytes cannot be marked as not known, so a program which re
 
 ## Warnings and cut text
 
-An answer can set the flags SQLWARN2 to SQLWARN4 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
+An answer can set the flags SQLWARN2 to SQLWARN5 of the SQLCA (8-8, 8-9), which then set SQLWARN0:
 
 ```toml
 [[sql]]
@@ -41,7 +41,7 @@ rows = [[1500]]
 sqlwarn = [2]          # NULLs were left out of a group function
 ```
 
-- SQLWARN1 is set when a text is cut, and SQLWARN5 to 7 are not in use.
+- SQLWARN1 is set when a text is cut. SQLWARN5 is that of a [unit of PL/SQL which does not compile](sql.md), and SQLWARN6 and 7 are not in use.
 - `WHENEVER SQLWARNING` is for SQLWARN0 too, also with `sqlcode = 0` (8-11).
 - A text longer than its host variable is cut, with its length in the indicator; for `PIC N` and `PIC G` both count in characters (4-30).
 

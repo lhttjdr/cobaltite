@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, host_name_end, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{bound, bound_dynamic, host_name_end, literal_end, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -434,7 +434,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_dynamic = matches!(s.action, SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. })
             || matches!(s.action, SqlAction::Open { .. }) && self.program.cursor.is_some_and(|c| matches!(c.query, Query::Prepared(_)));
         let to_bind = |text: &str| -> Done<(String, Vec<usize>)> {
-            let (t, names) = bound(text).or_else(wrong)?;
+            let (t, names) = if is_dynamic { bound_dynamic(text) } else { bound(text) }.or_else(wrong)?;
             let at: Option<Vec<usize>> = match is_dynamic {
                 true => (names.len() == binds.len()).then(|| (0..names.len()).collect()),
                 false => names.iter().map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect(),
@@ -708,7 +708,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     given.push(Bind { value: Some(Chars::from(rowid.as_str())), kind: BindKind::Text, declared: 0 });
                 }
                 let changes = ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first);
-                db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { done(None) })
+                db.execute(&t, &mut given).map(|n| if changes { changed(first, n, nothing_found, mode) } else { compiled(db, done(None)) })
             }
             // A block of PL/SQL, or CALL, which gives back the values of its host variables. CALL
             // is the CALL of SQL, as it is (G E-9): with INTO, the value which the function returns
@@ -893,7 +893,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         let first = words(&t).into_iter().next().unwrap_or_default();
                         Ok(match ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&first.as_str()) {
                             true => changed(&first, n, nothing_found, mode),
-                            false => done(None),
+                            false => compiled(db, done(None)),
                         })
                     }
                     Ok(_) => Ok(Answer::of_database(None, sets(&reads, &at, &given)?, Ending::default())),
@@ -1439,6 +1439,17 @@ pub(super) fn variable_cursor(handle: u64) -> String {
 fn done(rows: Option<u64>) -> Answer {
     let rows = rows.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
     Answer::of_database(None, Vec::new(), Ending { rows, ..Ending::default() })
+}
+
+/// The answer `a` to a statement which may have made a unit of PL/SQL: where that does not compile,
+/// "Oracle9i generates a warning, not an error" (Pro*COBOL Programmer's Guide 10.2, 6-16), SQLWARN5 and
+/// with it SQLWARN0 (8-8, 8-9), and SQLSTATE has the class of a warning, 01000 (Table 8-4).
+fn compiled(db: &mut InText<'_>, mut a: Answer) -> Answer {
+    if db.db.compiled_with_errors() {
+        a.ending.warnings.push(5);
+        a.ending.state = Some("01000".into());
+    }
+    a
 }
 
 /// The text of a statement without `FOR :n` or `FOR n` before it, which tells how many elements

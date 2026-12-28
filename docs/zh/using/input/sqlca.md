@@ -34,7 +34,7 @@ ORACA=YES 时，每条语句之后填写 ORACA（8-17 至 8-21）；这时 ORACA
 
 ## 警告与截断的文本
 
-回答可以设置 SQLCA 的 SQLWARN2 到 SQLWARN4 标志（8-8、8-9），此时也设置 SQLWARN0：
+回答可以设置 SQLCA 的 SQLWARN2 到 SQLWARN5 标志（8-8、8-9），此时也设置 SQLWARN0：
 
 ```toml
 [[sql]]
@@ -43,7 +43,7 @@ rows = [[1500]]
 sqlwarn = [2]          # 组函数忽略了 NULL
 ```
 
-- 文本被截断时设置 SQLWARN1，SQLWARN5 到 7 已不再使用。
+- 文本被截断时设置 SQLWARN1。SQLWARN5 用于[编译不通过的 PL/SQL 单元](sql.md)，SQLWARN6 和 7 不使用。
 - `WHENEVER SQLWARNING` 也针对 SQLWARN0，即使 `sqlcode = 0`（8-11）。
 - 比宿主变量长的文本会被截断，其长度放入指示变量；对 `PIC N` 和 `PIC G`，两者都按字符计（4-30）。
 

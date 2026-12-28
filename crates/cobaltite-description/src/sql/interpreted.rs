@@ -1375,6 +1375,10 @@ impl Database for Interpreted {
         !database.eq_ignore_ascii_case(client)
     }
 
+    fn compiled_with_errors(&mut self) -> bool {
+        self.inner.as_mut().is_some_and(|inner| inner.compiled_with_errors())
+    }
+
     fn text_cut(&mut self) -> Option<(usize, u32)> {
         self.cut_taken.take()
     }

@@ -1224,14 +1224,14 @@ impl Ending {
                 Ok(n) => self.offset = Some(n),
                 Err(_) => return Err(("parse-offset must be 0 or more, the position of a character in the statement".into(), item.span())),
             },
-            // SQLWARN1 is set when a text is cut, which the rows tell; 5, 6 and 7 are no longer
-            // in use (8-8, 8-9).
+            // SQLWARN1 is set when a text is cut, which the rows tell; 6 and 7 are no longer in use, and 5 is
+            // for a stored subprogram which does not compile (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
             "sqlwarn" => {
-                let wrong = || ("sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]".to_string(), item.span());
+                let wrong = || ("sqlwarn must be a list of the numbers 2 to 5 of SQLWARN2 to SQLWARN5: [2]".to_string(), item.span());
                 let all = item.as_array().ok_or_else(wrong)?;
                 for n in all.iter() {
                     match n.as_integer() {
-                        Some(n @ 2..=4) if !self.warnings.contains(&(n as u8)) => self.warnings.push(n as u8),
+                        Some(n @ 2..=5) if !self.warnings.contains(&(n as u8)) => self.warnings.push(n as u8),
                         _ => return Err(wrong()),
                     }
                 }
