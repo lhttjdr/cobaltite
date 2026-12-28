@@ -1,6 +1,7 @@
 ---
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
+short: GIVING 部分引用
 state: running
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
@@ -89,6 +90,7 @@ In T0868, not here: rows 3/5/13 (usage of the item as the status of the run) and
 
 - 2026-12-29 00:29 grammar-engineer: case table stands (26 rows, measured on the current binary and with cobc 3.2). Larger than S: STOP RUN GIVING is not executed at all today, not only with reference modification. New estimate: 1.5 h left. Progress by the steps table, lowering, Java, native, tests.
 - 2026-12-29 00:44 grammar-engineer: the return of T0858 goes first, as a commit of its own. Reviewer's points and the dimension called / not called taken in (C1 to C11).
+- 2026-12-29 01:00 grammar-engineer: code, tests, docs (en, zh, ja) and design/cases/giving.tsv (30 rows) written; full run on the pool started (check, crates, Java, compiled, golden full). Found on the way: national items are refused for Micro Focus everywhere, so row 10 is a refusal; a redundant int cast in Java, corrected.
 
 ## Result
 

@@ -1,0 +1,31 @@
+---
+id: T0907
+title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
+short: PL/SQL 解释器连数据库
+state: planned
+priority: high
+owner: procobol-engineer
+worktree: 
+branch: 
+depends: [T0659, T0906]
+claims: []
+size: M
+estimate_h: 4
+actual_min: 0
+progress: 0
+updated: 2026-12-29
+---
+
+## Brief
+
+Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all with `plsql = "interpreter"` and `connect`. 5 and 8 leave wrong data in the database: first. Each is compared with `plsql = "database"` on Oracle Database Free. Also: messages of cobaltite-plsql contain ids of ledger tasks; take them out.
+
+## Cases
+
+## Log
+
+## Result
+
+## Added by the PM
+
+Open points 2 to 5 of T0659 (its Result): NULL host variable in USING IN OUT of a nested block; `:1 := SYSDATE` with NLS_LANG US7ASCII; national binds of a fixed size; a RAW still too long at the end of a block.

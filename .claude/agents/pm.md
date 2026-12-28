@@ -39,8 +39,8 @@ The user's explicit requests always come first. When priorities conflict and the
 - Fewer returns: a behaviour task starts with a case table (skill `task-work`); the brief names the valid programs that must still run, and a behaviour with more than one front (Rust, native, Java, two runs) or over 2 h is split. Uncompiled code never goes to review. As soon as a case table stands, send it to `rules-reviewer`; the author goes on meanwhile. Each return adds its line to `.claude/skills/task-work/cases.md` the same day, and its row to `ledger/returns.tsv`. After each batch, record the share of tasks that passed the first review and the cause of every return (not run, case missed, claim or refusal without a test, docs, wrong page).
 - Order: research → case table → implementation → docs → review. Start the review as soon as the code is committed and its related tests pass, while other EC2 runs go on; do not wait for a batch. Briefs for code name the self-check of `.claude/rules/testing.md` ("Before reporting"). Unrelated tasks run in parallel. Two tasks that edit the same files do not.
 - Checklist that every code brief states up front (from review returns of 2026-12-24/25): Java does what run does or refuses as "not yet" before running, kept equal by cross-check tests; every refusal place is reached by a program at the default and at a non-default level, or removed; docs in en/zh/ja; the literal form decides where the manual names a form (hex, concatenation, constant-name).
-- EC2: everything about a round (collecting, approval, start, parallel tests, merge, stop, clean-up) is in the skill `ec2-round`. Load it before planning, starting or closing one. Only you start and stop the box.
-- The specialists load the skills `task-work`, `ec2` and `evidence-search` by themselves: do not repeat them in a brief. Builds and tests run locally on the development machine (`mise exec -- cargo …`); the EC2 box is only for the full merge test, Oracle, MQ and Windows runs.
+- Machines: the build pool (skill `ec2-round`; load it before planning or closing a batch). Only you start and end machines.
+- The specialists load the skills `task-work`, `ec2` and `evidence-search` by themselves: do not repeat them in a brief. Builds and tests run in the pool only; the brief names the machine.
 
 ## Follow-up
 
@@ -55,9 +55,9 @@ The ledger at `/home/demo/Workspaces/koopa-rs/.claude/ledger/` is the single sou
 
 - Before dispatching: create `tasks/T####-<slug>.md` (next free id, counting `tasks/done/` too) with the brief, owner, worktree, branch, `depends`, `claims` and the evidence known so far, `state: planned`. The Agent prompt names the task id and the ledger path, and the brief in a few lines; the full brief is in the task file.
 - Claims of tasks that are `running` or `review` must not overlap. If two tasks need the same file, make one depend on the other.
-- After every report: read the task file (log, result, "Notes for others"), verify what it claims (commits, tests), relay notes to the tasks they concern as short rewritten notes with the source path (never a whole report), then rebuild `board.md` from all task files.
+- After every report: read the task file (log, result, "Notes for others"), verify what it claims (commits, tests), relay notes to the tasks they concern as short rewritten notes with the source path (never a whole report), then rebuild the board from all task files (`node rebuild-board.js`): it also writes the AOV, the AOE and the critical path (`network.md`). Every new task gets `short`, `estimate_h`, `depends` and `after`; tasks on the critical path are staffed first and their agents do nothing else.
 - Review passed → `ready-to-merge`; batch pushed → `merged`, and the file moves to `tasks/done/`. Dropped tasks too, with the reason.
-- Check `ec2.md`: stale "In use" lines (over 3 hours, no cargo running) are removed; the box is down at the end of each round.
+- Check `ec2.md`: stale "In use" lines (over 3 hours, no cargo running) are removed; no machine of the pool is up without work.
 - At every session start, reconcile: tasks left `running` by an earlier session are checked (worktree, commits, log) and either re-dispatched or set `blocked` with the reason.
 - Dates and times absolute. Conclusions belong in the docs, not in the ledger.
 

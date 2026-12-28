@@ -1,0 +1,33 @@
+---
+id: T0883
+title: Java - arguments are copied in and out instead of sharing storage
+short: Java 参数共用内存
+state: planned
+priority: high
+owner: java-engineer
+worktree: 
+branch: 
+depends: [T0882]
+claims: []
+size: L
+estimate_h: 4
+actual_min: 0
+progress: 0
+updated: 2026-12-29
+---
+
+## Brief
+
+Defects 3, 4, 5 and 7 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": program, output, expected result and page of each).
+
+- The cause is one: an argument BY REFERENCE is a copy which is stored back. Correct that and not each symptom; look at INVOKE and parameterized sections, which may use the same copy.
+- Done for a defect: its rows of design/cases/calls.tsv are `ok` and its programs in apps/cobaltite-cli/tests/call_cases.txt run (`wrong` becomes `yes`), with the neighbour cases added; docs in three languages where they say something of it.
+- One commit for each defect.
+
+## Cases
+
+design/cases/calls.tsv; new rows there.
+
+## Log
+
+## Result

@@ -1,6 +1,7 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
+short: 索引文件第二个 SELECT
 state: running
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
@@ -58,6 +59,7 @@ Does not apply:
 ## Time
 
 - 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
+- 2026-12-29 01:00 → (open) runtime-engineer (return)
 
 ## Log
 
@@ -76,13 +78,16 @@ Does not apply:
 
 ## Result
 
-Commit 6f3b5353c on t0859-keyed-second-select.
+Commits 6f3b5353c, f57ae3fc8 and the merge of main 0a6ccfad7 on t0859-keyed-second-select. Case table: design/cases/keyed-second-select.tsv (KSS-001 to KSS-019).
 
-- Fix: an OPEN which joins records without a side file, or with one which this run read alone or has left, reads the changes from the side file which it has joined (`Joins` in keyed.rs and KeyedFile.java). Rust and Java alike.
-- Found on the way: with a third file open I-O the change of the other run was lost, not only read late (rows "writes"). Fixed by the same.
-- EXTEND SHARING beside a run which shares with readers only: 9/065 and not UFI025 (one_path.rs, CobolFile.java).
-- New refusal: READ of a relative file which the run has open INPUT by two SELECTs with different record lengths, the other one first, after another run changed it. It gave the old record before. In the guide with the remedy, tested.
-- Two "internal error" messages (`move_ledger`, `moveLedger`) have no test: the OPEN looks at the side file under the lock before, so no program reaches them.
-- Tests on the pool machine: runtime, java, rules, interp and the CLI tests two_runs, compile, unspecified: 3245 passed, 0 failed. After that only tests and docs changed: two_runs and rules again, 383 passed, 0 failed. `cargo check --tests` (without cobaltite-gui): no warnings.
+- An OPEN which joins records without a side file, or with one which this run read alone or has left, reads the changes from the side file which it has joined (`Joins` in keyed.rs and KeyedFile.java). With a third file open I-O the change of the other run was lost before, not only read late.
+- Return 1: Java `join` joins anew where another run has removed the side file (`ofThisRun`, `isRemoved` in CobolFile.java).
+- Return 2 to 4: two SELECTs of a relative file with different record lengths read by their own description; no refusal, no 30 at CLOSE. A writer of another length than the reader before looks at the data file first (39 if it does not fit).
+- Return 5: "they are gone, as something else removed the file" is a normal refusal of the OPEN, with a test and a row in the guide.
+- EXTEND SHARING beside a run which shares with readers only: 9/065 and not UFI025.
+- Generated orders: apps/cobaltite-cli/tests/two_runs_sequences.rs, about 50 s in the normal test; COBALTITE_SEQUENCE_STEPS, COBALTITE_SEQUENCES, COBALTITE_SEQUENCE_SEED for more. Red with the old Java `join` in the order of the return (relative and indexed, `00 old`), and with 6f3b5353c in the orders with longer records. Only run and Java; compiled programs have the runtime of run and are in two_runs.rs.
+- Tests before the merge of main (which has no code of the product): runtime, java, rules, interp, CLI two_runs, compile, unspecified: 3249 passed, 0 failed.
+- Long run: LONGRUN
 - Not run: golden, NIST, Windows, cobaltite-gui, speed.
-- Docs: compatibility/execution.md and using/input/README.md in en, zh, ja; lines in unspecified-inventory.tsv. The version tables do not change.
+
+For design/files-between-runs.md: a run can read a relative file by several record lengths; the ledger takes the description of the header it finds, if one of the open descriptions has it. In Java a side file which is only held (no member) is looked at again before it is joined: gone, marked 'x' or another file key means a new join.
