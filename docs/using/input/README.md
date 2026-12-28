@@ -1164,7 +1164,7 @@ This concerns a run of several programs whose files have different levels in `co
 
 - The level accepts the point only for the file of the first program: the run stops at the statement of the other file, with exit code 3.
 - The level accepts the point only for the file of the statement: the run goes on with a warning.
-- The points are those of calls (`UCA001`, `UCA002`, `UCA018`, `UCA040`), the order of a hash table at a `CALL` of `CBLDCTAM` of OpenTP1 (`UTP018`), and those of files, where several programs share an `EXTERNAL` file. A level under `[unspecified]` or in `--unspecified` holds for all files, so nothing is to be done there.
+- The points are those of calls (`UCA001`, `UCA002`, `UCA018`, `UCA040`), the digits of a binary item beyond its picture in a `MOVE` to characters or a comparison with them (`UAR013`), the order of a hash table at a `CALL` of `CBLDCTAM` of OpenTP1 (`UTP018`), and those of files, where several programs share an `EXTERNAL` file. A level under `[unspecified]` or in `--unspecified` holds for all files, so nothing is to be done there.
 
 In this example `batch/MAIN.cbl` opens the `EXTERNAL` file `CUSTOMERS` and calls `lib/EDGES.cbl`, which has these statements:
 

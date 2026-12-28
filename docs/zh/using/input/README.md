@@ -1115,7 +1115,7 @@ environment = { COBFSTATCONV = false }
 
 - 级别只对第一个程序的文件接受该点：运行在另一个文件的语句处停止，退出码为 3。
 - 级别只对该语句所在的文件接受该点：运行继续，并给出警告。
-- 涉及的是调用的点（`UCA001`、`UCA002`、`UCA018`、`UCA040`），`CALL` OpenTP1 的 `CBLDCTAM` 时哈希表的顺序（`UTP018`），以及多个程序共用 `EXTERNAL` 文件时的文件的点。`[unspecified]` 或 `--unspecified` 中的级别对所有文件有效，无需改动。
+- 涉及的是调用的点（`UCA001`、`UCA002`、`UCA018`、`UCA040`），把二进制数据项超出其 PICTURE 的数字 `MOVE` 到字符或与字符比较（`UAR013`），`CALL` OpenTP1 的 `CBLDCTAM` 时哈希表的顺序（`UTP018`），以及多个程序共用 `EXTERNAL` 文件时的文件的点。`[unspecified]` 或 `--unspecified` 中的级别对所有文件有效，无需改动。
 
 在这个例子中，`batch/MAIN.cbl` 打开 `EXTERNAL` 文件 `CUSTOMERS` 并调用 `lib/EDGES.cbl`，后者有这些语句：
 

@@ -16,7 +16,7 @@ Which policy counts for a point of [docs/unspecified-behaviour.md](../docs/unspe
 | `cobaltite-runtime`: `running.rs` | `set_unspecified` gives the policies of all programs before the run, `set_running` names the one whose statement is executed; `decide` asks it |
 | `cobaltite-llvm`: `emit.rs` | the program which is compiled |
 | `cobaltite-native`: `Ctx::policy` | the last of the PERFORM stacks, one for each program which is active |
-| `cobaltite-java`: `calls.rs` | the program which is translated |
+| `cobaltite-java`: `calls.rs`, `procedures.rs` | the program which is translated |
 | `cobaltite-java`: `files.rs`, `CobolFile.java` | `POINTS_OF_FILES` of the program: what its policy decides for each point its files can reach, for an EXTERNAL file all of them |
 
 ## Data and states

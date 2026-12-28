@@ -310,6 +310,50 @@ fn the_caller_again_after_a_call_udi016_zms1742952256573() {
     }
 }
 
+/// The item of a program for a run with UAR013: 65535, more than its picture has digits.
+const BEYOND_PICTURE: &str = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(4) COMP-5.\n01 X PIC X(5).\nPROCEDURE DIVISION.\n    MOVE 65535 TO N\n";
+
+/// UAR013, digits of a binary item beyond its picture: a MOVE to characters and a comparison with them in `sub`, in `run`,
+/// compiled and in Java (HRLHLHPDFA02, HRLHLHPDF60C).
+#[test]
+fn digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    for (name, statement) in [("move", "MOVE N TO X\n    DISPLAY X"), ("compare", "IF N = '5535' DISPLAY 'EQUAL' ELSE DISPLAY 'OTHER' END-IF")] {
+        let below = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n{BEYOND_PICTURE}    DISPLAY 'P'\n    {statement}\n    GOBACK.\n");
+        let files = [("A.cbl", main), ("sub/B.cbl", &*below)];
+        decided_below(&format!("uar013-{name}"), "mf", "UAR013", "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&format!("uar013-{name}"), "mf", "UAR013", "unguaranteed", true, &files);
+    }
+}
+
+/// The same MOVE in A.cbl after a program of `sub` came back: the policy of A.cbl again, and the last digits where it accepts.
+#[test]
+fn the_caller_again_after_a_call_uar013_hrlhlhpdfa02() {
+    let main = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\n{BEYOND_PICTURE}    CALL 'P'\n    MOVE N TO X\n    DISPLAY X\n    STOP RUN.\n");
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
+    let f = Folder::new("back-uar013", &[("A.cbl", &main), ("sub/B.cbl", below)]);
+    let sources = ["A.cbl", "sub/B.cbl"];
+    for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("mf", "UAR013", first, other);
+        let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, "M")];
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+                assert!(o.status.success(), "{first}: {}", shown(&o));
+                all.push(f.output(&mut Command::new(f.0.join("program"))));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        let accepts = first == "unguaranteed";
+        for o in all {
+            let errors = text(&o.stderr);
+            // The item of five characters has a space after the four digits.
+            assert_eq!((o.status.success(), text(&o.stdout).as_str()), (accepts, if accepts { "P\n5535 \n" } else { "P\n" }), "{first}: {}", shown(&o));
+            assert_eq!((errors.contains("(UAR013 unspecified."), errors.contains("warning: UAR013 ")), (!accepts, accepts), "{first}: {}", shown(&o));
+        }
+    }
+}
+
 /// UCA021: "invoke" of an entryCallback in `sub` (clentr08) calls a program with RETURNING and the convention 1024
 /// (HHMXCHMIXL19), whose file is in the root.
 #[test]
