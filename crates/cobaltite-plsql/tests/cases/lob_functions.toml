@@ -331,6 +331,127 @@ binds = [{ type = "text" }]
 refused = "was not measured in IN, BETWEEN and CASE"
 
 [[case]]
+name = "a CASE statement of a CLOB with a number is refused before the block runs"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; the error is measured only of the expression"
+block = "DECLARE C CLOB := '1'; BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); CASE C WHEN 1 THEN NULL; ELSE NULL; END CASE; END;"
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a CASE statement of a CLOB with a text"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement"
+block = "DECLARE C CLOB := 'a'; BEGIN CASE C WHEN 'x' THEN :1 := 'x'; WHEN 'a' THEN :1 := 'a'; END CASE; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "a" }]
+
+[[case]]
+name = "a CLOB in BETWEEN with dates is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C BETWEEN SYSDATE AND SYSDATE THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a CLOB in IN with a RAW is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '41'; R RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN C IN (R) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a CLOB in BETWEEN with a RAW is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator"
+block = "DECLARE C CLOB := '41'; BEGIN :1 := CASE WHEN C BETWEEN HEXTORAW('41') AND 'x' THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a ROWID is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
+block = "DECLARE C CLOB := '41'; R ROWID; BEGIN :1 := CASE C WHEN R THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "a RAW in IN with a CLOB is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '41'; R RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN R IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "was not measured in IN, BETWEEN and CASE"
+
+[[case]]
+name = "LIKE of a CLOB and a RAW is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := '41'; BEGIN :1 := CASE WHEN C LIKE HEXTORAW('41') THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
+
+[[case]]
+name = "LIKE of a ROWID and a CLOB is refused as not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := '%'; R ROWID; BEGIN :1 := CASE WHEN R LIKE C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
+
+[[case]]
+name = "a CLOB in IN with a BOOLEAN is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00306: wrong number or types of arguments in call to 'IN'", "..."]
+
+[[case]]
+name = "a comparison of a CLOB with a ROWID takes its characters"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured only of a NULL ROWID"
+block = "DECLARE C CLOB := 'AAAACPAABAAAAShAAA'; R ROWID := 'AAAACPAABAAAAShAAA'; BEGIN :1 := CASE WHEN C = R THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+
+[[case]]
+name = "LIKE of a CLOB and a number is TRUE for the text of the number"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; PL/SQL User's Guide 10.2, Table 3-1; measured only where it is FALSE"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE 1 AND 1 LIKE C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+gives = [{ value = "T" }]
+
+[[case]]
+name = "GREATEST of a CLOB longer than a VARCHAR2 is ORA-06502"
+manual = "SQL Language Reference 19, ch. 7, GREATEST; PL/SQL User's Guide 10.2, Table 3-1"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := GREATEST(C, 'x'); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "LEAST of a CLOB longer than a VARCHAR2 is ORA-06502"
+manual = "SQL Language Reference 19, ch. 7, LEAST; PL/SQL User's Guide 10.2, Table 3-1"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LEAST('x', C); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTRC of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTRC(C, 1)); END;"
+binds = [{ type = "text" }]
+refused = "SUBSTRC of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
+
+[[case]]
+name = "SUBSTR2 of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTR2(C, 1)); END;"
+binds = [{ type = "text" }]
+refused = "SUBSTR2 of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
+
+[[case]]
+name = "SUBSTR4 of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTR4(C, 1)); END;"
+binds = [{ type = "text" }]
+refused = "SUBSTR4 of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
+
+[[case]]
 name = "a number in IN with a CLOB is refused as not measured"
 manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
 block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN 1 IN (C) THEN 'T' ELSE 'F' END; END;"
@@ -612,7 +733,7 @@ message = ["ORA-06550: line 1, column 67:", "PLS-00306: wrong number or types of
 
 [[case]]
 name = "a comparison of a CLOB with a RAW takes its hexadecimal characters"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured: C = HEXTORAW('41') is FALSE for the CLOB 'banana'"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured only where it is FALSE, for the CLOB 'banana'"
 block = "DECLARE C CLOB := 'banana'; D CLOB := '41'; BEGIN :1 := CASE WHEN C = HEXTORAW('41') THEN 'T' ELSE 'F' END; :2 := CASE WHEN D = HEXTORAW('41') THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "F" }, { value = "T" }]

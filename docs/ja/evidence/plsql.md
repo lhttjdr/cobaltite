@@ -881,14 +881,15 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - LENGTH と INSTR は CLOB と NCLOB を受け付け、INSTR の部分文字列も CLOB にできます。どちらも文字数で数えます（SQL Language Reference 19 第 7 章）。U+FFFF を超える文字は二つと数えます。空の CLOB の LENGTH は 0、BLOB ではバイト数です。INSTR の位置 0 は結果が 0、1 未満の出現回数は ORA-01428、NULL の引数は NULL、BLOB は PLS-00306 です。解放済みの LOB は ORA-22275 です。
     - CLOB と NCLOB はデータベース文字集合の非空白詰めテキストとして比較されます（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator、PL/SQL Language Reference 19 第 3 章 Comparison Operators）。Oracle Database Free 23.26.4 での実測：
       - CHAR、VARCHAR2、NVARCHAR2、CLOB、NCLOB との比較：`C = 'banana'` は TRUE、`C = 'banana '` は FALSE、`C < 'c'` は TRUE、`Q = 'abc'` は TRUE、二つの空のロケータは等しいです。IN、BETWEEN、LIKE（値とパターンの両方）、CASE のセレクタでも同じです。NULL のロケータや NULL リテラルは NULL、解放済みの LOB は ORA-22275 です。
-      - RAW は 16 進文字、ROWID はそのテキストとして比べ（実測は NULL の ROWID だけ）、LIKE の相手の数値もそのテキストとして比べます（`C LIKE 1`）。
+      - 比較演算子は RAW をその 16 進文字、ROWID をその文字として、LIKE は数値をそのテキストとして扱います（PL/SQL User's Guide 10.2 表 3-1）。実測したのは、CLOB `'banana'` について `C = HEXTORAW('41')`、`C LIKE 1`、`1 LIKE C` が FALSE であること、NULL の ROWID が TRUE にならないことだけです。文字が同じなら TRUE になることは表によります。
       - 数値、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、カーソル変数、レコード、コレクションとの比較演算子は、演算子の位置の PLS-00306 です。
-      - 数値との IN は PLS-00383、BETWEEN は PLS-00392、CASE のセレクタは PLS-00615 で、どれも CLOB の位置です。そこでのほかの型、IN の前の数値とリストの CLOB、変数でない CLOB は未計測で、拒否します。CLOB と DATE の LIKE も同じです。
+      - 数値との IN は PLS-00383、BETWEEN は PLS-00392、CASE 式のセレクタは PLS-00615 で、どれも CLOB の位置です。
+      - 未計測で、ブロックの実行前に拒否するもの：CLOB とテキストでない値の CASE 文、IN、BETWEEN、LIKE、CASE で CLOB と並ぶ日付、RAW、ROWID、IN の前の数値とリストの CLOB、そこで数値と並ぶ変数でない CLOB。
     - 文字関数は CLOB と NCLOB を受け付け、LOB を扱う関数は LOB を返します（SQL Language Reference 19 第 7 章）。実測：
       - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR、REGEXP_REPLACE は同じ種類の LOB を返します。CONCAT は `||` で、NCLOB か各国文字のテキストと連結すると NCLOB です。
       - 文字のない LOB の結果は空の LOB で、NULL ではありません：`UPPER(EMPTY_CLOB())`、空白の TRIM、`REPLACE(C, 'banana', '')`、末尾を過ぎた SUBSTR の長さは 0 です。SUBSTR の長さが 1 未満なら NULL、NULL の CLOB の関数も NULL です。
       - CLOB と NCLOB の UPPER と LOWER は各国文字集合の大文字小文字の対応を使います：CLOB `'ɐ'` の UPPER は `'Ɐ'`、VARCHAR2 `'ɐ'` の UPPER は `'ɐ'` です。
-      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST、LEAST は先に CLOB を VARCHAR2 に変換し、32767 バイトを超えると ORA-06502 です。NCLOB の INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE は各国文字のテキストを返します（`'Robert'` の `LENGTHB(TRANSLATE(Q, 'R', 'S'))` は 12）。CLOB と数値の GREATEST と LEAST は PLS-00306 です。
+      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST、LEAST は先に CLOB を VARCHAR2 に変換し、32767 バイトを超えると ORA-06502 です（実測は TO_CHAR、INITCAP、NLS_INITCAP。ほかは同じ変換によります。PL/SQL User's Guide 10.2 表 3-1）。NCLOB の INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE は各国文字のテキストを返します（`'Robert'` の `LENGTHB(TRANSLATE(Q, 'R', 'S'))` は 12）。CLOB と数値の GREATEST と LEAST は PLS-00306 です。
       - SUBSTR は LENGTH や INSTR と同じく U+FFFF を超える文字を二つと数えます。その前半だけ（`'a😀b'` の `SUBSTR(G, 2, 1)`）の長さは 0 です。
       - ASCII は CLOB と NCLOB を受け付けます。解放済みの CLOB は ORA-22275 ですが、REGEXP_COUNT は NULL です。
       - 未計測として拒否するもの：U+FFFF を超える文字をほかの形で切る SUBSTR と、最初の文字より前からの SUBSTR、文字のない LOB の、または 1 未満か 1000000 を超える文字数への LPAD と RPAD、CLOB と日付の GREATEST と LEAST、解放済みの CLOB のほかの REGEXP 関数。ASCII 以外の文字の LPAD と RPAD はテキストと同じく拒否します。

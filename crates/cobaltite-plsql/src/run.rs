@@ -5184,18 +5184,28 @@ impl<'a> Checker<'_, '_, 'a> {
         }
     }
 
-    /// IN, BETWEEN or a CASE of a value and others, one of them a CLOB. Of a CLOB variable beside a number it is the error at the
-    /// CLOB, which its message names (measured). Another expression of a CLOB beside a number, whose name in the message was not
-    /// measured, a number beside a CLOB of the others, and the other types which are no text are refused.
-    fn clob_beside_others(&mut self, value: &Expr, others: &[Option<Family>], then: &Then, error: impl Fn(&str) -> (u32, String)) {
-        let clob = |f: &Option<Family>| matches!(f, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
-        let text = |f: &Option<Family>| matches!(f, None | Some(Family::Text | Family::Raw)) || clob(f);
-        let first = family_of(self.m, value);
-        if clob(&first) && others.iter().all(text) || !clob(&first) && (text(&first) || !others.iter().any(clob)) {
+    /// Whether an expression is a text or a CLOB beside a CLOB in IN, BETWEEN, LIKE and CASE, or of a type which only the run knows.
+    /// A RAW and a ROWID are none, as what these give of them no page tells (measured is only `=`).
+    fn text_beside_clob(&self, e: &Expr) -> bool {
+        matches!(family_of(self.m, e), None | Some(Family::Text | Family::Lob(LobType::Clob | LobType::Nclob))) && !matches!(match_type_of_expr(self.m, e), MatchType::Raw | MatchType::Rowid)
+    }
+
+    fn is_clob(&self, e: &Expr) -> bool {
+        matches!(family_of(self.m, e), Some(Family::Lob(LobType::Clob | LobType::Nclob)))
+    }
+
+    /// IN, BETWEEN or a CASE of a value and others, one of them a CLOB. Of a CLOB variable beside a number it is `error` at the
+    /// CLOB, which its message names (measured). Refused are another expression of a CLOB beside a number, whose name in the message
+    /// was not measured, a number beside a CLOB of the others, the other types which are no text, and all where `error` is `None`,
+    /// as in the CASE statement.
+    fn clob_beside_others(&mut self, value: &Expr, others: &[&Expr], then: &Then, error: Option<&dyn Fn(&str) -> (u32, String)>) {
+        let clob = self.is_clob(value);
+        let texts = others.iter().all(|x| self.text_beside_clob(x));
+        if !clob && (self.text_beside_clob(value) || !others.iter().any(|x| self.is_clob(x))) || clob && texts {
             return;
         }
-        if let (true, ExprKind::Name(n), true) = (clob(&first), &value.kind, value.parentheses.is_empty()) {
-            if let ([one], true) = (n.as_slice(), others.iter().all(|f| text(f) || *f == Some(Family::Number))) {
+        if let (true, Some(error), ExprKind::Name(n), true) = (clob, error, &value.kind, value.parentheses.is_empty()) {
+            if let ([one], true) = (n.as_slice(), others.iter().all(|x| self.text_beside_clob(x) || family_of(self.m, x) == Some(Family::Number))) {
                 let (pls, message) = error(&one.text);
                 self.errors.push(Compiled { at: value.at, pls, message, then: then.clone() });
                 return;
@@ -5308,7 +5318,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     self.errors.push(Compiled { at: e.at, pls: 306, message: "wrong number or types of arguments in call to 'BETWEEN'".into(), then: then.clone() });
                 } else {
                     // Measured: C BETWEEN 1 AND 2.
-                    self.clob_beside_others(value, &fs[1..], &then, |_| (392, "Type mismatch in arguments to BETWEEN".into()));
+                    self.clob_beside_others(value, &[low.as_ref(), high.as_ref()], &then, Some(&|_| (392, "Type mismatch in arguments to BETWEEN".into())));
                 }
                 self.op_types(value, then.clone());
                 self.op_types(low, then.clone());
@@ -5316,25 +5326,28 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             ExprKind::In { value, list, .. } => {
                 let f = family_of(self.m, value);
+                let mut wrong = false;
                 for x in list {
                     let g = family_of(self.m, x);
                     if matches!((f, g), (Some(Family::Boolean), Some(h)) | (Some(h), Some(Family::Boolean)) if h != Family::Boolean) {
                         self.errors.push(Compiled { at: e.at, pls: 306, message: "wrong number or types of arguments in call to 'IN'".into(), then: then.clone() });
+                        wrong = true;
                         break;
                     }
                 }
-                let families: Vec<_> = list.iter().map(|x| family_of(self.m, x)).collect();
-                // Measured: C IN (1).
-                self.clob_beside_others(value, &families, &then, |c| (383, format!("type mismatch found at '{c}' inside an IN or NOT IN clause")));
+                if !wrong {
+                    // Measured: C IN (1).
+                    let others: Vec<&Expr> = list.iter().collect();
+                    self.clob_beside_others(value, &others, &then, Some(&|c| (383, format!("type mismatch found at '{c}' inside an IN or NOT IN clause"))));
+                }
                 self.op_types(value, then.clone());
                 for x in list {
                     self.op_types(x, then.clone());
                 }
             }
             ExprKind::Like { value, pattern, escape, .. } => {
-                let fs = [family_of(self.m, value), family_of(self.m, pattern)];
-                let clob = |f: &Option<Family>| matches!(f, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
-                if fs.iter().any(clob) && !fs.iter().all(|f| clob(f) || matches!(f, None | Some(Family::Text | Family::Raw | Family::Number))) {
+                let both = [value.as_ref(), pattern.as_ref()];
+                if both.iter().any(|x| self.is_clob(x)) && !both.iter().all(|x| self.text_beside_clob(x) || family_of(self.m, x) == Some(Family::Number)) {
                     self.refuse(format!(
                         "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put the value into a VARCHAR2 first",
                         value.at.line, value.at.column
@@ -5556,9 +5569,9 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
                 if let Some(x) = selector {
-                    let families: Vec<_> = whens.iter().map(|(w, _)| family_of(self.m, w)).collect();
+                    let others: Vec<&Expr> = whens.iter().map(|(w, _)| w).collect();
                     // Measured: CASE C WHEN 1.
-                    self.clob_beside_others(x, &families, &then, |c| (615, format!("type mismatch found at '{c}' between CASE operand and WHEN operands")));
+                    self.clob_beside_others(x, &others, &then, Some(&|c| (615, format!("type mismatch found at '{c}' between CASE operand and WHEN operands"))));
                     self.op_types(x, then.clone());
                 }
                 for (w, r) in whens {
@@ -7151,7 +7164,10 @@ impl<'a> Checker<'_, '_, 'a> {
             }
             StatementKind::Case { selector, whens, otherwise } => {
                 if let Some(x) = selector {
-                    self.operand(x, s.at);
+                    if self.operand(x, s.at) {
+                        let others: Vec<&Expr> = whens.iter().map(|(w, _)| w).collect();
+                        self.clob_beside_others(x, &others, &Then::StatementIgnored(s.at), None);
+                    }
                 }
                 for (when, body) in whens {
                     match selector {
