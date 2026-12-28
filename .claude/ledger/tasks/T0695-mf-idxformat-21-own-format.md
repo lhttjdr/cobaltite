@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: blocked
+state: running
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
@@ -214,3 +214,7 @@ Dropped after checking: a key behind the shortest record and DUPLICATES on the r
 - `VERSION` of crates/cobaltite-native/src/meta.rs is 37: the description of a file has new fields.
 
 For the PM to decide: UFI048 for Server Express 4.0. rhcdir3z of 4.0, 4.0 SP2, 5.0 and 5.1 (mirror amc.rocketsoftware.co.jp) has the directive open "without any checks". The sentence on a subset is in mgfile of 2.0.x to 5.1 alike and is about the entry KEYCHECK of the configuration file. So the point may not be needed there; it is kept as decided.
+
+### PM decision on NOKEYCHECK, 2026-12-29 (replaces the one on UFI048)
+
+rhcdir3z of Server Express 4.0 to 5.1 is the page of the directive and is clear: the file is opened without any checks. The sentence of mgfile is about the entry of the configuration file. So Server Express 4.0 gives 00, and Net Express 4.0 to 5.1 follows the page of the same generation, as 3.x follows Server Express 2.0; the evidence says so. UFI048 falls away (it was never in main); its number stays free.
