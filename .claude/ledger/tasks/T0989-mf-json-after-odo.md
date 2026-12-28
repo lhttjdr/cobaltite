@@ -2,7 +2,7 @@
 id: T0989
 title: Micro Focus - JSON with items after OCCURS DEPENDING ON
 short: MF：JSON 中变长表之后的项目
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -53,3 +53,60 @@ Table reviewed before the code, together with T0988. The text is part B of "Revi
 - JOD-003: the empty array `[]` of JSON is settled here (c5hUvFM3~REdTprn24lLIg general rule 8, cpb1742952288102); XML with 0 occurrences stays with T0964.
 - JOD-020: the text of Appendix B of the tutorial is the input. The euro in JSON PARSE belongs to this task: row and code; the picture with the euro stays in T0988.
 - JOD-008: 0 with `1 TO 5` runs (example of the tutorial); a count below integer-1 otherwise is refused with general rule 4b.
+
+## Review 2 (RETURN)
+
+Review of T0989 and of the WITH DETAIL part of T0988. This is by reading only: nothing of the patches was compiled or run. Both still need a build with 0 warnings and test counts. The one binary I used is the existing `target/debug/cobaltite` of 29 Dec, for the old behaviour. Paths are relative to /home/demo/Workspaces/koopa-rs-t0989-json-after-odo (T0989) and /home/demo/Workspaces/koopa-rs-t0988-mf-statements (T0988).
+
+T0989: RETURN (small; I found no wrong result in the code)
+Must fix
+1. The guide shows a program that never ran. `docs/using/json-tables.md` (en, zh, ja) and JOD-064 use `occurs 2 to 5`, count 1, with `k` behind the table. The old binary refuses that ("not supported: G, as there is something after an OCCURS DEPENDING ON"), so "which ran before" in JOD-064 is false.
+   - Use a table at the end of the group as the example. The old binary gives `{"g":{"t":["v"]}}` for it.
+   - Also name programs with ODOSLIDE and an item behind the table: they gave `{"g":{"t":["v"],"k":"v"}}` and now stop.
+   - Every range test has K behind the table, so neither affected form has a test. Add both.
+2. The lower limit is not tested in compiled programs. `apps/cobaltite-cli/tests/compile/json-after-odo-mf.cbl` has only `1 TO`, so `MarkupTable.min` is always 0 there. A wrong or lost `min` in native/llvm would pass. Add `2 TO 4` with count 1.
+3. Two refusals have no test at their place:
+   - `crates/cobaltite-description/src/markup.rs:981`, "the character … has no code of its own in …" (UXJ029=unguaranteed, euro, source in Shift_JIS or latin-1). It has no row either.
+   - Java's "Java has only UTF-8 here yet" (JOD-063, `no-test`).
+4. JOD-014 (receiver in the unused room of the table) is refused because two rules of HRLHLHPDF40F disagree. It has no registered point and no test. It needs a code with tests at the default and at another level, or a decision by the PM.
+5. The page that speaks against `[]` was dropped. Appendix B of JSON GENERATE (GUID-6466D4E3, VC 11.0 ja) says items of a table with zero occurrences are not eligible, and a group with only such tables becomes null. `[]` still holds (general rule 8 and the tutorial's output). But `design/json-after-odo.md:34` and `docs/dialects/compatibility/execution.md:657` must cite Appendix B and say why it does not decide.
+6. UXJ029 has no search record in `docs/evidence/`. A new point needs one: manuals, other versions, web.
+7. The task file has no "Affected" (its Result is one line). The handoff rule requires it.
+
+Minor
+- JSON PARSE checks the count only when the text has the table. A text without it, or a suppressed table, passes with a count out of range. No row says so.
+- A count above integer-2 for a table at the end of the group still gives the old message (group name, "from 0"). The design page tells it; the guide does not.
+- At `unguaranteed`, the UXJ029 warning comes for every MF JSON PARSE, also with ASCII text only.
+- A cut in the middle of a multi-byte character has no row of its own.
+- JOD-038, 039 and 065 are `no-test`, though a program reaches each.
+- Doubt, not checked: `encoding_of_json` (`crates/cobaltite-ir/src/markup.rs`) does not look at CHARSET"EBCDIC".
+
+In order
+- Part B of my table review: findings 1, 3 to 7 and 9 to 12 are answered. The three PM decisions are followed.
+- By reading, `min` and the range agree in run, compiled and Java. IBM and GnuCOBOL keep 0.
+- UXJ029 is tested at refuse, measured and unguaranteed. UXJ002 is narrowed to XML, with a test.
+- The guide says the same in the three languages.
+
+For the PM: JOD-035 (graph does not read the count item) is an open defect and needs a task. JOD-066 is T1029. T0974 must be merged first.
+
+T0988, WITH DETAIL: RETURN (two short points)
+Must fix
+1. `crates/cobaltite-interp/tests/markup.rs:10`: `thread_local!` was inserted between the doc comment of `ran` and the function. The comment now sits on a macro call, which should give an `unused_doc_comments` warning (0 are allowed). Move the block above line 10.
+2. The registry (`crates/cobaltite-rules/unspecified/markup.toml:212`), the refusal text and MFS-074 point to `docs/evidence/micro-focus.md#mf-json-detail`. That anchor is neither in this tree nor on main; it is in 66ad22976. Merge that first, or the link is dead.
+
+Minor
+- MFS-072, the third run of the tutorial, is `no-test`. It is an example of its page, and the only row with NAME, SUPPRESS and names left over on both sides together. Please test it (JSON-CODE 0, JSON-STATUS 10).
+- The compiled case runs only at `unguaranteed`. The default stop (MFS-074) is only "read" for compiled programs. Add a case.
+- The messages do not follow the text: "no JSON name matched …" comes at the end of its object. State the order in `design/mf-statements.md`.
+- MFS-141 (format) is `no-test`; one line in a format test is enough.
+
+In order
+- The PM decision is followed. Without a message due, the statement runs. With one, the default stops before JSON-CODE and JSON-STATUS are set, and `unguaranteed` writes to the error output with a warning. IBM stays refused.
+- UXJ030 is tested at the default and at `unguaranteed`, for each of the 13 codes. The Java test also compares the messages with those of the interpreter.
+- I looked for a double message for code 106 and for wrong offsets after leading blanks. By reading, neither happens, in Rust or in Java.
+- I worked out the compiled case by hand (lines 16 and 19, offsets 11 and 27, status 266); it is right.
+- The docs agree in en, zh and ja.
+
+### Decision (PM, 2026-12-29)
+
+JOD-014 becomes a registered point, refused by default, tested there and at `unguaranteed`. After these corrections no further review by reading; the next look is at the committed branch with counts.

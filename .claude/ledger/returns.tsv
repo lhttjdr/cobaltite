@@ -130,3 +130,5 @@ batch	task	first review	cause of each return
 294	T0884	return	second look, by reading: code right; docs say without limit what is false for a program with RETURNING in its header
 294	T0936	pass	by reading, minor points only
 293	T0909	return	third look, by reading: code right; one new effect (UPL002 after NO_DATA_FOUND from a subscript) not in the guide
+294	T0989	return	code, by reading: right, but the guide shows a program that never ran; lower limit not tested compiled; two refusals and JOD-014 without test or point; no search record; Affected missing
+294	T0988	return	WITH DETAIL by reading: a doc comment torn off, two default stops not tested compiled

@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- An example of the guide that claims which ran before: run it with the old binary first.
 - An item after RETURNING has two forms in Micro Focus: value from the system area, and storage shared through RETURNING in the header of the called program. Try each statement of the docs and each row on both.
 - A refusal shared by two causes: read its message once for each cause.
 - A new refusal: each changed old result gets its line in the list of programs that change, not only a rule in the text.

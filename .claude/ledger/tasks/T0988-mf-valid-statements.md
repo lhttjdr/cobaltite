@@ -188,3 +188,7 @@ B. T0989, json-after-odo
 ### PM, 2026-12-29
 
 EXHIBIT, DISK FROM, the euro currency string and RETURNING of a short item are written after T0708, T0957, T0984, T0916 and T0884 are in a batch.
+
+## Review 2 (RETURN)
+
+WITH DETAIL, by reading: second part of the last review in tasks/T0989-*.md, two short points.
