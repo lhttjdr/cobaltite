@@ -282,7 +282,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 没有语句的段落自成一块 `block:P/S/PARA#0`，`statements` 为空；没有语句的节是 `block:P/S/#0`。
 - 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
 - 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
-- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。
+- PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。最后一个过程本身以 PERFORM 结尾时，内层过程末尾的块也有一条 `return` 回到外层 PERFORM 之后。
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。

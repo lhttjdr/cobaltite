@@ -4,7 +4,7 @@
 //! The steps of the flow which are no statements are gone through: the start and end of a
 //! procedure, a `Perform` (into its procedure, `perform`), a `Round` (the test of a loop, `loop`
 //! and `loop-exit`). The end of the procedure that a PERFORM performs goes back to what follows
-//! the PERFORM, `return`. A paragraph with no statement is a block of its own, `#0`.
+//! the PERFORM, `return` ([`super::returns`]). A paragraph with no statement is a block of its own, `#0`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
@@ -14,6 +14,7 @@ use cobaltite_semantics::flow::{Case, Flow, StepId, StepKind};
 use cobaltite_semantics::Program;
 use serde_json::json;
 
+use super::returns::{Call, Frames};
 use super::{Graph, Places};
 
 /// A statement, or a procedure with no statement; for the data, also what a PERFORM does after each round.
@@ -101,47 +102,42 @@ impl Walk<'_> {
 }
 
 /// The edges between nodes, with their cases.
-fn edges_of(walk: &Walk, p: &Program, index: usize, nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
+fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
     let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
-    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
+    let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
     for &n in nodes {
         let (next, ends) = walk.successors(n);
         for (to, case) in next {
             edges.entry((n, to)).or_default().insert(case.name());
         }
         for q in ends {
-            exits.entry(q).or_default().push(n);
+            direct.entry(q).or_default().push(n);
         }
     }
-    // Back from the end of what is performed.
-    for s in &walk.flow.steps {
-        let StepKind::Perform { last, .. } = s.kind else { continue };
-        let Some(from) = exits.get(&last) else { continue };
-        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
-        for (t, c) in &s.cases {
-            walk.follow(*t, c.clone(), &mut seen, &mut next, &mut ends);
-        }
-        for &x in from {
-            for (to, case) in &next {
-                edges.entry((x, *to)).or_default().insert(case.name());
-            }
-        }
-    }
-
-    // The USE procedures for errors of files: from an I/O statement into the section, and back
-    // from its end to what follows the statement.
-    for (statement_step, section) in declaratives(p, index, &walk.flow.steps) {
+    // The USE procedures for errors of files: from an I/O statement into the section.
+    for &(statement, section) in declaratives {
         let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         walk.follow(walk.flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
-        let (mut back, mut seen) = (Vec::new(), HashSet::new());
-        if let Some(after) = walk.flow.steps[statement_step].after {
-            walk.follow(after, Case::Return, &mut seen, &mut back, &mut ends);
-        }
         for (to, case) in into {
-            edges.entry((Node::Statement(statement_step), to)).or_default().insert(case.name());
+            edges.entry((Node::Statement(statement), to)).or_default().insert(case.name());
         }
-        for &x in exits.get(&section).map(Vec::as_slice).unwrap_or_default() {
-            for (to, case) in &back {
+    }
+    // Back from the end of what is performed, by a PERFORM or for an I/O statement.
+    let after = |c: &Call| {
+        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, case) in &c.then {
+            walk.follow(*t, case.clone(), &mut seen, &mut next, &mut ends);
+        }
+        (next, ends)
+    };
+    let (next, ends): (Vec<_>, Vec<_>) = frames.calls.iter().map(after).unzip();
+    let step_of = |n: Node| match n {
+        Node::Statement(s) | Node::Round(s) => s,
+        Node::Empty(p) => walk.flow.procedures[p].0,
+    };
+    for (next, from) in next.iter().zip(frames.exits(&direct, &ends, step_of)) {
+        for (to, case) in next {
+            for &x in &from {
                 edges.entry((x, *to)).or_default().insert(case.name());
             }
         }
@@ -208,7 +204,9 @@ pub(crate) fn control(
     };
     nodes.sort_by_key(|&n| order(n));
 
-    let edges = edges_of(&walk, p, index, &nodes);
+    let declaratives = declaratives(p, index, &flow.steps);
+    let frames = Frames::new(flow, &declaratives);
+    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
 
     // Blocks: a node starts one unless it has one node before it, of the same procedure, which
     // goes on to it alone and for `next`.
@@ -332,7 +330,7 @@ pub(crate) fn control(
         Node::Round(s) => (order(Node::Statement(rounds[&s])), 1),
         n => (order(n), 0),
     });
-    let edges = edges_of(&Walk { rounds: true, ..walk }, p, index, &nodes);
+    let edges = edges_of(&Walk { rounds: true, ..walk }, &frames, &declaratives, &nodes);
     Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds }
 }
 

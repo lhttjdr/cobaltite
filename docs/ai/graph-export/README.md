@@ -394,7 +394,8 @@ How the edges are made:
 - PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
   end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
   return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
-  also goes out with `loop-exit` when the test comes first.
+  also goes out with `loop-exit` when the test comes first. Where the last procedure itself ends with a
+  PERFORM, the blocks at the end of the inner one have a `return` to what follows the outer one.
 - An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.

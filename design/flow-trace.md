@@ -61,7 +61,6 @@ What the recorder has no item for, printed as `skipped`:
 
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
-- `nested-perform`: each `REACHES` which is lost as the control flow has no way, whatever the reason (GO TO, declaratives, ALTER), and each `ended` of its verbs.
 - `depending-on` for SEARCH: also a lost read of an item which its WHEN names.
 - `reports`: any item in the programs which it names.
 
@@ -69,13 +68,10 @@ The causes of `known.tsv`, each not yet right in the graph:
 
 | Cause | What the graph lacks |
 | --- | --- |
-| `nested-perform` | The way back from a paragraph which ends with a PERFORM, or whose statements are left by a handler |
+| `handlers` | That the procedure of XML PARSE is executed again for the next event; that the label of HANDLE CONDITION goes on from the command which failed |
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
-| `perform-evaluates` | What PERFORM evaluates after its first test |
 | `later-call` | What one call of a program leaves for the next |
-| `read-record`, `return-record` | READ and RETURN as writers of the record area |
-| `file-records`, `same-record-area` | That the records of one file, and of files with one area, have the same storage |
 | `file-keys` | Keys, RECORD DEPENDING ON and LINAGE items are `any`: no flow |
 | `declarative-status` | The status which the I/O statement gives the declarative |
 | `global-across-call` | GLOBAL and EXTERNAL items used by a called program |
@@ -84,7 +80,7 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `initialize` | That INITIALIZE leaves FILLER and pointers |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `communication` | The items of a CD |
-| `debugging` | What USE FOR DEBUGGING reads, and DEBUG-ITEM as written where a procedure starts (docs/ai/graph-export tells it) |
+| `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
 | `screens`, `accept-old-contents`, `windows` | The items of a screen, the old contents which ACCEPT shows, window handles |
 | `exec-sql`, `sql-context`, `sql-locators` | Descriptors, contexts and locators, which are `any`, missing or only written |
 | `exec-cics`, `link-commarea`, `exec-dli` | Options which are `any`, and the COMMAREA as written by LINK |

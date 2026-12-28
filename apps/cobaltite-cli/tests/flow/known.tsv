@@ -1,24 +1,21 @@
 cause	edge	has	verbs	writers	kinds	in	shown by
-nested-perform	reaches	no-path	*	*	*	*	nested-perform
-nested-perform	reaches	ended	ADD|IF|MOVE|WRITE	ADD|MOVE|SUBTRACT	working-storage|file	*	nested-perform
+handlers	reaches	no-path	XML	ADD	working-storage	markup-xml-ibm	markup-xml-ibm
+handlers	reaches	no-path	ADD	ADD	working-storage	cics-handle-ibm	cics-handle-ibm
+debugging	reaches	no-path	*	*	working-storage	debugging|DB101A|DB104A|DB105A|DB201A|DB202A|DB203A|DB204A|DB205A	debugging
+debugging	reaches	no-path	MOVE	WRITE	file	DB202A	DB202A
 index-names	read	-	*	-	index|below:index	*	index-names
 index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
 registers	read	-	*	-	register|below:register	*	return-code-8-mf
 registers	write	-	*	-	register|below:register	*	linage
-perform-evaluates	read	-|write	PERFORM	-	working-storage	*	perform-evaluates
 later-call	reaches	later-call	*	*	*	*	later-call
-read-record	write	-|any|any+read	READ	-	file	*	file-records
-return-record	write	-|any	RETURN	-	file	*	sort
-file-records	reaches	-	MOVE|WRITE|REWRITE	MOVE	file	*	file-records
-same-record-area	reaches	-	DISPLAY	MOVE	file	hostfd-same-area-mf	hostfd-same-area-mf
 file-keys	read	any|any+write	READ|WRITE|REWRITE|DELETE|START|OPEN	-	working-storage|file|linkage	*	relative
 file-keys	write	any	READ|WRITE	-	working-storage|linkage	*	relative
 declarative-status	reaches	ended	DISPLAY|IF|MOVE	OPEN|CLOSE|READ|WRITE|REWRITE|DELETE	working-storage	*	declarative-status
 global-across-call	read	-	CALL	-	below:working-storage|below:linkage|below:file	*	global-call
 global-across-call	write	-	CALL	-	below:working-storage|below:linkage|below:file	*	global-call
 depending-on	read	-	*	-	count|below:count	*	depending-on
-depending-on	read	write	EXEC SQL	-	count	*	sql-places-ibm
-depending-on	reaches	ended	DISPLAY|SEARCH	MOVE	working-storage	depending-on|odo	depending-on
+depending-on	read	write	EXEC SQL|READ	-	count	*	sql-places-ibm
+depending-on	reaches	ended	DISPLAY|MOVE|SEARCH	MOVE	working-storage	depending-on|odo	depending-on
 after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	file-places-ibm|odo	odo
 initialize	reaches	ended	DISPLAY	MOVE	working-storage|file	initialize|hostfd-initialize-mf	initialize
 initialize	reaches	ended	IF	SET	working-storage	langlevel-14-pointers-mf	langlevel-14-pointers-mf
