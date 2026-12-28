@@ -87,5 +87,26 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
         let code = if statement.starts_with("GOBACK") { 5 } else { 0 };
         common::with_rules(rules.clone(), || common::check_exit_code(&format!("mf-hostfd-giving-filled-{n}"), &source, Dialect::MicroFocus, code));
     }
+    // STOP RUN GIVING takes its item before the implicit CLOSE (HRLHLHPDFC06) which ends the record area; so does GOBACK in this program.
+    let source = |open: &str, statement: &str| {
+        format!(
+            "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open} DISPLAY 'A' {statement}.\nEND PROGRAM T.\n",
+            dir.display()
+        )
+    };
+    for (n, statement) in ["STOP RUN GIVING FB OF FR", "GOBACK GIVING FB"].into_iter().enumerate() {
+        common::with_rules(rules.clone(), || {
+            common::check_exit_code(&format!("mf-hostfd-stop-{n}"), &source("OPEN OUTPUT F MOVE 6 TO FB", statement), Dialect::MicroFocus, 6);
+            for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F", "UFI040")] {
+                let group = [source(open, statement)];
+                let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+                assert!(ours.contains(code), "{statement}: {ours}");
+                let theirs = common::java_failures(&format!("mf-hostfd-stop-{n}-{code}"), &[group.to_vec()], Dialect::MicroFocus);
+                assert!(theirs.contains(ours.trim_end()), "{statement}:\n{ours}\nin Java:\n{theirs}");
+            }
+        });
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

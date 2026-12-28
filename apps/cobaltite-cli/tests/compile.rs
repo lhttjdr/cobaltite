@@ -246,6 +246,7 @@ fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
         "hostfd-same-area-mf",
         "hostfd-external-mf",
         "hostfd-exit-giving-mf",
+        "hostfd-stop-giving-mf",
     ] {
         if let Some(wrong) = compiled_differs(name, &work, options) {
             panic!("{wrong}");

@@ -171,10 +171,10 @@ impl Translator<'_> {
         Ok(Some(all.join(" && ")))
     }
 
-    /// The sending item of the MOVE to the system area of GOBACK or EXIT PROGRAM GIVING, which is among the operations of
+    /// The sending item of the MOVE to the system area of GOBACK, EXIT PROGRAM or STOP RUN GIVING, which is among the operations of
     /// that statement, if the MOVE [carries](undefined::carries) the marks of its bytes.
     fn given_from<'o>(&self, operations: &[&'o Operation], end: &End) -> Option<&'o Place> {
-        let End::Leave { given: Some(area), .. } = end else { return None };
+        let (End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) }) = end else { return None };
         operations.iter().find_map(|o| match o {
             Operation::Move { from: Operand::Item(from), to } if to.iter().any(|t| t.area == area.area && t.address == area.address) && undefined::carries(self.ir, from, to) => Some(from),
             _ => None,
@@ -186,7 +186,7 @@ impl Translator<'_> {
     /// which does not carry marks uses its item itself.
     fn end_uses<'o>(&self, operations: &[&'o Operation], end: &'o End) -> Vec<Cow<'o, Place>> {
         match end {
-            End::Leave { given: Some(area), .. } => self.given_from(operations, end).map(|from| Cow::Owned(Place { name: area.name.clone(), ..from.clone() })).into_iter().collect(),
+            End::Leave { given: Some(area), .. } | End::Stop { given: Some(area) } => self.given_from(operations, end).map(|from| Cow::Owned(Place { name: area.name.clone(), ..from.clone() })).into_iter().collect(),
             _ => undefined::end_uses(end).into_iter().map(Cow::Borrowed).collect(),
         }
     }
@@ -198,9 +198,6 @@ impl Translator<'_> {
     /// REWRITE FROM, before the record is written). In other statements such an item is checked as
     /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
-        if self.goes_on(s) {
-            return Ok(());
-        }
         self.hostfd_before(s)?;
         if !self.tracks_undefined() {
             return Ok(());

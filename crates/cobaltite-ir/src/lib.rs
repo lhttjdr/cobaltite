@@ -763,8 +763,9 @@ pub enum End {
     /// program, which it does not change (HRLHLHPDF907). Its kind is the type and usage
     /// which it has for the program which called (HRLHLHPDF804).
     Leave { or: Option<BlockId>, given: Option<Place> },
-    /// Ends all programs.
-    Stop,
+    /// Ends all programs. With `given`, GIVING of STOP RUN of Micro Focus, the system gets that system area,
+    /// and not the RETURN-CODE (HRLHLHPDFC06).
+    Stop { given: Option<Place> },
 }
 
 /// RETURNING in a CALL. RETURN-CODE is then not that of the program which was called.

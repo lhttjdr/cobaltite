@@ -3030,8 +3030,15 @@ impl<'a> Gen<'a> {
                 }
                 self.leave_function();
             }
-            End::Stop => {
-                let rc = self.programs[program].return_code.clone();
+            End::Stop { given } => {
+                // The system gets the area as COMP-5 of its size.
+                let rc = match given {
+                    Some(area) => match cobaltite_ir::system_area(&self.programs[program]) {
+                        Ok((_, number)) => Place { kind: std::rc::Rc::new(Kind::Number(number)), ..area.clone() },
+                        Err(text) => return self.unsupported(&text),
+                    },
+                    None => self.programs[program].return_code.clone(),
+                };
                 let a = self.place(&rc);
                 let kind = self.t.kind(&rc.kind);
                 if self.starts {

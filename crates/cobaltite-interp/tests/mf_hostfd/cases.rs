@@ -510,6 +510,21 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             assert_eq!(r.out.trim(), "", "{before}{item}");
         }
     }
+    // A part of the item is in the record area as well.
+    for (source, code) in [(&giving, ufi039("FB")), (&open_giving, ufi040("FB"))] {
+        let called = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCALL 'U' DISPLAY 'BACK' STOP RUN.\nEND PROGRAM T.\n{}",
+            source.replacen(&format!("{HOSTFD}\n"), "", 1).replace("GOBACK GIVING FB.", "EXIT PROGRAM GIVING FB(1:4).").replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("END PROGRAM T.", "END PROGRAM U.")
+        );
+        let r = ran_by(&format!("{HOSTFD}\n{called}"), &[]);
+        let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+        assert!(text.starts_with(&code), "{text}");
+        // STOP RUN always reads its item, before the implicit CLOSE (HRLHLHPDFC06).
+        let stops = source.replace("FB PIC X(4)", "FB PIC S9(9) COMP-5").replace("GOBACK GIVING", "STOP RUN GIVING");
+        let r = ran_by(&stops, &[]);
+        let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+        assert!(text.starts_with(&code), "{text}");
+    }
     // XML GENERATE with an item in it.
     let markup = file_program(HOSTFD, "01 D PIC X(20).", "OPEN OUTPUT F XML GENERATE D FROM FR CLOSE F");
     for level in levels {

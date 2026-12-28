@@ -459,7 +459,8 @@ impl Display for End {
                 }
                 optional(f, "or go to", or)
             }
-            End::Stop => write!(f, "stop"),
+            End::Stop { given: None } => write!(f, "stop"),
+            End::Stop { given: Some(p) } => write!(f, "stop giving {p}"),
         }
     }
 }

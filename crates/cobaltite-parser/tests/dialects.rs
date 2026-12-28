@@ -1107,12 +1107,44 @@ fn exit_program_gives_one_operand_hrlhlhpdf907() {
         for operand in ["ADDRESS OF A", "ADDRESS OF A OF G", "ADDRESS OF T(2)"] {
             assert!(!complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
         }
-        for operand in ["\"1\"", "1.5", "A + 1"] {
+        // ZERO stands for a numeric literal (HRLHLHCLANU014F004), which an integer is (HRLHLHNOTN).
+        for dialect in ["MF", "GC"] {
+            assert!(!complains(&exit(&format!("{phrase} ZERO")), dialect), "{dialect}: {phrase} ZERO");
+        }
+        // OF is underlined in the picture; and cobc 3.2 takes every literal (measured 2026-12-29).
+        for operand in ["\"1\"", "1.5"] {
+            assert!(!complains(&exit(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5", "A + 1", "SPACE", "ADDRESS A"] {
             assert!(complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
         }
     }
     for operand in identifiers {
         assert!(!complains(&exit(operand), "ACU"), "ACU: {operand}");
+    }
+}
+
+/// GIVING or RETURNING of STOP RUN: an identifier, ADDRESS OF one, or an integer with SIZE (HRLHLHPDFC06, its picture HRLHLHPDFC20IMG, where OF is
+/// underlined at every level), or ZERO as a numeric literal (HRLHLHCLANU014F004). cobc 3.2 takes every literal (measured 2026-12-29).
+#[test]
+fn stop_run_gives_one_operand_hrlhlhpdfc06() {
+    let data = "01 I PIC 9. 01 G. 05 A PIC S9(9) COMP-5. 05 T PIC S9(9) COMP-5 OCCURS 3.";
+    let stop = |rest: &str| program(data, &format!("STOP RUN {rest}."));
+    for phrase in ["GIVING", "RETURNING"] {
+        for operand in ["A", "A OF G", "T(I)", "G(1:4)", "1", "-1", "0", "ZERO", "ZEROES"] {
+            for dialect in ["MF", "MF:VC-2.3-U2", "GC"] {
+                assert!(!complains(&stop(&format!("{phrase} {operand}")), dialect), "{dialect}: {phrase} {operand}");
+            }
+        }
+        for operand in ["ADDRESS OF A", "1 SIZE 2", "1 SIZE IS 2"] {
+            assert!(!complains(&stop(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5", "SPACE", "ADDRESS A"] {
+            assert!(complains(&stop(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5"] {
+            assert!(!complains(&stop(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
+        }
     }
 }
 
@@ -1151,10 +1183,11 @@ fn goback_gives_one_operand() {
         for operand in ["\"1\"", "ZERO", "ADDRESS OF A"] {
             assert!(!takes("ACU", operand), "ACU: {phrase} {operand}");
         }
-        for operand in ["1", "A", "ADDRESS OF A"] {
+        // ZERO stands for a numeric literal (HRLHLHCLANU014F004), which an integer is (HRLHLHNOTN).
+        for operand in ["1", "A", "ADDRESS OF A", "ZERO"] {
             assert!(takes("MF", operand), "MF: {phrase} {operand}");
         }
-        for operand in ["\"1\"", "ZERO"] {
+        for operand in ["\"1\"", "SPACE"] {
             assert!(!takes("MF", operand), "MF: {phrase} {operand}");
         }
         for dialect in ["RM", "FUJITSU"] {
