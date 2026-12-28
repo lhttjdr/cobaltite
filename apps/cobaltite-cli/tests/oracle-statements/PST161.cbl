@@ -3,7 +3,8 @@
       * PST161: a cursor in a called program: OPEN in the first call, a
       * FETCH in each, its host variable a parameter. Expected: open
       * between the calls, the next row each time, at the end 1403 (G
-      * 10.2, 2-19, 5-10).
+      * 10.2, 2-19, 5-10; Enterprise COBOL 6.4 Language Reference, p.
+      * 320 (BY REFERENCE)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

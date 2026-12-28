@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST102.
-      * PST102: a descriptor allocated twice. Expected: refused where it
-      * runs: an error at run time, but no page says which (G 10.2,
-      * 10-10).
+      * PST102: a descriptor allocated twice. Expected: SQL-02146;
+      * SQLSTATE is left open, as Table 8-4 has none for it (Database
+      * Error Messages 19, 154-7; 10.2, 58-6; G 10.2, 10-10).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

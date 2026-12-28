@@ -2,7 +2,8 @@
        PROGRAM-ID. PST124.
       * PST124: a wrong password, a statement without a connection, then
       * the right password. Expected: -1017, -1012, 0; the program goes
-      * on (G 10.2, 3-4, 8-1; measured: OCI).
+      * on (G 10.2, 3-4; Database Error Messages 19, 72-15 (ORA-01012),
+      * 72-16 (ORA-01017)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

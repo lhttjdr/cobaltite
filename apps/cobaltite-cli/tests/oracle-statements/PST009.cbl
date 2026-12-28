@@ -19,12 +19,13 @@
              END; END-EXEC.
            EXEC SQL CREATE TABLE CBL_PS009 (K NUMBER PRIMARY KEY, V
              VARCHAR2(10)) END-EXEC.
-           EXEC SQL WHENEVER SQLERROR DO PERFORM E1 THRU E2 END-EXEC.
+           EXEC SQL WHENEVER SQLERROR DO PERFORM PART-ONE THRU PART-TWO
+             END-EXEC.
            EXEC SQL INSERT INTO CBL_PS009 VALUES (NULL, 'b') END-EXEC.
            GO TO FINISH.
-       E1.
+       PART-ONE.
            DISPLAY "one".
-       E2.
+       PART-TWO.
            DISPLAY "two".
        FINISH.
            EXEC SQL ROLLBACK END-EXEC.

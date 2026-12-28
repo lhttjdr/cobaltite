@@ -24,9 +24,9 @@
            DISPLAY "after".
            GO TO FINISH.
        ERR-PART SECTION.
-       E1.
+       PART-ONE.
            DISPLAY "one".
-       E2.
+       PART-TWO.
            DISPLAY "two".
        LAST-PART SECTION.
        FINISH.

@@ -2,7 +2,8 @@
        PROGRAM-ID. PST033.
       * PST033: the SQLCA passed to a program which declares it in the
       * Linkage Section. Expected: its statements fill that of the
-      * caller (G 10.2, 2-20).
+      * caller (G 10.2, 2-20 (an SQLCA in the scope of the statements);
+      * Enterprise COBOL 6.4 Language Reference, p. 320 (BY REFERENCE)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

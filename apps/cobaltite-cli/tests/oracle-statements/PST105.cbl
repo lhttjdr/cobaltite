@@ -1,9 +1,9 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST105.
       * PST105: EXECUTE USING DESCRIPTOR INTO DESCRIPTOR of an INSERT
-      * with RETURNING. Expected: refused where it runs: no page says
-      * which descriptor the item of RETURNING belongs to (G 10.2,
-      * 10-17).
+      * with RETURNING. Expected: the item of RETURNING is that of the
+      * INTO descriptor, whose REF DATA gets the value (G 10.2, 10-17
+      * (Usage Notes), 10-14, E-32).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -17,6 +17,7 @@
        01 E2 PIC -(8)9.
        01 CNT PIC S9(9) COMP VALUE 1.
        01 VAL PIC S9(9) COMP VALUE 4.
+       01 RET PIC S9(9) COMP VALUE 0.
        01 TYP PIC S9(9) COMP VALUE 3.
        01 LEN PIC S9(9) COMP VALUE 4.
        PROCEDURE DIVISION.
@@ -39,13 +40,13 @@
            EXEC SQL SET DESCRIPTOR 'out' COUNT = :CNT END-EXEC.
            EXEC SQL SET DESCRIPTOR 'out' VALUE 1 TYPE = :TYP, LENGTH =
              :LEN END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :RET
+             END-EXEC.
            EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
              'out' END-EXEC.
            MOVE SQLCODE TO E1.
            DISPLAY "execute" E1.
-           MOVE 0 TO VAL.
-           EXEC SQL GET DESCRIPTOR 'out' VALUE 1 :VAL = DATA END-EXEC.
-           MOVE VAL TO E1.
+           MOVE RET TO E1.
            DISPLAY "returned" E1.
            GO TO FINISH.
        FINISH.

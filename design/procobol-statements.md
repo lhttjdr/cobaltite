@@ -39,10 +39,11 @@ What a program with embedded SQL does between its statements: which cursor, stat
 3. `check_flow_and_uses_take_the_programs_which_run` reads the others with `check --for`, `flow` and `uses`.
 4. `statements_of_pro_cobol` in `tests/oracle.rs` runs the others at the database in the three ways and compares output, messages and exit status with `.out`; then `<id>-after.cbl`, which shows what stayed in the database.
 
-A row marked `defect` which holds in all ways fails its test, so a correction has to change the row. `COBALTITE_STATEMENTS=PST12` takes only the rows whose id begins so. `<id>.err` is a text of a message: of the warning which `run` gives, or, with a `no` in the columns run, compiled and java, of the refusal where the statement runs; `.out` then has what was shown before it. For a `defect` with a `no`, `.err` is the present refusal and `.out` the result expected.
+A row marked `defect` which holds in all ways fails its test, so a correction has to change the row. `.why` of a `defect` has the words expected of the refusal; a correction with other words changes that file too. `COBALTITE_STATEMENTS=PST12` takes only the rows whose id begins so. `<id>.err` is a text of a message: of the warning which `run` gives, or, with a `no` in the columns run, compiled and java, of the refusal where the statement runs; `.out` then has what was shown before it. For a `defect` with a `no`, `.err` is the present refusal and `.out` the result expected.
 
 ## 5. Decisions
 
+- `.args` names a release where the releases differ, as for held cursors (PST071 to PST073); the last `--sql` counts. The other rows name none.
 - Each program makes its own table `CBL_PS<number>`, so that all rows run at the same time.
 - The expected result is of the guide. Where two editions disagree the later one counts: ORA-01400 has SQLSTATE 23000 (19, Table 8-4), not 72000 (10.2, 8-26).
 - What the precompiler has to refuse (a cursor declared twice, one used before its declaration, `THRU` in `WHENEVER`) is expected before the run, as there would be no program to run.
@@ -51,12 +52,24 @@ A row marked `defect` which holds in all ways fails its test, so a correction ha
 
 | What | Row |
 | --- | --- |
-| `EXECUTE ... USING` with fewer host variables than place-holders | PST084 |
-| ALLOCATE of a descriptor which is allocated, GET of one which is not: an error, but no page says which | PST102, PST108 |
-| `INTO DESCRIPTOR` of a statement with RETURNING | PST105 |
-| DESCRIBE OUTPUT with TYPE_CODE=ANSI at a database | PST106 |
+| `EXECUTE ... USING` with fewer or more host variables than place-holders: an error, but no page says which ([search](../docs/evidence/README.md#procobol-another-number-of-host-variables)) | PST084, PST096 |
+| DESCRIBE OUTPUT with TYPE_CODE=ANSI at a database (search in [databases.md](../docs/using/input/databases.md)) | PST106 |
 | A text of a block longer than its CHARF host variable | PST174 |
+| FETCH of a cursor WITH HOLD which ROLLBACK closed, from 11.2 on (point USQ077) | PST072 |
 
 ## 7. Known limits
 
-- Not settled by the guide: whether PREPARE already executes a data definition statement (PST090), and what SQLCODE an unhandled NO_DATA_FOUND of a block gives (PST171). The rows hold that the three ways do the same.
+Not settled:
+
+- Whether PREPARE already executes a data definition statement (PST090), and what SQLCODE an unhandled NO_DATA_FOUND of a block gives (PST171). The rows hold that the three ways do the same.
+- The SQLSTATE of SQL-02145 to SQL-02149, which Table 8-4 does not have. The rows show the SQLCODE only.
+- GET DESCRIPTOR with a VALUE above MAX: "no data found", as above COUNT (10.2, 10-11), or SQL-02147 (Database Error Messages 19, 154-7). No row.
+
+Not covered by a row of this table:
+
+- Cursor variables; CONTEXT and THREADS.
+- CONNECT with ALTER AUTHORIZATION, SYSDBA or SYSOPER; AUTO_CONNECT (3-7, 3-8).
+- COMMIT with COMMENT or FORCE.
+- ORASTXTF 2 and 3, and the cache counters of the ORACA (8-19, 8-20).
+- WHENEVER DO PERFORM with TIMES, UNTIL or VARYING (8-12); ASSUME_SQLCODE (8-28).
+- FOR with GET DESCRIPTOR of DATA by value, and another array size than that of ALLOCATE (10-7).

@@ -2,8 +2,9 @@
        PROGRAM-ID. PST160.
       * PST160: host variables which are parameters: called with one
       * item, then with another. Expected: each call uses the item it
-      * was given, sent and fetched (G 10.2, 12-9 (host items of the
-      * Linkage Section)).
+      * was given, sent and fetched (G 10.2, 3-5 (a host variable passed
+      * to a subprogram); Enterprise COBOL 6.4 Language Reference, p.
+      * 320 (BY REFERENCE)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

@@ -2,7 +2,8 @@
        PROGRAM-ID. PST035.
       * PST035: CREATE OR REPLACE VIEW, the program read with
       * --preprocess. Expected: executed; no message, as REPLACE is no
-      * statement of COBOL there (G 10.2, 2-2 (Table 2-1), 3-10).
+      * statement of COBOL there (G 10.2, 6-17 and 13-2 (EXEC SQL CREATE
+      * OR REPLACE), 2-3 (Table 2-1)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

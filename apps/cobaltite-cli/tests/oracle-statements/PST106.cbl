@@ -3,7 +3,8 @@
       * PST106: TYPE_CODE=ANSI: TYPE of NUMBER, VARCHAR2, CHAR, DATE
       * columns. Expected: refused where it runs: Table 10-1 has codes
       * for the ANSI types, no page says which of them a column of
-      * Oracle gets (G 10.2, 10-3, 10-12).
+      * Oracle gets (G 10.2, 10-3, 10-12; searched:
+      * docs/using/input/databases.md (G 10.2 to 26, Pro*C 19)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL BEGIN DECLARE SECTION END-EXEC.

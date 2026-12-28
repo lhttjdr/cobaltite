@@ -2,8 +2,9 @@
        PROGRAM-ID. PST150.
       * PST150: a parameter which is an element of a table, a group
       * whose items are host variables, an indicator. Expected: each is
-      * the item given in this call (G 10.2, 12-9 (host items of the
-      * Linkage Section), 5-3).
+      * the item given in this call (G 10.2, 3-5 (a host variable passed
+      * to a subprogram); Enterprise COBOL 6.4 Language Reference, p.
+      * 320 (BY REFERENCE)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

@@ -1,9 +1,12 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST084.
       * PST084: EXECUTE USING with fewer host variables than
-      * place-holders. Expected: refused where it runs: every
-      * place-holder must have one, and no page has the error (G 10.2,
-      * 9-11).
+      * place-holders. Expected: refused where it runs: an error, but no
+      * page says whether SQLLIB gives its own (SQLSTATE 07001 has no
+      * error number) or ORA-01008 of the database (G 10.2, 9-11, 8-23
+      * (Table 8-4); Database Error Messages 19, 72-15; searched:
+      * docs/evidence/README.md, "Pro\*COBOL: another number of host
+      * variables").
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -26,9 +29,8 @@
            EXEC SQL PREPARE S1 FROM
              'INSERT INTO CBL_PS084 VALUES (:A, :B)' END-EXEC.
            EXEC SQL EXECUTE S1 USING :N END-EXEC.
-           IF SQLCODE < 0 DISPLAY "fewer: error" END-IF.
-           EXEC SQL EXECUTE S1 USING :N, :V, :N END-EXEC.
-           IF SQLCODE < 0 DISPLAY "more: error" END-IF.
+           MOVE SQLCODE TO E1.
+           DISPLAY "execute" E1.
            EXEC SQL SELECT COUNT(*) INTO :ROWCNT FROM CBL_PS084
              END-EXEC.
            MOVE ROWCNT TO E1.

@@ -2,7 +2,8 @@
        PROGRAM-ID. PST151.
       * PST151: a parameter in EXECUTE USING, in EXECUTE IMMEDIATE and
       * in INSERT. Expected: the item given in this call is sent (G
-      * 10.2, 12-9 (host items of the Linkage Section), 9-11).
+      * 10.2, 3-5 (a host variable passed to a subprogram), 9-11;
+      * Enterprise COBOL 6.4 Language Reference, p. 320 (BY REFERENCE)).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.

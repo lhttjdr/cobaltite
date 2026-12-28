@@ -1,8 +1,8 @@
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PST108.
       * PST108: GET of a descriptor which is not allocated. Expected:
-      * refused where it runs: an error at run time, but no page says
-      * which (G 10.2, 10-11).
+      * SQL-02145; SQLSTATE is left open, as Table 8-4 has none for it
+      * (Database Error Messages 19, 154-7; 10.2, 58-6; G 10.2, 10-11).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
