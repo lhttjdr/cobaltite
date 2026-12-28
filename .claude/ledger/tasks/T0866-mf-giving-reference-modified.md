@@ -54,6 +54,17 @@ Statements: G = GOBACK (HRLHLHPDF908, HRLHLHPDF912IMG), X = EXIT PROGRAM (HRLHLH
 | 25 | other dialects: GIVING of G and S | unchanged refusal in run | does not apply |
 | 26 | check, lint, graph: names after GIVING are read; what follows S is not reached | unchanged; a test for S | uses.rs, flow.rs |
 
+### Reviewer's look at the table, 2026-12-29 00:38 (probed with the debug binary)
+
+Here:
+- Row 16: ZERO, ZEROS, ZEROES: HRLHLHCLANU014F004 allows ZERO where a literal is restricted to a numeric one, HRLHLHNOTN calls integer a numeric literal: favour 0; not a certain error. SPACE, "ABCD", ALL "A" may stay refused.
+- Row 9: EXITPROGRAM"GOBACK" (GUID-4C982429, F908): X in the first program ends the run with the value, and a wrong subscript or length is reported.
+- Look-alike of row 22: S and first-program G with GIVING FB or FB(1:4) in the record of an open, filled file: value taken before the implicit CLOSE (FC06), with HOSTFD; run, native, Java.
+- Operands that run with G today and must for S and X: level 78 (7 -> 7), literal 0, RETURN-CODE itself (COMP).
+- RETURNING for G, X and S: a row each.
+
+In T0868, not here: rows 3/5/13 (usage of the item as the status of the run) and 6/12 (RTNCODE-SIZE).
+
 ## Time
 
 - 2026-12-29 00:25 → (open) grammar-engineer

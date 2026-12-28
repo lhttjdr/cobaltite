@@ -24,6 +24,17 @@ From the second review of tasks/T0609-*.md:
 
 Tests with two processes; docs in three languages (T0609 adds a sentence on the limit: replace it).
 
+### Reviewer's look at the table, 2026-12-29 00:37 (rows to add or change)
+
+1. Row 17: the old table cannot be written beside (disk full) while a rename is taken back: the old content is lost now. Keep the old file aside before the rename.
+2. Row 17: a commit in place (DAM; TAM with MFY or STR) has no copy to take back: keep the old bytes in a named file, or say in message and guide that there is none.
+3. Row 10: split: killed before the commit (file as before) and during it (parts new, `.new` can stay; guide README.md:491); the lock hinders nobody after either.
+4. Row 14: a run of another dialect takes no lock (compatibility/execution.md:1454). PM: tell it in the guide, no change here (T0702). Add MF OPEN INPUT beside FCHR and beside MFY (9/065).
+5. The second run starts while the first writes its commit: no "nothing was executed" from half a record; read again at first use; a damaged table is still refused at the start.
+6. Refused in the middle of a transaction (X changed, then Y is taken): X as before (PROG0060); blocks of a DAM file with recoverable = false stay. Two runs taking X and Y in opposite orders: no hang.
+7. A normal end with an open transaction commits (PROG0060): the lock lasts until that is written.
+8. DAM OPEN 'B', STAT, CLOS, STRT, END read no data and go on beside a writer. One host file under two descriptions, another logical name, a symbolic link, or as DAM and as TAM: the same lock.
+
 ## Time
 
 - 2026-12-29 00:29 -> (open) runtime-engineer

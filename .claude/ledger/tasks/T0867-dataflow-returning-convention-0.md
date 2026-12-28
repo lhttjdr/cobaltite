@@ -56,6 +56,16 @@ Pages: HRLHLHDPF602 = "the storage for the returning item is allocated in the ac
 
 Decision on PASSES: yes, an edge. Without it a value which the called program puts into L does not come back to R in the graph.
 
+### Reviewer's look at the table, 2026-12-29 00:38
+
+1. Rows 3/8, convention 1024 with RETURNING on one side only: SUB known without RETURNING in its header: the item is the first parameter (HHMXCHMIXL19), run refuses it (UCA018). `$SET DEFAULTCALLS"1024"`, MOVE 1 TO R, CALL 'SUB' RETURNING R, DISPLAY R, header USING P: unsure: no "never used", no PASSES. The draft says "never used" (effect() has writes: true for every convention).
+2. Row 6 holds only if L is written on every path and wholly: `IF X = 1 MOVE 2 TO L`; a group L of which SUB sets one field: R may keep its value (HRLHLHDPF602).
+3. Row 7, other half: SUB does not touch L: the MOVE before the CALL is used by the DISPLAY after it.
+4. Row 8 against the legend: USES `update` for every MF CALL (the unit does not know SUB), `<` only in dataflow and lint. Say so.
+5. The same item twice: CALL 'SUB' USING R RETURNING R, header USING M RETURNING L: two PASSES; a read through M alone makes the MOVE used.
+6. L under another name in SUB: REDEFINES, a field of the group, L(1:2).
+7. ENTRY 'E2' in a SUB whose header has RETURNING (no page checked); two programs of one name, one with RETURNING: PASSES only to that one, dataflow both ways.
+
 ## Time
 - 2026-12-29 00:30 → (open) grammar-engineer
 

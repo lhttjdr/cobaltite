@@ -51,6 +51,17 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 | 24 | Programs which run on main and would stop | only 18 and 19 with the interpreter; `plsql = "database"` runs 19 | to the user guide |
 | 25 | Programs which end with ORA-06502 on main and would run | interp, 12 to 14 and 17 with larger binds | P1 |
 
+### Reviewer's look at the table, 2026-12-29 00:37 (rows to add or change)
+
+1. Rows 2, 3 against 12: PICX=VARCHAR2, X(32767), AL32UTF8: 32765 to 32767 bytes fit the item, the bind has 32764 -> ORA-06502; JA16SJIS likewise at 32767 (bind 32766). Pages: whole (10.2, 4-8; 26, 6.1.3.2). Limit the rows, add this one for db and interp, tell it in the guide.
+2. Row 20, nested dynamic block: `EXECUTE IMMEDIATE 'BEGIN :a := RPAD(''x'',20000); END;' USING OUT :T`, T 32000, JA16SJIS: the diff clears bind_sizes, falls back to 16382. T0626 measured the size of the own bind for a dynamic statement (evidence/sql.md:1081); a nested block is to be measured.
+3. Rows 5, 8, 9: the readme line (9905110) names no type and speaks of a string; it does not settle RAW. RAW: a registered point or another source.
+4. Row 19: boundaries of IN text 32764/32765 (AL32UTF8), 32766/32767 (JA16SJIS), 32767/32768 (US7ASCII); RAW over 32767 (refused by the diff, no row): measure.
+5. NLS_LANG UTF8, JA16EUC, JA16EUCTILDE with declared lengths over 24573 (bind 32766): measure at both databases.
+6. The larger values used in SQL inside the block: INSERT into VARCHAR2(4000) and CLOB: interp against db.
+7. Row 17: tables of CHAR (2000/2001 characters, and a larger declared length).
+8. Rows 12 to 15: assert the byte limits, not only that interp equals Oracle.
+
 ## Time
 - 2026-12-29 00:11 → (open) procobol-engineer
 
