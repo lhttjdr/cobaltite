@@ -49,6 +49,7 @@ The split full test is green with a PDB per suite, two runs at once on one servi
 
 - 2026-12-29 00:12 procobol-engineer: started; machine i-05e0c71f4d977f67c (up since 23:52)
 - 2026-12-29 00:29 procobol-engineer: PDB from PDB$SEED takes 8 s (5 create, 3 open and users) once the seed is in memory, a clone of a template the same, so no template; the first on a new machine 34 s (AL32UTF8) and 130 s (JA16SJIS), as the disk is still loaded from the image. tools/oracle-pdb.sh and its test written, green on both services; docs en/zh/ja; two whole runs at once on one pair of services running.
+- 2026-12-29 01:10 procobol-engineer: two whole runs at once on one pair of services green (each 107+14+69+9+9 passed, 0 refusals, processes 177 of 400, 1342 and 1345 s; no PDB left). My mistake: all lanes of the full test on one machine, with a second pair of services I had started there, used up the memory of i-05e0c71f4d977f67c (load 1400, 2.8 GB left at 00:59), which T0570 shared; that run gave no result.
 
 ## Result
 
