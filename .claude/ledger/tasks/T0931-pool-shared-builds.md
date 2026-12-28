@@ -2,7 +2,7 @@
 id: T0931
 title: Pool - tasks share compiled code, new image with the tools and a warm cache
 short: 机器池：减少重复编译
-state: running
+state: blocked
 priority: high
 owner: ec2-runner
 worktree:
@@ -11,7 +11,8 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 0
+progress: 40
+actual_min: 7
 ---
 
 ## Brief
@@ -25,8 +26,24 @@ Measure and record in POOL.md: time and disk of `cargo test --no-run --workspace
 Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in the image; shared scripts are replaced in one step (mv), as agents run them.
 
 ## Time
-- 2026-12-29 02:44 → (open) ec2-runner
+- 2026-12-29 02:44 → 02:51 ec2-runner, 7 min
 
 ## Log
+- 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
+- Facts: sccache does not cache linked binaries, and there are 238 integration test files, so sccache alone leaves their compilation. Its server starts rustc itself, so a server shared by namespaces would compile the files of another task: one server for each run. sccache keys on CARGO_ variables: both debug settings of pool-lane.sh are taken.
+
+### Design
+- Command sees `~/src` and `~/t` (paths of the debug lane of pool-lane.sh) by mounts of its own; the folders stay `~/src-<name>`, `~/t-<name>`. `../koopa` still resolves.
+- `--seed <machine> [<commit>]`: one finished build of main, read-only; `~/t` of a new task is an overlay on it, so its disk holds only what it built itself. A task keeps its seed until `--clean`.
+- Files are sent without their times (a changed file gets the time of now). The present script keeps the times of the development machine: an edit made before a build started but sent after it can look built.
+- cargo in PATH is a wrapper: 3 places for builds; `cargo test` builds in a place and tests without one; stops below 8 GB free; refuses a target dir outside `~/t` (two tasks in `~/t-oracle` would now take each other's code).
+- `--clean <machine> <name>`, refused while a run is under way.
+
+### To measure (one machine, main after batch 291)
+1. Whether mounts, sudo, setpriv, docker, Oracle and MQ scripts work inside, files stay ubuntu's: `tools/dev/precheck.sh`, one Oracle suite, mq-test.sh.
+2. `cargo test --no-run --workspace --exclude cobaltite-gui`, time and disk: cold (no cache, no seed); S3 cache only, with the hits per kind; from the seed; from the seed with a change in cobaltite-semantics.
+3. Three tasks at once: time, load, memory, disk; with 2 and 3 places.
+4. `-p <crate>` and `--features oracle` from the seed: how much is built again because of other features; whether the seed needs these builds too.
+5. The whole workspace's tests from the seed against pool-lane.sh: the same counts, no new "Skipped".
 
 ## Result

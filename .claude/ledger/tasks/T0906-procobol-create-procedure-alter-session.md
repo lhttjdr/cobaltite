@@ -54,6 +54,20 @@ Measured with the old code at FREEPDB1 (AL32UTF8), 2026-12-29 02:07. G = Program
 
 ## Result
 
+Commit 3c882c427, tip e80d17e0a (with T0570 and main). Cases: design/cases/procobol-stored-units.tsv (PSU-001 to PSU-023, a table of its own, as procobol-runtime.tsv is not on main yet), page design/procobol-stored-units.md.
+
+- **9**: a static unit which ends with END gets its semicolon; a TYPE and a trigger with CALL none (measured in both sets: PACKAGE and PACKAGE BODY need it too, a trigger with CALL is invalid with it). Dynamic text goes as it is. A unit which does not compile: SQLCODE 0, SQLWARN0 and SQLWARN5 W, SQLSTATE 01000, WHENEVER SQLWARNING, ORACA; answers take `sqlwarn = [5]`.
+- **12**: ALTER SESSION, ALTER SYSTEM and CREATE PRIVATE TEMPORARY TABLE end no cursor and pass with a LOB open; ASSOCIATE, DISASSOCIATE, FLASHBACK and PURGE do, and the text of dynamic SQL counts.
+- **10**: the message names the database where the value is from it.
+- **L1** (T0870): REPLACE between EXEC SQL and END-EXEC is no REPLACE statement: nothing on standard error.
+- Found beside it: a dynamic trigger with :NEW was refused, by EXECUTE IMMEDIATE and by PREPARE and EXECUTE; it runs now. In a static one :NEW stays refused as not defined.
+
+## Notes for others
+
+- The interpreter of PL/SQL gives an error for a unit of its own which does not compile, not the warning (T0907).
+- SQLWARN5 follows ORA-24344, so ALTER ... COMPILE and CREATE FORCE VIEW set it too; the guide names CREATE of PL/SQL units only (8-9).
+- The change in preprocessing/replace.rs is why the golden was run in full.
+
 ## Added by the PM
 From the audit T0870 (its "## Defects", rows in design/cases/procobol-host-variables.tsv of branch t0870-audit-hostvars): S1 is defect 9 above (CREATE TYPE BODY and PACKAGE BODY too); L1: noise on stderr at CREATE OR REPLACE.
 

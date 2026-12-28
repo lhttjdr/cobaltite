@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -11,10 +11,10 @@ depends: []
 claims: [design/cases/procobol-statements.tsv]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 58
+progress: 100
 started: 2026-12-29 01:59
-updated: 2026-12-29 01:59
+updated: 2026-12-29 02:57
 ---
 
 ## Brief
@@ -75,13 +75,24 @@ PST106 (TYPE_CODE=ANSI, DESCRIBE OUTPUT) and PST105 (INTO DESCRIPTOR with RETURN
 
 ## Time
 
-- 2026-12-29 01:59 → (open) procobol-engineer
+- 2026-12-29 01:59 → 2026-12-29 02:57 procobol-engineer (58 min)
 
 ## Log
 
 - 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
+- 2026-12-29 02:57 procobol-engineer: 921449849 (table, programs, tests, design page), 3583ca8c4 (merge of main, ledger only); precheck ok
 
 ## Result
+
+114 rows: 82 ok, 16 defect (13 defects), 14 refused, 2 unsettled (PST090, PST171). Commits 921449849, 3583ca8c4. Nothing corrected.
+
+- `cargo test -p cobaltite-cli --test procobol_statements`: 3 of 3 (no database).
+- `statements_of_pro_cobol` (`--test oracle`), at FREEPDB1, on the tree before the commit (same programs and tests): passed, 441 s with load 65; it runs run, compiled and Java.
+- precheck of 3583ca8c4 against 7fb8d16c4: ok.
+
+For the reviewer: PST084, PST102, PST105, PST106, PST108 are valid or run-time-error cases whose exact result the guides 10.2 and 19 do not give; I first expected a result and then made the rows `refused`, as the program refuses. No further search (skill evidence-search) was made for them.
+
+Not tested: a second Oracle version, other editions of the guide than 10.2 and 19, the places under "Likely in other places too".
 
 ## Note
 
