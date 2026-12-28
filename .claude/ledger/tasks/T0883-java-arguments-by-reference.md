@@ -13,7 +13,7 @@ size: L
 estimate_h: 4
 actual_min: 124
 progress: 90
-updated: 2026-12-29 05:42
+updated: 2026-12-29 06:25
 started: 2026-12-29 02:33
 ---
 
@@ -70,6 +70,10 @@ design/cases/calls.tsv; new rows there.
   - Rows CALLS-440 to 447; CALLS-437 has a compiled test (compile.rs) and more SQL statements.
   - Timing: scratchpad T0883/time (gen.py, time.sh): 300 programs, 6,000 calls of one utility; the binary of main of 00:53 takes 9.3 s on the devbox.
   - Next on a machine: check, call_cases, compile, cobaltite-java, interp sql, cobaltite-rules; commit; time 9fbf66312 against the tip; precheck on 9fbf66312; e9e832c92, 932edf44d, f02da110d alone.
+
+- 2026-12-29 06:25 java-engineer: return committed: 4ecc862e0 (RETURN-CODE, INVOKE, loops, SQL tests), 7bcd37062 (variants, words of a refusal), 4cbda9c1c (what a program uses is kept once). precheck of 4cbda9c1c against 9fbf66312 ok (351 s); call_cases ok. Translation of 300 programs with 6,000 CALLs of one utility, user time, median of 5 on a loaded machine: 9fbf66312 9.57 s and 0.72 GB, 7bcd37062 10.39 s and 1.25 GB, 4cbda9c1c 11.73 s and 0.31 GB.
+- 2026-12-29 06:25 java-engineer: note from T0933 (REF DATA): right for a FETCH in the program which sets the reference; added with a test. Defect of `run`, not of this task: the reference is kept relative to the call. Probes in scratchpad T0883/ref (i.toml, options in the log of the task): f2 (FETCH in a second call with another argument) writes into that one, f3 (FETCH by the caller after the CALL) stops with " is used, but the program was called without it". In Java f3 would lose the value without a message (read, not run). To correct in both together: keep the address of the time of SET DESCRIPTOR.
+  Command: cobaltite run --dialect IBM --sql oracle --precompiler-option DYNAMIC=ANSI --input i.toml f3.cbl
 
 ## Result
 

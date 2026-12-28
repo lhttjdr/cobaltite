@@ -12,7 +12,7 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 100
+progress: 85
 commits: [6686d7c16, 9c4a04ec5]
 actual_min: 64
 batch: 294
@@ -69,9 +69,11 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 - 2026-12-29 05:46 runtime-engineer: worktree on batch292 de77d60b7, still uncommitted (stash bcb4dc084 is a copy). The 05:45 run did not start (machine gone); first build on i-02ce7c4a7bf3fb690 after the NIST run of T0888
 - 2026-12-29 05:55 runtime-engineer: 6686d7c16 on de77d60b7. Green: cobaltite-semantics, -lint, -graph; rules manual_pages, design_cases, docs_contents; cli graph, graph_cases, flow_trace (without the lines `handlers`), analyze_output, lint, lint_cics, lint_file, with_data, json, semantics. Precheck and the time of big programs run
 - 2026-12-29 06:14 runtime-engineer: a generated program with 200 HANDLE CONDITION took 400 s (2000 paragraphs) and 45 s (500): facts as bits in 9c4a04ec5, now 38 s (800,600 edges) and 2.3 s, graphs byte for byte the same for 500 r, 2000 r, 500 h. 6 HANDLEs in 2000 paragraphs: 9.5 s, without 4.9 s. Precheck of 9c4a04ec5 against de77d60b7 ok
+- 2026-12-29 06:25 runtime-engineer: returned with 5 points; written: comments out of the words of a command (handles.rs, cics.rs), program checks hand their facts to the label, unreached code from its sources whatever the order, XCTL and the default actions by command in the table, `handle-label` and `abend-program`, edges computed once. Rows renumbered to DFL-401 to 426, new 438 to 450 (427 to 437 are of T0977, T0978, written too). Test runs
 
 ## Time
 - 2026-12-29 05:10 → 06:14 runtime-engineer (64 min, some of it T0888)
+- 2026-12-29 06:14 → (open) runtime-engineer
 
 ## Result
 

@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a check moved from the statement to the description is tried unused in each section (WORKING-STORAGE, LINKAGE, FILE, contained program) with the old binary
 - a refused row whose program is the example of its page is a defect: compare it with the page's result; the cited page has the directive as its title, and the title of the case the value of its $SET
 - words of an EXEC statement are taken from its text without comment lines (text_of), never from all_text
 - a search for where control can go lists every jump: GO TO, ALTER, EXIT SECTION, EXEC, declaratives, falling through

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0957-mf-small
 branch: t0957-mf-small
 depends: [T0709]
 claims: [file control entry of Cobol.kg]
-progress: 0
+progress: 85
 batch: 294
 ---
 
@@ -22,6 +22,8 @@ GUID-6B4CFA02 and GUID-C343BC7C (VC 11.0 ja) name `ORGANIZATION RECORD SEQUENTIA
 Found by T0709.
 
 ## Log
+
+- 2026-12-29 06:33 runtime-engineer: written in the same worktree, uncommitted: RECORD SEQUENTIAL in all releases, FILES-336 to 343, BKFHFHORGSS005 of four editions in reference/ (not in the S3 backup yet). Tested together with T0957.
 
 ## Time
 

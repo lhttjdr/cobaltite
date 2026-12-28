@@ -69,6 +69,20 @@ Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, com
 | 18 | MDR-223 | NOIOCONV with WRITE FROM a numeric item: `cobaltite java` ends well, its Java does not compile (`setM(text)`, String to int) | the group move, or a refusal | HRCDRHCDIR3U |
 | 19 | MDR-056 to 061, 131 | the message of a division by zero and of a subscript is that of the Java library ("Division by zero", "Index 4 out of bounds for length 3"); place and status are the same | the message of run | - |
 
+### E. Found by the review: results of a page
+
+| # | Rows | Now | Expected | Page |
+| --- | --- | --- | --- | --- |
+| 20 | MDR-168 to 170 | refused: OPEN EXTEND of a missing file with NOOPTIONAL-FILE, also where RM sets it | 35, no file | BKCGCGRMCIS002F015 (ED 2.3 U1), HRLHLHPDFA07 |
+| 21 | MDR-065 to 072 | refused, UAR001: FP-ROUNDING with a floating receiver or sender | 009/008 (VSC2, COBOL370 and its like), 008/008 (OSVS), 008/007 (ISO2002, NO) | HRCDRHCDIR8R |
+| 22 | MDR-272, 274 | refused, UDI033: DE-EDIT"1" | 30456 | HRCDRHCDIR2K |
+| 23 | MDR-028, 076, 287 | refused: NATIVE"EBCDIC" alone, ODOOSVS, IDENTIFIERLEN"30" | rows | HRCDRHCDIR4I, 4N, 8Z, GUID-E0DE015B |
+| 24 | MDR-342 | NOBOUND with BOUNDOPT: the subscript 102 of 50 stops the run (as 11) | element 2 | HRCDRHCDIR1I |
+| 25 | MDR-353, 354 | silent: NOKEYCHECK, READ and START by a key which the file does not have give 00 | 39 | HRCDRHCDIR3Z |
+| 26 | MDR-337, 338 | COMP-6"1", and COMP-6"2" with a sign (as 12) | rows | HRCDRHCDIR21 |
+
+20 to 23, 26: T0968. 24, 25: T0967 (24 with 11, 25 with 4).
+
 Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok). HRCDRHCDIR1T sets SIGN at the end; HRCDRHCDIR0X says that this cannot be overridden. docs/evidence/micro-focus.md#mf-charset-sign.
 
 ## Time

@@ -2,16 +2,18 @@
 id: T0963
 title: Micro Focus - B-AND, B-OR, B-XOR, B-NOT in COMPUTE are refused
 short: MF 位运算 B-AND 等
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0983-cics-abend-reset
+branch: t0983-cics-abend-reset
 depends: []
 claims: [expressions in crates/cobaltite-ir and runtime]
-progress: 0
+progress: 5
+started: 2026-12-29 06:26
+updated: 2026-12-29 06:26
 batch: 294
 ---
 
@@ -79,6 +81,7 @@ BIT-030	Level 78 with B-AND, B-OR, B-XOR	done already: LVP-005 of design/cases/m
 - 2026-12-29 05:27 manual-researcher: section Evidence written (pages, cases, what no page tells); no code, state unchanged.
 
 ## Time
+- 2026-12-29 06:26 → (open) runtime-engineer
 
 ## Result
 

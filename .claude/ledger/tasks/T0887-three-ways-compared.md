@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways
@@ -11,9 +11,9 @@ depends: []
 claims: [a new test file of cobaltite-cli and its list of exceptions]
 size: L
 estimate_h: 5
-actual_min: 157
+actual_min: 199
 started: 2026-12-29 01:24
-progress: 95
+progress: 100
 updated: 2026-12-29 06:14
 ---
 
@@ -101,7 +101,7 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 41. **Java names the CALL, not the GOBACK GIVING**, where what is given back does not fit the item after RETURNING: run `m1.cbl:5:5`, Java `m0.cbl:9:5` (about 25 programs, all MF, #387d77ce, #4f6372ac: another file).
 42. **Java names the statement, not the file or operand in it** (OPEN, SORT USING, MERGE, OPEN of several files; about 45 programs, #aac13e4b, #8657d62d).
 43. **run names the wrong statement**: after a method which the class library called (`Dictionary "atPut"`, `detect`), an error has the position of the END of that method; Java has the INVOKE (#aa56a9f7 oo-dictkeys-mf, #34d19b54 oo-iterators-mf). A defect of run.
-44. **CALL RETURNING an edited item**, IBM (PIC XXBXX, the called program gives back 'ab cd'): run and compiled edit it once more, `ab  c`, Java keeps the bytes, `ab cd`. To decide by the page. 3 generated programs, `generated::IBM call-returning edited-text ..`; found by point 4 of the review: Java refused the whole source, so none of its snippets had been compared.
+44. **CALL RETURNING an edited item**, IBM (PIC XXBXX, the called program gives back 'ab cd'): run and compiled edit it once more, `ab  c`, Java keeps the bytes, `ab cd`. SETTLED by the page: Enterprise COBOL for z/OS 6.5 Language Reference, CALL, RETURNING phrase (p. 332 of the text; the same words in 4.2 and COBOL for Linux 1.2): "When identifier-5 is of any other usage [than INDEX, POINTER, ... OBJECT REFERENCE], the rules for the MOVE statement are used." So the characters are edited once more: run and compiled are right, Java is wrong. Corrected in Java together with T0960. 3 generated programs, `generated::IBM call-returning edited-text ..`; found by point 4 of the review: Java refused the whole source, so none of its snippets had been compared.
 45. Java has the path of a file in a message as it was given, run the whole path (#fc8db24f; line in messages.tsv).
 
 Not defects: `$IF` for code of the JVM or native (3), two programs with a pipe whose order nobody decides.
@@ -150,3 +150,42 @@ T0887 RETURN (158cce47d). Read from the code only: nothing built or run. Paths a
 - `each` always takes the first 16 processors, so two runs on one machine share them. `three-ways-<pid>` stays after a failure or an interruption, and nothing removes it later.
 
 **Your questions 3 to 5:** Each cause in differences.tsv is in "## Defects", some only by hash with their older task; none is called "accepted" (`$IF` and pipes: "not a defect"). Not there: the compiled message without the item name (`environment variable`, messages.tsv:34). EXEC, unknown versions and pipes are in the design; `*_cases.txt` is not, and the branch tracks no file of that name. Sample: 1 in 100, at most 16 programs at once; its duration is recorded nowhere, please add it.
+
+## Review 2 (PASS)
+
+T0887 review (one point open) and T0953 review.
+
+**T0887, commit f2fc62968 in t0887-three-ways:** review points 1 to 8 are done.
+- **Full run** on i-0cd464944c086fd77: 36086 programs in 10 min 16 s. It was red with 42 findings, now all in the tables. They were run again apart from the 3 unneeded lines of messages.tsv; the full run was not repeated.
+- **Findings:** 25 loops without an end, 10 programs not the same twice, 2 panics of `run` (defect 38), 3 of new defect 44, 2 of them new differences once the folder name was left out.
+- **Defect 44** (IBM, CALL RETURNING an edited item): run and compiled give `ab  c`, Java `ab cd`; the page has to decide. 45 is a file path in a message. Both are in the task file.
+
+**T0953, commits c95a9c49c and 59f57390f in t0953-crashes, on f2fc62968:** none of the four panics or overflows any more.
+- 28: compiled code does ON EXCEPTION.
+- 36: Java refuses ACCEPT FROM ENVIRONMENT in words.
+- 37: a contained program can use the GLOBAL item in Java; SET ADDRESS OF it there is refused.
+- 38: run, compile and java refuse with "A is not an integer" (HRLHLHPDF40F; cobc refuses it too), also when no statement uses the table.
+
+**Tests:**
+- T0887: sample 11 passed, 1 ignored.
+- T0953: ir and interp suites on the last commit, 0 failed. The whole java suite, 0 failed, ran before 59f57390f; after it only `pointers`, 20/20.
+
+**Precheck:**
+- f2fc62968 against 158cce47d: ok (rules 40 passed; three_ways 11 passed, 1 ignored).
+- 59f57390f against f2fc62968: commit, text, check, clippy, rules, tests ok (rules 40; compile and three_ways 47 passed, 1 ignored; interp programs 90; ir 4; java 26).
+
+**Docs:** design/three-ways.md, new design/tables-and-linkage.md, a case table for each. User docs: none.
+
+**Affected:** none. The programs now refused crashed the translator before.
+
+**Time:** T0887 42 min after the review, T0953 62 min; both 95 %.
+
+**Open:**
+- T0887: the counts for the wide patterns in not_yet.tsv (COMPUTE, DIVIDE, CALL of, SORT) need one more full run.
+- Java still runs a first program with RETURNING, which run refuses (T0941, defect 2); 5 lines in differences.tsv.
+- `cobaltite check` passes a program with a circular table.
+- DEPENDING ON another group or a non-integer is refused only where a statement uses the table; cobc refused the group I tried at its description.
+
+**Needs:** a machine for about 12 min for that full run, best on 59f57390f, as it confirms both sets of tables.
+
+**Details:** /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0887-three-ways-compared.md and T0953-crashes-found-by-three-ways.md

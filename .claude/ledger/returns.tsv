@@ -96,3 +96,5 @@ batch	task	first review	cause of each return
 293	T0959	return	comment lines read as options of EXEC CICS, facts lost at program checks, XCTL missing, unresolved label without a word
 293	T0896	return	refused rows whose page gives the result (OPEN of a missing file with NOOPTIONAL-FILE, SEARCH/PERFORM example of 8R, 2K); wrong page ids; tests which cannot fail
 293	T0969	pass	tests read with LF, lists of a rule file always LF; CR LF copy green
+293	T0887	pass	points answered; counts of wide lines after the batch's full run
+293	T0953	return	unused LINKAGE table with DEPENDING ON a group stops a program which ran; Java runs a first program with RETURNING which run refuses
