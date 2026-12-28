@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace
@@ -29,6 +29,7 @@ T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 ## Time
 - 2026-12-29 01:24 → 02:28 runtime-engineer (64 min)
 - 2026-12-29 02:44 → 02:53 runtime-engineer (9 min)
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Design
 

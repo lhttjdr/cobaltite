@@ -2,7 +2,11 @@
 id: T0938
 title: Windows - two red tests on GitHub (last digit of SIN and others, a path in a literal)
 short: Windows 两个红测试
-state: planned
+state: running
+started: 2026-12-29 03:14
+worktree: /home/demo/Workspaces/koopa-rs-t0938-windows
+branch: t0938-windows
+updated: 2026-12-29 03:14
 priority: high
 size: S
 estimate_h: 1
@@ -20,6 +24,8 @@ Run 52336808620 (152f6237b), Windows:
 Look for the same two patterns elsewhere. Windows itself is tested by GitHub after the push.
 
 ## Time
+
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Log
 
