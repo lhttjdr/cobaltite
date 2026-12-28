@@ -2,7 +2,7 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0907-plsql-db
@@ -11,7 +11,7 @@ depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
-actual_min: 0
+actual_min: 136
 progress: 85
 updated: 2026-12-29
 ---
@@ -22,7 +22,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 
 ## Time
 - 2026-12-29 03:06 → 03:18 procobol-engineer
-- 2026-12-29 03:28 → (open) procobol-engineer (T0906 beside it until 03:50)
+- 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
 
 ## Cases
 
@@ -69,8 +69,17 @@ Java: the interpreter is not there; does not apply.
 - 2026-12-29 05:25 Code, tests, tables and docs written, not committed. Run k5 on i-0df59ad9d056aa3b5 (Oracle, both sets): cobaltite-plsql, interp `--test sql` (339) and cobaltite-rules ok; description lib with Oracle 118 of 119, the one (ORA-06512 line of a CALL) corrected after it, not run again; cli Oracle suite: failures to be looked at, other suites ran in the same database.
 - 2026-12-29 05:25 A CALL which NO_DATA_FOUND ends: no error by ODPI-C and JDBC. The guides (Pro*COBOL 19, 6.8.2.2) do not say which SQLCODE Pro*COBOL gives; open.
 - 2026-12-29 05:31 Run k5 stopped at the end of the machine's slot, the cli Oracle suite not finished (log: scratch `t0907/k5-saved.log`). Failed so far, without details: `in_java_with_the_database`, `with_the_database_and_with_the_answers` (probably the expected file of the new `plsqltran`, corrected since), `a_host_table_which_a_block_only_gives_values_t0656`, `a_host_table_of_raw_in_a_block_t0656`, `an_element_of_a_host_table_sized_to_it_t0569` (perhaps the packages CBL_T0656K and CBL_T0569K, which another suite made in the same database at the time; not shown). Next: `k6.sh` on the next Oracle machine, those five on their own first. Nothing committed until it is green.
+- 2026-12-29 05:32 After run k5, neither compiled nor run: tests and rows for three refusals (PID-031 to PID-033), four unreachable messages made internal errors, `plsqltran` raises TOO_MANY_ROWS, docs in three languages.
+- 2026-12-29 06:46 Blocked: waits for a machine with Oracle (05:32 to 06:46 waiting, not counted). HEAD b89bea34f, all work uncommitted; copy with the new files: /home/demo/.cobaltite/t0907/wip.patch, log beside it.
 
 ## Result
+
+Not finished, nothing committed. Left, about 1.5 h with a machine: the five failed cli tests by `tools/oracle-test.sh <name>` (databases of its own), then cobaltite-plsql, the description lib with Oracle and the cli Oracle suite; commit; merge main (`design/cases/plsql-binds.tsv`: take ours); design_cases, precheck.
+
+Open points:
+- The SQLCODE of a CALL which NO_DATA_FOUND ends: 0 by ODPI-C and JDBC; the Pro*COBOL guide does not say it. The full search is not done.
+- TIMESTAMP WITH TIME ZONE columns before 1950 lose the century (PID-028, defect).
+- UPL002 waits for T0909. ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter.
 
 ## Added by the PM
 
@@ -87,3 +96,4 @@ PLS-106: an OUT or IN OUT argument keeps its value after a subprogram ends with 
 ## From T0906
 
 The interpreter still gives an error, not the warning (SQLWARN0/5, SQLSTATE 01000, SQLCODE 0), for its own invalid unit.
+- 2026-12-29 06:47 pm: blocked: needs a machine with Oracle (1.5 h left). First the five red tests alone.

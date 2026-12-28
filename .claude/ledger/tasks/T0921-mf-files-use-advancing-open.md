@@ -2,7 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0921-mf-file-declaratives
@@ -11,9 +11,11 @@ depends: [T0894, T0920]
 claims: []
 size: M
 estimate_h: 6
-progress: 65
+progress: 95
 started: 2026-12-29 04:17
-updated: 2026-12-29 05:09
+updated: 2026-12-29 06:44
+commits: [c2f7b4ab8, 02ff8ca15]
+actual_min: 131
 ---
 
 ## Brief
@@ -39,7 +41,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 
 - 2026-12-29 04:17 → 2026-12-29 04:20 runtime-engineer (paused for T0920)
 - 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
-- 2026-12-29 04:47 → (open) runtime-engineer
+- 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
 
 ## Log
 
@@ -49,7 +51,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 
 - 2026-12-29 05:09 runtime-engineer: batch292 merged (1692256d4). Vendor samples on GitHub and X-COBOL read: no evidence of the bytes of AFTER, PAGE and 0 -> point UFI042, search in docs/evidence/README.md#mf-line-sequential-advancing. URR014 and URR015 retired: X3.23-1985 VII-51 and X-34 settle them (X-34 read in the PDF). Code, 34 new rows, docs in three languages and the guide page written; first tests run on i-08c0835d41f384824.
 
-- 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck running.
+- 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck of 02ff8ca15 against 3f53c385f: ok (all six steps).
 
 ## Result
 

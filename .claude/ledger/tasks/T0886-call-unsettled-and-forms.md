@@ -29,6 +29,39 @@ Defects 8, 9 and 10 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": progra
 
 design/cases/calls.tsv; new rows there.
 
+Written before the code; expected results from the pages. All rows in run, compiled and Java.
+
+| Row | Case | Expected | Page |
+|---|---|---|---|
+| 073 | header USING A A, two different arguments | new point (MF): refused at the default before the run; at `unguaranteed` runs with a warning | HRLHLHDPF602, HRERRHSERRSI 0345 |
+| 412 | USING A A in a program that no CALL reaches | warned by check, run not stopped by it (decide with the reviewer if the point is in the header) | same |
+| 413 | ENTRY "E" USING A A | same point | HRLHLHPDF902 |
+| 414 | CALL USING X X (argument twice) | runs, both parameters share X | HRLHLHPDF804 |
+| 072 | A and B REDEFINES A both parameters, two arguments | new point: refused at the default | HRLHLHDPF602; FIPS 21-2 p. 765 |
+| 415 | only B (REDEFINES A) is a parameter; A read | A shows the argument of B | HRLHLHDPF602 |
+| 416 | only A is a parameter, B redefines it | B shows the argument of A (already so) | HRLHLHDPF602 |
+| 417 | A and B both parameters, the same argument for both | same storage, no doubt: runs | HRLHLHDPF602 |
+| 012 | RETURN-CODE of a contained program at first entry | I+0, M+4 | HRLHLHCLANU020 |
+| 418 | second CALL of the contained program | page tells only of the first entry: as for a separate program now | HRLHLHCLANU020 |
+| 419 | the same with a GC dialect | shared: I+9 (cobc 3.2, measured) | none, measured |
+| 420 | the same with an IBM dialect | shared, implicitly GLOBAL | Enterprise COBOL 6.5 LR p. 50 |
+| 260 | RETURN-CODE as argument, callee S9(9) COMP | +3, back to the caller | HRLHLHCLANU020 |
+| 103 | ENTRY USING in another order than the header | ab ba | HRLHLHPDF902 |
+| 105 | ENTRY USING BY VALUE | +7+8 | HRLHLHPDF902 |
+| 109 | ENTRY USING an item of WORKING-STORAGE | a copy: caller keeps abc | HRLHLHPDF902 |
+| 421 | the same in an INITIAL program | the value is overwritten by the initialization | HRLHLHPDF902 |
+| 422 | parameter of the header read after ENTRY without it, NOSTICKY-LINKAGE | refused where it is read | HRLHLHPDF902 |
+| 423 | the same with STICKY-LINKAGE | value of the call before, as the directive says | HRLHLHPDF902 |
+| 145 | CHAIN USING: value moved, EXIT PROGRAM without effect | abc after | HRLHLHPDF806 |
+| 146 | CHAIN cancels the chaining program and those it called | 1 1 | HRLHLHPDF806 |
+| 147 | CHAIN of a missing program | fatal error, the run stops | HRLHLHPDF806 |
+| 424 | CHAIN of itself | refused ("any program except itself") | HRLHLHPDF806 |
+| 425 | CHAIN of a contained program | refused | HRLHLHPDF806 |
+| 426 | CHAIN USING with INTLEVEL"1" | refused | HRLHLHPDF806 |
+| 216 | SET condition-name TO FALSE with WHEN SET TO FALSE | off | HRLHLHPDFC03 |
+| 427 | the same without a FALSE phrase in VALUE | refused before the run | HRLHLHPDFC03 |
+| 428 | SET C1 C2 TO FALSE C3 TO TRUE | each phrase for the names before it | HRLHLHPDFC03 |
+
 ## Time
 - 2026-12-29 06:10 → (open) runtime-engineer
 
@@ -44,6 +77,12 @@ design/cases/calls.tsv; new rows there.
   - RETURN-CODE of a contained program: IBM LR says implicitly GLOBAL in the outermost program (Enterprise 6.5 p. 50, 3.1 p. 29); cobc 3.2 shares it; HRLHLHCLANU020 does not say so.
   - Name twice, Micro Focus has a syntax message for it: 0345 "the same data-name twice in USING of the parameter list"; explanation in server-express-4.0-sp2/classic/emsynt.htm: "names cannot be repeated in USING", remedy "remove the extra reference". COBCH0345 is in the lists of Visual COBOL 5.0 to 11.0 ja and Enterprise Developer 5.0 to 11.0 ja (mf-toc.html), by title only. The Language Reference (HRLHLHDPF602) marks the repeated name as an extension (OSVS, VSC2, MF). The two pages do not agree, and none tells which argument counts: a point of its own, refused at the default before the run.
   - Still to search: vendor examples (personal-cobol-1.1, copybooks), books of Object COBOL 4.1/4.2 and level-ii, the web.
+
+- 2026-12-29 06:46 runtime-engineer: search finished, no code yet.
+  - Record in docs/evidence/README.md of the worktree (not committed: untested): #mf-parameter-named-twice, #mf-parameter-which-redefines, #mf-return-code-of-a-contained-program.
+  - 0345 is explained in Server Express 4.0 / 4.0 SP2 and Visual COBOL 11.0: names cannot be repeated in USING. HRLHLHDPF602 allows it from Object COBOL 4.1 on. No page, example or hit on the web tells which argument counts. Google and DuckDuckGo asked for a CAPTCHA.
+  - Two points of their own: a name twice; two parameters of which one redefines the other, with different arguments.
+  - Next: the code, one commit for each defect; needs a machine.
 
 ## Result
 

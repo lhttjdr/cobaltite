@@ -2,7 +2,7 @@
 id: T0959
 title: Graph - paths of XML PARSE procedures and HANDLE CONDITION are missing
 short: 图：XML PARSE、HANDLE CONDITION 路径
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 85
-commits: [6686d7c16, 9c4a04ec5]
-actual_min: 64
+progress: 95
+commits: [6686d7c16, 9c4a04ec5, c38a699ba]
+actual_min: 95
 batch: 294
 ---
 
@@ -70,15 +70,19 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 - 2026-12-29 05:55 runtime-engineer: 6686d7c16 on de77d60b7. Green: cobaltite-semantics, -lint, -graph; rules manual_pages, design_cases, docs_contents; cli graph, graph_cases, flow_trace (without the lines `handlers`), analyze_output, lint, lint_cics, lint_file, with_data, json, semantics. Precheck and the time of big programs run
 - 2026-12-29 06:14 runtime-engineer: a generated program with 200 HANDLE CONDITION took 400 s (2000 paragraphs) and 45 s (500): facts as bits in 9c4a04ec5, now 38 s (800,600 edges) and 2.3 s, graphs byte for byte the same for 500 r, 2000 r, 500 h. 6 HANDLEs in 2000 paragraphs: 9.5 s, without 4.9 s. Precheck of 9c4a04ec5 against de77d60b7 ok
 - 2026-12-29 06:25 runtime-engineer: returned with 5 points; written: comments out of the words of a command (handles.rs, cics.rs), program checks hand their facts to the label, unreached code from its sources whatever the order, XCTL and the default actions by command in the table, `handle-label` and `abend-program`, edges computed once. Rows renumbered to DFL-401 to 426, new 438 to 450 (427 to 437 are of T0977, T0978, written too). Test runs
+- 2026-12-29 06:44 runtime-engineer: c38a699ba alone: 417 tests of semantics, graph --lib, lint flow, cli graph, graph_cases, flow_trace green. Precheck of the tip with T0977 and T0978 against 9c4a04ec5 ok, then only DFL-437 corrected
+
+- 2026-12-29 06:45 runtime-engineer: docs/using/lint.md (en, zh, ja), row DAT002: the value left for the next event of XML PARSE. Uncommitted in the worktree, goes in with the findings of the review; docs tests not run
 
 ## Time
 - 2026-12-29 05:10 → 06:14 runtime-engineer (64 min, some of it T0888)
-- 2026-12-29 06:14 → (open) runtime-engineer
+- 2026-12-29 06:14 → 2026-12-29 06:44 runtime-engineer (with T0977 and T0978)
 
 ## Result
 
-- Edges `cics:<condition>` leave the commands which can fail so while the HANDLE may be active; `unknown: ["abend"]` at HANDLE ABEND LABEL; XML PARSE goes back for the next event (`loop`). Format 22. DFL-341 to 366, DFL-049 and GRF-022 are ok; no line `handlers` in known.tsv.
-- flow.rs is shared: check and lint see the way back into the XML PARSE procedure too. Their suites pass, no test of its own for it.
+- Review points 1 to 5 and the smaller ones: c38a699ba. Default actions are in cics_conditions.tsv by command, in brackets where the task goes on; NOSTG of GETMAIN64 and SPOOL* has no default in the book, so ERROR stays possible there.
+- Edges `cics:<condition>` leave the commands which can fail so while the HANDLE may be active; `unknown: ["abend"]` at HANDLE ABEND LABEL; XML PARSE goes back for the next event (`loop`). Format 22. DFL-401 to 426, 438 to 450, DFL-049 and GRF-022 are ok; no line `handlers` in known.tsv.
+- flow.rs is shared: check and lint see the way back into the XML PARSE procedure too. Tests: uses.rs `a_value_left_for_the_next_event_of_xml_parse`, lint flow.rs `fall_through`.
 
 ## Notes for others
 
