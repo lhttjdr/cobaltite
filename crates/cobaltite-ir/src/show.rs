@@ -459,7 +459,8 @@ impl Display for End {
                 }
                 optional(f, "or go to", or)
             }
-            End::Stop => write!(f, "stop"),
+            End::Stop { given: None } => write!(f, "stop"),
+            End::Stop { given: Some(p) } => write!(f, "stop giving {p}"),
         }
     }
 }
@@ -632,6 +633,7 @@ impl Display for Condition {
             Condition::Characters(p, all) => write!(f, "{p} has only {}", all.escape_ascii()),
             Condition::Switch(n, on) => write!(f, "switch {n} is {}", if *on { "on" } else { "off" }),
             Condition::Debugging => write!(f, "debugging"),
+            Condition::Called => write!(f, "called"),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),

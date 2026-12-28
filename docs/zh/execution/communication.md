@@ -182,7 +182,7 @@ cobaltite mcs receive --destination REPLIES --wait              # and another on
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## 用真实的队列管理器检验 IBM MQ
 
-Cobaltite 自己的 MQI 写成后，将用真实的 IBM MQ 队列管理器检验，就像 PL/SQL 解释器用 Oracle Database Free 检验一样。模式 `"ibm-mq"` 把调用交给队列管理器，测试用两种方式运行同一批程序并比较。队列管理器是 EC2 构建机上容器中的 IBM MQ Advanced for Developers。搭建部分自 2026-12-22 起已实现并有测试（[已实现的部分](#ibm-mq-what-is-built)），模式 `"ibm-mq"` 自 2026-12-23 起已实现（[模式](#ibm-mq-the-mode-ibm-mq)）；Cobaltite 自己的 MQI 还没有。
+模式 `"ibm-mq"` 把调用交给真实的 IBM MQ 队列管理器（[模式](#ibm-mq-the-mode-ibm-mq)）。测试使用构建机上容器中的 IBM MQ Advanced for Developers（[已实现的部分](#ibm-mq-what-is-built)）。Cobaltite 自己的 MQI 尚未实现，实现后将用这个队列管理器检验。
 
 - 现代消息中间件（RabbitMQ、Kafka、Artemis）以后可以作为传输层，但绝不作为 MQ 行为的依据。
 - IBM MQ 的手册仍是规范。与队列管理器的差异是 Cobaltite 的缺陷，而不是从它那里取来的规则。

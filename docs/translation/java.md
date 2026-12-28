@@ -807,6 +807,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `systemArea()` gives that, or else its RETURN-CODE.
   - After the call the item after `GIVING` or `RETURNING` gets it, or else the RETURN-CODE of
     the program which called; the program which runs first gives it to `System.exit`.
+  - `STOP RUN GIVING` throws `Cobol.StopRun` with the number in `given`, which goes to `System.exit`
+    instead of a RETURN-CODE after the files are closed.
   - An integer in `COMP-5` is given as its value; another item as its bytes, which
     `givenArea` has as `COMP-5` of the size of the area would, and `GIVING ADDRESS OF` as the
     address.

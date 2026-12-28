@@ -110,7 +110,7 @@ impl<'a> Translator<'a> {
     }
 
     /// The record whose address this pointer of the intermediate representation has.
-    fn based_at(&self, p: &Place) -> Option<ItemId> {
+    pub(crate) fn based_at(&self, p: &Place) -> Option<ItemId> {
         if p.item.is_some() || !matches!(&*p.kind, Kind::Pointer(_)) {
             return None;
         }

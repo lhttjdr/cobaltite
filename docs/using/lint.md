@@ -63,7 +63,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 |---|---|---|---|---|---|
 | `FLW001` | `lint.flow.never-executed` | warning | check | A paragraph, section or statement which no path reaches (paragraphs which only `EXIT` are left out) | flow analysis of `check` |
 | `DAT001` | `lint.data.never-used` | warning | check | A value given to an item and never used after | data flow of `check` |
-| `DAT002` | `lint.data.used-before-set` | warning | check | An item used before any statement gives it a value, and without `VALUE` | data flow of `check` |
+| `DAT002` | `lint.data.used-before-set` | warning | check | An item used before any statement gives it a value, and without `VALUE`. Not told if one CALL passes the item at several places and the program gives any of them a value: the order in the program is not looked at | data flow of `check` |
 | `DAT003` | `lint.data.never-set` | warning | check | An item used, which nothing gives a value | data flow of `check` |
 | `DAT004` | `lint.data.impossible-value` | warning | check | A value of a condition name which its item cannot have | `check` |
 | `DAT005` | `lint.data.never-equal` | warning | check | A comparison for equality with a literal which the item can never hold | `check` |

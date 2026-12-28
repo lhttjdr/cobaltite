@@ -162,11 +162,12 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 
 - 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
 - 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
+- 文件开头的 `patches = ["WP", "HF", "PU"]`：`NE-5.1-WP7` 这样的名字，即已列出的发行版后面加上其中之一和数字，按该发行版处理，并给出警告。改变了什么的补丁应有自己的发行版。
 - 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，`was` 是另一个发行版的名字，以及 `stands-for` 不是该级别的最后一个发行版。
 
 #### 各发行版的规则
 
-内置规则文件用 `since` 说明并非在所有发行版都相同的规则。文件中的 `vendor` 说明它指的是哪个厂商的发行版。上面的值是第一个发行版的值：
+规则文件用 `since` 说明并非在所有发行版都相同的规则。文件中的 `vendor` 说明它指的是哪个厂商的发行版。上面的值是第一个发行版的值：
 
 ```toml
 vendor = "MF"
@@ -183,9 +184,9 @@ size-error-bytes = "notrunc-cut"
 
 - `since` 的键与[指令](#各发行版的指令)中的含义相同：从该发行版起，对所有来自它的发行版成立，直到下一个含有该规则的 `since`；`level 14` 是该级别及以上的所有发行版。
 - 单独的 `MF`，以及扩展 `MF` 的文件，取最后一个发行版的值。
-- `--dialect` 或 `syntax` 中的版本使这些规则取该版本的值，但只限仍为最后一个发行版的值的规则。规则文件或选项给出的值保持不变。
+- `--dialect` 或 `syntax`（包括规则文件中的 `syntax`）中的版本使这些规则取该版本的值。规则文件不用 `since` 给出的值，以及选项给出的值，保持不变。
 - 以下是错误，并给出行号（测试在 `src/file.rs`）：有 `since` 而无 `vendor`，或有 `vendor` 而无 `since`；未知的发行版、规则或值；`since` 不按发行版的顺序；规则没有第一个发行版的值；其中含有 `name`、`syntax` 或 `platform`。
-- 用户的文件还不能使用 `since` 和 `vendor`，因为它们如何与内置文件的内容合并尚未确定。
+- 用户的文件也可以使用 `since`、`[release]` 和 `[directive]`，它们优先于内置文件（[指南](../using/rule-files.md)；`tests/user_rule_files.rs`）。那里的规则不必有第一个发行版的值：没有时，在第一个 `since` 之前，前面的文件所说的成立。对代码和内置文件来说，用户的发行版就是它所来自的内置发行版。
 
 #### 各发行版的指令
 
@@ -292,6 +293,7 @@ add = '''...'''
 | --- | --- |
 | `books` | 从这些发行版起，方言的页面有所不同；一个发行版的“书”是它所来自的最后一个 |
 | `each-dialect-from` | 第一个包含每个方言列表的书 |
+| `other-directives` | 列表中有、而 `directives` 的文件没有的指令 |
 | `[directive.<名字>]` | 一个指令设置什么，及其页面 |
 | `[dialect.<名字>]` | 按最后一本书，一个方言设置什么；顺序与页面相同，因为后面的项覆盖前面的项 |
 | `also`、`called` | 方言的其他名字：始终有效，或只在某些书中有效 |
@@ -303,7 +305,7 @@ add = '''...'''
 | `[grammars]` | 设置拒绝该方言时，文法读取哪本书的列表 |
 
 - 列表不同的新发行版只需在 `books` 末尾加一项，并为它前面的那本书写 `[[differs]]`，不用改 Rust。
-- 以下都是错误，能指明位置时给出行号（`tests/directive_sets.rs`）：未知的键、发行版、规则或值；`books` 不按发行版的顺序；重复的方言；`[[differs]]`、`[[untold]]` 或 `[[list]]` 中有文件没有的方言，或不能写在那里的书；同一方言在同一本书中有两个列表或两个理由；`[without-dialect]` 没有恢复的规则；`instead` 中有列表所没有的指令。
+- 以下都是错误，能指明位置时给出行号（`tests/directive_sets.rs`）：未知的键、发行版、规则或值；`books` 不按发行版的顺序；重复的方言；`[[differs]]`、`[[untold]]` 或 `[[list]]` 中有文件没有的方言，或不能写在那里的书；同一方言在同一本书中有两个列表或两个理由；有供设置使用的 `[[list]]` 的方言，在 `each-dialect-from` 之前的另一本书中既没有列表也没有 `[[untold]]`；`directives` 的文件和 `other-directives` 都没有的指令，以及 `other-directives` 中没有列表用到的指令；`[without-dialect]` 没有恢复的规则；`instead` 中有列表所没有的指令。
 
 ## 移动和比较
 

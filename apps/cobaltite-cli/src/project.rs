@@ -21,7 +21,7 @@ fn indexed(o: &Options) -> Result<Index, ExitCode> {
     })?.with_precompiler_options(&o.precompiler_options);
     let root = workspace.project().root().to_path_buf();
     let jobs = workspace.jobs(&workspace.programs());
-    jobs.iter().for_each(|j| crate::reading::tell_cobcpy(&j.settings));
+    jobs.iter().for_each(|j| crate::reading::tell_settings(&j.settings));
     // What is kept from the runs before: the files for which nothing changed are not indexed again.
     let kept = (!o.no_cache).then(|| Kept::load(&o.index.clone().unwrap_or_else(|| root.join(".cobaltite").join("index.json"))));
     let tool = if kept.is_some() { Tool::of(&workspace) } else { Tool::default() };

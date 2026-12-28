@@ -26,19 +26,25 @@ pub(crate) fn default_form(name: &str, rules: &Rules) -> Option<&'static str> {
 
 /// [MF] Where in a source a directive can be at the release of the rules (`directives/MF.toml`).
 pub(crate) fn in_source(name: &str, rules: &Rules) -> InSource {
-    directive_files::micro_focus().in_source(name, release_of_micro_focus(rules))
+    let own = own_release(rules);
+    rules.layers.directives().find_map(|d| d.says_place(name, own)).unwrap_or_else(|| directive_files::micro_focus().in_source(name, release_of_micro_focus(rules)))
+}
+
+/// [MF] The release of the rules as rule files of users know it, which may add it.
+fn own_release(rules: &Rules) -> &str {
+    rules.own_release.as_deref().unwrap_or_else(|| release_of_micro_focus(rules))
 }
 
 /// [MF] Why a directive which can only be before the first line of COBOL code, "Initial", is refused after it; `None` for one
 /// which can be there. The usual text has the page and its word for that (HRCDRHCDIR0X, the key to the directives of Visual
 /// COBOL 11.0; lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0).
-pub(crate) fn late_initial(name: &str, can_be: InSource) -> Option<String> {
+pub(crate) fn late_initial(name: &str, can_be: InSource, rules: &Rules) -> Option<String> {
     let (why, word) = match can_be {
         InSource::Initial(why) => (why, "初期"),
         InSource::FirstLine(why) => (why, "最初の行"),
         InSource::Anywhere | InSource::BeforeProgram | InSource::Never(_) => return None,
     };
-    let page = directive_files::micro_focus().page(name).unwrap_or_default();
+    let page = rules.layers.directives().find_map(|d| d.page(name)).or_else(|| directive_files::micro_focus().page(name)).unwrap_or_default();
     Some(why.map_or_else(|| format!("which is not before the first line of COBOL code ({page}: \"$SET: {word}\", Initial, HRCDRHCDIR0X)"), str::to_string))
 }
 
@@ -172,6 +178,9 @@ pub(crate) fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'sta
     if s.spaced && s.name.replace('-', "") == "DIALECT" {
         return None;
     }
+    if let Some(said) = rules.layers.directives().find_map(|d| d.says_missing_form(&s.name, value, own_release(rules))) {
+        return said;
+    }
     directive_files::micro_focus().missing_form(&s.name, value, release_of_micro_focus(rules))
 }
 
@@ -181,6 +190,9 @@ pub(crate) fn value_missing_at_level(s: &Setting, rules: &Rules) -> Option<&'sta
 /// [`value_missing_at_level`].
 pub(crate) fn value_untold_at_level(s: &Setting, rules: &Rules) -> Option<String> {
     let [value] = s.whole.as_slice() else { return None };
+    if rules.layers.directives().any(|d| d.says_missing_form(&s.name, Some(value), own_release(rules)).is_some()) {
+        return None;
+    }
     let (code, place) = directive_files::micro_focus().untold_form(&s.name, Some(value), release_of_micro_focus(rules))?;
     crate::unspecified::registry().decide(code, &rules.unspecified).noted().err().map(|refusal| refusal.with(place))
 }
@@ -189,6 +201,9 @@ pub(crate) fn value_untold_at_level(s: &Setting, rules: &Rules) -> Option<String
 /// [`Rules::with_syntax`]): its books do not have it, or none of the level is here (`directives/MF.toml`). The options
 /// here are those of the pages of Visual COBOL 11.0, of level 24, which tell themselves what they do not support.
 pub(crate) fn missing_at_level(name: &str, rules: &Rules) -> Option<&'static str> {
+    if let Some(said) = rules.layers.directives().find_map(|d| d.says_missing(name, own_release(rules))) {
+        return said;
+    }
     directive_files::micro_focus().missing(name, release_of_micro_focus(rules))
 }
 
@@ -997,6 +1012,10 @@ pub(crate) fn micro_focus(s: &Setting, given: &Rules) -> Effect {
     let s = &Setting { arguments: s.whole.clone(), ..s.clone() };
     let name = s.name.replace('-', "");
     let is_plain = s.arguments.is_empty();
+    // One which only a rule file of the user has.
+    if let Some(outcome) = given.layers.directives().find_map(|d| d.outcome(&name, &s.arguments, own_release(given))) {
+        return outcome_effect(outcome, s, given);
+    }
     // FLAGCD and the others which are in the books of the directives up to level 12 only (cyadir of Object
     // COBOL 4.1 and Server Express 1.0 to 4.0 SP2), and not in the contents of Visual COBOL and Enterprise
     // Developer 5.0 to 11.0 (directives/MF.toml), at the last level; levels 13 to 23 which do not have them are

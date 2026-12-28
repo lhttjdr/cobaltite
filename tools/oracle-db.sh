@@ -12,8 +12,8 @@
 # the user COBALTITE. Nothing of Oracle goes into the repository.
 #
 # A container which runs is used again, so a second call returns at once; `sudo docker rm -f
-# cobaltite-oracle` removes it. The tests of the database run at once since each program uses its own tables
-# (apps/cobaltite-cli/tests/oracle.rs); two tests which run the same programs lock each other.
+# cobaltite-oracle` removes it. The connect string which it gives is that of FREEPDB1, which all who
+# use it share; tools/oracle-test.sh makes databases of its own beside it (tools/oracle-pdb.sh).
 #
 # Variables:
 #   COBALTITE_ORACLE_SLOT   which set of containers: task, by default, or merge, see below
@@ -30,14 +30,15 @@
 #                           above, by default; another one, such as JA16SJIS, is a database of
 #                           its own, see below
 #
-# Slots: two sets of containers, so that the Oracle tests of a merge and those of a task do not
-# wait for each other. Each slot has its own containers (and so its own databases), ports and lock:
+# Slots: two sets of containers, each with its own databases and ports:
 #
-#   slot   containers                                            ports       lock
-#   task   cobaltite-oracle, cobaltite-oracle-<set>              1521, 1522  /tmp/cobaltite-oracle-task.lock
-#   merge  cobaltite-oracle-merge, cobaltite-oracle-merge-<set>  1531, 1532  /tmp/cobaltite-oracle-merge.lock
+#   slot   containers                                            ports
+#   task   cobaltite-oracle, cobaltite-oracle-<set>              1521, 1522
+#   merge  cobaltite-oracle-merge, cobaltite-oracle-merge-<set>  1531, 1532
 #
-# tools/oracle-test.sh takes the lock of its slot; this script takes none. The images are shared.
+# Runs of tools/oracle-test.sh on one slot do not disturb each other, so the second is only for more
+# databases at once. The images are shared. While this script starts a container it holds
+# /tmp/<container>.lock, so that two calls do not start one twice.
 #
 # With another character set, such as COBALTITE_ORACLE_CHARSET=JA16SJIS, the image is built here,
 # as that of gvenzl has its database made already, in AL32UTF8:
@@ -100,6 +101,9 @@ for tool in docker:docker.io unzip:unzip; do
 done
 docker=(sudo docker)
 
+exec 8>"/tmp/$name.lock"
+flock 8
+
 # The image of another character set, built once. Containerfile.free has RUN --mount, which needs
 # BuildKit, that is docker-buildx.
 if [ "$charset" != AL32UTF8 ] && ! "${docker[@]}" image inspect "$image" >/dev/null 2>&1; then
@@ -156,14 +160,14 @@ for _ in $(seq 1 $((wait * 12))); do
 done
 "${docker[@]}" logs "$name" 2>&1 | grep 'DATABASE IS READY TO USE' >/dev/null || { echo "the database was not ready after $wait minutes"; exit 1; }
 
-# The image of oracle/docker-images has no APP_USER: the user COBALTITE with the password COBALTITE,
-# as gvenzl/oracle-free makes it. ORA-01920 when it is there already. And the character set which
-# the database has, as createDB.sh makes it only at the first start of the container.
+# The file of the BFILE tests (tests/oracle/lobload), image.gif holding "HELLO", and the users of the
+# tests, which tools/oracle-pdb.sh describes. All is made again each time, and what is there stays.
+"${docker[@]}" exec "$name" sh -c 'mkdir -p /tmp/cobaltite-lob && printf HELLO > /tmp/cobaltite-lob/image.gif && chmod 755 /tmp/cobaltite-lob && chmod 644 /tmp/cobaltite-lob/image.gif' || { echo "the file of the BFILE tests was not made"; exit 1; }
+bash "$(dirname "${BASH_SOURCE[0]}")/oracle-pdb.sh" users "$name" FREEPDB1 || { echo "the users of the tests were not made"; exit 1; }
+
+# The character set which the database has, as createDB.sh makes it only at the first start of the
+# container.
 if [ "$charset" != AL32UTF8 ]; then
-  printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
-    'CREATE USER COBALTITE IDENTIFIED BY COBALTITE QUOTA UNLIMITED ON USERS;' \
-    'GRANT CONNECT, RESOURCE, CREATE VIEW, CREATE MATERIALIZED VIEW, CREATE SYNONYM TO COBALTITE;' 'EXIT' |
-    "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' | grep -v 'ORA-01920' && { echo "the user COBALTITE was not made"; exit 1; } || true
   made=$(printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' \
     "SELECT VALUE FROM NLS_DATABASE_PARAMETERS WHERE PARAMETER = 'NLS_CHARACTERSET';" 'EXIT' |
     "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -d ' \r\n')
@@ -178,8 +182,8 @@ fi
 # (T0582), where the machine is loaded and the processes of the tests live longer. PROCESSES is not
 # modifiable while the instance runs (Database Reference 23, PROCESSES, GUID-B757AF80): it goes into the
 # spfile and the instance starts again, once for each container, which keeps it. The start stops what
-# else uses that database, so it belongs under the lock of the slot, as tools/oracle-test.sh and the
-# merge test hold it while they call this script; this script takes no lock.
+# else uses that instance, so it is refused while a run of tools/oracle-test.sh has databases there,
+# or a user of the tests is connected.
 processes=${COBALTITE_ORACLE_PROCESSES:-400}
 parameter() {
   printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT VALUE FROM V\$PARAMETER WHERE NAME = '$1';" 'EXIT' |
@@ -188,6 +192,9 @@ parameter() {
 had=$(parameter processes)
 case "$had" in '' | *[!0-9]*) echo "PROCESSES of $name could not be read: $had"; exit 1 ;; esac
 if [ "$had" -lt "$processes" ]; then
+  runs=$(printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT NAME FROM V\$PDBS WHERE NAME LIKE 'CBL\_R%' ESCAPE '\' AND OPEN_MODE = 'READ WRITE' UNION SELECT P.NAME FROM V\$PDBS P JOIN V\$SESSION S ON S.CON_ID = P.CON_ID WHERE S.USERNAME IN ('COBALTITE', 'SCOTT');" 'EXIT' |
+    "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -s ' \r\n' ' ')
+  [ -z "${runs// }" ] || { echo "PROCESSES of $name is $had, not $processes, and it cannot start again while tests use$runs"; exit 1; }
   echo "PROCESSES of $name is $had: set to $processes, and the instance starts again" >&2
   restarted=$(printf '%s\n' "ALTER SYSTEM SET PROCESSES = $processes SCOPE = SPFILE;" 'SHUTDOWN IMMEDIATE' 'STARTUP' \
     'ALTER PLUGGABLE DATABASE ALL OPEN;' 'EXIT' | "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba)
@@ -203,22 +210,7 @@ if [ "$had" -lt "$processes" ]; then
     { echo "FREEPDB1 of $name does not take CONNECT after the start"; exit 1; }
 fi
 
-# The user SCOTT with the password TIGER, as which the sample programs of the Pro*COBOL guides log
-# on; the test of the samples makes its tables and packages from the guide. ORA-01920 when it is
-# there already.
-printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
-  'CREATE USER SCOTT IDENTIFIED BY TIGER QUOTA UNLIMITED ON USERS;' \
-  'GRANT CONNECT, RESOURCE TO SCOTT;' 'EXIT' |
-  "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' | grep -v 'ORA-01920' && { echo "the user SCOTT was not made"; exit 1; } || true
-
-# The DIRECTORY of the BFILE tests (tests/oracle/lobload): /tmp/cobaltite-lob in the container,
-# with image.gif holding "HELLO", and the right of the user COBALTITE to make directory objects.
-# The statements are made again each time, and give no error when what they make is there.
-"${docker[@]}" exec "$name" sh -c 'mkdir -p /tmp/cobaltite-lob && printf HELLO > /tmp/cobaltite-lob/image.gif && chmod 755 /tmp/cobaltite-lob && chmod 644 /tmp/cobaltite-lob/image.gif' || { echo "the file of the BFILE tests was not made"; exit 1; }
-printf '%s\n' 'ALTER SESSION SET CONTAINER = FREEPDB1;' \
-  'GRANT CREATE ANY DIRECTORY TO COBALTITE;' \
-  "CREATE OR REPLACE DIRECTORY CBL_LOB_DIR AS '/tmp/cobaltite-lob';" 'EXIT' |
-  "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | grep -E 'ORA-' && { echo "the directory CBL_LOB_DIR was not made"; exit 1; } || true
+exec 8>&-
 
 export "$variable=//localhost:$port/FREEPDB1"
 export LD_LIBRARY_PATH=$client${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}

@@ -1,0 +1,96 @@
+# 自分の規則ファイル
+
+お使いのコンパイラが Cobaltite の知っているものと違うときの伝え方です。一覧にないリリースやパッチ、そのリリースから変わる規則、Cobaltite の知らない指令を書けます。
+
+関連：[規則とファイルの形式](../execution/semantic-rules.md) · [バージョンの名前](versions.md) · [指令](directives.md) · [すべての文書](../README.md)
+
+**規則ファイルに書き、`--rules` か `cobaltite.toml` の `rules` でそのファイルを指定してください。** キーは組み込みのファイルと同じで、書いた内容は組み込みのものより優先されます。
+
+## 例
+
+自社のパッチを当てた Visual COBOL 2.3 Update 2 のための `our.toml`：
+
+```toml
+format = 1
+name = "our compiler"
+extends = ["MF"]
+vendor = "MF"
+
+[release."VC-2.3-U2-OURS"]
+parent = "VC-2.3-U2"
+title = "Visual COBOL 2.3 Update 2 with our patches"
+
+[since."VC-2.3-U2-OURS".run]
+# Our handbook, page 7.
+quote = "apostrophe"
+
+[directive.OUR-TRACE]
+page = "our handbook, page 12"
+
+[[directive.OUR-TRACE.form]]
+plain = true
+nothing = true
+
+[[directive.OUR-TRACE.form]]
+value = "FULL"
+refused = "as a program which is not here writes the trace"
+```
+
+コマンドライン：
+
+```sh
+cobaltite run --rules our.toml --dialect MF:VC-2.3-U2-OURS PROG.cbl
+```
+
+`cobaltite.toml`：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "MF:VC-2.3-U2-OURS"
+rules = ["our.toml"]
+```
+
+これで `QUOTE` はアポストロフィになり、`$SET OUR-TRACE` は読み飛ばされ、`$SET OUR-TRACE"FULL"` は書いた理由とともに拒否されます。同じファイルで `--dialect MF:VC-2.3-U2` を指定すると、`QUOTE` は二重引用符です。
+
+## ファイルに書けるもの
+
+| キー | 意味 |
+| --- | --- |
+| `vendor` | どのベンダーのリリースについて書くか：`MF`、`IBM`、`FUJITSU`、`ISO`。下のキーを使うときに必要で、規則の方言と同じでなければなりません |
+| `[release."<名前>"]` | 自分のリリース。`parent`（必須）は元になるリリース、`title` は正式な名前です |
+| `[since."<リリース>".<節>]` | そのリリースと、そこから来るすべてのリリースの規則。リリースの代わりに `level 18` と書くと、そのレベル以上のすべてのリリースです |
+| `[directive.<NAME>]` と `[[directive.<NAME>.form]]` | 指令。`vendor = "MF"` のときだけ使えます。どのリリースにあるか、それぞれの形が何をするか |
+| `[why]` | 指令の `why` が指す文 |
+
+- 自分のリリースは、ファイルがそのリリースについて述べることを除き、`parent` と同じ動作をします。レベルと予約語も `parent` のものなので、`level`、`words`、`stands-for`、`was`、`checked` は拒否されます。
+- Cobaltite の知らない指令の形には、`rules`、`nothing`、`refused`、`outside-only` を書けます。Cobaltite のコードを指すキー（`code`、`setting`、`point`、`unsettled`、`default`）は拒否されます。
+- Cobaltite の知っている指令については、その指令やその値がどのリリースにあるかだけを書けます：`has`、`why`、`since`、`set`。働きを変えるには、規則そのものを書いてください。
+- ファイルの誤りは行番号とともに示され、検査も実行もされません。
+- すべてのキーは[リリースごとの規則](../execution/semantic-rules.md#リリースごとの規則)と[リリースごとの指令](../execution/semantic-rules.md#リリースごとの指令)にあります。
+
+## どの値が使われるか
+
+- 自分のファイルの値は組み込みの値より優先されます。ファイルが複数あれば後のものが優先され、前のファイルのリリースも使えます。
+- **`since` の外の値はすべてのリリースで成り立ちます。** Cobaltite の最後のリリースの値と同じ値でもそうです。リリースによって違う規則で、古いリリースに使うつもりがなければ、`since` に書いてください。
+- **ファイルの `syntax = "MF:NE-3.0"` は、ファイルに書かれていない規則をそのリリースの値にします。** ここにリリースを書いていて、最後のリリースの値を当てにしていたファイルでは、この点を確かめてください。
+- ソースの指令などのオプションは、すべてのファイルより優先されます。
+
+## 一覧にないパッチ
+
+`MF:VC-2.3-U2-HF07` や `MF:NE-5.1-WP7` のように、一覧にあるリリースの後に `HF`、`WP`、`PU` と番号が付いた名前は、そのリリースとして扱われ、警告が出ます。パッチで何かが変わるなら `[release]` で加えてください。そうすれば警告は出ません。ほかの未知のバージョンは誤りです。
+
+## 値の出どころ
+
+`cobaltite rules` は選んだリリースの規則を示します。`--why` は、その一つがどこから来たかを示します：
+
+```sh
+cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
+```
+
+- 値、根拠の種類、ファイルと行番号、どのリリースから成り立つか、ファイルの中でその値に添えられた注釈、何の代わりになっているかを示します。`storage` では、そのリリースのページを読んでいない場合にそのことも示します。
+- 根拠の種類は値に付きます。ファイルの `[evidence]` は、そのファイル自身の値と、継承しただけの規則がどう分かったかを示します。組み込みのファイルの値は自分の根拠を保ちます。
+- キーは規則（`run.quote`）、節（`storage`）、Micro Focus の指令（`CHECKDIV`）のどれかです。
+- `--json` は同じ内容を [JSON](json.md) で出します。プロジェクトではファイルごとに規則が違いうるので、`--project` とは一緒に使えません。

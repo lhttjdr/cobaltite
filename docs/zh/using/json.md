@@ -503,3 +503,33 @@ run 的退出码就是返回码，所以 1、2、3 也可能是返回码，要�
 - `options`：没有给出值也没有默认值的选项，`value` 为 `null`。`source`：`default`、`file`（附 `file` 和 `line`）、`project`、`command-line` 或 `cobsql`。`by_mode`：值由 MODE 给出时 MODE 的值；此时 `source` 是 MODE 的来源。`unspecified`：手册的页面对该值说法不一时，运行时遇到的点，如 `USQ080`；此时 `value` 为 `null`。
 - `files`：给出的源程序；不使用 `--project` 时，只在使用 Pro\*COBOL 时才有内容。`inline`：其中的 `EXEC ORACLE OPTION`，`position` 的写法与其他文档相同。
 - `exit`：有源程序无法解析时为 1，此时 `inline` 可能不全；否则为 0。
+
+### rules --why 的文档
+
+`cobaltite rules --why run.quote --json`（[自己的规则文件](rule-files.md#值来自哪里)）：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "release": "MF:VC-2.3-U2-OURS",
+  "storage_checked": null,
+  "why": [
+    {
+      "key": "run.quote",
+      "value": "\"apostrophe\"",
+      "evidence": null,
+      "from": [
+        { "value": "\"apostrophe\"", "file": "/work/our.toml", "line": 12, "since": "VC-2.3-U2-OURS", "comment": "Our handbook, page 7." },
+        { "value": "\"quotation-mark\"", "file": "MF-run", "line": 247, "since": null, "comment": "" }
+      ]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `release`：这些值所属的发行版；由规则文件添加时，是那里的名字。
+- `storage_checked`：是否读过该发行版关于存储的页面；键不在 `storage` 中，或没有版本时，为 `null`。
+- `why`：一条规则一项；给出节时，其中每条规则一项。没有值的规则，`value` 为 `null`。`from`：每个文件所说的内容，有效的排在最前；`since` 是从哪个发行版起，`comment` 是文件中值旁边的注释。
+- 指令用 `directive` 代替 `key`，`from` 中有 `file`、`line`、`page`、`has`（文件没有说明时为 `null`）、`missing`（该发行版为何没有它）和 `values`。没有任何页面说明该发行版是否有它时，`has` 为 `null`，`untold` 是没有说明的内容，`point` 是作决定的代码（[手册未规定的行为](../unspecified-behaviour.md)）；否则两者都为 `null`。`values` 的每项有 `value` 以及同样的 `has`、`missing`、`untold` 和 `point`。
