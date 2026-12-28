@@ -48,9 +48,18 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 - 2026-12-29 02:42 runtime-engineer: review of T0894 taken in. A1 holds: run made a numeric move for RECORD VARYING and stopped with error 163 (READ INTO and RETURN INTO), also for line sequential files with the clause. Corrected in got_record (cobaltite-ir), so for the three ways. Not built or tested yet: the pool machine went down.
 - 2026-12-29 02:42 runtime-engineer: two states kept for two commits, in scratchpad/t0920/genA (part A, 277 rows) and gen (with B to F, 295 rows). The test now compares the files which the three ways leave, in every row.
 
-- 2026-12-29 03:10 runtime-engineer: machine i-0cd464944c086fd77; batch 291 (0f9732ca3) merged in; first run of file_cases with 295 rows.- 2026-12-29 03:16 runtime-engineer: file_cases with 295 rows: 294 hold, also with the files compared byte for byte. One differs: OPEN I-O of a sequential file which may only be read is 30 in Java, 37 in run; corrected, with rows for EXTEND and the other organizations. Older Java files with records of several lengths: status 39 and a warning which names docs/using/java-files.md (new page, en/zh/ja, its example is tested), in the three ways. The SORT refusal stays: for T0922.
+- 2026-12-29 03:10 runtime-engineer: machine i-0cd464944c086fd77; batch 291 (0f9732ca3) merged in; first run of file_cases with 295 rows.
+- 2026-12-29 03:16 runtime-engineer: file_cases with 295 rows: 294 hold, also with the files compared byte for byte. One differs: OPEN I-O of a sequential file which may only be read is 30 in Java, 37 in run; corrected, with rows for EXTEND and the other organizations. Older Java files with records of several lengths: status 39 and a warning which names docs/using/java-files.md (new page, en/zh/ja, its example is tested), in the three ways. The SORT refusal stays: for T0922.
+
+- 2026-12-29 03:43 runtime-engineer: committed 957e6e047 (part A, 280 rows green) and b575b6a31 (part B, 302 rows green). Related tests: cobaltite-java, -runtime, -ir whole, 11 test files of -interp, two_runs, compile: 1 failure, close_puts_changes_beside_a_file…, the known one of T0875 (left `.cobaltite-writes`); it passed 6 times alone and in a second run of its file (137 of 137).
 
 ## Result
+
+- **Java**: READ INTO, RETURN INTO, WRITE, REWRITE and RELEASE FROM follow MOVE; indexed files with records of several lengths have the bytes of run; SAME RECORD AREA is filled whichever record is named; OPEN I-O of a sequential file which may only be read is 37, not 30.
+- **run, compiled, Java**: INTO of a Micro Focus file with RECORD VARYING is a group move; it stopped with error 163. Not for line sequential files.
+- **Older Java files** (records of the longest length, no header): 39 and a warning which names docs/using/java-files.md, in the three ways. Not read: the lengths are lost. The page has a program to convert them, which a test runs.
+- **file_cases** compares the bytes of the files of the three ways in every row.
+- New defects, only rows: OPEN I-O of an indexed or relative file which may only be read gives 00 (files-301, files-302); READ by a key which is not in the file with NOKEYCHECK gives 00, not 39 (files-285); OPEN I-O and EXTEND in a folder which is not there give 30, not 9/009 (files-282, files-283); Java refuses a SORT file whose RECORD clause is longer than its records (files-264).
 
 ## Added by the PM (for the resume)
 

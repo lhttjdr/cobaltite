@@ -13,7 +13,7 @@ size: L
 estimate_h: 4
 actual_min: 24
 progress: 60
-updated: 2026-12-29 03:07
+updated: 2026-12-29 03:54
 started: 2026-12-29 02:33
 ---
 
@@ -51,6 +51,7 @@ design/cases/calls.tsv; new rows there.
   - Endless loops: `go_on` and `constant` in statements.rs. Unused RETURNING item: objects.rs. `model_with` keeps the trees.
   - Rows calls-401 to 437; 401 to 429 with the output of `run` of the main checkout's binary of 00:53. That compiled programs give the same is assumed, not seen.
   - To look at once it builds: EXTERNAL E(1:4) moved to a parameter which is E at another place (scratchpad T0883/p/extmove.cbl): run stops there with "not supported"; Java must not go on in silence.
+- 2026-12-29 03:54 java-engineer: worktree is on the merge of aa4e40a60 (T0882), open and uncommitted; the tables merged by row without a clash. Not built. Next: check, tests, commits. The state before the merge: scratchpad T0883/before-merge/t0883.patch.
 
 ## Result
 

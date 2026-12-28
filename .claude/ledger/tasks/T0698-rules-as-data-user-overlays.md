@@ -9,11 +9,11 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 126
-progress: 60
+actual_min: 136
+progress: 95
 started: 2026-12-29 00:41
-commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8, 631d65196]
-updated: 2026-12-29 02:52
+commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8, 631d65196, d32de38a3]
+updated: 2026-12-29 03:50
 depends: [T0690, T0853]
 ---
 
@@ -25,6 +25,7 @@ Step 13: a user adds releases, statements and directives in the same format; cob
 
 - 2026-12-29 00:41 → 01:55 runtime-engineer (74 min)
 - 2026-12-29 02:00 → 02:52 runtime-engineer (52 min, partly with T0877)
+- 2026-12-29 03:40 → 03:50 runtime-engineer (10 min)
 
 ## Cases
 
@@ -68,6 +69,7 @@ Design, as far as the code of today decides it:
 - 2026-12-29 02:27 runtime-engineer: points 1 to 4 of review 1 are 222a804a8 (on a5d07465b), ready for batch 291; points 5 to 10 follow as a second commit. precheck of 222a804a8 against a5d07465b ok (284 s): 31, 15 and 147 passed, 0 failed. `COBALTITE_GOLDEN=full cargo test -p cobaltite-rules -p cobaltite-project`: 368 passed (29 binaries). cobaltite-cli `--test rules settings project unspecified check_for guide_versions guide_directives user_rules`: all passed (one wrong expectation in the new test corrected, user_rules 7 of 7 after it). Whole workspace, golden of cli and NIST not run. Run on i-066288a22ad88002b: the disk of i-039d74b59e1fcab2b was full (96 GB; t-batch291 21 GB, t-t0859 15 GB, t-t0854 9.5 GB).
 - 2026-12-29 02:48 runtime-engineer: points 5 to 11 are 631d65196 (on 222a804a8). user_rules 11, user_rule_files 16, unit_test 16, json 25, copybooks 12, lsp server 27 passed, 0 failed; before point 11 `COBALTITE_GOLDEN=full -p cobaltite-rules -p cobaltite-project` and the settings, project and guide tests: 456 passed, 1 failed (a wrong expectation of the new test, corrected). Its precheck is running on i-066288a22ad88002b; nothing else is started there.
 - 2026-12-29 02:52 runtime-engineer: precheck of 631d65196 against 222a804a8 ok (512 s): 31, 47, 27, 151 and 35 passed, 0 failed. State review for this commit, for batch 293; 222a804a8 stays passed for 291.
+- 2026-12-29 03:50 runtime-engineer: d32de38a3 merges T0889 (247fa695b); the only conflict, design/cases/user-rule-files.tsv, is settled in the new form (39 rows). cobaltite-rules whole, cobaltite-cli user_rules, copybooks, unit_test, json, lsp server: 418 passed, 0 failed (29 binaries). precheck of d32de38a3 against 247fa695b ok (182 s): 40, 47, 27, 151, 35 passed, 0 failed.
 
 ## Result
 
@@ -123,3 +125,19 @@ Docs (json.md and rule-files.md in en, zh, ja) and the case table (URF-27 to URF
 
 My worktree and the folders on the machine are removed.
 Needs: none; please add 11 to the second commit of the branch.
+
+## Review 3 (RETURN)
+
+T0698 review 2 of 631d65196 and d32de38a3: **RETURN**, two small corrections. Read only, nothing was run.
+
+**Before the merge**
+1. `crates/cobaltite-rules/src/file.rs:203-210` (confirmed by reading; rest of point 8): a rule spelled in two ways *outside* `since`, and again under `since`, loses a value without a message. With `COMP-N = 5` and `COMPUTATIONAL-N = 8`, then `since."VC-3.0"` `COMP-N = 6`, there are two steps with one key. `position` gives `later` to the first; `all_said` reads the second. So `for_release` sees no difference: MF:VC-2.3 keeps 6 instead of 8, and `--why` says 8 at every release. `design/user-rule-files.md:53` says "outside `since` the later line counts", and no test has this. Refuse it as inside `since`, or make it one step; add a test (values and `--why`) and a case row.
+2. `json.md` contradicts the program, in en, zh and ja:
+   - `docs/using/json.md:52-53` (zh:49, ja:49): standard error only has what ends the command before a document. The settings warnings are there too, and `what_is_told_of_a_patch_in_json` asserts it.
+   - `:45` (zh:43, ja:43): the order leaves out that the settings diagnostics come first.
+   - `:344-345` (zh:338, ja:338): in lint, diagnostics of check have `id` null. These have an `id`, as the same test asserts.
+
+**Points of the reviews:** 5, 6, 7, 9 and 11 are met, each with a test at its place; 8 except for item 1. 10 is met except that the graph is tested weakly (below). Both refusals are reached by a test: twice in one `since` (new), and not UTF-8 (new test). Apart from item 1 I found nothing wrong in what else 631d65196 changes; `rule-files.md` agrees in the three languages.
+**Merge:** no row is lost. URF-01 to 30 equal 247fa695b, URF-31 to 39 are added; the tsv is the only file merged by hand.
+**May follow:** (a) `user_rules.rs`, `lint_flow_analyze_and_format_with_a_rule_file`: for `analyze -o graph` only standard output is compared, not the files written; URF-38 says "from a project", but flow takes none. (b) `tools/ai-loop/drill.py:104,121` would report the two new IDs as "no position", as they are warnings outside `NO_POSITION`.
+**Proposed line for cases.md:** a key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by `--why`.

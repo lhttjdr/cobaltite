@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A help text or list of commands: check each name of it against the program, both ways.
 - A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?
 - What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
 - Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
@@ -33,6 +34,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.
 - A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
 - A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
 - "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
@@ -64,6 +66,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.
+- Evidence that names one format (X(n)): what follows for the others (9(n), NOTRUNC) is a conclusion and a registered point.
+- A rule from a sentence that only later editions have: a row at the last release without it.
 - A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up
 - A syntax marked for one dialect only (%only) is also tried in strict mode of every other dialect that takes it; cobc measured, not assumed
 - A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
@@ -76,6 +81,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see.
 - A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
 - A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
 - A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.

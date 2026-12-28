@@ -9,10 +9,11 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 20
-progress: 75
+actual_min: 34
+progress: 95
 started: 2026-12-29 02:03
 depends: [T0866]
+commits: [f95df1046, 2128f2931]
 claims: [end of the run in cobaltite-ir, -interp, -native, -java; RTNCODE-SIZE]
 ---
 
@@ -55,7 +56,7 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 ## Time
 
 - 2026-12-29 02:03 → 02:22, 02:42 → 02:43 grammar-engineer (between them the return of T0866)
-- 2026-12-29 03:10 → (open) grammar-engineer
+- 2026-12-29 03:10 → 03:39 grammar-engineer
 
 ## Log
 
@@ -63,8 +64,19 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 02:43 grammar-engineer: written, not committed, in the worktree on top of 869912824: lowering with two roles (area of a caller, status), UCA041 with its search, Java, tests (interp, Java, 7 compiled programs, the examples of the guide), docs in en/zh/ja, docs/using/status.md, design/giving.md, GIV016 to GIV020 changed and GIV040 to GIV046 new; also the compiled tests of GIV031 and GIV032 which review 1 of T0866 asked for.
   Run on the pool before the merge of 869912824: interp micro_focus 194 and micro_focus_conventions 28 ok; mf_hostfd one test failed on its own source, corrected since. Java: 5 tests in micro_focus and 2 in mf_hostfd failed, as the blocks of EXIT PROGRAM itself were left out; corrected since, not run. Compiled programs not run yet. Waits for a machine.
 - 2026-12-29 03:11: machine i-0cd464944c086fd77; base is 0f9732ca3 (batch 291). Tests run after those of T0884 A.
+- 2026-12-29 03:33: committed as f95df1046 on 0f9732ca3. Before the commit on i-0cd464944c086fd77: workspace check without warnings (without cobaltite-gui); ir, llvm, rules, interp, lint, cli compile, java micro_focus, mf_hostfd, pointers, unspecified, files_and_calls: 2260 passed, 0 failed, 7 ignored. Unspecified.java regenerated there, the same. T0889 (247fa695b) merged in the worktree, rows in the new form, design/giving.md joined; its check, commit and the precheck run.
+
+- 2026-12-29 03:39: T0889 merged (2128f2931), precheck clean. From 03:10 half of the time is counted here, half in T0884.
 
 ## Result
+
+`GOBACK` of the program which runs first and `STOP RUN` give the system an item or integer of the size of the status (`RTNCODE-SIZE`), not of an address. An item which is not `COMP-5`, or is `COMP-5` with decimals or `P`, is `UCA041`: refused by default, a `MOVE` to `COMP-5` with `unguaranteed`. The same in run, compiled programs and Java.
+
+This stops programs which run on main today: `GOBACK GIVING` of an item of 4 bytes which is not `COMP-5`, in the program which runs first, gave the system its bytes as `COMP-5`. The guide docs/using/status.md (en, zh, ja) says who is affected and what to do.
+
+precheck of 2128f2931 against 0f9732ca3: ok (317 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  rules 40 passed in 7 binaries; cli compile 35; interp mf_hostfd, micro_focus, micro_focus_conventions 235 (5 ignored); ir lib 4; java lib, mf_hostfd, micro_focus 158; parser diagrams 14; rules design_cases, every_form, manual_pages 12; 0 failed
 
 ## Notes for others
 
@@ -73,3 +85,19 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - design/giving.md is missing (only the case table exists): write it here, with the points of T0858 and T0866.
 - GIV018 (GOBACK of a whole item which is not COMP-5, first program) has no test.
 - From the review of T0866: `S9(7)V99 COMP-5` 1.50 exits 150, `S9(8)P` 50 exits 5, all three ways: `is_comp_5` (statements.rs:2282) does not look at the scale. HOSTFD with the file not open, first program, `GOBACK GIVING FR(1:4)`: run and compiled say "not supported", Java UFI039.
+
+## Review 1 (RETURN)
+
+T0868 review of f95df1046 + merge 2128f2931: **RETURN** (read only, branch not built; "main" results are from the existing debug binary).
+
+Must change:
+1. **The size rule ignores the release (confirmed)**, `crates/cobaltite-ir/src/statements.rs:2275,2310` (`self.return_code.size` at every level). HRLHLHPDFC06 names RTNCODE-SIZE only in VC 3.0+ and most ED books from 3.0 (VS2017) on. VC 2.3 U2, ED 2.1-2.3, ED 3.0/4.0 (not VS2017), SE and NX only say "typically S9(9) COMP-5", with the size of the area set by the operating environment. `$SET RTNCODE-SIZE"2"` + `GOBACK GIVING` S9(9) COMP-5 runs on main with `MF:VC-2.3` (exit 6). It now stops, citing a page which does not say so there. Decide by level: keep S9(9) there, or register a point. Add rows and tests at 2.3 and 3.0, and say it in design, guide and execution.md (3 languages).
+2. **Wrong message, UCA041 hidden (confirmed by reading)**, `statements.rs:2331`. If the item misses the caller's size and is also UCA041, only the caller's text is given. Example: `RTNCODE-SIZE"2"`, S9(4) COMP, GOBACK in the first program. It is refused before the run with "has to have the 4 bytes of the system area", without the code, though `unguaranteed` accepts it. Following the message leads to the 2-byte refusal. P64 with `RTNCODE-SIZE"4"` and S9(9) COMP is the same. This contradicts GIV-018 and the docs ("when it is reached"), and the guide's table lacks the message. The Java test covers only `unguaranteed`: add the default and `measured`.
+3. **GIV-040 says compiled "yes" without a compiled test**; its Java test has only `unguaranteed`. Add STOP RUN with a non-COMP-5 item, default and `unguaranteed`, compiled, and the default in Java. `giving-part-status-mf.shows` and `hostfd-status-part-mf.shows` should also name UCA041.
+4. **GIV-046 "the run ends with the number" is not tested for the guide's programs**, `micro_focus_conventions.rs:~509`: only "done" is compared, never status 4, and only in run. The guide's command and TOML block are not run either. Check the status in all three ways.
+
+In order: refusing a non-COMP-5 item is supported by every edition read (type and usage "expected by the operating system"). The merge lost no row (48 on both sides, new form) and no rule of design/giving.md. Apart from 1 and 2, en, zh, ja, inventory and totals agree. I found no run/compiled/Java difference by reading.
+
+For the PM to decide: GOBACK in the first program refuses only when reached, so output, files and SQL are already done. The guide says so and main does it for parts and pointers, but it now hits whole COMP items. All three ways know the first program at the start, so refusing before the run looks possible.
+Later: with `unguaranteed`, `decide` runs when lowering, so a program that is only called also gets the UCA041 warning; "no point is asked" (GIV-045, unspecified-behaviour.md) is then not true.
+Proposed line for cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."

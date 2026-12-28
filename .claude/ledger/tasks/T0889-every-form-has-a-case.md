@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: running
+state: ready-to-merge
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
@@ -11,10 +11,10 @@ depends: [T0873]
 claims: [design/open-forms, design/README.md, crates/cobaltite-rules/tests/every_form.rs and design_cases.rs, crates/cobaltite-parser/tests/diagrams.rs, common/diagram.rs, diagrams/procobol, tools/dev/precheck.py]
 size: M
 estimate_h: 3
-actual_min: 38
+actual_min: 50
 progress: 100
-updated: 2026-12-29 03:19
-commits: [ea62e4c7d, 123b6d372]
+updated: 2026-12-29 03:31
+commits: [ea62e4c7d, 123b6d372, 70f62f39b, 247fa695b]
 ---
 
 ## Brief
@@ -33,7 +33,7 @@ Cases were missed because the author lists them from memory. The forms are in th
 - **Answered**: rows which name it say for all of run, compiled, Java, check, graph how it goes; `not looked at` and a row without a test answer nothing; a `defect` with a `yes` needs no test.
 - **Lists**: design/open-forms/<area>.txt, the keys. The test fails for a form on neither and for an answered one still listed. That a list does not grow is checked by precheck.sh against main (a test cannot see main).
 - **Pro*COBOL**: no diagram specs so far. Its forms are the 60 diagrams of appendix E of the guide (12.2 to 26, CONNECT in three versions), transcribed into diagrams/procobol. The statements of SQL and PL/SQL themselves are in the books of Oracle Database: T0898.
-- **Size**: 7714 forms.
+- **Size**: 8132 forms.
 
 ## Time
 - 2026-12-29 01:45 → 2026-12-29 01:54 docs-writer: 9 min (then T0873, return)
@@ -41,13 +41,14 @@ Cases were missed because the author lists them from memory. The forms are in th
 - 2026-12-29 02:29 → 2026-12-29 02:41 docs-writer: 12 min (return of review 1)
 - 2026-12-29 02:51 → 2026-12-29 02:53 docs-writer (return of review 2, written without a build)
 
-- 2026-12-29 03:19 → (open) docs-writer
+- 2026-12-29 03:19 → 2026-12-29 03:31 docs-writer: 12 min (merge of batch 291, lists, tests; T0909 written meanwhile)
 
 ## Cases
 
 In the unit tests of every_form.rs and precheck_test.py.
 
 ## Log
+- 2026-12-29 03:31 docs-writer: 70f62f39b merges main (batch 291), 247fa695b has the rest. On i-0df59ad9d056aa3b5: every_form, design_cases, manual_pages, docs_contents 15 passed, precheck_test.py 19 passed, precheck.sh ok (352 s).
 - 2026-12-29 02:53 docs-writer: point a and b of review 2 written, not compiled, not committed: every operand name of the three books has classes or a reason in tests/every_form/without-classes.txt, which a test holds (`every_operand_has_classes_or_a_reason`). Left: one run on the pool which writes the lists, tests, commit, precheck.
 - Known limits of precheck (review 2): `lost`: if one parent renames a diagram and the other answers a form of it, a row lost in that merge is not found, as the names are compared as they are. `reopened`: in a redrawn diagram an answered form can go back on the list when another one leaves it, as only the number is compared; `lost` covers this for merges only.
 - 2026-12-29 docs-writer: 123b6d372 answers review 1; precheck.sh on i-07ff7ea71a070f35c ok (249 s).
@@ -57,21 +58,27 @@ In the unit tests of every_form.rs and precheck_test.py.
 
 | List | Open | List | Open |
 | --- | --- | --- | --- |
-| calls | 339 | control-flow | 566 |
+| calls | 343 | control-flow | 569 |
 | copy-replace | 94 | data-description | 331 |
-| files | 786 | jvm-cobol | 1187 |
-| move-arithmetic | 449 | objects | 412 |
-| openesql | 416 | other-dialects | 407 |
-| procobol-statements | 446 | program-structure | 353 |
-| reports | 256 | screens | 470 |
-| strings-functions | 436 | tables-sort | 267 |
-| threads | 74 | xml-json | 425 |
+| files | 786 | jvm-cobol | 1221 |
+| move-arithmetic | 457 | objects | 412 |
+| openesql | 440 | other-dialects | 455 |
+| procobol-statements | 448 | program-structure | 357 |
+| reports | 256 | screens | 475 |
+| strings-functions | 682 | tables-sort | 267 |
+| threads | 108 | xml-json | 431 |
 
 No row names a form yet: every audit fills the column for its area and takes the forms from its list (design/README.md, "Forms").
 
 - The lists were split by the titles of the pages; a form in the wrong list can be moved by hand.
 - No audit task has data-description, program-structure, threads, xml-json and jvm-cobol.
 - The specs of Pro*COBOL are read for the forms only: the grammar is not checked with them yet. SYSBACKUP in CONNECT (from 21 on) was not looked at in the product.
+
+### Answer to review 2 (247fa695b)
+
+- 1a, 1b: arguments of functions and all pointer operands have classes; every operand name of the three books has classes or a reason in tests/every_form/without-classes.txt, held by `every_operand_has_classes_or_a_reason`. The lists only gained forms (418).
+- Batch 291 brought eight case tables which design_cases refuses, as the test is not on main yet: brought into the format (ids with a hyphen, editions, `file::name`, columns check and graph where forms are named). analyze-output, giving, mf-record-locks-between-processes, opentp1-files-between-runs, plsql-binds, returning-item-flow, test-databases, user-rule-files. Tables which come to main before this branch need the same.
+- design_cases takes `script.sh::text` as a test, and `n/a` in all ways for a row about no program. New page design/giving.md, as no page linked cases/giving.tsv.
 
 ### Answer to review 1 (123b6d372)
 
@@ -166,3 +173,17 @@ I only read: no build, `every_form` not run by me. Run here: `precheck_test.py` 
 
 Needs: the author adds 1a and 1b. For `cases.md`, Tools and tests: "A list of kinds in a match: go through every name which occurs in the data, not only those which the review named."
 Details: this message; the task file is not changed. The scan is `/tmp/claude-1000/s/124976812947/scratchpad/names.py`, its result `/tmp/claude-1000/s/124976812947/scratchpad/names.txt`.
+
+## Review 3 (PASS)
+
+T0889 third look at 247fa695b: **PASS**. Read only; nothing is needed before the merge. I ran no test; the task file names 15 passed and precheck ok.
+- **1a, 1b: met.** The arguments of functions have the three identifier classes; all pointer operands I named have `qualified` and `subscripted`. The lists only gained forms: 418, now 8132.
+- **New test and `without-classes.txt`: right.** Every operand name of the three books needs classes or a reason; a name with both fails too. I found no data item wrongly on that list. Its limit: it looks at names, not places, so `db_name` passes once one place has classes.
+- **Eight tables:** compared cell by cell. No row is lost and no expected result or state changed. The rest is format: ids, editions, `file::name`, marks, new columns.
+- **GIV, nine rows `no` → `yes`: right.** They are refused when the program is lowered, before the three ways part; the README calls that `yes`. I read two of the three tests behind them.
+- **PLB-016: right by the README** (`run` yes, `compiled` read). I did not check the compiled way in the code.
+
+**May follow**
+- AOF-021 (`compile -o a` beside `a.ll`) has `graph` = `yes`, but its test runs only `compile`. It should be `n/a`, now allowed for a row about a command. AOF-020 is `yes` only for its `sql` part.
+- T0926 works on the same behaviour: if it adds rows to `analyze-output.tsv`, expect a conflict, and its rows need the 12 columns.
+- `script.sh::text` accepts the text anywhere in the script, a comment too, so a removed case can go unnoticed.

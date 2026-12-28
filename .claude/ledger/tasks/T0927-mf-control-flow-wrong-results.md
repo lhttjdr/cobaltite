@@ -11,7 +11,7 @@ depends: [T0899]
 claims: []
 size: M
 estimate_h: 5
-progress: 60
+progress: 75
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 design/cases/control-flow.tsv in the worktree, 177 rows: 147 to 177 are new. Expected results come from the pages; the old binary (before the change) gives another result in 026, 027, 038, 039, 056, 057, 059, 125, 126, 147, 148, 151 to 154, 157 to 164, 166 and 171.
 
 ## Time
+- 2026-12-29 03:34 → (open) runtime-engineer
 - 2026-12-29 02:36 → 03:04 runtime-engineer: 28 min (code, rows, tests and docs written; nothing built)
 
 ## Log
@@ -35,5 +36,6 @@ Uncommitted in the worktree, not built, not tested; copy in ~/.cobaltite/patches
 - Also: check took PIC 9(3) BLANK WHEN ZERO for numeric (HRLHLHPDF404), row 039.
 - Review points 7 to 9 and 11 to 14 of T0899 are in the table and in control_cases.rs. 13 lacks a row for a binary value beyond its PICTURE, 14 is in the known limits.
 To do on a machine: check, write hashes.tsv and Unspecified.java (env variables of their tests), control_cases, the new tests, then the marks of rows 039, 164, 176 and 177, which are assumed. Split into two commits.
+- 2026-12-29 03:48 builds without warnings (merge of 247fa695b and the work, not committed on the branch). First tests: rules, semantics, ir and runtime pass but for 3 tests, corrected (scope from the registry in place of a question for the dialect; a line of PROBE64; an expectation of mine in flow.rs). Generated files written. User guide docs/using/control-flow.md in three languages with a test. Now on i-0df59ad9d056aa3b5.
 
 ## Result

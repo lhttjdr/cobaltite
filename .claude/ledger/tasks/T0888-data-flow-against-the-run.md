@@ -11,8 +11,8 @@ depends: []
 claims: [a recorder of reads and writes in cobaltite-interp, a new test file of cobaltite-cli]
 size: L
 estimate_h: 5
-actual_min: 73
-progress: 90
+actual_min: 101
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -29,7 +29,7 @@ T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 ## Time
 - 2026-12-29 01:24 → 02:28 runtime-engineer (64 min)
 - 2026-12-29 02:44 → 02:53 runtime-engineer (9 min)
-- 2026-12-29 03:14 → (open) runtime-engineer
+- 2026-12-29 03:14 → 03:42 runtime-engineer (28 min)
 
 ## Design
 
@@ -81,6 +81,8 @@ Low, or not settled
 - 2026-12-29 02:28 runtime-engineer: commit d4259173c, precheck ok; folders on the machine deleted
 
 - 2026-12-29 02:53 runtime-engineer: points of review 1 written in the worktree, uncommitted, never built; answers below the review. Blocked: needs a machine
+
+- 2026-12-29 03:42 runtime-engineer: main merged (e8bc0259f), commit c1bf33102. i-0df59ad9d056aa3b5: flow_trace 9/9 (386 programs, 11586 uses, 5204 reaches), cobaltite-interp whole, compile 35, graph 73 (2 ignored). NIST golden full, 3 dialects (1195 runs): only the findings of IC207A (SEARCH, linkage) and DB201A were left; lines corrected, then these two with DB202A and CM102M 3/3; not the whole suite again. precheck of c1bf33102 against b091d87ef ok (31, 22, 7, 4 passed)
 
 ## Notes for others
 
@@ -143,15 +145,26 @@ Docs: none for users, rightly (test variable only).
 Needs: a second round after 1 to 4; not for batch 291.
 Proposed for `cases.md`, "Tools and tests": "A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail."
 
-## Answers to review 1 (written, NOT built or run)
+## Answers to review 1 (commit c1bf33102)
 
-1. A site without a statement is a finding `no-statement`. New lines: `reports`, `debugging`, `section-parameters`, `registers` (segments), each only for the programs which the review names; their kinds are from the review's log and by reading, to be confirmed by the first run. Mutation: `an_edge_taken_out_is_found` takes all `Statement` vertices out.
-2. `compare` gives `Missing`, `Empty` or `Cut` instead of nothing. `REFUSED` has the 34 empty programs of the review's log and the one without a file; one of them with a record fails. With a build of another branch all 35 end with status 3 or 2, extfh-idxformat-mf too (the review has 0 for it). NIST: a missing record fails unless the table has another outcome than `ended`, or it is OBNC1M, which the operator ends. Trace with coverage is refused, status 2.
+1. A site without a statement is a finding `no-statement`. New lines: `reports`, `debugging`, `registers` (segments), each only for the programs which the review names; confirmed by the runs (DB201A added). Defaults of section parameters have no item and are counted instead, so `section-parameters` has no such line. Mutation: `an_edge_taken_out_is_found` takes all `Statement` vertices out.
+2. `compare` gives `Missing`, `Empty` or `Cut` instead of nothing. `REFUSED` has the 34 empty programs of the review's log, the one without a file, and two of batch 291 (giving-part-status-mf, hostfd-exit-giving-mf); one of them with a record fails. With a build of another branch all 35 end with status 3 or 2, extfh-idxformat-mf too (the review has 0 for it). NIST: a missing record fails unless the table has another outcome than `ended`, or it is OBNC1M, which the operator ends. Trace with coverage is refused, status 2.
 3. Counted by reason, verb and direction (`skipped`), each statement once, printed with the totals; kinds under "Known limits"; the claim is corrected. RestoreFrame gives the writers back; a shallow copy is read and written by its INVOKE. The pointer of a based item stays without a place.
-4. The recorder marks a read which is only for the number of occurrences; no names any more. A read which the statement names is a finding (`a_lost_read_of_a_count_is_found`). SEARCH copies the count into a counter, which is not marked: a line of its own, for SEARCH only, which hides an item named in its WHEN.
+4. The recorder marks a read which is only for the number of occurrences; no names any more. A read which the statement names is a finding (`a_lost_read_of_a_count_is_found`). SEARCH copies the count into a counter, which is not marked: a line of its own, for SEARCH only (and one for COUNT OF in registers-rm), which hides an item named in its WHEN.
 5. Said in flow-trace.md; `nested-perform` goes with T0923.
 6. FLT-011 to 019.
 7. `the_recorder_does_not_change_the_run`: output, messages and exit status, of a run which fails.
 8. Both right. The record no longer counts for MOST_BYTES. NIST with COBALTITE_NIST_JAVA=1 runs without the recorder, so the merge test has the suite both ways.
 
-New defect: RD entries, DEBUG-ITEM at the start of a procedure, defaults of section parameters and the end of a program without a statement have uses in the run and no statement in the graph (reports: no. 16 of T0871).
+New defect: RD entries, DEBUG-ITEM at the start of a procedure and the end of a program without a statement have uses in the run and no statement in the graph (reports: no. 16 of T0871).
+
+## Review 2 (RETURN)
+
+T0888 review 2 of c1bf33102: **RETURN**, one small point. Points 1 to 7 of review 1 are met, 8 is answered. By reading; no build, no mutation run.
+**Must change** (missed before: these lines were already in d4259173c)
+1. `known.tsv:17-18` `global-across-call` (`CALL`, `-`, `below:working-storage|linkage|file`, all programs) hides every lost USES of a CALL argument, not only GLOBAL and EXTERNAL. An argument BY REFERENCE is seen only as `below` (`recording.rs:127`: "7 r X below"). If the graph lost X of `CALL "B" USING X`, the line covers it, and the REACHES is then not asked for. `flow-trace.md:62-66` and `:81` do not say so. Fix: `named_from` (`memory.rs:215`) knows which case it is (found by the CALL itself, or the GLOBAL way), so give GLOBAL a kind of its own, with a mutation test on an argument. The least I would accept: say it at `flow-trace.md:62`, and the split becomes a task.
+2. Same list, text only: `perform-evaluates` (`:8`) also covers a lost read of the first test or of FROM; `sql-locators` (`:38`) any host variable which is read but has `write`; `declarative-status` (`:16`) any I/O status ended wrongly. If only text changes for 1 and 2, the PM can check it without a third review.
+**In order:** SEARCH ... WHEN is told (`flow-trace.md:65`), not in the output; that is enough. Missing, empty and cut records fail in both tests. All 37 programs of REFUSED end with 1, 2 or 3 on main's binary of 00:53, `extfh-idxformat-mf` with 3. Without the variable a run behaves the same (`put_back`, `counting` and `writers` do nothing without a recorder; the coverage refusal needs both settings).
+**May follow:** (a) `mod.rs:331` tests the raw `uses`: a record whose uses are all skipped ("no item", "of the caller") passes with 0 compared; test `counts.uses` too. (b) No test for the recorder's own cut (`memory.rs:14`, only the JSON is changed) or for `no-statement` with `analysed: false` (`mod.rs:384`). (c) `registers-rm` (MOVE) covers any lost read by a MOVE in that program.
+**For the batch:** full NIST was not run again after the last `known.tsv` lines, and NIST with Java or compiled compares nothing. The merge needs plain `nist` with COBALTITE_GOLDEN=full.
+Proposed for `cases.md`, "Tools and tests": "A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see."

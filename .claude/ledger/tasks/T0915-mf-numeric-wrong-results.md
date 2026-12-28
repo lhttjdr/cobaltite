@@ -11,9 +11,11 @@ depends: [T0891]
 claims: [crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/statements.rs, crates/cobaltite-ir/src/conditions.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-java/src/Cobol.java, design/cases/move-arithmetic.tsv]
 size: M
 estimate_h: 5
-progress: 85
+progress: 95
 started: 2026-12-29 02:21
-updated: 2026-12-29 02:47
+actual_min: 51
+commits: [8a67af57d, 6c0db4ffa, ce79af35a]
+updated: 2026-12-29 03:39
 ---
 
 ## Brief
@@ -30,7 +32,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 
 ## Time
 - 2026-12-29 02:21 → 02:47 runtime-engineer
-- 2026-12-29 03:14 → (open) runtime-engineer
+- 2026-12-29 03:14 → 03:39 runtime-engineer
 
 ## Log
 - 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
@@ -39,13 +41,28 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 - 2026-12-29 02:47 runtime-engineer: points 1 to 16 of the review of T0891 are in the worktree, NOT COMMITTED: 21 files. Machine is down. For the first commit (points 1 to 5) the table and the cases are in /home/demo/.cobaltite/t0915/; the worktree has the second set too (num-278 to 291).
 - Point 6: a case cannot hold a message where the program goes on; the test of T0916 has to check it.
 
+- 2026-12-29 03:39 runtime-engineer: merged main, all green, two commits, precheck ok; state review.
+
 ## Result
 For the reviewer: is the forum thread enough for point 1 of the review of T0891? The digits beyond those of the type are lost without a word, and no point is registered. The thread (docs/evidence/micro-focus.md#mf-binary-beyond-picture, the page in reference/micro-focus/community/comp-x-behavior-20793.html) shows it for X(n) COMP-X moved to PIC X only, and names no version and no author but "Rocketeer". Concluded from it: 9(n) COMP-5 and COMP-X, NOTRUNC COMP, and comparisons (num-266 to 271).
-Tested on i-062e733718aeab4a7 (all rows changed or added, in run, compiled and Java, over three runs, between which only Java P items, a unit test and rows changed; runtime, ir; interp: micro_focus, programs, gnucobol; java: micro_focus): all pass in the last run of each.
-Not run yet: the unit tests of interp, all 291 rows in one run with the final code, the other test files of interp and java, IBM and GC rows of compiled programs, manual_pages, unspecified, cargo check of the workspace for warnings, precheck (its text part finds nothing), release build.
+Tested on i-066288a22ad88002b, on the tree of ce79af35a (main b091d87ef merged): all 291 rows; workspace check without warnings; all tests of rules, runtime, ir, java, interp, llvm, native (0 failed); of the command: compile (all dialects), semantics, unspecified, two_runs, analyze_sources (149 passed). precheck of ce79af35a against main: ok, all six steps. The 38-digit unit test also with --release.
+6c0db4ffa alone was not run: its code is that of ce79af35a, its table the first 277 rows, whose changed rows were run one session before.
 Defect 8 in a release build, by reading, not run: silently wrong before. Without overflow checks 39 nines in COMP-3 of 38 digits wrap to -20847100762815390390123822295304634369, also for an item without a sign. Corrected with checked arithmetic, which no build profile changes.
 Found, not corrected:
 - run takes a COMP-3 item whose unused half byte is not zero (9(4) with x"12345F" gives 12345), Java stops.
 - Java names no item in the messages for zoned and packed numbers that are not valid.
 - check remarks "not all compilers can compare" for a binary or packed item and a text in Micro Focus, as MF.toml has no [compare].
 
+## Review 1 (RETURN)
+
+T0915 (6c0db4ffa, ce79af35a): **RETURN**. By reading; the test counts are the author's, nothing was built. Points 1-3 below must change; the rest of the diff is right.
+**Must change**
+1. **Point 1: the forum thread is enough for X(n), not for 9(n) and NOTRUNC.** For X(n) COMP-X/COMP-5, MOVE and comparison (num-250, 269, X(2) lines of 266), it only confirms HRLHLHPDF40Q ("equivalent to an integer item with ... digits") and HRLHLHPDF60C. Add that it is from 2014, in the Visual COBOL forum.
+   - NOTRUNC COMP (num-268, 271) and 9(n) COMP-5/COMP-X (99 COMP-X and 9(4) COMP-5 lines of 266; 267, 270) are "Concluded, not said by the thread" (docs/evidence/micro-focus.md:1632 ff.), yet the rows are `ok` and digits vanish silently (number.rs `characters`). My search of the non-Japanese HTML/txt pages in reference/micro-focus found nothing for or against. HRLHLHCLANU939 lets NOTRUNC items "behave as binary data"; DISPLAY shows a digit more than the picture.
+   - Needed: a registered point, refused at the statement only when the value exceeds the picture; last digits with a warning at `unguaranteed`. Test both levels, run/compiled/Java (NOTRUNC: Java refuses); split 266; correct semantic-rules (en, zh, ja) and design/move-arithmetic.md.
+2. **Defect 8 is half corrected** (number.rs `get`, Repr::Packed): the limit is i128 (about 1.7e38), not 38 digits. x"10...0F" in 9(38) COMP-3 is still 10^38; MOVE to 9(38) gives zeros silently (main's binary shows it; the patch leaves that path), while Java's `checked` stops. The title of num-264 is false there. Check against 10^38, add this row.
+3. **BINARY-LONG etc. against a text** (conditions.rs, `Repr::Native => false`): now told "only an integer can be compared with characters", though it is one. The comment calls these "indexes and counters of the program's own", but lower.rs:2240 makes BINARY-LONG Native. HRLHLHPDFA02 bars moving them to PIC X: say that; add a row.
+**The 16 points of T0891:** 2-13, 15 and 16 met. 1 is not (above). 14 only in part: rows with more than 18 digits name editions, the others do not; one line in design/move-arithmetic.md giving the default edition would do.
+**Ways and dialects:** rows agree except as in 2; NOTRUNC has no Java. Other dialects unchanged: BY_PICTURE and the comparison are gated on Micro Focus, X(n) digits on `wraps`, set only in MF. Docs en/zh/ja agree, checksum matches, merge with main is clean.
+**Later (tasks):** run accepts a non-zero unused half byte (9(4) x"12345F"), Java stops: silent, so high; MOVE BINARY-LONG to PIC X runs against HRLHLHPDFA02 (seen on main); check's false remark for MF comparisons; Java messages without item name; rows 262/264/265 look only for "163", not the name; num-272, 291, 228, 103 are accepted silently without a registered point.
+**My slip:** I ran `tools/dev/precheck.sh --help` in the T0915 worktree; it started the real check on the devbox. It has ended, its "text FAILED" comes from my argument, and git status there is clean.

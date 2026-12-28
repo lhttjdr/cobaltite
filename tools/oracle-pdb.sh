@@ -6,12 +6,14 @@
 #   bash tools/oracle-pdb.sh create <container> <port> <pid> <suite>...
 #                      makes one for each suite and prints a line `<suite> //localhost:<port>/<name>` each
 #   bash tools/oracle-pdb.sh drop <container> <pid>      drops those of the run <pid>
+#   bash tools/oracle-pdb.sh lost <container>            drops those of runs which are gone
 #   bash tools/oracle-pdb.sh users <container> <name>    makes the users of the tests in a PDB
 #
 # <pid> is the process of the run. A PDB is called CBL_R<pid>_<its start>_<suite>, both in
 # hexadecimal, the start in clock ticks since the machine started: that is one process and no
 # other, so a PDB whose process is gone was left by a lost run, and `create` drops it first. The
-# PDBs of a run which lives are left alone.
+# PDBs of a run which lives are left alone, and so is one whose name is not of that form. `create`
+# ends when its run does, or at SIGTERM, after the statement which runs.
 #
 # A PDB is made of PDB$SEED, in some 8 s, and gets the users of the tests. A clone of a prepared PDB
 # takes as long. The first on a machine whose disk is a new copy of an image takes up to 2 minutes, as
@@ -24,8 +26,8 @@
 # it fails on the way, `drop` takes what it made.
 set -euo pipefail
 
-usage() { sed -n '6,9p' "${BASH_SOURCE[0]}" >&2; exit 2; }
-[ $# -ge 3 ] || usage
+usage() { sed -n '6,10p' "${BASH_SOURCE[0]}" >&2; exit 2; }
+[ $# -ge 3 ] || [ "$#:${1:-}" = 2:lost ] || usage
 command=$1 container=$2
 data=/opt/oracle/oradata/FREE
 
@@ -61,8 +63,16 @@ users_sql() {
 # ORA-01920: the user is there already.
 users() { { echo "ALTER SESSION SET CONTAINER = $1;"; users_sql "$(charset)"; } | sql ORA-01920 >/dev/null; }
 
-# Of the instance: held while PDBs are made or dropped, not while a run uses them.
-lock() { exec 9>"/tmp/cobaltite-oracle-pdb-$container.lock"; flock 9; }
+# Of the instance: held while PDBs are made or dropped, not while a run uses them. Opened to read, as
+# Linux lets nobody open a file of another user in /tmp to write (fs.protected_regular): so the runs of
+# all users of the machine take the same lock.
+lock() {
+  local file=/tmp/cobaltite-oracle-pdb-$container.lock
+  [ -e "$file" ] || (umask 022; : >>"$file") 2>/dev/null || true
+  [ -r "$file" ] || { echo "the lock $file cannot be read" >&2; exit 1; }
+  exec 9<"$file"
+  flock 9
+}
 unlock() { exec 9>&-; }
 
 # The PDB whose name begins with $1.
@@ -84,7 +94,8 @@ drop_lost() {
   local all name pid
   all=$(names CBL_R)
   for name in $all; do
-    pid=${name#CBL_R} pid=$((16#${pid%%_*}))
+    [[ $name =~ ^CBL_R([0-9A-F]+)_[0-9A-F]+_[A-Z0-9]+$ ]] || continue
+    pid=$((16#${BASH_REMATCH[1]}))
     case "$name" in "$(run_of "$pid")"_*) ;; *) echo "dropping $name, left by a lost run" >&2; drop "$name" ;; esac
   done
 }
@@ -96,8 +107,11 @@ create() {
   shift 2
   run=$(run_of "$pid")
   [ -n "$run" ] || { echo "there is no process $pid" >&2; exit 1; }
+  lives() { [ "$(run_of "$pid")" = "$run" ] || { echo "the run $pid has ended: no databases for it" >&2; exit 1; }; }
+  trap 'exit 143' TERM HUP
   while :; do
     lock
+    lives
     drop_lost
     places=$(free_places)
     [[ $places =~ ^-?[0-9]+$ ]] || { echo "the free places of $container could not be read: $places" >&2; exit 1; }
@@ -110,6 +124,7 @@ create() {
     sleep 10
   done
   for suite; do
+    lives
     name=${run}_${suite^^}
     sql <<SQL
 CREATE PLUGGABLE DATABASE $name ADMIN USER CBL_ADMIN IDENTIFIED BY CBL_ADMIN DEFAULT TABLESPACE USERS DATAFILE '$data/$name/users01.dbf' SIZE 10M AUTOEXTEND ON FILE_NAME_CONVERT = ('$data/pdbseed/', '$data/$name/');
@@ -143,6 +158,10 @@ case "$command" in
     lock
     all=$(names "${run}_")
     for name in $all; do drop "$name"; done
+    ;;
+  lost)
+    lock
+    drop_lost
     ;;
   users) users "$3" ;;
   *) usage ;;

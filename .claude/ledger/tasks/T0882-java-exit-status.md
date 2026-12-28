@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: running
+state: review
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -11,12 +11,12 @@ depends: []
 claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a NULL pointer]
 size: M
 estimate_h: 2
-actual_min: 83
-progress: 85
-updated: 2026-12-29 03:12
+actual_min: 127
+progress: 95
+updated: 2026-12-29 03:54
 started: 2026-12-29 01:20
-finished: 2026-12-29 02:32
-commits: [65fcd34aa, 71cc72b95, 92a1541e1]
+finished: 2026-12-29 03:54
+commits: [65fcd34aa, 71cc72b95, 92a1541e1, aa4e40a60]
 ---
 
 ## Brief
@@ -36,6 +36,7 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 01:20 → 02:32 java-engineer (72 min)
 - 2026-12-29 02:43 → 02:54 java-engineer (review 1, code written, not built)
+- 2026-12-29 03:10 → 03:54 java-engineer (44 min; batch 291 and T0889 merged, built, tested, committed)
 
 ## Log
 
@@ -46,6 +47,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:15 java-engineer: committed 65fcd34aa (defect 1), 71cc72b95 (defect 17), merge of main 92a1541e1. Before the commits: cobaltite-java all green but for two errors of my new tests, corrected and run again; call_cases green with all new rows in run, compiled and Java; unit_test 15/15. The first precheck stopped in its tests as the disk of the machine was full (os error 28), started again.
 - 2026-12-29 02:32 java-engineer: precheck of 92a1541e1 against 99f474689 ok (837 s): rules 31, call_cases and compile 35, interp sql 331, java lib/files_and_calls/micro_focus/objects 248, 0 failed. Not run: NIST Java, golden (batch); the other test files of cobaltite-java after the merge of main (green before it).
 - 2026-12-29 02:54 java-engineer (review 1): written, staged, uncommitted (merge of 869912824 of T0866 in progress), neither compiled nor tested as no machine is named. Point 1: `main` keeps `stop.code` whenever a program of the run can give a code. Point 2: `moves_of_given` in calls.rs moves what was given as run does, by its kind. Point 3: one `int code`. Point 4: rows calls-346 to 369. Expected values come from `run` of the main checkout's binary of 00:53 and, for GC, cobc 3.2; those of calls-351 and 352 (STOP RUN GIVING, which that binary lacks) from HRLHLHPDFC06 alone.
+- 2026-12-29 03:54 java-engineer: aa4e40a60 (merge of 247fa695b with the corrections of review 1). On the tree with batch 291, before T0889: all of cobaltite-java, compile, unit_test, manual_pages, interp sql green; call_cases 260 of 261 (calls-361: the harness left out CobolSort.java, corrected). With T0889: call_cases 263 of 263, design_cases, every_form green. Precheck against 247fa695b ok (728 s).
+- 2026-12-29 03:54 java-engineer: calls.tsv was not in T0889 (only in branches cut from the audit): converted with scratchpad/convert_calls.py, which the other branches with that table can run on theirs (a converted row stays as it is); page design/calls.md written, as each table needs one. Ids in call_cases.txt stay in small letters. CALLS-009 and 010 have programs now. Eleven rows `refused` of the audit without a test are `no-test`.
 
 ## Result
 
@@ -55,7 +58,7 @@ A CALL without GIVING gets characters, parts, pointers, edited, floating and sca
 
 calls-355 to 357 are `defect`: run and Java are expected right, compiled is `wrong` (T0884).
 
-Left: check, tests of cobaltite-java, call_cases, compile, manual_pages, precheck, then the commit; NIST Java and golden (the merge brings Cobol.kg) in the batch.
+Left for the batch: NIST Java and golden full (the merge brings Cobol.kg).
 
 The tree of commit 65fcd34aa alone (without the second) was not run by itself; the two together were.
 

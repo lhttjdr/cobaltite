@@ -2,7 +2,7 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0906-create-procedure
@@ -11,9 +11,9 @@ depends: [T0659]
 claims: [static DDL and session statements of Pro*COBOL in cobaltite-description, -runtime, -java]
 size: S
 estimate_h: 2
-actual_min: 45
+actual_min: 80
 progress: 100
-updated: 2026-12-29 03:06
+updated: 2026-12-29 03:50
 ---
 
 ## Brief
@@ -22,7 +22,7 @@ Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9
 
 ## Time
 - 2026-12-29 01:51 → 2026-12-29 03:06 procobol-engineer (75 min in all; 30 of these went to the return of T0570)
-- 2026-12-29 03:10 → (open) procobol-engineer, Review 1
+- 2026-12-29 03:10 → 03:50 procobol-engineer, Review 1 (T0907 beside the test runs)
 
 ## Cases
 
@@ -55,6 +55,7 @@ Measured with the old code at FREEPDB1 (AL32UTF8), 2026-12-29 02:07. G = Program
 
 - 2026-12-29 03:06 procobol-engineer: to review. precheck of e80d17e0a ok; golden full 3/3 (0 files differ); Oracle, before the commit on the same code: the_units_of_plsql…, a_longer_value_of_the_database…, refused_with_the_database, LOB tests 8/8, with_the_database_and_with_the_answers and in_java_with_the_database passed.
 - 2026-12-29 03:23 Review 1: code, tests and docs of 1 to 3, the small points and USQ120 written; interp sql 337/337. The doubt about ORA-17110 holds: JDBC gives it for CREATE TABLE AS SELECT with NULLs in an aggregate (measured), corrected in Java. Moved to i-0df59ad9d056aa3b5.
+- 03:50 Review 1 answered, main merged, precheck ok; state: review.
 
 ## Result
 
@@ -65,6 +66,17 @@ Commit 3c882c427, tip e80d17e0a (with T0570 and main). Cases: design/cases/proco
 - **10**: the message names the database where the value is from it.
 - **L1** (T0870): REPLACE between EXEC SQL and END-EXEC is no REPLACE statement: nothing on standard error.
 - Found beside it: a dynamic trigger with :NEW was refused, by EXECUTE IMMEDIATE and by PREPARE and EXECUTE; it runs now. In a static one :NEW stays refused as not defined.
+
+### Review 1, answered (4059587d9, tip ad8e4fa2f with main)
+
+- **1**: DROP TABLE and TRUNCATE TABLE of a name with the prefix `ORA$PTT_` commit nothing: cursors stay, a LOB may be open; Rust and Java. With another PRIVATE_TEMP_TABLE_PREFIX the name does not tell it, so the statement counts as one which commits (guide, PSU-019).
+- **2**: OpenESQL sends its text as before; test of the text sent (`a_unit_through_odbc_goes_as_it_is`).
+- **3**: `sqlwarn = [5]` is refused for OpenESQL (iaf1742952518103: reserved), Rust and Java.
+- **Doubt**: point USQ120 (Oracle, value `sqlwarn5`): a static CREATE of a procedure, function, package or package body sets the flag; for any other statement which compiles with errors the default stops the program after the statement, which the database has executed, `measured` sets it.
+- **May follow**, all done: the trigger rule reads the text after ON (CALL as a column); EXECUTE IMMEDIATE 'COMMIT' in PSU-020; the sqlstate example; ORA-24347 measured: JDBC gives ORA-17110 for it as for ORA-24344, so Java takes no warning of CREATE ... TABLE.
+- **Change for existing programs**: a dynamic CREATE PACKAGE without the last `;` was completed before and now goes as written, so the unit is invalid, and by USQ120 the program stops by default.
+- Tests: Oracle `the_units_of_plsql…` 1/1 in both sets, run, compiled and Java; precheck of ad8e4fa2f ok: rules 31, unspecified_sql 32, description 89, interp sql 337, java lib 6, parser 92; java sql 369.
+- **Open**: guides 10.2 (ch. 5) and 26 (5.3) say that UPDATE or DELETE without WHERE sets SQLWARN(5), where the table on 8-9 has only the compilation; not done.
 
 ## Notes for others
 
