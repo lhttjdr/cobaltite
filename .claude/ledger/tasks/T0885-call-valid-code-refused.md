@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -11,10 +11,10 @@ depends: [T0869]
 claims: [PROCEDURE DIVISION USING, finding of programs, CALL arguments ADDRESS OF and OMITTED, SET TO ENTRY]
 size: L
 estimate_h: 4
-actual_min: 83
-progress: 85
+actual_min: 171
+progress: 95
 started: 2026-12-29 01:20
-updated: 2026-12-29 02:43
+updated: 2026-12-29 04:37
 ---
 
 ## Brief
@@ -31,7 +31,7 @@ design/cases/calls.tsv; new rows there.
 
 ## Time
 - 2026-12-29 01:20 → 02:43 runtime-engineer (83 min)
-- 2026-12-29 03:09 → (open) runtime-engineer
+- 2026-12-29 03:09 → 04:37 runtime-engineer (88 min)
 
 ## Log
 - 2026-12-29 01:20 runtime-engineer: started
@@ -47,6 +47,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 03:12 runtime-engineer: machine i-0df59ad9d056aa3b5. Batch 291 merged, corrections on top. rustc of the shared machine crashed at 03:27 (SIGSEGV of several processes at once, also of others, gone on the second try).
 - 2026-12-29 03:42 runtime-engineer: the 4 failures of files_and_calls were the full disk: green now. nested_and_shared failed, a defect of mine in d4cf1bef9: Java did not find programs within a program of a second file ("there is no program"), as is_in_scope went by the number within the file. Corrected, with row 308. calls-009 and 010 are right by batch 291.
 - 2026-12-29 03:45 runtime-engineer: 247fa695b merged, the 308 rows in the new form (ids CALLS-001 to 308, same numbers); row 247 now tests its refusal by its message.
+
+- 2026-12-29 04:37 runtime-engineer: precheck of 0f5ed5b1a against aa4e40a60 ok; in review.
 
 ## Result
 
@@ -65,7 +67,7 @@ Tests at 0f5ed5b1a: check without warnings; rules, runtime, semantics 44 result 
 
 Two defects of mine from d4cf1bef9, found by the tests and corrected: Java left out CANCEL of the active main program without a word (calls-032, 307 now 376); Java did not find programs in a program of a second file (row 377).
 
-My rows 301 to 308 are 370 to 377 since the merge, as T0882 has 301 to 369. call_cases.txt runs programs of several files (`*>file`), and rows 247 (its refusal by its message). The rows 089, 161, 170, 171 and 176 are left to T0884, whose branch has the table in the old form: convert it first.
+My rows 301 to 308 are 370 to 377 since the merge, as T0882 has 301 to 369. call_cases.txt runs programs of several files (`*>file`), and row 247 tests its refusal by its message. The rows 089, 161, 170, 171 and 176 are left to T0884, whose branch has the table in the old form: convert it first.
 
 Notes for others:
 - The graph joins a CALL with every program of the name in the project; it does not know the scope of contained programs (a private T of one program and a separate T are both joined, `ambiguous`).
