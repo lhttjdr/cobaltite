@@ -1,7 +1,9 @@
 ---
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
-state: planned
+state: running
+worktree: ../koopa-rs-t0698-rules-overlays
+branch: t0698-rules-overlays
 priority: high
 owner: runtime-engineer
 size: S
@@ -17,8 +19,44 @@ Step 13: a user adds releases, statements and directives in the same format; cob
 
 ## Time
 
+- 2026-12-29 00:41 → (open) runtime-engineer
+
+## Cases
+
+Design, as far as the code of today decides it:
+
+- One kind of file: the rule files of `--rules` and `rules = [...]` also take `vendor`, `[release."X"]`, `[since."X"...]`, `[directive.X]` and `[why]`, with the keys of the built-in files. No process-wide list: two projects of the language server may differ.
+- A release of a user is its nearest built-in ancestor for all Rust code and built-in data, which name releases; only the user's `since` and `[directive]` see its own name. So a place that asks for a name or level cannot be missed. It has the level and words of its parent; `level`, `words`, `stands-for`, `was`, `checked` are refused with that reason.
+- The user wins over built-in data for rules, as today. For a directive that Cobaltite knows a file can say where it is there, not what it does: the grammars read directives too, so half of it would change.
+
+| # | Input | Expected |
+| --- | --- | --- |
+| 1 | `[release."VC-2.3-U2-OURS"]` with parent VC-2.3-U2; `--dialect MF:VC-2.3-U2-OURS --rules f`; also `syntax =` in the file and in a project (`syntax`, `dialect`, override) | runs as VC-2.3-U2, with the file's `since` for it |
+| 2 | the same `--dialect` without the file, or `--dialect` before `--rules` | unknown dialect, as today; the order of options does not matter |
+| 3 | release whose parent is unknown, or comes later; no parent | error with line |
+| 4 | release with the name of a built-in one, an old name (`was`), a level; twice in one file; in two files | error with line; two files: names the first file. The same file reached twice through `extends`: fine |
+| 5 | release with `level`, `words`, `stands-for`, `was`, `checked`, or an unknown key | error with line |
+| 6 | release of a release of the user; two side by side | parents followed; side by side do not see each other |
+| 7 | `since` with an unknown release, a level alone (`LEVEL-18`), out of order, unknown rule or value, `name`/`syntax`/`platform` | error with line |
+| 8 | `since` for a rule: the file has a value above it / has none | below that release its own value / the inherited one of that release |
+| 9 | `since` contradicts a built-in `since` or value | the user's holds from that release on; `--why` shows what is under it |
+| 10 | user value equal to the built-in one of the last release, older `--dialect` | stays (today it is taken for the built-in one and changed): a change for old files, named in the guide |
+| 11 | old user file: no new key; `syntax = "MF:LEVEL-12"` in the file | means the same, except 10, and that rules by release now follow that `syntax` too (today they have the last values, against the docs) |
+| 12 | `vendor` without `since`, `release` or `directive`; one of them without `vendor`; unknown vendor; vendor other than the syntax of the rules; rules without syntax | error with line, or naming the file |
+| 13 | empty file; no `format`; not TOML; not UTF-8; not there | error, as today |
+| 14 | two user files (`a,b` and `b,a`); `extends` of a user file; circle | the later wins; a release of `a` can be used in `b` only when `a` is before it |
+| 15 | `[directive.OURS]` unknown to Cobaltite: `rules`, `nothing`, `refused`, `outside-only`, by `since`, NO form, values; in `$SET`, on the command line, in a directive file | does what is said; form not named: refused as today |
+| 16 | the same with `code`, `setting`, `point`, `unsettled`, `default`; unknown rule; missing without `why`; unused `why`; small letters | error with line |
+| 17 | `[directive.CHECKDIV]`, known: `has`/`why`/`since`, a value with `has` | there or refused where the file says so; an outcome for it is an error, also for SOURCEFORMAT, which is in no file; twice (`X` and `NOX`) is an error |
+| 18 | `[directive]` with vendor IBM | error: only Micro Focus has directives as data |
+| 19 | `cobaltite rules --dialect MF:NE-3.0` (and MF:LEVEL-13 for `storage.bit`) | the values of that release; `storage.bit` as `?`; `MF` alone as today |
+| 20 | `rules --why KEY`: a rule, a section, a directive, `NOX`, unknown name; with `--json`; with `--project`; `--why` on another command | value, file and line, release, evidence, the comment beside it (it has the pages), what is under it; unknown: error, exit code of usage |
+| 21 | unlisted patch `MF:NE-5.1-WP7`, `MF:VC-2.3-U2-HF07` in `--dialect`, project, file | the release before the patch, with a warning; unknown update (`VC-2.3-U9`, `VC-2.3-U9-HF1`) an error as today; a release of the user with that name wins, no warning |
+| 22 | run, compiled, Java, check, lint, graph, language server | all take the rules from one place, so one test each for run and the project, and Java by the shared rules |
+
 ## Log
 
 - 2026-12-26 17:27 pm: created from the design; the user agreed to it.
+- 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
 
 ## Result
