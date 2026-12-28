@@ -884,13 +884,17 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 | Items and constants of the wrong type or length | `check` | ✔ |
 | Flow of control | `flow`, as text | ✔ as a diagram |
 | Where items are set and used | `uses` | ◐ references, without telling which |
-| Flow of data to files, tables, screens and programs | ✘ | ✔ as a diagram |
+| Flow of data to files, tables, screens and programs | `analyze`, as JSON lines for a graph database ([graph-export](../../ai/graph-export/README.md)) | ✔ as a diagram |
 | Definitions, references, search in a project | ◐ `find`, see [below](#exporting-a-project-and-finding-in-it) | ✔ |
 | Executing programs | `run`, `ir` | ✔ in a terminal, with a description (`--input`) or arguments; without `--switches`, `--mcs` and `--debugging` |
 | SQL which programs put together, found by executing them | `sql` | ✔ in the diagram of data |
 | Messages between programs which run at the same time, see [communication.md](../../execution/communication.md) | `mcs`, and `--mcs` for `run` | ✘ |
 | Unit tests of the Micro Focus Unit Testing Framework, see [mfunit.md](../../execution/mfunit.md) | `test` | ✘ |
 | Translating to Java | ◐ `java` | ◐ the same |
+| Compiling to native programs, see [below](#compiling-programs) | ◐ `compile` | ✘ |
+| What is legal but doubtful, see [lint.md](../../using/lint.md) | `lint` | ✘ |
+| Laying out sources, see [formatter.md](../../using/formatter.md) | `format` | ✘ |
+| Coverage of runs, see [coverage.md](../../execution/coverage.md) | `run --coverage`, `coverage` | ✘ |
 | Editing sources | – | ✘ |
 | Export of calls, external programs and copybooks to CSV, see [below](#exporting-a-project-and-finding-in-it) | `export` | ◐ the overview, export to CSV |
 

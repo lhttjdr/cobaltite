@@ -298,7 +298,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 | `USR009` | COBCH0019 之后编译器如何处理该文件（页面没有给出其严重级别） | 无：任何级别都拒绝 |
 | `USR010` | 用 `PREPROCESS(BASIS)` 编译、首行不是 BASIS 语句的源程序 | 按原样编译 |
 
-- 检索记录：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
+- 检索记录：[evidence](../../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
 - 5.0 之前的级别：3.0 和 4.0 是 `MFLEVEL` 19，5.0 是 20（crates/cobaltite-rules 的 `releases/MF.toml`）。
 - 测试：crates/cobaltite-parser/tests/basis.rs（每个语句和每个点，在默认级别和另一级别下）；`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` 和 `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）；crates/cobaltite-rules/src/options.rs 中 `PREPROCESS(BASIS)` 的用例；`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
 
