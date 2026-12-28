@@ -1446,11 +1446,14 @@ fn records_which_two_runs_cannot_share_hrlhlhpdfa07_hrlhlhpdf409_hrlhlhpdf209() 
         .replace("DATA DIVISION.", "    SELECT O ASSIGN TO \"work\".\n    SELECT G ASSIGN TO \"sorted\".\nDATA DIVISION.")
         .replace("WORKING-STORAGE", "SD O.\n01 RO.\n 02 O-KEY PIC X(3).\n 02 O-VALUE PIC X(3).\nFD G.\n01 RG PIC X(6).\nWORKING-STORAGE");
     let differ = "is not the same in the programs which have the EXTERNAL file";
+    let without_clause = external("CALL 'SUB' OPEN I-O F PERFORM TELL").replace(MANUAL_RECORDS, "SEQUENTIAL");
     let cases = [
         (&holds, longer, "", "do not describe its records in the same way, in the ORGANIZATION"),
         (&holds, sorts, "", "both may have it open (HRCDRHCDIR1F"),
         (&holds, external("CALL 'SUB' OPEN I-O F PERFORM TELL"), "", differ),
         (&holds, external("OPEN I-O F PERFORM TELL CALL 'SUB' PERFORM TELL"), "00\n", ", and another run has it open: "),
+        // SUB without a clause shares F with no other run, T with all: the file is not there for both.
+        (&holds, without_clause, "", "LOCK MODE or SHARING clause is not the same in the programs which have the EXTERNAL file F, and no page tells which program counts"),
         (&external("CALL 'SUB' OPEN I-O F PERFORM TELL ACCEPT W CLOSE F"), holds.clone(), "", differ),
         (&external("OPEN I-O F CALL 'SUB' PERFORM TELL ACCEPT W CLOSE F"), holds.clone(), "", differ),
     ];
@@ -2851,6 +2854,72 @@ fn a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07() {
             let shares = opening("$SET AUTOLOCK", org, "I-O", "CONTINUE");
             assert_eq!(Program::new("shares", &shares, "MF", way).shown(&folder), "00\n00\n", "{name} {way:?}");
             assert_eq!(names(&folder), ["data"], "{name} {way:?}");
+        }
+    }
+}
+
+/// Two files of a run have one relative or indexed file, one I-O and one INPUT, and the one which only reads is closed last: the changes of the other one
+/// are in the data file then too, and nothing stays beside it (HRLHLHCPRO01U019, HRLHLHPDF209).
+#[test]
+fn a_reader_of_the_run_which_is_closed_last_saves_the_changes_hrlhlhcpro01u019_hrlhlhpdf209() {
+    let place = Place::new("keyed-reader-last");
+    let all: Vec<_> = ways().into_iter().flat_map(|way| [INDEXED, RELATIVE].map(|org| (way, org))).collect();
+    let data = [INDEXED, RELATIVE].map(|org| made(&place, org, "MF"));
+    parallel::each(&all, || (), |_, &(way, org)| {
+        let name = format!("{}-{way:?}", &org[..3]);
+        let folder = place.data(&format!("data-{name}"), Some(&data[usize::from(org == RELATIVE)]));
+        let clause = |org: &str| format!("{org} LOCK MODE IS AUTOMATIC");
+        let changes = "OPEN I-O F PERFORM TELL OPEN INPUT G PERFORM TELL MOVE '001new' TO R MOVE 1 TO N REWRITE R PERFORM TELL";
+        let g = if org == RELATIVE { "RELATIVE ACCESS SEQUENTIAL" } else { "INDEXED ACCESS SEQUENTIAL RECORD KEY KG" };
+        let program = |then: &str| {
+            let text = with_g(&source("", &clause(org), &format!("{changes} {then}"))).replace("RELATIVE ACCESS SEQUENTIAL FILE STATUS", &format!("{} FILE STATUS", clause(g)));
+            Program::new("both", &text, "MF:VC-2.3-U2", way)
+        };
+        for (i, then) in ["CLOSE F PERFORM TELL READ G DISPLAY RG CLOSE G PERFORM TELL", "READ G DISPLAY RG CLOSE G PERFORM TELL CLOSE F PERFORM TELL"].iter().enumerate() {
+            fs::write(folder.join("data"), &data[usize::from(org == RELATIVE)]).unwrap();
+            let (code, out, errors) = program(then).ran(&folder);
+            let shown = if i == 0 { "00\n00\n00\n00\n001new\n00\n" } else { "00\n00\n00\n001new\n00\n00\n" };
+            assert_eq!((code, out.as_str()), (Some(0), shown), "{name} {i}: {errors}");
+            let bytes = fs::read(folder.join("data")).unwrap();
+            assert!(bytes.windows(6).any(|w| w == b"001new") && !bytes.windows(6).any(|w| w == b"001old"), "{name} {i}");
+            assert_eq!(names(&folder), ["data"], "{name} {i}");
+        }
+    });
+}
+
+/// A run was killed after CLOSE put the changes into the data file and before it removed them, or while the next one began again with that data file and had
+/// cut the entries: each way finds by the header that the data file has them, applies nothing again and removes what is beside it (HRLHLHPDFA07).
+#[test]
+fn a_data_file_which_has_the_changes_beside_it_already_hrlhlhpdfa07() {
+    let place = Place::new("keyed-has-changes");
+    // As `sum` of run_records.
+    let sum = |bytes: &[u8]| bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
+    for org in [INDEXED, RELATIVE] {
+        let there = made(&place, org, "MF");
+        let name = &org[..3];
+        let first = place.data(&format!("data-left-{name}"), Some(&there));
+        let writes = opening("$SET AUTOLOCK", org, "I-O", "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+        Program::new("writes", &writes, "MF", Way::Run).having(&first).kill();
+        let side = first.join("data.cobaltite-records");
+        let mut with_entries = fs::read(&side).unwrap();
+        let state = |bytes: &[u8]| [(bytes.len() as u64).to_be_bytes(), sum(bytes).to_be_bytes()].concat();
+        let at = with_entries.windows(16).position(|w| w == state(&there)).expect("the state before the changes") + 16;
+        let list = |head: &str| opening(head, org, "I-O", "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R");
+        assert_eq!(Program::new("list", &list(""), "MF", Way::Run).shown(&first), "00\n00\n003new\n00\n", "{name}");
+        let changed = fs::read(first.join("data")).unwrap();
+        with_entries[at..at + 16].copy_from_slice(&state(&changed));
+        let cut = with_entries[..at + 16].to_vec();
+        for way in ways() {
+            for (i, beside) in [&with_entries, &cut].into_iter().enumerate() {
+                for head in ["", "$SET AUTOLOCK"] {
+                    let folder = place.data(&format!("data-{name}-{way:?}-{i}-{}", head.len()), Some(&changed));
+                    fs::write(folder.join("data.cobaltite-records"), beside).unwrap();
+                    let (code, out, errors) = Program::new("list", &list(head), "MF", way).ran(&folder);
+                    assert_eq!((code, out.as_str()), (Some(0), "00\n00\n003new\n00\n"), "{name} {way:?} {i} {head}: {errors}");
+                    assert_eq!(fs::read(folder.join("data")).unwrap(), changed, "{name} {way:?} {i} {head}");
+                    assert_eq!(names(&folder), ["data"], "{name} {way:?} {i} {head}");
+                }
+            }
         }
     }
 }

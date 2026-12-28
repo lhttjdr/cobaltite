@@ -862,7 +862,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 如果某个运行在这种文件的 `READ` 或 `REWRITE` 中途被停住，例如被 Ctrl+Z 或调试器停住，其他打开着该文件的运行会一直等待，没有时限。让它继续或结束它，其他运行就会继续。
 
-记录锁在数据旁边的文件 `<name>.cobaltite-records` 中。对相对文件和索引文件，它还保存以 `I-O` 打开该文件的各运行的修改：一个文件头，以及每条 `WRITE`、`REWRITE` 和 `DELETE` 一个条目，使读取方完整地看到每次修改，并且多个运行同时打开时不会丢失修改。有修改时其文件头以 `cobrec2` 开头。任何运行打开着该文件时都不改动数据文件；最后能写入的运行在 `CLOSE` 时把修改写入数据文件并删除这个旁文件。被终止的运行会在那里保留修改：末尾不完整的条目会被截去，下一个运行读取它们；其他方言的程序或不能应用这些修改的程序在 `OPEN` 时被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。如果数据文件的长度和校验和与写入修改时不同，`OPEN` 被拒绝，消息含 `does not have the length and checksum`。如果磁盘已满使 `CLOSE` 不能写入数据文件，修改留在旁文件中，由下一个运行写入。读取方在写入方不能写数据文件时留下这些条目。如果因为磁盘已满，或该名称已被其他东西占用，而不能使用它：
+记录锁在数据旁边的文件 `<name>.cobaltite-records` 中。对相对文件和索引文件，它还保存以 `I-O` 打开该文件的各运行的修改：一个文件头，以及每条 `WRITE`、`REWRITE` 和 `DELETE` 一个条目，使读取方完整地看到每次修改，并且多个运行同时打开时不会丢失修改。有修改时其文件头以 `cobrec2` 开头。任何运行打开着该文件时都不改动数据文件；最后能写入的运行在 `CLOSE` 时把修改写入数据文件并删除这个旁文件。被终止的运行会在那里保留修改：末尾不完整的条目会被截去，下一个运行读取它们；其他方言的程序或不能应用这些修改的程序在 `OPEN` 时被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。如果数据文件的长度和校验和与写入修改时不同，`OPEN` 被拒绝，消息含 `does not have the length and checksum`。如果磁盘已满使 `CLOSE` 不能写入数据文件，修改留在旁文件中，由下一个运行写入。只读取的运行从不写数据文件：如果它最后关闭文件，修改留在旁文件中，数据文件保持原样，直到下一个以 `I-O` 打开该文件的运行关闭它。如果因为磁盘已满，或该名称已被其他东西占用，而不能使用它：
 
 - 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
 - 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。

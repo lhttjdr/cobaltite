@@ -122,6 +122,8 @@ final class KeyedFile extends CobolFile {
         int size;
         /** [MF] The locks on the records, by the first key or the number, as `Table` in `record_locks` of cobaltite-runtime. */
         final Map<String, List<Lock>> locks = new HashMap<>();
+        /** Whether one of those who have or had it open can change it: the CLOSE of the last one writes the data file then, also if that one only reads. */
+        boolean wasWritable;
         /** [MF] The changes beside the data file which this run read and adds to, if it is shared or has changes of a killed run. */
         Ledger ledger;
     }
@@ -562,8 +564,7 @@ final class KeyedFile extends CobolFile {
                         return false;
                     }
                     if (!(header.b[0] == 0 && header.b[1] == 0) && Arrays.equals(base, header.b)) {
-                        RunRecords.writeHeader(runs.channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
-                        RunRecords.cut(runs.channel, l.entriesAt);
+                        RunRecords.beginAgain(runs.channel, l.desc, header.b);
                         l.base[0] = header.b[0];
                         l.base[1] = header.b[1];
                     } else if (!Arrays.equals(base, header.a)) {
@@ -656,8 +657,7 @@ final class KeyedFile extends CobolFile {
                 l.base[1] = header.b[1];
                 l.hasHeader = true;
                 if (isWritable) {
-                    RunRecords.writeHeader(channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
-                    RunRecords.cut(channel, l.entriesAt);
+                    RunRecords.beginAgain(channel, l.desc, header.b);
                     l.at = l.entriesAt;
                 } else {
                     l.at = entries.end;
@@ -706,8 +706,10 @@ final class KeyedFile extends CobolFile {
                 if (all.cut && alone && l.isWritable) {
                     RunRecords.cut(l.channel, all.end);
                 }
+                // No run comes here: only the last CLOSE writes the state after the changes, while no other run has the file open, and who opens it later
+                // has looked at the header at OPEN.
                 if (alone && l.isWritable) {
-                    RunRecords.writeHeader(l.channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
+                    RunRecords.beginAgain(l.channel, l.desc, header.b);
                 }
                 l.base[0] = header.b[0];
                 l.base[1] = header.b[1];
@@ -1109,6 +1111,7 @@ final class KeyedFile extends CobolFile {
                 return "30";
             }
         }
+        kept.wasWritable |= newMode != Mode.INPUT;
         // What was left there is replaced by CLOSE.
         isChanged = newMode == Mode.OUTPUT && unlocked != null;
         readBy = 0;
@@ -1403,12 +1406,11 @@ final class KeyedFile extends CobolFile {
         if (!isOpen()) {
             return "42";
         }
-        Mode was = mode;
         freeAll();
         mode = null;
         OPEN.remove(this);
         unsaved = null;
-        String result = closeWithLedger(was);
+        String result = closeWithLedger();
         if (unsaved != null) {
             warnUnsaved(unsaved, !isWritten(kept));
         }
@@ -1478,7 +1480,7 @@ final class KeyedFile extends CobolFile {
     }
 
     /** CLOSE of a file with changes beside it: as `close_with_ledger` of cobaltite-runtime. */
-    private String closeWithLedger(Mode was) {
+    private String closeWithLedger() {
         Ledger l = kept.ledger;
         if (l == null) {
             return isChanged ? save() : "00";
@@ -1495,7 +1497,7 @@ final class KeyedFile extends CobolFile {
             try {
                 syncEntries(l, true);
                 boolean isLast = isLastOfKept() && !l.runs.others(RunRecords.Area.OPEN);
-                if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries)) {
+                if (isLast && kept.wasWritable && (isChanged || l.hadEntries)) {
                     String saved = saveWithStateB(l);
                     if (saved.equals("00")) {
                         Files.deleteIfExists(l.sidePath);
@@ -1506,7 +1508,7 @@ final class KeyedFile extends CobolFile {
                     } else {
                         result = saved;
                     }
-                } else if (isLast && was != Mode.INPUT && l.hasHeader && !l.hadEntries) {
+                } else if (isLast && kept.wasWritable && l.hasHeader && !l.hadEntries) {
                     Files.deleteIfExists(l.sidePath);
                     RunRecords.markRemoved(l.runs.channel);
                     l.hasHeader = false;
@@ -1521,7 +1523,7 @@ final class KeyedFile extends CobolFile {
             return result;
         }
         boolean isLast = isLastOfKept();
-        if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries || l.hasHeader)) {
+        if (isLast && kept.wasWritable && (isChanged || l.hadEntries || l.hasHeader)) {
             if (isChanged || l.hadEntries) {
                 String saved = saveWithStateB(l);
                 if (saved.equals("00")) {

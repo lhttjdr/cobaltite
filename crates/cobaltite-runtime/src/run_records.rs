@@ -594,6 +594,24 @@ pub(crate) fn cut(file: &File, at: u64) -> io::Result<()> {
     file.set_len(at)
 }
 
+/// Begins again with a data file which has the changes already, whose state is `now`: no entries, and a header which tells that state. The entries go
+/// first: a run which stops between the two leaves the old header, by which the data file has the changes. The other way round the next OPEN would
+/// apply the entries once more.
+pub(crate) fn begin_again(file: &File, description: &Description, now: (u64, u64)) -> io::Result<()> {
+    cut(file, entries_at(description))?;
+    #[cfg(test)]
+    if STOPS.get() {
+        return Err(io::Error::other("stopped after the entries were cut"));
+    }
+    write_header(file, &(description.clone(), now, (0, 0)))
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Whether [`begin_again`] stops in the middle, as a run which is killed there.
+    pub(crate) static STOPS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// For WRITETHROUGH: the entry is on the disk before the statement has ended.
 pub(crate) fn sync_data(file: &File) -> io::Result<()> {
     file.sync_data()

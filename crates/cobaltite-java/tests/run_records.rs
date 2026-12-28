@@ -90,6 +90,27 @@ public class RecordsProbe {
                             answer = "error";
                         }
                         break;
+                    case "between":
+                        // The data file has the changes, and the run stops after the entries were cut: nothing is written any more.
+                        Path between = path.resolveSibling("between-records");
+                        try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(between, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0]);
+                            long at = CobolFile.RunRecords.entriesAt(d);
+                            CobolFile.RunRecords.writeHeader(ch, new CobolFile.RunRecords.Header(d, new long[] {4, 1}, new long[] {8, 2}));
+                            CobolFile.RunRecords.writeVersion2(ch);
+                            CobolFile.RunRecords.appendEntry(ch, at, new CobolFile.RunRecords.Entry(CobolFile.RunRecords.WRITE, 0, 4, new byte[] {'a', 'b', 'c', 'd'}));
+                            try {
+                                CobolFile.RunRecords.beginAgain(new Stopping(ch), d, new long[] {8, 2});
+                                answer = "not stopped";
+                            } catch (IOException e) {
+                                CobolFile.RunRecords.Header h = CobolFile.RunRecords.readHeader(ch);
+                                answer = e.getMessage() + " " + (ch.size() - at) + " " + h.a[0] + " " + h.a[1] + " " + h.b[0] + " " + h.b[1];
+                            }
+                            CobolFile.RunRecords.beginAgain(ch, d, new long[] {8, 2});
+                            CobolFile.RunRecords.Header h = CobolFile.RunRecords.readHeader(ch);
+                            answer += ", " + (ch.size() - at) + " " + h.a[0] + " " + h.a[1] + " " + h.b[0] + " " + h.b[1];
+                        }
+                        break;
                     case "count":
                         for (int i = 0; i < Integer.parseInt(w[1]); i++) {
                             try (CobolFile.RunRecords.Turn turn = runs.turn(true)) {
@@ -106,6 +127,29 @@ public class RecordsProbe {
             }
             System.out.println(answer);
         }
+    }
+
+    /** A file of a run which is killed at the first thing it writes. */
+    static class Stopping extends java.nio.channels.FileChannel {
+        final java.nio.channels.FileChannel of;
+        Stopping(java.nio.channels.FileChannel of) { this.of = of; }
+        @Override public int write(java.nio.ByteBuffer b, long at) throws IOException { throw new IOException("stopped"); }
+        @Override public int write(java.nio.ByteBuffer b) throws IOException { throw new IOException("stopped"); }
+        @Override public long write(java.nio.ByteBuffer[] b, int from, int n) throws IOException { throw new IOException("stopped"); }
+        @Override public long transferFrom(java.nio.channels.ReadableByteChannel c, long at, long n) throws IOException { throw new IOException("stopped"); }
+        @Override public int read(java.nio.ByteBuffer b) throws IOException { return of.read(b); }
+        @Override public long read(java.nio.ByteBuffer[] b, int from, int n) throws IOException { return of.read(b, from, n); }
+        @Override public int read(java.nio.ByteBuffer b, long at) throws IOException { return of.read(b, at); }
+        @Override public long position() throws IOException { return of.position(); }
+        @Override public java.nio.channels.FileChannel position(long at) throws IOException { of.position(at); return this; }
+        @Override public long size() throws IOException { return of.size(); }
+        @Override public java.nio.channels.FileChannel truncate(long at) throws IOException { of.truncate(at); return this; }
+        @Override public void force(boolean all) throws IOException { of.force(all); }
+        @Override public long transferTo(long at, long n, java.nio.channels.WritableByteChannel c) throws IOException { return of.transferTo(at, n, c); }
+        @Override public java.nio.MappedByteBuffer map(MapMode mode, long at, long n) throws IOException { return of.map(mode, at, n); }
+        @Override public java.nio.channels.FileLock lock(long at, long n, boolean shared) throws IOException { return of.lock(at, n, shared); }
+        @Override public java.nio.channels.FileLock tryLock(long at, long n, boolean shared) throws IOException { return of.tryLock(at, n, shared); }
+        @Override protected void implCloseChannel() { }
     }
 }
 "#;
@@ -228,6 +272,9 @@ fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
 
     // A full entry with a wrong checksum is refused in Java too.
     assert_eq!(java.ask("badchecksum"), "error");
+    // A run which stops while it begins again with a data file which has the changes: the entries are gone and the header still tells both states, so that
+    // the next one does not apply them again (`begin_again` of cobaltite-runtime).
+    assert_eq!(java.ask("between"), "stopped 0 4 1 8 2, 0 8 2 0 0");
     // The locks of a run which is killed are free, and the one which is left removes the file.
     java.run.kill().unwrap();
     java.run.wait().unwrap();

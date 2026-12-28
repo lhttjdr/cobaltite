@@ -4379,6 +4379,16 @@ class CobolFile {
             ch.truncate(at);
         }
 
+        /**
+         * As `begin_again` there: no entries, and a header which tells the state `now` of a data file which has the changes already. The entries go
+         * first: a run which stops between the two leaves the old header, by which the data file has the changes. The other way round the next OPEN
+         * would apply the entries once more.
+         */
+        static void beginAgain(FileChannel ch, Description desc, long[] now) throws IOException {
+            cut(ch, entriesAt(desc));
+            writeHeader(ch, new Header(desc, now, new long[] {0, 0}));
+        }
+
         static void syncData(FileChannel ch) throws IOException {
             ch.force(true);
         }
@@ -4891,12 +4901,7 @@ class CobolFile {
 
     /** As `is_written` there: whether another run has the mark of those who write a sequential file together with others. */
     private static boolean isWritten(Path path) {
-        RunLock gate = null;
-        try {
-            gate = RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100);
-        } catch (IOException e) {
-            // It goes on without it.
-        }
+        RunLock gate = gateOf(path);
         try {
             return isMarkedBy(RunLock.beside(path, ".cobaltite-writes"), gate == null ? RunLock.TRIES : 1);
         } finally {
@@ -5034,15 +5039,23 @@ class CobolFile {
                     + " both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)");
         }
         // Whether the words of SHARING let both have it is told by the marks. One who comes at the same time and finds the lock taken too has the second
-        // lock for a moment, but no mark.
+        // lock for a moment, but no mark: `marked` makes one which it takes off again only with the gate, so the look is with it too.
         boolean isByTable;
-        if (hasMark(path, ".cobaltite-for-readers")) {
-            isByTable = openedAs == OpenMode.INPUT && isByWords(Sharing.ALL_OTHER);
-        } else if (hasMark(path, ".cobaltite-writes")) {
-            isByTable = isByWords(Sharing.ALL_OTHER);
-        } else {
-            // Beside those which only read this one is alone itself.
-            isByTable = isExclusive;
+        RunLock gate = gateOf(path);
+        try {
+            int tries = gate == null ? RunLock.TRIES : 1;
+            if (hasMark(path, ".cobaltite-for-readers", tries)) {
+                isByTable = openedAs == OpenMode.INPUT && isByWords(Sharing.ALL_OTHER);
+            } else if (hasMark(path, ".cobaltite-writes", tries)) {
+                isByTable = isByWords(Sharing.ALL_OTHER);
+            } else {
+                // Beside those which only read this one is alone itself.
+                isByTable = isExclusive;
+            }
+        } finally {
+            if (gate != null) {
+                gate.free();
+            }
         }
         if (!isByTable) {
             return false;
@@ -5056,9 +5069,28 @@ class CobolFile {
         return shares.stream().anyMatch(how -> written(how) == words);
     }
 
-    private static boolean hasMark(Path path, String of) {
+    /** Whether another run has this mark. Those of this run were looked at before. */
+    private static boolean hasMark(Path path, String of, int tries) {
         Path place = RunLock.beside(path, of);
-        return Files.exists(place) && isMarkedBy(place, RunLock.TRIES);
+        return Files.exists(place) && RunLock.ofThisRun(place) == null && isMarkedBy(place, tries);
+    }
+
+    private static boolean isMarkedBy(Path theirs, int tries) {
+        try {
+            return !RunLock.isFree(theirs, tries);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /** With it only this run makes marks and looks for them. Null if a run which the system stopped keeps it: then this one goes on without it. */
+    private static RunLock gateOf(Path path) {
+        try {
+            return RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100);
+        } catch (IOException e) {
+            // Where this file cannot be made the marks cannot either.
+            return null;
+        }
     }
 
     /** Whether there is something which is no regular file. Looked at once: between two looks another run can put a new file there. */
@@ -5102,14 +5134,7 @@ class CobolFile {
     }
 
     private boolean marked(Path path, String ours, boolean isAlone, String... theirs) {
-        RunLock gate;
-        try {
-            // Null if a run which the system stopped keeps it: then this one goes on without it.
-            gate = RunLock.waitFor(RunLock.beside(path, ".cobaltite-gate"), 100);
-        } catch (IOException e) {
-            // Where this file cannot be made the marks cannot either.
-            gate = null;
-        }
+        RunLock gate = gateOf(path);
         try {
             Path ourPlace = RunLock.beside(path, ours);
             RunLock own = RunLock.ofThisRun(ourPlace);
@@ -5119,8 +5144,7 @@ class CobolFile {
                 return false;
             }
             for (String name : theirs) {
-                Path place = RunLock.beside(path, name);
-                if (Files.exists(place) && RunLock.ofThisRun(place) == null && isMarkedBy(place, gate == null ? RunLock.TRIES : 1)) {
+                if (hasMark(path, name, gate == null ? RunLock.TRIES : 1)) {
                     // Before the gate is given back.
                     if (markLock != null) {
                         markLock.free();
@@ -5134,15 +5158,6 @@ class CobolFile {
             if (gate != null) {
                 gate.free();
             }
-        }
-    }
-
-    /** Whether another run has this mark. Those of this run were looked at before. */
-    private static boolean isMarkedBy(Path theirs, int tries) {
-        try {
-            return !RunLock.isFree(theirs, tries);
-        } catch (IOException e) {
-            return false;
         }
     }
 

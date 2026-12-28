@@ -715,19 +715,18 @@ fn marked(path: &Path, ours: &str, is_alone: bool, theirs: &[&str]) -> Result<Op
         _ if is_alone => return Err(()),
         _ => None,
     };
-    // Those of this run were looked at before.
-    let is_own = |place: &Path| OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()?.mark.as_ref()).any(|m| m.path() == place));
-    let is_free = || {
-        theirs.iter().all(|name| {
-            let place = run_lock::beside(path, name);
-            !place.exists() || is_own(&place) || run_lock::is_free(&place, tries).unwrap_or(true)
-        })
-    };
-    if !is_free() {
+    if theirs.iter().any(|name| has_mark(path, name, tries)) {
         return Err(());
     }
     drop(gate);
     Ok(mark)
+}
+
+/// Whether another run has the mark `of` beside `path`. Those of this run were looked at before.
+fn has_mark(path: &Path, of: &str, tries: usize) -> bool {
+    let place = run_lock::beside(path, of);
+    let is_own = || OPEN.with_borrow(|open| open.all.iter().filter_map(|h| h.lease.as_ref()?.mark.as_ref()).any(|m| m.path() == place));
+    place.exists() && !is_own() && !run_lock::is_free(&place, tries).unwrap_or(true)
 }
 
 fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {
@@ -1152,17 +1151,16 @@ impl OnePath {
             ));
         }
         // Whether the words of SHARING let both have it is told by the marks. One who comes at the same time and finds the lock taken too has the second
-        // lock for a moment, but no mark.
-        let has_mark = |of: &str| {
-            let place = run_lock::beside(path, of);
-            place.exists() && !run_lock::is_free(&place, run_lock::TRIES).unwrap_or(true)
-        };
+        // lock for a moment, but no mark: `marked` makes one which it takes off again only with the gate, so the look is with it too.
+        let gate = run_lock::wait(&run_lock::beside(path, GATE), TRIES_OF_GATE).unwrap_or(None);
+        let tries = if gate.is_some() { 1 } else { run_lock::TRIES };
         let is_by_table = match () {
-            _ if has_mark(FOR_READERS) => mode == OpenMode::Input && is_by_words(Sharing::AllOther),
-            _ if has_mark(WRITES) => is_by_words(Sharing::AllOther),
+            _ if has_mark(path, FOR_READERS, tries) => mode == OpenMode::Input && is_by_words(Sharing::AllOther),
+            _ if has_mark(path, WRITES, tries) => is_by_words(Sharing::AllOther),
             // Beside those which only read this one is alone itself.
             _ => is_exclusive,
         };
+        drop(gate);
         if !is_by_table {
             return Ok(Elsewhere::Locked);
         }

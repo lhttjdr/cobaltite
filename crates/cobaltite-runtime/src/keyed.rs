@@ -359,6 +359,8 @@ struct Store {
     largest: usize,
     /// How many of those who have it open can change it.
     writers: Cell<usize>,
+    /// Whether one of those who have or had it open can change it: the CLOSE of the last one writes the data file then, also if that one only reads.
+    was_writable: Cell<bool>,
     /// The file on the disk as it was read, or written by one of them. Not looked at for a relative file.
     stamp: Cell<Option<Stamp>>,
     /// While none of them uses it.
@@ -466,6 +468,7 @@ impl Open {
     fn enter(&mut self, store: Rc<Store>) {
         if self.mode != OpenMode::Input {
             store.writers.set(store.writers.get() + 1);
+            store.was_writable.set(true);
         }
         self.store = Some(store);
     }
@@ -872,6 +875,7 @@ impl KeyedFile {
             keys: self.keys.clone(),
             largest: self.largest,
             writers: Cell::new(0),
+            was_writable: Cell::new(false),
             stamp: Cell::new(stamp),
             content: RefCell::new(None),
             locks: RefCell::default(),
@@ -975,8 +979,7 @@ impl KeyedFile {
                         return Some(FAILED);
                     } else if b != (0, 0) && ledger.base == b {
                         // The data file has the changes already: begin again with it and no entries.
-                        let header = (ledger.description.clone(), b, (0, 0));
-                        match run_records::write_header(runs.file(), &header).and_then(|_| run_records::cut(runs.file(), entries_at)) {
+                        match run_records::begin_again(runs.file(), &ledger.description, b) {
                             Ok(()) => {
                                 ledger.base = b;
                                 ledger.has_header = true;
@@ -1078,9 +1081,8 @@ impl KeyedFile {
         if has_b {
             ledger.has_header = true;
             if is_writable {
-                let header = (ledger.description.clone(), b, (0, 0));
                 ledger.base = b;
-                if let Err(e) = run_records::write_header(ledger.file(), &header).and_then(|_| run_records::cut(ledger.file(), entries_at)) {
+                if let Err(e) = run_records::begin_again(ledger.file(), &ledger.description, b) {
                     self.open_refusal = refused(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be written: {e}", shown_path.display(), side_path.display()));
                     return Some(FAILED);
                 }
@@ -1115,7 +1117,7 @@ impl KeyedFile {
                         result = self.rules.status(Err(e));
                     } else {
                         let is_last = Rc::strong_count(&store) == 2 && !runs.others(Area::Open).unwrap_or(true);
-                        if is_last && open.mode != OpenMode::Input && (open.changed || ledger.had_entries) {
+                        if is_last && store.was_writable.get() && (open.changed || ledger.had_entries) {
                             match self.save_with_state_b(open, &mut ledger) {
                                 Ok(()) => {
                                     let _ = std::fs::remove_file(side_of(open));
@@ -1128,7 +1130,7 @@ impl KeyedFile {
                                     result = failed;
                                 }
                             }
-                        } else if is_last && open.mode != OpenMode::Input && ledger.has_header && !ledger.had_entries {
+                        } else if is_last && store.was_writable.get() && ledger.has_header && !ledger.had_entries {
                             // A header of version 2 without entries, as one which a run which stopped left: the data file is as it is.
                             let _ = std::fs::remove_file(side_of(open));
                             let _ = runs.mark_removed();
@@ -1146,7 +1148,7 @@ impl KeyedFile {
         } else {
             // Alone, with the changes of a killed run in the side file.
             let is_last = Rc::strong_count(&store) == 2;
-            if is_last && open.mode != OpenMode::Input && (open.changed || ledger.had_entries || ledger.has_header) {
+            if is_last && store.was_writable.get() && (open.changed || ledger.had_entries || ledger.has_header) {
                 if open.changed || ledger.had_entries {
                     match self.save_with_state_b(open, &mut ledger) {
                         Ok(()) => {
@@ -1236,9 +1238,10 @@ impl KeyedFile {
                     all
                 };
                 let _ = cut;
+                // No run comes here: only the last CLOSE writes the state after the changes, while no other run has the file open, and who opens it later
+                // has looked at the header at OPEN.
                 if is_alone && ledger.is_writable {
-                    let header = (ledger.description.clone(), b, (0, 0));
-                    run_records::write_header(ledger.file(), &header)?;
+                    run_records::begin_again(ledger.file(), &ledger.description, b)?;
                 }
                 ledger.base = b;
                 ledger.has_header = true;
@@ -2569,6 +2572,62 @@ mod tests {
         assert_eq!(f.start(&area, 0, 0, Start::GreaterOrEqual, Some(1)), *b"23");
         assert_eq!(f.read_next(&mut area).0, *b"46");
         assert_eq!(f.close(), OK);
+    }
+
+    /// The data file has the changes beside it already, as a run was killed before it removed them, and the next run is killed after it cut the entries:
+    /// the header still tells both states, so nothing is applied again (HRLHLHPDFA07). Alone, and with other runs.
+    #[test]
+    fn stopped_between_the_entries_and_the_header_hrlhlhpdfa07() {
+        let folder = path("between");
+        std::fs::create_dir_all(&folder).unwrap();
+        let data = folder.join("data");
+        let side = crate::run_lock::beside(&data, crate::one_path::RECORDS);
+        let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, Vec::new(), 4, FileRules::default());
+        for is_shared in [false, true] {
+            let mut f = file();
+            assert_eq!((f.open(&data, OpenMode::Output), f.write(b"new.", 4, Some(1)).0, f.close()), (OK, OK, OK));
+            let there = std::fs::read(&data).unwrap();
+            let (before, after) = ((1, 1), data_state(&there));
+            let description = file().description();
+            let entries_at = run_records::entries_at(&description);
+            {
+                let file = File::options().read(true).write(true).create(true).truncate(true).open(&side).unwrap();
+                run_records::write_header(&file, &(description.clone(), before, after)).unwrap();
+                run_records::write_version_2(&file).unwrap();
+                let entry = run_records::Entry { kind: run_records::WRITE, number: 1, length: 4, record: b"old.".to_vec() };
+                run_records::append_entry(&file, entries_at, &entry).unwrap();
+            }
+            let open = || {
+                let mut f = file();
+                f.with_entries(true);
+                if is_shared {
+                    let (runs, turn) = RunRecords::join(&side).unwrap();
+                    drop(turn);
+                    f.with_runs(Some(runs));
+                }
+                let status = f.open(&data, OpenMode::Both);
+                (f, status)
+            };
+            run_records::STOPS.set(true);
+            let (mut stopped, status) = open();
+            run_records::STOPS.set(false);
+            assert_eq!(status, FAILED, "{is_shared}");
+            assert!(stopped.take_open_refusal().unwrap().contains("cannot be written: stopped after the entries were cut"), "{is_shared}");
+            drop(stopped);
+            {
+                let file = File::open(&side).unwrap();
+                assert_eq!(run_records::read_header(&file).unwrap(), Some((description.clone(), before, after)), "{is_shared}");
+                assert_eq!(file.metadata().unwrap().len(), entries_at, "{is_shared}");
+            }
+            let (mut f, status) = open();
+            assert_eq!(status, OK, "{is_shared}: {:?}", f.take_open_refusal());
+            assert_eq!(run_records::read_header(&File::open(&side).unwrap()).unwrap(), Some((description, after, (0, 0))), "{is_shared}");
+            let mut area = *b"????";
+            assert_eq!((f.read_key(&mut area, 0, Some(1)).0, area), (OK, *b"new."), "{is_shared}");
+            assert_eq!(f.close(), OK, "{is_shared}");
+            assert_eq!((std::fs::read(&data).unwrap(), side.exists()), (there, false), "{is_shared}");
+        }
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     /// An OPTIONAL relative file opened I-O in a directory which is not there, as cobc 3.2 does it.
