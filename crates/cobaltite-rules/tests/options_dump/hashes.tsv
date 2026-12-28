@@ -8317,7 +8317,7 @@ gc	(none) rules.known.names.alphabets.value	158d1b2ecbeb1f5e	-	-
 gc	(none) rules.known.names.assign-defines-items.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.names.assign-defines-items.file	ec1a0089c5d50eff	-	-
 gc	(none) rules.known.names.assign-defines-items.value	c4523b2b22ce1985	-	-
-gc	(none) rules.known.names.assign-devices.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.names.assign-devices.evidence	09c20305f21caadb	-	-
 gc	(none) rules.known.names.assign-devices.file	4ff5e5864db37650	-	-
 gc	(none) rules.known.names.assign-devices.value	2ed355fe405e45d3	-	-
 gc	(none) rules.known.names.assign-to-items.evidence	70751e5e44b458e0	-	-

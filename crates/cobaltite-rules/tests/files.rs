@@ -177,6 +177,16 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
         };
         assert_eq!(found, expected, "{name}");
     }
+    // cobc 3.2 takes STOP RUN with a number, with each -std, and some of the device words, which is not executed here:
+    // these two are not said to be measured. The other three are.
+    for with in ["GC+ACU", "GC+RM", "GC+COBOL85", "GC+MVS"] {
+        let r = Rules::load(&["GC".to_string(), with.to_string()], Path::new("")).unwrap();
+        let how = |key: &str| r.known.get(key).unwrap_or_else(|| panic!("{with} {key}")).evidence;
+        assert_eq!((how("types.stop-run-number"), how("names.assign-devices")), (None, None), "{with}");
+        for key in ["names.implicit-items", "names.keys-qualified-by-file", "storage.empty-groups", "types.move-spaces-to-edited", "types.numbers-for-edited", "names.length"] {
+            assert_eq!(how(key), Some(Evidence::Measured), "{with} {key}");
+        }
+    }
 }
 
 #[test]

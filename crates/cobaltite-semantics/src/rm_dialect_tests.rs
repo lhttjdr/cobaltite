@@ -484,6 +484,92 @@ PROCEDURE DIVISION.
     assert!(!q.issues.iter().any(|i| i.id == remarks::EMPTY_GROUP), "{:?}", q.issues);
 }
 
+/// RM/COBOL Language Reference 12, pp. 141 and 145: the USAGE of a group is that of the elementary items in it, and an
+/// item of USAGE INDEX or POINTER, or of COMP-1 as COMP1"BINARY" has it, needs no PICTURE, so with DIALECT"RM" it is no
+/// empty group (sjz1742952238557). COMP and, by COMP2"DECIMAL", COMP-2 need one: an entry in such a group without it is
+/// an empty group.
+#[test]
+fn dialect_rm_items_with_the_usage_of_their_group_are_no_empty_groups_sjz1742952238557_lrm_p141_p145() {
+    for usage in ["INDEX", "POINTER", "COMP-1"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n77 X USAGE {usage}.\n\
+             01 G USAGE {usage}.\n    05 A.\n    05 B.\n    05 H.\n        10 C.\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        let (mut model, options) = built_with_dialect(&source, "RM");
+        lay_and_resolve(&mut model, &options);
+        let p = &model.programs[0];
+        let size = |name: &str| item(p, name).layout.map(|l| l.size);
+        let one = size("X").unwrap_or_else(|| panic!("{usage}: {:?}", p.issues));
+        assert!(one > 0, "{usage}");
+        assert_eq!(["A", "B", "C", "H", "G"].map(size), [one, one, one, one, 3 * one].map(Some), "{usage}: {:?}", p.issues);
+        assert!(!p.issues.iter().any(|i| i.id == remarks::EMPTY_GROUP), "{usage}: {:?}", p.issues);
+    }
+    for usage in ["COMP", "COMP-2"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G USAGE {usage}.\n    05 A.\n    05 B PIC 9(3).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        let (mut model, options) = built_with_dialect(&source, "RM");
+        lay_and_resolve(&mut model, &options);
+        let p = &model.programs[0];
+        assert_eq!(["A", "B", "G"].map(|n| item(p, n).layout.map(|l| l.size)), [Some(0), Some(3), Some(3)], "{usage}: {:?}", p.issues);
+        assert_eq!(p.issues.iter().filter(|i| i.id == remarks::EMPTY_GROUP).count(), 1, "{usage}: {:?}", p.issues);
+    }
+}
+
+/// The USAGE COMP-1 of a group is that of the items in it (RM/COBOL Language Reference 12, p. 141), of two bytes with
+/// COMP1"BINARY" (`S9(4) COMP`, whatever the PICTURE) and with -std=acu and -std=rm of cobc 3.2 (measured: 4 for the
+/// group, -5 and 12345 kept), and signed in RM/COBOL with or without S (p. 142).
+#[test]
+fn comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142() {
+    let source = |a: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G COMP-1.\n    05 A{a}.\n    05 B{a}.\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        )
+    };
+    let sizes = |p: &Program| ["A", "B", "G"].map(|n| item(p, n).layout.map(|l| l.size));
+    for picture in ["", " PIC 9(8)"] {
+        let (mut model, options) = built_with_dialect(&source(picture), "RM");
+        lay_and_resolve(&mut model, &options);
+        let p = &model.programs[0];
+        assert_eq!(sizes(p), [Some(2), Some(2), Some(4)], "{picture}: {:?}", p.issues);
+        assert_eq!(item(p, "A").picture.as_ref().map(|c| (c.digits, c.signed)), Some((4, true)), "{picture}");
+    }
+    for with in ["GC+ACU", "GC+RM"] {
+        let rules = cobaltite_rules::Rules::load(&["GC".to_string(), with.to_string()], std::path::Path::new("")).unwrap();
+        let (mut model, options) = built_with(&source(""), Options { rules: Arc::new(rules), ..Options::of(Dialect::GnuCobol) });
+        lay_and_resolve(&mut model, &options);
+        assert_eq!(sizes(&model.programs[0]), [Some(2), Some(2), Some(4)], "{with}: {:?}", model.programs[0].issues);
+    }
+    let (mut model, options) = built(&source(" PIC 9(4)"), Dialect::Rm);
+    lay_and_resolve(&mut model, &options);
+    let p = &model.programs[0];
+    assert_eq!(sizes(p), [Some(2), Some(2), Some(4)], "{:?}", p.issues);
+    assert_eq!(item(p, "A").picture.as_ref().map(|c| c.signed), Some(true));
+}
+
+/// An item of level 77 is no group, so without a PICTURE it is an error with DIALECT"RM" too: only "groups" have length
+/// zero (sjz1742952238557).
+#[test]
+fn dialect_rm_level_77_is_no_empty_group_sjz1742952238557() {
+    let source = "\
+IDENTIFICATION DIVISION.
+PROGRAM-ID. T.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 A.
+PROCEDURE DIVISION.
+    STOP RUN.
+";
+    let (mut model, options) = built_with_dialect(source, "RM");
+    lay_and_resolve(&mut model, &options);
+    let p = &model.programs[0];
+    assert_eq!(item(p, "A").layout, None);
+    assert!(p.issues.iter().any(|i| i.id == ids::LAYOUT_LENGTH && i.certainty == Certainty::Sure && i.text.contains("no PICTURE")), "{:?}", p.issues);
+    assert!(!p.issues.iter().any(|i| i.id == remarks::EMPTY_GROUP), "{:?}", p.issues);
+}
+
 /// [MF] HRLHLHDRMF01U920 and sjz1742952238557: with DIALECT"RM" a procedure-name may be the same as a data-name.
 #[test]
 fn procedure_name_same_as_data_name_hrlhlhdrmf01u920() {

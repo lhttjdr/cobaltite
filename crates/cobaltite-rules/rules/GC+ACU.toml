@@ -35,4 +35,4 @@ move-spaces-to-edited = true
 "storage" = "measured"
 "run" = "measured"
 "move" = "measured"
-"types" = "measured"
+"types.move-spaces-to-edited" = "measured"

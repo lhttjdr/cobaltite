@@ -128,7 +128,7 @@ impl Layouter<'_> {
         // [MF] A group without subordinate items has length zero: COBCH0217 or COBCH0256 is a warning with DIALECT"RM"
         // (sjz1742952238557), and a severe error without it, which the missing picture gives below. RM/COBOL has no page
         // for such a group (Language Reference 12, p. 105 speaks only of records), so it stays an error there.
-        if is_empty_group(item) && self.rules.storage.empty_groups == Some(true) {
+        if self.rules.storage.empty_groups == Some(true) && is_empty_group(item, self.rules) {
             let text = format!("the group {name} has no subordinate items, so it has length zero (COBCH0217, COBCH0256; sjz1742952238557)");
             self.p.issue(Certainty::Remark, crate::remarks::EMPTY_GROUP, &node, text);
             return Some(0);
@@ -761,9 +761,13 @@ impl Layouter<'_> {
 }
 
 /// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.
-/// The grammar ends such an entry with an `unknown` which has no text.
-fn is_empty_group(item: &DataItem) -> bool {
+/// The grammar ends such an entry with an `unknown` which has no text. Not one of level 77, which is no group, nor one
+/// whose usage, that of the group it is in, needs no PICTURE, such as INDEX: "If the USAGE clause is written at a group
+/// level, it applies to each elementary item in the group" (RM/COBOL Language Reference 12, p. 141; INDEX and POINTER, p. 145).
+fn is_empty_group(item: &DataItem, rules: &Rules) -> bool {
     item.children.is_empty()
+        && item.level != 77
+        && !item.usage.is_self_describing(rules)
         && item.picture.is_none()
         && item.type_of.is_none()
         && item.value.is_none()

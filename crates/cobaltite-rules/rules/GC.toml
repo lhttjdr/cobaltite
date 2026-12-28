@@ -122,7 +122,22 @@ pointer = { index = false }
 
 [evidence]
 storage = "measured"
-names = "measured"
+# Not names.assign-devices, which is not as cobc 3.2 has it: it takes DISC, CARD-READER, CARD-PUNCH and CASSETTE before the
+# name of a file, but with -std=cobol85. FILE STATUS and OCCURS DEPENDING ON with a name which is not defined, and a key
+# whose name is in two files or records, are errors, and so is an entry with a name alone ("PICTURE clause required").
+"names.length" = "measured"
+"names.assign-to-items" = "measured"
+"names.assign-defines-items" = "measured"
+"names.rename-records" = "measured"
+"names.warn-after-constant-conditions" = "measured"
+"names.registers" = "measured"
+"names.file-registers" = "measured"
+"names.devices" = "measured"
+"names.call-conventions" = "measured"
+"names.alphabets" = "measured"
+"names.intrinsics" = "measured"
+"names.implicit-items" = "measured"
+"names.keys-qualified-by-file" = "measured"
 "types.move-decimal-literals" = "measured"
 "types.move-spaces-to-edited" = "measured"
 "types.numbers-for-edited" = "measured"

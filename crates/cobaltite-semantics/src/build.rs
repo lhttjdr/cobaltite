@@ -1878,8 +1878,15 @@ impl DataBuilder<'_> {
         }
         let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
         let mut own_usage = operand.as_deref().map(Usage::from_text);
-        // COMP1"BINARY": neither cobc 3.2 nor Micro Focus looks at the picture.
-        let is_comp_1 = matches!(operand.as_deref(), Some("COMP-1" | "COMPUTATIONAL-1"));
+        // COMP1"BINARY": neither cobc 3.2 nor Micro Focus looks at the picture. An item without a USAGE has that of the
+        // nearest group with one (RM/COBOL Language Reference 12, p. 141), so COMP-1 of a group is the same for the
+        // items in it, which cobc 3.2 has too with -std=acu and -std=rm.
+        let of_group = std::iter::successors(parent, |&i| self.p.items[i].parent)
+            .find_map(|i| self.p.items[i].node.child_named("usageClause"))
+            .filter(|_| operand.is_none())
+            .and_then(|c| first_below(&c, "usageOperand"))
+            .map(|u| name_of(&u));
+        let is_comp_1 = matches!(operand.as_deref().or(of_group.as_deref()), Some("COMP-1" | "COMPUTATIONAL-1"));
         match self.p.settings.rules.storage.comp_1 {
             Some(cobaltite_rules::Comp1::BinaryShort) if is_comp_1 => {
                 own_usage = Some(Usage::Other("BINARY-SHORT SIGNED".into()));

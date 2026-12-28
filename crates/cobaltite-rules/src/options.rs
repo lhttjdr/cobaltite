@@ -2925,6 +2925,12 @@ mod tests {
                 assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
                 assert_eq!(of_dialect(&s), expected, "{syntax} {after}");
             }
+            // DIALECT"ACU" alone, and DIALECT"MF" after it.
+            let mut acu = plain.clone();
+            assert_eq!(acu.apply(&Line::Set("DIALECT\"ACU\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
+            assert_eq!(of_dialect(&acu), (none.0, none.1, Some(true), none.3), "{syntax}");
+            assert_eq!(acu.apply(&Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0], "{syntax}");
+            assert_eq!(of_dialect(&acu), none, "{syntax}");
             // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q), and how
             // MFSYNC goes with the even bytes no page tells (HRCDRHCDIR83).
             for (after, expected) in [

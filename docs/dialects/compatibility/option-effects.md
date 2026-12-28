@@ -588,7 +588,14 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Each of these is a rule, which a rule file can set: `names.assign-devices`, `names.implicit-items`,
       `names.keys-qualified-by-file`, `storage.empty-groups` and `types.stop-run-number`. `DIALECT"RM"` sets the first
       four and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
-      Test: `what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` (cobaltite-rules).
+      Tests: `what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` and `micro_focus_dialect_rm_by_version`
+      (options.rs), both of cobaltite-rules.
+    - An item without a clause of its own in a group with `USAGE INDEX`, `POINTER` or `COMP-1` (two bytes with
+      `COMP1"BINARY"`) has the usage of the group (RM/COBOL Language Reference 12, pp. 141, 145) and is no empty group; nor is an item of level 77, which
+      stays an error without a `PICTURE`. Tests:
+      `dialect_rm_items_with_the_usage_of_their_group_are_no_empty_groups_sjz1742952238557_lrm_p141_p145`,
+      `dialect_rm_level_77_is_no_empty_group_sjz1742952238557`,
+      `comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142` (cobaltite-semantics).
     - Tests: `dialect_rm_device_types_sjz1742952238557`,
       `dialect_rm_assign_device_words_are_no_data_names_sjz1742952238557`,
       `dialect_rm_keys_qualified_by_file_rdi1742952335634_sxw1742952255288_xha1742952401834`,

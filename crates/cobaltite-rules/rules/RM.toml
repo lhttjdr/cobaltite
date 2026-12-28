@@ -6,8 +6,6 @@
 # Not here, so unknown:
 # - storage.placing: the FILLER before an item with SYNCHRONIZED which is the first of its group is in
 #   the group or before it, which no page tells: the point UDT050.
-# - storage.empty-groups is that of common.toml, an error: no page tells of a group without subordinate items
-#   (LRM p. 105 has only records).
 # - names.length: the LRM gives no length for user-defined words as such (p. 8); program-names
 #   have 1 to 30 characters (p. 54), and EXTERNAL matches the first 30 (pp. 100, 118).
 format = 1
@@ -16,6 +14,7 @@ syntax = "RM"
 extends = ["common", "RM-run"]
 
 [storage]
+# A group without subordinate items is an error, as common.toml has it: no page tells of one (LRM p. 105 has only records).
 # "A pointer is a 24-byte structure that includes address, offset, and length fields" (LRM p. 145;
 # UG p. 474: three quantities of 64 bits, the highest byte first).
 address = 24

@@ -67,7 +67,8 @@ null-arguments = "refused"
 "run" = "measured"
 "compare" = "measured"
 "move" = "measured"
-"types" = "measured"
+"types.numbers-for-edited" = "measured"
+"names.length" = "measured"
 "calls.null-arguments" = "measured"
 
 [names]
