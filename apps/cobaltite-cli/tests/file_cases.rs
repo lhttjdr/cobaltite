@@ -300,7 +300,7 @@ fn in_the_ways(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&
     assert!(made.status.success(), "{}", shown(&made));
     let stem = name.strip_suffix(".cbl").unwrap();
     let class = stem[..1].to_uppercase() + &stem[1..];
-    all.push((Command::new("java").args(["-cp", ".", &class]).current_dir(&java).stdin(Stdio::null()).output().unwrap(), left(&java)));
+    all.push((Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", &class]).current_dir(&java).stdin(Stdio::null()).output().unwrap(), left(&java)));
     all
 }
 
