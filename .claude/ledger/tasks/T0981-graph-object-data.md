@@ -2,13 +2,13 @@
 id: T0981
 title: Graph: object data written in one method and read in another
 short: 数据流：对象数据跨方法
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0981-graph-object-data
+branch: t0981-graph-object-data
 depends: [T0879]
 claims: [crates/cobaltite-graph (shared.rs)]
 progress: 0
@@ -22,6 +22,8 @@ Doubt of the review of T0879: object data (OBJECT-STORAGE, WORKING-STORAGE of OB
 ## Log
 
 ## Time
+
+- 2026-12-29 07:21 → (open) runtime-engineer
 
 ## Result
 

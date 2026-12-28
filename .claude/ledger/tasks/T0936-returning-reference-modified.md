@@ -2,7 +2,7 @@
 id: T0936
 title: CALL - a part of an item after RETURNING or GIVING is refused though no page forbids it
 short: RETURNING 部分引用被拒绝
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5

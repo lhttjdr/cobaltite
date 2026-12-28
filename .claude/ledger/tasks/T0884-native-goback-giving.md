@@ -2,7 +2,7 @@
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
 short: 编译版 GOBACK GIVING
-state: running
+state: blocked
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
@@ -12,8 +12,8 @@ commits: [e1bbde574, 1c040884c, 7fcaddab1, 6b97c66f2]
 claims: []
 size: M
 estimate_h: 2
-actual_min: 132
-progress: 95
+actual_min: 139
+progress: 85
 updated: 2026-12-29
 ---
 
@@ -33,6 +33,7 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 02:49 → 03:02 grammar-engineer
 - 2026-12-29 03:10 → 05:13, 06:14 → 07:08 grammar-engineer (up to 05:08 half counted in T0868: an estimate)
+- 2026-12-29 07:15 → 07:22 grammar-engineer (review 1)
 
 ## Log
 
@@ -53,6 +54,12 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 05:12: defect 6 committed as 7fcaddab1. The merge of batch292 (bb4408590) is resolved and staged in the worktree, **not committed, not built, not tested**. New in it: docs/using/returning.md (en, zh, ja) with the two changed results, and tests which run its examples (compile.rs, java micro_focus.rs). Waits for a machine until about 06:15, on the word of the coordinator. Then: workspace check, ir, interp, llvm, rules, semantics, java, cli compile, call_cases, json, unit_test, check_for, parser dialects; commit; precheck.
 - 2026-12-29 06:14: merge lifted from bb4408590 to main (which has batch 292); GIV-071 new (subscript out of range before the CALL). Tests of the merged tree run on i-02ce7c4a7bf3fb690.
 - 2026-12-29 07:08: merge committed as 6b97c66f2 on bdf588081 (main with batch 292). First run of the merged tree: 3581 passed, 2 failed, both from the new programs: flow_trace (the known gap of the graph for GLOBAL and EXTERNAL items, by a new way; one line in known.tsv for that program) and the message of a wrong subscript in Java (that of its array). Corrected, the four suites with the change run again: 0 failed.
+- 2026-12-29 07:22: review 1 written on 6b97c66f2, **not committed, not compiled, not tested** (no machine). Patch: ~/.cobaltite/patches/batch294/t0884-review1.patch (applies on 6b97c66f2); the worktree has the same. Checked without a build: syntax by rustfmt, tables by script, the new programs with main's binary of 00:53, which differs from the expected output only where a subscript decides.
+  - 1 and 2: `holds_returning_subscripts` keeps only the numbers of the subscripts before the CALL (`held` in interp, `place_held` in llvm, `held_place` in Java). Address, `cut` and `slides` are found after it, as on main. No page about the address found in the pages of the evidence entry; it says so now.
+  - On point 1: cut.cbl gave T(2) already with 6b97c66f2, by reading: for Micro Focus `returning_phrase` drops `cut` (the maximum length, HRLHLHPDF620S007), so the condition did not apply. Main's Java gave T(3) for a GLOBAL or EXTERNAL subscript (executed).
+  - 3: SUBG and SUBX are in giving-subscript-global-mf.cbl, without arguments; known.tsv names it. 4: CALLS-161 cites ANSI. 5: GIV-072, cobc 3.2.0 compiles H"07" after all three; `run` refuses every operand there, test new. 6: COMP-1 in GIV-050, USAGE INDEX GIV-073. 7: comment, both kinds alike.
+  - New rows GIV-072 to GIV-079; GIV-079 is unsettled (IBM, the program changes the number of occurrences too).
+  - To run when a machine is up: workspace check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace; then commit and precheck. flow_trace can show new gaps for the new programs.
 
 ## Result
 
@@ -63,7 +70,8 @@ design/cases/calls.tsv; new rows there.
 - Golden full ran for the grammar change (e1bbde574) only, not again after the merge; NIST and the full suite are left to the batch.
 
 Affected (docs/using/returning.md, en, zh, ja, who, old and new, what to do):
-- MF and IBM, run and compiled: `RETURNING/GIVING T(I)` where the called program changes I: the element named before the CALL, earlier the one after the change. With I out of range before the CALL and set right by the program the run now ends at the CALL.
+- MF and IBM, run and compiled: `RETURNING/GIVING T(I)` where the called program changes I: the element named before the CALL, earlier the one after the change. In Java the same for a GLOBAL or EXTERNAL I; for an argument it was right before. With I out of range before the CALL and set right by the program the run now ends at the CALL.
+- Not affected, as on main: an item of the LINKAGE SECTION whose address the called program sets. With 6b97c66f2 alone such a program stops or gives to the old storage: do not merge it without the correction of review 1.
 - MF, compiled only: RETURN-CODE after a CALL without GIVING from an item which is not COMP-5 or has decimals: the number, earlier the raw bytes; characters or an address which are no number: error 163.
 
 Open:
