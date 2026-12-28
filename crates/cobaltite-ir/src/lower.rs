@@ -1900,7 +1900,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// Whether the length of a group depends on a number of occurrences.
-    fn varies(&self, id: ItemId) -> bool {
+    pub(crate) fn varies(&self, id: ItemId) -> bool {
         let varies = |i: ItemId| self.program.items[i].occurs.is_some_and(|o| o.variable) || self.varies(i);
         self.program.items[id].children.iter().any(|&c| varies(c))
     }

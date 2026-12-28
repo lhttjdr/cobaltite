@@ -14,11 +14,13 @@
 //!   evaluated, and for WRITE and REWRITE for the part of the record which is written. A use of
 //!   marked bytes ends the program with [`message`].
 //! - A statement which [`forgetting`] has changes storage in ways which are not followed, such
-//!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed,
-//!   and before each end which is not [`end_is_followed`], the marks of what [`forgotten`] or
-//!   [`end_forgotten`] tell are forgotten, or if that is not known all of the program's own storage
-//!   ([`own_watched`]), not those of the programs which called it; a program with one of
-//!   those does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
+//!   as ACCEPT, STRING, INSPECT and CALL. Before each of its operations which is not followed, what
+//!   it uses is checked ([`forgetting_uses`]). Then, and before each end which is not
+//!   [`end_is_followed`], the marks of what [`forgotten`] or [`end_forgotten`] tell are forgotten,
+//!   those of the receiving items for STRING, UNSTRING and INSPECT, or if that is not known all of
+//!   the program's own storage ([`own_watched`]), not those of the programs which called it. A
+//!   program with a statement which does not tell what it changes, or which can change only a part
+//!   of it, does not carry marks with MOVE ([`carries_marks`]). Its operations which are followed,
 //!   such as the copies for BY CONTENT, are checked as anywhere else, after the marks of the
 //!   operations before them are forgotten.
 //! - Before a CALL its arguments are checked ([`call_uses`]), and then only the marks of what the
@@ -493,8 +495,8 @@ pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
 /// starts; another program carries no marks if it [`can_return`] ([`not_first`]).
 ///
 /// STRING, UNSTRING and INSPECT change only some characters of their items ("STRING statement",
-/// p. 461 of the Language Reference of 6.4), and what ACCEPT and DISPLAY for the environment use is
-/// not checked: a program with one of them carries no marks, so that there the MOVE is the error.
+/// p. 461 of the Language Reference of 6.4), and ACCEPT from the arguments or the environment can leave
+/// its item as it is: a program with one of them carries no marks, so that there the MOVE is the error.
 pub fn carries_marks(program: &Program) -> bool {
     let in_part = |o: &Operation| {
         matches!(
@@ -599,11 +601,29 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
 
 /// What an operation which is not followed uses, checked before the marks are forgotten: all
 /// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
-/// do not change stay as they are.
+/// do not change stay as they are; the table which SORT sorts; the pointer which SET ... UP or DOWN BY
+/// moves, and that of FREE; and what else is read, such as the names of ACCEPT and DISPLAY for
+/// the environment and those of CANCEL, and the size of ALLOCATE. Items which only get
+/// something, as those of ACCEPT and RETURNING of ALLOCATE, are not used, but what finds them is.
 pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
     match operation {
-        Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } => {
-            crate::unknown::places(operation, None).unwrap_or_default()
+        Operation::String { .. }
+        | Operation::Unstring { .. }
+        | Operation::Tally { .. }
+        | Operation::Replace { .. }
+        | Operation::Convert { .. }
+        | Operation::Accept { .. }
+        | Operation::Outside(_)
+        | Operation::Cancel { .. }
+        | Operation::SortTable { .. }
+        | Operation::PointBy { .. }
+        | Operation::Free { .. } => crate::unknown::places(operation, None).unwrap_or_default(),
+        Operation::Allocate { size, first, to, .. } => {
+            let mut out = Vec::new();
+            expression(size, &mut out);
+            first.iter().for_each(|o| operand(o, &mut out));
+            to.iter().for_each(|p| inside(p, &mut out));
+            out
         }
         _ => Vec::new(),
     }

@@ -15,9 +15,12 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
 use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
 
-use crate::syntax::{position, Result};
+use crate::syntax::{position, unsupported, Result};
 use crate::texts::quoted;
 use crate::{key, Translator};
+
+/// What Java does not have of ACCEPT and DISPLAY for the environment.
+pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)";
 
 impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
@@ -201,12 +204,19 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         let ends = self.ends.get(&key(&position(s))).cloned().unwrap_or_default();
+        // What Java does not have is refused before the marks of its items are looked for, which need not have an area.
+        if operations.iter().any(|o| matches!(o, Operation::Outside(what) if what.to().is_some())) {
+            return self.no(NOT_OUTSIDE);
+        }
+        if operations.iter().any(|o| matches!(o, Operation::SortTable { .. })) {
+            return unsupported(s);
+        }
         let given = ends.iter().find_map(|e| self.given_from(&operations, e));
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
             let forgotten: Option<Vec<&Place>> = operations.iter().filter(|o| !undefined::is_followed(o)).map(|o| undefined::forgotten(o)).collect::<Option<Vec<_>>>().map(|v| v.concat());
-            // What STRING, UNSTRING and INSPECT use is checked first (`undefined::forgetting_uses`).
+            // What they use is checked first (`undefined::forgetting_uses`).
             let read: Vec<&Place> = operations.iter().filter(|o| !undefined::is_followed(o)).flat_map(|o| undefined::forgetting_uses(o)).collect();
             for line in self.check_places(&read)? {
                 self.method.line(line);

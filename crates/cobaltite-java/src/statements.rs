@@ -403,7 +403,7 @@ impl<'a> Translator<'a> {
                 let encoding: String = crate::encoded::encoding_arguments(self.ir).iter().map(|e| format!(", {e}")).collect();
                 self.method.line(format!("Cobol.Environment.set({name}, {value}, {trims}{encoding});"));
             }
-            _ => return self.no("the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)"),
+            _ => return self.no(crate::undefined::NOT_OUTSIDE),
         }
         Ok(())
     }

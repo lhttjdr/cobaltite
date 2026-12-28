@@ -114,6 +114,13 @@ impl<'a> Lowerer<'a> {
                 _ => None,
             };
             let Some(file) = file.filter(|&f| !self.outer_files.contains(&(t.program, f))) else { continue };
+            // [MF] HOSTFD: the length of an item which does not vary is known without its record area.
+            if let Definition::Item(i) = t.definition {
+                let is_fixed = !l.program.items[i].occurs.is_some_and(|o| o.variable) && !l.varies(i);
+                if is_fixed && l.area_while_open_of(i).is_some() && is_measured(&r.node) {
+                    continue;
+                }
+            }
             let see = |p: Place| seen_from(p, up);
             let seen = |e: Expression| if let Expression::Item(p) = e { Expression::Item(see(p)) } else { e };
             let seen = l.files[file].clone().map(|f| File {
@@ -202,4 +209,22 @@ pub(crate) fn agree_on_files(programs: &mut [Program]) -> bool {
 /// For a name which is neither in this program, nor in one around it.
 pub(crate) fn elsewhere<T>(name: &Tree) -> Result<T> {
     error(name, format!("not supported: {}, which belongs to another program", upper(name)))
+}
+
+/// Whether only the length of what the name is for is asked: LENGTH OF, BYTE-LENGTH OF, or the function LENGTH or
+/// BYTE-LENGTH. Not a name in a subscript or reference modification there.
+fn is_measured(node: &Rc<Tree>) -> bool {
+    let mut at = node.parent();
+    while let Some(n) = at.filter(|n| !n.is_node_named("statement")) {
+        match n.name().unwrap_or_default() {
+            "subscript" | "referenceModifier" => return false,
+            "lengthOf" | "byteLengthOf" => return true,
+            // The grammar takes LENGTH OF for a number where it may be one (`Lowerer::length_of`).
+            "numericLiteral" | "literalValue" if ["LENGTH ", "BYTE-LENGTH "].iter().any(|w| upper(&n).starts_with(w)) => return true,
+            "function" | "functionWithoutKeyword" => return n.child_named("functionName").is_some_and(|f| ["LENGTH", "BYTE-LENGTH"].contains(&upper(&f).as_str())),
+            _ => {}
+        }
+        at = n.parent();
+    }
+    false
 }

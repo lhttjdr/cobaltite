@@ -188,6 +188,50 @@ fn area_after_open_is_ufi040_hrcdrhcdir8s() {
     assert!(text.starts_with(&ufi040("FB")) && r.out.is_empty(), "{text}: {}", r.out);
 }
 
+/// HRCDRHCDIR8S: UFI040 also for what a statement reads whose changes are not followed: the names and values of ACCEPT and
+/// DISPLAY for the environment and the command line (HRLHLHPDF801, HRLHLHPDF80D), the name of CANCEL, a table which SORT sorts
+/// and a pointer which SET moves. What such a statement only fills is not used.
+#[test]
+fn what_other_statements_read_is_ufi040_hrcdrhcdir8s() {
+    // Java refuses the statements for the command line and the values of the environment, whatever is in the item.
+    let not_in_java = |text: &str| text.starts_with("not supported in Java: the arguments, the command line and the values of environment variables");
+    for (statement, name) in [
+        ("DISPLAY FA UPON ENVIRONMENT-NAME", "FA"),
+        ("DISPLAY 'COBALTITE_HOSTFD' UPON ENVIRONMENT-NAME DISPLAY FA UPON ENVIRONMENT-VALUE", "FA"),
+        ("DISPLAY FA UPON COMMAND-LINE", "FA"),
+        ("ACCEPT W FROM ENVIRONMENT FA", "FA"),
+        ("CANCEL FA", "FA"),
+    ] {
+        let source = file_program(HOSTFD, "01 W PIC X(3).", &format!("OPEN OUTPUT F {statement} DISPLAY 'on' CLOSE F"));
+        for level in [&[] as &[&str], &["UFI039=unguaranteed"]] {
+            let r = ran_by(&source, level);
+            let text = r.ended.unwrap_or_else(|| panic!("{statement} ended well: {}", r.out));
+            assert!((text.starts_with(&ufi040(name)) || not_in_java(&text)) && r.out.is_empty(), "{statement} {level:?}: {text}: {}", r.out);
+        }
+        let filled = source.replace("OPEN OUTPUT F", "OPEN OUTPUT F MOVE 'XQZ' TO FA");
+        let r = ran_by(&filled, &[]);
+        assert!(r.ended.as_deref().is_some_and(not_in_java) || (r.ended.is_none() && r.out == "on"), "{statement}: {:?} {}", r.ended, r.out);
+    }
+    let r = ran_by(&file_program(HOSTFD, "", "OPEN OUTPUT F DISPLAY FA UPON ENVIRONMENT-NAME DISPLAY 'on' CLOSE F"), &["UFI040=unguaranteed"]);
+    assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", vec!["UFI040".to_string()]), "{:?}", r.ended);
+    // What is only filled.
+    let r = ran_by(&file_program(HOSTFD, "", "DISPLAY 'one' UPON COMMAND-LINE OPEN OUTPUT F ACCEPT FA FROM COMMAND-LINE DISPLAY FA CLOSE F"), &[]);
+    assert!(r.ended.as_deref().is_some_and(not_in_java) || (r.ended.is_none() && r.out == "one"), "{:?} {}", r.ended, r.out);
+
+    let of_record = |statement: &str| {
+        file_program(HOSTFD, "01 A PIC X.", &format!("OPEN OUTPUT F {statement} DISPLAY 'on' CLOSE F")).replace(" 05 FB PIC X(3).\n", " 05 FT PIC X OCCURS 3.\n 05 FP POINTER.\n")
+    };
+    // Java has no SORT of a table, whatever is in it.
+    let no_table_sort = |text: &str| text.starts_with("not supported in Java: SORT FT");
+    for (statement, name, filling) in [("SORT FT ASCENDING KEY FT", "FT", "MOVE 'cbacba' TO FR"), ("SET FP UP BY 1", "FP", "SET FP TO NULL")] {
+        let r = ran_by(&of_record(statement), &[]);
+        let text = r.ended.unwrap_or_else(|| panic!("{statement} ended well: {}", r.out));
+        assert!((text.starts_with(&ufi040(name)) || no_table_sort(&text)) && r.out.is_empty(), "{statement}: {text}: {}", r.out);
+        let r = ran_by(&of_record(&format!("{filling} {statement}")), &[]);
+        assert!(r.ended.as_deref().is_none_or(|t| !t.contains("UFI040")), "{statement}: {:?}", r.ended);
+    }
+}
+
 /// HRCDRHCDIR8S: HOSTFD has no effect on EXTERNAL files nor on files of SAME RECORD AREA: their record areas are there
 /// always, and access outside OPEN is as without HOSTFD.
 #[test]
@@ -428,6 +472,41 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         let r = ran_by(&global, &BOTH);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, out), "{statement}: {:?}", r.ended);
     }
+
+    // A field of the second record of the file, one which REDEFINES another, and a program two levels inside.
+    let nested = |statement: &str| {
+        format!(
+            "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F GLOBAL.\n\
+             01 FR.\n 05 FA PIC X(3).\n 05 FN REDEFINES FA PIC 9(3).\n01 FR2.\n 05 FC PIC X(2).\n 05 FD-N PIC 9.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F CALL 'U' CLOSE F STOP RUN.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. U.\nPROCEDURE DIVISION.\nCALL 'V' GOBACK.\n\
+             IDENTIFICATION DIVISION.\nPROGRAM-ID. V.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9(3).\n\
+             PROCEDURE DIVISION.\n{statement} GOBACK.\nEND PROGRAM V.\nEND PROGRAM U.\nEND PROGRAM T.\n"
+        )
+    };
+    for (statement, out) in [("MOVE 'ab' TO FC DISPLAY FC", "ab"), ("MOVE 12 TO FN DISPLAY FN", "012"), ("MOVE 'abc' TO FR2 DISPLAY FA", "abc")] {
+        for level in levels {
+            let text = refused_lowering(&nested(statement), level);
+            assert!(
+                text.contains("not supported: the GLOBAL file F of T, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program V inside it"),
+                "{statement} {level:?}: {text}"
+            );
+        }
+        let r = ran_by(&nested(statement), &BOTH);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, out), "{statement}: {:?}", r.ended);
+    }
+    // The length of an item is known without the record area, but not that of a part whose length is in it.
+    for statement in ["MOVE LENGTH OF FA TO N DISPLAY N", "MOVE LENGTH OF FR TO N DISPLAY N", "MOVE FUNCTION LENGTH(FA) TO N DISPLAY N"] {
+        let r = ran_by(&nested(statement), &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "003"), "{statement}: {:?}", r.ended);
+    }
+    let text = refused_lowering(&nested("MOVE FUNCTION LENGTH(FA(1:FD-N)) TO N"), &[]);
+    assert!(text.contains("the GLOBAL file F of T"), "{text}");
+    // Nor that of a group whose number of occurrences is in it.
+    let varying = nested("MOVE LENGTH OF FR2 TO N").replace(" 05 FC PIC X(2).\n 05 FD-N PIC 9.\n", " 05 FD-N PIC 9.\n 05 FT PIC X OCCURS 1 TO 3 DEPENDING ON FD-N.\n");
+    let text = refused_lowering(&varying, &[]);
+    assert!(text.contains("the GLOBAL file F of T"), "{text}");
 
     // An item of SELECT in the record area: FILE STATUS there.
     let status = format!(

@@ -237,6 +237,7 @@ fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
     for name in [
         "hostfd-ufi039-mf",
         "hostfd-ufi040-mf",
+        "hostfd-environment-mf",
         "hostfd-unguaranteed-mf",
         "hostfd-status-mf",
         "hostfd-initialize-mf",

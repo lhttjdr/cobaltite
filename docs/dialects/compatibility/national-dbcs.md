@@ -580,7 +580,7 @@ This is the rule `rest-of-area = "undefined"` (`crates/cobaltite-ir/src/undefine
       program calls; it need not be the first source (`ksub.cbl kmain.cbl` starts with `KMAIN`).
       Every program which others call is never the first.
 - A statement which is not followed and does not tell what it changes forgets only the marks of its
-  program's own storage, which only that program marks. So `STRING` in a program called leaves the
+  program's own storage, which only that program marks. So `CANCEL` in a program called leaves the
   undefined bytes of its caller's record undefined.
 - A `CALL` uses its arguments, and passing undefined bytes is the error, at the `CALL`.
   - Evidence: `BY REFERENCE` the item "occupies the same storage area as the data item in the called
