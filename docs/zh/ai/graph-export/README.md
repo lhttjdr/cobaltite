@@ -269,6 +269,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 - `USES` 把每个语句连到它读或写的每个数据项，取自使用分析的结果（`Program::uses`）：
   - 被写的项：MOVE（含 CORRESPONDING，每个项一条边）、COMPUTE 等算术语句、INITIALIZE（它点名的项）、READ INTO、RETURN INTO、ACCEPT、STRING 和 UNSTRING 的接收项、SET，以及 CALL BY REFERENCE 的实参（`update`：被调程序可能读也可能写它），但 IBM MQ 的调用给出参数方向时按方向（[IBM MQ](#ibm-mq)）；
+  - CALL 的 RETURNING 或 GIVING 之后的项是 `write`；使用 Micro Focus 的调用约定 1024 时是 `update`，因为它此时是按引用传递的第一个参数（HHMXCHMIXL19）；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的键）带 `implicit: true`；

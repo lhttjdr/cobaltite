@@ -25,7 +25,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::options::{call_convention_of_micro_focus, PrototypeCheck, PrototypeLevel, PrototypeSeverity};
+use cobaltite_rules::options::{call_convention_of_micro_focus, is_micro_focus, PrototypeCheck, PrototypeLevel, PrototypeSeverity};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 use crate::calls::{self, Passing};
@@ -1260,6 +1260,32 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
     };
     let number = number.filter(|n| s.convention.is(n) == Some(false))?;
     Some(format!("its call convention is {number}, and that of the prototype {}", s.convention.text()))
+}
+
+/// [MF] Whether a CALL has the call convention 1024, with which the item after RETURNING or GIVING is the first parameter,
+/// BY REFERENCE (HHMXCHMIXL19 of Visual COBOL 11.0): that which its mnemonic name names (HRLHLHPDF804), else that of its
+/// prototype (HRLHLHDPF602), else that of DEFAULTCALLS, which without a value is that of the header (HRCDRHCDIR2M). `false`
+/// too for a convention which is refused where the CALL is lowered.
+pub(crate) fn returning_is_first(model: &Model, id: ProgramId, call: &Rc<Tree>) -> bool {
+    let p = &model.programs[id];
+    if !is_micro_focus(&p.settings.rules) {
+        return false;
+    }
+    let is_first = |name: &Rc<Tree>| {
+        let word = name_of(name);
+        let number = conventions_of(model, id).into_iter().find(|(n, _)| *n == word).map(|(_, n)| n);
+        number.is_some_and(|n| call_convention_of_micro_focus(&n, &p.settings.rules) == Ok(true))
+    };
+    if let Some(own) = call.child_named("mnemonicName") {
+        return is_first(&own);
+    }
+    if let Some(prototyped) = p.prototyped.get(&(Rc::as_ptr(call) as usize)) {
+        return prototyped.returning_is_first;
+    }
+    p.settings.default_returning_first.unwrap_or_else(|| {
+        let header = first_below(&p.node, "procedureDivision").and_then(|d| d.child_named("header"));
+        header.and_then(|h| h.child_named("mnemonicName")).is_some_and(|n| is_first(&n))
+    })
 }
 
 /// How the CALL in which `node` is an argument uses it, if its call prototype tells how it is passed; `found`, which the

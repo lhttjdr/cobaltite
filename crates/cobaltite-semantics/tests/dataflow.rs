@@ -465,3 +465,20 @@ fn execute_immediate_of_pro_cobol() {
     check_for("A. EXEC SQL EXECUTE IMMEDIATE DELETE FROM T1 WHERE C = 1 END-EXEC.", &[], "A>T1", true);
     check_for("A. MOVE 'DELETE FROM T2' TO Q. EXEC SQL EXECUTE IMMEDIATE Q END-EXEC.", &[], "A>T2", true);
 }
+
+/// [MF] With the call convention 1024 the item of RETURNING is the first parameter, by reference (HHMXCHMIXL19): data can go
+/// to the called program in it too, which is only possible. With the standard one the program gives it.
+#[test]
+fn returning_with_the_call_convention_1024_hhmxchmixl19() {
+    for (set, expected) in [("", (true, false, false)), ("$SET DEFAULTCALLS\"1024\"\n", (true, true, true))] {
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\nPROCEDURE DIVISION.\n\
+             A.\n    CALL 'SUB' RETURNING R.\n    STOP RUN.\n"
+        );
+        let m = analyze(&parse(&source), Options::of(Dialect::MicroFocus));
+        let passed = calls::passed(&m, others());
+        let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &[], oracle: false, varchar: m.oracle.varchar });
+        let [t] = &d.transfers[..] else { panic!("{:?}", d.transfers) };
+        assert_eq!((t.reads, t.writes, t.unsure), expected, "{set}");
+    }
+}

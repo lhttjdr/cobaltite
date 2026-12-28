@@ -236,7 +236,9 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
 /// Which way the arguments of a call go, and whether that is only a guess.
 fn passed_on(call: &calls::Call, passed: Option<&Passed>, statement: &Rc<Tree>) -> (Way, bool) {
     let returns = statement.child_named("callStatement").is_some_and(|c| c.has_child("giving"));
-    let (mut gets, mut gives, mut unsure) = (false, returns, false);
+    // What the called program does with an item after RETURNING which is its first parameter is not followed.
+    let is_first = call.returning_is_first;
+    let (mut gets, mut gives, mut unsure) = (is_first, returns, is_first);
     match &call.arguments {
         None => (gets, gives, unsure) = (true, true, true),
         Some(arguments) => {
