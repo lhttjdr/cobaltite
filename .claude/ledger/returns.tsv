@@ -51,3 +51,6 @@ batch	task	first review	cause of each return
 292	T0888	return	a line of the known list hides every lost argument of CALL
 292	T0915	return	forum thread stretched to other formats, packed limit is i128 and not 38 digits, message says a wrong reason
 292	T0859	return	valid OPEN refused when the saved bytes equal the old ones; generator never repeats a value
+292	T0878	return	guide says the opposite of a known limit (one sentence; corrected by the PM, ca9279d5d)
+292	T0938	return	no case table; two changed results without a test
+292	T0932	return	help wrong about layout --dialect RM and the commands of --unspecified

@@ -27,3 +27,5 @@ Decide the built-in copybooks (36 vendor-declaration, 6 own text with vendor nam
 ## Result
 
 ## Notes for others
+
+- A list of the licences of third-party crates for binary releases (pxfm BSD-3 or Apache-2.0, libm MIT, and all others).

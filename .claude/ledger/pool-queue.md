@@ -36,7 +36,7 @@ Hours: estimate of the whole, and what is left by the progress of the tasks (age
 | 296 | Micro Focus in Java and compiled, graph: T0925, T0654, T0664, T0680, T0714, T0747, T0790, T0804, T0642, T0625, T0502, T0726, T0727, T0729, T0748, T0563, T0671, T0740, T0778, T0742, T0750, T0751, T0791 | 30 | 30 |
 | 297 | Unspecified points: T0366, T0367, T0369, T0370, T0375, T0376, T0377, T0379, T0444, T0492, T0493, T0494, T0537, T0560, T0591, T0699, T0700 | 36 | 36 |
 | 298 | Java and systems: T0371, T0514, T0573, T0612, T0728, T0738, T0296, T0572, T0590, T0593, T0117, T0617, T0062, T0064, T0067, T0943 | 44 | 44 |
-| 299 | Other dialects, release, CI: T0018, T0031, T0051, T0565, T0600, T0630, T0702, T0733, T0734, T0771, T0772, T0787, T0809, T0815, T0857, T0860, T0583, T0935 | 17 + 3 without estimate | 17 + ? |
+| 299 | Other dialects, release, CI: T0018, T0031, T0051, T0565, T0600, T0630, T0702, T0733, T0734, T0771, T0772, T0787, T0809, T0815, T0857, T0860, T0583, T0935, T0946 | 17 + 3 without estimate | 17 + ? |
 | 300 to 302 | All of low priority, 63 tasks | 95 + 28 without estimate | 95 + ? |
 
 A batch does not wait for one late task: it moves to the next.

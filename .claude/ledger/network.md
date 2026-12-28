@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 03:45）
+# AOV 和 AOE（2026-12-29 03:50）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 94 个，剩余估计 180 h；有先后关系的 61 个，独立的 33 个。
+- 未完成 94 个，剩余估计 178.7 h；有先后关系的 61 个，独立的 33 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -26,33 +26,33 @@
 | [T0920](tasks/T0920-java-files-wrong-results.md) | Java 文件读写错误结果 | 进行中 | 1 h | 0 h | 1 h | 0.6 h | 1.6 h | 0.6 h | T0894 |
 | [T0921](tasks/T0921-mf-files-use-advancing-open.md) | MF 文件声明部分与写入 | 未开始 | 6 h | 1 h | 7 h | 1.6 h | 7.6 h | 0.6 h | T0894, T0920 |
 | [T0922](tasks/T0922-mf-files-refused-forms.md) | MF 被拒绝的文件写法 | 未开始 | 7 h | 7 h | 14 h | 7.6 h | 14.6 h | 0.6 h | T0894, T0919, T0921 |
-| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 审查或修改 | 0 h | 0 h | 0 h | 2.6 h | 2.6 h | 2.6 h |  |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 2.6 h | 2.6 h | 2.6 h |  |
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 待合并 | 0 h | 0 h | 0 h | 2.6 h | 2.6 h | 2.6 h | T0859 |
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 未开始 | 5 h | 0 h | 5 h | 2.6 h | 7.6 h | 2.6 h | T0894, T0859, T0875 |
+| [T0880](tasks/T0880-graph-places-and-index-names.md) | 数据流：重叠、INITIALIZE | 未开始 | 4 h | 4.1 h | 8.1 h | 7.6 h | 11.6 h | 3.4 h | T0878, T0879（排队） |
+| [T0881](tasks/T0881-graph-cics-and-reports.md) | 数据流：CICS、报表 | 未开始 | 3 h | 8.1 h | 11.1 h | 11.6 h | 14.6 h | 3.4 h | T0878, T0880（排队） |
 | [T0871](tasks/T0871-audit-dataflow.md) | 补查：数据流 | 审查或修改 | 0 h | 0 h | 0 h | 3.4 h | 3.4 h | 3.4 h |  |
-| [T0878](tasks/T0878-graph-files-and-perform.md) | 数据流：文件、PERFORM | 进行中 | 0.2 h | 0 h | 0.2 h | 3.4 h | 3.6 h | 3.4 h | T0871 |
-| [T0879](tasks/T0879-graph-sql-and-calls.md) | 数据流：Pro*COBOL、跨程序 | 未开始 | 4 h | 0.2 h | 4.2 h | 3.6 h | 7.6 h | 3.4 h | T0878 |
-| [T0880](tasks/T0880-graph-places-and-index-names.md) | 数据流：重叠、INITIALIZE | 未开始 | 4 h | 4.2 h | 8.2 h | 7.6 h | 11.6 h | 3.4 h | T0878, T0879（排队） |
-| [T0881](tasks/T0881-graph-cics-and-reports.md) | 数据流：CICS、报表 | 未开始 | 3 h | 8.2 h | 11.2 h | 11.6 h | 14.6 h | 3.4 h | T0878, T0880（排队） |
+| [T0878](tasks/T0878-graph-files-and-perform.md) | 数据流：文件、PERFORM | 审查或修改 | 0.1 h | 0 h | 0.1 h | 3.4 h | 3.6 h | 3.4 h | T0871 |
+| [T0879](tasks/T0879-graph-sql-and-calls.md) | 数据流：Pro*COBOL、跨程序 | 进行中 | 4 h | 0.1 h | 4.1 h | 3.6 h | 7.6 h | 3.4 h | T0878 |
 | [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 进行中 | 1.3 h | 0 h | 1.3 h | 5.3 h | 6.6 h | 5.3 h |  |
 | [T0942](tasks/T0942-java-other-values.md) | Java 结果不同 | 未开始 | 8 h | 1.3 h | 9.3 h | 6.6 h | 14.6 h | 5.3 h | T0887 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 6.6 h | 9.6 h | 6.6 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 9.6 h | 14.6 h | 6.6 h | T0717, T0718, T0873 |
 | [T0940](tasks/T0940-compiled-defects-of-t0887.md) | 编译版与运行不一致 6 项 | 未开始 | 6 h | 1.3 h | 7.3 h | 8.6 h | 14.6 h | 7.3 h | T0887 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 7.6 h | 9.6 h | 7.6 h |  |
-| [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 0 h | 0 h | 0 h | 7.6 h | 7.6 h | 7.6 h |  |
-| [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | MF 控制流错误结果 | 进行中 | 2 h | 0 h | 2 h | 7.6 h | 9.6 h | 7.6 h | T0899 |
-| [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 2 h | 7 h | 9.6 h | 14.6 h | 7.6 h | T0927, T0915 |
 | [T0939](tasks/T0939-compiled-sqlca-not-known.md) | 编译版 SQLCA 其余字段 | 未开始 | 3 h | 3.6 h | 6.6 h | 11.6 h | 14.6 h | 8 h | T0909, T0911 |
+| [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 0 h | 0 h | 0 h | 8.3 h | 8.3 h | 8.3 h |  |
+| [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | MF 控制流错误结果 | 进行中 | 1.3 h | 0 h | 1.3 h | 8.3 h | 9.6 h | 8.3 h | T0899 |
+| [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 1.3 h | 6.3 h | 9.6 h | 14.6 h | 8.3 h | T0927, T0915 |
 | [T0941](tasks/T0941-java-start-and-checks.md) | Java 该拒绝而没拒绝 | 未开始 | 5 h | 1.3 h | 6.3 h | 9.6 h | 14.6 h | 8.3 h | T0887 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 9.3 h | 9.3 h | 9.3 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 0.3 h | 0 h | 0.3 h | 9.3 h | 9.6 h | 9.3 h | T0891 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 9.6 h | 9.6 h | 9.6 h |  |
-| [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 未开始 | 3 h | 2 h | 5 h | 11.6 h | 14.6 h | 9.6 h | T0927 |
-| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 0.8 h | 0.2 h | 1 h | 9.8 h | 10.6 h | 9.6 h | T0888, T0878 |
-| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 1 h | 5 h | 10.6 h | 14.6 h | 9.6 h | T0923, T0878 |
+| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 0.8 h | 0.1 h | 0.9 h | 9.8 h | 10.6 h | 9.7 h | T0888, T0878 |
+| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 0.9 h | 4.9 h | 10.6 h | 14.6 h | 9.7 h | T0923, T0878 |
 | [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0 h | 0 h | 0 h | 9.8 h | 9.8 h | 9.8 h |  |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 进行中 | 4 h | 0.3 h | 4.3 h | 10.6 h | 14.6 h | 10.3 h | T0915 |
+| [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 未开始 | 3 h | 1.3 h | 4.3 h | 11.6 h | 14.6 h | 10.3 h | T0927 |
 | [T0897](tasks/T0897-audit-procobol-statements.md) | 补查：Pro*COBOL 语句 | 待合并 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 进行中 | 4 h | 0 h | 4 h | 10.6 h | 14.6 h | 10.6 h | T0906 |
@@ -66,9 +66,9 @@
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0889 |
 | [T0933](tasks/T0933-procobol-statements-wrong-results.md) | Pro*COBOL 语句静默错误 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0897 |
 | [T0944](tasks/T0944-compiled-segfault-under-load.md) | 编译版偶发崩溃 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0859 |
-| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0.2 h | 0 h | 0.2 h | 12.3 h | 12.6 h | 12.3 h |  |
+| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 12.3 h | 12.6 h | 12.3 h |  |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0.2 h | 2.2 h | 12.6 h | 14.6 h | 12.3 h | T0698 |
-| [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 0.2 h | 2.2 h | 12.6 h | 14.6 h | 12.4 h | T0878 |
+| [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 0.1 h | 2.1 h | 12.6 h | 14.6 h | 12.4 h | T0878 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 进行中 | 0.6 h | 0 h | 0.6 h | 12.5 h | 13.1 h | 12.5 h |  |
 | [T0936](tasks/T0936-returning-reference-modified.md) | RETURNING 部分引用被拒绝 | 未开始 | 1.5 h | 0.6 h | 2.1 h | 13.1 h | 14.6 h | 12.5 h | T0884 |
 | [T0937](tasks/T0937-char-host-tables-over-2000.md) | CHAR 宿主表超 2000 字符 | 未开始 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h | T0906 |
@@ -101,19 +101,19 @@
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.1 h | 14.6 h | 13.1 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
-| [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 进行中 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 14 h | 14.6 h | 14 h |  |
+| [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 0.6 h | 0 h | 0.6 h | 14 h | 14.6 h | 14 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
 | [T0758](tasks/T0758-java-long-sql-literals.md) | 超长 SQL 的 Java 翻译 | 未开始 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | SQL 里的密码遮盖 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.2 h | 14.6 h | 14.2 h |  |
 | [T0669](tasks/T0669-binary-sizes-follow-up.md) | 二进制大小 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.2 h | 14.6 h | 14.2 h |  |
 | [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle 每套件独立库 | 进行中 | 0.4 h | 0 h | 0.4 h | 14.2 h | 14.6 h | 14.2 h |  |
-| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 卡住 | 0.3 h | 0 h | 0.3 h | 14.2 h | 14.6 h | 14.2 h |  |
+| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.3 h | 0 h | 0.3 h | 14.2 h | 14.6 h | 14.2 h |  |
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 14.3 h | 14.6 h | 14.3 h |  |
-| [T0938](tasks/T0938-windows-two-red-tests.md) | Windows 两个红测试 | 进行中 | 0.3 h | 0 h | 0.3 h | 14.3 h | 14.6 h | 14.3 h |  |
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 14.4 h | 14.6 h | 14.4 h |  |
+| [T0938](tasks/T0938-windows-two-red-tests.md) | Windows 两个红测试 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 14.5 h | 14.6 h | 14.5 h |  |
 | [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0 h | 0 h | 0 h | 14.5 h | 14.6 h | 14.5 h |  |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 进行中 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |
 | [T0865](tasks/T0865-mf-level78-prec.md) | LEVEL78-PREC | 进行中 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |

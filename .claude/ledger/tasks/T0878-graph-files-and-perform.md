@@ -2,7 +2,7 @@
 id: T0878
 title: Data flow - files (READ, keys, FILE STATUS, records of one FD) and what a PERFORM evaluates later
 short: 数据流：文件、PERFORM
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0878-graph-files
@@ -12,7 +12,7 @@ claims: [cobaltite-semantics uses.rs dataflow.rs, cobaltite-graph data.rs, docs/
 size: L
 estimate_h: 4
 actual_min: 135
-progress: 97
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -105,3 +105,18 @@ T0878 review 1, e9539bc5c: **RETURN**. By reading only; the branch was not run. 
 **No finding**: READ/RETURN records, SAME RECORD AREA, key roles by access mode (READ, START and SORT pages read), rounds with TEST AFTER, AFTER and EXIT PERFORM CYCLE, lint. FORMAT staying 21 agrees with units.md. The changed paragraphs of en, zh and ja say the same. No vendor comparison.
 
 **Proposed line for cases.md**: "A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?"
+
+## Review 2 (RETURN)
+
+T0878 review 2, d2d4ded2c + eb0aabb4c: **RETURN**, for one README sentence in three languages; the code passes. By reading only, nothing run. No further code review is needed if only the README changes.
+
+**Before the merge**
+- Point 5, `docs/ai/graph-export/README.md:474` (zh and ja too): it says PERFORM VARYING ends the earlier writes of its item "with FROM". The output still has 1 -> 2 and 2 -> 4 in DFL-300, because the first UNTIL test gets what the item had before FROM. So it is a wrong edge without a word: there is no `unknown`, only `design/dataflow.md:54` tells it, and the README says the opposite. It is common (two loops over the same I). Say there that the PERFORM itself still gets those earlier writes, and that the loop body and what follows do not (without AFTER). The edge itself may stay as `defect`.
+
+**DS.1 instead of DP.1 (DFL-293, 294, 295, 327): right, not fitted to the output**
+- The USE statement is a vertex and the first one of the section. DFL-196 already had `DS.1[declarative]` in 6fd45567f, before this code. `design/dataflow.md:41` states the rule.
+- HRLHLHPDFC0C says USE is never executed. That is kept: it has no uses, so no REACHES changes. The `reach` lines, which carry the meaning, still name DP.1, and their order agrees with HRLHLHPDFC04 and HRLHLHPDFA01 (USING opened before the output procedure, closed after it; GIVING opened after the input procedure).
+
+**Review 1**: points 1 to 4 and 6 to 9 are done, each behaviour with a row. **Merge**: no row lost. dataflow.tsv has the same 307 ids, situations, expectations and states; in four other tables only the form of the ids changed (GIV001 -> GIV-001).
+
+**May follow (T0925, SORT and FILE STATUS)**: SORT sets FILE STATUS only at its own node. If the input procedure sets the same status item for another file, that write hides the one of GIVING from the USE procedure and from what follows the SORT. No row.

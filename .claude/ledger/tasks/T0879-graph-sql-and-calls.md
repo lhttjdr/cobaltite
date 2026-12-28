@@ -30,6 +30,10 @@ Defects 4, 10, 18, 19, 20, 21 of T0871 (`tasks/T0871-audit-dataflow.md`, "## Def
 
 design/cases/dataflow.tsv.
 
+## Time
+
+- 2026-12-29 03:50 → (open) runtime-engineer
+
 ## Log
 
 ## Result
@@ -37,3 +41,5 @@ design/cases/dataflow.tsv.
 ## Note of the PM
 
 Defect 20: also INVOKE ... RETURNING in Micro Focus, `defect` row RIF-027 of design/cases/returning-item-flow.tsv; RM/COBOL GIVING is by reference too.
+
+Also DFL-300 and DFL-011 (known limit of design/dataflow.md): FROM of PERFORM VARYING and the first test are one node, so the test gets the writes before FROM, an edge too many and a common one (two loops over the same item). Take them apart; then the sentence in docs/ai/graph-export (en, zh, ja) goes.
