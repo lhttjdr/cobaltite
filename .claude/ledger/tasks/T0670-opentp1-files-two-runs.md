@@ -10,7 +10,7 @@ size: S
 estimate_h: 0.5
 progress: 10
 started: 2026-12-29 00:29
-updated: 2026-12-29 00:40
+updated: 2026-12-29 00:31
 claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
 depends: [T0609]
 ---
@@ -58,4 +58,4 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 
 - 2026-12-26 12:13 pm: created from the review of T0609.
 - 2026-12-26 12:38 pm: T0676 brings a lock between separate runs; use the same one here.
-- 2026-12-29 00:40 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).
+- 2026-12-29 00:31 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).

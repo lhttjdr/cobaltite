@@ -24,7 +24,7 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 
 ## Case table before the code
 
-For a task that changes behaviour, write a table into the task file ("## Cases") before any product code: one line per case with input, expected result and page ID (or "measured", with the file). Fill it by going through these, and write "does not apply" where that is so:
+For a task that changes behaviour, write a table into the task file ("## Cases") before any product code: one line per case with input, expected result and page ID (or "measured", with the file). Go through `cases.md` beside this file (cases that were missed before, by area) and through these, and write "does not apply" where that is so:
 
 - Every form of the statement or type: all operands, neighbours of the same rule (IN beside BETWEEN, CASE and LIKE; WRITE beside WRITE FROM), literals, qualified, subscripted and reference-modified names.
 - Every place that carries it out: run, compiled programs, Java; check, lint and graph where they read it.

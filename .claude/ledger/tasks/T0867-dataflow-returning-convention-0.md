@@ -48,6 +48,10 @@ Pages: HRLHLHDPF602 = "the storage for the returning item is allocated in the ac
 | 18 | prototype IS EXTERNAL alone in the source | tells the description only, not what SUB does: as 1 | HRLHLHPDF601 |
 | 19 | INVOKE ... RETURNING | same rule, but not a CALL: not in this task, reported | HRLHLHDPF602 |
 | 20 | RM/COBOL (dialect of its own) GIVING, by reference too | not in this task (other dialects do not change), reported | RM LRM 12, pp. 190-191 |
+| 22 | GnuCOBOL with CALL-CONVENTION 1024 (list of T0658) | stays `write` | - |
+| 23 | SUB passes its own RETURNING item L on by a CALL (list of T0658) | as 15; the caller's MOVE is no "never used" if SUB2 is not known | HRLHLHDPF602 |
+| 24 | CALL 'S' RETURNING R, then CALL R (list of T0658) | the programs R can name are not known: "is passed to a program, which may change it" | HRLHLHDPF602 |
+| 25 | export FORMAT | rises to 21: `passing` `returning` is a new value | rule in units.md |
 | 21 | run, compile, Java | do not read uses: does not apply | - |
 
 Decision on PASSES: yes, an edge. Without it a value which the called program puts into L does not come back to R in the graph.
@@ -56,7 +60,7 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 - 2026-12-29 00:30 → (open) grammar-engineer
 
 ## Log
-- 2026-12-29 00:40 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
+- 2026-12-29 00:31 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
 
 ## Result
 
