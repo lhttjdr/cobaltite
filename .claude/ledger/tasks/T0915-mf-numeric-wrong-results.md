@@ -2,7 +2,7 @@
 id: T0915
 title: Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits
 short: MF 数值错误结果和比较
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0915-mf-numeric
@@ -77,3 +77,16 @@ T0915 (6c0db4ffa, ce79af35a): **RETURN**. By reading; the test counts are the au
 **Ways and dialects:** rows agree except as in 2; NOTRUNC has no Java. Other dialects unchanged: BY_PICTURE and the comparison are gated on Micro Focus, X(n) digits on `wraps`, set only in MF. Docs en/zh/ja agree, checksum matches, merge with main is clean.
 **Later (tasks):** run accepts a non-zero unused half byte (9(4) x"12345F"), Java stops: silent, so high; MOVE BINARY-LONG to PIC X runs against HRLHLHPDFA02 (seen on main); check's false remark for MF comparisons; Java messages without item name; rows 262/264/265 look only for "163", not the name; num-272, 291, 228, 103 are accepted silently without a registered point.
 **My slip:** I ran `tools/dev/precheck.sh --help` in the T0915 worktree; it started the real check on the devbox. It has ended, its "text FAILED" comes from my argument, and git status there is clean.
+
+## Review 2 (RETURN)
+
+T0915 follow-up (1eea484f8, dd41e18b9): **RETURN**, for text and guide only; the code is right. By reading, nothing built; counts are the author's.
+**Must change**
+1. **The user guide does not name UAR013.** Nothing in `docs/using/` (en, zh, ja) has it, though programs which ran on main now stop in the middle of a run. task-work ("Before you report") and cases.md ask for who is affected, the message, what to set, and a test that runs the examples. Give two ways: `--unspecified UAR013=unguaranteed` / `[unspecified]` (last digits only), and, better, MOVE first to a DISPLAY item with enough 9s, then to PIC X, which keeps all digits (as NUM-250 does). Also say in the Result that such programs stop.
+2. **UAR013 names too few items.** `what` in unspecified/arithmetic.toml says "COMP-5, COMP-X, or COMP with NOTRUNC", but NUM-293 stops for plain COMP under the default TRUNC, filled through a group. That user gets a message about a directive he does not use. Add "or COMP whose bytes were filled otherwise" there, in Unspecified.java, and in unspecified-behaviour.md and semantic-rules.md (three languages).
+**Your questions**
+1. UAR013: right. It is asked only when the value exceeds the picture, at the MOVE or comparison; DISPLAY, arithmetic and moves to numbers do not ask it, other dialects neither. Six rows run both levels in run, compiled and Java (NOTRUNC rows 268 and 271: Java refuses). The message itself names `--unspecified UAR013=<level>` and `unguaranteed`.
+2. `shown_and_in_eight_bytes_hrcdrhcdir73`: right, not weakened. HRCDRHCDIR73 says nothing on MOVE to characters, so the old Micro Focus result was only our own output. NUM-293 has the case at both levels; the rest of the test still runs for MF.
+3. NUM-294 to 296: supported. 294: 38 digits (HRLHLHPDF40G), 163 by switch F (HRRTRHRTSW0E), and the unit test has 10^38. 295 and 296: HRLHLHPDFA02 allows only numeric or numeric-edited receivers; the refusal of the comparison is concluded from HRLHLHPDF60C, and main refused it too.
+Points 2, 3 and 14 of the first review are done; the merge with main is clean.
+**Later:** X(16) COMP-X from 10^38 on also gives UAR013, whose text speaks of a numeric picture; the refusal does not name the item; the title of NUM-294 could name INTLEVEL"4" for ED 2.1, as the other 38-digit rows do. The follow-ups of my first review stay open.
