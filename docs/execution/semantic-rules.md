@@ -700,7 +700,7 @@ The manuals searched:
 - COBOL for UNIX on HP MPE/iX 5.0;
 - the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
   REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX;
-- on 2026-12-21, after the download of the old manuals had ended, Mainframe Express 2.5 SP1 and 3.0,
+- Mainframe Express 2.5 SP1 and 3.0,
   Server Express 2.0.11 SP1, 4.0 and the English 4.0 SP1, the Object COBOL Developer Suite 4.1.40 and
   4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1, and Enterprise Developer 2.1 in English: they tell
   nothing more ([evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)).

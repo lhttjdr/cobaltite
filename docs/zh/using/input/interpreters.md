@@ -293,7 +293,7 @@ PROXY_USER = false        # false 表示 NULL
   - CHAR(2000) 元素保留 OCI 给它的长度，以及从同一表的其他元素复制来的长度；其他赋值会把它补空格到 2000 个字符（实测：值为长度为 1 的 "C" 时 `LENGTH(:T(3))` 为 1；`:T(2) := 'ZZ'` 得到 2000 个字符）。
   - 测试：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp），`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` 和 `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql），`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs，连接数据库）。
   - 读取 1 到 n 以外的下标是 NO_DATA_FOUND。写入则是块返回宿主表时的 ORA-06513，此时任何绑定变量都不返回（实测）。
-  - 数据库路径（OCI）在第一个元素之后的元素被补到 2000 个字符、而第一个没有时还会报 ORA-01405，没有手册写这一点；解释器在这里按 PL/SQL 的语义（[evidence.md](../../evidence/plsql.md#plsql-host-tables)，T0008 未决）。
+  - 数据库路径（OCI）在第一个元素之后的元素被补到 2000 个字符、而第一个没有时还会报 ORA-01405，没有手册写这一点；解释器在这里按 PL/SQL 的语义（[evidence.md](../../evidence/plsql.md#plsql-host-tables)）。
 - 块外的宿主表语句（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）与以前一样：有 `connect` 时交给数据库，没有时交给输入描述的答案。有 `connect` 时，解释器执行块，数据库执行这些语句。
 - 测试：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs，语法），以及 apps/cobaltite-cli/tests/oracle/hosttab（用答案、用数据库、数据库旁用解释器）。
 
@@ -312,7 +312,7 @@ PROXY_USER = false        # false 表示 NULL
 
 ## T-SQL 解释器
 
-已调研，目前不计划实现：用户于 2026-12-22 搁置了实现，下面的设计留待以后启动时使用。它是一个 T-SQL 解释器，用于 OpenESQL 程序以 `CALL` 或 `EXECSP` 调用的 SQL Server 存储过程（iaq1742951816041、gmc1742952483983）。它将以 PL/SQL 解释器为模型，放在独立的 crate 中。调研、范围、版本、测试和拒绝项见 [evidence.md](../../evidence/sql.md#tsql)。
+已调研，目前不计划实现：用户搁置了实现，下面的设计留待以后启动时使用。它是一个 T-SQL 解释器，用于 OpenESQL 程序以 `CALL` 或 `EXECSP` 调用的 SQL Server 存储过程（iaq1742951816041、gmc1742952483983）。它将以 PL/SQL 解释器为模型，放在独立的 crate 中。调研、范围、版本、测试和拒绝项见 [evidence.md](../../evidence/sql.md#tsql)。
 
 - `[database] tsql = "database" | "interpreter" | "mock"`（提议的名称），与 Pro\*COBOL 的 `plsql` 相同。`"interpreter"` 需要 `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"` 或 `"sqlserver:2025"`。这些是 Microsoft Learn 上 Transact-SQL 参考的版本，也是 Visual COBOL 12.0 的 OpenESQL 测试过的版本（txg1742951277566）。
 - 解释器执行存储过程的主体：变量、IF 和 WHILE、RETURN、对其他存储过程的 EXECUTE、TRY...CATCH、RAISERROR、THROW 和 PRINT，以及其版本的内置函数。主体中的 SQL 语句（包括临时表）有 `connect` 时交给数据库，没有时交给答案。没有我们自己的 SQL 引擎。

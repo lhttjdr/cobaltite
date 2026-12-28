@@ -89,7 +89,7 @@
 
 `check`（および `layout`、`flow`、`uses`）でリポジトリ全体を走査するとき、ファイルは CPU の数だけのスレッドで処理します。`--jobs` があればその数です。表示はスレッドの数によらず同じで、ファイルの順に出ます。
 
-2026-12-20 にテスト用のマシン（128 CPU）で測りました。使ったのは、Micro Focus 向けの Pro\*COBOL プログラム 1,000 本、各 3,000 行の架空のリポジトリです（`parse_speed write-corpus DIR 1000 3000`）：
+テスト用のマシン（128 CPU）で測りました。使ったのは、Micro Focus 向けの Pro\*COBOL プログラム 1,000 本、各 3,000 行の架空のリポジトリです（`parse_speed write-corpus DIR 1000 3000`）：
 
 - 共有の copybook 104 個（レコード 100 個、段落 4 個）、`REPLACING` でコピー
 - 全体で 3,004,090 行、103 MB
@@ -102,13 +102,13 @@
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128`（そのマシンでの既定） | 7.6 s | 9,475% | 4.1 GB |
 
-2026-12-21 に同じコーパスで[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の後に測り直しました：`--jobs 32` 924 MB、`--jobs 128` 2.9 GB（14.4 s と 8.1 s、マシンではほかのテストが動いていました）；出力は同じです。3,000 行の 1 ファイル：`scan_mem` のピーク 30.4 MB（以前は 39.0 MB）。
+同じコーパスで[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の後に測り直しました：`--jobs 32` 924 MB、`--jobs 128` 2.9 GB（14.4 s と 8.1 s、マシンではほかのテストが動いていました）；出力は同じです。3,000 行の 1 ファイル：`scan_mem` のピーク 30.4 MB（以前は 39.0 MB）。
 
 - 1 スレッドで 1 ファイルに 0.48 s、1 行あたり約 160 µs かかります。そのうち解析（前処理と COPY を含む）が 0.39 s（ファイルの読み込みは 1 ms 未満）、意味モデルが 0.074 s、検査と呼び出しの単位が 0.0004 s です（100 ファイル、`check --jobs 1`）。解析の 0.39 s のうち、元からトークンを読む部分（前処理、COPY と REPLACING、トークン化）が 0.054 s、文法の照合と木の構築が 0.33 s です。
 - Micro Focus では意味モデルは 1 回で 0.074 s です：仮定にすぎない規則や開かれた規則は実行時の動作のもので、分析を変えるものはありません（`run.pointers` は GnuCOBOL の値のときだけ分析に影響します）。それらの規則を除いて同じ分析をもう一度行い、依存する結果に印を付ける 2 回目は、分析を変えうる規則があるとき（COBOL 85 標準が開いたままにしている規則など）だけ行い、さらに 0.074 s かかります。1 回のうち、モデルの構築が 0.020 s、参照の解決が 0.017 s、データ項目の使用が 0.015 s、フローが 0.008 s、型が 0.004 s、その他の各段は 0.003 s 未満です。
 - 文法は一度だけ作り（0.4 s、約 80 MB）、すべてのスレッドで共有します。各解析は、木に写す名前と印に自分の `Rc` を使い、スレッド間で参照カウントを共有しません：そこで `Arc` を使うと、32 スレッドで 16 s ではなく 52 s かかりました。
 - 128 スレッドでの CPU 時間は 615 s、32 スレッドでは 460 s です：128 CPU は 64 コアで、各コアが 2 スレッドです。
-- 各スレッドは解析中のファイルの木を持ち、3,000 行で約 20 MB（2026-12-21 の[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の前は 30 MB）なので、メモリーのピークはスレッド数とともに増えます。
+- 各スレッドは解析中のファイルの木を持ち、3,000 行で約 20 MB（[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)）なので、メモリーのピークはスレッド数とともに増えます。
 - このうち 100 本のプログラム（各 3,000 行）に対する `analyze`（グラフ書き出し、docs/ai/graph-export/README.md）：
 
   | | 時間 | CPU | メモリーのピーク | 書き出し |
@@ -142,13 +142,12 @@
 
 **既定の方言 IBM と GnuCOBOL では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。**
 
-- これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。
 - コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダーと、そのファイルを取らなかった理由を示します。
 - 取る方法も示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
 
 **GnuCOBOL：最初に探すフォルダー。** Cobaltite は cobc 3.2 の実際の動作に従い、ガイドとは異なります。プログラムの実行と同じく、GnuCOBOL ではこれが基準です。
 
-- cobc 3.2.0、2026-12-19、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
+- cobc 3.2.0、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
 - ガイドは "the folder in which the program being compiled resides" としています：OpenCOBOL 1.1 Programmers Guide の 7.1.8、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
 
 ### COBCPY と COPYPATH
@@ -216,7 +215,7 @@ COPYDIR とほかのフォルダーの順序を書いたページはありませ
 
 **GnuCOBOL：カレント フォルダー、順に `-I`、次に順に COBCPY。** 1 つのフォルダーですべての拡張子を試してから次へ進みます。ライブラリがあれば、COBCPY の各フォルダーの下のフォルダーでもあります。
 
-- cobc 3.2.0、2026-12-25、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。
+- cobc 3.2.0、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。
 
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 
@@ -229,7 +228,7 @@ COPYDIR とほかのフォルダーの順序を書いたページはありませ
 
 GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作に従います：
 
-- cobc 3.2.0、2026-12-19、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
+- cobc 3.2.0、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
 - ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置きます：OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
 - Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
@@ -247,7 +246,7 @@ IBM は z/OS UNIX シェルについて自らこう述べています："Because
 
 GnuCOBOL の根拠：
 
-- cobc 3.2.0、Linux、2026-12-19、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
+- cobc 3.2.0、Linux、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
 
 Micro Focus の根拠：
 

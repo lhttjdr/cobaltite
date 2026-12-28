@@ -162,7 +162,7 @@ A variable may have the name of one of the keywords of Pro*COBOL (G appendix B o
 - The manual's own programs and examples declare variables with these names and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sample Program ORACON (chapter 12 of 10.1, 10.2, 11.2 and 26), `PRECISION` and `SCALE` in Sample Program 10 (11-33), `FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17).
 - "An error may result if they are used as the name of a database object such as a column" (B-1) is the database, which is not here.
 
-All versions say the same (checked 2026-12-18):
+All versions say the same:
 
 - The rule is in appendix C of the Programmer's Guide 8.1.5 to 9.2 ("should not be used" in 8.1.5 and 8.1.6, "cannot" from 9.0) and appendix B of 10.1 to 26, whose lists all have HOUR, PRECISION, SCALE and CONTEXT.
 - The guides of 8.0.5 to 26 have the host variables HOUR, PRECISION and SCALE in their examples, from 8.1.6 on `:CONTEXT` too.
@@ -264,7 +264,7 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
 - Table 4-9 on 4-31 of the Programmer's Guide 10.2 has RAW and VARRAW I/O with the internal RAW; its note 3 has the hexadecimal format for the character types. "RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions" (23, 4.1.2.15; VARRAW 4.1.2.22).
 - So Cobaltite defines a RAW or LONG RAW column as it is where SELECT INTO, a FETCH of the cursor, or the first FETCH of a cursor variable puts it into such a host variable, and binds such a host variable of RETURNING ... INTO as a RAW, whose bytes it gets, in the interpreter, compiled programs and Java alike.
 - A column is defined once for a cursor, at OPEN, as for `PIC N`. Refused, before anything is fetched: a FETCH which puts a column into another kind of host variable than another FETCH of the same cursor, or than the first FETCH of the same cursor variable, either way; and a FETCH into an ANSI descriptor or an SQLDA from a cursor which another FETCH puts into such a host variable.
-- In a block of PL/SQL, static or dynamic, and in CALL, also INTO, such a host variable goes as a RAW and gets the bytes of the value which the block gives it. Before, a block was refused, and CALL gave the hexadecimal characters.
+- In a block of PL/SQL, static or dynamic, and in CALL, also INTO, such a host variable goes as a RAW and gets the bytes of the value which the block gives it.
   - What it does not hold as it is, is refused after the block, before any host variable gets a value: more bytes than it has, as the guide tells only of a text that a block cuts it (26, 6.1.3.2, 6.5.2); fewer than a fixed `RAW` has (`USQ070`); more than the length field of a `VARRAW` was before the block (`USQ096`). Fewer than the data of a `VARRAW` are `USQ078`, below.
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
@@ -739,7 +739,7 @@ More of Method 4, as it is here:
   - Where SELDI has no address, the rules of a host variable without an indicator hold: with MODE=ORACLE it is refused, as 4-20 has an error and 5-5 none; with DBMS=V7 or V8 it is cut with the warning (7-4), but refused with `FOR :n` (8.0.5, 10-6).
   - A NUMBER is not cut for its buffer of characters. "If the host variable is too short for the number, scientific notation is used" (12.2, 4-8), so 123456789 in 6 bytes is 1.2E08; where the guides do not show the form, the FETCH is refused.
   - Tests: `oracle_method_4_cut_text_warns_8_8_8_9_4_20` (run and Java); with a database `tests/oracle/method4ind.cbl`, and in JA16SJIS `tests/oracle-sjis/method4ind-82a0.cbl`.
-- The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE (before it 4 bytes were read and written, so that a cut length was 0 and a NULL bind variable could go as not NULL).
+- The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE.
   - They are "data buffers that store indicator-variable values" (10.2, 11-8; 26, GUID-50504330), and "an indicator variable must be declared as a 2-byte integer" (5-3). Figure 11-1 (11-4), the host tables of 11-29 and Sample Program 10 (11-32, 11-33; 26, GUID-C057FFDB) declare them so.
   - The positive integer of a cut text is its length, and -2 above 32767. Both are inferred: 5-3 says them of an indicator variable, and chapter 11 names only -1, 0 and a positive integer.
   - The length is in bytes, inferred too. 5-3 has it "in characters, instead of bytes, for multibyte Globalization Support host variables", which are PIC N and PIC G (4-23), and dynamic SQL does not take those ("No Dynamic SQL", 4-29). So nothing here differs from 5-3: a `PIC X` buffer with double-byte text gets bytes, as a `PIC X` host variable of a static FETCH does.
@@ -762,7 +762,6 @@ More of Method 4, as it is here:
   - EXEC SQL VAR has its length field in the same order; there a COMP length field with little-endian rules is the point `USQ053` (see "EXEC SQL VAR and ARRAYLEN of Pro*COBOL").
 - A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).
-  - Before 2026-12-22 it was read as binary floating point under every rule set.
 - Both are pinned by `oracle_method_4_length_fields` and `oracle_method_4_float` in `crates/cobaltite-interp/tests/sql/cases.rs`, and host variables of COMP-1 and COMP-2 outside Method 4 by `comp_1_and_comp_2_host_variables`. The Java runtime runs all three and gives the same bytes.
 - Open: the fields of the SQLDA itself (SQLDNUM, SELDV, SELDVLN and the others) are read by their USAGE, so a COMP SQLDA also works with little-endian rules, although the same note of 11-3 asks for COMP5 there. Real SQLLIB on such a platform would probably misread it; no page says what it does, so here it is more forgiving than SQLLIB.
 - OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
@@ -788,7 +787,7 @@ A `DO PERFORM` or `GOTO` whose paragraph the program does not have stays refused
 
 - Pro\*COBOL generates a plain PERFORM there, to which "the usual rules for PERFORMing a paragraph or section apply" (Programmer's Guide 26, GUID-CA276F71; 19c 8.3.9.1, 8-15); `GOTO` "branches to the specified paragraph or section" (GUID-3BA38460; 19c 8.3.8.9, 8-14).
 - The COBOL compiler refuses an undeclared procedure name as COBCH0348 (Visual COBOL 12.0 Messages, ovb1742952362934; SE 4.0 SP2 emsynt 0348). A serious error is one for which "the compiler will not generate code unless corrected" (SE 4.0 SP2 emsynt), and CHANGE-MESSAGE cannot lower a serious error unless a directive raised it to serious (Object COBOL Developer Suite 4.2 and SE 4.0 SP2, cyadir.htm, CHANGE-MESSAGE).
-- A deferred refusal for test doubles was considered and rejected (user, 2026-12-22): it is not what the compiler accepts, and no manual grounds it.
+- A deferred refusal for test doubles was considered and rejected (user): it is not what the compiler accepts, and no manual grounds it.
 - `cobaltite check` reports it before any run, as an error with the ID `check.names.no-procedure` and the same text, at the label of the WHENEVER (a warning, with a note, when text of the program was not understood). The interpreter, Java and native code share the refusal: it comes from the lowering they all use. Tests: `whenever_of_pro_cobol`, `check_a_whenever_of_pro_cobol_without_its_paragraph`. Search record: [evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever).
 
 ## A subquery as the table of Pro*COBOL
@@ -817,7 +816,7 @@ A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not pa
 
 ## What statements and directives of Pro*COBOL do here
 
-These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more (2026-12-16), and each has a test.
+These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more, and each has a test.
 
 | Statement or directive | What it does here | Pages | Tests |
 | --- | --- | --- | --- |
@@ -859,7 +858,7 @@ Pro\*COBOL 10.2 Programmer's Guide.
   same sentence and example (8.0.5 has no DO CALL); the Japanese guides of 11.1 and 26 have the same
   ("二重引用符で囲むことが必要な場合があります"); the Release Notes of 12.1 to 23, the Getting Started
   guides and the Pro\*COBOL 1.8 Supplement do not mention it, and in the Precompilers 1.8 Programmer's
-  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL
+  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com: the Pro\*COBOL
   Programmer's Guide of 26ai, 21c, 19c, 12c, 11.2 and 9.2 has the same sentence (Error Handling and
   Diagnostics; 26ai, Embedded SQL Statements and Precompiler Directives: "The subprogram to be
   executed. It may have to be inside quotes"); the Pro\*FORTRAN Supplement 21c has `EXEC SQL WHENEVER
@@ -870,7 +869,7 @@ Pro\*COBOL 10.2 Programmer's Guide.
   the chapter on host tables (G 7-12; also the Japanese guide of 26), or the tables of ANSI dynamic
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
-  bind arrays". Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL Programmer's Guide 26ai
+  bind arrays". Checked again on docs.oracle.com: the Pro\*COBOL Programmer's Guide 26ai
   has the same words for the DML Returning Clause (Embedded SQL), and its chapter Host Tables lists
   host tables only as "input variables in the INSERT, UPDATE, and DELETE statements and as output
   variables in the INTO clause of SELECT and FETCH statements", not mixed with scalars "in the VALUES,
@@ -1087,7 +1086,7 @@ flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after
 taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
 `USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
 
-The rest of what was listed here as not checked was decided on 2026-12-19 by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
+The other forms are decided by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
 
 Reported, as no name has this syntax:
 
@@ -1102,7 +1101,7 @@ Not reported, as they may be names, which the precompiler takes and the database
 - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
 - From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
 
-The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (2026-12-19; same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
+The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
 
 | Function or clause | First release |
 | --- | --- |

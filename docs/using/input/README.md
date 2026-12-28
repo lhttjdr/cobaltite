@@ -92,9 +92,9 @@ The columns of fixed and variable format count bytes of the encoding of the sour
 - Micro Focus: FLAGEUC, message 1092, a Shift_JIS katakana of half width expands to two bytes in EUC and moves the source code (Visual COBOL 8.0, HRCDRHCDIRCH); a line of variable format has "250 single-byte or 125 double-byte characters" (HRLHLHINTR01U999).
 - IBM: a column is "a byte position within a print line or within a reference format line" (Enterprise COBOL 6.4 Language Reference, SC27-8713-03, glossary, p. 809).
 - GnuCOBOL: cobc 3.2 counts bytes, measured with `-std=default`, `mf`, `ibm`, `cobol85`, `cobol2002`, `cobol2014`, `rm`, `mvs`, `bs2000`, `xopen`, `ibm-strict`, `mf-strict` and `rm-strict`, and in variable format (`-fformat=variable`).
-- Pro\*COBOL: bytes, as the user decided on 2026-12-22 (see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
+- Pro\*COBOL: bytes, as the user decided (see [COMP5 and FORMAT](procobol-options.md#comp5-and-format)).
 - Copybooks of `COPY` and members of `EXEC SQL INCLUDE` are counted as the program is. So is variable format, whose columns 1 to 6 and 7 are the sequence number and the indicator as in fixed format.
-- UTF-8 (since 2026-12-22): MF, IBM and GC count its bytes too, not characters and not the widths of Koopa ([evidence.md](../../evidence/README.md#utf8-source-columns)):
+- UTF-8: MF, IBM and GC count its bytes too, not characters and not the widths of Koopa ([evidence.md](../../evidence/README.md#utf8-source-columns)):
   - Micro Focus, on indirect evidence (◐): no page gives the unit of a column of fixed format in a UTF-8 source. Its only measure of a Unicode source line is "256 bytes of source when represented in UTF8 encoding" in free format (Visual COBOL 12.0, `qEqyn_rdUHZxTI1S~ofKyA`; `HRLHLHINTR01U008` from 3.0), and its glossary makes a column the storage of one character of USAGE DISPLAY (`UlZubuEfG3a7MzmmzMWEYg`).
   - IBM: COBOL for Linux on x86 1.2 compiles in the code page of the locale, UTF-8 among them (SC28-3118-01, pp. 201 and 205), and a column is "a byte position" (SC28-3117-01, p. 648). Enterprise COBOL for z/OS reads only EBCDIC sources (SC27-8714-03, p. 353).
   - GnuCOBOL: cobc 3.2 counts bytes of UTF-8 with `-std=default`, `mf` and `ibm`, in fixed and variable format (measured).

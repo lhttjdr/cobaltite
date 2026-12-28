@@ -228,7 +228,7 @@ JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sji
 
 データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 6 スレッドでそれを行い（`COBALTITE_TEST_JOBS`）、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
 
-EC2 ビルド マシンでの実測、2026-12-21：
+EC2 ビルド マシンでの実測：
 
 - 変更前、プログラムを 1 つずつ実行して 330 秒：`in_java_with_the_database` 162 秒、`with_the_database_and_with_the_answers` 131 秒、`refused_with_the_database` 21 秒、`samples_of_the_guide` 9 秒、`host_length_with_the_database` 2.5 秒、`cobaltite-description` のケース 2 秒。
 - 変更後、すべて同時に実行：`apps/cobaltite-cli/tests/oracle` 24–30 秒、`cobaltite-description` のケース 1 秒。

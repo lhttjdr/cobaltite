@@ -86,7 +86,7 @@ For Micro Focus, from its Language Reference:
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
   - Not yet in a compiled program: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` and Java move them to `RETURN-CODE`; a compiled program ends there with a message.
-- The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions (T0661):
+- The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions:
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.
   - An occurrence of a table is found before the program runs, whatever that does to the subscript.
@@ -379,7 +379,7 @@ its own:
   picture)`. Spaces are not zeros either, as `SPZERO` is not a default (HRCDRHCDIR64). `CHECKNUM` and the switch `-F`
   are not followed. `SPZERO` in the source is followed, see "SPZERO" below.
 
-What is online leaves IBM open too, and for Micro Focus it gave the pages above (searched on 2026-12-17; the pages are
+What is online leaves IBM open too, and for Micro Focus it gave the pages above (the pages are
 in `reference/`, see its README):
 
 - IBM: the page of `ZONEDATA` for Enterprise COBOL 6.4 on ibm.com/docs: with the default `PFD` all data is taken to
@@ -406,7 +406,7 @@ For GnuCOBOL a `MOVE` from a numeric item of `USAGE DISPLAY` to another one move
 point, also where they are not digits (`run.zoned-moves = "by-characters"`). Micro Focus, IBM and the standard have
 `"by-value"`: the number is moved, so such characters end the program by `run.invalid-zoned`.
 
-Measured with cobc 3.2 on 2026-12-23, the same with every value of `-std` (`acu` and `acu-strict` with
+Measured with cobc 3.2, the same with every value of `-std` (`acu` and `acu-strict` with
 `-fno-console-is-crt`):
 
 | Source | Target | Result |
@@ -622,8 +622,7 @@ These are refused, as it is not known what the compiler does:
     help: `lixmltrm.cpy` displays `XML-Status`, performs `Display-Status`, runs `XML TERMINATE` and performs `Display-Status`
     again (GUID-4119B965); `lixmldsp.cpy` is the paragraph `Display-Status`, which repeats `XML GET STATUS-TEXT`
     and `Display XML-StatusText` until `XML-NoMore` when `XML-IsSuccess` is false (GUID-AAA1CAEE).
-  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and the section of T0449 in
-    [README.md](../../evidence/README.md).
+  - Search record: [evidence.md](../../evidence/micro-focus.md#mf-xml-extensions), and [the search for the copybooks](../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again-t0449-2026-12-25).
 - For GnuCOBOL: items in `COMP` and `COMP-3` as attributes, of which cobc writes the bytes as they are,
   `COMP-1` and `COMP-2`, and numbers which are not valid. Also `SUPPRESS` with
   `WHEN` together with `TYPE` `ATTRIBUTE` or `CONTENT`: with that cobc 3.2 can go on
@@ -707,7 +706,7 @@ Enterprise Developer 3.0 and 4.0 do not have the sentence on references at all. 
   letters. Its conversion of floating-point items is that of the pages of Visual COBOL.
 - The default `COMPAT` of Net Express (GUID-DC36414C) is not that of Visual COBOL.
 
-The four points were searched for on the web too (2026-12-17), and again in the pages of Enterprise Developer and
+The four points were searched for on the web too, and again in the pages of Enterprise Developer and
 Visual COBOL 2.1 to 2.3 (which have the words of 3.0 to 11.0, with no page `GUID-958A71F1`), Net Express 5.1 WS1
 and 6.0 and Server Express 5.1 and 6.0; nothing settles them. Among what was found, "XML considerations" of Visual
 COBOL 4.0 (GUID-FC9A4AF5) is about the XML Extensions and not this syntax. Search record in
@@ -838,8 +837,8 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 
 With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
 unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
-an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. Before,
-only a file with `OPTIONAL` was made, and the others gave 35, as for IBM and GnuCOBOL. With `NOOPTIONAL-FILE`, `I-O` gives
+an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
+and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE`, `I-O` gives
 35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
 
 ## Environment variables of files, for IBM
@@ -1157,7 +1156,7 @@ The tests `filename_mapping_of_micro_focus` and `quotes_and_escapes_of_the_confi
 of `cobaltite-runtime` pin it; the interpreter, the native code and Java do the same, Java with the default quote,
 as it reads no configuration (below).
 
-Checked and found silent, 2026-12-19: the fhname of Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 WrapPack 1
+Checked and found silent: the fhname of Server Express 1.0 to 5.1, Net Express 3.0 to 5.1 WrapPack 1
 and Server Express 5.1 WrapPack 2, Object COBOL 4.1 (fhname 2.3 and 2.3.5, pradva 2.4, prwrit 1.12), Enterprise
 Developer 3.0 to 11.0 (BKFHFHNAMEU002, BKFHFHNAMES016 to BKFHFHNAMES019, HRLHLHPDF209, HRLHLHCLANU005, HRRTRHRTCF06),
 the English File Handling pages of Enterprise Developer 11.0, Server Express 4.0 SP2 cyaenv and cyconf, and the
@@ -1550,10 +1549,10 @@ dynamically and in part not, is refused, as the pages do not tell what then.
 - Refused: `TRUE`, `True` and other spellings of `true`, as the pages do not tell whether they count as `true`.
 - In JVM COBOL the directive MAINFRAME-FLOATING-POINT chooses the format instead (GUID-1A961A27).
 
-Checked on 2026-12-19: HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT, HCOMCMFLTPUSING, HCOMCMFLTPS002, HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0) and cyaenv of Server Express 4.0 SP2.
+Checked: HRRTRHRTCF1I, HRCDRHCDIRBD, GUID-1A961A27, HRENRHENVV01, BKCYCYAENV, HCOMCMFLPT, HCOMCMFLTPUSING, HCOMCMFLTPS002, HCOMCMFLTPRUNNING, HCOMCMFLTPEVAR, HCOMCMFLTPS005 to HCOMCMFLTPS008, HCOMCMFLTPS010 (Enterprise Developer 11.0) and cyaenv of Server Express 4.0 SP2.
 
 Each of the other 38 tuners was decided
-by its page (2026-12-19). Those which by their pages change only the speed, the memory, what is traced, logged or
+by its page. Those which by their pages change only the speed, the memory, what is traced, logged or
 dumped, a debugger, or what is outside the program take any value which their pages allow, and a value which their
 syntax does not allow stops the run with COBRT079:
 
@@ -1720,7 +1719,7 @@ code) pin it.
 | `ALTER` | ✔ not of a `GO TO` with `DEPENDING ON`, which cobc 3.2 allows. For IBM and the standard, sections from 50 are as at first each time control comes from a section with another number, except when it comes back from a `PERFORM` in them. For GnuCOBOL they stay as they were |
 | `STRING`, `UNSTRING`, `INSPECT` | ✔ |
 | `SEARCH`, `SEARCH ALL` | ✔ not with a `WHEN` without statements, nor `VARYING` the item with the number of occurrences |
-| `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X` |
+| `DISPLAY` | ✔ for Micro Focus not of `COMP-3` with a sign, `SIGN LEADING` which is not separate, nor `COMP-X`, but from 4.0 on with the [dialects of the mainframe](option-effects.md#dialects-of-the-mainframe-which-run) also of `COMP-3` with a sign and of `SIGN LEADING` |
 | `CALL`, `CANCEL`, nested programs, `LOCAL-STORAGE` | ✔ between the given sources, others as described by `--input` |
 | Parameters of the first program | ✔ as described by `--input`, also as `PARM` |
 | `ENTRY` of Micro Focus | ◐ with the name alone, in an outermost program, after the program itself was called; not with `USING`, nor when control comes to it from the statement before it, see [mfunit.md](../../execution/mfunit.md#entry) |
@@ -1749,7 +1748,7 @@ code) pin it.
 | `READ PREVIOUS` | ✔ for the relative and indexed files of [Micro Focus](#read-previous-of-micro-focus), and for the indexed files of GnuCOBOL, see above |
 | `LOCK MODE`, `SHARING`, `UNLOCK` and the phrases for locks | ◐ for GnuCOBOL, where they do nothing, and for Micro Focus, for files which are open once ([LOCK MODE and SHARING](#lock-mode-and-sharing-of-micro-focus)) and between relative and indexed files of one run unit ([Locks for records](#locks-for-records-of-micro-focus)) |
 | Debugging lines, `USE FOR DEBUGGING`, `DEBUG-ITEM` | ✔ for IBM only for procedures, as in its manual. For GnuCOBOL and the standard also for items and files, but not where cobc leaves out an item: what `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT`, `CALL`, `INTO` and `ADD` or `SUBTRACT CORRESPONDING` change, unless it is `ALL REFERENCES`; and with that in `INTO`, `FROM`, `RELEASE`, the keys of `SORT`, and the phrases of `PERFORM` other than `UNTIL`. Nor for a part of an item, nor in other declaratives |
-| Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING` |
+| Declaratives for errors of files: `USE AFTER ERROR` | ✔ not for the files of `USING` and `GIVING`; for Micro Focus one for `INPUT`, `OUTPUT`, `I-O` or `EXTEND` is refused by default ([`URR014`](../../unspecified-behaviour.md#registered-points)) |
 | Reports: `REPORT SECTION`, `INITIATE`, `GENERATE`, `TERMINATE`, `SUPPRESS`, `USE BEFORE REPORTING` | ✔ those of COBOL 85, not `CODE`, `GLOBAL` and what later standards have, such as `PRESENT WHEN`, `OCCURS`, several columns and expressions for `SOURCE`. The program cannot change `LINE-COUNTER`. For GnuCOBOL less, see above |
 | Other declaratives, `GO TO` out of one | ✘ |
 | `ACCEPT` from the standard input, the date and the time | ✔ also as described by `--input`. For IBM and the standard an item with more than 80 characters gets several lines, as records of 80 characters, except `FROM CONSOLE` |

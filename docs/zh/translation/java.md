@@ -71,7 +71,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
   测试：`cases.rs` 中的 `text_known_in_part`。
-- Java 目前继续拒绝 `plsql = "interpreter"`（用户 2026-12-25 的决定）：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
+- Java 目前继续拒绝 `plsql = "interpreter"`：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
 
 ### JSON 和 XML
 
@@ -292,7 +292,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 运行时错误以 3 结束，不管 RETURN-CODE 是什么。
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
-- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`，T0461）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
+- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 
 ### 程序和调用

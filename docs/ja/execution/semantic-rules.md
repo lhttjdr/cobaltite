@@ -536,7 +536,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - Object COBOL 4.1 とその Programmer's Guide、UNIX 版 4.1.20
 - HP MPE/iX の COBOL for UNIX 5.0
 - ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
-- 2026-12-21、古いマニュアルのダウンロードが終わった後に、Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）
+- Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）
 
 12 個の規則は、Micro Focus だけのための値を持ちます：
 

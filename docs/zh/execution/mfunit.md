@@ -125,8 +125,8 @@ Cobaltite 自己的 `--coverage[=<file>]` 和 `COBALTITE_COVERAGE` 统计每个�
   （`http://web.archive.org/web/<capture>id_/https://www.microfocus.com/documentation/visual-cobol/vc90/EclUNIX/<page>`，
   每个都在 `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` 中），其中也没有这些：它们说的与日文页面相同，
   GUID-338FFB06 说运行到结束、没有调用表示失败的例程或返回码为零的测试用例算作通过，GUID-5C286FF5 和 GUID-82574520
-  使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值（2026-12-18）。其余 17 个没有被保存。
-- 同样的内容，2026-12-22 又通过 docs.rocketsoftware.com 的搜索查了 Visual COBOL 和 Enterprise Developer 7.0 至 12.0 的英文和日文页面（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
+  使用 `goback returning MFU-FAIL-RETURN-CODE` 但没有给出它的值。其余 17 个没有被保存。
+- 同样的内容又通过 docs.rocketsoftware.com 的搜索查了 Visual COBOL 和 Enterprise Developer 7.0 至 12.0 的英文和日文页面（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
   - 12.0 的 GUID-F0EE10E3 仍然只有通过或出错的测试用例；
   - GUID-82AD0B05 使用 `MFU-FAIL-RETURN-CODE` 但没有给出值；
   - 没有页面给出失败的测试用例的 Status 行或 `<failure>` 元素。7.0 至 9.0 的 Jenkins 示例只显示控制台：`Completed test case : … - Failed`。

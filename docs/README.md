@@ -67,6 +67,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [evidence](evidence/README.md): where manuals and pages were searched for.
 - [unspecified-behaviour](unspecified-behaviour.md): what Cobaltite does where no manual settles the behaviour: refuse, measured or unguaranteed.
+- [design](../design/README.md): how each area works inside, with a table of its cases (English only).
 - Open work is kept in the maintainers' work ledger, not in the docs.
 
 ## Translations

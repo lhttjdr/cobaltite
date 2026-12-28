@@ -442,7 +442,7 @@ and `in_java_with_the_database` run the same programs as user COBALTITE and wait
 stays, as `loop` and `tables` print the name of its schema in an error of the database
 (`COBALTITE.CBL_EMP_PK`).
 
-Measured on the EC2 build machine, 2026-12-21:
+Measured on the EC2 build machine:
 
 - Before, a program at a time, 330 s: `in_java_with_the_database` 162 s,
   `with_the_database_and_with_the_answers` 131 s, `refused_with_the_database` 21 s, `samples_of_the_guide`

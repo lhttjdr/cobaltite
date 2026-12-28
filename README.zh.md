@@ -25,7 +25,7 @@
 
 ### 分析
 
-- 记录布局：按 IBM Enterprise COBOL（默认）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002 或 GnuCOBOL 的存储规则，给出每个数据项的偏移量和长度。
+- 记录布局：按 IBM Enterprise COBOL（默认）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL 或 RM/COBOL 的存储规则，给出每个数据项的偏移量和长度。
 - 名称：每个数据名、文件名、节名和段落名所指的对象，以及哪些未定义或有歧义。
 - 控制流：`PERFORM`、`GO TO`、顺序落入（fall through），以及永远不会执行的代码。
 - 数据使用：数据项在哪里被赋值和使用，从未被使用的值，以及未赋值就被使用的数据项。
@@ -99,7 +99,7 @@
 | Micro Focus | `MF` | 是 | 是 | 是 |
 | GnuCOBOL | `GC` | 是 | 是 | 是，64 位 |
 | ACUCOBOL-GT | `ACU` | 是 | 否 | 否 |
-| RM/COBOL | `RM` | 是 | 否 | 否 |
+| RM/COBOL | `RM` | 是 | 否 | 是 |
 | Fujitsu NetCOBOL | `FUJITSU`、`FUJITSU64` | 是 | 是 | 是，32 位和 64 位 |
 | Hitachi COBOL2002 | `HITACHI`、`HITACHI64` | 是 | 否 | 是，32 位和 64 位 |
 | HP NonStop COBOL | `TANDEM` | 是 | 是 | 否 |

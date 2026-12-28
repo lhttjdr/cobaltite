@@ -72,7 +72,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The code pages are those of the default `MFCODESET"0437"`: EBCDIC CCSID 37 and the PC code page 437
     (HHDATHCONF03 of Visual COBOL 8.0). The table is that of IBM CDRA for them, package `002501B5`, the files
     `01B50025.S-RC-D` and `002501B5.S-RC-D`, variant `S-RC-D` (round trip, the default of CDRA), from `cdctables.zip`
-    of IBM, downloaded 2026-12-17 (the SHA-256 are in [reference](../../../reference/README.md) and in
+    of IBM (the SHA-256 are in [reference](../../../reference/README.md) and in
     [charset.rs](../../../crates/cobaltite-runtime/src/charset.rs)).
   - The two tables are inverse to each other, so all 256 bytes are
     converted and come back as they were; "ASCII" beyond 0x7F is the code page 437, which the manual names (8.11).
@@ -226,7 +226,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       18 and below 12 no such page is here.
     - With `LOCKING IS MANUAL` it has `UNLOCK` free all locks, which is done (above).
     - It tells nothing of a numeric field without `UPDATE`, of `FROM`
-      and `TO` together, or of `BACK` and `FORE`. The web was searched for these too (2026-12-17), finding
+      and `TO` together, or of `BACK` and `FORE`. The web was searched for these too, finding
       HRLHLHDMSO01U909 of Visual COBOL 2.3 to 6.0, HRCDRHCDIR10 of 2.3 to 4.0 and HRLHLHDMSO01U906 of 3.0 to 9.0
       among others; nothing changed (search record in [evidence.md](../../evidence/micro-focus.md#mf-ms-web-search)).
 - Micro Focus does not reserve `COLUMNS` (HRLHLHARES01U005), and its report writer has only `COLUMN NUMBER`
@@ -245,8 +245,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   error as always. A division in another statement without `ON SIZE ERROR`, such as `COMPUTE` or a condition, by
   something other than a literal which is not zero, is refused, as the page tells only of the quotient and the
   remainder.
-- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A, fetched
-  2026-12-22) and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
+- `CHECKDIV"ILZERO"`, which 12.0 added, is refused: the page of `CHECKDIV` of 12.0 (Z6vC1BSsRIsd7rmAXRBZ4A)
+  and its release notes tell it "when compiling for JVM COBOL code" only (a division by zero without
   `ON SIZE ERROR` gives 0). The pages of `CHECKDIV` (HRCDRHCDIR1U) and `TRUNC` (HRCDRHCDIR73) of 8.0 and 11.0 have
   neither it nor `TRUNC"ACU"`.
 - `TRUNC"ACU"` is only in what `DIALECT"ACU"` and `ACU` set (GUID-338E190E of 8.0, GUID-04C1CFF2 of 11.0) and in
@@ -393,7 +393,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `FUNCTION-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER` and `SEMAPHORE-POINTER`, so items with them
     are refused. Searched: the Language Reference of
     Object COBOL 4.1, Server Express 2.0 and 4.0 SP2, Net Express 3.0 and 5.0, Visual COBOL and Enterprise Developer 3.0
-    to 11.0; on the web on 2026-12-17 for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
+    to 11.0; on the web for those names with "Micro Focus" and "bytes", and for "P64" with "pointer"; a
     newer HRLHLHCLANU945 there gives 4 bytes in 32-bit and 8 in 64-bit for pointers and procedure-pointers, and nothing
     on those.
   - The tests `micro_focus_64_bits` and
@@ -507,7 +507,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     its page (HRCDRHCDIR3V of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2 has only its name) names the
     values which ISO2002 adds to the file statuses and the behaviour of `RETURNING` of `PROCEDURE DIVISION` and `CALL`
     without describing them, and the Language Reference only marks the syntax of ISO2002.
-  - Checked again on 2026-12-17, with nothing more found: search record in
+  - Checked again, with nothing more found: search record in
     [evidence.md](../../evidence/micro-focus.md#mf-noans85-iso2002).
 - `RM` of Micro Focus (HRCDRHCDIR5R) sets `COMP-6"1"`, `DISPLAY"CRT"`, `SEQUENTIAL"LINE"`, `NOTRUNC`, `OLDINDEX`,
   `NOOPTIONAL-FILE`, `RETRYLOCK` and `ALIGN"2 FIXED"`, and signed numeric items have their sign trailing and
@@ -541,7 +541,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     (HRLHLHDRMF01U923, BKCGCGRMSCS003), so `RM` alone does not change them; a missing file gives 35. With `FILETYPE"21"`
     the statuses of every file are those of RM/COBOL, so `FILE STATUS` with a file is refused before the run at every
     level ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)). The pages of 2.2
-    and 2.3 (levels 17 and 18) are not here, and the site refused to give them (2026-12-17).
+    and 2.3 (levels 17 and 18) are not here, and the site refused to give them.
   - `RM"BEEP"` is refused, as its page does not tell whether it sets
     `RM"ANSI"` as well.
   - A program with `DIALECT"RM"` is not run. Before Enterprise Developer and Visual COBOL 2.3 Update 1, and so in
@@ -636,7 +636,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
     `filetype-0-extfh-mf` (compile tests of cobaltite-cli).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
-  without a reason, each from its page (2026-12-17; the test `micro_focus_rest_of_the_list` in options.rs pins each,
+  without a reason, each from its page (the test `micro_focus_rest_of_the_list` in options.rs pins each,
   and their defaults are taken):
   - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does; with `ALPHASTART"0"`
     (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B` (any number
@@ -659,8 +659,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
     `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
-- `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
-  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
+- `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program.
+  - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"`. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
   - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
   - Its page lets a `$SET` anywhere count for the whole program: here it counts for the whole source, the last one counting.
   - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
@@ -829,7 +829,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `LINAGE` and `REPORT` for them, as no page tells what they do together. `ADV` and `NOADV` do nothing (HRCDRHCDIR7J). `SEQUENTIAL"ANSI"` is refused:
   the books of the directives of Object COBOL 4.1, Server Express 1.0 to 4.0 SP2 and Visual COBOL 11.0 call it no
   more than "ANSI-conforming RECORD SEQUENTIAL", and neither the books of file handling here nor the web (searched
-  for that phrase and for `SEQUENTIAL"ANSI"`, 2026-12-17) tell more.
+  for that phrase and for `SEQUENTIAL"ANSI"`) tell more.
 - `PROGID-COMMENT` of Micro Focus (HRCDRHCDIR94) makes `PROGRAM-ID` of its format 1, with a comment entry after the
   program name, in place of format 2, with `AS` and the attributes (HRLHLHPDFX02 of Enterprise Developer 11.0). So
   in strict mode a comment entry is reported without it, the default, and `AS` and the attributes with it; `FLAG`
@@ -1009,7 +1009,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   compiler, not which; "Siemens BS2000 COBOL Syntax Support" (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0) lists the
   syntax which behaves differently with it, which is not supported here, and leaves the rest to the manual of Siemens; `SWITCH-TYPE"3"` (HRCDRHCDIR6V), for the switches `TSW-n` and `USW-n` of BS2000 COBOL, which
   need an add-on of BS2000 for the run-time system, which no manual describes.
-- Searched on the web on 2026-12-17 for the directives of Micro Focus which are refused here because the books here do
+- Searched on the web for the directives of Micro Focus which are refused here because the books here do
   not tell enough (`COBFSTATCONV`, `HOSTFD`, `INDD`, `OUTDD`, `BS2000`, `SWITCH-TYPE"3"`, `ARITHMETIC"OSVS"`,
   `PERFORM-TYPE"MVS"`, `RTNCODE-TYPE`, `DPC-IN-DATA`); where and with which words: search record in
   [evidence.md](../../evidence/micro-focus.md#mf-refused-directives-web). What was found:

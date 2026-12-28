@@ -89,7 +89,7 @@
 
 用 `check`（以及 `layout`、`flow`、`uses`）扫描整个代码库时，文件在多个线程上处理：线程数等于 CPU 数，或由 `--jobs` 指定。无论线程数多少，输出都相同，并按文件的顺序给出。
 
-2026-12-20 在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
+在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
 
 - 104 个共用的 copybook（100 个记录，4 个段落），用 `REPLACING` 复制；
 - 共 3,004,090 行，103 MB；
@@ -102,13 +102,13 @@
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128`（该机器上的默认值） | 7.6 s | 9,475% | 4.1 GB |
 
-2026-12-21 用同一语料在[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之后重新测量：`--jobs 32` 924 MB，`--jobs 128` 2.9 GB（14.4 s 和 8.1 s，机器上有其他测试在跑）；输出相同。单个 3,000 行的文件：`scan_mem` 测得峰值 30.4 MB，原为 39.0 MB。
+用同一语料在[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之后重新测量：`--jobs 32` 924 MB，`--jobs 128` 2.9 GB（14.4 s 和 8.1 s，机器上有其他测试在跑）；输出相同。单个 3,000 行的文件：`scan_mem` 测得峰值 30.4 MB，原为 39.0 MB。
 
 - 单线程处理一个文件要 0.48 s，约每行 160 µs。其中解析（含预处理和 COPY）占 0.39 s（读文件不到 1 ms），语义模型占 0.074 s，检查以及调用的单元占 0.0004 s（100 个文件，`check --jobs 1`）。解析的 0.39 s 中，从源读取记号（预处理、COPY 与 REPLACING、记号化）占 0.054 s，语法匹配和建树占 0.33 s。
 - 语义模型在 Micro Focus 下只做一遍，0.074 s：只是假定或开放的规则都是运行时行为的规则，没有一条会改变分析（`run.pointers` 只在它是 GnuCOBOL 的值时影响分析）。去掉这些规则再分析一遍、用来标出依赖它们的结果的第二遍，只在其中有规则能改变分析时才做（例如 COBOL 85 标准留下开放的规则），再做一遍需 0.074 s。一遍中：建立模型 0.020 s，解析引用 0.017 s，数据项的使用 0.015 s，流程 0.008 s，类型 0.004 s，其余各步均不到 0.003 s。
 - 语法只构建一次（0.4 s，约 80 MB），由所有线程共用。每个解析对自己复制进树的名称和标记使用自己的 `Rc`，各线程不共享引用计数：若在那里用 `Arc`，32 个线程要 52 s 而不是 16 s。
 - 128 个线程时 CPU 时间为 615 s，32 个线程时是 460 s：这 128 个 CPU 是 64 个核，每核两个线程。
-- 每个线程持有正在解析的文件的树，3,000 行约 20 MB（2026-12-21 [内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之前为 30 MB），所以内存峰值随线程数增长。
+- 每个线程持有正在解析的文件的树，3,000 行约 20 MB（[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)），所以内存峰值随线程数增长。
 - `analyze`（图导出，docs/ai/graph-export/README.md）对其中 100 个程序（每个 3,000 行）：
 
   | | 时间 | CPU | 内存峰值 | 写出 |
@@ -142,13 +142,12 @@
 
 **使用默认方言 IBM 或使用 GnuCOBOL 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。**
 
-- 这是一项变更：以前所有方言都先查程序的文件夹。
 - 如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，并说明为什么没有取那个文件。
 - 消息还会说明如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
 
 **GnuCOBOL：先查的文件夹。** Cobaltite 按 cobc 3.2 的实际行为，与其指南不同；与执行程序时一样，GnuCOBOL 以此为准。
 
-- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
+- cobc 3.2.0，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
 - 指南说 "the folder in which the program being compiled resides"：OpenCOBOL 1.1 Programmers Guide 的 7.1.8；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 
 ### COBCPY 与 COPYPATH
@@ -216,7 +215,7 @@
 
 **GnuCOBOL：当前文件夹，按顺序的 `-I`，再按顺序的 COBCPY**，一个文件夹的所有扩展名都试完再到下一个。有库时，库也是 COBCPY 各文件夹下的子文件夹。
 
-- cobc 3.2.0，2026-12-25，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。
+- cobc 3.2.0，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。
 
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
@@ -229,7 +228,7 @@
 
 GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 
-- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
+- cobc 3.2.0，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
 - 指南给出相同的扩展名和相同的顺序，但把名字本身放在最后：OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
@@ -247,7 +246,7 @@ IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive,
 
 GnuCOBOL 的依据：
 
-- cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+- cobc 3.2.0，Linux，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
 
 Micro Focus 的依据：
 

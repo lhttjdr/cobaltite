@@ -94,9 +94,9 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 - A name in the parentheses of `CONSTANT` or `DEFINE` itself, no name, or a value without parentheses or quotes is refused.
 - Values which their pages list but which no rule here does are refused with the reason: `SEQUENTIAL"ADVANCING"` and `"ANSI"` (HRCDRHCDIR5X tells no more of such files than their names).
 
-Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
+Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 62 are for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce. A directive without a rule here is refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 183 are accepted, 35 are refused in part and 59 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one.** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 183 are accepted, 35 are refused in part and 59 are refused whole. `NCHAR` and `JAPANESE` are refused at level 1 only, and `DBSPACE"MIXED"` is accepted from 2.3 Update 1 on. Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -159,7 +159,7 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `XOPEN` | HRCDRHCDIR7E | `"1"`, which is no level of its page |
 | 4 more | | their `NO` form only, see the next list |
 
-The `NO` forms of directives on by default, and `COMP` without a value, each decided by its page (2026-12-19):
+The `NO` forms of directives on by default, and `COMP` without a value, each decided by its page:
 
 - Accepted and done:
   - `NOALTER` (HRCDRHCDIR16): `ALTER` is refused, as the page tells only that the program has none.
@@ -170,15 +170,15 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
   - `NOTERMPAGE` (6Y): the last page of a report is not filled (see TERMPAGE below).
   - `NOREWRITE-LS` (5Q): `OPEN I-O` of a line sequential file is refused. It is taken only from outside the source, as its page does not let it be in `$SET`.
   - `NOCOBOLDIR` (1Y): `cobol.dir` is not read. It is taken only from outside the source, for the same reason.
-  - `NOCHECKDIV` (1U), `NOPARAMCOUNTCHECK` (51) and `NOPRESERVECASE` (C9), since 2026-12-22: see "Undefined cases refused when they happen" below.
-  - `NOKEYCHECK` (3Z) and `COMP` without a value (1Z), since 2026-12-22: see "Run-time directives, second batch" below.
+  - `NOCHECKDIV` (1U), `NOPARAMCOUNTCHECK` (51) and `NOPRESERVECASE` (C9): see "Undefined cases refused when they happen" below.
+  - `NOKEYCHECK` (3Z) and `COMP` without a value (1Z): see "Run-time directives, second batch" below.
 - Accepted with no effect, as what they ask for is what is done here:
   - `NOCANCELLBR` (1Q): it counts only with `COPYLBR`, and `.lbr` libraries are not read.
   - `NODETECT-LOCK` (2N): the record locks of other programs are not seen here.
 - Done as the pages tell, when the source is read:
   - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere; in a source in UTF-8 it is refused where the number of spaces matters.
     - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
-    - Refused in UTF-8 (since 2026-12-22): U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](../../evidence/README.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
+    - Refused in UTF-8: U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](../../evidence/README.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
     - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
     - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
@@ -195,13 +195,13 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 
 Also refused without a reason, correctly, are 50 forms which the pages do not allow. Examples: a directive without the value it needs, as `ARITHMETIC` or `DIALECT`; and values which are not on the page, as `MFSYNC"1"` or `FDCLEAR"0"`. `ADDRSV`, `ADDSYN`, `MAKESYN`, `OVERRIDE` and `REMOVE` without their words stop the command with an error.
 
-Changed by this test:
+Defaults and reasons:
 
-- `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
-- `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
-- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, `COMP"UNPACKED"`, see below).
+- `CALLFH"EXTFH"`, the default, is accepted, as `CALLFH` without a value is.
+- `NOILSTATIC` and `NODOTNET`, the defaults, are accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
+- Refused with a reason: other values of `CALLFH`, and `AMODE"24"`, `"31"` and `"64"`.
 
-**Refusals audited again (2026-12-22).** The refusals of the directives of Micro Focus were checked against their pages once more; those which were stale or too broad are now accepted, and the reasons name their pages.
+**Refusals by their pages.** What each page allows is accepted, and the reason of a refusal names its page.
 
 - Accepted:
   - `INITIAL"1"` (GUID-757FB533), the default: an `IS INITIAL` program gets `DEFAULTBYTE` and then its `VALUE`s at each entry, which is done here. With `INIT-BY-TYPE` it is refused, in either order, as the page makes the pair an error. `INITIAL"2"` stays refused.
@@ -211,13 +211,13 @@ Changed by this test:
   - `ANALYZE`, `EANIM`, `EDITOR`, `GANIM`, `LOGICOPT`, `RNIM`, `STRUCT` and `XNIM`, up to level 12 (cyadir of Object COBOL 4.1): from the command line and files of directives, as `COBOLDIR`, as they are for tools and their entries forbid only `$SET`. `CICS-CPY`, `CICSOPT` and `CICSOPTIMIZE` stay refused, as they change how the BLL cells of CICS are handled.
 - Refused, with a narrower reason:
   - `CURRENCY-SIGN` (HRCDRHCDIR2B) of a symbol of `PICTURE`, which its page does not allow: the digits, `A B C D E G L N P R S V X Z` in either case, and `+ - , . * / ; ( ) " =`, by the rule of the `CURRENCY SIGN` clause (UzGKIpm87v9hkZzljl_NVA of Visual COBOL 11.0; `C`, `L` and `R`, which some dialects allow there, are refused too). Lower-case letters which are no symbol (`"97"` to `"122"`) are refused too, as the same page has a dialect with "no lower-case alphabetic characters" and takes a lower-case symbol as upper case. Codes from 128 on are refused, as the ANSI code page is not known; `"92"`, the backslash (the yen sign of Shift-JIS), is accepted.
-  - Without `CURRENCY-SIGN` the currency symbol of a picture is `$` alone, the default `CURRENCY-SIGN"36"` of HRCDRHCDIR2B (Enterprise Developer 2.3); `\` and `¥`, which were taken too until 2026-12-25, make the picture wrong then. With `CURRENCY-SIGN"92"` it is `\` alone; in a source in Shift_JIS that is the byte X'5C', which is shown as a yen sign, and editing puts in that byte.
+  - Without `CURRENCY-SIGN` the currency symbol of a picture is `$` alone, the default `CURRENCY-SIGN"36"` of HRCDRHCDIR2B (Enterprise Developer 2.3); `\` and `¥` make the picture wrong then. With `CURRENCY-SIGN"92"` it is `\` alone; in a source in Shift_JIS that is the byte X'5C', which is shown as a yen sign, and editing puts in that byte.
   - `DBCHECK` and `NODBCHECK` after the first line of COBOL code (HRCDRHCDIR2H, "Initial").
-- Reasons which now name their pages: `BS2000` (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 lists the syntax which behaves differently with it, and leaves the rest to the manual of Siemens), `SWITCH-TYPE"3"` (6V), `CHECKDIV"ILZERO"` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: for JVM COBOL only), `DEFAULTBYTE"255"` (2L), `FDCLEAR"2"` and `"3"` (35), `NOCANCEL` (CF), and values out of range of `TRUNCCALLNAME` (99), `TRUNCCOPY` (9A) and `COPYEXT` (27).
-- The division by zero of `CHECKDIV"ANSI"`, which was still left as it was, is refused when it happens since 2026-12-22: see the next paragraph.
+- Reasons which name their pages: `BS2000` (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0 lists the syntax which behaves differently with it, and leaves the rest to the manual of Siemens), `SWITCH-TYPE"3"` (6V), `CHECKDIV"ILZERO"` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0: for JVM COBOL only), `DEFAULTBYTE"255"` (2L), `FDCLEAR"2"` and `"3"` (35), `NOCANCEL` (CF), and values out of range of `TRUNCCALLNAME` (99), `TRUNCCOPY` (9A) and `COPYEXT` (27).
+- The division by zero of `CHECKDIV"ANSI"` is refused when it happens: see the next paragraph.
 - Tests: `micro_focus_directives_of_the_audits_t0204` in options.rs, the rows of mf_directives.rs, `micro_focus_parts_of_length_0_hrcdrhcdir6q` (interp options.rs), `literal_value_size_hrcdrhcdir47` and `comp_display_hrcdrhcdir1z` (interp micro_focus.rs). What was searched: [evidence.md](../../evidence/micro-focus.md#mf-directive-audit-2026-12-22).
 
-**Undefined cases refused when they happen (2026-12-22).** These directives are now accepted; where their pages leave a case undefined, that case is refused when the program reaches it, or before the run, not the directive up front.
+**Undefined cases refused when they happen.** These directives are accepted; where their pages leave a case undefined, that case is refused when the program reaches it, or before the run, not the directive up front.
 
 - `CHECKDIV`, `CHECKDIV"ANSI"` (the default), `"ISO2002"` and `NOCHECKDIV` (Z6vC1BSsRIsd7rmAXRBZ4A of Visual COBOL 12.0, HRCDRHCDIR1U):
   - a division by zero without `ON SIZE ERROR` "continues with an undefined result", with `NOCHECKDIV` "the behavior is undefined";
@@ -257,7 +257,7 @@ Changed by this test:
 
 - `COMP` without a value (HRCDRHCDIR1Z): the code for binary `COMP` items works "in a way which is not that of ANSI in the case of numeric overflow", and the page does not tell how.
   - A number which does not fit a binary item (`COMP`, `COMP-4`, `BINARY`) is refused when `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` (with `ON SIZE ERROR` or without) or `MOVE` stores it, and also by `ACCEPT` (`FROM DATE` and the like, the environment) and `INITIALIZE ... REPLACING`; what fits is stored as without it. `UNSTRING` into a binary item, and `ACCEPT` of a line into one, are refused for Micro Focus anyway (the item "has to have USAGE DISPLAY").
-  - Why stores other than arithmetic, and `COMP-4` and `BINARY`, are covered, and why "treating COMP items as COMP-X" does not define the result: [evidence.md](../../evidence/README.md), T0216.
+  - Why stores other than arithmetic, and `COMP-4` and `BINARY`, are covered, and why "treating COMP items as COMP-X" does not define the result: [evidence.md](../../evidence/README.md).
   - With `COMP"DISPLAY"` or `"PACKED"` it does not count ("COMP は無効"); `NOCOMP` is the default; `$SET` only before the first program ("Initial").
   - Java and compiled programs do not check it, so they refuse a program with it.
 - `NOKEYCHECK` (HRCDRHCDIR3Z): the file handler does not check the keys of an indexed file at `OPEN`, and only I/O which names a key that does not match gets 3/9.
@@ -335,7 +335,7 @@ Changed by this test:
 - Before 11.0 both forms are refused, as those versions have no such directive.
 - Tests: `level_78_*` in interp micro_focus.rs, `level_78_in_normal_order_chq1747658133654` in cobaltite-java micro_focus.rs, `level-78-order-mf.cbl` in cobaltite-cli compile.
 
-**SPZERO (HRCDRHCDIR64, T0232, 2026-12-22).** `cobaltite run` takes a space in a numeric item of `USAGE DISPLAY` as the digit 0 where a statement compiled with `SPZERO` uses the item's value; the bytes stay spaces. What no manual tells ends the program when it meets spaces. The search is in [evidence.md](../../evidence/micro-focus.md#micro-focus-spzero-t0227-2026-12-22).
+**SPZERO (HRCDRHCDIR64).** `cobaltite run` takes a space in a numeric item of `USAGE DISPLAY` as the digit 0 where a statement compiled with `SPZERO` uses the item's value; the bytes stay spaces. What no manual tells ends the program when it meets spaces. The search is in [evidence.md](../../evidence/micro-focus.md#micro-focus-spzero-t0227-2026-12-22).
 
 - Taken as zeros: arithmetic operands (User Guide chapter 15 of Micro Focus COBOL for UNIX; old KB 3871 "calculations"), numeric comparisons, also with `ZERO` (DG/UX `changes.html`; KB 3871 "IF statements"), and a `MOVE` to a numeric or numeric-edited item (KB 3871 "MOVEs").
 - Each space is a 0, also among digits (`"1 2"` is 102), as Visual COBOL 3.0 to 11.0 and Server Express 5.0 have it; Server Express 2.0.11 SP1 to 5.1 speak only of an item of all spaces, and the later pages win.
@@ -395,7 +395,7 @@ Boxes whose icons are not followed, or which only `FLAG"ANS74"` reports:
 - Leaving out the configuration section, `SOURCE-COMPUTER` or `OBJECT-COMPUTER`, or the entry of either, is boxed `ANS85` and `OSVS` (GUID-D063F048, HRLHLHPDF203IMG, HRLHLHDEBU01IMG), and `THEN` after the condition of `IF` `OSVS` and `ANS85` (GUID-49AC93D0); all of these dialects have `ANS85`, so only `FLAG"ANS74"` reports them.
 - It reports `GO TO` without a procedure name, which waits for an `ALTER`, too: its box has `ANS85`, `OSVS`, `VSC2`, `COB370` and `ENT` (HRLHLHPDF913IMG). The standard of 1974 has that form too, but FLAG follows the boxes, and the notation puts in a box all that is not of that standard.
 
-Of the 953 rows of `reference/micro-focus/boxes/boxes.all.tsv`, the 586 of `marked.tsv` are all the boxes; the other 367 are 13 images which are not syntax and 354 rows of 353 images without a box, all looked at again on 2026-12-17. Of the 48 boxes there without a mark, these three have one now; the rest got theirs before or are those named in this section as needing none.
+Of the 953 rows of `reference/micro-focus/boxes/boxes.all.tsv`, the 586 of `marked.tsv` are all the boxes; the other 367 are 13 images which are not syntax and 354 rows of 353 images without a box, all looked at again. Of the 48 boxes there without a mark, these three have one now; the rest got theirs before or are those named in this section as needing none.
 
 Declaratives:
 
@@ -532,7 +532,6 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
   - The evidence is indirect (◐): the page gives only "the next specified tab position", the tabs are expanded before the areas are told (GUID-66D06BD6), and the columns are bytes (HRCDRHCDIRCH, HRLHLHINTR01U999).
   - Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
 - The spaces which `ALPHA-LIT-CONT"margin"` adds to a continued literal are counted in the same columns, from the column after the last character of the line through 72.
-  - Before 2026-12-22 the place after that character in the line was taken as its column, which gave a line with padded tabs too many spaces.
   - Tests: `literals_continued_after_tabs_hrcdrhcdirce` (crates/cobaltite-interp/tests/micro_focus.rs), `columns_past_the_end_of_the_line_hrcdrhcdirce` (crates/cobaltite-core).
 - With `NO-SOURCETABSTOP` a tab is not padded: it is one column, and stays x"09" in a literal, which is what the page has it for.
 - A `--tab-length` which differs from the stops of `SOURCETABSTOP` (an explicit 8 too, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused with `--dialect MF` for every command, rather than left without effect.

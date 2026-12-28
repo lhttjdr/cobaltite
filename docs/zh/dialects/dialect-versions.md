@@ -141,7 +141,7 @@ Micro Focus 2.1 到 2.3 Update 2 的存储相关页面（各版本的日文 Ente
 
   10.1.1 和 10.2.1 的发行说明是 Wayback Machine 的副本；docs.rocketsoftware.com 上 10.5.1 和 11.0 文档的附录 C 列出了相同的变更（[证据](../evidence/README.md#versions-and-iso-t0015)）。
 - RM/COBOL：12 的 Language Reference 和 12.14 的补充；补充中 12.01 到 12.14 的编译器条目都是修正，不改变语法，所以这里 12 是一个版本。
-  - 从 2026-12-18 起，`reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。
+  - `reference/` 里也有更早版本的手册：7.5 和 8.0 的 Language Reference、Syntax Summary 和 User's Guide，9 的第一版，10 的 10.01 readme，11 的 Supplement A，以及 12 的 User's Guide 和 12.07 到 12.13 的补充。
   - 语法图还没有按版本标记。
 - Hitachi COBOL2002 在这里只有一个版本 04-70，所以它有之前每个版次增加的内容。它的变更历史把每项变更同时绑定到平台和版本，所以没有按版次区分的版本；测试固定了下面列出的函数和格式都在 04-70 中（04-70 的 `STRING` 规则没有格式，除外）：`hitachi_functions_by_edition_gd450576_gd450588` 和 `hitachi_syntax_by_edition_gd450576_gd450588`。
   - 来源：拡張仕様編 3021-3-605-40、-50 和 -60（04-00 到 04-70）以及 3020-3-D45-Q0（01-00 到 03-05），连同 itpfdoc.hitachi.co.jp 上 HTML 形式的日文变更历史：各版次的「変更内容」，-60 的付録D（3021-3-605 到 -50）和 D45-Q0 的付録C（A0 到 P0）。PDF 要有 poppler-data 才能取出日文，HTML 不需要（[证据](../evidence/README.md#versions-and-iso-t0015)）。
@@ -251,13 +251,13 @@ Visual COBOL 12.0（2026 年 10 月）没有自己的级别：
 
 #### Micro Focus 各版本的保留字
 
-Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026-12-17 核对），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E：级别"启用"该级别的保留字）。这些表是：
+Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`），源程序中的 `MF"n"` 选择该表中到该级别为止的词（HRCDRHCDIR4E：级别"启用"该级别的保留字）。这些表是：
 
 - COBOL 3.2 语言参考的附录 D（HP 为 MPE/iX 5.0 的重印本），按 `changes.1` 修正，用于 COBOL 3.2（级别 10，`MF:COBOL-3.2`）；
 - Object COBOL 4.1（级别 10）、Net Express 3.0 和 3.1、Server Express 2.0 和 2.2 SP1（11）以及 Net Express 4.0（12）的 `lrares`；
 - Net Express 5.0、5.1 WrapPack 1 和 Server Express 4.0 SP1、SP2 和 5.0（12）的 `lhares01`；
 - Enterprise Developer 2.1，Visual COBOL 和 Enterprise Developer 2.2、2.2 Update 1、Update 2、2.3，以及 3.0 至 9.0 的 HRLHLHARES01U005 和 HRLHLHARES04；
-- 还有 10.0 至 12.0 的 Reserved Words Table（docs.rocketsoftware.com，2026-12-18）。
+- 还有 10.0 至 12.0 的 Reserved Words Table（docs.rocketsoftware.com）。
 
 级别与版本：
 
@@ -275,7 +275,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - Server Express 4.0 SP1 是 Net Express 4.0 加上 `NESTED`，面向对象的词在级别 11。
   - Server Express 4.0 SP2 和 Net Express 5.0 保留除 `FORMAT` 外的所有这些词，两者在 `INTRINSIC` 上不同，只有 Net Express 5.0 和 5.1 WrapPack 1 保留它。
   - Server Express 5.0 的表就是 Net Express 5.0 的表（Wayback Machine 中 supportline 上 `sx50` 的 `lhares01.htm`）；amc 镜像上 `SE50` 和 `SE51` 的日文 `lhares01.htm`（"V1.3.12 060827"）是 Net Express 4.0 的表，没有 4.0 SP1 的 `NESTED`，所以视为未更新。
-  - 不带服务包的 Server Express 4.0 和 5.1 在这里没有表：Wayback Machine 没有 `sx40`、`sx40sp1`、`sx51` 和 `sx51ws02` 的表（2026-12-17）。
+  - 不带服务包的 Server Express 4.0 和 5.1 在这里没有表：Wayback Machine 没有 `sx40`、`sx40sp1`、`sx51` 和 `sx51ws02` 的表。
 - 级别 16 至 18：2.1、2.2 和 2.2 Update 1 的表相同；2.2 Update 2 和 2.3 的主表相同，其上下文相关词表用 `ELEMENT`、`NAME` 和 `NONNUMERIC` 代替了 `ATTRIBUTE`，所以 `NAME` 不再保留。它们的级别到 `MF15` 为止，`MF15` 增加了 `OBJECT-REFERENCE`。
 - 2.3 Update 1 和 2：它们的主表（`ED23U1` 和 `VC23U2` 的 HRLHLHARES01U005，两者相同）是 3.0 的表去掉 3.0 在 19 保留的 `ALLOCATE`、`FREE`、`JSON` 和 `END-JSON`，上下文相关词表与 2.3 相同；所以到 18 为止它们采用 3.0 的表。与 2.3 不同，它们在 13 保留 `JOINING`，在 14 保留 `BIT`、`BOOLEAN` 和 `GROUP-USAGE`，在 17 保留 `DATE-AND-TIME`，在 18 保留 `ATTRIBUTE`，不保留 `TRANSACTION`。
 - 2.3 Update 1 和 2 的指令也与 2.3 不同（amc 上 `ED23`、`ED23U1` 和 `VC23U2` 的页面；`ED23U2/html/` 返回 404，因为该版本按 IDE 分目录）：
@@ -286,7 +286,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - 从 2.3 Update 1 起，`cobol.dir` 中被编译器拒绝的指令会终止编译，与 3.0 以后相同（HHBUCHCOMP09）；2.3 及以前忽略它继续。
   - `DBCS` 的页面对 Net Express 5.1 和 REUZE Developer 6.0d（Windows）给出 `DBCS"3"`，对 Server Express（UNIX）给出 `NODBCS`（rhcdir2i）；2.1 至 4.0 的页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。在 UNIX 上，以及 2.1 至 4.0 在所有平台上，这与 `DIALECT"MF"` 矛盾：即 unspecified-behaviour.md 的点 `UDI007`。
   - 级别 12 之前：UNIX 上的级别 11 为 `NODBCS`，因为那里默认的 `DIALECT"ANS85"` 也有它；Windows 上的级别 11 和所有平台上的级别 8 至 10 为 `UDI007`，因为 `MF` 的默认值设置 `DBCS"3"`（cyadir；System Reference Volume 2，B2433-90046；Net Express 3.0 和 3.1 的 mcdire）；级别 7 及以前被拒绝。
-- 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
+- 2.1 到 2.3 Update 2 的默认值按它们自己的页面（测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
   - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；使用 `DIALECT"ENTCOBOL"` 时每个版本都是 `PRESERVECASE`，除非给出 `NOPRESERVECASE`；
   - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
   - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
@@ -304,7 +304,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `PROTECT-LINKAGE` 在所有级别被拒绝；5.0 起在 UNIX 上的理由是那里不支持它（HRCDRHCDIR5A）；
   - `IDXFORMAT"16"` 从 6.0 起只作注释，页面没有说明文件此时的格式（HRCDRHCDIR3N）：用它打开索引文件在所有级别被拒绝。
   - 测试：`options.rs` 中的 `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`，`mf_run_time_directives.rs` 中的 `index_format_hrcdrhcdir3n`。
-- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（T0420；`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；大型机方言在那里被拒绝：
+- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；大型机方言在那里被拒绝：
   - 级别 13 到 15、单独的级别 12 和 Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1 和 REUZE Developer 6.0d 的联机帮助，与 2.1 的列表逐字相同（HRCDRHCDIRB7、B0）。`DIALECT"MF"` 重新设定默认值，不设定 `FASTINIT`；`DIALECT"ANS85"` 在这些级别都被接受；
   - Server Express 4.0、4.0 SP1、4.0 SP2 和 5.0，Net Express 4.0 和 5.0：Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的联机帮助，列表相同，但多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"` 和 `DPC-IN-SUBSCRIPT`；两个方言都被接受；
   - 级别 11（Server Express 2.0 和 2.2）：cyadir 的表。有无 `DIALECT"MF"`，程序的行为都相同：其中的 `NOAPOST` 就是表中也有的 `QUOTE`，单独给出的 `NOAPOST` 被拒绝，因为 `APOST` 的页没有 `NO` 形式（测试 `quote_with_dialect_mf_of_level_11_cyadir`）。其中的 `MF"11"` 不是默认值（默认为 `MF"10"`），但不改变任何行为，因为无论有没有它，这些产品都按级别 11 的保留字读取（[证据](../evidence/micro-focus.md#mf-dialect-before-16)）。`DIALECT"ANS85"` 设定 `CURRENT-DATE"MMDDYYYY"`，因此被拒绝。Net Express 3.0 和 3.1 这里没有指令手册，被拒绝；
@@ -337,7 +337,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
 
 #### Micro Focus 的日文手册
 
-Visual COBOL 和 Enterprise Developer 2.1 到 11.0 的日文手册来自一个索引：`https://www.amc.rocketsoftware.co.jp/support/manuals.asp`（2026-12-24 起使用）。只有它有 2.3 Update 1 和 2。查找记录和各版本的覆盖情况见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)。
+Visual COBOL 和 Enterprise Developer 2.1 到 11.0 的日文手册来自一个索引：`https://www.amc.rocketsoftware.co.jp/support/manuals.asp`。只有它有 2.3 Update 1 和 2。查找记录和各版本的覆盖情况见 [evidence](../evidence/micro-focus.md#mf-amc-ja-editions)。
 
 - 同一页面在各版本中 ID 相同，所以 11.0 的页面可以按同名在 2.3 或其 Update 中查到。
 - 三种布局：2.1 到 2.3 Update 1 每本手册一个 `html/` 目录（2.3 和 2.3 Update 1 另有 Visual Studio 手册 `html2/`）；2.3 Update 2 起按 IDE 分目录（`Eclipse/`、`VS2012/` …、`VS2022/`）。
@@ -410,13 +410,13 @@ Micro Focus COBOL 3.2 是 1994 年的 UNIX 编译器，级别 10。“3.2J”沿
 
 13 至 15 采用 Net Express 5.0 的表加上前五个（文件中为 `NX6.0WP2`），2.1 至 2.3 的表没有 MF15 以上的栏，后七个中有五个列出而无标记，这里把这七个放在 16。
 
-REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01.htm`，2026-12-17）的级别到 14 为止，即「Net Express 6.0 and Server Express 6.0」，它与 Net Express 5.0 的表相同，只差 `BINARY` 的第二行，其中没有级别为 13 或 14 的词；3.0 起的表与指南一样把 `BIT`、`BOOLEAN` 和 `GROUP-USAGE` 放在 14。
+REUZE Developer 6.0d 的表（microfocus.com 上的 `lhares01.htm`）的级别到 14 为止，即「Net Express 6.0 and Server Express 6.0」，它与 Net Express 5.0 的表相同，只差 `BINARY` 的第二行，其中没有级别为 13 或 14 的词；3.0 起的表与指南一样把 `BIT`、`BOOLEAN` 和 `GROUP-USAGE` 放在 14。
 
-没有找到其他的表：Net Express 5.1 WrapPack 2 至 6.0 SP1、Server Express 5.1 的 WrapPack 和 6.0、Studio Enterprise Edition 6.0、Visual COBOL R1 至 R4 或 Enterprise Developer 2.0 的表（2026-12-17）：
+没有找到其他的表：Net Express 5.1 WrapPack 2 至 6.0 SP1、Server Express 5.1 的 WrapPack 和 6.0、Studio Enterprise Edition 6.0、Visual COBOL R1 至 R4 或 Enterprise Developer 2.0 的表：
 
 - Wayback Machine：`supportline.microfocus.com/documentation/books/` 下的 `nx51ws02` 至 `nx51ws06`、`nx60`、`nx60sp1`、`nx60sp2`、`sx51ws02`、`sx51ws05`、`sx60`、`sx60sp1`、`se60`、`see60`、`studio60`、`vcr1` 至 `vcr3`、`vc20` 至 `vc22`、`ed20`、`ed21`、`mx31` 至 `mx40` 的 `lhares01.htm` 和 `HRLHLHARES01.html` 页面；
 - 有 Studio Enterprise Edition 6.0 其他页面的 infocenter `com.microfocus.eclipse.infocenter.studee60ux`；
-- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`。索引 `manuals.asp`（2026-12-24）只多出 2.3 的 Update（`ED23U1`、`ED23U2`、`VC23U2`），它们是级别 18。
+- amc：只有 `ED21`、`ED22`、`ED22U1`、`ED22U2` 和 `ED23`，没有 `ED24`、`VC20` 至 `VC22`、`VCR3`、`NX60` 和 `SX60`。索引 `manuals.asp` 只多出 2.3 的 Update（`ED23U1`、`ED23U2`、`VC23U2`），它们是级别 18。
 
 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `micro_focus_versions_of_reserved_words`、`micro_focus_levels_within_a_version`、`micro_focus_object_orientation_directive`、`micro_focus_3_2_changes_1_and_mpe_appendix_d` 和 `levels_of_micro_focus`。
 

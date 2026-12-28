@@ -34,7 +34,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 
 - Record layouts: the offset and length of every data item, by the storage rules
   of IBM Enterprise COBOL (default), Micro Focus, Fujitsu NetCOBOL, Hitachi
-  COBOL2002 or GnuCOBOL.
+  COBOL2002, GnuCOBOL or RM/COBOL.
 - Names: what every data, file, section and paragraph name stands for, and which
   are undefined or ambiguous.
 - Flow of control: `PERFORM`, `GO TO`, falling through, and code which is never
@@ -159,7 +159,7 @@ matters for strict mode and for record layouts:
 | Micro Focus | `MF` | yes | yes | yes |
 | GnuCOBOL | `GC` | yes | yes | yes, 64-bit |
 | ACUCOBOL-GT | `ACU` | yes | no | no |
-| RM/COBOL | `RM` | yes | no | no |
+| RM/COBOL | `RM` | yes | no | yes |
 | Fujitsu NetCOBOL | `FUJITSU`, `FUJITSU64` | yes | yes | yes, 32 and 64-bit |
 | Hitachi COBOL2002 | `HITACHI`, `HITACHI64` | yes | no | yes, 32 and 64-bit |
 | HP NonStop COBOL | `TANDEM` | yes | yes | no |

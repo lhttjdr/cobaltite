@@ -367,11 +367,11 @@ Search record before this book was found: [evidence.md](../../evidence/micro-foc
 
 The other dialects take the functions of their manuals in the same way (`functions_of` in `crates/cobaltite-ir/src/functions.rs`), by the name in `syntax` and, for ISO, its version; another name is refused, as a function of the user where the dialect has those (ISO from 2002, GnuCOBOL), else as a function which the dialect does not have.
 
-The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect (searched on 2026-12-17):
+The 42 functions of the amendment of 1989 to COBOL 85 (ISO 1989:1985/Amd 1) are the 76 of the Final Committee Draft of COBOL 2002 (15.6 to 15.81 of `iso/iso-iec-fcd-1989-2001.pdf`) but the 34 which its Annex D, item 77, names as new; COBOL 85 itself has none (FIPS PUB 21-2). By dialect:
 
 | Dialect | Functions | Source |
 | --- | --- | --- |
-| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85: ANSI X3.23a-1989 as FIPS PUB 21-3 (`iso/fips-21-3-ansi-x3.23a-1989.pdf`, since 2026-12-25), sections 2.5 to 2.46 (Table 1, pp. A-30 to A-32), the same 42 as Annex D of the Final Committee Draft of 2001 gives; a refusal names FIPS PUB 21-3. Tested: `iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
+| `ISO:1985` | the 42 | the amendment, which the grammar takes as part of COBOL 85: ANSI X3.23a-1989 as FIPS PUB 21-3 (`iso/fips-21-3-ansi-x3.23a-1989.pdf`), sections 2.5 to 2.46 (Table 1, pp. A-30 to A-32), the same 42 as Annex D of the Final Committee Draft of 2001 gives; a refusal names FIPS PUB 21-3. Tested: `iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
 | `ISO:2002` | 76: the 42 and the 34 of Annex D, item 77 | Final Committee Draft of 2001, clause 15 |
 | `ISO:2014` | 87: those and 11 more, `TRIM` among them | Committee Draft 1.2 of 2009, clause 15 and Annex D.2, item 4 (p. 855); the same 87 in clause 15 of Final Committee Draft 1.0 of 2010 (SC22 N4561, 15.7 to 15.93), which a refusal names. Tested: `iso_2014_functions_are_the_87_of_n4561_clause_15` |
 | `ISO:2023`, `ISO` | the 87 of 2014; other names are not known | only the contents of ISO/IEC 1989:2023 are here, which end before clause 15 |
@@ -535,7 +535,7 @@ for IBM, and stays as it was for GnuCOBOL (`kept`).
 - No IBM manual says what the bytes hold: all which speak of them call them undefined, from OS/VS COBOL
   of 1983 to Enterprise COBOL 6.4. The search is in [evidence.md](../../evidence/README.md#ibm-rest-of-area), and
   the error message names it.
-- Programs which use these bytes stay refused: the user decided so on 2026-12-22 (ANSI X3.23-1985 READ
+- Programs which use these bytes stay refused: the user decided so (ANSI X3.23-1985 READ
   general rule 13; ISO/IEC FCD 1989:2001 B.2 item 39; CD 2009 A.2 item 42). None of the 14 NIST programs
   concerned lets the bytes decide a PASS or FAIL; 12 stay refused, and RL207A and RL209A run by the
   `MOVE` rule below ([evidence.md](../../evidence/README.md#ibm-rest-of-area) has the table).

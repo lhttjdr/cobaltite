@@ -164,7 +164,7 @@ A scan of a whole repository with `check` (also `layout`, `flow` and `uses`) loo
 threads as there are CPUs, or as `--jobs` says. What it shows is the same with any number, in the order of the
 files.
 
-Measured on the machine of the tests (128 CPUs) on 2026-12-20, with a made-up repository of 1,000 Pro\*COBOL
+Measured on the machine of the tests (128 CPUs), with a made-up repository of 1,000 Pro\*COBOL
 programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000 3000`):
 
 - 104 shared copybooks (100 of records, 4 of paragraphs), copied with `REPLACING`;
@@ -178,7 +178,7 @@ programs for Micro Focus of 3,000 lines each (`parse_speed write-corpus DIR 1000
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128` (the default there) | 7.6 s | 9,475% | 4.1 GB |
 
-The memory was measured again on 2026-12-21 with the same corpus, after the memory steps in
+The memory was measured again with the same corpus, after the memory steps in
 [performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21): `--jobs 32` 924 MB, `--jobs 128` 2.9 GB (14.4 s and 8.1 s, the
 machine busy with other tests); the output was the same. One file of 3,000 lines: 30.4 MB peak with
 `scan_mem`, was 39.0 MB.
@@ -199,8 +199,7 @@ machine busy with other tests); the output was the same. One file of 3,000 lines
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.
-- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines (30 MB before the memory
-  steps of 2026-12-21, [performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21)), so the peak memory grows with the number of threads.
+- Each thread holds the trees of the file it parses, about 20 MB for 3,000 lines ([performance.md](../../execution/performance.md#memory-of-a-scan-of-a-whole-repository-2026-12-21)), so the peak memory grows with the number of threads.
 - `analyze` (the graph export, docs/ai/graph-export/README.md) on 100 of these programs, 3,000 lines each:
 
   | | Time | CPU | Peak memory | Written |
@@ -252,7 +251,6 @@ first depends on the dialect:
 **With IBM, the default dialect, and with GnuCOBOL, a copybook next to the program is found only
 when Cobaltite runs from that folder, or when the folder is one of the copybook paths.**
 
-- This changed: the folder of the program used to come first for every dialect.
 - Where a copybook is missing, or a built-in one is taken, but a file of its name is next to the
   program, the message names the folders which were looked in and tells why that file is not
   taken.
@@ -262,7 +260,7 @@ when Cobaltite runs from that folder, or when the folder is one of the copybook 
 **GnuCOBOL: the first folder.** Cobaltite follows what cobc 3.2 does, which differs from its
 guides; for GnuCOBOL that is the baseline, as for executing programs.
 
-- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
+- cobc 3.2.0, on Linux and on Windows: run as `cobc -E -I lib main/T.cbl` from the
   folder above `main`, it did not find a copybook next to `T.cbl`, but found one in the current
   folder.
 - The guides say "the folder in which the program being compiled resides": 7.1.8 of the
@@ -334,7 +332,7 @@ Refused where the directive stands: a `$` in the folder, as its page does not te
 
 **GnuCOBOL: the current folder, `-I` in its order, then COBCPY in its order**, each folder with all its extensions before the next. With a library, it is a folder under those of COBCPY too.
 
-- cobc 3.2.0, 2026-12-25, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.
+- cobc 3.2.0, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.
 
 **Extensions.** For a name without one, each dialect tries these, in this order:
 
@@ -353,7 +351,7 @@ A project which does not set `extensions` has `cpy` and `copy` as those of copyb
 
 The GnuCOBOL order is that of cobc 3.2, where it differs from the guides:
 
-- cobc 3.2.0, 2026-12-19, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
+- cobc 3.2.0, on Linux and on Windows: run as `cobc -E [-ext inc] -I ../lib T.cbl`
   in the folder of `T.cbl`, with copybooks there and in `../lib`.
 - The guides give the same extensions in the same order, but the name as it is last: 7.1.8
   "Locating Copybooks at Compilation Time" of the OpenCOBOL 1.1 Programmers Guide; 10.1.4
@@ -381,7 +379,7 @@ Enterprise COBOL 6.4).
 
 Evidence for GnuCOBOL:
 
-- cobc 3.2.0 on Linux, 2026-12-19, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy` in
+- cobc 3.2.0 on Linux, `cobc -E T.cbl` with `X.cpy`, `y.cpy`, `Z.CPY` and `z.cpy` in
   its folder: `COPY x` and `COPY Y` were not found, `COPY z` took `z.cpy`.
 
 Evidence for Micro Focus:

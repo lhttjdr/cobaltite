@@ -140,8 +140,8 @@ Cobaltite 独自の `--coverage[=<file>]` と `COBALTITE_COVERAGE` は、各テ�
   それぞれ `reference/micro-focus/visual-cobol-9.0-en-unix/sources.tsv` にあります）、そのどれにもこれらはありません。
   日本語版のページと同じことが書かれていて、GUID-338FFB06 は失敗のルーチンを呼ばずに最後まで実行したかリターン コードが 0 の
   テスト ケースは合格とし、GUID-5C286FF5 と GUID-82574520 は値を示さずに `goback returning MFU-FAIL-RETURN-CODE` を
-  使っています（2026-12-18）。残りの 17 は保存されていませんでした。
-- 同じことを 2026-12-22 に、docs.rocketsoftware.com の検索で Visual COBOL と Enterprise Developer 7.0 から 12.0 の英語版と日本語版のページについて再び調べました（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
+  使っています。残りの 17 は保存されていませんでした。
+- 同じことを docs.rocketsoftware.com の検索で Visual COBOL と Enterprise Developer 7.0 から 12.0 の英語版と日本語版のページについて再び調べました（[evidence.md](../evidence/micro-focus.md#mfunit-failed-test-cases)）：
   - 12.0 の GUID-F0EE10E3 も、合格かエラーのテスト ケースしか示しません。
   - GUID-82AD0B05 は値を示さずに `MFU-FAIL-RETURN-CODE` を使っています。
   - 失敗したテスト ケースの Status 行や `<failure>` 要素を示すページはありません。7.0 から 9.0 の Jenkins の例はコンソールだけを示します：`Completed test case : … - Failed`。

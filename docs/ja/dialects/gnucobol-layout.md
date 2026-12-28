@@ -62,7 +62,7 @@ cobc 3.2 のほかの `-std` も、同じ方法で、64 ビット、シード 77
 | `rm` | `GC,GC+RM` | 直前の二つの両方 |
 | `gcos` | `GC,GC+GCOS` | 2、4、8 バイト、および用途を表すその語：`COMP` は `COMP-3`、`COMP-1` は `BINARY-SHORT`、`COMP-2` は `BINARY-LONG`、`COMP-5` と `COMP-8` は `PACKED-DECIMAL`、`COMP-9` は `FLOAT`、`COMP-10` は `FLOAT-LONG`、`COMP-15` は `FLOAT-EXTENDED` です |
 
-プログラムは `GC,GC+MVS` で実行され、2026-12-24 からは `GC,GC+ACU` と `GC,GC+RM` でも実行されます。測っていないものは、プログラムが使うところで拒否されます：
+プログラムは `GC,GC+MVS` で実行され、`GC,GC+ACU` と `GC,GC+RM` でも実行されます。測っていないものは、プログラムが使うところで拒否されます：
 
 - `run.accept`：どちらでも `ACCEPT` は画面に対して行われるため、コンソールと `SYSIN` からの `ACCEPT` は規則の名前とともに拒否されます。
 - `GC,GC+ACU` では、`UPON` のない `DISPLAY` と `DISPLAY UPON CONSOLE` も拒否されます。これらも画面に出るからです（`acu-strict.conf` の `console-is-crt: yes`。探査プログラムは `-fno-console-is-crt` で実行しました）。`DISPLAY UPON SYSOUT` は実行されます。`-std=rm` は `console-is-crt: no` です。
