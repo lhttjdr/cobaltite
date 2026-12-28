@@ -1,0 +1,5 @@
+id: prepare
+page: GUID-1CEB2FA0-C363-4B02-A163-A3A7D97B514A PREPARE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] PREPARE statement_id FROM { :host_string | "'" ~ text ~ "'" | select_command } END-EXEC

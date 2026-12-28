@@ -323,7 +323,7 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves() => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
@@ -1010,10 +1010,12 @@ impl Translator<'_> {
             true => Some("(int) program.systemArea()".to_string()),
             false => self.uses_return_code.then(|| format!("{}program.returnCode", self.cast_of_code())),
         };
-        // Of STOP RUN that of the program which has it.
-        let is_kept = stops && code.is_some();
+        // Of STOP RUN that of the program which has it, also where this one has none: any program of the run can name
+        // RETURN-CODE, or [MF] have GIVING after STOP RUN (HRLHLHPDFC06).
+        let stop_gives = |l: &cobaltite_ir::Program| l.blocks.iter().any(|b| matches!(b.end, cobaltite_ir::End::Stop { given: Some(_) }));
+        let is_kept = stops && (code.is_some() || self.world.uses_return_code || self.world.all.iter().any(|(_, l)| stop_gives(l)));
         if is_kept {
-            out.push("        int code;".into());
+            out.push(if code.is_some() { "        int code;" } else { "        int code = 0;" }.into());
         }
         if stops || has_files {
             out.push("        try {".into());
@@ -1040,8 +1042,10 @@ impl Translator<'_> {
         } else {
             out.push("        program.run();".into());
         }
-        if let Some(code) = code {
-            out.push(format!("        Cobol.ends({});", if is_kept { "code" } else { &code }));
+        if is_kept {
+            out.push("        Cobol.ends(code);".into());
+        } else if let Some(code) = code {
+            out.push(format!("        Cobol.ends({code});"));
         }
         catch_failure(out, start);
     }

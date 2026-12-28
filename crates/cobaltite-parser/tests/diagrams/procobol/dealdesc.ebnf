@@ -1,0 +1,5 @@
+id: dealdesc
+page: GUID-05D7D02D-148B-4524-BC04-8BC07368FB13 DEALLOCATE DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL DEALLOCATE DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } END-EXEC

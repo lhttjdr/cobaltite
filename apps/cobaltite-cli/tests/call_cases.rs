@@ -2,7 +2,7 @@
 //! which are right, each a program in `call_cases.txt` with the page it rests on. `run`, the compiled program and Java have to
 //! show the same, end with the same status of the process, and tell the same where the run stops.
 //!
-//! A case starts with `=== <id> <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program which ended
+//! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet) or `wrong` (a known defect,
 //! `defect` in the table: not run here; who corrects it writes `yes`).
 
@@ -92,7 +92,8 @@ fn call_cases() {
         c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
         c
     };
-    // The runtime of Java is the same for all: it is compiled once, from the first case which writes files.
+    // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
+    // that case has no use for, as CobolSort, is compiled with the case which has it.
     let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
     let with_files = cases.iter().find(|c| c.java == "yes" && c.source.contains("file-control")).expect("a case with files");
     let folder = runtime.join("j");
@@ -131,7 +132,7 @@ fn call_cases() {
             if made.status.success() != (case.java == "yes") {
                 wrong.push(format!("java, which is {} in the case: {}", case.java, shown(&made)));
             } else if made.status.success() {
-                let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !is_runtime(n)).collect();
+                let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !folder.join(n).with_extension("class").exists()).collect();
                 let made = javac(&java, Some(&folder), &files);
                 let ran = if made.status.success() {
                     let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();

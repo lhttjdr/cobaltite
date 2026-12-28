@@ -1,0 +1,5 @@
+id: lobcop
+page: GUID-6CE19A44-9DAD-464F-AAA9-EDD760847F77 LOB COPY
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB COPY :amt FROM :src [ AT :src_offset ] TO :dst [ AT :dst_offset ] END-EXEC

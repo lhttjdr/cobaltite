@@ -19,7 +19,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::size_of;
 use crate::nest::Program;
-use crate::numbers::{field_type, Num, Type, ADDITIVE, PRIMARY, UNARY};
+use crate::numbers::{is_scaled, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
 use crate::statements::Reach;
@@ -633,37 +633,75 @@ impl<'a> Translator<'a> {
     /// the program which called gets after GIVING of its CALL or in its RETURN-CODE, and the
     /// system if this program runs first (HRLHLHPDF804, HRLHLHPDF907). EXIT PROGRAM goes on
     /// in a program which was not called.
-    pub fn give_back(&mut self, s: &Rc<Tree>, is_goback: bool) -> Result<Reach> {
+    pub fn give_back(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let (is_exit, is_stop) = (s.is_node_named("exitStatement"), s.is_node_named("stopStatement"));
         let ends = self.ends.get(&key(&position(s)));
         let given = ends.into_iter().flatten().find_map(|e| match e {
-            End::Leave { given: Some(g), .. } => Some(g.clone()),
+            End::Leave { given: Some(g), .. } | End::Stop { given: Some(g) } => Some(g.clone()),
             _ => None,
         });
         let Some(given) = given else { return unsupported(s) };
-        if !is_goback && !self.is_called() {
+        if self.goes_on(s) {
             return Ok(Reach::Yes);
+        }
+        // [MF] The records at the addresses in the pointers which the operand dereferences.
+        for o in self.operations(s) {
+            if let Operation::Point { to, at } = o {
+                if to.iter().any(|t| self.based_at(t).is_some()) {
+                    self.point(to, at)?;
+                }
+            }
+        }
+        // What the IR asks before it takes the item: whether the status of the run can be of its usage, and a length
+        // which is only known now. Each has its text in the operations, in this order.
+        let mut texts = self.operations(s).into_iter().filter_map(|o| if let Operation::Fail(text) = o { Some(text.clone()) } else { None });
+        let conditions: Vec<ir::Condition> = self.ends.get(&key(&position(s))).into_iter().flatten().filter_map(|e| if let End::Branch { condition, .. } = e { Some(condition.clone()) } else { None }).collect();
+        for condition in conditions.iter().filter(|c| !matches!(c, ir::Condition::Called)) {
+            let Some(text) = texts.next() else { return unsupported(s) };
+            let text = crate::encoded::quoted_text(&text);
+            match condition {
+                ir::Condition::Not(c) if matches!(**c, ir::Condition::Called) => {
+                    if !self.is_called() {
+                        self.method.line(format!("throw new IllegalStateException({text});"));
+                        return Ok(Reach::No);
+                    }
+                }
+                _ => {
+                    let test = self.test(condition, false)?.code;
+                    self.method.line(format!("if ({test}) Cobol.fail({text});"));
+                }
+            }
         }
         let from = self.operations(s).into_iter().find_map(|o| match o {
             Operation::Move { from, .. } => Some(from.clone()),
             _ => None,
         });
         let address = self.operations(s).into_iter().find_map(|o| match o {
-            Operation::Point { at, .. } => Some(at.clone()),
+            Operation::Point { to, at } if to.iter().all(|t| self.based_at(t).is_none()) => Some(at.clone()),
             _ => None,
         });
-        let value = match from {
+        // And whether it is an int in Java already.
+        let (value, is_int) = match from {
             // GIVING ADDRESS OF: the area has the address, if it fits.
             None if address.is_some() => {
                 let value = self.pointer_value(address.as_ref().expect("it is there"))?;
                 match given.size < 8 {
-                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)),
-                    false => value,
+                    true => (format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)), true),
+                    false => (value, false),
                 }
             }
             Some(Operand::Number(n, _)) => match n.to_integer() {
-                Some(n) => format!("{n}L"),
+                Some(n) => (format!("{n}L"), false),
                 None => return unsupported(s),
             },
+            // The address in an item of USAGE POINTER.
+            Some(Operand::Item(p)) if matches!(*given.kind, Kind::Pointer(_)) => {
+                let value = self.pointer_value(&Address::In(Place { kind: given.kind.clone(), ..p.clone() }))?;
+                match given.size < 8 {
+                    true => (format!("(int) ({value})"), true),
+                    false => (value, false),
+                }
+            }
             Some(Operand::Item(p)) => {
                 // The item has the bytes of the area.
                 let item = Place { kind: given.kind.clone(), ..p.clone() };
@@ -671,30 +709,37 @@ impl<'a> Translator<'a> {
                     true => Some(self.number(&ir::Expression::Item(item.clone()))?),
                     false => None,
                 };
-                match (v, item.size) {
+                // Not that of `item`, which with reference modification is the size of the whole item.
+                match (v, given.size) {
                     // An int becomes a long as it is.
-                    (Some(v), _) if v.kind == Type::Int || v.kind == Type::Long && item.size == 8 => v.code,
-                    (Some(v), 4) if v.kind == Type::Long => format!("(int) {}", v.at(UNARY)),
+                    (Some(v), _) if v.kind == Type::Int || v.kind == Type::Long && given.size == 8 => (v.code, v.kind == Type::Int),
+                    (Some(v), 4) if v.kind == Type::Long => (format!("(int) {}", v.at(UNARY)), true),
                     // Others by their bytes, as COMP-5 of the size of the area would have them.
                     _ => {
                         let bytes = self.bytes_of(&p)?.full;
                         let little = self.ir.rules.is_little_endian;
-                        match item.size {
-                            4 => format!("(int) Cobol.pointerOf({bytes}, {little})"),
-                            _ => format!("Cobol.pointerOf({bytes}, {little})"),
+                        match given.size {
+                            4 => (format!("(int) Cobol.pointerOf({bytes}, {little})"), true),
+                            _ => (format!("Cobol.pointerOf({bytes}, {little})"), false),
                         }
                     }
                 }
             }
             _ => return self.no("GIVING of an address"),
         };
+        if is_stop {
+            // The system gets the low 4 bytes of the area, whichever program ends the run.
+            let value = if is_int { value } else { format!("(int) ({value})") };
+            self.method.line(format!("throw new Cobol.StopRun({value});"));
+            return Ok(Reach::No);
+        }
         self.method.line(format!("givenArea = {value};"));
         self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
         // What it is, for the message when the item after RETURNING of the CALL does not have its type and usage.
         self.method.line(format!("givenName = {};", crate::encoded::quoted_text(&given.name)));
         self.method.line("isGiven = true;");
         if self.is_called() {
-            if !is_goback {
+            if is_exit {
                 self.close_on_exit();
             }
             return Ok(self.go_back());
@@ -1229,12 +1274,12 @@ impl<'a> Translator<'a> {
             // What the program can give back, by the type and usage of the area.
             let Ok((_, number)) = cobaltite_ir::system_area(to.ir) else { return self.no(format!("the system area of {name}")) };
             let comp_5 = area_kind(&Kind::Number(number), little);
-            let mut kinds: Vec<(String, Option<Place>)> = vec![(comp_5.clone(), None)];
+            let mut kinds = vec![comp_5.clone()];
             for b in &to.ir.blocks {
                 if let End::Leave { given: Some(g), .. } = &b.end {
                     let kind = area_kind(&g.kind, little);
-                    if !kinds.iter().any(|k| k.0 == kind) {
-                        kinds.push((kind, Some(g.clone())));
+                    if !kinds.contains(&kind) {
+                        kinds.push(kind);
                     }
                 }
             }
@@ -1242,7 +1287,7 @@ impl<'a> Translator<'a> {
             // GIVING of the CALL names an item of that type and usage (HRLHLHPDF804).
             if let Some(Returning::Item(a)) = call.returning {
                 let wanted = area_kind(&a.kind, little);
-                if kinds.len() > 1 || kinds[0].0 != wanted {
+                if kinds.len() > 1 || kinds[0] != wanted {
                     // The message names what was given back, RETURN-CODE or the item after GIVING, as the
                     // interpreter's `not_of_type` does (T0312): `areaName` of the program tells which.
                     let text = match gives {
@@ -1258,26 +1303,15 @@ impl<'a> Translator<'a> {
                 }
             }
             // RETURN-CODE gets it as a MOVE of what was given.
-            let mut area_code = area.clone();
-            if call.returning.is_none() && self.world.uses_return_code && kinds.len() > 1 {
-                let mut cases = Vec::new();
-                for (kind, g) in kinds.iter().skip(1) {
-                    let g = g.as_ref().expect("an item which was given");
-                    let n = number_of(g).filter(|n| n.scale == 0 && field_type(n, g.size, false).is_some_and(|t| t.0 != Type::Big));
-                    if kind == &comp_5 {
-                        continue;
-                    }
-                    let Some(n) = n else {
-                        return self.no(format!("RETURN-CODE from what {name} gives back, {}, which is not an integer", g.name));
-                    };
-                    let bytes = format!("Cobol.pointerBytes({}, {size}, {little}, \"\")", if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() });
-                    let value = crate::stored::decoded(&n, g.size, g.size <= 4, &bytes).expect("an integer");
-                    cases.push(format!("case \"{kind}\" -> (long) {value};"));
-                }
-                if !cases.is_empty() {
+            let (mut area_code, mut limit) = (area.clone(), half);
+            if call.returning.is_none() && self.world.uses_return_code && gives {
+                let bytes = format!("Cobol.pointerBytes({}, {size}, {little}, \"\")", if size < 8 { format!("({area} & 0xFFFFFFFFL)") } else { area.clone() });
+                if let Some((on, cases)) = self.moves_of_given(id, &comp_5, &object, &bytes)? {
                     let code = self.method.names.add("code");
-                    self.method.line(format!("long {code} = switch ({kind_of_area}) {{\n    {}\n    default -> {area};\n}};", cases.join("\n    ")));
+                    self.method.line(format!("long {code} = switch ({on}) {{\n    {}\n    default -> {area};\n}};", cases.join("\n    ")));
                     area_code = code;
+                    // A number without a sign can be larger than those of the area.
+                    limit = 1 << (8 * size).min(63);
                 }
             }
             let area = area_code;
@@ -1314,7 +1348,7 @@ impl<'a> Translator<'a> {
                 // A MOVE of COMP-5 of its size.
                 None if self.world.uses_return_code => {
                     self.uses_return_code = true;
-                    Some((self.ir.return_code.clone(), Num::new(area, PRIMARY, Type::Long, half, 0, true)))
+                    Some((self.ir.return_code.clone(), Num::new(area, PRIMARY, Type::Long, limit, 0, true)))
                 }
                 _ => None,
             };
@@ -1370,6 +1404,63 @@ impl<'a> Translator<'a> {
             self.start_anew(id);
         }
         Ok(())
+    }
+
+    /// [MF] What a `switch` has to tell apart where RETURN-CODE gets what a program gave back, as a MOVE of it (HRLHLHPDF804),
+    /// and its cases: all but a number which the area has as its value already. `None` if there are only those. A CALL of a name
+    /// in an item can be for any program, so what Java does not move ends the run only where it is given back.
+    fn moves_of_given(&self, id: usize, comp_5: &str, object: &str, bytes: &str) -> Result<Option<(String, Vec<String>)>> {
+        let (little, name) = (self.ir.rules.is_little_endian, self.world.names[id].clone());
+        let mut given: Vec<(String, &Place)> = Vec::new();
+        for b in &self.world.all[id].1.blocks {
+            let End::Leave { given: Some(g), .. } = &b.end else { continue };
+            let kind = area_kind(&g.kind, little);
+            if !given.iter().any(|(k, x)| *k == kind && x.kind == g.kind && x.name == g.name) {
+                given.push((kind, g));
+            }
+        }
+        let is_binary = |n: &cobaltite_runtime::Number| cobaltite_runtime::is_little(n).is_some();
+        let is_value = |kind: &str, g: &Place| kind == comp_5 && number_of(g).is_some_and(|n| n.scale == 0 && n.signed);
+        if given.iter().all(|(kind, g)| is_value(kind, g)) {
+            return Ok(None);
+        }
+        // Items of one type and usage can still be described differently, as PIC 9(4) and PIC S9(2)V99: then by the name too.
+        let differ = |(kind, g): &(String, &Place)| kind == comp_5 && !is_value(kind, g) || given.iter().any(|(k, x)| k == kind && x.kind != g.kind);
+        let by_name = given.iter().any(differ);
+        let mut cases: Vec<(String, String)> = Vec::new();
+        for (kind, g) in &given {
+            if is_value(kind, g) {
+                continue;
+            }
+            let has_large = matches!(&*g.kind, Kind::Number(n) if g.size == 8 && !n.signed && is_binary(n));
+            // As a MOVE has it, without what is after the point.
+            let value = match &*g.kind {
+                Kind::Number(_) if has_large => None,
+                Kind::Number(n) => {
+                    // Of one which has room for more than its PICTURE all its bits, and of one with P the digits.
+                    let repr = if n.repr == Repr::WholeBinary { Repr::Native { is_little: false } } else { n.repr };
+                    let (n, scale) = (crate::numbers::storage(cobaltite_runtime::Number { repr, ..*n }), if is_scaled(n) { n.scale } else { 0 });
+                    let shift = if scale == 0 { String::new() } else { format!(".movePointLeft({scale})") };
+                    crate::stored::decimal(&n, g.size, bytes).map(|code| code + &shift)
+                }
+                Kind::Floating(_) => Format::of(g).and_then(|f| f.decoded(g.size, bytes)).filter(|code| code.starts_with("Cobol.")).map(|code| format!("Cobol.exact({code})")),
+                Kind::Edited(e) if e.is_numeric => Some(format!("Cobol.deEdit({bytes}, {}, {})", crate::texts::quoted(e.symbol_codes().as_bytes()), e.scale())),
+                // Characters are an unsigned integer, and the bytes of an address are taken as characters.
+                Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) => Some(format!("Cobol.number({bytes})")),
+                Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs(..) | Kind::Bits(_) | Kind::Object => None,
+            };
+            let value = value.map(|code| format!("{code}.longValue()"));
+            let text = format!("not supported in Java: RETURN-CODE from what {name} gives back, {}, which has another type or usage", g.name);
+            let code = value.unwrap_or_else(|| format!("throw new IllegalStateException({})", crate::encoded::quoted_text(&text)));
+            let label = if by_name { format!("\"{kind} \" + {}", crate::encoded::quoted_text(&g.name)) } else { format!("\"{kind}\"") };
+            match cases.iter().find(|c| c.0 == label) {
+                Some(c) if c.1 != code => return self.no(format!("RETURN-CODE from what {name} gives back, as there are several items {} with other descriptions", g.name)),
+                Some(_) => {}
+                None => cases.push((label, code)),
+            }
+        }
+        let on = if by_name { format!("{object}.areaKind + \" \" + {object}.areaName") } else { format!("{object}.areaKind") };
+        Ok(Some((on, cases.into_iter().map(|(label, code)| format!("case {label} -> {code};")).collect())))
     }
 
     /// The next call of a program starts with its data as they were at first.
@@ -1992,8 +2083,8 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
             End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
             End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
             End::Leave { or, .. } => or.iter().copied().collect(),
-            End::Stop => Vec::new(),
-            _ => return true,
+            End::Stop { .. } => Vec::new(),
+            End::Altered { .. } | End::Debug { .. } | End::Declare { .. } | End::StopSort { .. } | End::XmlEvent(_) | End::Cics { .. } | End::Dli { .. } => return true,
         };
         work.extend(next.into_iter().map(|to| (to, returned)));
     }

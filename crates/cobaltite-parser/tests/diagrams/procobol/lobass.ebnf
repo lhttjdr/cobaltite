@@ -1,0 +1,5 @@
+id: lobass
+page: GUID-6261A072-0EEF-4B1C-8D94-E0DD11B8DEE8 LOB ASSIGN
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB ASSIGN :src TO :dst END-EXEC

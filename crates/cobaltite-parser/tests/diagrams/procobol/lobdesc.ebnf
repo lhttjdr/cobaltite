@@ -1,0 +1,6 @@
+id: lobdesc
+page: GUID-3FC5A4D6-B62E-4CA4-A60B-EA817240F483 LOB DESCRIBE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB DESCRIBE :src GET attrib [ "," attrib ] ...
+  INTO :hv [ [ INDICATOR ] :hv_ind ] [ "," :hv [ [ INDICATOR ] :hv_ind ] ] ... END-EXEC

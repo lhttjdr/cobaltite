@@ -330,11 +330,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **RETURN-CODE** は、あるプログラムとその中のプログラムで一つのフィールドです。それ以外では、いずれかのプログラムがそれを使う場合、または `GIVING` のない `CALL` が、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムを呼ぶ可能性がある場合（Micro Focus）、各呼び出しの後に引き渡されます。GnuCOBOL の規則では、見出しに `RETURNING` のないプログラムの `CALL ... RETURNING` は、そのフィールドを項目に転記し、呼び出す側のものは変わりません。
 - **Micro Focus のシステム領域：** 見出しに `RETURNING` がなく、`GOBACK` か `EXIT PROGRAM` の後に `GIVING` があるプログラムは、与えた数を `givenArea` に保持し、`systemArea()` はそれを、なければそのプログラムの RETURN-CODE を返します。
   - 呼び出しの後、`GIVING` か `RETURNING` の後の項目がそれを受け取り、なければ呼び出した側の RETURN-CODE が受け取ります。最初に実行されるプログラムはそれを `Cobol.ends` に渡します。
+  - `STOP RUN GIVING` は、その数を持つ `Cobol.StopRun` を投げます。`GIVING` のない `STOP RUN` が RETURN-CODE を持って投げるのと同じです。
   - `COMP-5` の整数はその値として、ほかの項目はそのバイトとして与えます。`givenArea` はそれを領域の大きさの `COMP-5` と同じように持ちます。`GIVING ADDRESS OF` はアドレスを与えます。
   - `givenKind` は、インタプリタと同じ区別で、与えたものの型と用途を示します：`CALL` の `GIVING` の後の項目は同じでなければならず、違えばプログラムは終わり、同じならそのバイトを受け取ります（`calls.rs` の `area_kind`）。
   - `CALL` の `RETURNING` の後の項目がオブジェクト参照なら拒否します。見出しに `RETURNING` があるときも同じです。
   - 見出しに `RETURNING` があるとき、その項目は `CALL` または `INVOKE` の項目の記憶域です（HRLHLHDPF602）。Java は呼び出しの前にそれをプログラムのフィールドまたは領域へコピーし、後で戻します（`calls.rs` の `give_returning` と `take_back`）。プログラムが先に項目を設定するときは、最初のコピーを省きます。添字は呼び出しの前に局所変数に保存します。プログラムから別の名前で項目が見えるときは、パラメータと同じく両方が一つの `Cobol.Area` です（`sharing.rs`）。オブジェクト参照は常にコピーします。同じものが `INVOKE` の `USING` と `RETURNING` の両方の後にあり、メソッドが返すものを設定した後でパラメータを使う可能性があれば拒否します。
-  - RETURN-CODE は与えたものの `MOVE` としてそれを受け取り、整数でないものは拒否します。
+  - RETURN-CODE は与えたものの `MOVE` としてそれを受け取ります。文字や編集数字でも同じです。符号のない 8 バイトの 2 進項目（`RTNCODE-SIZE"8"`）はまだ変換できず、それを与えたところで実行が終わります。
   - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（HHMXCHMIXL19）は拒否します：Micro Focus の `DEFAULTCALLS` はネイティブ COBOL だけのものです（HRCDRHCDIR2M）。
   - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`）は変換しません。`CALL` はインタプリタと同じく、`BY VALUE` か `BY REFERENCE` か、および定数の大きさをプロトタイプから取ります（[Micro Focus の呼び出しプロトタイプ](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` の複写と、`BY VALUE` または `RETURNING` の後の大きさの違う 2 進項目の複写は拒否します。
 - **スイッチ**は `CobolSwitches.on` で、インタプリタで一回の実行のすべてのプログラムが共有するのと同じく、すべてのプログラムが共有します。スイッチを使うプログラムがあるときだけ作られる独立したクラスで、初期値は `cobaltite java --switches` が与えます。ネイティブコードが `compile --switches` の値を持つのと同じです。`SET` で変わります。

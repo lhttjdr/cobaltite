@@ -400,7 +400,7 @@ impl Analysis<'_> {
             for (q, _) in &roles {
                 maybe.extend(self.touched(q).into_iter().filter(|&n| unset[n]));
             }
-            if self.ends_read && matches!(blocks[b].end, End::Leave { .. } | End::Stop) {
+            if self.ends_read && matches!(blocks[b].end, End::Leave { .. } | End::Stop { .. }) {
                 maybe.extend((0..unset.len()).filter(|&n| unset[n]));
             }
             let mut edges: Vec<(usize, Vec<bool>)> = successors(&blocks[b].end).into_iter().map(|n| (n, unset.clone())).collect();
@@ -714,7 +714,7 @@ impl Translator<'_> {
                 }
             }
             // Ends which have places that `end_places` does not list.
-            let is_known = matches!(&b.end, End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } | End::Call { .. } | End::Leave { given: None, .. } | End::Stop);
+            let is_known = matches!(&b.end, End::Jump(_) | End::Branch { .. } | End::Altered { .. } | End::Switch { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } | End::Call { .. } | End::Leave { given: None, .. } | End::Stop { given: None });
             if !is_known {
                 return Some("a statement which is not followed");
             }

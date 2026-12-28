@@ -1,0 +1,6 @@
+id: rollb
+page: GUID-2631F239-8EB0-4F74-9468-88274FDEF977 ROLLBACK
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] ROLLBACK [ WORK ]
+  [ TO [ SAVEPOINT ] savepoint | FORCE "'" ~ text ~ "'" | RELEASE ] END-EXEC

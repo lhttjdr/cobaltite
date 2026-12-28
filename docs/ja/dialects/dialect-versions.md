@@ -38,11 +38,11 @@
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
-- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`cobaltite_rules::STORAGE_CHECKED`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
+- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`releases/*.toml` の `checked`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
   - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:VC-11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（とそれらを表すレベル 16 から 18）（下の表）。
   - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
   - `cobaltite.toml` の `dialect = "MF:VC-2.3-U2"` は `dialect = "mf"` と `syntax = "MF:VC-2.3-U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
-  - わかっているバージョンでの違いは `Rules::with_syntax` から来ます（Net Express の切り捨ての表や、2.2 Update 1 までは `INTLEVEL"4"` がなければ 2 進項目が 18 桁までであることなど。[根拠](../evidence/micro-focus.md#mf-long-binaries)）。
+  - わかっているバージョンでの違いは `rules/MF.toml` と `rules/MF-run.toml` の `since` にあります（Net Express の切り捨ての表や、2.2 Update 1 までは `INTLEVEL"4"` がなければ 2 進項目が 18 桁までであることなど。[根拠](../evidence/micro-focus.md#mf-long-binaries)）。
   - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。
   - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません（T0425）。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
     - データ項目のホバーは "Offset and length not shown" と理由を表示します。

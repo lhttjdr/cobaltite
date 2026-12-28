@@ -35,7 +35,10 @@ final class Cobol {
     static final class StopRun extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
-        /** What the system gets: the RETURN-CODE of the program which ends the run. */
+        /**
+         * What the system gets: the RETURN-CODE of the program which ends the run, or [MF] what GIVING of its STOP RUN
+         * gives instead (HRLHLHPDFC06).
+         */
         final int code;
         /** The class library ended the run, which does not know the program that called it. */
         private final boolean isOfLibrary;

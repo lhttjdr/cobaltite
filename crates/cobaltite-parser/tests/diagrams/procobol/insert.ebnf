@@ -1,0 +1,8 @@
+id: insert
+page: GUID-90CE24EC-A048-4226-ADB8-DA1B71C07C44 INSERT
+versions: 12.2-26
+note: the picture draws a loop around the brackets of `( column )`; the list has one pair of brackets, as in the example of the page
+---
+EXEC SQL [ AT { db_name | :host_variable } ] [ FOR { :host_integer | integer } ] INSERT INTO
+  { "(" subquery ")" | [ schema ~ "." ~ ] { table | view } [ "@" ~ db_link | PARTITION "(" part_name ")" ] }
+  [ "(" column [ "," column ] ... ")" ] { VALUES "(" expr [ "," expr ] ... ")" | subquery } [ dml_returning_clause ] END-EXEC

@@ -1997,7 +1997,17 @@ A browser with a visible window gets what a headless one and curl do not: www.ib
 - `ASSIGN` to a word which is not declared: "the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item" (Dynamic Filename Assignment, eci1743705375553 of 9.0). What an item without a value does is not told.
 - OpenESQL, a number into `PIC X`: not settled. The data type mappings (uie1742952528511 of 11.0 and 12.0, awq1743705314014 of 9.0) give only numeric host variables for numbers. COBSQ0135 (bqn1742951931192), which calls `PIC X(n)` against SMALLINT a mismatch, is of the SQL Option for XDB; "Data Type Mapping" (btr1742952556449), which allows `PIC X(nn)`, is of the Database Connectors for Db2.
 - `lixmlrpl.cpy`: Google has only lists of files which name it, no text.
-- Visual COBOL and Enterprise Developer 13.0 are on docs.rocketsoftware.com (published 2026-10-31 to 2026-11-10). Five pages of it are here.
+- Visual COBOL and Enterprise Developer 13.0 are on docs.rocketsoftware.com (published 2026-10-31 to 2026-11-10), closed to anonymous automated reading. Five pages of it are here, and none of them shows a change of the COBOL language or of a directive:
+  - What's New in 13.0 (`whats_new_in_13.0`) names one area only, "Enterprise Server". That of 12.0 (xjg1762251187972) names "COBOL Language" and "Compiler Directives" among others.
+  - Significant Changes (yxh1768308603529) has one point for 13.0: `rebuild` checks the free space for an indexed file with a side file (`IDXFORMAT` 4 and 12). The page of 12.0 has it too, marked as added by Patch Update 1 (chr1742951235560).
+  - "Compiler Directives" (zxd1742951247629), with `DISPLAY-PICU` as new and `AMODE"64"`, has the same text in 11.0, 12.0 and 13.0, so "in this release" there is not 13.0.
+  - Copybook search order (ppe1742952220123) and the file control entry (rdi1742952335634, book of messages) say the same as in 12.0. The first does not name `COPYDIR`, in 12.0 or in 13.0.
+  - Not read, so not known: the reserved words table, the list and the pages of directives, `LANGLEVEL`, the Language Reference and the Cumulative Changes of 13.0.
+  - Asked on 2026-12-29: `docs.rocketsoftware.com/r/<book>/en-us` answers a fetch tool with 401 for `visualcoboldevhub_ug_130`, `visualcoboleclwin_ug_130`, `visualcobolvs_ug_130`, `enterprisedevelopereclwin_ug_130`, `vcedmessages_rg_130` and `cobolserverux_ug_130`, and gives the text of `visualcoboleclwin_ug_120`; curl gets the shell of the viewer. The robots.txt of the site disallows `/api/khub/maps`, where the text comes from. Its sitemaps list no book of 13.0.
+  - `docs-be.rocketsoftware.com/api/bundle/<book>/toc`: 404 for nine names ending in 130; the PDFs `visualcobol_rn12_130_pdf` and `enterprisedeveloper_rn8_130_pdf`: 404.
+  - www.amc.rocketsoftware.co.jp (`VC130`, `ED130`): no connection, for `VC110` neither. The Wayback Machine: no capture of the Development Hub, Visual Studio and messages books; for the others it was offline.
+  - WebSearch in English and Japanese ("Visual COBOL 13.0", "Cumulative Changes" 13.0, "13.0J 新機能"): nothing about 13.0. No browser was at hand, so Google, Bing and Yahoo! JAPAN were not asked.
+- `COPYDIR` (nge1742953117033, 11.0 and 12.0, the same text; not in the contents of 10.0): one directory each, more than one adds up, "with the list of COPYDIR directories being searched first", before `COPYPATH`; `$SET`: any; default `NOCOPYDIR`, an empty list.
 
 **What the English Language Reference of Enterprise COBOL 6.5 adds** (SC27-8713-04, 5 October 2026; compared sentence by sentence with 6.4):
 

@@ -1,0 +1,6 @@
+id: lobread
+page: GUID-23811CC0-5777-4B79-86DD-68BB26EF8426 LOB READ
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB READ :amt FROM :src [ AT :src_offset ]
+  INTO :buffer [ WITH LENGTH :buflen ] END-EXEC

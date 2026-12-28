@@ -172,6 +172,11 @@ impl Editing {
         self.scale.max(0) as u32
     }
 
+    /// The scale of the number: that of `decimals`, and negative with P at the end of the picture.
+    pub fn scale(&self) -> i32 {
+        self.scale
+    }
+
     /// As [`Number::put`](crate::Number::put), for a numeric-edited item.
     pub fn put(&self, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool) -> bool {
         let value = number.digits(self.scale, rounded);

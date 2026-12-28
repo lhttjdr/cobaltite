@@ -8,6 +8,10 @@ All diagrams of all dialects, with their pages, versions, specs and what strict 
 [docs/dialects/syntax-diagrams.md](../../../../docs/dialects/syntax-diagrams.md) (and its Chinese and Japanese copies), which the test
 `syntax_diagram_overview_is_current` makes from the lists and specs: `COBALTITE_WRITE_OVERVIEW=1` writes it again.
 
+`procobol/` has the diagrams of the embedded SQL statements in appendix E of the Pro*COBOL Programmer's Guide (12.2 to 26;
+CONNECT, which is text from 20 on, as drawn in 12.2 to 19 and as written after). They are read only for the forms of each
+statement (`every_form` in `cobaltite-rules`, design/README.md, "Forms"); the grammar is not checked with them yet.
+
 ## Name
 
 `mf/<id>.ebnf`, where `<id>` is the name of the image in Enterprise Developer 11.0 without

@@ -4,7 +4,7 @@
 
 本文是英文版 [`docs/ai/graph-export/units.md`](../../../ai/graph-export/units.md) 的翻译，以英文版为准。
 
-属于 [图导出：控制流与数据流的 JSON lines（格式 20）](README.md)。相关：[文档目录](../../README.md#文档目录)
+属于 [图导出：控制流与数据流的 JSON lines（格式 21）](README.md)。相关：[文档目录](../../README.md#文档目录)
 
 ## 单元、键与清单
 
@@ -22,7 +22,7 @@
 - [MF] 类带有 WITH DATA 时（HRLHLHOOXT02），为找到那个类（以及它自己以 WITH DATA 取得数据的类）而解析的程序及其 copybook 的字节，以及项目中哪些程序含有类、各自的设置和类的名称：此时 `read.variables` 含有 `CLASS-SOURCES=<哈希>`，它不是变量。所以那个类被修改时，或者有类新增、删除或改名时，带 WITH DATA 的单元会重新分析；
 - 该单元预处理的问题（若有）：此时 `read.variables` 含有 `PREPROCESSING-PROBLEMS=<哈希>`，它不是变量。所以问题改变时键也随之改变。清单和 `export`、`find` 的索引保存相同的哈希；
 - cobaltite 的版本和其可执行文件的哈希；
-- 格式的版本；
+- 格式的版本。行中出现新的形状或新的值时它才增加，结果被更正时不增加：那时可执行文件的哈希已使每个键改变。因此保存单元的读取方应比较 `key`，而不是 `format`；
 - 因另一单元有同一 id 的程序而 id 带 `@<unit>` 的那些程序的名字（[程序的名字](README.md#程序的名字)）；没有这种程序的单元，键与以前相同。
 
 这与导出索引缓存（`apps/cobaltite-cli/src/index_cache.rs`）的键相同，另加格式版本。上层先用底层清单里保存的 `read` 输入算出每个单元的键：键与底层相同的单元不解析、不重写，links 用底层清单里的摘要。copybook 改了，所有 COPY 它的单元的键都会变。
@@ -42,7 +42,7 @@
 所以修改 `cobol.dir` 或规则文件，下一个读入的文件就能看到。`crates/cobaltite-project/tests/settings_cache.rs` 对 400 个 Micro Focus 文件打印使用和不使用此缓存的耗时。
 
 程序的接口摘要是 links 所依赖的内容：
-- 入口及其 USING；
+- 入口及其 USING 和 RETURNING；
 - 它发出的 CALL 及实参；
 - 它的文件及外部名；
 - 它的表；

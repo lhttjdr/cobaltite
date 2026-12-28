@@ -330,11 +330,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 - **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。
   - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `Cobol.ends`。
+  - `STOP RUN GIVING` 抛出带有该数的 `Cobol.StopRun`，与不带它的 `STOP RUN` 带着 RETURN-CODE 抛出一样。
   - `COMP-5` 的整数按其值给出；其他数据项按其字节给出，`givenArea` 像该区大小的 `COMP-5` 那样保存这些字节；`GIVING ADDRESS OF` 给出地址。
   - `givenKind` 按解释器的区分方式说明所给内容的类型和用法：`CALL` 的 `GIVING` 后的数据项必须与之相同，否则程序结束，相同时得到这些字节（`calls.rs` 中的 `area_kind`）。
   - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此。
   - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
-  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
+  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，字符和编辑数字也是如此。8 字节的无符号二进制数据项（`RTNCODE-SIZE"8"`）尚未翻译，运行在给出它的地方结束。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
   - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本，以及 `BY VALUE` 或 `RETURNING` 之后大小不同的二进制数据项的副本被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。

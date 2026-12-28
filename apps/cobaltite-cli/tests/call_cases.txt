@@ -172,6 +172,36 @@ stop run.
 end program S.
 --- out
 S
+=== calls-009 rc-stop-giving: STOP RUN GIVING 3 after MOVE 5 TO RETURN-CODE (HRLHLHPDFC06)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 5 to return-code
+stop run giving 3.
+end program M.
+--- out
+=== calls-010 rc-stop-returning-item: STOP RUN RETURNING item in a called program (HRLHLHPDFC06)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code
+call "S"
+display "no"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 y pic s9(9) comp-5 value 6.
+procedure division.
+stop run returning y.
+end program S.
+--- out
 === calls-011 rc-large: GOBACK GIVING 70000: RETURN-CODE has 4 bytes (HRLHLHPDF907)
 --- status 0 dialect MF compiled yes java yes
 identification division.
@@ -4925,3 +4955,483 @@ end program M.
 a
 E
 on
+=== calls-346 sg-giving-first-names-none: STOP RUN in a called program with a RETURN-CODE; the first program names none and has GIVING on the CALL (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic 9 value 1.
+procedure division.
+if a = 1 move 4 to return-code stop run end-if goback giving 5.
+end program S.
+--- out
+=== calls-347 sg-returning-header: The same with RETURNING in the header of the called program (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" returning x. goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 1 to r move 4 to return-code stop run.
+end program S.
+--- out
+=== calls-348 sg-returning-ibm: The same with RETURNING in the header, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 485)
+--- status 4 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" returning x. goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 r pic s9(9) comp-5.
+procedure division returning r.
+move 1 to r move 4 to return-code stop run.
+end program S.
+--- out
+=== calls-349 sg-returning-gc: The same with RETURNING of the CALL only, GC (measured: cobc 3.2)
+--- status 4 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" returning x. goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program S.
+--- out
+=== calls-351 sg-stop-giving-no-names: STOP RUN GIVING 5 in a called program; no program names RETURN-CODE (HRLHLHPDFC06)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+stop run giving 5.
+end program S.
+--- out
+=== calls-352 sg-stop-giving-under-giving: STOP RUN GIVING 5 in a called program, GIVING on the CALL: the item gets nothing, the system 5 (HRLHLHPDFC06)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display "no" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+stop run giving 5.
+end program S.
+--- out
+=== calls-353 sg-item-other-text: CALL of a name in an item, beside a program which gives characters to another CALL with GIVING (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+01 r pic x(4).
+procedure division.
+move "A" to n call n call "B" giving r display r goback.
+end program M.
+identification division.
+program-id. A.
+data division.
+procedure division.
+display "in A" goback.
+end program A.
+identification division.
+program-id. B.
+data division.
+working-storage section.
+01 t pic x(4) value 'wxyz'.
+procedure division.
+goback giving t.
+end program B.
+--- out
+in A
+wxyz
+=== calls-354 sg-item-other-uncalled: CALL of a name in an item, beside a program which would give characters and is not called (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+move "A" to n call n display "x" goback.
+end program M.
+identification division.
+program-id. A.
+data division.
+procedure division.
+display "in A" goback.
+end program A.
+identification division.
+program-id. B.
+data division.
+working-storage section.
+01 t pic x(4) value 'wxyz'.
+procedure division.
+goback giving t.
+end program B.
+--- out
+in A
+x
+=== calls-355 sg-two-displays: One program gives items of USAGE DISPLAY with other PICTUREs to a CALL without GIVING (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic 9(4) value 1234.
+01 b pic s99v99 value -12.34.
+01 k pic 9 value 0.
+procedure division.
+add 1 to k if k = 1 goback giving a else goback giving b end-if.
+end program S.
+--- out
++000001234
+-000000012
+=== calls-356 sg-comp5-scaled: A CALL without GIVING gets COMP-5 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic s9(5)v99 comp-5 value 12.34.
+procedure division.
+goback giving a.
+end program S.
+--- out
++000000012
+=== calls-357 sg-comp3-scaled: A CALL without GIVING gets COMP-3 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic s9(5)v99 comp-3 value -12.34.
+procedure division.
+goback giving a.
+end program S.
+--- out
+-000000012
+=== calls-358 sg-declarative: STOP RUN in a declarative of a called program (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S". goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x.
+procedure division.
+declaratives.
+derr section.
+    use after standard error procedure on f.
+derr1.
+    move 4 to return-code stop run.
+end declaratives.
+main1 section.
+m1.
+    open input f display "no" goback.
+end program S.
+--- out
+=== calls-359 sg-declarative-ibm: STOP RUN in a declarative of a called program, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 485)
+--- status 4 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S". goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x.
+procedure division.
+declaratives.
+derr section.
+    use after standard error procedure on f.
+derr1.
+    move 4 to return-code stop run.
+end declaratives.
+main1 section.
+m1.
+    open input f display "no" goback.
+end program S.
+--- out
+=== calls-360 sg-declarative-gc: STOP RUN in a declarative of a called program, GC (measured: cobc 3.2)
+--- status 4 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S". goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x.
+procedure division.
+declaratives.
+derr section.
+    use after standard error procedure on f.
+derr1.
+    move 4 to return-code stop run.
+end declaratives.
+main1 section.
+m1.
+    open input f display "no" goback.
+end program S.
+--- out
+=== calls-361 sg-sort-input: STOP RUN in the INPUT PROCEDURE of a SORT of a called program (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "s.dat".
+data division.
+file section.
+sd f.
+01 fr pic x.
+procedure division.
+a.
+sort f ascending key fr input procedure i output procedure o.
+display "no" goback.
+i.
+move 4 to return-code stop run.
+o.
+display "no".
+end program S.
+--- out
+=== calls-362 sg-after-entry: STOP RUN after ENTRY, called by that name (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" call "E" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+a. goback.
+b. entry "E" move 4 to return-code stop run.
+end program S.
+--- out
+=== calls-363 sg-recursive: STOP RUN in the third call of a recursive program (HRLHLHPDFC06)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+local-storage section.
+01 l pic 9.
+procedure division.
+add 1 to k if k < 3 call "R" end-if add k to return-code stop run.
+end program R.
+--- out
+=== calls-364 sg-contained: STOP RUN in a contained program with a RETURN-CODE (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program S.
+end program M.
+--- out
+=== calls-365 sg-contained-giving: The same with GIVING on the CALL (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x goback.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program S.
+end program M.
+--- out
+=== calls-366 sg-pointer-giving: GOBACK GIVING of a program called through a procedure pointer (HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pp procedure-pointer.
+procedure division.
+set pp to entry "S" call pp goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
+=== calls-367 sg-entry-item-giving: GOBACK GIVING after ENTRY, called by the name in an item (HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+call "S" move "E" to n call n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+a. goback.
+b. entry "E" goback giving 6.
+end program S.
+--- out
+=== calls-368 sg-rtncode-size-8: STOP RUN in a called program with RTNCODE-SIZE"8" and 4294967301: the system gets the low 4 bytes (HRCDRHCDIR5S HRLHLHPDFC06)
+--- status 5 dialect MF compiled yes java yes
+$set rtncode-size"8"
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4294967301 to return-code stop run.
+end program S.
+--- out
+=== calls-369 sg-giving-open-file: STOP RUN in a called program, GIVING on the CALL and an open file of the first program, which names no RETURN-CODE (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "o.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+open output f call "S" giving x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 a pic 9 value 1.
+procedure division.
+if a = 1 move 4 to return-code stop run end-if goback giving 5.
+end program S.
+--- out

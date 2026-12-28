@@ -503,3 +503,33 @@ run の終了コードは戻りコードなので、1、2、3 が戻りコード
 - `options`：値の指定も既定値もないオプションの `value` は `null` です。`source`：`default`、`file`（`file` と `line` が付く）、`project`、`command-line`、`cobsql`。`by_mode`：値が MODE によるときの MODE の値で、`source` は MODE の出どころです。`unspecified`：値についてページどうしが食い違うとき、実行時に当たる点で、`USQ080` などです。このとき `value` は `null` です。
 - `files`：指定したソース。`--project` を使わないときは、Pro\*COBOL の場合だけ入ります。`inline`：ソースの `EXEC ORACLE OPTION` で、`position` の書き方はほかの文書と同じです。
 - `exit`：解析できないソースがあれば 1 で、`inline` に欠けがあるかもしれません。それ以外は 0 です。
+
+### rules --why の文書
+
+`cobaltite rules --why run.quote --json`（[自分の規則ファイル](rule-files.md#値の出どころ)）：
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "release": "MF:VC-2.3-U2-OURS",
+  "storage_checked": null,
+  "why": [
+    {
+      "key": "run.quote",
+      "value": "\"apostrophe\"",
+      "evidence": null,
+      "from": [
+        { "value": "\"apostrophe\"", "file": "/work/our.toml", "line": 12, "since": "VC-2.3-U2-OURS", "comment": "Our handbook, page 7." },
+        { "value": "\"quotation-mark\"", "file": "MF-run", "line": 247, "since": null, "comment": "" }
+      ]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `release`：値がどのリリースのものか。規則ファイルが加えたリリースなら、そのファイルの名前です。
+- `storage_checked`：そのリリースの記憶域のページを読んだかどうか。キーが `storage` の外のとき、またはバージョンがないときは `null` です。
+- `why`：規則なら一つ、節ならその規則ごとに一つ。値のない規則の `value` は `null` です。`from`：それぞれのファイルの内容で、使われるものが先頭です。`since` はどのリリースからか、`comment` はファイルの中で値に添えられた注釈です。
+- 指令では `key` の代わりに `directive` があり、`from` には `file`、`line`、`page`、`has`（ファイルに記述がなければ `null`）、`missing`（そのリリースにない理由）、`values` が入ります。そのリリースにあるかどうかをどのページも述べていないときは、`has` が `null`、`untold` が述べられていない内容、`point` がそれを決めるコードになり（[マニュアルに定めのない動作](../unspecified-behaviour.md)）、それ以外では両方とも `null` です。`values` のそれぞれには `value` と、同じ `has`、`missing`、`untold`、`point` があります。
