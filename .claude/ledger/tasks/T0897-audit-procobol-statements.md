@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: review
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -153,3 +153,20 @@ T0897 (3583ca8c4): RETURN. This was read only, nothing was run. Three of the fiv
   - The list `design/open-forms/procobol-statements.txt` (T0889, 446 lines) is not tied to these rows yet.
 - `.why` texts C1, DB7, RELEASE, MODE and MAX (PST062, 063, 123, 142, 044, 048) would match any message with that word; name words only the right refusal has.
 - Doubt: PST008 uses E1 as a data name and as a paragraph. Rename the paragraph so that the Java refusal is tested alone.
+
+## Review 2 (PASS)
+
+T0897 second look (af74bfc4d): PASS. Read only; the test counts are the author's.
+
+**Points of review 1:** 1, 2, 4 and 5 are met. PST102/108 have -2146/-2145, PST105 uses REF DATA, and the new sources carry their rows (Enterprise COBOL 6.4 p. 320 is the BY REFERENCE page). Point 3 is met in part: PST084/096 are split and the local search is recorded, but the web was not searched (the entry says so), and ORA-01008/01006 were measured for EXECUTE IMMEDIATE of PL/SQL, not for this EXECUTE USING. No block: the refusal is already on main.
+
+**New rows:** right by their pages (Error Messages 19, 154-2, 154-3, 154-7; 10.2, 58-6, 58-7; guide 10.2 and 19). PST072 as `refused` is right: 19, E.14 closes the cursor, and no page we hold says what the FETCH gives (USQ077).
+
+**What it breaks:** nothing found. No product code changed, the merge of main lost no test of `oracle.rs`, and 129 rows = 89 + 25 + 13 + 2. The 116 database rows were not rerun as a whole after PST072 changed; the batch test covers that.
+
+**May follow (for the tasks, not this commit)**
+- PST084/096: web search, measure an INSERT with too few and too many binds, and register the point. It is a plain "not supported" text without a USQ code, so no policy level applies.
+- Defect 14 also touches USQ027: inventory, `docs/unspecified-behaviour.md`, `sql/cases.rs:3686`.
+- Defects 15 to 18 also change the "What is refused, as the manuals do not tell it" list in `docs/using/input/sql.md` (en, zh, ja). The task file names `sql.md` only for 14.
+- PST113 (defect 17): COUNT = 0 is accepted today, so correcting it gives existing programs -2148. The report and the guide must say so.
+- Task file: defects 1 and 13 still cite 12-9 and 2-2/3-10; take the pages from the table.

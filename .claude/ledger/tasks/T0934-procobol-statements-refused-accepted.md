@@ -29,3 +29,5 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 ## Also here, from the review of T0897
 
 PST105 INTO DESCRIPTOR with RETURNING refused (14; docs/using/input/sql.md:606 and 683 give the wrong reason), and errors with an SQL-021xx number refused as unknown or accepted in silence (15 to 18, PST102, 108, 113).
+
+From its second review: PST084 and PST096 (too few or too many host variables with EXECUTE USING): web search, measure an INSERT, register the point. Defect 14 also touches USQ027 (inventory, unspecified-behaviour.md, sql/cases.rs:3686); 15 to 18 the list of refusals in docs/using/input/sql.md (en, zh, ja). PST113: COUNT = 0 then gives existing programs -2148: say so in the guide.
