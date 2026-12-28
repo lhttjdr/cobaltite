@@ -26,3 +26,5 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 ## Result
 
 ## Notes for others
+
+- 2026-12-29 (manual-researcher): cases ready in `design/cases/mf-library-files.tsv` (64, 15 unsettled), page `design/mf-library-files.md`, evidence `#mf-library-files`; commit 8cc73e68c in `t0997-mf-research`. CBL_GET_CURRENT_DIR is included. To decide: an existing target of COPY and RENAME, the status of failures (only 9/37 is told), CBL_CHANGE_DIR against the folder rules of run.

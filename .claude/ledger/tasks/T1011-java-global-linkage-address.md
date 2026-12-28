@@ -2,7 +2,7 @@
 id: T1011
 title: Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS
 short: Java：GLOBAL 连接项与 SET ADDRESS 出错
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3

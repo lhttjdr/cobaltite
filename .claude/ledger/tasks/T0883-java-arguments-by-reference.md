@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: running
+state: review
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high

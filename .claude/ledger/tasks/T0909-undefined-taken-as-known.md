@@ -2,7 +2,7 @@
 id: T0909
 title: Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file
 short: 手册说未定义却给了值
-state: review
+state: running
 commits: [d01eac4a6, 7bbbf22be, 685eb6b99, d876ccd1f, c50e306e1, 99ca27a8b]
 worktree: ../koopa-rs-t0909-undefined
 branch: t0909-undefined
@@ -220,3 +220,35 @@ FOR cases.md
 - An answer with `rows` and a negative `sqlcode` counts its rows (the rule of T0911); `row-count` in the answer goes before it.
 - `before_error` (T0911) and `stopped_at` (here) are one feature: the one of this branch stays unless T0911's does more; the author of the branch merged second removes the other.
 - CREATE TABLE ... AS SELECT with a database: refused at every level, as the README settles the value and our client cannot get it.
+
+## Review 3 (RETURN)
+
+T0909 follow-up (uncommitted diff on 99ca27a8b), by reading only. I compiled and ran nothing.
+**Verdict: RETURN for one point in the guide.** I found no bug in the code; the five points are met.
+
+**Must-fix**
+1. The effect of UPL002 after NO_DATA_FOUND from a subscript is not in the guide. The files are docs/using/input/interpreters.md:127, docs/zh/...:97 and docs/ja/...:98.
+   - They still say that only "another exception" leaves the INTO variable undefined. Only design/plsql-interpreter.md and PLS-112 tell the new rule.
+   - Input: `FETCH C INTO T(IDX(9))`, or SELECT INTO / EXECUTE IMMEDIATE INTO with such a subscript; the handler of NO_DATA_FOUND then reads the target. The block now ends with UPL002.
+   - Add in en, zh and ja: only a SELECT INTO without a row keeps the values; who is affected, old and new result, what to do; a tested example. Name it under "Affected" too.
+
+**Checked, in order**
+- Five points: met. The refusal for a prepared block has tests at the default and at `unguaranteed`.
+- `no_row` (run.rs:10032, 10547, 11735): set only at the two places without a first row and taken by each `after_into`, so it cannot go stale. The FETCH test would fail with the old code.
+- An answer inside a block: a positive `sqlcode` such as 100 is refused. `-1403` counts as an error, so the target is undefined.
+- Closed cursor with USQ077 accepted: now USQ118, the same in Rust and Java.
+- `rows` / `row-count` with a negative sqlcode: as the PM decided, the same in Rust and Java, tested for SELECT INTO and FETCH.
+- ROWID after an error: the last row before the error, the same order in Rust and Java.
+
+**Minor**
+1. PCR-091 gives as its reason that no row of a table operation caused the error. By `stopped_at`, SELECT INTO host tables from a missing table (ORA-00942), or FETCH of a FOR UPDATE cursor ended by COMMIT, still gives a known count. PM: one rule for both, or state the difference.
+2. docs/using/input/sql.md (en, zh, ja): "Not after an error of ... FETCH ... with host tables" does not name the closed cursor (USQ118).
+3. The same page says releases before 8.1.5 did not update the field after CREATE TABLE ... AS SELECT. `oracle_count` ignores the release and gives `row-count` for all. Say so, or handle it.
+4. `has_rows_before` in variables.rs (FETCH of a cursor variable) has no test with an answer that has `rows` and a negative sqlcode.
+5. CURRENT OF takes the last row after an error, but the first after success: settle in T1028.
+
+**Before the commit**: run the related tests in run, compiled and Java, and both new Oracle tests (`rows_processed_which_the_database_does_not_tell_8_9_usq118`, `rows_before_an_error_with_current_of_5_12_7_6`). They are `#[ignore]`, so a normal run does not show them. After changing the guide, run `docs_contents` and `manual_pages`.
+
+### PM, 2026-12-29
+
+PCR-091 and ORA-00942: the difference is stated (no row processed there, so 0 is known). Releases before 8.1.5: the docs say that the field is given for all releases. With the guide corrected no further review is needed.

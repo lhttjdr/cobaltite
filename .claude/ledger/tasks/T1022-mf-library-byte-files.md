@@ -26,3 +26,5 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 ## Result
 
 ## Notes for others
+
+- 2026-12-29 (manual-researcher): cases ready in `design/cases/mf-library-byte-streams.tsv` (45, 17 unsettled), page `design/mf-library-byte-streams.md`, evidence `#mf-library-byte-streams`; commit 3d366d563 in `t0997-mf-research`. To decide: a read at or over the end of the file (the example of the manual does it for its last block), and access-mode 2 of CBL_CREATE_FILE (page: must be 0; its example passes 2).

@@ -129,3 +129,4 @@ batch	task	first review	cause of each return
 293	T0954	return	second look with T0933
 294	T0884	return	second look, by reading: code right; docs say without limit what is false for a program with RETURNING in its header
 294	T0936	pass	by reading, minor points only
+293	T0909	return	third look, by reading: code right; one new effect (UPL002 after NO_DATA_FOUND from a subscript) not in the guide
