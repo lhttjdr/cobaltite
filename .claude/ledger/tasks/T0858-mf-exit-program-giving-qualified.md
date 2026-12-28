@@ -1,17 +1,21 @@
 ---
 id: T0858
 title: Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse
-state: running
+state: review
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.4
-actual_min: 0
-progress: 50
+actual_min: 23
+progress: 100
 started: 2026-12-29 00:01
 depends: [T0707]
+finished: 2026-12-29 00:24
+commits: [15f75671a]
+updated: 2026-12-29 00:24
+evidence: [HRLHLHPDF907, HRLHLHPDF911IMG, HRLHLHPDF908]
 claims: [Cobol.kg exitStatement and returningPhrase, their tests]
 ---
 
@@ -21,11 +25,24 @@ claims: [Cobol.kg exitStatement and returningPhrase, their tests]
 
 ## Time
 
-- 2026-12-29 00:01 → (open) grammar-engineer
+- 2026-12-29 00:01 → 00:24 grammar-engineer (23 min)
 
 ## Log
 
 - 2026-12-28 22:21 pm: created from the report on T0707 (Java).
 - 2026-12-29 00:03 grammar-engineer: cause: returningPhrase tried `integer` first, whose integerConstant takes any name, so OF, (subscript) and (1:4) stayed unread. HRLHLHPDF907/HRLHLHPDF911IMG: identifier-1, ADDRESS OF identifier-2 or integer-1, same as GOBACK. Fixed the order (also the ACU form without GIVING, and GC, whose cobc 3.2 takes them); tests written, running. Progress by steps of the brief (fix 1/2, tests and golden left).
+- 2026-12-29 00:24 grammar-engineer: pool i-07ff7ea71a070f35c (own folders, removed; machine left up): all green, committed 15f75671a.
+- 2026-12-29 00:24 grammar-engineer: mishap: scratchpad/pool.sh was the same file name as T0862's script. T0862's version replaced mine while mine ran, so I started a second copy of its sync and tests on i-062e733718aeab4a7 (~/src-t0862, ~/t-t0862); I stopped the local side. One cargo test of cobaltite-description also ran in my worktree without the build lock.
 
 ## Result
+
+Commit 15f75671a. EXIT PROGRAM GIVING/RETURNING takes an identifier with qualifiers, subscripts and reference modification, ADDRESS OF an identifier, or an integer; same operands as GOBACK. Also ACU and GC.
+Tests: cargo check (without cobaltite-gui) no warnings; parser, kg, grammars, semantics, interp all green; Java `giv` tests of micro_focus and mf_hostfd 5/5; golden full 510/510, preprocessing 459/459, 0 differ. Not run: the rest of the Java tests, NIST, native.
+Docs: none; no spec or list changed, and the diagram of HRLHLHPDF911IMG was marked supported already.
+Open: see Notes for others.
+
+## Notes for others
+
+- GIVING with reference modification, E(1:4), parses but is refused by run and Java for GOBACK and EXIT PROGRAM alike ("not supported: E(1:4) after GIVING", cobaltite-ir statements.rs give_back). HRLHLHPDF907 allows identifier-1 of the right size: valid code refused.
+- EXIT PROGRAM GIVING ZERO in strict MF is taken as a constant named ZERO, and check says "ZERO is not defined"; before this change too.
+- EXIT PROGRAM GIVING ADDRESS X without OF is accepted at every level, while the picture HRLHLHPDF911IMG of 11.0 underlines OF; not changed.

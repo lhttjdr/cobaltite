@@ -1,7 +1,7 @@
 ---
 id: T0862
 title: OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled
-state: review
+state: running
 worktree: ../koopa-rs-t0862-mcf-event-mhp
 branch: t0862-mcf-event-mhp
 priority: high
@@ -9,7 +9,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.8
 actual_min: 18
-progress: 100
+progress: 90
 depends: [T0608]
 claims: [cobaltite-description opentp1/mcf.rs]
 commits: [c51edc4e6, 99497edf5]
@@ -23,6 +23,7 @@ A run cannot define an MHP for an MCF event (ERREVT3), so a continuation query r
 ## Time
 - 2026-12-29 00:01 → 2026-12-29 00:14 runtime-engineer (13 min)
 - 2026-12-29 00:16 → 2026-12-29 00:21 runtime-engineer (5 min)
+- 2026-12-29 00:23 → (open) runtime-engineer
 
 ## Log
 
