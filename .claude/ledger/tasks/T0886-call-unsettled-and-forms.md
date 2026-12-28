@@ -42,7 +42,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 runtime-engineer: search, second part (paused for the third round of T0885).
   - Books: IBM Enterprise COBOL 3.1 to 6.5: a name twice is allowed and "the last value passed to it by a CALL" is used; ILE 7.3/7.5: "results are unpredictable"; ISO/ANSI 1985, Fujitsu, ACUCOBOL-GT, RM/COBOL (0460), BS2000 forbid it; cobc 3.2 refuses it with every -std. A parameter with REDEFINES: IBM allows it; ANSI X3.23-1985 (fips-21-2 p. 765): two different arguments gave undefined results.
   - RETURN-CODE of a contained program: IBM LR says implicitly GLOBAL in the outermost program (Enterprise 6.5 p. 50, 3.1 p. 29); cobc 3.2 shares it; HRLHLHCLANU020 does not say so.
-  - To read next: reference/micro-focus/server-express-4.0-sp2/classic/emsynt.htm has a syntax message that a data name is given twice in USING of the header and that names cannot be repeated there. That can settle defect 8 for Micro Focus; compare with the other editions (number about 0345).
+  - Name twice, Micro Focus has a syntax message for it: 0345 "the same data-name twice in USING of the parameter list"; explanation in server-express-4.0-sp2/classic/emsynt.htm: "names cannot be repeated in USING", remedy "remove the extra reference". COBCH0345 is in the lists of Visual COBOL 5.0 to 11.0 ja and Enterprise Developer 5.0 to 11.0 ja (mf-toc.html), by title only. The Language Reference (HRLHLHDPF602) marks the repeated name as an extension (OSVS, VSC2, MF). The two pages do not agree, and none tells which argument counts: a point of its own, refused at the default before the run.
+  - Still to search: vendor examples (personal-cobol-1.1, copybooks), books of Object COBOL 4.1/4.2 and level-ii, the web.
 
 ## Result
 

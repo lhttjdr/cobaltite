@@ -28,14 +28,13 @@ TABLE-043, 054, 073, 088, 224 to 228, 247 to 249 of design/cases/tables-sort.tsv
 
 ## Time
 
+- 2026-12-29 06:18 → (open) runtime-engineer (the rule key, tests on i-02ce7c4a7bf3fb690)
 - 2026-12-29 06:11 → 06:18 runtime-engineer (code, tests and docs written, nothing compiled)
 
 ## Result
 
-Written, not committed, not compiled: it needs a machine. What to run: `-p cobaltite-cli --test table_cases --test file_cases`, `-p cobaltite-rules --test releases --test design_cases --test docs_contents --test manual_pages`, `-p cobaltite-interp`, `-p cobaltite-java`.
-
 - Java: `flow_of` (procedures.rs) takes the statements of every phrase, not only of those in a list, which lacked WHEN of SEARCH.
-- INITIALIZE: `mf_initialize_sets_all_occurrences` (cobaltite-rules lib.rs) asks for the release, as 6.0 and 7.0 have the same level. It is no key of the rule files: ANSI 85 forbids such an INITIALIZE and IBM says nothing, so a key would claim something for every dialect.
+- INITIALIZE: the key `run.initialize-depending`, `as-receiver` or `all`. Micro Focus has `all` from VC-7.0 on (`since`), GnuCOBOL is measured (PROBE65, cobc 3.2, eight values of -std), RM/COBOL has it from its manual (LRM p. 335), IBM and ISO 1985 have `open` with what was done before. A rule file can set it back.
 - Guide: docs/using/initialize-depending.md, with a test.
 
 ## Notes for others

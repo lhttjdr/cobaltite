@@ -2,7 +2,7 @@
 id: T0896
 title: Audit of finished work - Micro Focus directives
 short: 补查：MF 指令
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0896-audit-mf-directives
@@ -89,3 +89,19 @@ Commit a36ddafa9. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMC
 ## Note
 
 CASE is the default on UNIX (HRCDRHCDIR1R, `MF-run.toml`), yet `CALL "s"` finds S with platform unix (calls-128).
+
+## Review 1 (RETURN)
+
+T0896 review
+Done: Micro Focus directive audit finished. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMCOUNTCHECK, ALIGN distance). 331 are programs, checked in run, compiled and Java, except the known defects.
+- SIGN after CHARSET"EBCDIC" is settled, no point needed: a later SIGN has no effect (MDR-331, ok). HRCDRHCDIR1T sets SIGN "at the end", and HRCDRHCDIR0X says such a setting cannot be overridden. HRCDRHCDIR61 (5.0 to 11.0) says "immediately"; I read that as compatible, so please have the reviewer look at it. No vendor example has both directives; Google and DuckDuckGo gave no results.
+- Defects 1 to 12 occur in all three ways (MDR-328 is refused in Java).
+- New, Java only: 16 OLDNEXTSENTENCE has no effect (silent, MDR-080); 17 INIT-BY-TYPE leaves an index without its 1 (silent, MDR-113, 114); 18 NOIOCONV with WRITE FROM a number generates Java that does not compile (MDR-223); 19 Java's own wording for division by zero and subscripts, place and status the same.
+Commits: a36ddafa9 in t0896-audit-mf-directives, on the tip of batch292 (3f53c385f)
+Tests: directive_cases 1/1 (nothing skipped), design_cases 4/4, docs_contents 3/3, manual_pages 3/3. precheck of a36ddafa9 against 3f53c385f: ok (261 s); commit, text, check, clippy, rules, tests ok; 40 + 1 passed, 0 failed
+Docs: design/mf-directives.md, design/cases/mf-directives.tsv, docs/evidence/micro-focus.md#mf-charset-sign (English only)
+Affected: none, no product code changed
+Time: 61 minutes this session (104 in all), progress 95%
+Open: directive_cases took 290 to 345 s with 16 at once on a machine at load 200 to 320; not measured on a quiet one. T0967 is not started.
+Needs: who takes 16 to 18? I suggest adding them to T0967 (wrong results; same rows and driver). T0967 should branch from a36ddafa9, since it needs these rows and the driver. It also needs a machine; i-08c0835d41f384824 ends at 06:52.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0896-audit-mf-directives.md (Defects A to D, Result)

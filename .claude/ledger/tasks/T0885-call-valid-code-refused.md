@@ -123,3 +123,14 @@ Time: 92 min this session, progress 100 %.
 Open: Java refuses two programs that share a name through AS even if nothing calls that name (CALLS-393); `run` accepts them.
 T0886: its worktree is at 6408a0c6c. The pages allow a name twice in the header and a parameter with REDEFINES, but do not say which argument a repeated name gets. PDF books and the web are still to be searched. Notes are in the task file.
 Needs: review of T0885, then start me on T0886.
+
+## Third round (points of review 2)
+
+Written, not compiled, not tested, not committed: the worktree has the merge of main (bdf588081) in progress, staged, and the corrections unstaged on top. Copy of the corrections: `git stash` 62d3cea76.
+Tests to run: /tmp/claude-1000/s/124976812947/scratchpad/t0885c/tests.sh, then precheck.
+
+1. Java CANCEL: a program marks itself while it is executed (`Cobol.entered`, `left`, `isActive`; `marks_active` in procedures.rs), and `cancel_one` asks in the run. `can_be_active` only selects which programs mark themselves. Nothing is refused in the translation any more: rows 032, 033, 388, 389 are `yes` for Java. IBM: CANCEL of the main program does nothing, as with run. Rows 395 to 402.
+2. Same name without AS: the run ends at the CALL, CANCEL or SET, as on main (`shared_names`, `is_shared_by_as` in cobaltite-ir). `check --for run,compile` warns: ID run.program.shared-name, kind not-executable, severity warning, page HRLHLHCLANU008, HRLHLHPDF902 for entry points. Rows 403 to 409. Guide, json.md, compatibility README (en, zh, ja), java.md, design/calls.md changed. HRLHLHCLANU008 in the guide and in rows 390 to 393, reason in 393.
+3. "there are several entry points": rows 408 (CALL) and 409 (SET TO ENTRY), and check_for.rs.
+
+The binary of main gives the expected output for the `run` side of rows 395 to 409; 409 stops there with another message, as main does not look for entry points in SET.
