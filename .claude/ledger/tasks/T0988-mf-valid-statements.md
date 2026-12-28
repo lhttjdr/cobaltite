@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
 branch: t0988-mf-statements
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 40
+progress: 45
 batch: 294
 ---
 
@@ -40,11 +40,13 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
   - DISK FROM: `assigned.rs`, `files.rs` (T0984), Cobol.kg (T0965, T0984, T0957).
   - Currency string: `edit.rs`, `lower.rs` (T0916).
   - RETURNING: giving.tsv (T0884).
+- 2026-12-29 07:59 Corrections written: thread_local above the doc comment, tests for MFS-072, MFS-074 (compiled) and MFS-141. ~/.cobaltite/patches/T0988.patch renewed, goes on top of T0989.patch. Not compiled. 66ad22976 comes with batch293: merge it before the test.
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0989)
+- 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0989)
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T0953
 title: Crashes found by comparing the three ways - Java translation, stack overflow, compiled CALL with ON EXCEPTION
 short: 三种方式对比发现的崩溃
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0953-crashes
@@ -99,3 +99,39 @@ T0887 review (one point open) and T0953 review.
 **Details:** /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0887-three-ways-compared.md and T0953-crashes-found-by-three-ways.md
 - 2026-12-29 06:41 pm: batch 293 at 21741df75 is red in three_ways (two stale lines, see scratchpad batch293/three-ways-red.log). T0953 merges that tip, runs three_ways in full, renews the lists; no full test of batch 293 before that is in.
 - 2026-12-29 07:00 pm: the tip to merge is now 7defa8cf0 (with T0927), not 21741df75.
+
+## Review 2 (RETURN)
+
+T0953, second review (`git diff d4a4615a6 2649ae5f0`): **RETURN, for one small point (guide in three languages and one test; no change to the code).** Everything else holds. If only that point is changed as below, I need no third look.
+
+Basis: I read the whole diff. The probes ran on the older main binary, so they show the behaviour before this commit. What the branch does now is by reading.
+
+**Must-fix**
+1. docs/using/calls.md, "A program with RETURNING which was given first" (also zh, ja), and the refusal at crates/cobaltite-java/src/lib.rs:534: programs that were right in Java are refused now, and the guide does not name them.
+   - Input: `cobaltite java --dialect MF -o o S.cbl MAIN.cbl`. S has RETURNING in its header, and MAIN has `CALL 'S' RETURNING R`. The same holds for one source with S in front of MAIN.
+   - Before (run): both translate, `java M` shows `A`. Java gives `main` to each program that nobody calls, not only to the first one.
+   - Now (read): refused, because only `translators[0]` is looked at. `S.cbl` before `MAIN.cbl`, or a called program in front in one source, is easily met.
+   - "Who is affected" names only people who translate called programs one by one, and says such a program needs its caller anyway. That is not true of this case, where the caller is there.
+   - `run` refuses this order too (run), so the refusal can stay. Add to the guide in en, zh and ja: whoever gave the called program before its caller, or has it first in one source; the Java was made and ran before; put the caller first.
+   - Add the order `S.cbl MAIN.cbl` to `a_program_which_is_called_hrlhlhpdf307` for run and java, and name it in TLK-013. The test has only S alone and MAIN before S.
+   - Not advised: adding `starts[0]` to the condition. It would keep these programs, but Java and `run` would differ again.
+
+**The two points of the first review: done**
+- Circular tables: `circular_tables` leaves out LINKAGE; a statement that uses such a table is refused in `count_of`, before the place is computed. Tests: unused in run, compiled and Java; used in run and Java, in all three dialects.
+- No right program is lost by the table rule. A circular table in WORKING-STORAGE overflowed the stack before (run). A group as the number without a circle was already refused in the same words when used (run, MF, IBM, GC).
+- Java refuses a first program with RETURNING in the words of `run`. `check --for java` does not, and that is tested.
+
+**Lists: no line hides a new defect of this commit**
+- I grouped the changed lines of differences.tsv by cause. The removed ones include the panics, the RETURNING lines and Java that did not compile.
+- Added lines and their tasks: GOBACK GIVING compiled T0884; positions T0960; first program without parameters and number checks T0941; numeric EXTERNAL T1034. Times and endless loops are no defects.
+- One added cause has no task that I found: `policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042` (a section of the DECLARATIVES, Java warns of "this", an error only with -Werror). Please give it a line in a task.
+
+**Minor**
+1. Task file: Result still says that Java runs a first program with RETURNING, and "Affected: none". Both are out of date.
+2. TLK-012: a used circular LINKAGE table is only `read` for compiled. The loop in `circular_tables_are_refused_in_each_way_hrlhlhpdf40f` could take it as a second source.
+3. A circular LINKAGE item named only in `PROCEDURE DIVISION USING A`, with no other statement, has no test or row. The old binary overflowed on it (run). I did not establish what the branch does.
+
+**For the merge:** nest.rs, sharing.rs (`owner`) and statements.rs now handle `OuterBased`, the cause of my must-fix 1 on T1011. Expect overlap in sharing.rs with T0883/T1011; CALLS-475 to 484 should be looked at on the merged tree.
+
+**Proposed line for cases.md**
+- A refusal for "the first program": the same programs in the other order, and in one source with the called one in front. Did a way start another program than the first, and was it right before?

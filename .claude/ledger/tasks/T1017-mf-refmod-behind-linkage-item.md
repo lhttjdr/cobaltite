@@ -26,3 +26,5 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 ## Result
 
 ## Notes for others
+
+- 2026-12-29 (manual-researcher): cases ready in `design/cases/mf-linkage-parts.tsv` (40), page `design/mf-linkage-parts.md`, evidence `#mf-refmod-beyond`; commit 514711675 in `t0997-mf-research`. New: a literal length on a LINKAGE item is a warning of the vendor (COBCH1111, "Processed as written"), so our refusal before the run has to go too. In Java the parameter has to be a `Cobol.Area`.

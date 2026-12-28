@@ -139,3 +139,8 @@ batch	task	first review	cause of each return
 294	T1021	return	case table, with T1022
 294	T1023	return	case table, with T1022
 293	T0939	return	by reading: OpenESQL still refuses at the statement, its test would fail; inlined arithmetic lost without need; Affected missing
+293	T0953	return	second review: only the guide and one test: Java programs with the called program given first ran and are refused now
+294	T1026	return	arguments of OB::M(I) without a keyword taken as only read; with it T1019: two more places that cut names, compiled test and Java missing in the guide
+294	T1019	return	points 2 to 4
+294	T1019	return	points 2 to 4
+294	T0981	pass	by reading

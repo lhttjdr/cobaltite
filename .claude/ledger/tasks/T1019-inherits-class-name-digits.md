@@ -2,7 +2,7 @@
 id: T1019
 title: analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost
 short: analyze：带数字的类名被截断
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -88,3 +88,11 @@ Affected: programs with WITH DATA and a digit in the names of the classes. `run`
 - `check` says "PROPERTY-VALUE is not defined" in a GETTER (GUID-DC9A6B61), a valid program. No row.
 - `java` says "N is not defined" for a class with WITH DATA whose class `run` finds.
 - The statements of GETTER and SETTER are only told (`accessor`), not in the flow.
+
+## Review 1 (RETURN)
+
+By reading, together with T1026: points 2 to 4 of the last review in tasks/T1026-*.md.
+
+## Review 1 (RETURN)
+
+By reading, together with T1026: points 2 to 4 of the last review in tasks/T1026-*.md.

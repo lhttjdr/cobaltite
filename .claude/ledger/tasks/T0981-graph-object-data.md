@@ -2,7 +2,7 @@
 id: T0981
 title: Graph: object data written in one method and read in another
 short: 数据流：对象数据跨方法
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -75,3 +75,7 @@ Affected: only the graph of sources with classes (more `REACHES`, `external`, `a
 - Defect seen, not fixed: `words_of` in crates/cobaltite-semantics/src/inherited.rs takes tokens, and a name like DFL504 is two of them. `DFL504 INHERITS FROM DFL512 WITH DATA` gave in `analyze` the warning "DFL inherits from DFL WITH DATA, but the class is in the same source", and the uses of the inherited N were missing in the graph. DFL-504 avoids it with the name Parent. `run` was not tried.
 - Where the data of WITH DATA is not known, those uses are missing with a warning only, without `unknown`.
 - `OB::Prop` without brackets is not taken as an invocation: what a get or set method writes is not told there.
+
+## Review 1 (PASS)
+
+By reading, together with T1026: by reading of the last review in tasks/T1026-*.md.

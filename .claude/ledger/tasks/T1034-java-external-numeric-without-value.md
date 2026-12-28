@@ -26,3 +26,7 @@ Found by T0953 (its task file, Open): Java stops where run goes on. Page first (
 ## Result
 
 ## Notes for others
+
+### Added (PM, 2026-12-29)
+
+Also `policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042`: a section of the DECLARATIVES gives Java that warns of "this" (an error with -Werror only).

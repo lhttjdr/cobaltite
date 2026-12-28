@@ -2,7 +2,7 @@
 id: T0989
 title: Micro Focus - JSON with items after OCCURS DEPENDING ON
 short: MF：JSON 中变长表之后的项目
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0989-json-after-odo
 branch: t0989-json-after-odo
 depends: [T0974]
 claims: [crates/cobaltite-ir/src/markup.rs, runtime json]
-progress: 75
+progress: 85
 batch: 294
 ---
 
@@ -32,15 +32,21 @@ JSON GENERATE and PARSE of a group with items after an item with OCCURS DEPENDIN
 - 2026-12-29 07:11 PM: table in review; XML GENERATE (JOD-030) belongs to this task.
 - 2026-12-29 Table corrected by Review 1, page, code, tests, registry (UXJ002 only for XML, new UXJ029), docs and guide `docs/using/json-tables.md` written. NOTHING compiled or tested. Saved: ~/.cobaltite/patches/T0989.patch (base 2c4b76e1e, new files included).
 - To run on a machine, after T0974 is merged in: `cargo check --locked --workspace --tests`; `-p cobaltite-java --test unspecified` with COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java was changed by hand), then without; `-p cobaltite-java --test markup`; `-p cobaltite-interp --test markup --test unspecified_markup`; cli `--test compile`, `--test check_for`, `--test graph` (names with json_after); `-p cobaltite-rules --test design_cases --test manual_pages --test docs_contents`; precheck.
+- 2026-12-29 07:59 Corrections 1 to 7 of the last review written; ~/.cobaltite/patches/T0989.patch renewed (base 2c4b76e1e, applied to it with the same tree). Not compiled.
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0988)
+- 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0988)
 
 ## Result
 
-Written, not compiled. Waits for a machine.
+Written, not compiled, no test run. Waits for a machine.
+
+Affected: Micro Focus programs with JSON GENERATE, JSON PARSE or XML GENERATE of a table `OCCURS n TO m DEPENDING ON`, n of 2 or more, whose count is below n (table at the end of the group, or items behind it with ODOSLIDE). They ran with the number of the count and now end at the statement with the count and the range. Remedy: `OCCURS 1 TO m`. Page: docs/using/json-tables.md (en, zh, ja), its example is tested in both forms. Also: a table with zero occurrences is now `[]` in JSON GENERATE; a receiver, COUNT item or text in the room of unused occurrences stops with UXJ031, which no level accepts; characters outside ASCII in JSON PARSE stop where the source has no code (UXJ029).
+
+CHARSET"EBCDIC" (read only): `encoding_of_json` takes the source encoding and does not look at the EBCDIC setting, while literals are converted to EBCDIC. So at `UXJ029=unguaranteed` the characters would be stored in the source encoding. Not changed.
 
 ## Notes for others
 

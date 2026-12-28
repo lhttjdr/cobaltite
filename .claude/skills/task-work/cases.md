@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- An argument without BY: what does the page say is the default, and does the header of the called method decide it?
+- A refusal for "the first program": the same programs in the other order, and in one source with the called one in front. Did a way start another program than the first, and was it right before?
 - A routine or subprogram interface: name in lower case, in an item, with trailing spaces; RETURNING given; RETURN-CODE before and after; too few, too many or short parameters.
 - A remedy named in a message is tried in run, compiled and Java, for each form refused (name, number, item); a form without one is a finding.
 - A refusal of a library routine: does its page limit it to some systems? Then ON EXCEPTION can be the right branch.
@@ -182,6 +184,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A graph format that sits in an unpushed batch: does the next batch change its meaning?
+- A name cut at a digit: search also for `tokens().any(== WORD)` in clauses that hold user names (REF1, RECORD1).
 - A stand-in program in a script test that ignores a call: is the failure of that call still tested?
 - A comparison that leaves cases out: each reason needs a list, and a crash, a time-out or a refusal is never one of them.
 - A script that judges results: feed it a missing result, an empty one, and one with 0 tests; each must be red.

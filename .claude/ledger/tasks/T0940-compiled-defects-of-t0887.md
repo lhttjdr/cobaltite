@@ -8,7 +8,9 @@ size: M
 estimate_h: 6
 owner: runtime-engineer
 depends: [T0887]
-claims: []
+claims: [crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-interp]
+worktree: /home/demo/Workspaces/koopa-rs-t0940-compiled-as-run
+branch: t0940-compiled-as-run
 progress: 0
 ---
 
@@ -20,7 +22,11 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 
 ## Time
 
+- 2026-12-29 07:59 → (open) grammar-engineer
+
 ## Log
+
+- 2026-12-29 07:59: worktree from batch293 (ec3a4f9c3); rows first.
 
 ## Result
 
