@@ -412,7 +412,7 @@ goback.
 05
 00
 --- file f.dat ab\n
-=== files-016 open-extend-not-optional: NOT OPTIONAL, OPEN EXTEND of a file which is not there: the table says unsuccessful, HRLHLHPDF209 that NOT OPTIONAL has an effect only for I-O (HRLHLHPDFA07 HRLHLHPDF209)
+=== files-016 open-extend-not-optional: NOT OPTIONAL, OPEN EXTEND of a file which is not there: the table of HRLHLHPDFA07 and HRLHLPDF613U907 (35) say unsuccessful, a rule of HRLHLHPDFA07 that the file is created, HRLHLHPDF209 that NOT OPTIONAL has an effect only for I-O (HRLHLHPDFA07 HRLHLPDF613U907 HRLHLHPDF209)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -982,7 +982,7 @@ goback.
 --- out
 4200
 42
-=== files-037 open-folder: OPEN OUTPUT of a folder: 9/021 (RT021, File is a directory) (emrunt fhscod fhfsta)
+=== files-037 open-folder: OPEN OUTPUT of a folder: 9/021 (RT021, File is a directory; recoverable from Enterprise Developer 6.0 on, fatal in Server Express) (HRERRHRERR0N emrunt fhscod fhfsta)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1053,7 +1053,7 @@ open output f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-i
 goback.
 --- out
 9/009
-=== files-040 conflict-key-place: indexed file made with the key in bytes 1 and 2, opened with it in bytes 3 and 4: 39 (HRLHLPDF613U907 HRLHLHPDF209)
+=== files-040 conflict-key-place: indexed file made with the key in bytes 1 and 2, opened with it in bytes 3 and 4: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1088,7 +1088,7 @@ open input g display s
 goback.
 --- out
 39
-=== files-041 conflict-key-length: indexed file opened with a longer key: 39 (HRLHLPDF613U907 HRLHLHPDF209)
+=== files-041 conflict-key-length: indexed file opened with a longer key: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1122,7 +1122,7 @@ open input g display s
 goback.
 --- out
 39
-=== files-042 conflict-alternate-number: indexed file without alternate key opened with one: 39 (HRLHLPDF613U907 HRLHLHPDF209)
+=== files-042 conflict-alternate-number: indexed file without alternate key opened with one: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1775,8 +1775,8 @@ open input f read f into x display x-x
 goback.
 --- out
 1234  
-=== files-065 read-short-last: fixed records, the last one is shorter in the file: no page tells status or contents (HRLHLPDF613U903 fhscod)
---- status any dialect MF run yes compiled yes java yes
+=== files-065 read-short-last: fixed records, the last one is shorter in the file: 9/018 (RT018, a part record at the end of the file); its contents are not told (emrunt fhscod fhfsta)
+--- status 0 dialect MF run wrong compiled wrong java wrong
 --- in f.dat aaaabb
 --- source
 identification division.
@@ -1794,10 +1794,13 @@ working-storage section.
 01 s-b redefines s.
 03 filler pic x.
 03 sn pic x comp-x.
+01 nn pic 999.
 procedure division.
-open input f read f display s read f display s
+open input f read f display s read f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
+00
+9/018
 === files-066 read-key-missing: READ by key which is not there: 23, INVALID KEY; READ NEXT after it 46 (HRLHLPDF613U906 HRLHLPDF613U908 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
@@ -5547,7 +5550,7 @@ display "a" open input f display "next"
 goback.
 --- out
 a
---- told f.dat
+--- told opening F (f.dat) failed with the status 35
 === files-189 no-status-read-end: no FILE STATUS, AT END phrase: no error (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
@@ -5652,6 +5655,7 @@ display "a" close f display "next"
 goback.
 --- out
 a
+--- told closing F (f.dat) failed with the status 42
 === files-193 linage-counter: LINAGE-COUNTER: 1 after OPEN, one more for each WRITE; END-OF-PAGE from the footing on; overflow resets it (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
@@ -5964,7 +5968,7 @@ open input f read f display r "."
 goback.
 --- out
 a       b .
-=== files-205 ls-long-line: a line longer than the record: the rest comes with the next READ, the status is not told (fhorgs)
+=== files-205 ls-long-line: a line longer than the record: no page tells the status, nor what becomes of the rest (fhorgs)
 --- status any dialect MF run yes compiled yes java yes
 --- in f.dat abcdefgh\n
 --- source
@@ -6178,8 +6182,8 @@ goback.
 00
 00
 --- file f.dat xy\ncd\n
-=== files-214 ls-varying-no-effect: RECORD VARYING of a line sequential file: DEPENDING ON gets the length read (HRLHLHPDF40I)
---- status 0 dialect MF run yes compiled yes java yes
+=== files-214 ls-varying-no-effect: RECORD VARYING of a line sequential file, DEPENDING ON at a READ: HRLHLHPDF40I says that the clause has no effect there, not what the item gets (HRLHLHPDF40I)
+--- status any dialect MF run yes compiled yes java yes
 --- in f.dat ab\n
 --- source
 identification division.
@@ -6202,9 +6206,8 @@ procedure division.
 open input f read f display l r "."
 goback.
 --- out
-2ab  .
-=== files-215 ls-write-varying: RECORD VARYING of a line sequential file: DEPENDING ON tells how much is written (HRLHLHPDF40I)
---- status 0 dialect MF run yes compiled yes java yes
+=== files-215 ls-write-varying: RECORD VARYING of a line sequential file, DEPENDING ON at a WRITE: HRLHLHPDF40I says that the clause has no effect there, not whether the item counts (HRLHLHPDF40I)
+--- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6226,7 +6229,6 @@ procedure division.
 open output f move "abcd" to r move 2 to l write r close f
 goback.
 --- out
---- file f.dat ab\n
 === files-216 ls-status-not-open: READ of a line sequential file which is not open 47, WRITE 48, CLOSE 42 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
@@ -6405,7 +6407,7 @@ program-id. M.
 environment division.
 input-output section.
 file-control.
-select f assign to external sys-x-nmfile file status is s.
+select f assign to external sys-x-NMFILE file status is s.
 data division.
 file section.
 fd f.
@@ -8016,3 +8018,588 @@ open input f display s
 goback.
 --- out
 39
+=== files-281 open-input-no-folder: OPEN INPUT in a folder which is not there: 35 (the file is not present) and 9/009 (the directory does not exist) both fit (HRLHLPDF613U907 emrunt)
+--- status any dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no/f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+=== files-282 open-io-no-folder: OPEN I-O in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no/f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+9/009
+=== files-283 open-extend-no-folder: OPEN EXTEND in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "no/f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open extend f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+9/009
+=== files-284 nokeycheck-open: NOKEYCHECK of Enterprise Developer: OPEN does not compare the keys (HRCDRHCDIR3Z)
+--- status 0 dialect MF run yes compiled yes java no
+--- source
+$set nokeycheck
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+select g assign to "f.dat" organization indexed access dynamic record key gk  file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 a pic x(2).
+03 d pic x(2).
+fd g.
+01 gr.
+03 filler pic xx.
+03 gk pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f
+move "aa1111" to r write r
+close f
+open input g display s
+goback.
+--- out
+00
+=== files-285 nokeycheck-read: NOKEYCHECK of Enterprise Developer: READ by a key which is not in the file: 39 (HRCDRHCDIR3Z)
+--- status 0 dialect MF run wrong compiled wrong java no
+--- source
+$set nokeycheck
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+select g assign to "f.dat" organization indexed access dynamic record key gk  file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 a pic x(2).
+03 d pic x(2).
+fd g.
+01 gr.
+03 filler pic xx.
+03 gk pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f
+move "aa1111" to r write r
+close f
+open input g move "11" to gk read g key gk invalid key display "inv" end-read display s
+goback.
+--- out
+39
+=== files-286 conflict-duplicates: indexed file made with an alternate key without DUPLICATES, opened with DUPLICATES: HRLHLHPDF209 names description, place and number of the keys only (HRLHLPDF613U907 HRLHLHPDF209)
+--- status any dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k alternate record key a file status is s.
+select g assign to "f.dat" organization indexed access dynamic record key gk alternate record key ga with duplicates file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 a pic x(2).
+03 d pic x(2).
+fd g.
+01 gr.
+03 gk pic x(2).
+03 ga pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f
+move "aa1111" to r write r
+close f
+open input g display s
+goback.
+--- out
+=== files-287 ls-rewrite-shorter: REWRITE of a line by a shorter one is successful; what is left of the old line is not told (HRLHLHPDFB05 HRLHLPDF613U908)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- in f.dat abcd\nefgh\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open i-o f read f move "ab" to r rewrite r display s close f
+goback.
+--- out
+00
+=== files-288 ls-rewrite-longer: REWRITE of a line by a longer one: 45 by HRLHLPDF613U908; fhscod has 44 for a record of another length (HRLHLPDF613U908 fhscod)
+--- status any dialect MF run yes compiled yes java yes
+--- in f.dat ab\nef\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open i-o f read f move "abcd" to r rewrite r display s close f
+goback.
+--- out
+=== files-289 access-random: indexed file with ACCESS RANDOM: WRITE in any order, READ, REWRITE and DELETE by key (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access random record key k  file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 a pic x(2).
+03 d pic x(2).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f
+move "bb2222" to r write r
+move "aa1111" to r write r
+close f
+open i-o f move "aa" to k read f display r s move "aa9999" to r rewrite r display s move "bb" to k delete f display s read f invalid key display "inv" end-read display s move "aa" to k read f display r s
+goback.
+--- out
+aa111100
+00
+00
+inv
+23
+aa999900
+=== files-290 access-random-rel: the same, relative (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization relative access random relative key n file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+procedure division.
+open output f
+move 5 to n move "r005" to r write r
+move 2 to n move "r002" to r write r
+close f
+open i-o f move 2 to n read f display r s move "zzzz" to r rewrite r display s move 5 to n delete f display s read f invalid key display "inv" end-read display s move 2 to n read f display r s
+goback.
+--- out
+r00200
+00
+00
+inv
+23
+zzzz00
+=== files-291 nooptional-file-io: NOOPTIONAL-FILE: OPEN I-O of a file which is not there and is not OPTIONAL: 35 (HRCDRHCDIR4W HRLHLPDF613U907)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set nooptional-file
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open i-o f display s
+goback.
+--- out
+35
+=== files-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 by HRLHLPDF613U907, made by a rule of HRLHLHPDFA07 (HRCDRHCDIR4W HRLHLPDF613U907 HRLHLHPDFA07)
+--- status any dialect MF run no compiled no java no
+--- source
+$set nooptional-file
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open extend f display s
+goback.
+--- out
+=== files-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
+--- status 0 dialect MF run no compiled no java no
+--- source
+$set noans85
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+9/013
+=== files-294 noans85-syntax-missing: ANS85"SYNTAX" has the status codes of ANSI'74 too: 9/013 (fhfsta HRCDRHCDIR18)
+--- status 0 dialect MF run no compiled no java no
+--- source
+$set ans85"syntax"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+9/013
+=== files-295 protected-input: OPEN INPUT and READ of a file which may only be read (HRLHLHPDFA07)
+--- status 0 dialect MF run yes compiled yes java yes
+--- protected f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open input f display s read f display r
+goback.
+--- out
+00
+aaaa
+=== files-296 protected-output: OPEN I-O of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt: marked as read-only) both fit (HRLHLPDF613U907 emrunt)
+--- status any dialect MF run yes compiled yes java yes
+--- protected f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+=== files-297 assign-external-dd: ASSIGN TO EXTERNAL with a dd_ variable for the name: the file which it has (HRLHLHPDF209 mgfile)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_NMFILE x.dat
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to external sys-x-NMFILE file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f move "aaaa" to r write r close f display s
+goback.
+--- out
+00
+--- file x.dat aaaa
+=== files-298 assign-external-lower-case: ASSIGN TO EXTERNAL with a name in small letters: no page tells in which case the file is looked for (HRLHLHPDF209)
+--- status any dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to external sys-x-nmfile file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f move "aaaa" to r write r close f display s
+goback.
+--- out
+=== files-299 protected-extend: OPEN EXTEND of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
+--- status any dialect MF run yes compiled yes java yes
+--- protected f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open extend f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+=== files-300 protected-ls: OPEN I-O, line sequential, of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
+--- status any dialect MF run yes compiled yes java yes
+--- protected f.dat aaaa\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 nn pic 999.
+procedure division.
+open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
+goback.
+--- out
+=== files-301 protected-idx: OPEN I-O of an indexed file which may only be read fails: 37 (HRLHLPDF613U907) or 9/021 (emrunt) (HRLHLPDF613U907 emrunt)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- protected f.dat aa1111
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic x(2).
+03 a pic x(2).
+03 d pic x(2).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open i-o f if s(1:1) = "3" or "9" display "fails" else display s end-if
+goback.
+--- out
+fails
+=== files-302 protected-rel: the same, relative (HRLHLPDF613U907 emrunt)
+--- status 0 dialect MF run wrong compiled wrong java wrong
+--- protected f.dat \0\0\0\0\0\0\0aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+procedure division.
+open i-o f if s(1:1) = "3" or "9" display "fails" else display s end-if
+goback.
+--- out
+fails

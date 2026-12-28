@@ -2,6 +2,8 @@
 
 How sequential, line sequential, relative and indexed files work in one program run: `OPEN`, `CLOSE`, `READ`, `WRITE`, `REWRITE`, `DELETE`, `START`, their status, declaratives, record lengths and names. The cases are in [files.tsv](cases/files.tsv), for Micro Focus on UNIX.
 
+Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is named; in other editions the same ID can be another page. Directives (HRCDR...) are cited from Enterprise Developer 11.0 in Japanese, file names (emrunt, fhscod, fhfsta, fhorgs, fhfile, fhcnfg, fhmisc) from Server Express 2.0.
+
 ## Purpose and limits
 
 - All dialects use the same code. What they do differently comes from the rule files (`files.*` of `MF-run.toml`, `IBM-run.toml`, `GC-run.toml` and others).
@@ -46,18 +48,24 @@ How sequential, line sequential, relative and indexed files work in one program 
 - **`REWRITE` to another length** within `RECORD VARYING` is done for indexed and relative files: HRLHLHPDFB05 asks for the same length only for sequential ones, and X3.23-1985 IX, `REWRITE` general rule 12, for a length within the clause. HRLHLPDF613U908 has 45 "(all files)" for it.
 - **Records of several lengths in an indexed file** have a header for the file and for each record, the same bytes from `run`, compiled programs and Java. A file without that header whose records all have the longest length, as older versions of the Java runtime wrote them, gives 39, and a warning names [the page](../docs/using/java-files.md) with the remedy. In a relative file each slot has the length of its record (fhfile of Server Express 2.0, 14.3.4).
 - **`SAME RECORD AREA`**: what is read is in the records of all the files, whichever of them the program names (HRLHLHPDF20A).
+- **The keys of an indexed file at `OPEN`**: with `KEYCHECK`, the default, all have to be named and match, else 39 (HRCDRHCDIR3Z, Enterprise Developer). Older manuals differ: KEYCHECK of Object COBOL 4.1 to Server Express 2.0 (cyadir) only compares the number of keys, and `KEYCHECK=OFF` of the file handler in Server Express 2.0 (fhcnfg) still wants the keys which are named to match.
+- **A run-time error can be recoverable in one edition and fatal in another**, and only a recoverable one gives a status: 021 is fatal in Server Express (emrunt) and recoverable in Enterprise Developer 6.0 and later.
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
 
 ## Refusals
 
 - What the lowering does not know is refused with its place in the source before the program starts. The rows with `no` in the table are such refusals.
 - A `USE` procedure for a mode asks for the point `URR014`.
+- `NOANS85` and `ANS85"SYNTAX"`, whose statuses the manuals tell for few conditions, are refused before the run; so is `OPEN EXTEND` with `NOOPTIONAL-FILE` of a file without `OPTIONAL`.
 - A line longer than the record, a control character without x"00" before it, and `REWRITE` of a line by a shorter one end the run at the statement, as not known.
 
 ## Known limits
 
 Not yet, though the manual describes it; each is a row marked `defect`:
 
-- `OPEN` of an indexed file with another place, length or number of keys gives 00: the file does not hold them.
+- `OPEN` of an indexed file with another place, length or number of keys gives 00: the file does not hold them. So `READ` by such a key with `NOKEYCHECK` does not give 39. A file cannot tell that its keys are unknown.
+- `OPEN I-O` of an indexed or relative file which may only be read gives 00, not an error.
+- `REWRITE` of a line by a shorter one ends the run, though it is successful (HRLHLHPDFB05); only what is left of the old line is not told.
+- A part record at the end of a file gives 04, not 9/018 (emrunt), and `OPEN` in a folder which is not there 30, not 9/009.
 - `ADVANCING` for a line sequential file; `USE` for a mode; split keys; `SUPPRESS`; `START WITH SIZE`; `DELETE FILE`; `REVERSED`; `ASSIGN TO DISK` and `TO LINE ADVANCING FILE`.
 - Java refuses a `SORT` file whose `RECORD` clause has more characters than its records.
