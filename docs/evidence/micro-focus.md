@@ -2190,3 +2190,22 @@ No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVA
 - **Example of the vendor:** EXTFILE, three programs with one external indexed file, without `ADVANCING` (`qyg1742952576447` of 12.0, HHFLCHFILE02 of 7.0).
 - **Searched without result:** all editions here for `EXTERNAL` near `ADVANCING`; the programs of Personal COBOL 1.1.
 - **Web:** searched with WebSearch/WebFetch, no browser: the rule is found for IBM only. A sentence on "print file" and an implied `AFTER ADVANCING 1 LINE`, which search results give as Micro Focus, could not be confirmed on a page.
+
+<a id="mf-user-functions"></a>
+
+## Micro Focus: user functions, FUNCTION-ID
+
+The pages settle definition, reference, arguments and state. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor whether a function behind a decided condition is activated.
+
+- **Definition:** HRLHLHPDFX08, HRLHLHPDF101 and HRLHLHDPF602 of Enterprise Developer 7.0; `bja1742953035079` and `rxe1765796229471` of Visual COBOL 12.0. "The RETURNING phrase must be specified in a function definition"; up to 62 parameters.
+- **The name:** "must be either the name of the containing function definition or declared in the Repository paragraph of that or a containing source element" (HRLHLHCLANU013; `yga1742953018859`). HRLHLHPDF206 wants the definition "specified previously in this compilation group", else the external repository.
+- **`DIALECT"ENTCOBOL"`:** a chapter of its own (`laz1742952179288`, `ott1742953074932`, `mgf1742953075011`, `qic1742953075088`, `qve1742953075164`, `qhd1742953075256` of 12.0): "slightly different" from the default dialect. `REPOSITORY` is needed only without the word `FUNCTION`.
+- **Arguments:** HRLHLHCLANU045F004 (`vka1742953022502`) for the way they are passed and their order, HRLHLHDPF602 for the copy by content, HRLHLHPDF620S001 to HRLHLHPDF620S008 (`qzn1742953049704`, `bfy1742953049783`, `fnn1742953049945`, `ovk1742953050015`, `qmq1742953050103`, `nzk1742953050180`, `cpp1742953050268`) for conformance, "checked at compile time" (HRLHLHPDF620).
+  - The two pages differ on `BY VALUE`: "without conversion" (HRLHLHDPF602), and as by `COMPUTE` (HRLHLHPDF620S005).
+- **State:** HRLHLHCPRO01U052, HRLHLHCPRO01U955; `lyz1742953030681` and `wcf1742953030910` of 12.0. "Several instances of a function, method or program may be active at once."
+- **End:** HRLHLHPDF907 and HRLHLHPDF908: `GOBACK` in a function is `EXIT FUNCTION`.
+- **Conditions:** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391` of 12.0). Whether the second condition is evaluated when the first one decides is not told.
+- **Releases:** the paragraph is in lrpdfx of Net Express 3.1 and Server Express 2.0, not in that of Net Express 3.0, Server Express 1.0 or Object COBOL 4.1.
+- **Examples of the vendor:**
+  - `usedef` (`qve1742953075164`) prints "Current balance = 000.010" for `PIC 999V999`, which has no point in `DISPLAY`. No second example shows a result.
+  - `factorial` (HRLHLHEXAM05; `edi1742953059744`) refers to itself, lacks two periods, and has `FUNCTION-ID. factorial.` in one `REPOSITORY`. It shows no output.
