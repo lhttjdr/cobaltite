@@ -17,6 +17,7 @@ use flate2::Compression;
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
+use crate::analyze_output::{self, Output};
 use crate::index_cache::{self, Tool};
 use cobaltite_cli::scan::on_threads;
 use crate::Options;
@@ -1265,11 +1266,9 @@ fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
 }
 
 fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level, program: Option<&str>) -> Result<(), String> {
+    let out = &analyze_output::checked(out, root, &[])?;
     let entries = job_entries(workspace, root);
-    if out.exists() {
-        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
-    }
-    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
+    let output = Output::begin(out, &entries.iter().map(|(unit, _)| units.rel(unit)).collect::<Vec<_>>())?;
     let tool = Tool::of(workspace);
     let kept = kept_of(root);
     let none = BTreeMap::new();
@@ -1464,7 +1463,8 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
     if let Some(w) = &want {
         manifest["program"] = json!(w);
     }
-    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
+    output.finish()
 }
 
 fn write_plain_lines(path: &Path, lines: &[String]) -> Result<(), String> {
@@ -1561,7 +1561,7 @@ fn apply_sql_block(lines: &[u8]) -> Vec<u8> {
 fn write_apply_sql(path: &Path, deletes: &[Value], upsert_path: &Path, threads: Option<usize>) -> Result<(), String> {
     let mut w = BufWriter::with_capacity(1 << 20, create(path).map_err(|e| e.to_string())?);
     let mut out = |s: &str| w.write_all(s.as_bytes()).map_err(|e| e.to_string());
-    out("-- Apply the upper layer: first delete.jsonl, then upsert.jsonl (docs/ai/graph-export/README.md).\nBEGIN;\n")?;
+    out(&format!("{} (docs/ai/graph-export/README.md).\nBEGIN;\n", analyze_output::APPLY_SQL))?;
     for d in deletes {
         if let Some(unit) = d["unit"].as_str() {
             for t in UNIT_TYPES {
@@ -1631,6 +1631,12 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             cobaltite_graph::FORMAT
         ));
     }
+    if base["layer"] != json!("base") {
+        return Err(format!(
+            "{} is the manifest of an upper layer, which has only what differs from its base: give --base the manifest of a base layer, which analyze -o writes without --base",
+            base_path.display()
+        ));
+    }
     let base_level = base.get("level").and_then(Value::as_str).unwrap_or("full");
     if base_level != level.name() {
         return Err(format!("base manifest is level {base_level}, this run is --level {}: write a new base layer with analyze -o", level.name()));
@@ -1639,6 +1645,11 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     let base_units: BTreeMap<String, Value> = base["units"].as_object().map(|m| m.iter().map(|(k, v)| (k.clone(), v.clone())).collect()).unwrap_or_default();
     let base_links_path = base_dir.join(base["links"]["file"].as_str().unwrap_or("links.jsonl"));
     let base_shared_path = base_dir.join(base["shared"]["file"].as_str().unwrap_or("shared.jsonl"));
+    // The folders with files of the base: by the path given, by that of the file it leads to, and as the manifest names them.
+    let base_file = std::fs::canonicalize(base_path).map_err(|e| format!("{}: {e}", base_path.display()))?;
+    let base_folders = [Some(base_dir), base_file.parent(), base_links_path.parent(), base_shared_path.parent()];
+    let base_folders: Vec<PathBuf> = base_folders.into_iter().flatten().map(|f| if f.as_os_str().is_empty() { PathBuf::from(".") } else { f.to_path_buf() }).collect();
+    let out = &analyze_output::checked(out, root, &base_folders)?;
     let entries = job_entries(workspace, root);
     let n = entries.len();
     let tool = Tool::of(workspace);
@@ -1662,10 +1673,7 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
             reused.insert(i, (base_key.to_string(), read, summary.as_array().cloned().unwrap_or_default()));
         }
     }
-    if out.exists() {
-        std::fs::remove_dir_all(out).map_err(|e| e.to_string())?;
-    }
-    std::fs::create_dir_all(out.join("units")).map_err(|e| e.to_string())?;
+    let output = Output::begin(out, &entries.iter().map(|(unit, _)| units.rel(unit)).collect::<Vec<_>>())?;
     let first: Vec<usize> = (0..n).filter(|i| !reused.contains_key(i)).collect();
     let first_results = analyze_indices(&entries, &first, &ctx, &shared_grammars, threads)?;
     let mut analyzed_map: HashMap<usize, Analyzed> = HashMap::new();
@@ -1992,7 +2000,8 @@ fn write_upper(base_path: &Path, workspace: &Workspace, root: &Path, out: &Path,
     if apply_sql {
         write_apply_sql(&out.join("apply.sql"), &deletes, &upsert_path, threads)?;
     }
-    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())
+    std::fs::write(out.join("manifest.json"), serde_json::to_string_pretty(&manifest).map_err(|e| e.to_string())? + "\n").map_err(|e| e.to_string())?;
+    output.finish()
 }
 
 #[cfg(test)]

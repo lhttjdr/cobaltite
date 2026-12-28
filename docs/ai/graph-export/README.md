@@ -14,6 +14,7 @@ output is a graph of typed vertices and typed edges, one JSON object per line, f
 It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Neo4j importer reads.
 
 - [The command](#the-command)
+- [The output folder](#the-output-folder)
 - [Layers](#layers)
 - [The line format](#the-line-format)
 - [Ids](#ids)
@@ -45,9 +46,11 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 
 - `--project <dir>`: the project and its settings, `cobaltite.toml`, as for `export` and `find`:
   sources, dialect, format, encoding, copybook paths, SQL precompiler, CICS.
-- `-o <dir>`: the output folder. It is written anew; what was there is removed.
+- `-o <dir>`: the output folder: one which is absent, empty or an earlier output of `analyze`. An earlier
+  output is written anew. Any other folder is refused ([The output folder](#the-output-folder)).
 - `--base <manifest>`: write the upper layer: what differs from that base. Without it, the base layer
-  is written: the whole project.
+  is written: the whole project. The manifest of an upper layer is refused, as its folder has only what
+  differs from its base.
 - `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
   as a whole unit. Use it when the indexing tool can only replace whole programs.
 - `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
@@ -77,6 +80,32 @@ and `REACHES` edges ([Control level](units.md#control-level)).
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).
+
+### The output folder
+
+`analyze` removes only files which it wrote itself. It looks at the folder before it changes anything, and a
+refusal ends with status 3, a message which says what is there, and every file as it was. No option forces it.
+
+| `-o` names | What happens |
+| --- | --- |
+| a folder which is absent or empty | it is written |
+| an earlier output, of a base or an upper layer, whole or not finished | the files which `analyze` wrote are removed, and it is written anew |
+| an earlier output with files of yours beside it, such as `notes.txt` | they stay |
+| an earlier output with a file of yours in `units/`, or under a name which `analyze` uses, such as `schema.sql` | refused |
+| a folder with anything else in it | refused |
+| the folder of the project, of the base or the working folder, or one which holds them | refused, also by a link or with `..` |
+| a folder in the project, such as `out/` | as any other folder; it is not read as source |
+| a file | refused |
+
+- While it writes, `analyze` keeps `analyze.unfinished` in the folder, and it removes the old `manifest.json`
+  first. A folder with `analyze.unfinished` or without `manifest.json` is no whole layer: the run was stopped or
+  ended with an error. Run it again with the same `-o`.
+- Of two runs into one folder at the same time, the second is refused.
+- To use a folder which was refused, empty it yourself or give another one:
+
+```
+cobaltite analyze --project demo -o out/base
+```
 
 ## Layers
 

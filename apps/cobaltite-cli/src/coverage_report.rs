@@ -465,6 +465,10 @@ fn report(args: &[&str]) -> ExitCode {
     if files.is_empty() {
         files.push(PathBuf::from(crate::coverage::COVERAGE_FILE));
     }
+    if let Some(Err(e)) = output.as_ref().map(|to| crate::targets::not_a_source(to, &files)) {
+        eprintln!("cobaltite coverage report: {e}");
+        return ExitCode::from(2);
+    }
     let merged = match crate::coverage::merge(&files) {
         Ok(m) => m,
         Err(e) => {
