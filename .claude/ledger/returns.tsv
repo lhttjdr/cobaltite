@@ -39,3 +39,4 @@ batch	task	first review	cause of each return
 292	T0888	return	tool: skipped without a word (no partner, empty input), known list too wide
 291	T0905	pass	second review
 291	T0866	pass	second look: all three points met; new false warning in strict GC goes to T0884
+291	T0773	pass	evidence only, read by the PM

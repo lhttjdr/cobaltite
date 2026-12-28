@@ -2,7 +2,7 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0926-overwrite
@@ -11,7 +11,7 @@ depends: [T0905]
 claims: []
 size: S
 estimate_h: 2.5
-progress: 0
+progress: 70
 ---
 
 ## Brief
@@ -19,11 +19,23 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 
 ## Cases
 
+`design/cases/written-files.tsv` (WRF-001 …), and AOF-024, AOF-025 in `design/cases/analyze-output.tsv`; rule and decisions in `design/written-files.md`.
+
 ## Time
+
+- 2026-12-29 02:42 → 02:48
 
 ## Log
 
+- One rule for all commands in `apps/cobaltite-cli/src/targets.rs` (`checked`, `marked`, `write`); compiled programs have the same check in `crates/cobaltite-native/src/coverage.rs`.
+- `analyze --program` analyses in a temporary folder first; the earlier output goes only once the program is found.
+- "May follow" of Review 2 of T0905: exception told in full in design and docs (en, zh, ja), row AOF-025 with a test, the sentence on the manifest corrected.
+- Uncommitted in the worktree. Nothing was compiled or run, not even `cargo check`: no machine was named.
+- To run: `-p cobaltite-cli --test written_files --test analyze_output --test graph --test coverage --test unit_test --test compile --test check_for --test input --test format --test format_encoding --test guide_strict --test line_endings --test project`, `-p cobaltite-native`, docs tests (`docs_contents`, `manual_pages`), precheck.
+
 ## Result
+
+Code, tests, design and docs written, not compiled. Waits for a machine.
 
 ## Added by the PM
 

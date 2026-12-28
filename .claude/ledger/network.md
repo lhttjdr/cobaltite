@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:49）
+# AOV 和 AOE（2026-12-29 02:51）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 96 个，剩余估计 163.4 h；有先后关系的 64 个，独立的 32 个。
+- 未完成 96 个，剩余估计 159.9 h；有先后关系的 64 个，独立的 32 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -88,7 +88,6 @@
 | 任务 | 名称 | 状态 | 剩余 | 最早开始 | 最早完成 | 最迟开始 | 最迟完成 | 余量 | 等待 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [T0614](tasks/T0614-hitachi-execution-rules.md) | 日立执行规则 | 未开始 | 8 h | 0 h | 8 h | 6.6 h | 14.6 h | 6.6 h |  |
-| [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 进行中 | 3.5 h | 0 h | 3.5 h | 11.1 h | 14.6 h | 11.1 h |  |
 | [T0504](tasks/T0504-mf-file-mapping-points.md) | 文件名映射 | 未开始 | 2.5 h | 0 h | 2.5 h | 12.1 h | 14.6 h | 12.1 h |  |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM 状态码和锁 | 未开始 | 2.4 h | 0 h | 2.4 h | 12.2 h | 14.6 h | 12.2 h |  |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | 13～15 级内部函数 | 未开始 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h |  |
@@ -103,10 +102,9 @@
 | [T0903](tasks/T0903-audit-format-lint.md) | 补查：格式化和 lint | 未开始 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h |  |
 | [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.1 h | 14.6 h | 13.1 h |  |
+| [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 进行中 | 1.3 h | 0 h | 1.3 h | 13.3 h | 14.6 h | 13.3 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
-| [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
-| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 14 h | 14.6 h | 14 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
@@ -114,8 +112,10 @@
 | [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle 每套件独立库 | 审查或修改 | 0.5 h | 0 h | 0.5 h | 14.1 h | 14.6 h | 14.1 h |  |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | SQL 里的密码遮盖 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.2 h | 14.6 h | 14.2 h |  |
 | [T0669](tasks/T0669-binary-sizes-follow-up.md) | 二进制大小 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.2 h | 14.6 h | 14.2 h |  |
+| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 卡住 | 0.3 h | 0 h | 0.3 h | 14.2 h | 14.6 h | 14.2 h |  |
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 14.3 h | 14.6 h | 14.3 h |  |
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 14.4 h | 14.6 h | 14.4 h |  |
 | [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL 绑定长度 | 待合并 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |
 | [T0652](tasks/T0652-graph-with-interval-tests.md) | 图里的 SQL 测试 | 待合并 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |
+| [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 待合并 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |
 | [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 事件 | 待合并 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h |  |
