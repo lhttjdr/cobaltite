@@ -517,8 +517,19 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
+    // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
+    let mut filled: HashMap<Option<usize>, Vec<(usize, usize)>> = HashMap::new();
+    for (owner, u) in list.iter().filter(|(_, u)| !u.implicit && u.access == Access::Write) {
+        let Some(StepKind::Statement(t)) = u.step.map(|s| &flow.steps[s].kind) else { continue };
+        if t.children().iter().any(|c| c.is_node_named("writeStatement") || c.is_node_named("rewriteStatement")) {
+            filled.entry(u.step).or_default().push((*owner, u.item));
+        }
+    }
     for (owner, u) in list {
         let Some(n) = node_of(u) else { continue };
+        if u.implicit && u.access == Access::Read && filled.get(&u.step).into_iter().flatten().any(|&(o, i)| o == *owner && share_storage(&model.programs[o], i, u.item)) {
+            continue;
+        }
         // An argument of the MQI is read, written or both as its parameter's direction says; a
         // call may still leave it (it ends no earlier write).
         let (access, by_reference) = match mq_parameter(model, u) {

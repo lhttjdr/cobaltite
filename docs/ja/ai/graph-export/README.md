@@ -272,9 +272,23 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - CALL の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
-  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
+  - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのレコードとキー）は `implicit: true` を持つ。
   - 1 つの文が 1 つの項目を 2 通りに使うときは、それぞれに辺がある：`USES[read]` と `USES[write]`。
+- ファイルの句が指す項目は、そのファイルの文の暗黙の使用である。
+
+  | 句 | `read` | `write` |
+  | --- | --- | --- |
+  | RECORD KEY | KEY のない乱呼び出しの READ（HRLHLHPDFB02）、WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、乱呼び出しの DELETE（HRLHLHPDF80B）、KEY のない START（HRLHLHPDFC05） | |
+  | ALTERNATE RECORD KEY | WRITE、REWRITE | |
+  | RELATIVE KEY | 乱呼び出しの READ、WRITE、REWRITE、DELETE、KEY のない START | 順呼び出しの READ、ACCESS SEQUENTIAL の WRITE |
+  | RECORD VARYING DEPENDING ON（HRLHLHPDF40I） | WRITE、REWRITE、RELEASE | READ、RETURN |
+  | LINAGE（HRLHLHPDF40E） | WRITE、OPEN OUTPUT | |
+
+  - 乱呼び出しとは、ACCESS RANDOM、または NEXT も PREVIOUS もない ACCESS DYNAMIC である。
+  - READ や START に KEY があれば、そこに書かれた項目または分割キーが読まれ、ほかのキーは `any` になる。
+  - WRITE FROM と REWRITE FROM は先にレコードを埋めるので、その中のキーに前の書き込みは届かない。
+  - ここでの `write` は、文が失敗することがあるので、前の書き込みを終わらせない。
 - `READS` と `WRITES` は、レコードを移す文から `FileDescription` へ向かい、`host`、`into`、`from` を持たない。GLOBAL のファイルは、それを記述するプログラムのものである。
   - `READS`：READ（HRLHLHPDFB02）と RETURN（HRLHLHPDFB04）。
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）、RELEASE。

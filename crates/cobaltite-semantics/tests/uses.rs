@@ -203,6 +203,36 @@ fn items_of_perform_hrlhlhpdfb01() {
     check("PERFORM P WITH TEST AFTER UNTIL A = 5. STOP RUN. P. MOVE 5 TO A.", &[]);
 }
 
+/// The items which the clauses of a file name: what `check` says of them. The relative key which a READ takes (HRLHLHPDFB02) is
+/// used, the one which READ NEXT gives has a value, and so has the length of a record (HRLHLHPDF40I).
+#[test]
+fn items_of_files_hrlhlhpdfb02_hrlhlhpdf40i() {
+    let of = |clauses: &str, description: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F' {clauses}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F {description}.\n01 R PIC X(9).\nWORKING-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let uses: Vec<String> = p.uses.iter().filter(|u| u.implicit && p.items[u.item].name.as_deref() == Some("K")).map(|u| format!("{:?}", u.access)).collect();
+        (uses.join(" "), p.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>().join("; "))
+    };
+    let is = |uses: &str| (uses.to_string(), String::new());
+    let relative = |mode: &str| format!("ORGANIZATION RELATIVE ACCESS {mode} RELATIVE KEY K");
+    assert_eq!(of(&relative("RANDOM"), "", "OPEN I-O F. MOVE 1 TO K. READ F. REWRITE R. DELETE F. WRITE R. START F. CLOSE F."), is("Any Read Read Read Read Read Any"));
+    assert_eq!(of(&relative("DYNAMIC"), "", "MOVE 1 TO K. READ F."), is("Read"));
+    assert_eq!(of(&relative("DYNAMIC"), "", "READ F NEXT. DISPLAY K. STOP RUN."), is("Write"));
+    assert_eq!(of(&relative("SEQUENTIAL"), "", "READ F. DISPLAY K. WRITE R. DELETE F."), is("Write Write Any"));
+    let varying = "RECORD VARYING FROM 1 TO 9 DEPENDING ON K";
+    assert_eq!(of("", varying, "MOVE 1 TO K. WRITE R."), is("Read"));
+    assert_eq!(of("", varying, "READ F. DISPLAY K. STOP RUN."), is("Write"));
+    // `check` says nothing of a key without a value, as no statement names it.
+    assert_eq!(of(&relative("RANDOM"), "", "READ F. STOP RUN."), is("Read"));
+}
+
 #[test]
 fn gnucobol_initializes() {
     let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });

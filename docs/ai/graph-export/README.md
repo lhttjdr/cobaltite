@@ -392,11 +392,25 @@ How the edges are made:
     convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
-  - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
-    a file;
+  - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
+    statement is not known to read or set it;
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
+- The items which the clauses of a file name are implicit uses of its statements:
+
+  | Clause | `read` | `write` |
+  | --- | --- | --- |
+  | RECORD KEY | READ at random without KEY (HRLHLHPDFB02), WRITE (HRLHLHPDFC0E), REWRITE (HRLHLHPDFB05), DELETE at random (HRLHLHPDF80B), START without KEY (HRLHLHPDFC05) | |
+  | ALTERNATE RECORD KEY | WRITE, REWRITE | |
+  | RELATIVE KEY | READ, WRITE, REWRITE and DELETE at random, START without KEY | READ in sequence, WRITE with ACCESS SEQUENTIAL |
+  | RECORD VARYING DEPENDING ON (HRLHLHPDF40I) | WRITE, REWRITE, RELEASE | READ, RETURN |
+  | LINAGE (HRLHLHPDF40E) | WRITE, OPEN OUTPUT | |
+
+  - At random: ACCESS RANDOM, or ACCESS DYNAMIC and no NEXT or PREVIOUS.
+  - With KEY in READ or START the item or split key named there is read, and the other keys are `any`.
+  - WRITE FROM and REWRITE FROM fill the record first, so no earlier write reaches the keys in it.
+  - A `write` here ends no earlier one, as the statement may fail.
 - `READS` and `WRITES` go from a statement that moves records to the `FileDescription`, without `host`, `into` and `from`. A
   GLOBAL file belongs to the program that describes it.
   - `READS`: READ (HRLHLHPDFB02) and RETURN (HRLHLHPDFB04).

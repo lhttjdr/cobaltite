@@ -36,6 +36,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 ## Decisions
 
 - A write that may fail ends no earlier write: READ INTO, ACCEPT, STRING, arithmetic with ON SIZE ERROR. After an unsuccessful READ the record area is undefined (HRLHLHPDFB02), so its old contents are a possible source.
+- What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
@@ -49,7 +50,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- Files: keys, FILE STATUS in a USE procedure (DFL-018, 020, 022 to 025, 031, 033, 034, 177, 266 to 278, 290).
+- Files: FILE STATUS in a USE procedure (DFL-018, 290).
 - PERFORM: the FROM value is taken as read again in each round (DFL-011).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).

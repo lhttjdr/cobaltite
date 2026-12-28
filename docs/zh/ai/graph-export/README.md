@@ -272,9 +272,23 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - CALL 的 RETURNING 或 GIVING 之后的项是 `write`；Micro Focus 的是 `update`，因为被调程序头部的项就使用它的存储（HRLHLHDPF602），使用调用约定 1024 时它是第一个参数（HHMXCHMIXL19）：被调程序可以读它，也可以让它保持原样；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
-  - `length`：只用到项的长度；`any`：用到它的地址，或它是文件的键；
+  - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
+- 文件各子句点名的项，是该文件各语句的隐含使用：
+
+  | 子句 | `read` | `write` |
+  | --- | --- | --- |
+  | RECORD KEY | 无 KEY 的随机 READ（HRLHLHPDFB02）、WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、随机 DELETE（HRLHLHPDF80B）、无 KEY 的 START（HRLHLHPDFC05） | |
+  | ALTERNATE RECORD KEY | WRITE、REWRITE | |
+  | RELATIVE KEY | 随机的 READ、WRITE、REWRITE、DELETE，无 KEY 的 START | 顺序 READ、ACCESS SEQUENTIAL 的 WRITE |
+  | RECORD VARYING DEPENDING ON（HRLHLHPDF40I） | WRITE、REWRITE、RELEASE | READ、RETURN |
+  | LINAGE（HRLHLHPDF40E） | WRITE、OPEN OUTPUT | |
+
+  - 随机指 ACCESS RANDOM，或 ACCESS DYNAMIC 且没有 NEXT 或 PREVIOUS。
+  - READ 或 START 有 KEY 时，读的是其中点名的项或分割键，其他键是 `any`。
+  - WRITE FROM 和 REWRITE FROM 先填记录，所以之前的写不到达记录中的键。
+  - 这里的 `write` 不终止之前的写，因为语句可能失败。
 - `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件属于描述它的程序。
   - `READS`：READ（HRLHLHPDFB02）和 RETURN（HRLHLHPDFB04）。
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）和 RELEASE。
