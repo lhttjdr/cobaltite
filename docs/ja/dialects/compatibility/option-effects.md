@@ -442,11 +442,11 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 
 | 値 | `DISPLAY` が表示するもの |
 | --- | --- |
-| `"COMPAT"`、省略値 | IBM の `DISPSIGN(COMPAT)` と同じく、メインフレームと同じ符号です。最後の数字に入り、`PIC S9(3)` の -12 は `01K` です。 |
+| `"COMPAT"`、省略値 | IBM の `DISPSIGN(COMPAT)` と同じく、メインフレームと同じ符号です。最後の数字に入り、`PIC S9(3)` の -12 は `01K` です。`cobaltite java` は `CHARSET"EBCDIC"` も `SIGN"EBCDIC"` も変換しないので、これを拒否します。`SEPARATE` の符号は表示します。 |
 | `"SEP"` | 前に付く符号です：`-012`、`+012`。`cobaltite java` は符号付きの数を拒否します。 |
 
 - `COMP` は PICTURE より 1 桁多く表示します。これらの方言が `NOTRUNC` を設定するためです。
-- 方針のどのレベルでも拒否するもの：`SIGN"ASCII"` で数字に入る符号の `"COMPAT"`（`UDI076`）。そのバイトはメインフレームの文字と違います。`SIGN TRAILING SEPARATE` の `"SEP"`（`UDI077`）。ページは符号を常に前とし、Cumulative Changes（28 ページ）はデータ定義によるとしています。
+- 方針のどのレベルでも拒否するもの：`SIGN"ASCII"` での符号付きの数の `"COMPAT"`（`UDI076`）。そのバイトはメインフレームの文字と違います。先に `USAGE DISPLAY` に変換される `COMP`、`COMP-3`、`COMP-5` も同じです（HRLHLHPDF80D）。独立した符号は除きます。`SIGN TRAILING SEPARATE` の `"SEP"`（`UDI077`）。ページは符号を常に前とし、Cumulative Changes（28 ページ）はデータ定義によるとしています。
 - 4.0 より前と、このような方言がないときは、符号は独立した文字です（HRLHLHPDF80D）。
 - `DISPSIGN` のほかの値は拒否します。
 

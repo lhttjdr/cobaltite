@@ -1241,9 +1241,14 @@ impl Lowerer<'_> {
         // [MF] With DISPSIGN of the dialects of the IBM mainframe the place of the sign is told, but for these (GUID-D16C5A95).
         let by_dispsign = matches!(self.rules.shown, Shown::MicroFocusCompat | Shown::MicroFocusSep);
         if let Kind::Number(n) = &*place.kind {
-            let included = matches!(n.repr, Repr::Zoned(SignPlace::First | SignPlace::Last));
+            // Numbers of other usages are converted to USAGE DISPLAY first (HRLHLHPDF80D), which has the sign as SIGN tells it.
+            let signs = match n.repr {
+                Repr::Zoned(SignPlace::Leading | SignPlace::Trailing) => None,
+                Repr::Zoned(_) => Some(n.signs),
+                _ => Some(self.signs(Repr::Zoned(SignPlace::Last))),
+            };
             let unspecified = &self.program.settings.rules.unspecified;
-            if self.rules.shown == Shown::MicroFocusCompat && n.signed && included && !n.signs.in_positive_digits() {
+            if self.rules.shown == Shown::MicroFocusCompat && n.signed && signs.is_some_and(|s| !s.in_positive_digits()) {
                 let what = format!(
                     "not supported: DISPLAY of {} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), \
                      and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN\"EBCDIC\" or DISPSIGN\"SEP\" it is known",

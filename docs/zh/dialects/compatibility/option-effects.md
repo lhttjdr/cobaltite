@@ -429,11 +429,11 @@
 
 | 值 | `DISPLAY` 显示什么 |
 | --- | --- |
-| `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。 |
+| `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。`cobaltite java` 拒绝它，因为 `CHARSET"EBCDIC"` 和 `SIGN"EBCDIC"` 都不翻译；`SEPARATE` 的符号可以显示。 |
 | `"SEP"` | 符号在前面：`-012`、`+012`。`cobaltite java` 拒绝带符号的数。 |
 
 - `COMP` 比其 PICTURE 多显示一位数字，因为这些方言设定 `NOTRUNC`。
-- 策略的每个级别都拒绝的有：使用 `SIGN"ASCII"` 且符号在数字里时的 `"COMPAT"`（`UDI076`），因为它的字节不是大型机的那个字母；`SIGN TRAILING SEPARATE` 的 `"SEP"`（`UDI077`），因为页面说符号总在前面，而 Cumulative Changes（第 28 页）说位置取决于数据定义。
+- 策略的每个级别都拒绝的有：使用 `SIGN"ASCII"` 时带符号的数的 `"COMPAT"`（`UDI076`），因为它的字节不是大型机的那个字母，`COMP`、`COMP-3` 和 `COMP-5` 也一样，它们先转换为 `USAGE DISPLAY`（HRLHLHPDF80D），但单独的符号除外；`SIGN TRAILING SEPARATE` 的 `"SEP"`（`UDI077`），因为页面说符号总在前面，而 Cumulative Changes（第 28 页）说位置取决于数据定义。
 - 4.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。
 - `DISPSIGN` 的其他值被拒绝。
 

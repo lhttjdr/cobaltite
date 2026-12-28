@@ -317,6 +317,8 @@ pub struct Settings {
     /// DISPSIGN"SEP" of Micro Focus, not "COMPAT", its default. It counts with the dialects of the IBM mainframe only
     /// (GUID-D16C5A95), see `Settings::show_signs`.
     pub display_sign_separate: bool,
+    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one: a rule file may have it.
+    pub shown_before_dialect: Option<crate::run::Shown>,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -880,6 +882,7 @@ impl Settings {
             report_line: 256,
             rm: None,
             sign_before_rm: None,
+            shown_before_dialect: None,
             mf_dialect: "",
             sequential_lines: false,
             sequential_advancing: false,
@@ -1012,21 +1015,35 @@ impl Settings {
 
     /// [MF] What DISPLAY does with signs: DISPSIGN "has an effect only when an IBM mainframe dialect is used", where "COMPAT" is
     /// its default (GUID-D16C5A95), and only in the releases which have it, from 4.0 on. Without it the sign is
-    /// separate (HRLHLHPDF80D). A rule file which has another value than those of Micro Focus keeps it.
-    fn show_signs(&mut self, s: &Setting) {
-        if Family::of(&self.rules) != Some(Family::MicroFocus) || !self.rules.run.shown.is_some_and(|shown| shown.follows_micro_focus()) {
+    /// separate (HRLHLHPDF80D). A rule file which has another value than those of Micro Focus keeps it, and any value of a rule
+    /// file holds until DIALECT or DISPSIGN changes what is shown, and again when the dialect is gone.
+    fn show_signs(&mut self, before: &Settings, s: &Setting) {
+        use crate::run::Shown;
+        if Family::of(&self.rules) != Some(Family::MicroFocus) || !self.rules.run.shown.is_some_and(Shown::follows_micro_focus) {
             return;
         }
-        let is_mainframe = is_mainframe_dialect(self.mf_dialect);
-        let (shown, value, evidence) = match (is_mainframe && missing_at_level("DISPSIGN", &self.rules).is_none(), self.display_sign_separate) {
-            (true, false) => (crate::run::Shown::MicroFocusCompat, "\"micro-focus-compat\"", Evidence::Manual),
-            (true, true) => (crate::run::Shown::MicroFocusSep, "\"micro-focus-sep\"", Evidence::Manual),
-            // That of rules/MF-run.toml.
-            (false, _) => (crate::run::Shown::MicroFocus, "\"micro-focus\"", Evidence::Assumed),
+        let by_directives = |s: &Settings| {
+            let counts = is_mainframe_dialect(s.mf_dialect) && missing_at_level("DISPSIGN", &s.rules).is_none();
+            counts.then_some(if s.display_sign_separate { Shown::MicroFocusSep } else { Shown::MicroFocusCompat })
         };
-        if self.rules.run.shown != Some(shown) {
-            self.change(&[("run.display-numbers", value)], evidence, &s.text);
+        let (old, new) = (by_directives(before), by_directives(self));
+        if old == new {
+            return;
         }
+        if old.is_none() {
+            self.shown_before_dialect = before.rules.run.shown;
+        }
+        let (shown, evidence) = match new {
+            Some(shown) => (Some(shown), Evidence::Manual),
+            // That of rules/MF-run.toml, or of the rule file.
+            None => (self.shown_before_dialect.take(), Evidence::Assumed),
+        };
+        let value = match shown {
+            Some(Shown::MicroFocusCompat) => "\"micro-focus-compat\"",
+            Some(Shown::MicroFocusSep) => "\"micro-focus-sep\"",
+            _ => "\"micro-focus\"",
+        };
+        self.change(&[("run.display-numbers", value)], evidence, &s.text);
     }
 
     pub fn start_anew(&self) -> bool {
@@ -1591,11 +1608,12 @@ impl Settings {
             Effect::Unsettled(why) => return Err(refused(&format!("the option {}", s.text), &why)),
             Effect::Unknown => return Err(format!("there is no option {}", crate::password::in_directive(&s.text))),
         }
-        self.show_signs(s);
+        self.show_signs(&before, s);
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
         match (self.folds_to_lower, self.rules.run.program_names) {
             (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
-            (false, Some(ProgramNames::LowerCase)) => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            // Not where a rule file has it.
+            (false, Some(ProgramNames::LowerCase)) if before.folds_to_lower => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
             _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
@@ -1907,6 +1925,7 @@ impl Settings {
             preserve_case_given: false,
             // What DISPLAY does by it is in the rules.
             display_sign_separate: false,
+            shown_before_dialect: None,
             ..s.clone()
         };
         plain(self) == plain(other)

@@ -704,7 +704,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDI030` and `UDI075` to `UDI077` (MF): what the dialects of the mainframe reach. None has a value to take, so every level refuses them before anything runs. What to do is in the [guide](using/directives.md#dialects-of-the-mainframe), the search in [evidence](evidence/micro-focus.md#mf-entcobol-directives).
   - `UDI030`: `ACCEPT` and `DISPLAY` which use the file of `INDD` or `OUTDD` (HRCDRHCDIR3O, 4Z), refused at the statement.
   - `UDI075`: a program with parameters with `STICKY-LINKAGE` without a value (HRCDRHCDIR6S), which `VSC23`, `VSC24` and `COBOL370` to `COBOL372` set from 2.1 to 2.2 Update 1.
-  - `UDI076` and `UDI077`: `DISPLAY` with `DISPSIGN"COMPAT"` of a sign in a digit with `SIGN"ASCII"`, and with `DISPSIGN"SEP"` of `SIGN TRAILING SEPARATE` (GUID-D16C5A95).
+  - `UDI076` and `UDI077`: `DISPLAY` with `DISPSIGN"COMPAT"` of a number with a sign, not a separate one, with `SIGN"ASCII"`, and with `DISPSIGN"SEP"` of `SIGN TRAILING SEPARATE` (GUID-D16C5A95).
 - `UAR002` to `UAR007` and `UAR012` (ledger T0361, MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).

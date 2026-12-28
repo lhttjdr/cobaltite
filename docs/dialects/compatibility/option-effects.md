@@ -1190,11 +1190,11 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 
 | Value | What `DISPLAY` shows |
 | --- | --- |
-| `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. |
+| `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
 | `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
 
 - `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.
-- Refused at every level of the policy: `"COMPAT"` of a sign in a digit with `SIGN"ASCII"` (`UDI076`), whose byte is not the letter of the mainframe; `"SEP"` of `SIGN TRAILING SEPARATE` (`UDI077`), as the page has the sign always in front and the Cumulative Changes (p. 28) have it where the data definition has it.
+- Refused at every level of the policy: `"COMPAT"` of a signed number with `SIGN"ASCII"` (`UDI076`), whose byte is not the letter of the mainframe, also of `COMP`, `COMP-3` and `COMP-5`, which are converted to `USAGE DISPLAY` first (HRLHLHPDF80D), but not of a separate sign; `"SEP"` of `SIGN TRAILING SEPARATE` (`UDI077`), as the page has the sign always in front and the Cumulative Changes (p. 28) have it where the data definition has it.
 - Before 4.0 and without such a dialect the sign is separate (HRLHLHPDF80D).
 - `DISPSIGN` with any other value is refused.
 

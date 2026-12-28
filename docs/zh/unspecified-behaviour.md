@@ -704,7 +704,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI030` 和 `UDI075` 至 `UDI077`（MF）：大型机方言会到达的点。都没有可取的值，所以每个级别都在任何东西执行之前拒绝。处理办法见[指南](using/directives.md#大型机方言)，查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)。
   - `UDI030`：使用 `INDD` 或 `OUTDD` 的文件的 `ACCEPT` 和 `DISPLAY`（HRCDRHCDIR3O、4Z），在语句处拒绝。
   - `UDI075`：带参数的程序，`STICKY-LINKAGE` 没有值（HRCDRHCDIR6S）；`VSC23`、`VSC24` 和 `COBOL370` 至 `COBOL372` 在 2.1 至 2.2 Update 1 中这样设定。
-  - `UDI076` 和 `UDI077`：使用 `SIGN"ASCII"` 且符号在数字里时 `DISPSIGN"COMPAT"` 的 `DISPLAY`，以及 `SIGN TRAILING SEPARATE` 在 `DISPSIGN"SEP"` 下的 `DISPLAY`（GUID-D16C5A95）。
+  - `UDI076` 和 `UDI077`：使用 `SIGN"ASCII"` 时带符号（不是单独的符号）的数在 `DISPSIGN"COMPAT"` 下的 `DISPLAY`，以及 `SIGN TRAILING SEPARATE` 在 `DISPSIGN"SEP"` 下的 `DISPLAY`（GUID-D16C5A95）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。

@@ -431,7 +431,7 @@ searched = "HRCDRHCDIR6S (STICKY-LINKAGE) of Enterprise Developer 2.1, which ask
 name = "unspecified.directives.dispsign-compat-ascii-signs"
 class = "unknown"
 scope = "MF"
-what = "what DISPLAY shows with DISPSIGN\"COMPAT\" of a number whose sign is included in a digit as with SIGN\"ASCII\": the byte which it has here, or the letter which it has on the mainframe"
+what = "what DISPLAY shows with DISPSIGN\"COMPAT\" of a number with SIGN\"ASCII\" whose sign is included in a digit, or would be after the conversion to USAGE DISPLAY: the byte which it has here, or the letter which it has on the mainframe"
 searched = "GUID-D16C5A95 (DISPSIGN) of Visual COBOL and Enterprise Developer 8.0 to 11.0, which has the sign shown unformatted as on the mainframe; HRLHLHPDF80D (DISPLAY); the Cumulative Changes up to Visual COBOL 12.0"
 
 [UDI077]

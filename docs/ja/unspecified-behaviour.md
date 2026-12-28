@@ -704,7 +704,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDI030` と `UDI075` から `UDI077`（MF）：メインフレームの方言が行き着く点です。どれにも採れる値がないので、すべてのレベルで何も実行する前に拒否します。対処は[ガイド](using/directives.md#メインフレーム方言)、調べた記録は[根拠](evidence/micro-focus.md#mf-entcobol-directives)にあります。
   - `UDI030`：`INDD` または `OUTDD` のファイルを使う `ACCEPT` と `DISPLAY`（HRCDRHCDIR3O、4Z）。文の箇所で拒否します。
   - `UDI075`：値のない `STICKY-LINKAGE`（HRCDRHCDIR6S）でパラメーターのあるプログラム。`VSC23`、`VSC24`、`COBOL370` から `COBOL372` が 2.1 から 2.2 Update 1 で設定します。
-  - `UDI076` と `UDI077`：`SIGN"ASCII"` で数字に入る符号の `DISPSIGN"COMPAT"` での `DISPLAY` と、`SIGN TRAILING SEPARATE` の `DISPSIGN"SEP"` での `DISPLAY`（GUID-D16C5A95）。
+  - `UDI076` と `UDI077`：`SIGN"ASCII"` での符号付きの数（独立した符号を除く）の `DISPSIGN"COMPAT"` での `DISPLAY` と、`SIGN TRAILING SEPARATE` の `DISPSIGN"SEP"` での `DISPLAY`（GUID-D16C5A95）。
 - `UAR002` ～ `UAR007` と `UAR012`（台帳 T0361、MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。

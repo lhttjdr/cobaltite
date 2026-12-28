@@ -48,8 +48,15 @@ pub(crate) fn unsupported(program: &Program, p: &ir::Program) -> Vec<Error> {
     if p.blocks.iter().any(|b| b.spaces_zero) {
         out.push(Error { position: position(&program.node), text: format!("not supported in Java: {}", ir::SPACES_ZERO) });
     }
+    let is_micro_focus = p.rules.shown.follows_micro_focus();
     let mut add = |position: &Position, what: &str, key: &str, value: &str| {
-        let error = Error { position: position.clone(), text: format!("not supported in Java: {}", by_rule(what, key, value)) };
+        // [MF] What to write after DIALECT, whose list has them.
+        let remedy = match (key, value) {
+            ("arithmetic", "limited-31") if is_micro_focus => "; with ARITHMETIC\"VSC2\" it is translated",
+            ("binary", "bytes") if is_micro_focus => "; with TRUNC it is translated",
+            _ => "",
+        };
+        let error = Error { position: position.clone(), text: format!("not supported in Java: {}{remedy}", by_rule(what, key, value)) };
         if !out.contains(&error) {
             out.push(error);
         }

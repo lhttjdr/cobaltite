@@ -2362,7 +2362,7 @@ impl<'a> Lowerer<'a> {
     /// the end. Those of `SIGN` count for COMP-2 with COMP2"DECIMAL" too: they are the options
     /// `-Dca` to `-Dcv` of ACUCOBOL-GT (GUID-B64330E4 and HRCDRHCDIR61, Visual COBOL 8.0, have the
     /// same words for them), which set its signs (5-70 of its Reference Manual of 8.1.3).
-    fn signs(&self, repr: Repr) -> Signs {
+    pub(crate) fn signs(&self, repr: Repr) -> Signs {
         use cobaltite_rules::EmbeddedSign as E;
         if !matches!(repr, Repr::Zoned(_) | Repr::Packed | Repr::Decimal) {
             return Signs::Ascii;

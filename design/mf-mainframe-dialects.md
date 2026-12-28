@@ -28,7 +28,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 ## Steps
 
 1. Directives apply in the order in which they come. `DIALECT` applies its whole list at its place, so what was given before it is set again, and what comes after it holds.
-2. After each directive `Settings::show_signs` sets `run.display-numbers` from the dialect, the release and `DISPSIGN`. The order of `DISPSIGN` and `DIALECT` therefore does not count.
+2. When a directive changes what the dialect, the release and `DISPSIGN` give together, `Settings::show_signs` sets `run.display-numbers`. `Settings::shown_before_dialect` keeps the value from before, which may be that of a rule file, and it holds again without the dialect. The order of `DISPSIGN` and `DIALECT` therefore does not count.
 3. Lowering to the IR refuses each statement which would use a file of `INDD` or `OUTDD`, also in code which is not reached. Nothing has run then.
 
 ## Decisions
@@ -46,7 +46,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 | --- | --- | --- |
 | `ACCEPT` and `DISPLAY` which use the files | `functions.rs` of cobaltite-ir | `UDI030` |
 | a program with parameters and `STICKY-LINKAGE` without a value | `lower.rs` of cobaltite-ir | `UDI075` |
-| `"COMPAT"` of a sign in a digit with `SIGN"ASCII"` | `statements.rs` of cobaltite-ir | `UDI076` |
+| `"COMPAT"` of a number with a sign which is not separate, of any usage, with `SIGN"ASCII"` | `statements.rs` of cobaltite-ir | `UDI076` |
 | `"SEP"` of `SIGN TRAILING SEPARATE` | `statements.rs` of cobaltite-ir | `UDI077` |
 | the dialects at levels 11 to 15 | `MAINFRAME_DIALECT_BEFORE_16` in `options/mf.rs` | none |
 | `ARITHMETIC"ENTCOBOL"` and `"OS390"` in Java | `rules.rs` of cobaltite-java | none |
@@ -58,4 +58,4 @@ The four points have no value which could be used, so every level of the policy 
 
 - The files of `INDD` and `OUTDD`: not yet, as no version tells when they are opened and closed.
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
-- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE`, `NOTRUNC` and the arithmetic of 31 digits.
+- Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.

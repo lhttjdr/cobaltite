@@ -2852,7 +2852,7 @@ mod tests {
                     }
                     assert_eq!(files(&applied(syntax, &format!("{line} NOINDD NOOUTDD"), place)), (None, None), "{syntax}");
                     assert_eq!(&files(&applied(syntax, &format!("NOINDD NOOUTDD {line}"), place)), wanted, "{syntax}");
-                    assert_eq!(files(&applied(syntax, &format!("{line} INDD\"A 10 L\" OUTDD\"B\""), place)), given("INDD\"A 10 L\"", "OUTDD\"B\""), "{syntax}");
+                    assert_eq!(files(&applied(syntax, &format!("{line} INDD\"A\" OUTDD\"B 10 L\""), place)), given("INDD\"A\"", "OUTDD\"B 10 L\""), "{syntax}");
                 }
             }
         }
@@ -2861,9 +2861,18 @@ mod tests {
     }
 
     /// INDD (HRCDRHCDIR3O) and OUTDD (HRCDRHCDIR4Z): the name of the file, the size of its records and L or R. Up to level 12
-    /// also A or E (cyadir of Server Express 2.0).
+    /// also A or E (cyadir of Server Express 2.0). From level 14 to 2.2 Update 1 the page of INDD has only the name.
     #[test]
     fn values_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z() {
+        for syntax in ["MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3"] {
+            for (line, always) in [("INDD", true), ("INDD\"F\"", true), ("OUTDD\"F 80 L\"", true), ("INDD\"F 80\"", false), ("INDD\"F 80 L\"", false)] {
+                let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                let out = s.apply(&Line::Set(line.into()), Place::BeforeAll);
+                let why = format!("not supported: the option {line}, as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)");
+                let is_taken = always || matches!(syntax, "MF:VC-2.2-U2" | "MF:VC-2.3");
+                assert_eq!(out, if is_taken { vec![] } else { vec![why] }, "{syntax} {line}");
+            }
+        }
         for name in ["INDD", "OUTDD"] {
             for value in ["", "\"F\"", "\"F 80\"", "\"F 80 L\"", "\"F 80 r\""] {
                 assert_eq!(refusals(Dialect::MicroFocus, Line::Set(format!("{name}{value}")), Place::BeforeAll), [""; 0], "{name}{value}");
@@ -2917,6 +2926,32 @@ mod tests {
             assert_eq!(applied(syntax, "DISPSIGN\"SEP\"").1.len(), 1, "{syntax}");
         }
         assert!(applied("MF:VC-3.0", "DISPSIGN\"SEP\"").1[0].contains("which came with 4.0"));
+    }
+
+    /// What a rule file has for `run.display-numbers` and `run.program-names` holds after a directive which has nothing to do with
+    /// them; DIALECT and DISPSIGN (GUID-D16C5A95), and FOLD-CALL-NAME (HRCDRHCDIR38), change them, and the file's holds again after.
+    #[test]
+    fn rules_of_a_file_hold_after_other_directives_guid_d16c5a95() {
+        use crate::run::Shown::*;
+        let applied = |line: &str| {
+            let mut rules = Rules::clone(&Rules::of(Dialect::MicroFocus));
+            (rules.run.shown, rules.run.program_names) = (Some(MicroFocusSep), Some(ProgramNames::LowerCase));
+            let mut s = Settings::new(rules.into());
+            assert_eq!(s.apply(&Line::Set(line.into()), Place::BeforeAll), [""; 0], "{line}");
+            (s.rules.run.shown.unwrap(), s.rules.run.program_names.unwrap())
+        };
+        for (line, shown) in [
+            ("TRUNC", MicroFocusSep),
+            ("DISPSIGN\"COMPAT\"", MicroFocusSep),
+            ("NOTRUNC BOUND", MicroFocusSep),
+            ("DIALECT\"ENTCOBOL\"", MicroFocusCompat),
+            ("DIALECT\"ENTCOBOL\" TRUNC", MicroFocusCompat),
+            ("DIALECT\"ENTCOBOL\" DIALECT\"MF\"", MicroFocusSep),
+        ] {
+            assert_eq!(applied(line).0, shown, "{line}");
+        }
+        assert_eq!(applied("TRUNC").1, ProgramNames::LowerCase);
+        assert_eq!(applied("FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"").1, ProgramNames::AnyCase);
     }
 
     /// DEFAULTCALLS (HRCDRHCDIR2M) by the bits of the call convention (HHMXCHMIXL19, rmz1742952253454): each bit alone and

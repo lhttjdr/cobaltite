@@ -296,6 +296,24 @@ fn display_with_outdd_hrcdrhcdir4z() {
     }
 }
 
+/// HRCDRHCDIR4Z names EXHIBIT and TRACE besides DISPLAY: EXHIBIT is refused before anything runs, with OUTDD as without it, and READY
+/// TRACE does nothing with NOTRACE, the default (HRCDRHCDIR71), and is refused with TRACE.
+#[test]
+fn exhibit_and_trace_with_outdd_hrcdrhcdir4z_hrcdrhcdir71() {
+    for set in ["DIALECT\"ENTCOBOL\"", "OUTDD", "DIALECT\"ENTCOBOL\" NOOUTDD"] {
+        let program = |more: &str, statement: &str| fixed(&format!("{set}{more}"), "01 N PIC 9 VALUE 7.", &format!("    DISPLAY 'A' UPON CONSOLE\n    {statement}\n    DISPLAY 'B' UPON CONSOLE"));
+        for level in LEVELS {
+            for (more, statement) in [("", "EXHIBIT NAMED N"), ("", "EXHIBIT N"), (" TRACE", "READY TRACE")] {
+                let errors = accepting(&program(more, statement), "MF", level).map(|_| ()).unwrap_err();
+                assert!(errors.iter().any(|e| e.starts_with("not supported")), "{set}{more} {statement}: {errors:?}");
+            }
+        }
+        for statement in ["READY TRACE", "RESET TRACE"] {
+            assert_eq!(shown(at(&program("", statement), "MF")), "A\nB\n", "{set} {statement}");
+        }
+    }
+}
+
 /// HRCDRHCDIR3O: with INDD an ACCEPT without FROM or from SYSIN reads a file, refused as DISPLAY with OUTDD; one from the
 /// console or of the date does what it does without INDD.
 #[test]
@@ -379,7 +397,8 @@ fn signs_with_dispsign_guid_d16c5a95() {
 }
 
 /// What the page of DISPSIGN (GUID-D16C5A95) leaves open is refused at every level of the policy: COMPAT of a sign included in a
-/// digit as with SIGN"ASCII" (UDI076), which is another byte than on the mainframe, and SEP of SIGN TRAILING SEPARATE (UDI077).
+/// digit as with SIGN"ASCII" (UDI076), which is another byte than on the mainframe, also where the number is converted to USAGE
+/// DISPLAY first (HRLHLHPDF80D), and SEP of SIGN TRAILING SEPARATE (UDI077).
 #[test]
 fn dispsign_of_ascii_and_trailing_signs_guid_d16c5a95() {
     let program = |set: &str, sign: &str| fixed(&format!("DIALECT\"ENTCOBOL\" {set}"), &format!("01 Z PIC S9(3){sign} VALUE -12."), "    DISPLAY Z UPON CONSOLE");
@@ -387,6 +406,9 @@ fn dispsign_of_ascii_and_trailing_signs_guid_d16c5a95() {
         for (set, sign, place, code) in [
             ("CHARSET\"ASCII\"", "", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
             ("CHARSET\"ASCII\"", " SIGN LEADING", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP-3", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP-5", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
             ("DISPSIGN\"SEP\"", " SIGN TRAILING SEPARATE", "not supported: DISPLAY of Z, which has SIGN TRAILING SEPARATE, with DISPSIGN\"SEP\"", "(UDI077 "),
         ] {
             let errors = accepting(&program(set, sign), "MF", level).map(|_| ()).unwrap_err();
@@ -398,9 +420,14 @@ fn dispsign_of_ascii_and_trailing_signs_guid_d16c5a95() {
         ("CHARSET\"ASCII\" DISPSIGN\"SEP\"", "", "-012\n"),
         ("CHARSET\"ASCII\"", " SIGN TRAILING SEPARATE", "012-\n"),
         ("", " SIGN TRAILING SEPARATE", "012-\n"),
+        ("CHARSET\"ASCII\" SIGN\"EBCDIC\"", " COMP-3", "01K\n"),
+        ("CHARSET\"ASCII\" DISPSIGN\"SEP\"", " COMP-3", "-012\n"),
     ] {
         assert_eq!(shown(at(&program(set, sign), "MF")), wanted, "{set}{sign}");
     }
+    // Without a sign there is nothing to tell.
+    let unsigned = fixed("DIALECT\"ENTCOBOL\" CHARSET\"ASCII\"", "01 B PIC 9(4) COMP VALUE 12.\n01 K PIC 9(3) COMP-3 VALUE 12.", "    DISPLAY B ' ' K UPON CONSOLE");
+    assert_eq!(shown(at(&unsigned, "MF")), "00012 012\n");
 }
 
 /// HRCDRHCDIR5H: RECMODE"COB370" of 2.1 to 2.3, COBOL370 from 2.3 Update 1: a file is of fixed length if all its records

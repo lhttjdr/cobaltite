@@ -755,6 +755,26 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         f.shows(&command, if more.starts_with("SIGN") { letter.trim() } else { sign.trim() });
     }
 
+    // For Java: the lines of the guide, and what it says of the ones which are missing.
+    let of_java = starting("      $SET DIALECT\"ENTCOBOL\" CHARSET\"ASCII\"");
+    let translate = "cobaltite java --dialect MF -o java BALANCE.cbl";
+    let edited = changed(&changed(&program, "S9(5) VALUE -120.", "S9(5) VALUE -120.\n       01 SHOWN PIC -(5)9."), "           DISPLAY \"AMOUNT \" AMOUNT", "           MOVE AMOUNT TO SHOWN\n           DISPLAY \"AMOUNT \" SHOWN");
+    f.write("BALANCE.cbl", &changed(&edited, set, &of_java));
+    let (code, out, errors) = f.command(translate);
+    assert_eq!(code, Some(0), "{out} {errors}");
+    f.shows(&command, "AMOUNT   -120");
+    for (program, gone, why) in [(&edited, " ARITHMETIC\"VSC2\"", "with ARITHMETIC\"VSC2\" it is translated"), (&program, "", "UDI076")] {
+        f.write("BALANCE.cbl", &changed(program, set, &if gone.is_empty() { of_java.clone() } else { changed(&of_java, gone, "") }));
+        let (code, _, errors) = f.command(translate);
+        assert!(code != Some(0) && errors.contains(why), "{gone}: {code:?} {errors}");
+    }
+    // DISPSIGN before 4.0, without a value and with another one.
+    for (more, dialect) in [("DISPSIGN\"SEP\"", "MF:VC-2.2"), ("DISPSIGN", "MF"), ("DISPSIGN\"ALL\"", "MF")] {
+        f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD {more}"))));
+        let (code, _, errors) = f.command(&changed(&command, "--dialect MF ", &format!("--dialect {dialect} ")));
+        assert!(code == Some(1) && errors.contains("DISPSIGN"), "{more} {dialect}: {code:?} {errors}");
+    }
+
     let with_parameters = |more: &str| {
         let program = changed(&changed(&program, "\"ENTCOBOL\"", &format!("\"COBOL370\" NOOUTDD {more}")), "WORKING-STORAGE", "LINKAGE");
         changed(&changed(&program, "PROCEDURE DIVISION.", "PROCEDURE DIVISION USING AMOUNT."), " VALUE -120", "")

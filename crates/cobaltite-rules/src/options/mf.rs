@@ -650,7 +650,8 @@ pub(crate) fn knows_setting(key: &str) -> bool {
 
 /// Whether the value of INDD or OUTDD is right: the name of the file, the size of its records and L or R (HRCDRHCDIR3O, 4Z).
 /// Up to level 12 also A or E, the character set (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1). The page of
-/// INDD has only the name from REUZE Developer 6.0d to 2.3 Update 1, but the dialects of those releases set the size and the kind too.
+/// INDD has only the name from REUZE Developer 6.0d to 2.3 Update 1. The dialects of 2.2 Update 2 to 2.3 Update 1 set the size and the
+/// kind all the same (HRCDRHCDIRB5); those of 2.1 to 2.2 Update 1 set INDD without a value, so there only the name is taken.
 fn file_of_statement(s: &Setting, given: &Rules) -> Result<(), &'static str> {
     let Some(value) = s.argument() else { return if s.arguments.is_empty() { Ok(()) } else { Err("as it has one value (HRCDRHCDIR3O, HRCDRHCDIR4Z)") } };
     let parts: Vec<&str> = value.split_whitespace().collect();
@@ -664,7 +665,9 @@ fn file_of_statement(s: &Setting, given: &Rules) -> Result<(), &'static str> {
                 && rest.get(2).is_none_or(|characters| matches!(characters.to_ascii_uppercase().as_str(), "A" | "E"))
         }
     };
+    let has_only_name = s.name.eq_ignore_ascii_case("INDD") && given.mf_level().is_some_and(|level| (14..=17).contains(&level));
     match is_right {
+        true if has_only_name && parts.len() > 1 => Err("as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)"),
         true => Ok(()),
         false => Err("as its value is the name of a file, then the size of its records, a number, and then L or R (HRCDRHCDIR3O, HRCDRHCDIR4Z)"),
     }
