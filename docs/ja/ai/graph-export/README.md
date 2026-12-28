@@ -334,6 +334,10 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - PERFORM は各回の後にも働く：変化させる項目に BY の値を加え、WITH TEST AFTER では条件を判定する（HRLHLHPDFB01）。ループの中の書き込みはこの読み取りに届き、ループの前の書き込みは 1 回の後にも残っているときだけ届く。`USES` と `REACHES` ではこれらは PERFORM 文のものである。変化させる項目は読まれ、書かれる。
   - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。PERFORM VARYING は、変化させる項目への書き込みを FROM と各回の後に終わらせる。AFTER があれば、毎回変わる項目への書き込みだけを、各回の後にだけ終わらせる。AFTER がないとき、PERFORM 文自身の判定には FROM より前の書き込みがまだ届くが、ループの本体とその後の文には届かない。このような辺は余分なもので、その値が実際に読まれることを意味しない。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+- SET ADDRESS OF（HRLHLHPDFC03）の後、連絡節の項目は、そのアドレスを持つ項目を表す：一方の名前による書き込みは、もう一方の名前による読み取りに、共有するバイトについて届く。
+  - アドレスはポインターを通してもたどる：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。ポインターについては文の順序を数えない：ファイルが与えるすべてのアドレスを持つとする。UP BY や DOWN BY の後は、そのレコードの中のどこかである。
+  - 一方の名前による書き込みは、もう一方の名前による書き込みを終わらせない。
+  - アドレスがわからないとき（呼び出し元や呼ばれるプログラムが設定するポインターなど）、SET 文は `unknown` に `address` を持つ。項目の ADDRESS OF を BY REFERENCE で渡す CALL や INVOKE も同じである。
 - 1 つのソースファイルのプログラムの間では、共有する記憶域について `REACHES` が CALL をたどる：GLOBAL の項目（HRLHLHPDF40A）、外部名が同じ EXTERNAL のレコード（HRLHLHPDF409）、これらの句を持つファイルのレコード。
   - CALL の時点にある書き込みは、呼ばれるプログラムの読み取りに届く。戻る時点（GOBACK、EXIT PROGRAM、手続き部の終わり）にある書き込みは、CALL の後の読み取りに届く。ある CALL が残した値は次の CALL のときにもある。ある呼び出し元が書いた値が、別の呼び出し元に戻ることはない。
   - 呼ばれるプログラムで必ず実行される書き込みは、前の書き込みを終わらせる。CALL に ON EXCEPTION や ON OVERFLOW があるとき、またはファイルにないプログラムを呼ぶことがあるときは、前の書き込みも残る。
@@ -521,6 +525,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
+  - `address`：わからないアドレスへの SET ADDRESS OF、または項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
   - `external`：別のファイルのプログラムを呼ぶ（または呼ぶことがある）CALL で、そのファイルのプログラムに EXTERNAL のレコードかファイルがあるもの。そのプログラムはそれらを読み書きできるが、`REACHES` にはない（[データフロー](#データフロー)）
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。

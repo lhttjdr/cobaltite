@@ -144,7 +144,7 @@ ok	DFL069	reach 2:RN<1
 defect	DFL069	reach 4:GB<3
 ok	DFL069	reach 4:GC<3
 defect	DFL069	reach 5:GA<
-defect	DFL070	reach 3:X<2
+ok	DFL070	reach 3:X<2
 defect	DFL071	reach 1:N<
 ok	DFL071	reach 3:N<2
 ok	DFL072	reach 3:X<1,2
@@ -672,3 +672,19 @@ ok	DFL360	unknown
 ok	DFL361	uses 1=w:HV-ENO r:HV-NAME
 ok	DFL361	rw 1=W:EMP W:EMP.EMPNO R:EMP R:EMP.EMPNO R:DEPT R:DEPT.DEPTNO R:DEPT.DNAME
 ok	DFL361	unknown
+ok	DFL362	reach 4:X<3
+ok	DFL362	unknown
+ok	DFL363	reach 3:LK<1
+ok	DFL364	reach 4:LK2<3
+ok	DFL365	reach 3:LK<
+ok	DFL365	reach 4:X<
+ok	DFL366	reach 4:LK<
+ok	DFL366	reach 5:X<2
+ok	DFL366	reach 6:Y<
+ok	DFL367	reach 3:G1<
+ok	DFL367	reach 4:G2<2
+ok	DFL368	unknown 1:address
+ok	DFL368	reach 3:LK<2
+ok	DFL369	reach 5:G2<4
+ok	DFL369	unknown
+ok	DFL370	unknown 1:not-found,address

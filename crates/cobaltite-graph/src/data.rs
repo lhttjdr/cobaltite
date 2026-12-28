@@ -38,11 +38,12 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     // GLOBAL item read in a nested program is of the program that has it.
     let mut sets = Sets::default();
     let shared = crate::shared::Shared::new(model);
+    let addresses = crate::address::Addresses::new(model, &shared);
     let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, &shared) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            reaches(g, places, model, q, &cfgs[q], list, data_ids, &shared, std::mem::take(&mut between[q]), &mut sets);
+            reaches(g, places, model, q, &cfgs[q], list, data_ids, (&shared, &addresses), std::mem::take(&mut between[q]), &mut sets);
         }
     }
     for (q, p) in model.programs.iter().enumerate() {
@@ -486,6 +487,17 @@ pub(crate) fn storage_root(p: &Program, item: usize) -> usize {
     first_there(p, p.record_of(item))
 }
 
+/// The bytes of an item in its record; `by`: those of the item of the linkage section there which has its address
+/// ([`Def::by`]). None if they are not known.
+fn bytes(model: &Model, owner: usize, item: usize, by: Option<(usize, usize, bool)>) -> Option<(u64, u64)> {
+    let at = crate::shared::range(&model.programs[owner], item)?;
+    match by {
+        None => Some(at),
+        Some((_, _, true)) => None,
+        Some((owner, item, false)) => crate::shared::range(&model.programs[owner], item).map(|(from, to)| (at.0 + from, at.0 + to)),
+    }
+}
+
 /// Clears the bits `from..to`.
 fn clear_bits(bits: &mut [u64], from: usize, to: usize) {
     let mut i = from;
@@ -509,6 +521,9 @@ pub(crate) struct Def {
     pub node: usize,
     pub item: usize,
     pub kills: bool,
+    /// Written by the name of an item of the linkage section, for which the storage from `item` on is after SET ADDRESS OF:
+    /// its program, the item, and whether it is not known where in the record it begins.
+    pub by: Option<(usize, usize, bool)>,
 }
 
 /// The reads of a program, by the item and the statement, with the writes which reach them.
@@ -557,7 +572,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
         if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
             let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write && !u.may_keep));
             let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
-            defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills });
+            defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, by: None });
         }
         if matches!(access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
             reads.push((n, *owner, u.item));
@@ -586,13 +601,28 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
 /// of all of an item replaces are a range inside it. The data flow runs over the nodes in
 /// reverse postorder, and a read looks only at the bits of its own storage.
 #[allow(clippy::too_many_arguments)]
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], shared: &crate::shared::Shared, between: Into, sets: &mut Sets) {
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], (shared, addresses): (&crate::shared::Shared, &crate::address::Addresses), between: Into, sets: &mut Sets) {
     let index = node_index(cfg);
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
     // What other programs can name is done for all programs together.
     defs.retain(|d| !shared.has(d.owner, d.root));
     reads.retain(|&(_, owner, item)| !shared.has(owner, storage_root(&model.programs[owner], item)));
+    // What is written by the name of an item of the linkage section is also in the items whose address it has: it goes on
+    // there when that name gets another address.
+    let standing = addresses.places(q, cfg);
+    let stands_for = |node: usize, record: (usize, usize)| standing.get(&(cfg.nodes[node], record)).into_iter().flatten().copied();
+    let through: Vec<Def> = defs
+        .iter()
+        .flat_map(|d| {
+            stands_for(d.node, (d.owner, d.root)).map(|x| {
+                let root = storage_root(&model.programs[x.owner], x.item);
+                Def { owner: x.owner, root, first: usize::MAX, node: d.node, item: x.item, kills: false, by: Some((d.owner, d.item, x.moved)) }
+            })
+        })
+        .collect();
+    defs.extend(through);
+    defs.sort();
     if defs.is_empty() || reads.is_empty() {
         return definitions(g, places, between, sets);
     }
@@ -615,6 +645,12 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             let from = lo + range.partition_point(|e| e.first < def.first);
             let to = lo + range.partition_point(|e| e.first < end);
             kill[def.node].push((from, to));
+        }
+    }
+    for (node, x) in cfg.nodes.iter().enumerate() {
+        let Node::Statement(step) = *x else { continue };
+        for (lo, hi) in addresses.renewed(q, step).filter_map(|record| storage.get(&record)) {
+            kill[node].push((*lo, lo + defs[*lo..*hi].partition_point(|e| e.first < usize::MAX)));
         }
     }
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
@@ -694,18 +730,31 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             continue;
         }
         let p = &model.programs[owner];
-        let Some(&(lo, hi)) = storage.get(&(owner, storage_root(p, item))) else { continue };
-        for w in lo / 64..hi.div_ceil(64) {
-            let mut bits = preds[node].iter().fold(0u64, |acc, &x| acc | out[x][w]);
-            while bits != 0 {
-                let d = w * 64 + bits.trailing_zeros() as usize;
-                bits &= bits - 1;
-                if d < lo || d >= hi {
-                    continue;
-                }
-                let it = defs[d].item;
-                if *share.entry((owner, it, item)).or_insert_with(|| share_storage(p, it, item)) {
-                    pairs.insert((defs[d].node, node, owner, item));
+        let root = storage_root(p, item);
+        // Its own storage, and that of the items whose address it has.
+        for place in std::iter::once(None).chain(stands_for(node, (owner, root)).map(Some)) {
+            let at = place.map_or((owner, root), |x| (x.owner, storage_root(&model.programs[x.owner], x.item)));
+            let Some(&(lo, hi)) = storage.get(&at) else { continue };
+            for w in lo / 64..hi.div_ceil(64) {
+                let mut bits = preds[node].iter().fold(0u64, |acc, &x| acc | out[x][w]);
+                while bits != 0 {
+                    let d = w * 64 + bits.trailing_zeros() as usize;
+                    bits &= bits - 1;
+                    if d < lo || d >= hi {
+                        continue;
+                    }
+                    let def = &defs[d];
+                    let meets = match (place, def.by) {
+                        (None, None) => *share.entry((owner, def.item, item)).or_insert_with(|| share_storage(p, def.item, item)),
+                        _ => {
+                            let written = bytes(model, def.owner, def.item, def.by);
+                            let read = bytes(model, at.0, place.map_or(item, |x| x.item), place.map(|x| (owner, item, x.moved)));
+                            !matches!((written, read), (Some(a), Some(b)) if a.1 <= b.0 || b.1 <= a.0)
+                        }
+                    };
+                    if meets {
+                        pairs.insert((def.node, node, owner, item));
+                    }
                 }
             }
         }

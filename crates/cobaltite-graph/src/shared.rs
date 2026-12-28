@@ -186,7 +186,7 @@ impl Solver<'_> {
 
 /// The first byte of an item and the one after its last, in its record, if they are known: of an item in a table those of the
 /// whole table.
-fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
+pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
     let mut of = item;
     let mut at = Some(item);
     while let Some(i) = at {

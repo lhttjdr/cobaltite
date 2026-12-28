@@ -489,6 +489,14 @@ How the edges are made:
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
     so what was in it before stays a possible source.
+- After SET ADDRESS OF (HRLHLHPDFC03) an item of the linkage section stands for the item whose address it has: a write by one of
+  the two names reaches a read by the other, for the bytes which they share.
+  - An address is followed through pointers: `SET P TO ADDRESS OF X`, `SET ADDRESS OF LK TO P`. For the pointers the order of
+    the statements does not count: one holds every address which the file gives it. After UP or DOWN BY it is somewhere in the
+    record.
+  - A write by one name does not end the writes by the other.
+  - Where the address is not known, as that of a pointer which the caller or a called program sets, the SET statement has
+    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.
@@ -809,6 +817,8 @@ What the analysis cannot know is said so, never guessed.
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
     `declarative` edges and the `USES` of the items of that file are missing;
   - `not-found`: a CALL whose program is not in the project;
+  - `address`: SET ADDRESS OF an item to an address which is not known, or a CALL or INVOKE which passes ADDRESS OF an item BY
+    REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
   - `external`: a CALL which goes, or may go, to a program of another file, where a program of this file has a record or a
     file with EXTERNAL: that program can read and write them, and `REACHES` does not have it ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
