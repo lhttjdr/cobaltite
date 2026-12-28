@@ -283,6 +283,27 @@ it goes to the answers of the description of the input; a statement without an a
     characters of its set (32764 bytes in AL32UTF8, 16382 in JA16SJIS, 8191 in US7ASCII); with
     NLS_LANG in the database character set PL/SQL has those bytes, else three times them at
     AL32UTF8 and two times at JA16SJIS, at most 32767. A longer value is ORA-06502.
+    - A longer value or declared length makes the bind larger, as with a database (below), in a block, a CALL
+      and the elements of a host table.
+    - A `PIC X(32767)` with PICX=VARCHAR2 gets at most 32764 bytes with NLS_LANG in AL32UTF8 and 32766 in
+      JA16SJIS, where that is the set of the database: a longer value is ORA-06502, also with
+      `plsql = "database"`.
+    - A block which `EXECUTE IMMEDIATE` runs has for a text of `USING OUT` or `IN OUT` the length of that
+      variable, for a parameter that of its argument, and for a CHAR or NCHAR which is only OUT 2000 bytes or 1000
+      characters, as measured on Oracle Database Free 23.26.4.
+    - A value which goes with more than 32767 bytes is a LONG for Oracle, which the interpreter does not have.
+      A block or CALL with such a host variable is refused before it runs, with `not supported yet in PL/SQL: the
+      value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes`. It concerns a text from
+      32765 bytes in AL32UTF8, 32767 in JA16SJIS, UTF8 and JA16EUC and 32768 in US7ASCII, and a RAW from 32768
+      bytes. Let the database run the blocks of such a program:
+
+      ```toml
+      [database]
+      kind = "oracle:23"
+      connect = "//localhost:1521/FREEPDB1"
+      plsql = "database"
+      ```
+
     - Where NLS_LANG is not the database character set, Oracle cuts a value longer than the bind of
       the client without an error; the interpreter cuts it so, and the point `USQ056` refuses it after the
       block by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
@@ -631,7 +652,7 @@ the block gives back as many elements as the PL/SQL table has after it.
   6-1): NUMBER for a numeric host table, a CHAR of the bytes of the element for a PIC X one (CHARF;
   19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387, T0391), CHAR(2000) for the other texts which
   go as CHAR (EXEC SQL VAR such as STRING), and VARCHAR2(8000) for PICX=VARCHAR2 or EXEC SQL VAR
-  VARCHAR2; the interpreter does not have the larger sizes of the database for long elements yet (T0569, T0570). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
+  VARCHAR2, or the larger sizes of the database for longer elements ([above](#plsql-interpreter)). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
   - A CHARF element or variable has the value which came, with the trailing blanks of the item;
     what the block gives it is padded to the bytes, and compared blank-padded (measured: for a
     PIC X(4), LENGTH(:T(1)) of "AB  " is 4, and 4 after :T(2) := 'ZZ' and after :C := 'Q').

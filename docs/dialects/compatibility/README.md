@@ -475,8 +475,9 @@ What came with which version: [compatibility-notes.md](../compatibility-notes/pr
   are [refused](../../using/input/sql.md#statements-of-procobol-which-are-refused).
   It counts the bytes of CHAR and VARCHAR2 in the database character set: AL32UTF8, UTF8, US7ASCII, JA16SJIS, JA16EUC and
   their TILDE forms; a database in another set is refused before a block (PL/SQL Language Reference 23, 3-1, 4-23; T0455).
-  A text bind variable has the bytes which Oracle Database Free gives PL/SQL at a database in AL32UTF8 or JA16SJIS, for
-  each NLS_LANG; at a database in another set a block which may give it a value is refused, and a value which Oracle would cut
+  A text bind variable, and an element of a host table, has the bytes which Oracle Database Free gives PL/SQL at a database in
+  AL32UTF8 or JA16SJIS, for each NLS_LANG, by its value and its declared length; a value of more than 32767 bytes, a LONG for
+  Oracle, is refused before the block; at a database in another set a block which may give it a value is refused, and a value which Oracle would cut
   without an error is the point USQ056 (T0455). With `plsql = "database"` a value which comes back as long as a cut one is
   the point too, after the block, in Java as well (T0506). With a database a text bind is sized to its value, so a host value longer than 8191
   characters goes to the database and only Oracle's own limits are left, in run and Java; Java refuses as not yet a text of more

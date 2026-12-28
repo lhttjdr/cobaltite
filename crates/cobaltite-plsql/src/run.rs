@@ -60,6 +60,10 @@ pub struct Options {
     /// size: 32764 by default, that of a database and NLS_LANG both in AL32UTF8. The caller, which
     /// knows both character sets, sets it (cobaltite-description, `Interpreted::text_bind`; T0455).
     pub text_bind: u32,
+    /// The bytes which PL/SQL gives the bind variable i (from 0) of the block, where the caller binds it larger or smaller than
+    /// that: a text, whose size is that of its value or of its host variable, or an element of a host table of VARCHAR2 or CHAR
+    /// (8000 or 2000 without it), and whether it counts characters. 0, or none, where it has no size of its own (cobaltite-description, `Interpreted::bind_sizes`; T0570).
+    pub bind_sizes: Vec<(u32, bool)>,
     /// The length of a parameter OUT or IN OUT of CHAR or NCHAR whose argument is a text of another type, which no manual tells
     /// (docs/evidence/plsql.md, plsql-char-parameters): `Some` with why such a call is refused, `None` to take that of the argument, as
     /// Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL001).
@@ -71,7 +75,7 @@ pub const OUT_CHAR: &str = "an OUT or IN OUT parameter of CHAR or NCHAR whose ar
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None, text_bind: 32764, out_char: Some(OUT_CHAR.into()) }
+        Options { version: "26".into(), charset: None, text_bind: 32764, bind_sizes: Vec::new(), out_char: Some(OUT_CHAR.into()) }
     }
 }
 
@@ -10380,7 +10384,25 @@ impl Machine<'_> {
                 }
                 block_binds.push(BlockBind::One(bind_for_value(&v, family, false)?));
             }
-            let result = executed(&text, &mut block_binds, &mut **self.sql.borrow_mut(), &mut *self.session, self.options);
+            // Its binds are variables of PL/SQL, not those of the client: a text which the block may give a
+            // value has the length of its variable, and a parameter that of its argument (`of_argument`), but a
+            // CHAR which is only OUT 2000 bytes, an NCHAR 1000 characters (measured on Oracle Database Free
+            // 23.26.4, T0570).
+            let bind_sizes = using
+                .iter()
+                .map(|arg| match (arg.mode, self.target_type(&arg.expr)) {
+                    (ParamMode::In, _) => (0, false),
+                    (ParamMode::Out, Some(Type::Char { .. })) => (2000, false),
+                    (ParamMode::Out, Some(Type::Nchar { .. })) => (1000, true),
+                    (_, Some(ty)) => match of_argument(&ty, &Type::Varchar2 { size: 0, chars: false }) {
+                        Some(Type::Varchar2 { size, chars }) => (size, chars),
+                        _ => (0, false),
+                    },
+                    (_, None) => (0, false),
+                })
+                .collect();
+            let options = Options { text_bind: 32767, bind_sizes, ..self.options.clone() };
+            let result = executed(&text, &mut block_binds, &mut **self.sql.borrow_mut(), &mut *self.session, &options);
             match result {
                 Ok(_) => {}
                 Err(Failed::Refused(why)) => return Err(Stop::Refused(why)),
@@ -10730,7 +10752,7 @@ impl Machine<'_> {
     fn target_type(&self, t: &Expr) -> Option<Type> {
         match &t.kind {
             ExprKind::Bind(b) => Some(self.variable(self.bind(b)).data_type.clone()),
-            ExprKind::Name(n) => self.find(n).map(|p| self.variable(p).data_type.clone()),
+            ExprKind::Name(n) if self.find(n).is_some() => self.find(n).map(|p| self.variable(p).data_type.clone()),
             _ => match self.designate(t) {
                 Some(composite::Designated::Path(p)) => Some(p.data_type().clone()),
                 _ => None,
@@ -12562,14 +12584,14 @@ pub fn drop_object(text: &str, session: &mut Session, options: &Options) -> Answ
 }
 
 /// The element type of a host table of this kind, as the database binds it: NUMBER, CHAR of the
-/// bytes of the element for CHARF, CHAR(2000), VARCHAR2(8000) or RAW(32767) (cobaltite-description
+/// bytes of the element for CHARF, CHAR or VARCHAR2 of `size` (2000 or 8000 without it), or RAW(32767) (cobaltite-description
 /// src/sql/oracle.rs, `bind_char_array_bytes` and `OracleType`).
-fn table_element(kind: TableKind) -> Type {
+fn table_element(kind: TableKind, size: Option<u32>) -> Type {
     match kind {
         TableKind::Number => Type::NUMBER,
         TableKind::Charf(n) => Type::Char { size: n.max(1), chars: false },
-        TableKind::Char => Type::Char { size: 2000, chars: false },
-        TableKind::Varchar2 => Type::Varchar2 { size: 8000, chars: false },
+        TableKind::Char => Type::Char { size: size.unwrap_or(2000), chars: false },
+        TableKind::Varchar2 => Type::Varchar2 { size: size.unwrap_or(8000), chars: false },
         TableKind::Raw => Type::Raw { size: 32767 },
     }
 }
@@ -12612,9 +12634,11 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
     }
     let mut vars = Vec::new();
     let mut next_type = 0u32;
-    for (name, b) in names.iter().zip(binds.iter()) {
+    for (i, (name, b)) in names.iter().zip(binds.iter()).enumerate() {
+        // Its own size (`Options::bind_sizes`).
+        let size = options.bind_sizes.get(i).copied().filter(|&(n, _)| n > 0);
         if let BlockBind::Table { kind, elements } = b {
-            let element = table_element(*kind);
+            let element = table_element(*kind, size.map(|(n, _)| n));
             let mut map = BTreeMap::new();
             for (i, e) in elements.iter().enumerate() {
                 let value = match (e, kind) {
@@ -12718,11 +12742,12 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             (Type::Nvarchar2 { size: 8191 }, b.value.clone().map_or(Value::Null, Value::ntext))
         } else {
             // A text bind variable is a VARCHAR2 of the bytes which the database path gives PL/SQL
-            // (`Options::text_bind`): 8191 characters of the client (measured: 8192 are a LONG for
-            // PL/SQL, see cobaltite-description sql/oracle.rs), 32764 bytes in AL32UTF8. A value
+            // (`Options::bind_sizes`, `Options::text_bind`): at least 8191 characters of the client,
+            // 32764 bytes in AL32UTF8 (cobaltite-description sql/sizes.rs). A value
             // longer than its host variable is dealt with there (Pro*COBOL Programmer's Guide 26,
             // 6.1.3.2).
-            (Type::Varchar2 { size: options.text_bind, chars: false }, b.value.clone().map_or(Value::Null, Value::text))
+            let (size, chars) = size.unwrap_or((options.text_bind, false));
+            (Type::Varchar2 { size, chars }, b.value.clone().map_or(Value::Null, Value::text))
         };
         vars.push(Variable { name: format!(":{name}"), data_type, value, constant: false, not_null: false, at: Pos::default() });
     }
