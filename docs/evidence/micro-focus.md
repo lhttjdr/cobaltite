@@ -2078,3 +2078,25 @@ A record whose alternate key consists only of the suppressed character has no en
 - **Examples:** `with duplicates suppress when all "A"` in fhorgs, fhmisc and system-reference-1-30. The program of fhmisc writes ten records with a key of `"A"` only and closes the file. None reads by the key or shows output.
 - **Not told:** a literal of more than one character; `SUPPRESS` without `DUPLICATES`, and whether two suppressed values are then duplicates; whether a second record with the suppressed value gives status 02.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the same pages (HHFLCHFILE07, BKFHFHORGSS012, seen in results only), no post on `READ`, `START` or `REWRITE`.
+
+<a id="mf-accept-time-out"></a>
+
+## Micro Focus: TIME-OUT of ACCEPT
+
+`TIME-OUT AFTER n` ends the `ACCEPT` n seconds after its beginning, whatever is typed, with an exception. The value of `CRT STATUS` is not told.
+
+- **Unit:** seconds by default, tenths of a second by a setting of Adis: option 32 of the configuration utility, or `X"AF"` function 1 with `"6"` and the number 14 (uiadis, uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1; system-reference-1-13 of COBOL for UNIX 5.0). A post in the Rocket community (16422) also names seconds as the default.
+- **Clock:** by default it is never reset; option 33, or the number 15, resets it at each character (same pages).
+- **Rules** (HRLHLHPDF801 of Enterprise Developer 2.1; language-reference-50, rules 38 to 44):
+  - a negative value: no time-out;
+  - zero: no time-out if characters are waiting, else one at once;
+  - more than 2,147,483,647 hundredths of a second: reset to that;
+  - `ON EXCEPTION` (or `ON ESCAPE`) is executed at a time-out, `NOT ON EXCEPTION` if there was neither a time-out nor another exception;
+  - without `ON EXCEPTION` the CRT status keys are updated and the program goes on.
+- **Contents:** a field which was partly modified "contains any information which has already been received". `FULL`, `REQUIRED` and the like need not be met.
+- **Example:** `ACCEPT INPUT-FIELD TIME-OUT AFTER +10` ends after 10 seconds, "even if some characters were entered after 5 seconds" (HRLHLHPDF801).
+- **`CRT STATUS`:** key 1 is not `"0"`, as only another value executes `ON EXCEPTION` (HRLHLHPDF205). The tables have no row for a time-out: 0 for a terminator key or auto-skip, 1 and 2 for function keys, 9 with 0 for "No items fall within the screen" (HRLHLHPDF205, language-reference-29). The list of key types in uiadis has only `"9"` for an error.
+  - Values of other products are no evidence here: 8001 of GnuCOBOL, 9001 of COBOL-IT, 99 of ACUCOBOL-GT.
+- **Releases:** `TIME-OUT` and `TIMEOUT` are reserved from level 7 of `MF` on (language-reference-83).
+- **Searched without result for the status:** every page of `reference/micro-focus/` with a time-out in the Adis, `CRT STATUS` and `ACCEPT` chapters.
+- **Web, in English and Chinese:** searched with WebSearch/WebFetch, no browser: pages of COBOL-IT and ACUCOBOL-GT, and the post above.
