@@ -1,7 +1,9 @@
 ---
 id: T0862
 title: OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled
-state: planned
+state: running
+worktree: ../koopa-rs-t0862-mcf-event-mhp
+branch: t0862-mcf-event-mhp
 priority: high
 owner: runtime-engineer
 size: S

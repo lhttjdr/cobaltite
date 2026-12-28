@@ -1,4 +1,4 @@
-# Board (updated 2026-12-28 23:49)
+# Board (updated 2026-12-29 00:01)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,14 +8,19 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 477/502 merged, 4 active, 3 blocked | 95% of 721.6 h | 316.2 | 33.2 h | see 进度 | 0 without estimate |
-| Medium priority | 139/233 merged, 2 active, 2 blocked | 56% of 304.8 h | 82.8 | 133.1 h | see 进度 | 5 without estimate |
+| High priority | 477/502 merged, 9 active, 3 blocked | 95% of 721.6 h | 316.2 | 33.2 h | see 进度 | 0 without estimate |
+| Medium priority | 139/233 merged, 2 active, 2 blocked | 56% of 304.8 h | 83.0 | 133.1 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
 
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
+| [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | running | 0% | T0690 |
+| [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | running | 0% | T0707 |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | running | 0% | T0844 |
+| [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled | runtime-engineer | high | running | 0% | T0608 |
+| [T0863](tasks/T0863-precheck-before-review.md) | Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages | general-purpose | high | running | 0% |  |
 | [T0608](tasks/T0608-opentp1-mcf-tcpip.md) | OpenTP1: MCF on TCP/IP | runtime-engineer | high | review | 100% | T0607 |
 | [T0707](tasks/T0707-mf-hostfd.md) | Micro Focus - HOSTFD: record areas of files that are not open | runtime-engineer | high | review | 100% | T0689, T0690 |
 | [T0844](tasks/T0844-mf-record-locks-between-runs.md) | Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files | runtime-engineer | high | review | 95% | T0674 |
@@ -34,12 +39,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | planned | 0% | T0704, T0705, T0706, T0707, T0853 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja) | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
-| [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | planned | 0% | T0690 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | planned | 0% | T0690, T0850 |
-| [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | planned | 0% | T0707 |
-| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | planned | 0% | T0844 |
-| [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled | runtime-engineer | high | planned | 0% | T0608 |
-| [T0863](tasks/T0863-precheck-before-review.md) | Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages | general-purpose | high | planned | 0% |  |
 | [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle tests - a database (PDB) per test suite, then one shared Oracle service | procobol-engineer | high | planned | 0% | T0842 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
@@ -111,7 +111,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-28 23:49)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 00:01)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -531,7 +531,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0721](tasks/done/T0721-mf-printer-assignment-unix.md) | Micro Focus - ASSIGN TO PRINTER on UNIX: the default file and its mapping | runtime-engineer | high | dropped | 100% |  |
 | [T0722](tasks/done/T0722-openesql-set-option-diagnostics.md) | OpenESQL - the remaining options of SET OPTION; ROW_NUMBER and COLUMN_NUMBER of GET DIAGNOSTICS | procobol-engineer | high | dropped | 0% | T0685 |
 | [T0861](tasks/done/T0861-mf-hostfd-set-pointer-undefined.md) | Micro Focus - SET P TO Q does not check undefined bytes of Q | runtime-engineer | high | dropped | 0% | T0707 |
-| [T0842](tasks/T0842-plsql-clob-functions-binary-math.md) | PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers | procobol-engineer | medium | review | 95% | T0840 |
+| [T0842](tasks/T0842-plsql-clob-functions-binary-math.md) | PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers | procobol-engineer | medium | running | 95% | T0840 |
 | [T0791](tasks/T0791-file-bit-pages.md) | File the manual pages found for USAGE BIT in reference/ (README, SHA256SUMS, S3) | manual-researcher | medium | ready-to-merge | 95% | T0774 |
 | [T0004](tasks/T0004-dynamic-sql-practice.md) | cobaltite sql on programs from practice | procobol-engineer | medium | blocked | 0% |  |
 | [T0856](tasks/T0856-java-hostnummove-hostnumcompare.md) | Java - MOVE and comparisons under HOSTNUMMOVE and HOSTNUMCOMPARE (run does them, Java refuses all, valid numbers too) | java-engineer | medium | blocked | 90% | T0704 |

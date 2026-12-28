@@ -1,7 +1,9 @@
 ---
 id: T0863
 title: Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages
-state: planned
+state: running
+worktree: ../koopa-rs-t0863-precheck
+branch: t0863-precheck
 priority: high
 owner: general-purpose
 size: M
