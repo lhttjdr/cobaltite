@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- an address or storage which a statement outside the analysis sets (CICS, INVOKE, another file) is told at the reader too, not only at the caller
 - a case row does not show storage whose contents the page calls unpredictable
 - RETURN-CODE is changed also by a plain CALL, not only where the program names it
 - A change of speed or structure: search the docs and pictures for the old number and the old statement.

@@ -2,7 +2,7 @@
 id: T0975
 title: Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept
 short: 格式化工具改变程序含义的 4 处
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4

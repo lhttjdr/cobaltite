@@ -2,17 +2,17 @@
 id: T0708
 title: Micro Focus - INDD: ACCEPT from the external file
 short: ACCEPT 读外部文件
-state: running
+state: review
 worktree: ../koopa-rs-t0708-indd-outdd
 branch: t0708-indd-outdd
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.5
-actual_min: 65
+actual_min: 113
 progress: 100
 started: 2026-12-29 02:23
-updated: 2026-12-29 04:34
+updated: 2026-12-29 06:06
 depends: [T0710]
 ---
 
@@ -52,6 +52,8 @@ S = settings, I = run, N = compiled, J = Java. "Stops" = the run ends at the sta
 
 - 2026-12-29 02:23 → 02:50 runtime-engineer
 - 2026-12-29 03:56 → 04:34 runtime-engineer (points a to e of T0710 included)
+- 2026-12-29 04:58 → 05:40 runtime-engineer (points of review 1, T0708 and T0709 together)
+- 2026-12-29 06:00 → 06:06 runtime-engineer (5ffa3efb9)
 
 ## Log
 
@@ -73,6 +75,21 @@ Commits in t0708-indd-outdd, on 1fe893d96: **3367e6989** (INDD) and **38f3dc39d*
 - b: the value after DIALECT"MF" has its old origin. c: the rule was corrected, not the words: `run.program-names` of a rule file holds after FOLD-CALL-NAME. d: the branch is removed. e: in option-effects.md, three languages.
 
 Precheck of 38f3dc39d against 1fe893d96: ok (394 s): commit, text, check, clippy, rules, tests. rules checks 40, cli compile/guide_directives/mf_indd 57, interp 46, ir 4, java 146, llvm 2, rules lib 141, runtime 210; 0 failed. No golden or NIST run (no grammar change).
+
+## Result of round 2 (points of review 1)
+
+Commits in t0708-indd-outdd: **9259982af** (merge of batch292), **c57a8c924** (the points), **5ffa3efb9** (the new rule names its test).
+
+- 1: not real. Pointers, references to objects and bit items were refused before, where the item is looked up (crates/cobaltite-ir/src/operands.rs:165). No new refusal; row IND-25 and tests three ways.
+- 2: `EXIT PROGRAM` with RM is refused in a program which uses files of INDD or OUTDD, in run, compiled and Java alike.
+- 3: by release, the rule `run.files.longer-in-indd-outdd`: cut up to Object COBOL 4.1 (cyadir), from Net Express 3.0 and Server Express 2.0 on as the statement has it. The page is cited in design, evidence and docs.
+- 4: SHARE-OUTDD is told as having no effect: one thread; two runs still get 9/065.
+- 5: text of `WITH NO ADVANCING` which is not written is told, also when the run stops for another reason (UDI079).
+- 6: one name for both is tested, the reason of UDI026 is current, and Java is run for IND-06, 11, 13-16, 23 and OUT-10 to 13, 15.
+
+Tests: precheck of c57a8c924 against 9259982af ok (1229 s): rules 40 and 171, cli 32, interp 46, ir 4, java 160, runtime 213; 0 failed. It does not run `micro_focus_probes`, which failed on c57a8c924 (the rule was in no list of tests). On the tree of 5ffa3efb9 all of interp, ir, llvm and native: 65 binaries, 1709 passed, 0 failed. No golden or NIST run (no grammar change).
+
+Affected: none against main, which refuses these statements. docs/using/directives.md "Dialects of the mainframe" (en, zh, ja) tells the differences by release, RM and the lost text.
 
 ## Notes for others
 

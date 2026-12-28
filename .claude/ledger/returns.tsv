@@ -88,3 +88,4 @@ batch	task	first review	cause of each return
 293	T0883	return	3 silent wrong results: RETURN-CODE changed by a plain CALL in a contained program, RETURN-CODE passed twice, object data changed through a direct INVOKE
 293	T0893	return	expected results against the page: MERGE repeats a file, contents beyond a lowered count, INITIALIZE before 7.0, wrong page ids, ODO default rule undecided
 293	T0877	return	EXTERNAL file with keys shared by an MF and a GnuCOBOL program ends in an internal error in Java; UTP018 missing in the guide
+293	T0879	return	missing edges without a word: EXTERNAL between files, pointer set by CICS or by a redefinition, STICKY-LINKAGE, INITIAL with EXTERNAL; FORMAT 22; Affected missing

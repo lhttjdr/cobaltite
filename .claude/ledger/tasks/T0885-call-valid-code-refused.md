@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -11,10 +11,10 @@ depends: [T0869]
 claims: [PROCEDURE DIVISION USING, finding of programs, CALL arguments ADDRESS OF and OMITTED, SET TO ENTRY]
 size: L
 estimate_h: 4
-actual_min: 171
-progress: 95
+actual_min: 263
+progress: 100
 started: 2026-12-29 01:20
-updated: 2026-12-29 04:37
+updated: 2026-12-29 06:10
 ---
 
 ## Brief
@@ -32,7 +32,7 @@ design/cases/calls.tsv; new rows there.
 ## Time
 - 2026-12-29 01:20 → 02:43 runtime-engineer (83 min)
 - 2026-12-29 03:09 → 04:37 runtime-engineer (88 min)
-- 2026-12-29 04:38 → (open) runtime-engineer
+- 2026-12-29 04:38 → 06:10 runtime-engineer (92 min)
 
 ## Log
 - 2026-12-29 01:20 runtime-engineer: started
@@ -53,6 +53,7 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 05:28 runtime-engineer: batch292 merged (rows CALLS-378 to 385), the four points of the review and the small ones in 1115d9c97. 1: Java knows what an entryCallback can call; the same root in a method which cancels the program that sent it the message (row 389). 2: docs/using/program-names.md in three languages, each example and row tested. 3: `refused_calls` refuses a name of several programs in CALL, CANCEL and SET TO ENTRY with a literal; a name in an item stops the run there (row 392). 4: row 394, test in cics.rs.
 - 2026-12-29 05:30 runtime-engineer: the finished batch292 (94d0b1adb) is merged on top; it adds a run rule too, so 71 in tests/files.rs and in semantic-rules.md, and `files.into-with-varying` was missing in the list of rules the probe does not measure. i-08c0835d41f384824 has a load of 200 to 350, so the tests of compiled programs take long.
+- 2026-12-29 06:10 runtime-engineer: precheck of 6408a0c6c against 94d0b1adb ok; in review.
 
 ## Result
 
