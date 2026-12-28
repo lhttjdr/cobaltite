@@ -105,3 +105,5 @@ Not checked: the web (the author searched without a real browser, which evidence
 ### PM decision, 2026-12-29
 
 The eight points of the reviewer are accepted. USQ125 is a registered point, refused by default as the rule for points says, `unguaranteed` runs; the message names both remedies (PREPARE after each COMMIT, or the level). The user is told that this stops common loops and may choose another default. Code may follow the corrected tables without another review of them.
+
+PM 2026-12-29: USQ124 and USQ125 are taken by T0934. T1024 takes USQ126 (another connection) and USQ127 (after COMMIT).

@@ -2,7 +2,7 @@
 id: T1016
 title: The test samples_of_the_guide passes without testing anything when its folder is not set
 short: 指南示例测试空跑也算通过
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1

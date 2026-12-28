@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4
@@ -11,8 +11,8 @@ depends: [T0897, T0933]
 worktree: ../koopa-rs-t0934-procobol-refused-accepted
 branch: t0934-procobol-refused-accepted
 claims: ["cobaltite-ir/src/sql.rs: cursors, databases, inline options", "descriptors, RETURNING and dynamic blocks in cobaltite-description/src/sql.rs, sql/to_database.rs, sql/database.rs and CobolSql.java", cobaltite-java/src/procedures.rs, "rollbackStatement in SQL.kg", design/cases/procobol-statements.tsv, apps/cobaltite-cli/tests/oracle-statements]
-progress: 65
-actual_min: 31
+progress: 75
+actual_min: 47
 updated: 2026-12-29
 ---
 
@@ -29,35 +29,35 @@ G = Programmer's Guide 10.2, E = Database Error Messages 19, 154-7. Each in run,
 Refused before the run
 - cursor used before its DECLARE in the source: OPEN (PST-063), FETCH, CLOSE, CURRENT OF; the DECLARE in a later program of the source → refused (G 5-10, E-18). DECLARE earlier in the source but never passed by control, and in an earlier program → runs.
 - two cursors with the same first 31 characters (PST-064) → declared twice; different within 31 → two cursors; DECLARE ...A, OPEN ...B and CURRENT OF ...B with the same first 31 → the same cursor (G 5-9).
-- WITH HOLD and FOR UPDATE (PST-067), FOR UPDATE OF col NOWAIT → refused (G 3-11, E-18); WITH HOLD without it, FOR UPDATE without WITH HOLD → run. WITH HOLD FOR S, whose text has FOR UPDATE: the text is known at the run only, the page speaks of the DECLARE → runs as now.
+- WITH HOLD and FOR UPDATE (PST-067), FOR UPDATE OF col NOWAIT → refused (G 3-11, E-18); WITH HOLD without it, FOR UPDATE without WITH HOLD → run. WITH HOLD and CURRENT OF anywhere in the source (PST-268) → refused (G 3-16, 3-11). WITH HOLD FOR S, whose text has FOR UPDATE: the text is known at the run only, the page speaks of the DECLARE → runs as now.
 - AT name without DECLARE DATABASE: CONNECT (PST-123) with AT before and AT after the user, INSERT, DECLARE CURSOR, DECLARE STATEMENT; DECLARE DATABASE after the use → refused (G 3-5, E-18, E-19). AT :hv without it → runs; declared in lower case, used in upper → runs.
 - ROLLBACK TO SAVEPOINT x RELEASE (PST-142), WORK TO x RELEASE, RELEASE before TO → refused (G 3-14, E-56); ROLLBACK WORK RELEASE → runs.
 
 Refused today, valid
 - SELECT_ERROR=NO, then YES inline (PST-046); in a contained program it holds on, as options are positional (G 14-6); another value and DEFINE → refused.
 - Java, WHENEVER ... DO PERFORM of a section of several paragraphs (PST-008); of one with a GO TO within it; of a section also performed elsewhere.
-- a place-holder twice in a dynamic block (PST-086); three times beside another; written by the block at one appearance: USING :A, :B gives the value to its own host variable; USING :A, :A keeps the written value, not that of the appearance only read; one host variable for two appearances → refused (G 9-22), ran before: guide.
+- a place-holder twice in a dynamic block (PST-086); three times beside another; written by the block at one appearance: USING :A, :B gives the value to its own host variable; USING :A, :A: one value for both → that; different ones, also where one is only read or gets the value which it had → USQ125, refused; `unguaranteed`: the last one written (PST-239, 262, 264 to 266, 269); one host variable for two appearances → refused (G 9-22), ran before: guide.
 - EXECUTE USING DESCRIPTOR INTO DESCRIPTOR of INSERT RETURNING (PST-105); UPDATE, DELETE; two items; no USING; no row: +1403, items unchanged; NULL with REF INDICATOR -1, without -1405; OPEN of such a statement (G 10-18).
   Refused: COUNT of INTO other than the number of its host variables (USQ041); an item without REF DATA (G 10-14); no INTO DESCRIPTOR although RETURNING has host variables; INTO DESCRIPTOR of a statement without RETURNING and OPEN of a query; FOR n; more than one row.
 
 A code of its own instead of a refusal or of 0
 - SQL-02145, not allocated: GET (PST-108), SET, DEALLOCATE (PST-115), DESCRIBE, EXECUTE USING, FETCH INTO; allocated LOCAL, asked GLOBAL.
 - SQL-02146: ALLOCATE twice (PST-102); after DEALLOCATE → 0; LOCAL beside GLOBAL of one name → 0.
-- SQL-02147: SET VALUE above MAX (PST-110), SET VALUE 0, GET VALUE 0 (PST-111). GET VALUE above COUNT and MAX → +1403, as G 10-11 gives the result; E fits too, no page says which is first: written in the design. SET VALUE above COUNT within MAX stays USQ037.
+- SQL-02147: SET VALUE above MAX (PST-110), SET VALUE 0, GET VALUE 0 (PST-111). GET VALUE above COUNT within MAX → +1403 (G 10-11); above MAX two pages differ → USQ124, refused; `unguaranteed`: +1403 (PST-254, 263). SET VALUE above COUNT within MAX stays USQ037.
 - SQL-02148: SET COUNT above MAX (PST-112), 0 (PST-113), -1; COUNT keeps its old value; COUNT = MAX → 0. COUNT = 0 was accepted: guide.
 - SQL-02149: DESCRIBE OUTPUT of 3 columns with MAX 2 (PST-114); as many as MAX → 0. What the descriptor has after the error no page says → its next use but DESCRIBE and DEALLOCATE refused. DESCRIBE INPUT above MAX: the message speaks of output items → refused as now.
 - SQL-02150: LENGTH = 0 in SET, alone and after TYPE; nothing of the statement is set. Was accepted: guide.
 - each of them with WHENEVER SQLERROR and SQLERRMC; SQLSTATE only where Table 8-4 has the code.
 
 Other SQL with REPLACE or COPY and --preprocess: REPLACE( in SELECT and UPDATE, CREATE OR REPLACE FUNCTION, COPY and REPLACE in literals.
-Number of host variables of USING (PST-084, PST-096): refused as now; web search, then a registered point.
+Number of host variables of USING (PST-084, PST-096): USQ123, refused at every level, with answers as with the database; a place-holder twice: the message names it and says what to write; EXECUTE IMMEDIATE with a place-holder (PST-267).
 
 ## Time
 
 - 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
 - 2026-12-29 07:40 → 2026-12-29 07:43 procobol-engineer (set aside for Review 2 of T0933)
 - 2026-12-29 07:50 → 2026-12-29 08:12 procobol-engineer
-- 2026-12-29 08:19 → (open) procobol-engineer (review 1)
+- 2026-12-29 08:19 → 2026-12-29 08:35 procobol-engineer (review 1)
 
 ## Log
 
@@ -69,19 +69,22 @@ Number of host variables of USING (PST-084, PST-096): refused as now; web search
   - 5-9: 31 characters of a cursor name count, the same in 19 and 26. 3-5: AT :host-variable needs no DECLARE DATABASE.
   - The web for PST-084 and PST-096: Bing gives a script only generic hits, DuckDuckGo a check page, Mojeek an error page of about 400 bytes, asktom and forums.oracle.com 403; Stack Overflow by the tag oracle-pro-c has no question on it. No Playwright browser in this session. The search is not finished.
 - 2026-12-29 08:12 procobol-engineer: code, rows, tests and docs written, nothing compiled in Rust and nothing run: no machine. Checked here: the Java runtime with javac, the table with its programs (212 rows), the links of the docs, the new messages the same in Rust and Java. Web search for PST-084/096 done (docs/evidence/README.md). REPLACE and COPY with --preprocess: the preprocessing grammar needs `REPLACE x BY y` or `COPY name.`, which the SQL tried does not have, so no code; PST-261 is its row.
+- 2026-12-29 08:35 procobol-engineer: the 6 points, the check with answers and WITH HOLD with CURRENT OF written. Checked here: javac of the Java runtime, rustfmt reads the changed Rust files, both patches give the same tree. Not compiled in Rust, not run. Error Messages 9.2, 12.2, 19 and 21 have the same text of SQL-02147; web search at Yahoo! JAPAN by script, no browser starts here (docs/evidence/README.md).
 
 ## Result
 
-Written, not tested. Patches in ~/.cobaltite/patches/t0934/: `review1.patch` on the tree of T0933 and T0954 (review2.patch), `with-t0933-t0954.patch` on 8e8f41761.
+Written, not tested. Patches in ~/.cobaltite/patches/t0934/: `review2.patch` (and only what changed since: `review1-to-review2.patch`) on the tree of T0933 and T0954 (review2.patch), `with-t0933-t0954.patch` on 8e8f41761.
 
-- PST-008, 046, 086, 102, 105, 108, 110 to 115 are `ok`, 063, 064, 067, 123, 142 `refused`; new rows PST-221 to PST-262.
+- PST-008, 046, 086, 102, 105, 108, 110 to 115 are `ok`, 063, 064, 067, 123, 142 `refused`; new rows PST-221 to PST-269.
 - USQ027 is retired, USQ123 (another number of host variables in USING) registered, without a value: SQLLIB decides it, not the database.
-- GET VALUE above MAX: 1403, not SQL-02147; both pages fit (design/procobol-statements.md).
+- USQ124 (GET VALUE above MAX) and USQ125 (one host variable for place-holders which come back different) registered: refused, a value at `unguaranteed`.
 - Not yet: FOR n with RETURNING into a descriptor (the sample of 10-14), a LOB in its REF DATA.
 
 To run with a machine: cargo check --tests; procobol_statements; interpreter and Java SQL tests; description lib; semantics; cobaltite-rules (unspecified_sql, manual_pages) and java `unspecified`; docs tests; Oracle: statements_of_pro_cobol, samples_of_the_guide with COBALTITE_PROCOBOL_GUIDE; precheck.
 
 ## Notes for others
+
+- T0911 changes `oraca_inline` of cobaltite-ir/src/sql.rs too, here renamed `inline_options`: at the merge keep PREFETCH, MEMFORPREFETCH, ORACA and SELECT_ERROR.
 
 ## Also here, from the review of T0897
 

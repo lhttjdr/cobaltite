@@ -73,13 +73,14 @@ A batch does not wait for one late task: it moves to the next.
 | 27 | T0989, then the part of T0988 that is written (patches T0989.patch, T0988.patch on 2c4b76e1e) | a7be1d6f5ce35482e | after rows 4 and 12; generate Unspecified.java first; commands in the logs |
 | 28 | T0695 (patches/batch294/t0695.patch on 3c50d95ab) | a6e28e92842e92fe5 | options_dump regenerated first; indexed_cases, check, runtime, java, precheck; commands in the task file |
 | 29 | T0911 (patch in patches/batch294/t0911/ on 369fc56a9, being written) | a2dcfee5e01b87042 | after row 26 (T0909); Oracle: new tests and the OCI measurements after COMMIT and ROLLBACK; precheck |
-| 30 | T0934 (patches/t0934/review1.patch on T0933's review2.patch) | a47fa1f6f4d8f93d9 | right after row 25, Oracle: statements_of_pro_cobol, samples_of_the_guide, tests without a database, precheck |
+| 30 | T0934 (patches/t0934/review2.patch on T0933's review2.patch) | a47fa1f6f4d8f93d9 | right after row 25, Oracle: statements_of_pro_cobol, samples_of_the_guide, tests without a database, precheck |
 | 31 | T1037 Windows failures (patches/batch294/t1037.patch on 6392beb6e) | a5d142a75b40892d7 | written_files, json, call_cases, copybooks, flow_trace, micro_focus_conventions, design_cases, manual_pages, docs_contents, precheck |
 | 32 | T1020 library routines told (patches/T1020/main.patch and java-calls.patch on 6297cc619, one commit) | a8fb373d7f383db37 | after row 22 (calls.rs); list in the Result |
 | 33 | T0940 (patches/batch294/t0940-on-batch293.patch on ec3a4f9c3; conflicts with row 21 in emit.rs, meta.rs VERSION, calls.tsv) | a2070999b06986733 | after row 21; three_ways in full |
 | 34 | T0991 ACCEPT TIME-OUT (patches/T0991.patch on 13ddc242c) | a7be1d6f5ce35482e | golden full (Cobol.kg); list in the log |
 | 35 | T0961 (patches/batch294/t0961.patch on 6392beb6e); being joined with rows 21 and 33 into one tree on batch293 | a2070999b06986733 | with row 21 |
 | 36 | T1015 (patches/batch294/t1015-on-t0695.patch); being joined with rows 18 and 28 on batch293, koopa-rs-join-files-294; at the merge 35 pages from patches/batch294/reference/micro-focus go into reference/ and to S3 | a6e28e92842e92fe5 | with row 28; closes T0919 |
+| 37 | T1016 (patches/batch294/t1016-after-t0934.patch); rows 25, 26, 29, 30 and this one are being joined on batch293, koopa-rs-join-sql-294 | a47fa1f6f4d8f93d9 | Oracle; one compile for all |
 
 Delete a row when its task is committed.
 
