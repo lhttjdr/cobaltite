@@ -213,7 +213,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 **実行は最初に渡したプログラムから始まります。その見出しに `RETURNING` があると（HRLHLHPDF307）、返すものを受け取る相手がいないので、`cobaltite run`、`compile`、`java` はそれを拒否します。** `cobaltite check` は、`--for` を付けても、どのプログラムから実行が始まるかを知らないので拒否しません。
 
 - **直し方：** 呼び出す側のプログラムを最初にして、一緒に渡します。`cobaltite java -o out S.cbl` ではなく `cobaltite java -o out MAIN.cbl S.cbl` とします。
-- **影響を受ける人：** 呼び出されるプログラムを 1 つずつ Java に変換している人です。1 回の実行のすべてのプログラムのクラスは一緒に作るので、変換したプログラムにはもともと呼び出す側が必要です。
+- **影響を受ける人** は、どちらも `cobaltite java` を使う人です。以前はこれらのクラスを作りましたが、今は `run` と同じく拒否します。
+  - 呼び出されるプログラムを 1 つずつ変換している人。1 回の実行のすべてのプログラムのクラスは一緒に作るので、呼び出す側と一緒に変換してください。
+  - `cobaltite java --dialect MF -o out S.cbl MAIN.cbl` のように、呼び出されるプログラムを呼び出す側より前に渡している人、または 1 つのソースの最初に書いている人。その Java は、呼び出す側のクラスから起動すれば動いていました。呼び出す側を最初にして `cobaltite java --dialect MF -o out MAIN.cbl S.cbl` とするか、ソースの先頭に移してください。
 
 <a id="the-version"></a>
 ## 版

@@ -201,6 +201,23 @@ fn a_program_which_is_called_hrlhlhpdf307() {
     let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R PIC X.\n\
                 \x20      PROCEDURE DIVISION.\n           CALL 'S' RETURNING R.\n           DISPLAY R.\n           STOP RUN.\n";
     std::fs::write(dir.join("MAIN.cbl"), main).unwrap();
+    // The called program before its caller, in two sources and in one, is refused too, though there is a caller.
+    let end = |name: &str| format!("       END PROGRAM {name}.\n");
+    std::fs::write(dir.join("BOTH.cbl"), format!("{text}{}{main}{}", end("S"), end("M"))).unwrap();
+    for sources in [&["S.cbl", "MAIN.cbl"][..], &["BOTH.cbl"]] {
+        for before in [&["run", "--dialect", "mf"][..], &["java", "--dialect", "mf", "-o", "S"]] {
+            let out = cobaltite(&dir, &[before, sources].concat());
+            let errors = String::from_utf8_lossy(&out.stderr);
+            assert!(!out.status.success() && out.stdout.is_empty() && errors.contains(expected), "{before:?} {sources:?}: {errors}");
+            assert!(!dir.join("S").exists(), "{sources:?}");
+        }
+    }
+    // The caller first in one source.
+    std::fs::write(dir.join("TURNED.cbl"), format!("{main}{}{text}{}", end("M"), end("S"))).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "TURNED.cbl"]);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).trim_end()), (Some(0), "A"), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "-o", "T", "TURNED.cbl"]);
+    assert!(out.status.success() && dir.join("T").exists(), "{}", String::from_utf8_lossy(&out.stderr));
     let out = cobaltite(&dir, &["run", "--dialect", "mf", "MAIN.cbl", "S.cbl"]);
     assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).trim_end()), (Some(0), "A"), "{}", String::from_utf8_lossy(&out.stderr));
     let out = cobaltite(&dir, &["java", "--dialect", "mf", "-o", "S", "MAIN.cbl", "S.cbl"]);

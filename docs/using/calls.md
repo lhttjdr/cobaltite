@@ -208,7 +208,9 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 **A run starts with the first program which is given. If its header has `RETURNING` (HRLHLHPDF307), `cobaltite run`, `compile` and `java` refuse it, as nothing takes what it gives back.** `cobaltite check`, also with `--for`, does not refuse it, as it does not know which program starts the run.
 
 - **Remedy:** give the calling program first, together with the other: `cobaltite java -o out MAIN.cbl S.cbl` instead of `cobaltite java -o out S.cbl`.
-- **Who is affected:** whoever translates called programs to Java one by one. A translated program needs its caller anyway, as the classes of all programs of a run are made together.
+- **Who is affected**, all of them with `cobaltite java`, which made these classes before and now refuses them as `run` does:
+  - Whoever translates called programs one by one. Translate them together with their caller, as the classes of all programs of a run are made together.
+  - Whoever gives the called program before its caller, as in `cobaltite java --dialect MF -o out S.cbl MAIN.cbl`, or has it first in one source. That Java ran when it was started with the class of the caller. Put the caller first: `cobaltite java --dialect MF -o out MAIN.cbl S.cbl`, or move it to the start of the source.
 
 ## The version
 
