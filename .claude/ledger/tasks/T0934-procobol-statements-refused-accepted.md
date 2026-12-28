@@ -10,8 +10,8 @@ owner: procobol-engineer
 depends: [T0897, T0933]
 worktree: ../koopa-rs-t0934-procobol-refused-accepted
 branch: t0934-procobol-refused-accepted
-claims: []
-progress: 0
+claims: ["cobaltite-ir/src/sql.rs: cursors, databases, inline options", "descriptors, RETURNING and dynamic blocks in cobaltite-description/src/sql.rs, sql/to_database.rs, sql/database.rs and CobolSql.java", cobaltite-java/src/procedures.rs, "rollbackStatement in SQL.kg", design/cases/procobol-statements.tsv, apps/cobaltite-cli/tests/oracle-statements]
+progress: 10
 ---
 
 ## Brief
@@ -20,10 +20,41 @@ Valid code refused: SELECT_ERROR inline (PST046); a place-holder twice in a dyna
 
 Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.md, rows of design/cases/procobol-statements.tsv (branch t0897-audit-procobol). Each row turns from `defect` to `ok` with its test in run, compiled and Java at Oracle Free; docs in three languages where users see it.
 
+## Cases
+
+G = Programmer's Guide 10.2, E = Database Error Messages 19, 154-7. Each in run, compiled and Java; at Oracle but for the refusals before a run.
+
+Refused before the run
+- cursor used before its DECLARE in the source: OPEN (PST-063), FETCH, CLOSE, CURRENT OF; the DECLARE in a later program of the source → refused (G 5-10, E-18). DECLARE earlier in the source but never passed by control, and in an earlier program → runs.
+- two cursors with the same first 31 characters (PST-064) → declared twice; different within 31 → two cursors; DECLARE ...A, OPEN ...B and CURRENT OF ...B with the same first 31 → the same cursor (G 5-9).
+- WITH HOLD and FOR UPDATE (PST-067), FOR UPDATE OF col NOWAIT → refused (G 3-11, E-18); WITH HOLD without it, FOR UPDATE without WITH HOLD → run. WITH HOLD FOR S, whose text has FOR UPDATE: the text is known at the run only, the page speaks of the DECLARE → runs as now.
+- AT name without DECLARE DATABASE: CONNECT (PST-123) with AT before and AT after the user, INSERT, DECLARE CURSOR, DECLARE STATEMENT; DECLARE DATABASE after the use → refused (G 3-5, E-18, E-19). AT :hv without it → runs; declared in lower case, used in upper → runs.
+- ROLLBACK TO SAVEPOINT x RELEASE (PST-142), WORK TO x RELEASE, RELEASE before TO → refused (G 3-14, E-56); ROLLBACK WORK RELEASE → runs.
+
+Refused today, valid
+- SELECT_ERROR=NO, then YES inline (PST-046); in a contained program it holds on, as options are positional (G 14-6); another value and DEFINE → refused.
+- Java, WHENEVER ... DO PERFORM of a section of several paragraphs (PST-008); of one with a GO TO within it; of a section also performed elsewhere.
+- a place-holder twice in a dynamic block (PST-086); three times beside another; written by the block at one appearance: USING :A, :B gives the value to its own host variable; USING :A, :A keeps the written value, not that of the appearance only read; one host variable for two appearances → refused (G 9-22), ran before: guide.
+- EXECUTE USING DESCRIPTOR INTO DESCRIPTOR of INSERT RETURNING (PST-105); UPDATE, DELETE; two items; no USING; no row: +1403, items unchanged; NULL with REF INDICATOR -1, without -1405; OPEN of such a statement (G 10-18).
+  Refused: COUNT of INTO other than the number of its host variables (USQ041); an item without REF DATA (G 10-14); no INTO DESCRIPTOR although RETURNING has host variables; INTO DESCRIPTOR of a statement without RETURNING and OPEN of a query; FOR n; more than one row.
+
+A code of its own instead of a refusal or of 0
+- SQL-02145, not allocated: GET (PST-108), SET, DEALLOCATE (PST-115), DESCRIBE, EXECUTE USING, FETCH INTO; allocated LOCAL, asked GLOBAL.
+- SQL-02146: ALLOCATE twice (PST-102); after DEALLOCATE → 0; LOCAL beside GLOBAL of one name → 0.
+- SQL-02147: SET VALUE above MAX (PST-110), SET VALUE 0, GET VALUE 0 (PST-111). GET VALUE above COUNT and MAX → +1403, as G 10-11 gives the result; E fits too, no page says which is first: written in the design. SET VALUE above COUNT within MAX stays USQ037.
+- SQL-02148: SET COUNT above MAX (PST-112), 0 (PST-113), -1; COUNT keeps its old value; COUNT = MAX → 0. COUNT = 0 was accepted: guide.
+- SQL-02149: DESCRIBE OUTPUT of 3 columns with MAX 2 (PST-114); as many as MAX → 0. What the descriptor has after the error no page says → its next use but DESCRIBE and DEALLOCATE refused. DESCRIBE INPUT above MAX: the message speaks of output items → refused as now.
+- SQL-02150: LENGTH = 0 in SET, alone and after TYPE; nothing of the statement is set. Was accepted: guide.
+- each of them with WHENEVER SQLERROR and SQLERRMC; SQLSTATE only where Table 8-4 has the code.
+
+Other SQL with REPLACE or COPY and --preprocess: REPLACE( in SELECT and UPDATE, CREATE OR REPLACE FUNCTION, COPY and REPLACE in literals.
+Number of host variables of USING (PST-084, PST-096): refused as now; web search, then a registered point.
+
 ## Time
 
 - 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
 - 2026-12-29 07:40 → 2026-12-29 07:43 procobol-engineer (set aside for Review 2 of T0933)
+- 2026-12-29 07:50 → (open) procobol-engineer
 
 ## Log
 

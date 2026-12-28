@@ -2,7 +2,7 @@
 id: T0939
 title: Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known
 short: 编译版 SQLCA 其余字段
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t0939-compiled-sqlca
 branch: t0939-compiled-sqlca
 depends: [T0909, T0911]
 claims: []
-progress: 45
+progress: 85
+actual_min: 10
 ---
 
 ## Brief
@@ -43,11 +44,20 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 ## Time
 - 2026-12-29 07:29 → 2026-12-29 07:35 docs-writer: 6 min (interrupted by the return of T0909)
 
-- 2026-12-29 07:42 → (open) docs-writer
+- 2026-12-29 07:42 → 07:52, docs-writer: 4 min (the rest for T0909)
 
 ## Log
 - 2026-12-29 07:41 docs-writer: half written, NOT compiled, NOT committed; the worktree has it, copy: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939-wip.patch. There: rules (`cobaltite_ir::unknown`), runtime, interpreter, Java, sql.rs, native and LLVM for the SQLCA, ORACA, STRING, UNSTRING, INSPECT and functions. Missing: Java `sqlcaNotKnown` (still `marksUnknown`), the text of `copied` in sqlca.rs of cobaltite-semantics, comments, all tests, docs (en, zh, ja), design pages and rows.
 
+- 07:52 The rest of Java, the text of the warning, tests, docs (en, zh, ja) and design rows written; checked by reading only. Blocked: needs a pool machine.
+
 ## Result
+
+- Written, nothing compiled, nothing committed. Patch on 99ca27a8b: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939.patch.
+- `area_not_known` marks SQLSTATE, SQLWARN, SQLERRD(3) and (5), SQLERRM and the ORACA in `run`, compiled and Java; the end is at the look. STRING, UNSTRING, INSPECT and four functions move marks on in compiled programs (UKC-051). A MOVE of a number of these areas by its own name is no look, in all three.
+- To run: `cargo check --locked --workspace --tests`; interp and java `sql`; cli `compile`, `json`, `guide_sqlerrd`; ir, runtime, native, llvm, description, semantics; rules `design_cases`, `manual_pages`; `docs_contents`; precheck; the Oracle suite.
+- Overlap with T0911 at the merge: `tell` and `Session::flags_not_known` in description/sql.rs, `oraca` (now `area_not_known`), `null_without_indicator`, the same places of CobolSql.java. Marks of single flags of SQLWARN need a `mark_not_known_part` in `Memory`. PHV-098, 172, 177, 184, 189, 195, 196 and "Flags which are not known" of sqlca.md say "stops at the statement" and change then (C17).
+- Overlap with T0909's patch: `oracle_count`, `stopped`, rows PCR-090 to 094, `docs/using/input/sql.md`. New rows here begin at PCR-095 and UKC-057.
+- Open: C16 (host variables not known, still refused at the statement); a byte not known in dynamic text ends a compiled program, `run` goes on; arithmetic is not inlined in most programs of Pro*COBOL, cost not measured.
 
 ## Notes for others
