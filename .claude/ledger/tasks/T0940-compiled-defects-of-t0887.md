@@ -2,7 +2,7 @@
 id: T0940
 title: Compiled programs differ from run: panic of CALL ON EXCEPTION, recursion, NULL argument, EXTERNAL file, EXEC without description
 short: 编译版与运行不一致 6 项
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 6
@@ -11,8 +11,8 @@ depends: [T0887]
 claims: [crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-interp]
 worktree: /home/demo/Workspaces/koopa-rs-t0940-compiled-as-run
 branch: t0940-compiled-as-run
-progress: 70
-actual_min: 10
+progress: 75
+actual_min: 13
 batch: 294
 ---
 
@@ -26,6 +26,7 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 
 - 2026-12-29 07:59 → 2026-12-29 08:03 grammar-engineer (paused for the return of T1025)
 - 2026-12-29 08:12 → 08:18 grammar-engineer
+- 2026-12-29 08:25 → 08:29 grammar-engineer (review 1)
 
 ## Log
 
@@ -39,6 +40,9 @@ Done: each has a row in the case table of its area (form: design/README.md) with
   - 33: `cbl_calls` checks "called again" before the arguments; the interpreter after them (`enter_program_at`). Split the note and the check.
   - Added point (GC, RETURNING T(I) from the description): T0884's patch finds the item after the call; needs only a look there.
 - 2026-12-29 08:18: written, **not compiled, not tested, not committed** (no machine). Patch ~/.cobaltite/patches/batch294/t0940-on-batch293.patch, on ec3a4f9c3. The expected outputs of the new programs were shown by `run` of the old binary; the compiled side is by reading.
+
+- 08:29 Review 1 answered. Guide row 1: also a program which never reaches its EXEC (CALLS-534, needs-description-unreached-ibm). EXTERNAL with ADVANCING: IBM and MF apart in the guide, MF "not supported yet" with its own reason (FILES-422); the search in the MF manuals is the researcher's, no answer so far. Remedies tested: FILES-423, CALLS-536. Two tests in compile.rs: the guide in 3 languages has the tested programs; Java refuses the EXTERNAL programs, IBM and MF. Patch renewed: ebfbc5845a69. Nothing compiled; the new programs were run with main's old binary, their compiled form only for needs-description-given-ibm.
+- At the merge with T1025: metadata version 39.
 
 ## Result
 

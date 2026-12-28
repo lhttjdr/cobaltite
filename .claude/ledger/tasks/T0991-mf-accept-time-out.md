@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -89,3 +89,23 @@ T0991, case table of ACCEPT TIME-OUT: **RETURN**, for points 1 to 4. Checked aga
 ### PM decision, 2026-12-29 (after review 1)
 
 The proposals of the reviewer are accepted. A character restarts the time in reset mode; for Tab, Left, Backspace or a refused key it is a registered point, raised at that key. Code may follow the corrected table without another review of it.
+
+## Review 2 (PASS)
+
+T0991, code by reading (patch on 13ddc242c; nothing compiled, no test run): **PASS, with points 1 and 2 corrected in the same commit. No further look needed.** I found no defect in the product code.
+
+**To correct before the commit**
+1. `BEFORE TIME 0`: BKUIUIWNSYS003F001 speaks neither of 0 nor of keys typed before. It says only that the user has to enter data before the timer runs out. ATO-075, `design/accept-time-out.md:9` and the comments of `a_waiting_key_with_no_time_hrlhlhpdf801` and `before_time_zero_bkuiuiwnsys003f001` cite it as if it did. I agree with the result; write "ours: a reading of that page". The guide tells old and new and "no setting" in en, zh and ja.
+2. ATO-083 (the words as data names) is `no-test`, although the grammar changed and a test needs no terminal. Add MF:LEVEL-6, MF:LEVEL-7, MF, IBM and GC to `crates/cobaltite-parser/tests/dialects.rs`, with `DISPLAY A TIMEOUT` and `ACCEPT TIMEOUT`. Today only TIME-OUT in FUJITSU and ILE is tested. By reading, Cobol.kg accepts the same text as before, and only the strict messages change.
+
+**Checked and right**
+3. Table review, points 1 to 4 and minor 5 to 7: done in table, design and code. For minor 5 only the source is wrong (point 1).
+4. Places: USC048 when lowered. USC049 only when the time runs out and CRT STATUS is declared, before any item changes; a key in time runs normally. USC050 at that key, only in reset mode, and not for a key that ends the ACCEPT. Each has a program at the default and other levels in run; USC049 and USC050 also compiled.
+5. Time: the end is set at the start, before the fields are shown. Seconds, or tenths by 14; a new start by 15. `poll` waits for what is left, so there is no busy loop. The tests have their own clock; described keys take no time and `now` stays.
+6. Run and compiled share the code, and the compiled programs cover the main cases. Java refuses when translating (`check_for.rs`).
+7. Guide: the three languages agree, and program and TOML are tested in all three.
+
+**Minor**
+8. The guide gives only the codes. Quote the start of the USC049 and USC050 messages, and let the guide test check them.
+9. ATO-077 and 078 (data flow, graph) are `no-test` but can be tested, and the AI loop uses them. The same holds for ATO-043 and 072. Add them or give each a reason.
+10. Before the merge: a compiled commit with counts, golden full for the grammar change, and precheck.
