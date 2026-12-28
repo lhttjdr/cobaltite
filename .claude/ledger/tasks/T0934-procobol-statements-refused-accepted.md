@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4
@@ -112,3 +112,17 @@ Doubts:
 ### PM decision, 2026-12-29
 
 GET VALUE above MAX and the two values for one host variable are registered points (refused, unguaranteed). A wrong number of host variables with answers from `--input` is refused as in to_bind. WITH HOLD of a cursor that CURRENT OF names: 3-16 with 3-11 gives the refusal; row and test.
+
+## Review 2 (RETURN)
+
+By reading only; nothing compiled or run.
+
+**T0934: RETURN, USQ125 only.** My round 1 point 4 was too wide: I asked for PST-239 as a point, and that was wrong.
+1. **It does stop `BEGIN :A := :A + 1; END;` with `USING :X, :X`** (PST-239), whenever the value changes. That form must run and give the written value. 9-22 asks for a host variable at each appearance, treats "input or output host variables (or both)" alike, and says "values are assigned correctly ... output (column) values are assigned to output host variables". A place-holder that is only read gives no output, so there are not two values. The Guide itself gives one host variable twice: `USING :INTTAB, :II, :INTTAB` (10.2, 6-14, and the other versions I searched). It shows no result, but the form is valid. The evidence section does not name it.
+2. **Rule:** leave out appearances that the block only reads (`gives` = `Not`; `raw_reads` already asks the database for the IN parameters of a short VARRAW). If one written appearance is left, or all have one value, take it. USQ125 stays for two written appearances with different values (PST-262, 265), and for call arguments whose direction stays unknown. PST-239 becomes `ok` at the default again, and PST-269 (`:P(1) := :P(1) + 1`) too. PST-264 needs a truly open case. Add the 6-14 sample and `P(:A, :A)` with IN and OUT.
+3. **Our own advice leads into the stop.** The USQ123 message for `USING :X` says "write USING :X, :X" (PST240.err), and that then stopped with USQ125. With point 2 it is right for one written appearance; for two it must ask for different host variables. Correct the guide row ("another one for each appearance which the block gives a value") and its last paragraph in en, zh and ja.
+4. **The stop comes after the block has run, and the message does not say so.** The guide only says "stops after the block". Host variables stay unchanged; the database has the block's changes, and a COMMIT in the block has kept them. Two appearances surely written by the text can be refused before the block runs. Where only the result shows it, message and guide must say that the block was executed and what happens to its changes; test it with an INSERT and with a COMMIT in the block.
+
+**The rest passes:** USQ124 (default, measured, unguaranteed), the later, earlier, nested and copybook DECLARE tests, USQ123 at every level and with answers, WITH HOLD with CURRENT OF, and the new "Programs this changes" rows. Rust and Java: no difference found. **Doubt:** the USQ123 web search still had no real browser.
+
+**T1016: PASS by reading**, once compiled and run as its Result lists. The minimums equal today's counts (434, 96, 46; the six lists; 173; the .stage folders); I did not count the 72 inline cases. A missing guide or `.out` fails with its name, and `sample12-<case>.out` runs with T0933's loop. `pool-run.sh` has pipefail, so a missing `reference/` stops the run. It must merge after T0933, as it says. en, zh and ja agree.

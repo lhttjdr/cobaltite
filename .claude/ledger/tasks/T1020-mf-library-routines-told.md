@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1020-library-told
 branch: t1020-library-told
 depends: []
 claims: [crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-java, crates/cobaltite-graph, crates/cobaltite-interp, crates/cobaltite-lint, apps/cobaltite-cli]
-progress: 70
-actual_min: 33
+progress: 75
+actual_min: 49
 started: 2026-12-29 07:36
 updated: 2026-12-29 08:16
 batch: 294
@@ -28,11 +28,13 @@ None of the 229 CBL_/PC_ routines is executed (list in tasks/T1009-*.md). CALL "
 - 2026-12-29 07:44 runtime-engineer: tried with target/debug/cobaltite of 00:53 and cobc 3.2; case table (84 rows: 54 defect, 29 no-test, 1 unsettled) in design/cases/library-routines.tsv, page design/library-routines.md, searches and cobc measurements in docs/evidence/README.md of the worktree, uncommitted. Only a script of mine checked them, not cargo test design_cases. calls.tsv is T0869's, so the table is a file of its own. Progress 20 %: step 1 of the brief. Blocked: the table waits for its review.
 - 2026-12-29 07:44 runtime-engineer: size S is too small, it is M: list of names, three ways, check, lint, graph, guide in three languages. About 4 h are left, by T0877 and T0879 (249 and 198 min), which also changed all ways.
 - 2026-12-29 08:16 runtime-engineer: table reworked (135 rows), code, tests, guide page and docs written by the changed rule. Nothing compiled, no cargo test run; tried with the binary of 00:53 only that the 87 programs of the cases parse and what they did before. Uncommitted in the worktree and saved as patches. Blocked: needs a pool machine, and T0883 for calls.rs of cobaltite-java.
+- 2026-12-29 08:36 runtime-engineer: review 2 done, points 1 to 6: cobc is named only where its routine is before the program; the name is read by the dialect of the program with the CALL (`Ctx::running`, for every user of `name_in`), test `programs_of_two_dialects`; 29 more cases (116), LIB-141 to 148 new; the guide compiled and in Java; words of SET ... TO ENTRY; measured again with cobc in four dialects, 14 programs. Found: MF refuses `CALL "A" & "B"` and `CALL N"..."` itself, before the run (LIB-016, 128). Patches renewed (the earlier ones in `review2/`). Still nothing compiled.
 
 ## Time
 
 - 2026-12-29 07:36 → 2026-12-29 07:44 runtime-engineer (8 min)
 - 2026-12-29 07:51 → 2026-12-29 08:16 runtime-engineer (25 min)
+- 2026-12-29 08:20 → 2026-12-29 08:36 runtime-engineer (16 min)
 
 ## Result
 

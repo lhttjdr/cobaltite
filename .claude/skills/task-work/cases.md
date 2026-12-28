@@ -149,6 +149,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A new refusal: try the forms which our own messages and guide tell to write; none of them may stop.
 - Numbers of Oracle: 20 base-100 digits aligned at the point; rows for the odd count before the point, for NUMBER and VARNUM both ways, and for the drivers with another limit.
 - What ends a transaction has one rule for all its forms: COMMIT, ROLLBACK, RELEASE, DDL, a block, a stored procedure, an error that rolls back, REQUEST END.
 - What has to be declared first: rows with the declaration in a copybook, in an earlier and in a later program, and in a nested program.

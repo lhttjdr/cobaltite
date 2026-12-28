@@ -2,7 +2,7 @@
 id: T1030
 title: Java: STRING and MOVE between records which overlap at an address
 short: Java：同址重叠记录的 STRING 与 MOVE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
@@ -11,7 +11,9 @@ worktree: ../koopa-rs-t1030-java-overlap-at-address
 branch: t1030-java-overlap-at-address
 depends: [T1011]
 claims: [crates/cobaltite-java]
-progress: 0
+progress: 15
+actual_min: 35
+updated: 2026-12-29 08:37
 batch: 294
 ---
 
@@ -19,13 +21,97 @@ batch: 294
 
 Two silent differences from run inside one program, without a CALL, found by T1011: IBM STRING into a record at the address of its source gives another result in Java; MF MOVE between two such overlapping records goes on in Java where run stops. A check at run time is needed, as refusing every possible overlap would refuse right programs. Look at every statement where run has a rule on overlap (MOVE, STRING, UNSTRING, INSPECT, INITIALIZE, READ INTO, SORT, group MOVE by reference modification). Rows first.
 
+## Cases
+
+Local numbers; the final ones (NUM or a new area) are given after the review. x = "ab" + "cdefgh" (8 characters), y PIC X(8), b in LINKAGE with SET ADDRESS OF b. `b>x`: b PIC X(6) starts at byte 3 of x; `b=x`: b is at the start of x. Results as x, or as shown. Run and compiled gave the same in every row where both ran. Java is the old binary (without T1011). IBM pages: Enterprise COBOL 6.4 Language Reference, PDF pages. MF pages: ED 11.0 ja.
+
+What the pages settle:
+
+- [E] MOVE: a subscript, reference modification or function of the sender is evaluated once, before the first receiver; those of a receiver just before its own move; `MOVE A(B) TO B, C(B)` is the same as through TEMP. IBM p. 429; MF HRLHLHPDFA02.
+- [U] Sender and receiver share storage: IBM "unpredictable" for all data manipulation statements (p. 327, MOVE again p. 429, STRING p. 487, INSPECT p. 387); MF undefined (HRLHLHDPF60RU031; INSPECT HRLHLHPDF90C, INITIALIZE HRLHLHPDF90B, UNSTRING HRLHLHPDFC0B; not when both are the same data description entry, which INSPECT, INITIALIZE and UNSTRING do not except). MF allows such a MOVE and lets BYTE-MODE-MOVE decide.
+- [B] MF, target starting within the source: BYTE-MODE-MOVE one byte after the other; without it in pieces whose size depends on the system. HRCDRHCDIR8G.
+- [S] IBM STRING (p. 487) and UNSTRING (p. 498): subscripts, reference modification, lengths and functions once, at the beginning, not changed by the statement. MF UNSTRING (HRLHLHPDFC0B): those of the INTO, DELIMITER and COUNT items just before each transfer; a second rule there, marked ANS85, says once before the examination (mark seen in Object COBOL 4.1, lrpdfc.htm). MF STRING (HRLHLHPDFC07) does not tell.
+- Searched for more on [U]: IBM COBOL/400 V3R0M5, VSE/ESA 1.1, OS/390 2.2, Enterprise 3.4, 4.2, 6.5, Linux 1.2 (the same sentence), Programming Guides 6.2 and 6.4 (nothing); MF Object COBOL 4.1, Net Express 3.0, Server Express 4.0 SP2 (the same), COBOL 3.2 and 4.0.5 change notes (only the warning 656).
+
+### A. Settled by a page
+
+| # | Input | Expected | Page | run, compiled | Java now |
+|---|---|---|---|---|---|
+| A1 | `MOVE a(i) TO b c(i)`, b at i=2, a "1341" | i 3, c "0030" | E | right | 0040, silent |
+| A2 | A1 with b the item i itself, no address | the same | E | right | refused |
+| A3 | `MOVE t(i:1) TO b o`, b at i | b, o = "b" | E | right | stops "not a number" |
+| A4 | `MOVE t(1:i) TO b o`, b at i | "a", "ab" | E | right | stops "not a number" |
+| A5 | `MOVE FUNCTION UPPER-CASE(x) TO b y`, b>x | y ABCDEFGH | E | right | y ABABCDEF, silent |
+| A6 | A5 with b a REDEFINES part of x | the same | E | right | refused |
+| A7 | `MOVE FUNCTION UPPER-CASE(a(i)) TO y b`, b at i | B, B | E | right | stops "not a number" |
+| A8 | MF, BYTE-MODE-MOVE: `MOVE x TO b`; to b(1:3); to a group at b; `x(1:4) TO b(3:4)` with b=x | abababab; ababafgh; abababab; abababgh | B | right | copy: ababcdef ..., silent |
+| A9 | A8 as READ INTO b(3:6), b at the record of the file. WRITE FROM was tried backward only (same in all): the forward one is still to run | abababab | B | right | ababcdef, silent |
+| A10 | MF, NOBYTE-MODE-MOVE, the inputs of A8 and A9, `MOVE x TO y b`, MOVE CORRESPONDING, b GLOBAL set in the containing program | stops, "starts within it, without BYTE-MODE-MOVE" | B | right | goes on, silent; GLOBAL panics (T1011) |
+| A11 | IBM: `STRING "3" a(i) a(i) INTO b`, b at the group of i=2, a "abcd" | 3bb- | S | **WRONG: 3cc-** | right |
+| A12 | A11 into the group itself, no address | 3bb- | S | **WRONG: 3cc-** | refused |
+| A13 | IBM: `UNSTRING "3,4,1,2" INTO i c(i) c(i)`, i=2 | i 3, c "0100" | S | **WRONG: 0010** | **WRONG: 0010** |
+| A14 | MF: A13 | i 3, c "0010" (both transfers to c(3)) | S | right | right |
+| A15 | INSPECT with a(i) after the first change (IBM only once, p. 388; MF HRLHLHPDF90C) | a3bd | E | right | right |
+
+### B. The page says undefined: only run shows a value, and that is no proof
+
+| # | Input | run, compiled | Java now |
+|---|---|---|---|
+| B1 | IBM: `MOVE x TO b`, b>x (one target; group, part, justified, edited too) | ababcdef (a copy) | same |
+| B2 | IBM: `MOVE x TO b y`, b>x | y abcdefgh | ababcdef, silent |
+| B3 | IBM, MF: `MOVE b TO x y`, b>x (backward) | x and y cdefgh | y efgh, silent |
+| B4 | IBM: `MOVE x(1:6) TO x(3:6) y`, plain WORKING-STORAGE, **no address** | y abcdef | y ababcd, silent |
+| B5 | IBM: `MOVE x(3:6) TO x(1:6) y`, no address; MF: Java refuses | y cdefgh | y efghgh, silent |
+| B6 | IBM: `MOVE x TO b y`, b a REDEFINES part | y abcdefgh | refused |
+| B7 | `MOVE b TO x`, one target, backward | cdefgh | same |
+| B8 | `STRING x(1:3) x(4:3) INTO b`, b>x | ababcbcf | ababcdef, silent |
+| B9 | `STRING x(4:3) x(1:3) INTO b`, b=x | defdefgh | defabcgh, silent |
+| B10 | delimiter in the target, written by the item before | abzzabch | abzzabgh, silent |
+| B11 | `STRING b(1:2) "-" b(1:2) INTO x`, b>x | cd--dfgh | cd-cdfgh, silent |
+| B12 | `STRING "12" "3" INTO b POINTER n`, b at n | n 0004 | n 1231, silent |
+| B13 | `STRING "12" b(3:2) INTO x POINTER n`, n=3, b=x | ab1212gh | ab12cdgh, silent |
+| B14 | B8 and B12 with REDEFINES or parts of one item | ababcbcf, 0004 | refused |
+| B15 | UNSTRING: source, delimiter, POINTER, COUNT or DELIMITER IN in a receiver | b "fgh", y "abab" and others | same |
+| B16 | UNSTRING: TALLYING in a receiver | stops, "does not have a valid number" | same |
+| B17 | INSPECT (TALLYING, REPLACING, CONVERTING) and INITIALIZE REPLACING BY an operand in the target | as tried | same |
+| B18 | MF: A11, STRING with a subscript in the target (page silent, not undefined) | 3cc- | 3bb-, silent |
+| B19 | MF, BYTE-MODE-MOVE: `MOVE x TO b y`; to a justified b | stops, as it is not known | goes on, silent |
+
+### C. Neighbours
+
+| # | Input | Result |
+|---|---|---|
+| C1 | MF: `MOVE e(i) TO b e(i)`, `MOVE b(1:1) TO x1 b(2:1) x2(3:1)`, parts of one item which do not overlap when it runs | run goes on (1234; c cccfgh); Java refuses, as it cannot tell before. With the check at run time it can go on |
+| C2 | a number overwritten through b (`MOVE x TO b`, b edited, at x), then DISPLAY x | run shows the bytes 345,66; Java stops "not a number". With REDEFINES Java shows them too |
+| C3 | the same item on both sides, `MOVE x TO x y`, `MOVE x TO b` with b=x | nothing changes; Java same |
+| C4 | READ INTO, WRITE FROM and RELEASE FROM of WORKING-STORAGE records at an address, no overlap with the record | same. IBM has no ADDRESS OF in the FILE SECTION (refused), so no overlap there |
+| C5 | ADD, COMPUTE, MULTIPLY with b at an operand | same. DIVIDE with REMAINDER is CALLS-497 (T1011) |
+| C6 | SORT of a table at an address | run sorts; Java refuses table SORT altogether |
+| C7 | GC: all rows | to be measured with cobc later; zoned items are already refused there (`ZONED_OVERLAP`) |
+
+Common part of cases.md: implicit MOVEs are A9, A10 and C4; GLOBAL with SET ADDRESS is A10; no message page, routine interface, exit status or RETURN-CODE is touched: does not apply.
+
+### Cause and proposal
+
+- MOVE: `is_itself` in `operation()` compares the item and not its part, so B4 and B5 pass; `can_overlap` does not know pointers, so A1, A5, B2 and B3 pass. One correction for all: with more than one target the sender is taken once into a local variable, whenever a target can change it, also by a pointer. A2, A6 and B6 then run and are no longer refused.
+- MF: a check at run time (`Cobol.Area`), with the words of run, where only a pointer or a variable subscript decides.
+- STRING: item by item as run, where a target can overlap by a pointer; subscripts first (A11).
+
+Decisions asked:
+
+1. Part B. Proposed: T1030 gives Java the value of run (needed at the level `unguaranteed` too), and a task of its own registers "overlapping operands" as a point in run, compiled and Java, `refuse` by default, as other results a page calls undefined. It stops programs that run today, B1 and B7 among them.
+2. A11, A12 and A13 are defects of run and compiled (`crates/cobaltite-interp`, `cobaltite-runtime`, `cobaltite-native`), outside the claims here: a task of its own, or added to this one. Java must not follow run in A11.
+3. C2: into this task, or its own.
+
 ## Log
 
 - 2026-12-29 08:05 Interrupted for the returns of T0883 and T1011. Worktree made on the older patches, nothing of its own in it: to be put on the T1011 tree on batch293. First comparison of run and old Java (scratch T1030/a/m.py, first.txt; GC still to run, its name is GC), with b at the address of a part of x. Other results in Java, IBM and MF: STRING whose later items or delimiter are in the target, and STRING with the pointer in the target; `MOVE x TO b y` and `MOVE b TO x y` (the source is taken again after the first target); MOVE of a function to several; MOVE of a number to an edited item at its own address, then DISPLAY of the source, which Java stops at. MF: each MOVE forward, also of groups, parts and justified items, where run stops. Same: MOVE back, UNSTRING, INSPECT, INITIALIZE as far as tried.
+- 2026-12-29 08:36 Case table written from three matrices (scratch `/home/demo/.cobaltite/scratch-moved/T1030/a`: m.py, m2.py, m3.py with compiled, m4.py; results first.txt to ninth.txt), all with the old binary. No code. Stopped for the review of the table.
 
 ## Time
 
 - 2026-12-29 07:45 → 07:50 java-engineer (rows not written yet)
+- 2026-12-29 08:06 → 08:37 java-engineer (4 of these minutes were T1011)
 
 ## Result
 

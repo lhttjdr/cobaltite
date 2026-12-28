@@ -179,3 +179,5 @@ batch	task	first review	cause of each return
 294	T1032	pass	by reading, two tests to add
 294	T1026	pass	by reading, two tests to add
 294	T1015	return	Java marks of five cases wrong, the harness counts a refused translation as wrong, KEYCHECK=ON against NOKEYCHECK is a point
+294	T0934	return	second look: USQ125 stops the form the guide asks for; only two written values are open
+294	T1016	pass	by reading; not compiled
