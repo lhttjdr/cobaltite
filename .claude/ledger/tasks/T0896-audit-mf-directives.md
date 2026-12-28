@@ -2,9 +2,11 @@
 id: T0896
 title: Audit of finished work - Micro Focus directives
 short: 补查：MF 指令
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
+worktree: ../koopa-rs-t0896-audit-mf-directives
+branch: t0896-audit-mf-directives
 worktree: 
 branch: 
 depends: []
