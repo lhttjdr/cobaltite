@@ -149,6 +149,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A COMMIT in a PL/SQL text: also in an autonomous block or subprogram, which does not end the caller's transaction.
 - A new refusal: try the forms which our own messages and guide tell to write; none of them may stop.
 - Numbers of Oracle: 20 base-100 digits aligned at the point; rows for the odd count before the point, for NUMBER and VARNUM both ways, and for the drivers with another limit.
 - What ends a transaction has one rule for all its forms: COMMIT, ROLLBACK, RELEASE, DDL, a block, a stored procedure, an error that rolls back, REQUEST END.
@@ -183,6 +184,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- 'Surely sets' for arithmetic: a dialect may keep the old value after a division by zero or an overflow.
 - A directive given without its value: what does it mean in each release?
 - A run with programs of two dialects: each message and rule goes by the program that has the statement, not by the first; a row for it in compiled runs too.
 - Before a point is called silent: is there a later edition whose page can be read (toc.json of reference/ and the vendor's mirror)?

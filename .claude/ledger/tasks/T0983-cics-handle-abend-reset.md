@@ -2,7 +2,7 @@
 id: T0983
 title: CICS: HANDLE ABEND RESET after CANCEL reactivates the exit
 short: CICS：HANDLE ABEND RESET
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1

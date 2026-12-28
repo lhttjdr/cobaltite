@@ -2,7 +2,7 @@
 id: T0999
 title: Graph - the warnings which check gives about reading the source are missing in manifest.json
 short: 图：清单里缺少读取源码的警告
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -62,3 +62,7 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 
 ## Decisions (pm, 2026-12-29 07:06)
 1. A source that cannot be parsed keeps the programs before the bad place in the graph, with the error and `incomplete: true` at the unit: a reader of the graph sees what is known and that it is not all. 2. FORMAT is 22 once for T0879, T0959 and T0999; the first one merged raises it, the text for 22 names all three.
+
+## Review 1
+
+Return, points 4 and 5 and the notes on format 23 and conflicts: text in `tasks/T0914-call-argument-way-into-sub.md`, last review.

@@ -2,7 +2,7 @@
 id: T0974
 title: Micro Focus JSON and XML: a data name with # is written and read with the #, silently
 short: JSON/XML：带 # 的数据名结果错
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

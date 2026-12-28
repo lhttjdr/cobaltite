@@ -2,7 +2,7 @@
 id: T0965
 title: Micro Focus - valid literals and operators which are refused
 short: MF 有效的字面量和运算符被拒绝
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

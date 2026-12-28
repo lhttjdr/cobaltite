@@ -2,7 +2,7 @@
 id: T0996
 title: A line with only x"00" in column 1 makes the reader panic
 short: 读取含空字节的行时崩溃
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1

@@ -2,7 +2,7 @@
 id: T0914
 title: Data flow - the way of an argument into a program that sets it on one path and then adds to it; DAT002 lost with RETURN-CODE
 short: CALL 参数数据流遗漏
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0914-call-dataflow
@@ -47,3 +47,20 @@ Do not apply: run, compiled, Java (they do not use this); refusals (none). The g
 - For the merge, calls.rs: fields `takes` in `Effect` and `Does`, doc of `Done.reads`, one expression in `passed`, three lines in `settled`, `effect` (UNKNOWN, `out`, `is_needed`, the join) and `settle`. T0879 adds functions before `passed` and splits `Linker::new`; T0976 changes `headers`: no line in common
 
 ## Result
+
+## Review 1 (RETURN)
+
+T0914 and T0999, read only; nothing was compiled and no test run. "Tried" = the older binary.
+
+**T0914: RETURN (points 1, 2).** The core rule and the system area coming after the program are right by reading.
+1. `uses.rs`, `surely_sets`: arithmetic without ON SIZE ERROR counts as always giving a value, but `run --dialect gc` keeps the old one after a division by zero. Tried: R=7, `CALL 'SUB' USING R`, SUB `COMPUTE L = 5 / V` with V=0, `ADD 1 TO L`: R is 8. The patch would tell only `out`, as sure. With only NOT ON SIZE ERROR, gc also keeps the old value on overflow (tried). Count arithmetic only where the dialect cannot keep the value; add gc rows for both.
+2. The guide does not say who gets the new DAT002. In the joined tree that is `docs/using/unused-values.md` (en, zh, ja): a row, a tested example, and DAT002 in its first paragraph.
+3. Minor: no test has a program that is not fully known (`is_known` false in `taken`).
+
+**T0999: RETURN (point 4).** Messages, places and copybooks follow `check` by reading.
+4. **A program cut by the error is told as whole.** Tried: TWO with an error in its middle and `CALL 'ONE'` after it. The graph has `program:TWO` with `analysed: true`, one statement and `calls: []`. The patch marks only the unit, and units.md says only that the last program "may lack its end". In an upper layer the cut TWO replaces the complete one of the base, so its later statements and calls go, and `kept` does not name it. Mark the cut program itself in the graph and manifest, and keep the base's version of it. All tests put the error between two programs: add one inside, for a base and an upper layer.
+5. Minor: two incomplete units in one run have no row; nor does a run on a base where only a warning changes (by reading it is right: new key, unit in `changed`).
+
+**Format 23:** T0914 needs no line, as the graph does not use this result. T0999 needs its two rows in the table "22 | 23", plus one for point 4; "(22)" in units.md and its three tests become 23.
+**Conflicts with koopa-rs-join-graph-294** (`git apply --check`): T0914 none. T0999: `tests/graph.rs`, `crates/cobaltite-graph/src/lib.rs`, and README, arcadedb, speed and units of graph-export in en, zh and ja. Keep both sets of rows under "A graph written by an older version".
+Not checked: compilation, warnings, speed, `expand = false` beyond the diff, all of the zh and ja text.

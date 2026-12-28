@@ -2,7 +2,7 @@
 id: T0963
 title: Micro Focus - B-AND, B-OR, B-XOR, B-NOT in COMPUTE are refused
 short: MF 位运算 B-AND 等
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4

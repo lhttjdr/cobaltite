@@ -2,7 +2,7 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -119,3 +119,23 @@ The eight points of the reviewer are accepted. USQ125 is a registered point, ref
 PM 2026-12-29: USQ124 and USQ125 are taken by T0934. T1024 takes USQ126 (another connection) and USQ127 (after COMMIT).
 
 PM 2026-12-29: the 12 foreign files came from `import ed`: the scratchpad had an old ed.py of another task, which was run in this worktree. They are taken back (saved in patches/batch294/t1024/not-mine). Rows PST-221 to 269 belong to T0934: T1024 takes PST-270 and up. ORA-02091 at COMMIT leaves cursors, locks and LOBs as if the transaction went on: corrected in this task.
+
+## Review 2 (RETURN)
+
+T1024 code review: RETURN, 2 points. By reading only: nothing compiled or run. I read `t1024.patch` of 08:38. The worktree is newer; I looked there only at some places in sql.rs.
+
+**Must fix**
+1. **An autonomous block is taken as the end of the transaction, so a program stops which a page allows.** `block_ends_transaction` (/home/demo/Workspaces/koopa-rs-t1024-execute-other-connection/crates/cobaltite-description/src/sql.rs:807) and `blockEndsTransaction` in CobolSql.java count every COMMIT in the text.
+   - Input, MODE=ANSI: PREPARE S1; `EXECUTE DECLARE PRAGMA AUTONOMOUS_TRANSACTION; BEGIN INSERT INTO LOG ...; COMMIT; END; END-EXEC`; EXECUTE S1. It stops with USQ127, and with USQ122 for a prepared data definition statement.
+   - Pages: PL/SQL Language Reference 19, ch. 6: the COMMIT applies "only to the current (active) transaction" (p. 56, with Example 6-45, this very block); the main transaction suspends and resumes (p. 57).
+   - Needed: Rust and Java, for the pragma of the block itself and of a subprogram declared in it (a COMMIT outside that subprogram still counts); a row, a test and the sentence in databases.md (en, zh, ja).
+2. **EXECUTE of a prepared query contradicts the text.** The code asks USQ127 for it (`executes || !is_query`, same in Java). sql.toml, databases.md, procobol-options.md, unspecified-behaviour.md (en, zh, ja) and design all say "a statement which is no query". No row or test has it. Decide which holds, make both equal, and add a row with PREPARE of a SELECT, COMMIT, EXECUTE.
+
+**Agreed, by reading:** the eight points are in the code, Rust and Java alike. One rule serves USQ122 and USQ127; USQ126 needs none. Connections, programs, contexts and either MODE are covered. A reopened query, PREPARE in the loop, ORACLE, ANSI14 and ANSI13 run. Both points come before anything goes to the database, and the messages name both remedies. Each place has the default and unguaranteed (DESCRIBE only in the database rows PST-227, 228, 248, 249). PST-237 to 239 match the guide in all three languages.
+
+**Minor**
+- Missing row: a prepared block with COMMIT in its own text, executed twice with MODE=ANSI. It marks itself, so the second EXECUTE stops.
+- The Affected row of USQ127 in databases.md names EXECUTE and OPEN, not DESCRIBE (en, zh, ja). The comment of the USQ126 test in cases.rs names DESCRIBE, which it does not test.
+
+**For cases.md:** "A COMMIT in a PL/SQL text: also in an autonomous block or subprogram, which does not end the caller's transaction."
+Not checked: row renumbering, ORA-02091 at COMMIT (both left out as asked), the full texts in Unspecified.java against the rules, compatibility README in zh and ja.
