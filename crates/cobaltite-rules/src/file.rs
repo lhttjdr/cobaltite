@@ -1,5 +1,6 @@
 //! Reads rule files.
 
+use std::cell::Cell;
 use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -82,6 +83,47 @@ pub fn line_at(text: &str, place: &Range<usize>) -> u32 {
     1 + text.as_bytes()[..place.start.min(text.len())].iter().filter(|b| **b == b'\n').count() as u32
 }
 
+/// The lines of a text, found once: for whoever asks for the lines of many places.
+pub(crate) struct Lines<'a> {
+    text: &'a str,
+    /// Where each line starts.
+    starts: Vec<usize>,
+}
+
+impl<'a> Lines<'a> {
+    pub(crate) fn new(text: &'a str) -> Lines<'a> {
+        #[cfg(test)]
+        tests::LINES_FOUND.set(tests::LINES_FOUND.get() + 1);
+        let starts = std::iter::once(0).chain(text.match_indices('\n').map(|(at, _)| at + 1)).collect();
+        Lines { text, starts }
+    }
+
+    /// As [`line_at`].
+    pub(crate) fn at(&self, place: &Range<usize>) -> u32 {
+        self.starts.partition_point(|start| *start <= place.start) as u32
+    }
+
+    /// The lines above line `line`, the nearest first.
+    pub(crate) fn above(&self, line: u32) -> impl Iterator<Item = &'a str> + '_ {
+        (1..line as usize).rev().map(|n| self.text[self.starts[n - 1]..self.starts[n]].trim_end_matches(['\r', '\n']))
+    }
+
+    /// The text from `at` to the end of its line.
+    pub(crate) fn rest(&self, at: usize) -> Option<&'a str> {
+        self.text.get(at..)?.lines().next()
+    }
+}
+
+thread_local! {
+    static READ: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many rule files this thread has read, each one again for each file which extends it. Reading them is a large part of
+/// a start, so tests hold it down by this, and not by time.
+pub fn files_read() -> usize {
+    READ.get()
+}
+
 /// Looks at the `format` of a file, which is `what`. This comes before all else,
 /// as nothing else may mean the same in another version.
 pub fn check_format(format: Option<&Item>, what: &str, known: i64) -> Result<(), Problem> {
@@ -148,6 +190,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
         RuleError { file: id.clone(), line, message }
     };
     let in_file = |p: Problem| Failure::In(failed(p));
+    READ.set(READ.get() + 1);
     let document = Document::parse(text.as_str()).map_err(|e| in_file((e.message().trim().to_string(), e.span())))?;
     check_format(document.get("format"), "a rule file", FORMAT).map_err(in_file)?;
 
@@ -167,6 +210,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     if !is_built_in {
         layers::of_user(rules, &id, &text, &document).map_err(in_file)?;
     }
+    let lines = Lines::new(&text);
     let by_release = by_release(&document, (!is_built_in).then_some(rules.layers.vendor()).flatten(), is_built_in).map_err(in_file)?;
     let mut steps: Vec<Step> = Vec::new();
     // The rules as the file spells them, by their keys: one rule can be spelled in two ways, see `by_release`.
@@ -183,7 +227,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
             }
             put(rules, &id, key, value)?;
             if !["name", "syntax", "platform"].contains(&key) {
-                steps.push(Step::new(known.clone(), &id, Some(Said::new(&text, value))));
+                steps.push(Step::new(known.clone(), &id, Some(Said::new(&lines, value))));
             }
             spelled.push((known, key.to_string()));
             Ok(())
@@ -200,7 +244,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
             steps.len() - 1
         });
         steps[at].vendor = Some(rule.vendor.name);
-        steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&text, v)))).collect();
+        steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&lines, v)))).collect();
     }
     std::sync::Arc::make_mut(&mut rules.layers).add(steps);
     // This is also for what this file has inherited and does not say itself.
@@ -680,6 +724,69 @@ fn usage_size(v: &Value) -> Result<UsageSize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// How many texts were divided into lines.
+        pub(super) static LINES_FOUND: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The line of a value and the comments at it, found in the simplest way: the whole text for each value.
+    fn said_simply(source: &str, value: &Value) -> Said {
+        let span = value.span().unwrap();
+        let line = line_at(source, &span);
+        let lines: Vec<&str> = source.lines().collect();
+        let own = line as usize - 1;
+        let first = lines[..own].iter().rposition(|l| !l.trim_start().starts_with('#')).map_or(0, |at| at + 1);
+        let behind = source[span.end..].lines().next().and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment);
+        let comments = lines[first..own].iter().map(|l| l.trim_start().trim_start_matches('#').trim()).chain(behind.map(str::trim));
+        let comment = comments.filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ");
+        Said { value: value.to_string().trim().to_string(), line, comment }
+    }
+
+    fn values_in<'a>(item: &'a Item, all: &mut Vec<&'a Value>) {
+        if let Some(value) = item.as_value() {
+            all.push(value);
+        }
+        for (_, item) in item.as_table_like().iter().flat_map(|t| t.iter()) {
+            values_in(item, all);
+        }
+    }
+
+    /// Lines and comments, which `rules --why` tells, are the same as when each is looked for in the whole text: in all
+    /// built-in files, and with the ends of lines of Windows.
+    #[test]
+    fn lines_found_once_are_the_same() {
+        let mut compared = 0;
+        for (name, text) in built_in() {
+            for text in [text.replace("\r\n", "\n"), text.replace("\r\n", "\n").replace('\n', "\r\n")] {
+                let document = Document::parse(text.as_str()).unwrap();
+                let lines = Lines::new(&text);
+                let mut all = Vec::new();
+                values_in(document.as_item(), &mut all);
+                for value in all.into_iter().filter(|v| v.span().is_some()) {
+                    assert_eq!(Said::new(&lines, value), said_simply(&text, value), "{name}");
+                    compared += 1;
+                }
+            }
+        }
+        assert!(compared > 500, "{compared}");
+        let text = "\n# a\n  # b\n#\nx = 1 # c";
+        let document = Document::parse(text).unwrap();
+        let said = Said::new(&Lines::new(text), document.get("x").unwrap().as_value().unwrap());
+        assert_eq!((said.value.as_str(), said.line, said.comment.as_str()), ("1", 5, "a b c"));
+        for at in 0..text.len() + 2 {
+            assert_eq!(Lines::new(text).at(&(at..at)), line_at(text, &(at..at)), "{at}");
+        }
+    }
+
+    /// The text of a file is divided into lines once, not for each of its values.
+    #[test]
+    fn each_file_is_divided_into_lines_once() {
+        let (read, found) = (files_read(), LINES_FOUND.get());
+        load(&["MF".to_string()], Path::new("")).unwrap();
+        assert!(files_read() > read);
+        assert_eq!(LINES_FOUND.get() - found, files_read() - read);
+    }
 
     fn read(text: &str) -> Result<Vec<ByRelease>, (String, Option<u32>)> {
         by_release(&Document::parse(text).unwrap(), None, true).map_err(|(message, span)| (message, span.map(|s| line_at(text, &s))))

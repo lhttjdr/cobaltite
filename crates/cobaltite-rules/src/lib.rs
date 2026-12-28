@@ -27,7 +27,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
+pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
 pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
@@ -748,9 +748,10 @@ impl Rules {
 
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
-        static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();
-        let load = |d: &Dialect| Arc::new(Rules::load(&[d.name().into()], Path::new("")).expect("the built-in rules are valid"));
-        ALL.get_or_init(|| Dialect::ALL.iter().map(load).collect())[dialect as usize].clone()
+        // Each when it is first asked for: a run needs one or two. The tests read them all.
+        static ALL: [OnceLock<Arc<Rules>>; Dialect::ALL.len()] = [const { OnceLock::new() }; Dialect::ALL.len()];
+        let load = || Arc::new(Rules::load(&[dialect.name().into()], Path::new("")).expect("the built-in rules are valid"));
+        ALL[dialect as usize].get_or_init(load).clone()
     }
 
     /// Puts rules together, where later ones win: names of built-in ones, and

@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use toml_edit::{Document, Item, Value};
 
 use crate::directive_files::Directives;
-use crate::file::set;
+use crate::file::{set, Lines};
 use crate::releases::{self, table, text, Since, Vendor};
-use crate::{line_at, Evidence, Known, Problem, Rules};
+use crate::{Evidence, Known, Problem, Rules};
 
 /// A value in a file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,15 +25,14 @@ pub(crate) struct Said {
 }
 
 impl Said {
-    /// `source` is the text of the file.
-    pub(crate) fn new(source: &str, value: &Value) -> Said {
+    /// `lines`: those of the text of the file.
+    pub(crate) fn new(lines: &Lines, value: &Value) -> Said {
         let span = value.span().unwrap_or_default();
-        let line = line_at(source, &span);
-        let lines: Vec<&str> = source.lines().collect();
-        let own = line as usize - 1;
-        let first = lines[..own].iter().rposition(|l| !l.trim_start().starts_with('#')).map_or(0, |at| at + 1);
-        let behind = source.get(span.end..).and_then(|rest| rest.lines().next()).and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment);
-        let comment: Vec<&str> = lines[first..own].iter().map(|l| l.trim_start().trim_start_matches('#').trim()).chain(behind.map(str::trim)).filter(|l| !l.is_empty()).collect();
+        let line = lines.at(&span);
+        let mut above: Vec<&str> = lines.above(line).map(str::trim_start).take_while(|l| l.starts_with('#')).map(|l| l.trim_start_matches('#').trim()).collect();
+        above.reverse();
+        let behind = lines.rest(span.end).and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment.trim());
+        let comment: Vec<&str> = above.into_iter().chain(behind).filter(|l| !l.is_empty()).collect();
         Said { value: value.to_string().trim().to_string(), line, comment: comment.join(" ") }
     }
 }
