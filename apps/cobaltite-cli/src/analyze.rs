@@ -1270,16 +1270,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new() -> Result<Scratch, String> {
-        let mut n = 0;
-        loop {
-            // Made here, so that what is removed at the end is of this run.
-            let folder = std::env::temp_dir().join(format!("cobaltite-analyze-{}-{n}", std::process::id()));
-            match std::fs::create_dir(&folder) {
-                Ok(()) => return Ok(Scratch(folder)),
-                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
-                Err(e) => return Err(format!("{}: {e}", folder.display())),
-            }
-        }
+        crate::targets::own_folder("cobaltite-analyze").map(Scratch).map_err(|e| format!("{}: {e}", std::env::temp_dir().display()))
     }
 }
 

@@ -592,9 +592,8 @@ struct Compiled {
 
 impl Compiled {
     fn folder() -> Result<PathBuf, Stop> {
-        let folder = std::env::temp_dir().join(format!("cobaltite-test-{}", std::process::id()));
-        std::fs::create_dir_all(&folder).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", folder.display())))?;
-        Ok(folder)
+        // Made here, as it is removed at the end.
+        targets::own_folder("cobaltite-test").map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", std::env::temp_dir().display())))
     }
 
     fn build(o: &crate::Options, all: &Lowered) -> Result<Compiled, Stop> {
@@ -610,7 +609,7 @@ impl Compiled {
     fn translate(o: &crate::Options) -> Result<Compiled, Stop> {
         let classes = crate::java::translated(o, true).map_err(|(_, refused)| Stop(if refused { NOT_AVAILABLE } else { NOT_LOADED }))?;
         let compiled = Compiled { program: None, folder: Compiled::folder()? };
-        crate::java::write(&classes, &compiled.folder).map_err(|_| Stop(CANNOT_CREATE))?;
+        crate::java::write(&classes, &compiled.folder, false).map_err(|_| Stop(CANNOT_CREATE))?;
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
         files.extend(cobaltite_java::runtime(&classes).into_iter().map(|(name, _)| format!("{name}.java")));
         let made = std::process::Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(&files).current_dir(&compiled.folder).status();

@@ -20,6 +20,8 @@ pub enum Made {
     Shape(String, &'static str),
     /// A file of coverage.
     Coverage,
+    /// An index of `export` and `find`, of any version.
+    Index,
     /// A program for this or another system.
     Program,
 }
@@ -38,6 +40,7 @@ impl Made {
                 text.starts_with(start) && text.contains(inside)
             }
             Made::Coverage => is_coverage(found),
+            Made::Index => serde_json::from_slice::<Value>(found).is_ok_and(|v| v["form"].is_u64() && v["runs"].is_u64() && v["files"].is_object()),
             // ELF, Windows, macOS (one processor or several).
             Made::Program => [&b"\x7fELF"[..], b"MZ", b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe"].iter().any(|m| found.starts_with(m)),
         }
@@ -88,28 +91,51 @@ pub fn checked(targets: &[(PathBuf, Made)], read: &[PathBuf]) -> Result<(), Stri
             return Err(format!("{}: this is a folder, not a file. Nothing was written", path.display()));
         }
         if let Some(file) = read.iter().find(|r| same_file::is_same_file(path, r).unwrap_or(false)) {
-            return Err(format!("{}: -o names {}, which is read. Nothing was written; give another file", path.display(), file.display()));
+            return Err(format!("{}: this is {}, which is read. Nothing was written; give another file", path.display(), file.display()));
         }
         // A device or a pipe, such as /dev/stdout, holds nothing.
         if matches!(made, Made::Named) || !found.is_file() || found.len() == 0 {
             continue;
         }
         if !made.is(&fs::read(path).map_err(told)?) {
-            return Err(format!("{}: this file is not from cobaltite, or was changed since. Nothing was written; move it away, or give -o another place", path.display()));
+            return Err(format!("{}: this file is not from cobaltite, or was changed since. Nothing was written; move it away, or give another place", path.display()));
         }
     }
     Ok(())
 }
 
+/// A new folder in the temporary one of the system, made by this call, so that it may be removed with all in it.
+pub fn own_folder(name: &str) -> std::io::Result<PathBuf> {
+    let mut n = 0;
+    loop {
+        let folder = std::env::temp_dir().join(format!("{name}-{}-{n}", std::process::id()));
+        match fs::create_dir(&folder) {
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => n += 1,
+            made => return made.map(|()| folder),
+        }
+    }
+}
+
+/// Whether the file has other names, which would keep the old text if a new file took its place.
+fn has_other_names(found: &fs::Metadata) -> bool {
+    #[cfg(unix)]
+    return std::os::unix::fs::MetadataExt::nlink(found) > 1;
+    #[cfg(not(unix))]
+    {
+        let _ = found;
+        false
+    }
+}
+
 /// Writes the file whole or not at all: the text goes into a new file beside it, which then takes its place. A link
-/// stays, and the file it leads to is written.
+/// stays, and the file it leads to is written. One with other names (hard links) is written in place.
 pub fn write(path: &Path, text: &[u8]) -> std::io::Result<()> {
     let old = match fs::metadata(path) {
         Ok(m) => Some(m),
         Err(e) if e.kind() == ErrorKind::NotFound => None,
         Err(e) => return Err(e),
     };
-    if old.as_ref().is_some_and(|m| !m.is_file()) || old.is_none() && fs::symlink_metadata(path).is_ok() {
+    if old.as_ref().is_some_and(|m| !m.is_file() || has_other_names(m)) || old.is_none() && fs::symlink_metadata(path).is_ok() {
         return fs::write(path, text);
     }
     let to = match &old {

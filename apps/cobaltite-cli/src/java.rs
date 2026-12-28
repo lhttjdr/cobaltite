@@ -21,7 +21,7 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         classes.iter().for_each(|c| print!("{}", c.source));
         return Ok(ExitCode::SUCCESS);
     };
-    write(&classes, folder)?;
+    write(&classes, folder, o.classes)?;
     if o.classes {
         // javac compiles them, and each class gets the lines of COBOL in it (SMAP of JSR-45).
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
@@ -167,14 +167,30 @@ fn warn(sink: &mut Sink, file: &Path, notice: &Notice) {
     sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(notice, p.file(file)));
 }
 
-/// Writes the classes, and the runtime which they need, to `folder`.
-pub fn write(classes: &[cobaltite_java::Class], folder: &Path) -> Result<(), ExitCode> {
+/// An error if javac would write over a class file which is not from an earlier run: one without its Java source beside
+/// it, which was found to be from cobaltite if it is there. `X$1.class` belongs to `X.java`.
+fn classes_checked<S>(all: &[(std::path::PathBuf, S)], folder: &Path) -> Result<(), String> {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(class) = name.strip_suffix(".class") else { continue };
+        let source = format!("{}.java", class.split('$').next().unwrap_or(class));
+        let is_written = all.iter().filter_map(|(path, _)| path.file_name()).any(|n| if cfg!(any(windows, target_os = "macos")) { n.eq_ignore_ascii_case(&source) } else { *n == *source });
+        let has_source = std::fs::metadata(folder.join(&source)).is_ok_and(|m| m.len() > 0);
+        if is_written && !has_source {
+            return Err(format!("{}: there is no {source} of cobaltite beside this class, so it is not known as from cobaltite. Nothing was written; move it away, or give another place", entry.path().display()));
+        }
+    }
+    Ok(())
+}
+
+/// Writes the classes, and the runtime which they need, to `folder`; javac compiles them there next if `compiled`.
+pub fn write(classes: &[cobaltite_java::Class], folder: &Path, compiled: bool) -> Result<(), ExitCode> {
     let runtime = cobaltite_java::runtime(classes);
     let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime);
     // People go on with the Java code, so what they changed is not written over.
     let all: Vec<_> = all.map(|(name, source)| (folder.join(format!("{name}.java")), source)).collect();
     let known: Vec<_> = all.iter().map(|(path, source)| (path.clone(), Made::Marked(source.to_string()))).collect();
-    targets::checked(&known, &[]).map_err(|e| {
+    targets::checked(&known, &[]).and_then(|()| if compiled { classes_checked(&all, folder) } else { Ok(()) }).map_err(|e| {
         complain(&e);
         ExitCode::from(2)
     })?;

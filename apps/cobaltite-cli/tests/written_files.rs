@@ -152,6 +152,153 @@ fn export_leaves_other_tables() {
     }
 }
 
+/// What the guide says is not noticed: a table, a tree or a report known by its form only, and a class file beside
+/// the Java source of cobaltite.
+#[test]
+fn changes_by_hand_in_a_known_form_are_lost() {
+    let f = Folder::new();
+    f.write("p/cobaltite.toml", "");
+    f.write("p/hello.cbl", PROGRAM);
+    f.write("one.json", COUNTS);
+    f.write("suite.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUITE.\n       PROCEDURE DIVISION.\n           GOBACK.\n       ENTRY 'MFUT_ONE'.\n           GOBACK RETURNING 0.\n");
+    for (args, file) in [
+        (&["export", "--project", "p", "-o", "out"][..], "out/calls.csv"),
+        (&["parse", "hello.cbl", "-o", "out.xml"], "out.xml"),
+        (&["coverage", "report", "one.json", "--format", "html", "-o", "html"], "html/index.html"),
+        (&["test", "--dialect", "MF", "suite.cbl", "-outdir:out"], "out/suite-report.txt"),
+    ] {
+        f.accepted(args);
+        f.write(file, &format!("{}mine\n", f.read(file)));
+        f.accepted(args);
+        assert!(!f.read(file).contains("mine"), "{file}");
+    }
+    if Command::new("javac").arg("-version").output().is_err() {
+        return eprintln!("Skipped: no javac");
+    }
+    f.accepted(&["java", "--dialect", "MF", "hello.cbl", "-o", "java"]);
+    f.write("java/Hello.class", "mine");
+    f.accepted(&["java", "--dialect", "MF", "--classes", "hello.cbl", "-o", "java"]);
+    assert_ne!(f.read("java/Hello.class"), "mine");
+}
+
+/// The file of `--index`, looked at before the project is indexed, together with the tables of `export`.
+#[test]
+fn index_leaves_other_files() {
+    let f = Folder::new();
+    f.write("p/cobaltite.toml", "");
+    f.write("p/hello.cbl", PROGRAM);
+    f.write("p/empty.cbl", "");
+    let export = |index: &'static str| ["export", "--project", "p", "-o", "out", "--index", index];
+    let find = |index: &'static str| ["find", "callers", "HELLO", "--project", "p", "--index", index];
+    for args in [&export("kept.json")[..], &find("kept.json")] {
+        f.accepted(args);
+        f.accepted(args);
+        f.write("kept.json", "");
+        f.accepted(args);
+        assert!(f.read("kept.json").starts_with('{'));
+        // JSON, but no index.
+        for text in ["mine", "{\"files\": {}}"] {
+            f.write("kept.json", text);
+            f.refused(args, 2, &[&["kept.json"][..], NOT_OURS].concat());
+        }
+        fs::remove_file(f.at("kept.json")).unwrap();
+        // One of another version is an index too.
+        f.write("kept.json", "{\"form\": 0, \"runs\": 1, \"files\": {}}");
+        f.accepted(args);
+        assert!(f.read("kept.json").contains("hello.cbl"));
+        fs::remove_file(f.at("kept.json")).unwrap();
+    }
+    for args in [export("p/hello.cbl"), export("p/empty.cbl")] {
+        f.refused(&args, 2, &["which is read", "Nothing was written"]);
+    }
+    f.refused(&find("p/hello.cbl"), 2, &["which is read", "Nothing was written"]);
+    f.refused(&find("p/empty.cbl"), 2, &["which is read", "Nothing was written"]);
+    // With --no-cache the file is not used.
+    f.accepted(&["find", "callers", "HELLO", "--project", "p", "--index", "p/hello.cbl", "--no-cache"]);
+    assert_eq!(f.read("p/hello.cbl"), PROGRAM);
+    // A refused table: no index is kept either.
+    f.write("out/calls.csv", "mine");
+    f.refused(&export("kept.json"), 2, NOT_OURS);
+    assert!(!f.at("kept.json").exists());
+    fs::remove_file(f.at("out/calls.csv")).unwrap();
+    f.refused(&export("out/calls.csv"), 2, &["two of the files to write have this name"]);
+}
+
+#[test]
+fn a_folder_at_the_place_of_a_file_is_refused() {
+    let f = Folder::new();
+    f.write("input.toml", "format = 1\n");
+    f.write("one.json", COUNTS);
+    f.write("p/cobaltite.toml", "");
+    f.write("p/hello.cbl", PROGRAM);
+    for folder in ["out/Hello.java", "out/calls.csv", "out/hello.xml", "there"] {
+        fs::create_dir_all(f.at(folder)).unwrap();
+    }
+    for args in [
+        &["java", "--dialect", "MF", "hello.cbl", "-o", "out"][..],
+        &["export", "--project", "p", "-o", "out"],
+        &["find", "callers", "HELLO", "--project", "p", "--index", "there"],
+        &["parse", "hello.cbl", "-o", "out"],
+        &["sql", "--dialect", "MF", "--input", "input.toml", "hello.cbl", "-o", "there"],
+        &["compile", "--dialect", "MF", "hello.cbl", "-o", "there"],
+        &["coverage", "merge", "one.json", "-o", "there"],
+    ] {
+        f.refused(args, 2, &["this is a folder, not a file. Nothing was written"]);
+    }
+}
+
+/// javac writes `<Class>.class`, over one of an earlier run only.
+#[test]
+fn java_leaves_compiled_classes_of_the_user() {
+    let f = Folder::new();
+    let java = ["java", "--dialect", "MF", "--classes", "hello.cbl", "-o", "out"];
+    for name in ["Hello.class", "Hello$1.class", "Cobol.class"] {
+        f.write(&format!("out/{name}"), "mine");
+        f.refused(&java, 2, &[name, "beside this class", "Nothing was written"]);
+        // An empty source tells nothing of the class.
+        let source = format!("out/{}.java", name.split(['$', '.']).next().unwrap());
+        f.write(&source, "");
+        f.refused(&java, 2, &[name, "Nothing was written"]);
+        fs::remove_file(f.at(&source)).unwrap();
+        fs::remove_file(f.at("out").join(name)).unwrap();
+    }
+    // A class of another name stays, and without --classes none is written.
+    f.write("out/Other.class", "mine");
+    f.write("out/Hello.class", "mine");
+    f.accepted(&["java", "--dialect", "MF", "hello.cbl", "-o", "out"]);
+    assert_eq!((f.read("out/Hello.class"), f.read("out/Other.class")), ("mine".into(), "mine".into()));
+    fs::remove_dir_all(f.at("out")).unwrap();
+    if Command::new("javac").arg("-version").output().is_err() {
+        return eprintln!("Skipped: no javac");
+    }
+    f.accepted(&java);
+    f.accepted(&java);
+    f.write("out/Other.class", "mine");
+    f.accepted(&java);
+    assert_eq!(f.read("out/Other.class"), "mine");
+}
+
+/// `test --compiled` works in a temporary folder which it makes, and removes no other one: here the folders with the
+/// number of its process are there before it.
+#[cfg(unix)]
+#[test]
+fn test_removes_only_its_own_folder() {
+    let f = Folder::new();
+    f.write("suite.cbl", "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SUITE.\n       PROCEDURE DIVISION.\n           GOBACK.\n       ENTRY 'MFUT_ONE'.\n           GOBACK RETURNING 0.\n");
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}"),
+    };
+    fs::create_dir(f.at("tmp")).unwrap();
+    // `exec` keeps the number of the process.
+    let script = "for n in cobaltite-test-$$ cobaltite-test-$$-0; do mkdir \"$TMPDIR/$n\" && echo mine > \"$TMPDIR/$n/suite\"; done; exec \"$@\"";
+    let run = Command::new("sh").args(["-c", script, "sh", env!("CARGO_BIN_EXE_cobaltite"), "test", "--dialect", "MF", "--compiled", "suite.cbl", "-outdir:out"]).args(options).env("TMPDIR", f.at("tmp")).env_remove("COBALTITE_COVERAGE").current_dir(&f.0).output().unwrap();
+    assert_eq!(run.status.code(), Some(0), "{}", String::from_utf8_lossy(&run.stderr));
+    let left: Vec<PathBuf> = fs::read_dir(f.at("tmp")).unwrap().flatten().map(|e| e.path()).filter(|p| p.file_name().unwrap().to_string_lossy().starts_with("cobaltite-test-")).collect();
+    assert_eq!(left.len(), 2, "{left:?}");
+    left.iter().for_each(|p| assert_eq!(fs::read_to_string(p.join("suite")).unwrap(), "mine\n"));
+}
+
 #[test]
 fn parse_leaves_other_xml_and_writes_no_file_twice() {
     let f = Folder::new();
@@ -219,6 +366,9 @@ fn coverage_leaves_other_files() {
     f.accepted(&jacoco);
     // HTML, by the folder given and by the one of its own.
     f.over_its_own_only(&["coverage", "report", "one.json", "--format", "html", "-o", "html"], 3, "html/index.html");
+    // The page of a source.
+    f.accepted(&["run", "--dialect", "MF", "--coverage=run.json", "hello.cbl"]);
+    f.over_its_own_only(&["coverage", "report", "run.json", "--format", "html", "-o", "pages"], 3, "pages/f0.html");
     f.write("coverage-html/index.html", "<html>mine</html>");
     f.refused(&["coverage", "report", "one.json", "--format", "html"], 3, NOT_OURS);
 }
@@ -302,6 +452,12 @@ fn format_keeps_links_and_permissions() {
     assert_ne!(f.read("ugly.cbl"), before);
     assert!(fs::symlink_metadata(f.at("link.cbl")).unwrap().is_symlink());
     assert_eq!(fs::metadata(f.at("ugly.cbl")).unwrap().permissions().mode() & 0o777, 0o640);
+    // The other name of the file (a hard link) has the new text too.
+    let formatted = f.read("ugly.cbl");
+    f.write("ugly.cbl", &before);
+    fs::hard_link(f.at("ugly.cbl"), f.at("other.cbl")).unwrap();
+    f.accepted(&["format", "--dialect", "MF", "ugly.cbl"]);
+    assert_eq!((f.read("ugly.cbl"), f.read("other.cbl")), (formatted.clone(), formatted));
     assert!(fs::read_dir(&f.0).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".new")));
 }
 
