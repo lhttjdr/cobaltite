@@ -3,7 +3,7 @@
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 93 个，剩余估计 177 h；有先后关系的 60 个，独立的 33 个。
+- 未完成 94 个，剩余估计 180 h；有先后关系的 61 个，独立的 33 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -46,12 +46,12 @@
 | [T0939](tasks/T0939-compiled-sqlca-not-known.md) | 编译版 SQLCA 其余字段 | 未开始 | 3 h | 3.6 h | 6.6 h | 11.6 h | 14.6 h | 8 h | T0909, T0911 |
 | [T0941](tasks/T0941-java-start-and-checks.md) | Java 该拒绝而没拒绝 | 未开始 | 5 h | 1.3 h | 6.3 h | 9.6 h | 14.6 h | 8.3 h | T0887 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 9.3 h | 9.3 h | 9.3 h |  |
-| [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 审查或修改 | 0.3 h | 0 h | 0.3 h | 9.3 h | 9.6 h | 9.3 h | T0891 |
+| [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 0.3 h | 0 h | 0.3 h | 9.3 h | 9.6 h | 9.3 h | T0891 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 9.6 h | 9.6 h | 9.6 h |  |
 | [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 未开始 | 3 h | 2 h | 5 h | 11.6 h | 14.6 h | 9.6 h | T0927 |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 0.8 h | 0.2 h | 1 h | 9.8 h | 10.6 h | 9.6 h | T0888, T0878 |
 | [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 1 h | 5 h | 10.6 h | 14.6 h | 9.6 h | T0923, T0878 |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 审查或修改 | 0 h | 0 h | 0 h | 9.8 h | 9.8 h | 9.8 h |  |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0 h | 0 h | 0 h | 9.8 h | 9.8 h | 9.8 h |  |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 进行中 | 4 h | 0.3 h | 4.3 h | 10.6 h | 14.6 h | 10.3 h | T0915 |
 | [T0897](tasks/T0897-audit-procobol-statements.md) | 补查：Pro*COBOL 语句 | 待合并 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
@@ -61,6 +61,7 @@
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 0.6 h | 0 h | 0.6 h | 11 h | 11.6 h | 11 h | T0869 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 0.6 h | 3.6 h | 11.6 h | 14.6 h | 11 h | T0885 |
+| [T0945](tasks/T0945-mf-numeric-more.md) | MF 数值遗留 4 项 | 未开始 | 3 h | 0.3 h | 3.3 h | 11.6 h | 14.6 h | 11.3 h | T0915 |
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 待合并 | 0 h | 0 h | 0 h | 11.6 h | 11.6 h | 11.6 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0889 |
 | [T0933](tasks/T0933-procobol-statements-wrong-results.md) | Pro*COBOL 语句静默错误 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0897 |

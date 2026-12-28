@@ -2,7 +2,7 @@
 id: T0915
 title: Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits
 short: MF 数值错误结果和比较
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0915-mf-numeric
@@ -53,3 +53,16 @@ Found, not corrected:
 - Java names no item in the messages for zoned and packed numbers that are not valid.
 - check remarks "not all compilers can compare" for a binary or packed item and a text in Micro Focus, as MF.toml has no [compare].
 
+## Review 1 (RETURN)
+
+T0915 (6c0db4ffa, ce79af35a): **RETURN**. By reading; the test counts are the author's, nothing was built. Points 1-3 below must change; the rest of the diff is right.
+**Must change**
+1. **Point 1: the forum thread is enough for X(n), not for 9(n) and NOTRUNC.** For X(n) COMP-X/COMP-5, MOVE and comparison (num-250, 269, X(2) lines of 266), it only confirms HRLHLHPDF40Q ("equivalent to an integer item with ... digits") and HRLHLHPDF60C. Add that it is from 2014, in the Visual COBOL forum.
+   - NOTRUNC COMP (num-268, 271) and 9(n) COMP-5/COMP-X (99 COMP-X and 9(4) COMP-5 lines of 266; 267, 270) are "Concluded, not said by the thread" (docs/evidence/micro-focus.md:1632 ff.), yet the rows are `ok` and digits vanish silently (number.rs `characters`). My search of the non-Japanese HTML/txt pages in reference/micro-focus found nothing for or against. HRLHLHCLANU939 lets NOTRUNC items "behave as binary data"; DISPLAY shows a digit more than the picture.
+   - Needed: a registered point, refused at the statement only when the value exceeds the picture; last digits with a warning at `unguaranteed`. Test both levels, run/compiled/Java (NOTRUNC: Java refuses); split 266; correct semantic-rules (en, zh, ja) and design/move-arithmetic.md.
+2. **Defect 8 is half corrected** (number.rs `get`, Repr::Packed): the limit is i128 (about 1.7e38), not 38 digits. x"10...0F" in 9(38) COMP-3 is still 10^38; MOVE to 9(38) gives zeros silently (main's binary shows it; the patch leaves that path), while Java's `checked` stops. The title of num-264 is false there. Check against 10^38, add this row.
+3. **BINARY-LONG etc. against a text** (conditions.rs, `Repr::Native => false`): now told "only an integer can be compared with characters", though it is one. The comment calls these "indexes and counters of the program's own", but lower.rs:2240 makes BINARY-LONG Native. HRLHLHPDFA02 bars moving them to PIC X: say that; add a row.
+**The 16 points of T0891:** 2-13, 15 and 16 met. 1 is not (above). 14 only in part: rows with more than 18 digits name editions, the others do not; one line in design/move-arithmetic.md giving the default edition would do.
+**Ways and dialects:** rows agree except as in 2; NOTRUNC has no Java. Other dialects unchanged: BY_PICTURE and the comparison are gated on Micro Focus, X(n) digits on `wraps`, set only in MF. Docs en/zh/ja agree, checksum matches, merge with main is clean.
+**Later (tasks):** run accepts a non-zero unused half byte (9(4) x"12345F"), Java stops: silent, so high; MOVE BINARY-LONG to PIC X runs against HRLHLHPDFA02 (seen on main); check's false remark for MF comparisons; Java messages without item name; rows 262/264/265 look only for "163", not the name; num-272, 291, 228, 103 are accepted silently without a registered point.
+**My slip:** I ran `tools/dev/precheck.sh --help` in the T0915 worktree; it started the real check on the devbox. It has ended, its "text FAILED" comes from my argument, and git status there is clean.
