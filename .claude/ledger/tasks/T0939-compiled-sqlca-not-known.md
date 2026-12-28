@@ -43,6 +43,8 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 ## Time
 - 2026-12-29 07:29 → 2026-12-29 07:35 docs-writer: 6 min (interrupted by the return of T0909)
 
+- 2026-12-29 07:42 → (open) docs-writer
+
 ## Log
 - 2026-12-29 07:41 docs-writer: half written, NOT compiled, NOT committed; the worktree has it, copy: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939-wip.patch. There: rules (`cobaltite_ir::unknown`), runtime, interpreter, Java, sql.rs, native and LLVM for the SQLCA, ORACA, STRING, UNSTRING, INSPECT and functions. Missing: Java `sqlcaNotKnown` (still `marksUnknown`), the text of `copied` in sqlca.rs of cobaltite-semantics, comments, all tests, docs (en, zh, ja), design pages and rows.
 

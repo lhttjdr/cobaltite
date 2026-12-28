@@ -2,7 +2,7 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -154,3 +154,43 @@ Proposed lines for cases.md
 - A decision by the first word of a text: try a text whose beginning is unknown (`cobaltite sql`).
 - A statement that ends early (logged off, not connected): are the marks of the normal end set too?
 - A stand-in program in a script test that ignores a call: is the failure of that call still tested?
+
+## Review 2 (RETURN)
+
+T0933 / T0954, round 2 (uncommitted corrections on 8e8f41761). By reading only; nothing compiled or run.
+
+**Verdict: both return, for five small points.** The core is right. Round 1 points 1 to 7, the minor ones and the doubt about old rows are done. The PST-189 doubt is unchanged, which is acceptable because it is the same as EXECUTE IMMEDIATE.
+
+**Your question: is a program that is right by the manual refused now?** I found none. These still run:
+- PREPARE after CLOSE; PREPARE then a good OPEN
+- FETCH loop with a PREPARE of another statement inside
+- a cursor after OPEN -2117 or PREPARE/OPEN -2122
+- DDL prepared each time and executed once
+
+I found no difference between Rust and Java. The nine lines of "Programs this changes" agree in en, zh and ja. USQ122 is registered and tested at refuse, measured and unguaranteed (PST-187, PST-201, rules test).
+
+**Must fix**
+1. `WHERE CURRENT OF` still uses the row of a stale cursor. `sql.rs:3487` `prepared_again` and the stale setting at `sql.rs:2875` do not clear `current_rows`; `sql/to_database.rs:723-731` looks only at `ended_by`.
+   - Input: S1 = SELECT ... FOR UPDATE, OPEN C1, FETCH, PREPARE S1 with another text, `UPDATE ... WHERE CURRENT OF C1`. It changes the row of the old query without a word, while FETCH at the same place is refused. The same happens after a second OPEN that ends with -1003 before it reaches the database.
+   - Refuse it as FETCH is, in Rust and Java (`CobolSql.java:7067`, `6399`, `8795`), with a row for each. Found by reading, not run.
+2. "Programs this changes" (`databases.md` en 423-426, zh/ja 225-227) lacks three effects. Lines 411-412 state the first two as rules, but not as programs that change:
+   - EXECUTE or OPEN of prepared DDL at another connection: ran there, now stops (PST-202, 203)
+   - FETCH after a second OPEN that ended with an error, static cursors too: now stops (PST-207 shows only the prepared case)
+   - PREPARE at another connection of the statement of an open cursor: 0 before, now -2122 (PST-191; missed before)
+3. FETCH after a failed OPEN has two rules. `sql.md:839` says a FETCH of a cursor whose OPEN failed is USQ077 (`unguaranteed` gives ORA-01001). `sql.rs:3197` refuses it at every level, without a point, if the cursor was open before. Make it USQ077 too, or say in `sql.md:839` and at USQ077 why it differs.
+4. The message for a static cursor is wrong. `sql.rs:3197` and `CobolSql.java:6781` tell it to open again "where its statement is prepared again (C-6)", but it has no prepared statement. Give the failed OPEN its own wording. `fetch_after_the_statement_is_prepared_again_c_6` in `cases.rs` pins the present text.
+5. PST-210 (MODE=ANSI, COMMIT, then EXECUTE of the prepared TRUNCATE) is `ok` with 0, but its own page 9-10 says the statement needs no new PREPARE after COMMIT only "if you have not specified MODE=ANSI". DBMS_SQL Example 2 is not about Pro*COBOL. Give the reason why 9-10 does not decide, or make it `unsettled` or a point. PST-211 is fine: one PREPARE, one EXECUTE.
+
+**Minor**
+- PREPARE again of the *same* text also makes FETCH refused; C-6 speaks only of "if the SQL statement changes". The refusal is defensible, but `databases.md:412` should say it covers the same text.
+- The web searches for USQ122, SQL-02122 and FETCH after PREPARE were "without a browser" (Bing and DuckDuckGo gave nothing to read). evidence.md asks for a real browser before a refusal: repeat it, or say why not.
+
+**Not verified**
+- All expected results of PST-200 to 216, `PST033.quiet`, and the warnings of PST-181, 187, 190 and 204 are expectations until they run against Oracle.
+- Before the merge: `cargo check --tests`, `procobol_statements`, the `sql` tests of cobaltite-interp, `unspecified_sql`, the whole `oracle` suite, `cobaltite-description --features oracle`, `oracle-pdb-test.sh merge`, `manual_pages`, precheck.
+- 8e8f41761 is red by the author's log (PST-200 had no program): it must not be batched without this correction.
+
+**For cases.md**
+- A state that makes one statement refused (stale cursor): go through every other statement that reads the same state (FETCH, CLOSE, CURRENT OF, DESCRIBE).
+- A new refusal: each changed old result gets its line in "Programs this changes", not only a rule in the text.
+- A refusal shared by two causes: read its message once for each cause.

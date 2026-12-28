@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refusal shared by two causes: read its message once for each cause.
+- A new refusal: each changed old result gets its line in the list of programs that change, not only a rule in the text.
 - A new analysis of what can run during a CALL: list every older set that answers the same question (called again, active for CANCEL, frame of a recursive program) and try each.
 - A test that skips when a file is missing cannot be the only test of a row.
 - "As today" is not an expected result: write the status or the message.
@@ -122,6 +124,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A state that makes one statement refused (stale cursor): go through every other statement that reads the same state (FETCH, CLOSE, CURRENT OF, DESCRIBE).
 - A message with one text for a database and one for answers: each needs a test.
 - "Is it a block or a table operation" decided by the statement text: try it as EXECUTE of a prepared text too.
 - An exception decided by a state left behind (SQL%ROWCOUNT, the last code): run a statement before it that leaves that value, and try each statement that shares the function.

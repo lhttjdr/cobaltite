@@ -2,7 +2,7 @@
 id: T0954
 title: Pro*COBOL - OPEN of a cursor of a prepared INSERT, UPDATE or DELETE is refused, but it is valid and executes the statement
 short: OPEN 动态 INSERT 等被拒绝
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 depends: [T0933]

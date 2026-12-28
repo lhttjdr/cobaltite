@@ -125,3 +125,5 @@ batch	task	first review	cause of each return
 293	T0954	return	DESCRIBE of a non-query only in a test that can skip; a text with unknown first word becomes EXECUTE
 293	T0883	return	third look, by reading: recursion and CANCEL do not follow the declaratives; LINAGE-COUNTER of one file refused for a WRITE to another
 293	T0909	return	second review: FETCH after a statement with 0 rows taken as SELECT INTO without a row; prepared block taken as table operation; two refusals without a test; one changed result not in the guide
+293	T0933	return	second look, by reading: CURRENT OF of a stale cursor, three effects not in the guide, two rules for FETCH after a failed OPEN, PST-210 against its page
+293	T0954	return	second look with T0933
