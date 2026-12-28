@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: running
+state: review
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
@@ -11,9 +11,10 @@ depends: [T0873]
 claims: [design/open-forms, design/README.md, crates/cobaltite-rules/tests/every_form.rs and design_cases.rs, crates/cobaltite-parser/tests/diagrams.rs, common/diagram.rs, diagrams/procobol, tools/dev/precheck.py]
 size: M
 estimate_h: 3
-actual_min: 0
-progress: 0
-updated: 2026-12-29 02:30
+actual_min: 20
+progress: 100
+updated: 2026-12-29 02:22
+commits: [ea62e4c7d]
 ---
 
 ## Brief
@@ -36,14 +37,14 @@ Cases were missed because the author lists them from memory. The forms are in th
 
 ## Time
 - 2026-12-29 01:45 → 2026-12-29 01:54 docs-writer: 9 min (then T0873, return)
-- 2026-12-29 02:12 → 2026-12-29 02:30 docs-writer: 18 min
+- 2026-12-29 02:12 → 2026-12-29 02:22 docs-writer: 11 min
 
 ## Cases
 
 In the unit tests of every_form.rs and precheck_test.py.
 
 ## Log
-- 2026-12-29 docs-writer: ea62e4c7d on top of T0873 (01434891b). Pool i-039d74b59e1fcab2b was full (96 GB) at 02:15; removed the build folder of T0873 there.
+- 2026-12-29 docs-writer: ea62e4c7d on top of T0873 (01434891b). Pool i-039d74b59e1fcab2b was full (96 GB) at 02:15; removed the build folder of T0873 there. every_form, design_cases, manual_pages, docs_contents, diagrams: 0 failed; precheck.sh ok (195 s).
 
 ## Result
 

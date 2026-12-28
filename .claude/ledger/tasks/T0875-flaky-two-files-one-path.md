@@ -6,7 +6,7 @@ state: running
 worktree: ../koopa-rs-t0875-flaky-files
 branch: t0875-flaky-files
 priority: high
-owner:
+owner: runtime-engineer
 depends: T0859, T0670
 claims:
 size: S
@@ -22,6 +22,10 @@ Once in a full run of the Java micro_focus tests (T0858, 2026-12-29, shared pool
 
 Find out whether the test (a shared path, two programs at once) or the program (a lock or a write order in the Java runtime or in run) is at fault: the first is a correction of the test, the second a wrong result. Run it many times under load on a pool machine. No retry in the test.
 After T0859 and T0670, which change the same files (`one_path`, `CobolFile.java`).
+
+## Time
+
+- 2026-12-29 02:21 → (open) runtime-engineer
 
 ## Added by the PM
 

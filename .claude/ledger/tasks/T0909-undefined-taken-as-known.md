@@ -2,15 +2,15 @@
 id: T0909
 title: Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file
 short: 手册说未定义却给了值
-state: planned
+state: running
+worktree: ../koopa-rs-t0909-undefined
+branch: t0909-undefined
 priority: high
 owner: runtime-engineer
-worktree:
-branch:
 depends: [T0873, T0670]
 claims: []
 size: M
-estimate_h: 2.5
+estimate_h: 4
 actual_min: 0
 progress: 0
 updated: 2026-12-29
@@ -32,3 +32,7 @@ From the review of T0873 (its task file, "Review 1", points 1, 2, 3, 5), each wi
 ## Log
 
 ## Result
+
+## Added by the PM
+
+Rows of the return of T0873: UKC-047 (HOSTFD), PCR-050 (SQLERRD(3)), FBR-051 (two hard links), PLS-107 with PLS-028 (FORALL with a missing element), RAD-044 (INTLEVEL without its warning: a directive, small). docs/using/input/interpreters.md:121 (zh:95, ja:96) states the INTO targets after TOO_MANY_ROWS as a fact. The two rows of files wait for T0859 and T0875, which change the same code.

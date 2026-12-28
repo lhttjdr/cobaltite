@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:21）
+# AOV 和 AOE（2026-12-29 02:23）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 84 个，剩余估计 142 h；有先后关系的 51 个，独立的 33 个。
+- 未完成 85 个，剩余估计 142.6 h；有先后关系的 52 个，独立的 33 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -42,17 +42,18 @@
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 9 h | 11 h | 9 h | T0659 |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 11 h | 15 h | 9 h | T0659, T0906 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 13 h | 15 h | 9 h | T0867, T0878 |
-| [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 1 h | 0 h | 1 h | 9.5 h | 10.5 h | 9.5 h | T0853 |
-| [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 9.5 h | 9.5 h | 9.5 h |  |
-| [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 未开始 | 1.5 h | 1 h | 2.5 h | 10.5 h | 12 h | 9.5 h | T0710 |
-| [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 2.5 h | 5.5 h | 12 h | 15 h | 9.5 h | T0708 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 审查或修改 | 0 h | 0 h | 0 h | 10 h | 10 h | 10 h |  |
+| [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 10.4 h | 10.5 h | 10.4 h | T0853 |
+| [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 10.4 h | 10.4 h | 10.4 h |  |
+| [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 未开始 | 1.5 h | 0.1 h | 1.6 h | 10.5 h | 12 h | 10.4 h | T0710 |
+| [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 12 h | 15 h | 10.4 h | T0708 |
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.2 h | 0 h | 0.2 h | 10.8 h | 11 h | 10.8 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.2 h | 4.2 h | 11 h | 15 h | 10.8 h | T0882 |
-| [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 进行中 | 3 h | 0 h | 3 h | 12 h | 15 h | 12 h | T0873 |
+| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 待合并 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
+| [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 11 h | 15 h | 11 h | T0873, T0670 |
+| [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h | T0873 |
+| [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 12 h | 15 h | 12 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 14 h | 15 h | 12 h | T0659, T0906 |
-| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 待合并 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
-| [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 未开始 | 2.5 h | 0 h | 2.5 h | 12.5 h | 15 h | 12.5 h | T0873, T0670 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.9 h | 15 h | 12.9 h | T0853 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 待合并 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |

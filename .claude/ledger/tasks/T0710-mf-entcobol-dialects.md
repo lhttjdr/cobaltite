@@ -2,17 +2,17 @@
 id: T0710
 title: Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390)
 short: 大型机方言
-state: running
+state: review
 worktree: ../koopa-rs-t0710-entcobol-dialects
 branch: t0710-entcobol-dialects
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.2
-actual_min: 0
-progress: 15
+actual_min: 100
+progress: 95
 started: 2026-12-29 00:41
-updated: 2026-12-29 00:41
+updated: 2026-12-29 02:21
 depends: [T0704, T0705, T0706, T0707, T0853]
 ---
 
@@ -54,12 +54,22 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
 
 - 2026-12-29 00:45 runtime-engineer: case table written. Two effects of the dialects which were left out as 'does not arise' arise now: PRESERVECASE of ENTCOBOL up to 2.3, and DISPSIGN from 3.0 (signs of DISPLAY). No tool to message the PM here, so the table is told by this line.
+- 2026-12-29 02:21 runtime-engineer: to review, b8516e89f (code in 8986e23f7). precheck against f00c13e53 ok. The final case table is design/cases/mf-mainframe-dialects.tsv (row 16 above is wrong: DISPSIGN came with 4.0, not 3.0). two_runs failed once because its tmp folder was deleted during the run; it passed when run again.
 
 ## Result
+
+The seven dialects run from 2.1 on, in run and compiled programs. INDD and OUTDD are taken; DISPLAY and ACCEPT which would use their files are refused before anything runs (UDI030). DISPSIGN"COMPAT" and "SEP" from 4.0 on. New points UDI075 (STICKY-LINKAGE without a value), UDI076, UDI077 (DISPSIGN), refused at every level. Java refuses the dialects as they stand (EBCDIC, MAPNAME, PERFORM-TYPE, NOTRUNC, arithmetic of 31 digits) and translates with the directives which the guide names. Design: design/mf-mainframe-dialects.md.
+
+Programs which ran on main and stop now: only DISPSIGN with a value which it does not have, or before 4.0.
+
+## Notes for others
+
+- The dialects set FDCLEAR with DEFAULTBYTE"00" (the record area is LOW-VALUES after WRITE), and HOSTFD where the page has it: a program which uses the record area after WRITE or CLOSE, or passes an item of it BY REFERENCE, is refused or sees LOW-VALUES.
+- Not yet: the files of INDD and OUTDD (T0708, T0709); the dialects at levels 11 to 15; the Java limits above.
