@@ -162,3 +162,4 @@ batch	task	first review	cause of each return
 294	T0934	return	a choice between two pages not registered, unclear message, a point tested only at the default, no second program or copybook, affected groups missing
 294	T1037	return	compiled programs still cut the status to 8 bits on Windows
 294	T1024	return	tables: one rule for every way a transaction ends, OPEN and DESCRIBE of a non-query, no measured level, missing rows
+294	T0912	return	table: a wrong expected value, a rule by length instead of the 20 pairs, NUMBER and VARNUM forgotten, sources which are measurements only

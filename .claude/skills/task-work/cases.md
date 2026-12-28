@@ -143,6 +143,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- Numbers of Oracle: 20 base-100 digits aligned at the point; rows for the odd count before the point, for NUMBER and VARNUM both ways, and for the drivers with another limit.
 - What ends a transaction has one rule for all its forms: COMMIT, ROLLBACK, RELEASE, DDL, a block, a stored procedure, an error that rolls back, REQUEST END.
 - What has to be declared first: rows with the declaration in a copybook, in an earlier and in a later program, and in a nested program.
 - An error that moves to an earlier statement: a test with the program that does not test SQLCODE there.

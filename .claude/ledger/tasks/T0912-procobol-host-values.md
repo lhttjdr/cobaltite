@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -76,3 +76,31 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 ## Notes for others
 
 - 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
+
+## Review 1 (RETURN)
+
+T0912, case table before code, by reading (I calculated C25; nothing was run at Oracle). **RETURN: correct the table; the plan is sound.**
+
+**Must fix**
+1. C25 is wrong. A NUMBER has 20 base-100 digits, aligned at the point: 17 digits before it take 9, so 22 decimals are left. 1/POWER(10,23) is lost, and the tie gives ...984. Use POWER(10,22), 39 digits: ...988.
+2. C30: 40 digits are not always a NUMBER; with an odd count before the point only 39 fit. Test the 20 pairs, not the length, also for answers. Add rows: 40 digits badly aligned; Db2 and OpenESQL answers stay at 38.
+3. The form forgets VAR IS NUMBER and VARNUM, which need all digits (`oracle_number_bytes`). The way back, `oracle_number_of`, overflows i128 with 20 pairs. Rows: fetch 1/3 there, send it back, `WHERE V = :D` finds the row (unlike C29).
+4. Sources. DISPLAY (C18, C22): 4-5 does not speak of cutting; it is measured only (oci-4.txt, 1.999). C24: oci-4.txt has .1 into COMP-2, not 1/3: to measure. C29 is inferred from 4-5. C26: only the length 41 is measured.
+5. C31: `to_odbc.rs`:2632 calls the same `oracle_number`. ODBC needs its own limit of 38 and a test, or it changes unnoticed.
+
+**Missing rows**
+- SQLWARN and indicator: a cut number gives indicator 0 and no SQLWARN1 (5-5, 8-9); 1/3 cut in PIC X has indicator 41 at OCI.
+- -1/3 into COMP-3 and DISPLAY without decimals: is the zero positive or negative (X'0C', X'0D')? Measure. -1/3 into an unsigned item: PHV-012 refuses numbers below 0; say if a cut to 0 is one.
+- 100000/3 into S9(4) COMP: -1455 and the low-order bytes (PHV-011). COMP-1: a tie (rounded once or twice?) and 1E125/3.
+- V9(38), COMP with V, COMP-5; VAR IS DECIMAL, DISPLAY, FLOAT, STRING; -1/3, 1/30 and 1E-20/3 into PIC X(45). Give AVG its values.
+
+**Where two ways can differ**: Rust cuts to 38 digits, Java keeps BigDecimal. Compare V9(38), the text and COMP-2 in all three.
+
+**Questions**
+1. A value of its own (cut number and text with all digits). A second field can be ignored with `_`, which cuts without a word; a new variant is met by the compiler, but check each `_ =>` arm. Cutting to 38, not rounding, is right for COMP, COMP-3 and DISPLAY.
+2. Keep C25, corrected; what the client of Oracle gives must be measured.
+3. Yes for C22 and C23 as a first step, with C18 (DISPLAY is refused today) and C27, C28, C30 to C32. In that step COMP-1/2, PIC X, VARCHAR and NUMBER/VARNUM stay refused by a message of their own, each with a test. C24 comes with C09: the conversion to COMP-2 is one bit off today (S6), so C24 cannot be right before it.
+
+### PM decision, 2026-12-29
+
+The review is accepted. First step: C22, C23 with C18, C27, C28, C30 to C32; COMP-1/2, PIC X, VARCHAR and NUMBER/VARNUM stay refused there, each by a message of its own with a test. C24 comes with C09. What only Oracle can show gets a script now and runs when a machine is there.
