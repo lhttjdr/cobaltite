@@ -318,7 +318,7 @@ For `GC`, a sign with digits right after a name starts a literal, so `E(C+1)` ha
 
 | Dialect | What it takes | Source |
 | --- | --- | --- |
-| `MF` | an integer, `ZERO`, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908; `ZERO` for a numeric literal, HRLHLHCLANU014F004, HRLHLHNOTN |
+| `MF` | an integer, `ZERO`, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908; `H"nn"` as a numeric literal, HRLHLHCLANU014F002; `ZERO` for one, HRLHLHCLANU014F004; 0 in an example, GUID-3F646409 |
 | `ACU` | a numeric literal or a data item, with or without `RETURNING` or `GIVING`; no `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual, p. 6-229, syntax rule 2 |
 | `GC` | a literal of any class, a figurative constant, an identifier; `RAISING` | cobc 3.2, measured 2026-12-23 |
 | `RM` | no phrase, and no `RAISING` | RM/COBOL 12 Language Reference Manual, p. 328 |

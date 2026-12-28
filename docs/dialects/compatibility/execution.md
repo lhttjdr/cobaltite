@@ -85,6 +85,7 @@ For Micro Focus, from its Language Reference:
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
+  - Not yet: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` moves them to `RETURN-CODE`; a compiled program ends there with a message, and Java refuses the program.
 - The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions (T0661):
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.

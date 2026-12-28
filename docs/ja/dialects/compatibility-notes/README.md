@@ -294,7 +294,7 @@ COPY 文の定数の小数点は、DECIMAL-POINT IS COMMA があっても終止�
 
 | 方言 | 書けるもの | 根拠 |
 | --- | --- | --- |
-| `MF` | 整数、`ZERO`、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908。`ZERO` は数字定数の代わり、HRLHLHCLANU014F004、HRLHLHNOTN |
+| `MF` | 整数、`ZERO`、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908。`H"nn"` は数字定数、HRLHLHCLANU014F002。`ZERO` は数字定数の代わり、HRLHLHCLANU014F004。0 は例にあります、GUID-3F646409 |
 | `ACU` | 数字定数またはデータ項目。`RETURNING`、`GIVING` はあってもなくてもよい。`RAISING` はない | ACUCOBOL-GT 8.1.3 Reference Manual、p. 6-229、構文規則 2 |
 | `GC` | 任意の字類の定数、表意定数、一意名。`RAISING` | cobc 3.2、2026-12-23 実測 |
 | `RM` | 指定はなく、`RAISING` もない | RM/COBOL 12 Language Reference Manual、p. 328 |

@@ -272,12 +272,13 @@ fn giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06() {
 }
 
 /// HRLHLHPDFC06: GIVING or RETURNING of STOP RUN gives the system an integer or an item, and not RETURN-CODE, also in a program which
-/// was called, or which has RETURNING in its header. ZERO is an integer (HRLHLHCLANU014F004, HRLHLHNOTN), and so is a level 78.
+/// was called, or which has RETURNING in its header. ZERO stands for
+/// a numeric literal (HRLHLHCLANU014F004), 0 is in an example (GUID-3F646409), and H"nn" (HRLHLHCLANU014F002) and a level 78 are integers.
 /// GOBACK in the program which runs first does the same (HRLHLHPDF908), and EXIT PROGRAM with EXITPROGRAM"GOBACK" (GUID-4C982429).
 #[test]
 fn stop_run_giving_hrlhlhpdfc06() {
     let data = "01 I PIC 9 VALUE 2.\n01 G.\n   05 F PIC S9(9) COMP-5 VALUE 21.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 22.\n01 L PIC X(23).\n78 K VALUE 24.";
-    let operands = [("7", 7), ("0", 0), ("ZERO", 0), ("ZEROES", 0), ("K", 24), ("F", 21), ("F OF G", 21), ("T(I)", 25), ("T OF G(2)", 25), ("LENGTH OF L", 23), ("RETURN-CODE", 3)];
+    let operands = [("7", 7), ("0", 0), ("ZERO", 0), ("ZEROES", 0), ("H\"07\"", 7), ("H\"0010\"", 16), ("K", 24), ("F", 21), ("F OF G", 21), ("T(I)", 25), ("T OF G(2)", 25), ("LENGTH OF L", 23), ("RETURN-CODE", 3)];
     for (n, (operand, code)) in operands.into_iter().enumerate() {
         let word = if n % 2 == 0 { "GIVING" } else { "RETURNING" };
         let source = |statement: &str| program("SG", data, "", "", &format!("MOVE 25 TO T(2) MOVE 3 TO RETURN-CODE DISPLAY 'A' {statement} {word} {operand} DISPLAY 'B'."));

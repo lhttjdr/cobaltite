@@ -277,7 +277,7 @@ COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一
 
 | 方言 | 可写内容 | 依据 |
 | --- | --- | --- |
-| `MF` | 整数、`ZERO`、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908；`ZERO` 代替数字常量，HRLHLHCLANU014F004、HRLHLHNOTN |
+| `MF` | 整数、`ZERO`、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908；`H"nn"` 是数字常量，HRLHLHCLANU014F002；`ZERO` 代替数字常量，HRLHLHCLANU014F004；例子中有 0，GUID-3F646409 |
 | `ACU` | 数字常量或数据项，可带或不带 `RETURNING`、`GIVING`；没有 `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual，p. 6-229，语法规则 2 |
 | `GC` | 任意类别的常量、表意常量、标识符；`RAISING` | cobc 3.2，2026-12-23 实测 |
 | `RM` | 没有该短语，也没有 `RAISING` | RM/COBOL 12 Language Reference Manual，p. 328 |

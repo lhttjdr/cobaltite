@@ -2239,7 +2239,8 @@ impl Lowerer<'_> {
             _ => return error(given, format!("not supported: a system area of {size} bytes")),
         };
         let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
-        // The formats have an identifier or an integer here, a numeric literal without decimals (HRLHLHNOTN).
+        // The formats have an identifier or an integer here, a numeric literal without decimals (HRLHLHNOTN), also H"nn"
+        // (HRLHLHCLANU014F002).
         let neither = |given: &Rc<Tree>| error(given, format!("{} after GIVING is neither an identifier nor an integer (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06)", text_of(given)));
         if given.is_node_named("numericLiteral") {
             return neither(given);
@@ -2247,8 +2248,8 @@ impl Lowerer<'_> {
         let from = match self.value(given)? {
             // An item of USAGE POINTER, by its bytes as every item.
             Value::Address(Address::In(p)) => Value::Operand(Operand::Item(p)),
-            // ZERO stands for a literal also where only a numeric one can be (HRLHLHCLANU014F004), and an integer is a
-            // numeric literal (HRLHLHNOTN).
+            // ZERO stands for a literal also where only a numeric one can be (HRLHLHCLANU014F004), and 0 is taken in
+            // the example `goback returning 0` (GUID-3F646409).
             Value::Operand(Operand::Figurative(Figurative::Zero)) => Value::Operand(Operand::Number(Decimal::new(0, 0), 1)),
             other => other,
         };

@@ -6484,10 +6484,12 @@ def returningPhrase =
     # [GnuCOBOL] cobc 3.2 takes an identifier with any of these (measured 2026-12-29).
     (GIVING | RETURNING)
     # [MF] OF is underlined at every level (HRLHLHPDF911IMG, lrpdf911 and lhpdf911).
-    # [MF] ZERO stands for a numeric literal (HRLHLHCLANU014F004), which an integer is (HRLHLHNOTN). Another literal
+    # [MF] ZERO stands for a numeric literal (HRLHLHCLANU014F004), and 0 can be the integer, as in the example `goback
+    # returning 0` (GUID-3F646409 of Enterprise Developer 11.0). Another literal
     # is neither an identifier nor an integer (HRLHLHPDF907); cobc 3.2 takes them all (measured 2026-12-29).
     ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
     | (%not (ADDRESS (%not OF))) addressOf
+    | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002)
     | %only(MF ACU GC) identifier
     | %only(MF GC) zero
     | integer
@@ -6540,6 +6542,7 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           # HRLHLHPDF912IMG of 5.0 to 11.0 does not.
           ( ( %except(ACU MF<20) (%at (ADDRESS (%not OF))) addressOf
             | %except(ACU) (%not (ADDRESS (%not OF))) addressOf
+            | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
             | identifier
             | %except(ACU) zero      # [MF] as in returningPhrase
             | integer
@@ -7854,9 +7857,10 @@ def stopStatement =
         # HRLHLHPDFC06), or ZERO, as in returningPhrase; cobc 3.2 takes every literal (measured 2026-12-29).
         ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
         | (%not (ADDRESS (%not OF))) addressOf
+        | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
         | identifier
         | %only(MF GC) zero
-        | integer [SIZE [IS] integer]
+        | integer [%except(GC) SIZE [IS] integer]      # cobc 3.2 has no SIZE (measured 2026-12-29)
         | %only(GC) literal
         )
 
