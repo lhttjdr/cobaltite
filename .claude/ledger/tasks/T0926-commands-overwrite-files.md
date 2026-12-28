@@ -2,11 +2,11 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0926-overwrite
+branch: t0926-overwrite
 depends: [T0905]
 claims: []
 size: S
@@ -24,3 +24,7 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 ## Log
 
 ## Result
+
+## Added by the PM
+
+From T0905 (read, not tried): `run --coverage` and `coverage jacoco` write over a JSON file that is no coverage file; compiled programs replace any such file; `parse -o <folder>` writes two sources of one name to one XML file.

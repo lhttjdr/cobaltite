@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
+- A directive that "reverses" or "changes" a rule: read the directive's page as well as the statement's; if they disagree, the row is `unsettled`.
 - A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.
 - A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
 - What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
@@ -66,6 +68,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
 - A list of files that may be removed (journal, manifest): only names this run can write, exactly; a file of the user under such a name after an unfinished run; an edited list.
 - A list that may only get shorter: what if a merge loses the answer, the thing behind a key changes, or the entry leaves with a row that shows nothing?
 - A row whose page names an error number looks for the number, not for a word of the message.

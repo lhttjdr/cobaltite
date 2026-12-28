@@ -37,6 +37,8 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 02:33 java-engineer: started; build folder of T0882 on the pool machine reused under the new name.
 - 2026-12-29 02:37 java-engineer: PM: no build until a machine is named (that of T0882 ends at 02:48); rows and code are written without building, nothing committed before it is tested.
+- 2026-12-29 02:41 java-engineer: tried with the binary of the main checkout (no build), run against Java. Also wrong in Java, same cause: WORKING-STORAGE of a recursive program passed on (also mutual recursion, USING W W there), INVOKE USING X X, INVOKE with an EXTERNAL item or data of the object, GIVING of a group's item, T(I) with I EXTERNAL or GLOBAL, an index-name, T(I + 1), T(U(I)), GIVING T(I) with I GLOBAL, SAME RECORD AREA, RETURN-CODE passed to a contained program which uses it.
+- 2026-12-29 02:41 java-engineer: found beside it, high: a parameter which the called program sets only by EXEC SQL (SELECT INTO :A) is not brought back in Java, as `changed_by` of calls.rs leaves out Operation::Sql. Corrected here.
 
 ## Result
 

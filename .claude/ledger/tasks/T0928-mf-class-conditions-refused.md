@@ -25,3 +25,7 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 ## Log
 
 ## Result
+
+## Added by the PM
+
+"Review 1" of T0899, points 7, 8, 13, 14: rows which only Java refuses are defects; COBCH0379 and COBCH0658; programs which run today and would stop with defect 12 are named in the guide.

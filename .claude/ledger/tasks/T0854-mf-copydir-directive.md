@@ -37,7 +37,7 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 | 10 | `$X` in it | refused: no page tells | nge silent; mtq forbids it for COPYPATH |
 | 11 | `$SET COPYDIR` before COPY; between two COPY; after | for the COPY after it | nge "$SET: Any" |
 | 12 | command line, `cobol.dir`, project | same | - |
-| 13 | `COPY X OF LIB`, X under D and under D/LIB | D as it is, like L; where D/LIB has another file, refused | cso, table 6-1 of cycomp; searched |
+| 13 | `COPY X OF LIB`, X under D and under D/LIB | refused where D has X or LIB/X: no page tells whether LIB is a folder under D | searched |
 | 14 | `COPY "sub/x.cpy"` | D not searched | cso |
 | 15 | COPYSEARCH"RM", "RM-EXPANDED" | RM: current folder; a book only in D refused; RM-EXPANDED: as L, place refused where files differ | GUID-FBE3DF53 |
 | 16 | `EXEC SQL INCLUDE` of OpenESQL; of Pro*COBOL | as COPY; D not searched | HRDBRHESQL0J |

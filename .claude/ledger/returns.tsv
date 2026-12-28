@@ -34,3 +34,4 @@ batch	task	first review	cause of each return
 292	T0710	return	case missed (items converted to DISPLAY; a directive discards a user rule), refusal without a test
 291	T0570	pass	second review
 291	T0659	pass	second review
+292	T0899	return	table: two pages contradict (class of a zero-length group), look-alike cases missing, refusal rows without their words, one edition wrong

@@ -15,7 +15,7 @@ progress: 0
 ---
 
 ## Brief
-Defects of the audit T0899, by number in its task file ("## Defects", with pages and programs); rows in design/cases/control-flow.tsv. Defects 1, 2 (also in EVALUATE WHEN), 3, 4, 5 and 11.
+Defects of the audit T0899, by number in its task file ("## Defects", with pages and programs); rows in design/cases/control-flow.tsv. Defects 1, 2 (also in EVALUATE WHEN), 3, 5 and 11. Not 4: two pages contradict each other ("Review 1" of T0899, point 1): rows unsettled, a registered point.
 Every corrected row changes from `defect` to `ok` in run, compiled programs and Java, with neighbour rows. Micro Focus only, unless another dialect's manual says the same.
 
 ## Cases
