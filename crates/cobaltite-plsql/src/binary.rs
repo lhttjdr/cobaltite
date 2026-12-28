@@ -436,19 +436,21 @@ pub(super) fn from_column(v: Value, code: Option<&i32>, to: Option<&Type>, at: P
 }
 
 impl Machine<'_> {
-    /// Whether the compiler of Oracle computes the initial value of a declaration: it is made of numeric literals, constants
-    /// and operators, and of the functions with which it was measured.
+    /// Whether the compiler of Oracle computes the initial value of a declaration: it is made of numeric literals, of constants
+    /// whose value it computes too, and of operators and some functions (measured: of the others which can give a -0, NANVL, GREATEST,
+    /// LEAST, COALESCE, NULLIF, CAST and CASE are left to the run, as is a text).
     pub(super) fn is_folded(&self, e: &Expr) -> bool {
         match &e.kind {
-            ExprKind::Number(_) => true,
+            ExprKind::Number(_) | ExprKind::Null => true,
             ExprKind::Name(n) => match self.find(n) {
-                Some(place) => self.variable(place).constant,
+                Some(Place::Variable { frame, at }) => self.frames[frame].folded.contains(&at),
+                Some(_) => false,
                 None => matches!(n.as_slice(), [one] if constant_name(&one.text).is_some()),
             },
             ExprKind::Unary(Unary::Plus | Unary::Minus, x) => self.is_folded(x),
             ExprKind::Binary { op: Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide, left, right, .. } => self.is_folded(left) && self.is_folded(right),
             ExprKind::Call { name, arguments } => {
-                matches!(name.as_slice(), [one] if ["CEIL", "FLOOR", "ROUND", "TO_BINARY_FLOAT"].contains(&one.text.as_str())) && arguments.iter().all(|a| self.is_folded(a))
+                matches!(name.as_slice(), [one] if ["CEIL", "FLOOR", "ROUND", "TRUNC", "TO_BINARY_DOUBLE", "TO_BINARY_FLOAT", "NVL"].contains(&one.text.as_str())) && arguments.iter().all(|a| self.is_folded(a))
             }
             _ => false,
         }

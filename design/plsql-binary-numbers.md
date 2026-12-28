@@ -33,6 +33,7 @@ A value is an `f32` or an `f64`, and a zero keeps its sign in it. The text form 
 | --- | --- |
 | No function of the C library | It differs by system: `SINH(2d)` had another last digit on Windows. The test `only_here` holds it |
 | `pxfm`, with the formulas of fdlibm for SINH, COSH and TANH | Of 42000 values 11 have another last digit than Oracle's; with `libm` alone 2820 |
+| `Frame::folded` has the constants which Oracle's compiler computes | Only with these does an initial value lose the sign of its zero |
 | GREATEST and LEAST as at PLSQL_OPTIMIZE_LEVEL 2 | It is the default of the database |
 
 ## Refusals
@@ -42,4 +43,4 @@ None here.
 ## Known limits
 
 - EXP, SIN and COSH have another last digit than Oracle's for a few values, as its own algorithm is not known.
-- An initial value with another function than CEIL, FLOOR, ROUND and TO_BINARY_FLOAT keeps the sign of its zero: whether Oracle's compiler computes it was not measured.
+- The last digits were measured on x86-64 with Linux only. The crates compute them without the system, but no other processor was measured.

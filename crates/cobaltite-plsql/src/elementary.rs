@@ -1,7 +1,7 @@
 //! The elementary functions of binary numbers: EXP, LN, SIN and the like, and powers.
 //!
 //! Those of `std` are the C library of the system, which gives another last digit on Windows than on Linux, so the
-//! crates `pxfm` and `libm` compute them here, everywhere alike. Which one gives the values of Oracle was measured on
+//! crates `pxfm` and `libm` compute them here, without it. Which one gives the values of Oracle was measured on
 //! Oracle Database Free 23.26.4, with 3000 arguments for each function (docs/evidence/plsql.md, plsql-binary-float):
 //! those of `pxfm`, rounded correctly, but for the hyperbolic functions, which Oracle computes by the formulas of
 //! fdlibm from an EXP and an EXPM1 of its own accuracy.

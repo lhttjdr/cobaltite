@@ -8,7 +8,7 @@ description = "An interpreter of the blocks of PL/SQL of Pro*COBOL, by the PL/SQ
 [dependencies]
 cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }
 num-bigint = "0.4"
-# The elementary functions of BINARY_DOUBLE, everywhere alike (src/elementary.rs).
+# The elementary functions of BINARY_DOUBLE, without the C library (src/elementary.rs).
 libm = "0.2"
 pxfm = "0.1"
 toml_edit = "0.25"
