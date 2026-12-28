@@ -2,7 +2,7 @@
 id: T0875
 title: Test two_files_on_one_path_refused_ufi024 (Java) fails now and then
 short: 偶尔失败的 Java 测试
-state: running
+state: review
 worktree: ../koopa-rs-t0875-flaky-files
 branch: t0875-flaky-files
 priority: high
@@ -11,8 +11,9 @@ depends: T0859, T0670
 claims:
 size: S
 estimate_h: 2
-actual_min: 0
-progress: 70
+commits: [82d520c9d]
+actual_min: 39
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -25,7 +26,8 @@ After T0859 and T0670, which change the same files (`one_path`, `CobolFile.java`
 
 ## Time
 
-- 2026-12-29 02:21 → (open) runtime-engineer
+- 2026-12-29 02:21 → 2026-12-29 02:43 runtime-engineer (shared with the return of T0854/T0865)
+- 2026-12-29 03:10 → 2026-12-29 03:27 runtime-engineer (shared with T0854/T0865)
 
 ## Added by the PM
 
@@ -43,3 +45,16 @@ Also here (PM): crates/cobaltite-mcs/src/journal.rs frees its lock only by closi
 ## Also seen (batch 291, 292)
 
 Java tests that failed once on a loaded machine and passed again: `external_files_shared_in_two_ways…` (T0710), `close_puts_changes_beside_a_file_into_it_…` (T0866). See whether the cause of this task explains them.
+
+- 2026-12-29 03:27 runtime-engineer: yes, both are this cause: each leaves the mark `.cobaltite-writes` or its lock behind, because the CLOSE before it still seemed to hold the lock.
+
+## Result
+
+82d520c9d on 0f9732ca3 (batch 291 merged in). Two corrections, no retry in a test:
+
+- `run_lock.rs`: the lock is given back by a call at Drop. Test `free_while_a_process_which_starts_has_the_file`, fails without it.
+- `journal.rs` of cobaltite-mcs: the same, also where opening fails after the lock was taken. Test `free_while_a_process_which_starts_has_the_lock`, fails without it (checked by taking the call out).
+- `design/cases/mf-run-locks.tsv` (RLK-001 to RLK-004) and `design/opentp1-files.md`. The design_cases test of T0859 finds nothing in this table; among the older tables it refuses at least `opentp1-files-between-runs.tsv` in the old form (ids `OFR001`, tests without `::`).
+- Tests on i-0cd464944c086fd77: runtime lib 211, mcs all, cli mcs + opentp1 + two_runs, interp mf_one_path 27 and mf_record_locks 41, java run_records 1, java micro_focus 10 runs of 137 at a load of 49 to 57: 0 failed.
+- precheck of 82d520c9d against 0f9732ca3: ok (commit, text, check, clippy, rules, tests).
+- `two_files_on_one_path_refused_ufi024` itself never failed here; its symptom fits this cause.
