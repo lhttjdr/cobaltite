@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: review
+state: blocked
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
@@ -149,3 +149,53 @@ To run on a machine:
 2. `-p cobaltite-runtime`, `-p cobaltite-rules` (design_cases, manual_pages, docs_contents, unspecified_files, options_dump: regenerate its four files), `-p cobaltite-java --test unspecified --test micro_focus`, `-p cobaltite-interp --test mf_run_time_directives --test micro_focus_3_2_files`.
 3. `-p cobaltite-cli --test file_cases --test two_runs --test compile`.
 4. `tools/dev/precheck.sh` after the commit.
+
+## Review 2 (RETURN)
+
+T0695 code review, by reading only: nothing was compiled or run, by me or by the author. Paths are below /home/demo/Workspaces/koopa-rs-t0695-idxformat-21.
+
+**Verdict: RETURN.** The design holds, and I found no way by which an existing file is changed or lost. There are five must-fix points, none large.
+
+**Must fix**
+1. **Java refuses a valid READ or START (confirmed by reading).** `crates/cobaltite-java/src/KeyedFile.java:333` and `:682`: `isUnnamed` is cleared only in `wantedInFile`, which is not reached when the file is not readable.
+   - Scenario: NOKEYCHECK and FILE STATUS, file open OUTPUT, `READ F` without KEY gives 47. Then CLOSE, OPEN INPUT, `READ F KEY IS ALT`: Java stops with URR055, run and compiled read the record.
+   - Rust clears it at 47 (`crates/cobaltite-runtime/src/keyed.rs:2667`, `:2804`). Clear it in Java at 47 and where `gated` fails, with a case for READ and START in the three ways.
+2. **9/041 reaches programs of other dialects.** `keyed.rs:868` and `:929` (`unfit`) do not ask for the dialect, nor does Java (`KeyedFile.java:741`, `:800`). An IBM, ISO or GnuCOBOL program on a damaged file with the header gets `9` + X"29", a status only Micro Focus has. IXF-069 tests MF only. Decide per dialect (IBM and ISO 39, GnuCOBOL refused like UFI047 are candidates) and add cases.
+3. **Sequential, relative and line sequential programs of other dialects on such a file: 39 without a case or a page for GnuCOBOL.** `crates/cobaltite-runtime/src/connection.rs:571-575`, `CobolFile.java:2687-2695`. IXF-073 and 074 run in MF only. The comment cites X3.23, which has no LINE SEQUENTIAL. The guide says "refused: UFI046" for LINE SEQUENTIAL without saying MF, while a GnuCOBOL program gets 39. Add rows and cases for IBM, ISO and GC; GC needs a measurement or a point.
+4. **"Who is affected" misses a case (en, zh, ja).** NOKEYCHECK with an alternate key which the file does not have: before, OPEN 00 and the READ found records; now 39 at READ or START with KEY. In Object COBOL 4.1, Net Express 3 and Server Express 2.0 it is 39 at OPEN, in Server Express 4.0 UFI048. The table has only "another record key". Row 1 sends people to NOKEYCHECK, which does not help for a moved key in these releases.
+5. **Broken text in `docs/evidence/micro-focus.md:1710` and `:1739`.** The new paragraphs were inserted in the middle of "Searched without more:", which leaves `Search**The same alternate keys…` and `ed without more:`.
+
+**Minor**
+- `crates/cobaltite-runtime/src/file_keys.rs:112` can panic (confirmed by reading): `content[NAME.len() + n.len()]` is out of range if the digits run to the end of what was read, for example a 32-byte file `cobaltite indexed file 123456789`. Sequential opens come here too. Use `get`; Java checks the length.
+- Net Express 3.0 and 3.1: fhcnfg has only the summary "checks that the key definition … matches". It has no ON/OFF text and nothing on NOKEYCHECK. IXF-056, IXF-057, `design/indexed-file-format.md:97` and the comment of `mf_unchecked_keys` cite it for more. Write that 39 at OPEN with NOKEYCHECK is taken from Server Express 2.0.
+- Guide row 1 has "DUPLICATES where the file has none"; the other way (IXF-025) gives 39 too.
+- `design/indexed-file-format.md`, Known limits: the status for another class of key "is not settled", but IXF-029 is `ok` with 00. Say that 00 is the reading.
+- `keyed.rs:228` and `:1005`: the comments name READ, REWRITE and DELETE; WRITE and START come here too.
+- `apps/cobaltite-cli/tests/indexed_cases.txt:3601`: trailing whitespace (`git diff --check`).
+
+**Doubt**
+- Net Express 4.0 to 5.1: NOKEYCHECK is accepted as in later releases without a page of the directive. IXF-118 and the evidence say so openly, but no point is registered, while Server Express 4.0 of the same generation has one. PM to decide.
+
+**Your questions**
+1. My ten points: all addressed in table, design and code. The missing rows are in as IXF-115 to 132; those marked `no-test` give a reason.
+2. **Cut header: I agree.** `cobaltit` can be a record, and a file cut to 8 bytes or less has lost everything anyway. IXF-069 a to h have both sides, and the design says it.
+3. Existing files: I-O and EXTEND never add the header, and an unknown or broken header is left as it is. OUTPUT replaces the file, as before. Sequential, relative, line sequential, SORT and MERGE USING, two SELECTs and several runs look for the header before reading. Not checked: how `--input` places its files, and CICS files.
+   - Older versions read the header as data in sequential programs; the guide says so.
+4. Locks and REWRITE: right. Locks go by key and number in `.cobaltite-records`, not by offset, and CLOSE writes the whole file with its header.
+5. Rust and Java: the same layout, padding rule and checks by reading. `file_cases` compares the bytes of the three ways.
+6. Points: UFI045 to UFI048 and URR055 each have programs at the default and at another level, in the three ways. I worked out the header lengths of the one-, two- and three-key test files (75, 92, 109): right.
+7. Guide: en, zh and ja say the same, the program is identical in all three, and my search for missing CJK spaces found none in the added lines. Point 4 and the DUPLICATES row are missing in all three.
+
+Dropped after checking: a key behind the shortest record and DUPLICATES on the record key are refused in the IR; WRITE and START do ask for URR055 in run and compiled; two runs that make an OPTIONAL file are kept apart by the gate or the file lock; cyadir of Server Express 4.0 SP2 and 5.0 does have KEYCHECK.
+
+**For cases.md**
+- A flag set before a statement (such as "no KEY given") is cleared on each early return, and the next statement is tested after a failed one.
+- A status that only one vendor has is not given to programs of other dialects which read the same file.
+
+**Before the merge:** a compiled commit with test counts, `file_cases` and `two_runs` in the three ways, and `manual_pages`.
+
+### PM decision, 2026-12-29 (after the review of the code)
+
+- Damaged header in other dialects: IBM and ISO get 39; GnuCOBOL is refused as at UFI047.
+- Sequential, relative and line sequential programs on a file with the header: IBM and ISO 39 with a row each; GnuCOBOL refused until measured; the guide names the dialect of each statement.
+- NOKEYCHECK in Net Express 4.0 to 5.1: no page of the directive, so it joins the point of Server Express 4.0 (UFI048), with a program at the default and at another level.
