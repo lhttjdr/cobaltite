@@ -13,6 +13,8 @@ pub struct Datum {
     pub name: String,
     /// The groups it is in, the innermost first.
     pub groups: Vec<String>,
+    /// It is this one of the items of the semantic model's program.
+    pub item: cobaltite_semantics::ItemId,
     /// Of the first occurrence.
     pub area: Area,
     pub address: usize,
@@ -49,6 +51,7 @@ impl Lowerer<'_> {
         Some(Datum {
             name: name(id),
             groups: around().skip(1).map(name).collect(),
+            item: id,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
