@@ -285,3 +285,53 @@ fn descriptor_ref_of_pro_cobol() {
     let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
     assert_eq!(found, &[] as &[&str]);
 }
+
+/// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
+/// SPECIAL-NAMES, its header and its statements.
+fn returning(before: &str, names: &str, header: &str, statements: &str, rules: Dialect) -> Model {
+    let source = format!(
+        "{before}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    {names}.\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}\n    STOP RUN.\nEND PROGRAM T.\n"
+    );
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options::of(rules))
+}
+
+/// With the call convention 1024 "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual COBOL
+/// 11.0): the called program can read it, so a value given to it before is not unused. The convention is that of the CALL
+/// (HRLHLHPDF804), of the prototype (HRLHLHDPF602) or of DEFAULTCALLS, without a value that of the header (HRCDRHCDIR2M).
+#[test]
+fn returning_with_the_call_convention_1024_hhmxchmixl19() {
+    let names = "CALL-CONVENTION 0 IS STD CALL-CONVENTION 1024 IS RMC";
+    let call = |of: &str| format!("    MOVE 1 TO R.\n    CALL {of} 'SUB' RETURNING R.");
+    let prototype = |set: &str| format!("{set}PROGRAM-ID. SUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC 9(5).\nPROCEDURE DIVISION RETURNING L.\nEND PROGRAM SUB.\n");
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    let bare = "$SET DEFAULTCALLS\n";
+    let cases = [
+        ("", "", "", false),
+        ("", "", "RMC", true),
+        (first, "", "", true),
+        (first, "", "STD", false),
+        (bare, "", "", false),
+        (bare, " RMC", "", true),
+        (bare, " STD", "", false),
+        // Without DEFAULTCALLS the header does not count for a CALL.
+        ("", " RMC", "", false),
+        (&prototype(first), "", "", true),
+        (&prototype(""), "", "", false),
+    ];
+    for (before, header, of, is_first) in cases {
+        let m = returning(before, names, header, &call(of), Dialect::MicroFocus);
+        let p = m.programs.last().unwrap();
+        let of_call = p.uses.iter().find(|u| u.node.ancestor("callStatement").is_some()).unwrap();
+        let wanted = if is_first { (Access::Any, true) } else { (Access::Write, false) };
+        assert_eq!((of_call.access, of_call.is_passed()), wanted, "{before}{header} {of}");
+        let unused = p.issues.iter().any(|i| i.text == "R is given a value, but it is never used");
+        assert_eq!(unused, !is_first, "{before}{header} {of}: {:?}", p.issues);
+    }
+    // The CALL can give it its first value.
+    let m = returning(first, names, "", "    CALL 'SUB' RETURNING R.\n    DISPLAY R.", Dialect::MicroFocus);
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).filter(|t| t.starts_with("R ")).collect();
+    assert_eq!(found, &[] as &[&str]);
+}

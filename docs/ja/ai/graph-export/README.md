@@ -269,6 +269,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
   - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - CALL の RETURNING または GIVING の後の項目は `write`。Micro Focus の呼び出し規約 1024 では、参照で渡される最初のパラメーターになるので `update`（HHMXCHMIXL19）。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。

@@ -387,6 +387,8 @@ How the edges are made:
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
     the called program may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
+  - the item after RETURNING or GIVING of a CALL is `write`; with the call convention 1024 of Micro
+    Focus it is `update`, as it is then the first parameter, by reference (HHMXCHMIXL19);
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
     a file;

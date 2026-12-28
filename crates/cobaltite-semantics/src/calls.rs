@@ -56,6 +56,10 @@ pub struct Call<P = Rc<Tree>> {
     /// with: it names the channel by an item which only ASSIGN CHANNEL gives a value
     /// ("The current channel", dfhp3_ch_curif; ASSIGN, dfhp4_assign).
     pub passes_current: bool,
+    /// [MF] It has an item after RETURNING or GIVING which is its first parameter, by reference, as with the call
+    /// convention 1024: "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19). It is not in
+    /// [`Call::arguments`].
+    pub returning_is_first: bool,
     pub(crate) step: StepId,
 }
 
@@ -270,6 +274,7 @@ impl Unit {
             parcels: c.parcels.iter().map(parcel).collect(),
             channel: c.channel.clone(),
             passes_current: c.passes_current,
+            returning_is_first: c.returning_is_first,
             step: c.step,
         };
         let pending = |r: &Pending| Pending {
@@ -337,7 +342,8 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules, p.prototyped.get(&(Rc::as_ptr(&call) as usize)))),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
+        let returning_is_first = call.has_child("giving") && crate::prototypes::returning_is_first(model, id, &call);
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, returning_is_first, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
     }
     out
 }
@@ -383,7 +389,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, returning_is_first: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -1348,7 +1354,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
             Access::Write | Access::Update | Access::ReadWrite if !chain.contains(&u.item) || u.implicit => {
                 format!("{name} is set where it is not named, as with {}", p.items[u.item].name.as_deref().unwrap_or("FILLER"))
             }
-            Access::Any if u.argument.is_some() => format!("{name} is passed to a program, which may change it"),
+            Access::Any if u.is_passed() => format!("{name} is passed to a program, which may change it"),
             _ => format!("{name} is set by {}", statement_of(p, u.step)),
         };
         first(&mut why, || other);

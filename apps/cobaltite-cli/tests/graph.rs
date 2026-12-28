@@ -2360,6 +2360,58 @@ fn names_which_are_no_columns() {
     columns_of_statements("no-column", &cases);
 }
 
+/// The item after RETURNING of a CALL with the call convention 1024 of Micro Focus is the first parameter, by reference
+/// (HHMXCHMIXL19 of Visual COBOL 11.0): `update`, and the writes before it reach the CALL. With the standard convention it is
+/// `write`.
+#[test]
+fn returning_with_the_call_convention_1024_hhmxchmixl19() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-returning-{}", std::process::id()));
+    let out = root.join("out");
+    for (set, access, reaching) in [("", "write", false), ("$SET DEFAULTCALLS\"1024\"\n", "update", true)] {
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let source = format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\nPROCEDURE DIVISION.\n\
+             \x20   MOVE 5 TO R.\n    CALL 'SUB' RETURNING R.\n    DISPLAY R.\n    STOP RUN.\n"
+        );
+        std::fs::write(root.join("src/w.cbl"), source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let uses: Vec<&str> = graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:W//#2" && v["end"]["id"] == "data:W/R")
+            .map(|v| v["properties"]["access"].as_str().unwrap())
+            .collect();
+        assert_eq!(uses, [access], "{set}");
+        // The writes which reach a statement, through the Definitions.
+        let reach = |read: &str| -> std::collections::BTreeSet<String> {
+            let sets: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "REACHES" && v["end"]["id"] == read).map(|v| &v["start"]["id"]).collect();
+            graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && sets.contains(&&v["end"]["id"])).map(|v| v["start"]["id"].as_str().unwrap().to_string()).collect()
+        };
+        let before = if reaching { vec!["statement:W//#1".to_string()] } else { Vec::new() };
+        assert_eq!(reach("statement:W//#2").into_iter().collect::<Vec<_>>(), before, "{set}");
+        // The CALL may leave the item as it was.
+        assert_eq!(reach("statement:W//#3").into_iter().collect::<Vec<_>>(), ["statement:W//#1", "statement:W//#2"], "{set}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// INTERVAL is the name of a column where it begins no literal: it is no reserved word of Oracle (appendix E of the SQL Language
+/// Reference 26, 19 and 11.2) nor of Db2 ("Reserved words" of SC27-8859-02, page 2385), whose ADMIN_TASK_LIST gives a column
+/// INTERVAL (page 674).
+#[test]
+fn a_column_named_interval() {
+    let cases: [(&str, &[&str]); 4] = [
+        ("UPDATE T1 SET A = INTERVAL WHERE K = 1", &["READS column:T1.INTERVAL", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 SET INTERVAL = A + INTERVAL", &["READS column:T1.A", "READS column:T1.INTERVAL", "WRITES column:T1.INTERVAL", "WRITES table:T1"]),
+        ("SELECT INTERVAL INTO :X FROM T1 WHERE T1.INTERVAL > 5", &["READS column:T1.INTERVAL", "READS table:T1"]),
+        // The literal ("Interval Literals", chapter 2 of the SQL Language Reference 26).
+        ("UPDATE T1 SET A = B + INTERVAL '1' DAY WHERE K = 1", &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+    ];
+    columns_of_statements("interval", &cases);
+}
+
 /// The columns which a query takes from another one, in FROM, WITH and USING: what its list names is found in it, what `*`
 /// gives is of the table there.
 #[test]
