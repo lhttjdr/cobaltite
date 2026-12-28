@@ -151,21 +151,23 @@ impl Lowerer<'_> {
     }
 
     /// Whether what `node` performs can come to the procedure `to`, which `node` is in, before it has come back: by
-    /// PERFORM, SORT and MERGE, and by a GO TO, from where control goes on to all which follows. Where EXEC or an
-    /// altered GO TO goes is not looked for: they can. A declarative can be performed from anywhere.
+    /// PERFORM, SORT and MERGE, by a GO TO, from where control goes on to all which follows, and by EXIT SECTION, which goes
+    /// out of the range of a paragraph to all behind the section (HRLHLHPDF907). EXIT PARAGRAPH, EXIT PERFORM and NEXT
+    /// SENTENCE stay in the paragraph or at its end, where its PERFORM comes back. Where EXEC or an altered GO TO goes is not
+    /// looked for: they can. A declarative can be performed from anywhere.
     pub fn can_come_to(&self, node: &Rc<Tree>, to: ProcedureId) -> bool {
         let procedures = &self.program.procedures;
         let ways = self.sections.ways.get_or_init(|| Ways {
-            from: (0..procedures.len()).map(|p| if self.altered.contains(&p) { None } else { self.ways_from(&procedures[p].node) }).collect(),
+            from: (0..procedures.len()).map(|p| if self.altered.contains(&p) { None } else { self.ways_from(&procedures[p].node, p) }).collect(),
         });
-        let Some(mut starts) = self.ways_from(node) else { return true };
+        let Some(mut starts) = self.ways_from(node, to) else { return true };
         starts.extend((0..procedures.len()).filter(|&p| self.declarative_of(Some(p)).is_some()).map(|p| p..p + 1));
         // A section is executed by its paragraphs.
         ways.come_to(&starts, to).0 || procedures[to].section.is_some_and(|s| ways.come_to(&starts, s).0)
     }
 
-    /// Where the statements in `node` go, by [`Ways`].
-    fn ways_from(&self, node: &Rc<Tree>) -> Option<Vec<Range<ProcedureId>>> {
+    /// Where the statements in `node`, which is in the procedure `procedure`, go, by [`Ways`].
+    fn ways_from(&self, node: &Rc<Tree>, procedure: ProcedureId) -> Option<Vec<Range<ProcedureId>>> {
         let procedures = &self.program.procedures;
         // The paragraphs of a section are procedures of their own, right after it.
         let end = |last: ProcedureId| (last + 1..procedures.len()).find(|&p| procedures[p].section != Some(last)).unwrap_or(procedures.len());
@@ -180,6 +182,9 @@ impl Lowerer<'_> {
             match node.name().unwrap_or_default() {
                 // All after the first one of its targets.
                 "goToStatement" => out.extend(names.iter().min().map(|&n| n..procedures.len())),
+                "exitStatement" if upper(&node) == "EXIT SECTION" => {
+                    out.push(end(procedures[procedure].section.unwrap_or(procedure))..procedures.len());
+                }
                 _ => out.extend(names.first().zip(names.last()).map(|(&a, &b)| a.min(b)..end(a.max(b)))),
             }
             stack.extend(node.children().iter().filter(|c| c.is_node() && !c.is_node_named("sourceUnit")).cloned());

@@ -12,9 +12,9 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 161
-commits: [65fad9da7, 57189d60d]
-progress: 95
+actual_min: 217
+commits: [65fad9da7, 57189d60d, 880b205da]
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -27,7 +27,7 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 ## Time
 
 - 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
-- 2026-12-29 04:42 → runtime-engineer (Review 1)
+- 2026-12-29 04:42 → 05:38 runtime-engineer (Review 1; T0893 beside it while tests ran)
 
 ## Cases
 
@@ -64,6 +64,16 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 - Precheck of aec22e0ec against 3aca5b0c6: ok, all six steps, 625 s; 40, 131, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed. 57189d60d is that tree without a compiled Python file which was committed by mistake.
 - Not run: whole workspace, golden, NIST. drill.py: syntax only.
 
+### After review 1 (880b205da)
+
+- Java: each program has `POINTS_OF_FILES`; a statement on an EXTERNAL file goes through a method of its program which gives the file these points first (`decidedBy`). PRT-008, PRT-009 and UNS-017 have a Java test in both orders (UFI033, UFI038, UFI020 to UFI022). docs/unspecified-behaviour.md:151 holds now, so it is unchanged.
+- Guide: "A point accepted for some files only" in docs/using/input/README.md (en, zh, ja), with the message and the `[[override]]`; `examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03` takes them from the three pages and runs them (run, compiled; Java by its own levels).
+- Two-file tests: UFI015, UFI020 to UFI022 of an EXTERNAL file, UCA021 of an entryCallback, the return to the first program compiled (UDI016). Rows PRT-002, PRT-013 to PRT-016.
+- Affected, checked with main's binary: files which are not EXTERNAL took the policy of their own program before too. Changed are the points of calls (UCA001, UCA002, UCA018, UCA040) and those of EXTERNAL files.
+- Tests: cobaltite-java and cobaltite-rules before the last edit: 1264 passed, 1 failed (editions missing in the new rows, corrected). On 880b205da: 9 CLI test files 315 passed, 0 failed.
+- cobaltite-java on 880b205da: 938 passed, 0 failed (31 binaries).
+- Precheck of 880b205da against 3aca5b0c6: ok, six steps, 411 s; 40, 136, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed.
+
 ## Review 1 (RETURN)
 
 RETURN: T0877, 3aca5b0c6..57189d60d. Run and compiled code are right as far as I read them (tests not repeated). Java and the guide are not.
@@ -88,3 +98,49 @@ RETURN: T0877, 3aca5b0c6..57189d60d. Run and compiled code are right as far as I
 - Q1: apart from Java, I found no place that wrongly asks the first program: nested, copybook, CALL back, OpenTP1 and `start` (resets per run) are right. CICS points ignore the policy, but no level accepts them (cics/exec.rs:150).
 - Q4: told. UCA001 in compatibility/execution.md:225, UCA018 in unspecified-behaviour.md:646, and in both compiler messages.
 - Q5: nothing wrong. The JSON entry is documented in three languages and tested for check, lint, run and test, with one line on standard error.
+
+## Review 2 (RETURN)
+
+T0877 review (answers to review 1) and T0893 review (audit)
+
+**T0877 review**
+Done: All three review points are answered. In Java, a statement on an EXTERNAL file now takes the policy of its own program. The guide says who is affected. The missing two-file tests are written.
+Commits: 65fad9da7, 57189d60d, 880b205da in t0877-policy-of-file (base 3aca5b0c6)
+Tests: on 880b205da, cobaltite-java 938 passed, 0 failed; 9 cobaltite-cli test files 315 passed, 0 failed. Workspace, golden and NIST not run.
+Precheck of 880b205da against 3aca5b0c6: ok (411 s); commit, text, check, clippy, rules, tests ok; 40, 136, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed.
+Docs: docs/using/input/README.md (en, zh, ja), design/policy-at-run-time.md; case rows PRT-002, PRT-008, PRT-009, PRT-013 to PRT-016 and UNS-017. unspecified-behaviour.md:151 is unchanged, as it now holds for Java too.
+Affected: runs of several programs whose files have different levels in `cobaltite.toml`.
+- Which points: those of calls (UCA001, UCA002, UCA018, UCA040) and those of EXTERNAL files.
+- Old: the level of the first program's file counted. New: the level of the statement's file counts, so a run can stop with exit code 3, or go on with a warning.
+- What to do: add an `[[override]]` for the file the message names. Guide section "A point accepted for some files only"; its example is tested.
+Time: 56 min by the clock since the return, T0893 beside it; progress 100%
+Open: a pipe left open at the end of a run (T0952).
+Needs: review
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0877-policy-of-the-statement-file.md
+
+**T0893 review**
+Done: 223 cases, each run with `run`, compiled, Java, check and analyze: 179 ok, 20 refused as they should be, 24 defects. All 267 open forms of the area have a row. Compiled programs match `run` in every case.
+
+Silent wrong results:
+1. **Java only (TABLE-073, TABLE-088):** a SEARCH or SEARCH ALL stands before the first paragraph, and its WHEN does GO TO that paragraph. The Java program then ends without a word; `run` is right.
+2. **INITIALIZE of a group with OCCURS DEPENDING ON, count outside the group (TABLE-043):** only the occurrences up to the count are set. HRLHLHPDF90B says the maximum number from version 7.0 on; 2.1 to 6.0 have the older rule.
+3. **The same INITIALIZE under ODOSLIDE (TABLE-054):** it runs, although the page forbids it from 7.0 on.
+
+Valid code refused or stopped, the ones most likely to block use:
+- a group with an item behind its variable-length table, under the default NOODOSLIDE (TABLE-047)
+- subscripts such as `e(i * j)` (TABLE-013, TABLE-014)
+- an SD with RECORD VARYING ... DEPENDING ON, with a message that wrongly points at the SELECT (TABLE-146, 148, 179, 194)
+- a missing USING file, which stops the run without performing its USE procedure (TABLE-125)
+
+The other defects are in the task file. TABLE-196 and TABLE-197 are the weakest: their pages do not mention qualified names.
+Commits: e564d4ad9 in t0893-audit-tables-sort, on bbe682b59 (tip of batch292)
+Tests: table_cases 1 passed, 0 failed (all 223 cases, about 5 min on the busy machine).
+Precheck of e564d4ad9 against bbe682b59: ok (721 s); all six steps ok; 40 and 1 passed, 0 failed.
+Docs: design/tables-sort.md, design/cases/tables-sort.tsv
+Affected: none, no product code changed.
+Time: 61 min by the clock, T0877 beside it; progress 100%
+Open: 27 cases are not yet supported in Java, which says so (mostly SORT of a table and SORT-RETURN). `check` does not report 18 programs that the others refuse.
+Needs: review, and tasks for the defects, the three silent ones first.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0893-audit-tables-sort.md
+
+My folders are removed from both machines.

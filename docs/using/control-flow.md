@@ -24,7 +24,7 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | A paragraph which performs itself three deep and then displays `B` | MF | `B` twice | `B` three times |
 | A `PERFORM` left by `GO TO` and executed again; later control comes to its end by `GO TO` or by falling through | MF | goes on to the next paragraph | goes back behind the `PERFORM` which was left |
 | `O` performs `P`, `P` leaves by `GO TO O`, and `O` comes to its end the second time ([example](#a-perform-within-a-loop-made-by-go-to)) | MF | goes back behind `PERFORM O` | goes on to the paragraph after `O` |
-| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF | runs to its end | stops with the text of error 154 |
+| A `PERFORM` left by `GO TO` 10,000,000 times in one run, as in a loop over the records of a large file | MF | runs to its end; in Java, ends after some thousands with a stack overflow | stops with the text of error 154; in Java this comes earlier, when a stack of 512 MB is full |
 | `IF A = 9 OR NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A NOT >= 5 OR 3`, where `A` is 5 | MF, IBM | false | true |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`, where `A` is 5; also `NOT EQUALS 5 OR 5`, `NOT UNEQUAL TO 7 OR 3`, `NOT <> 7 OR 3` | MF, IBM | false | true |
@@ -34,8 +34,9 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `IF G ALPHABETIC`, where the group `G` has the length 0 | MF | true | stops there (`UDT060`) |
 | `$SET OLDNEXTSENTENCE` between two statements | MF | refused | `NEXT SENTENCE` after it does what `CONTINUE` does |
 | `OLDNEXTSENTENCE` before the program, in Java, also for `NEXT SENTENCE` in a `WHEN` of `SEARCH` | MF | goes to the next sentence | does what `CONTINUE` does, as in `run` and compiled programs |
+| `ADD 1 TO A`, where `A` is `PIC 9(3) BLANK WHEN ZERO` and so numeric-edited (HRLHLHPDF404) | all | `run` refused it, `cobaltite check` said nothing | `check` reports `A is numeric-edited, so it cannot be used in arithmetic` |
 
-To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
+For the last row, calculate in a numeric item and move the result: `ADD 1 TO N` `MOVE N TO A`. To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
 
 ## From the message to the remedy
 

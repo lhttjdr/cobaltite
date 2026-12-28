@@ -26,7 +26,7 @@
 | 执行自身三层、之后显示 `B` 的段落 | MF | `B` 两次 | `B` 三次 |
 | 用 `GO TO` 离开后又再次执行的 `PERFORM`；以后控制通过 `GO TO` 或顺序执行到达它的末尾 | MF | 继续到下一个段落 | 回到被离开的那个 `PERFORM` 之后 |
 | `O` 执行 `P`，`P` 用 `GO TO O` 离开，而 `O` 第二次到达自己的末尾（[示例](#go-to-循环中的-perform)） | MF | 回到 `PERFORM O` 之后 | 继续到 `O` 后面的段落 |
-| 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF | 运行到结束 | 以错误 154 的文字停止 |
+| 一次运行中用 `GO TO` 离开 `PERFORM` 达 10,000,000 次，例如对大文件的记录循环 | MF | 运行到结束；在 Java 中，几千次之后因栈溢出而结束 | 以错误 154 的文字停止；在 Java 中更早停止，即 512 MB 的栈用满时 |
 | `IF A = 9 OR NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A NOT >= 5 OR 3`，其中 `A` 是 5 | MF, IBM | 假 | 真 |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`，其中 `A` 是 5；还有 `NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` | MF, IBM | 假 | 真 |
@@ -36,8 +36,9 @@
 | `IF G ALPHABETIC`，其中组 `G` 的长度为 0 | MF | 真 | 在该处停止（`UDT060`） |
 | 两个语句之间的 `$SET OLDNEXTSENTENCE` | MF | 拒绝 | 其后的 `NEXT SENTENCE` 与 `CONTINUE` 作用相同 |
 | 程序之前的 `OLDNEXTSENTENCE`，在 Java 中，也包括 `SEARCH` 的 `WHEN` 中的 `NEXT SENTENCE` | MF | 转到下一个句子 | 与 `CONTINUE` 作用相同，和 `run` 及编译的程序一样 |
+| `ADD 1 TO A`，其中 `A` 是 `PIC 9(3) BLANK WHEN ZERO`，因此是数字编辑项（HRLHLHPDF404） | 全部 | `run` 拒绝，`cobaltite check` 不报告 | `check` 报告 `A is numeric-edited, so it cannot be used in arithmetic` |
 
-要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
+对于最后一行，请在数字项中计算，再传送结果：`ADD 1 TO N` `MOVE N TO A`。要得到第一个 `SET` 的早期结果，请写 `MOVE "A" TO X`。对于 `NOT`，请写出完整的条件。对于被离开的 `PERFORM`，请[让其范围正常结束](#用-go-to-离开-perform)；这样长时间的运行也不会遇到错误 154。
 
 ## 从消息到办法
 

@@ -100,6 +100,8 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 41. **Java names the CALL, not the GOBACK GIVING**, where what is given back does not fit the item after RETURNING: run `m1.cbl:5:5`, Java `m0.cbl:9:5` (about 25 programs, all MF, #387d77ce, #4f6372ac: another file).
 42. **Java names the statement, not the file or operand in it** (OPEN, SORT USING, MERGE, OPEN of several files; about 45 programs, #aac13e4b, #8657d62d).
 43. **run names the wrong statement**: after a method which the class library called (`Dictionary "atPut"`, `detect`), an error has the position of the END of that method; Java has the INVOKE (#aa56a9f7 oo-dictkeys-mf, #34d19b54 oo-iterators-mf). A defect of run.
+44. **CALL RETURNING an edited item**, IBM (PIC XXBXX, the called program gives back 'ab cd'): run and compiled edit it once more, `ab  c`, Java keeps the bytes, `ab cd`. To decide by the page. 3 generated programs, `generated::IBM call-returning edited-text ..`; found by point 4 of the review: Java refused the whole source, so none of its snippets had been compared.
+45. Java has the path of a file in a message as it was given, run the whole path (#fc8db24f; line in messages.tsv).
 
 Not defects: `$IF` for code of the JVM or native (3), two programs with a pipe whose order nobody decides.
 
@@ -117,8 +119,11 @@ design/cases/three-ways.tsv of the branch
 - 2026-12-29 04:27 runtime-engineer: folders cobol/ and java/ made for each program (files in them are compared too); 16 programs at once in all (COBALTITE_TEST_JOBS); ps: 19 cobaltite in all on the machine during a run of 162 programs. At load 181, 113 of 145 cobaltite processes were of two_runs of another task, 31 of three_ways. Last full run started.
 - 2026-12-29 04:43 runtime-engineer: full run: 35354 programs, 12 min 25 s with 16 at once on a shared machine, one line of messages.tsv not needed any more, removed; after it the sample and precheck pass. Committed 158cce47d.
 - 2026-12-29 05:06 runtime-engineer: points 1 to 8 and the small ones done in the worktree, not committed: made-up results for 1 to 6 (all told), sample green in 45 s. The limit of steps cut 33 tests; it is higher now for tests with programs, which gives 732 more programs (28375). Waits for the full run on a machine named by the coordinator; the lines and the counts in not_yet.tsv follow from it.
+- 2026-12-29 05:18 runtime-engineer: full run on i-0cd464944c086fd77: 36086 programs in 10 min 16 s, 42 findings: 25 programs without an end, 10 which show the time or their folder, 2 panics of run (defect 38), 3 of defect 44, 3 lines of messages.tsv not needed any more. Tables corrected.
+- 2026-12-29 05:29 runtime-engineer: f2fc62968 committed; the 42 run again and pass; sample 11 passed, 1 ignored; precheck against 158cce47d ok. Open: the numbers for the wide patterns of not_yet.tsv, which need a full run.
 
 ## Result
+After review 1: f2fc62968 (points 1 to 8; made-up results in ways.rs::tests and differences_need_a_line).
 Commit 158cce47d on 247fa695b. One commit, not two: a second state would have needed one more full run. Precheck against 247fa695b: ok.
 The full run failed only for one line of messages.tsv that no program needed; the line is out and the full run was not repeated.
 Not done: `*_cases.txt` files are not read (the case tests compare the three ways themselves); programs with EXEC SQL, CICS or DL/I; 4042 programs in versions whose storage rules are not known; 2 minutes for all programs (108 min of CPU: about 3.5 min on 32 free cores). A difference of a program with a pipe fails nothing.

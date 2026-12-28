@@ -26,7 +26,7 @@
 | 自分自身を 3 段まで実行し、その後 `B` を表示する段落 | MF | `B` が 2 回 | `B` が 3 回 |
 | `GO TO` で外へ出た後にもう一度実行した `PERFORM`。後で制御が `GO TO` または順次実行でその終わりに来る | MF | 次の段落へ進む | 外へ出た `PERFORM` の後に戻る |
 | `O` が `P` を実行し、`P` が `GO TO O` で外へ出て、`O` が 2 回目に自分の終わりに来る（[例](#go-to-で作ったループの中の-perform)） | MF | `PERFORM O` の後に戻る | `O` の次の段落へ進む |
-| 1 回の実行の中で `GO TO` により `PERFORM` の外へ 10,000,000 回出る。大きなファイルのレコードのループなど | MF | 最後まで動く | エラー 154 の文言で止まる |
+| 1 回の実行の中で `GO TO` により `PERFORM` の外へ 10,000,000 回出る。大きなファイルのレコードのループなど | MF | 最後まで動く。Java では数千回でスタックオーバーフローになって終わる | エラー 154 の文言で止まる。Java ではもっと早く、512 MB のスタックがいっぱいになったときに止まる |
 | `IF A = 9 OR NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
 | `IF A NOT >= 5 OR 3`（`A` は 5） | MF, IBM | 偽 | 真 |
 | `IF A = 9 OR NOT EXCEEDS 4 OR 3`（`A` は 5）。`NOT EQUALS 5 OR 5`、`NOT UNEQUAL TO 7 OR 3`、`NOT <> 7 OR 3` も同じ | MF, IBM | 偽 | 真 |
@@ -36,8 +36,9 @@
 | `IF G ALPHABETIC`（集団 `G` の長さは 0） | MF | 真 | そこで止まる（`UDT060`） |
 | 二つの文の間の `$SET OLDNEXTSENTENCE` | MF | 拒否 | その後の `NEXT SENTENCE` は `CONTINUE` と同じ働き |
 | プログラムの前の `OLDNEXTSENTENCE`。Java の場合で、`SEARCH` の `WHEN` の中の `NEXT SENTENCE` も含む | MF | 次の完結文へ進む | `run` やコンパイルしたプログラムと同じく、`CONTINUE` と同じ働き |
+| `ADD 1 TO A`（`A` は `PIC 9(3) BLANK WHEN ZERO` なので数字編集項目、HRLHLHPDF404） | すべて | `run` は拒否し、`cobaltite check` は何も報告しない | `check` が `A is numeric-edited, so it cannot be used in arithmetic` と報告する |
 
-最初の `SET` で以前の結果にするには、`MOVE "A" TO X` と書きます。`NOT` では、条件を省略せずに書きます。外へ出る `PERFORM` では、[その範囲を終わらせます](#go-to-で-perform-の外へ出る)。こうすれば、長い実行でもエラー 154 になりません。
+最後の行では、数字項目で計算してから結果を転記します：`ADD 1 TO N` `MOVE N TO A`。最初の `SET` で以前の結果にするには、`MOVE "A" TO X` と書きます。`NOT` では、条件を省略せずに書きます。外へ出る `PERFORM` では、[その範囲を終わらせます](#go-to-で-perform-の外へ出る)。こうすれば、長い実行でもエラー 154 になりません。
 
 ## メッセージから直し方へ
 

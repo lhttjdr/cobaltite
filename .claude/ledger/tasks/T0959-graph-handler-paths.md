@@ -12,7 +12,7 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 10
+progress: 90
 batch: 294
 ---
 
@@ -63,6 +63,9 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 ## Log
 
 - 2026-12-29 05:10 runtime-engineer: started; pages read, table above. Found on the way: HANDLE ABEND CANCEL and then RESET. APR 315 says that RESET reactivates a cancelled exit; control.rs of cobaltite-description forgets it at CANCEL (not measured, no claim of this task)
+- 2026-12-29 05:14 runtime-engineer: written, uncommitted, not built: `handles.rs` and `cics_conditions.tsv` (228 commands) in cobaltite-graph, `with_handles` in control.rs, XML PARSE in flow.rs, `unknown: ["abend"]`, FORMAT 22, DFL-341 to 366, docs in three languages, `handlers` out of known.tsv. First run on i-0cd464944c086fd77 at 05:45
+- 2026-12-29 05:46 runtime-engineer: worktree on batch292 de77d60b7, still uncommitted (stash bcb4dc084 is a copy). The 05:45 run did not start (machine gone); first build on i-02ce7c4a7bf3fb690 after the NIST run of T0888
+- 2026-12-29 05:55 runtime-engineer: 6686d7c16 on de77d60b7. Green: cobaltite-semantics, -lint, -graph; rules manual_pages, design_cases, docs_contents; cli graph, graph_cases, flow_trace (without the lines `handlers`), analyze_output, lint, lint_cics, lint_file, with_data, json, semantics. Precheck and the time of big programs run
 
 ## Time
 - 2026-12-29 05:10 → (open) runtime-engineer

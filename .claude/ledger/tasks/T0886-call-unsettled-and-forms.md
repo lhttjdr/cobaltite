@@ -29,7 +29,15 @@ Defects 8, 9 and 10 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": progra
 
 design/cases/calls.tsv; new rows there.
 
+## Time
+- 2026-12-29 06:10 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 05:45 runtime-engineer: pages read, no code yet. The worktree is at 6408a0c6c (T0885 with batch 292).
+  - 8 and 9: HRLHLHDPF602 (ED 2.1 en to 12.0, lrpdf6 of MFE 3.0 and NE 3.1/4.0): "A particular user-defined word must not appear more than once as data-name-1. It may appear more than once" and "must not contain a REDEFINES clause. It may contain a REDEFINES clause": the second of each is the Micro Focus extension, so both forms are valid. "The correspondence between the two lists of names is established on a positional basis"; by reference "as if the formal parameter occupies the same storage area as the argument". Which argument a name given twice has is not told there. A search of the HTML of reference/micro-focus for a header with a name twice found no example. Still to do: PDF books, the web, the evidence record, then the point.
+  - 10: HRLHLHCLANU020 calls JSON-CODE and JSON-STATUS implicitly GLOBAL in the outermost program, and says nothing like it of RETURN-CODE, which is zero "when that program is first entered": each contained program has its own.
+  - ENTRY USING: HRLHLHPDF902; CHAIN: HRLHLHPDF806. Both pages tell enough to implement them.
 
 ## Result
 

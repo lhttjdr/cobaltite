@@ -25,8 +25,17 @@ Defects 28, 36, 37 and 38 of "## Defects" in tasks/T0887-three-ways-compared.md:
 
 Correct the cause; where a form is not done yet, it is refused before anything runs. Look for the same mistake beside each (other places that index the same table, other ways to make a circle of ODO). A test for each in run, compiled and Java; the lines in differences.tsv go in the same commit.
 
+## Cases
+design/cases/tables-and-linkage.tsv of the branch (TLK-001 to 009), page design/tables-and-linkage.md.
+
 ## Log
+- 2026-12-29 04:44 runtime-engineer: started; four causes found (28: described.rs reads the name of RETURNING without one; 36: no area for the items of ACCEPT FROM ENVIRONMENT and for the RETURNING item of the first program; 37: OuterBased left out in owner, nest.rs, statements.rs; 38: the place of the object of DEPENDING ON is asked for its length, which depends on itself).
+- 2026-12-29 04:47 runtime-engineer: paused for the review of T0887, on again at 05:07.
+- 2026-12-29 05:31 runtime-engineer: corrected with tests. cobc 3.2 on the program of 38: "'A' is not numeric"; HRLHLHPDF40F: data-name-1 "must describe an integer". Refused at the description, also when no statement uses the table.
+- 2026-12-29 05:45 runtime-engineer: i-08c0835d41f384824 has a load of over 200 (several tasks): compile.rs 36/36 took 8 min, the suites of ir, interp and java about 25 min.
 
 ## Time
+- 2026-12-29 04:44 → 2026-12-29 04:47 runtime-engineer
+- 2026-12-29 05:07 → (open) runtime-engineer
 
 ## Result

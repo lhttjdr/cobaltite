@@ -140,6 +140,8 @@ listeners_after() {
   done
 }
 listeners_before || true
+# The runtime of compiled programs, which cargo test does not build.
+cargo build --features oracle --locked -p cobaltite-native || exit 1
 failed=0
 suite plsql -p cobaltite-description "$@" -- --include-ignored || failed=1
 suite oracle -p cobaltite-cli --test oracle "$@" -- --include-ignored || failed=1

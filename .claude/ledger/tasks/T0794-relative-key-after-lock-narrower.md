@@ -62,3 +62,11 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - Precheck of the merge: two line numbers of the inventory were wrong (UFI038, UFI039), corrected in the worktree, not committed; the rest of it was still running.
 - Left: merge batch292; the three points "May follow" of review 4 of T0859, the warning first; precheck; review.
 - Plan for the first: on the identity branch of `is_removed`, if this is the last file of the run with the records, it could write, `had_entries`, state B is 0 and no other run has the old file open: "not saved" warning and status 30. For the second: entries which were cut (length < `at`) are in the data file; test with a hard link to the side file, which is put back after the CLOSE.
+
+## The points of review 4 of T0859
+
+- A CLOSE of a run that is no user, whose side file was removed by something else and made anew by another run: status 30 and the "not saved" warning, if this run changed records and no state B is in the old header. `is_replaced`, FBR-101, a row in the guide (en, zh, ja).
+- Last user killed before it removed the side file: a run which had read the entries goes on (`is_cut`), FBR-102. The test with a hard link to the side file, in each way and mixed.
+- That test found a wrong result in Java alone, `00 old`: Java has one `RunRecords` for a path as long as something holds it, so a run which became a user again took its old ledger as current. Now each ledger has the time as a user in which it was read (`time`, `isOfUser`).
+- Known limit in the design: on Windows Java has no identity of a file.
+- Red without the change: both tests, in each way tried.

@@ -34,6 +34,12 @@ Decided by the user on 2026-12-29: the evidence is kept in English only. Remove 
 
 Places where the docs disagree with the code (T0873, 2026-12-29): docs/unspecified-behaviour.md says that translated Java carries `Policy::resolved`, which no product code calls, and has task ids and lists of open work; docs/execution/semantic-rules.md, "When rules are missing", is out of date for `run` and `java`; `compile` refuses an accepted UCA001 "as they cannot give its warning", though compiled programs tell such warnings when they end (look at the code first: this may be a refusal to lift).
 
+What the user docs do not name yet (docs check of batch 292, 2026-12-29); each is a `defect` or `unsettled` row of design/cases/files.tsv, so the page says "not yet" until it is corrected:
+
+- `OPEN INPUT ... REVERSED` (FILES-033, 034), `DELETE FILE` (FILES-051), `START ... WITH SIZE` (FILES-158), `SUPPRESS WHEN` of an alternate key (FILES-166).
+- Status 9/009, a folder which is not there: FILES-039, 282, 283; unsettled beside 35: FILES-281.
+- Status 9/021, a folder in place of a file: FILES-037; a file which may only be read, unsettled beside 37: FILES-296, 299, 300; indexed: FILES-301 (defect).
+
 ## Added by the PM
 
 docs/ai/graph-export/units.md: the example of the manifest has format 9 and the text says 12; `FORMAT` is 21 after batch 291.

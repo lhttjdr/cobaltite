@@ -1377,7 +1377,7 @@ Still open (the size of this part was underestimated; see the ledger task):
 - The fields of `RunRules` are public. Accessors that ask the resolver, so that no place can read a value without a decision, need every reading place to handle a refusal: about 1,100 places.
 - `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
 - A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
-- The 14 rules executed with evidence `open` or `assumed` (`URR026` to `URR039` of the inventory, `URR035` among them) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
+- The rules executed with evidence `open` or `assumed` (`URR026` to `URR039` and `URR056` to `URR058` of the inventory) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
 - `SELDOM_NEEDED` still has stand-ins for `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` and `run.files.first-declarative`. Where the syntax has a point for one, the resolver sets the rule; a rule file of the user without a point for them is refused only where a program needs one, as before. The stand-ins are not removed yet.
 
 ## The interpreter, Java and compiled programs
@@ -1433,7 +1433,7 @@ What the inventory shows:
 
 ## Open questions
 
-- Decided: the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
+- Decided: the run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
 - Entries with a GnuCOBOL source: measuring them makes them rules, which is the existing rule of evidence. The registry keeps them only until they are measured.
 
 ## Implementation

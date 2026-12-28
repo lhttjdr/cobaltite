@@ -85,17 +85,18 @@ The web search on USQ115 to 119, FOR 0 and P in a picture is in docs/evidence/sq
 2. Only the flags in doubt are marked: 0, 4, 5 (no WHERE), 0, 2 (group function). A look at SQLWARN1 goes on in run and Java, also in a copy of the flags. Compiled stays T0939; the guide says so.
 3. Every group function of the SQL Language Reference counts, COUNT(*) and one with OVER do not; also at EXECUTE of a prepared statement and in EXECUTE IMMEDIATE.
 4. With 8.0 the flags after a warning of the database are blank at `unguaranteed`; PREPARE of an UPDATE without WHERE sets SQLWARN4 in 8.0 and is in doubt from 8.1 on.
-5. PREFETCH is followed (default 1 from 8.1 on, 0 before): an error or a warning of a row comes with the call which fetches its batch, measured through OCI with 0, 1, 2, 3 and 5 (design/probes/procobol-sqlca/oci-5.txt). Where the number is not told: new point USQ121.
+5. PREFETCH is followed (default 1 from 8.1 on, 0 before): an error or a warning of a row comes with the call which fetches its batch, measured through OCI with 0, 1, 2, 3 and 5 (design/probes/procobol-sqlca/oci-5.txt). ODPI-C sets the prefetch back to 0 after the execution: the vendored copy keeps it where it was set, so that later batches are fetched ahead in run and compiled too. Where the number is not told: new point USQ121.
 6. Java stops for rows through DBMS_SQL only if the query has a group function, as USQ115 with its level; test at a JA16SJIS database. A view whose own query has the group function is not told (in the guide).
 7. Guide: which flags, where each way stops, the message, two ways to write the statement, both run by the test; section "Rows fetched ahead"; anchors.
 8. Table in the form of design/README.md, 199 rows, checked by design_cases; PHV-158 split (Java is PHV-197, refused); -1 into 9(4) COMP is PHV-199: refused, as no page gives an unsigned item a number below 0 (OCI gives ORA-01455 for UNSIGNED, but which type SQLLIB uses there is not told). FOR of 0: the comment in cases.rs names 8.0.5, 10-12.
 9. TYPE, TRIGGER, VIEW, ALTER and dynamic text are USQ120, a block USQ115 (PHV-184, PHV-170, PHV-196).
 
-**Programs which ran and stop or change now**, beside those above: with a database and the default PREFETCH=1 the error of the first row comes at OPEN, not at the first FETCH, and that of a later row with its batch; remedy `PREFETCH=0`. With a scrollable cursor, MEMFORPREFETCH other than 0, or both kinds of FETCH, such an error stops the program (USQ121). `CREATE TABLE ... AS SELECT` with NULLs in a group function sets SQLWARN2: the expectation of `sNUL` in T0906's test changed.
+**Programs which ran and stop or change now**, beside those above: with a database and the default PREFETCH=1 the error of the first row comes at OPEN, not at the first FETCH, and that of a later row with its batch; remedy `PREFETCH=0`. With a scrollable cursor, MEMFORPREFETCH other than 0, or both kinds of FETCH, such an error stops the program (USQ121). `CREATE TABLE ... AS SELECT` and `CREATE MATERIALIZED VIEW` with a group function are in USQ115 as INSERT is (OCI gives no warning for them, only JDBC: oci-7.txt); T0906's test of `sNUL` now accepts USQ115. NEXTVAL in the select list advances for the rows fetched ahead as well.
 
 ## Notes for others
 - T0906: when it merges, `defects_with_the_database` fails for PHV122, 145, 166 and 169 on purpose: move these programs to tests/oracle and set the rows to ok. It conflicts with this branch in lib.rs, sql.rs, sql/oracle.rs, CobolDatabase.java, CobolSql.java and sqlca.md (three languages); both change the warning ORA-24344.
 - main merges without a conflict since dcd85443f.
+- Found, not changed here: a NUMBER with 39 or 40 digits, as the database gives for `SELECT 1 / 3 INTO :D`, is refused ("is no NUMBER of Oracle", oracle_number in sql/database.rs and in CobolDatabase.java; also on main since 731e88b72). Valid code refused: goes into T0912.
 
 ## Review 1 (RETURN)
 

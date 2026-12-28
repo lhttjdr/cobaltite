@@ -56,8 +56,10 @@ const REFUSED: &[&str] = &[
     "sql-oracle-comp-refused-mf",
 ];
 
-/// They run, but all they use is what the recorder has no item for: registers, literals, the EIB.
-const NOTHING_TO_COMPARE: [&str; 4] = ["cics-abcode-ibm", "cics-unspecified-ibm", "exit-goes-back-giving-mf", "unit-routine-alone-mf"];
+/// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
+/// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`.
+const NOTHING_TO_COMPARE: [&str; 6] =
+    ["cics-abcode-ibm", "cics-unspecified-ibm", "exit-goes-back-giving-mf", "hostfd-status-part-mf", "status-size-called-mf", "unit-routine-alone-mf"];
 
 fn words(programs: &str, name: &str, extension: &str) -> Vec<String> {
     let text = fs::read_to_string(Path::new(programs).join(format!("{name}.{extension}"))).unwrap_or_default();

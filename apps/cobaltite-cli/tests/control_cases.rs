@@ -188,5 +188,7 @@ fn rows_and_programs() {
             panic!("{other} and {} are one program", case.id);
         }
     }
+    // A program which needs more than its source has a test of its own.
+    rows.retain(|_, row| row[7].contains("control_cases.rs"));
     assert!(rows.is_empty(), "rows without a program: {:?}", rows.keys());
 }

@@ -11,9 +11,9 @@ worktree: ../koopa-rs-t0933-procobol-wrong-results
 branch: t0933-procobol-wrong-results
 depends: [T0897]
 claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md, "in sql.rs and CobolSql.java only: PREPARE, `prepared`, `opened_again`, `ansi_put_rows` and their neighbours", "PREPARE and a parse without execution in sql/to_database.rs, database.rs, oracle.rs, interpreted.rs and CobolDatabase.java", "docs/using/input: PREPARE, descriptors, SQL-02122", tools/oracle-db.sh, tools/oracle-pdb.sh, design/test-databases.md]
-progress: 5
+progress: 70
 actual_min: 3
-updated: 2026-12-29 04:27
+updated: 2026-12-29 05:36
 ---
 
 ## Brief
@@ -41,6 +41,8 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 04:27 procobol-engineer: pages read, cases above; no code and no row written yet. Interrupted by the corrections of the lane (T0864).
 - 2026-12-29 04:50 procobol-engineer: batch292 (d4d01286f) taken in; the Rust and Java code and the rows PST-180 to PST-193 are written, not run yet.
 - 2026-12-29 04:50 procobol-engineer: for T0907: at 04:44:26 my run of tools/oracle-test.sh with COBALTITE_ORACLE_JA16SJIS=start on i-0df59ad9d056aa3b5 set PROCESSES of cobaltite-oracle-ja16sjis to 400 and started that instance again, while a run (pid 1289956, started 04:33) used its FREEPDB1; the guard saw no connected session. A failure of that run in JA16SJIS between about 04:44 and 04:46 (ORA-12514, ORA-01012, ORA-03113) can come from this: run it again before looking for a defect. The instance has 400 now and is not started again.
+- 2026-12-29 05:36 procobol-engineer: at Oracle Free in the three ways: all rows of procobol-statements.tsv hold but PST-181, whose expected offset was corrected and then held (run on i-0df59ad9d056aa3b5, ended 05:07 and 05:21); `prepare_in_java_needs_dbms_sql_9_14` ok; interpreter SQL tests 341 of 342, the last one had a wrong option (corrected, not run). Not run yet: the whole suite `oracle`, tools/oracle-pdb-test.sh, cobaltite-java as a whole, `cargo check` for warnings, manual_pages, docs_contents, precheck. Nothing committed. State before T0954: `git show a53ccc2c5` (a commit of no branch; later corrections are in the worktree).
+- 2026-12-29 05:36 procobol-engineer: PST-035 was a defect no more on batch292; its state is ok now.
 
 ## Result
 

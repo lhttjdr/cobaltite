@@ -2,7 +2,7 @@
 id: T0927
 title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
 short: MF 控制流错误结果
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0927-control-flow
@@ -11,7 +11,9 @@ depends: [T0899]
 claims: []
 size: M
 estimate_h: 5
-progress: 95
+progress: 100
+commits: [249525689, 623ff6eb7, 1a8f6cb8c, 8856ff4d4]
+actual_min: 158
 ---
 
 ## Brief
@@ -22,7 +24,7 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 design/cases/control-flow.tsv in the worktree, 179 rows: 147 to 179 are new. Expected results come from the pages; the old binary (before the change) gives another result in 026, 027, 038, 039, 056, 057, 059, 125, 126, 147, 148, 151 to 154, 157 to 164, 166 and 171.
 
 ## Time
-- 2026-12-29 03:34 → (open) runtime-engineer
+- 2026-12-29 03:34 → 2026-12-29 06:11 runtime-engineer (158 min)
 - 2026-12-29 02:36 → 03:04 runtime-engineer: 28 min (code, rows, tests and docs written; nothing built)
 
 ## Log
@@ -40,8 +42,19 @@ To do on a machine: check, write hashes.tsv and Unspecified.java (env variables 
 - 2026-12-29 04:43 performs_left_w... ran 24 min: not endless but quadratic. The interpreter searched the whole stack at each PERFORM although it stays (`position(.. && !again)`, interp lib.rs); compiled programs did not. No longer searched: 1.95 s for 10,000,000. Rows CTL-178 (without end) and CTL-179 (left 299,999 times, valid) added. My output was not seen because `cut` buffered; logs are whole now.
 - 2026-12-29 04:43 control_cases: 179 of 179 in run, compiled and Java. Found by it and corrected in Java: the subscript of VARYING T(I) was taken for a variable of the loop (CTL-111, did not compile); PERFORMs within themselves overflowed the stack of the main thread (CTL-149 at 4,999, 178, 179): such programs run in a thread with 512 MB (`Cobol.nesting`), a full one gives the text of error 154. UDT061 named the condition, not the item: corrected.
 - 2026-12-29 04:43 Java micro_focus of 04:26: 135 passed, 2 failed (external_files_shared_in_two_ways, close_puts_changes_beside): the cause of T0875, whose fix is not in this base.
+- 2026-12-29 05:22 Return, all 9 points. OLDNEXTSENTENCE in WHEN of SEARCH (CTL-169): the old `run` honoured it (the grammar gives WHEN … NEXT SENTENCE a nestedStatements, run of the old binary: `bc`); only Java ignored it, so the guide names Java only.
+- 2026-12-29 05:22 Memory of `run`, 10,000,000 left PERFORMs (i-0cd464944c086fd77, merge of f98b97b22 with the KeptFrames form): 413 MB, with TIMES 640 MB; 6 and 9 s.
+- 2026-12-29 05:22 Same tree: runtime, ir, rules, semantics, interp passed but for 2 (guide test: `$SET` in column 8, corrected; files.tsv of batch 292, corrected there); cli compile 36, unspecified 20, nist 5 passed (9 programs each for IBM, GC, ISO; no failure); control_cases: rows 013 and 177 now right in all three ways through batch 292, set to ok. Then merged batch 292 at 93385836b.
+
+- 2026-12-29 06:11 8856ff4d4 (merge of batch 292 at bbe682b59): precheck ok; interp, ir, runtime, semantics and cli compile whole: 84 binaries, 2255 passed, 0 failed. Java whole suite not run again since the merge (before it 938 passed).
 
 ## Result
+Defects 1, 2, 3, 5 and 11 are corrected in run, compiled programs and Java; 179 rows in design/cases/control-flow.tsv. All 9 points of review 1 are done in 8856ff4d4 (merge commit; compare with bbe682b59).
+- Point 3: `run` and compiled programs honoured OLDNEXTSENTENCE in WHEN of SEARCH; only Java did not (Log 05:22).
+- Point 4: `ways_are_followed_once` counts the work with 3,000 procedures.
+- Point 8: 413 MB, with TIMES 640 MB, at 10,000,000 left PERFORMs.
+Precheck of 8856ff4d4 against bbe682b59: ok (commit, text, check, clippy, rules, tests); control_cases 2, interp 301, rules 40 + 165, runtime 214, semantics 66, ir 5, java lib 6 passed, 0 failed.
+Open: `performs-left` of GnuCOBOL is not what cobc 3.2 does (URR058); row 176 is a defect for T0928.
 
 ## Review 1 (RETURN)
 

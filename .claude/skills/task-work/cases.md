@@ -4,6 +4,10 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- an address or storage which a statement outside the analysis sets (CICS, INVOKE, another file) is told at the reader too, not only at the caller
+- a case row does not show storage whose contents the page calls unpredictable
+- RETURN-CODE is changed also by a plain CALL, not only where the program names it
+- A change of speed or structure: search the docs and pictures for the old number and the old statement.
 - A guide page which gets another example: every test that reads its blocks (run, compiled, Java) is changed.
 - A changed rule that makes one program come back can make another stop coming back: list both directions in the guide.
 - A shortcut which leaves code out (never called, never used): who else can call it, such as the class library, an entry point, an item?
@@ -41,6 +45,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- an EXTERNAL file is shared by programs of two dialects: both orders
 - Text or records which wait in a buffer at an abnormal end: row and message.
 - A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
 - A setting which belongs to a statement: an EXTERNAL file opened in one program and closed in another, in both orders.
@@ -64,6 +69,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
 - A measurement that depends on an option names the option's default.
 - A release limit is tested with the numbers release_of gives, on both sides.
 - A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
