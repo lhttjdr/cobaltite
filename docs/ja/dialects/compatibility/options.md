@@ -190,7 +190,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
 - デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
-- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"UNPACKED"`（`COMP"PACKED"` は 2026-12-22 から、`COMP"UNPACKED"` は 受け付けます。下記を参照）。
+- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"UNPACKED"`（`COMP"PACKED"` は 2026-12-22 から、`COMP"UNPACKED"` は受け付けます。下記を参照）。
 
 **拒否の再監査（2026-12-22）。** Micro Focus の指令の拒否を、もう一度そのページと照合しました。古くなっていたり広すぎたりした拒否は受け付けるようになり、理由にはページを記しています。
 
@@ -241,7 +241,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `AS` のない `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。`AS` があれば定数が外部名を与えるので（GUID-AD6B1202）、受け付けます。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- `DBSPACE"MIXED"`（2J）は 受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は 受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は 受け付けます。「注記行の指令」を参照。`SPZERO`（64）は 受け付けます。「SPZERO」を参照。
+- `DBSPACE"MIXED"`（2J）は受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は受け付けます。「注記行の指令」を参照。`SPZERO`（64）は受け付けます。「SPZERO」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
 **実行時の指令、第 2 弾。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
@@ -306,7 +306,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
     テスト：options.rs の `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`、cobaltite-semantics の `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
 - テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`）。
-- `DBSPACE"MIXED"`（HRCDRHCDIR2J）は 受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は 受け付けます。「注記行の指令」を参照。`SPZERO` は 受け付けます。「SPZERO」を参照。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）は受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は受け付けます。「注記行の指令」を参照。`SPZERO` は受け付けます。「SPZERO」を参照。
 
 **注記行の指令。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
 
