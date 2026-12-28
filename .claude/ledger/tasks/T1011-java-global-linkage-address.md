@@ -2,7 +2,7 @@
 id: T1011
 title: Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS
 short: Java：GLOBAL 连接项与 SET ADDRESS 出错
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -93,3 +93,7 @@ T1011
 **For cases.md**
 - a panic with an index: compute the reported number from the source before correcting, and give the contained program enough items that it would not panic
 - "what is running": also what the class library (callback, entryCallback) and the test runner start
+
+## Review 2 (2026-12-29, pass by reading)
+
+Text: last review in the file of T0883. Three minor points on not_yet.tsv:97 and :98 and the state of CALLS-483, 484, 507 (one state, as TLK-007: refused/ok), to do when it is compiled.

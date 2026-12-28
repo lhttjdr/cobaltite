@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: review
+state: blocked
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -226,3 +226,30 @@ I did not build the branch. "Run" below means `run` and Java of the older main b
 ## Review 4 (RETURN)
 
 First part of the last review in tasks/T1011-*.md: one point left, calls out of the class library (entryCallback) into a running program.
+
+## Review 5 (PASS)
+
+T0883 and T1011, second review by reading: **both PASS on the code as read. No must-fix; three minor points, all on T1011.** Final only with a commit and test counts: nothing here is compiled, and no Java of these patches has run.
+
+**T0883: PASS**
+- entryCallback: `find_running` now sees what the class library can call. `enter`, `main` and the test runner count too. A RECURSIVE program gets its own frame, and what it gives back is taken before the frame is restored. This was the one point left.
+- The minor points of that review are done: the LINAGE-COUNTER message is in the guide (en, zh, ja), and the runner counts the suite (CALLS-504).
+- CALLS-499 to 503: I ran the programs with `run` of the older main binary; output and messages are as in the rows. CALLS-504 is by reading only.
+
+**T1011: PASS**
+- Item numbers in `nest.rs`: corrected by T0953, held by CALLS-505 and 506. Refusals by name, INITIALIZE, the pointer forms and the guide: done.
+- CALLS-475 to 498 and 505 to 515: all give the expected output with `run` (same binary). CALLS-516 (SQLADR) I could not run.
+- CALLS-483, 484 and 507 are refused in Java. `pointers.rs` and the guide test check the words at the place.
+
+**Merge with T0953: nothing lost.** I repeated the three-way merge of the T0883 patch. Every file is equal to the patch but five with conflicts (Cobol.java, tests/micro_focus.rs, three README files), and these keep both sides. Both worktrees equal the patches.
+
+**not_yet.tsv:** the three new lines are real refusals, each with a test.
+
+**Guide:** it tells who is affected and what to do; en, zh and ja agree in the parts changed since my last look.
+
+**Minor (T1011)**
+1. not_yet.tsv:97, "to a parameter whose address is used", also matches the other refusal in `piece_code` (pointers.rs), "as it is not known which storage it is in". That one would pass unseen under the GLOBAL reason. Use "to a parameter whose address is used, as it is a record of the LINKAGE SECTION".
+2. not_yet.tsv:98, "the address of" (older line, reason "ENTRY of a program which is not given"), also takes the new refusal of CALLS-484, with a wrong reason. Give that its own line and make line 98 narrower.
+3. CALLS-483, 484 and 507 have the state `defect`; TLK-007 of T0953 has `ok` for the same refusal as 483. Use one state.
+
+**When a machine is up:** call_cases, all of cobaltite-java, unit_test, interp sql (CALLS-516), and three_ways in full, as the new tests bring new programs into it.
