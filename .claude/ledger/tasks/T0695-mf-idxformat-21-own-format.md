@@ -218,3 +218,17 @@ For the PM to decide: UFI048 for Server Express 4.0. rhcdir3z of 4.0, 4.0 SP2, 5
 ### PM decision on NOKEYCHECK, 2026-12-29 (replaces the one on UFI048)
 
 rhcdir3z of Server Express 4.0 to 5.1 is the page of the directive and is clear: the file is opened without any checks. The sentence of mgfile is about the entry of the configuration file. So Server Express 4.0 gives 00, and Net Express 4.0 to 5.1 follows the page of the same generation, as 3.x follows Server Express 2.0; the evidence says so. UFI048 falls away (it was never in main); its number stays free.
+
+## Review 4 (RETURN)
+
+T0695, second look by reading (tree of t0695.patch on 3c50d95ab; nothing compiled or run; UFI048 left out). **RETURN for one thing: the test of point 1 is wrong. The product code passes. With this corrected I need no third look.**
+
+**Must fix:** IXF-133 and IXF-133b in `/home/demo/Workspaces/koopa-rs-t0695-idxformat-21/apps/cobaltite-cli/tests/indexed_cases.txt` expect a result which their data cannot give. The alternate key is `fb-b` (byte 3), which is `x` in both records; `q` is in `fb-c` (byte 4). So READ and START by `q` give 23, not 00 and `22xqBB`. Make the alternate key `fb-c` in the SELECT, the MOVE and the KEY phrase of both.
+
+1. `isUnnamed`: right. Java clears it in the `finally` of `gated`, so at 47 and where the gate fails. Rust clears it at 47 and at both failures of the gate. IXF-134 without a test is acceptable, with the reason it gives.
+2. Other dialects: right, and Rust and Java agree; run and compiled share the runtime. IBM and X3.23-1985 get 39 for damaged, sequential, relative and line sequential. GnuCOBOL gets UFI047 for damaged and relative, UFI049 for sequential and line sequential. UFI049 has cases at the default, `measured` and `unguaranteed`, and for SORT USING.
+3. Guide: en, zh and ja say the same, and the missing rows are there.
+
+**Minor:** IXF-137 also says "OUTPUT replaces the file", but its programs open only INPUT, I-O and EXTEND: add an OUTPUT case or drop the words.
+**When UFI048 goes:** besides code, registry and IXF-119, change row 27 and the third point under `NOKEYCHECK` of the guide (en, zh, ja), and the two UFI048 lines under "`NOKEYCHECK`, by release" in `docs/evidence/micro-focus.md`.
+**Before the merge:** a compiled commit with counts of `file_cases` and `two_runs` in the three ways.

@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 4
@@ -87,3 +87,24 @@ To run with a machine: cargo check --tests; procobol_statements; interpreter and
 PST105 INTO DESCRIPTOR with RETURNING refused (14; docs/using/input/sql.md:606 and 683 give the wrong reason), and errors with an SQL-021xx number refused as unknown or accepted in silence (15 to 18, PST102, 108, 113).
 
 From its second review: PST084 and PST096 (too few or too many host variables with EXECUTE USING): web search, measure an INSERT, register the point. Defect 14 also touches USQ027 (inventory, unspecified-behaviour.md, sql/cases.rs:3686); 15 to 18 the list of refusals in docs/using/input/sql.md (en, zh, ja). PST113: COUNT = 0 then gives existing programs -2148: say so in the guide.
+
+## Review 1 (RETURN)
+
+T0934: RETURN, 6 points. By reading only; nothing compiled or run, so the results at Oracle are expectations.
+Must fix:
+1. GET VALUE above MAX = 1403 is a choice between two pages that disagree: Guide 10-11 (above COUNT: no data) and Error Messages 19, 154-7 (SQL-02147 names "GET or SET ... greater than MAX"). Make it a registered point, refused by default, tested at the default and another level. Now sql.md:708 (zh/ja:552) and PST-254 state it as a fact.
+2. to_database.rs `to_bind` (USQ123): for `BEGIN :A := :A + 1; END;` with `USING :X` the message says only "not one for one" and cites 9-11. The page is clear (9-22: a host variable for each appearance). Cite it, name the repeated place-holder and say what to write (`USING :X, :X`). PST240.err should check that text.
+3. No test with a second program or a copybook, though your case table has the first. Add: DECLARE CURSOR in a later program (refused) and in an earlier one (runs), in a copybook, in a nested program; the same for DECLARE DATABASE. By reading, the walk is right.
+4. `given_elsewhere` (to_database.rs:1745, and Java) can pick one of two values silently: `BEGIN :P := 5; :P := 7; END;` with `USING :A, :A` and A = 5 gives 7, because an assignment equal to the sent value counts as unchanged; PST-262 refuses two values. Also 9-22 does not say that the written value wins (PST-239). Register both as one point; `two_values` is an unregistered refusal now.
+5. USQ123 is tested at its places only at the default level (`place_holders_without_using_usq123`, PST-084, 096, 240). Add a non-default level at both places: `to_bind` and sql.rs:2638.
+6. "Programs this changes" (sql.md, en/zh/ja) lacks: SET VALUE and SET COUNT above MAX, GET VALUE 0, DESCRIBE above MAX. They stopped before; now -2147, -2148, -2149 and the program goes on.
+Right: the pages support all five refusals (5-9, 5-10, 3-11, 3-5, 3-14, E-18, E-19, E-57), and each is reached by an interpreter test and PST rows. I read 10.2 only, not every version. A DECLARE in a copybook, in a paragraph control never passes or in an earlier program is accepted. SQL-02145 to 02150: numbers and texts agree with the pages. Rust and Java: no difference found. The guide's other rows have old, new, remedy and example. My script over the test programs and docs found no Pro*COBOL one that lacks DECLARE DATABASE, except those meant to be refused.
+Doubts:
+- With answers (`--input`) I found no check for a wrong number of host variables in USING; it is only in `to_bind`. Refuse it there too, or say so in the guide.
+- WITH HOLD of a cursor that CURRENT OF names: the precompiler adds FOR UPDATE itself (3-16), which 3-11 forbids. No row.
+- The web search for USQ123 was made without a real browser (evidence.md). I did not check the retired USQ027 beyond the patch.
+- Merge: T0911 changes the same function (`oraca_inline`, here `inline_options`); keep PREFETCH, MEMFORPREFETCH, ORACA and SELECT_ERROR.
+
+### PM decision, 2026-12-29
+
+GET VALUE above MAX and the two values for one host variable are registered points (refused, unguaranteed). A wrong number of host variables with answers from `--input` is refused as in to_bind. WITH HOLD of a cursor that CURRENT OF names: 3-16 with 3-11 gives the refusal; row and test.

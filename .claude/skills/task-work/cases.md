@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Two pages that disagree make a registered point; the choice is not told as a fact.
 - A rule shared by all dialects is changed: a row for each dialect that takes the path, GnuCOBOL by -std where its rule differs, and the guide names the exceptions.
 - Where the table says 'told in the guide', it names the page and its tested example; if there is no such page yet, it is part of the task.
 - A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
@@ -141,6 +142,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- What has to be declared first: rows with the declaration in a copybook, in an earlier and in a later program, and in a nested program.
 - An error that moves to an earlier statement: a test with the program that does not test SQLCODE there.
 - Rows held by the client: a row for COMMIT, ROLLBACK and CLOSE while some are left.
 - A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`.
