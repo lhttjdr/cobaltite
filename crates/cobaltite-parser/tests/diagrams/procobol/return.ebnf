@@ -1,0 +1,6 @@
+id: return
+page: GUID-CC6EB3B8-9236-43BD-84E4-253E0507C54E DELETE
+versions: 12.2-26
+---
+{ RETURN | RETURNING } expr [ "," expr ] ... INTO
+  :host_variable [ [ INDICATOR ] :ind_variable ] [ "," :host_variable [ [ INDICATOR ] :ind_variable ] ] ...

@@ -10,6 +10,73 @@ sys.dont_write_bytecode = True
 import precheck as p  # noqa: E402
 
 
+class OpenForms(unittest.TestCase):
+    def test_a_list_only_gets_shorter(self):
+        before = ["mf/A", "mf/A:X", "mf/A:Y", "mf/B:Z"]
+        self.assertEqual(p.reopened(before, ["mf/A", "mf/B:Z"]), [])
+        self.assertEqual(p.reopened(before, before), [])
+        # The first commit with lists has nothing to be compared with.
+        self.assertEqual(p.reopened([], before), [])
+        # One taken away does not pay for another.
+        found = p.reopened(before, ["mf/A", "mf/A:X", "mf/A:W", "mf/B:Z"])
+        self.assertEqual(len(found), 1)
+        self.assertIn("mf/A:W is open now", found[0])
+
+    def test_a_diagram_drawn_anew(self):
+        before = ["mf/A", "mf/A:X"]
+        self.assertEqual(p.reopened(before, ["mf/A", "mf/A:W"], {"mf/A"}), [])
+        self.assertEqual(len(p.reopened(before, ["mf/A", "mf/A:X", "mf/A:W"], {"mf/A"})), 1)
+        self.assertEqual(len(p.reopened(before, ["mf/A", "mf/A:W"], {"mf/AB"})), 1)
+        self.assertEqual(len(p.reopened(before, [*before, "mf/C"], {"mf/C"})), 1)
+
+    def test_a_renamed_diagram(self):
+        before = ["mf/A", "mf/A:X", "mf/B"]
+        self.assertEqual(p.reopened(before, ["mf/C", "mf/C:X", "mf/B"], (), {"mf/C": "mf/A"}), [])
+        self.assertEqual(p.under_new_names(before, {"mf/C": "mf/A"}), {"mf/C", "mf/C:X", "mf/B"})
+        self.assertEqual(len(p.reopened(before, ["mf/C", "mf/C:Y", "mf/B"], (), {"mf/C": "mf/A"})), 1)
+
+    def test_which_diagrams_are_drawn_anew(self):
+        file = f"{p.DIAGRAMS}/mf/".__add__
+        texts = {"A": "id: A\nplace: source\n---\nX  [ Y ]\n", "note": "id: A\n# more\nplace: source\n---\nX [ Y ]\n",
+                 "place": "id: A\nplace: procedure\n---\nX [ Y ]\n", "body": "id: A\nplace: source\n---\nX [ Z ]\n"}
+        def of(new, state="M", before="A.ebnf", now="A.ebnf", kept=("mf/A",)):
+            return p.redrawn([(state, file(before), file(now))], lambda _: texts["A"], lambda _: texts[new], kept)
+        self.assertEqual(of("note"), (set(), {}))
+        self.assertEqual(of("place"), ({"mf/A"}, {}))
+        self.assertEqual(of("body"), ({"mf/A"}, {}))
+        self.assertEqual(of("A", "A", "A@3.0.ebnf", "A@3.0.ebnf"), ({"mf/A"}, {}))
+        self.assertEqual(of("A", "R", now="B.ebnf", kept=("mf/B",)), (set(), {"mf/B": "mf/A"}))
+        self.assertEqual(of("body", "R", now="B.ebnf", kept=("mf/B",)), ({"mf/B"}, {"mf/B": "mf/A"}))
+        # Another file of the diagram is still there, or only its versions were renamed.
+        self.assertEqual(of("A", "R", now="B.ebnf", kept=("mf/A", "mf/B")), (set(), {}))
+        self.assertEqual(of("A", "R", now="A@2.1.ebnf"), (set(), {}))
+        self.assertEqual(p.redrawn([("M", f"{p.DIAGRAMS}/lists/a.tsv", f"{p.DIAGRAMS}/lists/a.tsv")], None, None, ()), (set(), {}))
+
+    def test_a_merge_keeps_what_a_parent_answers(self):
+        ours, theirs = ("aaaaaaaaaa", ["mf/A", "mf/A:X"], {}), ("bbbbbbbbbb", ["mf/A"], {"mf/A:X": ["a.tsv A-1"]})
+        self.assertEqual(p.lost(["mf/A"], [ours, theirs], ["mf/A"]), [])
+        found = p.lost(["mf/A", "mf/A:X"], [ours, theirs], ["mf/A", "mf/A:X"])
+        self.assertEqual(len(found), 1)
+        self.assertIn("mf/A:X has its rows in bbbbbbbbb,", found[0])
+        # Written again after the merge; a row which leaves a way open; a form which is new to the parent.
+        self.assertEqual(p.lost(["mf/A", "mf/A:X"], [ours, theirs], ["mf/A"]), [])
+        self.assertEqual(p.lost(["mf/A"], [("c", ["mf/A"], {"mf/A": ["a.tsv A-1"]})], ["mf/A"]), [])
+        self.assertEqual(p.lost(["mf/C"], [ours, theirs], ["mf/C"]), [])
+
+    def test_the_rows_of_forms(self):
+        tables = [("design/cases/a.tsv", "id\tforms\tcheck\nA-1\tmf/A; mf/A:X\tyes\nA-2\t\tyes\nA-3\tmf/A:X\tyes\n"),
+                  ("design/cases/b.tsv", "id\tstate\nB-1\tok\n"), ("design/cases/c.tsv", "")]
+        self.assertEqual(p.forms_of_rows(tables), {"mf/A": ["a.tsv A-1"], "mf/A:X": ["a.tsv A-1", "a.tsv A-3"]})
+
+    def test_what_to_look_at_again(self):
+        rows = {"mf/A": ["a.tsv A-1"], "mf/A:X~2": ["a.tsv A-1", "a.tsv A-3"], "mf/AB": ["a.tsv A-4"]}
+        self.assertEqual(p.form_notes(set(), rows, ["mf/A", "mf/B"], ["mf/B"]), [])
+        found = p.form_notes({"mf/A"}, rows, ["mf/B", "mf/B:Y"], ["mf/B"])
+        self.assertEqual([n.split(":")[0] for n in found], ["a.tsv A-1", "a.tsv A-3", "mf/B"])
+        self.assertIn("mf/A; mf/A:X~2 changed", found[0])
+        self.assertIn("mf/B:Y left the list", found[2])
+
+
 class Docs(unittest.TestCase):
     def text(self, path, old, new):
         return p.docs_text(path, old, new, {n for n, line in enumerate(new.splitlines(), 1) if line not in old.splitlines()})

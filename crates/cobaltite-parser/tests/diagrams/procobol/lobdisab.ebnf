@@ -1,0 +1,5 @@
+id: lobdisab
+page: GUID-820B04AC-353A-4E64-B9B3-B4B678320140 LOB DISABLE BUFFERING
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB DISABLE BUFFERING :src END-EXEC

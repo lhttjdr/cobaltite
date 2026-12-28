@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 03:13）
+# AOV 和 AOE（2026-12-29 03:19）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 88 个，剩余估计 155.5 h；有先后关系的 54 个，独立的 34 个。
+- 未完成 89 个，剩余估计 158.1 h；有先后关系的 55 个，独立的 34 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -40,9 +40,10 @@
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 0 h | 0 h | 0 h | 7.6 h | 7.6 h | 7.6 h |  |
 | [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | MF 控制流错误结果 | 进行中 | 2 h | 0 h | 2 h | 7.6 h | 9.6 h | 7.6 h | T0899 |
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 2 h | 7 h | 9.6 h | 14.6 h | 7.6 h | T0927, T0915 |
+| [T0939](tasks/T0939-compiled-sqlca-not-known.md) | 编译版 SQLCA 其余字段 | 未开始 | 3 h | 3.6 h | 6.6 h | 11.6 h | 14.6 h | 8 h | T0909, T0911 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 8.8 h | 8.8 h | 8.8 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 0.8 h | 0 h | 0.8 h | 8.8 h | 9.6 h | 8.8 h | T0891 |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 卡住 | 0.5 h | 0 h | 0.5 h | 9.3 h | 9.8 h | 9.3 h |  |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0.5 h | 0 h | 0.5 h | 9.3 h | 9.8 h | 9.3 h |  |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 卡住 | 0.8 h | 0.5 h | 1.3 h | 9.8 h | 10.6 h | 9.3 h | T0888, T0878 |
 | [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 1.3 h | 5.3 h | 10.6 h | 14.6 h | 9.3 h | T0923, T0878 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 9.6 h | 9.6 h | 9.6 h |  |
@@ -52,6 +53,7 @@
 | [T0934](tasks/T0934-procobol-statements-refused-accepted.md) | Pro*COBOL 语句误拒和误收 | 未开始 | 4 h | 0.2 h | 4.2 h | 10.6 h | 14.6 h | 10.4 h | T0897 |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 进行中 | 4 h | 0 h | 4 h | 10.6 h | 14.6 h | 10.6 h | T0906 |
+| [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 0.8 h | 0 h | 0.8 h | 10.8 h | 11.6 h | 10.8 h | T0873 |
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 0.6 h | 0 h | 0.6 h | 11 h | 11.6 h | 11 h | T0869 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 0.6 h | 3.6 h | 11.6 h | 14.6 h | 11 h | T0885 |
@@ -70,7 +72,6 @@
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 0.1 h | 0 h | 0.1 h | 13 h | 13.1 h | 13 h |  |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 进行中 | 1.2 h | 0.4 h | 1.6 h | 13.4 h | 14.6 h | 13 h | T0708 |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 0.3 h | 0.1 h | 0.4 h | 13.1 h | 13.4 h | 13 h | T0710 |
-| [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 1.2 h | 0 h | 1.2 h | 13.4 h | 14.6 h | 13.4 h | T0873 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 0 h | 1 h | 13.6 h | 14.6 h | 13.6 h | T0906 |
 
 ## 独立的任务
@@ -94,7 +95,7 @@
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.1 h | 14.6 h | 13.1 h |  |
 | [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 卡住 | 1.3 h | 0 h | 1.3 h | 13.3 h | 14.6 h | 13.3 h |  |
 | [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 1.2 h | 0 h | 1.2 h | 13.4 h | 14.6 h | 13.4 h |  |
-| [T0938](tasks/T0938-windows-two-red-tests.md) | Windows 两个红测试 | 未开始 | 1 h | 0 h | 1 h | 13.6 h | 14.6 h | 13.6 h |  |
+| [T0938](tasks/T0938-windows-two-red-tests.md) | Windows 两个红测试 | 进行中 | 1 h | 0 h | 1 h | 13.6 h | 14.6 h | 13.6 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 13.7 h | 14.6 h | 13.7 h |  |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 卡住 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h |  |
