@@ -2,7 +2,7 @@
 id: T0920
 title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number
 short: Java 文件读写错误结果
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
@@ -88,3 +88,16 @@ T0920 review 1 of 957e6e047, b575b6a31, c0984bdfb: **RETURN**. Three points, all
 **Files:** the headed format matches between Rust and Java by reading; the test compares the files left in every row, except ways marked `no` or `wrong`. Old indexed Java files get 39 with the warning; I found no way to read one wrongly in silence. Old relative files give the longest length: the page says it, no test does. Points A to F are met; docs match in 3 languages apart from the above.
 **Later:** (a) IBM, several descriptions not all alphanumeric, variable length, no VARYING: the pages ask for a group move, today 00001234. (b) Run the conversion compiled and in Java. (c) A row for old relative files. (d) `contains("VARYING")` (files.rs:1313, same idiom at 389) would also match a constant named so; not tried.
 **For cases.md:** "A changed rule: run the old binary on each dialect and record kind, and list old and new results"; "A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty)".
+
+## Review 2 (RETURN)
+
+T0920 follow-up, c0984bdfb..e195c1028: **RETURN**, for one wrong statement in the new page. Points 2 and 3 are closed; point 1 is closed except for that. Old results below come from the older main debug binary; new ones are read from the code (`got_record` makes both sides a group). The branch was not run.
+1. **docs/using/read-into.md, "Who is affected", third bullet (en, zh, ja).** "The record is one elementary item" and "Nothing changes if one of the two is a group" are false:
+   - Group record `01 r. 03 r1 pic x(4).`, VARYING 2 TO 4, INTO a PIC 9(8): IBM and ISO:1985 gave 00001234; now "1234" and 4 spaces. INTO `zzzz9.99` gave 1234.00, INTO a JUSTIFIED item was right-justified. MF did not change for the first two.
+   - Two record descriptions (both PIC X, or both groups), INTO a PIC 9(8): 00001234 in IBM, ISO:1985 and MF; now a group move.
+   - Correct: affected when the item after `INTO` is elementary and numeric, edited or JUSTIFIED, whatever the record is, or when the record is numeric or edited and the item is not a group. Add rows for a group record and for two descriptions. Also say that MF stopped with error 163 where the clause is longer than the record.
+2. **Small, same commit: design/files.md contradicts itself on GnuCOBOL.** The "`INTO` and `FROM`" item says GnuCOBOL takes the record as characters. Known limits and files-312 say cobc does so, but ours keeps the decimals without the clause.
+3. **Small, java-files.md step 2:** "without one of them `OPEN` gives 39" holds only if the file starts with the order table. Without it, leaving out the alternate key opened and converted the file. Write "can give 39".
+**Pages cited in read-into.md:** Enterprise COBOL 4.2 and 6.5, X3.23-1985 and HRLHLHPDFB04 carry the rule. HRLHLHPDFB04 is RETURN only; say that `READ` for MF rests on X3.23-1985, as the rule file does.
+**Conversion program:** right. Reading by `old-name` and writing in that order keeps its duplicates in order. The limit with several such keys is told in all three languages. The test covers one key, two keys with the order table, no alternate key and a left-out key, in run, compiled and Java.
+These are corrections of text and rows; I need no third review if the PM checks the bullet against the cases above. **Separately:** IBM without the clause (files-321, 322), and IBM with several descriptions of variable length.

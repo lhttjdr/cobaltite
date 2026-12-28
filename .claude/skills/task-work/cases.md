@@ -74,6 +74,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.
 - A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.
 - A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.
 - Evidence that names one format (X(n)): what follows for the others (9(n), NOTRUNC) is a conclusion and a registered point.

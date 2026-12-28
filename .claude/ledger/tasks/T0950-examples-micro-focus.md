@@ -23,7 +23,9 @@ How: skill evidence-search, "Examples and programs". For each point: the example
 Read-only for the repository. Result: `~/.cobaltite/patches/examples/micro-focus.tsv`, one row for a point, with the page and the quoted code. No code, no docs: the PM makes the tasks. A settled point is told with the expected result, so that a test can be written from it.
 
 ## Log
+- 2026-12-29 04:35 manual-researcher: started; sorting the inventory rows
 
 ## Time
+- 2026-12-29 04:35 → (open) manual-researcher
 
 ## Result
