@@ -11,7 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 0
+progress: 30
+actual_min: 30
 ---
 
 ## Brief
@@ -67,13 +68,23 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 ## Time
 - 2026-12-29 04:10 → 2026-12-29 04:14 procobol-engineer
 - 2026-12-29 08:16 (time counted in T0911)
-- 2026-12-29 08:20 → (open) procobol-engineer
+- 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
+- 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
 
 ## Result
+
+First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustfmt parse, `cobaltite check` of the programs and the check of the table. To run on a machine, in this order:
+1. `cargo check --locked --workspace --tests`, warnings read (the Rust code was never type-checked).
+2. `-p cobaltite-description`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql --test descriptions`, `-p cobaltite-rules --test manual_pages`, precheck.sh.
+3. At the database, run, compiled and Java: `oracle.rs` with hostcut, hostlong, hostlong-ansi, hostlong-method4, refused long-*.
+4. `design/probes/procobol-sqlca/m9.py` as the other probes: output to oci-9.txt, README table; settles PHV-221, the DISPLAY of PHV-222, C24 to C26, C29, C37, C38.
+
+No changed result: a DECIMAL of an SQLDA is rounded at its scale as before (11-14; PHV-228, unsettled).
+Left: C01 to C17, C19 to C21, C24 to C26, C29, C37, C38.
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 
@@ -108,3 +119,28 @@ T0912, case table before code, by reading (I calculated C25; nothing was run at 
 ### PM decision, 2026-12-29
 
 The review is accepted. First step: C22, C23 with C18, C27, C28, C30 to C32; COMP-1/2, PIC X, VARCHAR and NUMBER/VARNUM stay refused there, each by a message of its own with a test. C24 comes with C09. What only Oracle can show gets a script now and runs when a machine is there.
+
+## Review 2 (RETURN)
+
+T0912 step 1 and T0911, by reading only: nothing compiled or run, m8.py and m9.py not run.
+The T0912 patch changed while I read. This is about the one of 08:57:40 (174473 bytes), which **no longer has the cut you ask about**: a DECIMAL of an SQLDA is rounded again (1.99999 gives 2.0000, "no changed result", PHV-228 `unsettled`).
+
+**T0912 step 1: RETURN (small)**
+Answer (1): neither way is settled.
+- For the cut: Programmer's Guide 10.2, 4-5, DECIMAL ("truncated to the declared length"), and oci-4.txt lines 27-35 (DECIMAL define with precision/scale 5,2: 1.999 gives 1.99).
+- For rounding: 11-14 ("3.456 becomes 3.46"), which is about the scale of the described column. 11-7 (the format) is silent. That SQLLIB passes the format to OCI as these attributes is inferred. Keeping the old result is defensible.
+
+Answer (2): the types are refused at their place, with the same texts in Rust and Java and a test for each, but **not before anything is changed**.
+1. Must: `put_row` (crates/cobaltite-description/src/sql.rs:5295; Java CobolSql.java, about 10665) checks in advance only `if !self.oracle`. For Oracle, `SELECT 1, 1/3 INTO :A, :D2` (D2 COMP-2) sets A, then refuses. Host tables have their earlier rows set, `oracle_put_row` (sql.rs:5002) goes item by item, and RETURNING has already run its INSERT. Only `give_back` (blocks, CALL) checks all first. Do the same for rows and the SQLDA; for RETURNING say in the design that the statement has run. Each refusal test has one host variable: add one with two, and one with two rows.
+2. Must: sqlca.md (en, zh, ja) and design/procobol-host-variables.md:52 state the SQLDA rounding as a fact of 11-14, while PHV-228 is `unsettled`. Say that 4-5 reads the other way and that SQLLIB is not measured. PHV-228 cites 11-7 and 11-14 but not 4-5. An OCI probe such as m9.py cannot settle it; only a page on SQLLIB can. PM: register it as an unspecified point?
+3. Minor: a long number into PIC N passes `long_not_yet` and ends with "needs a text, not a number", as every number there does. No wrong data, but no row or test.
+4. Minor: -12/7 into an unsigned item is refused as "-1", the cut number, not the one the database gave.
+5. Read as right: 20 pairs, cut to 38 digits and then to the item, ODBC and other SQL stay at 38, ROUND/TO_CHAR remedies in all three languages.
+
+**T0911: PASS by reading**, subject to compile, the Oracle run and m8.py (PHV-214 is `unsettled` until then).
+Answer (3): yes, Rust and Java test the text sent at OPEN, after CURRENT OF has added FOR UPDATE. So a prepared FOR UPDATE query counts, and so does a CURRENT OF later in the source or in another of its programs. Cursor variables fetch nothing ahead.
+6. A CURRENT OF that is only inside a prepared statement's text does not mark the cursor, unless its query says FOR UPDATE. No row names this.
+7. Java, SCROLL with FOR UPDATE: executeQuery fetches the first row, so OPEN, COMMIT, FETCH may give a row where run gives ORA-01002. The design names the exception; I found no row, test or guide line.
+8. No tests for: prepared FOR UPDATE, then COMMIT and FETCH; CURRENT OF only in another program of the source; a cursor variable FOR UPDATE over COMMIT.
+
+For cases.md: "A refusal for one item of a row: also with an item before it, and in the second row of a host table."

@@ -235,3 +235,10 @@ T0695, second look by reading (tree of t0695.patch on 3c50d95ab; nothing compile
 **Minor:** IXF-137 also says "OUTPUT replaces the file", but its programs open only INPUT, I-O and EXTEND: add an OUTPUT case or drop the words.
 **When UFI048 goes:** besides code, registry and IXF-119, change row 27 and the third point under `NOKEYCHECK` of the guide (en, zh, ja), and the two UFI048 lines under "`NOKEYCHECK`, by release" in `docs/evidence/micro-focus.md`.
 **Before the merge:** a compiled commit with counts of `file_cases` and `two_runs` in the three ways.
+
+## Joined on batch293 (runtime-engineer, 2026-12-29 09:00; not compiled)
+
+- Step `02-t0695.patch` in `~/.cobaltite/patches/batch294/join-files/`, all steps uncommitted in `../koopa-rs-join-files-294`; tests in `commands.txt` there.
+- URR054, URR055, UFI045 to UFI047 and UFI049 take the policy at run time of batch293, in Rust and Java; test in `policy_of_file.rs`, row PRT-021.
+- `three_ways`: six lines of `differences.tsv` and one of `not_yet.tsv` are gone with the test and the refusal they were for.
+- 35 pages of `~/.cobaltite/patches/batch294/reference/micro-focus/` go into `reference/` with this step.

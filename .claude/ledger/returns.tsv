@@ -197,3 +197,5 @@ batch	task	first review	cause of each return
 294	T0996	return	no design rows, format loses the character without a word, compile and java untested
 294	T0968	return	COMP-6"1" adds the null byte to a redefinition too, wrong data without a word; $SET RDW and others within a program still refused; refusals untested at their place
 294	T0967	return	refuses a run for a copy passed to any program; two refusals not reached by a test
+294	T0912	return	step 1: a refusal in a row comes after earlier items were set; SQLDA rounding told as a fact although two pages differ
+294	T0911	pass	rows for a prepared FOR UPDATE, CURRENT OF in another program, SCROLL in Java

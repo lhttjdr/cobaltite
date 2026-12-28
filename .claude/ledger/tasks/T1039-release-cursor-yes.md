@@ -2,7 +2,7 @@
 id: T1039
 title: Pro*COBOL: RELEASE_CURSOR=YES needs a new PREPARE before each EXECUTE, and we ignore it
 short: Pro*COBOL：RELEASE_CURSOR=YES
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3

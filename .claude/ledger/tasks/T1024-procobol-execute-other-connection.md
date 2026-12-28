@@ -2,7 +2,7 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1024-execute-other-connection
 branch: t1024-execute-other-connection
 depends: [T0933]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 85
-actual_min: 29
+progress: 90
+actual_min: 45
 batch: 294
 ---
 
@@ -22,23 +22,23 @@ It runs at the other connection today, without a word; no page supports it, and 
 
 ## Cases
 
-Corrected after review 1. Rows PST-270 to PST-306 are in design/cases/procobol-statements.tsv of the patch; the others are in sql/cases.rs (S). G = Pro*COBOL Programmer's Guide 10.2. Run, compiled and Java alike.
+Corrected after review 1. Rows PST-280 to PST-316 are in design/cases/procobol-statements.tsv of the patch; the others are in sql/cases.rs (S). G = Pro*COBOL Programmer's Guide 10.2. Run, compiled and Java alike.
 
 **A. Another connection than the PREPARE: USQ126**, unknown, ORACLE, refuse (default) or unguaranteed `there`. Test in S: `a_prepared_statement_at_another_connection_usq126_3_6`.
 
 | Case | Expected | Row |
 | --- | --- | --- |
-| EXECUTE after :DB changed: INSERT; UPDATE, DELETE, MERGE, block, CALL | refused; at the level it runs there | PST-270, 271; S |
-| OPEN of a query | refused; at the level the rows seen there | PST-272, 273; S |
-| OPEN of a prepared INSERT or DELETE | refused; at the level executed there | PST-274, 275; S |
-| DESCRIBE | refused; at the level described there | PST-276, 277 |
-| PREPARE without AT, EXECUTE AT; cursor AT for a statement without DECLARE STATEMENT | refused | PST-278, 279 |
-| :DB changed and changed back, small letters | runs | PST-280 |
-| PREPARE again at the second | runs there | PST-281 |
-| PREPARE again at the second, :DB back | refused | PST-284 |
-| blank :DB | the default connection (E-56) | PST-282 |
-| no CONNECT at the second | ORA-01012 first | PST-283 |
-| FOR and a host table | refused | PST-285 |
+| EXECUTE after :DB changed: INSERT; UPDATE, DELETE, MERGE, block, CALL | refused; at the level it runs there | PST-280, 281; S |
+| OPEN of a query | refused; at the level the rows seen there | PST-282, 283; S |
+| OPEN of a prepared INSERT or DELETE | refused; at the level executed there | PST-284, 285; S |
+| DESCRIBE | refused; at the level described there | PST-286, 287 |
+| PREPARE without AT, EXECUTE AT; cursor AT for a statement without DECLARE STATEMENT | refused | PST-288, 289 |
+| :DB changed and changed back, small letters | runs | PST-290 |
+| PREPARE again at the second | runs there | PST-291 |
+| PREPARE again at the second, :DB back | refused | PST-294 |
+| blank :DB | the default connection (E-56) | PST-292 |
+| no CONNECT at the second | ORA-01012 first | PST-293 |
+| FOR and a host table | refused | PST-295 |
 | PREPARE with an error | ORA-01003 first | S |
 | RELEASE and CONNECT under the same name | freed, as today | S |
 | WHENEVER, contained program | refused all the same | S |
@@ -48,25 +48,28 @@ Corrected after review 1. Rows PST-270 to PST-306 are in design/cases/procobol-s
 
 | Case | Expected | Row |
 | --- | --- | --- |
-| loop with EXECUTE and COMMIT | second EXECUTE refused; at the level both rows | PST-286, 288 |
-| the loop with PREPARE after each COMMIT | runs | PST-287 |
-| ANSI14, ANSI13, ORACLE | run | PST-289 to 291; S |
-| ISO; MODE from the configuration file | refused | PST-292, 306 |
-| first EXECUTE after ROLLBACK | refused | PST-293 |
-| OPEN of a query after CLOSE and COMMIT | runs (C-6, 14-22) | PST-294; S |
-| OPEN of a prepared INSERT; DESCRIBE | refused; at the level run | PST-295 to 298 |
-| ROLLBACK TO, COMMIT AT another; COMMIT FORCE | run | PST-299; S |
-| DDL, static, EXECUTE IMMEDIATE or PREPARE | refused | PST-300; S |
-| block with COMMIT, ROLLBACK or DDL in its text | refused | PST-301; S |
-| COMMIT in a stored procedure, or text in a variable of a block | runs, not seen | PST-302; S |
-| COMMIT with ORA-02091 | refused | PST-303; S |
+| loop with EXECUTE and COMMIT | second EXECUTE refused; at the level both rows | PST-296, 298 |
+| the loop with PREPARE after each COMMIT | runs | PST-297 |
+| ANSI14, ANSI13, ORACLE | run | PST-299 to 301; S |
+| ISO; MODE from the configuration file | refused | PST-302, 316 |
+| first EXECUTE after ROLLBACK | refused | PST-303 |
+| OPEN of a query after CLOSE and COMMIT | runs (C-6, 14-22) | PST-304; S |
+| OPEN of a prepared INSERT; DESCRIBE | refused; at the level run | PST-305 to 308 |
+| ROLLBACK TO, COMMIT AT another; COMMIT FORCE | run | PST-309; S |
+| DDL, static, EXECUTE IMMEDIATE or PREPARE | refused | PST-310; S |
+| block with COMMIT, ROLLBACK or DDL in its text | refused | PST-311; S |
+| COMMIT in a stored procedure, or text in a variable of a block | runs, not seen | PST-312; S |
+| COMMIT with ORA-02091 | refused; the end of the transaction for cursors, locks and LOBs too | PST-313, 317; S |
 | REQUEST END; contained program; S1 prepared again, S2 not | refused | S |
 | COMMIT before PREPARE; EXECUTE IMMEDIATE, static; another runtime context | run | S |
 | PREPARE with an error after COMMIT | ORA-01003 | S |
 | called program with another MODE, both ways | refused if either is ANSI | S |
 | release 8.0 | runs | S |
+| COMMIT or ROLLBACK in an autonomous block, or in an autonomous subprogram of a block | runs; a COMMIT outside of that part counts | PST-318; S |
+| EXECUTE of a prepared query after COMMIT | as before the COMMIT | PST-319; S |
+| prepared block with COMMIT in its own text, executed twice | second EXECUTE refused; at the level both | PST-320; S |
 | both points | USQ126 first | S |
-| USQ122: ANSI14 runs; DDL or block between refused | | PST-304, 305; S |
+| USQ122: ANSI14 runs; DDL or block between refused | | PST-314, 315; S |
 
 RELEASE_CURSOR=YES is T1039.
 
@@ -75,8 +78,10 @@ RELEASE_CURSOR=YES is T1039.
 
 - 2026-12-29 08:39 Eight points corrected, code, tests and docs written. Nothing compiled or run with cargo; the Java runtime compiles with javac. precheck.py text finds nothing. tools/dev/precheck.sh was started by mistake on the devbox, whose step is a cargo check, and was ended by its time limit after under 2 minutes; its target is deleted. Points renumbered to USQ126 and USQ127, as T0934 has USQ124 and USQ125.
 
+- 2026-12-29 08:58 Review 2: both points and the minor ones corrected, ORA-02091 too; rows renumbered. Read only: javac, rustfmt parse and precheck.py text; the scan for autonomous parts was tried in Java with 11 texts. The join on koopa-rs-join-sql-294 waits: that tree has open conflicts.
+
 ## Time
-- 2026-12-29 08:41 → (open) docs-writer, corrections and join
+- 2026-12-29 08:41 → 08:58 docs-writer, corrections of review 2
 - 2026-12-29 08:19 → 08:39, docs-writer, code
 - 2026-12-29 08:08 → 08:16, docs-writer (with the correction of T0939 and T1028 between)
 
@@ -86,11 +91,12 @@ Patch: ~/.cobaltite/patches/batch294/t1024/t1024.patch, on 8e8f41761 with ~/.cob
 
 - USQ126 and USQ127 in Rust and Java (`Executing::not_parsed`), with one rule for what ends a transaction (`block_ends_transaction`, `Session::ended`), also for USQ122, which no longer takes ANSI14.
 - A blank host variable of AT is the default connection.
-- Affected: with MODE=ANSI or ISO a program which executes a prepared statement again after COMMIT stops there; PREPARE again, or USQ127=unguaranteed. A statement at another connection than its PREPARE stops; PREPARE there, or USQ126=unguaranteed. A prepared data definition statement with MODE=ANSI14 after COMMIT runs again (0). Guide: docs/using/input/databases.md, PREPARE, in en, zh, ja, examples PST-286 to 288.
-- To do: cargo check and tests on a pool machine (`COBALTITE_STATEMENTS=PST2 and PST30`, sql/cases.rs in interp and Java, unspecified, unspecified_sql, manual_pages); then the five pages of ~/.cobaltite/patches/batch294/t1024/pages into reference/ with README, SHA256SUMS and S3.
+- Affected: with MODE=ANSI or ISO a program which executes a prepared statement again after COMMIT stops there; PREPARE again, or USQ127=unguaranteed. A statement at another connection than its PREPARE stops; PREPARE there, or USQ126=unguaranteed. A prepared data definition statement with MODE=ANSI14 after COMMIT runs again (0). Guide: docs/using/input/databases.md, PREPARE, in en, zh, ja, examples PST-296 to 298.
+- Rows are PST-280 to PST-320: T0934 has PST-221 to PST-276 (270 to 276 too).
+- To do: cargo check and tests on a pool machine (`COBALTITE_STATEMENTS=PST2, PST3`, sql/cases.rs in interp and Java, unspecified, unspecified_sql, manual_pages); then the five pages of ~/.cobaltite/patches/batch294/t1024/pages into reference/ with README, SHA256SUMS and S3.
 - For the merge: the count of points in unspecified_sql.rs (85) and its lists conflict with T0934 and T0911: take the union.
-- The worktree also has 12 changed files which are not of this task (policy of the running program, written at 08:23:53 by another session, in interp, runtime, llvm, native, ir, java/calls.rs, refusals.rs): left as they are, not in the patch.
-- Possible defect: COMMIT which ends with ORA-02091 leaves cursors, locks and LOBs as if the transaction went on (`ended_by` in sql.rs).
+- ORA-02091 is the rollback of the transaction for cursors, locks and LOBs too (`ended_by`, PST-317).
+- An autonomous part of a block ends no transaction of the program (`autonomous_parts`, PST-318). USQ127 is never of a query, also at EXECUTE (PST-319).
 
 ## Notes for others
 

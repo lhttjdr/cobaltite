@@ -162,3 +162,8 @@ Lines for cases.md
 - The results at unguaranteed were seen with the program built before (run only); nothing else was run.
 - Affected: against main no program that ran to its end stops now. One that stopped at the READ goes on to the first use of the key, so what is between is done, also what it writes. With a side file deleted from outside, a CLOSE that wrote old changes over those of another run gives 30 and a warning. docs/using/input/README.md, "A file which one run opens twice" (en, zh, ja).
 - With a machine: check; interp mf_record_locks, sql; java mf_record_locks; runtime; cli compile relative_key, two_runs, two_runs_sequences; rules; precheck f7cdd7a45. About 30 min.
+
+## Joined on batch293 (runtime-engineer, 2026-12-29 09:00; not compiled)
+
+- Step `01-t0794.patch` in `~/.cobaltite/patches/batch294/join-files/`, all steps uncommitted in `../koopa-rs-join-files-294`; tests in `commands.txt` there.
+- Conflicts: `areas.rs` of Java (both kept), `lib.rs` of native (first the doubt of the key, then the policy of batch293). Metadata `VERSION` 40.

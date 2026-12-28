@@ -25,6 +25,7 @@ visit in crates/cobaltite-semantics/src/uses.rs skips qualifiers, so the pointer
 
 - 2026-12-29 06:44 runtime-engineer: 1449e1964; tested at the tip of the branch, precheck ok
 - 2026-12-29 06:57 runtime-engineer: point of review 2 written, uncommitted, not built: see the log of T0959
+- 2026-12-29 08:59 runtime-engineer: patch for batch 294: ~/.cobaltite/patches/batch294/t0977.patch, after t0959.patch; not built. Point 2 of review 2 is in it
 
 ## Time
 

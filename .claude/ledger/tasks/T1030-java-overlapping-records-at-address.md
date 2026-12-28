@@ -2,7 +2,7 @@
 id: T1030
 title: Java: STRING and MOVE between records which overlap at an address
 short: Java：同址重叠记录的 STRING 与 MOVE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
@@ -11,9 +11,9 @@ worktree: ../koopa-rs-t1030-java-overlap-at-address
 branch: t1030-java-overlap-at-address
 depends: [T1011]
 claims: [crates/cobaltite-java]
-progress: 15
-actual_min: 35
-updated: 2026-12-29 08:37
+progress: 75
+actual_min: 55
+updated: 2026-12-29 08:58
 batch: 294
 ---
 
@@ -45,7 +45,7 @@ What the pages settle:
 | A6 | A5 with b a REDEFINES part of x | the same | E | right | refused |
 | A7 | `MOVE FUNCTION UPPER-CASE(a(i)) TO y b`, b at i | B, B | E | right | stops "not a number" |
 | A8 | MF, BYTE-MODE-MOVE: `MOVE x TO b`; to b(1:3); to a group at b; `x(1:4) TO b(3:4)` with b=x | abababab; ababafgh; abababab; abababgh | B | right | copy: ababcdef ..., silent |
-| A9 | A8 as READ INTO b(3:6), b at the record of the file. WRITE FROM was tried backward only (same in all): the forward one is still to run | abababab | B | right | ababcdef, silent |
+| A9 | A8 as READ INTO b(3:6), b at the record of the file. WRITE FROM and RELEASE FROM can only be backward or at the same place, as the record starts at its own storage: same in all | abababab | B | right | ababcdef, silent |
 | A10 | MF, NOBYTE-MODE-MOVE, the inputs of A8 and A9, `MOVE x TO y b`, MOVE CORRESPONDING, b GLOBAL set in the containing program | stops, "starts within it, without BYTE-MODE-MOVE" | B | right | goes on, silent; GLOBAL panics (T1011) |
 | A11 | IBM: `STRING "3" a(i) a(i) INTO b`, b at the group of i=2, a "abcd" | 3bb- | S | **WRONG: 3cc-** | right |
 | A12 | A11 into the group itself, no address | 3bb- | S | **WRONG: 3cc-** | refused |
@@ -87,7 +87,7 @@ What the pages settle:
 | C4 | READ INTO, WRITE FROM and RELEASE FROM of WORKING-STORAGE records at an address, no overlap with the record | same. IBM has no ADDRESS OF in the FILE SECTION (refused), so no overlap there |
 | C5 | ADD, COMPUTE, MULTIPLY with b at an operand | same. DIVIDE with REMAINDER is CALLS-497 (T1011) |
 | C6 | SORT of a table at an address | run sorts; Java refuses table SORT altogether |
-| C7 | GC: all rows | to be measured with cobc later; zoned items are already refused there (`ZONED_OVERLAP`) |
+| C7 | GC: all rows | measured, see the log; zoned items are already refused there (`ZONED_OVERLAP`) |
 
 Common part of cases.md: implicit MOVEs are A9, A10 and C4; GLOBAL with SET ADDRESS is A10; no message page, routine interface, exit status or RETURN-CODE is touched: does not apply.
 
@@ -108,14 +108,22 @@ Decisions asked:
 - 2026-12-29 08:05 Interrupted for the returns of T0883 and T1011. Worktree made on the older patches, nothing of its own in it: to be put on the T1011 tree on batch293. First comparison of run and old Java (scratch T1030/a/m.py, first.txt; GC still to run, its name is GC), with b at the address of a part of x. Other results in Java, IBM and MF: STRING whose later items or delimiter are in the target, and STRING with the pointer in the target; `MOVE x TO b y` and `MOVE b TO x y` (the source is taken again after the first target); MOVE of a function to several; MOVE of a number to an edited item at its own address, then DISPLAY of the source, which Java stops at. MF: each MOVE forward, also of groups, parts and justified items, where run stops. Same: MOVE back, UNSTRING, INSPECT, INITIALIZE as far as tried.
 - 2026-12-29 08:36 Case table written from three matrices (scratch `/home/demo/.cobaltite/scratch-moved/T1030/a`: m.py, m2.py, m3.py with compiled, m4.py; results first.txt to ninth.txt), all with the old binary. No code. Stopped for the review of the table.
 - 2026-12-29 08:38 Table accepted. Part B: values of run now, places easy to find for T1045 (the point). A11 to A13 are T1046: subscripts of STRING and UNSTRING stay as they are. C2 is done here.
+- 2026-12-29 08:58 Code, cases, tests and docs written, as a patch; no cargo, so not compiled and no test run. Checked: rustfmt parses, javac takes Cobol.java, all 43 cases (CALLS-560 to 602) give the expected result with `run` of the old binary.
+  - GnuCOBOL (cobc 3.2): as run in the rows tried, but for a plain sender (no subscript, no reference modification) of a MOVE to several items, which cobc reads again for each: `MOVE x TO b y` gives y `ababcdef`, run and compiled `abcdefgh`. Java keeps reading again for GC (`is_taken`); CALLS-603 to 605, state defect, with a line in three_ways/differences.tsv.
+  - Also silent in the old Java: MOVE SPACES (or 0) before STRING (or INSPECT TALLYING) was left out where a pointer puts the source into the target (`take_clearing`; CALLS-595, 596).
+  - Still refused: a floating-point number in a MOVE to several items which can change it; for MF a part of a group of variable length to what can overlap it.
+  - Places for T1045: `can_touch`, `is_taken`, `within` in `sent.rs`, `string_by_items` in `strings.rs`.
+  - To see on the machine: does it compile; CALLS-560 to 605, NUM-049; whether three_ways/not_yet.tsv lines 56 ("which can overlap") and 58 ("MOVE to several items") still have a program, by the full run.
 
 ## Time
 
 - 2026-12-29 07:45 → 07:50 java-engineer (rows not written yet)
 - 2026-12-29 08:06 → 08:37 java-engineer (4 of these minutes were T1011)
-- 2026-12-29 08:38 → (open) java-engineer
+- 2026-12-29 08:38 → 08:58 java-engineer
 
 ## Result
+
+Patch `/home/demo/.cobaltite/patches/batch294/t1030-on-t1011.patch`, on the T1011 tree d169f34cd; gives tree e9bb3c760 (verified). Waits for a machine.
 
 ## Notes for others
 

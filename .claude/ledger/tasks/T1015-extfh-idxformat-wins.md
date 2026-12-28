@@ -2,7 +2,7 @@
 id: T1015
 title: Server Express 4.0: IDXFORMAT in extfh.cfg wins over the directive
 short: extfh.cfg 的 IDXFORMAT 优先于指令
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1015-extfh-idxformat
 branch: t1015-extfh-idxformat
 depends: [T0695]
 claims: [crates/cobaltite-runtime]
-progress: 85
+progress: 95
 batch: 294
 ---
 
@@ -60,3 +60,9 @@ Your other questions
 - Start refusals: nothing runs before them in run; compiled has the same check, and the cases expect no output. The message gives the reason but not the remedy: add "take IDXFORMAT out of the file, or set it to 0 or 8" (KEYCHECK likewise). The guide has old, new and remedy in three languages, with cases behind them.
 - NOKEYCHECK after UFI048: consistent in code, guide and evidence; no UFI048 left in crates, apps, docs or design. rhcdir3z of Net Express 5.1 says "without any checks".
 - Java: told in the guide, execution.md and the compatibility README, in all three languages.
+
+## Joined on batch293 (runtime-engineer, 2026-12-29 09:00; not compiled)
+
+- Step `03-t1015.patch` in `~/.cobaltite/patches/batch294/join-files/`, all steps uncommitted in `../koopa-rs-join-files-294`; tests in `commands.txt` there.
+- Review 1: point 1 (`java read`), point 2 (`differs(case, &made, &java)`), point 3 (UFI051, rows IXF-156, 159, 160) and the remarks (remedy in the messages; Net Express is ours) are done.
+- Not examined: `RETRYLOCK` of extfh.cfg against the directive.

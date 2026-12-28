@@ -173,3 +173,7 @@ T0911 third look: RETURN, for point 2 only. By reading; nothing compiled or run,
 ### PM decision, 2026-12-29 (after the third look)
 
 Nothing is fetched ahead for a FOR UPDATE cursor or one that CURRENT OF names: PREFETCH only saves round trips (14-26), and a row given after the transaction ended contradicts 3-16. The database then answers each FETCH itself, whatever ended the transaction. The guide says that an error of such a cursor comes at the FETCH of its row.
+
+## Review 4
+
+Pass by reading, subject to compile, Oracle and m8.py; points 6 to 8 (rows and tests) in `tasks/T0912-procobol-host-values.md`, last review.

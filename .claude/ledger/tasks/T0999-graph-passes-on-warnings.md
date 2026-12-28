@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0999-graph-warnings
 branch: t0999-graph-warnings
 depends: [T0996]
 claims: [crates/cobaltite-graph/src/lib.rs (Unit, Warning), crates/cobaltite-backend/src/{lib,parser,session}.rs, crates/cobaltite-parser/src/parser.rs (Message), apps/cobaltite-cli/src/{analyze,main}.rs, apps/cobaltite-cli/tests/graph_warnings.rs, docs/ai/graph-export/units.md, docs/ai/graph-export (format 22), apps/cobaltite-cli/tests/graph.rs (format), design/graph-and-dataflow.md, design/cases/graph-and-dataflow.tsv]
-progress: 75
+progress: 85
 batch: 294
 ---
 
@@ -48,15 +48,19 @@ Scope since 06:56: reading and preprocessing only (refused options: T0959). All 
 
 - Decisions of the PM: the programs before the place stay, with `incomplete: true`; FORMAT 22 once for T0879, T0959, T0999. Written (UnitState::keep_from in analyze.rs), not built, not tested; the patch copy is current. Order of the machine: T0976 (3), T0996 (11), T0999 (16). Also run `cargo test -p cobaltite-cli --bin cobaltite analyze`.
 
+- Review 1 answered: `cut: true` on the Program and `cut` in the unit (`cut_programs` in cobaltite-graph, `Source::is_broken`): the last program read and the last one in it, without END PROGRAM. `keep_from` takes out a cut program which the base has whole and keeps that of the base. FORMAT 23. New rows GRF-074 to 078, 4 new tests in graph_warnings.rs (11). Not built, not tested.
+- Patch for the join: ~/.cobaltite/patches/batch294/t0999.patch, on koopa-rs-join-graph-294 as it was at 08:57 (6392beb6e with its staged changes); `git apply --check` passes there.
+
 ## Time
 
 - 2026-12-29 06:56 to 07:07, 11 min; waits for a machine
 - 2026-12-29 07:06 to 07:09, decisions of the PM
+- 2026-12-29 08:48 to 08:58, review 1
 
 ## Result
 
 ## Notes for others
-- FORMAT is 22 here too. At the merge with T0879: the section "A graph written by an older version" of docs/ai/graph-export/README.md (en, zh, ja) is at the same place with the same heading, keep the rows of both; the comment and the list of old_base_format_is_refused in tests/graph.rs too. T0959 has 22 without rows in that table.
+- FORMAT is 23 now, with the patch for the join. Before: At the merge with T0879: the section "A graph written by an older version" of docs/ai/graph-export/README.md (en, zh, ja) is at the same place with the same heading, keep the rows of both; the comment and the list of old_base_format_is_refused in tests/graph.rs too. T0959 has 22 without rows in that table.
 - T0959 changes crates/cobaltite-graph/src/lib.rs too, at another place (program()).
 - 2026-12-29 06:56 pm: refused options are done in T0959 (refused_options of each Program in the manifest, uncommitted). T0999 does the warnings of reading and preprocessing only, and follows that form.
 

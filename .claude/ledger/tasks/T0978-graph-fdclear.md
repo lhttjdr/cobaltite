@@ -25,6 +25,7 @@ With FDCLEAR (HRCDRHCDIR35), also when DIALECT"ENTCOBOL" sets it, WRITE clears t
 
 - 2026-12-29 06:44 runtime-engineer: 38ecfff2d; tested at the tip of the branch, precheck ok
 - 2026-12-29 06:57 runtime-engineer: point of review 2 written, uncommitted, not built: see the log of T0959
+- 2026-12-29 08:59 runtime-engineer: patch for batch 294: ~/.cobaltite/patches/batch294/t0978.patch, after t0977.patch; not built. Points 3, 6 and 7 of review 2 are in it
 
 ## Time
 

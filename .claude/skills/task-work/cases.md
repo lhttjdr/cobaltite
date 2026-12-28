@@ -157,6 +157,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A refusal for one item of a row: also with an item before it, and in the second row of a host table.
 - The formats of the session can change by a comment before ALTER SESSION, EXECUTE IMMEDIATE or a database procedure.
 - A COMMIT that fails (deferred constraint, ORA-02091) has ended the transaction too.
 - A COMMIT in a PL/SQL text: also in an autonomous block or subprogram, which does not end the caller's transaction.
