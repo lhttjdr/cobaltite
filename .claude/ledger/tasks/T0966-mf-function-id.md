@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: planned
+state: review
 priority: high
 size: S
 estimate_h: 8

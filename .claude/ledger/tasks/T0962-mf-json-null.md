@@ -2,7 +2,7 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -96,3 +96,7 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 ## Result
 
 ## Notes for others
+
+### PM decision, 2026-12-29
+
+The four proposals are accepted, unless the review finds a page: 1. JSON-STATUS after an indicated null is a point only where the program reads JSON-STATUS or has WITH DETAIL. 2. No value in the text for an indicated item, or a short array: a point, `unguaranteed` sets the "not null" value. 3. One indicator for two items at PARSE, SUPPRESS with INDICATING, two constants for one item: refused at every level. 4. `(ALL)` without NAME ... OMITTED: refused at every level. The second INDICATING or CONVERTING NULL that is lost without a word, IBM too, is corrected here.
