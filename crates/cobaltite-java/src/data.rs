@@ -63,6 +63,8 @@ pub(crate) struct Fields {
     /// program with the file, the file, the key and the length.
     pub keys: HashMap<(usize, FileId, usize, usize), ItemId>,
     pub file_records: Vec<Option<ItemId>>,
+    /// The field of each file of this program; `files` has what its statements write, which is a method for an EXTERNAL one.
+    pub file_fields: Vec<String>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
     /// The field with the order of PROGRAM COLLATING SEQUENCE, a `Cobol.Order`.

@@ -148,7 +148,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - The policy of the project travels in `ParserSettings::unspecified`, and `cobaltite_project::rules_of` puts it into the rules, so the command line, the language server and the desktop application read it alike.
 - `Config::parse` and `Project::new` refuse a policy with a mistake; the message of an `[[override]]` names its place and its files.
 - A code, prefix, name, class or level that is not one is a mistake of `cobaltite.toml`: exit code 2, as for `[lint]`.
-- A point found while running takes the policy of the source file of the statement that reaches it.
+- A point found while running takes the policy of the source file of the statement that reaches it, also in a called or nested program, a method or a declarative, and for an `EXTERNAL` file of several programs.
+- A statement from a copybook takes the policy of the program that copies it: of an `[[override]]` for a copybook only `encoding` counts.
+- What has no statement, the run-time configuration file and the command line of the run, takes the policy of the first program.
 - `compile` and `java` resolve the policy when they translate, and record it in the result. Another policy needs another compilation.
 
 ## Codes

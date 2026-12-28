@@ -23,10 +23,12 @@ use crate::syntax::{body, unsupported, Result};
 use crate::texts::{quoted, Text};
 use crate::{comments, Translator};
 
-/// The field with what is decided at the points of files whose name starts a process.
-const PIPES: &str = "POINTS_OF_PIPES";
-/// The one with what is decided at the points of locks for records.
-const LOCKS: &str = "POINTS_OF_LOCKS";
+/// The field with what the policy of the program decides at the points of its files.
+const POINTS: &str = "POINTS_OF_FILES";
+/// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
+const POINTS_OF_OBJECTS: [&str; 14] = [
+    "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
+];
 /// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
@@ -67,10 +69,10 @@ impl Translator<'_> {
             Locks::Automatic => "AUTOMATIC",
             Locks::Unknown => "UNKNOWN",
         };
-        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {}, {}, {LOCKS})", l.is_multiple, l.on_write, l.detects, l.retries)
+        format!(".locksRecords(CobolFile.Locks.{by}, {}, {}, {}, {})", l.is_multiple, l.on_write, l.detects, l.retries)
     }
 
-    /// How a file is shared, with what is decided at UFI025 where SHARING can lead to it.
+    /// How a file is shared.
     fn shares(&self, how: Option<Shares>) -> String {
         let how = match how {
             None => "NONE",
@@ -78,8 +80,8 @@ impl Translator<'_> {
             Some(Shares::Records) => "RECORDS",
             Some(Shares::LockMode) => "LOCK_MODE",
             Some(Shares::NoOther) => "NO_OTHER",
-            Some(Shares::ReadOnly) => return format!("CobolFile.Shares.READ_ONLY, {}", self.decided_point("UFI025")),
-            Some(Shares::AllOther) => return format!("CobolFile.Shares.ALL_OTHER, {}", self.decided_point("UFI025")),
+            Some(Shares::ReadOnly) => "READ_ONLY",
+            Some(Shares::AllOther) => "ALL_OTHER",
         };
         format!("CobolFile.Shares.{how}")
     }
@@ -193,16 +195,22 @@ impl Translator<'_> {
     /// The fields for the files, and which record each has.
     pub fn find_files(&mut self, used: &HashSet<ItemId>) {
         self.fields.files.clear();
+        self.fields.file_fields.clear();
         self.fields.file_records.clear();
         for (f, file) in self.program.files.iter().zip(&self.ir.files) {
             if let Some((up, there)) = file.outer {
                 let (files, records) = &self.outer_files[up - 1];
                 self.fields.files.push(files[there].clone());
+                self.fields.file_fields.push(String::new());
                 self.fields.file_records.push(records[there]);
                 continue;
             }
             let name = self.fields.top.add_item(&file.name);
-            self.fields.files.push(name);
+            self.fields.file_fields.push(name.clone());
+            // An EXTERNAL file is one object for all programs: each statement asks for it with the points of its program.
+            let is_shared = cobaltite_ir::externals::external_name(file).is_some() && !file.is_for_sort;
+            let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(&file.name, false)) } else { name };
+            self.fields.files.push(used_as);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
             // SAME RECORD AREA: what is read is also in the records of the other files, which may be the only ones that are named.
             let at = (&file.record.area, file.record.address);
@@ -213,7 +221,7 @@ impl Translator<'_> {
     }
 
     /// [MF] Whether the name of the file, or what an environment variable maps it to, can start a process on UNIX
-    /// (BKFHFHNAMES012), so that the program needs what is decided at the points of it ([`PIPES`]).
+    /// (BKFHFHNAMES012), so that the program needs what is decided at the points of it.
     fn can_be_pipe(file: &cobaltite_ir::File) -> bool {
         use cobaltite_runtime::files::{Mapping, MappingVersion as V};
         let on_unix = matches!(file.mapping, Mapping::MicroFocus { windows: Some(false), version, .. } if !matches!(version, V::ObjectCobol | V::Older));
@@ -231,26 +239,43 @@ impl Translator<'_> {
         format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
     }
 
-    /// The constant which has, for each of the points of pipes, its code, whether it is accepted, and the text, as the
-    /// policy of the program decides them when it is translated.
-    fn declare_points_of_pipes(&self, out: &mut Vec<String>) {
-        if self.ir.files.iter().any(|f| f.outer.is_none() && Self::can_be_pipe(f)) {
-            let about = "What is decided where no manual tells what a file does whose name starts a process.";
-            self.declare_points(PIPES, about, &["UFI019", "UFI020", "UFI021", "UFI022"], out);
+    /// The points which a statement of this program can reach at a file, in the order of their codes.
+    fn points_of(&self, id: FileId) -> Vec<&'static str> {
+        let file = &self.ir.files[id];
+        if file.is_for_sort {
+            return Vec::new();
         }
+        // The object of an EXTERNAL file asks by the dialect and the clauses of the program which made it, which can be another
+        // one, also one which is translated by itself.
+        if cobaltite_ir::externals::external_name(file).is_some() {
+            return POINTS_OF_OBJECTS.to_vec();
+        }
+        let mut codes = Vec::new();
+        if Self::can_be_pipe(file) {
+            codes.extend(["UFI019", "UFI020", "UFI021", "UFI022"]);
+        }
+        // The other file which has the path can be of another program, whose description asks for them.
+        if matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
+            codes.extend(["UFI024", "UFI025"]);
+        }
+        codes.extend(self.points_of_keys(id));
+        if self.can_lock(id) {
+            codes.extend(["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"]);
+        }
+        codes.sort_unstable();
+        codes
     }
 
-    /// The same for the points of locks for records.
-    fn declare_points_of_locks(&self, out: &mut Vec<String>) {
-        if (0..self.ir.files.len()).any(|id| self.ir.files[id].outer.is_none() && self.can_lock(id)) {
-            let about = "What is decided where no manual tells whether a record is locked, or what a READ of a locked one does.";
-            self.declare_points(LOCKS, about, &["UFI025", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037"], out);
+    /// The constant with those of all its files: for each its code, whether it is accepted, and the text, as the policy
+    /// of the program decides them when it is translated.
+    fn declare_points(&self, out: &mut Vec<String>) {
+        let own = (0..self.ir.files.len()).filter(|&id| self.ir.files[id].outer.is_none());
+        let codes: std::collections::BTreeSet<&str> = own.flat_map(|id| self.points_of(id)).collect();
+        if codes.is_empty() {
+            return;
         }
-    }
-
-    fn declare_points(&self, field: &str, about: &str, codes: &[&str], out: &mut Vec<String>) {
-        out.push(format!("    /** {about} */"));
-        out.push(format!("    private final String[][] {field} = {{"));
+        out.push("    /** What is decided where no manual tells what a statement on a file does. */".into());
+        out.push(format!("    private final String[][] {POINTS} = {{"));
         out.extend(codes.iter().map(|code| format!("        {{{}}},", self.decided_point(code))));
         out.push("    };".into());
     }
@@ -264,8 +289,7 @@ impl Translator<'_> {
             out.push("    /** [MF] HOSTFD: UFI040, for bytes of the record area which nothing has filled since OPEN. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_AFTER_OPEN, self.decided_point("UFI040")));
         }
-        self.declare_points_of_pipes(out);
-        self.declare_points_of_locks(out);
+        self.declare_points(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
         for (id, file) in self.ir.files.iter().enumerate().filter(|(_, f)| f.outer.is_none()) {
             // Its characters in the encoding of the source: `translate` refused bytes which are none. One
@@ -312,7 +336,7 @@ impl Translator<'_> {
                 about.extend(self.comments.beside(n));
             }
             comments::javadoc(&about, "    ", out);
-            let (field, name, size) = (&self.fields.files[id], &file.name, file.record.size);
+            let (field, name, size) = (&self.fields.file_fields[id], &file.name, file.record.size);
             if file.is_for_sort {
                 let lengths = match file.smallest {
                     _ if self.ir.rules.sorts_whole_area => ".asGnuCobol()".into(),
@@ -385,7 +409,8 @@ impl Translator<'_> {
                 "{class}.{kind}(\"{name}\", {}, {sizes}){more}{gnucobol}{lengths}{whole}{text}{pages}{directories}{optional}{modes}{allocated}{names}{status}",
                 assigned,
             );
-            let made = if Self::can_be_pipe(file) { format!("{made}.pipes({PIPES})") } else { made };
+            let points = if self.points_of(id).is_empty() { String::new() } else { format!(".decidedBy({POINTS})") };
+            let made = made + &points;
             // [MF] What an OPEN does while another file of the run unit has the path open (`one_path` of cobaltite-runtime).
             let made = match file.mapping {
                 Mapping::MicroFocus { version, .. } => {
@@ -395,7 +420,7 @@ impl Translator<'_> {
                         shares.push_str(&self.locks_records(id));
                         shares.push_str(Self::writes_through(file));
                     }
-                    let point = if version.looks_at_one_path() { String::new() } else { format!(".onOnePath({})", self.decided_point("UFI024")) };
+                    let point = if version.looks_at_one_path() { String::new() } else { ".untoldOnOnePath()".to_string() };
                     format!("{made}{shares}{point}")
                 }
                 _ => made,
@@ -409,6 +434,11 @@ impl Translator<'_> {
                 None => made,
             };
             out.push(format!("    private final {class} {field} = {made};"));
+            let used_as = &self.fields.files[id];
+            if used_as != field {
+                out.push("    /** The same for a statement of this program, which decides its points. */".into());
+                out.push(format!("    private {class} {used_as} {{\n        return {field}{points};\n    }}"));
+            }
         }
     }
 
@@ -1008,5 +1038,16 @@ impl Translator<'_> {
                 to.name
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// A program with an EXTERNAL file decides all that its object can ask for: a code which is asked and not here would end the run.
+    #[test]
+    fn points_of_objects_are_those_which_the_runtime_asks_for() {
+        let sources = [include_str!("CobolFile.java"), include_str!("KeyedFile.java")].concat();
+        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"UFI").map(|(at, _)| &sources[at + 1..at + 7]).collect();
+        assert_eq!(asked.into_iter().collect::<Vec<_>>(), super::POINTS_OF_OBJECTS);
     }
 }

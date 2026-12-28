@@ -79,12 +79,13 @@ impl Reading {
     }
 }
 
-/// Tells on standard error, once, that COBALTITE_ENCODING is not the encoding of a file of a project, which its
-/// `cobaltite.toml` gives (cobaltite_project::Project::environment_disagrees): the file is read in that.
+/// Tells that COBALTITE_ENCODING is not the encoding of a file of a project, which its `cobaltite.toml` gives
+/// (cobaltite_project::Project::environment_disagrees): the file is read in that. On standard error only for the
+/// first such file, as a project may have thousands; [`settings_diagnostics`] has each.
 pub fn tell_encoding(project: &Project, file: &Path) {
     static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if let Some(text) = project.environment_disagrees(file) {
-        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        if keep_setting(ids::ENCODING_ENVIRONMENT, &text) && !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
             eprintln!("warning: {text} (told once, for the first such file)");
         }
     }
@@ -95,11 +96,19 @@ static TOLD: std::sync::Mutex<Vec<(&'static str, String)>> = std::sync::Mutex::n
 
 /// Tells something of the settings on standard error, once, and keeps it for [`settings_diagnostics`].
 pub fn tell_setting(id: &'static str, text: &str) {
-    let mut told = TOLD.lock().unwrap_or_else(|e| e.into_inner());
-    if !told.iter().any(|(_, t)| t == text) {
+    if keep_setting(id, text) {
         eprintln!("warning: {text}");
+    }
+}
+
+/// Keeps it for [`settings_diagnostics`]; false where it was kept before.
+fn keep_setting(id: &'static str, text: &str) -> bool {
+    let mut told = TOLD.lock().unwrap_or_else(|e| e.into_inner());
+    let new = !told.iter().any(|(_, t)| t == text);
+    if new {
         told.push((id, text.to_string()));
     }
+    new
 }
 
 /// What was told of the settings, as diagnostics without a place: it is of no file.

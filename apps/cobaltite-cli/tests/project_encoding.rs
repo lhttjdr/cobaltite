@@ -186,6 +186,34 @@ fn cobaltite_encoding_and_the_encoding_of_the_project() {
     let told: Vec<&str> = errors.lines().filter(|l| l.starts_with("warning:") && l.contains("not in EUC-JP of COBALTITE_ENCODING")).collect();
     assert_eq!(told.len(), 1, "{errors}");
     assert!(told[0].contains("is read in Shift_JIS, the encoding which"), "{errors}");
+    // The documents have it for each file, in the order of their names, whichever was read first (docs/using/json.md).
+    let texts = |d: &Value| -> Vec<String> {
+        let told = d["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.encoding.environment-disagrees");
+        told.map(|d| {
+            assert!(d["position"].is_null() && d["severity"] == "warning" && d["kind"] == "uncertain", "{d}");
+            d["text"].as_str().unwrap().to_string()
+        })
+        .collect()
+    };
+    let is_of = |text: &str, name: &str| text.contains(&format!("{name} is read in Shift_JIS, the encoding which")) && text.ends_with("not in EUC-JP of COBALTITE_ENCODING");
+    for args in [&check[..], &["lint", "--json", "--project", ".", "P.cbl", "Q.cbl"]] {
+        let (d, errors) = json(args, Some("EUC-JP"));
+        let told = texts(&d);
+        assert!(told.len() == 2 && is_of(&told[0], "P.cbl") && is_of(&told[1], "Q.cbl"), "{args:?} {told:?}");
+        assert_eq!(errors.matches("COBALTITE_ENCODING").count(), 1, "{errors}");
+    }
+    let suite = "       identification division.\n       program-id. S.\n       procedure division.\n           goback.\n       entry \"MFUT_One\".\n           goback returning 0.\n";
+    std::fs::write(f.0.join("S.cbl"), suite).unwrap();
+    std::fs::write(f.0.join("cobaltite.toml"), "[source]\nformat = \"fixed\"\ndialect = \"mf\"\nencoding = \"Shift_JIS\"\n").unwrap();
+    for (args, name) in [
+        (&["run", "--json", "--project", ".", "P.cbl"][..], "P.cbl"),
+        (&["test", "--json", "--project", ".", "-report:noprintfile", "S.cbl"], "S.cbl"),
+    ] {
+        let (d, errors) = json(args, Some("EUC-JP"));
+        let told = texts(&d);
+        assert!(told.len() == 1 && is_of(&told[0], name), "{args:?} {told:?} {errors}");
+        assert_eq!(errors.matches("COBALTITE_ENCODING").count(), 1, "{errors}");
+    }
     // The same encoding by another label is not told, nor is one where the cobaltite.toml gives none.
     let (_, errors) = json(&check, Some("sjis"));
     assert!(!errors.contains("COBALTITE_ENCODING"), "{errors}");

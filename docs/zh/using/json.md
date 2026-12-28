@@ -46,7 +46,7 @@
 - `for`：只在有 `--for` 时出现，见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)。
 - `summary`：各严重程度的诊断各有几条。
 - `exit`：退出码，也就是进程的退出码。
-- 文档写在一行里，标准输出上没有别的内容。标准错误上只有关于设置的警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`，文档里也有），以及还没有文档就结束时的原因（退出码 2 和 3）。
+- 文档写在一行里，标准输出上没有别的内容。标准错误上只有关于设置的警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`、`check.encoding.environment-disagrees`，文档里也有；最后一种在标准错误上只报第一个文件，文档里每个文件都有），以及还没有文档就结束时的原因（退出码 2 和 3）。
 
 ## 诊断
 
@@ -108,6 +108,7 @@
 | `check.dialect.storage-unchecked` | 该方言版本下其存储规则未经核实是否成立；check 仍按这些规则继续 |
 | `check.dialect.patch-unlisted` | 未列出的方言补丁，按它之前的发行版处理（[规则文件](rule-files.md#未列出的补丁)）；不属于任何文件 |
 | `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
+| `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` 与 `cobaltite.toml` 给文件指定的编码不同；文件按 `cobaltite.toml` 的编码读取。每个这样的文件一条，文件名在文本里 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |
 | `check.names.ambiguous` | 有多个定义的名字 |

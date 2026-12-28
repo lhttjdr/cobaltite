@@ -18,7 +18,7 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use cobaltite_rules::unspecified::{registry, Policy};
+use cobaltite_rules::unspecified::Policy;
 
 use crate::files::OpenMode;
 
@@ -88,7 +88,7 @@ impl Pipe {
 
 /// The value at a point, with its warning, or why it is refused at `place`.
 fn decide(code: &str, policy: &Policy, place: &str) -> Result<&'static str, String> {
-    registry().decide(code, policy).noted().map_err(|r| r.with(place))
+    crate::running::decide(code, policy).noted().map_err(|r| r.with(place))
 }
 
 #[cfg(unix)]

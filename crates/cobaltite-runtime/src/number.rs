@@ -16,25 +16,18 @@ thread_local! {
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
     static BEYOND_PICTURE_IS_POINT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-    static UNSPECIFIED: std::cell::RefCell<cobaltite_rules::unspecified::Policy> = std::cell::RefCell::new(cobaltite_rules::unspecified::Policy::default());
-}
-
-/// The policy of behaviour no manual settles of the run unit, before it starts: that of its first program, which
-/// [`Fault::Unpacked`] asks (docs/unspecified-behaviour.md).
-pub fn set_unspecified(policy: &cobaltite_rules::unspecified::Policy) {
-    UNSPECIFIED.with(|p| *p.borrow_mut() = policy.clone());
 }
 
 /// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
-/// byte other than 0Ch and 0Dh, `byte`, of which the pages tell nothing (UDI016, decided with the policy of the run).
+/// byte other than 0Ch and 0Dh, `byte`, of which the pages tell nothing (UDI016, decided with the policy of the running program).
 pub fn unpacked_text(byte: u8) -> String {
-    use cobaltite_rules::unspecified::{registry, Decision};
+    use cobaltite_rules::unspecified::{Decision, Policy};
     let place = format!(
         "not supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"{byte:02X}\", neither a \
          digit, 00h to 09h, nor its sign, 0Ch or 0Dh, as no manual tells what such an item holds (zms1742952256573, \
          ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462)"
     );
-    match UNSPECIFIED.with(|p| registry().decide("UDI016", &p.borrow())) {
+    match crate::running::decide("UDI016", &Policy::default()) {
         Decision::Refuse(r) => r.with(&place),
         // UDI016 has no value, so no level accepts it: a value recorded for it later needs its reading here first.
         Decision::Accept { value, .. } => format!("internal error: UDI016 accepts {value}, which is not done here; {place}"),
@@ -42,10 +35,10 @@ pub fn unpacked_text(byte: u8) -> String {
 }
 
 /// [MF] A binary item has the value `value`, with more digits than the `digits` of its picture, where its characters are
-/// asked for (UAR013): decided with the policy of the run, `Err` with the refusal.
+/// asked for (UAR013): decided with the policy of the running program, `Err` with the refusal.
 fn beyond_picture(value: u128, digits: u32) -> Result<(), Fault> {
-    use cobaltite_rules::unspecified::registry;
-    match UNSPECIFIED.with(|p| registry().decide("UAR013", &p.borrow()).noted()) {
+    use cobaltite_rules::unspecified::Policy;
+    match crate::running::decide("UAR013", &Policy::default()).noted() {
         Ok(_last_digits) => Ok(()),
         Err(_) => Err(Fault::BeyondPicture { value, digits }),
     }
@@ -53,12 +46,12 @@ fn beyond_picture(value: u128, digits: u32) -> Result<(), Fault> {
 
 /// What [`Fault::BeyondPicture`] says; the Java translation throws the same text.
 pub fn beyond_picture_text(value: u128, digits: u32) -> String {
-    use cobaltite_rules::unspecified::{registry, Decision};
+    use cobaltite_rules::unspecified::{Decision, Policy};
     let place = format!(
         "not supported: moving a binary item with the value {value} to characters, or comparing it with them, as its picture or \
          its type has {digits} digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C)"
     );
-    match UNSPECIFIED.with(|p| registry().decide("UAR013", &p.borrow())) {
+    match crate::running::decide("UAR013", &Policy::default()) {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { .. } => unreachable!("UAR013 is accepted, so nothing is refused"),
     }

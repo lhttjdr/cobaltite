@@ -84,7 +84,7 @@ A code that is not in the registry is a defect of Cobaltite. It is refused with 
 | Analysis and lowering | `cobaltite-semantics`, `cobaltite-ir`; run rules by `Rules::for_programs` | nothing is executed or translated |
 | Running | `cobaltite-interp`, `-runtime`, `-description`, `-native`, `CobolSql.java` | the run ends at the statement |
 
-As early as possible is better: before the run nothing has happened yet. A point is decided while running only if it depends on data.
+As early as possible is better: before the run nothing has happened yet. A point is decided while running only if it depends on data; its policy is then that of the file of the statement, see [the policy at run time](policy-at-run-time.md).
 
 ### A run rule without a value
 
@@ -132,6 +132,5 @@ As early as possible is better: before the run nothing has happened yet. A point
 
 - The run rules that a dialect has with evidence `open` or `assumed` are used without asking, though no manual settles them; the byte order of Micro Focus (URR035) is one. Refusing them would refuse nearly every program of that dialect.
 - URR035 and UMQ001 are registered and asked for nowhere.
-- A point reached while running takes the policy of the first program of the run at most places (CALL, class library, OpenTP1, messages of the runtime), and that of its own program only for files and SQL.
 - `test --java` and `test --compiled` do not list accepted points in their JSON.
 - UCA001 accepted: the program is not compiled (`argument` in `crates/cobaltite-llvm/src/emit.rs`). Its message gives as the reason that a compiled program cannot give the warning, but `exit` in `crates/cobaltite-native/src/described.rs` tells the notices of accepted points; what is missing is that `argument` takes the decision over.

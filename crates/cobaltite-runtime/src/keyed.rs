@@ -765,10 +765,9 @@ impl KeyedFile {
     /// configuration read by a later level stay plain refusals: what is missing there is which product, or which
     /// configuration, the run has, which the user can tell.
     pub fn refused_open(&self, name: &str) -> Option<String> {
-        let registry = cobaltite_rules::unspecified::registry();
         match self.unchecked.filter(|_| self.keys_differ)? {
-            Unchecked::Directive => Some(unsettled(registry.decide("URR055", &self.policy), unchecked_keys_text(name))),
-            Unchecked::Cobol32 => Some(unsettled(registry.decide("URR054", &self.policy), unchecked_keys_of_cobol_32_text(name, false))),
+            Unchecked::Directive => Some(unsettled(crate::running::decide("URR055", &self.policy), unchecked_keys_text(name))),
+            Unchecked::Cobol32 => Some(unsettled(crate::running::decide("URR054", &self.policy), unchecked_keys_of_cobol_32_text(name, false))),
             Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
             Unchecked::NotRead(level_10) => Some(unchecked_keys_not_read_text(name, level_10)),
         }
@@ -2055,7 +2054,7 @@ impl KeyedFile {
             return Ok(LockSeen::Nobody);
         }
         if let Some(store) = &open.store {
-            match store.locks.borrow_mut().is_locked(key, open.id, &self.policy) {
+            match crate::running::with_policy(&self.policy, |p| store.locks.borrow_mut().is_locked(key, open.id, p)) {
                 Ok(true) => return Ok(LockSeen::File),
                 Err(r) => return Ok(LockSeen::Unknown(r, false)),
                 Ok(false) => {}
@@ -2073,7 +2072,7 @@ impl KeyedFile {
             }
         };
         let Some(number) = number else { return Ok(LockSeen::Nobody) };
-        Ok(match held.locked_by_runs(number, &self.policy) {
+        Ok(match crate::running::with_policy(&self.policy, |p| held.locked_by_runs(number, p)) {
             Ok(LockedBy::Nobody | LockedBy::File) => LockSeen::Nobody,
             Ok(LockedBy::Run) => LockSeen::Run,
             Ok(LockedBy::Unknown(r, _)) => LockSeen::Unknown(r, true),
@@ -2343,7 +2342,7 @@ impl KeyedFile {
         // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03). Its value is the first one.
         let was_before_first = matches!(state, State::Opened { ended: true } | State::Ended(Direction::Previous));
         if was_before_first && direction == Direction::Next && !self.rules.has_gnucobol_statuses {
-            if let Err(r) = cobaltite_rules::unspecified::registry().decide("UFI038", &self.policy).noted() {
+            if let Err(r) = crate::running::decide("UFI038", &self.policy).noted() {
                 open.stopped = Some(Stopped::First(r));
                 return (AT_END, 0, None);
             }
@@ -2536,10 +2535,9 @@ impl KeyedFile {
                 return Ok(key);
             }
             // Another file which has the records too deleted it after the READ. The value of UFI030 is that nothing is done, as cobc 3.2 has it.
-            let registry = cobaltite_rules::unspecified::registry();
             let (decided, status) = match self.keeps_room() {
-                true => (registry.decide("UFI030", &self.policy), OK),
-                false => (registry.decide("UFI028", &self.policy), NOT_FOUND),
+                true => (crate::running::decide("UFI030", &self.policy), OK),
+                false => (crate::running::decide("UFI028", &self.policy), NOT_FOUND),
             };
             open.stopped = decided.noted().err().map(Stopped::Deleted);
             return Err(status);
