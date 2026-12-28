@@ -53,3 +53,7 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 ## Result
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
+
+## Notes for others
+
+- 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
