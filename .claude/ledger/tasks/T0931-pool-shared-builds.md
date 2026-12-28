@@ -11,8 +11,8 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 70
-actual_min: 45
+progress: 80
+actual_min: 105
 ---
 
 ## Brief
@@ -29,7 +29,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 02:44 → 02:51 ec2-runner, 7 min
 - 2026-12-29 03:09 → 03:33 ec2-runner, 24 min
 - 2026-12-29 03:33 → 03:47 ec2-runner, 14 min
-- 2026-12-29 03:48 → (open) ec2-runner
+- 2026-12-29 03:48 → 04:48 ec2-runner, 60 min
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -54,6 +54,20 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - Correction to "the time the tests run": the seconds in the logs count from the start. Running took 759 - 166 = 593 s, with a load up to 532 and hardly any idle CPU: the binaries wait for the CPU.
 
 - 2026-12-29 03:47 Changeover: installed on main (f749b7932), skills and POOL.md changed. Seeds: i-0cd464944c086fd77 94 s, i-0df59ad9d056aa3b5 154 s, both under load; none on i-066288a22ad88002b, where the script works without. 39 worktrees hold the old copy of the script, so the skills now name the path in the main checkout. With 3 places the load is still 86 to 119, as each cargo starts up to 32 compilers. Progress 70 %: open are 2 places against 3, running time, image.
+
+- 2026-12-29 04:48 Build places, on i-0a94cfdbb3aaaaa7b beside the tasks of others; four tasks at once, each with a change of its own in cobaltite-semantics (check of the workspace, tests of semantics and interp). All 28 runs: 77 binaries, 1949 passed, 0 failed.
+
+| builds at once | all four done, by round | mean time of one task, by round | cpu of one task |
+| --- | --- | --- | --- |
+| 2 | 424, 472 s | 383, 423 s | 929 to 1052 s |
+| 3 (now) | 412, 363 s | 346, 319 s | 910 to 976 s |
+| no limit of builds, 32 compilers shared (jobserver) | 357, 350, 281 s | 352, 344, 278 s | 936 to 1031 s |
+
+- 2 is the slowest. The shared limit ends the last task sooner; the mean time of a task and its cpu are about those of 3 places. The other tasks' load changed between rounds, so small differences mean nothing. Idle cpu over one window of 150 s each: 28 % with 2, 19 % with 3, 16 % shared.
+- Decision proposed: stay at 3. The shared limit needs a process that keeps it alive, and tokens of a killed cargo are lost.
+- What holds the cpu (sampled 45 s each, about 03:49): the program `cobaltite` 59 %, 9 %, 50 %; Java (java, javac, C1, C2) about 30 % on two machines; compilers (rustc, lto, opt) about 41 % on one, next to nothing on another.
+- A trivial `cobaltite run` or `check` costs about 1 s of cpu at each start (m6a, c6i, both loaded; 10 starts: opt-level 1 9.6 s, 2 9.0 s, 3 8.8 s, release 8.4 s of user time). So opt-level gives at most about 13 % there. The flat profile is spread over malloc, free and `cobaltite_core::parse`, with the reader of `#` comments; `crates/cobaltite-grammars/src/lib.rs` embeds the 681 KB of .kg text and `build_grammars_from` builds it at each start. Likely cause: the grammars are parsed anew at each start. Not proven by a call tree (unwinding failed), and other start work (rules) is not separated.
+- For batch 292: `lane-cpu.patch` in ~/.cobaltite/patches/batch292/t0931/ for ~/.cobaltite/ec2/pool-lane.sh (claimed by T0864, not applied; `patch --dry-run` succeeds on its present state). It writes `bin-cpu` (user, system, wall seconds and name of each test binary with all it starts), `cpu.programs`, `cpu.functions` (of cobaltite), `cpu.starts` (how often each program starts). The perf part was tried on a pool machine, the patched lane was not run.
 
 ### Design
 - Command sees `~/src` and `~/t` (paths of the debug lane of pool-lane.sh) by mounts of its own; the folders stay `~/src-<name>`, `~/t-<name>`. `../koopa` still resolves.
