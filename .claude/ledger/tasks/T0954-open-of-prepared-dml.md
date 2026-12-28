@@ -2,14 +2,16 @@
 id: T0954
 title: Pro*COBOL - OPEN of a cursor of a prepared INSERT, UPDATE or DELETE is refused, but it is valid and executes the statement
 short: OPEN 动态 INSERT 等被拒绝
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 depends: [T0933]
-claims: []
+worktree: ../koopa-rs-t0933-procobol-wrong-results
+branch: t0933-procobol-wrong-results
+claims: ["in sql.rs and CobolSql.java: OPEN of a prepared statement, `not_closed`", apps/cobaltite-cli/tests/oracle-samples, "samples_of_the_guide in tests/oracle.rs"]
 size: S
 estimate_h: 2
-progress: 0
+progress: 60
 ---
 
 ## Brief
@@ -24,6 +26,10 @@ Found by T0951 in Oracle's examples; row `NEW-OPEN-DML` of `~/.cobaltite/patches
 
 ## Log
 
+- 2026-12-29 05:36 procobol-engineer: code in Rust and Java, rows PST-195 to PST-199, samples 10 and 12 with INSERT, UPDATE, DELETE and CREATE TABLE in three ways, docs, design and search written; only `open_executes_a_statement_which_is_no_query_11_22` has run (ok). SQLERRD(3) is settled by 8-9 (first sentence) and the samples: no point registered. FETCH after it is refused: no page.
+
 ## Time
+
+- 2026-12-29 05:22 start
 
 ## Result

@@ -40,6 +40,9 @@ To do on a machine: check, write hashes.tsv and Unspecified.java (env variables 
 - 2026-12-29 04:43 performs_left_w... ran 24 min: not endless but quadratic. The interpreter searched the whole stack at each PERFORM although it stays (`position(.. && !again)`, interp lib.rs); compiled programs did not. No longer searched: 1.95 s for 10,000,000. Rows CTL-178 (without end) and CTL-179 (left 299,999 times, valid) added. My output was not seen because `cut` buffered; logs are whole now.
 - 2026-12-29 04:43 control_cases: 179 of 179 in run, compiled and Java. Found by it and corrected in Java: the subscript of VARYING T(I) was taken for a variable of the loop (CTL-111, did not compile); PERFORMs within themselves overflowed the stack of the main thread (CTL-149 at 4,999, 178, 179): such programs run in a thread with 512 MB (`Cobol.nesting`), a full one gives the text of error 154. UDT061 named the condition, not the item: corrected.
 - 2026-12-29 04:43 Java micro_focus of 04:26: 135 passed, 2 failed (external_files_shared_in_two_ways, close_puts_changes_beside): the cause of T0875, whose fix is not in this base.
+- 2026-12-29 05:22 Return, all 9 points. OLDNEXTSENTENCE in WHEN of SEARCH (CTL-169): the old `run` honoured it (the grammar gives WHEN … NEXT SENTENCE a nestedStatements, run of the old binary: `bc`); only Java ignored it, so the guide names Java only.
+- 2026-12-29 05:22 Memory of `run`, 10,000,000 left PERFORMs (i-0cd464944c086fd77, merge of f98b97b22 with the KeptFrames form): 413 MB, with TIMES 640 MB; 6 and 9 s.
+- 2026-12-29 05:22 Same tree: runtime, ir, rules, semantics, interp passed but for 2 (guide test: `$SET` in column 8, corrected; files.tsv of batch 292, corrected there); cli compile 36, unspecified 20, nist 5 passed (9 programs each for IBM, GC, ISO; no failure); control_cases: rows 013 and 177 now right in all three ways through batch 292, set to ok. Then merged batch 292 at 93385836b.
 
 ## Result
 

@@ -1,0 +1,28 @@
+---
+id: T0965
+title: Micro Focus - valid forms in vendor examples which are refused
+short: MF 有效写法被拒绝
+state: planned
+priority: high
+size: S
+estimate_h: 6
+owner: grammar-engineer
+worktree:
+branch:
+depends: []
+claims: [Cobol.kg, crates/cobaltite-ir]
+progress: 0
+batch: 294
+---
+
+## Brief
+
+Control literal `c"\n…"` (8kfo6_Dgq24rHRNIhKKfRg, 12.0); SUPPRESS WHEN ALL (fhmisc, SE 4.0 SP2); EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04); EXHIBIT NAMED (HRLHLHPDF906); `< >` with a space (fhfsha). TIME-OUT AFTER is in screens.md as not yet. Split it if one of them is large. PIC 999v999 shown as `000.010` (127OAG…): look for a second example before anything is changed. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

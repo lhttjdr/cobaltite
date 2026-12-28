@@ -9,11 +9,11 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 34
+actual_min: 79
 progress: 100
 started: 2026-12-29 02:03
 depends: [T0866]
-commits: [f95df1046, 2128f2931]
+commits: [f95df1046, 2128f2931, b3be9f827, 7f90e3797]
 claims: [end of the run in cobaltite-ir, -interp, -native, -java; RTNCODE-SIZE]
 ---
 
@@ -57,6 +57,7 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 
 - 2026-12-29 02:03 → 02:22, 02:42 → 02:43 grammar-engineer (between them the return of T0866)
 - 2026-12-29 03:10 → 03:39 grammar-engineer
+- 2026-12-29 03:39 → 05:08 grammar-engineer (half counted here, half in T0884: an estimate)
 
 ## Log
 
@@ -70,16 +71,15 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 04:26: the four points of review 1 and the refusal before the run committed as b3be9f827. Its precheck against 0f9732ca3: one finding (line of UCA041 in the inventory), all else ok, 0 failed (rules 40 and 147, cli lib and compile 45, interp 239, ir 4, java 160, llvm 2, diagrams 14).
 - 2026-12-29 04:45: review 2, both points written, not committed, tests run on i-0cd464944c086fd77: RETURN-CODE after GIVING is taken as without GIVING, in each size and for a caller too; the test runner is a caller (`Program::is_suite`, `lower_suite`), in the three ways, EXIT PROGRAM included. No MFUnit page says otherwise: GUID-338FFB06 only has "a code which is not 0", the examples give back binary-long, literals and RETURN-CODE. Also S9(9) COMP-5 with P64 at 2.3 in three ways and the sentence of the guide. Rows GIV-064 to GIV-069.
 - 2026-12-29 05:08: **committed: 7f90e3797** (tip of t0868-status-of-run), both points of review 2 and both corrections (guide tests in interp and Java, the sentence of the guide with its two exceptions and the old results in suites). On i-0a94cfdbb3aaaaa7b: suites and status, run, compiled and Java: cli 10, java status 6, interp conventions and entries 39, rules 10, 0 failed. Found by the new test and corrected: compiled suites entered the test cases as called, so they gave raw bytes. Precheck runs.
+- 2026-12-29 05:12: the precheck of 7f90e3797 against 0f9732ca3 was stopped on the word of the coordinator, as the full test of batch 292 covers it. Finished before that: commit, text, check, clippy and rules ok. **Its tests step did not finish.**
 
 ## Result
 
-`GOBACK` of the program which runs first and `STOP RUN` give the system an item or integer of the size of the status (`RTNCODE-SIZE`), not of an address. An item which is not `COMP-5`, or is `COMP-5` with decimals or `P`, is `UCA041`: refused by default, a `MOVE` to `COMP-5` with `unguaranteed`. The same in run, compiled programs and Java.
+`GOBACK` of the program which runs first and `STOP RUN` give the system an item or integer of the size of the status, not of an address: from 3.0 on the size is that of `RTNCODE-SIZE`; earlier releases do not name the directive there and take S9(9), and 8 bytes with 64 bits. An item which is not `COMP-5`, or is `COMP-5` with decimals or `P`, is `UCA041`: refused before the run by default, a `MOVE` to `COMP-5` with `unguaranteed`. `RETURN-CODE` after GIVING is as without GIVING, in every size. The runner of `cobaltite test` is a caller: no UCA041, the result is a `MOVE` of the item. The same in run, compiled programs and Java.
 
-This stops programs which run on main today: `GOBACK GIVING` of an item of 4 bytes which is not `COMP-5`, in the program which runs first, gave the system its bytes as `COMP-5`. The guide docs/using/status.md (en, zh, ja) says who is affected and what to do.
+This stops programs which ran before (an item of 4 bytes which is not `COMP-5`, in the first program) and changes results in test suites (decimals, `EXIT PROGRAM`). docs/using/status.md (en, zh, ja) says who is affected, old and new, and what to do; its examples are tested.
 
-precheck of 2128f2931 against 0f9732ca3: ok (317 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
-  rules 40 passed in 7 binaries; cli compile 35; interp mf_hostfd, micro_focus, micro_focus_conventions 235 (5 ignored); ir lib 4; java lib, mf_hostfd, micro_focus 158; parser diagrams 14; rules design_cases, every_form, manual_pages 12; 0 failed
+Tests before the commit of 7f90e3797: see the log, 05:08. Its precheck is not complete (stopped, see the log); the last complete one is that of b3be9f827 (one finding, the inventory line, corrected in 7f90e3797).
 
 ## Notes for others
 

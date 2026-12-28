@@ -9,7 +9,8 @@ depends: []
 claims: []
 size: M
 estimate_h: 3
-progress: 0
+progress: 65
+actual_min: 37
 ---
 
 ## Brief
@@ -24,8 +25,12 @@ Read-only for the repository. Result: `~/.cobaltite/patches/examples/micro-focus
 
 ## Log
 - 2026-12-29 04:35 manual-researcher: started; sorting the inventory rows
+- 2026-12-29 05:12 manual-researcher: points searched in the examples; second question added (what we refuse in an example): 184 whole programs and 1,298 fragments of the pages parsed, about 970 of them checked for run with the main checkout's binary of 00:53
 
 ## Time
-- 2026-12-29 04:35 → (open) manual-researcher
+- 2026-12-29 04:35 → 2026-12-29 05:12 manual-researcher (37 min)
+- 2026-12-29 05:13 → (open) manual-researcher
 
 ## Result
+
+`~/.cobaltite/patches/examples/micro-focus.tsv`: 220 rows for points (1 settled, 19 narrowed, 200 unchanged) and 11 rows NEW-… for forms of the examples which we refuse (5 with the result given, 6 narrowed). Not a full pass: 112 registered points and part of the unregistered rows were not searched. "Unchanged" means a search by words in the code blocks, not a reading of every example.

@@ -12,7 +12,7 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 10
+progress: 55
 batch: 294
 ---
 
@@ -63,6 +63,7 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 ## Log
 
 - 2026-12-29 05:10 runtime-engineer: started; pages read, table above. Found on the way: HANDLE ABEND CANCEL and then RESET. APR 315 says that RESET reactivates a cancelled exit; control.rs of cobaltite-description forgets it at CANCEL (not measured, no claim of this task)
+- 2026-12-29 05:14 runtime-engineer: written, uncommitted, not built: `handles.rs` and `cics_conditions.tsv` (228 commands) in cobaltite-graph, `with_handles` in control.rs, XML PARSE in flow.rs, `unknown: ["abend"]`, FORMAT 22, DFL-341 to 366, docs in three languages, `handlers` out of known.tsv. First run on i-0cd464944c086fd77 at 05:45
 
 ## Time
 - 2026-12-29 05:10 → (open) runtime-engineer

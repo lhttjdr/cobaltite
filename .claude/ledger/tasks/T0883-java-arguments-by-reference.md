@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: running
+state: review
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 24
-progress: 60
-updated: 2026-12-29 03:54
+actual_min: 120
+progress: 90
+updated: 2026-12-29 05:30
 started: 2026-12-29 02:33
 ---
 
@@ -33,6 +33,7 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
 - 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
+- 2026-12-29 03:54 → 05:30 java-engineer (96 min, waiting for the pool included)
 
 ## Log
 
@@ -53,7 +54,14 @@ design/cases/calls.tsv; new rows there.
   - To look at once it builds: EXTERNAL E(1:4) moved to a parameter which is E at another place (scratchpad T0883/p/extmove.cbl): run stops there with "not supported"; Java must not go on in silence.
 - 2026-12-29 03:54 java-engineer: worktree is on the merge of aa4e40a60 (T0882), open and uncommitted; the tables merged by row without a clash. Not built. Next: check, tests, commits. The state before the merge: scratchpad T0883/before-merge/t0883.patch.
 
+- 2026-12-29 05:24 java-engineer: on 9fbf66312 (T0882). Found: a called program which reads an EXTERNAL file without naming its record left the caller's record as it was, a silent wrong result in Java; corrected in data.rs (calls-438, 439; calls-211). Guide page docs/using/java-calls.md (en, zh, ja) with tested examples. extmove.cbl is refused before the run (BYTE-MODE-MOVE), not silent.
+- 2026-12-29 05:24 java-engineer: whole diff tested on i-0a94cfdbb3aaaaa7b: call_cases and compile 36, cobaltite-java and cobaltite-rules all, interp sql 337. `external_files_shared_in_two_ways` failed once before that; it is the lock of T0875. Split into seven commits (e39e24387 the last); each is tested by itself, precheck to follow.
+
+- 2026-12-29 05:30 java-engineer: i-0a94cfdbb3aaaaa7b closed the connection in step 4 and is gone. Steps 1 to 3 passed each by itself (call_cases, java objects/micro_focus/files_and_calls, design_cases); 4 to 6 were not tested alone, only as part of the whole. design/calls.md and the move of `sets_returning` to the sixth commit came after the tests. Blocked: no machine named. Left: precheck, commits 4 to 6 alone.
+
 ## Result
+
+Commits 56a2ab650 (shared storage), 440a93f04 (subscripts), dd52be82e (order, RETURN-CODE), e9e832c92 (EXEC SQL), 932edf44d (EXTERNAL file), f02da110d (constant loops, RETURNING never set), e39e24387 (guide) on 9fbf66312. Affected programs: docs/using/java-calls.md.
 
 Refused now, translated before (Java): a CALL which gives one object reference twice, or beside a name the program has for it, if one of them is changed; for INVOKE the run stops there. RETURN-CODE given to a contained program, if that names it and one of the two is changed. Such programs could show a wrong value before.
 
