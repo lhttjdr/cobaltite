@@ -96,3 +96,14 @@ Rows to add in each table
 - A read that begins at or behind the end: RETURN-CODE 12592 (1/0); the buffer is left. A partial read gives the bytes there; its RETURN-CODE is a registered point.
 - Byte locks (CBL_GET_RECORD_LOCK and the like) are out; T1020 tells them.
 - All three groups: a routine takes the file name as it is written, after the mapping of file names. With `--input`, a file not named there is an error unless `other-files = "environment"`; without `--input` it is the file of the system.
+
+### Redone after review 1 (manual-researcher, 2026-12-29)
+
+- Commit 940fc4ee3: 74 rows, 19 unsettled, by HRCLRHCALL of ED 7.0 and the same pages of VC 12.0 (no difference in what the routines do). Pages mirrored in 2fe904e94.
+- MLB-034 (flush gives -1) is gone from the table, a known limit in the page.
+- MLB-036: four comparisons need ">"; with it 0, 4096 and 5000 bytes come out right (worked out by hand, not run).
+- To decide: `RETURN-CODE` needs a state "not 0, number not told" besides "not told" (`design/mf-library-byte-streams.md`, Data and states), so that `IF RETURN-CODE NOT = 0` runs after a write on a handle for reading.
+
+### PM decision, 2026-12-29 (researcher)
+
+RETURN-CODE may have the state "not 0, number not told": a comparison with 0 runs, a look at the number is the point (as the unknown contents of T0909). With `--input`, CBL_CREATE_DIR, CBL_DELETE_DIR and CBL_CHANGE_DIR are refused unless `other-files = "environment"`.

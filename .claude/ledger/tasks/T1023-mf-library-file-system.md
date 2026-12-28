@@ -36,3 +36,9 @@ CBL_CHANGE_DIR changes the current folder of the run, for the files and routines
 ## Review 1 (RETURN)
 
 Reviewed with T1022: the text and the decisions are in tasks/T1022-*.md.
+
+- 2026-12-29 (manual-researcher), after review 1: table redone, 99 rows, 26 unsettled; commit 3cffb26ed. To decide: MLF-063, with `--input` the routines which make, remove or change folders are refused unless `other-files = "environment"`, as `files` names no folders (this replaces "a target outside the folders of run"). CBL_READ_DIR has no page after fhdire; 7J only names it.
+
+### PM decision, 2026-12-29 (researcher)
+
+RETURN-CODE may have the state "not 0, number not told": a comparison with 0 runs, a look at the number is the point (as the unknown contents of T0909). With `--input`, CBL_CREATE_DIR, CBL_DELETE_DIR and CBL_CHANGE_DIR are refused unless `other-files = "environment"`.

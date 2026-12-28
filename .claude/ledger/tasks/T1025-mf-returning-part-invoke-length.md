@@ -2,7 +2,7 @@
 id: T1025
 title: Micro Focus: INVOKE ... RETURNING of a part, and a part whose length is known only at run time
 short: MF：INVOKE RETURNING 部分引用
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -81,3 +81,7 @@ By reading the patch; nothing compiled. Runs marked (run) used the old main bina
 
 **Proposed line for cases.md**
 - An INVOKE is executed again after a class is initialized and after each method the class library asks. What counts "before the INVOKE" is tested with a "hash" or "equal" in COBOL that changes it, in run, compiled and Java.
+
+## Review 2 (2026-12-29, pass by reading)
+
+Both points met. Text: review of T0940. Metadata version at the merge with T0940: 39.

@@ -2,7 +2,7 @@
 id: T0940
 title: Compiled programs differ from run: panic of CALL ON EXCEPTION, recursion, NULL argument, EXTERNAL file, EXEC without description
 short: 编译版与运行不一致 6 项
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 6
@@ -58,3 +58,27 @@ Open: Java, IBM: a record without an address passed to a program which does not 
 
 ## Added (pm, 2026-12-29 07:09)
 From T0884, by reading: GnuCOBOL dialects, a program known only from the input description, CALL ... RETURNING T(I) where the call changes I: compiled programs find the element before the CALL, run after it. Measure cobc, then one of the two.
+
+## Review 1 (RETURN)
+
+By reading; nothing compiled. "(run)" = main's old binary, run or compiled.
+
+**T1025: PASS by reading. Both must-fix points are met.**
+1. The item is held once per INVOKE. `run` keeps it in the frame that waits (`Frame::invoke_held`; every re-entry goes through `invoke_again`), compiled finds it before the label `again`, Java before `send`. The nested INVOKE in "hash", "hash", class initialization, whole items, parts, numbers and objects are tested in all three ways (GIV-109 to 111). "equal" is only defined in the test and changes nothing; it uses the same path.
+2. `UCA022`: the text is right in 3 languages, and the CALL is tested at the default, `unguaranteed` and `measured`. My minor points are done. Still open: compile, pcw, Java objects.
+
+**T0940: RETURN, 2 must-fix (docs, row, test; I found no code defect).**
+1. **EXTERNAL with ADVANCING is not only IBM.** The reading of LR 6.4 p. 474 is right for IBM (without LINAGE; `run` refuses LINAGE on EXTERNAL files). But code and guide also stop Micro Focus, and the guide gives the IBM page as the reason.
+   - I found no such rule in the ED 2.1 (en) Language Reference. HRLHLHPDFC0E says only what a WRITE without the phrase does.
+   - (run) For MF, `run` refuses the example (with a literal in ASSIGN). The old compiled program writes exactly the bytes that the remedy gives.
+   - To do: search the evidence for MF. Then either allow it, or keep "not supported" with that reason. Add an MF row and test, and correct the guide in 3 languages.
+2. **`docs/using/compiled.md`, row 1 (en, zh, ja): "ran up to the first `EXEC`" misses who is hit hardest.** A program that never reaches its EXEC ran to the end. (run) A shows "A" and stops, B with EXEC CICS is never called: compiled earlier `A`, status 0; now it ends with 3 before anything. Say so, and add it as a case to CALLS-534.
+
+**Checked, right**
+3. `run` gives the expected output for all 10 new programs (run). 29: p. 165 is cited, I did not reread it; 30: cobc, as recorded; 32 and 33 are our own rules, marked "ours".
+4. EXEC without a description: it ends in `cbl_start`, for `DFHCOMMAREA` in `cbl_parameters`, both before the first statement. Texts, order (CICS, DL/I, SQL) and exit code 3 are those of `run`.
+5. The 9 lines of `differences.tsv` (3 CICS names, 1 file, 3 null, 2 recursion) and the 1 of `messages.tsv` match the corrections. Only a `three_ways` run with these programs proves it.
+
+**Minor**
+6. The guide is in the index in 3 languages. Its example is the program of `external-advancing-ibm`, but the test does not name the guide, and neither remedy (`AFTER ADVANCING 1 LINE`, `COBALTITE_INPUT` with `[cics]`) is tested.
+7. Merge with T1025: both change `call_found_to` and `cbl_described_call`; metadata version must be 39, as 37 and 38 are taken.

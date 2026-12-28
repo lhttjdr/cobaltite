@@ -112,6 +112,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A refusal shared by several dialects: a page or a reason of its own for each, in the message and in the guide.
 - A status that only one vendor has is not given to programs of other dialects which read the same file.
 - A flag set before a statement is cleared on each early return, and the next statement is tested after a failed one.
 - An INVOKE is executed again after a class is initialized and after each method the class library asks: what counts before the INVOKE is tested with a hash or equal in COBOL that changes it, in run, compiled and Java.

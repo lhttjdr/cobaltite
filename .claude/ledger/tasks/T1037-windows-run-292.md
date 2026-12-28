@@ -33,7 +33,7 @@ GitHub run 52384149347 (Windows, batch 292), saved in ~/.cobaltite/logs/win-292.
 | Test | Wrong | Why |
 | --- | --- | --- |
 | index_leaves_other_files | product, on every system | names were compared as text: `out\calls.csv` and `out/calls.csv`, on Linux also `./out/calls.csv`. The table was written over the index. Now by place (`targets::place`) |
-| call_cases (7) | product and test | `run` cut the return code to 8 bits on Windows, Java and compiled programs did not. `run` and `exit` of --json give the whole number there now; the cases have `windows <n>` |
+| call_cases (7) | product and test | `run` cut the return code to 8 bits on Windows, and so did compiled programs; Java did not. `run`, compiled programs and `exit` of --json give the whole number there now; the cases have `windows <n>` |
 | copydir_before_copypath, copydir_for_sql_include | test | the messages have the separator of the system |
 | the_graph_has_what_the_runs_show | test | UFI015 is refused on UNIX alone, as the program says; on Windows the file is written |
 
@@ -62,3 +62,10 @@ T1037, review by reading: **RETURN. One must-fix: compiled programs still cut th
 - `cobaltite test` has its own exit codes and does not use this path. I found no CALL "SYSTEM" path that this changes, and CICS programs end through the same two places as others.
 - UFI015: told. docs/using/input/README.md says the refusal is for UNIX and does not apply on Windows; unspecified-behaviour.md also names UNIX.
 - json.md and the table in status.md agree in the three languages, and json.rs checks the table for `run`.
+
+## After review 1 (2026-12-29 08:24, not compiled, not run)
+
+- native/src/lib.rs: `ctx.exit(code)`; status.md (en, zh, ja) names compiled programs under who is affected and in the old result.
+- targets.rs compares the OsString, lower case only on Windows and macOS; new unit test `targets::tests::names_are_compared_by_their_bytes` (Linux).
+- written-files.md (en, zh, ja): the old result.
+- Patch renewed: `~/.cobaltite/patches/batch294/t1037.patch`. To run, besides the list above: `-p cobaltite-cli targets::`, and call_cases on Windows with compiled programs.

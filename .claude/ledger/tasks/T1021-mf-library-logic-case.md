@@ -40,3 +40,5 @@ CBL_NOR and CBL_NIMP are out: in no Micro Focus manual. The table is reviewed be
 ## Review 1 (RETURN)
 
 Reviewed with T1022: the text and the decisions are in tasks/T1022-*.md.
+
+- 2026-12-29 (manual-researcher), after review 1: table redone by the pages of ED 7.0 and VC 12.0, 57 rows, 10 unsettled; commit c9150b6f8. The rules for the CALL of every routine are in `design/mf-library-text-logic.md`, "The CALL of a routine". The lower-case example is HRCLRHCALL79, not 3J; the default call convention disregards the case (HHMXCHMIXL19).
