@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
 - What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
 - A numeric literal also as H"nn", and as a level 78 with that value.
 - A rule that joins several places of a CALL: which value arrives only after the program ends (RETURN-CODE), and which places share a record but not the bytes (T(1) and T(2), two fields).
@@ -58,6 +59,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A row whose page names an error number looks for the number, not for a word of the message.
 - A list given by the user (suites, parts): empty, only blanks, other separators. A run that selects nothing fails.
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.

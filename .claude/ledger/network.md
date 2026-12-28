@@ -1,4 +1,4 @@
-# AOV 和 AOE（2026-12-29 02:25）
+# AOV 和 AOE（2026-12-29 02:27）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
@@ -29,7 +29,7 @@
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL 状态区与行内错误 | 进行中 | 3.3 h | 0.3 h | 3.6 h | 0.8 h | 4 h | 0.5 h | T0870 |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h |  |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h | T0658 |
-| [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 审查或修改 | 0 h | 0 h | 0 h | 6 h | 6 h | 6 h |  |
+| [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 6 h | 6 h | 6 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 5 h | 0 h | 5 h | 6 h | 11 h | 6 h | T0891 |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 5 h | 9 h | 11 h | 15 h | 6 h | T0915 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 7 h | 10 h | 7 h |  |

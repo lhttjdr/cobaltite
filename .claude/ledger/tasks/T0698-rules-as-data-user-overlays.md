@@ -12,8 +12,8 @@ estimate_h: 0.6
 actual_min: 74
 progress: 100
 started: 2026-12-29 00:41
-commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b]
-updated: 2026-12-29 01:55
+commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8]
+updated: 2026-12-29 02:27
 depends: [T0690, T0853]
 ---
 
@@ -64,6 +64,7 @@ Design, as far as the code of today decides it:
 - 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
 - 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
 - 2026-12-29 01:59 rules-reviewer: RETURN (9089ead09, b32cc5c6f, fed083380; read, not run). Before the merge: names.words under since is taken for the wrong release on the command line; own_release and the patch warning stay when a later file extends a built-in one; evidence of the built-in value is lost below a since of the user; --why says of values "has it" or "does not have it" where the file or the pages do not. 9089ead09 is right. Details in the report to the PM.
+- 2026-12-29 02:27 runtime-engineer: points 1 to 4 of review 1 are 222a804a8 (on a5d07465b), ready for batch 291; points 5 to 10 follow as a second commit. precheck of 222a804a8 against a5d07465b ok (284 s): 31, 15 and 147 passed, 0 failed. `COBALTITE_GOLDEN=full cargo test -p cobaltite-rules -p cobaltite-project`: 368 passed (29 binaries). cobaltite-cli `--test rules settings project unspecified check_for guide_versions guide_directives user_rules`: all passed (one wrong expectation in the new test corrected, user_rules 7 of 7 after it). Whole workspace, golden of cli and NIST not run. Run on i-066288a22ad88002b: the disk of i-039d74b59e1fcab2b was full (96 GB; t-batch291 21 GB, t-t0859 15 GB, t-t0854 9.5 GB).
 
 ## Result
 
