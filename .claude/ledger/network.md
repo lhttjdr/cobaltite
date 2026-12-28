@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 07:00）
+# AOV 和 AOE（2026-12-29 07:05）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.2 h） → Pro*COBOL 状态区与行内错误（0.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h） → MF 自定义函数 FUNCTION-ID（8 h），共 **19.5 h**。
-- 未完成 117 个，剩余估计 236 h；有先后关系的 76 个，独立的 41 个。
+- 未完成 120 个，剩余估计 247 h；有先后关系的 79 个，独立的 41 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -28,12 +28,16 @@
 | [T0896](tasks/T0896-audit-mf-directives.md) | 补查：MF 指令 | 进行中 | 0.1 h | 0 h | 0.1 h | 8 h | 8 h | 8 h |  |
 | [T0967](tasks/T0967-mf-directives-wrong-results.md) | MF 指令：悄悄出错的结果 | 卡住 | 2.4 h | 0.1 h | 2.5 h | 8 h | 10.5 h | 8 h | T0896 |
 | [T0987](tasks/T0987-mf-p64-implement.md) | MF：UNIX 上按 64 位处理指针和 RETURN-CODE | 未开始 | 6 h | 2.5 h | 8.5 h | 10.5 h | 16.5 h | 8 h | T0985, T0967, T0968 |
-| [T0997](tasks/T0997-mf-case-default-unix.md) | MF：UNIX 上程序名区分大小写 | 进行中 | 3 h | 8.5 h | 11.5 h | 16.5 h | 19.5 h | 8 h | T0967, T0987 |
+| [T0997](tasks/T0997-mf-case-default-unix.md) | MF：UNIX 上程序名区分大小写 | 未开始 | 3 h | 8.5 h | 11.5 h | 16.5 h | 19.5 h | 8 h | T0967, T0987 |
 | [T0968](tasks/T0968-mf-directives-valid-refused.md) | MF 指令：有效代码被拒绝 | 卡住 | 1.2 h | 0.1 h | 1.3 h | 9.3 h | 10.5 h | 9.1 h | T0896 |
+| [T0993](tasks/T0993-mf-directives-registered-again.md) | MF：FP-ROUNDING、DE-EDIT 与案例表 | 进行中 | 4 h | 1.3 h | 5.3 h | 10.5 h | 14.5 h | 9.1 h | T0968 |
+| [T1000](tasks/T1000-mf-odoosvs.md) | MF：ODOOSVS 变长表长度 | 未开始 | 5 h | 5.3 h | 10.3 h | 14.5 h | 19.5 h | 9.1 h | T0993 |
+| [T1001](tasks/T1001-mf-native-ebcdic.md) | MF：NATIVE EBCDIC 比较顺序 | 未开始 | 4 h | 5.3 h | 9.3 h | 15.5 h | 19.5 h | 10.1 h | T0993 |
 | [T0985](tasks/T0985-mf-p64-default.md) | MF：64 位 UNIX 上默认 P64 | 待合并 | 0 h | 0 h | 0 h | 10.5 h | 10.5 h | 10.5 h |  |
 | [T0893](tasks/T0893-audit-tables-sort.md) | 补查：表和排序 | 进行中 | 0 h | 0 h | 0 h | 10.5 h | 10.5 h | 10.5 h |  |
 | [T0979](tasks/T0979-tables-silent-results.md) | 表：3 处静默错误结果 | 进行中 | 0.9 h | 0 h | 0.9 h | 10.5 h | 11.5 h | 10.5 h | T0893 |
 | [T0980](tasks/T0980-tables-valid-refused.md) | 表和排序：正确写法被拒绝 | 未开始 | 8 h | 0.9 h | 8.9 h | 11.5 h | 19.5 h | 10.5 h | T0979 |
+| [T1002](tasks/T1002-mf-identifierlen-30.md) | MF：IDENTIFIERLEN 名字截断 | 未开始 | 3 h | 5.3 h | 8.3 h | 16.5 h | 19.5 h | 11.1 h | T0993 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 11.5 h | 14.5 h | 11.5 h |  |
 | [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 待合并 | 0 h | 0 h | 0 h | 11.5 h | 11.5 h | 11.5 h |  |
 | [T0942](tasks/T0942-java-other-values.md) | Java 结果不同 | 未开始 | 8 h | 0 h | 8 h | 11.5 h | 19.5 h | 11.5 h | T0887 |
@@ -43,7 +47,6 @@
 | [T0879](tasks/T0879-graph-sql-and-calls.md) | 数据流：Pro*COBOL、跨程序 | 进行中 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
 | [T0880](tasks/T0880-graph-places-and-index-names.md) | 数据流：重叠、INITIALIZE | 未开始 | 4 h | 0 h | 4 h | 12.5 h | 16.5 h | 12.5 h | T0879（排队） |
 | [T0881](tasks/T0881-graph-cics-and-reports.md) | 数据流：CICS、报表 | 未开始 | 3 h | 4 h | 7 h | 16.5 h | 19.5 h | 12.5 h | T0880（排队） |
-| [T0993](tasks/T0993-mf-directives-registered-again.md) | MF：5 个指令的有效值被拒绝 | 未开始 | 5 h | 1.3 h | 6.3 h | 14.5 h | 19.5 h | 13.2 h | T0968 |
 | [T0940](tasks/T0940-compiled-defects-of-t0887.md) | 编译版与运行不一致 6 项 | 未开始 | 6 h | 0 h | 6 h | 13.5 h | 19.5 h | 13.5 h | T0887 |
 | [T0965](tasks/T0965-mf-valid-forms-refused.md) | MF 有效的字面量和运算符被拒绝 | 卡住 | 0.9 h | 0 h | 0.9 h | 13.6 h | 14.5 h | 13.6 h |  |
 | [T0988](tasks/T0988-mf-valid-statements.md) | MF 有效语句被拒绝 | 进行中 | 5 h | 0.9 h | 5.9 h | 14.5 h | 19.5 h | 13.6 h | T0965 |
@@ -65,15 +68,15 @@
 | [T0960](tasks/T0960-java-position-of-errors.md) | Java 错误位置与 run 不同 | 进行中 | 3 h | 0 h | 3 h | 16.5 h | 19.5 h | 16.5 h | T0887 |
 | [T0981](tasks/T0981-graph-object-data.md) | 数据流：对象数据跨方法 | 未开始 | 3 h | 0 h | 3 h | 16.5 h | 19.5 h | 16.5 h | T0879 |
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 进行中 | 0.2 h | 0 h | 0.2 h | 16.5 h | 16.7 h | 16.5 h |  |
-| [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 0.2 h | 0.2 h | 0.4 h | 16.7 h | 16.9 h | 16.5 h | T0869 |
+| [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 卡住 | 0.2 h | 0.2 h | 0.4 h | 16.7 h | 16.9 h | 16.5 h | T0869 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 进行中 | 2.6 h | 0.4 h | 3 h | 16.9 h | 19.5 h | 16.5 h | T0885 |
-| [T0992](tasks/T0992-mf-names-with-hash-inside.md) | MF：名字中间有 # 的数据项 | 进行中 | 2 h | 0.5 h | 2.5 h | 17.5 h | 19.5 h | 17 h | T0974 |
+| [T0992](tasks/T0992-mf-names-with-hash-inside.md) | MF：名字中间有 # 的数据项 | 未开始 | 2 h | 0.5 h | 2.5 h | 17.5 h | 19.5 h | 17 h | T0974 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 卡住 | 0.2 h | 0.1 h | 0.2 h | 17.2 h | 17.3 h | 17.1 h | T0708 |
 | [T0958](tasks/T0958-organization-record-sequential.md) | MF ORGANIZATION RECORD SEQUENTIAL | 卡住 | 0.1 h | 0.2 h | 0.3 h | 17.3 h | 17.5 h | 17.1 h | T0709 |
 | [T0998](tasks/T0998-mf-binary-sequential.md) | MF：BINARY SEQUENTIAL 等文件写法 | 未开始 | 2 h | 0.3 h | 2.3 h | 17.5 h | 19.5 h | 17.1 h | T0958, T0921 |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 卡住 | 0.1 h | 0 h | 0.1 h | 17.1 h | 17.2 h | 17.1 h |  |
 | [T0996](tasks/T0996-reader-panics-on-null-line.md) | 读取含空字节的行时崩溃 | 卡住 | 0.3 h | 0 h | 0.3 h | 17.2 h | 17.5 h | 17.2 h |  |
-| [T0999](tasks/T0999-graph-passes-on-warnings.md) | 图：清单里缺少读取源码的警告 | 未开始 | 2 h | 0.3 h | 2.3 h | 17.5 h | 19.5 h | 17.2 h | T0996 |
+| [T0999](tasks/T0999-graph-passes-on-warnings.md) | 图：清单里缺少读取源码的警告 | 进行中 | 2 h | 0.3 h | 2.3 h | 17.5 h | 19.5 h | 17.2 h | T0996 |
 | [T0990](tasks/T0990-mf-suppress-when-all.md) | MF：SUPPRESS WHEN ALL | 未开始 | 2 h | 0.3 h | 2.3 h | 17.5 h | 19.5 h | 17.2 h | T0921 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 进行中 | 0.6 h | 0 h | 0.6 h | 17.3 h | 18 h | 17.3 h |  |
 | [T0936](tasks/T0936-returning-reference-modified.md) | RETURNING 部分引用被拒绝 | 未开始 | 1.5 h | 0.6 h | 2.1 h | 18 h | 19.5 h | 17.3 h | T0884 |

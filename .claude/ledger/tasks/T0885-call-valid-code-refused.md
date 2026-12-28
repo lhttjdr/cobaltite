@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -11,10 +11,10 @@ depends: [T0869]
 claims: [PROCEDURE DIVISION USING, finding of programs, CALL arguments ADDRESS OF and OMITTED, SET TO ENTRY]
 size: L
 estimate_h: 4
-actual_min: 302
+actual_min: 314
 progress: 95
 started: 2026-12-29 01:20
-updated: 2026-12-29 06:51
+updated: 2026-12-29 07:04
 ---
 
 ## Brief
@@ -55,6 +55,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 05:28 runtime-engineer: batch292 merged (rows CALLS-378 to 385), the four points of the review and the small ones in 1115d9c97. 1: Java knows what an entryCallback can call; the same root in a method which cancels the program that sent it the message (row 389). 2: docs/using/program-names.md in three languages, each example and row tested. 3: `refused_calls` refuses a name of several programs in CALL, CANCEL and SET TO ENTRY with a literal; a name in an item stops the run there (row 392). 4: row 394, test in cics.rs.
 - 2026-12-29 05:30 runtime-engineer: the finished batch292 (94d0b1adb) is merged on top; it adds a run rule too, so 71 in tests/files.rs and in semantic-rules.md, and `files.into-with-varying` was missing in the list of rules the probe does not measure. i-08c0835d41f384824 has a load of 200 to 350, so the tests of compiled programs take long.
 - 2026-12-29 06:10 runtime-engineer: precheck of 6408a0c6c against 94d0b1adb ok; in review.
+- 2026-12-29 07:04 runtime-engineer: points 1 to 6 of review 3 written without a machine, uncommitted and never compiled; needs a machine (see "Fourth round").
 
 ## Result
 
@@ -198,3 +199,16 @@ The ledger's "Review 2" section holds the author's report, not that review's fin
 - "The run stops there" in a guide: say for Java too whether it is the run or the translation.
 
 My test programs are in `/tmp/claude-1000/s/124976812947/scratchpad/t0885-r3/` (`du.cbl`, `dup-in.cbl`, `dupitem.cbl`). I first wrote two work files, `p` and `files`, into the shared scratchpad root and then moved them there. If another agent had files of those names, they were overwritten.
+
+## Fourth round (points of review 3)
+
+Uncommitted in the worktree, on top of b7c16292f. Not compiled, not tested.
+
+1. `is_shared_by_as`: copies with the same name after AS and the same own name share it without AS. Rows 412 to 415; 416 is a third program with the name after AS, still refused before the run.
+2. `SharedName::is_contained`; the warning names HRLHLHPDFX02 for contained programs, HRLHLHCLANU008 for separate ones (`check_for.rs`).
+3. Java throws at the statement: `lookup`, `ends_here`, `may_end_here`, `case_of_several`, `names_shared` in `calls.rs`; also WHENEVER DO CALL and entryCallback. It uses `programs_named` of the runtime, like run. Still refused in the translation: what run refuses before the run (by AS), and classes or methods with the same name.
+4. Rows 417 to 436: contained, COMMON and separate namesakes and entry points; CALL, CANCEL and SET by literal and by item; ON EXCEPTION; IBM modules.
+5. `RUN_SHARED_NAME` stands under "Of check --for only", and in the same order in json.md (en, zh, ja).
+6. Rows 392, 393 and 403 to 409 have `yes` for Java. 390, 391 and 416 keep `no`: refused before the run in all three.
+
+To run: check, clippy; call_cases, check_for, json, guide_program_names; all of cobaltite-java, cobaltite-interp, cobaltite-ir, cobaltite-runtime, cobaltite-semantics; compile and graph of the CLI; precheck.

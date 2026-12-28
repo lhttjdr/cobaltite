@@ -2,13 +2,13 @@
 id: T0999
 title: Graph - the warnings which check gives about reading the source are missing in manifest.json
 short: 图：清单里缺少读取源码的警告
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0999-graph-warnings
+branch: t0999-graph-warnings
 depends: [T0996]
 claims: [crates/cobaltite-graph manifest]
 progress: 0
@@ -19,9 +19,29 @@ batch: 294
 
 A source with x"00" is warned about by check ("not supported", with its line), and the graph's manifest.json has warnings: [] (T0996). The graph passes on every warning and error which reading, preprocessing and options give; compare the list of check with that of the manifest over tests/compile and testdata in one test. FDCLEAR refused as an option (T0959, point 3) is the same gap on the side of options.
 
+## Cases
+
+Scope since 06:56: reading and preprocessing only (refused options: T0959). All rows: `analyze --project`, manifest.json and standard error against `check --json --project`.
+
+| Id | Situation | Expected |
+| --- | --- | --- |
+| GRF-056 | A source which cannot be parsed (now: `errors: []`, `warnings: []`, not a word) | `errors` says so, the parser's error (`check.syntax.error`, severity error) with its place in `warnings`, no programs, nothing of a part of the file; the run goes on, status 0 |
+| GRF-063 | A line which the reader does not support (x"00" in column 8, GUID-4B78F3D5) | `check.syntax.warning` with the text of check, the file only |
+| GRF-064 | A message on a token, in a copybook too | the same `position` as check: line, column, end, `copy` with the COPY statement |
+| GRF-065 | `strict = true`, a word which the dialect does not have | `check.dialect.strict`, severity error; the graph is there |
+| GRF-066 | A point accepted while the source is read or analysed | kind `unspecified` with its code, once, not left for the next file of the thread |
+| GRF-067 | `[copybooks] expand = false` | the same messages as check, which reads with the same parser |
+| GRF-068 | `--base`, unchanged unit | keeps errors and warnings; not told again |
+| GRF-069 | Bytes which are no character | stay in `bad_bytes` only, not twice |
+| GRF-070 | Every program of tests/compile and of testdata, in the dialect of its .args | the list of the manifest equals that of check for reading and preprocessing |
+
 ## Log
 
+- 2026-12-29: refused options left to T0959. Found: a source which cannot be parsed is in the manifest without an error (the tree of a part is taken as the whole).
+
 ## Time
+
+- started 2026-12-29 06:56
 
 ## Result
 

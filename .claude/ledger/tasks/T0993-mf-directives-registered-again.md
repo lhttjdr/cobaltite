@@ -1,11 +1,11 @@
 ---
 id: T0993
-title: Micro Focus - FP-ROUNDING, DE-EDIT, ODOOSVS, NATIVE EBCDIC, IDENTIFIERLEN 30: valid values refused
-short: MF：5 个指令的有效值被拒绝
-state: planned
+title: Micro Focus - FP-ROUNDING and DE-EDIT 1; case table of five directives
+short: MF：FP-ROUNDING、DE-EDIT 与案例表
+state: running
 priority: high
 size: S
-estimate_h: 5
+estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0993-mf-points
 branch: t0993-mf-points
@@ -22,10 +22,12 @@ Defects 21 to 23 of T0896 (table there): FP-ROUNDING with floating items (UAR001
 ## Log
 - 06:55 research done, commit 9e6393163 (docs/evidence/micro-focus.md, seven sections from #mf-fp-rounding). Implementation not started; state back to planned for the owner.
 - 06:59 grammar-engineer: case table and design page written, uncommitted (design_cases not run): design/mf-directive-values.md, design/cases/mf-directive-values.tsv (MDV-001 to 040). An area of their own, as the branch lacks mf-directives.md, which T0967 and T0968 change. SC28-6483-2 pp. 169-172 read for the ODOOSVS rows. For the PM: the first example of FP-ROUNDING stores into COMP-1 (UAR001), see the page's last lines.
+- 07:05 grammar-engineer: stores into COMP-1/COMP-2 decided (PM: the example of the page runs at the default): MDV-001, 002, 004 changed, MDV-041 to 047 new, section "Stores into COMP-1 and COMP-2" of the design page. Integer digits checked by a script for values up to 6 digits (nearest and cut, COMP-1): no difference; with one decimal there are (1.10). Table ready for review, uncommitted, design_cases not run. Found: MOVE through a floating-point item is not under UAR001; main shows 8.6 for 8.7 -> COMP-1 or COMP-2 -> PIC 9V9.
 
 ## Time
 - 2026-12-29 06:48 → 06:55 manual-researcher (research, worktree koopa-rs-t0993-mf-points)
 - 2026-12-29 06:58 → 06:59 grammar-engineer (table and page, no machine)
+- 2026-12-29 07:01 → 07:05 grammar-engineer (stores into COMP-1/COMP-2, no machine)
 
 ## Result
 
@@ -46,3 +48,137 @@ New pages for reference/: ~/.cobaltite/patches/batch294/reference/visual-cobol-1
 
 ## Decision (pm, 2026-12-29 06:55)
 ODOOSVS: the Micro Focus page refers to the processing of OS/VS COBOL, so IBM's OS/VS COBOL guide SC28-6483-2 counts as evidence for it; cite both pages. Research: 9e6393163 in t0993-mf-points.
+
+## Review 1 (RETURN)
+
+T0993 case table: returned. 14 findings, then the missing rows. I read the pages of VC 11.0 ja, SC28-6483-2 pp. 169-172, 305 and 374, and SC28-1939-02 pp. 139 and 167. Nothing was built.
+
+These values are right as worked out again: MDV-001, 002, 004, 005, 006, 007, 011, 014, 015, 016, 017, 019, 025, 029, 030.
+
+Findings
+
+**Refused although pages settle it**
+
+1. **MDV-023** (object in the linkage section, refused before the run).
+   - SC28-1939-02 p. 167 gives the valid OS/VS program: `MOVE REC-AMT-CNT TO REC-AMT-CNT`, then `MOVE VAR-RECORD TO WS-RECORD-HOLD`.
+   - Must be: the counter is *never computed* at entry. A MOVE to the object, also from itself, computes it. Only a use before that is `UDI014`, at its use. A row that refuses the example of its own page is a defect.
+2. **MDV-022, INITIALIZE.**
+   - HRLHLHPDF90B: it acts as implicit `MOVE sending TO receiving` for each elementary item. With p. 169 ("a move to it"), INITIALIZE of the object, or of a group that has the object but no table, is a change.
+   - Under ODOSLIDE, which ODOOSVS sets, the same page forbids INITIALIZE of an item whose description has DEPENDING ON. That is an error of the program with that page, not `UDI014`.
+   - Split the row by statement.
+   - Doubt: for ACCEPT, STRING and CALL, stopping the whole program also stops those which do `MOVE N TO N` afterwards. A state "unknown until the next counted change", refused at the use, loses less.
+3. **MDV-009** (DE-EDIT"1", receiver with a sign, decimals or editing).
+   - HRCDRHCDIR2K covers "another numeric-edited item, or a numeric item". HRLHLHPDFA02 says the de-edited value is then moved by the normal rules: aligned at the point, positive sign for an unsigned sender.
+   - With all-digit contents the value is 30456, so S9(5) gives +30456, 9(5)V99 gives 30456.00, ZZ,ZZ9 gives 30,456. Only the contents are open. If you keep the refusal, the row must say why HRLHLHPDFA02 does not decide.
+4. **MDV-033** ("does not tell"). Pages do tell:
+   - HRLHLHPDF205: HIGH-VALUE and LOW-VALUE are the highest and lowest character of the program's sequence.
+   - HRLHLHPDF712 and HRLHLHPDF706: ORD and CHAR use the program's sequence, the native one without ALPHABET. So `ORD("A")` is 194 and `CHAR(194)` is "A".
+   - Open is only which byte HIGH-VALUE is in ASCII data.
+   - MDV-032 as written would refuse `IF KEY < HIGH-VALUES` (X"FF" is outside ASCII), which every match-merge has. The page settles that comparison: nothing is above HIGH-VALUE.
+
+**Wrong expected value or source**
+
+5. **MDV-027** ("spaces, special characters, small letters, capital letters, digits"). HRLHLHPDF204 has no such list; it is from the forum post, and it is wrong for some characters. By HRLHLHACHA01:
+   - `~` (A1) is between r and s, `\` (E0) between R and S.
+   - `{` (C0) is before A and `}` (D0) between I and J. The table of 11.0 prints `(` and `)` there; `option-effects.md` has the reason for the braces (HRLHLHCLANU933).
+   - Must be: the order of HRLHLHACHA01, tested with exact characters.
+6. **Design, "a table of the places of the 128 ASCII characters".** HRLHLHACHA01 (VC 11.0 ja) gives no EBCDIC place for `[`, `]` and `^`; AD, BD, BA, BB and B0 are empty. They need another cited page, or the same refusal as MDV-032.
+7. **IDENTIFIERLEN"30" and "31" in a UTF-8 source** (MDV-034, 035, 039; design "Data and states"; the evidence section).
+   - GUID-E0DE015B: "If the identifiers are UTF-8 encoded, then integer indicates number of bytes". So 30 and 31 are bytes there, and characters only for ASCII, UTF-16 and SHIFT-JIS/EUC.
+   - `lower.rs:1098` counts characters for both. MDV-039 also applies to 30 and 31.
+8. **MDV-040** (`ours:`, name in CALL not cut) says nothing of PROGRAM-ID, whose name is a user-defined word. If PROGRAM-ID is cut and the literal is not, a CALL of a 35-character name no longer finds its program. No page settles it. It must be a registered point (refused by default, plus a non-default row), not a choice in a `defect` row.
+
+**FP-ROUNDING**
+
+9. **MDV-001 and 002 against the decision.** "What F holds is UAR001" and the Refusals line "or as a receiver whose value is stored" still stop the page's example.
+   - Must say: runs at the default, N is 9 or 8. Say also how far the decision reaches: only literals and fixed-point senders, F stored but not read? Reading F stays `UAR001`.
+   - The code already does this at `unguaranteed`: `micro_focus.rs::floating_receiver_rounds_all_receivers_uar001_hrcdrhcdir8r`. So `no` in all columns needs "refused at the default".
+10. **The page's second example is missing** (`COMPUTE N = +7.6E0`). It is the only one that separates "OSVS" from NOFP-ROUNDING; with MDV-002 alone, "OSVS" done as NOFP passes. It runs and is tested today: `micro_focus.rs::rounding_after_floating_point`.
+
+**Rows that cannot tell right from wrong**
+
+11. **MDV-011, 012, 014, 017.** The length at the change equals the length at the use, so a program that ignores "when" passes. MDV-012 shows nothing at all.
+    - MDV-012 must follow MDV-016: the object gets non-numeric contents by a group MOVE, then `MOVE SALARY (5)`, then the group's length is still the old one.
+    - MDV-017 and 018 need ODOOSVS without ODOSLIDE written, so that the default (no slide) fails.
+12. **MDV-013** at the first READ: a level 01 whose object is not numeric was never computed, so its use is `UDI014` (p. 171), not "keeps its length". The row needs two READs with different record types. The object must also lie in the fixed part of every level 01 of the FD (p. 172).
+13. **MDV-026 and 031** expect the default, so they pass when NATIVE is ignored. In the same program 026 needs an order that differs, and 031 the reverse, `CHARSET"ASCII" NATIVE"EBCDIC"`, which gives EBCDIC. MDV-028 holds two results; split it.
+
+**Other rows**
+
+14. **State and neighbours.**
+    - MDV-006 is `no-test`, but `NUM-055` tests it in all three ways; name that test.
+    - `NUM-286` (`zz9.99`, "how the number is read") must be narrowed to contents with a point, or it contradicts MDV-005.
+    - MDV-035 needs HRLHLHCLANU045F001 for the uniqueness rule; the directive's page names no error. HRLHLHPDF306 says a name never referred to need not be unique.
+    - MDV-008: a picture that can never be all digits (`.`, `,`, `/`, `CR`, `+`) can be refused before the run, so nothing executes. Only Z, `*`, 0 and the like need the run-time check.
+
+Missing rows (situation | expected | source)
+
+**FP-ROUNDING**
+- `COMPUTE N = +7.6E0` with VSC2, COBOL370, OSVS | 8 | HRCDRHCDIR8R
+- the same with ISO2002, NOFP-ROUNDING, no directive | 7 | HRCDRHCDIR8R
+- NOFP-ROUNDING, `COMPUTE N M ROUNDED F = 7.7 + 1` | N 8, M 9 | HRCDRHCDIR8R
+- `$SET FP-ROUNDING"VSC2"` between two COMPUTEs | 8, then 9 | HRCDRHCDIR8R ($SET any)
+- VSC2, a result of 999.6 into PIC 999 beside F, with and without ON SIZE ERROR | rounded before the size check: size error, N keeps its value | HRCDRHCDIR8R and the page of SIZE ERROR
+- ADD, SUBTRACT, MULTIPLY, DIVIDE GIVING, and CORRESPONDING, with a floating receiver | rounded as in COMPUTE | HRCDRHCDIR8R ("arithmetic statement")
+- DIVIDE with REMAINDER and a floating literal | refused, as today | name the existing test
+- ARITHMETIC"OSVS" with each value | refused, as today | HRLHLPDF603S005
+- MDV-003 at `UAR001=unguaranteed` | runs with the warning, rounded by the table | HRCDRHCDIR8R
+- "ISO2002" at 2.1 to 2.2 U1, and "COBOL370" and "COB370" at 4.0 and 5.0 | by the parameter list of each release | HRCDRHCDIR8R of each edition
+
+**DE-EDIT"1"**
+- all-digit contents to 9(3), 9(7), COMP, COMP-3 | 456, 0030456, 30456 | HRCDRHCDIR2K, HRLHLHPDFA02
+- PIC Z(5) with 12345, and with a leading space | 12345; `UDI033` at the MOVE | HRCDRHCDIR2K
+- MOVE CORRESPONDING, READ INTO, INITIALIZE REPLACING NUMERIC BY an edited item | as MOVE | HRLHLHPDFA02, HRLHLHPDF90B
+- edited sender to PIC X, and a group MOVE | bytes unchanged, never `UDI033` | HRLHLHPDFA02
+
+**ODOOSVS**
+- the object gets more than the maximum by a MOVE to its group | the length is still computed and reaches into the next record (p. 172); decide whether to run or refuse | SC28-6483-2 p. 172
+- object 0 or negative | not told: point
+- object COMP, COMP-3 and S9: what conforms | p. 170 list
+- MOVE to another level 01 of the same FD that covers the object | an implicit redefinition: as MDV-021 | p. 169, 305
+- READ at end; READ INTO a group with its own object | state each
+- SORT USING/GIVING with DEPENDING ON in the SD | refused: "may use an incorrect length" | p. 374; with INPUT and OUTPUT PROCEDURE it runs
+- RETURN, RELEASE, and WRITE and REWRITE of a variable record | the record length takes the counter; RETURN as READ is not told
+- SUBTRACT, MULTIPLY, DIVIDE (GIVING, REMAINDER), COMPUTE, MOVE CORRESPONDING, PERFORM VARYING, SET, SEARCH VARYING on the object | counted or `UDI014`, one row each
+- EXEC SQL INTO and EXEC CICS INTO or SET on the object | `UDI014`
+- a REDEFINES of the object that is only read; CALL BY CONTENT of the object | must run
+- EXTERNAL object | `UDI014` (in the design, no row)
+- size error on ADD to the object | object and counter keep their values
+- DIALECT"OSVS" and "DOSVS", which set ODOOSVS | what runs now, and what else still refuses them | HRCDRHCDIRBA
+- $SET ODOOSVS after the first line | refused | HRCDRHCDIR8Z
+- graph and check of a program with ODOOSVS | output, or `unknown`
+
+**NATIVE"EBCDIC"**
+- 88 level with THRU, and EVALUATE THRU | by the EBCDIC order | HRLHLHPDF204 (condition-name)
+- SEARCH ALL with an alphanumeric key | the table is ordered in EBCDIC | HRLHLHPDF40F, KEY IS by the comparison rules
+- SORT keys: a group, a numeric DISPLAY key, a descending key | alphanumeric by the order, numeric by value
+- numeric item against alphanumeric, and unequal lengths (space padding) | EBCDIC order
+- FUNCTION MAX, MIN, ORD-MAX, ORD-MIN | the order, each with its page
+- ALPHABET with literals ("A" THRU "Z", ALSO, numeric literals), and ALPHABET IS EBCDIC | native positions; EBCDIC order | HRLHLHPDF205
+- DBCS and national items | order unchanged | HRLHLHDBCS0ZU902, HRLHLHEDBC0T
+- contained program; clause only in the outer program | inherited | HRLHLHPDF204
+- START and READ NEXT on an indexed file, and SORT GIVING an indexed file | keys in ASCII order; sequence error on writing if it applies | HRCDRHCDIR4I
+- EBC-COL-SEQ"2" with NATIVE"EBCDIC" | refused | GUID-AFB39961
+- MDV-032 at the default and at a non-default level, and its Java and compiled result
+
+**IDENTIFIERLEN**
+- two items the same after the cut, neither used | valid | HRLHLHPDF306
+- UTF-8 and Shift_JIS source, a kanji name around 30 | bytes; characters | GUID-E0DE015B
+- a name of exactly 30, 31, 62 and 128, and one more | not cut; cut
+- EXTERNAL items and files, ASSIGN names, PROGRAM-ID, ENTRY | point (finding 8)
+- COPY REPLACING and REPLACE with long names | whole words or cut: not told, state it
+- 88 levels, index names, mnemonic names, host variables in EXEC SQL, two paragraphs that become one | as MDV-037
+- MOVE CORRESPONDING where two names match only after the cut | they correspond, or refused
+- XML GENERATE and JSON GENERATE of a cut name | refused (in the design, no row)
+- graph and check: a cut name is one node, and messages show the written name
+- the directive at 2.1 to 2.2 U2 | `MF.toml` has it since VC-2.1, but the page is here only from 2.3: cite the 2.2 list (HRCDRHCDIR0W) and look for 2.1
+- $SET after the first line, for NATIVE and IDENTIFIERLEN | refused | HRCDRHCDIR4I, GUID-E0DE015B
+
+**Proposed line for `cases.md`:** "A directive about when something is computed: the row needs a state where the value at the change and the value at the use differ."
+
+Files read:
+- /home/demo/Workspaces/koopa-rs-t0993-mf-points/design/mf-directive-values.md
+- /home/demo/Workspaces/koopa-rs-t0993-mf-points/design/cases/mf-directive-values.tsv
+- /home/demo/Workspaces/koopa-rs-t0993-mf-points/docs/evidence/micro-focus.md
+- /home/demo/Workspaces/koopa-rs-t0993-mf-points/crates/cobaltite-interp/tests/micro_focus.rs (from lines 2460, 2480, 5558, 5582)
+- /home/demo/Workspaces/koopa-rs-t0993-mf-points/crates/cobaltite-ir/src/lower.rs (line 1098)

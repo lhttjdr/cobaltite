@@ -37,6 +37,7 @@ Points no page settles: the layout of a record of R (UDI030, refused by default,
 - 2026-12-29 04:34 runtime-engineer: merged onto 38f3dc39d in the worktree, uncommitted; first build runs.
 
 - 2026-12-29 04:53 runtime-engineer: committed; precheck against 38f3dc39d on i-0cd464944c086fd77: all steps ok but one Java test, see Result.
+- 2026-12-29 07:05: correction of review 2 written, uncommitted and untested, in koopa-rs-t0957-mf-small: INDD and OUTDD are directives from Object COBOL 4.1 on (the list of COBOL 3.2, system-reference-2-30, 2-44 and 2-105, has only SYSIN), and `cut` holds only for `since."OC-4.1"`.
 
 ## Result
 

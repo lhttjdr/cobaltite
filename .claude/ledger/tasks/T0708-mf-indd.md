@@ -64,6 +64,7 @@ S = settings, I = run, N = compiled, J = Java. "Stops" = the run ends at the sta
 - 2026-12-29 04:00 runtime-engineer: on 1fe893d96 (T0710 with 247fa695b), staged in the worktree and kept as `refs/keep/t0708` (6026ddce2); T0709 is e8185ad3b on 4d30350f2. First test run: interp `micro_focus_defaults` 12/12, cli `mf_indd` 0/11, `guide_directives` 8/9, interp `micro_focus_dialects` 31/32, java `micro_focus` 138/140. Causes seen: files of lines need `platform` (BKFHFHORGSS005), so tests and guide have to give a rule file; the compiled program does not print the line of assumed rules; Java panics in nest.rs:170 with ACCEPT by INDD; one message of a DBCS item. Then points a to e of review 2 of T0710 as a commit of their own.
 
 - 2026-12-29 04:34 runtime-engineer: committed; precheck against 1fe893d96 ok on i-0cd464944c086fd77.
+- 2026-12-29 07:05: correction of review 2 written, uncommitted and untested, in koopa-rs-t0957-mf-small: INDD and OUTDD are directives from Object COBOL 4.1 on (the list of COBOL 3.2, system-reference-2-30, 2-44 and 2-105, has only SYSIN), and `cut` holds only for `since."OC-4.1"`.
 
 ## Result
 

@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a directive about when something is computed: the row needs a state where the value at the change and the value at the use differ
 - a rule by release: the base value also holds for every release before the first page: is there a page for those, or are they refused?
 - a directive which sets others (RM: DISPLAY CRT): can the program show its result at all, and does the page of the other one speak against it?
 - a row which expects what is also the default passes when the directive is ignored: start from the opposite value
