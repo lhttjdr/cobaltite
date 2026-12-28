@@ -21,7 +21,7 @@ What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL
 | flags | `X COMP-X` | 0; for reading also 128, which gives the size of the file |
 
 - **A handle** is a number of the run unit: a called program can use it, and `CANCEL` does not close it. It is open until close or `STOP RUN`.
-- **`RETURN-CODE` has three states** after a call: a number; "not 0, number not told"; "not told". In the second a comparison with 0 is known. Every other look at a number which is not told is the point of its row: `DISPLAY`, `MOVE`, passing it on, the exit status at `STOP RUN`. A new value ends the state.
+- **`RETURN-CODE` has three states** after a call: a number; "not 0, number not told"; "not told". In the second a comparison with 0 is known. Every other look at a number which is not told is the point of its row: `DISPLAY`, `MOVE`, passing it on, the exit status at `STOP RUN`. A new value ends the state: `MOVE`, a CALL of a program, a routine without `RETURNING`. A logic routine and a CALL with `RETURNING` leave it.
 
 ## Steps
 
@@ -35,16 +35,18 @@ What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL
 - **`RETURN-CODE` has the file status as two bytes**, the first one times 256 (HRCLRHCALL7J, HRCLRHCALL04). It is always the ANSI'74 status, else 9/nnn: 12592 at the end of the file, 14605 for a missing file, 14657 for a denied one.
 - **`CBL_CREATE_FILE` takes 1, 2 and 3** (HRCLRHCALL1O). The older chapters have only 0, which runs too.
 - **A read over the end gives the bytes there**, as the example needs it (HRCLRHCALL7C); its `RETURN-CODE` is not told.
+- **`byte-count` 0 extends a file at every level** (HRCLRHCALL57). No page tells what the new bytes hold; they are `x"00"`, as the system makes them.
+- **A program of the user with the name of a routine is called instead of it**, as for the other routines.
 - **`--input` counts for these routines as for `OPEN`.** Without it the file is that of the system.
 
 ## Refusals
 
 | Point | Rows | With `unguaranteed` |
 | --- | --- | --- |
-| `RETURN-CODE` of a read over the end | MLB-021, 051, 052 | 0 |
+| `RETURN-CODE` of a read over the end | MLB-021, 051, 052, 076 | 0 |
 | the buffer after a read with flags 128 | MLB-020 | as before the call |
 | the number of a failure | MLB-035, 047, 048, 054, 058, 059, 061 | 9/nnn of the run-time error which fits, in the row |
-| the bytes of a gap | MLB-030 | `x"00"` |
+| a write behind the end of the file, which leaves a gap | MLB-030 | `x"00"` in the gap |
 | a value which the page does not allow: modes, device, flags, a count larger than the buffer | MLB-007, 010, 023, 027, 046 | none |
 | the file is open by a COBOL `OPEN` of the same run | MLB-012 | none |
 

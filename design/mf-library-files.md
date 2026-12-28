@@ -20,6 +20,9 @@ What `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FIL
 - **The date of `CBL_CHECK_FILE_EXIST` is that of the last change.** The page says both (HRCLRHCALL1I).
 - **Join puts in "/" on UNIX**, by the example (HRCLRHCALL0B), though the page of the routine says a backslash (HRCLRHCALL2S).
 - **The length of a path is without its last "/"**, by the introduction (HRCLRHCALL0A); no page prints the number.
+- **`CBL_COPY_FILE` replaces a target which exists.** The routine "emulates the equivalent operating system call" (fhdire of Object COBOL 4.1), and the one failure told is a read-only target, 9/37 (mgcblr of Server Express 4.0 SP2).
+- **Join puts no quotation marks around its result:** no page says that it does (HRCLRHCALL2S).
+- **A program of the user with the name of a routine is called instead of it**, as for the other routines.
 - **Split and join work on text only** and need no file.
 - **`--input` counts as for `OPEN`:** each file read, made or removed has to be named there, unless `other-files = "environment"`. It names no folders, so making, removing and changing them needs that key. Without `--input` files and folders are those of the system.
 
@@ -28,7 +31,6 @@ What `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FIL
 | Point | Rows | With `unguaranteed` |
 | --- | --- | --- |
 | the number of a failure | MLF-023 to 025, 027, 030, 035, 080, 085 | 9/nnn of the run-time error which fits, if the row has one |
-| the target of a copy exists | MLF-012 | replaced |
 | the target of a rename exists, or has another folder; a copy onto itself | MLF-015, 020, 021 | none |
 | wildcards, a folder in `CBL_CHECK_FILE_EXIST`, a file which is open, the current folder in `CBL_DELETE_DIR` | MLF-006, 010, 018, 081 | none |
 | the details of a missing file | MLF-005 | as before the call |
