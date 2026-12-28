@@ -6,13 +6,13 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 181
-progress: 70
+actual_min: 254
+progress: 72
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 09:43
+updated: 2026-12-28 11:32
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -25,6 +25,8 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 - 2026-12-27 19:49 → 2026-12-27 20:00 runtime-engineer (11 min)
 - 2026-12-28 01:26 → 2026-12-28 04:02 runtime-engineer (156 min)
 - 2026-12-28 06:01 → 2026-12-28 06:15 runtime-engineer (14 min)
+- 2026-12-28 08:59 → 2026-12-28 09:50 runtime-engineer (51 min)
+- 2026-12-28 11:10 → 2026-12-28 11:32 runtime-engineer (22 min)
 
 ## Log
 
@@ -97,3 +99,5 @@ Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main
   7. Tests added to cases.rs: items_of_select_and_fd_hrcdrhcdir8s (RELATIVE KEY, RECORD DEPENDING ON, ASSIGN item, compound LINAGE IS FB + 1), sort_file_is_not_affected_hrcdrhcdir8s, nohostfd_runtime_hrcdrhcdir8s, accepted-both screen/CICS/DLI/INVOKE checks, WRITE FROM/FDCLEAR closed, UNSTRING delimiter/count, GOBACK GIVING; compile fixtures hostfd-initialize-mf (INITIALIZE/FILLER), hostfd-same-area-mf, hostfd-external-mf and compile.rs list.
   8. docs/unspecified-inventory.tsv: UFI039 :708 and UFI040 :148 added; docs/unspecified-behaviour.md en/zh/ja totals 700 rows, 632 unknown, 211 added by the area tasks.
   - duplicated check: nothing compiled; first EC2 step still `cargo check --locked --workspace --tests`; same test list as the log above plus the new fixtures.
+
+- 2026-12-28 11:32 runtime-engineer: EC2 check at 09:29 on the box (tree f8020c8): cobaltite-ir 3 compile errors (Operand not imported; Option::for_each; &mut l on RefMut) and interp/java errors (lifetime 'a shadowed/required in check_hostfd_*; quoted_text takes &str; Vec<Cow> extend) fixed: hostfd public functions now return owned (FileId, String); Java quoted_text with &str; Cow::Borrowed; then the box was stopped at 10:09/11:10 before the rerun. Patch T0707.patch renewed (78 files). No commit; nothing since compiled; needs EC2. Also changed LINAGE test to `LINAGE IS FB LINES` (the grammar takes dataName or integer, not an expression; refuse_select_items still uses expression_uses).

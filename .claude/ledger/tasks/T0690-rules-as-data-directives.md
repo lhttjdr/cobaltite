@@ -6,7 +6,7 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 2.3
-actual_min: 190
+actual_min: 362
 progress: 100
 started: 2026-12-27 18:20
 depends: [T0689, T0697]
@@ -30,6 +30,7 @@ Raised by the user on 2026-12-26: flaws of the design are fixed early, before mo
 - 2026-12-28 01:33 → 2026-12-28 03:34 runtime-engineer: 121 min, steps 3, 4 and 5
 - 2026-12-28 05:10 → 2026-12-28 05:37 runtime-engineer: 27 min, the review return of steps 3 to 5
 - 2026-12-28 05:37 → 2026-12-28 05:49 runtime-engineer: 12 min, waiting for the box to answer
+- 2026-12-28 08:50 → 2026-12-28 11:42 runtime-engineer: 172 min, EC2 check and tests, fixes
 
 ## Log
 
@@ -107,6 +108,7 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 - 2026-12-28 05:49 runtime-engineer: the box reports stopped at 05:47 and 05:49 (ssh timeout to 35.79.226.2); no test was run, no commit made. T0690-3.patch is renewed and applies on index tree c0d8d8415. blocked: needs the box up for the EC2 list in the log.
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+- 2026-12-28 11:42 runtime-engineer: EC2 08:50 round: cargo check --locked --workspace --tests green (0 warnings after fixes). Fixes: tests/unspecified.rs root().join; gnucobol.rs GNUCOBOL_CALLFH empty line removed (warning: multiple lines skipped by escaped newline); knows_setting/knows_code #[cfg(test)] and reexport only under cfg(test) (dead_code); dialect_questions.tsv CALL_CONVENTION_1024_CAME_WITH_2_1 moved to options/reading.rs; 6 page IDs lost with deleted micro_focus comments restored as MF.toml comments (BKUSUSCOMPUS2, GUID-333747C2, GUID-941DC9BB, GUID-9803B53C, GUID-AFB39961, HRCDRHCDIR0H); docs/unspecified-inventory.tsv trailing blank lines removed (every_point_has_a_row_in_the_inventory failed) and MF.toml sites recomputed. cobaltite-rules tests: 130/131 lib passed; options::dump fails on exactly 8 rows, all from T0693's pending hashes ((none) file_type for mf/ibm/gc/iso; mf DIALECT"RM", DIALECT"rm", FILETYPE"0", FILETYPE"21"); tests/directive_files.rs 8 passed, unspecified_sql still to rerun after blank-line fix, manual_pages to rerun after page-ID comments, unspecified points_without_values_are_refused_at_every_level still failed at codes assertion; its cause is not yet known (offline simulation gives 67 codes with all five required). Patch renewed at 11:42 (applies on c0d8d8415); box stopped at 11:10, waiting for PM to start it for the rerun and commit.
 
 ## Result
 

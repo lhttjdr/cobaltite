@@ -6,12 +6,12 @@ priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 231
+actual_min: 238
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 09:43
+updated: 2026-12-28 11:16
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -33,6 +33,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 04:00 → 04:42 procobol-engineer (42 min, the 10 points of the review of the second part)
 - 2026-12-28 05:30 → 05:38 procobol-engineer (8 min, the 4 points of the second look)
 - 2026-12-28 05:40 → 05:53 procobol-engineer (13 min, attempted EC2 run; box reports stopped)
+- 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
 
 ## Log
 
@@ -96,6 +97,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   4. zh wording fixed; UPPER(N'ɐ')/LOWER(N'Ɐ') measured for NVARCHAR2; reverted NLS_INITCAP and TRANSLATE output type for NVARCHAR2/NCHAR/NCLOB to VARCHAR2 (as on main and NLS_INITCAP page); NCLOB national text claim now only INITCAP/SOUNDEX/COMPOSE/DECOMPOSE (probe-7 measures LENGTHB of results); docs en/zh/ja updated.
   - Still open: probe-7 unrun (335 lines), first compile, counts, and Oracle cases; state blocked needs EC2.
 - 2026-12-28 05:53 procobol-engineer: EC2 run attempted right after dispatch: `box.sh status` says stopped, `ec2.sh` and `box.sh run` time out at 35.79.226.2:22; removed my ec2.md line. Nothing ran; patch T0842-2.patch (15 files, 1824 lines) and probe-7 (335 lines) stand. Needs the box started (PM only) and another dispatch.
+- 2026-12-28 11:16 procobol-engineer: box up at 10:09: `cargo check --locked --workspace --tests` completed, only warning was unused `at` in `lob_result`, now `_at`; check run showed no other warnings. Probe-7 upload/run started in both containers and was killed when the box stopped at 10:16; /run/oracle-ready had all 4 task/merge containers ready. Removed the temporary probe copy from the worktree; patch T0842-2.patch renewed (15 files, 1824 lines) with _at. PM says box stopped, wait for next message; probe-7 (335 lines) still unrun.
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 

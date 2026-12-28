@@ -6,15 +6,15 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 128
-progress: 90
+actual_min: 202
+progress: 95
 depends: [T0690]
 claims: [crates/cobaltite-rules FILETYPE and IDXFORMAT arms and their MF.toml records, crates/cobaltite-ir/src/files.rs, crates/cobaltite-ir/src/lower.rs, docs (en, zh, ja), reference pages of T0687]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21
 branch: t0693-mf-filetype21
 commits: []
 started: 2026-12-27 19:49
-updated: 2026-12-28 09:43
+updated: 2026-12-28 11:22
 ---
 
 ## Brief
@@ -28,7 +28,9 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-27 19:49 → 20:01 (12 min) runtime-engineer
 - 2026-12-28 01:25 → 02:53 (88 min) runtime-engineer
 - 2026-12-28 04:18 → 04:46 (28 min) runtime-engineer
-- 2026-12-28 08:55 → (open) runtime-engineer
+- 2026-12-28 08:55 → 09:43 (48 min) runtime-engineer
+- 2026-12-28 10:09 → 10:25 (16 min) runtime-engineer
+- 2026-12-28 11:12 → 11:22 (10 min) runtime-engineer
 
 ## Log
 
@@ -76,9 +78,9 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 
 ## Result
 
-Left 1-7 answered in the log of 2026-12-28 02:53; review points 1-5 folded in the log of 2026-12-28 04:46. Worktree `C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21` (branch t0693-mf-filetype21, on main cee675998): code, tests, docs (en/zh/ja), inventory, reference README/SHA256SUMS; nothing compiled, run or committed. Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0693.patch` (whole diff against main, 1813 lines, 43 files; applies cleanly to main). Reference pages of T0687 are copied into `C:/Users/lhttjdr/Workspace/koopa-rs/reference/` (ignored by git) with their `sources.tsv` lines (including the six acucobol pages); S3 sync is the PM's.
+Left 1-7 answered in the log of 2026-12-28 02:53; review points 1-5 folded in the log of 2026-12-28 04:46; first EC2 results in the log of 2026-12-28 09:05 to 11:22. Worktree `C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21` (branch t0693-mf-filetype21, on main cee675998): code, tests, docs (en/zh/ja), inventory, regenerated `crates/cobaltite-rules/tests/options_dump/hashes.tsv`, reference README/SHA256SUMS; not committed yet. Patch: `C:/Users/lhttjdr/.cobaltite/patches/T0693.patch` (whole diff against main, 2512 lines, 44 files; applies cleanly to main). Reference pages of T0687 are copied into `C:/Users/lhttjdr/Workspace/koopa-rs/reference/` (ignored by git) with their `sources.tsv` lines (including the six acucobol pages); S3 sync is the PM's.
 
-Blocked on EC2: regenerate `crates/cobaltite-rules/tests/options_dump/hashes.tsv` with `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump`, then the commands of the last log line; expected hash rows are named there (not written by hand). No user guide change: no program that runs on main stops or changes.
+On EC2 so far: `options::dump` regenerated hashes.tsv (4 new `(none) file_type` rows, 133 mf rows changed), `cargo check --locked --workspace --tests` 0 warnings, `cobaltite-rules` all green, semantics (46+15) and java micro_focus (128) green; interp `mf_run_time_directives` had one failure (`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`, line sequential needs the platform in rules) fixed with `shown_on_the_platform`; the other three interp targets green (190/27/23). Still to run on the next box start: the fixed `mf_run_time_directives`, `-p cobaltite-parser --test issues --test dialects`, and `-p cobaltite-cli --test compile --test check_for --test rules --test guide_directives --test graph --test unspecified`; then commit with the Claude Code trailer. No user guide change: no program that runs on main stops or changes.
 
 ## Review
 
@@ -101,3 +103,6 @@ Doubts (minor, fixable in the same commit):
 4. `file_status_with_filetype_21_refused_*` covers sequential, line sequential and relative, not indexed (same clause before the OPEN).
 5. `directive_files.rs` asserts `("FILETYPE", Some("11"), "LEVEL-1", ...)`; no page before level 11 is named for that value (no behaviour change from main: unknown forms pass at all releases).
 - 2026-12-28 05:54 runtime-engineer: EC2 round: `box.sh status` says stopped and `ec2.sh t0693-mf-filetype21` times out on ssh to 35.79.226.2; `box.sh admit` says the box is stopped. Nothing run, nothing committed; the log in ec2.md notes it; needs the PM to start the box (only PM runs up).
+- 2026-12-28 09:05 runtime-engineer: EC2: `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump` ok; hashes.tsv copied back (136 insertions, 132 deletions: new `(none) file_type` rows for mf/ibm/gc/iso, 133 changed mf rows); `cargo check --locked --workspace --tests` 0 warnings; `-p cobaltite-rules` all test results ok (exit 0).
+- 2026-12-28 09:30 runtime-engineer: EC2 test groups: semantics (46+15) and java micro_focus (128) green; interp mf_run_time_directives 1 failed (`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`: LINE SEQUENTIAL write needs the platform in the rules, BKFHFHORGSS005); other three interp targets green (190/27/23); parser and cli groups did not run (box stopped, ssh closed).
+- 2026-12-28 11:22 runtime-engineer: fixed the failed test with `shown_on_the_platform` in mf_run_time_directives.rs (rules platform Windows on Windows, Unix otherwise); not rerun on EC2 (box stopped by the PM, waiting for the next start). Worktree staged (44 files, hashes.tsv included); T0693.patch renewed (2512 lines, applies cleanly to main). No options.rs or MF.toml code lines changed since 04:46 (T0690-3 base unaffected). No commit; state blocked needs EC2.

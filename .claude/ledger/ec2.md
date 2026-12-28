@@ -7,11 +7,6 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
-- T0599 grammar-engineer since 2026-12-28 09:13: check, semantics/interp/java/lint/rules tests, golden full, diagrams
-- T0608 runtime-engineer since 2026-12-28 09:12: check, related tests, commit
-- T0844 runtime-engineer since 2026-12-28 08:55: check, related tests, two_runs Linux/Windows, speed
-- 2026-12-28 08:55 runtime-engineer: T0693 hashes.tsv, check, related tests
-- T0842 procobol-engineer since 2026-12-28 08:56: check, probe-7 both containers, plsql/parser/rules/Oracle tests
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
@@ -753,3 +748,11 @@ stale: check with `pgrep` before trusting them.
 
 - 2026-12-28 09:43 pm: paused by the user. Box up 08:50 (new IP 18.181.215.181) and stopped 09:43 by the PM: 53 min, about 1.2 USD (the 05:34 start stopped itself at 05:47 idle, 13 min, about 0.3 USD). All authors and the merger stopped; nothing committed; patches in C:/Users/lhttjdr/.cobaltite/patches/ (T0690-3, T0693, T0844-CF, T0707, T0855, T0842-2, T0856, T0608, T0599); merged tree 9301af5d3 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290. For the next start: /dev/shm is wiped, links must be made again; start a build within 7 min or hold an ssh connection (the idle check stops the box after 7 min without cargo or an ssh login).
 - 2026-12-28 10:09 pm: box up 10:09 (continuation of batch 290) and stopped by itself (idle) about 10:25 when the PM session ended and the ssh keeper died: 16 min, about 0.4 USD. While it was up: T0855 committed 094c8870b (tests green), ec2.sh incremental sync tested (first sync 1m36 s; bare repo ~/standard-85/w/ec2.git stays on disk). Approvals: "继续吧" of 10:07 is used up by the 10:09 start. For the next start: /dev/shm is wiped (links again); start a build or hold an ssh connection within 7 min.
+- 2026-12-28 11:22 runtime-engineer T0693: EC2 results before the PM stopped the box: options::dump hashes.tsv copied (4 new rows), cargo check 0 warnings, cobaltite-rules all green, semantics and java micro_focus green, interp mf_run_time_directives 1 failed (line sequential platform in test, fixed locally); parser/cli tests not run; patch renewed, waiting for the next box start.
+- 2026-12-28 12:00 pm: hold for the move of koopa-rs development to the remote dev machine (user decision, relayed by the session "网络速度慢的原因"): do not start the EC2 box until the move plan is known. Box is stopped (last start 10:09-10:25, 16 min). State of batch 290 for the handover:
+  - main = 3d3c97cf4 (code; batch 289) + ledger commits. Batch 290 is NOT merged.
+  - 9 tasks, all code-first, patches in C:/Users/lhttjdr/.cobaltite/patches/ (latest: T0855 03:23, T0856 11:27, T0693 11:22, T0844-CF 11:21, T0842-2 11:20, T0608 11:19, T0599 11:23, T0707 11:33, T0690-3 11:41); worktrees C:/Users/lhttjdr/Workspace/koopa-rs-<name> (t0855-graph-copybooks, t0856-java-hostnum, t0693-mf-filetype21, t0844-record-locks, t0842-plsql-part2, t0608-opentp1-mcf, t0599-rm-syntax, t0707-mf-hostfd, t0690-rules-steps).
+  - T0855 is committed (094c8870b on t0855-graph-copybooks; tests green on EC2). The other 8: compile check green on the box for T0693, T0844, T0842, T0856, T0690, T0599 (T0707 and T0608 re-checked locally only); tests NOT yet run for them, nothing committed.
+  - Merged tree of all 9: 5fdac5d398eaa7028304102c54f6fac49d189213 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290 (branch batch290); build script and EC2 command list in C:/Users/lhttjdr/.cobaltite/patches/batch290/ (README.txt, EC2.txt).
+  - Left: on EC2 the list (probe-7 first in both Oracle containers for T0842, Oracle cases, options_dump write/copy/check, Unspecified.java write/copy/check, win.sh tests, full-merge4.sh with COBALTITE_WRITE_OVERVIEW=1 since T0599 changed Cobol.kg); authors commit on their branches when green; merge-tester merges, pushes, closes batch 290.
+  - ec2.sh is the peer session's incremental version (bare repo ~/standard-85/w/ec2.git on the box; sync.lock). The idle check on the box stops it after 7 min without cargo or an ssh login: start a build at once after `up`.

@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 213
+actual_min: 229
 progress: 90
 state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
@@ -21,6 +21,8 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Time
 - 2026-12-28 03:08 → 05:39 runtime-engineer (151 min)
 - 2026-12-28 06:52 → 07:54 runtime-engineer (62 min, review fixes)
+- 2026-12-28 09:12 → 09:18 runtime-engineer (6 min, EC2 check)
+- 2026-12-28 11:09 → 11:19 runtime-engineer (10 min, EC2 check fixes)
 
 ## Log
 
@@ -44,6 +46,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-28 07:03 runtime-engineer: RETURN fixes applied without the box (patch renewed, apply-check ok; nothing compiled): compile error mcf_span flattened/fixed; RECEIVE format1 capacity G-8/item 4+G, format2 G-4/item G, tests and docs updated (manual-sized W areas, F2CUT); COMMIT 70906 clears outgoing and test checks no SEND line; REPLY 72011 for non-cont app with R, ans app changed to cont in reply test plus PLAIN ans case; CBLDCTRN in MHP service refused as UTP007 (PROG0112), registry/evidence/docs/tests at levels; tempsize 1..32000 default 4096 (tests for 0/70000/default 4096, docs); UTP031 checks all page-required spaces/0 fields of RECEIVE/SEND/REPLY/TEMPGET/TEMPPUT (field tests at levels), UTP031 text/Java/evidence updated; main-program message calls return 72000 (test/docs); totals 699/631, inventory lines 414/410, UTP007/031 docs, SPP wording, tests MAINLOOP before OPEN UTP030 and SPP OPEN/CLOSE/MAINLOOP UTP007 levels added. EC2 still stopped at 07:01; needs box up to compile/test.
 - 2026-12-28 07:09 runtime-engineer: fixed the guide example and tests for the new UTP031 field checks (G=0/P clear/H, M5 numeric 0) and main-program RECEIVE 72000; reordered UTP031 field cases; patch at C:/Users/lhttjdr/.cobaltite/patches/T0608.patch refreshed and git apply --check on main ok. EC2 still stopped at 07:09. state blocked.
 - 2026-12-28 07:54 runtime-engineer: second look test fixes: added `now = 2026-12-28T03:04:05+09:00` to SEND, TEMP, REPLY, COMMIT(+plain, RTRY/NRTN) and TEMP format2 tests; temp test clears MF-H before GET AFTER; PROG0112 citation corrected to (2) in evidence en/zh/ja and opentp1.rs comment. Patch renewed, apply-check ok; nothing compiled; EC2 stopped.
+- 2026-12-28 09:12 runtime-engineer: EC2 check: 1 compile error in tests (rbc String passed as &str) and 3 warnings (unused Item, unused Write, McfSession.main_loop not read). Fixed at 11:09 without the box: removed Item/Write/main_loop field, passed &rbc; patch renewed apply-check ok. Box stopped before recheck (user approval pending); tests not run.
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 

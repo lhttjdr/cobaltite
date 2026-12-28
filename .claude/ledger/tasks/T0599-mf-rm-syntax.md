@@ -5,14 +5,14 @@ owner: grammar-engineer
 priority: high
 size: L
 estimate_h: 3.5
-actual_min: 250
-progress: 88
+actual_min: 274
+progress: 90
 state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0599-rm-syntax
 branch: t0599-rm-syntax
 depends: T0594
 claims: [crates/cobaltite-grammars/kg, MF rules for DIALECT RM, ir/interp RM semantics, its tests and docs]
-updated: 2026-12-28 09:43
+updated: 2026-12-28 11:23
 ---
 
 ## Brief
@@ -23,6 +23,8 @@ The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a sepa
 - 2026-12-28 02:50 → 2026-12-28 06:19 grammar-engineer (209 min)
 - 2026-12-28 07:02 → 2026-12-28 07:34 grammar-engineer (32 min, review fixes)
 - 2026-12-28 07:51 → 2026-12-28 08:00 grammar-engineer (9 min, second look)
+- 2026-12-28 09:13 → 2026-12-28 09:34 grammar-engineer (21 min, EC2 check/fix)
+- 2026-12-28 11:20 → 2026-12-28 11:23 grammar-engineer (3 min, box stopped, patch renew)
 
 ## Log
 
@@ -40,8 +42,9 @@ The ~45 behaviours of GUID-DE0AF376 / sjz1742952238557; ACCEPT/DISPLAY as a sepa
 - 2026-12-28 06:19 grammar-engineer: EC2 commands to run: `cargo check --locked --workspace --tests` (0 new warnings); `cargo test --locked --no-fail-fast -p cobaltite-semantics` (new unit tests); `cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus --test rm_cobol`; `cargo test --locked --no-fail-fast -p cobaltite-lint`; `cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages`; `cargo test --locked --no-fail-fast -p cobaltite-java --test rm_cobol`. No grammar/core change: golden full and NIST are left to the batch merge test. If tests fail, expect fixes in AST node shapes (VALUE OF/PRINTER1 parsing, PADDING CHARACTER qualifiedDataName).
 - 2026-12-28 07:34 grammar-engineer: review fixes (4 MUST-FIX + doubts), NOT compiled (box off): (1) resolve.rs implicit key qualification only when select has INDEXED or RECORD/ALTERNATE KEY, only the key operand's own qualifiedDataName (not subscripts), no unwrap_or(nonexistent file); new test key_qualification_indexed_only_and_no_subscripts_... covers relative START REL-KEY, READ/START K(IDX) under DIALECT RM, ACU and RM/COBOL. (2) build.rs assigned_item/first_assigned skip RM device words (new rm_assigned_device_word(settings, word)); test dialect_rm_assign_device_words_are_no_data_names_... clears items/names after build, reruns names_of_files and checks FILE-NAME X(255), DISC/PRINTER1/SORT-WORK absent. (3) assigned.rs split rm_device_word / dialect_rm_device_word / rm_assigned_device_word; RmDevice::Printer for RM/COBOL PRINTER, PRINTER-1 and PRINTER?; DIALECT RM keeps Device::Printer and PRINTER+1 char; RM/COBOL PRINTER/PRINTER-1/PRINTER? no name is AssignedTo::Internal (SELECT name); PRINTER1 is a data-name; device test extended F9-F12 and corrected RM expectations. (4) files.rs assigned_name gates only_assigned on variable_contents MicroFocus; rm_cobol test assigned_devices_and_implicit_assign_name_lrm_p79_p80 reaches lowering for PRINTER/PRINTER?/DISC and implicit PRINTER1/FILE-NAME items. (5) grammar Cobol.kg diskClause adds `%only(MF RM) PRINTER '?' (dataName [qualifier] | literal)*`; golden full and diagram overview now needed. (6) layout.rs empty group zero length only mf_dialect="RM"; RM/COBOL stays missing-PICTURE error (test and docs updated). (7) IR statements.rs STOP RUN identifier USAGE DISPLAY check for RM/COBOL (p. 424), stop_run_sets_return_code reads program.settings.rules.syntax; rm_cobol COMP refusal test added. (8) Java statements.rs runs IR operations before end_run for stop/goback; new Java test stop_run_integer_and_printer_device_hrlhlhdrmf01u922_lrm_p79. (9) docs en/zh/ja updated (RM/COBOL device/PRINTER?/empty-group/USAGE DISPLAY wording, new test names); unspecified-inventory.tsv line numbers remapped; T0599.patch regenerated (1893 lines, 24 files, `git apply --check` on main passes); rustfmt parse check passes on all changed .rs.
 - 2026-12-28 08:00 grammar-engineer: second look (not compiled): Cobol.kg diskClause alternative now `%only(MF) PRINTER '?' ...` (PRINTER? is only the DIALECT"RM" accommodation of sjz1742952238557; RM/COBOL has no PRINTER? device, LR p.79, UG p.342). assigned.rs RM/COBOL `device()` no longer maps `"PRINTER?"`; RM/COBOL `ASSIGN TO PRINTER? ...` now returns Other for a diskClause with no RM device (refusal at lowering, not Internal/Named); tests: F11/F12 RM/COBOL assertions are Other/no device, new F13 `ASSIGN TO "PRINTER?"` literal checked in device test and rm_cobol lowering (Text "PRINTER?"). Also fixed doubt: qualified RM/COBOL ASSIGN data-name (`ASSIGN TO DISC FILE-NAME OF REC`, `ASSIGN TO FILE-NAME OF REC`) now Qualified and lowered to the item (p. 80; rm_cobol test). Doubt left in log: `AssignedTo::Internal` still uses the SELECT name only and does not consult VALUE OF FILE-ID (p. 79; comments in assigned.rs/files.rs now say so). Inventory UDT019 corrected to actual site 1255 (base row had been 36 lines off; other rows verified by text). Docs en/zh/ja: PRINTER? is a file access name (literal) mapped by the default DEFINE-DEVICE table, not a device, and qualified ASSIGN data-names are noted (p. 80). T0599.patch regenerated (1937 lines, 24 files, `git apply --check` on main passes).
+- 2026-12-28 09:34 grammar-engineer: EC2 check 1 failed for our test code: rm_cobol.rs used `ran(data, procedure)` (ran takes one source; changed three tests to `shown(data, procedure)`), and build.rs had an unused `mut` warning (removed). EC2 check 2: `cargo check --locked --workspace --tests` green, 0 warnings (Finished dev profile 21.52s). Test run could not connect (box stop/IP change); box stopped 11:10 before tests; task remains blocked for tests + commit. Patch renewed after these fixes (1938 lines, 24 files, applies cleanly).
 
-Code, tests and docs written; nothing compiled or committed (box off). Patch: C:/Users/lhttjdr/.cobaltite/patches/T0599.patch on main a1fefba5f (1937 lines, 24 files, applies cleanly). State blocked: needs EC2. Details in the Log (what was built, commands to run).
+Code, tests and docs written; compiled on EC2 (`cargo check --locked --workspace --tests` green, 0 warnings) but tests not yet run (box stopped; awaits next approval). Patch: C:/Users/lhttjdr/.cobaltite/patches/T0599.patch on main a1fefba5f (1938 lines, 24 files, applies cleanly). State blocked: needs EC2 for tests, golden full, diagrams, then commit. Details in the Log (what was built, commands to run).
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 

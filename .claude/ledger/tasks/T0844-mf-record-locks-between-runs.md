@@ -95,6 +95,8 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
+- 2026-12-28 11:15 runtime-engineer: EC2 on the second start: cargo check --locked --workspace --tests EXIT=0, 0 warnings after fixing 7 test compile errors (two_runs ways/types). Box stopped again by PM before the test list; patch renewed (5b312ae15 tree), nothing committed. Waiting for box up.
+
 ## Result
 
 **Plan (runtime-engineer, 2026-12-27; no code yet, nothing measured).** Which statement locks, frees or gets 9/068 is settled: done/T0666-mf-shared-record-store-locks.md, sections 1 to 6. It is the same between two runs as inside one.
