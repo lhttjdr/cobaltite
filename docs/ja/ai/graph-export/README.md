@@ -296,8 +296,8 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 ## データフロー
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
-  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
-  - CALL の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL と INVOKE の BY REFERENCE の実引数（`update`：呼ばれたプログラムやメソッドが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - CALL または INVOKE の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムやメソッドの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。RM/COBOL の CALL でも `update`：USING の実引数と同じである（Language Reference 12、283 ページ）。
   - EXEC SQL のホスト変数は、文の中の位置によって `read` か `write` になる。PL/SQL ブロックとストアドプロシージャの CALL では次のとおり。
     - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
     - ホスト変数だけの実引数（標識変数も含む）は `update`。方向を知っているのはプロシージャだけだからである。`IN OUT` のバインドとカーソル変数も同じ。

@@ -438,16 +438,50 @@ fn names_after_returning_hrlhlhpdf804() {
     }
 }
 
-/// A known defect: the item after RETURNING of INVOKE has the storage of that of the method, as for a CALL (HRLHLHDPF602), so the MOVE
-/// before it can be used. It is taken as only written. This test fails when that is corrected: it then says `Access::Any`, no
-/// remark.
+/// The operands which INVOKE passes by reference, "both a sending and receiving operand" (HRLHLHPDF90D), and the item after
+/// RETURNING, which has the storage of that of the method, as for a CALL (HRLHLHDPF602): a value before it can be used, one is
+/// not needed. The address of an item is taken.
 #[test]
-fn defect_item_after_returning_of_invoke_hrlhlhdpf602() {
-    let m = analyzed("01 O OBJECT REFERENCE.\n01 R PIC 9(5).\n", "MOVE 1 TO R. INVOKE O \"get\" RETURNING R.", Options::of(Dialect::MicroFocus));
-    let p = &m.programs[0];
-    let of_invoke: Vec<Access> = p.uses.iter().filter(|u| u.node.ancestor("invokeStatement").is_some() && p.items[u.item].name.as_deref() == Some("R")).map(|u| u.access).collect();
-    assert_eq!(of_invoke, [Access::Write]);
-    assert!(p.issues.iter().any(|i| i.text == "R is given a value, but it is never used"), "{:?}", p.issues);
+fn operands_of_invoke_hrlhlhpdf90d_hrlhlhdpf602() {
+    let data = "01 O OBJECT REFERENCE.\n01 R PIC 9(5).\n01 T.\n   05 E PIC 9 OCCURS 5.\n01 I PIC 9 VALUE 1.\nLINKAGE SECTION.\n01 LK PIC 9.\n";
+    let of = |operands: &str, dialect: Dialect| {
+        let m = analyzed(data, &format!("INVOKE O \"get\" {operands}."), Options::of(dialect));
+        let p = &m.programs[0];
+        let uses: Vec<String> = p
+            .uses
+            .iter()
+            .filter(|u| u.node.ancestor("invokeStatement").is_some() && p.items[u.item].name.as_deref() != Some("O"))
+            .map(|u| format!("{} {:?}{}", p.items[u.item].name.as_deref().unwrap(), u.access, if u.in_out { " in out" } else { "" }))
+            .collect();
+        let remarks: Vec<String> = p.issues.iter().map(|i| i.text.clone()).filter(|t| t.starts_with("R ")).collect();
+        (uses, remarks)
+    };
+    let one = |text: &str| (vec![text.to_string()], Vec::<String>::new());
+    let mf = Dialect::MicroFocus;
+    assert_eq!(of("USING R", mf), one("R Any in out"));
+    assert_eq!(of("USING BY REFERENCE R", mf), one("R Any in out"));
+    assert_eq!(of("RETURNING R", mf), one("R Any in out"));
+    assert_eq!(of("USING E(I)", mf).0, ["E Any in out", "I Read"]);
+    assert_eq!(of("USING BY CONTENT R", mf).0, ["R Read"]);
+    assert_eq!(of("USING BY VALUE R", mf).0, ["R Read"]);
+    assert!(of("USING ADDRESS OF LK", mf).0.iter().all(|u| u == "LK Any"));
+    let m = analyzed(data, "MOVE 1 TO R. INVOKE O \"get\" RETURNING R.", Options::of(mf));
+    assert!(!m.programs[0].issues.iter().any(|i| i.text.starts_with("R ")), "{:?}", m.programs[0].issues);
+    // Another dialect does not tell that the method gets it.
+    assert_eq!(of("RETURNING R", Dialect::Ibm).0, ["R Write"]);
+}
+
+/// [RM] "The GIVING argument is functionally the same as any of the USING arguments" (RM/COBOL Language Reference 12, p. 283):
+/// the program can read it, or leave it as it was.
+#[test]
+fn item_after_giving_of_call_rm() {
+    let of = |dialect: Dialect| {
+        let m = analyzed("01 R PIC 9(5).\n", "MOVE 1 TO R. CALL \"SUB\" GIVING R.", Options::of(dialect));
+        let p = &m.programs[0];
+        let u = p.uses.iter().find(|u| u.node.ancestor("callStatement").is_some()).unwrap();
+        (u.access, u.in_out, p.issues.iter().filter(|i| i.text.starts_with("R ")).count())
+    };
+    assert_eq!(of(Dialect::Rm), (Access::Any, true, 0));
 }
 
 /// What a block of PL/SQL and a CALL do with their host variables: INTO, `:=` and a bind OUT give a value, an argument may be both,

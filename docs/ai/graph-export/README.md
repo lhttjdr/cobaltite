@@ -424,12 +424,13 @@ How the edges are made:
   them (`Program::uses`):
   - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
     other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
-    receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
-    the called program may read and write them), except where a call of IBM MQ gives the direction
+    receiving items of STRING and UNSTRING, SET, and the arguments of CALL and INVOKE BY REFERENCE (`update`:
+    the called program or method may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
-  - the item after RETURNING or GIVING of a CALL is `write`; of Micro Focus it is `update`, as the item in the
-    header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
-    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
+  - the item after RETURNING or GIVING of a CALL or INVOKE is `write`; of Micro Focus it is `update`, as the item in the
+    header of the called program or method has its storage (HRLHLHDPF602), or is the first parameter with the call
+    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was. For a CALL of RM/COBOL it is `update`
+    too: it is as an argument of USING (Language Reference 12, p. 283);
   - the host variables of EXEC SQL are `read` or `write` as their place in the statement says. In a block of
     PL/SQL and in CALL of a stored procedure:
     - the target of INTO and of `:=`, the result of a function and a bind `OUT` are `write`; a bind of USING without a
