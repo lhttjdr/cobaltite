@@ -7,6 +7,7 @@ use cobaltite_rules::unspecified::Notice;
 
 use crate::json::Sink;
 use crate::run::{from_here, Reader};
+use crate::targets::{self, Made};
 use crate::terminal::complain;
 use crate::{inputs, Options};
 
@@ -168,12 +169,16 @@ fn warn(sink: &mut Sink, file: &Path, notice: &Notice) {
 
 /// Writes the classes, and the runtime which they need, to `folder`.
 pub fn write(classes: &[cobaltite_java::Class], folder: &Path) -> Result<(), ExitCode> {
-    let mut written = std::fs::create_dir_all(folder);
     let runtime = cobaltite_java::runtime(classes);
     let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime);
-    for (name, source) in all {
-        written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
-    }
+    // People go on with the Java code, so what they changed is not written over.
+    let all: Vec<_> = all.map(|(name, source)| (folder.join(format!("{name}.java")), source)).collect();
+    let known: Vec<_> = all.iter().map(|(path, source)| (path.clone(), Made::Marked(source.to_string()))).collect();
+    targets::checked(&known, &[]).map_err(|e| {
+        complain(&e);
+        ExitCode::from(2)
+    })?;
+    let written = std::fs::create_dir_all(folder).and_then(|()| all.iter().try_for_each(|(path, source)| targets::write(path, targets::marked(source, "// ").as_bytes())));
     if let Err(e) = written {
         complain(&format!("{}: {e}", folder.display()));
         return Err(ExitCode::from(3));

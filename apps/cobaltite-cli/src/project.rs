@@ -10,6 +10,7 @@ use cobaltite_backend::CobaltiteBackend;
 use cobaltite_project::Workspace;
 
 use crate::index_cache::{Kept, Tool};
+use crate::targets::{self, Made};
 use crate::Options;
 
 /// The index of the project of `--project`, or of the current folder.
@@ -216,13 +217,19 @@ pub fn cmd_export(o: &Options) -> ExitCode {
         ("missing-copybooks.csv", table(&["copybook", "library", "file", "programs", "copied in", "line"], missing)),
         ("copybooks.csv", table(&["copybook", "path", "file", "programs", "copied in", "line"], found)),
     ];
+    let files = files.map(|(name, text)| (folder.join(name), text));
+    // Known by their first row, the names of the columns.
+    let known = files.each_ref().map(|(path, text)| (path.clone(), Made::Shape(text.split_inclusive('\n').next().unwrap_or_default().to_string(), "")));
+    if let Err(e) = targets::checked(&known, &[]) {
+        eprintln!("{e}");
+        return ExitCode::from(2);
+    }
     if let Err(e) = std::fs::create_dir_all(folder) {
         eprintln!("{}: {e}", folder.display());
         return ExitCode::from(1);
     }
-    for (name, text) in files {
-        let path = folder.join(name);
-        if let Err(e) = std::fs::write(&path, text) {
+    for (path, text) in files {
+        if let Err(e) = targets::write(&path, text.as_bytes()) {
             eprintln!("{}: {e}", path.display());
             return ExitCode::from(1);
         }

@@ -1265,14 +1265,43 @@ fn job_entries(workspace: &Workspace, root: &Path) -> Vec<(String, IndexJob)> {
     entries
 }
 
+/// A temporary folder of this run, which goes with it.
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new() -> Result<Scratch, String> {
+        let mut n = 0;
+        loop {
+            // Made here, so that what is removed at the end is of this run.
+            let folder = std::env::temp_dir().join(format!("cobaltite-analyze-{}-{n}", std::process::id()));
+            match std::fs::create_dir(&folder) {
+                Ok(()) => return Ok(Scratch(folder)),
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => n += 1,
+                Err(e) => return Err(format!("{}: {e}", folder.display())),
+            }
+        }
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<usize>, units: Units, gzip: bool, stats: bool, level: Level, program: Option<&str>) -> Result<(), String> {
     let out = &analyze_output::checked(out, root, &[])?;
     let entries = job_entries(workspace, root);
-    let output = Output::begin(out, &entries.iter().map(|(unit, _)| units.rel(unit)).collect::<Vec<_>>())?;
+    // A drill (`program`) is analysed in a folder of its own first: an earlier output goes only once the program is found.
+    let (begun, scratch) = match program {
+        None => (Some(Output::begin(out, &entries.iter().map(|(unit, _)| units.rel(unit)).collect::<Vec<_>>())?), None),
+        Some(_) => (None, Some(Scratch::new()?)),
+    };
+    let work = scratch.as_ref().map_or(out.as_path(), |s| s.0.as_path());
     let tool = Tool::of(workspace);
     let kept = kept_of(root);
     let none = BTreeMap::new();
-    let ctx = Context { root, kept: &kept, tool: &tool, out, units, level, shared: &none };
+    let ctx = Context { root, kept: &kept, tool: &tool, out: work, units, level, shared: &none };
     let shared = shared_grammars(&entries)?;
     let want = program.map(|p| {
         // `NAME@<unit>`: the unit keeps its case.
@@ -1303,26 +1332,24 @@ fn write_base(workspace: &Workspace, root: &Path, out: &Path, threads: Option<us
         shared_of(analyzed.iter().map(|a| (a.unit.as_str(), a.programs.as_slice())))
     };
     let analyzed = with_shared_names(analyzed, &names, &entries, &Context { shared: &names, ..ctx }, &shared, threads)?;
-    let analyzed = match &want {
-        None => analyzed,
-        Some(w) => {
-            let units: BTreeSet<String> = analyzed.iter().filter(|a| a.programs.iter().any(|p| program_matches(p, &a.unit, w))).map(|a| a.unit.clone()).collect();
-            if units.is_empty() {
+    let (analyzed, output) = match (&want, begun) {
+        (None, Some(begun)) => (analyzed, begun),
+        (w, _) => {
+            let w = w.as_deref().unwrap_or_default();
+            let having: BTreeSet<String> = analyzed.iter().filter(|a| a.programs.iter().any(|p| program_matches(p, &a.unit, w))).map(|a| a.unit.clone()).collect();
+            if having.is_empty() {
                 return Err(format!("program {program:?} is not in the project"));
             }
-            if units.len() > 1 {
-                return Err(format!("program {program:?} is in more than one unit: {}; name one as NAME@<unit>", units.iter().cloned().collect::<Vec<_>>().join(", ")));
+            if having.len() > 1 {
+                return Err(format!("program {program:?} is in more than one unit: {}; name one as NAME@<unit>", having.iter().cloned().collect::<Vec<_>>().join(", ")));
             }
-            let keep = units.iter().next().unwrap().clone();
-            let mut kept = Vec::new();
-            for a in analyzed {
-                if a.unit == keep {
-                    kept.push(a);
-                } else {
-                    let _ = std::fs::remove_file(out.join(&a.file));
-                }
+            let keep = having.iter().next().unwrap().clone();
+            let analyzed: Vec<Analyzed> = analyzed.into_iter().filter(|a| a.unit == keep).collect();
+            let begun = Output::begin(out, &[units.rel(&keep)])?;
+            for a in &analyzed {
+                copy_file(&work.join(&a.file), &out.join(&a.file)).map_err(|e| format!("{}: {e}", a.file))?;
             }
-            kept
+            (analyzed, begun)
         }
     };
     let mut states = Vec::new();

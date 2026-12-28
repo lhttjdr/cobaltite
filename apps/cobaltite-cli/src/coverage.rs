@@ -10,6 +10,7 @@
 //! the edges of the export. The counts of a program are added only to those of the same source: the
 //! same id, file and hash of its text after COPY and REPLACE; others are kept beside them.
 
+use crate::targets::{self, Made};
 use std::path::Path;
 
 use cobaltite_ir::{Position, Probe, Program};
@@ -233,11 +234,13 @@ pub fn added(mut old: Value, new: Value) -> Value {
 
 /// Adds what was counted to the file, which is made if it is not there.
 pub fn write(path: &Path, counted: Value, append: bool) -> std::io::Result<()> {
-    let all = match std::fs::read_to_string(path) {
-        Ok(text) if append => {
-            let old: Value = serde_json::from_str(&text).map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, format!("{}: {e}", path.display())))?;
-            added(old, counted)
+    let all = match std::fs::read(path) {
+        Ok(text) if text.is_empty() => counted,
+        // Also without append: only a file of coverage is written over.
+        Ok(text) if !targets::is_coverage(&text) => {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "not a file of cobaltite coverage, so it was left as it is and the counts were not written"));
         }
+        Ok(text) if append => added(serde_json::from_slice(&text)?, counted),
         Ok(_) => counted,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => counted,
         Err(e) => return Err(e),
@@ -334,6 +337,10 @@ pub fn cmd_merge(args: &[String]) -> std::process::ExitCode {
     }
     if files.is_empty() {
         eprintln!("cobaltite coverage merge: give coverage files to merge");
+        return std::process::ExitCode::from(2);
+    }
+    if let Some(Err(e)) = out.as_ref().map(|to| targets::checked(&[(to.clone(), Made::Coverage)], &[])) {
+        eprintln!("cobaltite coverage merge: {e}");
         return std::process::ExitCode::from(2);
     }
     let merged = match merge(&files) {
@@ -448,6 +455,10 @@ pub fn cmd_dump(args: &[String]) -> std::process::ExitCode {
         eprintln!("cobaltite coverage dump: {text}");
         std::process::ExitCode::from(3)
     };
+    // Before the program is asked, which --reset makes forget its counts.
+    if let Err(e) = targets::checked(&[(out.clone(), Made::Coverage)], &[]) {
+        return fail(e);
+    }
     let Ok(mut stream) = std::net::TcpStream::connect(&address) else {
         return fail(format!("cannot connect to {address}: is a program running with output=tcpserver there?"));
     };

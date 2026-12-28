@@ -25,6 +25,7 @@ use cobaltite_interp::{run_entries, run_entries_counted, Came, Coverage, Failure
 use crate::coverage::Agent;
 use crate::json::{self, Sink};
 use crate::run::{lowered_into, Lowered};
+use crate::targets::{self, Made};
 use crate::terminal::complain;
 
 /// The options of the runner (GUID-E3D17BF8), without the dash and the value.
@@ -456,6 +457,22 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if cases.is_empty() {
         return Err(stop(NO_TEST_CASE, &format!("No test case in {first}: no ENTRY of a name which begins with {TEST} (GUID-E6B7EBE0)")));
     }
+    let name = suite.file_name().map_or_else(|| first.clone(), |n| n.to_string_lossy().into_owned());
+    let folder = runner.outdir.clone().unwrap_or_else(|| PathBuf::from("."));
+    let text_file = folder.join(runner.report_file.clone().unwrap_or_else(|| format!("{}-report.txt", suite.file_stem().unwrap_or_default().to_string_lossy())));
+    let junit_file = |package: &str, case: &str| folder.join(format!("TEST-{package}-{case}.xml"));
+    // Before a test case is executed: reports and counts of an earlier run may be written over, other files not.
+    let mut reports = Vec::new();
+    if runner.printfile {
+        reports.push((text_file.clone(), Made::Shape("Cobaltite - cobaltite test\n".into(), "")));
+    }
+    if let (true, Some(package)) = (runner.junit, &runner.package) {
+        reports.extend(cases.iter().map(|c| (junit_file(package, &c.name), Made::Shape("<?xml version=\"1.0\"?>\n<testsuite name=\"".into(), "<testcase name=\""))));
+    }
+    if let Some(agent) = &counting {
+        reports.push((agent.path(), Made::Coverage));
+    }
+    targets::checked(&reports, &all.sources).map_err(|e| stop(CANNOT_CREATE, &e))?;
     let compiled = match () {
         _ if runner.compiled => Some(Compiled::build(&o, &all)?),
         _ if runner.java => Some(Compiled::translate(&o)?),
@@ -477,11 +494,8 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
     if runner.json.is_none() {
         println!("{} run, {passed} passed, {} failed, {} errored", ran.len(), count(&ran, |o| matches!(o, Outcome::Failed(..))), count(&ran, |o| matches!(o, Outcome::Errored(_))));
     }
-    let name = suite.file_name().map_or_else(|| first.clone(), |n| n.to_string_lossy().into_owned());
-    let folder = runner.outdir.clone().unwrap_or_else(|| PathBuf::from("."));
     if runner.printfile {
-        let file = folder.join(runner.report_file.clone().unwrap_or_else(|| format!("{}-report.txt", suite.file_stem().unwrap_or_default().to_string_lossy())));
-        write(&file, &text_report(&runner, &name, &ran)?)?;
+        write(&text_file, &text_report(&runner, &name, &ran)?)?;
     }
     if runner.junit {
         let Some(package) = &runner.package else {
@@ -489,7 +503,7 @@ fn test(args: &[String]) -> Result<ExitCode, Stop> {
         };
         let host = host_name()?;
         for r in &ran {
-            write(&folder.join(format!("TEST-{package}-{}.xml", r.case.name)), &junit_report(r, &host)?)?;
+            write(&junit_file(package, &r.case.name), &junit_report(r, &host)?)?;
         }
     }
     if runner.json.is_some() {
@@ -719,7 +733,7 @@ fn show(r: &Ran) {
 
 fn write(file: &Path, text: &str) -> Result<(), Stop> {
     let made = file.parent().filter(|p| !p.as_os_str().is_empty()).map_or(Ok(()), std::fs::create_dir_all);
-    made.and_then(|_| std::fs::write(file, text)).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", file.display())))
+    made.and_then(|_| targets::write(file, text.as_bytes())).map_err(|e| stop(CANNOT_CREATE, &format!("{}: {e}", file.display())))
 }
 
 /// A test case which failed: no page shows how a report tells it.

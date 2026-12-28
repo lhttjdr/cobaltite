@@ -23,6 +23,7 @@
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
+- [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。
 - [json](using/json.md)：`check`、`lint`、`run`、`test` 和 `rules` 的 JSON 输出。
