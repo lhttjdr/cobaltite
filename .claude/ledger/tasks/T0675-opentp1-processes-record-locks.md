@@ -10,11 +10,11 @@ owner: runtime-engineer
 size: M
 estimate_h: 0.6
 progress: 100
-actual_min: 33
-finished: 2026-12-29 01:24
-commits: [a0798ed80, 8b4722a43]
+actual_min: 38
+finished: 2026-12-29 01:59
+commits: [a0798ed80, 8b4722a43, e44882aa6]
 started: 2026-12-29 00:51
-updated: 2026-12-29 01:24
+updated: 2026-12-29 01:59
 claims: [cobaltite-interp files.rs and opentp1.rs, cobaltite-runtime one_path.rs, record_locks.rs, connection.rs, opentp1.rs of cobaltite-cli/tests]
 depends: [T0672, T0844]
 ---
@@ -28,6 +28,7 @@ Evidence, tables of tests and page IDs: tasks/T0666-mf-shared-record-store-locks
 ## Time
 
 - 2026-12-29 00:51 → 2026-12-29 01:24 runtime-engineer (33 min)
+- 2026-12-29 01:34 → 2026-12-29 01:48 runtime-engineer (return, together with T0670: 5 of 14 min)
 
 ## Cases
 
@@ -58,6 +59,7 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 - 2026-12-29 00:51 runtime-engineer: case table stands. keyed.rs is T0859's: not touched; its texts "of the same run unit" are put right in the interpreter.
 - 2026-12-29 01:24 runtime-engineer: precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
 - 2026-12-29 01:30 rules-reviewer: RETURN, first review of a0798ed80 (read only, nothing run): UFI037 between processes is no case and its message still names the run unit; the guide says that the next I/O frees a lock, which is wrong for files which lock several records; EXTEND, line sequential, UFI028 and multiple locks between processes are possible now and have no case. By reading, every test of the locks fails without the fix, at the second OPEN.
+- 2026-12-29 01:59 runtime-engineer: all 4 points of Review 1 corrected in e44882aa6 (Answers below). precheck of e44882aa6 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 98, description 85, interp lib 2, runtime 210, rules 31, 0 failed. Also on e44882aa6: two_runs 80, mf_record_locks 41, mf_one_path 27, micro_focus_conventions 27, described 13, 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows. The new tests against 385ff539e, before the fix: 9 of 12 fail, among them every test of the locks between processes.
 
 ## Result
 

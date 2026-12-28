@@ -13,7 +13,7 @@ actual_min: 57
 progress: 100
 depends: [T0658]
 claims: [cobaltite-semantics uses.rs, graph export of CALL, docs/ai/graph-export]
-commits: [826dd910d, ae51ff614, 2a690a77c]
+commits: [826dd910d, ae51ff614, 2a690a77c, 91e05e1c5]
 updated: 2026-12-29 01:27
 ---
 
@@ -87,14 +87,24 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 - 2026-12-29 01:26 grammar-engineer: the reviewer's 7 points taken in (rows 26-33). Point 1 found one more wrong remark: "SUB uses its parameter P, which is not given" with 1024 and RETURNING on one side; arguments are not compared there now. precheck found a dialect question in the code, already in 6fc4f17eb (T0658): now Settings::passes_returning.
 - 2026-12-29 01:32 rules-reviewer: first review of 826dd910d, ae51ff614, 2a690a77c (by reading; programs only run with the older binary of 00:20): RETURN. New false DAT002 for CALL 'SUB' USING A RETURNING A, header USING Q RETURNING P, MOVE 2 TO Q. ADD 1 TO P (run gives 0003); DAT001 lost for an item after RETURNING which nothing reads, no row; 1024 with RETURNING ADDRESS OF still compared (calls.rs `agrees`); no test for ENTRY with RETURNING, nor for a refused convention with SUB known; RIF-027 has no program or test; no design/<area>.md. dialect_questions: corrected by ae51ff614.
 
+- 2026-12-29 01:56 grammar-engineer: review 1 taken in, 91e05e1c5 (merge of main 6688c0d7d), by point:
+  1. `Call::shared` has the places with one storage; `Does::is_needed` is false if another of them is given a value. All three programs, both dialect families, groups, passing on: RIF-028 to 030. Seen to fail on the old code. RIF-039: `DISPLAY P. MOVE 2 TO Q.` for USING A A has no remark any more, as the order in SUB is not looked at (a true remark lost, by decision; design page).
+  2. DAT001 as decided (`Pending::if_set`): RIF-031 to 033. Not told if SUB needs the old value (ADD): then DAT002, as before.
+  3. `Call::has_returning`: RIF-034. 4. ENTRY with RETURNING RIF-035, refused convention with SUB known RIF-004.
+  5. RIF-027: test `defect_item_after_returning_of_invoke_hrlhlhdpf602`, fails when INVOKE is corrected.
+  6. design/returning-item-flow.md.
+  7. The return edge from an item to itself has `<` in its id; a CALL to two ENTRYs of one program gave the same edge twice, now once: RIF-037, 038; docs in en, zh, ja.
+  8. `Entry::returns_unknown`: RIF-036.
+
 ## Result
 
-- Design and cases: design/cases/returning-item-flow.tsv (27 rows, one of them the defect of INVOKE). The item is an argument of its own for the linker: Call::returned, Entry::returned, ArgumentId (call, RETURNED); it replaces Use::returned of T0658. `agrees` in calls.rs: where the conventions or RETURNING do not fit, nothing is concluded.
+- Design and cases: design/cases/returning-item-flow.tsv (39 rows, one of them the defect of INVOKE), design/returning-item-flow.md. The item is an argument of its own for the linker: Call::returned, Entry::returned, ArgumentId (call, RETURNED); it replaces Use::returned of T0658. `agrees` in calls.rs: where the conventions or RETURNING do not fit, nothing is concluded.
 - FORMAT is 21: `passing` `returning` is a new value; T0658 alone would have stayed at 20.
 - 6fc4f17eb and 826dd910d fail dialect_questions on their own; ae51ff614 corrects it. The tip is green.
 - Tests in the pool: precheck of ae51ff614 with tests ok (405 passed, 0 failed, 2 ignored), and a second run in semantics, lint, backend, lsp and cli, partly the same tests: 173 passed, 0 failed; precheck --no-tests of the tip 2a690a77c ok. Not run: golden, NIST, the whole workspace.
 
 ## Notes for others
+- By reading, not run, on main too: `Done.reads` is `reads || needs`, and an ADD is no read, so for SUB `IF V = 1 MOVE 2 TO P. ADD 1 TO P.` the data flow may lack the way from the argument into SUB (calls.rs `passed`).
 - INVOKE ... RETURNING follows the same rule (HRLHLHDPF602) but is still only a write (RIF-027, uses.rs `invokeStatement`): a wrong result in Micro Focus, needs a task.
 - RM/COBOL (a dialect of its own): GIVING is passed by reference too (LRM 12, pp. 190-191); still a write.
 - tools/dev/pool-run.sh ended with 127 (line 50: "src-t0652-graph-small: command not found") after a precheck which was ok; the run before ended with 0. Perhaps it was edited during the run.

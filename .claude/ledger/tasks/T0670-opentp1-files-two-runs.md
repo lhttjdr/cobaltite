@@ -2,7 +2,7 @@
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
 short: OpenTP1 两个程序同时运行
-state: running
+state: review
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high
@@ -10,11 +10,11 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.5
 progress: 100
-actual_min: 22
-finished: 2026-12-29 01:24
-commits: [385ff539e, 6fe3e906b, 8b4722a43]
+actual_min: 31
+finished: 2026-12-29 01:59
+commits: [385ff539e, 6fe3e906b, 8b4722a43, e44882aa6]
 started: 2026-12-29 00:29
-updated: 2026-12-29 01:34
+updated: 2026-12-29 01:59
 claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
 depends: [T0609]
 ---
@@ -42,7 +42,7 @@ Tests with two processes; docs in three languages (T0609 adds a sentence on the 
 ## Time
 
 - 2026-12-29 00:29 → 2026-12-29 01:24 runtime-engineer (22 min)
-- 2026-12-29 01:34 → (open) runtime-engineer (return)
+- 2026-12-29 01:34 → 2026-12-29 01:48 runtime-engineer (return, together with T0675: 9 of 14 min)
 
 ## Cases
 
@@ -91,6 +91,7 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 2026-12-29 00:51 runtime-engineer: all 8 points taken in; committed 385ff539e. Pool machine: opentp1 86/86, two_runs 80/80, runtime one_path 18/18 and run_lock 9/9, description opentp1 1/1, manual_pages 3/3, check --workspace --tests 0 warnings. Running: the new tests against the code without the lock.
 - 2026-12-29 01:24 runtime-engineer: all committed; precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
 - 2026-12-29 01:30 rules-reviewer: RETURN, first review of 385ff539e and 6fe3e906b (read only, nothing run): the call which takes a DAM file checks its blocks against the count from the start of the run (data.rs:1155 before :914), so WRIT can write past the end of a file which became shorter; the refusal of a damaged file at its first use has no test; first run with READ 'M', FCHU or OPEN 'F' only, and two limits of the guide, have no test.
+- 2026-12-29 01:59 runtime-engineer: all 5 points of Review 1 corrected in e44882aa6 (Answers below). precheck of e44882aa6 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 98, description 85, interp lib 2, runtime 210, rules 31, 0 failed. Also on e44882aa6: two_runs 80, mf_record_locks 41, mf_one_path 27, micro_focus_conventions 27, described 13, 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows. Proof on 8b4722a43 with the new tests: 2 of 6 fail there (blocks_are_counted_again, the_number_of_a_record_locked), the 4 others cover what was already right.
 
 ## Result
 

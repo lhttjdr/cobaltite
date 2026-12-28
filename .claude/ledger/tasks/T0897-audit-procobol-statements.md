@@ -13,7 +13,8 @@ size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-updated: 2026-12-29
+started: 2026-12-29 01:59
+updated: 2026-12-29 01:59
 ---
 
 ## Brief
@@ -24,7 +25,13 @@ Area: cursors, WHENEVER with its scope, SQLCA and SQLSTATE, precompiler options 
 
 ## Cases
 
+## Time
+
+- 2026-12-29 01:59 → (open) procobol-engineer
+
 ## Log
+
+- 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
 
 ## Result
 

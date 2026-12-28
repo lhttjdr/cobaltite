@@ -63,6 +63,7 @@ Design, as far as the code of today decides it:
 - 2026-12-26 17:27 pm: created from the design; the user agreed to it.
 - 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
 - 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
+- 2026-12-29 01:59 rules-reviewer: RETURN (9089ead09, b32cc5c6f, fed083380; read, not run). Before the merge: names.words under since is taken for the wrong release on the command line; own_release and the patch warning stay when a later file extends a built-in one; evidence of the built-in value is lost below a since of the user; --why says of values "has it" or "does not have it" where the file or the pages do not. 9089ead09 is right. Details in the report to the PM.
 
 ## Result
 
