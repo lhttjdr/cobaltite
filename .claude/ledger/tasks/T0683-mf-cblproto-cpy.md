@@ -2,7 +2,7 @@
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
 state: planned
-priority: medium
+priority: high
 owner: manual-researcher
 size: S
 estimate_h: 0.5

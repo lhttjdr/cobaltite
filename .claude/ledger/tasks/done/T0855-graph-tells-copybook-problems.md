@@ -1,7 +1,7 @@
 ---
 id: T0855
 title: Graph JSON tells why a copybook was not found or was refused
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 size: S

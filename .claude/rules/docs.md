@@ -3,6 +3,7 @@
 ## Three languages
 
 - English is authoritative; every change goes to `docs/zh` and `docs/ja` in the same commit.
+- English only (user, 2026-12-29): `docs/evidence/`, `design/`, `docs/unspecified-inventory.tsv`. The Chinese and Japanese copies of the evidence are not changed any more, and go when the docs are reorganised.
 - Chinese and Japanese: a half-width space between CJK text and Latin letters, digits or inline code (`Micro Focus の画面`, `Micro Focus 的屏幕`), none next to full-width punctuation. Readability first. This also applies to replies to the user.
 - No line wraps inside CJK paragraphs (GitHub shows the break as a space).
 

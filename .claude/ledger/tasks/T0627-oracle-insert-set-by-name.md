@@ -2,7 +2,7 @@
 id: T0627
 title: "Pro*COBOL: INSERT ... SET and BY NAME / BY POSITION (insert_set_clause, by_name_position_clause of SQL Language Reference 26)"
 owner: procobol-engineer
-priority: medium
+priority: high
 size: S
 estimate_h: 0.6
 actual_min: 0

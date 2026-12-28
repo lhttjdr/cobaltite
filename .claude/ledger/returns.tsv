@@ -1,0 +1,7 @@
+batch	task	first review	cause of each return
+291	T0862	return	case missed (valid look-alike); silent result; case missed (SEND V, reviewer late)
+291	T0652	pass	
+291	T0658	pass	
+291	T0858	return	case missed (program without a caller)
+291	T0853	pass	
+291	T0859	return	case missed (order of three runs, Java only); refusal not needed; reachable internal error. Table written after the code
