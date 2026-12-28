@@ -932,7 +932,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - 两者的组织不同，例如一个是相对文件，另一个是索引文件或顺序文件。
   - 两个顺序文件对记录的描述不同：只有一个是行顺序文件，只有一个的记录长度可变，或固定长度记录的长度不同。
 - **`EXTERNAL` 文件**。拥有该文件的各程序以不同方式锁定记录时，没有页面说明以哪个为准（HRLHLHPDF409、HRLHLHPDF209）。如果另一个文件也打开着该路径，则拒绝该 `OPEN`，或拒绝引入第二个程序的 `CALL`。
-- **记录长度**。相对文件或索引文件的第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。
+- **记录长度**。相对文件或索引文件的第二个 `OPEN` 的记录长度不同，或索引文件的键不同，而两者之一可以写入时，状态为 39（HRLHLHPDFA07、HRLHLPDF613U907）。这只在第一个文件打开期间成立；键不同的已关闭文件见 [options.md](options.md) 中的 `KEYCHECK`。
 
 程序中应当怎样设置，见[使用说明](../../using/input/README.md#一个运行两次打开的文件micro-focus)。
 
@@ -1090,7 +1090,8 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
 - `isam_open_key_check` 两个值都接受，它决定 3.2 程序 OPEN 索引文件时是否检查键。
   - TRUE 在 OPEN 时检查键，冲突时给出 39（Language Reference p. 58 的 OPEN 规则 6、p. 80 的状态 39、p. 85 的 Fixed File Attributes；发行说明的 "ISAM Key Check"）。
   - 默认值 FALSE 在 OPEN 时不核对键（p. 19），而 3.2 的任何页面都没说此时 OPEN 和其他 I/O 怎么做：键与记录不符的 OPEN 被拒绝，与 NOKEYCHECK 相同：这是点 `URR054`，没有哪一级接受（NOKEYCHECK 是 `URR055`）。只有级别 10 时仍是普通拒绝，要求指明产品。键相符时与 TRUE 相同。
-  - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论文件如何都给出 39（KEYCHECK，HRCDRHCDIR3Z）。
+  - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论该文件写了什么都检查键（KEYCHECK，HRCDRHCDIR3Z）。
+  - 尚未实现：文件创建时的键与程序不同、且当前没有被打开时的状态 39（HRLHLHPDF209、HRLHLPDF613U907）。文件不保存自己的键，所以只能发现与记录矛盾的键，例如没有 `DUPLICATES` 的键中同一个值出现两次。否则 `OPEN` 给出 00，并按程序的键读取记录，`run`、编译后的程序和 Java 都是如此。
   - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。

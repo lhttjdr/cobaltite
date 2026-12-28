@@ -1414,7 +1414,7 @@ Limits:
   - for two of different organizations, such as a relative file beside an indexed or a sequential one.
   - for two sequential files which do not describe the records alike: one of them line sequential, only one with records of variable length, or another length of fixed records.
 - **`EXTERNAL` files.** If the programs which have the file lock its records in different ways, no page tells which counts (HRLHLHPDF409, HRLHLHPDF209). While another file has the path open too, the `OPEN` or the `CALL` which brings the second program in is refused.
-- **Record length.** A second `OPEN` of a relative or indexed file with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907).
+- **Record length.** A second `OPEN` of a relative or indexed file with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907). This holds while the first is open; for a closed file with other keys see `KEYCHECK` in [options.md](options.md).
 
 What to set in a program is in [the guide](../../using/input/README.md#a-file-which-one-run-opens-twice-micro-focus).
 
@@ -1606,7 +1606,8 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
   - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
-  - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
+  - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
+  - Not yet: the status 39 for a closed file whose keys were others when it was made (HRLHLHPDF209, HRLHLPDF613U907). The file does not hold its keys, so only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. Else the `OPEN` gives 00 and the records are read by the keys of the program, in `run`, compiled programs and Java.
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).

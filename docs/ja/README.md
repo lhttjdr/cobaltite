@@ -25,7 +25,7 @@
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。
-- [json](using/json.md)：`check`、`lint`、`run`、`test` の JSON 出力。
+- [json](using/json.md)：`check`、`lint`、`run`、`test`、`rules` の JSON 出力。
 
 ## 3. AI とインデクサーのために
 
@@ -67,11 +67,11 @@
 
 ## 翻訳
 
-`docs/zh` と `docs/ja` の翻訳は英語版に従い、正式なのは英語版です。各翻訳は冒頭の数行で、どの英語版のコミットまで反映しているかを示します。`docs` の文書にはすべて翻訳があります。
+`docs/zh` と `docs/ja` の翻訳は英語版に従い、正式なのは英語版です。翻訳は英語版と同じコミットで変更します。`docs/evidence` と `docs/unspecified-inventory.tsv` は英語版だけを更新し、`docs/zh` と `docs/ja` にある根拠の写しは更新しません。
 
 英語版が変わったら、翻訳を次のように更新します。
 
-- 英語のファイルの、示されたコミット以降の差分を翻訳する。
+- 英語のファイルの差分を翻訳する。
 - コードブロック、表、見出しの数は英語版と同じに保つ。
 - 相対リンクとアンカーをすべて確かめる（GitHub のアンカーは CJK の文字を残し、句読点を落とす）。
 - 中国語や日本語の段落の中では改行しない。GitHub は改行を空白として表示するため。

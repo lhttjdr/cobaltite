@@ -31,14 +31,15 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 - データの使用：項目が設定される場所と使用される場所、決して使われない値、値を持たないまま使われる項目。
 - 型：行われる操作に対して型や長さが誤っている項目と定数を、各コンパイラが受け付けるものに従って示します。
 - プログラム間の呼び出し：`CALL` の引数がプログラムの `USING` に合うか、`EXEC CICS LINK` と `XCTL` の `COMMAREA` がその `DFHCOMMAREA` に合うか、およびプログラムがそれらで何をするか。
-- プログラムを実行します（`cobaltite run`）。IBM、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、そして IBM では COBOL で書かれたクラスとメソッドです。[足りないもの](#開発中)は報告され、その場合は何も実行されません。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
+- プログラムを実行します（`cobaltite run`）。IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、そして IBM と Micro Focus では COBOL で書かれたクラスとメソッドです。[足りないもの](#開発中)は報告され、その場合は何も実行されません。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
 - COBOL 85 の[通信モジュール](docs/ja/execution/communication.md)を実行します（IBM 以外）：`RECEIVE`、`SEND` とキュー。同時に動くプログラムの間でも使えます（`cobaltite mcs`）。
 - そのような入力で[プログラムを実行](docs/ja/using/input/README.md#動的-sql-を見つける)することで動的 SQL を見つけ（`cobaltite sql`）、プログラム自身が示すものと区別します。
-- プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、`CALL` で、IBM または GnuCOBOL の規則に従います。[サポート範囲](docs/ja/dialects/compatibility/README.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
-- LLVM でプログラムをネイティブプログラムにコンパイルします（`cobaltite compile`）。これは `cobaltite run` と同じ動作をします。まだ始まったばかりで、計算、条件、ループ、段落、`CALL`、順ファイルに対応し、それ以外は拒否（エラーに）します。[サポート範囲](docs/ja/dialects/compatibility/README.md#プログラムのコンパイル)と[仕組み](docs/ja/translation/native.md)を参照してください。
+- プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、報告書、`CALL`、`EXEC SQL` で、IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格の規則に従います。[サポート範囲](docs/ja/dialects/compatibility/README.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
+- LLVM でプログラムをネイティブプログラムにコンパイルします（`cobaltite compile`）。これは `cobaltite run` と同じ動作をします。計算、条件、ループ、段落、`CALL`、ファイル、`SORT`、報告書と、入力の記述を使う `EXEC SQL` と `EXEC CICS` に対応し、サポートしていないものは拒否（エラーに）します。[サポート範囲](docs/ja/dialects/compatibility/README.md#プログラムのコンパイル)と[仕組み](docs/ja/translation/native.md)を参照してください。
 - Micro Focus Unit Testing Framework の単体テストをインタープリターで実行します（`cobaltite test`）。入口点としてのテスト ケース、セットアップとティアダウン、アサーション、`mfurun` のテキスト レポートと JUnit レポートです。[機能の説明](docs/ja/execution/mfunit.md)を参照してください。
 - プロジェクトの呼び出し、外部プログラム、見つからない登録集、登録集の使用元を CSV に書き出し（`cobaltite export`）、呼び出し元、呼び出し先、二つのプログラムの間の経路、テーブルを使うプログラム、登録集をコピーするプログラムを見つけます（`cobaltite find`）。デスクトップアプリケーションの索引を使います。[列の説明](docs/ja/dialects/compatibility/README.md#プロジェクトの書き出しとその中での検索)を参照してください。
-
+- 正しい COBOL でも疑わしい箇所を報告し（`cobaltite lint`、[規則](docs/ja/using/lint.md)）、内容を変えずにソースの体裁を整えます（`cobaltite format`、[formatter](docs/ja/using/formatter.md)）。
+- ツールと AI エージェント向けに、`check`、`lint`、`run`、`test`、`rules` の結果を [JSON](docs/ja/using/json.md) で出し、プロジェクトの制御フローとデータフローをグラフデータベース用の JSON lines に書き出します（`cobaltite analyze`、[形式](docs/ja/ai/graph-export/README.md)）。
 - CICS、Db2、Pro\*COBOL、HiRDB、IBM MQ、OpenTP1、Micro Focus の Dialog System、Language Environment の登録集を内蔵しており、ベンダーのものが手元にないときに使えます。プロジェクトの登録集が常に優先されます。SQL プリコンパイラは選択する必要があります：`cobaltite.toml` の `sql`、または `--sql`。
 
 ### デスクトップアプリケーション
@@ -58,8 +59,8 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 完成しておらず、お使いのバージョンにはないかもしれないもの：
 
-- プログラムの実行：`EXEC CICS` と DL/I の一部、Micro Focus と GnuCOBOL 以外の画面、IBM 以外での国別項目（national）、Micro Focus のポインタ、一部の組込み関数はまだサポートしていません。すべて [compatibility.md](docs/ja/dialects/compatibility/execution.md#プログラムの実行) にあります。
-- Java への変換はそれよりも対応範囲が狭く、たとえば報告書には対応していません。
+- プログラムの実行：`EXEC CICS` と DL/I の一部、Micro Focus と GnuCOBOL 以外の画面、GnuCOBOL の国別項目（national）と Micro Focus の `USAGE NATIONAL` の項目、一部の組込み関数はまだサポートしていません。すべて [compatibility.md](docs/ja/dialects/compatibility/execution.md#プログラムの実行) にあります。
+- Java への変換はそれよりも対応範囲が狭く、たとえば `EXEC CICS` には対応していません。
 
 ### Java 版との比較
 
@@ -135,9 +136,9 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Oracle Pro\*COBOL | `EXEC SQL`；`VARYING` の文字列；登録集 `SQLCA`、`ORACA` | `sql = "oracle"` |
 | Hitachi HiRDB | `EXEC SQL`；そのプリプロセッサが追加する SQLCA；登録集 `SQLDA`、`SQLCSNA` | `sql = "hirdb"` |
 | Micro Focus OpenESQL | `EXEC SQL` と OpenESQL の文；登録集 `SQLCA` | `sql = "openesql"` |
-| IBM MQ | 登録集 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` など | 不要 |
+| IBM MQ | 登録集 `CMQV`、`CMQMD`、`CMQOD`、`CMQGMO`、`CMQPMO` など；[本物のキュー・マネージャーへの呼び出し](docs/ja/execution/communication.md#ibm-mqモード-ibm-mq) | 登録集には不要。呼び出しには入力の記述の `[mq]` |
 | Language Environment、COBOL ランタイム | 登録集 `CEEIGZCT`、`IGZIGZCT` | 不要 |
-| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など | 不要 |
+| OpenTP1 | XATMI と TX の登録集。`TPSTATUS` や `TXINFDEF` など；`cobaltite run` での [`CALL` インタフェース](docs/ja/using/input/README.md#opentp1) | 登録集には不要。インタフェースには入力の記述の `[opentp1]` |
 | Micro Focus Dialog System | 登録集 `DS-CNTRL.MF`、および文字モード用の `DS-CNTRL.ANS`。その画面は実行されません。 | 不要、または `dialog-system` |
 | Micro Focus Unit Testing Framework | 登録集 `mfunit.cpy`。`cobaltite test` 用（[mfunit.md](docs/ja/execution/mfunit.md)） | 不要 |
 
@@ -151,10 +152,10 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | --- | --- | --- |
 | ISO | `ISO:1985`、`ISO:2002`、`ISO:2014`、`ISO:2023` | 2014 年の草案；2023 年については新機能の一覧で、何とも比較していない |
 | IBM Enterprise COBOL | `IBM:4.2`、`5.1`、`5.2`、`6.1`、`6.2`、`6.3`、`6.4` | 言語解説書と移行ガイド。それぞれ更新（PTF）で追加されたものを含む |
-| Micro Focus | `MF:LEVEL-1` から `MF:LEVEL-22` | 指令 `MFLEVEL` のレベル：12 は Net Express 4.0 から 5.1、16 は Visual COBOL R3、19 は Visual COBOL 3.0、22 は Visual COBOL 8.0。予約語はそのマニュアルとリリースノートから。レベル 23 と 24 はない |
+| Micro Focus | 製品：`MF:NE-5.1`（Net Express）、`MF:SX-5.0`（Server Express）、`MF:VC-2.1` から `MF:VC-12.0`（Visual COBOL と Enterprise Developer）など。および指令 `MFLEVEL` のレベル `MF:LEVEL-1` から `MF:LEVEL-24`（[名前](docs/ja/using/versions.md)） | 予約語はそのマニュアルとリリースノートから |
 | Fujitsu NetCOBOL | `FUJITSU:10.2`、`10.4`、`11`、`11.1`、`12`、`13` | V10.2 から V12.2 の予約語とリリースノート；V13 で追加されたものは検査していない |
 
-その他の方言は、マニュアルからまとめた一組の構文だけを持ちます。レコードレイアウトはバージョンに依存しません。マニュアルがどのバージョンのものか、何をコンパイラと比較したか、各機能について何をサポートしているかは [compatibility.md](docs/ja/dialects/compatibility/README.md) に一覧があります。各バージョンがいつ出たかは [docs/dialects/dialect-history.md](docs/ja/dialects/dialect-history.md) にあります。
+その他の方言は、マニュアルからまとめた一組の構文だけを持ちます。マニュアルがどのバージョンのものか、何をコンパイラと比較したか、各機能について何をサポートしているかは [compatibility.md](docs/ja/dialects/compatibility/README.md) に一覧があります。各バージョンがいつ出たかは [docs/dialects/dialect-history.md](docs/ja/dialects/dialect-history.md) にあります。
 
 GnuCOBOL のレイアウトは、バージョン 3.2 の既定の構成によるものです。`-std=ibm`、`-std=mf` などでは、2 進項目を別の大きさで格納します。
 
@@ -175,6 +176,13 @@ cobaltite sql --input in.toml PROG.CBL         # SQL which is put together, by e
 cobaltite unknown -r src/                      # text the grammar does not know
 cobaltite dialects -r src/                     # syntax which not all dialects have
 cobaltite detect -r src/                       # for which compiler these were written
+cobaltite lint -r src/                         # what is legal but doubtful
+cobaltite format PROG.CBL                      # lay out, without changing what it says
+cobaltite run --input in.toml PROG.CBL         # execute a program
+cobaltite java -o out/ PROG.CBL                # translate to Java
+cobaltite compile PROG.CBL -o prog             # native program, with clang
+cobaltite analyze --project . -o graph/        # control flow and data flow as JSON lines
+cobaltite rules --dialect MF --why run.quote   # where the value of a rule is from
 cobaltite check --strict --dialect GC PROG.CBL # also what GnuCOBOL does not have
 cobaltite check --strict --dialect ISO:1985 PROG.CBL # ... or the standard of 1985
 cobaltite help                                 # all options
@@ -239,7 +247,7 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 すべての方言が文法を共有しており、方言にかかわらずすべてが構文解析されます。すべての方言が持つわけではないものには、文法の規則の一部の前に `%only(MF GC)` や `%except(IBM)` という印が付いています。`%except(ISO<2002)` は 2002 年の規格で加わったもの、`%except(ISO>=2002)` はその規格で削除されたものを表します。`--strict` を付けると、選択した方言にない構文が報告され、その方言の予約語である名前も報告されます（予約語は ACUCOBOL-GT、RM/COBOL、Hitachi、2023 年の規格以外についてわかっています）。これは完全ではありません：印のない構文が一部の方言にないこともあります。
 
-方言とその[バージョン](#バージョン)の名前は `crates/cobaltite-grammars/src/dialects.rs` にあります。
+方言の名前は `crates/cobaltite-grammars/src/dialects.rs` に、IBM、Micro Focus、Fujitsu、ISO の[バージョン](#バージョン)は `crates/cobaltite-rules/releases` にあります。
 
 ## ソースの文字コード
 
@@ -253,7 +261,7 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 - インタープリターは `EXEC CICS`、IMS の DL/I、通信モジュール、`EXEC SQL` を本物のミドルウェアなしで実行します。ミドルウェアが返すはずのものは入力の記述から来ます。SQL は Oracle データベースにも、手続き型 SQL（Oracle の PL/SQL、のちに Db2 の SQL PL と T-SQL）は Cobaltite のその言語のインタープリターにも渡せます。これはデータベースのエンジンの代わりをし、本物のデータベースと照合されます。
 - 実線の矢印は呼び出し・使用、破線の矢印は外部データベースへの経路を表します。
-- 灰色の破線の箱は計画済みでまだ作られていないモジュールです：IDE 向けのデバッガー（DAP）、IMS TM、IBM MQ、日立の OpenTP1、SQL PL と T-SQL のインタープリター、そして Db2 と ODBC 経由のその他のデータベース。
+- 灰色の破線の箱は計画済みでまだ作られていないモジュールです：IDE 向けのデバッガー（DAP）、IMS TM、SQL PL と T-SQL のインタープリター、そして Db2。ODBC は OpenESQL だけのもので、一部が実装済みです。cargo の feature `odbc` が必要です（[実行できるもの](docs/ja/using/input/openesql.md#odbc-を通したデータベース)）。
 
 
 ## クレート
@@ -273,6 +281,10 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 | `cobaltite-rules` | コンパイラごとに異なる動作を[規則ファイル](docs/ja/execution/semantic-rules.md)として |
 | `cobaltite-semantics` | データ項目、レコードレイアウト、名前解決 |
 | `cobaltite-project` | プロジェクト：`cobaltite.toml` とそのプログラムの索引 |
+| `cobaltite-lint` | `cobaltite lint` の規則 |
+| `cobaltite-graph` | `cobaltite analyze` が書く制御フローとデータフローのグラフ |
+| `cobaltite-description` | プログラムの[入力の記述](docs/ja/using/input/README.md) |
+| `cobaltite-plsql`、`cobaltite-plsql-base` | PL/SQL のインタープリターと、それが文法やデータベースと共有するもの |
 | `cobaltite-ir`、`cobaltite-interp`、`cobaltite-runtime` | プログラムの実行：中間表現、インタプリタ、算術と `MOVE` |
 | `cobaltite-java` | プログラムの Java への変換 |
 | `cobaltite-llvm`、`cobaltite-native` | LLVM によるプログラムのコンパイルと、コンパイルされたプログラムのランタイム |

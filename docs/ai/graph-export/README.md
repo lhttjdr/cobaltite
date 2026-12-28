@@ -691,7 +691,6 @@ Where the storage rules of the dialect at its version are not known, the graph t
 
 - Each such item is a `DataItem` of the class, `data:SAVINGS/...`, with the `unit` of the class; its `file` and `line` are in the source of the other class. What the methods do with it has the edges of any item.
 - Where the data is not known, `warnings` of the unit in the manifest has `check.objects.inherited-data`, as in `check --json`: names of that data then have no edges.
-- Format 20 has these items.
 
 ## Unknown
 

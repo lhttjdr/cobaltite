@@ -441,7 +441,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 - 每个这样的项是该类的 `DataItem`（`data:SAVINGS/...`），`unit` 是该类的单元；`file` 和 `line` 在另一个类的源程序中。方法对它的读写与其他项一样有边。
 - 数据未知时，清单中该单元的 `warnings` 有 `check.objects.inherited-data`，与 `check --json` 相同：这些数据的名字这时没有边。
-- 格式 20 含有这些项。
 
 ## 未知
 
