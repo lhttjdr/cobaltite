@@ -142,5 +142,5 @@ batch	task	first review	cause of each return
 293	T0953	return	second review: only the guide and one test: Java programs with the called program given first ran and are refused now
 294	T1026	return	arguments of OB::M(I) without a keyword taken as only read; with it T1019: two more places that cut names, compiled test and Java missing in the guide
 294	T1019	return	points 2 to 4
-294	T1019	return	points 2 to 4
+294	T1010	pass	by reading; alias of two constant elements to be left out
 294	T0981	pass	by reading

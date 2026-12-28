@@ -92,7 +92,3 @@ Affected: programs with WITH DATA and a digit in the names of the classes. `run`
 ## Review 1 (RETURN)
 
 By reading, together with T1026: points 2 to 4 of the last review in tasks/T1026-*.md.
-
-## Review 1 (RETURN)
-
-By reading, together with T1026: points 2 to 4 of the last review in tasks/T1026-*.md.

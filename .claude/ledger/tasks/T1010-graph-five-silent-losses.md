@@ -2,7 +2,7 @@
 id: T1010
 title: Graph - five reads and writes lost without unknown (EXECUTE USING, ADDRESS OF as receiver, called again, two parameters with one storage)
 short: 图：5 处读写遗漏未提示
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -75,3 +75,7 @@ Waits for a machine. To run, then commit:
 Affected: Pro*COBOL `EXECUTE ... USING`: DAT003 is gone where the block gives the value (docs/using/unused-values.md, with an example); the graph has more `update`, `address`, `alias`, `next-call` (docs/ai/graph-export, the table of older graphs). `run` is not changed.
 
 ## Notes for others
+
+## Review 1 (PASS)
+
+By reading, with point 6 of the last review in tasks/T1026-*.md.
