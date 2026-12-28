@@ -424,8 +424,26 @@ def form_notes(other, rows, before, now):
     return out + [f"{key} left the list of open forms, and no row names it" for key in sorted(set(before) - set(now) - set(rows))]
 
 
+def not_in_guide(change):
+    """New points no manual settles which the guide does not name: a program which ran before may stop there now."""
+    out = []
+    for path in sorted(change.files):
+        if path.startswith("crates/cobaltite-rules/unspecified/") and path.endswith(".toml"):
+            new = set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.new(path), re.M))
+            for code in sorted(new - set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.old(path), re.M))):
+                # git grep: 0 found, 1 not found.
+                if subprocess.run(["git", "grep", "-qw", code, change.head, "--", "docs/using"], capture_output=True).returncode == 1:
+                    out.append(f"{code} is new and docs/using does not name it: does a program which ran before stop now? "
+                               "Then the guide says who is affected, the message and what to set, and a test runs the example")
+    return out
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
+    return not_in_guide(change) + form_changes(change)
+
+
+def form_changes(change):
     if not any(p.startswith((OPEN_FORMS, DIAGRAMS)) for p in git("diff", "--name-only", change.base, change.head).splitlines()):
         return []
     rows = forms_of_rows(of_folder(change.head, CASES, ".tsv"))
