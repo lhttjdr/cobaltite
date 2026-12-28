@@ -1,6 +1,7 @@
 ---
 id: T0874
 title: Docs reorganised - user docs apart from design and evidence, long pages split, the long paragraphs broken up
+short: 文档整理
 state: planned
 priority: high
 owner: docs-writer
@@ -21,7 +22,7 @@ Raised by the user on 2026-12-29. Measured that day (English): 66 pages, 646 000
 4. Links, anchors, manual_pages and the tests that read docs stay green; a script checks links.
 
 Runs alone, right after a batch is merged and before new worktrees, as nearly every branch edits docs.
-Open with the user: whether evidence stays in three languages.
+Decided by the user on 2026-12-29: the evidence is kept in English only. Remove docs/zh/evidence and docs/ja/evidence; about 60 zh and ja pages link there: point them to docs/evidence and its English anchors; tests/docs_contents.rs asks for the same list of pages in each language: except evidence.
 
 ## Time
 
@@ -30,3 +31,9 @@ Open with the user: whether evidence stays in three languages.
 ## Result
 
 ## Notes for others
+
+Places where the docs disagree with the code (T0873, 2026-12-29): docs/unspecified-behaviour.md says that translated Java carries `Policy::resolved`, which no product code calls, and has task ids and lists of open work; docs/execution/semantic-rules.md, "When rules are missing", is out of date for `run` and `java`; `compile` refuses an accepted UCA001 "as they cannot give its warning", though compiled programs tell such warnings when they end (look at the code first: this may be a refusal to lift).
+
+## Added by the PM
+
+docs/ai/graph-export/units.md: the example of the manifest has format 9 and the text says 12; `FORMAT` is 21 after batch 291.

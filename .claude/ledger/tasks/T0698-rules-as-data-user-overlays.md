@@ -1,6 +1,7 @@
 ---
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
+short: 用户规则文件
 state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays

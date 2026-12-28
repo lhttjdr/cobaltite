@@ -1,18 +1,20 @@
 ---
 id: T0873
 title: Detailed design of finished work archived in design/, and a test that keeps the case tables true
-state: running
+short: 设计存档
+state: review
 worktree: ../koopa-rs-t0873-design-archive
 branch: t0873-design-archive
 priority: high
 owner: docs-writer
 size: L
 estimate_h: 4.0
-actual_min: 0
-progress: 0
+actual_min: 49
+progress: 100
 depends: []
 started: 2026-12-29 00:54
-updated: 2026-12-29 00:54
+updated: 2026-12-29 01:44
+commits: [df34620f3, 6482785fb, 660cdb751, f4eb3b245, 25840fb4a, b15fe1e55, c8c8e9bef, ba3116afa, 207559ac8, 0439fad49, 82bd7a087]
 claims: [design/ but for the tables of T0869 to T0871, one test of the tables]
 ---
 
@@ -35,11 +37,58 @@ Asked by the user on 2026-12-29 ("detailed design has to be archived"). Structur
 Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code is the truth where a task file differs; a difference between code and manual is reported as a possible defect, not written down as the design.
 
 ## Time
-- 2026-12-29 00:54 → (open) docs-writer
+- 2026-12-29 00:54 → 2026-12-29 01:14 docs-writer: 20 min (pages a to d)
+- 2026-12-29 01:15 → 2026-12-29 01:44 docs-writer: 29 min (pages e to h)
 
 ## Log
 - 2026-12-29 00:54 docs-writer: started; the test of the tables first, then pages a to h
+- 2026-12-29 (after 00:54) docs-writer: test df34620f3 (design_cases, 3 passed); page a files-between-runs committed, 74 rows. Two defects seen by a run of the main build: a foreign `<name>.cobaltite-records` is deleted by keyed I-O; an unreadable one is taken as none
+- 2026-12-29 01:14 docs-writer: pages b 660cdb751, c f4eb3b245, d 25840fb4a; main merged 3e280e975. Pages e to h wait for the PM.
+- 2026-12-29 01:44 docs-writer: pages e c8c8e9bef, f ba3116afa, g 207559ac8, h 0439fad49; main merged 82bd7a087. Pool i-039d74b59e1fcab2b: design_cases, manual_pages, docs_contents 3/3 each; precheck.sh ok. No product code changed, no product tests run.
 
 ## Result
 
+Pages a to h with their tables:
+
+| Table | Rows | defect | no-test |
+| --- | --- | --- | --- |
+| files-between-runs (FBR) | 74 | 3 | 1: more than 128 runs with one doubt |
+| unknown-contents (UKC) | 46 | 0 | 1: HOSTFD, two programs with files of one name, one cancelled |
+| rules-as-data (RAD) | 43 | 0 | 0 |
+| unspecified-behaviour (UNS) | 28 | 1 | 0 |
+| opentp1 (OTP) | 94 | 0 | 1: the run killed between two files of a commit |
+| plsql-interpreter (PLS) | 105 | 5 | 3: Java with the interpreter; cursor variable as a bind; NOCOPY and AUTHID |
+| procobol-runtime (PCR) | 70 | 3 | 3: `plsql = "mock"` with `connect`; a statement before CONNECT; the end of the run without COMMIT |
+| graph-and-dataflow (GRF) | 62 | 3 | 2: GLOBAL, debugging and reporting USE procedures; a source which cannot be parsed |
+
+A way that is known only from reading is `read` in its column (rows with one: FBR 5, UKC 15, UNS 1, OTP 2, PLS 104, PCR 55).
+
+Possible defects:
+
+1. Tried with run: a foreign file `<name>.cobaltite-records` beside a keyed file is deleted by OPEN I-O (`setup_ledger` in crates/cobaltite-runtime/src/keyed.rs; `setupLedger` in KeyedFile.java, read only). The sequential path leaves it and warns. No page, ours.
+2. Tried with run: a side file that cannot be read (chmod 000) is taken as none, OPEN I-O gives 00, so old records can be read (keyed.rs `side_state`, `is_of_later_version`, `setup_ledger`; KeyedFile.java read only). No page, ours.
+3. Known, T0859: a second SELECT joined to a store without a ledger reads old records.
+4. Tried with run: a point reached while running takes the policy of the first program, not of the file of the statement, against docs/unspecified-behaviour.md, "Configuration". Project with UCA001 = refuse for sub/** and measured else: the CALL in sub/B.cbl is accepted; the other way round it is refused. `programs[0].unspecified` in crates/cobaltite-interp/src/lib.rs, objects.rs, opentp1.rs; the same in cobaltite-llvm emit.rs and cobaltite-native (read only).
+5. **Wrong data.** `plsql = "interpreter"` with `connect`: a block that ends with an unhandled exception leaves its changes in the transaction; Oracle undoes them, as those of any failed statement. Shown at Oracle Free 23.26: INSERT of row 1; block `BEGIN INSERT INTO T VALUES (2); RAISE_APPLICATION_ERROR(-20001, 'STOP'); END;`; `SELECT COUNT(*)` gives 1 with `plsql = "database"` and 2 with `"interpreter"`. Neither run.rs `executed` nor sql/interpreted.rs `execute_block_answered` sets a savepoint. (Row PLS of design/cases/plsql-interpreter.tsv.) A CALL of a stored subprogram goes the same way (read only).
+6. **Wrong result.** The interpreter has the formats of the territory AMERICA whatever NLS_LANG says, though CONNECT sets the territory of the session (`session_block`). Shown with `NLS_LANG = AMERICAN_JAPAN.AL32UTF8` and `connect`: `:V := TO_CHAR(D)` gives 26-12-23 with `"database"`, 23-DEC-26 with `"interpreter"`; `D DATE := '26-12-23'` runs and is ORA-01843; `SELECT DATE '2026-12-23' INTO D FROM DUAL` runs and is ORA-01843, as the column comes as a text of the session and `fitted_from_db` reads it as DD-MON-RR. Production has JAPANESE_JAPAN. The same after ALTER SESSION SET NLS_DATE_FORMAT, NLS_NUMERIC_CHARACTERS (read only). Not in the docs.
+7. **Valid block refused.** A dynamic block without a word of time zones takes the time zones away from the block around it (`executed` sets `Zones::unread()` and nothing puts back what was there): `T := DATE '2024-01-31'` (T TIMESTAMP WITH TIME ZONE) after `EXECUTE IMMEDIATE 'BEGIN NULL; END;'` is refused with "the time zones ..., which this block did not read"; without the EXECUTE IMMEDIATE it runs. Shown without a database.
+8. **Wrong data.** `plsql = "interpreter"` with `connect`: CREATE and DROP of a stored subprogram or package are kept by the interpreter and do not commit; Oracle commits before and after DDL. Shown at Oracle Free 23.26: INSERT of a row, `CREATE OR REPLACE PROCEDURE T0873_P IS BEGIN NULL; END;`, ROLLBACK, `SELECT COUNT(*)`: 1 with `"database"`, 0 with `"interpreter"` (`run_unnoted`, `Stored::Create`, `Stored::Drop` in sql/interpreted.rs). SQL Language Reference 19, COMMIT.
+9. **Silent wrong result, `plsql = "database"` (the default).** A static `EXEC SQL CREATE OR REPLACE PROCEDURE T0873_Q(X OUT NUMBER) IS BEGIN X := 7; END; END-EXEC` loses its last `;`: the procedure is created invalid (USER_ERRORS: PLS-00103 end-of-file), SQLCODE is 0, and the first call of it is ORA-06575 (CALL) or PLS-00905 (block). The same text by EXECUTE IMMEDIATE works. Shown at Oracle Free 23.26. Only blocks and packages get the `;` back (`is_create_package` in sql/database.rs); PROCEDURE and FUNCTION are missing. Java has the same condition (`CobolDatabase.java`, read only). Pro*COBOL Programmer's Guide 10.2, 6-16.
+10. **Misleading message.** A value from a database that is longer than its host variable is refused with "the description of the input has ..." (`cut_refused` in sql.rs), also with `connect`. Seen with a long text of USER_ERRORS into PIC X(200). In 5-5 and 4-20 the guide contradicts itself, so the refusal itself stands.
+11. **Wrong error.** `plsql = "interpreter"` with `connect`: CALL of a procedure which is only in the database is ORA-06576 "not a valid function or procedure name", and in a block PLS-00201, though the database has it. It should run there or be refused as not yet. Shown at Oracle Free 23.26. The guide says the interpreter keeps what the session creates, but not what comes of the others.
+12. **Valid code refused.** `DEFINITIONS` (cobaltite-description/src/sql.rs, `CobolSql.java`) has ALTER, so ALTER SESSION and ALTER SYSTEM end cursors as COMMIT does. SQL Language Reference 19, chapter 10 (10-3, "Session Control Statements", "System Control Statement"): they do not commit. Shown at Oracle Free 23.26 with ALTER SESSION: OPEN C1, FETCH, `EXEC SQL ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD' END-EXEC`, FETCH. Without an option the second row; with `--precompiler-option CLOSE_ON_COMMIT=YES` the second FETCH is refused as USQ077. Same place: a cursor FOR UPDATE and the transaction state (read only). docs/using/input/sql.md documents it as "does not tell ALTER SESSION apart"; the page does.
+13. **Loss of files.** `analyze -o <dir>` removes `<dir>` whole before it writes, without looking what it is. With `-o` the folder of the project the sources are deleted, each file is told as missing, and the exit code is 0 with an empty graph. Shown (copy of a project, `analyze --project p2 -o p2`). With `--base b/manifest.json -o b` the base is removed and the run ends with "No such file". `write_base`, `write_upper` in apps/cobaltite-cli/src/analyze.rs. It should refuse a folder which holds the project, the base or anything it did not write.
+14. **An upper layer is taken as a base.** `--base <upper>/manifest.json` is accepted, though an upper folder has only the unit files it wrote and no links.jsonl and shared.jsonl. Shown: base; change D, upper 1; remove C, which B calls; upper 2 from upper 1 ends with "units/src/b.cbl.cgu.gz: No such file" (from the base it works). Read only: where no unit file is needed all links and shared vertices count as new, as the missing files are read as empty (`read_lines`). docs/ai/graph-export/README.md, Layers, has an upper layer measured from the base only, but nothing refuses the other.
+15. **Data flow lost.** XML PARSE performs its processing procedure once in the flow (`statement` in cobaltite-semantics/src/flow.rs), not once for each event, so nothing goes from the end of the procedure to its start. Shown (IBM): `XML PARSE DOC PROCESSING PROCEDURE P1. ... P1. DISPLAY A. MOVE XML-EVENT TO A.`: no REACHES from the MOVE to the DISPLAY. Enterprise COBOL 6.4 Language Reference SC27-8713-03, XML PARSE statement.
+
+Docs that differ from the code or the rules, not changed here:
+
+- docs/unspecified-behaviour.md: says that the translated Java program carries `Policy::resolved`; no product code calls it, each SQL statement carries its levels. It also has task ids, "Done", "Open questions" and "Still open" lists.
+- docs/execution/semantic-rules.md, "When rules are missing": `run` refuses unless all run rules are known (code: only a program that needs one, `for_programs`); `java` needs the rules of IBM (Micro Focus is translated too). "Before, ..." sentences are history.
+- UCA001 accepted is refused by compile "as they cannot give its warning", but compiled programs tell notices at their end (cobaltite-native described.rs).
+
+
 ## Notes for others
+- docs/ai/graph-export/units.md: the example of the manifest has `"format": 9` and the text "that of this cobaltite (12)"; `FORMAT` is 20.
+- Doubt, read only, not shown: OpenTP1 `Session::serve` sets `rollback_only` to false, so TXINFORM in a service whose client's transaction can only roll back would say TX-ACTIVE, not TX-ROLLBACK-ONLY (PCBL0183).
+- Messages of cobaltite-plsql to the user contain ids of ledger tasks.

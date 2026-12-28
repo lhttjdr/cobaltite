@@ -1,6 +1,7 @@
 ---
 id: T0669
 title: Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes
+short: 二进制大小
 state: planned
 priority: high
 owner: runtime-engineer

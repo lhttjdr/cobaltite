@@ -1,6 +1,7 @@
 ---
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
+short: 退出码的类型和大小
 state: planned
 priority: high
 owner: runtime-engineer
