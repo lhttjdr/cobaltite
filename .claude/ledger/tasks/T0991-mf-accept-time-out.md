@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3

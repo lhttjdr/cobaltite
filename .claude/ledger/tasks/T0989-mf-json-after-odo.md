@@ -2,7 +2,7 @@
 id: T0989
 title: Micro Focus - JSON with items after OCCURS DEPENDING ON
 short: MF：JSON 中变长表之后的项目
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

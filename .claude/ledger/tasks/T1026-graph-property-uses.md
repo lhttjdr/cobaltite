@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1026-graph-members
+branch: t1026-graph-members
 depends: [T1019]
 claims: [crates/cobaltite-graph]
 progress: 0
@@ -22,6 +22,8 @@ Found by T1019: SELF::N has no USES, neither read nor write (DFL-524); MOVE 3 TO
 ## Log
 
 ## Time
+
+- 2026-12-29 07:42 → (open) runtime-engineer
 
 ## Result
 

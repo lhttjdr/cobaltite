@@ -2,7 +2,7 @@
 id: T0909
 title: Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file
 short: 手册说未定义却给了值
-state: blocked
+state: review
 commits: [d01eac4a6, 7bbbf22be, 685eb6b99, d876ccd1f, c50e306e1, 99ca27a8b]
 worktree: ../koopa-rs-t0909-undefined
 branch: t0909-undefined

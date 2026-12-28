@@ -9,7 +9,7 @@ estimate_h: 5
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
 branch: t0988-mf-statements
-depends: [T0965, T0989]
+depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
 progress: 40
 batch: 294
@@ -184,3 +184,7 @@ B. T0989, json-after-odo
 - WITH DETAIL: the phrase is accepted and the statement runs. Only when a message is due does the default level stop, at the statement; at `unguaranteed` the message is written with a warning. MFS-070 runs, MFS-071 to 073 name the level.
 - MFS-033: the reviewer's reading holds. The example runs; an alphanumeric item not larger than the area is given back to an item of the same type and size; different sizes stay refused except the integer of MFS-034. GIV-011, 012, 013 and 019 are narrowed in the same commit. giving.tsv is changed by T0884 too, so this part comes after T0884 is committed.
 - MFS-005 has a level `unguaranteed` (all groups shown).
+
+### PM, 2026-12-29
+
+EXHIBIT, DISK FROM, the euro currency string and RETURNING of a short item are written after T0708, T0957, T0984, T0916 and T0884 are in a batch.
