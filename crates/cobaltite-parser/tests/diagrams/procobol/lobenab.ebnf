@@ -1,0 +1,5 @@
+id: lobenab
+page: GUID-823939AB-13F8-4633-8760-C752B1D73C7D LOB ENABLE BUFFERING
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB ENABLE BUFFERING :src END-EXEC
