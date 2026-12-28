@@ -52,6 +52,14 @@ Pages: HRLHLHDPF602 = "the storage for the returning item is allocated in the ac
 | 23 | SUB passes its own RETURNING item L on by a CALL (list of T0658) | as 15; the caller's MOVE is no "never used" if SUB2 is not known | HRLHLHDPF602 |
 | 24 | CALL 'S' RETURNING R, then CALL R (list of T0658) | the programs R can name are not known: "is passed to a program, which may change it" | HRLHLHDPF602 |
 | 25 | export FORMAT | rises to 21: `passing` `returning` is a new value | rule in units.md |
+| 26 | (review 1) convention 1024, RETURNING in only one of CALL and header; conventions which differ | not known: no "never used", dataflow both ways and unsure, no PASSES; the arguments of USING too, as no page tells which parameters the program gets | HHMXCHMIXL19, HRLHLHPDF804 (UCA018, UCA019) |
+| 27 | (review 2) L written on some paths, or one field of a group L | the earlier MOVE reaches a DISPLAY after the CALL; "never used" only if nothing reads R at all (the remark is about the item, not one MOVE) | HRLHLHDPF602 |
+| 28 | (review 3) L not touched, DISPLAY R after the CALL | the MOVE before the CALL is used | HRLHLHDPF602 |
+| 29 | (review 4) row 8 in the graph | USES is `update` for every Micro Focus CALL, as the unit does not know SUB; "only written" is in dataflow and lint | - |
+| 30 | (review 5) CALL 'SUB' USING R RETURNING R | PASSES to M (order 1) and to L (order 0); a read through M alone makes the MOVE used | HRLHLHDPF602 |
+| 31 | (review 6) L by REDEFINES, a field of its group, L(1:2) | as L | HRLHLHDPF602 |
+| 32 | (review 7) ENTRY in a SUB whose header has RETURNING, or ENTRY with RETURNING (run refuses that) | not known | no page |
+| 33 | (review 7) two programs of one name | dataflow both ways, unsure; PASSES only to the one with RETURNING | - |
 | 21 | run, compile, Java | do not read uses: does not apply | - |
 
 Decision on PASSES: yes, an edge. Without it a value which the called program puts into L does not come back to R in the graph.

@@ -35,5 +35,30 @@ Beside it, for file sharing: tests that generate the order of OPEN/CLOSE of two 
 ## Log
 
 - 2026-12-28 23:13 pm: created at the user's question.
+- 2026-12-29 00:50 general-purpose: b44721742 on t0863-precheck (main 794f46937 taken in). Each check was run on the commits of batch 290, each against its parent, in a worktree of its own (removed).
 
 ## Result
+
+`tools/dev/precheck.sh [--no-tests] [<base>]`, its text checks in `tools/dev/precheck.py`, tests `python3 tools/dev/precheck_test.py` (11). Named in the skill task-work and in rules/testing.md.
+
+What it finds in batch 290 (runs of the command, --no-tests):
+
+| Commit | Result | Return behind it |
+| --- | --- | --- |
+| 90bb6b465, the merged work of the tasks, 126 s | FAILED | `_` in 8 matches of the IR, among them the operations and conditions of HOSTFD which T0707 forgot; 6 refusals no test has (4 of MCF, 2 comparisons of a CLOB, T0842); lines of 14 new or changed inventory rows (UTP030 and UTP031 of T0608); dialect_questions and unspecified red |
+| 5c7839e27, 81 s | FAILED | dialect_questions and unspecified red (from the merge before it). Its own return, `forgetting_uses`, is not in its diff: found only against the base of the task |
+| 8911ba963 | FAILED | `_` at undefined.rs:628 hides SetObject, SetClass, Point: what 36c34e871 then added |
+| 2a066e083 (text only), d2be68043, d7aaaaad0 | ok | not found: errors of logic (rollback of TEMPPUT, a level 77, Java without the change) |
+| 01796c94a (text only) | ok | not found: order of CLOSE, gate |
+| 288011fba, passed its review, 77 s with its tests | ok | |
+
+Not caught by any check: a value or rule which differs from the page, order of locks, a case next to the one worked on outside the IR matches, a refusal with a test which does not reach all of its places.
+
+False hits: the text checks on 126 commits of main and the batch leave 116 clean. The other 10 have wrong totals or lines of the inventory, which were wrong at that commit; no refusal, spacing or language hit among them.
+
+Left out, as they cry wolf:
+- lines of older inventory rows which move with each change of their file (up to 50 a commit; they are put right at the merge);
+- all 1549 hits of wildcard_enum_match_arm: only Operation, End and Condition, only a match naming 5 variants or more, only where the diff touches it (30 such matches exist);
+- a rule changed in Rust and not in Java or native: of 63 commits on the files of keyed and shared files 32 change one side only, mostly rightly; of 284 changes of files with the same name in interp and native 222.
+
+Not done: tests with a generated order of OPEN and CLOSE against a simple model; a task of its own.

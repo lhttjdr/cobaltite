@@ -1,7 +1,9 @@
 ---
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
-state: planned
+state: running
+worktree: ../koopa-rs-t0794-relative-key-doubt
+branch: t0794-relative-key-doubt
 priority: high
 owner: runtime-engineer
 size: S

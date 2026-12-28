@@ -54,6 +54,22 @@ Statements: G = GOBACK (HRLHLHPDF908, HRLHLHPDF912IMG), X = EXIT PROGRAM (HRLHLH
 | 25 | other dialects: GIVING of G and S | unchanged refusal in run | does not apply |
 | 26 | check, lint, graph: names after GIVING are read; what follows S is not reached | unchanged; a test for S | uses.rs, flow.rs |
 
+### Called or not called, and the reviewer's points (these rows win over the ones above)
+
+| # | Case | Expected | Source |
+| --- | --- | --- | --- |
+| C1 | X not called, EXITPROGRAM"ANSI" (default) | goes on, reads nothing (commit of T0858) | F907 |
+| C2 | X not called, EXITPROGRAM"GOBACK" | as G not called: the run ends with the value; a wrong subscript or length ends it with its message. Java ignored the directive, also for EXIT PROGRAM alone ("A B" instead of "A") | GUID-4C982429, F908 |
+| C3 | X called; G called | the operand is read, the caller gets it | F907, F908 |
+| C4 | G not called | is S with the same phrase: always read. No question of reading, only of the usage as the status (T0868) | F908 |
+| C5 | S, called or not | always ends the run: always read. No difference, but the program whose item it is need not be the first | FC06 |
+| C6 | G not called (and X with C2), E(1:4) or a pointer: refused on main | still refused, when that place is reached: the usage of the status is T0868. Called: runs | FC06 |
+| C7 | S with E(1:4), ADDRESS OF, pointer, X, DISPLAY, COMP, COMP-3 | refused before the run, as today (T0868). COMP-5 of the size, an integer, level 78, 0, LENGTH OF and RETURN-CODE run | FC06 |
+| C8 | ZERO, ZEROS, ZEROES, G X S | 0 | HRLHLHCLANU014F004, HRLHLHNOTN |
+| C9 | S and G not called, GIVING FB of an open, filled file, with HOSTFD | taken before the implicit CLOSE | FC06, HRCDRHCDIR8S |
+| C10 | level 78, 0, RETURN-CODE for G X S | their value | F907, FC06 |
+| C11 | RETURNING for G X S | as GIVING | "GIVING and RETURNING are equivalent" |
+
 ### Reviewer's look at the table, 2026-12-29 00:38 (probed with the debug binary)
 
 Here:
@@ -72,6 +88,7 @@ In T0868, not here: rows 3/5/13 (usage of the item as the status of the run) and
 ## Log
 
 - 2026-12-29 00:29 grammar-engineer: case table stands (26 rows, measured on the current binary and with cobc 3.2). Larger than S: STOP RUN GIVING is not executed at all today, not only with reference modification. New estimate: 1.5 h left. Progress by the steps table, lowering, Java, native, tests.
+- 2026-12-29 00:44 grammar-engineer: the return of T0858 goes first, as a commit of its own. Reviewer's points and the dimension called / not called taken in (C1 to C11).
 
 ## Result
 

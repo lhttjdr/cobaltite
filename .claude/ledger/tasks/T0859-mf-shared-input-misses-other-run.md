@@ -1,15 +1,19 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
-state: running
+state: review
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.0
-actual_min: 0
-progress: 80
+actual_min: 47
+started: 2026-12-29 00:01
+finished: 2026-12-29 00:48
+commits: [6f3b5353c]
+updated: 2026-12-29 00:48
+progress: 100
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---
@@ -39,11 +43,11 @@ First show both with failing tests in two_runs.rs (run, compiled, Java), with th
 | Locks of a third file I-O for the other run, freed by COMMIT, ROLLBACK, UNLOCK, CLOSE, STOP RUN | a_record_locked_by_a_third_file | red |
 | Varying records; alternate key with duplicates | a_second_select_reads_varying_records_and_alternate_keys | red (alternate in Java: not reached there) |
 | The other run was first; the side file cannot be made | a_second_select_beside_a_run_which_was_first_or_without_locks | guards |
-| G with longer records: refused after a change; remedy of the guide | a_second_select_beside_one_with_longer_records | not run against the old code |
+| G with longer records: refused after a change; remedy of the guide | a_second_select_beside_one_with_longer_records | red (001old) in all three |
 | Three runs, UFI025 or 9/065 | extend_beside_two_readers | red |
 | The look at the marks waits for the gate | one_path.rs the_look_for_marks_waits_for_the_gate_ufi025 | guards |
 
-The runner stops a test after its first failures, so not each row was seen red in each way: A, B and the varying records were in all three, the other red rows at least in run.
+The runner stops a test after its first failures, so not each row was seen red in each way. Seen in run, compiled and Java: A (indexed), A and B with varying records (relative and indexed), longer records, the three runs' order in at least one way. The others: at least in run; B with fixed relative records only through the varying ones.
 
 Does not apply:
 - Sequential files: no records in memory together, each READ goes to the disk.
@@ -53,7 +57,7 @@ Does not apply:
 
 ## Time
 
-- 2026-12-29 00:01 → (open) runtime-engineer
+- 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
 
 ## Log
 
@@ -69,3 +73,14 @@ Does not apply:
 - 2026-12-29 00:42 runtime-engineer: case table by cases.md; four tests more, all green with the fix, three of them red with the old runtime.
 
 ## Result
+
+Commit 6f3b5353c on t0859-keyed-second-select.
+
+- Fix: an OPEN which joins records without a side file, or with one which this run read alone or has left, reads the changes from the side file which it has joined (`Joins` in keyed.rs and KeyedFile.java). Rust and Java alike.
+- Found on the way: with a third file open I-O the change of the other run was lost, not only read late (rows "writes"). Fixed by the same.
+- EXTEND SHARING beside a run which shares with readers only: 9/065 and not UFI025 (one_path.rs, CobolFile.java).
+- New refusal: READ of a relative file which the run has open INPUT by two SELECTs with different record lengths, the other one first, after another run changed it. It gave the old record before. In the guide with the remedy, tested.
+- Two "internal error" messages (`move_ledger`, `moveLedger`) have no test: the OPEN looks at the side file under the lock before, so no program reaches them.
+- Tests on the pool machine: runtime, java, rules, interp and the CLI tests two_runs, compile, unspecified: 3245 passed, 0 failed. After that only tests and docs changed: two_runs and rules again, 383 passed, 0 failed. `cargo check --tests` (without cobaltite-gui): no warnings.
+- Not run: golden, NIST, Windows, cobaltite-gui, speed.
+- Docs: compatibility/execution.md and using/input/README.md in en, zh, ja; lines in unspecified-inventory.tsv. The version tables do not change.

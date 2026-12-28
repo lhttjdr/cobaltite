@@ -21,6 +21,34 @@ First check that the default is carried out as the page says at every level (an 
 
 ## Cases
 
+Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q_Fs5M9XZQ of 11.0 / HRLHLHPDF40R (VALUE), arith = HRLHLPDF603U007 / 3vJulV6IiNNG6rwOOvyK~w of 11.0 (order in arithmetic expressions). L = left to right, P = LEVEL78-PREC.
+
+| # | Input | Expected | Page |
+| --- | --- | --- | --- |
+| 1 | default, `1 + 2 * 3`, `10 - 2 * 3 + 1`, at 2.1, 10.0, 11.0, 12.0, no version | 9; 25: L at every level, as today | chq, val |
+| 2 | P: the same | 7; 5 | chq, arith |
+| 3 | P: `10 - (2 + 1 * 3)`, `(1 + 2) * 3` | 5; 9: parentheses first, inside them P too | chq, arith |
+| 4 | P: `20 / 2 * 5`, `10 - 3 - 2`, `7 / 2 * 2` | 50; 5; 6: one rank left to right, integers | arith; chq "changes the precedence" only |
+| 5 | `2 + 3 ** 2`, `2 ** 3 ** 2` from 11.0 on | L 25, 64; P 11, 64 | val (operator list), arith |
+| 6 | `6 B-AND 3 + 1`, `1 B-OR 6 B-AND 3`, `B-XOR` | L 3, 3; P 4, 3; `4 B-OR 6 B-XOR 2` L 4, P 4 | val, arith ranks 5 to 7 |
+| 7 | AND, OR, EXCLUSIVE OR, NOT alone with P: `6 AND 3 AND 2` | as L | val |
+| 8 | P: AND, OR, EXCLUSIVE OR or NOT beside another operator | refused where the constant is used (DISPLAY, PICTURE, OCCURS, VALUE), new point UDT059, no value; in parentheses taken | no page ranks them: searched |
+| 9 | L: the same mixes | L, as today | val |
+| 10 | an intermediate result below zero that only one order has: `2 - 5 * 1 + 9`, `3 * 2 - 7 + 9` | refused in both where it occurs | val |
+| 11 | signed literal `10 -2 * 3`, `10 + -2 * 3` | P 4; P refused (-6) | val, arith |
+| 12 | a level 78 which uses another; LENGTH OF, SIZE OF, START OF, NEXT, DATE-COMPILED in P | value of the other first; LENGTH OF A + 2 * 3 by P | val |
+| 13 | used in PICTURE, OCCURS, VALUE, a reference modification, a statement | same value everywhere | val |
+| 14 | `$IF` with a level 78 | does not apply: `$IF` reads constants of the directive CONSTANT and `>>DEFINE`, before the program is parsed | - |
+| 15 | `$SET LEVEL78-PREC` before the program; between two level 78 entries; NO form later; in a copybook | from that line on, each entry by its own setting | chq "$SET: Any", HHBUCHCOMP08 |
+| 16 | two programs in one source; a nested program | the setting stays for the next program; the nested one by its own lines | as SPZERO |
+| 17 | command line, `cobol.dir`, project `directives`, without hyphens (LEVEL78PREC) | same | HRCDRHCDIR0X; cr3SCeRhPDPy3KgIJ8~e8Q |
+| 18 | `LEVEL78-PREC"1"`, `()`, `""` | refused, no such form | chq "Parameters: None" |
+| 19 | 10.0, 2.1, level 23: both forms | reported as no directive of that release | chq absent there |
+| 20 | GnuCOBOL, ACU, RM, IBM | unchanged | - |
+| 21 | run, compiled, Java | same output, same refusal | - |
+| 22 | options dump | new rows; old ones unchanged but for the list of settings | - |
+| 23 | 128 bits of 11.0, 64 before, 32 with RM | does not apply: more than 63 bits is refused today as before | val |
+
 ## Time
 
 - 2026-12-29 00:41 → (open) runtime-engineer
