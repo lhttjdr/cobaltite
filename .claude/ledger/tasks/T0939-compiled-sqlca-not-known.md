@@ -2,7 +2,7 @@
 id: T0939
 title: Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known
 short: 编译版 SQLCA 其余字段
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t0939-compiled-sqlca
 branch: t0939-compiled-sqlca
 depends: [T0909, T0911]
 claims: []
-progress: 85
-actual_min: 10
+progress: 90
+actual_min: 20
 ---
 
 ## Brief
@@ -45,20 +45,29 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 - 2026-12-29 07:29 → 2026-12-29 07:35 docs-writer: 6 min (interrupted by the return of T0909)
 
 - 2026-12-29 07:42 → 07:52, docs-writer: 4 min (the rest for T0909)
+- 2026-12-29 07:58 → 08:08, docs-writer: 10 min (corrections of review 1)
 
 ## Log
 - 2026-12-29 07:41 docs-writer: half written, NOT compiled, NOT committed; the worktree has it, copy: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939-wip.patch. There: rules (`cobaltite_ir::unknown`), runtime, interpreter, Java, sql.rs, native and LLVM for the SQLCA, ORACA, STRING, UNSTRING, INSPECT and functions. Missing: Java `sqlcaNotKnown` (still `marksUnknown`), the text of `copied` in sqlca.rs of cobaltite-semantics, comments, all tests, docs (en, zh, ja), design pages and rows.
 
 - 07:52 The rest of Java, the text of the warning, tests, docs (en, zh, ja) and design rows written; checked by reading only. Blocked: needs a pool machine.
 
+- 08:08 Review 1 corrected (three points, four minor ones), by reading only. Found on the way: `run` and `cbl_store` cleared the mark also when ON SIZE ERROR stored nothing; corrected. Blocked: needs a pool machine.
+
 ## Result
 
 - Written, nothing compiled, nothing committed. Patch on 99ca27a8b: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939.patch.
-- `area_not_known` marks SQLSTATE, SQLWARN, SQLERRD(3) and (5), SQLERRM and the ORACA in `run`, compiled and Java; the end is at the look. STRING, UNSTRING, INSPECT and four functions move marks on in compiled programs (UKC-051). A MOVE of a number of these areas by its own name is no look, in all three.
-- To run: `cargo check --locked --workspace --tests`; interp and java `sql`; cli `compile`, `json`, `guide_sqlerrd`; ir, runtime, native, llvm, description, semantics; rules `design_cases`, `manual_pages`; `docs_contents`; precheck; the Oracle suite.
-- Overlap with T0911 at the merge: `tell` and `Session::flags_not_known` in description/sql.rs, `oraca` (now `area_not_known`), `null_without_indicator`, the same places of CobolSql.java. Marks of single flags of SQLWARN need a `mark_not_known_part` in `Memory`. PHV-098, 172, 177, 184, 189, 195, 196 and "Flags which are not known" of sqlca.md say "stops at the statement" and change then (C17).
-- Overlap with T0909's patch: `oracle_count`, `stopped`, rows PCR-090 to 094, `docs/using/input/sql.md`. New rows here begin at PCR-095 and UKC-057.
-- Open: C16 (host variables not known, still refused at the statement); a byte not known in dynamic text ends a compiled program, `run` goes on; arithmetic is not inlined in most programs of Pro*COBOL, cost not measured.
+- `area_not_known` marks SQLSTATE, SQLWARN, SQLERRD(3) and (5), SQLERRM and the ORACA in `run`, compiled and Java; the end is at the look. STRING, UNSTRING, INSPECT and four functions move marks on in `run` and compiled programs (UKC-051). A MOVE of a number of these areas by its own name is no look, in all three.
+- OpenESQL: SQLSTATE after an error of its own and after +1 of discarded rows, and SQLERRMC (USQ059, USQ083), are marked too. With TESTSQLSTATE the statement goes by SQLSTATE and stays refused, for a result set before the driver executes.
+- Arithmetic stays inlined; `knows` after each inlined store. After ON SIZE ERROR without a store the mark stays (`keeps_after_size_error`).
+- **Affected** (docs/using/input/sql.md "The SQLCA as a whole", with an example, en, zh, ja; test `the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076`):
+  - stopped at the SQL statement, now go on: compiled programs of Pro*COBOL which name such a field but do not come to the look; programs of OpenESQL which name SQLSTATE or SQLERRMC, compiled and in `run`. One which looks ends later, at the look, and with OpenESQL the statement (also one with a result set, +1) has then been executed.
+  - went on, now end: compiled programs which look at the field in a copy of the SQLCA or in a called program (they had the old value), and those of `run` too which look at an item which was not known before a size error.
+  - What to do: look only where the field is known, tell it in the description, or accept the point.
+- To run: `cargo check --locked --workspace --tests`; interp and java `sql`; cli `compile` (whole), `json`, `guide_sqlerrd`; ir, runtime, native, llvm, description, semantics; rules `design_cases`, `manual_pages`; `docs_contents`; precheck; the Oracle suite; the ODBC tests with COBALTITE_ODBC. Search the output for `Skipped`.
+- Overlap with T0911 at the merge: it calls `marks_unknown()`, which is removed here, so its marking branch must hold for compiled programs too; its `not_known_part` always refuses in crates/cobaltite-native/src/sql.rs and needs a `mark_not_known_part` in `Memory`. Also `tell` and `Session::flags_not_known` in description/sql.rs, `oraca` (now `area_not_known`), `null_without_indicator`, the same places of CobolSql.java. PHV-098, 172, 177, 184, 189, 195, 196 and "Flags which are not known" of sqlca.md say "stops at the statement" and change then (C17).
+- Overlap with T0909's patch: `oracle_count`, `stopped`, rows PCR-090 to 094, `docs/using/input/sql.md`. New rows here: PCR-095 to 100, UKC-057 to 064. T1028 has PCR-101 to 103.
+- Open: C16 (host variables not known, still refused at the statement in compiled programs); a byte not known in dynamic text ends a compiled program, `run` and Java go on (told in the guide); Java ends at STRING, UNSTRING, INSPECT and the functions (told in the guide, tested); the marks of undefined bytes (`Marks`) still go after a size error without a store.
 
 ## Notes for others
 

@@ -2,13 +2,13 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: procobol-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1024-execute-other-connection
+branch: t1024-execute-other-connection
 depends: [T0933]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
 progress: 0

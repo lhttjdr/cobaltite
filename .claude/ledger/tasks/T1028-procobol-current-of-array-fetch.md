@@ -2,7 +2,7 @@
 id: T1028
 title: Pro*COBOL: FETCH of two or more rows with a cursor used by CURRENT OF
 short: Pro*COBOL：CURRENT OF 批量取数出错
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
