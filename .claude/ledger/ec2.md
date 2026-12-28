@@ -777,3 +777,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-28 22:26 pm: user's decision: both 128-core boxes go. i-02654fcefdec8f109 is deleted already. i-07551972fe8713faa: the PM destroys it with `box.sh destroy`, without asking again, only after BOTH (1) batch 290 is pushed and (2) the split full test ran green in the pool; first save what is needed from its disk (POOL.md, point 4). Until then keep it.
 - 2026-12-28 22:39 pm: pool: i-0f210427d64a994ef taken down 22:38 (`down` works, no replacement started). In use: i-037820be35d4244ed (batch 290), i-0482c093373cffc28 (split full test). Day total 1.33 USD.
 - 2026-12-28 22:42 pm: pool: i-0800b48b1ccab121b up 22:41 for the T0599 fix (batch 290).
+- 2026-12-28 22:54 pm: pool: i-0800b48b1ccab121b down.
