@@ -2,17 +2,17 @@
 id: T0864
 title: Oracle tests - a database (PDB) per test suite, then one shared Oracle service
 short: Oracle 每套件独立库
-state: review
+state: running
 worktree: ../koopa-rs-t0864-oracle-per-suite
 branch: t0864-oracle-per-suite
 priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 107
-progress: 70
+actual_min: 111
+progress: 75
 started: 2026-12-29 00:12
-updated: 2026-12-29 01:58
+updated: 2026-12-29 03:02
 depends: [T0842]
 claims: [tools/oracle-test.sh, tools/oracle-db.sh, ~/.cobaltite/ec2/pool-lane.sh, ~/.cobaltite/ec2/pool-merge.sh]
 ---
@@ -64,7 +64,8 @@ Not tried: a process id used again by another process; a run on a machine other 
 
 ## Time
 
-- 2026-12-29 00:12 → (open) procobol-engineer
+- 2026-12-29 00:12 → 2026-12-29 01:59 procobol-engineer (107 min)
+- 2026-12-29 02:58 → 2026-12-29 03:02 procobol-engineer
 
 ## Log
 
@@ -74,6 +75,7 @@ Not tried: a process id used again by another process; a run on a machine other 
 - 2026-12-29 01:32 procobol-engineer: commit of step 1 and merge of main cc09d13a7; precheck in the pool ok (6 of 6); oracle-pdb-test.sh ok in AL32UTF8 (206 s) and JA16SJIS (90 s) on a pair of services of my own (slot merge, i-066288a22ad88002b): a restart of the shared pair was refused by the permission check while T0570 tested, rightly. Trial of the Oracle lane runs there.
 - 2026-12-29 01:58 procobol-engineer: 12 tests at once in a suite and 6 programs in a test (commit a88274c9e); precheck ok, oracle-pdb-test.sh merge ok (215 s). New Oracle lane alone (all 208 tests, four suites side by side, 12 threads shared) on i-066288a22ad88002b beside other tasks: green, 715 s with build, load about 40 and 48 GB free. A lane stopped by SIGTERM before it left its databases, and the next run dropped them. pool-lane.sh put in place at 01:58, no merge test running; the old one is pool-lane.sh.before-pdb.
 - 2026-12-29 02:02 rules-reviewer: first review of step 1 (58067c981, a88274c9e, pool-lane.sh): PASS for batch 291, by reading, nothing was run against a database. No way found to drop a database of a live run, nor to a false green of the lane; 10 points may follow (report to the PM).
+- 2026-12-29 03:01 procobol-engineer: branch moved to 566d72cbb; ~/t-t0897-audit-procobol and ~/t-t0864-oracle-per-suite deleted on i-066288a22ad88002b (78 -> 70 % used). The 10 points of the review are written, not committed: nothing was run yet, only `bash -n`. Point 9 and the lane's call of oracle-pdb-test.sh (6) are in a copy of pool-lane.sh, scratchpad t0864b/pool-lane.sh, as pool-merge.sh runs; the measurement is t0864b/measure.sh. Waiting for the machine.
 
 ## Result
 

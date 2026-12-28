@@ -87,7 +87,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的作为未知指令被拒绝。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，181 个接受，35 个部分拒绝，61 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，183 个接受，35 个部分拒绝，59 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -98,7 +98,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 整个拒绝（除 `NO` 形式外的所有形式）：
 
 - 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
-- 另外 28 个，原因见本节或 `options.rs` 的测试：
+- 另外 26 个，原因见本节或 `options.rs` 的测试：
 
 | 指令 | 页 | 指令 | 页 |
 |---|---|---|---|
@@ -108,13 +108,12 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
 | `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
 | `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
-| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
-| `FASTCALL` | HRCDRHCDIR30 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
-| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
+| `DB2` | HRCDRHCDIR7Z | `PCOMP` | HRCDRHCDIRC1 |
+| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FCDREG` | HRCDRHCDIR34 | `WB2` | HRCDRHCDIR79 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
+| `ISO2002` | HRCDRHCDIR3V | `WB` | HRCDRHCDIR78 |
 | `IXNLSKEY` | HRCDRHCDIR3W | | |
 
 部分拒绝（某些值，或默认开启的指令的 `NO` 形式）：
@@ -483,7 +482,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
 
 - 级别 12 及以下用 Object COBOL 4.1 和 Server Express 1.0、2.0、2.2 SP1、4.0 SP2 的指令手册（cyadir，按每个指令的标题，共 317 个名字）。
 - 级别 16 至 19 用 amc.rocketsoftware.co.jp 上的指令列表（HRCDRHCDIR0W）：16 用 Enterprise Developer 2.1 和 2.2 的，17 用 2.2 Update 1 的，18 用 2.2 Update 2 和 2.3 的，19 用 Visual COBOL 和 Enterprise Developer 3.0、4.0 的。
-  - 这些列表漏掉了一些指令，例如 2.2 Update 1 及以前的所有 IL 指令和 4.0 的 `DISPSIGN`，所以如果某个指令自己的页面（其在 Visual COBOL 11.0 中的 ID）在其中某个产品的站点上存在，它也算作该级别的指令；有这种 ID 的 101 个指令都这样查过。
+  - 这些列表漏掉了一些指令，例如 2.2 Update 1 及以前的所有 IL 指令和 4.0 的 `DISPSIGN`（12.0 的 Cumulative Changes 第 63 页说它是 4.0 新增的，所以 3.0 没有），所以如果某个指令自己的页面（其在 Visual COBOL 11.0 中的 ID）在其中某个产品的站点上存在，它也算作该级别的指令；有这种 ID 的 101 个指令都这样查过。
   - 如果更改列表（Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0）说某个指令是在晚于有列表的那个产品中新增的，就从那个产品算起：`NATIONAL`、`COMMAND-LINE-LINKAGE` 和 `EBC-COL-SEQ` 从级别 18 的 2.3 Update 2 起（第 72 页）。
   - 因此 `ILPARAMS` 在 16 被拒绝、在 17 不被拒绝，`EOF-1A` 在 17 被拒绝、在 18 不被拒绝，`DISPSIGN` 在 18 被拒绝、在 19 不被拒绝；级别 12 及以下手册中的 `TRUNCALLNAME` 在 2.1 至 2.3 的列表中有，在 3.0 和 4.0 的列表中没有。
 - 级别 20 至 24 用这些版本的 Visual COBOL 和 Enterprise Developer 的目录（`mf-toc.html`），级别 24 还用其指令页面。级别 24 和不带级别时，指令就是这些页面上的，页面本身说明哪些不支持。

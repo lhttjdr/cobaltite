@@ -1090,6 +1090,42 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z) or `INDD` (HRCDRHCDIR3O), in code
+/// which is not reached, and what `STICKY-LINKAGE` without a value keeps (HRCDRHCDIR6S) are refused before anything runs, and not compiled,
+/// with the same message. What runs is compiled in `entcobol-mf.cbl` and `entcobol-sep-mf.cbl`.
+#[test]
+fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mainframe-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |section: &str, using: &str, last: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", section, "01 N PIC 9.", using,
+            "    DISPLAY \"BEFORE\" UPON CONSOLE", "    STOP RUN.", "NEVER.", last];
+        "      $SET DIALECT\"ENTCOBOL\"\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let (own, plain) = ("WORKING-STORAGE SECTION.", "PROCEDURE DIVISION.");
+    let cases = [
+        ("MF", source(own, plain, "    DISPLAY N."), "not supported: DISPLAY without UPON with OUTDD\"SYSOUT 121 R\""),
+        ("MF", source(own, plain, "    ACCEPT N."), "not supported: ACCEPT without FROM with INDD\"SYSIN 80 R\""),
+        ("MF:VC-2.2", source("LINKAGE SECTION.", "PROCEDURE DIVISION USING N.", "    CONTINUE.").replace("ENTCOBOL", "COBOL370"), "UDI075"),
+    ];
+    for (i, (dialect, text, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("m{i}.cbl")), work.join(format!("m{i}")));
+        fs::write(&file, text).unwrap();
+        let ran = cobaltite().args(["run", "--dialect", dialect]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{i}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
 /// opening an indexed file (HRCDRHCDIR37, nip1742952235334), FILE STATUS (BKCGCGRMSCS003), and the dialect (sjz1742952238557).
 /// What runs is compiled in `filetype-21-mf.cbl`.

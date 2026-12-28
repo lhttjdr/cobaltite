@@ -1,0 +1,5 @@
+no row      100 02000
+update none      100 02000
+two rows    -2112 21000
+subquery    -1427 21000
+null    -1405 22002

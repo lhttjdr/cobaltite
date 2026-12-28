@@ -2,16 +2,16 @@
 id: T0923
 title: Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM
 short: 图：嵌套 PERFORM 后的路径丢失
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0923-perform-return
 branch: t0923-perform-return
 depends: [T0888, T0878]
-claims: [crates/cobaltite-graph/src/returns.rs (new), edges_of in crates/cobaltite-graph/src/control.rs, DFL-301 to 320 of design/cases/dataflow.tsv]
+claims: [crates/cobaltite-graph/src/returns.rs (new), edges_of in crates/cobaltite-graph/src/control.rs, DFL-301 to 324 of design/cases/dataflow.tsv]
 size: M
 estimate_h: 3
-progress: 70
+progress: 75
 updated: 2026-12-29
 ---
 
@@ -47,12 +47,17 @@ Rule: HRLHLHPDFB01 (control goes back when the last statement of the range has b
 | check, lint, run, compiled, Java | do not apply: they do not read this graph (`Flow::reach` follows the frames already) |
 
 ## Time
-- 2026-12-29 02:29 → (open) runtime-engineer
+- 2026-12-29 02:29 → 02:44 runtime-engineer (15 min)
 
 ## Log
 - 2026-12-29 02:29 runtime-engineer: started; the defect is still there on 774d3ec6e (`ends` after a return is dropped in `edges_of`)
 
 - 2026-12-29 02:44 runtime-engineer: written, uncommitted: `returns.rs` (new), `edges_of` in control.rs (takes the frames; also the declaratives), DFL-301 to 324. On i-07ff7ea71a070f35c, uncommitted tree: graph_cases 4/4 (all new rows hold), cobaltite-graph 37/37, graph.rs 72 passed and 2 ignored (no pinned output changed). flow_trace 2/3: `nested-perform` is gone from `no-path` and `ended`; three findings which that line had hidden (depending-on, giving-rm) have lines now, not run again
 - 2026-12-29 02:44 runtime-engineer: stopped my run when the PM said no more building. NOT measured: time and size before and after; NIST full; warnings, clippy, precheck. Measuring script: scratchpad t0923/m.sh, big.py
+- 2026-12-29 02:53 runtime-engineer: the points of T0888 review 1 are merged into the worktree (same uncommitted text as in t0888-flow-trace, but for known.tsv and flow-trace.md, which lack the causes corrected here). Not built. Blocked: needs a machine
+
+Functions changed in control.rs, for T0878: `edges_of` (rewritten, takes the frames) and its two calls in `control`; nothing else.
+Order of the commits: T0888 first in its branch, then stash here, merge t0888-flow-trace, take the stash back (the same text on both sides).
+FORMAT is not raised: no shape or value is new, and the key has the hash of the executable.
 
 ## Result

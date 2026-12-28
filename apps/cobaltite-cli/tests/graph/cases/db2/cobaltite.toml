@@ -1,0 +1,7 @@
+[project]
+name="db2"
+sources=["src"]
+[source]
+format="free"
+dialect="ibm"
+sql="db2"

@@ -106,8 +106,9 @@ Commands:
                                    ACCEPT reads the standard input. With --input
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are
-                                   those of --dialect, which can be IBM, GC, or
-                                   ISO:1985 for the standard,
+                                   those of --dialect, which can be IBM, MF, GC,
+                                   ISO:1985 for the standard, or RM, of which
+                                   only some rules are known,
                                    except that characters are not EBCDIC.
                                    Whatever is not supported is reported, and
                                    nothing is executed then. Gives the
@@ -161,7 +162,8 @@ Commands:
                                    where digits can get lost. Programs with
                                    something which is not supported are
                                    reported, and not translated. There is less
-                                   than for run, such as no EXTERNAL data.
+                                   than for run: see
+                                   docs/dialects/compatibility/README.md.
                                    Programs which call each other have to be
                                    given together.
                                    With --classes, javac compiles them to class
@@ -239,12 +241,22 @@ Options for layout, flow, uses, check, lint and analyze:
                                    of its own (default: one for each CPU). The
                                    output is the same with any number.
 
-Options for check, lint, run, ir, sql, java, compile, export, find, analyze and rules:
+Options for check, lint, format, run, test, ir, sql, java, compile, export, find, analyze and rules:
   --project <folder>               Read the sources as the cobaltite.toml in the
                                    folder says, also where it has other settings
                                    for some of the files. Without one, settings
                                    are found by a look at the files. Not together
                                    with the options which tell the same.
+
+Options for check, run, test, ir, java and compile:
+  --unspecified <level>|<key>=<level>
+                                   What to do where no manual settles what a
+                                   program does: refuse (the default), measured
+                                   or unguaranteed; for all points, or for a
+                                   code, prefix, name or class. Wins over the
+                                   [unspecified] of a project. Can be given
+                                   more than once
+                                   (docs/unspecified-behaviour.md).
 
 Options for export and find:
   --index <file>                   Where the index is kept between runs, so that
@@ -255,7 +267,8 @@ Options for export and find:
 Options for all commands:
   --format <format>                Source format: FIXED (default), FREE,
                                    VARIABLE or TANDEM (HP NonStop). Also
-                                   --free-format, --variable-format.
+                                   --fixed-format, --free-format,
+                                   --variable-format.
   --preprocess                     Expand COPY, REPLACE and EXEC SQL INCLUDE.
                                    Copybooks of CICS, IBM MQ, Language
                                    Environment and OpenTP1 which are not found
@@ -314,22 +327,24 @@ Options for all commands:
   --dialect <name>                 The compiler: IBM (Enterprise COBOL, the
                                    default), MF (Micro Focus), FUJITSU,
                                    FUJITSU64 (NetCOBOL), HITACHI, HITACHI64
-                                   (COBOL2002) or GC (GnuCOBOL, 64-bit). Layout
-                                   and check follow its storage rules. ISO:1985
-                                   is the COBOL 85 standard, with the storage
-                                   of GnuCOBOL. Also,
+                                   (COBOL2002), GC (GnuCOBOL, 64-bit) or RM
+                                   (RM/COBOL). Layout and check follow its
+                                   storage rules. ISO:1985 is the COBOL 85
+                                   standard, with the storage of GnuCOBOL. Also,
                                    but not for layout, ILE, ACU (ACUCOBOL-GT),
-                                   RM (RM/COBOL), TANDEM (HP NonStop) and ISO.
+                                   TANDEM (HP NonStop) and ISO.
                                    Some have versions, the latest being the
                                    default: ISO:1985, :2002, :2014, :2023,
-                                   IBM:4.2 to IBM:6.4, MF:LEVEL-1 to MF:LEVEL-22 (the
-                                   levels of MFLEVEL) and FUJITSU:10.2 to :13.
+                                   IBM:4.2 to IBM:6.4, FUJITSU:10.2 to FUJITSU:13,
+                                   the products of Micro Focus, MF:COBOL-3.2 to
+                                   MF:VC-12.0, and the levels of its MFLEVEL,
+                                   MF:LEVEL-1 to MF:LEVEL-24.
                                    A version has the storage rules of its
                                    dialect only where its storage pages were
                                    read (MF:VC-2.1 to MF:VC-2.3-U2, MF:VC-11.0,
                                    MF:VC-12.0, IBM:6.4, FUJITSU:10.2); others
                                    need --rules, and check warns.
-                                   The command dialects lists them.
+                                   The message for an unknown name lists them.
   --rules <names>                  Rules to use instead of those of the
                                    dialect, separated by commas: rule files
                                    (.toml), or built-in ones such as GC and
@@ -340,14 +355,6 @@ Options for all commands:
                                    problems.
   --json                           For check, lint, run, test and rules: the outcome as one JSON
                                    document on standard output (docs/using/json.md).
-  --unspecified <level>|<key>=<level>
-                                   What to do where no manual settles what a
-                                   program does: refuse (the default), measured
-                                   or unguaranteed; for all points, or for a
-                                   code, prefix, name or class. Wins over the
-                                   [unspecified] of a project. Can be given
-                                   more than once
-                                   (docs/unspecified-behaviour.md).
   --directives <text>              Directives of Micro Focus, as after $SET,
                                    which come before the $SET of the source and
                                    after cobol.dir of the current folder or of
@@ -912,7 +919,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             storage = storage_of(&named.syntax, &o.syntax)?;
             own_release = named.own.map(|_| v.clone());
             if let Some(text) = named.warning {
-                eprintln!("warning: {text}");
+                reading::tell_setting(ids::DIALECT_PATCH, &text);
             }
         }
     }
@@ -931,7 +938,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
             own_release = all.own_release.as_ref().and_then(|_| all.full_release());
             if let Some(text) = all.syntax_warning() {
-                eprintln!("warning: {text}");
+                reading::tell_setting(ids::DIALECT_PATCH, &text);
             }
         }
         o.rules = Arc::new(all);
@@ -952,7 +959,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         o.directives = Arc::new(directives_of_inputs(&o, |compiled| cobaltite_semantics::Directives::gather_for(&current, cobdir.as_deref(), &rules_of_files, compiled, &directives))?);
         o.syntax = o.syntax.with_outside(&o.directives)?;
         if let Some(text) = o.syntax.cobcpy_instead(&o.config.cobcpy, "--cobcpy") {
-            eprintln!("warning: {text}");
+            reading::tell_setting(ids::DIALECT_COBCPY, &text);
         }
         // SOURCEFORMAT of these is the format of the sources (HRCDRHCDIR63); --format, which Micro
         // Focus does not have, may not say another.
@@ -1661,6 +1668,7 @@ fn cmd_semantic(o: &Options, show: Show) -> ExitCode {
             shown.failed += certain;
             shown.diagnostics.extend(found.into_iter().map(|f| semantic::json_finding(f.certainty, f.id, &f.text, f.place)));
         }
+        shown.diagnostics.splice(0..0, reading::settings_diagnostics());
         let count = |s: &str| shown.diagnostics.iter().filter(|d| d["severity"] == s).count();
         let mut document = serde_json::json!({
             "version": json::VERSION,

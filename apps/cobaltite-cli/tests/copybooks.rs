@@ -749,6 +749,14 @@ fn copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq
     assert!(is_silent());
     assert_eq!(ran(&given("unix.toml", &["--cobcpy", "c1"], "a/PA.cbl"), &[cobdir]), ok("two"));
     assert!(is_warned("--cobcpy"), "{}", warned.borrow());
+    // The same in the documents (docs/using/json.md).
+    for command in ["run", "check"] {
+        let arguments = [&[command, "--json"][..], &given("unix.toml", &["--cobcpy", "c1"], "a/PA.cbl")[1..]].concat();
+        let document: serde_json::Value = serde_json::from_str(&ran(&arguments, &[cobdir]).unwrap()).unwrap();
+        let told: Vec<_> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.dialect.cobcpy-replaced").collect();
+        assert!(is_warned("--cobcpy") && told.len() == 1 && told[0]["position"].is_null(), "{document}");
+        assert!(told[0]["text"].as_str().unwrap().contains("`set COBCPY=empty:c2`"), "{}", told[0]);
+    }
     assert_eq!(ran(&given("unix.toml", &["--cobcpy", "empty", "--cobcpy", "c2"], "a/PA.cbl"), &[cobdir]), ok("two"));
     assert!(is_silent());
     // With COPYPATH the compiler does not look in COBCPY.

@@ -1,0 +1,53 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST100.
+      * PST100: SET DESCRIPTOR with DATA and with REF DATA, the host
+      * variable changed before EXECUTE. Expected: the copy of the time
+      * of SET; the value of the time of EXECUTE (G 10.2, 10-6).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 VAL PIC S9(9) COMP.
+       01 CNT PIC S9(9) COMP VALUE 1.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS100'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS100 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'value' END-EXEC.
+           EXEC SQL ALLOCATE DESCRIPTOR 'reference' END-EXEC.
+           EXEC SQL PREPARE S FROM
+             'INSERT INTO CBL_PS100 (K) VALUES (:A)' END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'value' COUNT = :CNT END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'reference' COUNT = :CNT END-EXEC.
+           MOVE 1 TO VAL.
+           EXEC SQL SET DESCRIPTOR 'value' VALUE 1 DATA = :VAL END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'reference' VALUE 1 REF DATA = :VAL
+             END-EXEC.
+           MOVE 2 TO VAL.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'value' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "value" E1.
+           EXEC SQL SELECT MAX(K) INTO :CNT FROM CBL_PS100 END-EXEC.
+           MOVE CNT TO E1.
+           DISPLAY "k" E1.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'reference' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "reference" E1.
+           EXEC SQL SELECT MAX(K) INTO :CNT FROM CBL_PS100 END-EXEC.
+           MOVE CNT TO E1.
+           DISPLAY "k" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS100 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

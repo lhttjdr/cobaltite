@@ -1,0 +1,630 @@
+# What each program of the case table design/cases/dataflow.tsv does, written from the manual: state, program, expectation.
+# A statement is <paragraph>.<number>, or <number> before the first paragraph.
+# uses S=...    all explicit uses of S: r read, w write, l length, a any (u is r and w); with an i, the implicit ones too
+# reach S:X<... all writes which reach the read of X by S
+# flow S>...    all edges of the control flow out of S, with their case
+# rw S=...      all READS and WRITES of S
+# unknown ...   what the statements of the program tell as not known
+# A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
+# The host variables on READS and WRITES of an SQL statement (`host`, `from`, `into`) are compared with its line `uses`.
+ok	DFL001	uses 1=r:A
+ok	DFL001	reach 1:A<P1.1
+defect	DFL002	uses 1=r:T2 r:IX w:X
+ok	DFL002	uses 2=r:T1 r:I w:A
+ok	DFL003	uses 2=w:A
+ok	DFL003	uses 3=w:A
+defect	DFL003	uses 1=r:TE r:T1 u:IX r:B
+defect	DFL004	uses 1=w:IX
+defect	DFL004	uses 2=r:TE r:T2 u:IX u:I r:X
+defect	DFL005	uses 1=r:KE r:K1 w:KX r:A
+defect	DFL005	reach 2:KX<1
+defect	DFL006	uses 1=u:IX r:A
+defect	DFL006	uses 2=w:I r:IX
+defect	DFL006	uses 3=w:IX r:I
+defect	DFL006	uses 4=u:IX
+ok	DFL007	uses 1=u:I r:A r:B r:C r:D u:J r:K r:L r:N
+defect	DFL008	uses 1=u:IX r:T1
+defect	DFL008	uses P1.1=r:T2 r:IX
+defect	DFL008	reach P1.1:IX<1
+defect	DFL008	reach 1:IX<1
+defect	DFL009	reach 3:FG<1,2
+defect	DFL010	reach 3:G1<1
+ok	DFL010	reach 4:G2<2
+defect	DFL010	reach 7:G1<5
+defect	DFL010	reach 8:G<5,6
+ok	DFL011	reach 1:B<2
+ok	DFL011	reach 1:C<3
+defect	DFL011	reach 1:A<
+ok	DFL012	uses 1=iw:RA iw:RB
+ok	DFL012	reach 2:RB<1
+defect	DFL012	reach 4:RB2<3
+ok	DFL013	uses 4=r:RB
+defect	DFL013	reach 4:RB<2,3
+ok	DFL014	reach P1.1:A<1
+ok	DFL014	reach P2.1:A<P1.2
+ok	DFL014	reach 3:A<P1.2
+ok	DFL014	reach 3:B<P2.3
+ok	DFL014	reach P1.4:SR<P1.3
+ok	DFL014	reach P2.4:SK<P2.2,P1.3
+defect	DFL015	reach M1.3:GA<M1.1,N1.2
+defect	DFL015	reach N1.1:GA<M1.1
+ok	DFL016	reach 2:RB<1
+ok	DFL017	uses 2=iw:RA w:X
+ok	DFL017	reach 4:X<1,2
+ok	DFL017	reach 5:RA<2
+ok	DFL018	reach DP.1:FS<M1.2
+ok	DFL018	reach DP.1:A<M1.1
+ok	DFL018	reach M1.3:FS<M1.2
+ok	DFL019	reach 1:A<P1.1
+ok	DFL019	reach P1.1:A<P1.1
+ok	DFL020	uses 1=iw:RA iw:FS r:RK
+ok	DFL020	rw 1=R:F1
+ok	DFL021	uses 1=iw:RA w:X iw:FS ia:RK
+ok	DFL021	rw 1=R:F1
+ok	DFL022	uses 1=r:X w:RA iw:FS ir:RK
+ok	DFL022	rw 1=W:F1
+ok	DFL023	uses 1=r:RA iw:FS ir:RK
+ok	DFL023	uses 2=iw:FS ir:RK
+ok	DFL023	rw 1=W:F1
+ok	DFL023	rw 2=W:F1
+ok	DFL024	uses 1=iw:RB ir:RL
+ok	DFL024	uses 2=r:RB ir:RL
+ok	DFL024	rw 1=R:F2
+ok	DFL024	rw 2=W:F2
+ok	DFL025	uses 1=r:RC ir:VL
+ok	DFL025	uses 2=iw:RC iw:VL
+ok	DFL026	rw 1=R:F1 W:F2 W:F3 R:S1 W:S1
+ok	DFL027	rw 1=R:F1 R:F2 W:F3 R:S1 W:S1
+ok	DFL028	uses P1.1=r:X w:SR
+ok	DFL028	uses P2.1=iw:SR w:Y
+ok	DFL028	rw P1.1=W:S1
+ok	DFL028	rw P2.1=R:S1
+ok	DFL029	reach 2:RD<1
+ok	DFL029	reach 3:RC<2
+ok	DFL030	reach 3:RA<1,2
+ok	DFL030	reach 6:RD<4,5
+ok	DFL031	uses 1=r:RC r:I ir:VL
+ok	DFL032	uses 1=iw:RA iw:FS ia:RK
+ok	DFL033	uses 1=r:RL1 ir:A ir:B
+ok	DFL034	reach 2:RK<1
+defect	DFL035	uses 1=r:X r:Y r:I r:SG
+defect	DFL035	uses 2=w:X w:A r:I w:SG
+defect	DFL035	reach 3:X<2
+defect	DFL035	reach 3:A<2
+ok	DFL036	uses 1=r:A r:B
+ok	DFL037	uses 1=r:A r:B
+ok	DFL037	reach 1:A<2
+ok	DFL038	uses 1=u:I r:A r:B r:C
+ok	DFL038	reach 2:I<1
+ok	DFL039	uses 1=u:I r:A r:B r:C
+ok	DFL039	reach 1:B<P1.1
+defect	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
+ok	DFL040	rw 1=R:EMP R:EMP.SAL R:EMP.EMPNO
+defect	DFL041	uses 1=u:HV-ENO u:HV-NAME
+defect	DFL042	uses 1=u:HV-ENO u:HV-NAME u:HI
+defect	DFL043	reach 3:HV-SAL<1,2
+defect	DFL044	reach 2:HV-ENO<1
+defect	DFL045	reach 2:HV-ENO<1
+ok	DFL046	reach 2:HN<1
+defect	DFL046	reach 3:HN<1,2
+defect	DFL047	uses 1=w:HV-ENO r:HV-NAME
+defect	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
+ok	DFL048	uses 1=r:X r:Y r:A
+defect	DFL048	uses 2=r:Y r:A w:B
+defect	DFL049	reach P8.1:A<2
+defect	DFL049	reach P9.1:A<2
+defect	DFL050	uses 1=a:LK r:Y r:A w:B
+defect	DFL051	uses 1=w:X w:A r:B
+defect	DFL052	uses 1=r:X r:A w:Y u:B
+defect	DFL053	uses 1=w:A w:X
+defect	DFL054	uses 1=w:PT w:A w:PU
+defect	DFL055	uses 1=w:PT w:PU
+defect	DFL056	uses 1=r:X w:B r:A
+defect	DFL057	uses 1=r:Y r:A
+defect	DFL058	uses 1=w:X u:A w:B
+defect	DFL059	uses 1=r:X w:A
+defect	DFL060	uses 1=w:X r:A
+defect	DFL061	uses 1=r:PT
+defect	DFL062	uses 1=r:X r:Y w:A w:B
+ok	DFL063	uses 2=r:Y r:K w:X
+defect	DFL063	uses 1=r:B r:C r:T1 r:I l:X w:A
+defect	DFL064	uses 1=r:OG r:OC w:X
+defect	DFL064	uses 2=r:X r:OC w:OG
+defect	DFL065	reach 2:PR<
+ok	DFL065	reach 3:PL<1
+ok	DFL065	reach 4:WH<1
+defect	DFL066	reach 3:T1<1
+defect	DFL066	reach 4:T1<2
+defect	DFL067	reach 3:G.G1<2
+ok	DFL067	reach 4:G2<1
+ok	DFL067	reach 5:G<1,2
+defect	DFL068	reach 3:A<1
+defect	DFL068	reach 6:A<4
+ok	DFL069	reach 2:RN<1
+defect	DFL069	reach 4:GB<3
+ok	DFL069	reach 4:GC<3
+defect	DFL069	reach 5:GA<
+defect	DFL070	reach 3:X<2
+defect	DFL071	reach 1:N<
+ok	DFL071	reach 3:N<2
+ok	DFL072	reach 3:X<1,2
+defect	DFL072	reach 4:X<1
+defect	DFL073	reach 4:A<1
+ok	DFL074	reach 3:C1<1
+defect	DFL074	reach 4:C2<2
+ok	DFL074	reach 5:CG<1,2
+defect	DFL075	reach 2:A<1
+defect	DFL075	reach 5:A<1
+defect	DFL075	reach 5:B<3
+defect	DFL075	reach 5:C<4
+defect	DFL076	uses 1=r:OB u:A r:B w:C
+defect	DFL077	reach 2:A<P1.3
+ok	DFL077	flow P3.1>1[loop]
+ok	DFL078	uses 1=w:VC
+ok	DFL078	rw 1=R:EMP R:EMP.ENAME
+ok	DFL079	uses 1=w:HV-NAME
+ok	DFL079	uses 2=w:HV-NAME
+ok	DFL080	uses 3=r:HN w:AENO
+ok	DFL081	uses 1=w:HN
+defect	DFL082	unknown
+ok	DFL083	uses P1.1=r:HV-ENO
+ok	DFL083	reach P1.1:HV-ENO<P2.2
+ok	DFL084	uses 1=w:X r:G w:A
+ok	DFL084	uses 2=w:X r:G w:A
+ok	DFL085	uses 1=w:X r:Y u:A w:B w:C
+ok	DFL086	uses 1=r:Y
+ok	DFL086	uses 2=w:X u:Y
+ok	DFL087	uses 1=r:X r:A
+ok	DFL087	uses 2=w:Y
+ok	DFL088	uses 1=w:A
+ok	DFL088	uses 2=r:A w:X w:Y r:Z
+ok	DFL088	uses 3=w:X w:Y
+ok	DFL088	reach 2:A<1
+ok	DFL089	uses 1=r:X r:Y r:A
+ok	DFL089	uses 2=r:X w:Z r:A w:B
+ok	DFL089	uses 3=r:X r:Y w:A
+ok	DFL090	uses 1=r:X u:G r:A
+ok	DFL090	uses 2=r:G
+ok	DFL090	unknown 1:cics-dynamic
+ok	DFL091	uses 1=a:LK r:A r:X
+ok	DFL091	uses 2=w:Y u:A
+ok	DFL091	uses 3=r:X r:A
+ok	DFL092	uses 1=r:X r:A r:Y
+ok	DFL093	flow 1>
+ok	DFL094	uses 1=w:X u:A
+ok	DFL094	uses 2=r:X
+ok	DFL094	rw 1=R:H/C
+ok	DFL094	rw 2=W:H/C
+ok	DFL095	uses 1=w:X u:A
+ok	DFL096	uses 1=w:PT r:A
+ok	DFL097	uses 1=r:X r:A r:B
+ok	DFL098	uses 1=r:X
+ok	DFL099	uses 1=r:X r:A
+ok	DFL100	uses 1=w:X u:A w:Y w:Z
+defect	DFL101	uses 1=r:X w:A w:Y
+ok	DFL102	uses 1=r:X
+ok	DFL103	uses 1=
+ok	DFL104	uses 1=r:A
+ok	DFL105	uses 1=r:X
+ok	DFL106	uses 1=r:A w:PT
+ok	DFL107	uses 1=r:X w:PT
+ok	DFL108	uses 1=r:A
+ok	DFL109	uses 1=r:X r:Y l:Y
+ok	DFL110	uses 2=r:X
+ok	DFL110	reach 3:A<P1.1
+ok	DFL111	uses 1=r:X w:G
+ok	DFL111	reach 2:G1<1
+ok	DFL112	uses 1=r:A w:B w:C
+ok	DFL113	uses 1=r:T1 r:I w:T1 r:J
+ok	DFL114	uses 1=r:X r:K r:L w:Y r:I r:J
+ok	DFL115	uses 1=r:A u:B
+ok	DFL115	uses 2=r:A r:B w:C
+ok	DFL115	uses 3=r:A r:B w:C
+ok	DFL115	uses 4=r:A u:B u:C
+ok	DFL116	uses 1=r:A u:B
+ok	DFL116	uses 2=r:A r:B w:C w:D
+ok	DFL117	uses 1=r:A u:B
+ok	DFL117	uses 2=r:A r:B w:C
+ok	DFL118	uses 1=r:A u:B
+ok	DFL118	uses 2=r:A r:B w:C
+ok	DFL118	uses 3=r:A r:B w:C w:D
+ok	DFL119	uses 1=w:A w:B r:C r:D r:E r:T1 r:I
+ok	DFL120	uses 1=r:A w:A
+ok	DFL121	uses 1=r:X u:A r:Y u:B r:Z
+ok	DFL122	uses 1=u:X r:Y r:Z r:G1 r:T2
+ok	DFL123	uses 1=u:X r:Y r:Z r:G1
+ok	DFL124	uses 1=u:X u:A r:Y r:Z
+ok	DFL125	uses 1=r:A r:Y r:Z w:X u:I
+ok	DFL126	uses 1=r:X r:Y r:Z w:A w:G1 w:I w:B u:J u:K
+ok	DFL127	uses 1=w:F
+ok	DFL127	uses 2=w:F
+ok	DFL127	uses 3=r:F
+ok	DFL127	uses 5=w:FE r:I
+defect	DFL128	uses 1=w:G2 r:A
+ok	DFL129	uses 1=r:A r:B r:C r:D r:E
+ok	DFL130	uses 1=r:N
+ok	DFL130	uses 3=r:I
+ok	DFL131	uses 1=r:A r:B r:C r:D r:X r:E r:T1 r:I
+ok	DFL132	uses 1=l:X w:A
+ok	DFL132	uses 2=w:PT a:G
+ok	DFL133	uses 1=u:A u:X u:T1 r:I r:B l:Y r:C
+ok	DFL134	uses 1=r:A r:X
+ok	DFL134	uses 2=w:A
+ok	DFL134	uses 3=w:X
+ok	DFL135	uses 1=w:X r:A
+ok	DFL135	uses 2=r:X r:I r:J
+ok	DFL136	uses 1=r:A
+ok	DFL136	uses 2=u:X r:Y r:Z
+ok	DFL136	uses 3=u:X
+ok	DFL137	uses 1=u:TE r:T1
+ok	DFL138	uses 1=r:A
+ok	DFL139	uses 1=r:A
+ok	DFL140	uses 1=r:G1 w:X
+ok	DFL141	uses 1=r:TE.T1 r:I w:V.T1
+ok	DFL142	uses 1=r:P.PA r:PS.PB r:P.PX w:Q.PA w:PS.PB w:Q.PX
+ok	DFL143	uses 1=r:P.PA u:Q.PA
+ok	DFL144	uses 1=r:PT a:LK
+ok	DFL144	uses 2=r:LK w:X
+ok	DFL145	uses 1=r:FE r:I r:A r:B
+ok	DFL146	uses 2=w:Y r:X
+ok	DFL146	uses 1=r:X
+ok	DFL147	reach 3:FR<2
+ok	DFL148	reach 3:T1<1,2
+ok	DFL149	reach 3:T1<1,2
+ok	DFL149	reach 5:T1<4
+ok	DFL150	reach 4:A<1,2
+ok	DFL150	reach 6:A<5
+ok	DFL151	reach 2:A<3
+ok	DFL151	reach 5:A<3
+ok	DFL151	reach 1:B<4
+ok	DFL151	reach 3:B<4
+ok	DFL151	reach 4:B<4
+ok	DFL152	reach 2:I<1
+ok	DFL152	reach P1.1:I<1
+ok	DFL153	reach 2:A<1
+ok	DFL153	reach 3:A<1,2
+ok	DFL154	reach 2:X<1
+ok	DFL154	reach 3:X<1,2
+ok	DFL155	reach 4:X<1,3
+ok	DFL155	reach 4:I<2,3
+ok	DFL155	reach 3:I<2
+ok	DFL156	reach 3:G1<1,2
+ok	DFL157	reach P3.1:A<1,P2.1
+ok	DFL157	flow P1.1>P2.1[go-to] P3.1[altered]
+ok	DFL158	reach P1.1:A<1,3
+ok	DFL158	reach P2.1:A<1
+ok	DFL158	flow 2>P1.1[go-to:1] P2.1[go-to:2] 3[go-to:other]
+ok	DFL159	reach 2:F<1
+ok	DFL159	reach 4:F<1
+ok	DFL159	reach 6:F<5
+ok	DFL160	reach M1.3:A<M1.1,DP.1
+ok	DFL161	reach 3:A<P1.1
+ok	DFL161	reach 6:A<P1.1
+ok	DFL162	reach 9:A<2,5,8
+ok	DFL162	flow 4>1[next]
+ok	DFL162	flow 7>9[next]
+ok	DFL163	reach 5:A<4
+ok	DFL163	flow 2>5[next]
+ok	DFL164	reach 3:A<1,P2.1
+ok	DFL165	reach M1.2:A<Q1.1,Q1.6,Q2.3
+ok	DFL166	reach 3:A<1
+ok	DFL166	reach 6:X<4,5
+ok	DFL167	reach 2:G1<1
+ok	DFL167	reach 4:G<1,3
+ok	DFL168	reach 5:A<1,3,4
+ok	DFL168	flow 2>3[when:1] 4[when:2] 5[when:other]
+defect	DFL169	reach 3:X<2
+ok	DFL170	reach 2:RE<1
+ok	DFL170	reach 4:WH<1,3
+ok	DFL171	reach 5:A<1
+ok	DFL171	reach 7:A<
+ok	DFL171	flow 4>
+ok	DFL171	flow 6>
+ok	DFL172	reach 2:A<P1.1
+ok	DFL172	reach P2.1:A<P1.1
+ok	DFL172	flow P1.1>2[return] P2.1[next]
+ok	DFL173	reach 2:A<P2.1
+ok	DFL173	flow P2.1>2[return] P2.1[return]
+ok	DFL174	reach 3:A<1,3
+ok	DFL174	reach 4:A<1,3
+ok	DFL175	reach 3:A<1,2
+ok	DFL176	uses 1=iw:FS ia:RK
+ok	DFL176	uses 2=iw:FS ia:RK
+ok	DFL177	uses 1=iw:FS r:RK
+ok	DFL178	uses 2=ir:X
+ok	DFL178	reach 2:X<1
+ok	DFL179	reach 4:A<2,3
+ok	DFL179	flow 1>2[at-end] 3[not-at-end]
+ok	DFL179	flow 2>4[next]
+ok	DFL179	flow 3>4[next]
+ok	DFL180	flow 1>2[next]
+ok	DFL181	flow 1>2[invalid-key] 3[next]
+ok	DFL182	flow 1>2[eop] 3[next]
+defect	DFL183	reach 2:CS<
+ok	DFL184	uses 1=u:I u:J r:K r:L
+ok	DFL184	reach 1:K<P1.1
+ok	DFL185	flow 1>2[next]
+ok	DFL185	flow 2>2[loop] 3[loop-exit]
+ok	DFL186	reach 6:B<2,3,5
+ok	DFL186	flow 1>2[size-error] 3[not-size-error]
+ok	DFL186	flow 2>4[next]
+ok	DFL186	flow 3>4[next]
+ok	DFL186	flow 4>5[overflow] 6[next]
+ok	DFL187	flow 1>2[at-end] 3[when:1] 4[when:2]
+ok	DFL187	flow 2>5[next]
+ok	DFL187	flow 3>5[next]
+ok	DFL187	flow 4>5[next]
+ok	DFL188	flow 1>2[when:1] 3[at-end]
+ok	DFL189	reach 5:A<1,2
+ok	DFL189	reach 5:B<3,4
+ok	DFL189	flow 2>3[exception] 4[not-exception]
+ok	DFL190	flow 3>P2.1[go-to]
+ok	DFL190	flow 4>1[next]
+ok	DFL190	flow 1>2[loop] 5[loop-exit]
+ok	DFL191	flow P1.2>P2.1[next]
+ok	DFL192	flow SA.1>SB.1[next]
+ok	DFL192	flow SB.1>MA.2[return] SC.1[next]
+ok	DFL193	flow 1>2[when:1] 4[when:other]
+ok	DFL193	flow 2>3[true] 5[false]
+ok	DFL193	flow 3>P2.1[go-to]
+ok	DFL194	uses 1=r:A
+ok	DFL194	flow 1>P1.1[perform] 2[loop-exit]
+ok	DFL195	flow M1.4>M1.5[next]
+ok	DFL195	flow DP.1>M1.2[return] M1.3[return]
+ok	DFL196	flow M1.1>M1.2[at-end] M1.3[next] DS.1[declarative]
+ok	DFL197	reach 2:X<1
+ok	DFL198	uses 1=w:A r:B r:X
+ok	DFL199	reach 2:LS<1
+ok	DFL200	uses 1=r:X a:G a:A
+ok	DFL200	unknown 1:call-target
+ok	DFL201	uses 1=u:A
+ok	DFL202	uses 1=w:X
+ok	DFL202	uses 2=w:A
+ok	DFL202	uses 3=r:A
+ok	DFL202	uses 4=w:X
+ok	DFL203	uses 1=r:FE r:I
+ok	DFL203	reach 1:I<2
+ok	DFL204	reach 2:OE<1
+defect	DFL204	uses 1=r:X r:OC w:OG
+ok	DFL205	uses 1=w:PT w:PU
+ok	DFL205	uses 2=u:PT r:A
+ok	DFL205	uses 3=r:PT r:PU
+ok	DFL206	uses 1=r:T1 r:I r:J r:A r:B
+ok	DFL207	uses 1=r:A u:T1 r:I r:J
+ok	DFL207	uses 2=u:T1 r:K r:L
+ok	DFL208	uses 2=r:TE.T1 r:I u:V.T1
+ok	DFL208	reach 2:V.T1<1
+ok	DFL208	reach 3:V.T1<2
+ok	DFL209	reach 3:A<1
+ok	DFL210	uses 1=r:G r:T1
+defect	DFL211	uses 1=r:X r:A l:Y r:B w:Z
+ok	DFL212	reach 2:A<1
+defect	DFL213	uses 2=r:TE r:T1 u:IX u:I
+ok	DFL213	reach 4:I<1,2
+ok	DFL214	uses 1=w:A
+ok	DFL214	uses 2=
+ok	DFL215	reach 4:A<2,3
+ok	DFL216	uses 4=a:LB
+ok	DFL216	reach 2:LA<1
+ok	DFL216	reach 5:LB<
+ok	DFL217	uses 1=w:HV-NAME w:HI w:HV-SAL r:HV-ENO
+ok	DFL217	rw 1=R:EMP R:EMP.ENAME R:EMP.SAL R:EMP.EMPNO
+ok	DFL218	uses 1=w:HR w:HRI
+ok	DFL218	rw 1=R:EMP R:EMP.EMPNO R:EMP.ENAME
+ok	DFL219	uses 1=w:HR-ENO
+ok	DFL220	uses 1=r:HV-ENO r:HV-NAME r:HI
+ok	DFL220	rw 1=W:EMP W:EMP.EMPNO W:EMP.ENAME
+ok	DFL221	uses 1=r:HV-SAL r:HV-NAME r:HV-ENO
+ok	DFL221	rw 1=W:EMP W:EMP.SAL R:EMP.SAL W:EMP.ENAME R:EMP.EMPNO
+ok	DFL222	uses 1=r:HV-ENO
+ok	DFL222	rw 1=W:EMP R:EMP.EMPNO
+ok	DFL223	uses 3=r:HV-ENO
+ok	DFL223	uses 5=w:HV-NAME
+ok	DFL223	reach 3:HV-ENO<2
+ok	DFL223	reach 6:HV-NAME<5
+ok	DFL224	uses 3=w:HV-NAME
+ok	DFL224	rw 1=R:EMP R:EMP.ENAME
+ok	DFL225	rw 2=W:EMP W:EMP.SAL
+ok	DFL226	uses 1=w:HV-NAME r:HV-NAME
+ok	DFL226	rw 1=R:EMP R:DEPT R:SITES R:EMP.ENAME R:EMP.DEPTNO R:DEPT.DEPTNO R:DEPT.LOC
+ok	DFL226	unknown 1:sql-name
+ok	DFL227	uses 1=w:HV-SAL w:HN
+ok	DFL227	rw 1=R:EMP R:EMP.SAL R:EMP.COMM R:EMP.BONUS R:EMP.HIRE R:EMP.EMPNO
+ok	DFL228	rw 1=R:EMP R:DEPT R:EMP.ENAME R:EMP.DEPTNO R:DEPT.DEPTNO
+ok	DFL229	rw 1=R:EMP R:DEPT R:EMP.ENAME R:EMP.DEPTNO R:DEPT.DEPTNO
+ok	DFL230	uses 1=r:HV-SAL
+ok	DFL230	rw 1=W:EMP R:NEWS R:EMP.EMPNO W:EMP.EMPNO W:EMP.SAL R:NEWS.EMPNO R:NEWS.SAL
+ok	DFL231	uses 1=r:HN
+ok	DFL231	rw 1=W:T1 W:T1.A W:T1.B R:T2 R:T2.C R:T2.D
+ok	DFL232	uses 1=r:HN r:AENO
+ok	DFL232	rw 1=W:EMP W:EMP.EMPNO
+ok	DFL233	uses 1=r:X
+ok	DFL233	uses 2=r:HV-ENO r:HV-NAME r:HI
+ok	DFL234	uses 1=r:X
+ok	DFL234	unknown 1:sql-dynamic
+ok	DFL235	uses 1=r:HV-ENO w:HV-SAL
+ok	DFL235	rw 1=W:EMP W:EMP.SAL R:EMP.SAL R:EMP.EMPNO
+ok	DFL236	uses 1=w:HV-ENO
+ok	DFL236	rw 1=W:EMP W:EMP.EMPNO R:EMP.EMPNO
+ok	DFL237	uses 1=r:X r:Y
+ok	DFL238	reach 3:SQLCODE<2
+ok	DFL238	reach 4:HV-NAME<2
+ok	DFL239	reach 3:HV-NAME<1,2
+ok	DFL240	flow 3>P9.1[sqlerror] P8.1[notfound] 4[next]
+ok	DFL241	flow P2.1>P1.2[return] P3.1[next]
+ok	DFL241	flow P4.1>P4.1[sqlerror] P4.2[next]
+ok	DFL242	uses 1=w:HN r:HI
+ok	DFL242	rw 1=R:S1.T1 R:S1.T1.A R:S2.T2 R:S2.T2.B R:S2.T2.C
+ok	DFL243	uses 1=w:HN
+ok	DFL243	rw 1=R:T1 R:T1.A R:T1.B
+ok	DFL244	rw 1=W:EMP
+ok	DFL245	uses 2=r:HV-ENO
+ok	DFL246	rw 1=R:EMP R:DEPT
+ok	DFL246	unknown 1:sql-name
+ok	DFL247	uses 1=r:HI
+ok	DFL247	rw 1=W:EMP W:EMP.SAL R:GRADES R:EMP.EMPNO R:OLDS
+ok	DFL247	unknown 1:sql-name
+ok	DFL248	rw 1=R:EMP
+ok	DFL249	rw 1=R:EMP R:EMP.DEPTNO R:EMP.SAL
+ok	DFL250	uses 1=w:VN
+ok	DFL250	reach 2:VN-ARR<1
+ok	DFL250	reach 2:VN-LEN<1
+ok	DFL251	unknown 1:sql-name
+ok	DFL252	unknown 1:sql-name
+ok	DFL253	reach 2:HI<1
+ok	DFL254	reach 2:SQLERRD<1
+ok	DFL254	reach 3:SQLERRMC<1
+ok	DFL255	reach 2:AENO<1
+ok	DFL256	reach 2:HR-NAME<1
+ok	DFL257	reach 4:A<2,P9.1
+ok	DFL258	uses 3=r:CV w:HV-NAME
+ok	DFL258	rw 2=R:EMP R:EMP.ENAME
+defect	DFL261	reach M1.3:EX1<M1.1,S1.1
+ok	DFL262	uses 2=iw:RA
+ok	DFL262	reach 4:RA<2
+ok	DFL262	reach 1:A<3
+ok	DFL263	reach 3:RA<1,2
+ok	DFL263	reach 4:RA<1,2
+ok	DFL264	reach 6:RD<1
+ok	DFL265	uses N1.1=iw:RA
+ok	DFL265	reach N1.2:RA<N1.1
+ok	DFL265	rw N1.1=R:F1
+ok	DFL266	uses 1=iw:RA iw:FS ir:RK ia:AK
+ok	DFL266	uses 2=iw:RA iw:FS ia:RK ia:AK
+ok	DFL266	uses 3=iw:RA iw:FS ia:RK ia:AK
+ok	DFL267	uses 2=iw:RA iw:FS r:AK ia:RK
+ok	DFL267	reach 2:AK<1
+ok	DFL268	uses 2=iw:RA iw:FS ia:RK ia:AK
+ok	DFL268	uses 3=iw:FS ia:RK ia:AK
+ok	DFL268	uses 4=r:RA iw:FS ir:RK ir:AK
+ok	DFL268	reach 4:RK<1,2
+ok	DFL269	uses 1=iw:RB iw:RL
+ok	DFL269	reach 2:RL<1
+ok	DFL269	reach 4:RL<1,3
+ok	DFL270	uses 2=iw:RB iw:RL
+ok	DFL270	uses 4=r:RB iw:RL
+ok	DFL270	reach 3:RL<1,2
+ok	DFL270	reach 5:RL<1,2,4
+ok	DFL271	uses 2=iw:RB ir:RL
+ok	DFL271	uses 3=r:RB ir:RL
+ok	DFL271	uses 4=r:RB ir:RL
+ok	DFL271	uses 5=ir:RL
+ok	DFL271	uses 6=ir:RL
+ok	DFL271	uses 7=r:RL
+ok	DFL271	reach 2:RL<1
+ok	DFL271	reach 3:RL<1
+ok	DFL271	reach 4:RL<1
+ok	DFL271	reach 5:RL<1
+ok	DFL271	reach 6:RL<1
+ok	DFL271	reach 7:RL<1
+ok	DFL272	uses 3=r:RA iw:FS ir:RK ir:AK
+ok	DFL272	uses 4=r:RA iw:FS ir:RK ir:AK
+ok	DFL272	uses 5=iw:FS ir:RK ia:AK
+ok	DFL272	uses 6=iw:FS ir:RK ia:AK
+ok	DFL272	uses 7=iw:FS r:AK ia:RK
+ok	DFL272	reach 3:RK<1
+ok	DFL272	reach 3:AK<2
+ok	DFL272	reach 4:RK<1
+ok	DFL272	reach 5:RK<1
+ok	DFL272	reach 6:RK<1
+ok	DFL272	reach 7:AK<2
+ok	DFL273	uses 2=r:X w:RA iw:FS ir:RK ir:AK
+ok	DFL273	uses 3=r:X w:RA iw:FS ir:RK ir:AK
+ok	DFL273	reach 2:RK<
+ok	DFL273	reach 3:RK<
+ok	DFL274	uses 2=iw:RA ir:K1 ir:K2
+ok	DFL274	uses 3=r:RA ir:K1 ir:K2
+ok	DFL274	reach 2:K2<1
+ok	DFL275	uses P1.2=r:SR ir:VL
+ok	DFL275	uses P2.1=iw:SR iw:VL
+ok	DFL275	reach P1.2:VL<P1.1
+ok	DFL275	reach P2.3:VL<P1.1,P2.1
+ok	DFL276	uses 2=r:RC ir:VL
+ok	DFL276	uses 3=r:RC ir:VL
+ok	DFL276	uses 4=iw:RC iw:VL
+ok	DFL276	reach 2:VL<1
+ok	DFL276	reach 3:VL<1
+ok	DFL276	reach 5:VL<1,4
+ok	DFL277	uses 2=ir:A ir:B ir:C ir:D
+ok	DFL277	uses 3=r:RL1 ir:A ir:B ir:C ir:D
+ok	DFL277	uses 4=r:RL1 ir:A ir:B ir:C ir:D
+ok	DFL277	uses 5=ia:A ia:B ia:C ia:D
+ok	DFL277	reach 2:A<1
+ok	DFL277	reach 3:A<1
+ok	DFL277	reach 4:A<1
+ok	DFL278	uses 1=ia:A ia:B ia:C ia:D
+ok	DFL278	uses 2=ir:A ir:B ir:C ir:D
+ok	DFL278	uses 3=ia:A ia:B ia:C ia:D
+ok	DFL279	reach 2:RB<
+ok	DFL280	reach 3:RB<1,2
+ok	DFL281	rw 1=
+ok	DFL281	rw 2=
+ok	DFL281	rw 3=W:F1
+ok	DFL281	rw 4=W:F1
+ok	DFL281	rw 5=
+ok	DFL282	uses 1=u:I r:C u:J r:L r:N
+ok	DFL282	reach 1:N<P1.1
+ok	DFL282	reach 1:L<P1.2
+ok	DFL282	reach P1.3:I<1
+ok	DFL282	reach P1.3:J<1
+ok	DFL283	reach 1:B<2,5
+ok	DFL284	reach 2:B<3
+ok	DFL284	reach 5:A<6
+ok	DFL285	reach 3:I<1
+ok	DFL285	reach 1:I<1,2
+ok	DFL286	uses 1=r:X w:Y
+ok	DFL286	reach 2:Y<1
+ok	DFL287	reach P1.1:SW<P2.2
+ok	DFL287	reach P2.3:SW<P2.2
+ok	DFL287	reach P2.4:RA<P2.1
+ok	DFL287	flow P2.1>P2.2[at-end] P2.3[next]
+defect	DFL288	reach M1.2:RA<S1.1
+defect	DFL289	reach DP.1:FS<N1.1
+ok	DFL290	reach DP.1:FS<M1.1
+ok	DFL290	reach M1.2:FS<M1.1
+ok	DFL291	reach DP.1:FS<M1.1,M1.2,M1.3
+ok	DFL291	uses DP.1=r:FS
+ok	DFL292	uses 1=w:X iw:CS
+ok	DFL292	reach 2:CS<1
+ok	DFL293	reach DP.1:A<P1.1
+ok	DFL293	flow M1.2>P1.1[perform]
+ok	DFL293	flow P1.2>DS.1[declarative] M1.3[return]
+ok	DFL294	reach P2.1:A<DP.1,M1.1
+ok	DFL294	reach M1.3:A<P2.2
+ok	DFL294	flow M1.2>DS.1[declarative] P2.1[perform]
+ok	DFL295	reach DP.1:FS<M1.4
+ok	DFL295	flow M1.3>M1.4[next]
+ok	DFL295	flow M1.4>DS.1[declarative] M1.5[next]
+ok	DFL296	reach DP.1:FS<M1.1,M1.2,M1.3
+ok	DFL296	flow M1.4>M1.5[next]
+ok	DFL297	unknown 1:file 2:file 3:file 5:file
+ok	DFL297	rw 1=
+ok	DFL297	rw 2=
+ok	DFL297	rw 4=R:F1
+ok	DFL298	unknown 1:file
+ok	DFL298	rw 1=
+ok	DFL298	rw 2=W:F2
+ok	DFL299	uses 2=iw:RA ir:K1 ir:K2
+ok	DFL299	uses 3=ir:K1 ir:K2
+ok	DFL299	reach 2:K2<1
+ok	DFL299	reach 3:K2<1,2
+ok	DFL299	reach 3:K1<2
+ok	DFL300	reach 3:I<2
+ok	DFL300	reach 5:I<4
+defect	DFL300	reach 2:I<2
+defect	DFL300	reach 4:I<4
+ok	DFL325	uses 3=ia:RK
+ok	DFL325	uses 4=ia:RL
+ok	DFL325	uses 5=ir:RK
+ok	DFL325	uses 6=ir:RL
+ok	DFL325	reach 5:RK<1
+ok	DFL325	reach 6:RL<2
+ok	DFL326	rw 1=
+ok	DFL326	unknown
+ok	DFL327	reach DP.1:A<M1.1,P2.1,P2.4
+ok	DFL327	flow P2.4>DS.1[declarative] M1.3[return]
+ok	DFL328	reach D2.1:A<D1.1,M1.1
+ok	DFL329	reach D1.1:B<M1.1
+ok	DFL330	unknown 1:file
+ok	DFL330	rw 1=
+ok	DFL331	reach 2:I<1,3

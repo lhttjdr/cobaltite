@@ -277,6 +277,7 @@ fn program(
         DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.block_locals(&d, None);
     }
     p.names_of_files(before);
+    p.record_areas(unit);
     p
 }
 
@@ -316,6 +317,25 @@ fn pictures(settings: &Settings) -> PictureSettings {
 }
 
 impl Program {
+    /// The records of a file share their storage ([MF] HRLHLHPDFB02), and those of the files in one SAME RECORD AREA clause
+    /// too (HRLHLHPDF20A). SAME AREA without RECORD is about the space of the files, not of the records.
+    fn record_areas(&mut self, unit: &Rc<Tree>) {
+        let mut areas: Vec<usize> = (0..self.files.len()).collect();
+        for clause in part(unit, "environmentDivision").iter().flat_map(|d| all_below(d, "sameAreaClause")) {
+            if !clause.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("RECORD")) {
+                continue;
+            }
+            let names = clause.children_named("fileName");
+            let named: Vec<usize> = names.iter().filter_map(|n| self.files.iter().position(|f| f.name == name_of(n))).map(|f| areas[f]).collect();
+            let Some(&first) = named.iter().min() else { continue };
+            areas.iter_mut().filter(|a| named.contains(a)).for_each(|a| *a = first);
+        }
+        for f in 0..self.files.len() {
+            let same = areas.iter().zip(&self.files).filter(|(a, _)| **a == areas[f]);
+            self.files[f].first_record = same.filter_map(|(_, x)| x.records.first().copied()).next();
+        }
+    }
+
     /// [MF] With NOBWZSTAR "a BLANK WHEN ZERO clause associated with a PIC * field is rejected" (BWZSTAR, cyadir of
     /// Server Express 1.0 to 2.2 SP1 and Object COBOL 4.1); "NOBWZSTARを指定すると、PIC*フィールドに関連するBLANK WHEN
     /// ZERO句は使用できない" (HRCDRHCDIR1L of Enterprise Developer 2.1 to 11.0). Its phase is the syntax check, so the
@@ -602,6 +622,7 @@ impl Program {
             is_sort_file: false,
             global: false,
             records: Vec::new(),
+            first_record: None,
         });
         let i = self.files.len() - 1;
         self.define(&name, Definition::File(i));

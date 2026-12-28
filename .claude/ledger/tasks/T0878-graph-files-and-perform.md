@@ -2,7 +2,7 @@
 id: T0878
 title: Data flow - files (READ, keys, FILE STATUS, records of one FD) and what a PERFORM evaluates later
 short: 数据流：文件、PERFORM
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0878-graph-files
@@ -11,7 +11,7 @@ depends: [T0871]
 claims: [cobaltite-semantics uses.rs dataflow.rs, cobaltite-graph data.rs, docs/ai/graph-export]
 size: L
 estimate_h: 4
-actual_min: 90
+actual_min: 99
 progress: 95
 updated: 2026-12-29
 ---
@@ -33,6 +33,8 @@ design/cases/dataflow.tsv.
 ## Time
 
 - 2026-12-29 01:17 → 02:47 runtime-engineer
+- 2026-12-29 02:53 → 03:02 runtime-engineer
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Log
 
@@ -41,6 +43,14 @@ design/cases/dataflow.tsv.
 - 2026-12-29 01:35 runtime-engineer: table commit 4b238052f, for T0879 to T0881 (review 1 A to E but Pro*COBOL): pool, graph_cases 3 passed, graph and manual_pages without a failure. Base has 2a690a77c merged; FORMAT stays 21 (units.md: corrected results do not raise it).
 
 - 2026-12-29 02:47 runtime-engineer: six commits, one for each defect; the pool machine went down at 02:48. "Back from the end of what is performed" in control.rs is left to T0923; 1363682b9 only moved it into `edges_of`.
+- 2026-12-29 03:22 runtime-engineer: d2d4ded2c: review 1 committed on main b091d87ef, related tests green.
+- 2026-12-29 03:02 runtime-engineer: review 1, points 1 to 9 written in the worktree, not compiled, not committed; waits for a machine.
+  - 1: SORT and MERGE perform their USE procedures as `Perform` steps in a copy of the flow (`with_uses_of_sort`, control.rs); `edges_of` is not touched, so it goes with `Frames` of T0923 as it is. DFL-293, 294, 327 to 329.
+  - 2: modes of USING and GIVING only for the SORT or MERGE itself. DFL-295, 296.
+  - 3: `unknown: file`, also for OPEN, CLOSE, START, UNLOCK, DELETE FILE and GENERATE. DFL-297, 298, 330.
+  - 4: DFL-299. 6: DFL-325 (new folder `gc`; ISO FCD 2010, pp. 576 and 577). 7: neither, DFL-326. 8, 9: README.
+  - 5: FROM ends the earlier writes for the loop body when one item varies; the first test still gets them: DFL-300 `defect`. AFTER is pinned by DFL-331.
+  - Merge with T0923: its `control()` keeps `let flow = &with_uses_of_sort(p, index)`; `declaratives` has no SORT and MERGE any more, but RETURN of a MERGE.
 
 ## Result
 
@@ -63,3 +73,30 @@ Tested on the tip: semantics (lib, uses, calls, flow), lint, cli graph, graph_ca
 Not run: precheck.sh on the committed branch, `cargo check --workspace --tests`, cobaltite-ir and cobaltite-java, cli json, analyze_sources and with_data on the tip.
 
 After the merge of T0888 the causes to try to take out of tests/flow/known.tsv: perform-evaluates, read-record, return-record, file-records, same-record-area, file-keys, declarative-status. Not tried.
+
+## Review 1 (RETURN)
+
+T0878 review 1, e9539bc5c: **RETURN**. By reading only; the branch was not run. "Main" = checked with the existing main binary.
+
+**Before the merge**
+1. `crates/cobaltite-graph/src/control.rs:137-141`: USE for SORT/MERGE is entered only from the SORT node and returns only to what follows the SORT. Relations are lost, and nothing says so (HRLHLHPDFC04: GIVING is opened after the input procedure; USING is read before the output procedure).
+   - `SORT S1 .. INPUT PROCEDURE P1 GIVING F3. P1. MOVE 2 TO A. RELEASE SR.` with USE ON F3, `DP. DISPLAY A.`: P1.1 does not reach DP.1.
+   - `SORT S1 .. USING F1 OUTPUT PROCEDURE P2. P2. DISPLAY A.` with USE ON F1, `DP. MOVE 9 TO A.`: DP.1 does not reach P2.1.
+   - No row has a SORT procedure together with a USE. The test at graph_cases.rs only counts `declarative` edges.
+2. `control.rs:414` and `:431`: the modes of SORT go into the map shared by the whole program. This gives new false edges, against the README ("a mode that an OPEN of the program opens").
+   - `OPEN OUTPUT F1. WRITE R1. CLOSE F1. SORT S1 .. USING F1 GIVING F2.` with USE ON INPUT: OPEN, WRITE and CLOSE now lead to the INPUT procedure, and their FILE STATUS reaches it.
+   - Reverse: F1 is opened I-O elsewhere and USE is ON I-O, so the SORT leads there too.
+   - SORT should be matched by its own modes only, and those kept from the other statements. Add a row for each direction.
+3. `crates/cobaltite-semantics/src/dataflow.rs:387` (and `:308`): a file or record name that does not resolve is dropped. `READ NOFILE.` (its SELECT is in a copybook that is missing) gets no READS and no `unknown`. The same holds for WRITE of an ambiguous record name. `design/dataflow.md:40` says such things are told. Needs a reason in `unknown`, README in three languages, and a test.
+4. `crates/cobaltite-semantics/src/uses.rs:525-527`: the README (en, zh, ja) says a split key named in KEY is read, but no test reaches this. DFL-274 has READ without KEY. Add `MOVE "K" TO K2. READ F1 KEY IS SK. START F1 KEY = SK.` with `reach` lines.
+
+**May follow**
+5. An earlier write of the varied item still reaches the PERFORM, because its initial FROM ends nothing (`always_stores` lacks PERFORM). `MOVE 9 TO I. PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5 ..`: 1 reaches 2 (seen on main; the branch leaves this code as it was). By reading, two loops over the same I in a row mix too. Not in the table or in "Known limits"; add a `defect` row.
+6. `uses.rs:532`: `START F1 FIRST` (ISO 2002 on, GnuCOBOL; the grammar refuses it for MF) counts as START without KEY, so it reads the prime or relative key. False edge, no row.
+7. `DELETE FILE F1` has neither READS nor WRITES, and the README does not list it among the statements that have none. Decide, then add a row.
+8. README:445 (also zh, ja) still says the joined edges equal those of format 11 "triple for triple". `reaches.tsv` now has corrected triples, and the comment in graph.rs was already changed.
+9. README, "A write ends the earlier ones": the list lacks the item a PERFORM varies, which now does end them after a round (data.rs:511).
+
+**No finding**: READ/RETURN records, SAME RECORD AREA, key roles by access mode (READ, START and SORT pages read), rounds with TEST AFTER, AFTER and EXIT PERFORM CYCLE, lint. FORMAT staying 21 agrees with units.md. The changed paragraphs of en, zh and ja say the same. No vendor comparison.
+
+**Proposed line for cases.md**: "A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?"

@@ -487,6 +487,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 - `arithmetic = "limited-31"`：与 `limited` 相同，但为 31 位，用于 `ARITH(EXTEND)`。与之配合时 `max-digits` 应为 31。
 - `arithmetic = "os-vs"`：OS/VS COBOL 的中间结果（GC26-3857-3 的附录 D），用于 Micro Focus 的 `ARITHMETIC"OSVS"`；参见 [compatibility.md](../dialects/compatibility/options.md#源程序中的选项)。与之配合时 `max-digits` 应为 18。
 - `display-numbers = "sign-in-front"`：`DISPLAY` 将符号显示为单独的字符，用于 `DISPSIGN(SEP)`。
+- `display-numbers = "micro-focus-compat"` 和 `"micro-focus-sep"`：同 `"micro-focus"`，但符号在最后一位数字里或在前面，用于 Micro Focus 在 IBM 大型机方言下的 `DISPSIGN"COMPAT"` 和 `"SEP"`（GUID-D16C5A95）。
 - `integer-dates = "lilian"`：函数的第 1 天是 1582 年 10 月 15 日，而不是 1601 年 1 月 1 日，用于 `INTDATE(LILIAN)`。
 - `quote = "apostrophe"`：表意常量 `QUOTE` 是什么，用于 `APOST`。
 

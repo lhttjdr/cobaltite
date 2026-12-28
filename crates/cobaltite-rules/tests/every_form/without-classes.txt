@@ -1,0 +1,93 @@
+The operands of the syntax diagrams which have no classes, each below its reason (design/README.md, "Forms"). The test
+every_form fails for a name which is neither here nor in `classes`. Names are without the number behind them.
+
+# mf: expressions, conditions and functions: their operands are in diagrams of their own
+arithmetic-expression binary-expression binary-operator boolean-expression boolean-function concatenation-expression
+condition conditional-expression constant-conditional-expression constant-expression
+constant-integer-arithmetic-expression default-expression event-expression expression integer-function
+length-expression method-invocation-expression my-expression non-parameterized-member-access numeric-function
+offset-expression partial-expression primary-expression reference-modification reference-modifier relation-condition
+relational-operator simple-condition subscript subscripts unary-expression unary-operator value-expression
+
+# mf: names which the entry defines
+identifier-name local-name param-name parameter-name parameterized-perform-name parameterized-section-name
+return-item-name
+
+# mf: literals, numbers and characters
+DBCS-character alphanumeric-literal apostrophe array-contents boolean-literal character character-string
+close-parenthesis comment-ID comment-entry compulsory-word constant-boolean constructor-parameters cs default-name
+default-value digit enum-constant exponent external-file-name-literal fig-constant figurative-constant
+generic-argument hex-character-sequence hex-string integer integer-literal key-literal level-number
+library-name-literal literal lower-form new-line noise-word nonnumeric-literal numeric-literal open-parenthesis
+parameter partial-word position-spec program-id-literal property-initializer property-value pseudo-text quote
+segment-number sequence-number significand source-literal space string string-literal subject-sequence
+subject-sequence-range symbolic-character text-data upper-form value-literal version-number word
+
+# mf: names of one word, which nothing qualifies
+alphabet-name attribute-name class-name classname compilation-variable-name constant-name copybook-name delegate-name
+enum-name extension-name external-file-reference file-name function-name function-prototype-name implementor-name
+index-name instance-name interface-name intrinsic-function-name iterator-name language-name library-name
+low-volume-I-O-name member-name method-name mnemonic-name object-computer-name operator-name paragraph-name
+program-name program-proto-type-name program-prototype-name property-name qualified-name report-name routine-name
+section-name source-computer-name split-key-name system-name text-name type-name typedef-name user-function-name
+value-type-name verb xml-schema-name
+
+# mf: parts with a diagram of their own, or drawn as text
+77-level-description-entry WITH-phrase accept-statement access-modifier add-statement after-standard-exception-procedure argument-list
+assembly-attribute-entry assembly-attributes-paragraph attach-statement attribute-clause attribute-header
+attribute-phrase attribute-specification before-reporting call-prototype category-list chained-constructor
+cics-command class-attribute-entry class-body class-definition class-header class-id-paragraph class-object
+class-specification class-specifier cobol-source-statement cobol-statement communication-description-entry
+compute-statement constant-field constraint-entry constraints-paragraph constructor-header constructor-specification
+continue-statement converting-phrase create-collection-statement custom-attribute-clause data-description-entry
+data-division declarative-sentence declare-statement delegate-definition delegate-header delegate-id-paragraph
+delegate-specification delegate-specifier delete-collection-statement dettach-statement directive-setting
+display-statement divide-statement dli-command enum-definition enum-field enum-header enum-id-paragraph
+enum-specification enum-specifier environment-division evaluate-statement exit-statement factory-paragraph
+file-control-entry file-description-entry function-definition function-id-paragraph function-prototype
+function-specifier generic-suppress-phrase generic-suppression-phrase generic-using-phrase goback-statement
+if-statement imperative-statement indexer-header indexer-specification indicating-phrase inline-declaration
+inspect-statement instance-field instance-member interface-definition interface-header interface-id-paragraph
+interface-member interface-specification interface-specifier invoke-statement iterator-header iterator-specification
+linkage-section local-data-item local-declaration method method-arguments method-definition method-group method-header
+method-id-paragraph method-signature method-specification move-statement multiply-statement object-computer-entry
+object-paragraph object-program occurs-clause omit operator-definition operator-header operator-id-paragraph
+operator-specification parameter-list parameter-specifier-inline perform-statement predefined-type-specifier
+procedure-division procedure-division-header program-definition program-id-paragraph program-prototype
+program-specifier property-header property-specification property-specifier raise-statement read-collection-statement
+record-description record-description-entry report-description-entry report-file-description-entry
+report-group-description-entry repository-entry reset-collection-statement rewrite-collection-statement
+screen-description-entry sentence set-statement sharing-phrase simple-type-specifier sort-merge-file-description-entry
+sort-statement source-computer-entry special-names-entry sql-statement statement statement-block
+static-or-instance-field static-or-instance-member string-statement subtract-statement sync-statement template text
+try-statement type type-phrase type-specification type-specifier typedef-component unstring-statement usage-clause
+using-phrase valuetype-definition valuetype-header valuetype-id-paragraph valuetype-specification variable-field
+verb-signature when-phrase write-collection-statement
+
+# openesql: host variables with one use, by which the diagram names them
+output_connection :conn_name_hv :conn_obj_hv :host_integer :ivar :rs_locator_variable :sqlda :sqlda_struct :stmt_hvar :tran_obj_hv
+
+# openesql: parts with a diagram of their own, or text of SQL
+column_list result-set-generating-dml-statement select_stmt stored_procedure_call_statement table_list
+
+# openesql: literals, numbers and words of the precompiler
+char constant filename map-file-prefix n
+
+# openesql: names of SQL or of the program, which are one item
+connection_name cursor_name function_name keyword label prepared_stmt_name procedure-name
+statement_name stmt_label stmt_name stored_procedure_name transaction_name view_name
+
+# procobol: host variables with one use, by which the diagram names them
+:alias :amt :array_size :buffer :buflen :context :cursor_variable :dbstring :descriptor_name :dst :dst_offset :file
+:filename :host_integer :host_ptr :host_string :hv_ind :ind_variable :indicator_variable :new_password :newlen
+:password :ret_ind :src :src_offset :user :user_password
+
+# procobol: parts with a diagram of their own, or text of SQL
+command dml_returning_clause do_call_clause plsql_block select_command subquery table_list text
+
+# procobol: literals, numbers and words of the precompiler
+datatype dtyp integer length position precision scale size
+
+# procobol: names of SQL or of the program, which are one item
+SQLDA_descriptor alias attrib block_name column cursor db_link db_name descriptor descriptor-name host_variable
+item_name label part_name pkg savepoint schema snapshot st_proc statement_id statement_name subprogram_name table view

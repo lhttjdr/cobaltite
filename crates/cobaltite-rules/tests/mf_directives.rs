@@ -102,7 +102,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR3L", "IBM-MS", Accepted, &[], &["IBM-MS", "NOIBM-MS"]),
     ("HRCDRHCDIR3M", "IBMCOMP", Accepted, &[], &["IBMCOMP", "NOIBMCOMP"]),
     ("HRCDRHCDIR3N", "IDXFORMAT", Partly, &["IDXFORMAT"], &[r#"IDXFORMAT"0""#, r#"IDXFORMAT"1""#, r#"IDXFORMAT"3""#, r#"IDXFORMAT"4""#, r#"IDXFORMAT"5""#, r#"IDXFORMAT"6""#, r#"IDXFORMAT"8""#, r#"IDXFORMAT"9""#, r#"IDXFORMAT"10""#, r#"IDXFORMAT"11""#, r#"IDXFORMAT"12""#, r#"IDXFORMAT"13""#, r#"IDXFORMAT"14""#, r#"IDXFORMAT"15""#, r#"IDXFORMAT"16""#, r#"IDXFORMAT"17""#, r#"IDXFORMAT"18""#, r#"IDXFORMAT"19""#, r#"IDXFORMAT"20""#, r#"IDXFORMAT"21""#]),
-    ("HRCDRHCDIR3O", "INDD", Whole, &["INDD", r#"INDD"SYSIN 80 R""#, r#"INDD"SYSIN""#], &["NOINDD"]),
+    ("HRCDRHCDIR3O", "INDD", Accepted, &[], &["INDD", r#"INDD"SYSIN 80 R""#, r#"INDD"SYSIN""#, "NOINDD"]),
     ("HRCDRHCDIR3P", "INFORETURN", Accepted, &[], &["INFORETURN", r#"INFORETURN"0""#, r#"INFORETURN"1""#]),
     ("HRCDRHCDIR3Q", "INITCALL", Whole, &["INITCALL", r#"INITCALL"MOD1""#, r#"INITCALL"H""#, r#"INITCALL"L""#], &[]),
     ("HRCDRHCDIR3R", "INT", Accepted, &[], &["INT"]),
@@ -143,7 +143,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR4W", "OPTIONAL-FILE", Accepted, &[], &["OPTIONAL-FILE", "NOOPTIONAL-FILE"]),
     ("HRCDRHCDIR4X", "OSEXT", Accepted, &[], &[r#"OSEXT"cbl""#]),
     ("HRCDRHCDIR4Y", "OSVS", Accepted, &[], &["OSVS", "NOOSVS"]),
-    ("HRCDRHCDIR4Z", "OUTDD", Whole, &["OUTDD", r#"OUTDD"SYSOUT 121 R""#, r#"OUTDD"SYSOUT""#], &["NOOUTDD"]),
+    ("HRCDRHCDIR4Z", "OUTDD", Accepted, &[], &["OUTDD", r#"OUTDD"SYSOUT 121 R""#, r#"OUTDD"SYSOUT""#, "NOOUTDD"]),
     ("HRCDRHCDIR50", "OVERRIDE", Accepted, &[], &[r#"OVERRIDE"STOP" = "HALT""#]),
     ("HRCDRHCDIR51", "PARAMCOUNTCHECK", Accepted, &[], &["PARAMCOUNTCHECK", "NOPARAMCOUNTCHECK"]),
     ("HRCDRHCDIR52", "PC1", Accepted, &[], &["PC1", "NOPC1"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [61, 35, 181]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [59, 35, 183]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

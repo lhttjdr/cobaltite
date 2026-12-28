@@ -40,3 +40,9 @@ batch	task	first review	cause of each return
 291	T0905	pass	second review
 291	T0866	pass	second look: all three points met; new false warning in strict GC goes to T0884
 291	T0773	pass	evidence only, read by the PM
+292	T0878	return	relations of USE with SORT procedures lost, false edges by shared modes, unresolved files dropped without unknown
+292	T0889	return	two kinds of operands without classes
+292	T0897	return	rows refused against pages in reference (SQL-02145, SQL-02146, INTO DESCRIPTOR); descriptors, method 4 and MODE=ANSI without rows
+292	T0906	return	private temporary tables, OpenESQL text changed by an Oracle rule, sqlwarn 5 for OpenESQL
+292	T0897	pass	second look
+292	T0875	pass	first review

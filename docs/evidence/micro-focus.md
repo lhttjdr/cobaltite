@@ -995,8 +995,8 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
   - 2.1 to 2.3 Update 2: ALIGN without OPT; no FASTINIT in MF; COMS85 in ANS85 and most mainframe dialects; HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2"; RECMODE"COB370" and PERFORM-TYPE"COB370"; NOEXTINDEX and NOOLDSTRSUB, and NOFLAGCD in MF; no TRUNCCALLNAME"8" in ANS85.
   - 2.1 to 2.2 Update 1 besides: COMP5-BYTE-ORDER"NATIVE" (MF, ENTCOBOL, OS390, BS2000), INDD, OUTDD and STICKY-LINKAGE without a value, FLAGCD"W"; 2.3 Update 1 adds TRUNCCALLNAME"8" and HOSTFD to ENTCOBOL and HOSTFD to DOSVS.
   - 3.0 and 4.0: COMS85 still in ANS85 and the mainframe dialects, HOSTNUMMOVE"2", NOEXTINDEX; 5.0: no COMS85; 6.0 to 10.0 are 11.0.
-  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2); those dialects are refused in any case.
-- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, as the list they give sets INDD and OUTDD and is refused by either, so no program depends on the name. Should these ever be done, the name becomes a point of the registry of unspecified behaviour.
+  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2). Programs with these dialects run with that reading.
+- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, and give the same list.
   - 2.1 to 2.3: the DIALECT page (HRCDRHCDIR2P) lists COBOL370 only, a link to HRCDRHCDIRB3; that page says DIALECT"COB370", "COB371" and "COB372", and its English title is "COB370, COB371 and COB372 DIALECT settings".
   - 2.3 Update 1 and 2: the DIALECT page lists the titles of the pages of the dialects, "COB370, COB371, COB372"; HRCDRHCDIRB3 as in 2.3.
   - 3.0 to 11.0: HRCDRHCDIRB3 says DIALECT"COBOL370" to "COBOL372"; its Japanese title keeps COB370, the English title is "COBOL370, COBOL371 and COBOL372 DIALECT settings" (the feedback subject of the page of 3.0; the tables of contents of the English 7.0 to 12.0).
@@ -1632,6 +1632,10 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+`STICKY-LINKAGE` without a value, which the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` have from 2.1 to 2.2 Update 1: no page tells which value it is. Looked at: HRCDRHCDIR6S of 2.1 to 2.2 Update 1, whose syntax has only `"1"` and `"2"`; the lists of the same dialects from 2.2 Update 2 on, and those of `ENTCOBOL` and `OS390` of 2.1 (HRCDRHCDIRB3, B5, B9, BC), which have a value.
+
+`DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
 
 <a id="mf-level78-prec"></a>
 ## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC

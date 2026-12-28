@@ -1255,11 +1255,39 @@ impl Lowerer<'_> {
             }
         }
         // [MF] HRLHLHPDF80D converts it "to USAGE DISPLAY with separate sign", and no page tells where the sign goes.
-        if self.rules.shown == Shown::MicroFocus && matches!(&*place.kind, Kind::Number(n) if n.signed && n.signs == Signs::Unpacked) {
+        if self.rules.shown.follows_micro_focus() && matches!(&*place.kind, Kind::Number(n) if n.signed && n.signs == Signs::Unpacked) {
             let what = format!("not supported: DISPLAY of {}, as it is not known what is shown of COMP with COMP\"UNPACKED\" and a sign (the rule run.display-numbers)", place.name);
             return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDT049", &self.program.settings.rules.unspecified), &what));
         }
+        // [MF] With DISPSIGN of the dialects of the IBM mainframe the place of the sign is told, but for these (GUID-D16C5A95).
+        let by_dispsign = matches!(self.rules.shown, Shown::MicroFocusCompat | Shown::MicroFocusSep);
+        if let Kind::Number(n) = &*place.kind {
+            // Numbers of other usages are converted to USAGE DISPLAY first (HRLHLHPDF80D), which has the sign as SIGN tells it.
+            let signs = match n.repr {
+                Repr::Zoned(SignPlace::Leading | SignPlace::Trailing) => None,
+                Repr::Zoned(_) => Some(n.signs),
+                _ => Some(self.signs(Repr::Zoned(SignPlace::Last))),
+            };
+            let unspecified = &self.program.settings.rules.unspecified;
+            if self.rules.shown == Shown::MicroFocusCompat && n.signed && signs.is_some_and(|s| !s.in_positive_digits()) {
+                let what = format!(
+                    "not supported: DISPLAY of {} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\": the sign is shown unformatted, as on the mainframe (GUID-D16C5A95), \
+                     and the page does not tell whether as the byte which it is here or as the letter which it is there; with SIGN\"EBCDIC\" or DISPSIGN\"SEP\" it is known",
+                    place.name
+                );
+                return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI076", unspecified), &what));
+            }
+            if self.rules.shown == Shown::MicroFocusSep && n.signed && matches!(n.repr, Repr::Zoned(SignPlace::Trailing)) {
+                let what = format!(
+                    "not supported: DISPLAY of {}, which has SIGN TRAILING SEPARATE, with DISPSIGN\"SEP\": the page has the sign always in front \
+                     (GUID-D16C5A95), and the Cumulative Changes of 12.0 (p. 28) have it in front or at the end by the data definition",
+                    place.name
+                );
+                return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI077", unspecified), &what));
+            }
+        }
         let unknown = match &*place.kind {
+            Kind::Number(n) if by_dispsign && matches!(n.repr, Repr::Packed | Repr::Decimal | Repr::Zoned(_)) => None,
             Kind::Number(n) => match n.repr {
                 Repr::Packed => n.signed.then_some("COMP-3 with a sign"),
                 Repr::Decimal => n.signed.then_some("COMP-2 with COMP2\"DECIMAL\" and a sign"),
@@ -1272,7 +1300,7 @@ impl Lowerer<'_> {
             },
             _ => None,
         };
-        if let (Shown::MicroFocus, Some(what)) = (self.rules.shown, unknown) {
+        if let (true, Some(what)) = (self.rules.shown.follows_micro_focus(), unknown) {
             return error(node, format!(
                 "not supported: DISPLAY of {}, as it is not known what is shown of {what} (the rule run.display-numbers)",
                 place.name
@@ -1314,6 +1342,9 @@ impl Lowerer<'_> {
         }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
         let (mut then, mut to_console) = (None, false);
+        if s.child_named("uponClause").is_none() {
+            self.refuse_output_file("DISPLAY without UPON", s)?;
+        }
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "DISPLAY" => continue,
@@ -1331,7 +1362,9 @@ impl Lowerer<'_> {
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match self.device(&only(&n)?)?.as_str() {
                     "CONSOLE" => to_console = true,
-                    "SYSOUT" | "SYSLIST" | "SYSLST" => {}
+                    "SYSOUT" => self.refuse_output_file("DISPLAY UPON SYSOUT", s)?,
+                    // They are not named by the page of OUTDD.
+                    "SYSLIST" | "SYSLST" => {}
                     "STDOUT" | "PRINT" | "PRINTER" | "PRINTER-1" | "ALTERNATE-CONSOLE" => {}
                     "SYSERR" | "STDERR" => to_errors = true,
                     _ => return unsupported(&n),

@@ -1,0 +1,377 @@
+//! The cases of the data flow and the control flow of `cobaltite analyze`, design/cases/dataflow.tsv: a small program for each
+//! in `graph/cases`, and what its statements read and write, which writes reach them and where they go, written by hand from the
+//! manual (`expected.tsv` there tells how). The page of each case is in the table.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+type Sets = BTreeMap<String, BTreeSet<String>>;
+
+/// What the graph has for one program, in the notation of `expected.tsv`.
+#[derive(Default)]
+struct Found {
+    uses: Sets,
+    reach: Sets,
+    flow: Sets,
+    rw: Sets,
+    /// `r:X` and `w:X` for each host variable on the READS and WRITES of a statement.
+    hosts: Sets,
+    unknown: Vec<String>,
+}
+
+fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
+    let out = std::env::temp_dir().join(format!("cobaltite-graph-cases-{name}-{}", std::process::id()));
+    let done = Command::new(env!("CARGO_BIN_EXE_cobaltite"))
+        .args(["analyze", "--compress", "none", "--project"])
+        .arg(root)
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
+    let text = std::fs::read_to_string(out.join("graph.ndjson")).unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    text.lines().map(|l| serde_json::from_str(l).unwrap()).collect()
+}
+
+/// The program of an id, `statement:P//A#1` or `data:P/G.X`.
+fn program(id: &str) -> &str {
+    let name = id.split_once(':').unwrap().1;
+    name.split('/').next().unwrap()
+}
+
+/// `A.1` for `statement:P/S/A#1`, `1` where the paragraph has no name.
+fn statement(id: &str) -> String {
+    let (names, number) = id.split_once('/').unwrap().1.rsplit_once('#').unwrap();
+    match names.trim_matches('/').rsplit('/').next().unwrap() {
+        "" => number.to_string(),
+        name => format!("{name}.{number}"),
+    }
+}
+
+/// `X` for `data:P/G.X`, `G.X` where the program has another X.
+fn item(id: &str, names: &BTreeMap<(String, String), usize>) -> String {
+    let path = id.split_once('/').unwrap().1;
+    let parts: Vec<&str> = path.split('.').collect();
+    let last = parts[parts.len() - 1];
+    if names[&(program(id).to_string(), last.to_string())] < 2 {
+        return last.to_string();
+    }
+    parts[parts.len().saturating_sub(2)..].join(".")
+}
+
+fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
+    let text = |v: &serde_json::Value| v.as_str().unwrap().to_string();
+    let mut out: BTreeMap<String, Found> = BTreeMap::new();
+    let mut names: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut blocks: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut item_of: BTreeMap<String, String> = BTreeMap::new();
+    for v in graph.iter().filter(|v| v["type"] == "node") {
+        let id = text(&v["id"]);
+        if id.starts_with("data:") {
+            let last = id.split_once('/').unwrap().1.rsplit('.').next().unwrap().to_string();
+            *names.entry((program(&id).to_string(), last)).or_default() += 1;
+        } else if id.starts_with("block:") {
+            let list = v["properties"]["statements"].as_array().map(|a| a.iter().map(text).collect()).unwrap_or_default();
+            blocks.insert(id, list);
+        } else if id.starts_with("definitions:") {
+            item_of.insert(id, text(&v["properties"]["item"]));
+        } else if let (true, Some(why)) = (id.starts_with("statement:"), v["properties"]["unknown"].as_array()) {
+            let why: Vec<String> = why.iter().map(text).collect();
+            out.entry(program(&id).to_string()).or_default().unknown.push(format!("{}:{}", statement(&id), why.join(",")));
+        }
+    }
+    for (id, list) in &blocks {
+        let flow = &mut out.entry(program(id).to_string()).or_default().flow;
+        for pair in list.windows(2) {
+            flow.entry(statement(&pair[0])).or_default().insert(format!("{}[next]", statement(&pair[1])));
+        }
+    }
+    let mut writes: Sets = BTreeMap::new();
+    let edges: Vec<_> = graph.iter().filter(|v| v["type"] == "relationship").map(|v| (text(&v["label"]), text(&v["start"]["id"]), text(&v["end"]["id"]), &v["properties"])).collect();
+    for (label, from, to, properties) in &edges {
+        let of = out.entry(program(from).to_string()).or_default();
+        match label.as_str() {
+            "USES" => {
+                let implicit = if properties["implicit"] == true { "i" } else { "" };
+                let access = &properties["access"].as_str().unwrap()[..1];
+                of.uses.entry(statement(from)).or_default().insert(format!("{implicit}{access}:{}", item(to, &names)));
+            }
+            "DEFINES_INTO" => {
+                writes.entry(to.clone()).or_default().insert(statement(from));
+            }
+            "READS" | "WRITES" => {
+                let to = to.split_once(':').unwrap();
+                if !matches!(to.0, "table" | "column") {
+                    let name = if to.0 == "fd" { to.1.rsplit('/').next().unwrap() } else { to.1 };
+                    of.rw.entry(statement(from)).or_default().insert(format!("{}:{name}", &label[..1]));
+                    continue;
+                }
+                let of_hosts = of.hosts.entry(statement(from)).or_default();
+                let list = |key: &str| properties[key].as_array().map(|a| a.iter().map(text).collect::<Vec<_>>()).unwrap_or_default();
+                of_hosts.extend(list("from").iter().map(|h| format!("r:{}", item(h, &names))));
+                of_hosts.extend(list("into").iter().map(|h| format!("w:{}", item(h, &names))));
+                let (host, parts): (BTreeSet<_>, BTreeSet<_>) = (list("host").into_iter().collect(), list("from").into_iter().chain(list("into")).collect());
+                assert_eq!(host, parts, "host is from and into: {from}");
+                of.rw.entry(statement(from)).or_default().insert(format!("{}:{}", &label[..1], to.1));
+            }
+            "FLOWS_TO" => {
+                let start = blocks[from].last().unwrap_or(from);
+                let end = blocks[to].first().unwrap_or(to);
+                let case = properties["case"].as_str().unwrap_or("next");
+                of.flow.entry(statement(start)).or_default().insert(format!("{}[{case}]", statement(end)));
+            }
+            _ => {}
+        }
+    }
+    for (label, from, to, _) in &edges {
+        if label == "REACHES" {
+            let read = format!("{}:{}", statement(to), item(&item_of[from], &names));
+            out.entry(program(to).to_string()).or_default().reach.entry(read).or_default().extend(writes[from].iter().cloned());
+        }
+    }
+    for f in out.values_mut() {
+        f.unknown.sort();
+    }
+    out
+}
+
+/// `u:X` is `r:X` and `w:X`: a statement which reads and writes an item.
+fn both(uses: &BTreeSet<String>) -> BTreeSet<String> {
+    uses.iter().flat_map(|u| if u.contains("u:") { vec![u.replace("u:", "r:"), u.replace("u:", "w:")] } else { vec![u.clone()] }).collect()
+}
+
+fn cases() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/cases")
+}
+
+/// The lines of `expected.tsv`: state, program, expectation.
+fn lines() -> Vec<(String, String, String)> {
+    let text = std::fs::read_to_string(cases().join("expected.tsv")).unwrap().replace("\r\n", "\n");
+    let line = |l: &str| {
+        let [state, name, expectation] = l.split('\t').collect::<Vec<_>>()[..] else { panic!("{l}") };
+        assert!(matches!(state, "ok" | "defect"), "{l}");
+        (state.to_string(), name.to_string(), expectation.to_string())
+    };
+    text.lines().filter(|l| !l.starts_with('#')).map(line).collect()
+}
+
+/// What the graph has where it is not what the expectation says.
+fn difference(f: &Found, expectation: &str) -> Option<String> {
+    let (kind, rest) = expectation.split_once(' ').unwrap_or((expectation, ""));
+    if kind == "unknown" {
+        return (f.unknown.join(" ") != rest).then(|| format!("{:?}", f.unknown));
+    }
+    let (sets, by) = match kind {
+        "uses" => (&f.uses, '='),
+        "reach" => (&f.reach, '<'),
+        "flow" => (&f.flow, '>'),
+        "rw" => (&f.rw, '='),
+        _ => panic!("{expectation}"),
+    };
+    let (of, list) = rest.split_once(by).unwrap();
+    let want: BTreeSet<String> = list.split([' ', ',']).filter(|w| !w.is_empty()).map(str::to_string).collect();
+    let mut has = sets.get(of).cloned().unwrap_or_default();
+    if kind == "uses" && !want.iter().any(|w| w.starts_with('i')) {
+        has.retain(|u| !u.starts_with('i'));
+    }
+    if kind == "uses" {
+        // The host variables on the edges of an SQL statement are those which it reads and writes.
+        if let Some(on_edges) = f.hosts.get(of) {
+            let host: BTreeSet<String> = both(&want).into_iter().filter(|w| w.starts_with("r:") || w.starts_with("w:")).collect();
+            if host != *on_edges {
+                return Some(format!("host variables {on_edges:?}"));
+            }
+        }
+    }
+    let same = if kind == "uses" { both(&want) == both(&has) } else { want == has };
+    (!same).then(|| format!("{has:?}"))
+}
+
+/// A line `defect` which holds is as wrong as a line `ok` which does not: the table would not tell what the graph does.
+fn check(folder: &str) -> Vec<String> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cases-of-{folder}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join(folder).join("cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap().map(|f| f.unwrap()) {
+        std::fs::copy(file.path(), root.join("src").join(file.file_name())).unwrap();
+    }
+    let found = found(&graph_of(&root, folder));
+    let _ = std::fs::remove_dir_all(&root);
+    let mut wrong = Vec::new();
+    let of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
+    assert!(!of_folder.is_empty(), "no case in {folder}");
+    for (state, name, expectation) in &of_folder {
+        match found.get(name).map(|f| difference(f, expectation)) {
+            None => wrong.push(format!("{name}: not in the graph")),
+            Some(Some(has)) if state == "ok" => wrong.push(format!("{name} {expectation}: {has}")),
+            Some(None) if state == "defect" => wrong.push(format!("{name} {expectation}: holds, so it is ok")),
+            _ => {}
+        }
+    }
+    wrong
+}
+
+const FOLDERS: [&str; 5] = ["mf", "ibm", "ora", "db2", "gc"];
+
+#[test]
+fn cases_of_the_table() {
+    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder)).collect();
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// Every row of design/cases/dataflow.tsv has a program with lines, or a test of its own, and its state is that of its lines; every
+/// line and every program has a row; a page is named for each.
+#[test]
+fn rows_and_lines_agree() {
+    let table = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/dataflow.tsv")).unwrap();
+    let mut of: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (state, name, _) in lines() {
+        of.entry(name).or_default().push(state);
+    }
+    let mut wrong = Vec::new();
+    let mut rows = BTreeSet::new();
+    for row in table.lines().skip(1) {
+        let [id, _, expected, source, _, _, _, test, state, ..] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
+        let name = id.replace('-', "");
+        if !rows.insert(name.clone()) {
+            wrong.push(format!("{id}: twice"));
+        }
+        if expected.is_empty() || !source.contains(|c: char| c.is_ascii_digit()) || source.contains("chapter") || source.contains(", the ") {
+            wrong.push(format!("{id}: no expectation or no page: {source}"));
+        }
+        if !test.ends_with("cases_of_the_table") {
+            continue;
+        }
+        let programs = FOLDERS.iter().filter(|f| cases().join(f).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).count();
+        let states = of.get(&name).cloned().unwrap_or_default();
+        let is = if states.iter().any(|s| s == "defect") { "defect" } else { "ok" };
+        if programs != 1 || states.is_empty() || is != state {
+            wrong.push(format!("{id}: {state}, {programs} programs, lines {states:?}"));
+        }
+    }
+    wrong.extend(of.keys().filter(|n| !rows.contains(*n)).map(|n| format!("{n}: lines without a row")));
+    for folder in FOLDERS {
+        for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap() {
+            let file = file.unwrap().file_name().into_string().unwrap();
+            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| !of.contains_key(n)) {
+                wrong.push(format!("{folder}/{name}: a program without a line"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The records of a file share their storage (HRLHLHPDFB02), and those of the files with SAME RECORD AREA (HRLHLHPDF20A).
+#[test]
+fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-overlaps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    // F1 and F2 share the record area, F3 and F4 only the area.
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\". SELECT F2 ASSIGN \"F2\". SELECT F3 ASSIGN \"F3\". SELECT F4 ASSIGN \"F4\".\n\
+        I-O-CONTROL. SAME RECORD AREA FOR F2 F1 SAME AREA FOR F3 F4.\nDATA DIVISION.\nFILE SECTION.\n\
+        FD F1.\n01 R1 PIC X.\n01 R1B PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\n01 R3B PIC X.\nFD F4.\n01 R4 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "overlaps");
+    let _ = std::fs::remove_dir_all(&root);
+    let last = |v: &serde_json::Value| v.as_str().unwrap().rsplit('/').next().unwrap().to_string();
+    let found: BTreeSet<String> =
+        graph.iter().filter(|v| v["label"] == "OVERLAPS").map(|v| format!("{}>{}", last(&v["start"]["id"]), last(&v["end"]["id"]))).collect();
+    assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
+}
+
+/// `READS` and `WRITES` go to the file of the program which describes it GLOBAL (HRLHLHPDF40A). OPEN, START, UNLOCK and CLOSE move no
+/// record.
+#[test]
+fn files_of_a_containing_program_hrlhlhpdf40a() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-global-file-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY RK.\nDATA DIVISION.\nFILE SECTION.\nFD F1 GLOBAL.\n01 RA.\n 05 RK PIC X.\n\
+        PROCEDURE DIVISION.\nSTOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nOPEN I-O F1.\nSTART F1.\nREAD F1 NEXT.\nREWRITE RA.\nUNLOCK F1.\nCLOSE F1.\nGOBACK.\n\
+        END PROGRAM INN.\nEND PROGRAM MA.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "global-file");
+    let _ = std::fs::remove_dir_all(&root);
+    let found: BTreeSet<String> = graph
+        .iter()
+        .filter(|v| v["label"] == "READS" || v["label"] == "WRITES")
+        .map(|v| format!("{} {} {}", statement(v["start"]["id"].as_str().unwrap()), v["label"].as_str().unwrap(), v["end"]["id"].as_str().unwrap()))
+        .collect();
+    assert_eq!(found, ["INN.3 READS fd:MA/F1", "INN.4 WRITES fd:MA/F1"].map(String::from).into());
+}
+
+/// SORT and MERGE execute the USE procedures for their files (HRLHLHPDFC04), the USING files as opened INPUT and the GIVING file as opened
+/// OUTPUT: here no OPEN says so. USE names a mode (HRLHLHPDFC0C). Counted are the ways into the procedure, not that from its own end
+/// (it can be executed again).
+#[test]
+fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
+    let from = |mode: &str, statement: &str| {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-use-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let main = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F1 ASSIGN \"F1\". SELECT F2 ASSIGN \"F2\". SELECT F3 ASSIGN \"F3\". SELECT S1 ASSIGN \"S1\".\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\nSD S1.\n01 SR.\n 05 SK PIC X.\nPROCEDURE DIVISION.\n\
+             DECLARATIVES.\nDS SECTION.\nUSE AFTER ERROR PROCEDURE ON {mode}.\nDP.\nDISPLAY 1.\nEND DECLARATIVES.\nMS SECTION.\nM1.\n{statement}.\nSTOP RUN.\n\
+             P1.\nRELEASE SR.\n"
+        );
+        std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+        let graph = graph_of(&root, "use");
+        let _ = std::fs::remove_dir_all(&root);
+        graph.iter().filter(|v| v["label"] == "FLOWS_TO" && v["properties"]["case"] == "declarative" && !v["start"]["id"].as_str().unwrap().contains("/DS/")).count()
+    };
+    let merge = "MERGE S1 ON ASCENDING KEY SK USING F1 F2 GIVING F3";
+    let sort = "SORT S1 ON ASCENDING KEY SK INPUT PROCEDURE P1 GIVING F3";
+    assert_eq!([from("INPUT", merge), from("OUTPUT", merge), from("I-O", merge), from("F2", merge)], [1, 1, 0, 1]);
+    assert_eq!([from("INPUT", sort), from("OUTPUT", sort), from("F3", sort), from("F1", sort)], [0, 1, 1, 0]);
+}
+
+/// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
+/// but no edge, and an argument beyond the parameters has none. ENTRY has parameters of its own (HRLHLHPDF902).
+#[test]
+fn passes_of_arguments_hrlhlhpdf804() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-passes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9.\n01 B PIC 9.\n\
+        01 PGM PIC X(8) VALUE \"SB\".\n01 T.\n 05 TE PIC 9 OCCURS 3.\nPROCEDURE DIVISION.\n\
+        CALL \"SB\" USING BY CONTENT A BY VALUE B.\nCALL \"SB\" USING OMITTED B.\nCALL \"SB\" USING \"LIT\" B.\nCALL \"SB\" USING TE(2).\n\
+        CALL \"SBE\" USING B A.\nCALL PGM USING A.\nCALL \"SB\" USING A BY CONTENT B A.\nCALL \"INN\" USING A.\nSTOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nDATA DIVISION.\nLINKAGE SECTION.\n01 PI1 PIC 9.\nPROCEDURE DIVISION USING PI1.\nGOBACK.\n\
+        END PROGRAM INN.\nEND PROGRAM MA.\n";
+    let sub = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P1 PIC 9.\n01 P2 PIC 9.\n\
+        PROCEDURE DIVISION USING P1 P2.\nGOBACK.\nENTRY \"SBE\" USING P2 P1.\nGOBACK.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    std::fs::write(root.join("src/sb.cbl"), sub).unwrap();
+    let graph = graph_of(&root, "passes");
+    let _ = std::fs::remove_dir_all(&root);
+    let last = |v: &serde_json::Value| v.as_str().unwrap().rsplit(['/', '.']).next().unwrap().to_string();
+    let found: BTreeSet<String> = graph
+        .iter()
+        .filter(|v| v["label"] == "PASSES")
+        .map(|v| {
+            let p = &v["properties"];
+            let back = if p["back"] == true { " back" } else { "" };
+            format!("{} {}>{} {}{back}", statement(p["statement"].as_str().unwrap()), last(&v["start"]["id"]), last(&v["end"]["id"]), p["order"])
+                + &format!(" {}", p["passing"].as_str().unwrap())
+        })
+        .collect();
+    let mut expected: BTreeSet<String> = ["1 A>P1 1 content", "1 B>P2 2 value", "7 B>P2 2 content"].map(String::from).into();
+    for (n, from, to, order) in [(2, "B", "P2", 2), (3, "B", "P2", 2), (4, "TE", "P1", 1), (5, "B", "P2", 1), (5, "A", "P1", 2), (6, "A", "P1", 1), (7, "A", "P1", 1), (8, "A", "PI1", 1)] {
+        expected.insert(format!("{n} {from}>{to} {order} reference"));
+        expected.insert(format!("{n} {to}>{from} {order} back reference"));
+    }
+    assert_eq!(found, expected);
+}

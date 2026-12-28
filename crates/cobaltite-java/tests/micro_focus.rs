@@ -3132,6 +3132,8 @@ fn close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshaf
         // Left open: the end of the run closes it.
         format!("{made} {changed}"),
         format!("{made} {changed} OPEN I-O G PERFORM TELL CLOSE F PERFORM TELL READ G NEXT RECORD DISPLAY RG CLOSE G PERFORM TELL {read}"),
+        // The other order: G changes the file too and is closed first.
+        format!("{made} {changed} OPEN I-O G PERFORM TELL READ G NEXT RECORD MOVE 'aGGGG' TO RG REWRITE RG PERFORM TELL CLOSE G PERFORM TELL CLOSE F PERFORM TELL {read}"),
         // Nothing is changed: nothing stays beside it.
         format!("{made} OPEN I-O F READ F NEXT RECORD CLOSE F PERFORM TELL"),
         // G has no SHARING, so it is closed as one which no other run can have open with it, before and after F, which is opened again between.
@@ -3161,8 +3163,8 @@ fn close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshaf
         if i + 1 == groups.len() {
             assert_eq!(shown.lines().collect::<Vec<_>>()[1..], ["00", "35"], "{shown}");
         }
-        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name()).filter(|n| n.to_string_lossy().contains("records")).collect();
-        assert!(left.is_empty(), "{left:?}\n{}", group[0]);
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name()).collect();
+        assert_eq!(left, ["there"], "{}", group[0]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
@@ -3433,4 +3435,49 @@ fn dialect_ans85_with_coms85_hrcdrhcdirb0() {
         let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
         common::with_rules(rules, || check_groups_by("mf-dialect-ans85-coms85", &[vec![program.clone()]], &[], Dialect::MicroFocus));
     }
+}
+
+/// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in
+/// Java as in the interpreter, with the directives after DIALECT which take back what Java does not have. Without these it is
+/// refused, and so are SIGN"EBCDIC", so that a number with a sign which is not separate is not shown (UDI076), DISPSIGN"SEP" with a sign, and a DISPLAY and ACCEPT with the files of OUTDD and INDD (HRCDRHCDIR4Z, 3O).
+#[test]
+fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
+    let data = "01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -7.\n01 T PIC S9(3) SIGN TRAILING SEPARATE VALUE 7.\n01 B PIC 9(4) COMP VALUE 1234.\n\
+                01 C PIC 9(4) COMP-5 VALUE 1234.\n01 K PIC 9(3) COMP-3 VALUE 45.\n01 V PIC 9(2)V9 COMP-3 VALUE 1.5.\n01 U PIC 9(3) VALUE 8.\n01 W PIC 9(3) COMP VALUE 9.";
+    let show = "DISPLAY L ' ' T. DISPLAY B ' ' C ' ' K ' ' V ' ' U ' ' W. ADD 1 TO B. DISPLAY B. STOP RUN.";
+    let with = |name: &str, set: &str, data: &str, procedure: &str| format!("$SET {set}\n{}", source(name, data, procedure));
+    let of_java = "CHARSET\"ASCII\" NOMAPNAME PERFORM-TYPE\"MF\" TRUNC ARITHMETIC\"VSC2\"";
+    let groups: Vec<Vec<String>> = ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"]
+        .iter()
+        .map(|d| vec![with(&format!("D{d}"), &format!("DIALECT\"{d}\" {of_java} NOOUTDD"), data, show)])
+        .collect();
+    assert_eq!(common::interpreted_by(&groups[5], Dialect::MicroFocus), "-007 007+\n1234 01234 045 015 008 009\n1235\n");
+    check_groups_by("mf-mainframe-dialects", &groups, &[], Dialect::MicroFocus);
+    // DISPSIGN"SEP" without a sign, and before 4.0, where the sign is separate.
+    let unsigned = with("SEPU", &format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), "01 U PIC 9(3) VALUE 8.\n01 W PIC 9(3) COMP-3 VALUE 9.", "DISPLAY U ' ' W. STOP RUN.");
+    check_groups_by("mf-dispsign-sep-unsigned", &[vec![unsigned]], &[], Dialect::MicroFocus);
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:VC-3.0")).clone();
+    let old = with("OLD", &format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), "01 Z PIC S9(3) VALUE -12.\n01 B PIC S9(4) COMP VALUE -1234.", "DISPLAY Z ' ' B. STOP RUN.");
+    common::with_rules(rules, || check_groups_by("mf-mainframe-dialect-3-0", &[vec![old]], &[], Dialect::MicroFocus));
+    let refused = |set: &str, procedure: &str, why: &str| {
+        let errors = translated_together(&[with("T", set, "01 Z PIC S9(3) VALUE -12.\n01 K PIC S9(3) COMP-3 VALUE -12.\n01 B PIC S9(4) COMP VALUE -1.\n01 N PIC S9(4) COMP-5 VALUE -1.", procedure)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
+    };
+    for why in ["CHARSET\"EBCDIC\"", "MAPNAME", "PERFORM-TYPE other than \"MF\""] {
+        refused("DIALECT\"ENTCOBOL\"", "DISPLAY Z UPON CONSOLE. STOP RUN.", why);
+    }
+    for dialect in ["ENTCOBOL", "OS390"] {
+        let set = format!("DIALECT\"{dialect}\" {of_java} NOOUTDD").replace(" ARITHMETIC\"VSC2\"", "");
+        refused(&set, "ADD 1 TO K. STOP RUN.", "run.arithmetic = \"limited-31\"; with ARITHMETIC\"VSC2\" it is translated");
+        let set = format!("DIALECT\"{dialect}\" {of_java} NOOUTDD").replace(" TRUNC", "");
+        refused(&set, "MOVE 1 TO B. STOP RUN.", "B by the rule run.binary = \"bytes\"; with TRUNC it is translated");
+    }
+    refused(&format!("DIALECT\"ENTCOBOL\" DISPSIGN\"SEP\" {of_java} NOOUTDD"), "DISPLAY K. STOP RUN.", "display-numbers = \"micro-focus-sep\"");
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java} SIGN\"EBCDIC\" NOOUTDD"), "DISPLAY Z. STOP RUN.", "signs in digits other than those of SIGN\"ASCII\"");
+    for item in ["Z", "K", "B", "N"] {
+        let why = format!("not supported: DISPLAY of {item} with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"");
+        refused(&format!("DIALECT\"ENTCOBOL\" {of_java} NOOUTDD"), &format!("DISPLAY {item}. STOP RUN."), &why);
+    }
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "DISPLAY 'X'. STOP RUN.", "not supported: DISPLAY without UPON with OUTDD");
+    refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "ACCEPT Z. STOP RUN.", "not supported: ACCEPT without FROM with INDD");
 }

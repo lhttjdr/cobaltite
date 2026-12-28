@@ -33,6 +33,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
+- A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
 - "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
 - A conversion rule (INTO, FROM): fixed and VARYING records, the directive that turns it off, RETURN and RELEASE, each from its own page.
 - A reader without a clause is not counted among the users of a file: what does the last CLOSE of another run do beside it? A description that changes its kind (INPUT, then I-O), and several record lengths in one run.
@@ -48,6 +50,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
+- Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
 - Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.
 - Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.
 - What the database writes into an item (FETCH, RETURNING, OUT) is not a MOVE: NULL, JUSTIFIED, STRING, floating point, extra decimals; and rows before a failed row of a host table are kept.
@@ -60,6 +64,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up
 - A syntax marked for one dialect only (%only) is also tried in strict mode of every other dialect that takes it; cobc measured, not assumed
 - A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
 - A directive sets again what a user's rule file has set: does every directive do that, or only the one which means the rule?
@@ -71,6 +76,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
 - A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
 - A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
 - A list of files that may be removed (journal, manifest): only names this run can write, exactly; a file of the user under such a name after an unfinished run; an edited list.

@@ -18,6 +18,7 @@ mod jdbc;
 mod native;
 mod oracle_home;
 mod parallel;
+mod statements;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -8539,4 +8540,73 @@ fn is_distinct_from_is_refused_by_the_database_t0646() {
         }
     }
     db.disconnect().unwrap();
+}
+
+/// The rows of `design/cases/procobol-statements.tsv` which run at the database: each program displays `<id>.out`, which is from
+/// the manual, by `run`, compiled and in Java, and so does `<id>-after.cbl` after it. A row whose state is `defect` fails when it
+/// holds in all three, one of a way which is `no` when that way does not refuse it as not supported, and one which is `unsettled` when they do not do the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn statements_of_pro_cobol() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-statements-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let native = native::options().unwrap_or_else(|why| panic!("{why}"));
+    let database = with_database(&work, "statements", false);
+    let cases: Vec<statements::Case> = statements::cases().into_iter().filter(|c| statements::file(&c.id, "why").is_none()).collect();
+    let wrong = parallel::each(&cases, || (), |(), case| {
+        let options = statements::options(&case.id);
+        let one = |name: &str, way: usize| -> String {
+            let source = Path::new(statements::PROGRAMS).join(format!("{name}.cbl"));
+            let done = match way {
+                0 => Ok(cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle", "--input"]).arg(&database).args(&options).arg(&source).current_dir(&work).output().unwrap()),
+                1 => {
+                    let program = work.join(name);
+                    let compiled = cobaltite().arg("compile").args(native).args(["--dialect", "ibm", "--sql", "oracle"]).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
+                    match compiled.status.success() {
+                        true => Ok(Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap()),
+                        false => Err(shown(&compiled)),
+                    }
+                }
+                _ => java_one_with(name, &source, &options, &database, &work, None, &[ojdbc()]),
+            };
+            done.map(|o| shown(&o)).unwrap_or_else(|why| why)
+        };
+        let after = format!("{}-after", case.id);
+        let has_after = statements::file(&after, "cbl").is_some();
+        let expected = |name: &str| format!("exit Some(0)\n--- out\n{}--- errors\n", statements::file(name, "out").unwrap());
+        let mut failed = Vec::new();
+        let mut did = Vec::new();
+        let mut holds = true;
+        for (way, how) in ["run", "compiled", "java"].into_iter().enumerate() {
+            let mut result = one(&case.id, way);
+            let mut wanted = expected(&case.id);
+            if has_after {
+                result += &one(&after, way);
+                wanted += &expected(&after);
+            }
+            // A warning which `run` gives has `<id>.err`.
+            let warned = way == 0 && statements::file(&case.id, "err").is_some_and(|w| result.starts_with(wanted.as_str()) && result.contains(w.trim()));
+            holds &= result == wanted || warned;
+            let right = match case.ways[way] {
+                true => result == wanted || warned,
+                // Refused where it runs, with `<id>.err`, after what `<id>.out` has; of a defect that is what it should do.
+                false => result.contains(statements::file(&case.id, "err").unwrap().trim()) && (case.state == "defect" || result.starts_with(&wanted.replace("exit Some(0)", "exit Some(3)"))),
+            };
+            if !right {
+                failed.push(format!("{} {how}:\n{result}", case.id));
+            }
+            did.push(result);
+        }
+        match case.state.as_str() {
+            "defect" if holds => Some(format!("{} is a defect no more: set its state to ok", case.id)),
+            "defect" => None,
+            "unsettled" if did.iter().any(|d| *d != did[0]) => Some(failed.join("\n")),
+            "unsettled" => None,
+            _ if failed.is_empty() => None,
+            _ => Some(failed.join("\n")),
+        }
+    });
+    let wrong: Vec<String> = wrong.into_iter().flatten().collect();
+    assert!(wrong.is_empty(), "{} of {} rows:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
 }
