@@ -6,8 +6,8 @@ priority: high
 size: L
 estimate_h: 3.5
 actual_min: 274
-progress: 90
-state: blocked
+progress: 100
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0599-rm-syntax
 branch: t0599-rm-syntax
 depends: T0594

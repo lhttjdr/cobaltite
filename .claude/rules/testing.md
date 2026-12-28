@@ -11,6 +11,10 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - No one-off checks by eye: write them as specs or cases that run with `cargo test`.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages`; `cited_pages_are_tested` fails if no test names the page.
 
+## Detailed design
+
+- `design/` holds the detailed design (詳細設計): a page and a case table for each area, format in `design/README.md`. A change of behaviour changes them in the same commit; each row of a table names its test.
+
 ## Which tests to run
 
 - While working: only the tests related to the change (`-p <crate> --test <file> <name>`, `COBALTITE_NIST=<programs>`). The full suite runs once per merge batch. Say plainly what has not been fully tested.
@@ -32,4 +36,5 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 
 ## Before reporting
 
+- Run `tools/dev/precheck.sh [<base>]` on the committed branch and correct what it finds. It checks the diff only by its words: a refusal whose words some test has may still have no test at its place, and a rule changed in Rust and not in Java is not found.
 - Self-check the diff as the reviewer will: every refusal added or moved has a test at its place; nothing runs or prints before a refusal; every claim in the docs has a test; zh and ja changed with en. Most review returns of 2026-12-24 were refusals tested only through the registry.

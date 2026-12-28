@@ -1,0 +1,148 @@
+"""python3 tools/dev/precheck_test.py: the checks of precheck.py, each with what it finds and what it leaves alone."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+sys.dont_write_bytecode = True
+import precheck as p  # noqa: E402
+
+
+class Docs(unittest.TestCase):
+    def text(self, path, old, new):
+        return p.docs_text(path, old, new, {n for n, line in enumerate(new.splitlines(), 1) if line not in old.splitlines()})
+
+    def test_ledger_ids_and_dates(self):
+        found = self.text("docs/x.md", "Old (T0001).\n", "Old (T0001), more.\nNew (T0002), since 2026-12-28.\n")
+        self.assertEqual([f.split(" (")[0] for f in found],
+                         ["docs/x.md:2: id of a ledger task in the docs: T0002", "docs/x.md:2: date in the docs: 2026-12-28"])
+        # A record of a search has its date.
+        self.assertEqual(self.text("docs/evidence/README.md", "", "Searched 2026-12-28.\n"), [])
+
+    def test_spacing(self):
+        self.assertEqual(len(self.text("docs/ja/x.md", "", "画面はCOBOL です。\n")), 1)
+        self.assertEqual(len(self.text("docs/ja/x.md", "", "`two_runs.rs` 、実行\n")), 1)
+        right = "| `x`（UNIX） | 画面の `READ` は 9/068 です。 |\n- 「開く」・`x`・終わり\n[読む](a読b.md)\n```\n画面COBOL\n```\n"
+        self.assertEqual(self.text("docs/ja/x.md", "", right), [])
+        self.assertEqual(self.text("docs/x.md", "", "The word 画面x.\n"), [])
+
+    def test_languages(self):
+        class Change:
+            files = {f: f for f in ("docs/a.md", "docs/zh/a.md", "docs/zh/b.md", "docs/zh/c.md", "docs/ja/c.md", "docs/d.tsv",
+                                    "docs/e.md", "docs/zh/e.md", "docs/ja/e.md")}
+        # b is a correction of one translation.
+        self.assertEqual([f.split(":")[0] for f in p.languages(Change)], ["docs/ja/a.md", "docs/c.md"])
+
+    def test_evidence_is_english_only(self):
+        class English:
+            files = {"docs/evidence/sql.md": "docs/evidence/sql.md"}
+
+        class Translated:
+            files = {f: f for f in ("docs/evidence/sql.md", "docs/zh/evidence/sql.md")}
+        self.assertEqual(p.languages(English), [])
+        self.assertEqual([f.split(":")[0] for f in p.languages(Translated)], ["docs/zh/evidence/sql.md"])
+
+
+class Inventory(unittest.TestCase):
+    rows = p.inventory_rows("code\tclass\nUFI001\tunknown\tnone\tregistered\ta.rs:2\tx\nUFI002\tundefined\tnone\tregistered\ta.rs:1\tx\n")
+
+    def test_totals(self):
+        def page(n, unknown):
+            return f"[unspecified-inventory.tsv](unspecified-inventory.tsv) has {n} rows: x\n\n- Classes: 1 `undefined`, {unknown} `unknown`.\n"
+        self.assertEqual(p.totals(self.rows, "p", page(2, 1)), [])
+        self.assertEqual(len(p.totals(self.rows, "p", page(1, 1))), 1)
+        self.assertEqual(len(p.totals(self.rows, "p", page(2, 11))), 1)
+        zh = "[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 3 行：x\n- 分类：1 个 `undefined`，1 个 `unknown`。\n"
+        ja = "[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 2 行です\n- 分類：`undefined` 1、`unknown` 2。\n"
+        self.assertEqual(len(p.totals(self.rows, "zh", zh)), 1)
+        self.assertEqual(len(p.totals(self.rows, "ja", ja)), 1)
+
+    def test_sites_of_new_rows(self):
+        file = 'fn f() {\n    decide("UFI001");\n    decide("UFI002");\n}\n'
+        self.assertEqual(p.sites([], self.rows, lambda _: file), [f"{p.INVENTORY}:3: UFI002 is at a.rs:3, not :1"])
+        self.assertEqual(p.sites(self.rows, self.rows, lambda _: file), [])
+
+
+class Refusals(unittest.TestCase):
+    def test_strings_of_rust(self):
+        source = "// \"no\"\nlet a = 'x'; let q = '\"';\nf(\"one \\\n    two \\\"q\\\"\", r#\"raw \"r\"\"#); /* \"no\" */ fn g<'a>(x: &'a str) {}\n"
+        self.assertEqual(p.strings(source), [(3, 4, 'one two "q"'), (4, 4, 'raw "r"')])
+
+    def test_words_no_test_has(self):
+        cut = "not supported: OPEN of the file {name}: the changes in {} cannot be cut: {e}"
+        locked = "not supported: OPEN of the file {name}: another run has locked it"
+        new = [("a.rs:1", cut), ("a.rs:2", locked)]
+        tests = ['assert!(e.contains("another run has locked it"));', 'contains("not supported: OPEN of the file F")']
+        others = [f"not supported: OPEN of the file {{name}}: reason {n} of the disk" for n in range(3)]
+        self.assertEqual(p.untested(new, [cut, locked, *others], tests), [("a.rs:1", cut)])
+
+    def test_words_around_what_a_message_fills_in(self):
+        screen = "not supported: {statement} with {}, whose area is there only while {} is open, which is not followed; {tail}"
+        into = "not supported: UNSTRING into {}, whose area is there only while {} is open, which fills only part of it"
+        others = [f"{n} with {{}}, whose area is there only while {{}} is open, which is not followed" for n in "abc"]
+        # The end is left out by the test, and what is only of this message is there.
+        tests = ['contains("not supported: a statement for the screen with FA, whose area is there only while F is open")']
+        self.assertEqual(p.untested([("a", screen)], [screen, *others], tests), [])
+        self.assertEqual(p.untested([("a", into)], [into, *others], ['contains("UNSTRING into FA, whose")']), [])
+        self.assertEqual(len(p.untested([("a", into)], [into, *others], tests)), 1)
+
+    def test_of_a_repository(self):
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                def commit(files):
+                    for path, text in files.items():
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path, "w", encoding="utf-8") as f:
+                            f.write(text)
+                    subprocess.run(["git", "add", "-A"], check=True)
+                    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"], check=True)
+
+                subprocess.run(["git", "init", "-q", "-b", "main"], check=True)
+                commit({"crates/c/Cargo.toml": "", "crates/c/src/lib.rs": 'fn a() { f("an old refusal which is not supported") }\n'})
+                commit({"crates/c/src/lib.rs": 'fn a() { f("an old refusal which is not supported") }\n'
+                                               'fn b() { f("READ of a tape is not supported"); decide("UFI001") }\n'
+                                               'fn c() { f("WRITE to a drum is not supported"); f("internal error: this cannot happen here") }\n',
+                        "crates/c/tests/t.rs": '#[test]\nfn t() { assert!(run("READ of a tape is not supported")) }\n',
+                        "crates/c/tests/more/x.rs": ""})
+                change = p.Change("HEAD^")
+                self.assertEqual(p.refusals(change), [
+                    "crates/c/src/lib.rs:2: UFI001 is named by no test",
+                    "crates/c/src/lib.rs:3: no test has the words of this refusal: WRITE to a drum is not supported"])
+                tracked = set(p.git("ls-files").splitlines())
+                self.assertEqual([(c, sorted(o)) for c, o in p.crates(change, tracked)], [("c", ["--lib", "--test t"])])
+            finally:
+                os.chdir(before)
+
+
+class Clippy(unittest.TestCase):
+    source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
+              "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")
+
+    def message(self, instead, line=6, code=p.WILDCARD):
+        span = {"is_primary": True, "file_name": "a.rs", "line_start": line, "line_end": line, "suggested_replacement": instead}
+        return json.dumps({"reason": "compiler-message", "message": {
+            "message": "wildcard", "code": {"code": code}, "spans": [span], "children": [{"spans": [span]}]}})
+
+    def found(self, message, added, source=None):
+        return p.clippy(["not json", message], {"a.rs": added}, lambda _: source or self.source)
+
+    def test_wildcard_where_the_match_is_touched(self):
+        gone = self.message("Operation::F { .. } | Operation::G(_) | Operation::H")
+        self.assertEqual(self.found(gone, {4}), [f"a.rs:6: `_` in a match which names 5 variants of Operation hides: F, G, H ({p.WILDCARD})"])
+        self.assertEqual(self.found(gone, {1, 8}), [])
+        # Another enum, and a match which picks one variant out.
+        self.assertEqual(self.found(self.message("Kind::F"), {4}), [])
+        self.assertEqual(self.found(gone, {4}, self.source.replace("Operation::A | Operation::B |", "")), [])
+
+    def test_other_lints_only_on_added_lines(self):
+        other = self.message("", 3, "clippy::eq_op")
+        self.assertEqual(len(self.found(other, {3})), 1)
+        self.assertEqual(self.found(other, {4}), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
