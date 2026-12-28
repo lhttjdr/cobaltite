@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0939-compiled-sqlca
 branch: t0939-compiled-sqlca
 depends: [T0909, T0911]
 claims: []
-progress: 0
+progress: 45
 ---
 
 ## Brief
@@ -41,9 +41,10 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 - C17 Flags of SQLWARN in doubt one by one (USQ115) | T0911; same marks, at the merge
 
 ## Time
-- 2026-12-29 07:29 → (open) docs-writer
+- 2026-12-29 07:29 → 2026-12-29 07:35 docs-writer: 6 min (interrupted by the return of T0909)
 
 ## Log
+- 2026-12-29 07:41 docs-writer: half written, NOT compiled, NOT committed; the worktree has it, copy: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939-wip.patch. There: rules (`cobaltite_ir::unknown`), runtime, interpreter, Java, sql.rs, native and LLVM for the SQLCA, ORACA, STRING, UNSTRING, INSPECT and functions. Missing: Java `sqlcaNotKnown` (still `marksUnknown`), the text of `copied` in sqlca.rs of cobaltite-semantics, comments, all tests, docs (en, zh, ja), design pages and rows.
 
 ## Result
 

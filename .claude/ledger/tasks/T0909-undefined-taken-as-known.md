@@ -2,7 +2,7 @@
 id: T0909
 title: Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file
 short: 手册说未定义却给了值
-state: running
+state: blocked
 commits: [d01eac4a6, 7bbbf22be, 685eb6b99, d876ccd1f, c50e306e1, 99ca27a8b]
 worktree: ../koopa-rs-t0909-undefined
 branch: t0909-undefined
@@ -12,9 +12,9 @@ depends: [T0873, T0670]
 claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL, crates/cobaltite-native, crates/cobaltite-llvm, unknown.rs and undefined.rs and hostfd.rs of crates/cobaltite-ir, crates/cobaltite-runtime/src/undefined.rs, crates/cobaltite-rules/unspecified/files.toml: UFI041]
 size: M
 estimate_h: 4
-actual_min: 271
+actual_min: 277
 progress: 100
-updated: 2026-12-29 07:29
+updated: 2026-12-29 07:41
 ---
 
 ## Brief
@@ -75,8 +75,17 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 
 - 2026-12-29 03:31 → 2026-12-29 05:25 docs-writer: 114 min
 - 2026-12-29 05:58 → 2026-12-29 07:29 docs-writer: 91 min
+- 2026-12-29 07:35 → 2026-12-29 07:41 docs-writer: 6 min (no machine)
 
 ## Log
+- 2026-12-29 07:41 docs-writer: Review 2, points 1 to 5 and the minor ones written in the worktree on 99ca27a8b, NOT compiled, NOT tested, NOT committed; patch: /tmp/claude-1000/s/124976812947/scratchpad/t0909/t0909-review2.patch.
+  - 1: `after_into` goes by a mark which only SELECT INTO and EXECUTE IMMEDIATE INTO without a row set (`no_row`), not by SQL%ROWCOUNT. Three cases in `variables_of_into_undefined_7_2`, PLS-112.
+  - 2: `is_block` looks at what is executed (run, Java). Case in `rows_processed_after_a_failure_are_undefined_8_9_usq118`, and with a database.
+  - 3: CREATE TABLE ... AS SELECT: Oracle test by run and Java. "The database, which did not tell" is gone: the one place found is a FETCH of host tables of a closed cursor with USQ077 accepted, no table operation, so USQ118. Both in `rows_processed_which_the_database_does_not_tell_8_9_usq118`.
+  - 4: row and tested example in sql.md (en, zh, ja), `the_example_of_sqlerrd3_after_a_definition_statement_8_9`. 5: UKC-053 is `unsettled`.
+  - `rows` of an answer with an error count (`rows_of_an_answer_before_its_error_7_6_8_9`, PCR-090). README: only EXECUTE IMMEDIATE, corrected in 8.1.5; the static form is our conclusion.
+  - ROWID of CURRENT OF: taken off before an error (`rows_before_an_error_with_current_of_5_12_7_6`). A successful FETCH of two rows or more is broken in Rust and Java by reading: PCR-094, `defect`, needs a task.
+  - To run: plsql `sessions`; interp and java `sql`; cli `guide_sqlerrd`, `compile`; rules; precheck; the whole Oracle suite.
 - 2026-12-29 07:28 docs-writer: precheck of 99ca27a8b against 3f53c385f ok, all steps. Oracle: only `rows_of_host_tables_before_an_error_7_6`, 1/1, run at d876ccd1f and again at c50e306e1. Folder on i-02ce7c4a7bf3fb690 removed.
 - 2026-12-29 07:16 docs-writer: first precheck of c50e306e1 failed: clippy (`_` over Operation in statements.rs of cobaltite-java) and one compile test which expected ORA-01405 to end at the statement. Both corrected in 99ca27a8b.
 - 2026-12-29 05:25 docs-writer: precheck.sh of 685eb6b99 on i-0cd464944c086fd77 ok. Folders on both machines removed.
@@ -103,6 +112,8 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
   - Left: `Unspecified.java` (COBALTITE_WRITE_UNSPECIFIED=1), compile, tests, Oracle, commit, precheck.
 
 ## Result
+
+- Another result than on main, which goes on: FETCH and SELECT INTO of host tables put the rows before an error into the tables and SQLERRD(3); ORA-01405 no longer stops at the statement but at the look; SQLERRD(3) is 0 after definition statements, LOCK TABLE and SET TRANSACTION.
 
 - After review 1: SELECT INTO without a row leaves its variable (Example 12-3), no point; FETCH and SELECT INTO of host tables give the rows before an error; ORA-01405 (USQ032) ends at the look; MOVE of SQLERRD(3) carries the mark; CREATE TABLE ... AS SELECT is no longer USQ119: `row-count` of the answer gives the rows, with a database not known, and no level accepts it.
 - SQLERRD(3): USQ118 (after an error), USQ119 (CALL, CREATE MATERIALIZED VIEW ... AS SELECT, EXPLAIN PLAN); run, compiled and Java end where the program looks at it. Definition statements have 0, not the value before.

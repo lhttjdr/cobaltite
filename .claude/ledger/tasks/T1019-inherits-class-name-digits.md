@@ -55,8 +55,8 @@ Graph (design/cases/dataflow.tsv):
 ## Log
 
 - Facts with the binary of main of 00:53, before the code: N1 to N6 give the wrong "is in the same source" in `check`, and `run` refuses them ("WITH DATA of DFL with DFL"), so valid programs are refused. Names without digits run (Par/Chi, Data-Par, P-INHERITS). The statements of GETTER are not in the graph.
-
-- Rows and tests written before the code. Rows added to the table above while looking for other places: DFL-520 to 525. DFL-523 is a fault of the T0981 code found on reading it.
+- Written before the code: DFL-514 to 522 and the tests of N1 to N13, of EIBCALEN2 and of the class in the message of INVOKED. Written after it: DFL-523 (subscripts after `::`, a fault of the T0981 code found on reading it), 524 and 525 (`defect`), and the test of the example in docs/using. DFL-520 to 525 are not in the table above, only in design/cases/dataflow.tsv.
+- DFL-518: the id of the method was corrected to `DFL518/CLASS-OBJECT/SHOW()` after a look at the output of the old binary; the expectation is the same.
 - Old binary: `SAV3 INHERITS FROM ACC2 WITH DATA` with ACC1 first in CLASS-CONTROL displays 1 (data of ACC1) in `run` and in the compiled program, without a message; with letters in place of the digits it displays 2. JSON_TABLE with the column COL1 gives `READS` of TAB1.COL1, with COLA none.
 - New code: only the syntax was checked (rustfmt). Not compiled, no test run.
 
