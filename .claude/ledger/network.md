@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:28）
+# AOV 和 AOE（2026-12-29 02:29）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Java 文件读写错误结果（4 h） → MF 文件声明部分与写入（5 h） → MF 被拒绝的文件写法（7 h），共 **16 h**。
-- 未完成 89 个，剩余估计 162.9 h；有先后关系的 56 个，独立的 33 个。
+- 未完成 91 个，剩余估计 169.2 h；有先后关系的 59 个，独立的 32 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -37,6 +37,8 @@
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0.2 h | 2.2 h | 2 h | 4 h | 1.9 h | T0859, T0670 |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 5 h | 5 h | 5 h |  |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 5 h | 5 h | 5 h | T0658 |
+| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 3 h | 4 h | 7 h | 9 h | 12 h | 5 h | T0888, T0878 |
+| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 7 h | 11 h | 12 h | 16 h | 5 h | T0923, T0878 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 7 h | 7 h | 7 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 5 h | 0 h | 5 h | 7 h | 12 h | 7 h | T0891 |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 5 h | 9 h | 12 h | 16 h | 7 h | T0915 |
@@ -45,6 +47,7 @@
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 9 h | 11 h | 9 h |  |
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 9 h | 9 h | 9 h |  |
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 4 h | 0 h | 4 h | 9 h | 13 h | 9 h | T0869 |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 审查或修改 | 0 h | 0 h | 0 h | 9 h | 9 h | 9 h |  |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 4 h | 7 h | 13 h | 16 h | 9 h | T0885 |
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 审查或修改 | 0 h | 0 h | 0 h | 10 h | 10 h | 10 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 10 h | 12 h | 10 h | T0659 |
@@ -99,7 +102,6 @@
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 15.1 h | 16 h | 15.1 h |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 15.2 h | 16 h | 15.2 h |  |
 | [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.2 h | 16 h | 15.2 h |  |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.3 h | 16 h | 15.3 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 15.4 h | 16 h | 15.4 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 15.5 h | 16 h | 15.5 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 15.5 h | 16 h | 15.5 h |  |

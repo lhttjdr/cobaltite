@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace
@@ -11,8 +11,8 @@ depends: []
 claims: [a recorder of reads and writes in cobaltite-interp, a new test file of cobaltite-cli]
 size: L
 estimate_h: 5
-actual_min: 0
-progress: 85
+actual_min: 64
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -27,7 +27,7 @@ The audit T0871 found 25 defects of the graph, most of them edges missing withou
 T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
 ## Time
-- 2026-12-29 01:24 → (open) runtime-engineer
+- 2026-12-29 01:24 → 02:28 runtime-engineer (64 min)
 
 ## Design
 
@@ -76,9 +76,17 @@ Low, or not settled
 
 - 2026-12-29 02:10 runtime-engineer: known.tsv (33 causes) and the assertions; NIST full, three dialects: no finding which it does not cover
 
+- 2026-12-29 02:28 runtime-engineer: commit d4259173c, precheck ok; folders on the machine deleted
+
 ## Notes for others
 
 - T0878 to T0881: with each correction take the line of its cause out of `apps/cobaltite-cli/tests/flow/known.tsv` (the test says which) and out of the table in `design/flow-trace.md`.
 - T0670/T0675 also change cobaltite-interp files.rs; here `read`, `record_bytes`, `area`, `rewrite`, `delete`, `start_reading` have a line or two more.
 
 ## Result
+
+- Commit d4259173c in t0888-flow-trace: recorder (cobaltite-interp memory.rs), `COBALTITE_FLOW_TRACE` in cobaltite-cli, comparison in tests/flow, tests flow_trace.rs, recording.rs and nist.rs, design/flow-trace.md.
+- Compared: 406 programs (11433 uses, 5177 reaches; 1 more is refused by `run`); NIST full 1195 runs in three dialects (291563 uses, 197725 reaches; 27 told by `unknown`).
+- Every difference is covered by a line of known.tsv (51 lines, 33 causes): 13 new entries under Defects, the others from T0871. Lines with `*` for programs also hide a new defect of the same shape.
+- Tests on i-07ff7ea71a070f35c: cobaltite-interp and cobaltite-ir whole, cobaltite-cli compile, flow_trace, nist (golden full); `cargo check --workspace --tests` without warnings; precheck of d4259173c ok (commit, text, check, clippy, rules, tests: 31, 16, 5, 4 passed, 0 failed). The rest of the workspace was not run.
+- Cost without the recorder: 4.44 s against 4.41 s of user time (about 1 %) in a loop of 5 million rounds.
