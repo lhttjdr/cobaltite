@@ -2,7 +2,7 @@
 id: T1037
 title: Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct
 short: Windows 上另外 5 个测试失败
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -32,7 +32,7 @@ GitHub run 52384149347 (Windows, batch 292), saved in ~/.cobaltite/logs/win-292.
 
 | Test | Wrong | Why |
 | --- | --- | --- |
-| index_leaves_other_files | product, on every system | names were compared as text: `out\\calls.csv` and `out/calls.csv`, on Linux also `./out/calls.csv`. The table was written over the index. Now by place (`targets::place`) |
+| index_leaves_other_files | product, on every system | names were compared as text: `out\calls.csv` and `out/calls.csv`, on Linux also `./out/calls.csv`. The table was written over the index. Now by place (`targets::place`) |
 | call_cases (7) | product and test | `run` cut the return code to 8 bits on Windows, Java and compiled programs did not. `run` and `exit` of --json give the whole number there now; the cases have `windows <n>` |
 | copydir_before_copypath, copydir_for_sql_include | test | the messages have the separator of the system |
 | the_graph_has_what_the_runs_show | test | UFI015 is refused on UNIX alone, as the program says; on Windows the file is written |

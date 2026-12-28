@@ -74,6 +74,7 @@ A batch does not wait for one late task: it moves to the next.
 | 28 | T0695 (patches/batch294/t0695.patch on 3c50d95ab) | a6e28e92842e92fe5 | options_dump regenerated first; indexed_cases, check, runtime, java, precheck; commands in the task file |
 | 29 | T0911 (patch in patches/batch294/t0911/ on 369fc56a9, being written) | a2dcfee5e01b87042 | after row 26 (T0909); Oracle: new tests and the OCI measurements after COMMIT and ROLLBACK; precheck |
 | 30 | T0934 (patches/t0934/review1.patch on T0933's review2.patch) | a47fa1f6f4d8f93d9 | right after row 25, Oracle: statements_of_pro_cobol, samples_of_the_guide, tests without a database, precheck |
+| 31 | T1037 Windows failures (patches/batch294/t1037.patch on 6392beb6e) | a5d142a75b40892d7 | written_files, json, call_cases, copybooks, flow_trace, micro_focus_conventions, design_cases, manual_pages, docs_contents, precheck |
 
 Delete a row when its task is committed.
 

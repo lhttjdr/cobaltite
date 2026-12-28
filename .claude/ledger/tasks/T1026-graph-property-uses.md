@@ -55,6 +55,8 @@ Affected: no program runs otherwise. Remarks of `check` and `lint` change for Mi
 
 ## Notes for others
 
+- Answers to Review 1 (points 1 to 6): ~/.cobaltite/patches/batch294/t1032/review-fixes.patch, on top of T1032; see its Result.
+
 - Parser, valid by GUID-DC9A6B61 as far as I read it: a SETTER after a GETTER with its own PROCEDURE DIVISION is taken for a paragraph name, "Incomplete parse".
 - Parser: `ACCEPT T(1)::E(2) FROM DATE`, `INSPECT K TALLYING T(1)::E(2) FOR ...`, `MULTIPLY K BY T(1)::E(2)`, `DIVIDE K INTO T(1)::E(2) GIVING ...` and `READ F INTO T(1)::E(2)` do not parse ("Incomplete parse"); with `E(1 2)` they are ordinary. Not looked up in the manual.
 - `check` says "N OF DFL540 is not defined" for `DFL540::N`, an item STATIC of the class, and it has no USES (row DFL-540, `defect`). `SET TYPE C::N TO 5`: "TYPE is not defined" and "N OF C is not defined".
