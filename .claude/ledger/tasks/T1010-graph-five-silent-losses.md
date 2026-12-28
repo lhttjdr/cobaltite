@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1010-graph-losses
+branch: t1010-graph-losses
 depends: [T0879]
 claims: [crates/cobaltite-graph/src/{address,again,shared,data}.rs, crates/cobaltite-semantics/src/embedded.rs]
 progress: 0
@@ -22,6 +22,8 @@ Findings 1 to 6 of the second review of T0879 (tasks/T0879, last review section)
 ## Log
 
 ## Time
+
+- 2026-12-29 07:12 → (open) runtime-engineer
 
 ## Result
 

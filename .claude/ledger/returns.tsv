@@ -114,3 +114,5 @@ batch	task	first review	cause of each return
 293	T0709	pass	second review; a longer line is cut only where a page says so (OC 4.1), refused before it
 294	T0993	return	case table before the code: 14 findings, about 60 rows missing
 293	T0879	pass	second review: the nine points done; five older losses found go to T1010
+293	T0883	return	USE GLOBAL declaratives and recursive programs not followed; CALL by item refused for a program never called; new refusals without test or guide
+294	T0884	return	subscript of a group cut by OCCURS DEPENDING ON taken after the CALL; address of a LINKAGE item fixed before the CALL without a page, programs that ran now stop

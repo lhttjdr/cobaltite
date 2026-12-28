@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: review
+state: running
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -13,7 +13,7 @@ size: L
 estimate_h: 4
 actual_min: 210
 progress: 95
-updated: 2026-12-29 07:08
+updated: 2026-12-29 07:14
 started: 2026-12-29 02:33
 ---
 
@@ -36,6 +36,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 03:54 → 05:30 java-engineer (96 min, waiting for the pool included)
 - 2026-12-29 05:37 → 05:41 java-engineer (4 min, return of the review; code written, not built)
 - 2026-12-29 05:42 → 07:08 java-engineer (86 min, tests of the return, waiting for the machine included)
+- 2026-12-29 07:14 → (open) java-engineer (second return)
 
 ## Log
 
@@ -111,3 +112,65 @@ Time: 120 min so far, pool waits included; progress 90%.
 Open: CALLS-161 stays `defect` until T0884 is merged. That merge has one conflict in calls.rs; how to resolve it is in the Result of the task file. `external_files_shared_in_two_ways` failed once in an earlier run and passed in the last one; its symptom fits the lock race of T0875, which this branch does not contain.
 Needs: a machine for T0883, for precheck with base 9fbf66312 and commits 4 to 6 alone. I did not take i-08c0835d41f384824, the only one up at 05:30, as it is not assigned to me. Then the last commit of T0884.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0883-java-arguments-by-reference.md
+
+## Review 2 (RETURN)
+
+**T0883 second review: RETURN** (tip 1a1e5556a, read against e39e24387)
+
+I did not build the branch. "Run" below means `run` and Java of the older main binary (built 12-29 00:53). The branch was then checked by reading. Programs are in /tmp/claude-1000/s/124976812947/scratchpad/r883/.
+
+**First review:** all six points are in the code, each with a test: `tells_register`, RETURN-CODE twice, INVOKE in `reached`, guide, CALLS-437 compiled, constants. Three gaps in how they were done are findings 2, 3 and 6.
+
+**Must fix**
+
+1. **`USE GLOBAL` declaratives are not followed: silent wrong value.** `crates/cobaltite-java/src/sharing.rs:316-335` (`executed`).
+   - Input (`decl.cbl`): MAIN has `USE GLOBAL AFTER ERROR ON F` and does `CALL "INNER" USING X`. INNER moves 5 to its parameter, then its OPEN of F fails. The declarative of MAIN displays X and adds 10.
+   - `run` shows `in D 0005 / inner 0015 / after 0015`. Java shows `0001 / 0005 / 0005`, for MF, IBM and GC.
+   - On the branch, `executed` and `reached` hold only CALL and INVOKE targets. The declarative's blocks, and whatever it calls, are missing. The same gap applies to `can_move` and `tells_register`.
+   - Status: Java result by a run on main; still so on the branch by reading.
+
+2. **RETURN-CODE given to a contained recursive program: silent wrong value.** `calls.rs:336`, `i != id`.
+   - Input (`recrc.cbl`): SUBR is COMMON RECURSIVE. It does `MOVE 5 TO A`, then `CALL "SUBR" USING A GIVING N`.
+   - `run` shows `n +0000000005`, Java `n +0000000003`.
+   - The end of the inner call reads RETURN-CODE, but `i != id` leaves `id` out even when it reaches itself. Count it when `reached(id)` contains `id`.
+   - Status: Java result by a run on main; not refused on the branch, by reading.
+
+3. **CALL of a name in an item is refused for a program it never calls.** `calls.rs:876`, then `call_one` lines 1130-1142 and `no_call` (1574).
+   - Input (`byitem.cbl`): `CALL P USING RETURN-CODE`, P = "OUTER". MAIN also contains INNER, which has a parameter that fits and uses RETURN-CODE.
+   - Main translates it and Java equals `run`. The branch refuses the whole translation and names INNER.
+   - Object references take the same path (line 1130).
+   - It contradicts `design/calls.md`, Decisions: "A CALL by a name in an item is not refused in Java for a program it may never reach". The guide does not name such programs either.
+   - Remedy: throw inside that `case`, as is done for INVOKE. Add a row and a test.
+   - Status: translation and result by a run on main; refusal on the branch by reading.
+
+4. **New refusals without a test, a row or a line in the guide.** `calls.rs:322-342`, `1134-1142`.
+   - An index name as argument is now refused too. Input (`idx.cbl`): `CALL "INNER" USING IX`, with IX of a GLOBAL table that INNER sets. The refusal is right, since main shows 2 where `run` shows 3. The guide and design name only RETURN-CODE.
+   - XML registers go through the same check (by reading).
+   - The `End::Leave` branch has no test: a contained program changes its parameter and calls a further contained program with GIVING. `design/calls.md` and `docs/translation/java.md` list only the name, a CALL and STOP RUN as triggers.
+
+**Older defects in the same function; your choice: here or a task of their own**
+
+5. **`sharing.rs:142-148` (`owner`) does not handle `Area::OuterBased`: panic.**
+   - Input (`glob.cbl`, `ptr2.cbl`; also `ptr2s.cbl` with MF `STICKY-LINKAGE"2"`): `01 B ... GLOBAL` in LINKAGE of MAIN, `SET ADDRESS OF B TO ADDRESS OF X`, and a contained program uses B.
+   - `cobaltite java` ends with "index out of bounds" in `record_of`. `ptr2.cbl` and `ptr2s.cbl` run right with `run`; `glob.cbl` was only translated.
+   - Status: panic by a run on main; `owner` and `root` still have the gap on the branch, by reading.
+   - **Same area, IBM and GC: silent wrong value** (`ptr.cbl`). `CALL "SUBP" USING X P`, where P holds the address of X and the callee does `SET ADDRESS OF B TO Q`. `run` shows `b 0005 / a 0006 / after 0006`, Java `b 0001 / a 0005 / after 0005`. MF with STICKY-LINKAGE is right.
+
+**Minor**
+
+6. **CALLS-437 claims more for compiled than is tested.** The row says `yes` for compiled for CALL, prepared blocks, GET DESCRIPTOR, LOB READ and REF DATA. The compiled test (`compile.rs`) runs only SELECT INTO, FETCH and a block. Split the row or extend the test.
+
+7. **The refusal is wider than needed, and the guide does not say so.** Input (`rcread.cbl`): a contained program only displays its parameter, then does `CALL "LOGGER"`. Main's Java is right; the branch refuses it. Being cautious is acceptable, but `docs/using/java-calls.md`, "Refused now", says such programs "could show a wrong value". Say in en, zh and ja that some were right.
+
+**The rest**
+- Rows 440 to 447 match their programs and tests, apart from the gaps in findings 2 to 4.
+- en, zh and ja of the guide say the same. A test ties their blocks and messages.
+- `Affected` lacks findings 3, 4 and 7.
+- Looked at without a finding: an entry point that changes an EXTERNAL argument (`ent.cbl`: main's Java is wrong, the branch follows it by reading) and SORT of a table parameter (refused in Java). I did not run new probes for OMITTED, CANCEL, REDEFINES or ON EXCEPTION.
+
+**Lines for cases.md (Common)**
+- what is executed during a CALL is more than CALL and INVOKE: a USE GLOBAL declarative of a program around it, and what that calls
+- a rule that leaves out the called program itself (`i != id`) is tried with a recursive one
+- a refusal inside `call_one` is tried with CALL of a name in an item, where another visible program fits and is never called
+- a check on RETURN-CODE that is widened to "places without an item": also index names and XML registers, each with a row and in the guide
+- a match on `Area` with `_`: try OuterBased (a GLOBAL item of LINKAGE with SET ADDRESS)

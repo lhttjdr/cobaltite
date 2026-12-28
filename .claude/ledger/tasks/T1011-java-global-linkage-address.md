@@ -1,0 +1,28 @@
+---
+id: T1011
+title: Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS
+short: Java：GLOBAL 连接项与 SET ADDRESS 出错
+state: planned
+priority: high
+size: S
+estimate_h: 3
+owner: java-engineer
+worktree:
+branch:
+depends: [T0883]
+claims: [crates/cobaltite-java/src/sharing.rs]
+progress: 0
+batch: 294
+---
+
+## Brief
+
+Finding 5 of the second review of T0883: glob.cbl, ptr2.cbl, ptr2s.cbl make cobaltite java panic in record_of (sharing.rs, owner has no arm for Area::OuterBased); ptr.cbl (IBM, GC): the callee does SET ADDRESS OF B TO Q with Q the address of X, Java shows other values than run. Programs: ~/.cobaltite/patches/batch294/t1011/.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

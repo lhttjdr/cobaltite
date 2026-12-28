@@ -4,6 +4,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A condition that leaves out one kind of item (`cut`, `slides`, `part`) needs a row with that kind and the property the rule is about, together.
+- When an item is found before or after a statement, try each thing its place depends on by itself: subscript, address of a LINKAGE item, OCCURS DEPENDING ON, reference modification. The page may name only some of them.
+- a match on the kinds of storage with a catch-all: try a GLOBAL item of LINKAGE with SET ADDRESS
+- a check on RETURN-CODE widened to places without an item: also index names and XML registers, each with a row and in the guide
+- a refusal at a CALL is tried with CALL of a name in an item, where another visible program fits and is never called
+- a rule that leaves out the called program itself is tried with a recursive one
+- what is executed during a CALL is more than CALL and INVOKE: a USE GLOBAL declarative of a program around it, and what that calls
 - a program called again before it came back: also when a contained program makes the outside call, when the item is read only there, and by INVOKE
 - a pointer that a statement sets: also ADDRESS OF an item directly as the receiver (CICS SET, ADDRESS CWA)
 - a row for something told as unknown: take every other statement out of its program: is it still told without the SET, the second name or the second CALL?

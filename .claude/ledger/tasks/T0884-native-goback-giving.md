@@ -2,7 +2,7 @@
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
 short: 编译版 GOBACK GIVING
-state: review
+state: running
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
@@ -94,3 +94,53 @@ From T0882 (case table of calls): calls-355 to calls-357, compiled programs give
 ## Notes for others
 
 - pm 2026-12-29: from T0882: CALLS-371 and 374 to 376 are wrong compiled: set them to yes / ok when they pass, fill in CALLS-377 compiled. If not, docs/dialects/compatibility/execution.md:88 (three languages) must say so.
+
+## Review 1 (RETURN)
+
+T0884 review 1: **RETURN** (2 must-fix, 5 minor). I read e1bbde574, 1c040884c, 7fcaddab1 and 6b97c66f2. "Old" results come from runs with `target/debug/cobaltite` of main (00:53, before the change). "New" results are by reading. My programs are in /tmp/claude-1000/s/124976812947/scratchpad/t0884r. Paths below are relative to /home/demo/Workspaces/koopa-rs-t0884-given-back.
+
+Must fix
+
+1. **crates/cobaltite-ir/src/calls.rs:217 (`to.cut.is_none()`): the subscript of a group that ends in OCCURS DEPENDING ON is still taken after the CALL.**
+   - `cut` can stand together with subscripts: lower.rs `slides()` gives it for MF without ODOSLIDE.
+   - Input `cut.cbl`, MF: `05 T OCCURS 3. 10 N PIC 9. 10 C PIC X OCCURS 1 TO 3 DEPENDING ON K.`, `CALL "S" USING I GIVING T(I)`, I = 2. S sets I to 3 and gives back `PIC X(4)` "7abc".
+   - Old `run` shows `--------7abc 3` (T(3)). The new code takes the same path: lib.rs:1218 and emit.rs:3884 leave `gives_to` as None.
+   - Java, translated by the old binary and executed, shows `----7abc---- 3` (T(2)). So the ways differ, against GIV-052, docs/using/returning.md and execution.md:92 ("`run`, compiled programs and Java do the same").
+   - Java only gets T(2) because it copies the argument back later. By reading, a GLOBAL or EXTERNAL I would go wrong there too, as `held_place` is skipped by the same condition.
+   - Fix: find the start before the CALL and only the length afterwards. `place_returning` already does this with `cut: None`. Add a row and a test in all three ways.
+
+2. **crates/cobaltite-interp/src/lib.rs:1218 and crates/cobaltite-llvm/src/emit.rs:3884: the address of a LINKAGE item is now fixed before the CALL too. The cited pages do not say that, and programs that run on main stop.**
+   - ANSI IV-18 and Enterprise COBOL 6.4 LR p. 67 (I read both) speak only of "subscripting and reference modification". The evidence entry `subscript-of-returning` has nothing on ADDRESS OF.
+   - Input `adr.cbl`, MF: L is a level 01 of LINKAGE without an address, `CALL "S" USING ADDRESS OF L P GIVING L`. S does `SET A TO B` and `GOBACK GIVING 7`.
+   - Old `run`: `+0000000001 +0000000007`, right. `adribm.cbl` (IBM, RETURNING in the header) also gives 7.
+   - New: `self.range(to)` / `self.place(to)` runs first, so the run ends at the CALL with "L is used, but it has no address".
+   - If L had another address before (`adr2.cbl`), the value now goes silently to the old storage. The same happens with a GLOBAL L whose address a contained program sets (`g.cbl`, 7 on main).
+   - No row, no test, not in the guide, not under "Affected". Java refuses these programs.
+   - Fix: either hold only the subscripts, as Java's `held_place` does, or search for a page about the address and then add rows, tests and the guide text (en, zh, ja).
+
+Minor
+
+3. **apps/cobaltite-cli/tests/flow/known.tsv:13.** The gap is real: the CALL has I only as a subscript, so the recorder names it `below:` and not `global:`. The line is limited to one program, and design/flow-trace.md:68 says what it hides. But that program also has seven CALLs with `USING I`, whose lost write would be hidden. Move the SUBG and SUBX calls into a program without arguments and name that one in the line.
+4. **design/cases/calls.tsv:162 (CALLS-161)** is `ok` with HRLHLHPDF804, which says nothing on when the subscript counts (the evidence entry says so itself). Cite ANSI X3.23-1985 IV-18, as GIV-052 does.
+5. **H"nn" for GC (e1bbde574) has no case row.** GIV-039 is MF only. GC does not execute `GOBACK GIVING` or `STOP RUN GIVING` at all ("not supported: GOBACK GIVING 7"), so this is only a change of the grammar and strict mode. The row and the Result should say that.
+6. **COMP-1 and USAGE INDEX given back to a CALL without GIVING have no row.** GIV-018 has COMP-1 only as the status of the run. Old `run` gives `+000000012` for COMP-1 12.9. The compiled code looks right by reading; add both to giving-moved-mf.cbl.
+7. **calls.rs:212-215, the comment** says the length of a group with OCCURS DEPENDING ON is found afterwards. That holds for `cut` only. With `slides` (IBM) the length is now found before the CALL. Say so, or treat both alike.
+
+Checked, nothing wrong
+
+- **`moves_area_from`:** it chooses by `@sak`, which is 0 without GIVING and is set at every leave, so recursion and two descriptions in one program are right. The size is that of the area, which the lowering enforces. It uses the same runtime MOVE as `run`. COMP without a value is refused for compiled programs as before.
+- **RTNCODE-SIZE:** different sizes are still refused. CALLS-355 to 357, 371 and 374 to 377 fit the code. I found no case of this task with RTNCODE-TYPE.
+- **Subscript out of range before the CALL:** ending there follows from the page (GIV-071). Program not found with ON EXCEPTION: nothing is found or changed. Contained and recursive programs: right by reading.
+- **Other dialects:** RM passes the item as an argument, so it is not touched. GC stays as measured.
+- **Merge:** no line or test of either side is lost. The only `fn` names gone are the two that were replaced on purpose. The GIV rows of the branch are there in the new form.
+- **returning.md:** en, zh and ja say the same, and the examples are tested in `run`, compiled and Java. It lacks only what findings 1 and 2 need.
+
+Outside this task, for the PM
+
+- Old main crashes with a stack overflow on `run --dialect IBM odo2.cbl`: in a table element, `C OCCURS 1 TO 3 DEPENDING ON N`, with N in the same element. I did not try it on this branch.
+- Doubt: an ACUCOBOL-GT manual has `H"0A"` in a VALUE clause, so strict mode for ACU may wrongly report H"nn" after GIVING. Not looked into.
+
+Lines for .claude/skills/task-work/cases.md
+
+- When an item is found (before or after a statement): try each thing its place depends on by itself, that is subscript, address of a LINKAGE item, OCCURS DEPENDING ON, reference modification. The page may name only some of them.
+- A condition that leaves out one kind of item (`cut`, `slides`, `part`): a row with that kind and the property the rule is about, together.

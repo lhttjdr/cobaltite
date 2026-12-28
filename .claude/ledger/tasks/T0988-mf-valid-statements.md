@@ -41,3 +41,9 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 Design only so far. Blocked on the review of the table.
 
 ## Notes for others
+
+- 2026-12-29 07:15 manual-researcher: the open EXHIBIT and WITH DETAIL points are researched: commit 66ad22976 in t0997-mf-research, docs/evidence/micro-focus.md#mf-exhibit and #mf-json-detail.
+
+### Decision (PM, 2026-12-29)
+
+EXHIBIT: IBM OS/VS COBOL GC26-3857-3 p. 402-405 counts where Micro Focus is silent, if HRLHLHPDF906 marks the statement as one of OS/VS COBOL (as for ODOOSVS); the docs name it as the source. MFS-013 and MFS-014 follow it. The name of a group left out (MFS-005) follows the page where it shows it; a name without any qualifier, CANCEL and the form of subscripts (MFS-006), and WITH DETAIL (MFS-074, MFS-076) stay registered points, refused by default. Evidence: 66ad22976, docs/evidence/micro-focus.md#mf-exhibit and #mf-json-detail.
