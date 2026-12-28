@@ -1,7 +1,7 @@
 ---
 id: T0658
 title: Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high
@@ -25,6 +25,7 @@ crates/cobaltite-semantics/src/uses.rs:679 has the item as Write only; with conv
 
 - 2026-12-26 11:12 pm: created from the review of T0595.
 - 2026-12-29 00:28 grammar-engineer: committed 6fc4f17eb, tests green (Result).
+- 2026-12-29 00:31 rules-reviewer: PASS of 6fc4f17eb and 4c1ba3acf (T0652), read only, by reading the code; no confirmed bug. FORMAT may stay 20: the key of a unit has the hash of the executable (index_cache.rs:136), so a new build analyses every unit again and no old edge is kept. Same commit, tests in semantics uses.rs / calls.rs: GIVING; R OF G, T(I) (I stays read), R(1:2); GnuCOBOL with CALL-CONVENTION 1024 stays write; a LINKAGE item as the RETURNING item of a CALL inside the called program (its caller: "never used" goes away); CALL R after CALL ... RETURNING R (new text of calls.rs:1357). The task has no "## Cases" table: add it.
 
 ## Time
 - 2026-12-29 00:12 → 00:28 grammar-engineer (8 min; one session of 16 min for T0652 and T0658)

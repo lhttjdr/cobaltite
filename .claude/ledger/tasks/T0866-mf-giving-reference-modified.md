@@ -9,7 +9,7 @@ owner: grammar-engineer
 size: S
 estimate_h: 0.7
 actual_min: 0
-progress: 0
+progress: 20
 started: 2026-12-29 00:25
 depends: [T0858]
 claims: [lowering of GIVING of GOBACK, EXIT PROGRAM and STOP RUN in cobaltite-ir, its Java and native parts and tests]
@@ -23,11 +23,44 @@ Case table first (skill task-work). Its rows include: GOBACK, EXIT PROGRAM, STOP
 
 ## Cases
 
+Statements: G = GOBACK (HRLHLHPDF908, HRLHLHPDF912IMG), X = EXIT PROGRAM (HRLHLHPDF907, HRLHLHPDF911IMG), S = STOP RUN (HRLHLHPDFC06, HRLHLHPDFC20IMG). Area = 4 bytes, or 8 with addresses of 8 bytes. Each executed row in run, compiled and Java. Today S with any GIVING is refused everywhere ("not supported: STOP RUN GIVING 7"), also with an integer.
+
+| # | Case | Expected | Source |
+| --- | --- | --- | --- |
+| 1 | G X S, integer 7, -7 | the caller, or the system for S and for G in the first program, gets it; RETURN-CODE unchanged | F907, F908, FC06 |
+| 2 | G X S, integer beyond the area | refused before the run | FC06 "must not be larger" |
+| 3 | G X S, item; qualified; subscripted by a literal and by an item | its bytes, as a MOVE | F907, FC06 |
+| 4 | G X S, LENGTH OF item | the number (runs with G today) | HRLHLHCLANU020 |
+| 5 | G X S, E(1:4), T(I)(1:4), E(I:4), E(13:) up to the end: length known | its bytes, type PIC X: CALL GIVING into X(4) gets it, into S9(9) COMP-5 ends the program with the message for another type and usage | F907, HRLHLHPDF804 |
+| 6 | length known and not that of the area: E(1:3), E(1:5) | refused before the run, "has to have the 4 bytes" | F907 "same number of character positions" |
+| 7 | length computed: E(1:N), E(I:) | N = 4 runs; else the program ends at the statement with the message of 6 | the same |
+| 8 | start or length outside the item, with SSRANGE | as every reference modification | as MOVE |
+| 9 | X in the program which runs first, with 7 or 8 wrong, or a wrong subscript | goes on, nothing evaluated, no message | F907 rule: "continue with the next executable statement" |
+| 10 | national item N(1:2) | 4 bytes, national; as 5 | F907 |
+| 11 | reference modification of COMP-5, COMP-3, pointer, floating point | refused, "has no characters to take a part of" (today's) | exists |
+| 12 | whole item larger or smaller than the area | refused (today's message). UCA022 is only about the item after GIVING of CALL: does not apply | F907, FC06 |
+| 13 | ADDRESS OF item, G X S | the address; G and X as today. S: FC06 has no rule for it; F908: G ADDRESS OF in the first program is S "except that an arbitrary returned value is set", so S does as G does there today | F907, F908 |
+| 14 | ADDRESS item without OF | strict: X and S report it at every level, G below level 20. Not strict: runs as with OF | pictures F911IMG, FC20IMG, F912IMG |
+| 15 | USAGE POINTER item | its bytes, type pointer; "not supported: P" today | F907; FC06 names USAGE POINTER |
+| 16 | ZERO, SPACE, "ABCD", 1.5, ALL "A", G X S | strict reports it; run refuses it: neither an identifier nor an integer. No "ZERO is not defined", no "Incomplete parse". cobc 3.2 takes literals after all three (measured 2026-12-29), so GC does not report them | HRLHLHCLANU014F004: figurative constants stand for a literal; HRLHLHNOTN: integer is a numeric literal |
+| 17 | NULL, FUNCTION ... | refused, as today: no page tells the size and usage of what is moved | not searched further; unchanged |
+| 18 | S integer SIZE n | refused as today; the picture has it, FC06 has no rule for it | FC20IMG |
+| 19 | S GIVING in a called program | the run ends, the system gets the value of S, not RETURN-CODE of either program; files are closed | FC06 |
+| 20 | S GIVING in a program with RETURNING in its header | runs: the system gets it, not the caller. G and X: refused as today | FC06 |
+| 21 | G X S in a method | refused as today | - |
+| 22 | HOSTFD, item or part of it in the record of a file not open, or not filled | UFI039, UFI040, also for S and for a part; also the item in N or I of 5 and 7 | HRCDRHCDIR8S |
+| 23 | item without a value (undefined storage), G X S | reported as for G today, also the length and start items | as today |
+| 24 | plain STOP RUN, STOP RUN 5 with DIALECT"RM", EXIT PROGRAM, GOBACK | unchanged | HRLHLHDRMF01U922 |
+| 25 | other dialects: GIVING of G and S | unchanged refusal in run | does not apply |
+| 26 | check, lint, graph: names after GIVING are read; what follows S is not reached | unchanged; a test for S | uses.rs, flow.rs |
+
 ## Time
 
 - 2026-12-29 00:25 → (open) grammar-engineer
 
 ## Log
+
+- 2026-12-29 00:29 grammar-engineer: case table stands (26 rows, measured on the current binary and with cobc 3.2). Larger than S: STOP RUN GIVING is not executed at all today, not only with reference modification. New estimate: 1.5 h left. Progress by the steps table, lowering, Java, native, tests.
 
 ## Result
 

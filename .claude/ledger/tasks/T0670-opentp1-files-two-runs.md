@@ -8,6 +8,10 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
+progress: 10
+started: 2026-12-29 00:29
+updated: 2026-12-29 00:40
+claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
 depends: [T0609]
 ---
 
@@ -20,7 +24,38 @@ From the second review of tasks/T0609-*.md:
 
 Tests with two processes; docs in three languages (T0609 adds a sentence on the limit: replace it).
 
+## Time
+
+- 2026-12-29 00:29 -> (open) runtime-engineer
+
+## Cases
+
+What is locked: the file of the host, by the lock of T0844 (`<name>.cobaltite-lock`, run_lock.rs), from the first use of the file in the run to its end; the TAM table is read again when the lock is had. No page has this case (one OpenTP1 system has its files for itself), so it is a refusal of ours, not a status 01602/01736. "refused" = at the call, nothing of the call done.
+
+| # | First run (still running) | Second run | Expected |
+| --- | --- | --- | --- |
+| 1 | DAM READ for reference; TAM FCHR | the same | both 00000, no message |
+| 2 | DAM READ for reference | READ for update, WRIT, OPEN of the whole file | refused |
+| 3 | TAM FCHR | FCHU, MFY, STR, ERS | refused |
+| 4 | DAM READ for update, WRIT (also recoverable = false), OPEN whole | READ for reference, READ for update | refused |
+| 5 | TAM update, not committed | FCHR, MFY | refused |
+| 6 | TAM or DAM update, committed, still running | any use | refused until the first run ends |
+| 7 | the same, rolled back | any use | refused until the first run ends |
+| 8 | first run ended normally, by commit | update | sees the change, both changes in the file |
+| 9 | first run failed (abnormal end) | update | file as before the first, second goes on |
+| 10 | first run killed | update | the same; the empty lock file left hinders nobody |
+| 11 | started before the first run opened anything, uses the table only after that one committed and ended | update by the second | its table is read again: both changes stay |
+| 12 | uses one file | uses another file of the same description | both go on |
+| 13 | both read one file, then one updates | - | refused, nothing lost; once the other has ended it goes on |
+| 14 | TAM or DAM in use | a COBOL file (MF) on the same path, OPEN I-O | 9/065, by the same lock |
+| 15 | single run: all tests of today | - | as they are, no file left beside the data |
+| 16 | folder where no lock can be made, single run | - | reads as today; an update goes on with a warning, as T0844 does |
+| 17 | undo of a commit: the old table cannot be put back | - | the copy `<name>.<process>.old` stays and the message names it |
+
+compile and Java refuse `[opentp1]` before the start: does not apply (tests exist). Programs of today which stop: two runs at once on one file of which one updates. Hard links: two names, two locks (as T0844); the guide says so.
+
 ## Log
 
 - 2026-12-26 12:13 pm: created from the review of T0609.
 - 2026-12-26 12:38 pm: T0676 brings a lock between separate runs; use the same one here.
+- 2026-12-29 00:40 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).

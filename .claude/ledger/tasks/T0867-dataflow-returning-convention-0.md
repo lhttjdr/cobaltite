@@ -24,9 +24,39 @@ Decide with the table whether PASSES needs an edge from the RETURNING item of th
 
 ## Cases
 
+Pages: HRLHLHDPF602 = "the storage for the returning item is allocated in the activating source unit"; HRLHLHPDF804 = without RETURNING in the header the item gets the system area; HHMXCHMIXL19 = 1024, first parameter. "passed" = by reference, as an argument of USING: `USES` `update`, earlier writes reach the CALL, what the called program does decides in lint and dataflow.
+
+| # | Input (Micro Focus unless it says otherwise) | Expected | Page |
+| --- | --- | --- | --- |
+| 1 | CALL 'SUB' RETURNING R, convention 0, SUB not in the project | passed; no "never used" for an earlier MOVE; dataflow both ways, unsure | HRLHLHDPF602, 804 |
+| 2 | the same with GIVING | as 1 | HRLHLHPDF804 |
+| 3 | convention 1024 (DEFAULTCALLS, mnemonic name, prototype, header) | as 1 | HHMXCHMIXL19 |
+| 4 | other conventions | refused by run; the text is read as 0 | HHMXCHMIXL19 |
+| 5 | SUB known, header RETURNING L, reads L first | earlier MOVE is used; without one "R is used by SUB, but never given a value" | HRLHLHDPF602 |
+| 6 | SUB known, header RETURNING L, only writes L | earlier MOVE is "never used"; dataflow `<` | HRLHLHDPF602 |
+| 7 | SUB known, header RETURNING L, does nothing with L | R keeps its value: DISPLAY R after it has none | HRLHLHDPF602 |
+| 8 | SUB known, no RETURNING in the header | only written: earlier MOVE "never used", dataflow `<`; no PASSES | HRLHLHPDF804 |
+| 9 | header GIVING L (format 3) | as RETURNING L, not a parameter of USING | HRLHLHDPF602 |
+| 10 | CALL item (name known by its values, or not) | as by literal; not known: as 1 | - |
+| 11 | USING A RETURNING R | A keeps place 1 and its results; R apart | HRLHLHPDF804 |
+| 12 | R larger than the system area | run refuses a nonnumeric one (UCA022) or not, by the header; graph and lint as 1 | HRLHLHDPF602 |
+| 13 | R qualified, subscripted, reference-modified | R passed, the subscript only read | - |
+| 14 | RETURNING ADDRESS OF P | unchanged (`any`) | HRLHLHPDF804 |
+| 15 | SUB passes L on, CALL 'SUB2' RETURNING L | what SUB2 does decides | HRLHLHDPF602 |
+| 16 | PASSES, SUB with RETURNING L | edge R -> L and back, `order` 0, `passing` `returning` | HRLHLHDPF602 |
+| 17 | IBM, GnuCOBOL | nothing changes: `write`, no PASSES edge | - |
+| 18 | prototype IS EXTERNAL alone in the source | tells the description only, not what SUB does: as 1 | HRLHLHPDF601 |
+| 19 | INVOKE ... RETURNING | same rule, but not a CALL: not in this task, reported | HRLHLHDPF602 |
+| 20 | RM/COBOL (dialect of its own) GIVING, by reference too | not in this task (other dialects do not change), reported | RM LRM 12, pp. 190-191 |
+| 21 | run, compile, Java | do not read uses: does not apply | - |
+
+Decision on PASSES: yes, an edge. Without it a value which the called program puts into L does not come back to R in the graph.
+
 ## Time
+- 2026-12-29 00:30 → (open) grammar-engineer
 
 ## Log
+- 2026-12-29 00:40 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
 
 ## Result
 
