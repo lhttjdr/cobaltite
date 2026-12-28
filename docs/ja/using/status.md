@@ -130,6 +130,17 @@ MFUT_CODE: failed
   RETURN-CODE 4
 ```
 
+<a id="the-exit-status-of-a-translated-java-program"></a>
+## Java に翻訳したプログラムの終了コード
+
+**どの方言でも、翻訳したプログラムは `cobaltite run` と同じ終了コードで終わります。** 影響を受けるのは、呼び出されたプログラムが 0 でない `RETURN-CODE` を持って `STOP RUN` で実行を終える Java プログラムです。
+
+| 呼び出されたプログラムの中 | 以前の Cobaltite が翻訳した Java | 今 |
+| --- | --- | --- |
+| `MOVE 4 TO RETURN-CODE` と `STOP RUN` | 終了コードが 0 のことがある | 4 |
+
+プログラムを翻訳し直し、それを起動するスクリプトを確かめてください。0 を成功とみなしていたステップは、今はこのコードを受け取ります。仕組みは [java.md](../translation/java.md) にあります。
+
 <a id="accept-the-point"></a>
 ## この点を受け入れる
 
