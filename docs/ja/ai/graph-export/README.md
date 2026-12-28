@@ -9,6 +9,7 @@
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
 - [コマンド](#コマンド)
+- [出力フォルダ](#出力フォルダ)
 - [層](#層)
 - [行の形式](#行の形式)
 - [ID](#id)
@@ -39,8 +40,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 ```
 
 - `--project <dir>`：プロジェクトとその設定 `cobaltite.toml`。`export`、`find` と同じく、ソース、方言、形式、エンコーディング、copybook のパス、SQL プリコンパイラ、CICS を含む。
-- `-o <dir>`：出力フォルダ。毎回書き直し、元の内容は消える。
-- `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。
+- `-o <dir>`：出力フォルダ。存在しないもの、空のもの、`analyze` の以前の出力のいずれかである。以前の出力は書き直す。それ以外のフォルダは拒否する（[出力フォルダ](#出力フォルダ)）。
+- `--base <manifest>`：上層、つまりその下層との差分を出力する。この指定がなければ下層、つまりプロジェクト全体を出力する。上層のマニフェストは拒否する。上層のフォルダには下層との差分しかないためである。
 - `--whole-callers`：上層で、他のプログラムとの辺が変わったプログラムを単位ごと丸ごと出力する。索引ツールがプログラム単位でしか置き換えられない場合に使う。
 - `-j, --jobs <n>`：同時に解析するファイルの数。1 ファイルに 1 スレッド（既定は CPU ごとに 1 つ、最大 12。各スレッドが約 128 MB の構文解析結果を持つので、利用可能なメモリの半分かつ 1.5 GB 以内）。`check` と同じく、数が違っても出力は同じである。
 - `--compress gzip|none`：既定は `gzip`：`graph.ndjson.gz` と `upsert.jsonl.gz` が gzip である（8 MB ごとのメンバーをスレッドで圧縮するので、`-j` がいくつでもバイト列は同じ）。ArcadeDB 26.12.1 の `IMPORT DATABASE` は `.gz` を取り込めるが、`.zst` は読めない。`none` は普通の `graph.ndjson` と `upsert.jsonl` を書く。
@@ -51,6 +52,29 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--units-plain`：単位のファイルをバイナリの `.cgu.gz` ではなく普通の `.jsonl` で書く（デバッグ用）。
 
 出力を書けたときの終了コードは 0 である。解析できなかったプログラムがあっても同じで、それらは理由とともにマニフェストに載る（[不明](#不明)を参照）。
+
+### 出力フォルダ
+
+`analyze` が削除するのは自分が書いたファイルだけである。何かを変える前にフォルダを調べ、拒否するときは終了コード 3 で終わり、何があるかをメッセージで伝え、すべてのファイルを元のまま残す。強制するオプションはない。
+
+| `-o` の指定 | 結果 |
+| --- | --- |
+| 存在しない、または空のフォルダ | 書く |
+| 以前の出力（下層または上層、完了・未完了を問わない） | `analyze` が書いたファイルを削除し、書き直す |
+| 以前の出力で、横に利用者のファイル（`notes.txt` など）があるもの | 利用者のファイルは残る |
+| 以前の出力だが、`units/` の中か `analyze` が使う名前（`schema.sql` など）に利用者のファイルがあるもの | 拒否 |
+| それ以外のものが入っているフォルダ | 拒否 |
+| プロジェクト、下層、作業フォルダ、またはそれらを含むフォルダ | 拒否。リンクや `..` で指定しても同じ |
+| プロジェクト内のフォルダ（`out/` など） | ほかのフォルダと同じ。ソースとしては読まない |
+| ファイル | 拒否 |
+
+- 書いている間はフォルダに `analyze.unfinished` があり、古い `manifest.json` を最初に削除する。`analyze.unfinished` があるフォルダや `manifest.json` がないフォルダは完全な層ではない。その実行は中断されたか、エラーで終わっている。同じ `-o` でもう一度実行すればよい。その `units/` にはファイルを置かないこと。単位のファイルと同じ名前のもの（`units/src/payroll.cbl.cgu.gz` など）は、その実行が書いたものとみなして削除する。
+- 2 つの実行が同時に同じフォルダへ書こうとすると、後の実行を拒否する。
+- 拒否されたフォルダを使うには、自分で空にするか、別のフォルダを指定する：
+
+```
+cobaltite analyze --project demo -o out/base
+```
 
 ## 層
 
@@ -339,7 +363,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
   - Micro Focus では、CALL の RETURNING または GIVING の後の項目と、呼ばれるプログラムの見出しの RETURNING の項目も `PASSES` で双方向につなぐ。`order` は 0、`passing` は `returning`。見出しに RETURNING のないプログラムにはこの辺がない：項目はその RETURN-CODE か、GOBACK GIVING が指すものを受け取る（HRLHLHPDF804）。呼び出し規約が異なるプログラムの間にもない。そのときプログラムが何を受け取るかを述べる資料がないため。
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
-  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
   - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
   - 複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
 - **ファイル：**
@@ -451,7 +475,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
 
-- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:VC-3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- どのバージョンか：`releases/*.toml` に `checked` がなく、ページを読んでいないもの。たとえば `dialect = "MF:VC-3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
 - `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ..." のようになる。規則が分かるときは書かない。
 - `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
 - メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:VC-3.0 では `show(G?)`、MF:VC-11.0 では `show(G5)`。
@@ -464,7 +488,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 - そのような項目はそれぞれ、そのクラスの `DataItem`（`data:SAVINGS/...`）で、`unit` はそのクラスの単位である。`file` と `line` は、もう一方のクラスのソースの位置を示す。メソッドがそれをどう使うかは、ほかの項目と同じ辺で表す。
 - データが分からないときは、マニフェストのその単位の `warnings` に、`check --json` と同じ `check.objects.inherited-data` が入る。そのデータの名前には辺がない。
-- 形式 20 にはこれらの項目がある。
 
 ## 不明
 

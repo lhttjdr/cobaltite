@@ -1,0 +1,39 @@
+---
+id: T0927
+title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
+short: MF 控制流错误结果
+state: running
+priority: high
+owner: runtime-engineer
+worktree: ../koopa-rs-t0927-control-flow
+branch: t0927-control-flow
+depends: [T0899]
+claims: []
+size: M
+estimate_h: 5
+progress: 60
+---
+
+## Brief
+Defects of the audit T0899, by number in its task file ("## Defects", with pages and programs); rows in design/cases/control-flow.tsv. Defects 1, 2 (also in EVALUATE WHEN), 3, 5 and 11. Not 4: two pages contradict each other ("Review 1" of T0899, point 1): rows unsettled, a registered point.
+Every corrected row changes from `defect` to `ok` in run, compiled programs and Java, with neighbour rows. Micro Focus only, unless another dialect's manual says the same.
+
+## Cases
+design/cases/control-flow.tsv in the worktree, 177 rows: 147 to 177 are new. Expected results come from the pages; the old binary (before the change) gives another result in 026, 027, 038, 039, 056, 057, 059, 125, 126, 147, 148, 151 to 154, 157 to 164, 166 and 171.
+
+## Time
+- 2026-12-29 02:36 → 03:04 runtime-engineer: 28 min (code, rows, tests and docs written; nothing built)
+
+## Log
+Uncommitted in the worktree, not built, not tested; copy in ~/.cobaltite/patches/batch292/t0927.
+- 2 decided: `A NOT >= B OR C` is logical too (60Q has the rule for the whole condition; 60A speaks of one relation, same truth). New rule `run.abbreviated-not`: MF and IBM before-simple-operators, RM and GC (measured, PROBE64) before-any-operator.
+- 1: new rule `run.performs-left`; MF a pure stack (HRLHLHPDFB01, HRLHLHDRMF01U919, error 154). Behaviour change: a PERFORM left by GO TO stays active also when it is executed again (rows 147, 148). TIMES within itself has its own count. Limit 10,000,000 with the text of error 154.
+- 3: new rule `run.set-condition`: MF, IBM, RM as-value, GC as-move (measured, PROBE65).
+- 4: UDT060, refused at run time where the group has the length 0. UDT061 for SET with the literal 0 and BLANK WHEN ZERO.
+- 5: OLDNEXTSENTENCE by statement (`Program::old_next_sentences`), so `$SET` between statements works, which was refused; in run, compiled, Java and the flow analysis; also SEARCH WHEN.
+- 11: Java, subscripted items of VARYING.
+- Also: check took PIC 9(3) BLANK WHEN ZERO for numeric (HRLHLHPDF404), row 039.
+- Review points 7 to 9 and 11 to 14 of T0899 are in the table and in control_cases.rs. 13 lacks a row for a binary value beyond its PICTURE, 14 is in the known limits.
+To do on a machine: check, write hashes.tsv and Unspecified.java (env variables of their tests), control_cases, the new tests, then the marks of rows 039, 164, 176 and 177, which are assumed. Split into two commits.
+
+## Result

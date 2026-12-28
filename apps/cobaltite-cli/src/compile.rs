@@ -68,12 +68,18 @@ pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> 
             return Err(ExitCode::from(1));
         }
     };
-    let ll_file = output.with_extension("ll");
     if o.emit_llvm {
+        let ll_file = output.with_extension("ll");
+        crate::targets::not_a_source(&ll_file, &all.sources).map_err(wrong)?;
         return write(&ll_file, &ll);
     }
+    crate::targets::not_a_source(output, &all.sources).map_err(wrong)?;
     let clang = clang(o).map_err(wrong)?;
     let native = native_lib(o).map_err(wrong)?;
+    // A name of its own, as `<program>.ll` can be a file of the user, or that of an earlier --emit-llvm.
+    let mut name = output.file_name().unwrap_or_default().to_os_string();
+    name.push(format!(".{}.ll", std::process::id()));
+    let ll_file = output.with_file_name(name);
     write(&ll_file, &ll)?;
     let mut command = Command::new(&clang);
     let level = o.optimize.as_deref().unwrap_or("2");

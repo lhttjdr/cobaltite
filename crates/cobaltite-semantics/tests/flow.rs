@@ -36,6 +36,12 @@ fn falling_through() {
     check("A. MOVE 1 TO N.\nB. MOVE 2 TO N.", &[]);
     check("A. MOVE 1 TO N. STOP RUN.\nB. MOVE 2 TO N.", &["B"]);
     check("A. MOVE 1 TO N. GOBACK.\nB. MOVE 2 TO N.", &["B"]);
+    // With a phrase as without it (HRLHLHPDFC06, HRLHLHPDF908).
+    for phrase in ["GIVING N", "RETURNING E(I)", "GIVING ZERO", "GIVING 7"] {
+        check(&format!("A. MOVE 1 TO N. STOP RUN {phrase}.\nB. MOVE 2 TO N."), &["B"]);
+        check(&format!("A. MOVE 1 TO N. GOBACK {phrase}.\nB. MOVE 2 TO N."), &["B"]);
+        check(&format!("A. MOVE 1 TO N. EXIT PROGRAM {phrase}.\nB. MOVE 2 TO N."), &[]);
+    }
     check("A. STOP 'WAIT'.\nB. MOVE 2 TO N.", &[]);
     // It does nothing in a main program.
     check("A. EXIT PROGRAM.\nB. MOVE 2 TO N.", &[]);

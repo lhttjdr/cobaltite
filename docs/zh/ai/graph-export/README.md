@@ -9,6 +9,7 @@
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
 - [命令](#命令)
+- [输出目录](#输出目录)
 - [分层](#分层)
 - [行格式](#行格式)
 - [ID](#id)
@@ -39,8 +40,8 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 ```
 
 - `--project <dir>`：项目及其设置 `cobaltite.toml`，与 `export`、`find` 相同：源文件、方言、格式、编码、copybook 路径、SQL 预编译器、CICS。
-- `-o <dir>`：输出目录。每次重新写，原有内容会被删除。
-- `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。
+- `-o <dir>`：输出目录，必须不存在、为空，或是 `analyze` 以前的输出。以前的输出会重新写。其他目录一律拒绝（[输出目录](#输出目录)）。
+- `--base <manifest>`：输出上层，即与该底层的差异。不给这个选项时输出底层，即整个项目。上层的清单会被拒绝，因为上层的目录里只有与底层的差异。
 - `--whole-callers`：在上层里，把与其他程序之间的边有变化的程序整个作为一个单元输出。适用于索引工具只能整程序替换的情况。
 - `-j, --jobs <n>`：同时分析的文件数，每个文件一个线程（默认每个 CPU 一个，最多 12 个，因为每个线程持有约 128 MB 的解析结果：不超过可用内存的一半，也不超过 1.5 GB）。与 `check` 一样，线程数不同，输出相同。
 - `--compress gzip|none`：默认 `gzip`：`graph.ndjson.gz` 和 `upsert.jsonl.gz` 是 gzip（每段 8 MB，多线程压缩，所以任何 `-j` 下字节都相同）。ArcadeDB 26.12.1 的 `IMPORT DATABASE` 能导入 `.gz`，不能读 `.zst`。`none` 写纯文本的 `graph.ndjson` 和 `upsert.jsonl`。
@@ -51,6 +52,29 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 - `--units-plain`：单元文件写成普通的 `.jsonl`，不写二进制的 `.cgu.gz`（调试用）。
 
 只要输出写成功，退出码就是 0，即使有程序分析失败。这些程序和原因记在清单里，见[未知](#未知)。
+
+### 输出目录
+
+`analyze` 只删除它自己写的文件。它在改动任何东西之前先检查目录；拒绝时退出码为 3，消息说明目录里有什么，所有文件保持原样。没有强制执行的选项。
+
+| `-o` 指定的 | 结果 |
+| --- | --- |
+| 不存在或为空的目录 | 写入 |
+| 以前的输出（底层或上层，完整或未写完） | 删除 `analyze` 写的文件，重新写 |
+| 以前的输出，旁边有您自己的文件，如 `notes.txt` | 您的文件保留 |
+| 以前的输出，但 `units/` 里或 `analyze` 使用的文件名（如 `schema.sql`）下有您自己的文件 | 拒绝 |
+| 含有其他内容的目录 | 拒绝 |
+| 项目目录、底层目录、当前工作目录，或包含它们的目录 | 拒绝，经由链接或 `..` 指定时也一样 |
+| 项目里的目录，如 `out/` | 与其他目录相同；不会被当作源文件读取 |
+| 文件 | 拒绝 |
+
+- 写入期间，目录里有 `analyze.unfinished`，旧的 `manifest.json` 最先删除。有 `analyze.unfinished` 或没有 `manifest.json` 的目录不是完整的层：那次运行被中断或出错结束。用同一个 `-o` 再运行一次即可。不要往它的 `units/` 里放文件：与单元文件同名的文件（如 `units/src/payroll.cbl.cgu.gz`）会被当作那次运行写的而删除。
+- 两次运行同时写同一个目录时，后一次被拒绝。
+- 要使用被拒绝的目录，请自己清空它，或指定另一个目录：
+
+```
+cobaltite analyze --project demo -o out/base
+```
 
 ## 分层
 
@@ -339,7 +363,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `PASSES` 从每个实参指向被调程序或 ENTRY 的 USING 里同一位置的形参，带 `order`（从 1）、`passing`（`reference`、`content`、`value`、`commarea`）和 `statement`（CALL 的 ID）；
   - 对 Micro Focus，`PASSES` 还把 CALL 的 RETURNING 或 GIVING 之后的项与被调程序头部的 RETURNING 项双向连接，`order` 为 0，`passing` 为 `returning`。头部没有 RETURNING 的程序没有这种边：该项得到它的 RETURN-CODE，或 GOBACK GIVING 指定的值（HRLHLHPDF804）。调用约定不同的程序之间也没有，因为没有资料说明被调程序此时得到什么；
   - BY REFERENCE 的实参和 COMMAREA 是双向传递的：返回边带 `back: true`；
-  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；
+  - 一个语句在多条 CALLS 边里，或一对项在多条 PASSES 边里时，ID 里用方括号带上区分：`PASSES[<语句 ID>#<order>]`；程序把自己的参数传给自己时，返回边在序号后带 `<`：`PASSES[<语句 ID>#<order><]`；
   - 所有单元里都没有的被调程序是一个 `found: false` 的 `Program`；CALLS 边不输出，该语句带 `unknown`：`not-found`；
   - 不止一个程序以该名字进入时（项目的几个文件里 PROGRAM-ID 相同的程序，见 [程序的名字](#程序的名字)，或几个程序的同一 ENTRY 名），到每一个都有 CALLS 边，带 `ambiguous: true`，并有到各自 USING 的 PASSES：运行单元载入哪一个取决于构建和载入方式，源代码里看不出。
 - **文件：**
@@ -451,7 +475,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 方言在该版本的存储规则未知时，图不写偏移、长度和组的大小，每个程序说明原因。`cobaltite layout` 和 `run` 拒绝这样的版本，语言服务器的悬停在那里也不显示偏移。
 
-- 哪些版本：`cobaltite_rules::STORAGE_CHECKED` 里没有读过的版本，例如 `dialect = "MF:VC-3.0"`。一个版本的规则不能直接沿用：Micro Focus 到 2.2 Update 1 为止，没有 `INTLEVEL"4"` 时 COMP-X 最多 8 字节，之后为 16 字节（HRLHLHCLANU943）。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- 哪些版本：`releases/*.toml` 中没有 `checked` 的版本，即其页面没有读过，例如 `dialect = "MF:VC-3.0"`。一个版本的规则不能直接沿用：Micro Focus 到 2.2 Update 1 为止，没有 `INTLEVEL"4"` 时 COMP-X 最多 8 字节，之后为 16 字节（HRLHLHCLANU943）。`cobaltite.toml` 里的 `rules` 或另一种方言给出存储规则（[dialect-versions.md](../../dialects/dialect-versions.md)）。
 - `Program`：`storage_unknown`，原因的文本，如 "The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ..."。规则已知时不写。
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:VC-3.0 下是 `show(G?)`，MF:VC-11.0 下是 `show(G5)`。
@@ -464,7 +488,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 - 每个这样的项是该类的 `DataItem`（`data:SAVINGS/...`），`unit` 是该类的单元；`file` 和 `line` 在另一个类的源程序中。方法对它的读写与其他项一样有边。
 - 数据未知时，清单中该单元的 `warnings` 有 `check.objects.inherited-data`，与 `check --json` 相同：这些数据的名字这时没有边。
-- 格式 20 含有这些项。
 
 ## 未知
 

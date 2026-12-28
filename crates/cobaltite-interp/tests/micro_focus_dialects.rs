@@ -1,7 +1,7 @@
 //! What DIALECT of Micro Focus sets by the pages of each product, driven through programs (T0401): the pages of the dialects
 //! (HRCDRHCDIRB0 to BC, GUID-890698BF for DOSVS) of the Japanese Enterprise Developer 2.1 to 5.0 differ from those of 11.0,
 //! and so do the names of the dialect of COBOL/370 in RECMODE (HRCDRHCDIR5H) and PERFORM-TYPE (HRCDRHCDIR53). See
-//! `MF_DIALECT_CHANGES` of cobaltite-rules.
+//! `directive-sets/MF.toml` of cobaltite-rules.
 
 use cobaltite_interp::{run, Failure};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};

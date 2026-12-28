@@ -47,6 +47,12 @@ fn values_never_used() {
     // Others can see these.
     check("MOVE 1 TO LK. MOVE 'X' TO F-REC.", &[]);
     check("MOVE 1 TO A. CALL 'X' USING A.", &[]);
+    // GIVING of these statements uses the item (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06).
+    for statement in ["STOP RUN GIVING", "GOBACK GIVING", "EXIT PROGRAM GIVING", "STOP RUN RETURNING"] {
+        check(&format!("MOVE 1 TO A. {statement} A."), &[]);
+        check(&format!("{statement} A."), &[NEVER]);
+        check(&format!("{statement} V(1:A)."), &[NEVER]);
+    }
 }
 
 #[test]
@@ -430,4 +436,16 @@ fn names_after_returning_hrlhlhpdf804() {
         found.sort_by_key(|f| f.1 == Access::Read);
         assert_eq!(found, expected, "{name}");
     }
+}
+
+/// A known defect: the item after RETURNING of INVOKE has the storage of that of the method, as for a CALL (HRLHLHDPF602), so the MOVE
+/// before it can be used. It is taken as only written. This test fails when that is corrected: it then says `Access::Any`, no
+/// remark.
+#[test]
+fn defect_item_after_returning_of_invoke_hrlhlhdpf602() {
+    let m = analyzed("01 O OBJECT REFERENCE.\n01 R PIC 9(5).\n", "MOVE 1 TO R. INVOKE O \"get\" RETURNING R.", Options::of(Dialect::MicroFocus));
+    let p = &m.programs[0];
+    let of_invoke: Vec<Access> = p.uses.iter().filter(|u| u.node.ancestor("invokeStatement").is_some() && p.items[u.item].name.as_deref() == Some("R")).map(|u| u.access).collect();
+    assert_eq!(of_invoke, [Access::Write]);
+    assert!(p.issues.iter().any(|i| i.text == "R is given a value, but it is never used"), "{:?}", p.issues);
 }

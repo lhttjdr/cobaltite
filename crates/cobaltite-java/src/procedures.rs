@@ -323,7 +323,7 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves() => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
@@ -991,12 +991,21 @@ impl Translator<'_> {
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
         }
+        // [MF] STOP RUN GIVING, in any program of the run (HRLHLHPDFC06).
+        let stop_gives = |l: &cobaltite_ir::Program| l.blocks.iter().any(|b| matches!(b.end, cobaltite_ir::End::Stop { given: Some(_) }));
+        let is_given = stops && (self.calls_others() || self.world.all.iter().any(|(_, l)| stop_gives(l)));
+        if is_given {
+            out.push("        Integer given = null;".into());
+        }
         if stops || has_files {
             out.push("        try {".into());
             out.push("            program.run();".into());
             if stops {
                 out.push("        } catch (Cobol.StopRun stop) {".into());
                 out.push("            // This is how the program ends.".into());
+                if is_given {
+                    out.push("            given = stop.given;".into());
+                }
             }
             if has_files {
                 out.push("        } catch (RuntimeException | Error e) {".into());
@@ -1009,6 +1018,15 @@ impl Translator<'_> {
             }
         } else {
             out.push("        program.run();".into());
+        }
+        if is_given {
+            out.push("        if (given != null) {".into());
+            out.push("            // GIVING of STOP RUN, and not RETURN-CODE.".into());
+            out.push("            if (given != 0) {".into());
+            out.push("                System.exit(given);".into());
+            out.push("            }".into());
+            out.push("            return;".into());
+            out.push("        }".into());
         }
         if gives {
             // The system gets the system area as a number.

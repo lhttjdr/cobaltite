@@ -1,0 +1,85 @@
+---
+id: T0907
+title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
+short: PL/SQL 解释器连数据库
+state: running
+priority: high
+owner: procobol-engineer
+worktree: ../koopa-rs-t0907-plsql-db
+branch: t0907-plsql-db
+depends: [T0659, T0906]
+claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
+size: M
+estimate_h: 4
+actual_min: 0
+progress: 0
+updated: 2026-12-29
+---
+
+## Brief
+
+Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all with `plsql = "interpreter"` and `connect`. 5 and 8 leave wrong data in the database: first. Each is compared with `plsql = "database"` on Oracle Database Free. Also: messages of cobaltite-plsql contain ids of ledger tasks; take them out.
+
+## Time
+- 2026-12-29 03:06 → 03:18 procobol-engineer
+
+## Cases
+
+Interpreter with `connect`, unless said. "As database" = what `plsql = "database"` gives, measured first. LR = PL/SQL LR 23, SQ = SQL LR 19.
+
+| # | Situation | Expected | Source |
+| --- | --- | --- | --- |
+| 1 | INSERT; block INSERT + unhandled exception; COUNT | only the row before the block | LR 12 Unhandled Exceptions; measured |
+| 2 | the same block with its own COMMIT, ROLLBACK, SAVEPOINT, ROLLBACK TO before the exception | as database | measured |
+| 3 | CALL of a stored subprogram which raises | undone | as 1 |
+| 4 | EXECUTE IMMEDIATE of a block which raises, the outer block handles it | the inner block's rows undone, the outer's kept | measured |
+| 5 | a local subprogram raises, handled by its caller | rows stay | LR 12 |
+| 6 | FORALL with a missing element: unhandled, handled | undone; rows before it stay | LR 12-28 |
+| 7 | a savepoint of the program before a failed block; SET TRANSACTION after a good block without SQL | ROLLBACK TO works; no ORA-01453 | measured |
+| 8 | refused block | nothing left | ours |
+| 9 | INSERT; CREATE [OR REPLACE] PROCEDURE, FUNCTION, PACKAGE, BODY; DROP; ROLLBACK | the row stays | SQ COMMIT |
+| 10 | the same where the CREATE or DROP fails (ORA-00955, ORA-04043, no name) | as database | measured |
+| 11 | a refused CREATE | no commit | ours |
+| 12 | CREATE of a unit which does not compile, with and without connect | SQLCODE 0, SQLWARN0/5, 01000 | G 10.2, 6-16, 8-9 |
+| 13 | CALL and use in a block of it; CREATE OR REPLACE with a good text; DROP | ORA-06575; refused or PLS-00905; works; works | measured |
+| 14 | NLS_LANG with JAPAN, GERMANY: DATE and TIMESTAMP to text, text to DATE, SELECT INTO a DATE, number with decimal comma, currency, day of the week | as database | GUID-86A29834; measured |
+| 15 | ALTER SESSION SET NLS_... by the program, by EXECUTE IMMEDIATE in a block, then conversions in the same and the next block | the new format | SQ ALTER SESSION |
+| 16 | two connections (AT) with other formats; a new CONNECT | each its own | ours |
+| 17 | date language other than AMERICAN with MON, DAY, AM; NLS_COMP, NLS_SORT, NLS_CALENDAR, NLS_LENGTH_SEMANTICS other than the default | refused where it matters | ours |
+| 18 | no connect, territory other than AMERICA in NLS_LANG, a conversion by the default format | refused, or as measured | ours |
+| 19 | time zones after EXECUTE IMMEDIATE of a block without them; a stored unit with time zones called by a block without them | run | LR 8 |
+| 20 | CALL, call in a block, function in an expression, package member, DROP of a unit which only the database has | refused with its name, plsql = "database" | ours |
+| 21 | the same name nowhere | ORA-06576, PLS-00201, ORA-04043 | measured |
+| 22 | NULL host variable in USING IN OUT of a nested block | as database | measured |
+| 23 | `:1 := SYSDATE` with NLS_LANG US7ASCII | as database | measured |
+| 24 | PIC N bind of more than 8191 characters | as the database path | measured |
+| 25 | RAW too long at the end | refused (PLB-009): both paths | - |
+| 26 | text of 32767 in NLS_LANG, more in the set: LONG message; 32766 | names plsql = "database" | T0570 review 2 |
+| 27 | BULK COLLECT INTO a field (SELECT, FETCH, RETURNING); constant record; NOT NULL field | measured by the reviewer | T0570 review 2 |
+| 28 | USING IN OUT V(1) of a table of RAW; BULK COLLECT INTO a scalar field | runs; ORA-06550 | T0570 review 2 |
+| 29 | IN OUT argument after an exception | point UPL002 of T0909, waits for its branch | LR 9 |
+| 30 | messages | no ledger ids | - |
+
+Java: the interpreter is not there; does not apply.
+
+## Log
+- 2026-12-29 03:16 Measured on Oracle Database Free 23.26.4 by JDBC (scratch `t0907/P.java`, `j.log`): a failed block or CALL undoes what it did since its start or its last COMMIT/ROLLBACK, also a block of EXECUTE IMMEDIATE which the outer block handles; a local subprogram and the rows before the missing element of a handled FORALL stay; SAVEPOINT and a block without DML do not begin a transaction (SET TRANSACTION after them runs). CREATE and DROP commit, also with ORA-00955, ORA-04043 and errors of compilation, but not ORA-04050 (no name). Invalid unit: CALL ORA-06575, block PLS-00905, invalid package body ORA-04063. DBMS_SQL.PARSE of `BEGIN name; END;`: PLS-00201 only for a name which is not there. Territory: formats, numeric characters, currency and D differ (JAPAN RR-MM-DD, GERMANY DD.MM.RR and `,.`). No code yet.
+- 2026-12-29 03:18 Paused: the review of T0906 first.
+
+## Result
+
+## Added by the PM
+
+Open points 2 to 5 of T0659 (its Result): NULL host variable in USING IN OUT of a nested block; `:1 := SYSDATE` with NLS_LANG US7ASCII; national binds of a fixed size; a RAW still too long at the end of a block.
+
+## Added by the PM
+
+From "Review 2" of T0570, "May follow" 1 to 4: LONG check before `grown` (32767), tests and rows for BULK COLLECT into fields, states of plsql-binds.tsv, two refusals where Oracle answers.
+
+## From T0909
+
+PLS-106: an OUT or IN OUT argument keeps its value after a subprogram ends with an exception; the PL/SQL Language Reference 23, chapter 9, calls it undefined. Use the point UPL002 of T0909.
+
+## From T0906
+
+The interpreter still gives an error, not the warning (SQLWARN0/5, SQLSTATE 01000, SQLCODE 0), for its own invalid unit.
