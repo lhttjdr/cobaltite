@@ -66,6 +66,17 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
             let theirs = common::with_rules(rules.clone(), || common::java_failures(&format!("mf-hostfd-giving-{n}-{code}"), &[vec![source.clone()]], Dialect::MicroFocus));
             assert!(theirs.contains(ours.trim_end()), "{statement} {item}:\n{ours}\nin Java:\n{theirs}");
         }
+        // With the file open and the item filled neither point is reached: the system gets its bytes, the number 5 as COMP-5.
+        let source = format!(
+            "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F MOVE X'05000000' TO FB DISPLAY S {statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
+            dir.display()
+        );
+        // EXIT PROGRAM goes on in the program which runs first (HRLHLHPDF908), so there it is the code of STOP RUN.
+        let code = if statement.starts_with("GOBACK") { 5 } else { 0 };
+        common::with_rules(rules.clone(), || common::check_exit_code(&format!("mf-hostfd-giving-filled-{n}"), &source, Dialect::MicroFocus, code));
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -344,6 +344,8 @@ fn interpreted_to_the_end(programs: &[cobaltite_ir::Program], input: &str) -> (S
 
 /// Checks that a program displays the same in Java as with the interpreter and gives the system the same code, which is `expected`.
 /// Java runs its own `main`, as `System.exit` there ends the JVM, and with it the [`RUNNER`] before it writes anything.
+/// So the two do not have the same surroundings: the interpreter gets [`INPUT`] and the fixed time of [`now`], Java an empty standard
+/// input and the real clock. Only for programs which use neither ACCEPT nor the time.
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn check_exit_code(what: &str, source: &str, dialect: Dialect, expected: i32) {
     let sources = [source.to_string()];
