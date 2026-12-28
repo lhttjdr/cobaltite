@@ -208,6 +208,29 @@ class Guide(unittest.TestCase):
                 os.chdir(before)
 
 
+class LineEnds(unittest.TestCase):
+    source = ('const PAGE: &str = include_str!("../../../docs/using/a.md");\n'
+              'fn blocks(page: &str) -> Vec<&str> {\n    page.split(&format!("```{language}\\n")).collect()\n}\n')
+
+    def found(self, source, path="apps/a/tests/a.rs", added=frozenset(range(1, 9))):
+        return [n.split(": ")[0] for n in p.line_ends(path, source, added)]
+
+    def test_a_file_of_the_repository_searched_for_lf(self):
+        self.assertEqual(self.found(self.source), ["apps/a/tests/a.rs:1"])
+        read = 'let t = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("a.txt")).unwrap();\nt.split_once(\'\\n\');\n'
+        self.assertEqual(self.found(read), ["apps/a/tests/a.rs:1"])
+        self.assertEqual(self.found(self.source, added={2, 3}), [])
+        self.assertEqual(self.found(self.source, "apps/a/src/a.rs"), [])
+
+    def test_line_ends_taken_into_account(self):
+        for taken in ('.replace("\\r\\n", "\\n")', ".replace('\\r', \"\")"):
+            self.assertEqual(self.found(self.source.replace('a.md")', 'a.md")' + taken)), [])
+        self.assertEqual(self.found(self.source.replace('a.md")', 'a.md").lines()')), [])
+        # A file which the test wrote itself has the line ends of the test.
+        self.assertEqual(self.found('let t = fs::read_to_string(folder.join("out")).unwrap();\nt.contains("a\\n");\n'), [])
+        self.assertEqual(self.found(self.source.replace("\\n", "")), [])
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")
