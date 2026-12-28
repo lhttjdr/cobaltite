@@ -1955,3 +1955,59 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-alloc-mem"></a>
+
+## Micro Focus: CBL_ALLOC_MEM and CBL_FREE_MEM
+
+The interface, the flags and the status codes are settled. Not told: a size of 0, and what `CBL_FREE_MEM` does with a pointer which is null, freed already or not from `CBL_ALLOC_MEM`.
+
+- **Pages with the full text:** `prcblr` of Server Express 2.0 (17.4) and, in Japanese, of 4.0 SP2; `prconc` of Object COBOL 4.1 (14.3.2); System Reference volume 1 of HP MPE/iX 5.0. In Visual COBOL and Enterprise Developer the page is HRCLRHCALL1B, which is only in the tables of contents here; the excerpt of a web search gives the same flags.
+- **Call:** `call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code`; `call "CBL_FREE_MEM" using by value mem-pointer returning status-code`. Without `RETURNING` the status is in `RETURN-CODE`.
+- **Types:** `cblt-pointer`, `cblt-os-size`, `cblt-os-flags`, `cblt-rtn-code` (Server Express 2.0); `USAGE POINTER` and `PIC X(4) COMP-5` before (Object COBOL 4.1, HP). The example passes the flags as `0 size is 4`.
+- **Status:** 0 is success, 157 "Unable to allocate memory", 181 "Contradictory flags specification".
+- **Flags** (Server Express 2.0 and 4.0 SP2; bit 0 is the least significant):
+  - bit 0 shared; bit 1 and bits 4 to 31 reserved, "Must be set to 0";
+  - bit 2 independent from the calling program: freed when the run unit ends, or with bit 3 when the thread ends;
+  - bit 3 thread local.
+  - "Bit 1 and bit 2 or bit 3 are mutually exclusive", else 181. In Object COBOL 4.1 the values are 0, 1 (shared) and 2 (fixed, DOS only); in HP bit 1 is fixed memory. The class library of 1996 passes 3 for shared memory.
+- **Contents:** "The memory allocated is not initialized to any value".
+- **End of the memory:** without bit 2 it is freed when the program which allocated it is canceled.
+- **Size:** only the system limits memory which is not shared; shared memory is limited to about 64000 bytes.
+- **Example:** HRLHLHEXAM04 of Visual COBOL and Enterprise Developer 11.0 (Japanese), `6ZeQIVoB_Gf20eB7EBxGZg` of 11.0 and `xjh708~tl4l3pZBu741ZqA` of 12.0. `sub2` allocates `link-size` bytes and returns the pointer by `exit program returning sub-pointer`. The caller has it by `returning address of call-area` and shows `call-area(1:call-size)`, which is `Hello!` and 58 spaces by the rules of `MOVE`; the page shows no output. HRLHLHEXAM04 of Enterprise Developer 2.1 has `link-area(1:call-size)` in `sub2`, a name which `sub2` does not declare.
+- **Programs of the vendor:** `base.cbl` and `persist.cbl` of Personal COBOL 1.1 (1996). `base.cbl` adds 1 to a size of 0 before the call, and checks both the pointer for `NULL` and `RETURN-CODE`. The unit test example GUID-82574520 frees by `call "CBL_FREE_MEM" using by value ws-pointer`.
+
+<a id="mf-refmod-beyond"></a>
+
+## Micro Focus: reference modification beyond the item
+
+By default it is not checked, and the result is "undefined". Where the item stands in memory of its own which is long enough, as in LINKAGE after `SET ADDRESS OF`, examples of the vendor use the bytes behind the item. Only `SSRANGE"2"` and `"3"` check it.
+
+- **The rule** (HRLHLHCLANU045F005, all versions): position plus length minus one "must be less than, or equal to, the number of characters in the data item". The note: "There is no check that the evaluation of leftmost-position and length produce valid values. If these evaluations do not conform to the restrictions stated in this rule, the result is undefined and other data items may be corrupted."
+- **Directives:**
+
+  | Directive | Reference modification |
+  | --- | --- |
+  | `NOSSRANGE` (default; HRCDRHCDIR6Q) | not checked |
+  | `SSRANGE"1"` | "checked for negative or zero value", at run time |
+  | `SSRANGE"2"`, `SSRANGE` | checked, when compiled and when run |
+  | `SSRANGE"3"` | as `"2"`, but a length of 0 is allowed at run time |
+  | `BOUND`, `NOBOUND` (HRCDRHCDIR1H) | not named: subscripts and indexes only |
+  | `CHECK`, `NOCHECK` (HRCDRHCDIR8E) | through `BOUND` only; `SSRANGE` is not in its list |
+
+- **The run-time error:** COBRT232, "Reference modification out of bounds" (GUID-D4088589). Seen in a web search only: it is reported only with `SSRANGE"2"`.
+- **Examples which go beyond an item of `PIC X` in LINKAGE:**
+  - `call-area(1:call-size)` with 64 and `link-area(1:link-size)`: HRLHLHEXAM04 and the other pages of [`CBL_ALLOC_MEM`](#mf-alloc-mem), in every version;
+  - `link-data(1:ws-size)`: GUID-82574520 of 9.0 to 11.0, the contents of a file at a pointer;
+  - `lk-path-name(1:lk-path-len)`: GUID-7FCE48EA of Enterprise Developer 11.0;
+  - `lnkRealString(1:ws-real-len)`, `objectRecord(1:moveLength)` and others: the class library of Personal COBOL 1.1.
+  - None sets a directive for it.
+- **What follows:** without `SSRANGE"2"` or `"3"`, a part which goes beyond the item but stays in the memory at its address has the bytes of that memory: this is what the examples need. A part which leaves that memory, or an item of WORKING-STORAGE, stays undefined.
+- **Not told:** whether the compiler reports a literal length which is too long without `SSRANGE`. The examples have a data item as the length. A post in the Rocket community (787, on Enterprise Developer) says that the compiler flags some of them with `SSRANGE(2)`.
+
+<a id="mf-alloc-mem-searched"></a>
+
+Searched for the two sections above:
+
+- **Local:** the 128 pages and programs of `reference/micro-focus/` with `CBL_ALLOC_MEM` or `CBL_FREE_MEM`; every page and program with a LINKAGE item of `PIC X` and a longer reference modification; the pages of `SSRANGE`, `BOUND`, `BOUNDOPT`, `CHECK` and `CHECKREFMOD`; the change list of Enterprise Developer 7.0.
+- **Web, in English:** searched with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for HRCLRHCALL1B, amc.rocketsoftware.co.jp did not answer, and dl.microfocus.com leads to microfocus.com, which refuses.
