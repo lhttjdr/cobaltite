@@ -787,6 +787,8 @@ impl<'a> Translator<'a> {
         };
         // A program in another one has no address.
         let here: Vec<usize> = here.into_iter().filter(|&i| !is_pointer || self.world.parents[i].is_none()).collect();
+        // Whether a program can come back: else javac wants nothing after a `switch` whose cases all end elsewhere.
+        let mut comes_back = !here.is_empty();
         self.method.open(&format!("switch ({named})"));
         self.method.switches += 1;
         for &id in &here {
@@ -820,6 +822,7 @@ impl<'a> Translator<'a> {
                 self.call_entry(j, k, call)?;
                 self.method.names = names;
                 self.method.close("");
+                comes_back = true;
             }
         }
         let fail = |why: &str| format!("throw new IllegalStateException({shown} + \" {why}\");");
@@ -848,6 +851,7 @@ impl<'a> Translator<'a> {
                 let reach = self.phrase(other.as_ref());
                 if !extensions.is_empty() {
                     self.method.close("");
+                    comes_back = true;
                 }
                 self.method.close("");
                 reach
@@ -862,6 +866,7 @@ impl<'a> Translator<'a> {
                 self.method.line(fail("is not among the programs"));
                 self.method.close("");
                 self.method.close("");
+                comes_back = true;
                 Reach::Yes
             }
             None => match &undescribed {
@@ -870,16 +875,19 @@ impl<'a> Translator<'a> {
                     self.method.line(line.clone());
                     self.method.line(fail("is not among the programs"));
                     self.method.close("");
-                    Reach::Yes
+                    Reach::No
                 }
                 None => {
                     self.method.line(format!("default -> {}", fail("is not among the programs")));
-                    Reach::Yes
+                    Reach::No
                 }
             },
         };
         self.method.switches -= 1;
         self.method.close("");
+        if !comes_back {
+            return Ok(reach);
+        }
         let after = self.phrase(body(s, "notOnException").as_ref());
         Ok(if other.is_some() { Reach::Yes.or(reach) } else { after })
     }

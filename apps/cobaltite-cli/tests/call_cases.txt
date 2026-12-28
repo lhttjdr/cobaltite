@@ -2601,7 +2601,7 @@ end program S.
 --- out
 xyz
 === calls-142 pp-null: CALL of a NULL procedure pointer (HRLHLHPDF804)
---- status stops dialect MF compiled yes java wrong
+--- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4853,3 +4853,75 @@ procedure division.
 move -1 to return-code stop run.
 end program S.
 --- out
+=== calls-341 nr-null-if: CALL of a NULL procedure pointer in IF, with statements after it and after END-IF (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pp procedure-pointer.
+01 a pic 9 value 1.
+procedure division.
+set pp to null if a = 1 display "a" call pp display "no" else display "b" end-if display "no" goback.
+end program M.
+--- out
+a
+--- told
+the program in PP is called, but it is NULL
+=== calls-342 nr-null-performed: CALL of a NULL procedure pointer in a performed paragraph, with statements after it (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 pp procedure-pointer.
+01 a pic 9 value 1.
+procedure division.
+a1.
+set pp to null perform b1 display "no" goback.
+b1.
+display "a" call pp display "no".
+end program M.
+--- out
+a
+--- told
+the program in PP is called, but it is NULL
+=== calls-343 nr-item-none: CALL of a name in an item with no program to call, and a statement after it (HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "NOPE".
+procedure division.
+display "a" call n display "no" goback.
+end program M.
+--- out
+a
+=== calls-344 nr-item-exception-ends: The same with ON EXCEPTION which ends the run: nothing after it is reached (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "NOPE".
+procedure division.
+display "a" call n on exception display "E" stop run end-call display "no" goback.
+end program M.
+--- out
+a
+E
+=== calls-345 nr-item-exception-on: The same with ON EXCEPTION which goes on (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8) value "NOPE".
+procedure division.
+display "a" call n on exception display "E" end-call display "on" goback.
+end program M.
+--- out
+a
+E
+on

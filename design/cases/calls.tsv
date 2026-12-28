@@ -140,7 +140,7 @@ calls-138	A LOCAL-STORAGE item passed BY REFERENCE to the program itself	status 
 calls-139	A program which is not recursive is called while active	the run stops, shown: mt	HRLHLHPDFX02	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-139	ok
 calls-140	Two programs with LOCAL-STORAGE which call each other	status 0, shown: a3b2a1b0 0123	HRLHLHPDF306	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-140	ok
 calls-141	CALL of a procedure pointer with parameters	status 0, shown: xyz	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-141	ok
-calls-142	CALL of a NULL procedure pointer	the run stops, shown: a (wrong in: java)	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-142	defect
+calls-142	CALL of a NULL procedure pointer	the run stops, shown: a	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-142	ok
 calls-143	CALL of a procedure pointer with GIVING	status 0, shown: +7	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-143	ok
 calls-144	A procedure pointer to an ENTRY	status 0, shown: E	HRLHLHPDF804	no	no	no	-	defect
 calls-145	CHAIN: no return, EXIT PROGRAM has no effect, the value is moved	status 0, shown: abc after	HRLHLHPDF806	no	no	no	-	refused
@@ -266,3 +266,8 @@ calls-332	The system exception handler ends the run in a method: the RETURN-CODE
 calls-333	The same for an INVOKE of the first program: its RETURN-CODE	status 9, the exception is shown	20.2.2 HRLHLHPDFC06	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
 calls-334	STOP RUN in a called program: the open files of the caller and its own are closed with what was written, MF, GC, IBM	status 4, both files have their record	HRLHLHPDFC06	yes	n/a	yes	crates/cobaltite-java/tests/files_and_calls.rs stop_run_with_open_files_of_the_caller_hrlhlhpdfc06	ok
 calls-335	WHENEVER SQLERROR STOP of Pro*COBOL in a called program with a RETURN-CODE, the caller has 9	status 4, nothing shown	Pro*COBOL Programmer's Guide 12.2, 8-14	yes	n/a	yes	crates/cobaltite-interp/tests/sql/cases.rs whenever_stop_in_a_called_program_8_14	ok
+calls-341	CALL of a NULL procedure pointer in IF, with statements after it and after END-IF	the run stops, shown: a	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-341	ok
+calls-342	CALL of a NULL procedure pointer in a performed paragraph, with statements after it	the run stops, shown: a	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-342	ok
+calls-343	CALL of a name in an item with no program to call, and a statement after it	the run stops, shown: a	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-343	ok
+calls-344	The same with ON EXCEPTION which ends the run: nothing after it is reached	status 0, shown: a E	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-344	ok
+calls-345	The same with ON EXCEPTION which goes on	status 0, shown: a E on	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-345	ok
