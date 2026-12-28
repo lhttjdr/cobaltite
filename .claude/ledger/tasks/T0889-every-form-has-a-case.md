@@ -1,13 +1,13 @@
 ---
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
-state: planned
+state: running
 priority: high
 owner: docs-writer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0889-every-form
+branch: t0889-every-form
 depends: [T0873]
-claims: []
+claims: [design/cases forms list, crates/cobaltite-rules/tests: a new test file]
 size: M
 estimate_h: 3
 actual_min: 0
