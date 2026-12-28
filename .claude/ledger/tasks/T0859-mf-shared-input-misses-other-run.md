@@ -2,7 +2,7 @@
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
 short: 索引文件第二个 SELECT
-state: running
+state: review
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
@@ -157,3 +157,20 @@ Checked by reading, no other finding: review 2 points 1 to 3 are met; membership
 - 247fa695b is merged (482c61eb9).
 - Red with the old code: both known orders in every way and mixed (refused OPEN), and FBR-099 (`00 old`).
 - Green: runtime, java, rules, interp without a failure; CLI two_runs 88, two_runs_sequences 2, compile 35, opentp1 101, unspecified 20; design_cases 4, manual_pages 3.
+
+## Review 3 (PASS)
+
+T0859 PASS at 8064e9fcd (tip unchanged at 04:32), provided precheck ends clean. By reading only; I ran nothing, and the counts are the author's.
+
+All four points of Review 3 are closed, in Rust and Java alike:
+1. False refusal: `is_saved` / `isSaved` asks the old side file for the `x`, or for state B equal to the present data. Both `Side::Own` and `Shared` are covered. The design text and code comments are corrected.
+2. Generator: `Back` steps, two known orders and FBR-098. The author reports both orders red on the old code.
+3. Crash window: `is_removed` / `wasRemoved` also compare file identity when the run is no user. FBR-099 and FBR-100 test it on UNIX.
+4. Known orders also run with run and Java mixed, both ways round. At least 500 seed orders are done, or the test fails.
+
+docs/using: no change needed. The false refusal came with this branch, and the "they are gone" row stays right in en, zh and ja for a side file deleted from outside.
+
+May follow (rare; neither happens in normal use):
+- New with this correction: a loss without a word after outside deletion. Run 1 REWRITEs through H, closes H, opens G INPUT, closes F; someone deletes the side file; run 3 opens F ALL and makes a new one; run 1 closes G. `keyed.rs:1173` and `KeyedFile.java:1598` now skip the save silently, where the change was saved before. Suggestion: on the identity branch skip silently only if `had_entries` is false or state B is set, else give the "not saved" warning.
+- Last user killed after replacing the data file and before removing the side file: a third run's OPEN then cuts the entries (`begin_again`). Run 1, still holding G, has `at` behind the end, so its next READ G stops with an error (`run_records.rs:553`, `CobolFile.java:4396`). It is loud and loses nothing, but a valid program stops. No case row has this order.
+- On Windows, Java has no file identity (`fileKey` is null), so there point 3 rests on the `x` alone. Known limits in `design/files-between-runs.md` could say so.
