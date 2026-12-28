@@ -2,7 +2,7 @@
 id: T1025
 title: Micro Focus: INVOKE ... RETURNING of a part, and a part whose length is known only at run time
 short: MF：INVOKE RETURNING 部分引用
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1025-part-after-returning
 branch: t1025-part-after-returning
 depends: [T0936]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 70
-actual_min: 17
+progress: 85
+actual_min: 25
 batch: 294
 ---
 
@@ -23,11 +23,15 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 ## Log
 
 - 2026-12-29 07:58: written on top of T0884 and T0936, **not compiled, not tested, not committed** (no machine). Patch ~/.cobaltite/patches/batch294/t1025-on-t0936.patch, applies to 6b97c66f2 after t0884-review1.patch and t0936-on-t0884.patch (checked). Only syntax, the shape of the case table and the parsing of the new programs were checked; most expected outputs are worked out by hand from the pages.
+- 2026-12-29 08:11: review 1 done in a fourth patch, ~/.cobaltite/patches/batch294/t1025-review1-on-t1025.patch (after t0884-review1, t0936-on-t0884, t1025-on-t0936; the four in order give the tree of the worktree). **Not compiled, not tested.** Waits for a machine.
+  - Point 1: the item after RETURNING of INVOKE is found once: `Frame::invoke_held` (run), before the label `again` (compiled), `held_for_invoke` (Java). Rows GIV-109 to 111; tests invoke-returning-asked-mf, invoke-returning-subscript-mf in the three ways. The old binary puts the value into the wrong element in both programs (the second one in Java too).
+  - Point 2: unspecified-behaviour.md (3 languages); UCA022 at the CALL also at `unguaranteed` and `measured`, GIV-114.
+  - Points 3 to 7: GIV-112, 113, texts in the Java tests, execution.md, oo-micro-focus.md. PIC N is refused by Java, so GIV-113 is run and compiled.
 
 ## Time
 
 - 2026-12-29 07:41 → 07:58 grammar-engineer (from 07:41 to 07:49 also the second review of T0884)
-- 2026-12-29 08:03 → (open) grammar-engineer
+- 2026-12-29 08:03 → 08:11 grammar-engineer (review 1)
 
 ## Result
 
@@ -37,7 +41,7 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 - library-refusals.txt: 89 to 81 lines, by reading; the 8 are "a part of ... cannot be after RETURNING". To be confirmed by the pcw test, which can show other refusals behind them.
 - execution.md (en, zh, ja): giving-rm is not executed; RM/COBOL is refused for URR042 and run.pointers.
 
-Affected: none which ran before: every such program was refused.
+Affected: Micro Focus, `INVOKE ... RETURNING T(I)` where the initialization of the class, or a "hash" or "equal" in COBOL which the class library asks, changes `I`: the value goes to the element of before the INVOKE, earlier to the one of after it (run, compiled, Java). docs/using/returning.md (en, zh, ja), example tested as invoke-returning-subscript-mf. Parts: none, they were refused before.
 
 Open: with the convention 1024 INVOKE with RETURNING stays refused.
 

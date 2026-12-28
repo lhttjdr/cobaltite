@@ -23,6 +23,7 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 ## Time
 
 - 2026-12-29 07:59 → 2026-12-29 08:03 grammar-engineer (paused for the return of T1025)
+- 2026-12-29 08:12 → (open) grammar-engineer
 
 ## Log
 

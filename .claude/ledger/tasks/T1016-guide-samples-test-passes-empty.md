@@ -2,13 +2,13 @@
 id: T1016
 title: The test samples_of_the_guide passes without testing anything when its folder is not set
 short: 指南示例测试空跑也算通过
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
 owner: procobol-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1016-guide-samples
+branch: t1016-guide-samples
 depends: [T0933]
 claims: [apps/cobaltite-cli/tests/oracle.rs, tools/dev/pool-run.sh]
 progress: 0

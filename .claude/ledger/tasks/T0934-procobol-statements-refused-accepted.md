@@ -2,7 +2,7 @@
 id: T0934
 title: Pro*COBOL statements - valid code refused, invalid code accepted
 short: Pro*COBOL 语句误拒和误收
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4
@@ -11,7 +11,9 @@ depends: [T0897, T0933]
 worktree: ../koopa-rs-t0934-procobol-refused-accepted
 branch: t0934-procobol-refused-accepted
 claims: ["cobaltite-ir/src/sql.rs: cursors, databases, inline options", "descriptors, RETURNING and dynamic blocks in cobaltite-description/src/sql.rs, sql/to_database.rs, sql/database.rs and CobolSql.java", cobaltite-java/src/procedures.rs, "rollbackStatement in SQL.kg", design/cases/procobol-statements.tsv, apps/cobaltite-cli/tests/oracle-statements]
-progress: 10
+progress: 65
+actual_min: 31
+updated: 2026-12-29
 ---
 
 ## Brief
@@ -54,7 +56,7 @@ Number of host variables of USING (PST-084, PST-096): refused as now; web search
 
 - 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
 - 2026-12-29 07:40 → 2026-12-29 07:43 procobol-engineer (set aside for Review 2 of T0933)
-- 2026-12-29 07:50 → (open) procobol-engineer
+- 2026-12-29 07:50 → 2026-12-29 08:12 procobol-engineer
 
 ## Log
 
@@ -65,8 +67,18 @@ Number of host variables of USING (PST-084, PST-096): refused as now; web search
   - ROLLBACK TO x RELEASE goes into `unknown` of rollbackStatement in SQL.kg and is passed over. ORACA is the only inline option followed (`oraca_inline` in cobaltite-ir/src/sql.rs): SELECT_ERROR needs the same walk.
   - 5-9: 31 characters of a cursor name count, the same in 19 and 26. 3-5: AT :host-variable needs no DECLARE DATABASE.
   - The web for PST-084 and PST-096: Bing gives a script only generic hits, DuckDuckGo a check page, Mojeek an error page of about 400 bytes, asktom and forums.oracle.com 403; Stack Overflow by the tag oracle-pro-c has no question on it. No Playwright browser in this session. The search is not finished.
+- 2026-12-29 08:12 procobol-engineer: code, rows, tests and docs written, nothing compiled in Rust and nothing run: no machine. Checked here: the Java runtime with javac, the table with its programs (212 rows), the links of the docs, the new messages the same in Rust and Java. Web search for PST-084/096 done (docs/evidence/README.md). REPLACE and COPY with --preprocess: the preprocessing grammar needs `REPLACE x BY y` or `COPY name.`, which the SQL tried does not have, so no code; PST-261 is its row.
 
 ## Result
+
+Written, not tested. Patches in ~/.cobaltite/patches/t0934/: `review1.patch` on the tree of T0933 and T0954 (review2.patch), `with-t0933-t0954.patch` on 8e8f41761.
+
+- PST-008, 046, 086, 102, 105, 108, 110 to 115 are `ok`, 063, 064, 067, 123, 142 `refused`; new rows PST-221 to PST-262.
+- USQ027 is retired, USQ123 (another number of host variables in USING) registered, without a value: SQLLIB decides it, not the database.
+- GET VALUE above MAX: 1403, not SQL-02147; both pages fit (design/procobol-statements.md).
+- Not yet: FOR n with RETURNING into a descriptor (the sample of 10-14), a LOB in its REF DATA.
+
+To run with a machine: cargo check --tests; procobol_statements; interpreter and Java SQL tests; description lib; semantics; cobaltite-rules (unspecified_sql, manual_pages) and java `unspecified`; docs tests; Oracle: statements_of_pro_cobol, samples_of_the_guide with COBALTITE_PROCOBOL_GUIDE; precheck.
 
 ## Notes for others
 
