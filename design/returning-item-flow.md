@@ -56,4 +56,5 @@ None: this area reports. A convention which cannot be executed is refused where 
 ## Known limits
 
 - The item after RETURNING of INVOKE is taken as only written: not yet, as methods are not linked to their INVOKE.
+- One item at several places of a CALL, of which the program gives any a value: no remark, also where the item is read first (RIF-039). Places which share only a record (`T(1)` and `T(2)`, a group and one of its fields) count as one storage too, so a remark on the other bytes is not given.
 - Two programs of one name: it is not known which is called, so no remark is given.
