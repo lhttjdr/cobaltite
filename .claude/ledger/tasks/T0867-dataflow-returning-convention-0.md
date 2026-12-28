@@ -83,6 +83,7 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 - 2026-12-29 00:31 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
 
 - 2026-12-29 01:26 grammar-engineer: the reviewer's 7 points taken in (rows 26-33). Point 1 found one more wrong remark: "SUB uses its parameter P, which is not given" with 1024 and RETURNING on one side; arguments are not compared there now. precheck found a dialect question in the code, already in 6fc4f17eb (T0658): now Settings::passes_returning.
+- 2026-12-29 01:32 rules-reviewer: first review of 826dd910d, ae51ff614, 2a690a77c (by reading; programs only run with the older binary of 00:20): RETURN. New false DAT002 for CALL 'SUB' USING A RETURNING A, header USING Q RETURNING P, MOVE 2 TO Q. ADD 1 TO P (run gives 0003); DAT001 lost for an item after RETURNING which nothing reads, no row; 1024 with RETURNING ADDRESS OF still compared (calls.rs `agrees`); no test for ENTRY with RETURNING, nor for a refused convention with SUB known; RIF-027 has no program or test; no design/<area>.md. dialect_questions: corrected by ae51ff614.
 
 ## Result
 
@@ -95,3 +96,16 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 - INVOKE ... RETURNING follows the same rule (HRLHLHDPF602) but is still only a write (RIF-027, uses.rs `invokeStatement`): a wrong result in Micro Focus, needs a task.
 - RM/COBOL (a dialect of its own): GIVING is passed by reference too (LRM 12, pp. 190-191); still a write.
 - tools/dev/pool-run.sh ended with 127 (line 50: "src-t0652-graph-small: command not found") after a precheck which was ok; the run before ended with 0. Perhaps it was edited during the run.
+
+## Review 1 (RETURN, 2a690a77c)
+
+Programs: ~/.cobaltite/patches/batch291/t0867-review (alias1, alias2, lost, addr).
+
+1. New false DAT002 on a right program (uses.rs:1037-1046, `needs` in `effect` 1112-1124): `CALL 'SUB' USING A RETURNING A. DISPLAY A.`, SUB `USING Q RETURNING P. MOVE 2 TO Q. ADD 1 TO P.` P is judged alone, though Q is the same storage. `USING A A` takes the same path and is false already on main; so is `MOVE 2 TO P. DISPLAY Q.` Correct all three: parameters with the same item are one storage.
+2. DAT001 lost for `CALL 'SUB' RETURNING A. STOP RUN.` PM: it stays when SUB is known and only writes the item; no remark when SUB is unknown or reads it. Rows and tests for the three.
+3. DEFAULTCALLS"1024", `CALL 'SUB' RETURNING ADDRESS OF LK`, header `USING Q`: "SUB uses its parameter Q, which is not given" is false (calls.rs:1587, 780).
+4. No test: `ENTRY 'E2' RETURNING P`; a refused convention with SUB known (RIF-004 claims it).
+5. RIF-027 is `defect` with test `-`: needs its program, and a test that fails when it holds.
+6. `design/<area>.md` is missing.
+7. Two PASSES edges with one id: a recursive SUB with `CALL 'SUB' RETURNING L` (cobaltite-graph calls.rs:80-88); USING has it already. Correct both, or tell why the index is not harmed.
+8. Doubt: called program of another dialect with RETURNING in its header: `Entry::returned` is None and counts as "no RETURNING"; take it as not known.

@@ -27,6 +27,135 @@ Area: Pro*COBOL static and dynamic SQL against a real Oracle database: input and
 
 ## Defects
 
+Database: Free 23.26.4, AL32UTF8. `T (K NUMBER PRIMARY KEY, V VARCHAR2(10))`, `C1` a cursor. Run, compiled and Java give the same unless said. "OCI" is what the database gives to a program which binds the same external datatype through OCI itself (measured). Pages: Pro*COBOL Programmer's Guide 10.2. Rows: ids of `design/cases/procobol-host-variables.tsv`. Causes named are from reading, not proved by a change.
+
+### Silent wrong result
+
+**S1. A static CREATE PROCEDURE, FUNCTION or TRIGGER loses its last semicolon** (6-16, 8-9)
+```
+EXEC SQL CREATE PROCEDURE P1 AS BEGIN NULL; END; END-EXEC.
+```
+Output: SQLCODE 0, SQLWARN blank. USER_SOURCE has `PROCEDURE P1 AS BEGIN NULL; END`, the object is INVALID (PLS-00103, end-of-file). Expected: a valid object. CREATE PACKAGE is right. Also OR REPLACE and `END P1;`.
+
+**S2. SQLWARN5 and SQLWARN0 are never set when a CREATE does not compile** (8-9)
+```
+EXEC SQL CREATE PACKAGE P1 AS PROCEDURE A(X NOSUCH); END; END-EXEC.
+```
+Output: SQLCODE 0, SQLWARN blank. Expected: W in SQLWARN0 and SQLWARN5. The same with EXECUTE IMMEDIATE. With S1 a program cannot see that its procedure is broken.
+
+**S3. SQLWARN2 is never set at a database** (8-9, 8-11)
+```
+UPDATE T SET V = NULL WHERE K = 2 ...  EXEC SQL SELECT COUNT(V) INTO :N FROM T END-EXEC.
+```
+Output: SQLWARN blank, WHENEVER SQLWARNING does not act. Expected: W in SQLWARN0 and SQLWARN2 (OCI: ORA-24347).
+
+**S4. An error in a later row of a FETCH or SELECT INTO host tables loses the rows before it** (7-6, 8-8)
+```
+rows K = 1, 2, 3; TK OCCURS 3
+EXEC SQL SELECT 10 / (K - 2) INTO :TK FROM T ORDER BY K END-EXEC.
+```
+Output: SQLCODE -1476, SQLERRD(3) 0, TK(1) as before. Expected: -1476, SQLERRD(3) 1, TK(1) = -10 (OCI: 1 row, row 1 in the buffer). FETCH the same; error in row 3: 0 instead of 2.
+
+**S5. NULL into a VARCHAR2 host variable leaves the old text** (4-8)
+```
+PICX=VARCHAR2.  MOVE "zz" TO V. EXEC SQL SELECT NULL INTO :V:I FROM DUAL END-EXEC.
+```
+Output: I -1, V `zz  `. Expected: I -1, V blank ("filled with blanks"). Also `VAR V IS VARCHAR2(4)`, also with answers. With UNSAFE_NULL=YES the look at V stops the program as "not known".
+
+**S6. COMP-1 and COMP-2 go to the database with other digits, and come back one bit off** (4-5; OCI)
+```
+--dialect mf.  MOVE 0.1 TO B (COMP-2), A (COMP-1).  INSERT INTO T2 VALUES (:B, :A)
+```
+Output: `.09999999999999999` and `.1`. OCI: `.1` and `.100000001490116`. 123456789.123 of COMP-1: `123456790`, OCI `123456792`. So `WHERE N = :B` does not find the row with 0.1. With the IBM rules 0.1 goes as `.100000000000000006` (more than 15 digits). FETCH of 0.1 into COMP-2: X'999999999999B93F', OCI X'9A9999999999B93F'. Cause of the last: `nearest_to_zero`, `crates/cobaltite-runtime/src/floating.rs:179`, right for MOVE and VALUE, not for what Oracle writes.
+
+**S7. VAR IS STRING: the LOW-VALUE is at the end of the item, not after the text** (4-36; OCI)
+```
+01 S PIC X(6).  VAR S IS STRING(6).  SELECT 'abc' INTO :S FROM DUAL
+```
+Output: `abc  ` and X'00' in byte 6. Expected: X'00' in byte 4. Also with answers.
+
+**S8. PIC X JUSTIFIED RIGHT gets a fetched text at the right** (4-4)
+```
+01 J PIC X(5) JUSTIFIED RIGHT.  SELECT 'cd' INTO :J FROM DUAL
+```
+Output: `[   cd]`. Expected: `[cd   ]`: Oracle writes the bytes and pads on the right. Also with answers.
+
+**S9. Java: the error of the first row comes at OPEN** (5-10)
+```
+rows K = 1; DECLARE C1 CURSOR FOR SELECT 10 / (K - 1) FROM T
+OPEN C1.  FETCH C1 INTO :K
+```
+Output in Java: OPEN -1476, then FETCH ends the program as of a closed cursor. Run and compiled: OPEN 0, FETCH -1476, as expected.
+
+### Valid code refused at a database
+
+**R1. A group item in VALUES** (4-17, 7-4, 7-15)
+```
+01 G. 05 K PIC S9(4) COMP. 05 V PIC X(4).   INSERT INTO T VALUES (:G)
+```
+Output: "not supported with a database yet: host variables which are not those of the statement". Expected: one row. Also with a group of indicators, a table of groups, a group of tables. SELECT INTO and FETCH into a group work; with answers INSERT works. Cause: `to_bind`, `crates/cobaltite-description/src/sql/to_database.rs:431`, finds binds by the name of the host variable.
+
+**R2. FOR :n EXECUTE s USING host tables** (7-12, 9-23)
+```
+PREPARE S1 FROM 'INSERT INTO T VALUES (:a, :b)'.  FOR :N EXECUTE S1 USING :TK, :TV
+```
+Output: "bind variables which are not one for one with the host variables of USING". Expected: n rows. Without FOR it works. Cause: the same function counts :N.
+
+**R3. A blank before the indicator in VALUES** (4-19)
+```
+INSERT INTO T VALUES (:K, :V :I)
+```
+Output: refused at the database. `:V:I`, `:V INDICATOR :I` and `INTO :V :I` work.
+
+**R4. A character column into a numeric host variable** (4-31, Table 4-9)
+```
+01 A PIC S9(4) COMP.  SELECT '1234' INTO :A FROM DUAL
+```
+Output: "in the description of the input, :A needs a number, not a text", and there is no description. Expected: 1234; `10F` an error in SQLCODE (OCI -3400).
+
+**R5. A number too large ends the program** (4-31, Table 8-4)
+```
+01 A PIC S9(4) COMP.  SELECT 65543 INTO :A FROM DUAL
+```
+Output: exit 3, "does not fit into :A: Oracle gives an error then ... which the guide does not tell apart". Expected: SQLCODE -1455 for COMP, -1457 for COMP-3 and DISPLAY (OCI), WHENEVER SQLERROR acts. Also -5 into PIC 9(3).
+
+**R6. A number between -1 and 1 into PIC X** (4-8)
+```
+01 B PIC X(8).  SELECT -0.5 INTO :B FROM DUAL
+```
+Output: refused, as the 0 before the point is not shown in the guides. OCI: `-.5`.
+
+**R7. More decimals than a DISPLAY item has** (4-5)
+```
+01 A PIC S9(3)V99.  SELECT 1.999 INTO :A FROM DUAL
+```
+Output: refused. OCI: cut, as COMP-3 is: 1.99.
+
+**R8. Another number of host variables than columns** (8-9)
+```
+SELECT K, V INTO :K FROM T
+```
+Output: refused. Expected: K is given, W in SQLWARN0 and SQLWARN3. More host variables than columns likewise.
+
+**R9. Compiled only: UNSAFE_NULL=YES with a NULL, and SQL-02112** (14-30, 14-27)
+```
+UNSAFE_NULL=YES.  SELECT 5, NULL INTO :K, :V FROM DUAL
+```
+Output: exit 3, "not supported in a compiled program: V would not be known", although V is not used. Run and Java go on with SQLCODE 0. SELECT INTO of more rows than the tables have: the same, for SQLERRD(3), which the program does not use.
+
+### Wrong or missing message, too lenient
+
+- **L1** CREATE OR REPLACE PROCEDURE prints "preprocessing: Could not parse REPLACE PROCEDURE ..." on standard error; the statement is sent (8-9).
+- **L2** `INSERT INTO T VALUES (:TK(1), :TV(1))` is not refused but sent as `:TK(1)`: SQLCODE -3001. 7-3 and 7-10: no subscripts.
+- **L3** `FOR 2 INSERT ...` runs; 7-13 has a literal as illegal.
+- **L4** PIC A (4-16) and COMP with V (4-13, note 6) are taken as host variables.
+- **L5** An edited item, and a DATE into a number: the message speaks of "the description of the input" in a run at a database (4-16; Table 4-9).
+- **L6** `FOR :N SELECT ...`: the message names OpenESQL and not 7-13.
+
+### Two pages which do not agree
+
+- UPDATE without WHERE: 5-8 has W in SQLWARN(5), 8-9 says it is no longer in use. Cobaltite sets nothing and says nothing: needs a registered point.
+
 ## Time
 - 2026-12-29 00:51 → (open) procobol-engineer
 

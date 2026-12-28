@@ -17,6 +17,7 @@ Every line comes from a review return. Go through the common part and the part o
 - Kanji: Shift_JIS, EUC, UTF-8; characters against bytes.
 - A statement that does nothing in some situation (first program, not called): are all checks written before it (left out, unknown, undefined, HOSTFD) left out too, in Java as well?
 - A case table with expected results: two rows with the same statement expect the same; a row marked `defect` fails today, and the test fails when it holds or when its program is missing. Every row has its program in the repository, and a test ties the ids of both, both ways.
+- One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 
 ## Files and locks
