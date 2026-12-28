@@ -126,6 +126,16 @@ MFUT_CODE: failed
   RETURN-CODE 4
 ```
 
+## The exit status of a translated Java program
+
+**A translated program ends with the same status as `cobaltite run`, in every dialect.** Who is affected: a Java program in which a called program ends the run with `STOP RUN` and a `RETURN-CODE` which is not 0.
+
+| In the called program | Java of an earlier Cobaltite | Now |
+| --- | --- | --- |
+| `MOVE 4 TO RETURN-CODE` and `STOP RUN` | the status could be 0 | 4 |
+
+Translate the program again, and look at the scripts which start it: a step which took 0 for success gets the code now. How it works: [java.md](../translation/java.md).
+
 ## Accept the point
 
 **With the level `unguaranteed` the status is what a `MOVE` of the item to a `COMP-5` item gives, with a warning.** Nothing promises that a Micro Focus compiler does the same. For one command:

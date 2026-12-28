@@ -130,6 +130,17 @@ MFUT_CODE: failed
   RETURN-CODE 4
 ```
 
+<a id="the-exit-status-of-a-translated-java-program"></a>
+## 翻译成 Java 的程序的退出码
+
+**在每种方言下，翻译后的程序都以与 `cobaltite run` 相同的退出码结束。** 受影响的有：被调用的程序以 `STOP RUN` 结束运行、且 `RETURN-CODE` 不为 0 的 Java 程序。
+
+| 在被调用的程序中 | 较早的 Cobaltite 翻译的 Java | 现在 |
+| --- | --- | --- |
+| `MOVE 4 TO RETURN-CODE` 和 `STOP RUN` | 退出码可能是 0 | 4 |
+
+请重新翻译程序，并检查启动它的脚本：把 0 当作成功的步骤现在会得到这个码。实现方式见 [java.md](../translation/java.md)。
+
 <a id="accept-the-point"></a>
 ## 接受这个点
 
