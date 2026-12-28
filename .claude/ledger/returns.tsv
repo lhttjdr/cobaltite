@@ -24,3 +24,5 @@ batch	task	first review	cause of each return
 291	T0866	return	case missed (CALL without GIVING; H"nn"), page cited does not say it
 291	T0859	return	second review: correction brought a regression; generator too narrow
 292	T0891	return	table: neighbour rows missing, one row defect not seen, undefined taken as ok (4)
+292	T0889	return	tool: forms lost, a form leaves its list with nothing shown, key can change its meaning, merge loses an answer
+292	T0873	pass	second review

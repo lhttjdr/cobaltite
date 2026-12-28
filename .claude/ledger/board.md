@@ -17,7 +17,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | running | 0% | T0693 |
-| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | running | 100% | T0690, T0853 |
 | [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | running | 0% | T0710 |
 | [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ | runtime-engineer | high | running | 0% | T0672 |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | running | 85% | T0844 |
@@ -32,6 +31,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY | runtime-engineer | high | running | 0% | T0869 |
 | [T0887](tasks/T0887-three-ways-compared.md) | Every test program runs in run, compiled and Java, and all that can be seen is compared | runtime-engineer | high | running | 30% |  |
 | [T0888](tasks/T0888-data-flow-against-the-run.md) | The data flow graph is checked against what a run really reads and writes | runtime-engineer | high | running | 85% |  |
+| [T0889](tasks/T0889-every-form-has-a-case.md) | Every form of a syntax diagram has a row in the case tables | docs-writer | high | running | 100% | T0873 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | Audit of finished work - MOVE, arithmetic, numeric formats, ROUNDED, SIZE ERROR, editing | runtime-engineer | high | running | 100% |  |
 | [T0897](tasks/T0897-audit-procobol-statements.md) | Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays | procobol-engineer | high | running | 0% |  |
 | [T0899](tasks/T0899-audit-control-flow.md) | Audit of finished work - Conditions and control flow: IF, EVALUATE, PERFORM, 88, GO TO, sections | runtime-engineer | high | running | 15% |  |
@@ -43,6 +43,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0920](tasks/T0920-java-files-wrong-results.md) | Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number | java-engineer | high | running | 0% | T0894 |
 | [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL interpreter text_bind does not follow the T0551 bind sizes: values of 24573-32767 bytes differ from the database path | procobol-engineer | high | review | 100% | T0551 T0571 |
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW) | procobol-engineer | high | review | 100% | T0526 |
+| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | review | 100% | T0690, T0853 |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | review | 95% | T0704, T0705, T0706, T0707, T0853 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | review | 100% | T0690, T0850, T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | review | 100% | T0707 |
@@ -50,8 +51,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0865](tasks/T0865-mf-level78-prec.md) | Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values | runtime-engineer | high | review | 100% | T0853 |
 | [T0869](tasks/T0869-audit-calls.md) | Audit of finished work - CALL, parameters and return values | runtime-engineer | high | review | 100% |  |
 | [T0871](tasks/T0871-audit-dataflow.md) | Audit of finished work - data flow and graph for the indexer | runtime-engineer | high | review | 100% |  |
-| [T0873](tasks/T0873-design-archive.md) | Detailed design of finished work archived in design/, and a test that keeps the case tables true | docs-writer | high | review | 100% |  |
-| [T0889](tasks/T0889-every-form-has-a-case.md) | Every form of a syntax diagram has a row in the case tables | docs-writer | high | review | 100% | T0873 |
 | [T0894](tasks/T0894-audit-files.md) | Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys | runtime-engineer | high | review | 100% |  |
 | [T0652](tasks/T0652-graph-with-interval-tests.md) | Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL | grammar-engineer | high | ready-to-merge | 100% | T0633 |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program | runtime-engineer | high | ready-to-merge | 100% | T0595 |
@@ -60,6 +59,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | ready-to-merge | 100% | T0690 |
 | [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled | runtime-engineer | high | ready-to-merge | 100% | T0608 |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it | runtime-engineer | high | ready-to-merge | 100% | T0658 |
+| [T0873](tasks/T0873-design-archive.md) | Detailed design of finished work archived in design/, and a test that keeps the case tables true | docs-writer | high | ready-to-merge | 100% |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level | manual-researcher | high | blocked | 60% | T0763 |
 | [T0504](tasks/T0504-mf-file-mapping-points.md) | MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs) | runtime-engineer | high | planned | 0% | T0243, T0499 |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | high | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |

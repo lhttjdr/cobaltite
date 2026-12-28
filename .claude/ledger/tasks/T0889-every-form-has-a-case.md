@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: review
+state: running
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
@@ -65,3 +65,56 @@ No row names a form yet: every audit fills the column for its area and takes the
 - The lists were split by the titles of the pages; a form in the wrong list can be moved by hand.
 - No audit task has data-description, program-structure, threads, xml-json and jvm-cobol.
 - The specs of Pro*COBOL are read for the forms only: the grammar is not checked with them yet. SYSBACKUP in CONNECT (from 21 on) was not looked at in the product.
+
+## Review 1 (RETURN)
+
+T0873 (01434891b): PASS
+T0889 (ea62e4c7d): RETURN. Points 1-4 before the merge.
+
+Checked by reading, with an independent Python port of the form extraction, and with mutated tables and one mutated diagram in the pool copy on i-07ff7ea71a070f35c (restored afterwards; the worktrees are unchanged).
+Tests: unmutated tree, `every_form` 3/3, `design_cases` 4/4.
+
+T0873
+All 19 points are met. The new rows UKC-047, PCR-050, PCR-074, FBR-051, PLS-107 and RAD-044 are right. I read the pages for all but FBR-051, which I checked against its test.
+- **`design_cases` on the real tables:** it failed for a wrong Micro Focus page ID, `ok` with only `read`, a missing ` (ignored)`, and a page whose table link is gone. For `no-test` with `yes`, the windows mark and folder tests without a case, I rely on its unit tests. No false alarm on the current tables.
+- **May follow:**
+  - a. PCBL, PROG, TCPI and Oracle IDs are not checked to exist (`of_micro_focus` in design_cases.rs), so point 17 holds for Micro Focus only.
+  - b. In `design/*.md` any ID ending in `IMG` is accepted without looking for its diagram (design_cases.rs:260-262).
+
+T0889, right as it is
+- The port gives the same count: 7,134 = mf 6,339 + openesql 364 + procobol 431. Within a diagram, version files are merged by key. No key is counted twice.
+- 15 Pro*COBOL diagrams match the 12.2 pictures: select_a, select_b, insert, update, delete, commit, rollb, call, openo, fetcho, execo, describe, getdesc, docall, var. The pictures of 26 have no visible difference from those of 12.2 (CONNECT is text there).
+- Speed is fine: under 1 s once built. The messages name the key and the fault.
+
+T0889, before the merge
+1. **Forms are lost. Fix this first, because precheck refuses a list that grows later.**
+   - a. every_form.rs, `walk` (Name) and `classes`: a name is kept only with its first keyword, and names after `AT` get no classes. So `procobol/select_a` has no `:host_variable (group)` or `(table)`: SELECT INTO a host table or group is on no list. It is the only diagram hit this way.
+   - b. OpenESQL `search_conditions`, `constant_expression`, `column_expression` and `value` get no host-variable classes, but Pro*COBOL `condition` and `expr` do. Example: HRDBRHESQL0Ba, 0Ka, 11a.
+   - c. mf: classes exist only for `place: procedure` and names starting with `identifier` or `data-name`. Without classes are:
+     - `alphanumeric-identifier-1` (GUID-5654E958) and `numeric-identifier-1` (HRLHLHPDF605IMG);
+     - `condition-name-1` (SET, GUID-5A2A8882);
+     - identifiers of statements with `place: source` (ACCEPT and DISPLAY of RM/COBOL and Microsoft COBOL) and of the screen clauses.
+
+     Add them, or have design/README.md say why not; it now promises "each class of an operand".
+2. **A form can leave its list with nothing shown** (every_form.rs, `named`: only `no-test` is excluded). Both of these passed `every_form`:
+   - `unsettled`, no test, five times `read`;
+   - `defect`, no test, five times `n/a`.
+
+   The README names only `defect` and `refused` as answers. Require a named test, or for `defect` at least one `yes`.
+3. **A key can silently come to mean another form.**
+   - I changed `{ cursor | :cursor_variable }` to `{ other_thing | :cursor_variable }` in close.ebnf: the test stays green, because the first alternative is only in the bare key and the hint behind the tab is not checked.
+   - `X~2` is a position: the same text added earlier in a diagram shifts the later numbers, so rows then name another place (448 keys end in `~n`).
+   - Suggestion: precheck names every row whose diagram file changed, to be looked at again.
+4. **The lists can be got round by accident at a merge.**
+   - a. A branch answers X, and the merge loses its row or `forms` cell. `COBALTITE_WRITE_FORMS`, the documented way to settle a conflict, puts X back on a list. X was open in main too, so `reopened` returns nothing (simulated). Compare with both parents: a form answered in either must be answered in the result.
+   - b. The ec2-round skill never mentions precheck, so a batch is not checked for growth at all.
+   - c. precheck.sh does not run `every_form` or `design_cases` for a branch that changes only `design/` or `.ebnf` files (its `rules` step lists other tests, and `crates` picks `--test diagrams`). Add both to that step.
+
+T0889, may follow
+5. A renamed diagram with open forms is refused by precheck as new (simulated), although nothing was added. The message should say so, or the rename be followed.
+6. Forms that vanish with a removed or narrowed diagram leave the lists without a word. `write` should print them.
+7. `{| a | b |}` (21 mf files, READ and CALL among them): several at once is not a form, and the README does not say so.
+8. Conflicts: line 1 (`open: N`) conflicts whenever two branches change one list by different amounts; by equal amounts it can merge cleanly with a wrong count, which the test catches. Workable with the write command, but it needs a pool machine each time. Dropping the count or a small local script would avoid that.
+
+Needs: PM to decide who puts 4b into the ec2-round skill. Proposed line for cases.md, Tools and tests: "A list that may only get shorter: what if a merge loses the answer, the thing behind a key changes, or the entry leaves with a row that shows nothing?"
+Details: this message; the task files are not changed.

@@ -50,7 +50,7 @@
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 10 h | 12 h | 10 h | T0659 |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 12 h | 16 h | 10 h | T0659, T0906 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 14 h | 16 h | 10 h | T0867, T0878 |
-| [T0873](tasks/T0873-design-archive.md) | 设计存档 | 审查或修改 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
+| [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 11.4 h | 11.5 h | 11.4 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 11.4 h | 11.4 h | 11.4 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 11.5 h | 13 h | 11.4 h | T0710 |
@@ -58,12 +58,12 @@
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.2 h | 0 h | 0.2 h | 11.8 h | 12 h | 11.8 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.2 h | 4.2 h | 12 h | 16 h | 11.8 h | T0882 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 12 h | 16 h | 12 h | T0873, T0670 |
-| [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0873 |
+| [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 13 h | 16 h | 13 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 15 h | 16 h | 13 h | T0659, T0906 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 13.9 h | 16 h | 13.9 h | T0853 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 待合并 | 0 h | 0 h | 0 h | 14 h | 14 h | 14 h |  |
-| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 14 h | 14 h | 14 h | T0853 |
+| [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 审查或修改 | 0 h | 0 h | 0 h | 14 h | 14 h | 14 h | T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | EXIT PROGRAM GIVING | 审查或修改 | 0 h | 0 h | 0 h | 14 h | 14 h | 14 h |  |
 | [T0866](tasks/T0866-mf-giving-reference-modified.md) | GIVING 部分引用 | 进行中 | 0 h | 0 h | 0 h | 14 h | 14 h | 14 h | T0858 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 14 h | 16 h | 14 h | T0698 |
