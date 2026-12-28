@@ -123,3 +123,4 @@ batch	task	first review	cause of each return
 294	T0695	return	case table before the code: ten points; NOKEYCHECK differs by release, order of duplicates lost by the way out, a file cut in its header read as records, Affected missing
 293	T0933	return	EXECUTE of a prepared DDL at another connection does nothing with SQLCODE 0; Affected incomplete; sql.md contradicts; DESCRIBE row can pass empty; text with unknown first word taken as no query
 293	T0954	return	DESCRIBE of a non-query only in a test that can skip; a text with unknown first word becomes EXECUTE
+293	T0883	return	third look, by reading: recursion and CANCEL do not follow the declaratives; LINAGE-COUNTER of one file refused for a WRITE to another

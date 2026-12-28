@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: review
+state: running
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -175,3 +175,45 @@ I did not build the branch. "Run" below means `run` and Java of the older main b
 - a refusal inside `call_one` is tried with CALL of a name in an item, where another visible program fits and is never called
 - a check on RETURN-CODE that is widened to "places without an item": also index names and XML registers, each with a row and in the guide
 - a match on `Area` with `_`: try OuterBased (a GLOBAL item of LINKAGE with SET ADDRESS)
+
+## Review 3 (RETURN)
+
+**T0883, third look: RETURN** (uncommitted diff on 1a1e5556a, by reading; nothing compiled)
+
+"Run" means `run` and Java of the older main binary. I read the patch for the same place. Programs: /tmp/claude-1000/s/124976812947/scratchpad/r883/.
+
+**Your points**
+- 1 (declaratives): met for sharing, subscripts and registers. Not met for recursion and CANCEL, see must-fix 1.
+- 2, 3, 6, 7: met, with rows and tests.
+- 4: met for index-names, JSON-CODE and the end of a further program. LINAGE-COUNTER is refused too widely, see must-fix 2.
+- en, zh and ja say the same.
+
+**What `executed.rs` finds**
+- Found: GLOBAL USE by file and by mode, PERFORM, GO TO, ALTER, SORT procedures, INVOKE, CALL by literal, item and entry, and recursion for `tells_register`.
+- Not needed: other USE forms (EC, exception object) are refused by the IR. USE BEFORE REPORTING belongs to a report of the same program. SORT USING and GIVING get no `End::Declare` in the IR, so `run` performs no USE there either.
+
+**Must fix**
+1. **`World::reached` does not know the declaratives: silent wrong results** (missed before). It is still built from `direct` in `World::of` (calls.rs), before `find_pieces`. It decides "can be called again before it came back", `is_again` (saveFrame) and `can_be_active` (CANCEL).
+   - `again.cbl`: the declarative of MAIN calls INNER, whose OPEN failed. `run` stops: "INNER is called again before it came back, but it is not RECURSIVE". Java goes on and shows `again 2`. MF, IBM, GC.
+   - `canc.cbl`: the declarative does `CANCEL "INNER"`. `run` stops: "INNER is cancelled before it came back". Java goes on and ends with `after 0000`. MF, IBM, GC.
+   - `decrec.cbl`: INNER is RECURSIVE, and the declarative calls it with Y. `run` shows `inner 0005`, `after 0005 0008`; Java `inner 0008`, `after 0008 0008`. MF, IBM. No frame is saved, so the parameter of the outer call is lost; sharing does not cure that.
+   - Java results are runs on main; that the patch keeps them is by reading.
+   - Remedy: these three questions must use the pieces too. One row and test each. Until then the header of `executed.rs` ("All which asks what happens during a CALL asks here"), `design/calls.md` and `java.md` ("found in one place") are not true.
+2. **LINAGE-COUNTER of one file is refused because of a WRITE to another.** `tells_register`, `is_it`, compares only name and owner, and every counter has the same name.
+   - `lin3.cbl`: `CALL "INNER" USING LINAGE-COUNTER OF F`; INNER writes only G. `run` and main's Java both show `one`; the patch refuses it (by reading).
+   - The guide explains only the order of statements as a reason for refusing a right program, so this one is not told.
+   - Remedy: compare the address too for places other than RETURN-CODE and the markup registers. Add a row with two files that stays `yes` for Java.
+
+**Minor**
+3. **A callee that changes its LINAGE-COUNTER parameter gives Java that javac refuses** (older defect). `lin4.cbl`: `(int) f.setLinageCounter(...)`, "not a statement"; `run` shows `one / 09`. The patch does not refuse it, as nothing else there uses the counter. Refuse it or correct `take_back`.
+4. JSON-STATUS and XML-CODE are named in the guide as refused, but only JSON-CODE has a row (CALLS-458). Add both to a test.
+
+**The kept element for LINAGE-COUNTER** (`can_move`, CALLS-460) is right: the subscript is always held, which costs one local variable and refuses nothing.
+
+**By a name in an item:** right. The flag is reset after an error too, the run ends only in that `case`, and the note and the guide tell it. I saw no other program newly refused without the guide saying so.
+
+**Before the next review:** compile, call_cases, all of cobaltite-java, interp sql, `design_cases`, `manual_pages` (new IDs HRLHLHPDFC0C and HRLHLHPDF40E), precheck. A commit with counts is needed for a PASS.
+
+**Lines for cases.md**
+- a new analysis of "what can run during a CALL": list every older set that answers the same question (called again, active for CANCEL, frame of a recursive program) and try each
+- a register that exists once per file (LINAGE-COUNTER): two files, one passed and the other written

@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A new analysis of what can run during a CALL: list every older set that answers the same question (called again, active for CANCEL, frame of a recursive program) and try each.
 - A test that skips when a file is missing cannot be the only test of a row.
 - "As today" is not an expected result: write the status or the message.
 - A list of phrases that hold statements: each exception in it is tried with a jump as its only way out.
@@ -91,6 +92,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A register that exists once per file (LINAGE-COUNTER): two files, one passed and the other written.
 - A new file header: a file cut inside it, and what the older version does with it in each organization.
 - A program that copies a file to a new format: duplicates of two alternate keys, written in another order than the record key.
 - a message that changes are lost: does another run which still holds the old file save them later?
