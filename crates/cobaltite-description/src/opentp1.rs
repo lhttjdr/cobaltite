@@ -181,6 +181,7 @@ impl OpenTp1 {
                         out.mcf.application(t, span)?;
                     }
                 }
+                "mcf-events" => out.mcf.events(item)?,
                 "mcf-terminals" => {
                     for (t, span) in tables(key, item)? {
                         if mcf_span.is_none() {

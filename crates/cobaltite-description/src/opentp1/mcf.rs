@@ -40,10 +40,9 @@ impl AppType {
     }
 }
 
-/// The MCF events, whose names mcfaalcap defines an MHP under: table 3-13 of 3.10 of 3000-3-D51-A0, and those of
-/// TP1/NET/TCP/IP, table 5-1 of 5.2.1 of 3000-3-D70-60. MCF starts such an MHP itself, which changes what a run does:
-/// after ERREVT3 a continuation query response can go on (2.3.5 (6)(a) there). The run starts none, so a description
-/// which names one is refused.
+/// The MCF events, whose names mcfaalcap defines an MHP under with kind=mcf: table 3-13 of 3.10 of 3000-3-D51-A0, and those
+/// of TP1/NET/TCP/IP, table 5-1 of 5.2.1 of 3000-3-D70-60. MCF starts such an MHP itself, and the run does not. An
+/// application with kind=user, the default, can have the same name, as names are unique only within a kind (3000-3-D52-E0).
 const EVENTS: [&str; 15] = [
     "ERREVT1", "ERREVT2", "ERREVT3", "ERREVT4", "ERREVTA", "SERREVT", "SCMPEVT", "CERREVT", "VERREVT", "COPNEVT", "VOPNEVT", "CCLSEVT", "VCLSEVT", "RHLDEVT", "MDELEVT",
 ];
@@ -92,6 +91,9 @@ pub struct Mcf {
     pub terminals: Vec<McfTerminal>,
     /// `None` when the description does not have `mcf-messages`; `Some([])` for `mcf-messages = []`.
     pub messages: Option<Vec<McfMessage>>,
+    /// `mcf-events = []`: the system has no MHP for any MCF event. Where it is not said, the run stops at the end of an MHP
+    /// which gives one.
+    pub no_events: bool,
 }
 
 impl Mcf {
@@ -103,9 +105,22 @@ impl Mcf {
         self.terminals.iter().find(|t| t.name == name)
     }
 
+    /// Reads `mcf-events`, which can only be `[]`.
+    pub(super) fn events(&mut self, item: &toml_edit::Item) -> Read<()> {
+        if !item.as_array().is_some_and(|all| all.is_empty()) {
+            return Err((
+                "not supported: mcf-events can only be [], for a system which has no MHP for any MCF event; the run does not carry out such an MHP. Leave mcf-events out if the system has one: the run then stops where an MHP ends in a way which gives ERREVT2 or ERREVT3".into(),
+                item.span(),
+            ));
+        }
+        self.no_events = true;
+        Ok(())
+    }
+
     /// Reads one of `mcf-applications`.
     pub(super) fn application(&mut self, table: &dyn TableLike, span: Option<Range<usize>>) -> Read<()> {
         let (mut name, mut program, mut kind, mut tempsize) = (None, None, None, None);
+        let (mut name_span, mut is_event) = (None, None);
         for (key, item) in table.iter() {
             match key {
                 "name" => {
@@ -114,14 +129,7 @@ impl Mcf {
                     if t.is_empty() || t.len() > 8 || !t.bytes().all(|b| b.is_ascii_alphanumeric()) {
                         return Err(("name must be 1 to 8 ASCII letters and digits, as an application name is (PROG0106 of 3000-3-D51-A0)".into(), item.span()));
                     }
-                    if EVENTS.contains(&t.as_str()) {
-                        return Err((
-                            format!(
-                                "not supported: the application {t} is the MHP of an MCF event (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60), which MCF starts itself and the run does not start. Without it in mcf-applications, the run is that of a system which has no MHP for this event"
-                            ),
-                            item.span(),
-                        ));
-                    }
+                    name_span = item.span();
                     name = Some(t);
                 }
                 "program" => {
@@ -139,6 +147,13 @@ impl Mcf {
                     };
                     kind = Some(k);
                 }
+                "kind" => {
+                    is_event = Some(match text(key, item)?.as_str() {
+                        "user" => false,
+                        "mcf" => true,
+                        _ => return Err(("kind must be \"user\" or \"mcf\", as kind of mcfaalcap is (3000-3-D52-E0)".into(), item.span())),
+                    });
+                }
                 "tempsize" => {
                     let n = integer(key, item)?;
                     if !(1..=32_000).contains(&n) {
@@ -147,6 +162,27 @@ impl Mcf {
                     tempsize = Some(n as usize);
                 }
                 _ => return Err(unknown(key, "an application of opentp1.mcf-applications", item)),
+            }
+        }
+        if let Some(n) = &name {
+            const PAGES: &str = "3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60";
+            let problem = match (EVENTS.contains(&n.as_str()), is_event) {
+                (true, None) => Some(format!(
+                    "the application {n} has the name of an MCF event ({PAGES}) and needs kind: \"user\" for an application of your own, \"mcf\" for the MHP of the event (kind of mcfaalcap; 3000-3-D52-E0)"
+                )),
+                (true, Some(true)) => {
+                    let rest = if matches!(n.as_str(), "ERREVT2" | "ERREVT3") {
+                        "To run the other applications, take it out and do not write mcf-events: the run then stops where an MHP ends in a way which gives this event"
+                    } else {
+                        "To run the other applications, take it out: the run then does not show what this MHP does"
+                    };
+                    Some(format!("not supported: the application {n} with kind \"mcf\" is the MHP of an MCF event ({PAGES}), which MCF starts itself and the run does not carry out. {rest}"))
+                }
+                (false, Some(true)) => Some(format!("kind \"mcf\" is for the MHP of an MCF event, and {n} is not the name of one ({PAGES}); an application of your own has kind \"user\" or none")),
+                _ => None,
+            };
+            if let Some(problem) = problem {
+                return Err((problem, name_span));
             }
         }
         let (Some(name), Some(program), Some(kind)) = (name, program, kind) else {
@@ -279,7 +315,7 @@ pub struct McfSession {
     service: Option<Serving>,
     /// Temporary memory of continuation query responses, by logical terminal (PCBL0096, PCBL0097). It is deleted when the
     /// response ends (3.6.6 (3) of 3000-3-D51-A0): by CONTEND, or by an abnormal end of the MHP, which is one without
-    /// REPLY, or one whose transaction rolls back at its end, as there is no MHP for ERREVT3 ([`EVENTS`]) which could go on with the
+    /// REPLY, or one whose transaction rolls back at its end, as `mcf-events = []` says that there is no MHP for ERREVT3 which could go on with the
     /// response (3.6.6 (4); 2.3.5 (6)(b) of 3000-3-D70-60). ROLLBACK('RTN ') cancels what the MHP did since its start
     /// (PCBL0087) and brings no ERREVT3 (3.7.1 (3)): the response goes on, with the data as it was before the MHP
     /// updated it (2.3.5 (4)(d) of 3000-3-D70-60).
@@ -355,6 +391,16 @@ pub fn end_service(session: &mut Session, o: &OpenTp1, files: &mut super::data::
     // transaction which rolls back at the end of the MHP gives ERREVT3 (3.7.1 (3)(a) and table of 3.10), without whose MHP the
     // response ends (3.6.6 (4); 2.3.5 (6)(b), p. 96 of 3000-3-D70-60).
     let rolls_back = svc.transaction && session.rollback_only;
+    // Every type gets the event, whose MHP can send messages too: ERREVT3 once the first segment was received, else ERREVT2
+    // (3.7.1 (3)(a) of 3000-3-D51-A0), without the transaction attribute as well (3.8.3 (3) there).
+    if (!complete || rolls_back) && !o.mcf.no_events {
+        let event = if svc.received || svc.committed { "ERREVT3" } else { "ERREVT2" };
+        let how = if complete { "with a rollback of its transaction" } else { "without REPLY" };
+        return stop(format!(
+            "not supported: the MHP of the application {}, for the logical terminal {}, ended {how}, which gives the MCF event {event} (3.7.1 (3) and 3.10 of 3000-3-D51-A0), and the description does not say whether the system has an MHP for it. If the system has no MHP for any MCF event, write mcf-events = [] in [opentp1]; if it has one for {event}, the run cannot go on here, as it does not carry out that MHP",
+            svc.app.name, svc.message.terminal
+        ));
+    }
     if svc.app.kind == AppType::Cont && (!svc.replied || rolls_back) {
         session.mcf.temps.retain(|(t, _)| t != &svc.message.terminal);
     }
