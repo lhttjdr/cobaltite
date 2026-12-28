@@ -1535,6 +1535,22 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
   - amc.rocketsoftware.co.jp `support/manuals.asp` and its `mf-toc.html` sets: all 37 are already in `reference/micro-focus/` and covered by the local search above.
 - Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.
 
+## Pro\*COBOL: another number of host variables
+
+Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs.
+
+Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
+
+- Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
+- Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
+- Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
+- Precompiler guide 1.8: the same rule and the same 07001 without a number.
+- Pro\*C/C++ guides 19 and 26, precompiler guide 26, OCI guides 19 and 26: no ORA-01006, ORA-01008 or 07001.
+
+At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bind and ORA-01006 for an extra one, measured ([PL/SQL](plsql.md)). That does not tell what SQLLIB does before it calls the database.
+
+Not searched: the web.
+
 ## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
 
 The intermittent SQLCODE -1012 of the cli Oracle suite in the merge test came from CONNECTs which the listener refused with TNS-12516 because all PROCESSES of the instance were taken. `tools/oracle-db.sh` now raises PROCESSES from 200 to 400, and `tools/oracle-test.sh` ends with the listener refusals of its run.

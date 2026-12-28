@@ -1,0 +1,90 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST116.
+      * PST116: FOR with ALLOCATE, SET and EXECUTE, then with SET REF
+      * and FETCH, one text NULL. Expected: three rows inserted, three
+      * fetched, the indicator of the second -1 (G 10.2, 10-7, 10-8).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 HOWMANY PIC S9(9) COMP VALUE 3.
+       01 CNT PIC S9(9) COMP VALUE 2.
+       01 NUM-TYP PIC S9(9) COMP VALUE 3.
+       01 NUM-LEN PIC S9(9) COMP VALUE 4.
+       01 TXT-TYP PIC S9(9) COMP VALUE 96.
+       01 TXT-LEN PIC S9(9) COMP VALUE 3.
+       01 NUMS.
+             05 NUM PIC S9(9) COMP OCCURS 3 TIMES.
+       01 TXTS.
+             05 TXT PIC X(3) OCCURS 3 TIMES.
+       01 INDS.
+             05 IND PIC S9(4) COMP OCCURS 3 TIMES.
+       01 I PIC S9(4) COMP.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS116'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS116 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL FOR :HOWMANY ALLOCATE DESCRIPTOR 'in' END-EXEC.
+           EXEC SQL FOR :HOWMANY ALLOCATE DESCRIPTOR 'out' END-EXEC.
+           MOVE 1 TO NUM(1).
+           MOVE 2 TO NUM(2).
+           MOVE 3 TO NUM(3).
+           MOVE "abcdefghi" TO TXTS.
+           MOVE 0 TO IND(1) IND(3).
+           MOVE -1 TO IND(2).
+           EXEC SQL PREPARE S FROM
+             'INSERT INTO CBL_PS116 VALUES (:A, :B)' END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' COUNT = :CNT END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' VALUE 1 TYPE = :NUM-TYP, LENGTH
+             = :NUM-LEN END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'in' VALUE 2 TYPE = :TXT-TYP, LENGTH
+             = :TXT-LEN END-EXEC.
+           EXEC SQL FOR :HOWMANY SET DESCRIPTOR 'in' VALUE 1 DATA = :NUM
+             END-EXEC.
+           EXEC SQL FOR :HOWMANY SET DESCRIPTOR 'in' VALUE 2 DATA =
+             :TXT, INDICATOR = :IND END-EXEC.
+           EXEC SQL FOR :HOWMANY EXECUTE S USING DESCRIPTOR 'in'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           MOVE SQLERRD(3) TO E2.
+           DISPLAY "execute" E1 E2.
+           MOVE SPACES TO TXTS.
+           MOVE 7 TO IND(1) IND(2) IND(3).
+           EXEC SQL PREPARE Q FROM 'SELECT V FROM CBL_PS116 ORDER BY K'
+             END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR Q END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL DESCRIBE OUTPUT Q USING DESCRIPTOR 'out' END-EXEC.
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 TYPE = :TXT-TYP, LENGTH
+             = :TXT-LEN END-EXEC.
+           EXEC SQL FOR :HOWMANY SET DESCRIPTOR 'out' VALUE 1 REF DATA =
+             :TXT, REF INDICATOR = :IND END-EXEC.
+           EXEC SQL FOR :HOWMANY FETCH C1 INTO DESCRIPTOR 'out'
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           MOVE SQLERRD(3) TO E2.
+           DISPLAY "fetch" E1 E2.
+           PERFORM VARYING I FROM 1 BY 1 UNTIL I > 3
+             MOVE IND(I) TO E1
+             IF IND(I) < 0
+               DISPLAY "null" E1
+             ELSE
+               DISPLAY TXT(I) E1
+             END-IF
+           END-PERFORM.
+           EXEC SQL CLOSE C1 END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS116 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -1,0 +1,41 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST001.
+      * PST001: WHENEVER in one section, the failing statement in a
+      * later one. Expected: the handler runs, then the statement after
+      * the failing one (G 10.2, 8-15, 8-12).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS001'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS001 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS001 VALUES (1, 'a') END-EXEC.
+           EXEC SQL WHENEVER SQLERROR DO PERFORM HANDLER END-EXEC.
+           PERFORM OTHER-PART.
+           MOVE SQLCODE TO E1.
+           DISPLAY "back" E1.
+           GO TO FINISH.
+       HANDLER.
+           MOVE SQLCODE TO E1.
+           DISPLAY "handler" E1.
+       OTHER-PART SECTION.
+       O1.
+           EXEC SQL INSERT INTO CBL_PS001 VALUES (1, 'b') END-EXEC.
+           DISPLAY "after".
+       LAST-PART SECTION.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS001 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

@@ -1,0 +1,11 @@
+count        2
+AMOUNT    .
+type        2
+precision        7
+scale        2
+nullable        0
+NAME      .
+type        1
+length       12
+nullable        1
+beyond     1403

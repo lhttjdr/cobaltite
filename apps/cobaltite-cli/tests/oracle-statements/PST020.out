@@ -1,0 +1,7 @@
+success        0 00000
+unique       -1 23000
+not null    -1400 23000
+check    -2290 23000
+foreign key    -2291 23000
+check option    -1402 44000
+success        0 00000
