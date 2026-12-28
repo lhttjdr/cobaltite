@@ -1,6 +1,7 @@
 ---
 id: T0709
 title: Micro Focus - OUTDD: DISPLAY, EXHIBIT and TRACE to the external file
+short: DISPLAY 写外部文件
 state: planned
 priority: high
 owner: runtime-engineer

@@ -1,6 +1,7 @@
 ---
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
+short: Java 参数共用内存
 state: planned
 priority: high
 owner: java-engineer

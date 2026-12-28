@@ -1,6 +1,7 @@
 ---
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
+short: 编译版 GOBACK GIVING
 state: planned
 priority: high
 owner: runtime-engineer

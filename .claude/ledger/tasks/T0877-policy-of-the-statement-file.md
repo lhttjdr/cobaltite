@@ -1,13 +1,14 @@
 ---
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
-state: planned
+short: 设置按文件生效
+state: running
 priority: high
 owner: runtime-engineer
-worktree:
-branch:
-depends: T0873, T0698
-claims:
+worktree: ../koopa-rs-t0877-policy-of-file
+branch: t0877-policy-of-file
+depends: [T0698]
+claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
 actual_min: 0
