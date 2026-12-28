@@ -21,7 +21,11 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 
 ## Log
 
+- 2026-12-29 08:43 manual-researcher: reading of the registered points (table only, no code).
+
 ## Time
+
+- 2026-12-29 08:43 → (open) manual-researcher
 
 ## Result
 
