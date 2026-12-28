@@ -20,6 +20,26 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 
 ## Cases
 
+Compared with T0695 on 2026-12-29, by reading; T0695 is not compiled yet. Rows are in design/cases, programs in `file_cases` of file_cases.rs unless named.
+
+| Point of the brief | Settled by |
+| --- | --- |
+| files-040 key at another place | FILES-040, IXF-020, IXF-024 |
+| files-041 longer key | FILES-041, IXF-021 (shorter too) |
+| files-042 one alternate key more | FILES-042, IXF-022 |
+| Fewer keys | IXF-023, IXF-037 |
+| DUPLICATES on one side | FILES-286, IXF-025, IXF-045; page: Key Definition Block, fhexfh 7.2.4 of Server Express 2.0 |
+| The file holds its keys | IXF-001 to 010, design/indexed-file-format.md |
+| Older files are read | IXF-063 to 067, IXF-069; a file without key information: 00, or 39 where its records contradict the keys |
+| KEYCHECK by edition | IXF-055, 056, 058, 118 |
+| NOKEYCHECK by edition | FILES-284, 285, IXF-038 to 051, 057, 116 to 120, 122, 123, 132, 133 |
+| URR055, URR054 | IXF-048, 064, 122; IXF-060 to 062 |
+| SORT and MERGE USING | IXF-033, IXF-122 |
+| Files between runs | IXF-083 to 086 (two_runs.rs) |
+| design/files.md, compatibility tables, guide | in t0695.patch, en, zh, ja |
+
+Nothing of the brief is left. Without a test, named so in the table: IXF-052 (EXTERNAL file, KEYCHECK in one program and NOKEYCHECK in another), IXF-054 (KEYCHECK=OFF in extfh.cfg), IXF-134 (a lock which the system refuses).
+
 ## Time
 
 ## Log

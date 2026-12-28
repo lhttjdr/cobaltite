@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: running
+state: blocked
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
@@ -26,6 +26,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-29 07:18 → 07:21 runtime-engineer: evidence search
 - 2026-12-29 07:24 → 08:00 runtime-engineer: corrections of the table, code, docs
 - 2026-12-29 08:05 → 08:14 runtime-engineer: points of review 2
+- 2026-12-29 08:14 → 08:17 runtime-engineer: review 4 and the end of UFI048
 
 ## Log
 
@@ -33,6 +34,8 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-29 07:18 runtime-engineer: case table and design page written, handed over for a review; no code since the draft.
 - 2026-12-29 08:00 runtime-engineer: table corrected (132 rows), code, tests and docs written; nothing compiled, nothing committed. Waits for a machine.
 - 2026-12-29 08:14 runtime-engineer: the five points and the minor ones of review 2 written; not compiled, no test run, nothing committed. Patch on 3c50d95ab: ~/.cobaltite/patches/batch294/t0695.patch.
+- 2026-12-29 08:17 runtime-engineer: UFI048 taken out (code, registry, docs, rows; IXF-119 is 00 at OPEN), IXF-133 and 133b by `fb-c`, OUTPUT cases for IXF-137. rhcdir3z and mgdirs of Net Express 5.1 WrapPack 1 found and cited. t0695.patch renewed. Not compiled, not committed; waits for a machine.
+- At the merge: 35 new pages lie in ~/.cobaltite/patches/batch294/reference/micro-focus and have to go to `reference/` of the main checkout, then to S3; their README row and checksums are in the patch.
 
 ## Added (pm, 2026-12-29 06:51)
 KEYCHECK and NOKEYCHECK (MDR-353, 354; tasks/T0967 defects 4 and 25): READ or START by a key the file does not have gives 39, not 00. For this the file must know its keys. Decide it with the format: a header of its own, or a file beside it; existing files without it are read as now, and the guide says so.

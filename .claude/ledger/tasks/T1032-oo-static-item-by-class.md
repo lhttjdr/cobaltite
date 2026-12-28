@@ -2,7 +2,7 @@
 id: T1032
 title: Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses
 short: MF：C::N 静态项 check 误报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1032-static-item
 branch: t1032-static-item
 depends: [T1026]
 claims: [crates/cobaltite-semantics, crates/cobaltite-graph]
-progress: 80
+progress: 85
 actual_min: 21
 batch: 294
 ---
@@ -43,13 +43,21 @@ design/cases/dataflow.tsv. T1032: DFL-540, 544 to 551 (550 is `defect`: parser, 
 - The rows were written before the code for the review points; for T1032 with the first draft of it.
 - New code: only the syntax check of rustfmt. Not compiled, no test run. The six patches applied in order to ccad0fab3 give the worktree (diff empty).
 
+- Last review, 1: `has_statements` takes the class: its own members and those of its CLASS-OBJECT or FACTORY paragraph, from everywhere in it; DFL-558, 559, interp `..._which_is_not_the_one_of_the_class_...`. SELFCLASS is now the class, not the object.
+- 2: `may_have` looks at all members of the class; names.rs `members_by_the_name_of_the_class_...`.
+- 3: DFL-558 (method), 559 (property), 560 (BASE::N, SUB::N), 561 (group named like the class), names.rs (INHERITS).
+- 4: `cobaltite_graph::FORMAT` in graph.rs (two places, also line 3295) and with_data.rs.
+- 5: also a value type; its program had the name PROGRAM, as VALUETYPE-ID was not read (build.rs); DFL-562. 6: methods.md. 7: DFL-563, `checked_add`. 8: README of the graph.
+- Found besides: `C::T(2)` runs by this task, not only by T1038; its test and guide said refused. `C::N` for data of the CLASS-OBJECT or OBJECT paragraph would have taken the copy of the class or object which got the message: refused (nested.rs `one_for_the_class`).
+- The rows DFL-558 to 563 were written after the code.
+
 ## Time
 
 - 2026-12-29 07:54 → 2026-12-29 08:15 runtime-engineer (with the answers to Review 1 of T1026)
 
 ## Result
 
-Waits for a machine. Never compiled. Patches on ccad0fab3, in this order, in ~/.cobaltite/patches/batch294: `t1019/t1010-staged.patch`, `t1019/t0981.patch`, `t1019/t1019.patch`, `t1019/t1026.patch`, `t1032/t1032.patch`, `t1032/review-fixes.patch`. In the worktree the last one is unstaged, the others are staged.
+Waits for a machine. Never compiled. Patches on ccad0fab3, in this order, in ~/.cobaltite/patches/batch294: `t1019/t1010-staged.patch`, `t1019/t0981.patch`, `t1019/t1019.patch`, `t1019/t1026.patch`, `t1032/t1032.patch`, `t1032/review-fixes.patch`, `t1032/review-2.patch`. In the worktree the last one is unstaged, the others are staged.
 
 - resolve.rs: `member_of_own`, `static_of_class`, `class_around`; again.rs: `member` in `unknown`.
 - Review 1: point 1 uses.rs `is_method_argument`, shared.rs `twice` by parentheses; 2 embedded.rs, build.rs; 3 and 4 with_data.rs and the guide; 5 FORMAT 23, table of its own; 6 shared.rs `are_apart`, docs "can be".

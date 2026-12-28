@@ -2,7 +2,7 @@
 id: T1038
 title: Micro Focus classes: run refuses TYPE C::N and C::T(2)
 short: MF 类：带 TYPE 或下标的静态项
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1038-type-static
 branch: t1038-type-static
 depends: [T1032]
 claims: [crates/cobaltite-ir, crates/cobaltite-java]
-progress: 0
+progress: 75
+actual_min: 13
 batch: 294
 ---
 
@@ -49,8 +50,27 @@ Written before the code. Class C with a STATIC item N (level 88 C1), a table T, 
 
 ## Time
 
-- 2026-12-29 08:16 → (open) runtime-engineer
+- 2026-12-29 08:16 → 2026-12-29 08:29 runtime-engineer (with the answers to the last review of T1032 and T1026)
+
+- One more case found while writing: T10, `C::N` for an item of the CLASS-OBJECT or OBJECT paragraph. Its data is not one per class (`data_of_hierarchy` in cobaltite-interp), so it is refused. This is in review-2.patch of T1032.
+- Graph rows for G1 to G7: DFL-549 (changed), 564 to 572. The rows were written after the draft of the resolver, their expectations from the table above. The old binary parses all of them without an error.
+- Fixture oo-type-static-mf: expected output worked out by hand; the old binary parses it and refuses each new form.
+- ADDRESS EIB: `ADDRESS EIB(ADDRESS OF DFHEIBLK)` names no item of the program, so nothing is told; only a record which the program declares itself gets `address`. By reading; DFL-571 and 572 pin it.
 
 ## Result
 
+Waits for a machine. Never compiled, no test run; only the syntax check of rustfmt. Patch `~/.cobaltite/patches/batch294/t1038/t1038.patch`, after `t1032/review-2.patch`. All eight patches in order on ccad0fab3 give the worktree (diff empty).
+
+- semantics: `member_names` (syntax.rs), `other_class`, `open_static_of`, `inherits` (resolve.rs); ir: operands.rs `name`. Claims named only ir and java; the resolver was needed for DFL-549.
+- T1 to T5 run; T6, T7, T9, T10 refused in `run`, `compile` and Java; T8 is T1033.
+- cobaltite-java has only tests: it takes the lowering of cobaltite-ir.
+
+To run: `cargo test --locked --no-fail-fast -p cobaltite-semantics --test names --test uses`, `-p cobaltite-interp --test objects`, `-p cobaltite-java --test objects`, `-p cobaltite-cli --test graph_cases --test graph --test with_data`, `-p cobaltite-cli --test compile` (with clang), `-p cobaltite-rules --test manual_pages`; each new test once against the old code; precheck.sh.
+
+Affected (Micro Focus): programs with `TYPE C::N`, `C::T(2)`, `C::"N"`, `SELF::N` or a condition named so, which were refused, run (docs/using/methods.md, en, zh, ja). Graph: `USES` of a STATIC item of another class of the file instead of `member`.
+
 ## Notes for others
+
+- Found with the old binary, not of this task: `01 N PIC 9 VALUE 1 STATIC` in the OBJECT-STORAGE SECTION of OBJECT gives each object its own N (two objects, each "bump" shows 2). STATIC is ignored there without a word. HRLHLHCPRO01U992 makes data static with STATIC, but shows it only directly below CLASS-ID, not in OBJECT: search, then one item for the class or a refusal. Probably a silent wrong result, needs a task.
+- Not yet: run, compile and Java for a STATIC item of another class (`D::N`), refused.
+- T1033: `COMPUTE TYPE C::N = 1` takes TYPE as a data name, as `SET TYPE C::N TO 5` does.
