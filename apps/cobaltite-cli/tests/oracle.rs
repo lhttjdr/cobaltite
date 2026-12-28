@@ -8549,7 +8549,7 @@ fn is_distinct_from_is_refused_by_the_database_t0646() {
 /// ORA-24344 (Database Error Messages 19), for WHENEVER SQLWARNING (8-11) and an ORACA with ORASTXTF 2 (8-19) too.
 /// SQLWARN5 is for a static CREATE of a procedure, function, package or package body only (8-9). At any other statement which the database
 /// ends with ORA-24344 it is the point USQ120: the program stops by default, and `measured` sets the flag. Another warning, ORA-24347 of
-/// CREATE TABLE ... AS SELECT with NULLs in an aggregate function, is none of these.
+/// CREATE TABLE ... AS SELECT with NULLs in an aggregate function, is none of these, and CREATE MATERIALIZED VIEW gives none for them.
 /// By run, compiled and Java, at databases in AL32UTF8 and JA16SJIS.
 #[test]
 #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
@@ -8580,7 +8580,7 @@ fn the_units_of_plsql_which_a_program_makes_6_15_8_9() {
         "   05 ORANEX PIC S9(9) COMP.",
         "01 WHAT PIC X(6).",
         "01 UNAME PIC X(8).",
-        "01 UTYPE PIC X(12).",
+        "01 UTYPE PIC X(17).",
         "01 CODE PIC -(6)9.",
         "01 FLAGS PIC X(8).",
         "01 STAT PIC X(7).",
@@ -8683,6 +8683,12 @@ fn the_units_of_plsql_which_a_program_makes_6_15_8_9() {
         "MOVE \"sNUL\" TO WHAT.",
         "MOVE \"CBL_SUN\" TO UNAME. MOVE \"TABLE\" TO UTYPE.",
         "PERFORM SHOW-UNIT.",
+        "EXEC SQL CREATE MATERIALIZED VIEW CBL_SUM AS",
+        "  SELECT SUM(X) S FROM (SELECT 1 X FROM DUAL UNION ALL",
+        "  SELECT NULL FROM DUAL) END-EXEC.",
+        "MOVE \"sMAT\" TO WHAT. MOVE \"CBL_SUM\" TO UNAME.",
+        "MOVE \"MATERIALIZED VIEW\" TO UTYPE.",
+        "PERFORM SHOW-UNIT.",
         "MOVE 2 TO ORASTXTF.",
         "EXEC SQL WHENEVER SQLWARNING GO TO WARNED END-EXEC.",
         "EXEC SQL CREATE OR REPLACE PROCEDURE CBL_SU8 IS",
@@ -8691,7 +8697,7 @@ fn the_units_of_plsql_which_a_program_makes_6_15_8_9() {
         &paragraph("AFTER-WARNED"),
         "EXEC SQL WHENEVER SQLWARNING CONTINUE END-EXEC.",
     ]);
-    expected += &format!("SU1{:>7}\nSU3{:>7}\n{}{}SU6{:>7}\n{}WARNED W CREATE OR REPLACE PROCEDURE CBL_SU\n", 9, 5, line("dNEW", true), line("pNEW", true), 33, line("sNUL", true));
+    expected += &format!("SU1{:>7}\nSU3{:>7}\n{}{}SU6{:>7}\n{}WARNED W CREATE OR REPLACE PROCEDURE CBL_SU\n", 9, 5, line("dNEW", true), line("pNEW", true), 33, line("sNUL", true) + &line("sMAT", true));
     let statements: Vec<String> = statements.iter().map(|l| l.trim_start().strip_prefix('\u{8}').map(String::from).unwrap_or_else(|| l.replace("SQLWARN5-OF", "SQLWARN(6:1) \" \""))).collect();
     let jars = [jdbc::ojdbc(), jdbc::orai18n()];
     // SQLSTATE is a status variable with MODE=ANSI (8-28, Table 8-5): 01000, "warning" (Table 8-4), and 00000 after a good statement. ALTER ...
@@ -8756,7 +8762,7 @@ PROCEDURE DIVISION.
         let clear = || {
             let mut db = cobaltite_description::sql::Oracle::new(at.clone(), None);
             db.connect("COBALTITE", "COBALTITE", None).unwrap();
-            for unit in ["VIEW CBL_SUV", "TABLE CBL_SUN", "TABLE CBL_SUT", "PROCEDURE CBL_SUP", "PROCEDURE CBL_SU1", "FUNCTION CBL_SU2", "PACKAGE CBL_SU3", "TYPE CBL_SU4", "TYPE CBL_SU5", "PROCEDURE CBL_SU8"] {
+            for unit in ["VIEW CBL_SUV", "MATERIALIZED VIEW CBL_SUM", "TABLE CBL_SUN", "TABLE CBL_SUT", "PROCEDURE CBL_SUP", "PROCEDURE CBL_SU1", "FUNCTION CBL_SU2", "PACKAGE CBL_SU3", "TYPE CBL_SU4", "TYPE CBL_SU5", "PROCEDURE CBL_SU8"] {
                 let _ = db.execute(&format!("DROP {unit}").as_str().into(), &mut []);
             }
         };

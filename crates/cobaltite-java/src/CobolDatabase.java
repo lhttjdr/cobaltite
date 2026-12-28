@@ -2162,8 +2162,9 @@ final class CobolDatabase {
 
         /**
          * Whether `statement` of `text` ended with the warning of a compilation. The driver has one for all, ORA-17110 "Execution completed with
-         * warning": for ORA-24344 of OCI, and for ORA-24347, NULLs in an aggregate function, of CREATE TABLE ... AS SELECT, the only of
-         * these statements which executes a query (Database Error Messages 19; measured on Oracle Database Free 23.26.4).
+         * warning": for ORA-24344 of OCI, and for ORA-24347, NULLs in an aggregate function, of CREATE TABLE ... AS SELECT (Database
+         * Error Messages 19). CREATE MATERIALIZED VIEW, whose query is executed too, ends without a warning for such NULLs (measured on
+         * Oracle Database Free 23.26.4: docs/evidence/sql.md, procobol-units-of-plsql).
          */
         private static boolean compilationWarning(Statement statement, String text) throws SQLException {
             List<String> w0 = CobolDescription.words(text);

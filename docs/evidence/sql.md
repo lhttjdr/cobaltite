@@ -1051,6 +1051,7 @@ A unit which ends with `END` needs the semicolon after it, or the database makes
 | TRIGGER with CALL | INVALID | VALID |
 
 - **The warning**: ODPI-C gives ORA-24344 as the last warning of the connection, JDBC an `SQLWarning` of the statement (Database Error Messages 19: "success with compilation error"). `ALTER ... COMPILE` and `CREATE FORCE VIEW` give it too. Pro\*COBOL tells it in SQLWARN5 after a static `CREATE` of a procedure, function, package or package body (Programmer's Guide 10.2, 8-9), with "The failure generates a warning, not an error" (6-16); the others are the point `USQ120`.
+- **Another warning**: `CREATE TABLE ... AS SELECT` with NULLs in an aggregate function ends with ORA-24347, "Warning of a NULL column in an aggregate function" (Database Error Messages 19), by ODPI-C. JDBC gives the same `SQLWarning`, ORA-17110 "Execution completed with warning", for it and for ORA-24344. `CREATE MATERIALIZED VIEW` with such a query, `BUILD DEFERRED` too, and `CREATE VIEW` end without a warning, and the unit is VALID. None of these sets SQLWARN.
 - **No commit**: a cursor FOR UPDATE is fetched from after ALTER SESSION, SET ROLE, EXPLAIN PLAN and CREATE PRIVATE TEMPORARY TABLE; after COMMENT and ALTER TABLE it is ORA-01002 (SQL Language Reference 19, ch. 10).
 - **Tests**: `the_units_of_plsql_which_a_program_makes_6_15_8_9` (cobaltite-cli, run, compiled and Java, both databases), `the_statements_which_commit_by_themselves_2_1_3_11` (cobaltite-interp).
 
