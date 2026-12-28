@@ -1,4 +1,3 @@
-open: 88
 mf/GUID-0663983E-39ED-41F3-B820-C527A00242F3	>>IF constant-conditional-expression-1 new-line >>END-IF
 mf/GUID-0663983E-39ED-41F3-B820-C527A00242F3:text-1 new-line
 mf/GUID-0663983E-39ED-41F3-B820-C527A00242F3:>>ELSE new-line
@@ -53,6 +52,12 @@ mf/HRLHLHCOMP02IMG:BY word-2
 mf/HRLHLHCOMP02IMG:LEADING == partial-word-1 == BY == partial-word-2 ==
 mf/HRLHLHCOMP02IMG:TRAILING
 mf/HRLHLHCOMP02IMG:REPLACING == pseudo-text-1 == BY == pseudo-text-2 == ...
+mf/HRLHLHCOMP02IMG:identifier-1 (qualified)
+mf/HRLHLHCOMP02IMG:identifier-1 (subscripted)
+mf/HRLHLHCOMP02IMG:identifier-1 (reference-modified)
+mf/HRLHLHCOMP02IMG:identifier-2 (qualified)
+mf/HRLHLHCOMP02IMG:identifier-2 (subscripted)
+mf/HRLHLHCOMP02IMG:identifier-2 (reference-modified)
 mf/HRLHLHCOMP03IMG	DELETE subject-sequence-1
 mf/HRLHLHCOMP03IMG:sequence-number
 mf/HRLHLHCOMP03IMG:DELETE subject-sequence-range-1

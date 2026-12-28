@@ -1,4 +1,3 @@
-open: 394
 mf/CLASSIDID2010IMG	CLASS-ID classname-1
 mf/CLASSIDID2010IMG:AS literal-1
 mf/CLASSIDID2010IMG:INHERITS type-specifier-1
@@ -164,6 +163,12 @@ mf/HRLHLHOOXT12IMG:IS <>
 mf/HRLHLHOOXT12IMG:IS UNEQUAL TO
 mf/HRLHLHOOXT12IMG:EQUALS
 mf/HRLHLHOOXT12IMG:NULL~2
+mf/HRLHLHOOXT12IMG:object-identifier-1 (qualified)
+mf/HRLHLHOOXT12IMG:object-identifier-1 (subscripted)
+mf/HRLHLHOOXT12IMG:object-identifier-1 (reference-modified)
+mf/HRLHLHOOXT12IMG:object-identifier-2 (qualified)
+mf/HRLHLHOOXT12IMG:object-identifier-2 (subscripted)
+mf/HRLHLHOOXT12IMG:object-identifier-2 (reference-modified)
 mf/HRLHLHPDF615IMG	PROCEDURE DIVISION .
 mf/HRLHLHPDF615IMG:DECLARATIVES . section-name SECTION . declarative-sentence . END DECLARATIVES .
 mf/HRLHLHPDF615IMG:SECTION sentence
@@ -179,6 +184,9 @@ mf/HRLHLHPDF624IMG	object-identifier-1 IS INSTANCE OF class-name-1
 mf/HRLHLHPDF624IMG:FACTORY OF
 mf/HRLHLHPDF624IMG:ONLY
 mf/HRLHLHPDF624IMG:OF interface-name-1
+mf/HRLHLHPDF624IMG:object-identifier-1 (qualified)
+mf/HRLHLHPDF624IMG:object-identifier-1 (subscripted)
+mf/HRLHLHPDF624IMG:object-identifier-1 (reference-modified)
 mf/HRLHLHPDF922IMG	INVOKE object-identifier-1 literal-1
 mf/HRLHLHPDF922IMG:INVOKE identifier-1 AS template-1
 mf/HRLHLHPDF922IMG:OBJECT
@@ -219,6 +227,9 @@ mf/HRLHLHPDF922IMG:RETURNING identifier-9
 mf/HRLHLHPDF922IMG:GIVING
 mf/HRLHLHPDF922IMG:INTO
 mf/HRLHLHPDF922IMG:ADDRESS identifier-10
+mf/HRLHLHPDF922IMG:object-identifier-1 (qualified)
+mf/HRLHLHPDF922IMG:object-identifier-1 (subscripted)
+mf/HRLHLHPDF922IMG:object-identifier-1 (reference-modified)
 mf/HRLHLHPDF922IMG:identifier-1 (qualified)
 mf/HRLHLHPDF922IMG:identifier-1 (subscripted)
 mf/HRLHLHPDF922IMG:identifier-1 (reference-modified)
@@ -393,3 +404,9 @@ mf/simple-condition-object-reference-comparison_h:IS <>
 mf/simple-condition-object-reference-comparison_h:EQUALS
 mf/simple-condition-object-reference-comparison_h:NOT~2
 mf/simple-condition-object-reference-comparison_h:NULL~2
+mf/simple-condition-object-reference-comparison_h:object-identifier-1 (qualified)
+mf/simple-condition-object-reference-comparison_h:object-identifier-1 (subscripted)
+mf/simple-condition-object-reference-comparison_h:object-identifier-1 (reference-modified)
+mf/simple-condition-object-reference-comparison_h:object-identifier-2 (qualified)
+mf/simple-condition-object-reference-comparison_h:object-identifier-2 (subscripted)
+mf/simple-condition-object-reference-comparison_h:object-identifier-2 (reference-modified)

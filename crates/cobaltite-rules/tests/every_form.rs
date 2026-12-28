@@ -4,10 +4,11 @@
 //!
 //! The forms come from the transcribed diagrams, `crates/cobaltite-parser/tests/diagrams/<book>/*.ebnf`.
 //! `COBALTITE_WRITE_FORMS=<area>` writes the lists again: forms which are answered or gone leave them,
-//! forms which are missing go to the list of that area.
+//! forms which are missing go to the list which has their diagram, or else to that of the area.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 // The reader of the diagrams, shared with the test which checks the grammar with them.
@@ -75,7 +76,7 @@ fn is_keyword(word: &str) -> bool {
 
 struct Forms {
     keys: Vec<String>,
-    /// The operands, each with the keyword before it.
+    /// The operands, each with every keyword it stands behind.
     names: Vec<(String, String)>,
 }
 
@@ -97,8 +98,9 @@ impl Forms {
                 }
             }
             Element::Name(n) => {
-                if !self.names.iter().any(|(_, name)| name == n) {
-                    self.names.push((before.clone(), n.clone()));
+                let name = (before.clone(), n.clone());
+                if !self.names.contains(&name) {
+                    self.names.push(name);
                 }
             }
             Element::Sequence(items) => {
@@ -145,19 +147,33 @@ fn repeats_what_is_before(items: &[Element], e: &Element) -> bool {
     comma == "," && items.len() >= rest.len() && format!("{rest:?}") == format!("{:?}", &items[items.len() - rest.len()..])
 }
 
-/// The ways to write an operand which are forms of their own.
+/// The ways to write an operand which are forms of their own; `before` is the keyword it stands behind.
 fn classes(book: &str, place: &str, before: &str, name: &str) -> &'static [&'static str] {
-    match book {
-        "mf" if place == "procedure" && name.starts_with("identifier") => &["qualified", "subscripted", "reference-modified"],
-        "mf" if place == "procedure" && name.starts_with("data-name") => &["qualified"],
-        "openesql" | "procobol" => match name {
-            // The name of a connection is one item.
-            _ if before == "AT" => &[],
-            ":host_variable" | ":host_var" | ":hv" | ":hvar" | ":result_hvar" | ":param_hvar" => &["group", "table"],
-            "expr" => &["host variable", "host variable with an indicator", "group", "table"],
-            "condition" => &["host variable", "host variable with an indicator", "table"],
-            _ => &[],
-        },
+    // `data-name-2`: data-name.
+    let kind = name.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('-');
+    // A name in front of its diagram is the one which the entry defines.
+    let defined = before.is_empty() && place != "procedure";
+    match (book, kind) {
+        ("mf", "identifier-name") => &[],
+        // `numeric-identifier-1`, `identifier-8-when-phrase` too, and wherever a clause or a statement has one.
+        ("mf", _) if kind.split('-').any(|w| w == "identifier") => &["qualified", "subscripted", "reference-modified"],
+        // A parameter of the PROCEDURE DIVISION and what REDEFINES names have no qualifier.
+        ("mf", "data-name") if !defined && place != "procedure-division" && before != "REDEFINES" => &["qualified"],
+        ("mf", "record-name") if !defined => &["qualified"],
+        ("mf", "procedure-name") => &["qualified"],
+        // In SPECIAL-NAMES a condition-name is defined.
+        ("mf", "condition-name") if place == "procedure" => &["qualified", "subscripted"],
+        ("mf", "pointer-name" | "procedure-pointer-name") => &["qualified", "subscripted"],
+        // The name of a connection is one item.
+        ("openesql" | "procobol", _) if before == "AT" => &[],
+        ("openesql" | "procobol", ":host_variable" | ":host_var" | ":hv" | ":hvar" | ":result_hvar" | ":param_hvar" | ":ret_var") => &["qualified", "group", "table"],
+        // CONDITION of GET DIAGNOSTICS and SET OPTION have a number.
+        ("openesql", "condition" | "value") => &["host variable"],
+        ("openesql", "column_expression" | "constant_expression" | "parm_list") | ("procobol", "expr") => {
+            &["host variable", "host variable with an indicator", "group", "table"]
+        }
+        ("openesql", "search_conditions" | "select_options") | ("procobol", "condition") => &["host variable", "host variable with an indicator", "table"],
+        ("openesql" | "procobol", "select_list") => &["host variable", "host variable with an indicator"],
         _ => &[],
     }
 }
@@ -168,7 +184,12 @@ fn forms(book: &str, place: &str, e: &Element) -> Vec<String> {
     let mut f = Forms { keys: vec![String::new()], names: vec![] };
     f.walk(e, &mut String::new(), true);
     for (before, name) in &f.names {
-        f.keys.extend(classes(book, place, before, name).iter().map(|c| format!("{name} ({c})")));
+        for class in classes(book, place, before, name) {
+            let form = format!("{name} ({class})");
+            if !f.keys.contains(&form) {
+                f.keys.push(form);
+            }
+        }
     }
     f.keys
 }
@@ -211,7 +232,8 @@ fn all_forms() -> (Vec<String>, BTreeMap<String, String>) {
 // The rows which name them
 
 /// The forms which rows name, each with the ways nobody looked at yet. A way is answered when one of
-/// the rows which name the form says how it goes there; a row without a test answers nothing.
+/// the rows which name the form says how it goes there. A row without a test answers nothing, but for a
+/// defect which was seen: one way at least is `yes`.
 fn named(tables: &[(String, String)]) -> (BTreeMap<String, BTreeSet<&'static str>>, Vec<String>) {
     let (mut out, mut faults): (BTreeMap<String, BTreeSet<&'static str>>, _) = (BTreeMap::new(), Vec::new());
     for (name, table) in tables {
@@ -222,13 +244,15 @@ fn named(tables: &[(String, String)]) -> (BTreeMap<String, BTreeSet<&'static str
         for (n, line) in lines.enumerate() {
             let cells: Vec<&str> = line.split('\t').collect();
             let cell = |column: &str| at(column).and_then(|c| cells.get(c)).copied().unwrap_or("");
+            let seen = cell("state") == "defect" && WAYS.iter().any(|way| cell(way) == "yes");
+            let answers = seen || (cell("state") != "no-test" && !cell("test").is_empty());
             let mut here = BTreeSet::new();
             for form in cells.get(forms).unwrap_or(&"").split("; ").filter(|f| !f.is_empty()) {
                 if !here.insert(form) {
                     faults.push(format!("{name}:{}: names {form} twice", n + 2));
                 }
                 let open = out.entry(form.to_string()).or_insert_with(|| WAYS.into());
-                if cell("state") != "no-test" {
+                if answers {
                     open.retain(|way| matches!(cell(way), "" | "not looked at"));
                 }
             }
@@ -237,14 +261,9 @@ fn named(tables: &[(String, String)]) -> (BTreeMap<String, BTreeSet<&'static str
     (out, faults)
 }
 
-/// The keys of a list and what is wrong with its form. A line is a key, and after a tab a hint for the
-/// reader, which is not checked.
-fn listed(name: &str, list: &str) -> (Vec<String>, Vec<String>) {
-    let mut lines = list.lines();
-    let count = lines.next().and_then(|l| l.strip_prefix("open: ")).and_then(|n| n.parse::<usize>().ok());
-    let keys: Vec<String> = lines.map(|l| l.split('\t').next().unwrap().to_string()).collect();
-    let fault = (count != Some(keys.len())).then(|| format!("{name}: the first line is not \"open: {}\"", keys.len()));
-    (keys, fault.into_iter().collect())
+/// The keys of a list. A line is a key, and after a tab a hint for the reader, which is not checked.
+fn listed(list: &str) -> Vec<String> {
+    list.lines().map(|l| l.split('\t').next().unwrap().to_string()).collect()
 }
 
 /// What is wrong between the forms, the rows of the tables and the lists.
@@ -254,9 +273,7 @@ fn faults(all: &[String], tables: &[(String, String)], lists: &[(String, String)
     out.extend(named.keys().filter(|k| !known.contains(k)).map(|k| format!("a row names {k}, which is no form of a diagram")));
     let mut open: BTreeMap<String, &str> = BTreeMap::new();
     for (name, list) in lists {
-        let (keys, wrong) = listed(name, list);
-        out.extend(wrong);
-        for k in keys {
+        for k in listed(list) {
             if !known.contains(&k) {
                 out.push(format!("{name}: {k} is no form of a diagram"));
             } else if named.get(&k).is_some_and(BTreeSet::is_empty) {
@@ -286,38 +303,39 @@ fn files(folder: &str, extension: &str) -> Vec<(String, String)> {
     paths.iter().map(|p| (p.file_name().unwrap().to_string_lossy().into_owned(), fs::read_to_string(p).unwrap())).collect()
 }
 
-/// Writes the lists: each keeps those of its forms which are still open, in the order of the diagrams;
-/// `area` gets the open ones which are on none.
-fn write(area: &str, all: &[String], sentences: &BTreeMap<String, String>, tables: &[(String, String)], lists: &[(String, String)]) {
+/// The lists as they should be, and the keys which leave them without a row as no diagram has them any more.
+/// Each list keeps those of its forms which are still open, in the order of the diagrams; an open form which is
+/// on none goes to the list which has its diagram, or else to `area`.
+fn written(area: &str, all: &[String], sentences: &BTreeMap<String, String>, tables: &[(String, String)], lists: &[(String, String)]) -> (BTreeMap<String, String>, Vec<String>) {
+    let family = |k: &str| k.split(':').next().unwrap().to_string();
     let named = named(tables).0;
-    let mut of: BTreeMap<String, &str> = BTreeMap::new();
+    let known: BTreeSet<&String> = all.iter().collect();
+    let (mut of, mut of_family, mut gone) = (BTreeMap::new(), BTreeMap::new(), Vec::new());
     for (name, list) in lists {
-        for k in listed(name, list).0 {
-            of.entry(k).or_insert(name);
+        for k in listed(list) {
+            if !known.contains(&k) {
+                gone.push(k.clone());
+            }
+            of_family.entry(family(&k)).or_insert(name.clone());
+            of.entry(k).or_insert(name.clone());
         }
     }
     let own = format!("{area}.txt");
-    let mut out: BTreeMap<&str, Vec<&String>> = lists.iter().map(|(name, _)| (name.as_str(), vec![])).collect();
+    let mut out: BTreeMap<String, String> = lists.iter().map(|(name, _)| (name.clone(), String::new())).collect();
+    let mut last: BTreeMap<String, String> = BTreeMap::new();
     for k in all.iter().filter(|k| !named.get(*k).is_some_and(BTreeSet::is_empty)) {
-        out.entry(of.get(k).copied().unwrap_or(&own)).or_default().push(k);
-    }
-    let folder = root().join("design/open-forms");
-    fs::create_dir_all(&folder).unwrap();
-    for (name, keys) in out {
-        let mut text = format!("open: {}\n", keys.len());
-        let mut last = "";
-        for k in &keys {
-            let family = k.split(':').next().unwrap();
-            text.push_str(k);
-            // The shortest sentence tells the reader which diagram it is.
-            if family != last {
-                text.push_str(&format!("\t{}", sentences[family].replace(['\t', '\n'], " ")));
-                last = family;
-            }
-            text.push('\n');
+        let family = family(k);
+        let name = of.get(k).or_else(|| of_family.get(&family)).unwrap_or(&own);
+        let text = out.entry(name.clone()).or_default();
+        text.push_str(k);
+        // The shortest sentence tells the reader which diagram it is.
+        if last.get(name) != Some(&family) {
+            text.push_str(&format!("\t{}", sentences[&family].replace(['\t', '\n'], " ")));
+            last.insert(name.clone(), family);
         }
-        fs::write(folder.join(name), text).unwrap();
+        text.push('\n');
     }
+    (out, gone)
 }
 
 #[test]
@@ -327,11 +345,20 @@ fn every_form_has_a_case_or_is_on_a_list() {
     let tables = files("design/cases", "tsv");
     if let Ok(area) = std::env::var("COBALTITE_WRITE_FORMS") {
         assert!(!area.is_empty() && area.chars().all(|c| c.is_ascii_lowercase() || c == '-'), "COBALTITE_WRITE_FORMS names an area");
-        write(&area, &all, &sentences, &tables, &files("design/open-forms", "txt"));
+        let (lists, gone) = written(&area, &all, &sentences, &tables, &files("design/open-forms", "txt"));
+        let folder = root().join("design/open-forms");
+        fs::create_dir_all(&folder).unwrap();
+        for (name, text) in lists {
+            fs::write(folder.join(name), text).unwrap();
+        }
+        // Not with `println!`, which shows nothing when the test passes.
+        for k in gone {
+            writeln!(std::io::stderr(), "gone from the lists without a row, as no diagram has it: {k}").unwrap();
+        }
     }
     let lists = files("design/open-forms", "txt");
     let out = faults(&all, &tables, &lists);
-    let open: usize = lists.iter().map(|(name, list)| listed(name, list).0.len()).sum();
+    let open: usize = lists.iter().map(|(_, list)| listed(list).len()).sum();
     println!("forms: {}, open: {open}", all.len());
     assert!(out.is_empty(), "{} (design/README.md, \"Forms\"):\n{}", out.len(), out.join("\n"));
 }
@@ -353,38 +380,67 @@ fn forms_of_a_diagram() {
     assert_eq!(of("openesql", "", "A [ FOR s \";\" t ]"), ["", "FOR s \";\" t"]);
     // The operands.
     assert_eq!(of("mf", "procedure", "ADD identifier-1"), ["", "identifier-1 (qualified)", "identifier-1 (subscripted)", "identifier-1 (reference-modified)"]);
-    assert_eq!(of("mf", "source", "ADD identifier-1"), [""]);
-    assert_eq!(of("procobol", "", "AT :host_variable X :host_var"), ["", ":host_var (group)", ":host_var (table)"]);
+    assert_eq!(of("mf", "screen", "COLOR numeric-identifier-1").len(), 4);
+    assert_eq!(of("mf", "source", "DISPLAY identifier-8-when-phrase").len(), 4);
+    assert_eq!(of("mf", "procedure", "SET condition-name-1"), ["", "condition-name-1 (qualified)", "condition-name-1 (subscripted)"]);
+    assert_eq!(of("mf", "source", "IS condition-name-1"), [""]);
+    // A name which the entry defines, and one behind a keyword.
+    assert_eq!(of("mf", "working-storage", "level-number data-name-1 REDEFINES data-name-2 DEPENDING data-name-3"), ["", "data-name-3 (qualified)"]);
+    assert_eq!(of("mf", "working-storage", "OF identifier-name"), [""]);
+    assert_eq!(of("mf", "procedure-division", "USING data-name-1"), [""]);
+    assert_eq!(of("mf", "procedure", "PERFORM procedure-name-1"), ["", "procedure-name-1 (qualified)"]);
+    // The same name behind AT and as a host variable: the second has the classes.
+    let host = |name: &str| ["qualified", "group", "table"].map(|c| format!("{name} ({c})"));
+    assert_eq!(of("procobol", "", "AT :host_variable X :host_var")[1..], host(":host_var"));
+    assert_eq!(of("procobol", "", "AT :host_variable INTO :host_variable X :host_variable")[1..], host(":host_variable"));
+    assert_eq!(of("openesql", "", "WHERE search_conditions")[1..], ["host variable", "host variable with an indicator", "table"].map(|c| format!("search_conditions ({c})")));
+    assert_eq!(of("openesql", "", "SET column_expression").len(), 5);
 }
 
 #[test]
 fn faults_of_forms_and_lists_are_found() {
     let all: Vec<String> = ["d", "d:A", "d:B"].map(String::from).into();
-    let header = "id\trun\tcompiled\tjava\tstate\tforms\tcheck\tgraph\n";
+    let header = "id\trun\tcompiled\tjava\ttest\tstate\tforms\tcheck\tgraph\n";
     let of = |rows: &str, lists: &[&str]| {
         let lists: Vec<_> = lists.iter().enumerate().map(|(n, l)| (format!("l{n}.txt"), l.to_string())).collect();
         faults(&all, &[("old.tsv".into(), "id\tstate\nX-1\tok\n".into()), ("t.tsv".into(), format!("{header}{}", rows.replace('|', "\t")))], &lists)
     };
-    let full = "X-1|yes|no|n/a|ok|d; d:A; d:B|yes|read\n";
+    let full = "X-1|yes|no|n/a|t|ok|d; d:A; d:B|yes|read\n";
     assert_eq!(of(full, &[]), Vec::<String>::new());
-    assert_eq!(of("", &["open: 2\nd\tD\nd:A\n", "open: 1\nd:B\n"]), Vec::<String>::new());
+    assert_eq!(of("", &["d\tD\nd:A\n", "d:B\n"]), Vec::<String>::new());
     // Two rows together answer the five ways; a defect and a refusal are answers.
-    assert_eq!(of("X-1|yes|not looked at|yes|defect|d; d:A; d:B|yes|yes\nX-2|not looked at|no|yes|refused|d; d:A; d:B|yes|yes\n", &[]), Vec::<String>::new());
+    assert_eq!(of("X-1|yes|not looked at|yes|t|defect|d; d:A; d:B|yes|yes\nX-2|not looked at|no|yes|t|refused|d; d:A; d:B|yes|yes\n", &[]), Vec::<String>::new());
+    // A defect without a test was seen at least once.
+    assert_eq!(of("X-1|yes|read|read||defect|d; d:A; d:B|read|read\n", &[]), Vec::<String>::new());
     // A row which leaves a way open does not take the form from the list.
-    assert_eq!(of("X-1|yes|yes|yes|ok|d|yes|not looked at\n", &["open: 3\nd\nd:A\nd:B\n"]), Vec::<String>::new());
+    assert_eq!(of("X-1|yes|yes|yes|t|ok|d|yes|not looked at\n", &["d\nd:A\nd:B\n"]), Vec::<String>::new());
     for (rows, lists, message) in [
-        ("", &["open: 2\nd\nd:A\n"][..], "d:B: no row names it"),
-        ("X-1|yes|yes|yes|ok|d; d:A|yes|yes\nX-2|yes|yes|yes|ok|d:B|yes|not looked at\n", &[], "d:B: no row with a test says how it goes in graph"),
-        ("X-1|yes|yes|yes|ok|d; d:A|yes|yes\nX-2|yes|yes|yes|no-test|d:B|yes|yes\n", &[], "how it goes in check, compiled, graph, java, run"),
-        ("X-1|yes|no|n/a|ok|d; d:A; d:B; d:C|yes|read\n", &[], "a row names d:C, which is no form"),
-        ("X-1|yes|no|n/a|ok|d; d:A; d:B; d|yes|read\n", &[], "t.tsv:2: names d twice"),
-        (full, &["open: 1\nd:A\n"], "l0.txt: d:A has its rows"),
-        (full, &["open: 1\nd:C\n"], "l0.txt: d:C is no form"),
-        ("", &["open: 2\nd\nd:A\n", "open: 2\nd:A\nd:B\n"], "l1.txt: d:A is on l0.txt too"),
-        ("", &["open: 4\nd\nd:A\nd:B\n"], "the first line is not \"open: 3\""),
-        ("", &["d\nd:A\nd:B\n", "open: 1\nd\n"], "the first line is not \"open: 2\""),
+        ("", &["d\nd:A\n"][..], "d:B: no row names it"),
+        ("X-1|yes|yes|yes|t|ok|d; d:A|yes|yes\nX-2|yes|yes|yes|t|ok|d:B|yes|not looked at\n", &[], "d:B: no row with a test says how it goes in graph"),
+        ("X-1|yes|yes|yes|t|ok|d; d:A|yes|yes\nX-2|yes|yes|yes||no-test|d:B|yes|yes\n", &[], "how it goes in check, compiled, graph, java, run"),
+        ("X-1|yes|yes|yes|t|ok|d; d:A|yes|yes\nX-2|read|read|read||unsettled|d:B|read|read\n", &[], "how it goes in check, compiled, graph, java, run"),
+        ("X-1|yes|yes|yes|t|ok|d; d:A|yes|yes\nX-2|n/a|n/a|n/a||defect|d:B|n/a|n/a\n", &[], "how it goes in check, compiled, graph, java, run"),
+        ("X-1|yes|no|n/a|t|ok|d; d:A; d:B; d:C|yes|read\n", &[], "a row names d:C, which is no form"),
+        ("X-1|yes|no|n/a|t|ok|d; d:A; d:B; d|yes|read\n", &[], "t.tsv:2: names d twice"),
+        (full, &["d:A\n"], "l0.txt: d:A has its rows"),
+        (full, &["d:C\n"], "l0.txt: d:C is no form"),
+        ("", &["d\nd:A\n", "d:A\nd:B\n"], "l1.txt: d:A is on l0.txt too"),
     ] {
         let found = of(rows, lists);
         assert!(found.len() == 1 && found[0].contains(message), "{message}: {found:?}");
     }
+}
+
+#[test]
+fn lists_are_written() {
+    let of = |names: &[&str]| names.iter().map(|n| n.to_string()).collect::<Vec<_>>();
+    let all = of(&["m/d", "m/d:A", "m/d:B", "m/e", "m/f"]);
+    let sentences = ["m/d", "m/e", "m/f"].map(|f| (f.to_string(), format!("S {f}"))).into();
+    let table = "id\trun\tcompiled\tjava\ttest\tstate\tforms\tcheck\tgraph\nX-1\tyes\tyes\tyes\tt\tok\tm/d:A; m/e\tyes\tyes\n";
+    let lists = [("one.txt".to_string(), "m/d\tS\nm/d:A\nm/d:Z\n".to_string()), ("two.txt".to_string(), "m/e\n".to_string())];
+    let (out, gone) = written("new", &all, &sentences, &[("t.tsv".into(), table.into())], &lists);
+    // m/d:B goes where its diagram is, m/f to the area; m/d:Z is told of.
+    let wanted = [("new.txt", "m/f\tS m/f\n"), ("one.txt", "m/d\tS m/d\nm/d:B\n"), ("two.txt", "")];
+    assert_eq!(out, wanted.map(|(n, t)| (n.to_string(), t.to_string())).into());
+    assert_eq!(gone, ["m/d:Z"]);
 }

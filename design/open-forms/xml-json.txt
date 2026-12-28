@@ -1,10 +1,15 @@
-open: 378
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671	condition-name-1
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:USING
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 condition-name-3
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:AND
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:literal-2 literal-3
 mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:AND~2
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-1 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-1 (subscripted)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-2 (subscripted)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-3 (qualified)
+mf/GUID-003D2E80-8466-4EE3-BC11-8119A04FF671:condition-name-3 (subscripted)
 mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E	when-phrase
 mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:EVERY NUMERIC
 mf/GUID-117DEEB2-AAB7-409D-8372-F2F62A8A1A1E:ATTRIBUTE
@@ -72,6 +77,8 @@ mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:literal-2
 mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (qualified)
 mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (subscripted)
 mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:identifier-6 (reference-modified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:condition-name-1 (qualified)
+mf/GUID-6AA73D32-89B5-4ABC-8988-84A1CE84F116:condition-name-1 (subscripted)
 mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581	WHEN ZERO
 mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROES
 mf/GUID-846684AB-89AE-4ECA-81E4-73C651A98581:ZEROS
@@ -153,6 +160,8 @@ mf/HRLHLHPDFC48IMG:identifier-1 (reference-modified)
 mf/HRLHLHPDFC48IMG:identifier-2 (qualified)
 mf/HRLHLHPDFC48IMG:identifier-2 (subscripted)
 mf/HRLHLHPDFC48IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC48IMG:procedure-name-1 (qualified)
+mf/HRLHLHPDFC48IMG:procedure-name-2 (qualified)
 mf/HRLHLHPDFC49IMG	XML GENERATE identifier-1 FROM identifier-2
 mf/HRLHLHPDFC49IMG:COUNT identifier-3
 mf/HRLHLHPDFC49IMG:ENCODING codepage
@@ -217,33 +226,54 @@ mf/HRLHLHXMLS01IMG:CHECK INPUT
 mf/HRLHLHXMLS01IMG:VALIDITY
 mf/HRLHLHXMLS01IMG:OUTPUT
 mf/HRLHLHXMLS01IMG:CHECK INPUT ...
+mf/HRLHLHXMLS01IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-2 (qualified)
+mf/HRLHLHXMLS01IMG:pointer-name-1 (qualified)
+mf/HRLHLHXMLS01IMG:pointer-name-1 (subscripted)
+mf/HRLHLHXMLS01IMG:data-name-3 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-4 (qualified)
+mf/HRLHLHXMLS01IMG:data-name-5 (qualified)
 mf/HRLHLHXMLS02IMG	XD file-name-1 . record-description-entry
 mf/HRLHLHXMLS02IMG:XD record-description-entry ...
 mf/HRLHLHXMLS03IMG	COUNT data-name-1
+mf/HRLHLHXMLS03IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS04IMG	IDENTIFIED data-name-1
 mf/HRLHLHXMLS04IMG:IDENTIFIED literal-1
 mf/HRLHLHXMLS04IMG:ATTRIBUTE
+mf/HRLHLHXMLS04IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS05IMG	NAMESPACE data-name-1
 mf/HRLHLHXMLS05IMG:NAMESPACE literal-1
+mf/HRLHLHXMLS05IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS06IMG	PROCESSING-INSTRUCTION
 mf/HRLHLHXMLS07IMG	CLOSE file-name-1
 mf/HRLHLHXMLS08IMG	DELETE file-name-1 KEY data-name-1
+mf/HRLHLHXMLS08IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS09IMG	OPEN INPUT file-name-1
 mf/HRLHLHXMLS09IMG:OUTPUT
 mf/HRLHLHXMLS09IMG:I-O
 mf/HRLHLHXMLS09IMG:EXTEND
 mf/HRLHLHXMLS10IMG	READ file-name-1
 mf/HRLHLHXMLS10IMG:NEXT KEY data-name-1
+mf/HRLHLHXMLS10IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS11IMG	REWRITE record-name-1 KEY data-name-1
+mf/HRLHLHXMLS11IMG:record-name-1 (qualified)
+mf/HRLHLHXMLS11IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS12IMG	START file-name-1 KEY data-name-1
 mf/HRLHLHXMLS12IMG:INDEX identifier-1
 mf/HRLHLHXMLS12IMG:INDEX literal-1
+mf/HRLHLHXMLS12IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS12IMG:identifier-1 (qualified)
+mf/HRLHLHXMLS12IMG:identifier-1 (subscripted)
+mf/HRLHLHXMLS12IMG:identifier-1 (reference-modified)
 mf/HRLHLHXMLS13IMG	WRITE record-name-1
 mf/HRLHLHXMLS13IMG:KEY data-name-1
 mf/HRLHLHXMLS13IMG:ALL
 mf/HRLHLHXMLS13IMG:PROCESSING-INSTRUCTION data-name-2
 mf/HRLHLHXMLS13IMG:PLAIN-TEXT
 mf/HRLHLHXMLS13IMG:KEY literal-1
+mf/HRLHLHXMLS13IMG:record-name-1 (qualified)
+mf/HRLHLHXMLS13IMG:data-name-1 (qualified)
+mf/HRLHLHXMLS13IMG:data-name-2 (qualified)
 mf/converting-phrase-2-json-parse_guid-557e1ee7-9	identifier-7 NULL fig-constant-1
 mf/converting-phrase-2-json-parse_guid-557e1ee7-9:FROM
 mf/converting-phrase-2-json-parse_guid-557e1ee7-9:JSON
@@ -270,6 +300,8 @@ mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:NULL literal-4 IN identifier-1
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (qualified)
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (subscripted)
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (reference-modified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (qualified)
+mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (subscripted)
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (qualified)
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (subscripted)
 mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (reference-modified)
@@ -353,6 +385,12 @@ mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-8 (reference-modifi
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (qualified)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (subscripted)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-9 (reference-modified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-1 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-1 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-2 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-2 (subscripted)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-3 (qualified)
+mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:condition-name-3 (subscripted)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (qualified)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (subscripted)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:identifier-10 (reference-modified)
@@ -373,7 +411,15 @@ mf/lrpdfc48:NOT EXCEPTION imperative-statement-2
 mf/lrpdfc48:identifier-1 (qualified)
 mf/lrpdfc48:identifier-1 (subscripted)
 mf/lrpdfc48:identifier-1 (reference-modified)
+mf/lrpdfc48:procedure-name-1 (qualified)
+mf/lrpdfc48:procedure-name-2 (qualified)
 mf/using_phrase_2_json_parse	condition-name-1
 mf/using_phrase_2_json_parse:USING
 mf/using_phrase_2_json_parse:condition-name-2 AND condition-name-3
 mf/using_phrase_2_json_parse:literal-2 AND literal-3
+mf/using_phrase_2_json_parse:condition-name-1 (qualified)
+mf/using_phrase_2_json_parse:condition-name-1 (subscripted)
+mf/using_phrase_2_json_parse:condition-name-2 (qualified)
+mf/using_phrase_2_json_parse:condition-name-2 (subscripted)
+mf/using_phrase_2_json_parse:condition-name-3 (qualified)
+mf/using_phrase_2_json_parse:condition-name-3 (subscripted)

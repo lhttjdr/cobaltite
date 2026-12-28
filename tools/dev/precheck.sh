@@ -8,14 +8,17 @@
 #
 #   commit   nothing is left uncommitted: what is checked is what the reviewer gets
 #   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;
-#            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals
+#            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals;
+#            a form of a syntax diagram which is open again, or whose rows a merge lost
 #   check    cargo check of the workspace without warnings
 #   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
 #            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
-#   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names
+#   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names,
+#            design_cases, every_form
 #   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
 #
-# The block at its end goes into the report: the commit, the state of each step and the counts of the tests.
+# The block at its end goes into the report: the commit, the state of each step and the counts of the tests. Behind it
+# stands what to look at again, which is no failure: the rows of design/cases whose diagram changed.
 set -uo pipefail
 tests=1
 if [ "${1:-}" = --no-tests ]; then tests=0; shift; fi
@@ -88,7 +91,8 @@ step text python3 "$here/precheck.py" text "$base"
 # What does not compile fails the rest too.
 if step check check; then
   step clippy clippy
-  step rules tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names
+  step rules tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names \
+    --test design_cases --test every_form
   if [ $tests = 1 ]; then step tests changed_tests; fi
 fi
 result=ok
@@ -99,4 +103,6 @@ printf -v steps '%s, ' "${report[@]}"
 echo "  ${steps%, }"
 if [ $tests = 0 ]; then echo "  without the tests of the changed crates (--no-tests)"; fi
 if [ -f "$out/counts" ]; then sed 's/^/  /' "$out/counts"; fi
+again=$(python3 "$here/precheck.py" notes "$base") || { echo "precheck: the notes could not be made" >&2; result=FAILED; }
+if [ -n "$again" ]; then echo "look at again:"; printf '%s\n' "$again" | sed 's/^/  /'; fi
 [ "$result" = ok ]

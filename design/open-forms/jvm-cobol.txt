@@ -1,4 +1,3 @@
-open: 1135
 mf/DELEGATEID2010IMG	DELEGATE-ID delegate-name-1
 mf/DELEGATEID2010IMG:AS literal-1
 mf/DELEGATEID2010IMG:PUBLIC
@@ -105,6 +104,9 @@ mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:OF array-contents ...~2
 mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:SIZE ( integer-literal )
 mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:SIZE integer-identifier
 mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:SIZE integer-literal ...
+mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:integer-identifier (qualified)
+mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:integer-identifier (subscripted)
+mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:integer-identifier (reference-modified)
 mf/GUID-0B8BD1F7-6B7C-4509-8F2A-1E03D2D2C6CF:SIZE arithmetic-expression
 mf/GUID-0C9AF9FA-84E6-467B-8336-FED89B855246	attribute-header END ATTRIBUTE .
 mf/GUID-0C9AF9FA-84E6-467B-8336-FED89B855246:instance-field
@@ -148,6 +150,15 @@ mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D	READ identifier-1 INTO identifier-2
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:KEY key-identifier
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:INVALID KEY imperative-statement-1
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:NOT INVALID KEY imperative-statement-2
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:collection-identifier (qualified)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:collection-identifier (subscripted)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:collection-identifier (reference-modified)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:target-identifier (qualified)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:target-identifier (subscripted)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:target-identifier (reference-modified)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:key-identifier (qualified)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:key-identifier (subscripted)
+mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:key-identifier (reference-modified)
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:identifier-1 (qualified)
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:identifier-1 (subscripted)
 mf/GUID-129A6E5F-9267-4C8D-9F8D-30807018FA7D:identifier-1 (reference-modified)
@@ -189,6 +200,7 @@ mf/GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7:AS attribute-clause~4
 mf/GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7:PARAMS data-name AS type-name ...
 mf/GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7:RETURNING data-name AS type-name
 mf/GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7:AS attribute-clause~5
+mf/GUID-13482D7C-3F51-4C09-BAD7-DFDC026DB2D7:data-name (qualified)
 mf/GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694	ACCEPT identifier
 mf/GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694:identifier (qualified)
 mf/GUID-195508FF-C1B8-4D12-BE95-FCEF9C31F694:identifier (subscripted)
@@ -548,6 +560,15 @@ mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:FROM source-identifier
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:KEY key-identifier
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:INVALID KEY imperative-statement-1
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:NOT INVALID KEY imperative-statement-2
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:collection-identifier (qualified)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:collection-identifier (subscripted)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:collection-identifier (reference-modified)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:source-identifier (qualified)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:source-identifier (subscripted)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:source-identifier (reference-modified)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:key-identifier (qualified)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:key-identifier (subscripted)
+mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:key-identifier (reference-modified)
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:identifier-1 (qualified)
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:identifier-1 (subscripted)
 mf/GUID-7FC564F6-DD7E-4D36-9A3C-B6E0174BE469:identifier-1 (reference-modified)
@@ -563,6 +584,18 @@ mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:DELETE list-identifier VALUE value-
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:VALUE value-identifier
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:INVALID KEY imperative-statement-1
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:NOT INVALID KEY imperative-statement-2
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:collection-identifier (qualified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:collection-identifier (subscripted)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:collection-identifier (reference-modified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:key-identifier (qualified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:key-identifier (subscripted)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:key-identifier (reference-modified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:list-identifier (qualified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:list-identifier (subscripted)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:list-identifier (reference-modified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:value-identifier (qualified)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:value-identifier (subscripted)
+mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:value-identifier (reference-modified)
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:identifier-1 (qualified)
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:identifier-1 (subscripted)
 mf/GUID-81641E74-444C-47FA-9E2E-C41FAFF56644:identifier-1 (reference-modified)
@@ -754,6 +787,18 @@ mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:FROM source-identifier~2
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:KEY key-identifier
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:INVALID KEY imperative-statement-1
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:NOT INVALID KEY imperative-statement-2
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:list-identifier-3 (qualified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:list-identifier-3 (subscripted)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:list-identifier-3 (reference-modified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:source-identifier (qualified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:source-identifier (subscripted)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:source-identifier (reference-modified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:dictionary-identifier-3 (qualified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:dictionary-identifier-3 (subscripted)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:dictionary-identifier-3 (reference-modified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:key-identifier (qualified)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:key-identifier (subscripted)
+mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:key-identifier (reference-modified)
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:identifier-1 (qualified)
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:identifier-1 (subscripted)
 mf/GUID-C13D0E12-EAD9-44C3-855A-F9F4ABBE20FC:identifier-1 (reference-modified)
@@ -991,6 +1036,8 @@ mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:SET identifier ...~2
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:identifier (qualified)
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:identifier (subscripted)
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:identifier (reference-modified)
+mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:condition-name (qualified)
+mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:condition-name (subscripted)
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:TO integer
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:TO identifier ...
 mf/GUID-EB68BB01-621D-4999-93C2-5C767A9A4F43:TO literal ...
@@ -1128,9 +1175,13 @@ mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:FALSE
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:MOVE condition-name-1
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:MOVE identifier-1
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:TO identifier-2
+mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:condition-name-1 (qualified)
+mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:condition-name-1 (subscripted)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-1 (qualified)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-1 (subscripted)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-1 (reference-modified)
+mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:condition-name-2 (qualified)
+mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:condition-name-2 (subscripted)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-2 (qualified)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-2 (subscripted)
 mf/move-mgd-format-2_guid-6ffa3f49-b5c2-4da2-9c3d:identifier-2 (reference-modified)

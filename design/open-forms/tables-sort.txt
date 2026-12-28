@@ -1,4 +1,3 @@
-open: 238
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86	OCCURS integer-2 DEPENDING data-name-1
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:OCCURS integer-1 TO
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:UNBOUNDED
@@ -11,6 +10,9 @@ mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:INDEXED index-name-1
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:INDEXED index-name-2
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:INDEXED index-name-2 ...
 mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:INDEXED index-name-1 ...
+mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:data-name-1 (qualified)
+mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:data-name-2 (qualified)
+mf/GUID-4336DCA4-61DC-4233-9918-5074EF628F86:data-name-3 (qualified)
 mf/GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2	identifier-1 IS GREATER THAN identifier-2
 mf/GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2:literal-1
 mf/GUID-63DF25DD-677A-4C1A-AD77-57B9F9ACB5D2:arithmetic-expression-1
@@ -56,6 +58,8 @@ mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:+ integer-3
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:-~2
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:data-name-3
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:ALL ...
+mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:condition-name-1 (qualified)
+mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:condition-name-1 (subscripted)
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:data-name-1 (qualified)
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:data-name-2 (qualified)
 mf/GUID-651DDF89-8289-4FD4-83C8-9779BD96363D:data-name-3 (qualified)
@@ -70,6 +74,8 @@ mf/HRLHLHCLAN24IMG:index-name-1
 mf/HRLHLHCLAN24IMG:+ integer-3
 mf/HRLHLHCLAN24IMG:-~2
 mf/HRLHLHCLAN24IMG:ALL ...
+mf/HRLHLHCLAN24IMG:condition-name-1 (qualified)
+mf/HRLHLHCLAN24IMG:condition-name-1 (subscripted)
 mf/HRLHLHCLAN24IMG:data-name-1 (qualified)
 mf/HRLHLHCLAN24IMG:data-name-2 (qualified)
 mf/HRLHLHDSNI02IMG	SORT data-name-2
@@ -80,6 +86,9 @@ mf/HRLHLHDSNI02IMG:ASCENDING ...
 mf/HRLHLHDSNI02IMG:DUPLICATES
 mf/HRLHLHDSNI02IMG:SEQUENCE alphabet-name
 mf/HRLHLHDSNI02IMG:USING data-name-3
+mf/HRLHLHDSNI02IMG:data-name-2 (qualified)
+mf/HRLHLHDSNI02IMG:data-name-1 (qualified)
+mf/HRLHLHDSNI02IMG:data-name-3 (qualified)
 mf/HRLHLHPDF304IMG	SD file-name-1
 mf/HRLHLHPDF304IMG:BLOCK integer-2 RECORDS
 mf/HRLHLHPDF304IMG:BLOCK integer-1 TO
@@ -102,6 +111,10 @@ mf/HRLHLHPDF304IMG:RECORDS~2
 mf/HRLHLHPDF304IMG:DATA data-name-3 ...
 mf/HRLHLHPDF304IMG:VALUE OF FILE-ID data-name-4
 mf/HRLHLHPDF304IMG:FILE-ID literal-1
+mf/HRLHLHPDF304IMG:data-name-1 (qualified)
+mf/HRLHLHPDF304IMG:data-name-2 (qualified)
+mf/HRLHLHPDF304IMG:data-name-3 (qualified)
+mf/HRLHLHPDF304IMG:data-name-4 (qualified)
 mf/HRLHLHPDF322IMG	OCCURS integer-2
 mf/HRLHLHPDF322IMG:ASCENDING data-name-2
 mf/HRLHLHPDF322IMG:DESCENDING
@@ -112,6 +125,8 @@ mf/HRLHLHPDF322IMG:INDEXED index-name-1
 mf/HRLHLHPDF322IMG:INDEXED index-name-2
 mf/HRLHLHPDF322IMG:INDEXED index-name-2 ...
 mf/HRLHLHPDF322IMG:INDEXED index-name-1 ...
+mf/HRLHLHPDF322IMG:data-name-2 (qualified)
+mf/HRLHLHPDF322IMG:data-name-3 (qualified)
 mf/HRLHLHPDF333IMG	OCCURS ANY
 mf/HRLHLHPDF333IMG:OCCURS ANY
 mf/HRLHLHPDF333IMG:OCCURS integer-2
@@ -127,9 +142,13 @@ mf/HRLHLHPDFA01IMG:THROUGH procedure-name-4
 mf/HRLHLHPDFA01IMG:THRU
 mf/HRLHLHPDFA01IMG:GIVING file-name-4 file-name-5
 mf/HRLHLHPDFA01IMG:GIVING file-name-5 ...
+mf/HRLHLHPDFA01IMG:data-name-1 (qualified)
+mf/HRLHLHPDFA01IMG:procedure-name-3 (qualified)
+mf/HRLHLHPDFA01IMG:procedure-name-4 (qualified)
 mf/HRLHLHPDFB11IMG	RELEASE record-name
 mf/HRLHLHPDFB11IMG:FROM identifier
 mf/HRLHLHPDFB11IMG:FROM literal
+mf/HRLHLHPDFB11IMG:record-name (qualified)
 mf/HRLHLHPDFB11IMG:identifier (qualified)
 mf/HRLHLHPDFB11IMG:identifier (subscripted)
 mf/HRLHLHPDFB11IMG:identifier (reference-modified)
@@ -189,10 +208,14 @@ mf/HRLHLHPDFC06IMG:data-name-1 (qualified)
 mf/HRLHLHPDFC06IMG:identifier-3 (qualified)
 mf/HRLHLHPDFC06IMG:identifier-3 (subscripted)
 mf/HRLHLHPDFC06IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC06IMG:condition-name-1 (qualified)
+mf/HRLHLHPDFC06IMG:condition-name-1 (subscripted)
 mf/HRLHLHPDFC06IMG:data-name-2 (qualified)
 mf/HRLHLHPDFC06IMG:identifier-4 (qualified)
 mf/HRLHLHPDFC06IMG:identifier-4 (subscripted)
 mf/HRLHLHPDFC06IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDFC06IMG:condition-name-2 (qualified)
+mf/HRLHLHPDFC06IMG:condition-name-2 (subscripted)
 mf/HRLHLHPDFC12IMG	SET index-name-1 TO index-name-2
 mf/HRLHLHPDFC12IMG:SET identifier-5
 mf/HRLHLHPDFC12IMG:SET index-name-1 ...
@@ -226,6 +249,10 @@ mf/HRLHLHPDFC15IMG:THRU~2
 mf/HRLHLHPDFC15IMG:GIVING file-name-3
 mf/HRLHLHPDFC15IMG:GIVING file-name-3 ...
 mf/HRLHLHPDFC15IMG:data-name-1 (qualified)
+mf/HRLHLHPDFC15IMG:procedure-name-1 (qualified)
+mf/HRLHLHPDFC15IMG:procedure-name-2 (qualified)
+mf/HRLHLHPDFC15IMG:procedure-name-3 (qualified)
+mf/HRLHLHPDFC15IMG:procedure-name-4 (qualified)
 mf/HRLHLHPDFC16IMG	SORT data-name-2
 mf/HRLHLHPDFC16IMG:ASCENDING data-name-1
 mf/HRLHLHPDFC16IMG:DESCENDING
@@ -237,3 +264,4 @@ mf/HRLHLHPDFC16IMG:data-name-2 (qualified)
 mf/HRLHLHPDFC16IMG:data-name-1 (qualified)
 mf/occurs-clause-format-4_guid-6c1d6850-e8dc-4144	OCCURS integer-2 COUNT IN data-name-4
 mf/occurs-clause-format-4_guid-6c1d6850-e8dc-4144:OCCURS integer-1 TO
+mf/occurs-clause-format-4_guid-6c1d6850-e8dc-4144:data-name-4 (qualified)

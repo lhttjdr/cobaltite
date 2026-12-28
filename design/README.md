@@ -52,13 +52,31 @@ Each form of a syntax diagram of Micro Focus, OpenESQL and Pro*COBOL is named by
 - each other alternative: `mf/HRLHLHPDF90AIMG:ELSE statement-2`;
 - each optional part, when it is there; that it is absent is in the shortest text. A word which changes nothing but the parse (`[ IS ]`, `[ END-READ ]`) is none;
 - a repetition, more than once: `… ...`;
-- each class of an operand: `identifier-1 (qualified)`, `(subscripted)`, `(reference-modified)`; in SQL `:host_variable (group)`, `(table)`, `expr (host variable with an indicator)`.
+- each class of an operand, by its name in the diagram:
 
-Combinations of these are not asked for: a row for one which matters is written by whoever knows why it does. Not in the forms at all are types and usages of the operands, sizes and values, the rules in the text of a page, directives, and the statements of SQL and PL/SQL themselves, whose diagrams are in the books of Oracle Database.
+| Operand | Classes |
+| --- | --- |
+| `identifier-1`, `numeric-identifier-1` and every other identifier | `qualified`, `subscripted`, `reference-modified` |
+| `condition-name-1` in a statement, `pointer-name-1`, `procedure-pointer-name-1` | `qualified`, `subscripted` |
+| `data-name-1`, `record-name-1` which an entry refers to, `procedure-name-1` | `qualified` |
+| `:host_variable`, `:hvar`, `:result_hvar` and the like | `qualified`, `group`, `table` |
+| `expr`, `column_expression`, `constant_expression`, `parm_list` | `host variable`, `host variable with an indicator`, `group`, `table` |
+| `condition`, `search_conditions`, `select_options` | `host variable`, `host variable with an indicator`, `table` |
+| `select_list` | `host variable`, `host variable with an indicator` |
+| the number of `SET OPTION` and `GET DIAGNOSTICS CONDITION` | `host variable` |
+
+Where a page forbids a class, its row has the refusal. No classes have:
+
+- a name which the entry itself defines, a parameter of the PROCEDURE DIVISION header and the name behind `REDEFINES`: they are never qualified;
+- names of files, indexes, classes, programs and types, which are one word;
+- `arithmetic-expression-1` and `condition-1`: their operands are in the diagrams of expressions and conditions;
+- host variables with one use, which a diagram names by it: the name of a connection behind `AT`, `:host_integer` of `FOR`, a locator, a descriptor, an indicator.
+
+Combinations of these are not asked for, nor several parts of `{| a | b |}` at once: a row for one which matters is written by whoever knows why it does. Not in the forms at all are types and usages of the operands, sizes and values, the rules in the text of a page, directives, and the statements of SQL and PL/SQL themselves, whose diagrams are in the books of Oracle Database.
 
 A key is the diagram (`mf/HRLHLHPDF90AIMG`), and behind a colon the shortest text of the part. A part which begins with a name has the keyword before it (`COLOR integer-3`); the same text a second time ends with `~2`. Keys are copied from the lists, where the first line of each diagram has its shortest text behind a tab.
 
-The column `forms` has the keys which a row answers, with `; ` between them, always together with `check` and `graph`. A form is answered when rows which name it say for each of `run`, `compiled`, `java`, `check` and `graph` how it goes there. `not looked at` and a row `no-test` answer nothing; `defect` and `refused` are answers. A row names a form only when its test has that form in a program.
+The column `forms` has the keys which a row answers, with `; ` between them, always together with `check` and `graph`. A form is answered when rows which name it say for each of `run`, `compiled`, `java`, `check` and `graph` how it goes there. `not looked at` answers nothing, and neither does a row without a test, whatever its state; only a `defect` which was seen, with `yes` at least once, needs none. A row names a form only when its test has that form in a program.
 
 An answered form has to leave its list. The lists are written by the test, on a pool machine:
 
@@ -66,6 +84,10 @@ An answered form has to leave its list. The lists are written by the test, on a 
 tools/dev/pool-run.sh <machine> . 'COBALTITE_WRITE_FORMS=<area> cargo test --locked -p cobaltite-rules --test every_form 1>&2; tar -cf - design/open-forms' | tar -xf -
 ```
 
-It takes answered and vanished forms from all lists and keeps the others where they are; forms on no list, as those of a new diagram, go to the list of `<area>`. A conflict in a list when branches are merged is settled in the same way: take either side of the lines, then write the lists.
+It takes answered and vanished forms from all lists, names the vanished ones, and keeps the others where they are. An open form on no list goes to the list which has its diagram, or else to that of `<area>`. A conflict in a list when branches are merged is settled in the same way: keep the rows of both sides in `design/cases`, take either side of the lines, then write the lists.
 
-The lists only get shorter: `tools/dev/precheck.sh` refuses a form which is open now and was not before, but for the new names of a diagram which was drawn anew. So a new diagram comes with its rows.
+`tools/dev/precheck.sh` holds the lists to these rules:
+
+- They only get shorter: a form which is open now and was not before is refused, but for the new names of a diagram which was drawn anew. So a new diagram comes with its rows. The forms of a renamed diagram count as those of its old name.
+- A merge loses no answer: a form which has its rows in either parent and is open in the merge is refused.
+- A key is a place in a diagram and can mean another form when the diagram changes (`X~2` is the second `X`). The rows whose diagram changed are named at the end, under "look at again", and so are the forms which left the lists without a row. Read each of them again and say so in the report.

@@ -1,4 +1,3 @@
-open: 431
 mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493	SET LENGTH OF identifier-21 TO identifier-22
 mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:TO integer-6
 mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-21 (qualified)
@@ -39,9 +38,13 @@ mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:FALSE
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (qualified)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (subscripted)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (reference-modified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-3 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-3 (subscripted)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (qualified)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (subscripted)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (reference-modified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-4 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-4 (subscripted)
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET conditional-expression-1
 mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:TO condition-name-4
 mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E	FREE data-name-1
@@ -290,9 +293,13 @@ mf/HRLHLHPDFC10IMG:NULLS
 mf/HRLHLHPDFC10IMG:identifier-1 (qualified)
 mf/HRLHLHPDFC10IMG:identifier-1 (subscripted)
 mf/HRLHLHPDFC10IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC10IMG:pointer-name-1 (qualified)
+mf/HRLHLHPDFC10IMG:pointer-name-1 (subscripted)
 mf/HRLHLHPDFC10IMG:identifier-2 (qualified)
 mf/HRLHLHPDFC10IMG:identifier-2 (subscripted)
 mf/HRLHLHPDFC10IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC10IMG:pointer-name-2 (qualified)
+mf/HRLHLHPDFC10IMG:pointer-name-2 (subscripted)
 mf/HRLHLHPDFC11IMG	SET pointer-name-3 UP BY identifier-3
 mf/HRLHLHPDFC11IMG:SET pointer-name-3
 mf/HRLHLHPDFC11IMG:ADDRESS identifier-2 ...
@@ -302,6 +309,8 @@ mf/HRLHLHPDFC11IMG:BY ( LENGTH identifier-4 )
 mf/HRLHLHPDFC11IMG:identifier-2 (qualified)
 mf/HRLHLHPDFC11IMG:identifier-2 (subscripted)
 mf/HRLHLHPDFC11IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC11IMG:pointer-name-3 (qualified)
+mf/HRLHLHPDFC11IMG:pointer-name-3 (subscripted)
 mf/HRLHLHPDFC11IMG:identifier-3 (qualified)
 mf/HRLHLHPDFC11IMG:identifier-3 (subscripted)
 mf/HRLHLHPDFC11IMG:identifier-3 (reference-modified)
@@ -316,6 +325,10 @@ mf/HRLHLHPDFC14IMG:ENTRY identifier-8
 mf/HRLHLHPDFC14IMG:ENTRY literal-1
 mf/HRLHLHPDFC14IMG:NULL
 mf/HRLHLHPDFC14IMG:NULLS
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-1 (qualified)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-1 (subscripted)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-2 (qualified)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-2 (subscripted)
 mf/HRLHLHPDFC14IMG:identifier-8 (qualified)
 mf/HRLHLHPDFC14IMG:identifier-8 (subscripted)
 mf/HRLHLHPDFC14IMG:identifier-8 (reference-modified)
@@ -384,9 +397,13 @@ mf/HRLHLHPDFC55IMG:NULLS
 mf/HRLHLHPDFC55IMG:identifier-1 (qualified)
 mf/HRLHLHPDFC55IMG:identifier-1 (subscripted)
 mf/HRLHLHPDFC55IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC55IMG:pointer-name-1 (qualified)
+mf/HRLHLHPDFC55IMG:pointer-name-1 (subscripted)
 mf/HRLHLHPDFC55IMG:identifier-2 (qualified)
 mf/HRLHLHPDFC55IMG:identifier-2 (subscripted)
 mf/HRLHLHPDFC55IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC55IMG:pointer-name-2 (qualified)
+mf/HRLHLHPDFC55IMG:pointer-name-2 (subscripted)
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36	pointer-1 :: typedef-name-1
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:AS typedef-name-1
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:typedef-component-1

@@ -1,4 +1,3 @@
-open: 431
 procobol/alldesc	EXEC SQL ALLOCATE DESCRIPTOR :descriptor_name END-EXEC
 procobol/alldesc:FOR integer
 procobol/alldesc:FOR :array_size
@@ -20,6 +19,9 @@ procobol/call:expr (host variable)
 procobol/call:expr (host variable with an indicator)
 procobol/call:expr (group)
 procobol/call:expr (table)
+procobol/call::ret_var (qualified)
+procobol/call::ret_var (group)
+procobol/call::ret_var (table)
 procobol/close	EXEC SQL CLOSE cursor END-EXEC
 procobol/close:CLOSE :cursor_variable
 procobol/commit	EXEC SQL COMMIT END-EXEC
@@ -121,6 +123,7 @@ procobol/execo:USING :host_variable
 procobol/execo:USING :indicator_variable
 procobol/execo:INDICATOR
 procobol/execo:USING , :host_variable ...
+procobol/execo::host_variable (qualified)
 procobol/execo::host_variable (group)
 procobol/execo::host_variable (table)
 procobol/fetcha	EXEC SQL FETCH cursor INTO DESCRIPTOR :descriptor_name END-EXEC
@@ -139,6 +142,7 @@ procobol/fetcho:INTO :host_variable
 procobol/fetcho:INTO :indicator_variable
 procobol/fetcho:INDICATOR
 procobol/fetcho:INTO , :host_variable ...
+procobol/fetcho::host_variable (qualified)
 procobol/fetcho::host_variable (group)
 procobol/fetcho::host_variable (table)
 procobol/freecob	EXEC SQL FREE :cursor_variable END-EXEC
@@ -152,6 +156,7 @@ procobol/getdesc:DESCRIPTOR 'descriptor-name'
 procobol/getdesc:VALUE integer
 procobol/getdesc:VALUE , :host_var = item_name ...
 procobol/getdesc:DESCRIPTOR :host_var = COUNT
+procobol/getdesc::host_var (qualified)
 procobol/getdesc::host_var (group)
 procobol/getdesc::host_var (table)
 procobol/getdncob	TYPE
@@ -218,6 +223,7 @@ procobol/lobdesc:GET , attrib ...
 procobol/lobdesc:INTO :hv_ind
 procobol/lobdesc:INDICATOR
 procobol/lobdesc:INTO , :hv ...
+procobol/lobdesc::hv (qualified)
 procobol/lobdesc::hv (group)
 procobol/lobdesc::hv (table)
 procobol/lobdisab	EXEC SQL LOB DISABLE BUFFERING :src END-EXEC
@@ -292,6 +298,7 @@ procobol/openo:USING :host_variable
 procobol/openo:USING :indicator_variable
 procobol/openo:INDICATOR
 procobol/openo:USING , :host_variable ...
+procobol/openo::host_variable (qualified)
 procobol/openo::host_variable (group)
 procobol/openo::host_variable (table)
 procobol/prepare	EXEC SQL PREPARE statement_id FROM :host_string END-EXEC
@@ -309,6 +316,7 @@ procobol/return:expr (host variable)
 procobol/return:expr (host variable with an indicator)
 procobol/return:expr (group)
 procobol/return:expr (table)
+procobol/return::host_variable (qualified)
 procobol/return::host_variable (group)
 procobol/return::host_variable (table)
 procobol/rollb	EXEC SQL ROLLBACK END-EXEC
@@ -343,6 +351,11 @@ procobol/select_a:UNION SELECT command
 procobol/select_a:UNION ALL
 procobol/select_a:INTERSECT
 procobol/select_a:MINUS
+procobol/select_a:select_list (host variable)
+procobol/select_a:select_list (host variable with an indicator)
+procobol/select_a::host_variable (qualified)
+procobol/select_a::host_variable (group)
+procobol/select_a::host_variable (table)
 procobol/select_a:condition (host variable)
 procobol/select_a:condition (host variable with an indicator)
 procobol/select_a:condition (table)
@@ -378,6 +391,7 @@ procobol/setdesc:VALUE integer
 procobol/setdesc:VALUE , item_name = :host_var ...
 procobol/setdesc:COUNT = :host_integer
 procobol/setdesc:COUNT integer
+procobol/setdesc::host_var (qualified)
 procobol/setdesc::host_var (group)
 procobol/setdesc::host_var (table)
 procobol/setdncob	TYPE
