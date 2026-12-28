@@ -11,7 +11,8 @@ depends: [T0870]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
 size: M
 estimate_h: 5
-progress: 35
+progress: 95
+commits: [20344cbcb, dcd85443f]
 ---
 
 ## Brief
@@ -49,11 +50,32 @@ Also answers without a database
 - C22 rows and an error in the answers: rows before are given with SQLERRD(3); `sqlwarn` 2 gives SQLSTATE 01003 | 7-6, 8-22
 
 ## Time
-- 2026-12-29 02:03 → (open) procobol-engineer
+- 2026-12-29 02:03 → @END@ procobol-engineer
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
 - 2026-12-29 03:07 Related suites: rules, description and Java pass but for five tests of numbers too large (corrected, to run again). Rows of review points 6 to 21 corrected; FOR of 0 is told by 8.0.5, 10-12 (no rows), so PHV060 and PHV161 are defects. Each defect row has a program and a test which fails when it holds; design page written. Database suites to run again on the current sources (databases restarted 03:04)
 - 2026-12-29 03:15 All-blank PIC N is stored as NULL, not as one blank (4-30): PHV186 is a defect, for T0912. Other findings of the database run corrected in the test programs; whole run again
+- 2026-12-29 03:35 All related suites green, committed 20344cbcb (one commit: the test of the defects ties code, programs and table together, so D and E are in it)
+- 2026-12-29 03:52 main (batch 291) merged, all of it run again and green, dcd85443f. Database user T0911 dropped, probe folders removed
 
 ## Result
+
+C01 to C22 done in run, compiled and Java, but where the table says otherwise. Table: 186 rows (122 ok, 41 defect, 22 refused, 1 unsettled); points 1 to 23 of Review 1 of T0870 are answered in the rows, the design page and the probes.
+
+New points: USQ115 (flags in doubt), USQ116 (more host variables than columns), USQ117 (FETCH after a number too large). 116 and 117 have no level which accepts them.
+
+**Programs which ran and stop now** (by default, named in the user guide): a program which reads SQLWARN or has WHENEVER SQLWARNING and runs UPDATE or DELETE without WHERE, or a group function in INSERT, UPDATE, DELETE, MERGE (USQ115; `--unspecified USQ115=unguaranteed` runs it with blank flags). A compiled program stops there whichever flag it reads, also SQLWARN1 only; run and Java where it looks.
+
+Not shown: that the new tests fail without the fix. The new tests were not run against the old code. The outputs of the old code are those under "## Defects" of T0870.
+
+New defects found, for T0912/T0913, each with a program in tests/oracle-defects:
+- PHV186, silent: PIC N of blanks only is stored as NULL, 4-30 has one blank.
+- PHV060, PHV161: FOR of 0 is refused; 8.0.5 (10-12) says no rows are processed.
+- PHV149: a cut text without an indicator in a host table is refused; 7-7 settles it (cut, SQLWARN1, counted).
+
+Not searched on the web (no browser connected): USQ115 to 117, FOR 0, P in a picture; docs/evidence/sql.md says so. By the evidence rule that search is still due before the refusals are final.
+
+## Notes for others
+- T0906: when it merges, `defects_with_the_database` fails for PHV122, 145, 166 and 169 on purpose: move these programs to tests/oracle and set the rows to ok. It conflicts with this branch in lib.rs, sql.rs, sql/oracle.rs, CobolDatabase.java, CobolSql.java and sqlca.md (three languages); both change the warning ORA-24344.
+- main merges without a conflict since dcd85443f.

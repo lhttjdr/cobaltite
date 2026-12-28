@@ -2,7 +2,7 @@
 id: T0944
 title: Compiled programs died with a segfault at address 0 once, in a two_runs test at high load
 short: 编译版偶发崩溃
-state: planned
+state: dropped
 priority: high
 size: M
 estimate_h: 3
@@ -24,4 +24,8 @@ Find the cause: read the paths of the compiled runtime that return a null pointe
 
 ## Result
 
+Cause found: see below.
+
 ## Notes for others
+
+Dropped: no defect of the product. The PM ran `strip` over the build folders of i-0df59ad9d056aa3b5 at 18:25:45 UTC and then of i-066288a22ad88002b, while builds and tests used them; it rewrites shared libraries in place, and the programs which had them loaded jumped to address 0. rustc crashed nine times between 18:25:51 and 18:27:18 on the first, the compiled programs of T0859 at 18:27:50 on the second. The script is removed.

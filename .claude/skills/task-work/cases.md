@@ -66,6 +66,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.
 - Evidence that names one format (X(n)): what follows for the others (9(n), NOTRUNC) is a conclusion and a registered point.
 - A rule from a sentence that only later editions have: a row at the last release without it.
 - A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up

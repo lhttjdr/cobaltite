@@ -34,3 +34,7 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 3. `ec2.md`: cost of the round.
 4. `node rebuild-board.js "<YYYY-MM-DD HH:MM>"` in the ledger folder, commit `.claude/ledger` on main, push. Read the Windows run on GitHub.
 5. Report to the user (skill `progress`).
+
+## Never
+
+- Never change or delete files of a build folder (`strip`, `sweep`, `rm` in `~/t-*`) while a run uses it: programs and compilers which have them loaded crash. Free disk only with `pool-run.sh --clean` of finished tasks, or by moving a task.

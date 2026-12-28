@@ -2,17 +2,17 @@
 id: T0710
 title: Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390)
 short: 大型机方言
-state: running
+state: review
 worktree: ../koopa-rs-t0710-entcobol-dialects
 branch: t0710-entcobol-dialects
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.2
-actual_min: 100
+actual_min: 159
 progress: 95
 started: 2026-12-29 00:41
-updated: 2026-12-29 02:21
+updated: 2026-12-29 03:54
 depends: [T0704, T0705, T0706, T0707, T0853]
 ---
 
@@ -55,7 +55,8 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
-- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1
+- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1 (13 min)
+- 2026-12-29 03:08 → 03:54 runtime-engineer, the same: tests, merge of batch 291 (46 min)
 
 ## Log
 
@@ -67,6 +68,8 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 - Point 2: `run.program-names = "lower-case"` of a rule file was set back by any directive in the same way; corrected with it. No other rule is set outside the effect of its own directive.
 - Point 1 in Java: SIGN"EBCDIC" is refused there, so with these dialects Java shows no signed number unless its sign is SEPARATE. In the guide with the remedy (an edited item).
 - Point 8: plain `NOMF` and no directive at all give the same `not understood: SCREEN TIMEOUT CRT` on main: not of this task.
+
+- 2026-12-29 03:54 runtime-engineer: review again, tip 5163a7bdb: ef501e79c (points 1 to 8 of review 1), 358c7ab64 (merge of 0f9732ca3), 5163a7bdb (two line numbers of the inventory). precheck of 358c7ab64 with all tests: everything ok but these two line numbers; of 5163a7bdb with --no-tests against 0f9732ca3: ok. rustc crashed once with SIGSEGV on the test micro_focus of cobaltite-java (machine at load 77), and built it the next time.
 
 ## Result
 

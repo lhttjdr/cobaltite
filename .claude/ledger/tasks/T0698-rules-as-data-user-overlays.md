@@ -2,7 +2,7 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: review
+state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
@@ -125,3 +125,19 @@ Docs (json.md and rule-files.md in en, zh, ja) and the case table (URF-27 to URF
 
 My worktree and the folders on the machine are removed.
 Needs: none; please add 11 to the second commit of the branch.
+
+## Review 3 (RETURN)
+
+T0698 review 2 of 631d65196 and d32de38a3: **RETURN**, two small corrections. Read only, nothing was run.
+
+**Before the merge**
+1. `crates/cobaltite-rules/src/file.rs:203-210` (confirmed by reading; rest of point 8): a rule spelled in two ways *outside* `since`, and again under `since`, loses a value without a message. With `COMP-N = 5` and `COMPUTATIONAL-N = 8`, then `since."VC-3.0"` `COMP-N = 6`, there are two steps with one key. `position` gives `later` to the first; `all_said` reads the second. So `for_release` sees no difference: MF:VC-2.3 keeps 6 instead of 8, and `--why` says 8 at every release. `design/user-rule-files.md:53` says "outside `since` the later line counts", and no test has this. Refuse it as inside `since`, or make it one step; add a test (values and `--why`) and a case row.
+2. `json.md` contradicts the program, in en, zh and ja:
+   - `docs/using/json.md:52-53` (zh:49, ja:49): standard error only has what ends the command before a document. The settings warnings are there too, and `what_is_told_of_a_patch_in_json` asserts it.
+   - `:45` (zh:43, ja:43): the order leaves out that the settings diagnostics come first.
+   - `:344-345` (zh:338, ja:338): in lint, diagnostics of check have `id` null. These have an `id`, as the same test asserts.
+
+**Points of the reviews:** 5, 6, 7, 9 and 11 are met, each with a test at its place; 8 except for item 1. 10 is met except that the graph is tested weakly (below). Both refusals are reached by a test: twice in one `since` (new), and not UTF-8 (new test). Apart from item 1 I found nothing wrong in what else 631d65196 changes; `rule-files.md` agrees in the three languages.
+**Merge:** no row is lost. URF-01 to 30 equal 247fa695b, URF-31 to 39 are added; the tsv is the only file merged by hand.
+**May follow:** (a) `user_rules.rs`, `lint_flow_analyze_and_format_with_a_rule_file`: for `analyze -o graph` only standard output is compared, not the files written; URF-38 says "from a project", but flow takes none. (b) `tools/ai-loop/drill.py:104,121` would report the two new IDs as "no position", as they are warnings outside `NO_POSITION`.
+**Proposed line for cases.md:** a key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by `--why`.
