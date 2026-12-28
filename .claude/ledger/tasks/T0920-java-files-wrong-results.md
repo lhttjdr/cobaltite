@@ -2,7 +2,7 @@
 id: T0920
 title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number
 short: Java 文件读写错误结果
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
@@ -13,9 +13,9 @@ size: M
 estimate_h: 4
 progress: 95
 commits: [957e6e047, b575b6a31, c0984bdfb, e195c1028]
-actual_min: 107
+actual_min: 121
 started: 2026-12-29 02:28
-updated: 2026-12-29 04:15
+updated: 2026-12-29 04:34
 ---
 
 ## Brief
@@ -43,7 +43,7 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 
 - 2026-12-29 02:28 → 2026-12-29 04:15 runtime-engineer (107 min)
 
-- 2026-12-29 04:20 → (open) runtime-engineer (points of the review)
+- 2026-12-29 04:20 → 2026-12-29 04:34 runtime-engineer (14 min, points of the review)
 
 ## Log
 

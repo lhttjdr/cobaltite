@@ -59,20 +59,13 @@ Commits, in order: 949efc0a3 table of T0869; 07b5e194c defect 11; d362c1673 defe
 - 15: run and compiled. Java refuses every OMITTED.
 - 16: all three. SET TO ENTRY of a missing program does not stop any more.
 
-**Not ready for a merge: the tip e90be7579 is red, and its corrections are written but neither built nor tested** (uncommitted in the worktree, 20 files).
+Then: 1c43e388e merge of batch 291, f36459964 merge of 247fa695b, e09653407 corrections (rule `run.finding-programs`; Java finds nested programs of a second file; Java CANCEL of the main program; rows), 0f5ed5b1a merge of T0882 (aa4e40a60; goes in before this one). The commits before 0f5ed5b1a were not tested singly, and d4cf1bef9 to 1c43e388e are red by themselves.
 
-Tested at e90be7579 (not at each commit between):
-- semantics, ir, runtime, native, llvm, graph, backend, project, interp: 104 `test result: ok`, no failure. CLI: analyze_sources 15/15, calls 1/1, graph 69 (2 ignored).
-- precheck --no-tests: commit, text, check, clippy ok; `rules` FAILED: dialect_questions (two new questions for GnuCOBOL in semantics).
-- call_cases: 5 of 306 differ. calls-067, 241, 242: the texts I had written had one digit too few for S9(9) COMP-5 (as in the other rows, PROBE22). calls-142: right in Java now. calls-032: a defect of d4cf1bef9, Java left out CANCEL of the main program without a word, where it refused before.
-- cobaltite-java: unittests, communication, descriptions ok; files_and_calls has 4 failures (description_without_sql_files_or_stop_docs_using_input, micro_focus_entry_points, files, undefined_rest_of_area). The disk was full: "No space left" is seen for the first; the log of the others is cut, so their cause is not known. The later binaries of the crate have no result.
+Tests at 0f5ed5b1a: check without warnings; rules, runtime, semantics 44 result lines; CLI call_cases (366 programs), analyze_sources, graph, calls; interp programs, micro_focus, micro_focus_probes; all of cobaltite-java 29 result lines; no failure. At the tree with batch 291 also ir, graph, native, llvm, backend, project and all of interp, no failure.
 
-Corrections in the worktree:
-- Java: CANCEL asks first whether the program can be active, by literal and by item; new row calls-307 (item).
-- Rule `run.finding-programs` ("standard", "gnucobol") in place of the questions for the dialect, with the pages for IBM, RM and ISO 1985; docs in three languages (70 rules).
-- Texts of calls-067, 241, 242; calls-142 ok.
+Two defects of mine from d4cf1bef9, found by the tests and corrected: Java left out CANCEL of the active main program without a word (calls-032, 307 now 376); Java did not find programs in a program of a second file (row 377).
 
-To do on the next machine: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options::dump` and copy `crates/cobaltite-rules/tests/options_dump/hashes.tsv` back; all of cobaltite-rules; interp programs and micro_focus_probes; semantics calls; all of cobaltite-java; call_cases; precheck 48e8c15b4. Then commit.
+My rows 301 to 308 are 370 to 377 since the merge, as T0882 has 301 to 369. call_cases.txt runs programs of several files (`*>file`), and rows 247 (its refusal by its message). The rows 089, 161, 170, 171 and 176 are left to T0884, whose branch has the table in the old form: convert it first.
 
 Notes for others:
 - The graph joins a CALL with every program of the name in the project; it does not know the scope of contained programs (a private T of one program and a separate T are both joined, `ambiguous`).

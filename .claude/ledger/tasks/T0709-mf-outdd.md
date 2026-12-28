@@ -25,11 +25,14 @@ Points no page settles: the layout of a record of R (UDI030, refused by default,
 ## Time
 
 - 2026-12-29 02:50 → 03:01 runtime-engineer: T0709
+- 2026-12-29 04:34 → (open) runtime-engineer
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
 
 - 2026-12-29 03:00 runtime-engineer: code (run, compiled, Java), tests, docs in three languages and design written, nothing built yet: no machine is named. The state of T0708 before it is kept apart, for a commit of its own.
+
+- 2026-12-29 04:34 runtime-engineer: merged onto 38f3dc39d in the worktree, uncommitted; first build runs.
 
 ## Result

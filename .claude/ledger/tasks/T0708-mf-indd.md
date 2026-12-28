@@ -2,17 +2,17 @@
 id: T0708
 title: Micro Focus - INDD: ACCEPT from the external file
 short: ACCEPT 读外部文件
-state: running
+state: review
 worktree: ../koopa-rs-t0708-indd-outdd
 branch: t0708-indd-outdd
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.5
-actual_min: 0
-progress: 80
+actual_min: 65
+progress: 100
 started: 2026-12-29 02:23
-updated: 2026-12-29 02:23
+updated: 2026-12-29 04:34
 depends: [T0710]
 ---
 
@@ -51,6 +51,7 @@ S = settings, I = run, N = compiled, J = Java. "Stops" = the run ends at the sta
 ## Time
 
 - 2026-12-29 02:23 → 02:50 runtime-engineer
+- 2026-12-29 03:56 → 04:34 runtime-engineer (points a to e of T0710 included)
 
 ## Log
 
@@ -60,4 +61,21 @@ S = settings, I = run, N = compiled, J = Java. "Stops" = the run ends at the sta
 
 - 2026-12-29 04:00 runtime-engineer: on 1fe893d96 (T0710 with 247fa695b), staged in the worktree and kept as `refs/keep/t0708` (6026ddce2); T0709 is e8185ad3b on 4d30350f2. First test run: interp `micro_focus_defaults` 12/12, cli `mf_indd` 0/11, `guide_directives` 8/9, interp `micro_focus_dialects` 31/32, java `micro_focus` 138/140. Causes seen: files of lines need `platform` (BKFHFHORGSS005), so tests and guide have to give a rule file; the compiled program does not print the line of assumed rules; Java panics in nest.rs:170 with ACCEPT by INDD; one message of a DBCS item. Then points a to e of review 2 of T0710 as a commit of their own.
 
+- 2026-12-29 04:34 runtime-engineer: committed; precheck against 1fe893d96 ok on i-0cd464944c086fd77.
+
 ## Result
+
+Commits in t0708-indd-outdd, on 1fe893d96: **3367e6989** (INDD) and **38f3dc39d** (points a to e of review 2 of T0710).
+
+- INDD: `ACCEPT` without `FROM`, from `SYSIN` or its mnemonic reads the external file; run, compiled and Java. UDI078 is the end of the file (unguaranteed: the item keeps its value); UDI030 is OUTDD alone. Cases IND-01 to IND-23, page design/mf-indd.md.
+- Lines (`L`) need `platform` in the rules, as READ does; a line longer than the record stops the run, as READ does.
+- a: UDI076, UDI077, EXHIBIT, READY TRACE and a real rule file are tested compiled and in Java. Java now translates READY TRACE and RESET TRACE with NOTRACE, which it refused.
+- b: the value after DIALECT"MF" has its old origin. c: the rule was corrected, not the words: `run.program-names` of a rule file holds after FOLD-CALL-NAME. d: the branch is removed. e: in option-effects.md, three languages.
+
+Precheck of 38f3dc39d against 1fe893d96: ok (394 s): commit, text, check, clippy, rules, tests. rules checks 40, cli compile/guide_directives/mf_indd 57, interp 46, ir 4, java 146, llvm 2, rules lib 141, runtime 210; 0 failed. No golden or NIST run (no grammar change).
+
+## Notes for others
+
+- **Defect found, not corrected (MFD-32, state `defect`):** with `TRACE`, `READY TRACE.` with its full stop alone on a line is taken for a compiler directive (`readyTrace` in crates/cobaltite-grammars/kg/Directives.kg) and dropped without a word; without the full stop it is refused. Needs a grammar change.
+- `ORGANIZATION RECORD SEQUENTIAL` of a SELECT is refused ("not supported"), though GUID-6B4CFA02 and GUID-C343BC7C of VC 11.0 ja name it. `ORGANIZATION SEQUENTIAL` runs.
+- The page BKFHFHORGSS005, cited in rules and docs for the ends of lines, is in no edition of tests/pages/editions.tsv, so no case table can cite it.
