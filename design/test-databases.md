@@ -69,6 +69,7 @@ A failure in the middle ends `create` with 1. What was made stays until the run 
 - **Not from FREEPDB1.** It has what earlier runs and people left there.
 - **All PDBs of a run in a container or none.** Two runs which each have half of theirs would wait for each other.
 - **The process in the name, not a lock file or a table.** The kernel knows which processes live; a descriptor held for the run would be inherited by the compile server which cargo starts, and outlive the run.
+- **12 tests at once in a suite, 6 programs at once in a test.** The two multiply, and most of `tests/oracle.rs` starts a `javac` and a `java` for each program: with one thread for each core and 16 programs, a run had some 100 `javac` at once. Suites which run side by side share the 12.
 - **PROCESSES is not raised while a run has PDBs there or a user of the tests is connected**, as that starts the instance again. `oracle-db.sh` fails with the names instead.
 
 ## Refusals

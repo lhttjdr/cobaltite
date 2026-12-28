@@ -22,3 +22,5 @@ TDB20	COBALTITE_ORACLE_SUITES names a suite which there is not	Message, exit 1, 
 TDB21	The container in JA16SJIS	As that in AL32UTF8, with its own roles for COBALTITE	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh task ja16sjis	ok
 TDB22	PROCESSES is too low while a run has databases there	oracle-db.sh refuses to start the instance again	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, the instance does not start again (slot merge)	ok
 TDB23	SIGTERM during a suite	The run ends with 143 when the suite has ended, and its databases are dropped	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run which gets SIGTERM	ok
+TDB24	Neither RUST_TEST_THREADS nor COBALTITE_TEST_JOBS is set	Each suite gets 12 and 6	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
+TDB25	Both are set	Kept	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok

@@ -210,6 +210,7 @@ JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sji
 - データベースの名前には、その実行のプロセスが入ります。プロセスがもうないデータベースは途中で失われた実行が残したもので、次の実行が消します。続いている実行のものは残ります。
 - Oracle Database Free が持てるデータベースは 18 個で（MAX_PDBS）、FREEPDB1 もその 1 つです。空きが足りない実行は最大 20 分待ち（`COBALTITE_ORACLE_PDB_WAIT`）、その後は、いまあるデータベースを示して失敗します。
 - `COBALTITE_ORACLE_SUITES="plsql settings"` は、そのスイートだけを実行します。
+- スイートは順に実行します。`RUST_TEST_THREADS` と `COBALTITE_TEST_JOBS` を設定しなければ、同時に動くのは各スイートで最大 12 のテスト、1 つのテストの中で最大 6 つのプログラムです。
 - `tools/oracle-pdb-test.sh` は、動いているコンテナでこれらをテストします。
 - `tools/oracle-db.sh` だけを実行したときの接続先は FREEPDB1 で、使う人すべてが共有します。
 

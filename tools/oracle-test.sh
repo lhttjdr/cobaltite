@@ -29,11 +29,17 @@
 #   sjis      apps/cobaltite-cli/tests/oracle_sjis.rs                       JA16SJIS
 #   settings  apps/cobaltite-cli/tests/settings.rs                          AL32UTF8
 #
+# The suites run one after another. Each has at most 12 tests at once (RUST_TEST_THREADS), and a test
+# of many programs at most 6 of them at once (COBALTITE_TEST_JOBS), unless these are set: with one for
+# each core, a run starts some 100 `javac` and as many programs, which fills the memory of a machine
+# that others use too.
+#
 # COBALTITE_ORACLE_SUITES names the suites to run, all four by default. COBALTITE_ORACLE_SLOT=task
 # (the default) or merge chooses the set of containers of tools/oracle-db.sh.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+export RUST_TEST_THREADS=${RUST_TEST_THREADS:-12} COBALTITE_TEST_JOBS=${COBALTITE_TEST_JOBS:-6}
 slot=${COBALTITE_ORACLE_SLOT:-task}
 case "$slot" in
   task) sjis=cobaltite-oracle-ja16sjis sjis_port=1522 ;;

@@ -210,6 +210,7 @@ JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`C
 - 数据库的名称含有其运行的进程。进程已不存在的数据库是中断的运行留下的，由下一次运行删除；仍在进行的运行的数据库不受影响。
 - Oracle Database Free 最多有 18 个这样的数据库（MAX_PDBS），FREEPDB1 是其中之一。位置不够时，运行最多等待 20 分钟（`COBALTITE_ORACLE_PDB_WAIT`），然后失败，并列出现有的数据库。
 - `COBALTITE_ORACLE_SUITES="plsql settings"` 只运行这些套件。
+- 套件依次运行；每个套件最多同时运行 12 个测试，一个测试最多同时运行 6 个程序，除非设置了 `RUST_TEST_THREADS` 和 `COBALTITE_TEST_JOBS`。
 - `tools/oracle-pdb-test.sh` 用正在运行的容器测试以上各点。
 - 单独运行 `tools/oracle-db.sh` 得到的是 FREEPDB1，由所有使用它的人共用。
 

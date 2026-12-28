@@ -420,6 +420,7 @@ without that database those tests are skipped.
 - The name of a database has the process of its run. A database whose process is gone was left by a lost run, and the next run drops it; those of a run that lives stay.
 - Oracle Database Free holds 18 such databases (MAX_PDBS), one of them FREEPDB1. A run that finds too few places waits up to 20 minutes for them (`COBALTITE_ORACLE_PDB_WAIT`), then fails and names the databases that are there.
 - `COBALTITE_ORACLE_SUITES="plsql settings"` runs only those suites.
+- The suites run one after another, each with at most 12 tests at once and 6 programs at once in a test, unless `RUST_TEST_THREADS` and `COBALTITE_TEST_JOBS` are set.
 - `tools/oracle-pdb-test.sh` tests this with a container that runs.
 - `tools/oracle-db.sh` alone gives FREEPDB1, which all who use it share.
 

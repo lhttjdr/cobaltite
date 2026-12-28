@@ -109,6 +109,7 @@ cat >"$work/bin/cargo" <<'CARGO'
 #!/usr/bin/env bash
 # Tests nothing: says which databases it got, and fails, or stays while a file is there, if it is told to.
 echo "cargo ${COBALTITE_ORACLE:-none} ${COBALTITE_ORACLE_JA16SJIS:-none} $*"
+echo "threads ${RUST_TEST_THREADS:-none} jobs ${COBALTITE_TEST_JOBS:-none}"
 case "$*" in *"${FAKE_FAILS:-no such}"*) exit 101 ;; *) while [ -e "${FAKE_STAYS:-/no such}" ]; do sleep 0.2; done ;; esac
 CARGO
 chmod +x "$work/bin/cargo"
@@ -118,12 +119,14 @@ of_log() { sed -n "s,^cargo //localhost:$port/\(CBL_R[^ ]*\) .*,\1,p" "$1"; }
 # All suites run after one fails, each with its own database; the exit is not 0, and none is left.
 # A database elsewhere, which COBALTITE_ORACLE_JA16SJIS names, is given to the tests as it is.
 # COBALTITE_ORACLE is that of the script, whatever it was before.
-if run COBALTITE_ORACLE=//before:1/Y COBALTITE_ORACLE_JA16SJIS=//elsewhere:1/X FAKE_FAILS=cobaltite-description >"$work/fails" 2>&1; then wrong "a failed suite gives exit 0"; fi
+if run RUST_TEST_THREADS=3 COBALTITE_TEST_JOBS=2 COBALTITE_ORACLE=//before:1/Y COBALTITE_ORACLE_JA16SJIS=//elsewhere:1/X FAKE_FAILS=cobaltite-description >"$work/fails" 2>&1; then wrong "a failed suite gives exit 0"; fi
 [ "$(of_log "$work/fails" | sort -u | wc -l)" = 3 ] || wrong "the suites after a failed one: $(cat "$work/fails")"
 [ "$(grep -c '^cargo .* //elsewhere:1/X ' "$work/fails")" = 4 ] || wrong "the database elsewhere: $(cat "$work/fails")"
+[ "$(grep -cx 'threads 3 jobs 2' "$work/fails")" = 4 ] || wrong "threads which are set: $(cat "$work/fails")"
 for name in $(of_log "$work/fails"); do ! there "$name" || wrong "$name is left after a failed suite"; done
-run -u COBALTITE_ORACLE_JA16SJIS COBALTITE_ORACLE_SUITES=settings >"$work/passes" 2>&1 || wrong "a run without a failure: $(cat "$work/passes")"
+run -u COBALTITE_ORACLE_JA16SJIS -u RUST_TEST_THREADS -u COBALTITE_TEST_JOBS COBALTITE_ORACLE_SUITES=settings >"$work/passes" 2>&1 || wrong "a run without a failure: $(cat "$work/passes")"
 grep -q "^cargo //localhost:$port/CBL_R[^ ]* none " "$work/passes" && [ "$(grep -c '^cargo ' "$work/passes")" = 1 ] || wrong "COBALTITE_ORACLE_SUITES: $(cat "$work/passes")"
+grep -qx 'threads 12 jobs 6' "$work/passes" || wrong "the threads of a run: $(cat "$work/passes")"
 for name in $(of_log "$work/passes"); do ! there "$name" || wrong "$name is left after a run"; done
 if run COBALTITE_ORACLE_SUITES=setings >"$work/unknown" 2>&1; then wrong "a suite which there is not gives exit 0"; fi
 
