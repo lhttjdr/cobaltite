@@ -99,10 +99,10 @@ pub fn add(o: &Options, shared: &Shared, files: &[PathBuf], found: &mut Vec<Valu
         let mut said = sink();
         let made = match each.and_then(|e| e.analysed) {
             Some(files_of) => match all_analysed(files_of, &mut said)? {
-                Some(all) => crate::java::translated_from(o, false, files, all, &mut said),
+                Some(all) => crate::java::translated_from(o, false, false, files, all, &mut said),
                 None => Err((ExitCode::from(json::exit::FOUND), false)),
             },
-            None => crate::java::translated_into(o, false, &mut said),
+            None => crate::java::translated_into(o, false, false, &mut said),
         };
         let made = unless_refused(made.map_err(|(code, _)| code))?;
         close(Command::Java, told.take(found, said, &[Command::Java]), made.is_some());
@@ -252,7 +252,7 @@ impl<'a> Readers<'a> {
             // Told after lowering, with what that accepts.
             noticed.iter().for_each(|(n, _)| note(n));
             let mut read = Some(read);
-            let each = crate::run::each_lowered(&[file.to_path_buf()], false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
+            let each = crate::run::each_lowered(&[file.to_path_buf()], false, false, &Default::default(), &mut said, |_, _| read.take().unwrap_or(Ok(None)));
             one.lowered = Some(Of { said: said.values().to_vec(), made: each });
         }
         if translates {
@@ -265,7 +265,7 @@ impl<'a> Readers<'a> {
                 None => (self.java.read(file, &mut said), take_reached()),
             };
             crate::java::noticed_while_read(noticed.iter().map(|(n, _)| n), file, &mut said);
-            let made = read.map(|source| source.map(|s| Analysed::new(s, file)));
+            let made = read.map(|source| source.map(|s| Analysed::new(s, file, false)));
             one.analysed = Some(Of { said: said.values().to_vec(), made });
         }
         one.encoding = thread_source_encoding();
@@ -318,8 +318,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
     for (program, position, text) in &refused {
         let e = cobaltite_ir::Error { position: position.clone(), text: text.clone() };
         let file = all.file(*program);
-        // The policy of a run is that of its first program.
-        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[0].unspecified);
+        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[*program].unspecified);
     }
     refused.is_empty()
 }

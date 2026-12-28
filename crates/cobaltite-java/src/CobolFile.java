@@ -65,7 +65,7 @@ class CobolFile {
     }
 
     /** The size of the header of a file which is {@link Kind#HEADED}. */
-    private static final int FILE_HEADER = 128;
+    static final int FILE_HEADER = 128;
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
@@ -195,12 +195,10 @@ class CobolFile {
     /** For those: where the line which was read last starts, and its length on disk without its end; or -1. */
     private long lineAt = -1;
     private int lineOnDisk;
-    /** What {@link #pipes} says, or null. */
-    private String[][] pointsOfPipes;
-    /** What {@link #onOnePath} says; null for a version whose pages tell it. */
-    private String[] pointOfOnePath;
-    /** What is decided at the point UFI025, or null for a file without SHARING. */
-    private String[] pointOfSharing;
+    /** What {@link #decidedBy} says. */
+    private String[][] points = {};
+    /** What {@link #untoldOnOnePath} says. */
+    private boolean isUntoldOnOnePath;
     /** What {@link #sharesFile} says, what {@link #locking} says for the next OPEN, or null, and how it was opened last. */
     private final java.util.Set<Shares> sharesFile = java.util.EnumSet.noneOf(Shares.class);
     private Shares nextLocking;
@@ -209,8 +207,6 @@ class CobolFile {
     private final java.util.List<RecordLocks> locksRecords = new java.util.ArrayList<>();
     private Boolean nextIsManual;
     private java.util.List<RecordLocks> recordLocks = java.util.List.of();
-    /** What is decided at the points of locks for records. */
-    private String[][] pointsOfLocks = {};
     /** The next OPEN is one of USING or GIVING of SORT. */
     private boolean isNextForSort;
     private boolean isForSort;
@@ -471,20 +467,27 @@ class CobolFile {
     }
 
     /**
-     * What is decided at the points of files of Micro Focus whose name starts a process (`pipes` of cobaltite-runtime): code,
-     * "accept" or "refuse", and the text of the warning or the refusal.
+     * What the policy of a program decides at the points of its files (docs/unspecified-behaviour.md): code, "accept" or
+     * "refuse", and the text of the warning or the refusal. Each statement on an EXTERNAL file gives those of its program first.
      */
-    CobolFile pipes(String[][] points) {
-        pointsOfPipes = points;
+    CobolFile decidedBy(String[][] points) {
+        this.points = points;
         return this;
     }
 
-    /**
-     * What is decided at the point UFI024 (`one_path` of cobaltite-runtime): code, "accept" or "refuse", and the text, for a
-     * version whose pages do not tell what two files of a run unit do which are open on one path.
-     */
-    CobolFile onOnePath(String... point) {
-        pointOfOnePath = point;
+    /** What is decided at the point with this code. */
+    final String[] point(String code) {
+        for (String[] point : points) {
+            if (point[0].equals(code)) {
+                return point;
+            }
+        }
+        throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
+    }
+
+    /** It is of a version whose pages do not tell what two files of a run unit do which are open on one path: UFI024. */
+    CobolFile untoldOnOnePath() {
+        isUntoldOnOnePath = true;
         return this;
     }
 
@@ -495,13 +498,10 @@ class CobolFile {
      */
     enum Shares { NONE, DIRECTIVE, RECORDS, LOCK_MODE, NO_OTHER, READ_ONLY, ALL_OTHER }
 
-    /**
-     * By its description, of an EXTERNAL file by that of each program which was called. `point`: what is decided at UFI025, as for
-     * {@link #onOnePath}, for READ_ONLY and ALL_OTHER.
-     */
-    CobolFile sharesFile(Shares how, String... point) {
+    /** By its description, of an EXTERNAL file by that of each program which was called. */
+    CobolFile sharesFile(Shares how) {
         sharesFile.add(how);
-        return withPointOfSharing(point);
+        return this;
     }
 
     /** [MF] By WRITETHROUGH (HRCDRHCDIR7D) of a program which has the file: each change is on the disk before its statement has ended. */
@@ -680,9 +680,9 @@ class CobolFile {
     }
 
     /** For the next OPEN: its own LOCKING, with MS (HRLHLHDMSO01U914), SHARING or WITH LOCK (HRLHLHPDFA07). */
-    final CobolFile locking(Shares how, String... point) {
+    final CobolFile locking(Shares how) {
         nextLocking = how;
-        return withPointOfSharing(point);
+        return this;
     }
 
     /** The same for LOCKING IS MANUAL or AUTOMATIC, with MS (HRLHLHDMSO01U913). */
@@ -718,11 +718,10 @@ class CobolFile {
 
     /**
      * By its description, of an EXTERNAL file by that of each program which was called: for a file which is not line sequential and which another one can have
-     * open with it. `points`: what is decided at UFI033 to UFI037, each as for {@link #onOnePath}. As `is_shared_as` of cobaltite-runtime, if
+     * open with it. As `is_shared_as` of cobaltite-runtime, if
      * the file is open together with another one and it is not known any more which locks count, the run is refused.
      */
-    CobolFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries, String[]... points) {
-        pointsOfLocks = points;
+    CobolFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
         RecordLocks own = new RecordLocks(by, isMultiple, onWrite, detects, retries);
         if (locksRecords.contains(own)) {
             return this;
@@ -786,16 +785,6 @@ class CobolFile {
         return isOpen() && !recordLocks.isEmpty() ? recordLocks.get(0) : null;
     }
 
-    /** What is decided at a point of locks for records. */
-    final String[] pointOfLocks(String code) {
-        for (String[] point : pointsOfLocks) {
-            if (point[0].equals(code)) {
-                return point;
-            }
-        }
-        throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
-    }
-
     /** Whether the point is accepted, which is noted then. */
     static boolean isAccepted(String[] point) {
         if (point[1].equals("refuse")) {
@@ -829,7 +818,7 @@ class CobolFile {
 
     /** As `check_number_of_locked` of cobaltite-runtime, UFI037: the RELATIVE KEY has another number than the locked record. */
     final void decideNumberOfLocked() {
-        decided(pointOfLocks("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record another file of the run unit has locked, as its"
+        decided(point("UFI037"), "not supported: READ NEXT or PREVIOUS of the file " + name + ", whose next record another file of the run unit has locked, as its"
                 + " RELATIVE KEY has another number");
     }
 
@@ -927,7 +916,7 @@ class CobolFile {
             String[] why = null;
             boolean isFree = false;
             for (Doubt doubt : l.doubts) {
-                String[] point = pointOfLocks(doubt.code);
+                String[] point = point(doubt.code);
                 if (isAccepted(point)) {
                     isFree = true;
                     break;
@@ -1069,7 +1058,7 @@ class CobolFile {
         String[] why = null;
         for (Doubt doubt : Doubt.values()) {
             if ((set >> doubt.ordinal() & 1) != 0) {
-                String[] point = pointOfLocks(doubt.code);
+                String[] point = point(doubt.code);
                 if (isAccepted(point)) {
                     return null;
                 }
@@ -1311,13 +1300,6 @@ class CobolFile {
         isNextForSort = true;
     }
 
-    private CobolFile withPointOfSharing(String[] point) {
-        if (point.length > 0) {
-            pointOfSharing = point;
-        }
-        return this;
-    }
-
     /** As `Sharing` of cobaltite-runtime. */
     private enum Sharing { NO_OTHER, READ_ONLY, ALL_OTHER }
 
@@ -1365,12 +1347,12 @@ class CobolFile {
 
     /** Whether it is of a version which looks at the files of its run unit. */
     final boolean looksAtOnePath() {
-        return microFocus && pointOfOnePath == null;
+        return microFocus && !isUntoldOnOnePath;
     }
 
     /** Whether both are of versions which look at the files of their run unit. */
     private boolean isToldWith(CobolFile other) {
-        return pointOfOnePath == null && other.pointOfOnePath == null;
+        return !isUntoldOnOnePath && !other.isUntoldOnOnePath;
     }
 
     /**
@@ -1401,8 +1383,7 @@ class CobolFile {
         for (CobolFile other : others) {
             String place = "not supported: OPEN " + shown(newMode) + " of the file " + name + " (" + path + "), which the file " + other.name
                     + " of the same run unit has open " + shown(other.openedAs);
-            String[] point = pointOfOnePath != null ? pointOfOnePath : other.pointOfOnePath;
-            if (point == null) {
+            if (isToldWith(other)) {
                 java.util.Set<Verdict> all = verdicts(other);
                 if (all.contains(Verdict.NORMAL) && all.size() > 1) {
                     throw new IllegalStateException(place + ": AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs which have"
@@ -1411,7 +1392,7 @@ class CobolFile {
                 }
                 if (!all.contains(Verdict.NORMAL)) {
                     // Its only value is 9/065.
-                    decided(pointOfSharing != null ? pointOfSharing : other.pointOfSharing, place);
+                    decided(point("UFI025"), place);
                     return true;
                 }
                 boolean haveLocks = !isForSort && !recordLocks.isEmpty() && !other.recordLocks.isEmpty();
@@ -1452,7 +1433,7 @@ class CobolFile {
                         : "with AUTOLOCK or FILESHARE both can have it open (HRCDRHCDIR1F, HRCDRHCDIR36; HRLHLHPDFA07)";
                 throw new IllegalStateException(place + ": " + why + ", with locks for each record, which are not done here");
             }
-            decided(point, place);
+            decided(point("UFI024"), place);
         }
         return false;
     }
@@ -1464,7 +1445,7 @@ class CobolFile {
         }
         if (hasUnknownLocks() || other.hasUnknownLocks()) {
             // Its value is that it locks nothing.
-            decided(pointOfLocks("UFI033"), place);
+            decided(point("UFI033"), place);
         }
     }
 
@@ -2185,29 +2166,17 @@ class CobolFile {
 
     /** What is decided at a point of these files: the warning is noted, or the run ends at `place` with the refusal. */
     private void decidePipe(String code, String place) {
-        for (String[] point : pointsOfPipes) {
-            if (point[0].equals(code)) {
-                decided(point, place);
-                return;
-            }
-        }
-        throw new IllegalStateException(code + " is not among the points of this program, which is a defect of Cobaltite");
+        decided(point(code), place);
     }
 
     /** The same at UFI028, or UFI030 in GnuCOBOL, for a REWRITE or DELETE of a record which another file deleted after it was read. */
-    final void decideDeleted(String[] point, String statement) {
-        if (point == null) {
-            throw new IllegalStateException("The point of a deleted record is not among those of this program, which is a defect of Cobaltite");
-        }
-        decided(point, "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
+    final void decideDeleted(String statement) {
+        decided(point(isGnuCobol ? "UFI030" : "UFI028"), "not supported: " + statement + " of the record of the file " + name + " which was read last, as another file deleted it meanwhile");
     }
 
     /** [MF] The same at UFI038, for a READ NEXT after READ PREVIOUS found no record before the first one. */
-    final void decideFirst(String[] point) {
-        if (point == null) {
-            throw new IllegalStateException("The point of READ NEXT after READ PREVIOUS is not among those of this program, which is a defect of Cobaltite");
-        }
-        decided(point, "not supported: READ NEXT of the file " + name + " after READ PREVIOUS found no record before the first one");
+    final void decideFirst() {
+        decided(point("UFI038"), "not supported: READ NEXT of the file " + name + " after READ PREVIOUS found no record before the first one");
     }
 
     /** The same for the point itself: its code, whether it is accepted, and the text. */
@@ -2575,6 +2544,10 @@ class CobolFile {
             if ((kind == Kind.LINES && !hasOnlyText && !hasMicroFocusLines) || kind == Kind.PRINT) {
                 throw new AccessDeniedException(path.toString());
             }
+            if (!Files.isReadable(path) || !Files.isWritable(path)) {
+                // RandomAccessFile would say that it is not there.
+                throw new AccessDeniedException(path.toString());
+            }
             both = new RandomAccessFile(path.toFile(), "rw");
             if (kind == Kind.LINES) {
                 readFrom(0);
@@ -2765,21 +2738,34 @@ class CobolFile {
         if (header.length < FILE_HEADER) {
             return "39";
         }
-        long longest = (header[54] & 255L) << 24 | (header[55] & 255L) << 16 | (header[56] & 255L) << 8 | header[57] & 255L;
-        boolean wide = longest >= 4095;
-        byte[] expected = fileHeader(wide, longest, 0);
-        boolean isSame = java.util.Arrays.equals(header, 0, 4, expected, 0, 4)
-                && header[39] == expected[39] && header[41] == expected[41] && header[48] == expected[48];
+        long longest = longestOf(header);
         boolean fits = isExtend ? longest == size : longest <= size;
-        if (!isSame || !fits) {
+        if (!isFileHeader(header) || !fits) {
             return "39";
         }
-        isWide = wide;
+        isWide = isWide(header);
         return null;
     }
 
+    /** The length of the longest record of a file which starts with this. */
+    private static long longestOf(byte[] header) {
+        return (header[54] & 255L) << 24 | (header[55] & 255L) << 16 | (header[56] & 255L) << 8 | header[57] & 255L;
+    }
+
+    /** Whether the headers of the records have 4 bytes in a file which starts with this. */
+    static boolean isWide(byte[] header) {
+        return longestOf(header) >= 4095;
+    }
+
+    /** Whether a file which starts with this is of {@link Kind#HEADED}. */
+    static boolean isFileHeader(byte[] header) {
+        byte[] expected = fileHeader(isWide(header), longestOf(header), 0);
+        return java.util.Arrays.equals(header, 0, 4, expected, 0, 4)
+                && header[39] == expected[39] && header[41] == expected[41] && header[48] == expected[48];
+    }
+
     /** It is sequential, not compressed, and its records can have different lengths. */
-    private static byte[] fileHeader(boolean wide, long longest, long shortest) {
+    static byte[] fileHeader(boolean wide, long longest, long shortest) {
         byte[] out = new byte[FILE_HEADER];
         byte[] start = recordHeader(wide, 3, FILE_HEADER - (wide ? 4 : 2));
         System.arraycopy(start, 0, out, 0, start.length);
@@ -2793,7 +2779,7 @@ class CobolFile {
     }
 
     /** The first four bits tell what follows: 3 for the header of the file, 4 for a record. Then its length. */
-    private static byte[] recordHeader(boolean wide, int what, int length) {
+    static byte[] recordHeader(boolean wide, int what, int length) {
         if (wide) {
             int all = what << 28 | length;
             return new byte[] {(byte) (all >> 24), (byte) (all >> 16), (byte) (all >> 8), (byte) all};
@@ -2807,7 +2793,7 @@ class CobolFile {
     }
 
     /** The length of the record after this header, or -1 if it is not one. */
-    private static int recordLength(byte[] header) {
+    static int recordLength(byte[] header) {
         int bits = header.length * 8 - 4;
         long all = 0;
         for (byte b : header) {
@@ -2821,7 +2807,11 @@ class CobolFile {
      * none takes less than eight, with its header.
      */
     private int padding(int length) {
-        int all = headerSize() + length;
+        return padding(isWide, length);
+    }
+
+    static int padding(boolean isWide, int length) {
+        int all = (isWide ? 4 : 2) + length;
         return Math.max((all + 3) / 4 * 4, 8) - all;
     }
 
@@ -3654,7 +3644,7 @@ class CobolFile {
     }
 
     /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */
-    private String placeOrName() {
+    final String placeOrName() {
         try {
             return place();
         } catch (NotAllocated e) {
@@ -4000,10 +3990,70 @@ class CobolFile {
         private int members;
         /** What keeps the changes of the runs and reads them here, see {@link #hold}. */
         private int holders;
+        /** Other channels on the same file, see {@link #adopt}. */
+        private final List<FileChannel> adopted = new ArrayList<>();
+
+        /** Which file the channel has, as the system tells it; null if it does not. */
+        private Object file;
 
         private RunRecords(Path path, FileChannel channel) {
             this.path = path;
             this.channel = channel;
+        }
+
+        private static Object fileAt(Path path) {
+            try {
+                return Files.readAttributes(path, BasicFileAttributes.class).fileKey();
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        /**
+         * That of this run for `path`, or null. One which only {@link #hold} keeps, without a member, can be one which the last run that had the file open has
+         * removed: who comes then joins the file which has the name now.
+         */
+        private static RunRecords ofThisRun(Path path) {
+            RunRecords own = JOINED.get(path);
+            return own == null || own.isRemoved() ? null : own;
+        }
+
+        private boolean isRemoved() {
+            if (members > 0) {
+                return false;
+            }
+            try {
+                byte[] start = start();
+                return isMarked(start) || !Files.exists(path) || file != null && !file.equals(fileAt(path));
+            } catch (IOException e) {
+                return true;
+            }
+        }
+
+        /** As `is_removed` there. With the gate. */
+        boolean wasRemoved() throws IOException {
+            if (isMarked(start())) {
+                return true;
+            }
+            Object there = members == 0 && file != null ? fileAt(path) : null;
+            return there != null && !there.equals(file);
+        }
+
+        private static boolean isMarked(byte[] start) {
+            return start.length > 0 && start[0] == 'x';
+        }
+
+        /** As `is_saved` there. */
+        static boolean isSaved(FileChannel channel, long[] now) {
+            try {
+                if (isMarked(readStart(channel))) {
+                    return true;
+                }
+                Header header = readHeader(channel);
+                return header != null && (header.b[0] != 0 || header.b[1] != 0) && Arrays.equals(header.b, now);
+            } catch (IOException e) {
+                return false;
+            }
         }
 
         /** While this is there the run has the gate. */
@@ -4034,15 +4084,23 @@ class CobolFile {
             closeIfUnused();
         }
 
+        /** This channel on the same file is closed with that one: on UNIX all locks of the process on a file go when any channel on it is closed. */
+        void adopt(FileChannel other) {
+            adopted.add(other);
+        }
+
         private void closeIfUnused() {
             if (depth > 0 || members > 0 || holders > 0) {
                 return;
             }
             JOINED.remove(path, this);
-            try {
-                channel.close();
-            } catch (IOException e) {
-                // The system frees what is left at the end of the run.
+            adopted.add(channel);
+            for (FileChannel one : adopted) {
+                try {
+                    one.close();
+                } catch (IOException e) {
+                    // The system frees what is left at the end of the run.
+                }
             }
         }
 
@@ -4088,12 +4146,17 @@ class CobolFile {
 
         /** As `join` there, also if this run has it already: with the gate for this run alone. */
         static Turn join(Path path) throws IOException {
-            RunRecords own = JOINED.get(path);
-            if (own != null) {
-                return own.turn(true);
-            }
             for (int tried = 1; ; tried++) {
                 boolean isLast = tried >= TRIES;
+                RunRecords own = ofThisRun(path);
+                if (own != null) {
+                    Turn turn = own.turn(true);
+                    if (!own.isRemoved()) {
+                        return turn;
+                    }
+                    // It was removed while this run waited for the gate.
+                    turn.close();
+                }
                 FileChannel channel = null;
                 try {
                     channel = RunLock.opened(path);
@@ -4110,6 +4173,7 @@ class CobolFile {
                         byte[] start = runs.start();
                         if (isOurs(start) || isHeader(start) && readHeader(channel) != null) {
                             isJoined = true;
+                            runs.file = fileAt(path);
                             JOINED.put(path, runs);
                             return turn;
                         }
@@ -4403,7 +4467,7 @@ class CobolFile {
                 if (!Files.isRegularFile(side)) {
                     return SideState.CURRENT;
                 }
-                RunRecords own = JOINED.get(side);
+                RunRecords own = ofThisRun(side);
                 FileChannel open = own != null ? own.channel : null;
                 if (open != null) {
                     return sideState(open, data);
@@ -4467,7 +4531,7 @@ class CobolFile {
          * this run has joined is read by its own channel: on UNIX all locks of the process on a file go when any channel on it is closed.
          */
         static boolean isOfLaterVersion(Path path) {
-            RunRecords own = JOINED.get(path);
+            RunRecords own = ofThisRun(path);
             try {
                 if (own != null) {
                     return isLater(own.channel);
@@ -4801,7 +4865,7 @@ class CobolFile {
                     }
                     if (hasLocks && hasUnknownLocks() || runs.others(RunRecords.Area.UNKNOWN)) {
                         // Its value is that it locks nothing.
-                        decided(pointOfLocks("UFI033"), refused);
+                        decided(point("UFI033"), refused);
                     }
                 }
                 String header = checkEntryHeader(runs);
@@ -4983,7 +5047,7 @@ class CobolFile {
         boolean forReaders = sharesForReadersOnly();
         boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers() && !forReaders;
         // With UFI025 accepted the general rule counts, not the words of SHARING.
-        boolean isShared = canBeShared(pointOfSharing != null && pointOfSharing[1].equals("accept"));
+        boolean isShared = canBeShared(point("UFI025")[1].equals("accept"));
         // Those of this run were looked at before.
         RunLock own = RunLock.ofThisRun(place);
         try {
@@ -5048,6 +5112,9 @@ class CobolFile {
                 isByTable = openedAs == OpenMode.INPUT && isByWords(Sharing.ALL_OTHER);
             } else if (hasMark(path, ".cobaltite-writes", tries)) {
                 isByTable = isByWords(Sharing.ALL_OTHER);
+            } else if (openedAs != OpenMode.INPUT && hasMark(path, ".cobaltite-reads", tries)) {
+                // One of those who only read shares with readers only, whatever the others do.
+                isByTable = false;
             } else {
                 // Beside those which only read this one is alone itself.
                 isByTable = isExclusive;
@@ -5060,7 +5127,7 @@ class CobolFile {
         if (!isByTable) {
             return false;
         }
-        decided(pointOfSharing != null ? pointOfSharing : pointOfLocks("UFI025"), refused);
+        decided(point("UFI025"), refused);
         return false;
     }
 

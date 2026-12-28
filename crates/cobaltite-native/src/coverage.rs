@@ -188,14 +188,19 @@ pub(crate) fn write(meta: &Meta, counts: &[Vec<u64>], vectors: &[std::collection
     }
     let new = derived(json!({ "format": "cobaltite-coverage", "version": 1, "programs": programs }));
     let path = agent.path();
-    let all = match std::fs::read_to_string(&path) {
-        Ok(text) if agent.append => match serde_json::from_str::<Value>(&text) {
-            Ok(old) if old.get("format").and_then(Value::as_str) == Some("cobaltite-coverage") => added(old, new),
-            _ => new,
+    // As `run` does (coverage.rs of cobaltite-cli): only a file of coverage, or an empty one, is written over.
+    let all = match std::fs::read(&path) {
+        Ok(text) if text.is_empty() => new,
+        Ok(text) => match serde_json::from_slice::<Value>(&text) {
+            Ok(old) if old.get("format").and_then(Value::as_str) == Some("cobaltite-coverage") => if agent.append { added(old, new) } else { new },
+            _ => return eprintln!("{}: not a file of cobaltite coverage, so it was left as it is and the counts were not written", path.display()),
         },
-        _ => new,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => new,
+        Err(e) => return eprintln!("{}: {e}", path.display()),
     };
-    let _ = std::fs::write(&path, serde_json::to_string_pretty(&all).expect("JSON") + "\n");
+    if let Err(e) = std::fs::write(&path, serde_json::to_string_pretty(&all).expect("JSON") + "\n") {
+        eprintln!("{}: {e}", path.display());
+    }
 }
 
 /// The programs all call this, so each has its own numbers; one file at a time is written.

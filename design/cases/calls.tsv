@@ -1,0 +1,305 @@
+id	situation	expected	source	run	compiled	java	test	state
+CALLS-001	RETURN-CODE is zero when a program is first entered, whatever the caller had	status 0, shown: B+0/A+0	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-002	RETURN-CODE on the second entry of a program which left 5	status 0, shown: S+0/M+5/S+5/M+5	HRLHLHCLANU020, HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-003	CALL GIVING item: RETURN-CODE of the caller is not changed	status 0, shown: +7+3	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-004	CALL GIVING item of a program which only sets RETURN-CODE	status 0, shown: +12+3	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-005	GOBACK GIVING 7 after MOVE 2 TO RETURN-CODE	status 0, shown: +7	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-006	EXIT PROGRAM GIVING -1, and the status of the run	status 255, shown: -1	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-007	STOP RUN in a called program: the run ends with its RETURN-CODE	status 4, shown: S	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-008	STOP RUN in a called program which sets no RETURN-CODE; the caller had 9	status 0, shown: S	HRLHLHPDFC06, HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-009	STOP RUN GIVING 3 after MOVE 5 TO RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-010	STOP RUN RETURNING item in a called program	status 6, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-011	GOBACK GIVING 70000: RETURN-CODE has 4 bytes	status 0, shown: +70000	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-012	RETURN-CODE of a nested program and that of its container	status 0, shown: I+0/M+4 (the page does not name programs within others apart; accepted, the first value is that of the container)	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes		unsettled
+CALLS-013	A called program which runs off its end returns as EXIT PROGRAM does	status 0, shown: +6	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-014	CALL of a missing program with ON EXCEPTION leaves RETURN-CODE and the item of GIVING	status 0, shown: E+5+8	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-015	EXIT PROGRAM in the first program goes on	status 0, shown: AB	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-016	GOBACK GIVING 5 in the first program is the status of the run	status 5, nothing shown	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-017	Working-Storage is kept between calls	status 0, shown: 123	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-018	CANCEL literal and by a name in an item	status 0, shown: 121211	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-019	CANCEL of several programs in one statement	status 0, shown: 1111	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-020	CANCEL of a program which was not called and of one which does not exist	status 0, shown: 1	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-021	INITIAL program and a program in it: initial state at each call	status 0, shown: 1111	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-022	CANCEL also cancels the programs contained in it	status 0, shown: 112211	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-023	EXTERNAL data keeps its content after CANCEL	status 0, shown: ab1 ab1	HRLHLHPDF805, HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-024	EXIT PROGRAM within the range of a PERFORM: at the next call the range has ended	status 0, shown: "P1 Q1 A2 P2 Q2 "	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-025	EXIT PROGRAM in a performed paragraph which the next call falls through	status 0, shown: "P1 A2 P2 Q2 "	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-026	LOCAL-STORAGE is new at each call, WORKING-STORAGE is kept	status 0, shown: 1a2a3a	HRLHLHPDF306 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-027	LOCAL-STORAGE tables and edited items with VALUE	status 0, shown: 0505 7,0;0505 7,0;	HRLHLHPDF306 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-028	NODYNAM: CANCEL statements are ignored	status 0, shown: 12	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-029	CANCEL closes the files of the program: the record is there and the file opens again	status 0, shown: 00 one00	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-030	EXIT PROGRAM of an INITIAL program closes its files	status 0, shown: 00 one00	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-031	A file of a called program stays open and keeps its position	status 0, shown: a00b00c00	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-032	CANCEL of a program which is active	the run stops, shown: a	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-033	CANCEL of itself in a called program	the run stops, shown: a	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-034	An index of a table in a called program is kept, and is the initial one after CANCEL	status 0, shown: 234 2	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-035	Working-Storage of the caller which the callee changed keeps the change; tables with VALUE after CANCEL	status 0, shown: "0711 0711 "	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-036	BY REFERENCE: the callee changes the item	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-037	BY CONTENT: the callee changes its copy only	status 0, shown: xyz abc	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-038	BY CONTENT goes on to the next operands until BY REFERENCE	status 0, shown: 1 2 z	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-039	One item BY CONTENT and BY REFERENCE in one CALL	status 0, shown: abcxyz xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-040	One item twice BY REFERENCE: both parameters are the same storage	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-041	A literal passed by the same statement again after the callee changed it	status 0, shown: abcabcabc	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-042	A literal BY CONTENT passed again after the callee changed it	status 0, shown: abcabc	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-043	A hexadecimal literal and a figurative-free literal with quotes	status 0, shown: A"B	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-044	BY CONTENT LENGTH OF, changed by the callee, then again	status 0, shown: +12+12	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-045	BY VALUE LENGTH OF	status 0, shown: +12	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-046	LENGTH OF a table element and of a group as arguments	status 0, shown: +4+12	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-047	BY VALUE COMP-5: the callee changes its own	status 0, shown: -5+9-5	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-048	BY VALUE COMP to COMP: big-endian on both sides	status 0, shown: -5 +300	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-049	BY VALUE COMP argument, COMP-5 parameter: converted	status 0, shown: -5+300	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-050	BY VALUE COMP-5 argument, COMP parameter: converted	status 0, shown: -5+300	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-051	BY VALUE COMP-X of 1, 2 and 4 bytes	status 0, shown: 200 60000 4000000000	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-052	BY VALUE COMP-X of 3 bytes	status 0, shown: 70000	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-053	BY VALUE alphanumeric, group and DISPLAY items	status 0, shown: ab c 0042 ab c	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-054	BY VALUE COMP-3 with decimals	status 0, shown:  12.30	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-055	BY VALUE COMP with decimals keeps its scale	status 0, shown: -12.34	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-056	BY VALUE goes on in CALL and in the header; BY REFERENCE ends it	status 0, shown: 1 2 9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-057	USING I T(I): the occurrence is that of the time of the CALL	status 0, shown: 1Z3 3 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-058	A reference-modified argument and a subordinate item	status 0, shown: aXYZeQ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-059	A parameter shorter than the argument	status 0, shown: abXdef	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-060	A parameter longer than the argument, only its first part used	status 0, shown: "X  "	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-061	A parameter longer than the argument, read beyond it	the run stops, shown: s	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-062	A parameter longer than a literal, moved as a whole	the run stops, shown: s	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-063	More arguments than parameters: the rest is ignored	status 0, shown: 1	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-064	Fewer arguments than parameters, the rest not referenced	status 0, shown: 1	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-065	The second call passes fewer: the parameter of the first call must not be used	the run stops, shown: 123	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-066	OMITTED: a null address in the callee	status 0, shown: null+1	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-067	OMITTED after BY VALUE, and what follows it keeps BY VALUE	status 0, shown: +8+0+8+8	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-068	A parameter in WORKING-STORAGE gets a copy; the caller is not changed	status 0, shown: abc abc	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		defect
+CALLS-069	A parameter in WORKING-STORAGE when the second call passes nothing: as last used	status 0, shown: "abc xyz "	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		defect
+CALLS-070	A parameter in WORKING-STORAGE of an INITIAL program is overwritten by its VALUE	status 0, shown: zzz abc	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		defect
+CALLS-071	A parameter which is a record of the FILE SECTION	status 0, shown: abc abc	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		defect
+CALLS-072	A parameter which REDEFINES another item of the linkage section	status 0, shown: abc123 (accepted; the argument of the second parameter is ignored)	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes		unsettled
+CALLS-073	One name twice in the header: it may appear more than once	status 0, shown: U (accepted; run takes the first argument, Java the last)	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes		unsettled
+CALLS-074	A parameter passed on by reference through two programs	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-075	Part of a parameter passed on	status 0, shown: aXYd	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-076	A BY VALUE parameter passed on BY REFERENCE: changed in the callee, not in the caller	status 0, shown: +9+5	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-077	ADDRESS OF an item of WORKING-STORAGE: the callee reaches the data; its change of the pointer does not count	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-078	BY REFERENCE ADDRESS OF a level 01 of the linkage section: the callee sets the address	status 0, shown: www	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-079	BY VALUE ADDRESS OF: parameter BY VALUE pointer	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-080	BY VALUE pointer to the data, BY REFERENCE parameter: the two must be BY VALUE both	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-081	A group with OCCURS DEPENDING ON as BY CONTENT argument: the maximum length	status 0, shown: 2ab	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-082	A USAGE INDEX item as argument	status 0, shown: 2	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-083	A file record as argument, changed before WRITE	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-084	A national item and a national literal	status 0, shown: same	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		no-test
+CALLS-085	CALL GIVING INTO item	status 0, shown: +7	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-086	GIVING a COMP item of 4 bytes from RETURNING a COMP item	status 0, shown: -5	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-087	GIVING a COMP item of 4 bytes from GOBACK GIVING integer: not the usage of the value	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-088	GIVING a COMP-5 item from RETURNING a COMP item: not the usage of the value	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-089	RETURNING a COMP item without GIVING: RETURN-CODE has its value	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-090	RETURNING a DISPLAY item without GIVING: a MOVE to the system area	status 0, shown: +42 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-091	RETURNING a COMP-3 item without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	no	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-092	RETURNING a COMP-5 item of 2 bytes, without GIVING: not the size of the system area	the run stops, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	no	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-093	RETURNING in the header of a program	status 0, shown: +8	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-094	USING and RETURNING in the header	status 0, shown: +10	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-095	A nested program gives a value	status 0, shown: +4	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-096	GIVING ADDRESS OF: the linkage item is where the callee points	status 0, shown: www	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-097	GIVING a pointer item from GOBACK GIVING ADDRESS OF	status 0, shown: www	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-098	GIVING RETURN-CODE itself	status 0, shown: +9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-099	GIVING the item which is also an argument BY REFERENCE: the value given comes last	status 0, shown: +7 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-100	EXIT PROGRAM GIVING in the middle: the statements after it are not executed	status 0, shown: +3	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-101	GOBACK GIVING -70000 to a GIVING item	status 0, shown: -70000	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-102	ENTRY after the program was called: starts there, data is kept	status 0, shown: P1E1	HRLHLHPDF902 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-103	ENTRY with another order of the parameters than the header	status 0, shown: ab ba	HRLHLHPDF902 (VC 11.0 ja)	no	no	no		no-test
+CALLS-104	Running into an ENTRY statement goes on	status 0, shown: 123	HRLHLHPDF902 (VC 11.0 ja)	no	no	no		no-test
+CALLS-105	ENTRY USING BY VALUE	status 0, shown: +7+8	HRLHLHPDF902 (VC 11.0 ja)	no	no	no		no-test
+CALLS-106	ENTRY and GOBACK GIVING	status 1, shown: +4	HRLHLHPDF902 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-107	A parameter of the header is not usable in an ENTRY which does not name it	the run stops, shown: a	HRLHLHPDF902 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-108	STICKY-LINKAGE: the parameter of the call before is usable in the ENTRY	status 0, shown: a1	HRLHLHPDF902 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-109	ENTRY USING an item of WORKING-STORAGE: a copy	status 0, shown: abc abc	HRLHLHPDF902 (VC 11.0 ja)	no	no	no		no-test
+CALLS-110	ENTRY of a program after its CANCEL and a new call: initial state	status 0, shown: "E0 E1 E0 "	HRLHLHPDF902 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-111	An ENTRY within the range of a PERFORM left by EXIT PROGRAM	status 0, shown: "x E next "	HRLHLHPDF902, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-112	ENTRY in the first program	status 0, shown: 12	HRLHLHPDF902 (VC 11.0 ja)	no	no	no		no-test
+CALLS-113	EXTERNAL record shared by two programs	status 0, shown: xyz	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-114	EXTERNAL "name": two names of one record	status 0, shown: xyz	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-115	REDEFINES of an external record in one program only	status 0, shown: 123 xy3	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-116	Condition names of an external item	status 0, shown: yes	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-117	EXTERNAL records of different lengths: the number of characters must be the same	the run stops, nothing shown	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-118	EXTERNAL item passed and used by its own name in the callee: one storage	status 0, shown: xyz (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-119	External file: opened in one program, written in the other, stays open	status 0, shown: onetwo00	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-120	ON EXCEPTION of a missing program; NOT ON EXCEPTION is ignored	status 0, shown: E end	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-121	ON OVERFLOW of a missing program	status 0, shown: E	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-122	NOT ON EXCEPTION after a good call, even with a RETURN-CODE	status 0, shown: N+8	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-123	A missing program without a phrase: the run stops	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-124	A missing program with only NOT ON EXCEPTION: the run stops	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-125	A missing program within the callee is not the exception of the outer CALL	the run stops, shown: s	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-126	ON EXCEPTION with GO TO	status 0, shown: to	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-127	CALL of an item of spaces with ON EXCEPTION	status 0, shown: E	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-128	CALL of a group item, a part and lower case	status 0, shown: 111	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-129	CALL of an item whose content changes	status 0, shown: ST	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-130	A contained program hides a separate one of the same name	status 0, shown: in	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-131	A COMMON program called by its sibling	status 0, shown: T	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-132	A sibling which is not COMMON: the separate program is called	status 0, shown: out	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-133	A program in the COMMON program T which calls "T": the separate program	status 0, shown: in U out	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-134	GLOBAL item changed in a contained program	status 0, shown: z	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-135	PROGRAM-ID IS a literal, and AS literal	status 0, shown: XY	HRLHLHPDFX02 (VC 11.0 ja)	no	no	no		defect
+CALLS-136	Recursion with LOCAL-STORAGE and a value given	status 0, shown: 120	HRLHLHPDFX02 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-137	LOCAL-STORAGE of the caller is intact after the recursive call	status 0, shown: "3210 0:3 1:3 2:3 3:3 "	HRLHLHPDF306 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-138	A LOCAL-STORAGE item passed BY REFERENCE to the program itself	status 0, shown: 1 2 3 3 3 3 3	HRLHLHPDF306 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-139	A program which is not recursive is called while active	the run stops, shown: mt	HRLHLHPDFX02 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-140	Two programs with LOCAL-STORAGE which call each other	status 0, shown: a3b2a1b0 0123	HRLHLHPDF306 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-141	CALL of a procedure pointer with parameters	status 0, shown: xyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-142	CALL of a NULL procedure pointer	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-143	CALL of a procedure pointer with GIVING	status 0, shown: +7	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-144	A procedure pointer to an ENTRY	status 0, shown: E	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-145	CHAIN: no return, EXIT PROGRAM has no effect, the value is moved	status 0, shown: abc after	HRLHLHPDF806 (VC 11.0 ja)	no	no	no		no-test
+CALLS-146	CHAIN cancels the programs called before	status 0, shown: 1 1	HRLHLHPDF806 (VC 11.0 ja)	no	no	no		no-test
+CALLS-147	CHAIN of a missing program: a fatal error	the run stops, shown: a	HRLHLHPDF806 (VC 11.0 ja)	no	no	no		no-test
+CALLS-148	A table and an element of it as two arguments	status 0, shown: 1Z3 Z1Z3	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-149	A group and an item of it as two arguments, read through the group	status 0, shown: xZxZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-150	An item and its REDEFINES as two arguments	status 0, shown: xyzxyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-151	Part of an EXTERNAL group as argument, changed through the external record	status 0, shown: xZ (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-152	An EXTERNAL number as argument, changed through its own name, then the caller reads it	status 0, shown: 007007 (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-153	An EXTERNAL item as argument which a program further down changes	status 0, shown: ZZ (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-154	The callee does not change its parameter, a program below changes the EXTERNAL item: the caller sees the change	status 0, shown: Z	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-155	The callee writes its parameter, a program below reads the EXTERNAL item	status 0, shown: q (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-156	A GLOBAL item as argument of a contained program which also uses it by name	status 0, shown: qZZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-157	A GLOBAL item as argument; a program further in changes it	status 0, shown: ZZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-158	T(I) as argument where the callee changes I, a GLOBAL item	status 0, shown: 1Z3 3 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-159	I T(I) with numbers in COMP-5	status 0, shown: 1 9 3 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-160	I T(I) where the callee raises I beyond the table	status 0, shown: 1Z3 9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-161	GIVING T(I) where the callee changes I: the occurrence of the time of the CALL	status 0, shown: 1 7 3 (wrong in: run, compiled)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes		defect
+CALLS-162	GIVING an item which is in a group that is an argument	status 0, shown: +7 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-163	RETURNING in the header with the same item as argument	status 0, shown: +7	HRLHLHDPF602 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-164	STOP RUN two calls down with a RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-165	STOP RUN in a contained program with a RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-166	STOP RUN in a called program with a RETURN-CODE, the caller has none	status 3, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-167	First CALL sets RETURN-CODE, the second has GIVING: the status is of the first	status 1, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-168	The status of the run after a CALL without GIVING	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-169	STOP RUN in the caller after a CALL: the status is what the callee gave	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-170	GOBACK GIVING a COMP item in a called program, the caller ends the run	status 3, nothing shown (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-171	EXIT PROGRAM GIVING a COMP item: RETURN-CODE	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-172	GOBACK GIVING an X(4) COMP-X item: RETURN-CODE	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-173	GOBACK GIVING RETURN-CODE	status 0, shown: +5	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-174	GOBACK GIVING an unsigned COMP-5 item: RETURN-CODE	status 0, shown: +300	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-175	RETURNING a COMP item in the header, CALL without GIVING	status 0, shown: +300	HRLHLHDPF602 (VC 11.0 ja)	no	no	no		no-test
+CALLS-176	GOBACK GIVING a COMP item, CALL of a name in an item	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-177	GOBACK GIVING a COMP-3 item of 4 bytes: a MOVE to the system area	status 0, shown: -42 (wrong in: compiled)	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-178	BY VALUE COMP-5 of 2 bytes to a parameter of 4 bytes: the descriptions must be identical	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-179	BY VALUE COMP-5 of 4 bytes to a parameter of 2 bytes	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-180	BY REFERENCE argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-181	BY CONTENT argument, BY VALUE parameter	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-182	BY VALUE items and integers of 8 bytes with P64	status 0, shown: -7 +9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-183	BY VALUE 9 SIZE 8 with P64	status 0, shown: +9	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-184	BY VALUE integers, negative and with SIZE 2 and 1	status 0, shown: +7-2+300-5	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-185	CANCEL "T" in a program in the COMMON program T: the separate T	status 0, shown: in U out	HRLHLHPDF805, HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-186	A program in the COMMON program T which calls "T", with no separate T: there is no such program	status 0, shown: in E	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		defect
+CALLS-187	A sibling which is not COMMON, no separate program: ON EXCEPTION	status 0, shown: E	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-188	A contained program called from another separate program: not found	status 0, shown: E	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-189	A contained program calls the separate program which contains it	the run stops, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-190	A contained program called by a name in an item hides the separate one	status 0, shown: in	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-191	CANCEL of the contained program: the separate one of the same name keeps its state	status 0, shown: 1112	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-192	PROGRAM-ID name AS "EXTY": called by the external name	status 0, shown: Y	HRLHLHPDFX02 (VC 11.0 ja)	no	no	no		defect
+CALLS-193	SET pointer TO ENTRY of a missing program	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-194	CALL of a NULL procedure pointer with ON EXCEPTION	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-195	SET P TO ADDRESS OF a WORKING-STORAGE item, passed: the callee changes the data	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-196	BY CONTENT ADDRESS OF a WORKING-STORAGE item	status 0, shown: XYZ	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	no	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-197	EXIT PROGRAM from two PERFORM levels, then the next call: ranges of both ended	status 0, shown: "a b c d "	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-198	RETURN-CODE as argument BY REFERENCE: the end of the callee sets it again, to its own RETURN-CODE	status 0, shown: +0 (wrong in: java)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-199	RETURN-CODE of a program called again after CANCEL is zero	status 0, shown: +0+0	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-200	RETURN-CODE of an INITIAL program is zero at each call	status 0, shown: +0+0	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-201	Arithmetic on RETURN-CODE after a CALL	status 0, shown: +8	HRLHLHCLANU020 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-202	Each CALL sets RETURN-CODE, a callee without a value sets zero	status 0, shown: +5+0	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-203	STOP RUN of the first program after RETURN-CODE was set by a callee and then by the caller	status 2, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-204	A run-time error in a callee: the status is not zero although RETURN-CODE is	the run stops, shown: s	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-205	EXIT PROGRAM GIVING in a performed section	status 0, shown: +7	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-206	BY CONTENT of an EXTERNAL item which the callee changes by name: the copy stays	status 0, shown: a Z	HRLHLHPDF409, HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-207	BY VALUE of an EXTERNAL item which the callee changes by name: the copy stays	status 0, shown: +1+9	HRLHLHPDF409, HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-208	An EXTERNAL item as argument of a CALL of a name in an item	status 0, shown: ZZ (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-209	A parameter which is EXTERNAL data, passed on to a program which changes it by its EXTERNAL name	status 0, shown: ZZ (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-210	An EXTERNAL group as argument, one item changed by name, another through the parameter	status 0, shown: 1YZ (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-211	The record of an EXTERNAL file as argument, the callee reads the next record	status 0, shown: onetwo (wrong in: java)	HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-212	The record of a GLOBAL file as argument of a contained program which reads	status 0, shown: onetwo	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-213	The callee changes the count of a table which is part of the argument	status 0, shown: 3abc	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-214	A table and its count as two arguments	status 0, shown: 4 abcd	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-215	GOBACK within an inline PERFORM VARYING; the next call starts it again	status 0, shown: 1212	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-216	GO TO DEPENDING and level 88 state kept between calls	status 0, shown: onoff	HRLHLHPDF804 (VC 11.0 ja)	no	no	no		no-test
+CALLS-217	An INITIAL program changes its argument and its own data	status 0, shown: 2 3 13	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-218	A callee cancels another program which kept a parameter of it	status 0, shown: ab	HRLHLHPDF805 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-219	LOCAL-STORAGE and EXTERNAL data of a program which calls itself	status 0, shown: 3 3	HRLHLHPDF306, HRLHLHPDF409 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-220	Two overlapping parts of one item as arguments	status 0, shown: aXYYe	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-221	T(1) and T(I) which are the same element	status 0, shown: Z	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-222	The same storage passed through two levels: S passes A twice to T	status 0, shown: Z	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-223	M passes X twice, S passes its two parameters on, T changes one	status 0, shown: Z	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-224	One COMP-5 number twice as argument	status 0, shown: +7+7	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-225	The status of the run after a CALL without a mention of RETURN-CODE in the caller, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 52	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-226	STOP RUN in a called program with a RETURN-CODE, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-227	An EXTERNAL item as argument which the callee changes by name, IBM	status 0, shown: ZZ (wrong in: java)	Enterprise COBOL 6.4 Language Reference, PDF p. 348	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-228	USING I T(I), IBM	status 0, shown: 1Z3 3 (wrong in: java)	Enterprise COBOL 6.4 Language Reference, PDF p. 95	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-229	The status of the run after a CALL without a mention of RETURN-CODE in the caller, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-230	STOP RUN in a called program with a RETURN-CODE, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-231	An EXTERNAL item as argument which the callee changes by name, GC	status 0, shown: ZZ (wrong in: java)	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-232	USING I T(I), GC	status 0, shown: 1Z3 3 (wrong in: java)	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-301	STOP RUN of the first program, no RETURN-CODE anywhere	status 0, shown: a	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-302	STOP RUN of the first program with a RETURN-CODE, in a paragraph which is not the last	status 7, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-303	The end of the first program without a statement, with a RETURN-CODE	status 7, nothing shown	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-304	The same after a GO TO past the last paragraph with statements	status 7, nothing shown	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-305	EXIT PROGRAM of the first program does nothing: the status is of its end	status 7, shown: on	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-306	GOBACK GIVING of the first program in a performed paragraph, RETURN-CODE has another value	status 7, nothing shown	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-307	STOP RUN with RETURN-CODE 300: the system keeps the low 8 bits	status 44, nothing shown	HRLHLHPDFC06 (VC 11.0 ja); POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-308	STOP RUN in a called program with RETURN-CODE 256: the low 8 bits are 0	status 0, nothing shown	HRLHLHPDFC06 (VC 11.0 ja); POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-309	GOBACK GIVING 300 in a called program, the caller ends the run	status 44, nothing shown	HRLHLHPDF804 (VC 11.0 ja); POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-310	STOP RUN in a called program with RETURN-CODE -1	status 255, nothing shown	HRLHLHPDFC06 (VC 11.0 ja); POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-311	STOP RUN in a called program while a file of the caller is open for output	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-312	STOP RUN in a called program while files of both programs are open; the caller has another RETURN-CODE	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-313	GOBACK of the caller with an open file after a CALL which gave 6	status 6, nothing shown	HRLHLHPDF908, HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-314	A run-time error in a called program after RETURN-CODE was set: the status of a run-time error, not RETURN-CODE	status 3, nothing shown	ours: docs/using/json.md	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-315	CALL of a name in an item: the status is what the called program gave	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-316	STOP RUN in a called program which names no RETURN-CODE, after a CALL which gave 6; the first program has 9	status 6, nothing shown	HRLHLHPDFC06, HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-317	STOP RUN in a called program of a first program which would end with GOBACK GIVING 9	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-318	GOBACK GIVING 0 of the first program after a CALL which gave 6	status 0, nothing shown	HRLHLHPDF908 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-319	CALL GIVING an item: the status is not what the called program gave	status 0, shown: +0000000006	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-320	GOBACK GIVING in a contained program, the caller ends the run	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-321	STOP RUN in a called program after GO TO between its paragraphs	status 5, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-322	EXIT PROGRAM of a called program with a RETURN-CODE, the caller comes to its end	status 5, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-323	The end of a called program without a statement, with a RETURN-CODE	status 5, nothing shown	HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-324	STOP RUN of the first program with a RETURN-CODE, IBM	status 4, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-325	STOP RUN in a called program after a CALL which gave 6, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-326	STOP RUN in a called program with RETURN-CODE 300, GC	status 44, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-327	STOP RUN in a called program which sets no RETURN-CODE; the caller had 9, GC	status 0, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-328	STOP RUN in a called program after a CALL which gave 6, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-329	EXIT PROGRAM of the first program does nothing: the status is of its end, GC	status 7, shown: on	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-330	STOP RUN in a called program with RETURN-CODE -1, GC	status 255, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-331	STOP RUN in a method: the status is the RETURN-CODE of its class	status 5, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs::status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
+CALLS-332	The system exception handler ends the run in a method: the RETURN-CODE of its class, the first program has 9	status 5, the exception is shown	OO Programming with Object COBOL, 20.2.2; HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	crates/cobaltite-java/tests/objects.rs::status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06; apps/cobaltite-cli/tests/compile.rs::compiled_programs_do_what_run_does[oo-system-handler-status-mf.cbl]	ok
+CALLS-333	The same for an INVOKE of the first program: its RETURN-CODE	status 9, the exception is shown	OO Programming with Object COBOL, 20.2.2; HRLHLHPDFC06 (VC 11.0 ja)	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs::status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
+CALLS-334	STOP RUN in a called program: the open files of the caller and its own are closed with what was written, MF, GC, IBM	status 4, both files have their record	HRLHLHPDFC06 (VC 11.0 ja)	yes	n/a	yes	crates/cobaltite-java/tests/files_and_calls.rs::stop_run_with_open_files_of_the_caller_hrlhlhpdfc06	ok
+CALLS-335	WHENEVER SQLERROR STOP of Pro*COBOL in a called program with a RETURN-CODE, the caller has 9	status 4, nothing shown	Pro*COBOL Programmer's Guide 12.2, 8-14	yes	n/a	yes	crates/cobaltite-interp/tests/sql/cases.rs::whenever_stop_in_a_called_program_8_14	ok
+CALLS-341	CALL of a NULL procedure pointer in IF, with statements after it and after END-IF	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-342	CALL of a NULL procedure pointer in a performed paragraph, with statements after it	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-343	CALL of a name in an item with no program to call, and a statement after it	the run stops, shown: a	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-344	The same with ON EXCEPTION which ends the run: nothing after it is reached	status 0, shown: a E	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-345	The same with ON EXCEPTION which goes on	status 0, shown: a E on	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-346	STOP RUN in a called program with a RETURN-CODE; the first program names none and has GIVING on the CALL	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-347	The same with RETURNING in the header of the called program	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-348	The same with RETURNING in the header, IBM	status 4, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-349	The same with RETURNING of the CALL only, GC	status 4, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-350	STOP RUN in a method with a RETURN-CODE; the first program names none	status 5, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs::status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
+CALLS-351	STOP RUN GIVING 5 in a called program; no program names RETURN-CODE	status 5, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-352	STOP RUN GIVING 5 in a called program, GIVING on the CALL: the item gets nothing, the system 5	status 5, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-353	CALL of a name in an item, beside a program which gives characters to another CALL with GIVING	status 0, shown: in A wxyz	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-354	CALL of a name in an item, beside a program which would give characters and is not called	status 0, shown: in A x	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-355	One program gives items of USAGE DISPLAY with other PICTUREs to a CALL without GIVING	status 0, shown: +1234 -12 (wrong in: compiled)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-356	A CALL without GIVING gets COMP-5 with decimals: RETURN-CODE has the integer	status 0, shown: +12 (wrong in: compiled)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-357	A CALL without GIVING gets COMP-3 with decimals: RETURN-CODE has the integer	status 0, shown: -12 (wrong in: compiled)	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-358	STOP RUN in a declarative of a called program	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-359	STOP RUN in a declarative of a called program, IBM	status 4, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-360	STOP RUN in a declarative of a called program, GC	status 4, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-361	STOP RUN in the INPUT PROCEDURE of a SORT of a called program	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-362	STOP RUN after ENTRY, called by that name	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-363	STOP RUN in the third call of a recursive program	status 3, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-364	STOP RUN in a contained program with a RETURN-CODE	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-365	The same with GIVING on the CALL	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-366	GOBACK GIVING of a program called through a procedure pointer	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-367	GOBACK GIVING after ENTRY, called by the name in an item	status 6, nothing shown	HRLHLHPDF804 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-368	STOP RUN in a called program with RTNCODE-SIZE"8" and 4294967301: the system gets the low 4 bytes	status 5, nothing shown	HRCDRHCDIR5S, HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-369	STOP RUN in a called program, GIVING on the CALL and an open file of the first program, which names no RETURN-CODE	status 4, nothing shown	HRLHLHPDFC06 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-370	A CALL without GIVING gets COMP-5 of 8 bytes without a sign (P64)	status 0, shown: +000000000000000007	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-371	A CALL without GIVING gets COMP of 8 bytes without a sign (P64)	status 0, shown: +000000000000000007 (wrong in: compiled)	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-372	A CALL without GIVING gets COMP-5 of 8 bytes without a sign from EXIT PROGRAM GIVING (P64)	status 0, shown: +000000000000000007	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-373	A CALL without GIVING gets 8 bytes of COMP-5 with the first bit set (P64): the same bits with a sign	status 0, shown: -000000000000000002	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	ok
+CALLS-374	A CALL without GIVING gets 8 bytes of COMP-X over 2 ** 63 (P64): the low bits	status 0, shown: -223372036854775803 (wrong in: compiled)	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-375	A CALL without GIVING gets COMP-5 of 8 bytes with decimals and no sign (P64): the integer	status 0, shown: +100000000000000000 (wrong in: compiled)	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-376	A CALL without GIVING gets COMP of 8 bytes with decimals and no sign (P64): the integer	status 0, shown: +001234567890123456 (wrong in: compiled)	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs::call_cases	defect
+CALLS-377	A CALL without GIVING of a program which gives back an object reference	run: error 163, as its bytes are no number; Java refuses the program before the run, not yet	HRLHLHPDF804, HRLHLHPDF907 (VC 11.0 ja)	yes	not looked at	no	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804	ok

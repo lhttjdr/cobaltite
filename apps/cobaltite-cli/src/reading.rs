@@ -13,6 +13,7 @@ use cobaltite_copybooks::Precompiler;
 use cobaltite_lint::Settings;
 use cobaltite_parser::{CobolParser, Dialect, ParseResults};
 use cobaltite_project::Project;
+use cobaltite_semantics::ids;
 
 use cobaltite_core::grammar::Grammars;
 use cobaltite_parser::ParserConfig;
@@ -78,32 +79,55 @@ impl Reading {
     }
 }
 
-/// Tells on standard error, once, that COBALTITE_ENCODING is not the encoding of a file of a project, which its
-/// `cobaltite.toml` gives (cobaltite_project::Project::environment_disagrees): the file is read in that.
+/// Tells that COBALTITE_ENCODING is not the encoding of a file of a project, which its `cobaltite.toml` gives
+/// (cobaltite_project::Project::environment_disagrees): the file is read in that. On standard error only for the
+/// first such file, as a project may have thousands; [`settings_diagnostics`] has each.
 pub fn tell_encoding(project: &Project, file: &Path) {
     static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if let Some(text) = project.environment_disagrees(file) {
-        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        if keep_setting(ids::ENCODING_ENVIRONMENT, &text) && !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
             eprintln!("warning: {text} (told once, for the first such file)");
         }
     }
+}
+
+/// What was told of the settings, by its ID, each text once: for the documents of `check`, `lint`, `run` and `test`.
+static TOLD: std::sync::Mutex<Vec<(&'static str, String)>> = std::sync::Mutex::new(Vec::new());
+
+/// Tells something of the settings on standard error, once, and keeps it for [`settings_diagnostics`].
+pub fn tell_setting(id: &'static str, text: &str) {
+    if keep_setting(id, text) {
+        eprintln!("warning: {text}");
+    }
+}
+
+/// Keeps it for [`settings_diagnostics`]; false where it was kept before.
+fn keep_setting(id: &'static str, text: &str) -> bool {
+    let mut told = TOLD.lock().unwrap_or_else(|e| e.into_inner());
+    let new = !told.iter().any(|(_, t)| t == text);
+    if new {
+        told.push((id, text.to_string()));
+    }
+    new
+}
+
+/// What was told of the settings, as diagnostics without a place: it is of no file.
+pub fn settings_diagnostics() -> Vec<serde_json::Value> {
+    let mut told = TOLD.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    // Several threads read the files.
+    told.sort();
+    told.iter().map(|(id, text)| crate::json::diagnostic("warning", "uncertain", id, text, serde_json::Value::Null)).collect()
 }
 
 /// Tells on standard error, once, that a line `set COBCPY=...` of `cobopt` or COBOPT counts in place of the `cobcpy` of a project
 /// (cobaltite_project::cobcpy_instead), as the command line tells it of --cobcpy; and that the syntax of the project is a patch which
 /// is not listed (cobaltite_project::syntax_warning).
 pub fn tell_settings(settings: &cobaltite_api::ParserSettings) {
-    static TOLD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if let Some(text) = cobaltite_project::cobcpy_instead(settings) {
-        if !TOLD.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("warning: {text}");
-        }
+        tell_setting(ids::DIALECT_COBCPY, &text);
     }
-    static TOLD_SYNTAX: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
     if let Some(text) = cobaltite_project::syntax_warning(settings) {
-        if !TOLD_SYNTAX.swap(true, std::sync::atomic::Ordering::Relaxed) {
-            eprintln!("warning: {text}");
-        }
+        tell_setting(ids::DIALECT_PATCH, &text);
     }
 }
 

@@ -255,7 +255,7 @@ pub extern "C" fn cbl_entered(ctx: &mut Ctx, id: u32, k: u32) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_with_1024(ctx: &mut Ctx, name: *const u8, len: u64) {
     let name = name_in(ctx, name, len);
-    let refused = cobaltite_description::services::refused_with_1024(&name, &ctx.meta.programs[0].unspecified);
+    let refused = cobaltite_description::services::refused_with_1024(&name, ctx.policy());
     if let Some(text) = refused {
         ctx.fail(&text);
     }
@@ -267,7 +267,7 @@ pub unsafe extern "C" fn cbl_with_1024(ctx: &mut Ctx, name: *const u8, len: u64)
 #[no_mangle]
 pub unsafe extern "C" fn cbl_returning_from(ctx: &mut Ctx, name: *const u8, len: u64, item: u32) {
     let name = name_in(ctx, name, len);
-    match cobaltite_description::services::returning_from(&name, ctx.text(item), &ctx.meta.programs[0].unspecified) {
+    match cobaltite_description::services::returning_from(&name, ctx.text(item), ctx.policy()) {
         Ok(notice) => cobaltite_rules::unspecified::note(&notice),
         Err(text) => ctx.fail(&text),
     }

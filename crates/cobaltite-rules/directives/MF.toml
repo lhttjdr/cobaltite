@@ -84,6 +84,7 @@ since."VC-11.0" = false
 "assign-printer-quotes-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of ASSIGN-PRINTER of 2.1 to 2.3 (HRCDRHCDIR1E of Enterprise Developer 2.1 to 2.3) and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) write the empty value as ASSIGN-PRINTER()"
 "came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2, of level 18 (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0, p. 72; the lists of the directives, HRCDRHCDIR0W, of 2.3 and 2.3 Update 1 do not have it)"
 "checkdiv-came-with-4.0" = "which came with Visual COBOL and Enterprise Developer 4.0: the page of CHECKDIV of 2.3 to 3.0 (HRCDRHCDIR1U of Enterprise Developer 2.3, 2.3 Update 1, 2.3 Update 2 and 3.0) has only ANSI, COBOL370, ENTCOBOL, MVS, OS390, OSVS and VSC2, and the books of the products before it have no ACOS or ISO2002 either"
+"dispsign-came-with-4.0" = "which came with 4.0: no list of the directives of 3.0 has it (HRCDRHCDIR0W), and the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) name it as new in 4.0"
 "checkrefmod-came-with-2.2" = "which came with Visual COBOL and Enterprise Developer 2.2: the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it, nor do the books of the levels before 16"
 "comp-6-3-untold" = "as the page of COMP-6 up to 4.0 has only 1 and 2 (HRCDRHCDIR21), and the list of the directive ACU of Enterprise Developer 2.2 Update 2 is the first to name 3 (GUID-338E190E), so that no page tells whether it is there before"
 "comp-value-came-with-2.3-u2" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 2: the page of COMP of 2.3 and 2.3 Update 1 (HRCDRHCDIR1Z of Enterprise Developer 2.3 and 2.3 Update 1) has only COMP and NOCOMP, with no parameter, as those of the products before it have"
@@ -1067,6 +1068,26 @@ nothing = true
 plain = true
 nothing = true
 
+# The folders are used by `Dialect::copy_later` of cobaltite-grammars, for each COPY after the directive.
+[COPYDIR]
+page = "nge1742953117033"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[COPYDIR.form]]
+plain = true
+refused = "without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"
+
+[[COPYDIR.form]]
+other-than = []
+code = "copy-dir"
+
+[[COPYDIR.form]]
+no = true
+plain = true
+nothing = true
+
 [COPYEXT]
 page = "HRCDRHCDIR27"
 set = "first-line"
@@ -1383,13 +1404,22 @@ since."VC-8.0" = { has = true }
 other-than = []
 code = "displaypicu"
 
+# New in 4.0 by the Cumulative Changes (from Server Express to Visual COBOL 12.0, p. 63; from Mainframe Express to Enterprise
+# Developer 7.0, p. 46), and in no list of 3.0.
 [DISPSIGN]
+page = "GUID-D16C5A95"
+set = "initial"
 has = false
-since."VC-3.0" = { has = true }
+since."VC-3.0" = { has = false, why = "dispsign-came-with-4.0" }
+since."VC-4.0" = { has = true }
 
 [[DISPSIGN.form]]
-other-than = []
-nothing = true
+value = "COMPAT"
+setting = { "display_sign_separate" = false }
+
+[[DISPSIGN.form]]
+value = "SEP"
+setting = { "display_sign_separate" = true }
 
 [DLL]
 since."VC-5.0" = { has = false }
@@ -2810,15 +2840,15 @@ nothing = true
 page = "HRCDRHCDIR3O"
 set = "first-line"
 
+# Refused at the ACCEPT which reads the file (cobaltite-ir), the point UDI030; so is OUTDD at the DISPLAY.
 [[INDD.form]]
 any = true
-unsettled = "UDI030"
-unsettled-why = "as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"
+code = "file-of-accept"
 
 [[INDD.form]]
 no = true
 plain = true
-nothing = true
+setting = { "indd" = false }
 
 [INIT-BY-TYPE]
 has = false
@@ -3071,6 +3101,22 @@ code = "mf-level"
 no = true
 plain = true
 setting = { "no_mf" = true }
+
+# "$SET: Any": each level 78 after it has its setting, see `Program::normal_order` of cobaltite-semantics.
+[LEVEL78-PREC]
+page = "chq1747658133654"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[LEVEL78-PREC.form]]
+plain = true
+setting = { "constants_in_normal_order" = true }
+
+[[LEVEL78-PREC.form]]
+no = true
+plain = true
+setting = { "constants_in_normal_order" = false }
 
 [LINE-COUNT]
 page = "HRCDRHCDIR41"
@@ -3674,13 +3720,12 @@ set = "first-line"
 
 [[OUTDD.form]]
 any = true
-unsettled = "UDI030"
-unsettled-why = "as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"
+code = "file-of-display"
 
 [[OUTDD.form]]
 no = true
 plain = true
-nothing = true
+setting = { "outdd" = false }
 
 [OVERRIDE]
 page = "HRCDRHCDIR50"
@@ -3834,8 +3879,8 @@ any = true
 nothing = true
 
 # "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set)" on its page of Enterprise Developer
-# 2.1 to 2.3, PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). DIALECT"ENTCOBOL" is refused
-# in any case, as it sets INDD. Names keep their case before 2.1, where no book has the directive.
+# 2.1 to 2.3, PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). What
+# DIALECT"ENTCOBOL" does is in `Settings::take`. Names keep their case before 2.1, where no book has the directive.
 [PRESERVECASE]
 page = "HRCDRHCDIRC9"
 has = false
@@ -5272,6 +5317,8 @@ value = "NATIVE"
 nothing = true
 
 [OLDNEXTSENTENCE]
+page = "HRCDRHCDIR4Q"
+set = "any"
 
 [[OLDNEXTSENTENCE.form]]
 plain = true

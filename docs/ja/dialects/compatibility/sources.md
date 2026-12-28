@@ -13,10 +13,10 @@
 | 可変形式のプログラムテキストの終わり | ◐ 250 桁目、バイトで数える。GC ✔：その後のテキストは無視（cobc 3.2、実測）。MF ◐：その後のテキストは拒否。ページが上限 "250 single-byte or 125 double-byte characters" しか示さないため（HRLHLHINTR01U999、`OBGYGeKWSP4ZyaeXvNcpBQ`）。IBM：拒否。拡張ソース形式（B 領域は 252 桁目まで、SC28-3117-01、45 ページ）はサポートしないため。`PROCESS` 文や `CBL` 文の `SRCFORMAT` も拒否（SC28-3118-01、284 ページ）。その他の方言は拒否。250 桁目をまたぐ文字は実行しない（[input.md](../../using/input/README.md#ソースのエンコーディング)） |
 | マルチバイト文字を含むリテラルの継続 | IBM ✔ 拒否、DBCS リテラルも（SC28-3117-01、48 ページ。DBCS 文字は SC27-8713-03、58 ページ）。MF ✔ 混合リテラルは継続し（HRLHLHDBCS01S015、"This restriction has been removed"）、N リテラルと G リテラルは拒否（HRLHLHDBCS01S012、HRLHLHDBCS01S013）。GC はどれも継続する（[input.md](../../using/input/README.md#ソースのエンコーディング)） |
 | リテラルが与える名前（1 文字が複数バイトのエンコーディング） | ◐ `--encoding` におけるリテラルの文字として、プログラム名と同じく変換：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、クラスのファイル、MAP、national リテラルの CALL 名、MAPNAME（HRCDRHCDIR8X。ASCII 以外の文字を含み 8 バイトを超える名前は拒否。文字で数えるかバイトで数えるかを述べたページがないため）。入口点の名前の 127 バイトはそのエンコーディングで数える（HRPGRHPROG03）。文字でないバイトは拒否。`cobaltite run` は実行時の CALL、CANCEL、INVOKE、ASSIGN、環境変数の名前をそのエンコーディングで読み、文字でないバイトを拒否（BKFHFHNAMEU002）。UNIX ではファイル名と環境変数の名前と値をプログラムのバイトのまま、Windows では文字としてシステムに渡す。EXEC CICS のコマンドの名前（`LINK PROGRAM`、`FILE`、`QUEUE`、`MAPSET` など）も同じ（[cics.md](../../execution/cics.md#値と文字)）。CICS がデータに入れるもの（記述の `cics` のテキスト、`ASSIGN PROGRAM`、`RETRIEVE`、EIB が与える名前）も、そのエンコーディングのバイトで、そこにコードが一つだけない文字は拒否される。記述の次のテキストも同じ（[input.md](../../using/input/README.md#texts-of-the-description)）：`ACCEPT` の値（HRLHLHPDF801）、`parm`、`parameters`、`calls` が CALL（HRLHLHPDF902）と `LINK` で設定するもの、`environment`（HRLHLHPDF80D）、`arguments`、`communication` のメッセージ、`WEB EXTRACT` が与える `cics.web` の要求（HRRHCAPISE0I）、`ims` のテキスト（セグメントとメッセージ）、画面の `ACCEPT` に入力する `keys`。Java も `parm` と `parameters` をそのエンコーディングで入れ、同じ文字を同じメッセージで拒否する。DL/I の名前は ASCII のバイトとして比べ、ほかのバイトは何も指さない（[dli.md](../../execution/dli.md#仕組み)）。コンパイルしたプログラムも同じ。どちらも CD の領域の名前を同じく扱い（atcomm）、そのエンコーディングで 12 バイトに収まらない名前は拒否。Java も、クラスライブラリがデータから受け取る名前とプログラムが設定する環境変数を含めて同じだが、UNIX で JVM が別のバイトを渡すことになる、ファイル名のマッピングの後そのままファイルシステムに渡る ASCII を超えるファイル名の部分と、バイトが要るところで複数のコードを持つ文字のある名前は拒否する（[Java への変換](README.md#java-への変換)を参照）。Java は CD を持つプログラムをすべて拒否してその CD を示すので、CD の名前をどのエンコーディングでも読まない（atcomm。cobaltite-java の `tests/communication.rs`）。`--started-by` と `COBALTITE_STARTED_BY` は 12 文字で数え、領域に入れるときにそのエンコーディングのバイトで数える（[communication.md](../../execution/communication.md#プログラムの実行)）。◐ なのは、Java が CD の名前を拒否するだけで実装していないため（[input.md](../../using/input/README.md#ソースのエンコーディング)） |
-| リテラル中の、エンコーディングで二つのコードを持つ文字（Shift_JIS の ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ インタプリタ、コンパイルしたプログラム、Java は英数字リテラル（VALUE、88、MOVE、比較、DISPLAY、WRITE、`ALL`、78 定数）でソースのコードを保ち、継続、COPY、REPLACING をまたいでも同じ。二つのコードは二つの文字（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` のグラフではそのような文が `bytes` を持つ（[graph-export.md](../../ai/graph-export/README.md#二つのコードを持つ文字)）。拒否：ファイルから読んでいないテキスト、分からないコード、そのような文字を含む国別リテラル（HRLHLHCLANU014F003）。EXEC SQL のテキストだけは ◐：インタプリタとコンパイル後のプログラムはソースのコードを Oracle へ送ります（T0279）が、Java は文字を送り（別の文字セットのデータベースもそのコードをこの文字に変換します）、NLS_LANG と同じ文字セットのデータベースではそのような文を拒否します。JA16SJIS のデータベースでは tests/oracle-sjis でテストしています（static-8790、dynamic-8790。[input.md](../../using/input/sqlca.md#データベースと同じ文字セット)）。`CALL "SQLGLS"` はインタプリタ、コンパイルしたプログラム、Java のいずれでもソースのコードを返します（T0300、Pro\*COBOL Programmer's Guide 10.2, 8-16）。ORACA の ORASTXTC も同じです（T0315、19, 8.4.5.8）。ORASFNMC はファイル名のソースのエンコーディングでのバイトで、名前にそのような文字があれば不明です（T0319、19, 8.4.5.9） |
+| リテラル中の、エンコーディングで二つのコードを持つ文字（Shift_JIS の ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ インタプリタ、コンパイルしたプログラム、Java は英数字リテラル（VALUE、88、MOVE、比較、DISPLAY、WRITE、`ALL`、78 定数）でソースのコードを保ち、継続、COPY、REPLACING をまたいでも同じ。二つのコードは二つの文字（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` のグラフではそのような文が `bytes` を持つ（[graph-export.md](../../ai/graph-export/README.md#二つのコードを持つ文字)）。拒否：ファイルから読んでいないテキスト、分からないコード、そのような文字を含む国別リテラル（HRLHLHCLANU014F003）。EXEC SQL のテキストだけは ◐：インタプリタとコンパイル後のプログラムはソースのコードを Oracle へ送りますが、Java は文字を送り（別の文字セットのデータベースもそのコードをこの文字に変換します）、NLS_LANG と同じ文字セットのデータベースではそのような文を拒否します。JA16SJIS のデータベースでは tests/oracle-sjis でテストしています（static-8790、dynamic-8790。[input.md](../../using/input/sqlca.md#データベースと同じ文字セット)）。`CALL "SQLGLS"` はインタプリタ、コンパイルしたプログラム、Java のいずれでもソースのコードを返します（Pro\*COBOL Programmer's Guide 10.2, 8-16）。ORACA の ORASTXTC も同じです（19, 8.4.5.8）。ORASFNMC はファイル名のソースのエンコーディングでのバイトで、名前にそのような文字があれば不明です（19, 8.4.5.9） |
 | その他の形式、たとえば GnuCOBOL の COBOLX | ✘ |
 | 条件付きコンパイル：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行の `$` | MF ✔ 固定形式と可変形式では 7 桁目、自由形式では 1 桁目。それ以外は拒否（タブの後、コピーブックの中も）（Visual COBOL 11.0 の HHBUCHCOMP08、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：固定形式と可変形式ではより右の位置も受理 ✔（cobc 3.2、実測）。自由形式で字下げした行は、`EXEC SQL` ブロックの外では拒否。cobc 3.2 はこれを指令として実行するが、読むにはこれらのブロックを知る指令解析が必要（T0457）。MF と方言指定なしでもこの行は拒否。[input.md](../../using/input/README.md#micro-focus-の指令) を参照 |
+| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` の行の `$` | MF ✔ 固定形式と可変形式では 7 桁目、自由形式では 1 桁目。それ以外は拒否（タブの後、コピーブックの中も）（Visual COBOL 11.0 の HHBUCHCOMP08、Enterprise Developer 2.1 の HRLHLHCOMP0J、Visual COBOL 12.0 の qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：固定形式と可変形式ではより右の位置も受理 ✔（cobc 3.2、実測）。自由形式で字下げした行は、`EXEC SQL` ブロックの外では拒否。cobc 3.2 はこれを指令として実行するが、読むにはこれらのブロックを知る指令解析が必要。MF と方言指定なしでもこの行は拒否。[input.md](../../using/input/README.md#micro-focus-の指令) を参照 |
 | `PREFIXING`、`SUFFIXING`、`JOINING` 付きの `COPY` | ◐ Micro Focus のマニュアル（Visual COBOL 11.0 の HRLHLHCOMP02）による。コンパイラとは比べていない ²³ |
 | Pro\*COBOL の条件付きプリコンパイル：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ それぞれが 1 行に単独で書かれていれば指令として扱います ²⁴ |
 | Pro\*COBOL のとき、`EXEC SQL` ... `END-EXEC` の中で 1 桁目が `$` の行（PL/SQL の `$IF` など） | ✔ そのブロックの一部で、Micro Focus の指令ではありません。Pro\*COBOL はコンパイラがプログラムを読む前にブロックを処理するためです（Pro\*COBOL Programmer's Guide 10.2、1-1 ページ）。ブロックの外、および OpenESQL を使うかプリコンパイラを使わないときは、これまでどおり指令です。OpenESQL のページはブロック内について述べていません（テスト `dollar_lines_in_blocks_of_pro_cobol`） |
@@ -89,7 +89,7 @@
 
 `check`（および `layout`、`flow`、`uses`）でリポジトリ全体を走査するとき、ファイルは CPU の数だけのスレッドで処理します。`--jobs` があればその数です。表示はスレッドの数によらず同じで、ファイルの順に出ます。
 
-2026-12-20 にテスト用のマシン（128 CPU）で測りました。使ったのは、Micro Focus 向けの Pro\*COBOL プログラム 1,000 本、各 3,000 行の架空のリポジトリです（`parse_speed write-corpus DIR 1000 3000`）：
+テスト用のマシン（128 CPU）で測りました。使ったのは、Micro Focus 向けの Pro\*COBOL プログラム 1,000 本、各 3,000 行の架空のリポジトリです（`parse_speed write-corpus DIR 1000 3000`）：
 
 - 共有の copybook 104 個（レコード 100 個、段落 4 個）、`REPLACING` でコピー
 - 全体で 3,004,090 行、103 MB
@@ -102,13 +102,13 @@
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128`（そのマシンでの既定） | 7.6 s | 9,475% | 4.1 GB |
 
-2026-12-21 に同じコーパスで[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の後に測り直しました：`--jobs 32` 924 MB、`--jobs 128` 2.9 GB（14.4 s と 8.1 s、マシンではほかのテストが動いていました）；出力は同じです。3,000 行の 1 ファイル：`scan_mem` のピーク 30.4 MB（以前は 39.0 MB）。
+同じコーパスで[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の後に測り直しました：`--jobs 32` 924 MB、`--jobs 128` 2.9 GB（14.4 s と 8.1 s、マシンではほかのテストが動いていました）；出力は同じです。3,000 行の 1 ファイル：`scan_mem` のピーク 30.4 MB（以前は 39.0 MB）。
 
 - 1 スレッドで 1 ファイルに 0.48 s、1 行あたり約 160 µs かかります。そのうち解析（前処理と COPY を含む）が 0.39 s（ファイルの読み込みは 1 ms 未満）、意味モデルが 0.074 s、検査と呼び出しの単位が 0.0004 s です（100 ファイル、`check --jobs 1`）。解析の 0.39 s のうち、元からトークンを読む部分（前処理、COPY と REPLACING、トークン化）が 0.054 s、文法の照合と木の構築が 0.33 s です。
 - Micro Focus では意味モデルは 1 回で 0.074 s です：仮定にすぎない規則や開かれた規則は実行時の動作のもので、分析を変えるものはありません（`run.pointers` は GnuCOBOL の値のときだけ分析に影響します）。それらの規則を除いて同じ分析をもう一度行い、依存する結果に印を付ける 2 回目は、分析を変えうる規則があるとき（COBOL 85 標準が開いたままにしている規則など）だけ行い、さらに 0.074 s かかります。1 回のうち、モデルの構築が 0.020 s、参照の解決が 0.017 s、データ項目の使用が 0.015 s、フローが 0.008 s、型が 0.004 s、その他の各段は 0.003 s 未満です。
-- 文法は一度だけ作り（0.4 s、約 80 MB）、すべてのスレッドで共有します。各解析は、木に写す名前と印に自分の `Rc` を使い、スレッド間で参照カウントを共有しません：そこで `Arc` を使うと、32 スレッドで 16 s ではなく 52 s かかりました。
+- 文法は一度だけ作り、すべてのスレッドで共有します。各解析は、木に写す名前と印に自分の `Rc` を使い、スレッド間で参照カウントを共有しません：そこで `Arc` を使うと、32 スレッドで 16 s ではなく 52 s かかりました。
 - 128 スレッドでの CPU 時間は 615 s、32 スレッドでは 460 s です：128 CPU は 64 コアで、各コアが 2 スレッドです。
-- 各スレッドは解析中のファイルの木を持ち、3,000 行で約 20 MB（2026-12-21 の[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)の前は 30 MB）なので、メモリーのピークはスレッド数とともに増えます。
+- 各スレッドは解析中のファイルの木を持ち、3,000 行で約 20 MB（[メモリーの段](../../execution/performance.md#リポジトリ全体のスキャンのメモリー2026-12-21)）なので、メモリーのピークはスレッド数とともに増えます。
 - このうち 100 本のプログラム（各 3,000 行）に対する `analyze`（グラフ書き出し、docs/ai/graph-export/README.md）：
 
   | | 時間 | CPU | メモリーのピーク | 書き出し |
@@ -142,13 +142,12 @@
 
 **既定の方言 IBM と GnuCOBOL では、プログラムの横にあるコピーブックは、そのフォルダーから Cobaltite を実行するか、そのフォルダーがコピーブックのパスの 1 つである場合にだけ見つかります。**
 
-- これは変更点です。以前はすべての方言でプログラムのフォルダーを最初に探していました。
 - コピーブックが見つからないか、同じ名前の組み込みのコピーブックを取ったときに、プログラムの横に同じ名前のファイルがあれば、メッセージは探したフォルダーと、そのファイルを取らなかった理由を示します。
 - 取る方法も示します：そのフォルダーから Cobaltite を実行する、そのフォルダーをコピーブックのパスに加える（`-I`）、またはプログラムのフォルダーを探す方言を選ぶ（`--dialect`）。
 
 **GnuCOBOL：最初に探すフォルダー。** Cobaltite は cobc 3.2 の実際の動作に従い、ガイドとは異なります。プログラムの実行と同じく、GnuCOBOL ではこれが基準です。
 
-- cobc 3.2.0、2026-12-19、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
+- cobc 3.2.0、Linux と Windows：`main` の 1 つ上のフォルダーで `cobc -E -I lib main/T.cbl` を実行したところ、`T.cbl` の横のコピーブックは見つからず、カレント フォルダーのものが見つかりました。
 - ガイドは "the folder in which the program being compiled resides" としています：OpenCOBOL 1.1 Programmers Guide の 7.1.8、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
 
 ### COBCPY と COPYPATH
@@ -196,9 +195,27 @@
 - 2.3 Update 2 から、そのページを示して拒否するもの：ほかの環境変数を含むフォルダー（「環境変数はこの指令のパラメーターとして指定できません」）、リストの空のフォルダー（ページに説明がありません）、リストのない `COPYPATH`（構文が許しません）。
 - NOCOPYPATH：そのときコンパイラが COBCPY をまた探すのか、どのフォルダーも探さないのか、ページに書かれていません。2 つの読み方で別のファイルになるコピーブックは拒否します。
 
+**11.0 から（およびバージョンのない場合）、COPYDIR のフォルダーは COPYPATH のフォルダーより先に探します**（nge1742953117033）。`COPYDIR"folder"` は 1 つにつき 1 つのフォルダーを指定順に一覧へ加え、NOCOPYDIR は一覧を空にします。
+
+- 一覧の後に、COPYPATH のフォルダー、COPYPATH がなければ COBCPY のフォルダーも探します（"in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"、mtq1742953117195）。
+- `$SET COPYDIR"folder"` はソースのどこにでも書け、その後の `COPY` 文に有効です（"$SET: Any"）。ほかの指令と同じく、ソースの外でも指定できます。
+- 相対フォルダーは、COPYPATH と同じくコンパイラのカレント フォルダーからです。空白を含むフォルダーは指令の引用符の中に書きます：`COPYDIR"/u/my copy"`。存在しないフォルダーは飛ばします。
+- フォルダーの付いた名前は、ほかの一覧のフォルダーと同じく、ここでは探しません（HHBUCHCOMP0D）。
+- OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じようにここを探します（HRDBRHESQL0J）。Pro\*COBOL のものは探しません。
+
+COPYDIR とほかのフォルダーの順序を書いたページはありません（[調査記録](../../../evidence/micro-focus.md#mf-copydir)）。その答えで結果が変わる `COPY` は拒否し、メッセージが両方のファイルを示します。
+
+| 書かれていないこと | 受け入れる場合 | 拒否する場合 |
+| --- | --- | --- |
+| 一覧がプログラムのフォルダーとコピーブックのパスより先か、COPYPATH と COBCPY より先なだけか | 片方にしかない、または同じファイルである | 別のファイルがある |
+| `COPY X OF LIB` のライブラリが COPYDIR の各フォルダーの下のフォルダーか | COPYDIR のフォルダーに `X` も `LIB/X` もない、またはどちらの場合も同じファイルである | ここにあり、どちらの場合も同じファイルとはならない |
+| カレント フォルダーを探す `COPYSEARCH"RM"` がここも探すか | COPYDIR のフォルダーにない、または同じファイルである | ここにあり、カレント フォルダーにはないか別のファイルがある |
+
+指令の位置で拒否するもの：フォルダーの中の `$`（環境変数を書けるかどうかがページに書かれていません）、複数のフォルダー（`COPYDIR"a;b"`。"Specifies a single directory" のため）、フォルダーなし（`COPYDIR""`）、11.0 より前の COPYDIR と NOCOPYDIR（その版にはありません）。
+
 **GnuCOBOL：カレント フォルダー、順に `-I`、次に順に COBCPY。** 1 つのフォルダーですべての拡張子を試してから次へ進みます。ライブラリがあれば、COBCPY の各フォルダーの下のフォルダーでもあります。
 
-- cobc 3.2.0、2026-12-25、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。
+- cobc 3.2.0、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。
 
 **拡張子。** 拡張子のない名前について、各方言は次の順に試します：
 
@@ -211,7 +228,7 @@
 
 GnuCOBOL の順序がガイドと異なる点は、cobc 3.2 の実際の動作に従います：
 
-- cobc 3.2.0、2026-12-19、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
+- cobc 3.2.0、Linux と Windows：`T.cbl` のあるフォルダーで `cobc -E [-ext inc] -I ../lib T.cbl` を実行し、コピーブックはそのフォルダーと `../lib` に置きました。
 - ガイドは同じ拡張子を同じ順序で挙げますが、名前そのものを最後に置きます：OpenCOBOL 1.1 Programmers Guide の 7.1.8 "Locating Copybooks at Compilation Time"、GnuCOBOL Programmer's Guide 3.1 の 10.1.4 "Locating Copybooks"。
 - `-ext` については "Add default file extension" とだけ書いています（GnuCOBOL 3.2 マニュアルの 2.1.8）。
 - Linux でも cobc 3.2.0 はガイドと同じく `.CPY` を `.cpy` より先に試しました。
@@ -229,7 +246,7 @@ IBM は z/OS UNIX シェルについて自らこう述べています："Because
 
 GnuCOBOL の根拠：
 
-- cobc 3.2.0、Linux、2026-12-19、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
+- cobc 3.2.0、Linux、`X.cpy`、`y.cpy`、`Z.CPY`、`z.cpy` のあるフォルダーで `cobc -E T.cbl` を実行したところ、`COPY x` と `COPY Y` は見つからず、`COPY z` は `z.cpy` を取りました。
 
 Micro Focus の根拠：
 

@@ -87,6 +87,8 @@ struct Checked<'a> {
     value: &'a str,
     scale: i32,
     rounded: bool,
+    /// Whether the picture decides for a NOTRUNC binary item, and the rest of what the runtime is given.
+    unchecked: Unchecked,
 }
 
 /// Whether the arithmetic of these programs can be in the code: see above. Not with EBCDIC, whose
@@ -470,9 +472,9 @@ impl Gen<'_> {
     /// [`integer`] can hold, as `Number::put` tells it with ON SIZE ERROR: of the bytes for
     /// those which hold whatever fits them, else of the digits of the picture. Of the others
     /// the absolute value is what is stored, and so what is checked.
-    fn fits(&mut self, v: &str, n: &Number, size: usize) -> String {
-        // Wrapped goes by its digits, though it holds the bytes.
-        let holds_bytes = matches!(n.repr, Repr::WholeBinary | Repr::Native { .. } | Repr::Integer { .. });
+    fn fits(&mut self, v: &str, n: &Number, size: usize, unchecked: Unchecked) -> String {
+        // Wrapped goes by its digits, though it holds the bytes, and so does a NOTRUNC binary item of Micro Focus.
+        let holds_bytes = matches!(n.repr, Repr::Native { .. } | Repr::Integer { .. }) || n.repr == Repr::WholeBinary && !unchecked.is_by_picture();
         let bits = 8 * size as u32;
         if holds_bytes && n.signed {
             // From -2^(bits-1) to 2^(bits-1) - 1, which is not the same both ways.
@@ -526,7 +528,7 @@ impl Gen<'_> {
         };
         if let Some(checked) = checked {
             // Nothing is stored where the value does not fit: the runtime is given it.
-            let fits = self.fits(&v, n, to.size);
+            let fits = self.fits(&v, n, to.size, checked.unchecked);
             let (store, bad, after) = (self.label(), self.label(), self.label());
             self.line(format!("br i1 {fits}, label %{store}, label %{bad}"));
             self.start(&bad);
@@ -537,7 +539,7 @@ impl Gen<'_> {
             let h = self.call("i32", "cbl_n_literal", &format!("ptr %ctx, i32 {}, i64 {lo}, i64 {hi}, i32 {}", checked.ty, checked.scale));
             let kind = self.t.kind(&to.kind);
             let a = self.place(to);
-            self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true, i32 0)", a.ptr, a.len, checked.rounded));
+            self.line(format!("call void @cbl_store(ptr %ctx, i32 {h}, i32 {kind}, ptr {}, i64 {}, i1 {}, i1 true, i32 {})", a.ptr, a.len, checked.rounded, checked.unchecked.bits()));
             self.line(format!("br label %{after}"));
             self.start(&store);
             self.write_integer(&v, b, to, n, true);
@@ -770,7 +772,7 @@ impl Gen<'_> {
                 None => v.clone(),
                 Some(e) => self.inline_value(e, Some((&v, computed.scale))),
             };
-            let checked = checked.then(|| Checked { ty: super::numbers(numbers), value: &w, scale: from, rounded: s.rounded });
+            let checked = checked.then(|| Checked { ty: super::numbers(numbers), value: &w, scale: from, rounded: s.rounded, unchecked });
             self.store_integer(&w, b, &s.to, &n, from, s.rounded, checked.as_ref());
         }
         self.line(format!("call void @cbl_compute_end(ptr %ctx, i1 {failed})"));

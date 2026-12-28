@@ -4,8 +4,9 @@
 #
 #   bash tools/oracle-pdb-test.sh [task|merge] [ja16sjis]      the slot, and its second container
 #
-# It takes up to five places for databases, and drops only what it made. The runs of
-# tools/oracle-test.sh have a `cargo` which tests nothing, as it is about what is round the tests.
+# It takes up to six places for databases, and drops only what it made. The runs of
+# tools/oracle-test.sh have a `cargo` which tests nothing, as it is about what is round the tests; they
+# need both containers of the slot.
 # Prints `ok` or what is wrong, which is also its exit code.
 set -euo pipefail
 slot=${1:-task}
@@ -16,11 +17,16 @@ pdb=$tools/oracle-pdb.sh
 wrong() { echo "wrong: $*"; exit 1; }
 sessions=()
 work=$(mktemp -d)
+by_hand=()
+lock=/tmp/cobaltite-oracle-pdb-$container.lock lock_owner=
 cleanup() {
+  for p in "${by_hand[@]}"; do sysdba "DROP PLUGGABLE DATABASE $p INCLUDING DATAFILES;" >/dev/null 2>&1 || true; done
+  [ -z "$lock_owner" ] || sudo chown "$lock_owner" "$lock"
   for p in "${sessions[@]}"; do bash "$pdb" drop "$container" "$p" 2>/dev/null || true; kill "$p" 2>/dev/null || true; done
   rm -rf "$work"
 }
 trap cleanup EXIT
+sysdba() { printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "$1" EXIT | sudo docker exec -i "$container" sqlplus -s / as sysdba; }
 all() {
   printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' 'SELECT NAME FROM V$PDBS;' EXIT |
     sudo docker exec -i "$container" sqlplus -s / as sysdba
@@ -33,6 +39,14 @@ query() { # <connect string on this machine> <user/password> <statement>
 # Three runs: processes which live as long as they are told.
 for _ in 1 2 3; do sleep 1000 & sessions+=($!); done
 a=${sessions[0]} b=${sessions[1]} lost=${sessions[2]}
+
+# The lock is of another user, as when that one ran first. Only in the slot merge: runs of an older
+# tree cannot take such a lock.
+if [ "$slot" = merge ]; then
+  [ -e "$lock" ] || : >"$lock"
+  lock_owner=$(stat -c %U:%G "$lock")
+  sudo chown nobody "$lock"
+fi
 
 # Two runs at once, each with a database for the same suite, and one for another suite.
 bash "$pdb" create "$container" "$port" "$a" plsql >"$work/a" &
@@ -62,6 +76,27 @@ wait "$lost" 2>/dev/null || true
 bash "$pdb" create "$container" "$port" "$a" oracle >/dev/null 2>&1 || wrong "create after a lost run"
 ! there "${at_lost##*/}" || wrong "$at_lost of a lost run is still there"
 there "${at_a##*/}" && there "${at_b##*/}" || wrong "a database of a run which lives was dropped"
+
+# No databases for a run which is gone, and nothing to drop.
+for command in "create $container $port $lost plsql" "drop $container $lost"; do
+  if bash "$pdb" $command >"$work/gone" 2>&1; then wrong "$command for a run which is gone"; fi
+  [ "$(cat "$work/gone")" = "there is no process $lost" ] || wrong "the message of $command: $(cat "$work/gone")"
+done
+
+# `lost` takes a database whose process id another process has now, as the start differs, and leaves
+# one whose name is not that of a run.
+used=$(printf 'CBL_R%X_1_OLD' "$a") other=CBL_R_$$
+for name in "$used" "$other"; do
+  by_hand+=("$name")
+  made=$(sysdba "CREATE PLUGGABLE DATABASE $name ADMIN USER CBL_ADMIN IDENTIFIED BY CBL_ADMIN FILE_NAME_CONVERT = ('/opt/oracle/oradata/FREE/pdbseed/', '/opt/oracle/oradata/FREE/$name/');")
+  [[ $made != *ORA-* ]] || wrong "$name was not made: $made"
+done
+bash "$pdb" lost "$container" 2>"$work/lost" || wrong "lost: $(cat "$work/lost")"
+! there "$used" || wrong "$used, whose process id is used again, is still there"
+there "$other" || wrong "lost dropped $other"
+there "${at_a##*/}" && there "${at_b##*/}" || wrong "lost dropped a database of a run which lives"
+sysdba "DROP PLUGGABLE DATABASE $other INCLUDING DATAFILES;" >/dev/null
+by_hand=()
 
 # No place: with 0 minutes to wait it says so at once, and makes nothing.
 if COBALTITE_ORACLE_PDB_WAIT=0 bash "$pdb" create "$container" "$port" "$b" s{1..18} >"$work/full" 2>&1; then wrong "create of more than MAX_PDBS databases"; fi
@@ -102,7 +137,18 @@ kill "$waits" && wait "$waits" 2>/dev/null || true
 bash "$pdb" drop "$container" "$b"
 ! all | grep "$run_b" >/dev/null || wrong "a database is left of a create which was stopped"
 
-# Whole runs of tools/oracle-test.sh, in the first container only.
+# A run which is gone while its `create` waits for places: `create` ends too.
+sleep 1000 & gone=$!
+sessions+=("$gone")
+bash "$pdb" create "$container" "$port" "$gone" s{1..18} >"$work/orphan" 2>&1 &
+orphan=$!
+for _ in $(seq 240); do grep -q waiting "$work/orphan" && break; sleep 0.5; done
+kill "$gone"
+wait "$gone" 2>/dev/null || true
+if wait "$orphan"; then wrong "create for a run which is gone gives exit 0"; fi
+grep -qx "the run $gone has ended: no databases for it" "$work/orphan" || wrong "create after its run: $(cat "$work/orphan")"
+
+# Whole runs of tools/oracle-test.sh, from the first container only.
 [ "${2:-}" != ja16sjis ] || { echo ok; exit 0; }
 mkdir "$work/bin"
 cat >"$work/bin/cargo" <<'CARGO'
@@ -112,8 +158,15 @@ echo "cargo ${COBALTITE_ORACLE:-none} ${COBALTITE_ORACLE_JA16SJIS:-none} $*"
 echo "threads ${RUST_TEST_THREADS:-none} jobs ${COBALTITE_TEST_JOBS:-none}"
 case "$*" in *"${FAKE_FAILS:-no such}"*) exit 101 ;; *) while [ -e "${FAKE_STAYS:-/no such}" ]; do sleep 0.2; done ;; esac
 CARGO
-chmod +x "$work/bin/cargo"
-run() { env "$@" PATH="$work/bin:$PATH" COBALTITE_ORACLE_SLOT="$slot" COBALTITE_ORACLE_KEEP=1 bash "$tools/oracle-test.sh"; }
+# As `sudo`, but the instance has no free place while a file is there.
+cat >"$work/bin/sudo" <<SUDO
+#!/usr/bin/env bash
+case "\$*" in *sqlplus*) ;; *) exec $(command -v sudo) "\$@" ;; esac
+in=\$(cat)
+if [[ \$in == *max_pdbs* ]] && [ -e "\${FAKE_FULL:-/no such}" ]; then echo 0; else printf '%s\n' "\$in" | $(command -v sudo) "\$@"; fi
+SUDO
+chmod +x "$work/bin/cargo" "$work/bin/sudo"
+run() { env COBALTITE_ORACLE_KEEP=1 "$@" PATH="$work/bin:$PATH" COBALTITE_ORACLE_SLOT="$slot" bash "$tools/oracle-test.sh"; }
 of_log() { sed -n "s,^cargo //localhost:$port/\(CBL_R[^ ]*\) .*,\1,p" "$1"; }
 
 # All suites run after one fails, each with its own database; the exit is not 0, and none is left.
@@ -124,11 +177,39 @@ if run RUST_TEST_THREADS=3 COBALTITE_TEST_JOBS=2 COBALTITE_ORACLE=//before:1/Y C
 [ "$(grep -c '^cargo .* //elsewhere:1/X ' "$work/fails")" = 4 ] || wrong "the database elsewhere: $(cat "$work/fails")"
 [ "$(grep -cx 'threads 3 jobs 2' "$work/fails")" = 4 ] || wrong "threads which are set: $(cat "$work/fails")"
 for name in $(of_log "$work/fails"); do ! there "$name" || wrong "$name is left after a failed suite"; done
-run -u COBALTITE_ORACLE_JA16SJIS -u RUST_TEST_THREADS -u COBALTITE_TEST_JOBS COBALTITE_ORACLE_SUITES=settings >"$work/passes" 2>&1 || wrong "a run without a failure: $(cat "$work/passes")"
-grep -q "^cargo //localhost:$port/CBL_R[^ ]* none " "$work/passes" && [ "$(grep -c '^cargo ' "$work/passes")" = 1 ] || wrong "COBALTITE_ORACLE_SUITES: $(cat "$work/passes")"
+# Two suites, with a tab and a line end between them; without COBALTITE_ORACLE_JA16SJIS none gets a
+# database in JA16SJIS.
+unset COBALTITE_ORACLE_JA16SJIS RUST_TEST_THREADS COBALTITE_TEST_JOBS
+run COBALTITE_ORACLE_SUITES=$'oracle\t\nsjis\n' >"$work/passes" 2>&1 || wrong "a run without a failure: $(cat "$work/passes")"
+grep -q "^cargo //localhost:$port/CBL_R[^ ]*_ORACLE none .*--test oracle " "$work/passes" && grep -q "^cargo none none .*--test oracle_sjis " "$work/passes" &&
+  [ "$(grep -c '^cargo ' "$work/passes")" = 2 ] || wrong "COBALTITE_ORACLE_SUITES: $(cat "$work/passes")"
 grep -qx 'threads 12 jobs 6' "$work/passes" || wrong "the threads of a run: $(cat "$work/passes")"
 for name in $(of_log "$work/passes"); do ! there "$name" || wrong "$name is left after a run"; done
+# A suite which there is not, and none: the message is all, as nothing is started.
 if run COBALTITE_ORACLE_SUITES=setings >"$work/unknown" 2>&1; then wrong "a suite which there is not gives exit 0"; fi
+[ "$(cat "$work/unknown")" = "COBALTITE_ORACLE_SUITES: there is no suite setings" ] || wrong "a suite which there is not: $(cat "$work/unknown")"
+for none in ' ' $'\n' $'\t'; do
+  if run COBALTITE_ORACLE_SUITES="$none" >"$work/none" 2>&1; then wrong "no suite gives exit 0"; fi
+  [ "$(cat "$work/none")" = "COBALTITE_ORACLE_SUITES names no suite" ] || wrong "no suite: $(cat "$work/none")"
+done
+
+# With COBALTITE_ORACLE_JA16SJIS=start: databases in both containers, of each suite those it needs.
+run COBALTITE_ORACLE_JA16SJIS=start >"$work/both" 2>&1 || wrong "a run with JA16SJIS: $(cat "$work/both")"
+al="//localhost:$port/CBL_R[^ ]*" ja="//localhost:$((port + 1))/CBL_R[^ ]*"
+for line in "${al}_PLSQL ${ja}_PLSQL .*cobaltite-description" "${al}_ORACLE ${ja}_ORACLE .*--test oracle" "none ${ja}_SJIS .*--test oracle_sjis" "${al}_SETTINGS none .*--test settings"; do
+  grep -q "^cargo $line " "$work/both" || wrong "a run with JA16SJIS has no $line: $(cat "$work/both")"
+done
+for name in $(grep -o 'CBL_R[0-9A-Z_]*' "$work/both" | sort -u); do
+  ! there "$name" && ! container=$container-ja16sjis there "$name" || wrong "$name is left after a run with JA16SJIS"
+done
+
+# Without COBALTITE_ORACLE_KEEP: a container of its own, on another port than the one which stays, and
+# removed at the end.
+run COBALTITE_ORACLE_KEEP= COBALTITE_ORACLE_SUITES=settings >"$work/own" 2>&1 || wrong "a run with a container of its own: $(cat "$work/own")"
+own=$(sed -n 's,^cargo //localhost:\([0-9]*\)/CBL_R.*,\1,p' "$work/own")
+[ -n "$own" ] && [ "$own" != "$port" ] || wrong "the port of a container of its own: $(cat "$work/own")"
+name=$(sed -n "s/^listener of \($container-[0-9]*\):.*/\1/p" "$work/own")
+[ -n "$name" ] && ! sudo docker inspect "$name" >/dev/null 2>&1 || wrong "the container $name is left"
 
 # A run which is killed in the middle, beside one which lives: the next run drops its database, and
 # the one which lives keeps its own to its end.
@@ -149,8 +230,16 @@ there "$(of_log "$work/lives")" || wrong "the database of a run which lives was 
 # The instance does not start again while a run has a database there. Only in the slot merge: if this
 # went wrong, it would stop what others do in the slot task.
 if [ "$slot" = merge ]; then
+  sleep 1000 & gone=$!
+  sessions+=("$gone")
+  at_lost=$(bash "$pdb" create "$container" "$port" "$gone" plsql | sed -n 's/^plsql //p')
+  there "${at_lost##*/}" || wrong "$at_lost was not made"
+  kill "$gone"
+  wait "$gone" 2>/dev/null || true
   if COBALTITE_ORACLE_SLOT=$slot COBALTITE_ORACLE_PROCESSES=100000 bash "$tools/oracle-db.sh" >"$work/processes" 2>&1; then wrong "more PROCESSES while a run lives"; fi
   grep -q "it cannot start again while tests use.*$(of_log "$work/lives")" "$work/processes" || wrong "the message of PROCESSES: $(cat "$work/processes")"
+  # The database of a lost run is no reason: it is dropped.
+  ! there "${at_lost##*/}" && ! grep -q "tests use.*${at_lost##*/}" "$work/processes" || wrong "PROCESSES and a lost run: $(cat "$work/processes")"
 fi
 rm "$work/stay"
 wait "$lives" || wrong "the run beside a killed one: $(cat "$work/lives")"
@@ -169,4 +258,18 @@ rm "$work/stay"
 code=0; wait "$ended" || code=$?
 [ $code = 143 ] || wrong "exit $code after SIGTERM: $(cat "$work/ended")"
 ! there "$name" || wrong "$name is left after SIGTERM"
+
+# A run which gets SIGTERM while its `create` waits for places: it ends at once, and `create` with it.
+touch "$work/full"
+env PATH="$work/bin:$PATH" COBALTITE_ORACLE_SLOT="$slot" COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=settings FAKE_FULL="$work/full" \
+  bash "$tools/oracle-test.sh" >"$work/waiting" 2>&1 &
+ended=$!
+for _ in $(seq 240); do grep -q waiting "$work/waiting" && break; sleep 0.5; done
+grep -q waiting "$work/waiting" || wrong "the run does not wait for places: $(cat "$work/waiting")"
+pgrep -f "oracle-pdb.sh create $container $port $ended " >/dev/null || wrong "no create of the run $ended"
+kill "$ended"
+code=0; wait "$ended" || code=$?
+[ $code = 143 ] || wrong "exit $code after SIGTERM while it waits: $(cat "$work/waiting")"
+! pgrep -f "oracle-pdb.sh create $container $port $ended " >/dev/null || wrong "create outlives its run"
+! grep -q '^cargo' "$work/waiting" || wrong "a suite ran after SIGTERM: $(cat "$work/waiting")"
 echo ok

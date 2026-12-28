@@ -34,7 +34,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
 
 - Record layouts: the offset and length of every data item, by the storage rules
   of IBM Enterprise COBOL (default), Micro Focus, Fujitsu NetCOBOL, Hitachi
-  COBOL2002 or GnuCOBOL.
+  COBOL2002, GnuCOBOL or RM/COBOL.
 - Names: what every data, file, section and paragraph name stands for, and which
   are undefined or ambiguous.
 - Flow of control: `PERFORM`, `GO TO`, falling through, and code which is never
@@ -47,7 +47,7 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
   program, the `COMMAREA` of `EXEC CICS LINK` and `XCTL` its `DFHCOMMAREA`, and what
   it does with them.
 - Executes programs (`cobaltite run`), by the rules of IBM, Micro Focus, GnuCOBOL or the COBOL 85
-  standard (`--dialect ISO:1985`), with ASCII
+  standard (`--dialect ISO:1985`), and those which are known of RM/COBOL (`--dialect RM`), with ASCII
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
   indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM and Micro Focus classes and methods written in COBOL. What is [missing](#in-progress) is
@@ -159,7 +159,7 @@ matters for strict mode and for record layouts:
 | Micro Focus | `MF` | yes | yes | yes |
 | GnuCOBOL | `GC` | yes | yes | yes, 64-bit |
 | ACUCOBOL-GT | `ACU` | yes | no | no |
-| RM/COBOL | `RM` | yes | no | no |
+| RM/COBOL | `RM` | yes | no | yes |
 | Fujitsu NetCOBOL | `FUJITSU`, `FUJITSU64` | yes | yes | yes, 32 and 64-bit |
 | Hitachi COBOL2002 | `HITACHI`, `HITACHI64` | yes | no | yes, 32 and 64-bit |
 | HP NonStop COBOL | `TANDEM` | yes | yes | no |
@@ -364,7 +364,8 @@ from. See [docs/using/rule-files.md](docs/using/rule-files.md) for a file of you
 ## Grammars
 
 The grammars are `.kg` files, which come from Koopa, in
-[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). They are read at run time:
+[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg). The built-in ones are
+prepared when Cobaltite is built; files of your own are read at run time:
 to change them, copy the folder and pass it with `--grammars <folder>`, or set
 it as the grammar folder in the application. No compilation is needed. To add a
 statement or change a rule, a small file which extends the built-in ones is enough, see
@@ -457,6 +458,10 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 The programs of that suite are also executed, and the results of their tests
 compared with tables: see [nist.rs](apps/cobaltite-cli/tests/nist.rs), and
 [the results and the tests which fail](docs/dialects/compatibility/README.md#the-cobol-85-test-suite).
+
+Programs of the tests also run in each of the three ways (`run`, `compile`, `java`), and
+what can be seen is compared: see [three_ways.rs](apps/cobaltite-cli/tests/three_ways.rs) and
+[its design](design/three-ways.md).
 
 Many tests compare results with the Java version, and need its sources: in a
 folder `koopa` next to this one, or in the folder `KOOPA_JAVA` names. Where

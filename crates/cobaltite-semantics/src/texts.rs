@@ -84,6 +84,16 @@ struct Build {
     pointer: Option<Rc<Tree>>,
 }
 
+/// What a name stands for, by the resolved names of a program: that of a node, or of the first one in it.
+pub(crate) fn target_in(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<Target> {
+    if let Some(&t) = targets.get(&Rc::as_ptr(node)) {
+        return Some(t);
+    }
+    let skip = ["subscript", "referenceModifier", "qualifier"];
+    let inside = node.children().into_iter().filter(|c| c.is_node() && !skip.iter().any(|s| c.is_node_named(s)));
+    inside.into_iter().find_map(|c| target_in(targets, &c))
+}
+
 impl<'a> Texts<'a> {
     pub fn new(programs: &'a [Program], id: ProgramId, oracle: bool, varchar: bool) -> Texts<'a> {
         let p = &programs[id];
@@ -103,12 +113,7 @@ impl<'a> Texts<'a> {
 
     /// What a name refers to, outside of its subscripts and qualifiers.
     pub fn target(&self, node: &Rc<Tree>) -> Option<Target> {
-        if let Some(&t) = self.targets.get(&Rc::as_ptr(node)) {
-            return Some(t);
-        }
-        let skip = ["subscript", "referenceModifier", "qualifier"];
-        let inside = node.children().into_iter().filter(|c| c.is_node() && !skip.iter().any(|s| c.is_node_named(s)));
-        inside.into_iter().find_map(|c| self.target(&c))
+        target_in(&self.targets, node)
     }
 
     /// Whether the two items of a group are those of a VARCHAR: PIC X(n) VARYING, or the
@@ -265,7 +270,7 @@ impl<'a> Texts<'a> {
         for u in uses::of_storage(self.p, item).filter(|u| !matches!(u.access, Access::Read | Access::Length)) {
             // Its address may be used anywhere; not by a procedure or block of PL/SQL.
             let is_then = u.step.filter(|_| u.program == self.id).and_then(|s| self.statement(s)).is_some_and(|s| crate::embedded::changes_only_then(&s));
-            out.elsewhere |= u.access == Access::Any && u.argument.is_none() && !is_then;
+            out.elsewhere |= u.access == Access::Any && u.argument.is_none() && !u.in_out && !is_then;
             match u.step {
                 Some(s) if u.program == self.id => out.at.entry(s).or_default().push(u),
                 _ => out.elsewhere = true,
@@ -670,7 +675,7 @@ pub(crate) fn only_set_by(p: &Program, id: ProgramId, item: ItemId, step: StepId
         // Its address may be used anywhere, as in `Texts::writes`; not by a procedure or
         // block of PL/SQL.
         let is_then = u.step.filter(|_| u.program == id).and_then(statement).is_some_and(|s| crate::embedded::changes_only_then(&s));
-        if u.access == Access::Any && u.argument.is_none() && !is_then {
+        if u.access == Access::Any && u.argument.is_none() && !u.in_out && !is_then {
             return false;
         }
         match u.step {

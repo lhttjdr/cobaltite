@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: blocked
+state: running
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
@@ -23,6 +23,7 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 - 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
 - 2026-12-29 02:38 → 02:52 runtime-engineer (code and tests, nothing built)
+- 2026-12-29 03:45 → (open) runtime-engineer (beside T0859 until 04:40)
 
 ## Log
 
@@ -52,3 +53,20 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - `has_tracked`/`watched` include these numbers, which turns off inlining for the run. Java: the record of the number becomes an Area (areas.rs), own point constant beside `Undefined.point`. CANCEL has to `defines` the storage of the program in interp (`unload`) and native (`forget_program`).
 - Places: interp files.rs:184-196, 494-542; native lib.rs:1618-1638, 1810-1850; record_locks.rs:107-116; KeyedFile.java:1304, CobolFile.java:830; emitter files.rs `declare_points_of_locks`, `read`, `locking_read`, undefined.rs `undefined_before` (returns early for READ).
 - Tests that change: mf_record_locks/cases.rs:622, compile.rs:761, two_runs.rs `unsettled_locks_of_another_run_keyed…`; docs: unspecified-behaviour.md, compatibility/execution.md, using/input/README.md.
+
+- pm 2026-12-29: three points left by the last review of T0859 are done here, first of all 1 (a change lost without a word): Review 3 of tasks/T0859-*.md, "May follow".
+
+## State 2026-12-29 04:39
+
+- e0f37c5c4 (the task) and the merge of T0859 8064e9fcd on it are committed. Before the merge: CLI two_runs 88, two_runs_sequences 1, compile 36, opentp1 101, unspecified 20, all green; the libraries without a failure but in two tests of mine, corrected and green since.
+- Precheck of the merge: two line numbers of the inventory were wrong (UFI038, UFI039), corrected in the worktree, not committed; the rest of it was still running.
+- Left: merge batch292; the three points "May follow" of review 4 of T0859, the warning first; precheck; review.
+- Plan for the first: on the identity branch of `is_removed`, if this is the last file of the run with the records, it could write, `had_entries`, state B is 0 and no other run has the old file open: "not saved" warning and status 30. For the second: entries which were cut (length < `at`) are in the data file; test with a hard link to the side file, which is put back after the CLOSE.
+
+## The points of review 4 of T0859
+
+- A CLOSE of a run that is no user, whose side file was removed by something else and made anew by another run: status 30 and the "not saved" warning, if this run changed records and no state B is in the old header. `is_replaced`, FBR-101, a row in the guide (en, zh, ja).
+- Last user killed before it removed the side file: a run which had read the entries goes on (`is_cut`), FBR-102. The test with a hard link to the side file, in each way and mixed.
+- That test found a wrong result in Java alone, `00 old`: Java has one `RunRecords` for a path as long as something holds it, so a run which became a user again took its old ledger as current. Now each ledger has the time as a user in which it was read (`time`, `isOfUser`).
+- Known limit in the design: on Windows Java has no identity of a file.
+- Red without the change: both tests, in each way tried.

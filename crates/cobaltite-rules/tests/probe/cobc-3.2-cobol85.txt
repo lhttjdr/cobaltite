@@ -274,3 +274,6 @@ RULE run.files.missing-for-update started
 RULE run.files.missing-for-update error
 RULE run.invalid-zoned started
 RULE run.invalid-zoned low-four-bits
+RULE run.files.into-with-varying move
+RULE run.abbreviated-not before-any-operator
+RULE run.set-condition as-move

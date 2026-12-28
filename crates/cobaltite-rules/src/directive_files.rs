@@ -10,6 +10,7 @@ use std::sync::LazyLock;
 
 use toml_edit::{Document, Item, TableLike, Value};
 
+use crate::file::Lines;
 use crate::layers::Has;
 use crate::releases::{self, kept, later, table, Since, Vendor};
 use crate::{check_format, line_at, Problem, RuleError};
@@ -462,13 +463,14 @@ fn read(file: &str, stem: &str, source: &str) -> Result<Directives, Problem> {
         })?;
     }
     let mut used = Vec::new();
+    let lines = Lines::new(source);
     for (name, item) in document.iter().filter(|(k, _)| !["format", "vendor", "why", "missing"].contains(k)) {
         // The names of directives are in capitals, so that no key of the file can be taken for one.
         if !name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-') {
             return Err((format!("a file of directives has no {name}"), item.span()));
         }
         let mut directive = directive(&all, &mut used, name, item).map_err(|(message, span)| (message, span.or(item.span())))?;
-        directive.line = item.span().map_or(0, |span| line_at(source, &span));
+        directive.line = item.span().map_or(0, |span| lines.at(&span));
         all.directives.push(directive);
     }
     all_used(&all, &used, &document)?;

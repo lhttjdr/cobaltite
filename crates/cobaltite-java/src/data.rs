@@ -63,6 +63,8 @@ pub(crate) struct Fields {
     /// program with the file, the file, the key and the length.
     pub keys: HashMap<(usize, FileId, usize, usize), ItemId>,
     pub file_records: Vec<Option<ItemId>>,
+    /// The field of each file of this program; `files` has what its statements write, which is a method for an EXTERNAL one.
+    pub file_fields: Vec<String>,
     /// Records which have no field, see `find_passing_records`.
     pub passing: HashSet<ItemId>,
     /// The field with the order of PROGRAM COLLATING SEQUENCE, a `Cobol.Order`.
@@ -673,8 +675,14 @@ impl<'a> Translator<'a> {
             let is_plain = perform.has_child("nestedStatements") && !phrase.has_child("testPosition");
             let afters = phrase.children_named("after");
             let mut variables = Vec::new();
+            let mut has_element = false;
             for (level, v) in std::iter::once(&phrase).chain(&afters).enumerate() {
                 let Some(target) = v.child_named("identifier") else { continue };
+                // An element of a table is none, and neither is its subscript, which the loop does not set.
+                if target.tokens().iter().any(|t| t.text() == "(") {
+                    has_element = true;
+                    continue;
+                }
                 let variable = self.defined_in(&target);
                 let from = v.child_named("from").map(|f| self.defined_in(&f)).unwrap_or_default();
                 for d in variable {
@@ -695,6 +703,10 @@ impl<'a> Translator<'a> {
                     }
                     all.push(perform.clone());
                 }
+            }
+            if has_element {
+                // One `for` either declares all of its variables or sets fields.
+                excluded.extend(variables.iter().copied());
             }
             if !afters.is_empty() {
                 together.push(variables);

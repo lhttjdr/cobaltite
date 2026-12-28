@@ -122,6 +122,7 @@ fn run_rules_not_told() {
         "run.files.line-sequential",
         "run.files.status",
         "run.files.record-contains",
+        "run.files.into-with-varying",
         "run.reports",
         "run.sort.sort-return",
         "run.sort.tables",

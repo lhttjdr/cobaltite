@@ -1,6 +1,6 @@
 # プロトタイプのために CALL が拒否されるとき（Micro Focus）
 
-呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。
+呼び出しプロトタイプ（`IS EXTERNAL`）、プログラム プロトタイプ（`IS PROTOTYPE`）、`CALL ... AS`、最初に渡したプログラムの見出しの `RETURNING` のために Cobaltite が `CALL`、プログラム、指令を拒否したとき、何を直すか、何を設定するかを示します。
 
 関連：[検査するものとその根拠](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [マニュアルが定めていない動作](../unspecified-behaviour.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
@@ -18,6 +18,7 @@
 | `CALL with AS or of a program prototype, which came with … (level 12)` | 設定した版に `CALL ... AS` がない | [版を設定する](#the-version) |
 | `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | 設定した版の `PROTOTYPE` には検査のレベルしかない | [版を設定する](#the-version)か、その語を取り除く |
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` に `REQUIRED` がある | [指令を変える](#the-directive-prototype)か、プロトタイプを加える |
+| `… gives back … with RETURNING, so it has to be called by another program` | 最初に渡したプログラムの見出しに `RETURNING` がある | [呼び出す側を最初に渡す](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` に `SEVERE` がある | `UCA030` を受け入れたいなら[指令を変える](#the-directive-prototype) |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -205,6 +206,14 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **プログラムが呼び出し側のためにパラメータを変えるなら：** 引数をパラメータと同じ `PIC X(5)` にします。
 - **プログラムが読むだけなら：** `USING BY CONTENT SHORT-NAME` と書きます。値は `MOVE` や `COMPUTE` のとおりに変換され、この例は `abc  .` を表示します。
 - 引数の数はパラメータの数と違ってもかまいません。引数のないパラメータをプログラムが使うと、実行はそこで終わります。Java への翻訳も同じです。ただし、パラメータの使い方によっては（[Java への変換](../translation/java.md#プログラムと呼び出し)）、その `CALL` を拒否します。
+
+<a id="a-program-with-returning-which-was-given-first"></a>
+## 最初に渡したプログラムに RETURNING があるとき
+
+**実行は最初に渡したプログラムから始まります。その見出しに `RETURNING` があると（HRLHLHPDF307）、返すものを受け取る相手がいないので、`cobaltite run`、`compile`、`java` はそれを拒否します。** `cobaltite check` は、`--for` を付けても、どのプログラムから実行が始まるかを知らないので拒否しません。
+
+- **直し方：** 呼び出す側のプログラムを最初にして、一緒に渡します。`cobaltite java -o out S.cbl` ではなく `cobaltite java -o out MAIN.cbl S.cbl` とします。
+- **影響を受ける人：** 呼び出されるプログラムを 1 つずつ Java に変換している人です。1 回の実行のすべてのプログラムのクラスは一緒に作るので、変換したプログラムにはもともと呼び出す側が必要です。
 
 <a id="the-version"></a>
 ## 版

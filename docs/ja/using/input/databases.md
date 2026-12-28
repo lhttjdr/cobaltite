@@ -48,7 +48,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
   - Oracle 23 の `BOOLEAN` は `PIC 9` には 1 か 0、`PIC X` には `TRUE` か `FALSE` になります（23、5.4）。
   - テスト：apps/cobaltite-cli/tests/oracle/datetime.cbl。
 - 各接続はそれぞれのセッションで、トランザクションと NLS の設定を別に持ちます：既定の接続と、各実行時コンテキストでの `AT` の名前ごとの接続です（G 3-3 から 3-6、12-7）。
-  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...`、`AT :host` は、その名前の接続に接続し、それを使います（3-3 から 3-5、E-12、19c の E.9 CONNECT、GUID-8E024106）。`AT` のホスト変数は名前を与えるもので、バインド変数ではありません。`CONNECT ... AT` だけでは既定の接続はできません（T0558）。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...`、`AT :host` は、その名前の接続に接続し、それを使います（3-3 から 3-5、E-12、19c の E.9 CONNECT、GUID-8E024106）。`AT` のホスト変数は名前を与えるもので、バインド変数ではありません。`CONNECT ... AT` だけでは既定の接続はできません。
   - `AT a CONNECT ... AT b ...` のように CONNECT の前と中の両方に AT があるものは、プログラムの実行前に拒否します。AT はどちらか一方です（19c の E.9 CONNECT、GUID-8E024106、3-4）。
   - `OPEN`、`FETCH`、`CLOSE` は、そのカーソルの `DECLARE` の接続で実行します（3-5）。
   - `COMMIT`、`ROLLBACK`、`RELEASE` は自分の接続のトランザクションを終えます。`RELEASE` はその接続だけを終えます。
@@ -88,7 +88,7 @@ Oracle のクライアントが必要とすることのある ORACLE_HOME は、
 - `EXEC SQL VAR` のホスト変数への `FETCH`：得た値は、答えのときと同じく外部データ型を通ります（G 4-34 から 4-38）。カーソルの問合せのホスト変数も同じです。
 - 文が送る `VAR` のホスト変数はそのテキストか数値です。
   - `NUMBER` と `VARNUM` は、そのバイトが表す数を送ります（4-7、4-8、4-38 の Table 4-13）。
-  - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトを RAW として送り、Oracle は変換なしに受け取ります（Pro\*COBOL Programmer's Guide 10.2、4-31 ページの表 4-9。23、4.1.2.15、4.1.2.22）。その `DUMP` は型 23 になります（varmf.cbl）。T0501 より前はバイトの 16 進文字を送っていました。データベースは RAW が要るところでは変換しましたが、`DUMP` は型 1 でした。SELECT INTO や FETCH がそれらに入れる RAW または LONG RAW の列は、バイトとして受け取ります（[sql.md](sql.md#procobol-の-exec-sql-var-と-arraylen)）。
+  - `RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` は、そのバイトを RAW として送り、Oracle は変換なしに受け取ります（Pro\*COBOL Programmer's Guide 10.2、4-31 ページの表 4-9。23、4.1.2.15、4.1.2.22）。その `DUMP` は型 23 になります（varmf.cbl）。SELECT INTO や FETCH がそれらに入れる RAW または LONG RAW の列は、バイトとして受け取ります（[sql.md](sql.md#procobol-の-exec-sql-var-と-arraylen)）。
   - `ROWID` は、文がそこに入れた ROWID のテキストを、埋めた空白なしで送ります。マニュアルはそのバイトについて何も述べず（「you can assume nothing about its contents」、4-7）、データベースは ROWID をテキストで返します（4-14 の Table 4-7、注 6）。Oracle Free は `WHERE ROWID =` でそれを受け付けました。
   - 記述の応答は、`RAW`、`LONG RAW`、`VARRAW`、`LONG VARRAW` をバイトとして比べます。UTF-8 のテキストになるバイトは `with` のそのテキストと一致し、どのバイトも `{ hex = "..." }` と一致します（X'0102ABFF' や、Shift_JIS で読んだソースの 日 のバイト `{ hex = "93FA" }` など）。U+FFFD としては読みません（ほかのバイトも同じになるため）。比べない文はそのまま進みます（varsend.cbl）。`ROWID` はその ASCII のテキストで、ほかのバイトはバイトを示して拒否されます（テスト `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`。Java 変換もこれを実行します）。
   - `DATE` はその 7 バイト（4-4）からデータベースの DATE として送ります。`BOOLEAN` は BOOLEAN として送り、"TRUE"、"true" と 0 以外の整数は TRUE、"FALSE"、"false" と 0 は FALSE です（Programmer's Guide 23、4.1.2.24）。PL/SQL ブロックも同じ型で返します。Oracle Free は `INSERT` と `WHERE` でそれらを受け付け、1 を足した DATE と BOOLEAN の `NOT` を返しました。そのあと BOOLEAN の `PIC X(5)` は `FALSE` です。
@@ -177,7 +177,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - 末尾の後に書くと、CLOB は空白で、BLOB はゼロのバイトで隙間を埋めます。回答と同じです（13-10、13-12）。
 - マニュアルがエラーとだけ述べてコードを挙げないもの：長さを超える TRIM は ORA-22926、2 回目の OPEN は ORA-22293、開いていない LOB の CLOSE は ORA-22289、末尾の後の READ は ORA-01403。データベースがあるときはこれが SQLCODE になり、回答のときは拒否します。DBMS_LOB を通すと、オフセット 0 は ORA-21560 です。Cobaltite は回答のときと同じくオフセット 0 を拒否します。テスト：tests/oracle/loberr。toml がないので、データベースがなければ拒否されます。
 - 量 0 の LOAD FROM FILE と COPY は ORA-21560（BFILE が開いているかどうか、そのファイルがあるかどうかにかかわらず、また LOB が READ ONLY で開いていても行がロックされていなくても）、BFILE を一度も開いていないセッションの FILE CLOSE ALL は ORA-22289 を返しました。DBMS_LOB の記載どおりで、応答も同じものを返します（[LOB](sql.md#procobol-の-lob)）。テスト：`lob_points_measured_usq006_usq007_usq008`。
-- `FOR UPDATE` なしの `SELECT` で得たロケータに書けたのは、同じトランザクションの前の `SELECT ... FOR UPDATE` がその行をロックしていたからです：データベースは LOB に書くときに行のロックを見ます。どの文がロックしたかは問わず、どの文もロックしていなければ ORA-22920 になります（13-5；測定、T0508）。回答はロケータを得た文しか知らないので、この書き込みを拒否します。テスト：tests/oracle/loberr、`lob_points_measured_usq060_usq061`。
+- `FOR UPDATE` なしの `SELECT` で得たロケータに書けたのは、同じトランザクションの前の `SELECT ... FOR UPDATE` がその行をロックしていたからです：データベースは LOB に書くときに行のロックを見ます。どの文がロックしたかは問わず、どの文もロックしていなければ ORA-22920 になります（13-5；測定）。回答はロケータを得た文しか知らないので、この書き込みを拒否します。テスト：tests/oracle/loberr、`lob_points_measured_usq060_usq061`。
 - 表の CLOB のチャンクサイズは 8060 でした。テスト：tests/oracle/loberr。
 - 一時 LOB は `INSERT ... VALUES` にバインドでき、その値が挿入されます。テスト：tests/oracle/loberr。
 - `ALLOCATE` が与える空の NCLOB は `CAST(EMPTY_CLOB() AS NCLOB)` です。`TO_NCLOB(EMPTY_CLOB())` は一時 LOB で、`ISTEMPORARY` は一時 LOB として返します。テスト：tests/oracle/lob。
@@ -193,7 +193,7 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 - 拒否するもの：ORACON と、12 章の ORATHRD2、THREAD-1、THREAD-2。Micro Focus のスレッドの `START` が必要で、それを拒否するためです。使っている実行時コンテキストはできています（ユニット 9。[ハンドルと実行時コンテキスト](sql.md#procobol-のハンドルと実行時コンテキスト)）。
 - 実行しないもの：サンプル・プログラム 5 は Oracle Forms のユーザー・エグジットです（8.0.5 のガイドの 13-9、8.1.5 の 12-9。それ以降のガイドにサンプル・プログラム 5 はありません）。サンプル・プログラム 13 については、ガイドは "See SAMPLE13.PCO in the demo directory" としか書いておらず（12.2 の 2.4.1.2 "Nested Program Example"、2-20）、本文がありません。
 
-インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。`COBALTITE_ORACLE_KEEP=1` を設定すると、コンテナは次の実行のために残ります。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。マージテストも `tools/oracle-test.sh` を実行します。
+インタプリタとコンパイルしたプログラムには cargo のフィーチャー `oracle` が必要で、実行時には Oracle Instant Client が必要です。`tools/oracle-test.sh` はコンテナで Oracle Database Free を起動し、`apps/cobaltite-cli/tests/oracle` のプログラムをそれで実行します（インタプリタとコンパイル後の両方）。データベースの代わりに各プログラムの答えでも実行し、どれも同じ結果になります。答えのないプログラムはデータベースだけが決めるもので、データベースがなければ拒否します。コンテナはその実行だけのもので、空いているポートを使います。`COBALTITE_ORACLE_KEEP=1` を設定すると、次の実行のために残るコンテナ `cobaltite-oracle` を使います。PL/SQL インタープリターのケースも Oracle で実行します。`tools/oracle-db.sh` だけを実行すると、データベースを起動して残します（コンテナ `cobaltite-oracle`）。ケースを測ったときと同じ Oracle Database Free 23.26.4 を、固定したイメージで使います。マージテストも `tools/oracle-test.sh` を実行します。
 
 JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sjis.rs` のためのものです。`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` は、そのマシンで最初に実行したときに oracle/docker-images からイメージを作り（30 〜 40 分ほど。gvenzl のイメージは AL32UTF8 だけ）、コンテナ `cobaltite-oracle-ja16sjis` をポート 1522 で残します。接続文字列は `COBALTITE_ORACLE_JA16SJIS` にあります。`COBALTITE_ORACLE_JA16SJIS=start` を設定すると `tools/oracle-test.sh` もこれを起動します。このデータベースがなければ、これらのテストはスキップします。
 
@@ -221,14 +221,14 @@ JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sji
 | `task`（既定） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 |
 | `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 |
 
-各インスタンスの PROCESSES は 400 以上です（`COBALTITE_ORACLE_PROCESSES`）。同時に動くテストの CONNECT が拒否されないためです。イメージでは 200 で、その約 90 はバックグラウンド プロセスです。すべて使われると、リスナーは CONNECT を TNS-12516 で拒否し、プログラムは接続なしで続き、次の文が ORA-01012 で失敗します。負荷の高いマシンでのマージのテストで起きました（T0582。実測と根拠は[証拠](../../evidence/README.md#oracle-のテスト用データベース負荷の下で拒否される-connect-とその後の-ora-01012t05822026-12-25)）。
+各インスタンスの PROCESSES は 400 以上です（`COBALTITE_ORACLE_PROCESSES`）。同時に動くテストの CONNECT が拒否されないためです。イメージでは 200 で、その約 90 はバックグラウンド プロセスです。すべて使われると、リスナーは CONNECT を TNS-12516 で拒否し、プログラムは接続なしで続き、次の文が ORA-01012 で失敗します。負荷の高いマシンでのマージのテストで起きました（実測と根拠は[証拠](../../evidence/README.md#oracle-のテスト用データベース負荷の下で拒否される-connect-とその後の-ora-01012t05822026-12-25)）。
 
 - `tools/oracle-db.sh` は PROCESSES を spfile に書き、インスタンスを起動し直します。コンテナごとに 1 回で、コンテナはその値を保ちます。テストの実行がそこにデータベースを持っている間や、テストのユーザーが接続している間は、これを拒否します。
 - `tools/oracle-test.sh` は最後に、実行の間にリスナーが記録した TNS の拒否と、各インスタンスが起動してから最も多かったプロセス数とセッション数を示します。この数には、同じコンテナでの別の実行も入ります。このマシンで動くそのスロットのコンテナだけが対象で、この報告が実行を止めたり終了コードを変えたりすることはありません。
 
-データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 16 スレッドでそれを行い、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
+データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 6 スレッドでそれを行い（`COBALTITE_TEST_JOBS`）、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
 
-EC2 ビルド マシンでの実測、2026-12-21：
+EC2 ビルド マシンでの実測：
 
 - 変更前、プログラムを 1 つずつ実行して 330 秒：`in_java_with_the_database` 162 秒、`with_the_database_and_with_the_answers` 131 秒、`refused_with_the_database` 21 秒、`samples_of_the_guide` 9 秒、`host_length_with_the_database` 2.5 秒、`cobaltite-description` のケース 2 秒。
 - 変更後、すべて同時に実行：`apps/cobaltite-cli/tests/oracle` 24–30 秒、`cobaltite-description` のケース 1 秒。

@@ -4,6 +4,23 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a check moved from the statement to the description is tried unused in each section (WORKING-STORAGE, LINKAGE, FILE, contained program) with the old binary
+- a refused row whose program is the example of its page is a defect: compare it with the page's result; the cited page has the directive as its title, and the title of the case the value of its $SET
+- words of an EXEC statement are taken from its text without comment lines (text_of), never from all_text
+- a search for where control can go lists every jump: GO TO, ALTER, EXIT SECTION, EXEC, declaratives, falling through
+- a correction which refuses more is tried on what worked before: programs which never reach the statement, and programs which use the class library for something else
+- an address or storage which a statement outside the analysis sets (CICS, INVOKE, another file) is told at the reader too, not only at the caller
+- a case row does not show storage whose contents the page calls unpredictable
+- RETURN-CODE is changed also by a plain CALL, not only where the program names it
+- A change of speed or structure: search the docs and pictures for the old number and the old statement.
+- A guide page which gets another example: every test that reads its blocks (run, compiled, Java) is changed.
+- A changed rule that makes one program come back can make another stop coming back: list both directions in the guide.
+- A shortcut which leaves code out (never called, never used): who else can call it, such as the class library, an entry point, an item?
+- What refuses the first program: also cobaltite test, in all three ways.
+- A rule on items: also the special registers, in each size a directive gives them.
+- A remedy in a message: write it in the most literal way for each refused form, and run it.
+- A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?
+- A help text or list of commands: check each name of it against the program, both ways.
 - A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?
 - What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
 - Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
@@ -30,9 +47,19 @@ Every line comes from a review return. Go through the common part and the part o
 - A page that says "undefined", or says nothing, cannot support an `ok` row: a registered point, `measured:` or `defect`. A Micro Focus page ID is given with its edition: the same ID is another page in another release.
 - One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
+- an analysis shared by run, check, graph and lint has a test at each output it changes, not only at the one the task is about
+- a rule on a range of procedures is tried with a THRU whose last name is a section with paragraphs, and with the section alone
 
 ## Files and locks
 
+- an EXTERNAL file is shared by programs of two dialects: both orders
+- Text or records which wait in a buffer at an abnormal end: row and message.
+- A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
+- A setting which belongs to a statement: an EXTERNAL file opened in one program and closed in another, in both orders.
+- A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty).
+- Every option that names a file (--index, --coverage=), not only -o: is a file of the user there written over, and is it written before a later refusal?
+- A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.
+- A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
 - A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
 - "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
 - A conversion rule (INTO, FROM): fixed and VARYING records, the directive that turns it off, RETURN and RELEASE, each from its own page.
@@ -49,6 +76,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
+- A measurement that depends on an option names the option's default.
+- A release limit is tested with the numbers release_of gives, on both sides.
 - A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
 - Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
 - Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.
@@ -63,6 +93,12 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A page that speaks against the chosen result stays cited, with the reason why it does not decide.
+- Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.
+- A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.
+- A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.
+- Evidence that names one format (X(n)): what follows for the others (9(n), NOTRUNC) is a conclusion and a registered point.
+- A rule from a sentence that only later editions have: a row at the last release without it.
 - A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up
 - A syntax marked for one dialect only (%only) is also tried in strict mode of every other dialect that takes it; cobc measured, not assumed
 - A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
@@ -75,6 +111,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A comparison that leaves cases out: each reason needs a list, and a crash, a time-out or a refusal is never one of them.
+- A script that judges results: feed it a missing result, an empty one, and one with 0 tests; each must be red.
+- A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see.
 - A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
 - A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
 - A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
@@ -84,3 +123,4 @@ Every line comes from a review return. Go through the common part and the part o
 - A list given by the user (suites, parts): empty, only blanks, other separators. A run that selects nothing fails.
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.
+- a comparison that counts characters: every place that trims (end of a comment, end of an EXEC line) with U+3000 and a form feed

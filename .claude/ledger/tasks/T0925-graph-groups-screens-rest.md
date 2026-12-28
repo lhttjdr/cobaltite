@@ -25,3 +25,5 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 ## Log
 
 ## Result
+
+- From review 2 of T0878: SORT sets FILE STATUS only at its own node; a status item which the input procedure also sets for another file hides the one of GIVING. No row yet.

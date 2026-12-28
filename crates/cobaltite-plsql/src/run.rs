@@ -421,6 +421,8 @@ struct Frame {
     /// The PROCEDURE or FUNCTION whose body it is, while it is compiled.
     subprogram: Option<String>,
     variables: Vec<Variable>,
+    /// Which of them are constants whose value the compiler of Oracle computes, see `Machine::is_folded`.
+    folded: Vec<usize>,
     exceptions: Vec<UserException>,
     /// The types of its TYPE definitions.
     types: Vec<(String, Type)>,
@@ -8997,8 +8999,7 @@ impl Machine<'_> {
                     Value::Number(convert::parse_number(&t, &Nls::default()).map_err(|l| lost(l, e.at))?.negated())
                 }
                 Value::Number(n) => Value::Number(n.negated()),
-                Value::Float(f) => Value::Float(-f),
-                Value::Double(d) => Value::Double(-d),
+                v @ (Value::Float(_) | Value::Double(_)) => binary::negated(v),
 
                 // -(-2147483648) is ORA-01426 (measured); SIMPLE_INTEGER wraps around.
                 Value::Integer(i, wrap) => {
@@ -11112,6 +11113,10 @@ impl Machine<'_> {
                 None => Err(()),
             };
             let v = match v {
+                // A zero which the compiler computed has no sign (measured: 1 / x of a variable x := -5d * 0d is Inf).
+                Ok(e) if matches!(data_type, Type::BinaryDouble { .. } | Type::BinaryFloat { .. }) && self.is_folded(e) => {
+                    self.value(e).and_then(|v| fitted(binary::unsigned(v), &data_type, not_null, name.at))
+                }
                 Ok(e) => self.value_into(e, &data_type).and_then(|v| fitted(v, &data_type, not_null, name.at)),
                 // The initial values of the fields of a record (LR 23, ch. 6, "Initial Values of
                 // Record Variables"), raised at the line of the declaration (measured: a field
@@ -11132,7 +11137,12 @@ impl Machine<'_> {
                 })?,
                 None => Value::Null,
             };
-            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null, at: name.at });
+            let folded = *constant && value.as_ref().is_some_and(|e| self.is_folded(e));
+            let frame = self.frames.last_mut().unwrap();
+            if folded {
+                frame.folded.push(frame.variables.len());
+            }
+            frame.variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null, at: name.at });
         }
         Ok(())
     }

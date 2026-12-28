@@ -1,9 +1,17 @@
-//! Lists the tables of reserved words of `words/mf` for `src/dialects.rs`, so that none has to be named in the code.
+//! What the crate embeds, made ready:
+//!
+//! - the tables of reserved words of `words/mf` listed for `src/dialects.rs`, so that none has to be named in the code;
+//! - the rule definitions of the grammar files of `kg` (`cobaltite_kg::stored`), so that no program has to parse them.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
 fn main() {
+    word_tables();
+    grammars();
+}
+
+fn word_tables() {
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=words/mf");
     let folder = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("words/mf");
@@ -17,4 +25,24 @@ fn main() {
     }
     out += "];\n";
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("word_tables.rs"), out).unwrap();
+}
+
+/// `Cobol.kg.stored` for `Cobol.kg`, and so on. Cargo runs this again when a file of `kg` changes, and
+/// when the loader does: that is a part of this program.
+fn grammars() {
+    println!("cargo:rerun-if-changed=kg");
+    let folder = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("kg");
+    let out = PathBuf::from(env::var("OUT_DIR").unwrap());
+    std::thread::scope(|scope| {
+        for file in ["SQL.kg", "CICS.kg", "Directives.kg", "CobolPreprocessing.kg", "Cobol.kg"] {
+            let (path, out) = (folder.join(file), out.join(format!("{file}.stored")));
+            let store = move || {
+                let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+                let stored = cobaltite_kg::stored::of_text(&path.display().to_string(), &text).unwrap_or_else(|e| panic!("{e}"));
+                fs::write(&out, stored).unwrap_or_else(|e| panic!("{}: {e}", out.display()));
+            };
+            // The parser is recursive, and the main thread of Windows has a stack of 1 MB.
+            std::thread::Builder::new().stack_size(64 << 20).spawn_scoped(scope, store).unwrap();
+        }
+    });
 }

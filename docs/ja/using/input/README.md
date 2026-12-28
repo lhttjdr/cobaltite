@@ -88,9 +88,9 @@ Cobaltite 自身の環境にある ORACLE_HOME は Pro\*COBOL に影響します
 - Micro Focus：FLAGEUC のメッセージ 1092。Shift_JIS の半角カタカナは EUC で 2 バイトに拡張され、ソース コードがずれます（Visual COBOL 8.0、HRCDRHCDIRCH）。可変形式の 1 行は「250 single-byte or 125 double-byte characters」です（HRLHLHINTR01U999）。
 - IBM：桁（column）は「a byte position within a print line or within a reference format line」です（Enterprise COBOL 6.4 Language Reference、SC27-8713-03、用語集、809 ページ）。
 - GnuCOBOL：cobc 3.2 はバイトで数えます。`-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict`、`rm-strict` で実測し、可変形式（`-fformat=variable`）でも同じです。
-- Pro\*COBOL：バイト。ユーザーが 2026-12-22 に決めました（[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
+- Pro\*COBOL：バイト。ユーザーが決めました（[COMP5 と FORMAT](procobol-options.md#comp5-と-format) を参照）。
 - `COPY` の登録集と `EXEC SQL INCLUDE` のメンバーも、プログラムと同じように数えます。可変形式も同じで、1 桁目から 6 桁目と 7 桁目は固定形式と同じく一連番号と標識です。
-- UTF-8（2026-12-22 から）：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+- UTF-8：MF、IBM、GC はそのバイトでも数えます。文字数でも Koopa の幅でもありません（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
   - Micro Focus は間接的な根拠です（◐）。UTF-8 のソースで固定形式の桁の単位を述べるページはありません。Unicode のソース行の唯一の尺度は、自由形式での「256 bytes of source when represented in UTF8 encoding」です（Visual COBOL 12.0、`qEqyn_rdUHZxTI1S~ofKyA`。3.0 からの `HRLHLHINTR01U008`）。用語集は桁を USAGE DISPLAY の 1 文字を格納する記憶域としています（`UlZubuEfG3a7MzmmzMWEYg`）。
   - IBM：COBOL for Linux on x86 1.2 はロケールのコード ページでコンパイルし、UTF-8 も含みます（SC28-3118-01、201、205 ページ）。桁は「a byte position」です（SC28-3117-01、648 ページ）。Enterprise COBOL for z/OS は EBCDIC のソースしか読みません（SC27-8714-03、353 ページ）。
   - GnuCOBOL：cobc 3.2 は `-std=default`、`mf`、`ibm` で、固定形式でも可変形式でも UTF-8 のバイトで数えます（実測）。
@@ -158,7 +158,7 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 - Micro Focus では二つのコードは二つの文字です。DBCS 文字はバイトで比較され（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007）、RUNTIME-ENCODING がソースのエンコーディングと同じときリテラルは変換されません（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。したがって X'8790' の `MOVE '≒'` は X'81E0' のリテラルと等しくなりません。
 - 読み込み時に、そのような文字のコードを位置ごとに記録します（ソースとすべての copybook）。リテラルは自分のトークンのコードを取り、継続されたリテラル、COPY、COPY REPLACING をまたいでも同じです。一つのリテラルが両方のコードを持つこともできます。
-- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です（T0273）。
+- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です。
 - `analyze` のグラフは二つのコードを区別します。`Statement` のテキストに、エンコードして得られないコードがあるとき、ソースのとおりのテキストの 16 進を `bytes` に持ちます（[graph-export.md](../../ai/graph-export/README.md#二つのコードを持つ文字)）。
 - 拒否：ファイルから読んでいないテキスト（言語サーバーがエディターから受け取るテキストなど）。リテラルのノードの中でその文字が複数の場所に異なるコードで現れ、リテラルのものがどれか分からない場合（名前に X'ED40' の 纊、リテラルに X'FA5C' の 纊 を持つ 78 定数など）。そのような文字を含む国別リテラル（`N"…"`）。実行時の値は、どのページも表を示さない変換で決まるからです（HRLHLHCLANU014F003）。
 - テスト：`crates/cobaltite-interp/tests/two_code_literals.rs`。コンパイル：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`（バイトは `two-codes-mf.bytes`）。Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
@@ -271,7 +271,7 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus：ソースの外から `PREPROCESS(BASIS)` を与えると、解析するファイルは編集制御ファイルになり、コンパイルされるのは 1 行目が指す編集元プログラムをそれが編集した結果です（T0484）。** その `INSERT` 文と `DELETE` 文は、第 1 〜 6 桁の一連番号でそのプログラムを編集します。結果はどのソースとも同じく `COPY`、`REPLACE`、指令を通り、各行はメッセージのために自分のファイルと行を保ちます。
+**Micro Focus：ソースの外から `PREPROCESS(BASIS)` を与えると、解析するファイルは編集制御ファイルになり、コンパイルされるのは 1 行目が指す編集元プログラムをそれが編集した結果です。** その `INSERT` 文と `DELETE` 文は、第 1 〜 6 桁の一連番号でそのプログラムを編集します。結果はどのソースとも同じく `COPY`、`REPLACE`、指令を通り、各行はメッセージのために自分のファイルと行を保ちます。
 
 - 根拠のページ：The BASIS Mechanism、The BASIS Statement、The DELETE Statement、The INSERT Statement（Enterprise Developer 2.1 〜 11.0 の HRLHLHCOMP0C 〜 0F、Visual COBOL 12.0 の VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA、Eyib1hIrzBjB2zK04Q40MQ）、Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` は 1 行目です。各文は第 1 〜 66 桁から始まり、前に第 1 〜 6 桁の一連番号と空白を置けます。見出し領域は読みません。
@@ -321,7 +321,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
 
 <a id="digits-of-numbers"></a>
-数値は書かれた桁を 38 桁まですべて保ち、それを超えると拒否します（T0653）。
+数値は書かれた桁を 38 桁まですべて保ち、それを超えると拒否します。
 
 - 小数点または指数のある数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾のゼロは意味を持たず、`12.50` は 12.5 です。
 - 小数点のない整数は TOML の 64 ビット整数です。それより大きい整数は行番号を示して拒否します。末尾に `.0` を付けて書いてください。
@@ -1001,6 +1001,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the two do not describe its records in the same way` | 2 つの順ファイルです。`ORGANIZATION`、`RECORDING MODE`、レコードの長さを同じにしてください |
+| `they are gone, as something else removed the file` | プログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除されました。データファイルにまだ入っていない変更はその中にあります。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください。変更が足りない場合はデータファイルを復元します |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
 
 ## ディスクがいっぱいのとき（Micro Focus）
@@ -1104,6 +1105,45 @@ environment = { COBFSTATCONV = false }
 ## 同じ実行の別のファイルが削除したレコード
 
 これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
+
+<a id="a-point-accepted-for-some-files-only"></a>
+## 一部のファイルだけで受け入れる点
+
+`[[override]]` は、自分のファイルにある文についてだけ点を受け入れます。`batch/` のプログラムが `lib/` のプログラムを呼び出すとき、`lib/` の文が出会う点には `lib/` のレベルが必要です。どのプログラムが実行を始めたか、ファイルを開いたかは関係ありません。
+
+対象は、`cobaltite.toml` でソースファイルごとにレベルが違う、複数のプログラムの実行です。
+
+- 最初のプログラムのファイルだけで点を受け入れる場合：もう一方のファイルの文で、終了コード 3 で実行が止まります。
+- その文のファイルだけで点を受け入れる場合：警告を出して実行を続けます。
+- 対象の点は、呼び出しの点（`UCA001`、`UCA002`、`UCA018`、`UCA040`）、2 進項目の PICTURE を超える桁を文字へ `MOVE` するか文字と比較する点（`UAR013`）、OpenTP1 の `CBLDCTAM` の `CALL` でのハッシュ形式のテーブルの順序（`UTP018`）、複数のプログラムが `EXTERNAL` ファイルを共用するときのファイルの点です。`[unspecified]` や `--unspecified` のレベルはすべてのファイルに効くので、変更は要りません。
+
+この例では、`batch/MAIN.cbl` が `EXTERNAL` ファイル `CUSTOMERS` を開き、次の文を持つ `lib/EDGES.cbl` を呼び出します。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   DISPLAY 'NONE BEFORE'
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`batch/` のレベルだけでは実行が止まり、メッセージは `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で、その後の括弧に点 `UFI038` があります。
+
+```toml
+[[override]]
+files = "batch/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+続けるには、メッセージが示すファイルのレベルを加えます。
+
+```toml
+[[override]]
+files = "lib/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+このとき `READ NEXT` は最初のレコードを読み、警告を出します。すべてのファイルに対しては `--unspecified UFI038=unguaranteed` を使います。規則は[設定](../../unspecified-behaviour.md#設定)にあります。
 
 ## 呼び出し
 

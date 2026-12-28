@@ -194,3 +194,15 @@ values = ["kept"]
 [UCA040.unguaranteed]
 value = "kept"
 why = "the item keeps its value, as if the CALL had no RETURNING"
+
+[UCA041]
+name = "unspecified.calls.status-of-run-not-comp-5-mf"
+class = "undefined"
+scope = "MF"
+what = "the status of the run from an item after GIVING or RETURNING of STOP RUN, or of GOBACK in the program which runs first, which has the size of the status but is not COMP-5, or not an integer"
+searched = "docs/evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5: the item must be of the type and usage that is expected by the operating system, typically PIC S9(9) COMP-5 (HRLHLHPDFC06); no page tells what the system gets of another one"
+values = ["moved"]
+
+[UCA041.unguaranteed]
+value = "moved"
+why = "the status is what a MOVE of the item to a COMP-5 item gives, as the page words it for an item of the right usage"

@@ -705,6 +705,146 @@ fn constant_expressions() {
     refused(data, "DISPLAY L5.", "not supported: L5, a level 78 constant with LENGTH OF an item with OCCURS");
 }
 
+/// Constants K1, K2, ... with these values, shown one after the other, in fixed format, at the version `syntax`.
+#[track_caller]
+fn constants_at(syntax: &str, options: &str, values: &[&str]) -> String {
+    let data: Vec<String> = values.iter().enumerate().map(|(i, v)| format!("78 K{} VALUE {v}.", i + 1)).collect();
+    let show: Vec<String> = (1..=values.len()).map(|i| format!("DISPLAY K{i} ' ' NO ADVANCING.")).collect();
+    let programs = lowered_at(&fixed(options, &data.join("\n"), &show.join("\n")), syntax).unwrap_or_else(|e| panic!("{syntax} {options} {values:?}: {e:?}"));
+    shown(Ok(programs)).trim_end().to_string()
+}
+
+/// NOLEVEL78-PREC is the default: "strictly from left to right", what is in parentheses first (chq1747658133654 of Visual
+/// COBOL 11.0; HRLHLHPDF40R), at every version, also where the directive is not there yet.
+#[test]
+fn level_78_from_left_to_right_at_every_version_chq1747658133654() {
+    let values = ["1 + 2 * 3", "10 - 2 * 3 + 1", "10 - (2 + 1 * 3)", "20 / 2 * 5", "7 / 2 * 2", "6 AND 3 + 1", "1 + 6 AND NOT 3"];
+    for syntax in ["MF:COBOL-3.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-10.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
+        assert_eq!(constants_at(syntax, "", &values), "9 25 1 50 6 3 4", "{syntax}");
+    }
+    for syntax in ["MF:VC-11.0", "MF:VC-12.0", "MF"] {
+        assert_eq!(constants_at(syntax, "NOLEVEL78-PREC", &values), "9 25 1 50 6 3 4", "{syntax}");
+        assert_eq!(constants_at(syntax, "LEVEL78-PREC NOLEVEL78-PREC", &values), "9 25 1 50 6 3 4", "{syntax}");
+    }
+}
+
+/// LEVEL78-PREC: "normal arithmetic rules (BODMAS)" (chq1747658133654, x8Z6XLzodKj7q_Fs5M9XZQ of Visual COBOL 11.0), in the
+/// order of arithmetic expressions, those alike from left to right (3vJulV6IiNNG6rwOOvyK~w); the numbers stay integers.
+/// Hyphens in the name do not count (HRCDRHCDIR0X).
+#[test]
+fn level_78_in_normal_order_chq1747658133654() {
+    for syntax in ["MF:VC-11.0", "MF:VC-12.0", "MF"] {
+        for name in ["LEVEL78-PREC", "LEVEL78PREC", "level78-prec"] {
+            let shown = constants_at(syntax, name, &["1 + 2 * 3", "10 - 2 * 3 + 1", "10 - (2 + 1 * 3)", "(1 + 2) * 3", "20 / 2 * 5", "10 - 3 - 2", "7 / 2 * 2", "10 -2 * 3"]);
+            assert_eq!(shown, "7 5 5 9 50 5 6 4", "{syntax} {name}");
+        }
+    }
+}
+
+/// `**`, B-AND, B-XOR and B-OR are operators of the VALUE of a level 78 from Visual COBOL 11.0 on (x8Z6XLzodKj7q_Fs5M9XZQ);
+/// with LEVEL78-PREC in the order of 3vJulV6IiNNG6rwOOvyK~w, `**` from left to right. Before 11.0 they are refused where the
+/// constant is used, and 0 ** 0 is at all versions.
+#[test]
+fn level_78_powers_and_bits_x8z6xlzodkj7q_fs5m9xzq() {
+    let values = ["2 + 3 ** 2", "2 ** 3 ** 2", "6 B-AND 3 + 1", "1 B-OR 6 B-AND 3", "4 B-OR 6 B-XOR 2", "12 B-XOR 6 B-AND 5"];
+    assert_eq!(constants_at("MF:VC-11.0", "", &values), "25 64 3 3 4 0");
+    assert_eq!(constants_at("MF:VC-11.0", "LEVEL78-PREC", &values), "11 64 4 3 4 8");
+    for value in ["2 ** 3", "6 B-AND 3", "6 B-OR 3", "6 B-XOR 3"] {
+        let errors = lowered_at(&fixed("", &format!("78 K VALUE {value}."), "DISPLAY K."), "MF:VC-10.0").map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("not supported: K")), "{value}: {errors:?}");
+    }
+    for options in ["", "LEVEL78-PREC"] {
+        for value in ["0 ** 0", "2 ** (1 - 3)", "2 ** 64", "6 B-NOT 3"] {
+            let errors = lowered_at(&fixed(options, &format!("78 K VALUE {value}."), "DISPLAY K."), "MF:VC-11.0").map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("not supported: K")), "{options} {value}: {errors:?}");
+        }
+    }
+}
+
+/// A constant which uses another has its value first; LENGTH OF, SIZE OF, START OF and NEXT are operands; the value is the
+/// same in PICTURE, OCCURS, VALUE, a reference modification and a statement (x8Z6XLzodKj7q_Fs5M9XZQ, chq1747658133654).
+#[test]
+fn level_78_in_normal_order_where_it_is_used_chq1747658133654() {
+    let data = "01 A PIC X(3).\n78 K VALUE 1 + 2 * 3.\n78 K2 VALUE 1 + K * 2.\n78 L VALUE LENGTH OF A + 2 * 3.\n78 S VALUE 1 + SIZE OF A * 2.\n\
+                01 P PIC X(K).\n01 T.\n    05 E PIC X OCCURS K.\n01 V PIC 99 VALUE K.\n01 R PIC X(9) VALUE 'abcdefghi'.\n\
+                01 X EXTERNAL.\n    05 X1 PIC X(2).\n    78 N VALUE 1 + NEXT * 3.\n    05 X2 PIC X.\n78 O VALUE 1 + START OF X2 * 3.";
+    let show = "DISPLAY K ' ' K2 ' ' L ' ' S ' ' N ' ' O\nDISPLAY LENGTH OF P ' ' LENGTH OF T ' ' V ' ' R(K:1)";
+    let at = |options: &str| shown(lowered_at(&fixed(options, data, show), "MF:VC-11.0"));
+    let in_order = at("LEVEL78-PREC");
+    let mut lines = in_order.lines();
+    assert_eq!(lines.next(), Some("7 15 9 7 7 7"));
+    assert_eq!(lines.next().map(|l| l.split_whitespace().map(|w| w.trim_start_matches('0')).collect::<Vec<_>>()), Some(vec!["7", "7", "7", "g"]));
+    assert_eq!(at("").lines().next(), Some("9 20 15 8 9 9"));
+}
+
+/// "$SET: Any" (chq1747658133654): each level 78 after a $SET has its setting (HHBUCHCOMP08), also those of the programs
+/// after it.
+#[test]
+fn level_78_prec_between_the_constants_chq1747658133654() {
+    let in_column_7 = |s: String| s.replace("       $SET", "      $SET");
+    let data = "78 A VALUE 1 + 2 * 3.\n$SET LEVEL78-PREC\n78 B VALUE 1 + 2 * 3.\n$SET NOLEVEL78-PREC\n78 C VALUE 1 + 2 * 3.\n$SET LEVEL78-PREC\n78 D VALUE 1 + A * 3.";
+    let first = in_column_7(fixed("", data, "DISPLAY A ' ' B ' ' C ' ' D.\nCALL 'S'."));
+    assert_eq!(shown(lowered_at(&(first.clone() + "       END PROGRAM T.\n" + &fixed("", "78 E VALUE 1 + 2 * 3.", "DISPLAY E.").replace("PROGRAM-ID. T", "PROGRAM-ID. S")), "MF:VC-11.0")), "9 7 9 28\n7\n");
+}
+
+/// The point UDT059: with LEVEL78-PREC, AND, OR, EXCLUSIVE OR or NOT beside another operator is refused at every level where the
+/// constant is used, as no page ranks them (chq1747658133654, 3vJulV6IiNNG6rwOOvyK~w); so is a constant which names it, and one with
+/// an operator after the operand of NOT, which can be that of all what follows. Alone or in parentheses they are taken, and without the directive they go from left to right.
+#[test]
+fn level_78_logical_operators_in_normal_order_are_the_point_udt059_chq1747658133654() {
+    let taken = ["6 AND 3 AND 2", "6 AND NOT 3", "4 OR 2 OR 1", "6 EXCLUSIVE OR 3 EXCLUSIVE OR 1", "(6 AND 3) + 1", "6 AND (3 + 1)", "20 + NOT 3", "(6 AND NOT 3) AND 5"];
+    for options in ["", "LEVEL78-PREC"] {
+        assert_eq!(constants_at("MF:VC-11.0", options, &taken), "2 4 7 4 3 4 16 4", "{options}");
+    }
+    let after_not = ["20 + NOT 3 + 2", "20 - NOT 3 - 2", "6 AND NOT 3 AND 5"];
+    assert_eq!(constants_at("MF:VC-11.0", "", &after_not), "18 22 4");
+    // The picture has a constant-expression in the parentheses (GUID-B76959B4).
+    let inside = ["(NEXT + 1) * 2", "(6 AND 3) * (5 OR 2)", "1 + (6 AND NOT 3)", "((6 EXCLUSIVE OR 3) + 1) * 2", "(START OF B + 1) * 2"];
+    for options in ["", "LEVEL78-PREC"] {
+        let data: Vec<String> = inside.iter().enumerate().map(|(i, v)| format!("78 K{i} VALUE {v}.")).collect();
+        let source = fixed(options, &format!("01 X EXTERNAL.\n    05 A PIC X(3).\n    05 B PIC X.\n{}", data.join("\n")), "DISPLAY K0 ' ' K1 ' ' K2 ' ' K3 ' ' K4.");
+        assert_eq!(shown(lowered_at(&source, "MF:VC-11.0")), "10 14 5 12 8\n", "{options}");
+    }
+    let mixed = ["6 AND 3 + 1", "1 + 6 OR 3", "6 AND 3 OR 1", "6 EXCLUSIVE OR 3 AND 1", "1 + NOT 3 * 2", "2 * (6 AND 3 + 1)", "6 B-AND 3 AND 2"];
+    let mixed: Vec<&str> = mixed.into_iter().chain(after_not).collect();
+    let point = "(UDT059 unspecified.data.constant-logical-order-mf, unknown:";
+    for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+        for value in &mixed {
+            for (more, use_, name, clause) in [
+                ("", "DISPLAY K.", "K", ""),
+                ("78 K2 VALUE K + 1.", "DISPLAY K2.", "K2", ""),
+                ("01 H PIC X(K).", "DISPLAY 'X'.", "K", "PICTURE clause of H"),
+                ("01 U.\n    05 F PIC X OCCURS K TIMES.", "DISPLAY 'X'.", "K", "OCCURS clause of F"),
+                ("01 V PIC 9(3) VALUE K.", "DISPLAY 'X'.", "K", "VALUE clause of V"),
+            ] {
+                let source = fixed("LEVEL78-PREC", &format!("78 K VALUE {value}.\n{more}"), use_);
+                let errors = lowered_policy(&source, levels).map(|_| ()).unwrap_err();
+                let place = format!("not supported: {name}, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC");
+                assert!(
+                    errors.iter().any(|e| e.starts_with(&place) && e.contains(": put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c") && e.contains(clause) && e.contains(point) && e.ends_with("no level accepts it)")),
+                    "{levels:?} {value} {more}: {errors:?}"
+                );
+            }
+        }
+    }
+}
+
+/// "If an intermediate result is less than zero, the result is undefined" (HRLHLHPDF40R): where only one order has one, only
+/// that order refuses the constant (chq1747658133654).
+#[test]
+fn level_78_below_zero_in_one_order_only_chq1747658133654() {
+    let in_order = |options: &str, value: &str| lowered_at(&fixed(options, &format!("78 K VALUE {value}."), "DISPLAY K."), "MF:VC-11.0").map(|p| shown(Ok(p)));
+    for (value, left_to_right, normal) in [("2 - 5 + 9 * 1", None, None), ("3 - 1 * 4 + 2", Some("10\n"), None), ("10 + -2 * 3", Some("24\n"), None)] {
+        for (options, expected) in [("", left_to_right), ("LEVEL78-PREC", normal)] {
+            match (in_order(options, value), expected) {
+                (Ok(shown), Some(expected)) => assert_eq!(shown, expected, "{options} {value}"),
+                (Err(errors), None) => assert!(errors.iter().any(|e| e.contains("not supported: K")), "{errors:?}"),
+                (other, _) => panic!("{options} {value}: {other:?}"),
+            }
+        }
+    }
+}
+
 /// "a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the
 /// lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net Express 5.0 WS3 and
 /// 6.0), so its length counts the null, which `strlen` of C does not (prenvi of Server Express 2.0
@@ -1113,25 +1253,29 @@ fn giving_of_a_section_as_a_function_refused_guid_7241be36() {
     }
 }
 
-/// HRLHLHPDFC06: what follows GIVING of STOP RUN has the size of the system area and the type and usage which the system expects, "typically"
-/// S9(9) COMP-5. What it gets of another usage the page does not tell, so nothing runs; nor what SIZE does, which only the picture has (HRLHLHPDFC20IMG).
+/// HRLHLHPDFC06: what follows GIVING of STOP RUN has the size of the status, which RTNCODE-SIZE gives (4 bytes by default, HRCDRHCDIR5S), and
+/// the type and usage which the system expects, "typically" S9(9) COMP-5. What the system gets of another usage is UCA041, see
+/// `micro_focus_conventions.rs`; what no MOVE sends to a number is refused at every level. What SIZE does no rule tells, only the picture
+/// has it (HRLHLHPDFC20IMG).
 #[test]
 fn stop_run_giving_refused_hrlhlhpdfc06() {
     let data = "01 X PIC X(4).\n01 D PIC S9(4).\n01 B PIC S9(9) COMP.\n01 P PIC S9(7) COMP-3.\n01 A USAGE POINTER.\n01 S PIC S9(4) COMP-5.\n01 W PIC X(9).";
     let status = "after GIVING as the status of the run, as it is not COMP-5";
+    let size = "after GIVING has to have the 4 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
     for (operand, text) in [
-        ("X", format!("X {status}")),
-        ("X(1:4)", format!("X(1:4) {status}")),
-        ("D", format!("D {status}")),
-        ("B", format!("B {status}")),
-        ("P", format!("P {status}")),
-        ("A", format!("A {status}")),
-        ("ADDRESS OF X", format!("ADDRESS OF X {status}")),
-        ("S", "S after GIVING has to have the 4 bytes of the system area".into()),
+        ("X", format!("X {status} (UCA041 ")),
+        ("X(1:4)", format!("X(1:4) {status} (UCA041 ")),
+        ("D", format!("D {status} (UCA041 ")),
+        ("B", format!("B {status} (UCA041 ")),
+        ("P", format!("P {status} (UCA041 ")),
+        ("A", format!("A {status} and cannot be moved to a number")),
+        ("ADDRESS OF X", format!("ADDRESS OF X {status} and cannot be moved to a number")),
+        ("S", format!("S {size}")),
+        ("W", format!("W {size}")),
         ("SPACE", "SPACE after GIVING is neither an identifier nor an integer".into()),
         ("'abcd'", "'abcd' after GIVING is neither an identifier nor an integer".into()),
         ("1.5", "1.5 after GIVING is neither an identifier nor an integer".into()),
-        ("3000000000", "3000000000 does not fit in the 4 bytes of the system area".into()),
+        ("3000000000", "3000000000 does not fit in the 4 bytes of the status of the run, which RTNCODE-SIZE gives".into()),
         ("7 SIZE 2", "not supported: STOP RUN GIVING 7 SIZE 2".into()),
         ("NULL", "not supported".into()),
     ] {
@@ -1250,7 +1394,8 @@ fn system_area_of_addresses() {
     assert_eq!(run(&lowered_as(&first, SourceFormat::FREE, Some(8)).unwrap(), &mut Vec::new(), &mut Vec::new()).unwrap(), 7);
 
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING H."), SourceFormat::FREE, Some(8)).map(|p| p[0].to_string()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("H after GIVING has to have the 8 bytes of the system area")), "{errors:?}");
+    // Text is not the status of the run at the default either (UCA041, HRLHLHPDFC06).
+    assert!(errors.iter().any(|e| e.contains("H after GIVING as the status of the run, as it is not COMP-5, and a program which called this one can only get 8 bytes (UCA041 ")), "{errors:?}");
     let errors = lowered_as(&source("CALL 'SUB'", "GOBACK GIVING K."), SourceFormat::FREE, Some(8)).map(|_| ());
     assert!(errors.is_ok(), "{errors:?}");
     // A text of 8 bytes, which is more than the area of 4 has (UCA022, HRLHLHDPF602).
@@ -5578,4 +5723,129 @@ fn lowered_free_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir:
     let rules = std::sync::Arc::new(rules);
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: rules.clone(), ..Options::of(Dialect::MicroFocus) });
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+/// Each PERFORM stays on the stack until the end of its range is reached as the innermost one, also where it is executed
+/// again within itself or after a GO TO out of it (HRLHLHPDFB01, HRLHLHDRMF01U919; run.performs-left). The rows of
+/// design/cases/control-flow.tsv have the same for compiled programs and Java.
+#[test]
+fn performs_stay_active_hrlhlhpdfb01() {
+    let run = |procedure: &str| shown(Ok(lowered_source(&fixed("", "01 I PIC 9(2) VALUE 0.\n01 J PIC 9(2) VALUE 0.", procedure)).unwrap()));
+    assert_eq!(run("M.\n    PERFORM P\n    DISPLAY 'BACK'\n    STOP RUN.\nP.\n    ADD 1 TO I\n    DISPLAY 'A' I\n    IF I < 3 PERFORM P END-IF\n    DISPLAY 'B' I.\nQ.\n    DISPLAY 'Q'."), "A01\nA02\nA03\nB03\nB03\nB03\nBACK\n");
+    // Left by GO TO, performed again, and then fallen into: the first one comes back.
+    let left = "M.\n    ADD 1 TO I\n    PERFORM P\n    DISPLAY 'M'\n    IF I = 2 GO TO P END-IF\n    STOP RUN.\nP.\n    DISPLAY 'P'\n    IF I = 1 GO TO M END-IF.\nQ.\n    DISPLAY 'Q'\n    STOP RUN.";
+    assert_eq!(run(left), "P\nP\nM\nP\nM\nP\nQ\n");
+}
+
+/// The run-time error 154, "PERFORM nested too deeply", "usually results if you have used GO TO to jump out of the range of a
+/// PERFORM" (emrunt of Server Express 2.0).
+#[test]
+fn performs_left_without_end_error_154() {
+    let source = fixed("", "01 I PIC 9 VALUE 0.", "M.\n    PERFORM P\n    STOP RUN.\nP.\n    GO TO M.");
+    let text = shown(lowered_source(&source));
+    assert!(text.starts_with("PERFORM nested too deeply: 10000000 of them have not come back") && text.ends_with("(error 154)"), "{text}");
+}
+
+/// The examples, the messages and the setting of docs/using/control-flow.md, the same in the three languages (HRLHLHPDFB01,
+/// HRLHLHPDF60Q, HRLHLHPDF40R).
+#[test]
+fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpdf40r() {
+    let pages = [
+        include_str!("../../../docs/using/control-flow.md"),
+        include_str!("../../../docs/zh/using/control-flow.md"),
+        include_str!("../../../docs/ja/using/control-flow.md"),
+    ]
+    .map(|p| p.replace("\r\n", "\n"));
+    let examples = |page: &str| -> Vec<String> { page.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect() };
+    let english = examples(&pages[0]);
+    assert!(pages.iter().all(|p| examples(p) == english));
+    let shows: Vec<String> = english.iter().map(|e| shown(lowered_source(e))).collect();
+    assert_eq!(shows, ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
+    // The two conditions with what they mean, for each digit.
+    for (written, means) in [("A = 9 OR NOT >= 5 OR 3", "A = 9 OR NOT (A >= 5) OR A >= 3"), ("A NOT >= 5 OR 3", "NOT (A >= 5) OR A >= 3"), ("A = 9 OR NOT EXCEEDS 4 OR 3", "A = 9 OR NOT (A > 4) OR A > 3"), ("A = 9 OR NOT > 5 OR 3", "A = 9 OR NOT (A > 5) OR NOT (A > 3)")] {
+        assert!(pages.iter().all(|p| p.contains(&format!("| `{written}` | `{means}` |"))), "{written}");
+        let of = |condition: &str| shown(lowered_source(&fixed("", "01 A PIC 9.", &format!("    PERFORM VARYING A FROM 0 BY 1 UNTIL A = 9\n    IF {condition}\n    DISPLAY A\n    END-IF\n    END-PERFORM"))));
+        assert_eq!(of(written), of(means));
+    }
+    // The start of each message, whose tests are those beside this one.
+    for message in [
+        "`PERFORM nested too deeply: 10000000 of them have not come back; …`",
+        "`not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …`",
+        "`not supported: a class condition for …, a group which has the length 0 (UDT060 …`",
+        "`PERFORM or CALL nested too deeply: …`",
+        "--unspecified UDT061=unguaranteed",
+        "rules = { UDT061 = \"unguaranteed\" }",
+    ] {
+        assert!(pages.iter().all(|p| p.contains(message)), "{message}");
+    }
+    // The table of what changed: what each program gives now. The other dialects and the refusals are in the tests of the rules.
+    let results = |row: &str, result: &str| assert!(pages.iter().all(|p| p.lines().any(|l| l.contains(row) && l.contains(result))), "{row} {result}");
+    let now = |data: &str, procedure: &str| shown(lowered_source(&fixed("", data, procedure)));
+    let three = "M.\n    PERFORM P\n    STOP RUN.\nP.\n    ADD 1 TO I\n    IF I < 3 PERFORM P END-IF\n    DISPLAY 'B'.\nQ.\n    DISPLAY 'Q'.";
+    assert_eq!(now("01 I PIC 9 VALUE 0.", three), "B\nB\nB\n");
+    let left = "M.\n    ADD 1 TO I\n    PERFORM P\n    DISPLAY 'M' I\n    IF I = 2 ADD 1 TO I GO TO P END-IF\n    STOP RUN.\nP.\n    IF I = 1 GO TO M END-IF.\nQ.\n    DISPLAY 'Q'.";
+    assert_eq!(now("01 I PIC 9 VALUE 0.", left), "M2\nM3\n");
+    results("10,000,000", "154");
+    for (condition, row) in [
+        ("A = 9 OR NOT >= 5 OR 3", "`IF A = 9 OR NOT >= 5 OR 3`"),
+        ("A NOT >= 5 OR 3", "`IF A NOT >= 5 OR 3`"),
+        ("A = 9 OR NOT EXCEEDS 4 OR 3", "`IF A = 9 OR NOT EXCEEDS 4 OR 3`"),
+        ("A = 9 OR NOT EQUALS 5 OR 5", "`NOT EQUALS 5 OR 5`"),
+        ("A = 9 OR NOT UNEQUAL TO 7 OR 3", "`NOT UNEQUAL TO 7 OR 3`"),
+        ("A = 9 OR NOT <> 7 OR 3", "`NOT <> 7 OR 3`"),
+    ] {
+        results(row, "MF, IBM");
+        assert_eq!(now("01 A PIC 9 VALUE 5.", &format!("    IF {condition} DISPLAY 'T' ELSE DISPLAY 'F' END-IF")), "T\n", "{condition}");
+    }
+    let items = "01 X PIC X(3) JUSTIFIED.\n   88 XA VALUE \"A\".\n01 E PIC ZZ9.\n   88 E7 VALUE \"7\".";
+    for (set, item, result) in [("SET XA TO TRUE", "X", "[A  ]"), ("SET E7 TO TRUE", "E", "[7  ]")] {
+        assert_eq!(now(items, &format!("    {set}\n    DISPLAY '[' {item} ']'")), format!("{result}\n"));
+        results(&format!("`{set}`"), &format!("| `{result}` |"));
+    }
+    assert_eq!(now(items, "    MOVE \"A\" TO X\n    DISPLAY '[' X ']'"), "[  A]\n");
+    results("`SET E0 TO TRUE`", "`UDT061`");
+    results("`IF G ALPHABETIC`", "`UDT060`");
+    results("`$SET OLDNEXTSENTENCE`", "`CONTINUE`");
+    let next = "    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'A'.\n$SET OLDNEXTSENTENCE\n    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'B'.";
+    let next = fixed("", "01 I PIC 9 VALUE 0.", next).replace("       $SET", "$SET");
+    assert_eq!(shown(lowered_source(&next)), "B\n");
+    // The remedies: the length tested first, and MOVE 0.
+    let empty = fixed("", "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.", "    IF N > 0 AND G ALPHABETIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF");
+    assert_eq!(shown(lowered_source(&empty)), "F\n");
+    let moved = fixed("", "01 E PIC ZZ9 BLANK WHEN ZERO.\n   88 C VALUE 0.", "    MOVE 0 TO E\n    DISPLAY '[' E ']'");
+    assert_eq!(shown(lowered_source(&moved)), "[   ]\n");
+}
+
+/// The point UDT060: a class condition of a group of length 0 is refused at every level, where the program comes to it, as
+/// HRLHLHPDF60H and HRCDRHCDIR7G contradict each other; with a length it is tested.
+#[test]
+fn class_of_an_empty_group_udt060() {
+    let data = "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.";
+    for level in ["refuse", "measured", "unguaranteed"] {
+        for set in ["", "ZEROLENGTHFALSE"] {
+            for condition in ["G ALPHABETIC", "G NOT NUMERIC"] {
+                let source = |n: u8| fixed(set, data, &format!("    MOVE {n} TO N\n    DISPLAY 'BEFORE'\n    IF {condition} DISPLAY 'T' ELSE DISPLAY 'F' END-IF"));
+                let text = shown(lowered_policy(&source(0), &[&format!("UDT060={level}")]));
+                assert!(text.starts_with("BEFORE\nnot supported: a class condition for G, a group which has the length 0 (UDT060 "), "{level} {set} {condition}: {text}");
+                assert!(!shown(lowered_policy(&source(2), &[&format!("UDT060={level}")])).contains("UDT060"), "{level} {set} {condition}");
+            }
+        }
+    }
+}
+
+/// The point UDT061: SET TO TRUE with the numeric literal 0 for an item with BLANK WHEN ZERO, "as if moved" and "independent
+/// of any BLANK WHEN ZERO" (HRLHLHPDF40R). Not for other literals, nor for items without the clause.
+#[test]
+fn set_zero_with_blank_when_zero_udt061() {
+    let source = |clause: &str, value: &str| fixed("", &format!("01 E PIC ZZ9{clause}.\n   88 C VALUE {value}."), "    DISPLAY 'BEFORE'\n    SET C TO TRUE\n    DISPLAY '[' E ']'");
+    let blank = source(" BLANK WHEN ZERO", "0");
+    for level in ["refuse", "measured"] {
+        let errors = lowered_policy(&blank, &[&format!("UDT061={level}")]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.starts_with("not supported: SET of a condition-name of E, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 ")), "{level}: {errors:?}");
+    }
+    let programs = lowered_policy(&blank, &["UDT061=unguaranteed"]).unwrap();
+    assert_eq!(noticed(&programs), ["UDT061"]);
+    assert_eq!(shown(Ok(programs)), "BEFORE\n[   ]\n");
+    assert_eq!(shown(lowered_source(&source(" BLANK WHEN ZERO", "5"))), "BEFORE\n[  5]\n");
+    assert_eq!(shown(lowered_source(&source("", "0"))), "BEFORE\n[  0]\n");
 }

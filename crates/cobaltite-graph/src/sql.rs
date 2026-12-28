@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::dataflow::{dynamic_literals, has_literal_text, is_applied, own_select, query_of_with, sql_tables, table_by_correlation_name, table_references};
+use cobaltite_semantics::dataflow::{changed_by, dynamic_literals, has_literal_text, is_applied, own_select, query_of_with, sql_tables, table_by_correlation_name, table_references};
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Program;
 
@@ -363,7 +363,9 @@ impl Scope {
             // PIVOT, UNPIVOT and MATCH_RECOGNIZE give columns of their own, and so do the hierarchies of an analytic view
             // and an alias with names for the columns.
             let own = ["pivotOrUnpivot", "rowPatternClause", "hierarchiesClause", "correlationColumns"].iter().any(|n| reference.has_child(n));
-            let table = reference.child_named("tableName").filter(|_| !own);
+            // Db2: the rows which a statement changes are those of its table.
+            let changed = reference.child_named("dataChangeTable").and_then(|c| changed_by(&c));
+            let table = reference.child_named("tableName").or(changed).filter(|_| !own);
             let query = query.filter(|_| !own);
             self.add(table, reference.child_named("correlationName"), query.map_or(Source::Unread, Source::Query));
         }
@@ -439,7 +441,7 @@ fn scopes(column: &Rc<Tree>) -> Vec<Scope> {
         let applied = node.is_node_named("derivedTable") && node.parent().is_some_and(|r| is_applied(&r));
         // A query of WITH does: "You can nest correlated and non-correlated with_clause in SELECT" (SQL Language Reference 26,
         // page 64 of chapter 19). The query after the WITH is not around it.
-        if !applied && ["derivedTable", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
+        if !applied && ["derivedTable", "dataChangeTable", "mergeSourceValues", "targetTable", "sqlStatement"].iter().any(|n| node.is_node_named(n)) {
             break;
         }
         let beside = node.is_node_named("selectStatement") && (inner.is_node_named("selectStatement") || inner.is_node_named("subquery"));
@@ -849,6 +851,7 @@ pub(crate) fn hosts(p: &Program, step: usize, step_is_sql: bool, data_ids: &[Str
             cobaltite_semantics::Access::Read => (true, false),
             cobaltite_semantics::Access::Write => (false, true),
             cobaltite_semantics::Access::Update | cobaltite_semantics::Access::ReadWrite => (true, true),
+            cobaltite_semantics::Access::Any if u.in_out => (true, true),
             _ => continue,
         };
         if let Some(id) = data_ids.get(u.item) {

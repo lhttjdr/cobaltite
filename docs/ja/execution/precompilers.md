@@ -87,7 +87,7 @@ Cobaltite は段階 1 の COBOL を書き出しません。インタープリタ
 
 残りの作業は作業台帳にあります：
 
-- 本物の Db2（T0062）、ODBC 経由の OpenESQL の残り（T0512、T0513、T0514、T0545、T0580）、SQL PL のインタープリター（T0067）。T-SQL のインタープリターは設計済み（T0068）で、当面は保留です。
-- IBM MQ：記述による応答（T0355）、その後 Cobaltite 自身の MQI を本物の IBM MQ と照合（T0117）。MQCNO、MQOD、MQPMO の後の版（T0472）。
-- CICS のトランスレーターのオプション、`CHARSET"EBCDIC"` のもとでの CICS と DL/I（T0470）。
-- 日立の OpenTP1 の通信機能（T0470）。
+- 本物の Db2、ODBC 経由の OpenESQL の残り、SQL PL のインタープリター。T-SQL のインタープリターは設計済みで、当面は保留です。
+- IBM MQ：記述による応答、その後 Cobaltite 自身の MQI を本物の IBM MQ と照合。MQCNO、MQOD、MQPMO の後の版。
+- CICS のトランスレーターのオプション、`CHARSET"EBCDIC"` のもとでの CICS と DL/I。
+- 日立の OpenTP1 の通信機能。

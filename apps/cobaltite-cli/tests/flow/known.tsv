@@ -1,0 +1,51 @@
+cause	edge	has	verbs	writers	kinds	in	shown by
+handlers	reaches	no-path	XML	ADD	working-storage	markup-xml-ibm	markup-xml-ibm
+handlers	reaches	no-path	ADD	ADD	working-storage	cics-handle-ibm	cics-handle-ibm
+debugging	reaches	no-path	*	*	working-storage	debugging|DB101A|DB104A|DB105A|DB201A|DB202A|DB203A|DB204A|DB205A	debugging
+debugging	reaches	no-path	MOVE	WRITE	file	DB202A	DB202A
+index-names	read	-	*	-	index|below:index	*	index-names
+index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
+registers	read	-	*	-	register|below:register	*	return-code-8-mf
+registers	write	-	*	-	register|below:register	*	linage
+later-call	reaches	later-call	*	*	linkage	*	calls
+global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
+global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
+dereferences	read	-	EXIT|GOBACK	-	working-storage	giving-dereferenced-mf	giving-dereferenced-mf
+fdclear	write	read	WRITE	-	file	entcobol-mf	entcobol-mf
+depending-on	read	-	*	-	count|below:count	*	depending-on
+depending-on	read	write	EXEC SQL|READ	-	count	*	sql-places-ibm
+depending-on	reaches	ended	DISPLAY|MOVE|SEARCH	MOVE	working-storage	depending-on|odo	depending-on
+after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	file-places-ibm|odo	odo
+initialize	reaches	ended	DISPLAY	MOVE	working-storage|file	initialize|hostfd-initialize-mf	initialize
+initialize	reaches	ended	IF	SET	working-storage	langlevel-14-pointers-mf	langlevel-14-pointers-mf
+sort-status	reaches	ended	DISPLAY	CLOSE	working-storage	sort	sort
+communication	read	-	SEND|RECEIVE|ENABLE|DISABLE|ACCEPT	-	communication	*	mcs
+communication	write	-	SEND|RECEIVE|ENABLE|DISABLE|ACCEPT	-	communication	*	mcs
+communication	read	any	SEND|ENABLE|DISABLE	-	working-storage	*	CM102M
+debugging	read	write	WRITE	-	file	DB202A	DB202A
+screens	read	-	ACCEPT|DISPLAY	-	working-storage	screens-section-gc|screens-section-mf	screens-section-gc
+screens	write	-	ACCEPT	-	working-storage	screens-section-gc|screens-section-mf	screens-section-gc
+accept-old-contents	read	write	ACCEPT	-	working-storage	*	screens-accept-mf
+windows	read	any	CLOSE|DISPLAY	-	working-storage	*	screens-window-mf
+windows	write	any	DISPLAY	-	working-storage	*	screens-window-mf
+exec-sql	read	any	EXEC SQL	-	working-storage|count	*	sql-ibm
+exec-sql	write	any	EXEC SQL	-	working-storage	*	sql-ibm
+sql-context	read	-	EXEC SQL	-	working-storage	sql-oracle-rowid	sql-oracle-rowid
+sql-locators	read	write	EXEC SQL	-	working-storage	*	sql-oracle-lob-measured
+exec-cics	read	any	EXEC CICS	-	working-storage	*	cics-codepage-ibm
+exec-cics	write	any	EXEC CICS	-	working-storage	*	cics-ibm
+link-commarea	write	read	EXEC CICS	-	working-storage	cics-link-described-ebcdic-mf	cics-link-described-ebcdic-mf
+exec-dli	read	any	EXEC DLI	-	working-storage	*	dli-batch-ibm
+exec-dli	write	any	EXEC DLI	-	working-storage	*	dli-batch-ibm
+address-of	write	-	*	-	address|below:address	*	pointers-ibm
+allocate	read	any	FREE	-	working-storage|file|linkage	*	pointers
+allocate	write	any	ALLOCATE|FREE	-	working-storage|file|linkage	*	pointers
+invoke	write	read	INVOKE	-	working-storage	*	oo-intrinsic-mf
+section-parameters	read	-|any|write	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
+section-parameters	write	-|any|read	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
+signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc
+depending-on	read	-	SEARCH	-	working-storage|linkage	*	depending-on
+depending-on	read	-	MOVE	-	working-storage	registers-rm	registers-rm
+reports	read|write	no-statement	-	-	*	report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf|RW101A|RW102A|RW103A|RW104A	report-mf
+debugging	read|write	no-statement	-	-	register	arguments|debugging|described|DB101A|DB102A|DB104A|DB105A|DB201A|DB204A	debugging
+registers	read	no-statement	-	-	register	segments	segments

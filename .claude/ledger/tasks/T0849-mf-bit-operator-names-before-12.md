@@ -9,7 +9,7 @@ size: XS
 estimate_h: 0.2
 actual_min: 0
 progress: 0
-depends: []
+depends: [T0963]
 claims: [Cobol.kg expressions]
 commits: []
 ---

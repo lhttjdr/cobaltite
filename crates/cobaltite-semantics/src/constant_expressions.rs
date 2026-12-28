@@ -3,7 +3,8 @@
 //!
 //! The numbers are integers; all operators are taken alike, from left to right,
 //! and what is in parentheses first (Micro Focus, HRLHLHPDF40R; GnuCOBOL does
-//! the same). What the logical operators do is a rule: [`ConstantLogic`].
+//! the same). What the logical operators do is a rule: [`ConstantLogic`]. With LEVEL78-PREC of Micro Focus the operators
+//! have the order of arithmetic expressions: [`Operators`].
 
 use std::rc::Rc;
 
@@ -22,6 +23,44 @@ enum Piece {
     Word(String),
 }
 
+/// How the operators of an expression are worked out.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Operators {
+    /// Without it no operator is worked out.
+    logic: Option<ConstantLogic>,
+    /// [MF] LEVEL78-PREC: "normal arithmetic rules (BODMAS)" (chq1747658133654 of Visual COBOL 11.0) in place of left to right.
+    in_normal_order: bool,
+    /// `**`, `B-AND`, `B-OR` and `B-XOR` are operators: the rule `types.constant-powers-and-bits`.
+    has_powers_and_bits: bool,
+}
+
+impl Operators {
+    pub fn of(settings: &cobaltite_rules::options::Settings, in_normal_order: bool) -> Operators {
+        let rules = &settings.rules;
+        let has_powers_and_bits = rules.constant_powers_and_bits == Some(true) && !settings.acu;
+        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits }
+    }
+
+    fn has(&self, word: &str) -> bool {
+        matches!(word, "+" | "-" | "*" | "/" | "AND" | "OR" | "EXCLUSIVE") || self.has_powers_and_bits && matches!(word, "**" | "B-AND" | "B-OR" | "B-XOR")
+    }
+}
+
+/// The place of an operator in the order of arithmetic expressions, the greatest first; those alike from left to right
+/// (3vJulV6IiNNG6rwOOvyK~w of Visual COBOL 11.0, HRLHLPDF603U007). AND, OR and EXCLUSIVE OR are not in that list: 0, see
+/// [`Evaluation::is_untold`].
+fn rank(operator: &str) -> u8 {
+    match operator {
+        "**" => 6,
+        "*" | "/" => 5,
+        "+" | "-" => 4,
+        "B-AND" => 3,
+        "B-XOR" => 2,
+        "B-OR" => 1,
+        _ => 0,
+    }
+}
+
 /// The value of the expression in the clause, if it is not just a literal and
 /// all of it can be worked out. `constant` gives the value of an earlier
 /// constant, `length` the bytes of an item, once they are known, and `offset` the
@@ -29,7 +68,7 @@ enum Piece {
 /// [`date_compiled`].
 pub(crate) fn value(
     clause: &Rc<Tree>,
-    logic: Option<ConstantLogic>,
+    operators: Operators,
     compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<String>,
     length: &dyn Fn(&str) -> Option<i64>,
@@ -37,7 +76,7 @@ pub(crate) fn value(
 ) -> Option<i64> {
     let constant = |name: &str| constant(name).as_deref().and_then(integer).map(Number::plain);
     let offset = |name: Option<&str>| offset(name).map(Number::plain);
-    evaluate(clause, logic, compiled, &constant, length, &offset).and_then(Number::known)
+    evaluate(clause, operators, compiled, &constant, length, &offset).ok().flatten().and_then(Number::known)
 }
 
 /// A number, or an offset in a record whose own place is not known (`START OF` and `NEXT` outside
@@ -60,31 +99,45 @@ impl Number {
     }
 }
 
+/// The order of the operators is not told: the point UDT059.
+struct UntoldOrder;
+
 /// As [`value`], with offsets in records.
 fn evaluate(
     clause: &Rc<Tree>,
-    logic: Option<ConstantLogic>,
+    operators: Operators,
     compiled: Option<i64>,
     constant: &dyn Fn(&str) -> Option<Number>,
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<Number>,
-) -> Option<Number> {
+) -> Result<Option<Number>, UntoldOrder> {
     let mut pieces = Vec::new();
     for c in clause.children() {
         flatten(&c, &mut pieces);
+    }
+    // `**` is two tokens.
+    let is_star = |p: Option<&Piece>| matches!(p, Some(Piece::Word(w)) if w == "*");
+    for i in (1..pieces.len()).rev() {
+        if is_star(pieces.get(i)) && is_star(pieces.get(i - 1)) {
+            pieces.remove(i);
+            pieces[i - 1] = Piece::Word("**".into());
+        }
     }
     // The keywords of the clause.
     while matches!(pieces.first(), Some(Piece::Word(w)) if matches!(w.as_str(), "VALUE" | "VALUES" | "IS" | "ARE")) {
         pieces.remove(0);
     }
-    let has_operator = pieces.iter().any(|p| matches!(p, Piece::Word(w) if is_operator(w)));
+    let has_operator = pieces.iter().any(|p| matches!(p, Piece::Word(w) if operators.has(w)));
     let is_literal = matches!(pieces.first(), Some(Piece::Operand { .. }));
     if !has_operator && is_literal {
-        return None;
+        return Ok(None);
     }
-    let mut e = Evaluation { pieces: &pieces, at: 0, logic, compiled, constant, length, offset };
-    let v = e.expression()?;
-    (e.at == pieces.len()).then_some(v)
+    let mut e = Evaluation { pieces: &pieces, at: 0, operators, compiled, constant, length, offset, met_untold: false };
+    let v = e.expression();
+    match e.met_untold {
+        true => Err(UntoldOrder),
+        false => Ok(v.filter(|_| e.at == pieces.len())),
+    }
 }
 
 fn flatten(node: &Rc<Tree>, out: &mut Vec<Piece>) {
@@ -104,20 +157,17 @@ fn flatten(node: &Rc<Tree>, out: &mut Vec<Piece>) {
     }
 }
 
-fn is_operator(word: &str) -> bool {
-    matches!(word, "+" | "-" | "*" | "/" | "AND" | "OR" | "EXCLUSIVE")
-}
-
 struct Evaluation<'a> {
     pieces: &'a [Piece],
     at: usize,
-    /// Without it no operator is worked out.
-    logic: Option<ConstantLogic>,
+    operators: Operators,
     /// What `DATE-COMPILED` gives, if it is known: see [`date_compiled`].
     compiled: Option<i64>,
     constant: &'a dyn Fn(&str) -> Option<Number>,
     length: &'a dyn Fn(&str) -> Option<i64>,
     offset: &'a dyn Fn(Option<&str>) -> Option<Number>,
+    /// See [`Evaluation::is_untold`].
+    met_untold: bool,
 }
 
 impl Evaluation<'_> {
@@ -134,19 +184,67 @@ impl Evaluation<'_> {
         found
     }
 
-    /// Operands and operators, from left to right.
+    /// Operands and operators up to the end or the parenthesis which closes them.
     fn expression(&mut self) -> Option<Number> {
+        if self.is_untold() {
+            self.met_untold = true;
+            return None;
+        }
+        self.from_rank(0)
+    }
+
+    /// [MF] Whether AND, OR, EXCLUSIVE OR or NOT is beside another operator with LEVEL78-PREC, outside the parentheses in
+    /// the expression: no page tells which of them comes first, the point UDT059. Not where all operators are the same and `NOT`
+    /// is before the last operand alone; with an operator after its operand, as in `6 AND NOT 3 AND 5`, it can be that of `3` or of
+    /// `3 AND 5`.
+    fn is_untold(&self) -> bool {
+        if !self.operators.in_normal_order {
+            return false;
+        }
+        let word = |i: usize| match self.pieces.get(i) {
+            Some(Piece::Word(w)) => Some(w.as_str()),
+            _ => None,
+        };
+        let (mut depth, mut has_logical, mut has_not, mut met) = (0, false, false, Vec::new());
+        for i in self.at..self.pieces.len() {
+            match word(i) {
+                Some("(") => depth += 1,
+                Some(")") if depth == 0 => break,
+                Some(")") => depth -= 1,
+                _ if depth > 0 => {}
+                Some("NOT") => (has_logical, has_not) = (true, true),
+                Some("OR") if i > 0 && word(i - 1) == Some("EXCLUSIVE") => {}
+                Some(op) if self.operators.has(op) => {
+                    if has_not {
+                        return true;
+                    }
+                    has_logical |= rank(op) == 0;
+                    met.push(op);
+                }
+                _ => {}
+            }
+        }
+        has_logical && met.iter().any(|op| *op != met[0])
+    }
+
+    /// Operands and the operators between them from this rank on: from left to right, and with LEVEL78-PREC those of a higher
+    /// rank first.
+    fn from_rank(&mut self, least: u8) -> Option<Number> {
         let mut value = self.operand()?;
-        while let Some(op) = self.word().filter(|w| is_operator(w)).map(str::to_string) {
+        while let Some(op) = self.word().filter(|w| self.operators.has(w)).map(str::to_string) {
+            let in_order = self.operators.in_normal_order;
+            if in_order && rank(&op) < least {
+                break;
+            }
             self.at += 1;
             // OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4).
             if op == "EXCLUSIVE" {
                 self.take("OR");
             }
             let not = self.take("NOT");
-            let mut right = self.operand()?;
+            let mut right = if in_order { self.from_rank(rank(&op) + 1)? } else { self.operand()? };
             if not {
-                right = match self.logic? {
+                right = match self.operators.logic? {
                     ConstantLogic::Bits => Number::plain(!right.known()?),
                     ConstantLogic::Truth => return None,
                 };
@@ -157,7 +255,7 @@ impl Evaluation<'_> {
     }
 
     fn apply(&self, op: &str, a: Number, b: Number) -> Option<Number> {
-        let logic = self.logic?;
+        let logic = self.operators.logic?;
         // An offset in a record plus or minus a number is one in the same record; two offsets in the
         // same record differ by a number.
         let record = match (op, a.record, b.record) {
@@ -172,9 +270,11 @@ impl Evaluation<'_> {
             ("-", _) => a.checked_sub(b)?,
             ("*", _) => a.checked_mul(b)?,
             ("/", _) => a.checked_div(b)?,
-            ("AND", ConstantLogic::Bits) => a & b,
-            ("OR", ConstantLogic::Bits) => a | b,
-            ("EXCLUSIVE", ConstantLogic::Bits) => a ^ b,
+            // 0 ** 0 has no value, as in COMPUTE.
+            ("**", _) => a.checked_pow(u32::try_from(b).ok().filter(|b| a != 0 || *b != 0)?)?,
+            ("AND" | "B-AND", ConstantLogic::Bits) => a & b,
+            ("OR" | "B-OR", ConstantLogic::Bits) => a | b,
+            ("EXCLUSIVE" | "B-XOR", ConstantLogic::Bits) => a ^ b,
             ("AND", ConstantLogic::Truth) => i64::from(a != 0 && b != 0),
             ("OR", ConstantLogic::Truth) => i64::from(a != 0 || b != 0),
             _ => return None,
@@ -260,7 +360,6 @@ fn length(text: &str) -> Option<i64> {
 /// and those after them which use them. That of an item with OCCURS (but with ACU),
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
-    let logic = p.settings.rules.constant_logic;
     let compiled = date_compiled(&p.settings);
     let is_micro_focus = cobaltite_rules::options::is_micro_focus(&p.settings.rules) && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
@@ -272,12 +371,14 @@ pub(crate) fn after_layout(p: &mut Program) {
             continue;
         }
         // What made it have no value, for the point of the registry: an offset in a record whose place is not known
-        // (UDT047), or LENGTH OF an item with OCCURS (UDT048), here or in a constant it names.
-        let (met_offset, met_table) = (std::cell::Cell::new(false), std::cell::Cell::new(false));
+        // (UDT047), LENGTH OF an item with OCCURS (UDT048), or operators whose order is not told (UDT059), here or in a
+        // constant it names.
+        let (met_offset, met_table, met_order) = (std::cell::Cell::new(false), std::cell::Cell::new(false), std::cell::Cell::new(false));
         let earlier = |n: &str| {
             let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
             met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
             met_table.set(met_table.get() || p.constants[j].unknown == Some("UDT048"));
+            met_order.set(met_order.get() || p.constants[j].unknown == Some("UDT059"));
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
         let length = |n: &str| {
@@ -299,11 +400,16 @@ pub(crate) fn after_layout(p: &mut Program) {
             met_offset.set(met_offset.get() || found.is_some_and(|f| f.record.is_some()));
             found
         };
-        let value = evaluate(&clause, logic, compiled, &earlier, &length, &offset);
-        let unknown = match (met_table.get(), met_offset.get()) {
-            (true, _) => Some("UDT048"),
-            (false, true) => Some("UDT047"),
-            (false, false) => None,
+        let operators = Operators::of(&p.settings, p.constants[i].in_normal_order);
+        let value = evaluate(&clause, operators, compiled, &earlier, &length, &offset).unwrap_or_else(|UntoldOrder| {
+            met_order.set(true);
+            None
+        });
+        let unknown = match () {
+            _ if met_order.get() => Some("UDT059"),
+            _ if met_table.get() => Some("UDT048"),
+            _ if met_offset.get() => Some("UDT047"),
+            _ => None,
         };
         match value {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
@@ -315,7 +421,7 @@ pub(crate) fn after_layout(p: &mut Program) {
     }
 }
 
-/// [MF] Why a constant of the point `code` (`UDT047` or `UDT048`, see [`after_layout`]) has no value, for the refusal
+/// [MF] Why a constant of the point `code` (`UDT047`, `UDT048` or `UDT059`, see [`after_layout`]) has no value, for the refusal
 /// where it is used: in the data division here, in the procedure division in cobaltite-ir.
 pub fn why_constant_has_no_value(code: &str) -> &'static str {
     match code {
@@ -323,11 +429,16 @@ pub fn why_constant_has_no_value(code: &str) -> &'static str {
             "NEXT or START OF an item outside the LINKAGE SECTION and EXTERNAL records, which count from the start of the \
              DATA DIVISION or of the LOCAL-STORAGE SECTION, and no page tells where the records are placed there"
         }
+        "UDT059" => {
+            "AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first \
+             (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, \
+             as in (a AND NOT b) AND c"
+        }
         _ => "LENGTH OF an item with OCCURS, and no page tells whether that is one occurrence or all of them",
     }
 }
 
-/// [MF] The constants of the points UDT047 and UDT048 (see [`after_layout`]) where the data division uses them: in a
+/// [MF] The constants of the points UDT047, UDT048 and UDT059 (see [`after_layout`]) where the data division uses them: in a
 /// PICTURE (`X(L)`), in OCCURS (`OCCURS L TIMES`) and in VALUE (HRLHLHPDF40R). They have no value, so the registry is
 /// asked there, as where the procedure division uses them, and its refusal takes the place of the problems of the
 /// clause, which would only say that the picture or the number is wrong.
@@ -355,6 +466,7 @@ pub(crate) fn refuse_in_data(p: &mut Program) {
         let place = format!("not supported: {name}, a level 78 constant with {} (HRLHLHPDF40R), in the {clause} clause of {item}", why_constant_has_no_value(code));
         let decided = match code {
             "UDT047" => registry().decide("UDT047", &p.settings.rules.unspecified).noted(),
+            "UDT059" => registry().decide("UDT059", &p.settings.rules.unspecified).noted(),
             _ => registry().decide("UDT048", &p.settings.rules.unspecified).noted(),
         };
         match decided {

@@ -287,6 +287,8 @@ impl<'a> Translator<'a> {
                     self.method.line("CobolFile.freeAllRecords();");
                 }
             }
+            // [MF] OLDNEXTSENTENCE: it does what CONTINUE does (HRCDRHCDIR4Q).
+            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -1713,8 +1715,29 @@ impl<'a> Translator<'a> {
     /// The end of the run.
     pub(crate) fn end_run(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last && !self.is_called();
-        self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });
+        match is_last {
+            true => self.method.line("return;"),
+            false => {
+                let code = self.code_at_stop();
+                self.method.line(format!("throw new Cobol.StopRun({code});"));
+            }
+        }
         Reach::No
+    }
+
+    /// What `Cobol.StopRun` gets for the system where this program ends the run: its RETURN-CODE, whichever program the
+    /// run started with (HRLHLHPDFC06). Nothing if no program uses it, so that it is 0.
+    pub(crate) fn code_at_stop(&mut self) -> String {
+        if !self.world.uses_return_code {
+            return String::new();
+        }
+        self.uses_return_code = true;
+        format!("{}returnCode", self.cast_of_code())
+    }
+
+    /// The system gets the low 4 bytes of a RETURN-CODE which is a long, with RTNCODE-SIZE"8", as `cobaltite run` gives them.
+    pub(crate) fn cast_of_code(&self) -> &'static str {
+        if self.ir.return_code.size == 8 { "(int) " } else { "" }
     }
 
     /// RM of Micro Focus: EXIT PROGRAM closes the files of the program, see `Program::exit_closes_files`
@@ -1851,7 +1874,9 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        if is_again && s.has_child("procedureName") {
+        let stays = self.ir.rules.performs_stay;
+        self.nests |= is_again && stays;
+        if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
         }
         let Some(phrase) = phrase else {
@@ -1870,9 +1895,10 @@ impl<'a> Translator<'a> {
                 };
                 let count = literal(value);
                 // In COBOL the loop has one counter, also if it is executed
-                // again before it has ended.
+                // again before it has ended; with Micro Focus the number is
+                // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again {
+                let header = if is_again && !stays {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
@@ -2024,7 +2050,9 @@ impl<'a> Translator<'a> {
             return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
         }
         let until = self.condition(v)?;
-        let is_local = v.child_named("identifier").is_some_and(|i| {
+        // Not an element of a table whose subscript is one.
+        let is_variable = !self.path(target)?.contains(['.', '[']);
+        let is_local = is_variable && v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))
         });
         let assigned = self.assignment(target, from, false)?;

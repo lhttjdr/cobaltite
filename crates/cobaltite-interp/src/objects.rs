@@ -520,7 +520,7 @@ impl<'a> Machine<'a> {
             copies: Vec::new(),
             object,
             local,
-            saved: Vec::new(),
+            saved: Default::default(),
             again: None,
             given_null: Vec::new(),
             first_returned: None,
@@ -795,7 +795,7 @@ impl<'a> Machine<'a> {
             copies: Vec::new(),
             object: None,
             local: base,
-            saved: Vec::new(),
+            saved: Default::default(),
             again: Some(invoke),
             given_null: Vec::new(),
             first_returned: None,
@@ -939,7 +939,7 @@ impl<'a> Machine<'a> {
             copies,
             object: Some(object),
             local,
-            saved: Vec::new(),
+            saved: Default::default(),
             again: None,
             given_null: std::mem::take(&mut self.pending_nulls),
             first_returned: None,
@@ -1324,6 +1324,9 @@ impl<'a> Machine<'a> {
             let base = self.memory.len();
             let taken = self.unknown.taken(&(at..at + size));
             self.memory.extend_from_within(at..at + size);
+            // The recorder does not see what the vector itself does.
+            self.memory.read(at..at + size);
+            self.memory.wrote(base..base + size);
             self.unknown.put(&taken, base..base + size);
             data.push((unit, base));
         }
@@ -1797,7 +1800,7 @@ impl<'a> Machine<'a> {
             let Some(id) = self.find(message, true)? else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
-            cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", &self.programs[0].unspecified).map_err(Problem::Text)?;
+            cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", self.policy()).map_err(Problem::Text)?;
             self.check_addresses(id, parameters.len(), which)?;
             let returning = match &invoke.returning {
                 Returning::Nothing => None,
@@ -2176,10 +2179,9 @@ impl<'a> Objects for Machine<'a> {
         }
     }
 
-    /// That of the run unit, of its first program, as the characters of the run are (`run_in`), in compiled
-    /// programs too.
+    /// That of the source file of the INVOKE, in compiled programs too.
     fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
-        &self.programs[0].unspecified
+        self.policy()
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

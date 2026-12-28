@@ -201,11 +201,22 @@ pub(crate) fn opened(path: &Path) -> Result<File, (io::Error, bool)> {
 /// Locks the file, or changes the lock which it has; `false` if another one has a lock which does not go with it.
 #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
 fn lock(file: &File, is_exclusive: bool) -> io::Result<bool> {
+    set(file, if is_exclusive { libc::F_WRLCK as _ } else { libc::F_RDLCK as _ })
+}
+
+/// Gives the lock back, whoever has the open file too.
+#[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+fn unlock(file: &File) -> io::Result<()> {
+    set(file, libc::F_UNLCK as _).map(drop)
+}
+
+#[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
+fn set(file: &File, kind: libc::c_short) -> io::Result<bool> {
     use std::os::fd::AsRawFd;
     // SAFETY: a structure of numbers, for which 0 is valid; `l_pid` has to be 0.
     let mut whole: libc::flock = unsafe { std::mem::zeroed() };
     // From the start, and to the end wherever that is, as the length is 0.
-    whole.l_type = if is_exclusive { libc::F_WRLCK as _ } else { libc::F_RDLCK as _ };
+    whole.l_type = kind;
     whole.l_whence = libc::SEEK_SET as _;
     loop {
         // SAFETY: the descriptor is open as long as the file, and the structure is only read.
@@ -224,12 +235,17 @@ fn lock(file: &File, is_exclusive: bool) -> io::Result<bool> {
 /// The same with what the standard library has. A lock which is there is given back first, as it would be in the way.
 #[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
 fn lock(file: &File, is_exclusive: bool) -> io::Result<bool> {
-    let _ = file.unlock();
+    let _ = unlock(file);
     match if is_exclusive { file.try_lock() } else { file.try_lock_shared() } {
         Ok(()) => Ok(true),
         Err(std::fs::TryLockError::WouldBlock) => Ok(false),
         Err(std::fs::TryLockError::Error(e)) => Err(e),
     }
+}
+
+#[cfg(not(any(target_os = "linux", target_os = "android", target_vendor = "apple")))]
+fn unlock(file: &File) -> io::Result<()> {
+    file.unlock()
 }
 
 impl RunLock {
@@ -282,6 +298,9 @@ impl Drop for RunLock {
         if is_alone && self.file.metadata().is_ok_and(|m| m.len() == 0) && std::fs::remove_file(&self.path).is_ok() {
             let _ = self.file.write_all(b"x");
         }
+        // Not only by closing the file: the lock belongs to the open file, and a process which another thread starts has that one too until its
+        // program is there, as one has which C code forks. The lock would stay as long, and the next one to close would not be the last.
+        let _ = unlock(&self.file);
     }
 }
 
@@ -462,6 +481,30 @@ mod tests {
         drop(lost);
         assert!(path.exists());
         drop(next);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// A process which another thread starts has the open files of this one until its program is there, and with them their locks, which belong to
+    /// the open file. What is closed here is free all the same: the last one still removes the file, and the lock can be had at once.
+    #[test]
+    fn free_while_a_process_which_starts_has_the_file() {
+        let folder = folder("started");
+        let path = folder.join("lock");
+        let (one, two) = (taken(&path, false).unwrap(), taken(&path, false).unwrap());
+        // The same open file, as such a process has it.
+        let theirs = [one.file.try_clone().unwrap(), two.file.try_clone().unwrap()];
+        drop(one);
+        drop(two);
+        assert!(!path.exists());
+        drop(theirs);
+        // One whose file stays, as another one has it too.
+        let (one, two) = (taken(&path, false).unwrap(), taken(&path, false).unwrap());
+        let theirs = one.file.try_clone().unwrap();
+        drop(one);
+        assert!(path.exists() && two.strengthen().unwrap());
+        drop(two);
+        drop(theirs);
+        assert!(!path.exists());
         std::fs::remove_dir_all(&folder).unwrap();
     }
 

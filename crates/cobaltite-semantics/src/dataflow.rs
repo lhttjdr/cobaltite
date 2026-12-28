@@ -10,7 +10,7 @@ use crate::calls::{self, Passed, Passing};
 use crate::flow::{StepId, StepKind};
 use crate::syntax::*;
 use crate::texts::{Texts, HOLE};
-use crate::{embedded, Definition, File, Program, ProgramId};
+use crate::{embedded, Definition, File, Outcome, Program, ProgramId, Target};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum StoreKind {
@@ -284,6 +284,144 @@ struct Given {
     partial: bool,
 }
 
+/// A file of a program, by its number there; or the name of the file, of a record or of a report, where it is not known.
+type NamedFile = Result<(ProgramId, usize), Rc<Tree>>;
+
+/// The files which a statement reads records from and writes records to: READ and RETURN; WRITE, REWRITE, RELEASE and DELETE;
+/// SORT and MERGE by USING and GIVING, through the file of the SD; GENERATE and TERMINATE to the files of the report. OPEN,
+/// START and CLOSE move no record. `s` is the node in the `statement`.
+fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&Rc<Tree>) -> Option<Target>) -> Vec<(NamedFile, Way)> {
+    let mut out = Vec::new();
+    // By the name of the file, or that of a record of it.
+    let mut file = |name: &Rc<Tree>, way: Way| {
+        let found = target(name).and_then(|t| match t.definition {
+            Definition::File(f) => Some((t.program, f)),
+            Definition::Item(i) => {
+                let p = &programs[t.program];
+                p.items[p.record_of(i)].file.map(|f| (t.program, f))
+            }
+            _ => None,
+        });
+        match found {
+            Some(f) => out.push((Ok(f), way)),
+            None => out.push((Err(name.clone()), way)),
+        }
+    };
+    match s.name().unwrap_or_default() {
+        "readStatement" | "returnStatement" => {
+            s.child_named("fileName").iter().for_each(|f| file(f, Way::In));
+        }
+        "writeStatement" | "rewriteStatement" | "releaseStatement" | "deleteStatement" => {
+            let name = s.child_named("fileName").or_else(|| s.child_named("recordName"));
+            name.iter().for_each(|f| file(f, Way::Out));
+        }
+        "sortStatement" | "mergeStatement" => {
+            let Some(own) = s.child_named("fileName") else { return out };
+            for f in s.children_named("using").iter().flat_map(|u| u.children_named("fileName")) {
+                file(&f, Way::In);
+                file(&own, Way::Out);
+            }
+            for f in s.children_named("giving").iter().flat_map(|u| u.children_named("fileName")) {
+                file(&own, Way::In);
+                file(&f, Way::Out);
+            }
+        }
+        // INITIATE only sets the counters of the report.
+        "generateStatement" | "terminateStatement" => {
+            for name in s.children().iter().filter(|c| c.is_node_named("dataName") || c.is_node_named("reportName")) {
+                let files = files_of_report(programs, id, &name_of(name));
+                if files.is_empty() {
+                    out.push((Err(name.clone()), Way::Out));
+                }
+                out.extend(files.into_iter().map(|f| (Ok(f), Way::Out)));
+            }
+        }
+        _ => {}
+    }
+    out
+}
+
+/// The files to which a report is printed, by its name or that of a group in it.
+fn files_of_report(programs: &[Program], id: ProgramId, name: &str) -> Vec<(ProgramId, usize)> {
+    let mut scope = Some(id);
+    while let Some(id) = scope {
+        let p = &programs[id];
+        // The groups follow the report which they are in.
+        let mut report = None;
+        let mut found = None;
+        for o in &p.others {
+            if o.kind == "report" {
+                report = Some(&o.name);
+            }
+            if matches!(o.kind, "report" | "report group") && o.name == name {
+                found = found.or(report);
+            }
+        }
+        if let Some(report) = found {
+            let has = |f: &File| {
+                let clause = f.description.as_ref().and_then(|d| first_below(d, "reportClause"));
+                clause.is_some_and(|c| c.children_named("reportName").iter().any(|n| name_of(n) == *report))
+            };
+            return p.files.iter().enumerate().filter(|(_, f)| has(f)).map(|(i, _)| (id, i)).collect();
+        }
+        scope = p.parent;
+    }
+    Vec::new()
+}
+
+/// The names of files in a statement, not in the statements in it.
+fn files_named(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    if node.is_node_named("fileName") {
+        return vec![node.clone()];
+    }
+    let own = |c: &Rc<Tree>| !matches!(c.name(), Some("nestedStatements" | "statement"));
+    node.children().iter().filter(|c| own(c)).flat_map(files_named).collect()
+}
+
+/// The files which a statement reads records from and writes records to.
+#[derive(Debug, Default)]
+pub struct StepFiles {
+    /// By the program which has the file and its number there, whether it is read and whether it is written.
+    pub files: BTreeMap<(ProgramId, usize), (bool, bool)>,
+    /// Whether it names a file, a record or a report of which the file is not known; also where it moves no record, as OPEN.
+    pub is_unknown: bool,
+}
+
+/// The files of each statement of a program which has some, by its step. As [`DataFlow`] has them for a procedure.
+pub fn files_by_step(programs: &[Program], id: ProgramId) -> BTreeMap<StepId, StepFiles> {
+    let p = &programs[id];
+    let targets: HashMap<*const Tree, Target> = p
+        .references
+        .iter()
+        .filter_map(|r| match r.outcome {
+            Outcome::Resolved(t) => Some((Rc::as_ptr(&r.node), t)),
+            _ => None,
+        })
+        .collect();
+    let mut out: BTreeMap<StepId, StepFiles> = BTreeMap::new();
+    for (step, s) in p.flow.steps.iter().enumerate() {
+        let StepKind::Statement(statement) = &s.kind else { continue };
+        let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { continue };
+        let target = |name: &Rc<Tree>| crate::texts::target_in(&targets, name);
+        if matches!(inner.name(), Some("openStatement" | "closeStatement" | "startStatement" | "unlockStatement" | "deleteFileStatement"))
+            && files_named(&inner).iter().any(|name| target(name).is_none())
+        {
+            out.entry(step).or_default().is_unknown = true;
+        }
+        for (file, way) in files_of(programs, id, &inner, &target) {
+            let of_step = out.entry(step).or_default();
+            let Ok(file) = file else {
+                of_step.is_unknown = true;
+                continue;
+            };
+            let entry = of_step.files.entry(file).or_default();
+            entry.0 |= way == Way::In;
+            entry.1 |= way == Way::Out;
+        }
+    }
+    out
+}
+
 struct Finder<'a> {
     programs: &'a [Program],
     id: ProgramId,
@@ -363,26 +501,6 @@ impl Finder<'_> {
         }
     }
 
-    /// By the name of the file, or that of a record of it.
-    fn file(&mut self, name: &Rc<Tree>, way: Way) {
-        let file = self.texts.target(name).and_then(|t| {
-            let p = &self.programs[t.program];
-            match t.definition {
-                Definition::File(f) => Some(&p.files[f]),
-                Definition::Item(i) => p.items[p.record_of(i)].file.map(|f| &p.files[f]),
-                _ => None,
-            }
-        });
-        // A record which is not known does not tell the file.
-        let Some(f) = file else {
-            if name.is_node_named("fileName") {
-                self.add(StoreKind::File, name_of(name), way);
-            }
-            return;
-        };
-        self.declared_file(f, way);
-    }
-
     fn declared_file(&mut self, f: &File, way: Way) {
         let kind = if f.is_sort_file { StoreKind::SortFile } else { StoreKind::File };
         let assigned = f.select.as_ref().and_then(|s| first_below(s, "assignClause")).map(|a| text_of(&a)).unwrap_or_default();
@@ -394,31 +512,15 @@ impl Finder<'_> {
     /// Only what it does itself, not the statements in it.
     fn statement(&mut self, statement: &Rc<Tree>) {
         let Some(s) = statement.children().into_iter().find(|c| c.is_node()) else { return };
+        for (file, way) in files_of(self.programs, self.id, &s, &|name| self.texts.target(name)) {
+            match file {
+                Ok((program, f)) => self.declared_file(&self.programs[program].files[f], way),
+                Err(name) if name.is_node_named("fileName") => self.add(StoreKind::File, name_of(&name), way),
+                // A record or a report which is not known does not tell the file.
+                Err(_) => {}
+            }
+        }
         match s.name().unwrap_or_default() {
-            "readStatement" | "returnStatement" => {
-                s.child_named("fileName").iter().for_each(|f| self.file(f, Way::In));
-            }
-            "writeStatement" | "rewriteStatement" | "releaseStatement" | "deleteStatement" => {
-                let name = s.child_named("fileName").or_else(|| s.child_named("recordName"));
-                name.iter().for_each(|f| self.file(f, Way::Out));
-            }
-            "sortStatement" | "mergeStatement" => {
-                let Some(own) = s.child_named("fileName") else { return };
-                for f in s.children_named("using").iter().flat_map(|u| u.children_named("fileName")) {
-                    self.file(&f, Way::In);
-                    self.file(&own, Way::Out);
-                }
-                for f in s.children_named("giving").iter().flat_map(|u| u.children_named("fileName")) {
-                    self.file(&own, Way::In);
-                    self.file(&f, Way::Out);
-                }
-            }
-            // INITIATE only sets the counters of the report.
-            "generateStatement" | "terminateStatement" => {
-                for name in s.children().iter().filter(|c| c.is_node_named("dataName") || c.is_node_named("reportName")) {
-                    self.report(&name_of(name));
-                }
-            }
             "acceptStatement" => {
                 const NOT_TYPED: [&str; 5] = [
                     "acceptFromDate",
@@ -436,35 +538,6 @@ impl Finder<'_> {
             "execCICSStatement" => self.cics(&s),
             "execDLIStatement" => self.dli(&s),
             _ => {}
-        }
-    }
-
-    /// Prints a report, by its name or that of a group in it, to the files
-    /// which have it.
-    fn report(&mut self, name: &str) {
-        let programs = self.programs;
-        let mut scope = Some(self.id);
-        while let Some(p) = scope.map(|id| &programs[id]) {
-            // The groups follow the report which they are in.
-            let mut report = None;
-            let mut found = None;
-            for o in &p.others {
-                if o.kind == "report" {
-                    report = Some(&o.name);
-                }
-                if matches!(o.kind, "report" | "report group") && o.name == name {
-                    found = found.or(report);
-                }
-            }
-            if let Some(report) = found {
-                let has = |f: &&File| {
-                    let clause = f.description.as_ref().and_then(|d| first_below(d, "reportClause"));
-                    clause.is_some_and(|c| c.children_named("reportName").iter().any(|n| name_of(n) == *report))
-                };
-                p.files.iter().filter(has).for_each(|f| self.declared_file(f, Way::Out));
-                return;
-            }
-            scope = p.parent;
         }
     }
 
@@ -964,7 +1037,21 @@ fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
     };
     // The node of INSERT is the one with the table which it changes.
     let around = s.parent().unwrap_or_else(|| s.clone());
-    tables(&around).into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect()
+    let mut found = Vec::new();
+    collect_tables(&around, false, &mut found);
+    let mut out: Vec<(String, String)> =
+        found.into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect();
+    // The statement in FINAL TABLE of Db2 has a verb of its own.
+    let changes = all_below(s, "dataChangeTable");
+    out.extend(changes.iter().filter_map(|c| c.children().into_iter().find(|n| n.is_node())).flat_map(|inner| statement_tables(&inner)));
+    out
+}
+
+/// Db2: the table which the statement in FINAL TABLE or OLD TABLE (a `dataChangeTable`) changes, whose rows the query around
+/// it gets (data-change-table-reference, Db2 12 for z/OS SQL Reference, SC27-8859-02, p. 1055).
+pub fn changed_by(reference: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let statement = reference.children().into_iter().find(|c| c.is_node())?;
+    statement.child_named("tableName").or_else(|| statement.child_named("targetTable")?.child_named("tableName"))
 }
 
 /// The table which UPDATE or DELETE changes, where the statement names it by the correlation name which its FROM gives
@@ -1040,12 +1127,20 @@ pub fn own_select(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 /// The tables in an SQL statement. Those which WITH defines are not any.
 fn tables(exec: &Rc<Tree>) -> Vec<(String, Way)> {
     let mut out = Vec::new();
-    collect_tables(exec, &mut out);
+    collect_tables(exec, true, &mut out);
     out
 }
 
-fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
+/// `changes`: also those of the statement in FINAL TABLE of Db2.
+fn collect_tables(node: &Rc<Tree>, changes: bool, out: &mut Vec<(String, Way)>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
+        // Db2: the table which the statement in FINAL TABLE changes is also read here.
+        if c.is_node_named("dataChangeTable") {
+            out.extend(changed_by(&c).filter(|name| query_of_with(name).is_none()).map(|name| (joined(&name), Way::In)));
+            if !changes {
+                continue;
+            }
+        }
         let way = match c.name().unwrap_or_default() {
             "tableReference" | "containersTable" | "mergeSourceTable" => Some(Way::In),
             // The table which the statement changes is named by its correlation name in FROM.
@@ -1072,6 +1167,6 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
                 }
             }
         }
-        collect_tables(&c, out);
+        collect_tables(&c, changes, out);
     }
 }

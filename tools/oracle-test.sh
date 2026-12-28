@@ -7,7 +7,7 @@
 #
 # From the root of the repository, on Linux x64 with sudo, such as the build machines on EC2. The
 # database is that of tools/oracle-db.sh, which tells what it takes from Oracle. Without
-# COBALTITE_ORACLE_KEEP=1 the container is removed after the tests; with it, it is
+# COBALTITE_ORACLE_KEEP=1 the container is one of this run, on a free port, removed after the tests; with it, it is
 # cobaltite-oracle (cobaltite-oracle-merge in the slot merge), which stays and is used again.
 # The test of the programs translated to Java takes the Oracle JDBC driver (ojdbc11, under the
 # Oracle Free Use Terms and Conditions) from Maven Central, and needs a JDK, 17 or later.
@@ -46,11 +46,16 @@ case "$slot" in
   merge) sjis=cobaltite-oracle-merge-ja16sjis sjis_port=1532 ;;
   *) echo "COBALTITE_ORACLE_SLOT is task or merge, not $slot"; exit 1 ;;
 esac
-suites=" ${COBALTITE_ORACLE_SUITES:-plsql oracle sjis settings} "
-for suite in $suites; do
+read -r -d '' -a list <<<"${COBALTITE_ORACLE_SUITES:-plsql oracle sjis settings}" || true
+[ ${#list[@]} -gt 0 ] || { echo "COBALTITE_ORACLE_SUITES names no suite"; exit 1; }
+suites=" ${list[*]} "
+for suite in "${list[@]}"; do
   case "$suite" in plsql | oracle | sjis | settings) ;; *) echo "COBALTITE_ORACLE_SUITES: there is no suite $suite"; exit 1 ;; esac
 done
 
+# Before the containers start, so that a run which is stopped then removes what it started.
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 sjis_here=
 if [ "${COBALTITE_ORACLE_JA16SJIS:-}" = start ]; then
   started=$(COBALTITE_ORACLE_CHARSET=JA16SJIS COBALTITE_ORACLE_PORT= COBALTITE_ORACLE_IMAGE= bash "$here/oracle-db.sh") ||
@@ -62,6 +67,10 @@ fi
 
 made=$(mktemp -d)
 cleanup() {
+  # A `create` which still runs would make databases after the `drop`; it ends after its present step.
+  local creates
+  creates=$(jobs -pr)
+  [ -z "$creates" ] || { kill $creates 2>/dev/null; wait $creates 2>/dev/null; } || true
   bash "$here/oracle-pdb.sh" drop "$name" $$ || true
   [ -z "$sjis_here" ] || bash "$here/oracle-pdb.sh" drop "$sjis" $$ || true
   # As the trap of tools/oracle-db.sh, which this one replaces.
@@ -69,19 +78,20 @@ cleanup() {
   rm -rf "$made"
 }
 trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM HUP
-# The databases of the suites $4 on which are to run, in container $2, into the file $1.
+# The databases of the suites $4 on which are to run, in container $2, into the file $1. In the
+# background only, where `create` takes the place of the shell, so that `cleanup` reaches it.
 databases() {
   local file=$1 container=$2 port=$3 suite wanted=()
   shift 3
   for suite; do [[ $suites != *" $suite "* ]] || wanted+=("$suite"); done
-  [ ${#wanted[@]} -eq 0 ] || bash "$here/oracle-pdb.sh" create "$container" "$port" $$ "${wanted[@]}" >"$made/$file"
+  [ ${#wanted[@]} -eq 0 ] || exec bash "$here/oracle-pdb.sh" create "$container" "$port" $$ "${wanted[@]}" >"$made/$file"
 }
 databases al32utf8 "$name" "$port" plsql oracle settings &
 first=$!
-[ -z "$sjis_here" ] || databases ja16sjis "$sjis" "$sjis_port" plsql oracle sjis || { wait $first; exit 1; }
+second=
+[ -z "$sjis_here" ] || { databases ja16sjis "$sjis" "$sjis_port" plsql oracle sjis & second=$!; }
 wait $first
+[ -z "$second" ] || wait $second
 # Runs `cargo test` for the suite $1, if it is to run, with its databases.
 suite() {
   local suite=$1 at at_sjis=${COBALTITE_ORACLE_JA16SJIS:-}
@@ -130,6 +140,8 @@ listeners_after() {
   done
 }
 listeners_before || true
+# The runtime of compiled programs, which cargo test does not build.
+cargo build --features oracle --locked -p cobaltite-native || exit 1
 failed=0
 suite plsql -p cobaltite-description "$@" -- --include-ignored || failed=1
 suite oracle -p cobaltite-cli --test oracle "$@" -- --include-ignored || failed=1

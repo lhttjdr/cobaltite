@@ -1599,6 +1599,54 @@ fn points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl00
     }
 }
 
+/// A project with one level of a point for `main.cbl` and another for `service.cbl`.
+fn levels_of_two_files(code: &str, first: &str, below: &str) -> String {
+    format!("[project]\nsources = [\".\"]\n[source]\ndialect = \"mf\"\n[unspecified]\nrules = {{ {code} = \"{first}\" }}\n[[override]]\nfiles = \"service.cbl\"\nunspecified = {{ rules = {{ {code} = \"{below}\" }} }}\n")
+}
+
+/// The points of a service program take the policy of its source file, not of the main program which calls it
+/// (docs/unspecified-behaviour.md, "Configuration"): no level accepts them, and the refusal tells which was asked. UTP006,
+/// UTP008, UTP009, UTP010 and UTP011 (PCBL0030); UTP028 is in xopen/mod.rs.
+#[test]
+fn points_of_a_service_program_take_the_policy_of_its_file_pcbl0030() {
+    let p = Place::new("spp-policy");
+    let services = programs(&[("G", "S", "SVPGM")]);
+    let main = program(&format!("{}{}", rpc1("OPEN", "OPEN"), call("G", "S", 0, 10, "CALL")));
+    let begins = trn("BEGIN", "BEGIN").replace("    DISPLAY 'BEGIN ' TRN-STATUS\n", "") + OK;
+    let short = service_with("SVPGM", "PROCEDURE DIVISION USING L-IN L-LEN L-OUT.\n", "");
+    let cases = [("UTP006", service("SVPGM", "    STOP RUN\n")), ("UTP008", short), ("UTP009", service("SVPGM", "    DISPLAY A\n")), ("UTP010", service("SVPGM", "    DISPLAY C(1:1)\n")), ("UTP011", service("SVPGM", &begins))];
+    p.write("in.toml", &services);
+    p.write("main.cbl", &main);
+    for (code, text) in cases {
+        p.write("service.cbl", &text);
+        for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+            p.write("cobaltite.toml", &levels_of_two_files(code, first, below));
+            let (exit, _, messages) = shown(p.command(&["run", "--project", ".", "--input", "in.toml", "main.cbl", "service.cbl"]).output().unwrap());
+            assert!(exit != 0 && messages.contains(&format!("({code} ")), "{code} {first} {below}: {messages}");
+            assert_eq!(messages.contains("unguaranteed was asked"), below == "unguaranteed", "{code} {first} {below}: {messages}");
+        }
+    }
+}
+
+/// UTP018 in a service program takes the policy of its source file (docs/unspecified-behaviour.md, "Configuration"; the guide,
+/// docs/using/input/README.md, names it): accepted there it goes on with a warning, also where the main program refuses it, and the
+/// other way round the run stops at its CALL of CBLDCTAM (PCBL0134).
+#[test]
+fn order_of_a_hash_table_takes_the_policy_of_its_file_utp018_pcbl0134() {
+    let p = Place::new("tam-hash-policy").with_files();
+    let services = programs(&[("G", "S", "SVPGM")]).replace(TRANSACTIONS, "");
+    p.write("in.toml", &(files() + &services));
+    p.write("main.cbl", &program(&[rpc1("OPEN", "OPEN"), trn("BEGIN", "BEGIN"), call("G", "S", 0, 10, "CALL")].concat()));
+    p.write("service.cbl", &service("SVPGM", &[get("FTPR", "", "", "FIRST"), OK.into()].concat()));
+    for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        p.write("cobaltite.toml", &levels_of_two_files("UTP018", first, below));
+        let (exit, out, messages) = shown(p.command(&["run", "--project", ".", "--input", "in.toml", "main.cbl", "service.cbl"]).output().unwrap());
+        let accepts = below == "unguaranteed";
+        assert_eq!((exit == 0, out.contains("FIRST 00000 [K001AAAAAA]\n")), (accepts, accepts), "{first} {below}: {exit} {out}\n{messages}");
+        assert_eq!((messages.contains("(UTP018 "), messages.contains("warning: UTP018 ")), (!accepts, accepts), "{first} {below}: {messages}");
+    }
+}
+
 /// What the description refuses of service programs and requests: one entry point for each service
 /// (DEFI0138 of 3000-3-D52-D0), requests only for services with a program and for one service group
 /// (PCBL0029), the lengths of data names G and I (PCBL0114).

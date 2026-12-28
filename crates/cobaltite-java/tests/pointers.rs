@@ -467,7 +467,7 @@ fn accept_from_environment_into_an_elementary_item_is_refused_hrlhlhpdf801() {
 }
 
 /// The item of RETURNING of a program with parameters, both of level 01 without items in them (HRLHLHDPF602): of one which another
-/// program calls, and of the first one, which only a program outside can call.
+/// program calls, and of the first one, which Java refuses as the interpreter does, with parameters and without.
 #[test]
 fn elementary_item_of_returning_beside_parameters_hrlhlhdpf602() {
     let called = |name: &str| {
@@ -476,8 +476,10 @@ fn elementary_item_of_returning_beside_parameters_hrlhlhdpf602() {
     };
     let main = program("RETEL", "WORKING-STORAGE SECTION.\n01 A PIC 9(4) VALUE 7.\n01 B PIC 9(4) VALUE 8.", "CALL 'RETELS' USING A RETURNING B DISPLAY A B STOP RUN.");
     check_groups_by("ptr-returning", &[vec![main, called("RETELS")]], &[], Dialect::MicroFocus);
-    let classes = translated_together(&[called("RETELF")], Dialect::MicroFocus).unwrap();
-    assert!(classes[0].source.contains("Cobol.reach(qArea, \"Q\")"), "{}", classes[0].source);
+    for first in [called("RETELF"), called("RETELF").replace("USING Q ", "").replace("DISPLAY Q. ", "")] {
+        let errors = translated_together(&[first], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert_eq!(errors, ["RETELF gives back P with RETURNING, so it has to be called by another program"]);
+    }
 }
 
 /// An OCCURS DEPENDING ON which names a group whose length depends on such a table is refused as in `run` (HRLHLHPDF40F).
@@ -487,5 +489,22 @@ fn circular_tables_are_refused_hrlhlhpdf40f() {
     for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
         let errors = translated_together(&[source.clone()], dialect).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains("A is not an integer")), "{errors:?}");
+    }
+    // In the LINKAGE SECTION only the statement which uses it is refused.
+    let linkage = "LINKAGE SECTION.\n01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.";
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+        check_groups_by("ptr-circular", &[vec![program("CIRCL", linkage, "DISPLAY 'RUNS'. STOP RUN.")]], &[], dialect);
+        let used = program("CIRCU", linkage, "DISPLAY A. STOP RUN.").replace("PROCEDURE DIVISION.", "PROCEDURE DIVISION USING A.");
+        let errors = translated_together(&[used], dialect).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("A is not an integer")), "{errors:?}");
+    }
+}
+
+/// CALL of a program which is not there, with ON EXCEPTION, in a program without another text (HRLHLHPDF804).
+#[test]
+fn missing_program_with_on_exception_hrlhlhpdf804() {
+    let source = program("NOTHERE", "", "CALL 'NOTTHERE' ON EXCEPTION DISPLAY 'NONE' END-CALL. STOP RUN.");
+    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol] {
+        check_groups_by("ptr-missing", &[vec![source.clone()]], &[], dialect);
     }
 }

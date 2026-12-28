@@ -864,3 +864,44 @@ Median |factor - 1| of the last 10: 0.36.
 - Actual times of small tasks (0.2 to 0.7 h) are up to three times the estimate where a review came back: T0866, T0867, T0570. A task with a behaviour change is estimated at 1 h at least.
 - Two red Oracle tests were wrong in the test: `compile` without `native::options()`, hidden by old builds in the target folder. A fresh folder shows it: the reviewer looks at every `compile` call of a new test.
 - Lost time: no sccache on the machines, more than 3 builds each, full disks; 22 agents wrote while 2 machines worked. Changed: `pool-queue.md` names the place of each task, `~/.cobaltite/pool-watch.sh` runs all the time and wakes the PM at an idle or overloaded machine, T0931 shares the builds.
+
+### Batch 292 (2026-12-29 05:57, main 3f53c385f)
+
+27 tasks. Full test split in the pool: 1344 s (786 s debug, 649 s release, the rest Oracle), 5337 debug tests; 5 failures, all in tests or scripts, corrected and run again on the final tree; COBOL 85 equal in three dialects, in Java and compiled. ODBC 67 passed.
+
+| Task | Size | Estimate h | Actual | Factor |
+| --- | --- | --- | --- | --- |
+| T0873 | L | 4 | 67 min | 0.28 |
+| T0889 | M | 3 | 50 min | 0.28 |
+| T0878 | L | 4 | 135 min | 0.56 |
+| T0923 | M | 3 | 97 min | 0.54 |
+| T0888 | L | 5 | 101 min | 0.34 |
+| T0859 | M | 1 | 244 min | 4.07 |
+| T0875 | S | 2 | 39 min | 0.33 |
+| T0854 | S | 0.5 | 103 min | 3.43 |
+| T0865 | S | 0.7 | 102 min | 2.43 |
+| T0920 | M | 4 | 121 min | 0.50 |
+| T0915 | M | 5 | 57 min | 0.19 |
+| T0882 | M | 2 | 149 min | 1.24 |
+| T0710 | M | 1.2 | 159 min | 2.21 |
+| T0868 | S | 0.8 | 79 min | 1.65 |
+| T0932 | S | 0.4 | 12 min | 0.50 |
+| T0938 | S | 1 | 35 min | 0.58 |
+| T0946 | S | 0.5 | 8 min | 0.27 |
+| T0897 | M | 2 | 78 min | 0.65 |
+| T0698 | S | 0.6 | 149 min | 4.14 |
+| T0906 | S | 2 | 75 min | 0.62 |
+| T0926 | S | 2.5 | 62 min | 0.41 |
+| T0864 | M | 1.5 | 169 min | 1.88 |
+| T0891 | M | 2 | 55 min | 0.46 |
+| T0894 | M | 2 | 45 min | 0.38 |
+| T0871 | M | 2 | 26 min | 0.22 |
+| T0951 | M | 3 | 39 min | 0.22 |
+| T0950 | M | 3 | 62 min | 0.34 |
+
+Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median factor of the batch: 0.50.
+
+- First review passed: 3 of 24.
+- Estimates: new tasks of audits, tools and research take a third to a half of the estimate; behaviour changes which came back from a review two to four times (T0859, T0854, T0698, T0710). Changed: audits and research at 1 h; a behaviour change with versions or files at 2 h at least.
+- The 5 failures of the full test came from merging: a list of known differences and an old state in a table which another task had made true, a java start without the common option, and the Oracle part without the native runtime (hidden in full folders). Changed: tools/oracle-test.sh and pool-lane.sh build it; flow_trace, unit_test and design_cases are run on the merged tree before the full test.
+- Lost time: the shared machine at a load of 200 to 360 with 13 to 22 runs, precheck there took 7 to 12 minutes instead of 2.

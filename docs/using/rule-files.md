@@ -68,19 +68,20 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - A release of your own does all that its parent does, except for what your files say of it. It has the level and the reserved words of its parent, so `level`, `words`, `stands-for`, `was` and `checked` are refused.
 - Of a directive which Cobaltite does not know, a form can say `rules`, `nothing`, `refused` or `outside-only`. The keys which name code of Cobaltite (`code`, `setting`, `point`, `unsettled`, `default`) are refused.
 - Of a directive which Cobaltite knows, a file can only say which releases have it, or one of its values: `has`, `why`, `since` and `set`. To change what it does, give the rules themselves.
-- A mistake in a file is an error with its line, and nothing is checked or executed.
+- A mistake in a file is an error with its line, and nothing is checked or executed. So is one rule in two spellings, as `COMP-6` and `COMPUTATIONAL-6`, outside `since` or in one release: keep one of the lines.
 - All keys are described in [Rules by release](../execution/semantic-rules.md#rules-by-release) and [Directives by release](../execution/semantic-rules.md#directives-by-release).
 
 ## Which value counts
 
 - A value of your file counts before a built-in one. Of several files the later one counts; it can name the releases of those before it.
+- **Leave `extends = ["MF"]` out of a second file.** With it the file brings the built-in values once more, and they count over those of the file before. Without it the file says only what is in it.
 - **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
 - **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
 - An option, such as a directive in the source, counts before all files.
 
 ## Patches which are not listed
 
-`MF:VC-2.3-U2-HF07`, `MF:NE-5.1-WP7` and the like, with the letters `HF`, `WP` or `PU` and a number after a listed release, are taken as that release, with a warning. If the patch changes something, add it with `[release]`: then there is no warning. Any other unknown version is an error.
+`MF:VC-2.3-U2-HF07`, `MF:NE-5.1-WP7` and the like, with the letters `HF`, `WP` or `PU` and a number after a listed release, are taken as that release, with a warning, which is also in the [JSON](json.md) of `check`, `lint`, `run` and `test`; the language server does not show it. If the patch changes something, add it with `[release]`: then there is no warning. Any other unknown version is an error.
 
 ## Where a value is from
 

@@ -27,10 +27,10 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::{Arc, OnceLock};
 
-pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
+pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -105,6 +105,8 @@ pub struct Rules {
     /// Those expressions are of integers and taken from left to right; without
     /// this rule none is worked out.
     pub constant_logic: Option<ConstantLogic>,
+    /// `**`, `B-AND`, `B-OR` and `B-XOR` are operators of the expression of a level 78 constant.
+    pub constant_powers_and_bits: Option<bool>,
     /// `%377` is an octal literal of HP COBOL, the number 255, as with the option
     /// `-fhp-octal-literals` of cobc.
     pub hp_octal_literals: Option<bool>,
@@ -672,6 +674,14 @@ impl Rules {
         !self.mf_level().is_some_and(|l| l < 12)
     }
 
+    /// [MF] Whether the size of the status of a run, from an item after GIVING of STOP RUN or GOBACK, is that which RTNCODE-SIZE gives:
+    /// from Visual COBOL 3.0 on, level 19 (HRLHLHPDFC06). The page of 2.3 Update 2 and of Enterprise Developer 2.1 to 2.3, Net Express
+    /// and Server Express only has "typically" S9(9) COMP-5; that of Enterprise Developer 3.0 and 4.0 names the directive in its
+    /// edition for Visual Studio 2017.
+    pub fn mf_status_has_rtncode_size(&self) -> bool {
+        !self.mf_level().is_some_and(|l| l < 19)
+    }
+
     /// [MF] Whether the end of a section is the same place as that of its last paragraph with PERFORM-TYPE"OSVS" and those like it:
     /// so in the books up to Server Express 4.0 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of
     /// Server Express 4.0), between which are Net Express 3.0 to 4.0. From Server Express 4.0 SP2 on they are separate (rhcdir53
@@ -738,9 +748,10 @@ impl Rules {
 
     /// Those of one of the [`Dialect`]s.
     pub fn of(dialect: Dialect) -> Arc<Rules> {
-        static ALL: OnceLock<Vec<Arc<Rules>>> = OnceLock::new();
-        let load = |d: &Dialect| Arc::new(Rules::load(&[d.name().into()], Path::new("")).expect("the built-in rules are valid"));
-        ALL.get_or_init(|| Dialect::ALL.iter().map(load).collect())[dialect as usize].clone()
+        // Each when it is first asked for: a run needs one or two. The tests read them all.
+        static ALL: [OnceLock<Arc<Rules>>; Dialect::ALL.len()] = [const { OnceLock::new() }; Dialect::ALL.len()];
+        let load = || Arc::new(Rules::load(&[dialect.name().into()], Path::new("")).expect("the built-in rules are valid"));
+        ALL[dialect as usize].get_or_init(load).clone()
     }
 
     /// Puts rules together, where later ones win: names of built-in ones, and

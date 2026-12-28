@@ -71,7 +71,7 @@ impl<'m> Executes for Machine<'m> {
 
     fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64)> {
         self.check_known(&unknown::expression_uses(&t.count))?;
-        Ok((self.evaluate(&t.count)?.to_integer(), t.max))
+        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.max))
     }
 
     fn text(&mut self, t: &Operand) -> Result1<(Vec<u8>, bool)> {

@@ -44,6 +44,13 @@ integer-dates = "ansi"
 program-names = "same-case"
 inspect = "by-phrase"
 search-varying = "as-index"
+# Measured with cobc 3.2 (PROBE65), the same with all values of -std.
+abbreviated-not = "before-any-operator"
+# Measured with cobc 3.2 (PROBE66), the same with all values of -std.
+set-condition = "as-move"
+# Not what cobc 3.2 does: with -std=default and mf each one stays active, so that a paragraph can perform itself, and with
+# -std=ibm the first end which is reached comes back (measured). Not yet executed like that, so its evidence is `open` (GC.toml).
+performs-left = "end-when-repeated"
 accept = "numbers"
 # Measured with tools/screens.
 screens = "gnucobol"
@@ -92,6 +99,8 @@ same-area = "no-effect"
 advancing-names = "page"
 lines-of-page = "whole"
 record-contains = "longest"
+# Measured with cobc 3.2 and -std=default, ibm, mf and cobol85: a record PIC 9(4) with 1234 is 001234 in a PIC 9(6).
+into-with-varying = "move"
 
 [run.sort]
 missing-files = "left-out"

@@ -506,7 +506,10 @@ impl<'a> Machine<'a> {
     pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLock) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
-        let mut record = self.memory[range.clone()].to_vec();
+        let mut record = self.memory.peek(range.clone()).to_vec();
+        if let Reading::Key(key) = by {
+            self.uses_key(id, key, None)?;
+        }
         let number = match by {
             Reading::Key(_) => self.record_number(id)?,
             Reading::Next | Reading::Previous => None,
@@ -634,9 +637,13 @@ impl<'a> Machine<'a> {
         let length = file.length.as_ref().map(|place| Ok::<_, Problem>(usize::try_from(self.integer(place)?).ok())).transpose()?;
         let shape = cobaltite_ir::shape(file, &self.programs[self.current.program]);
         let range = self.range(record)?;
-        let bytes = &self.memory[range.clone()];
-        let area = &self.memory[self.range(&file.record)?];
+        let bytes = self.memory.peek(range.clone());
+        let area = self.memory.peek(self.range(&file.record)?);
         let written = connection::record_bytes(bytes, area, &shape, length, self.rules().cuts_lengths, rewrites);
+        // Only what is written is used.
+        if let Some(w) = &written {
+            self.memory.read(range.start..range.start + w.len().min(range.len()));
+        }
         if let Some(w) = written.as_ref().filter(|_| undefined::is_watched(&self.programs[self.current.program], record)) {
             self.check_defined(&(range.start..range.start + w.len().min(range.len())), &record.name)?;
         }
@@ -763,6 +770,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn rewrite(&mut self, id: FileId, record: &Place, handled: bool) -> Result1<()> {
         let bytes = self.record_bytes(id, record, true)?;
+        self.uses_key_for_update(id)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         let status = self.file(id).rewrite(bytes.as_deref(), &area, number);
         self.refuse_change(id, "REWRITE")?;
@@ -778,12 +786,33 @@ impl<'a> Machine<'a> {
         }
     }
 
+    /// The record area, from which a statement uses only the key, see [`Self::uses_key`].
     fn area(&self, id: FileId) -> Result1<Vec<u8>> {
-        Ok(self.memory[self.range(&self.programs[self.current.program].files[id].record)?].to_vec())
+        Ok(self.memory.peek(self.range(&self.programs[self.current.program].files[id].record)?).to_vec())
+    }
+
+    /// For the recorder: the statement uses this key of an indexed file, or its first bytes.
+    fn uses_key(&self, id: FileId, key: usize, length: Option<usize>) -> Result1<()> {
+        let file = &self.programs[self.current.program].files[id];
+        if let Some(key) = file.keyed.as_ref().and_then(|k| k.keys.get(key)) {
+            let start = self.range(&file.record)?.start + key.place.start;
+            self.memory.read(start..start + length.unwrap_or(key.place.len()).min(key.place.len()));
+        }
+        Ok(())
+    }
+
+    /// The same for DELETE and REWRITE, which take the last record read if the access is sequential.
+    fn uses_key_for_update(&self, id: FileId) -> Result1<()> {
+        let keyed = self.programs[self.current.program].files[id].keyed.as_ref();
+        match keyed.is_some_and(|k| k.access != cobaltite_ir::Access::Sequential) {
+            true => self.uses_key(id, 0, None),
+            false => Ok(()),
+        }
     }
 
     pub(crate) fn delete(&mut self, id: FileId, handled: bool) -> Result1<()> {
         let area = self.area(id)?;
+        self.uses_key_for_update(id)?;
         let number = self.number_for_update(id)?;
         let status = self.file(id).delete(&area, number);
         self.refuse_change(id, "DELETE")?;
@@ -802,6 +831,7 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn start_reading(&mut self, id: FileId, key: usize, length: usize, relation: Start, handled: bool) -> Result1<()> {
         let area = self.area(id)?;
+        self.uses_key(id, key, Some(length))?;
         let number = self.record_number(id)?;
         let status = self.file(id).start(&area, key, length, relation, number);
         self.refuse_change(id, "START")?;

@@ -22,6 +22,52 @@
 
 use serde::{Deserialize, Serialize};
 
+/// How many PERFORMs of one program can be active, where one which was left by a GO TO stays active: with more the run
+/// ends, before the memory does. Micro Focus gives no number for programs compiled to machine code, "The maximum for .gnt
+/// code depends on the amount of memory allocated by your operating system environment", and 100 for `.int` code
+/// (4.2.6 of prlimi, Server Express 2.0).
+pub const MOST_PERFORMS: usize = 10_000_000;
+
+/// The run-time error 154 of Micro Focus, which "usually results if you have used GO TO to jump out of the range of a
+/// PERFORM" (emrunt of Server Express 2.0).
+pub fn too_deep() -> String {
+    format!("PERFORM nested too deeply: {MOST_PERFORMS} of them have not come back; a GO TO out of the range of a PERFORM leaves it active (error 154)")
+}
+
+/// What PERFORMs keep of the memory of their program until they come back, each with its frame (`cobaltite_ir::Program::frames`)
+/// and how many PERFORMs were active. All in one area, as millions of them can be there.
+#[derive(Clone, Debug, Default)]
+pub struct KeptFrames {
+    /// The frame, how many were active, and where its bytes start.
+    all: Vec<(u32, u32, usize)>,
+    bytes: Vec<u8>,
+}
+
+impl KeptFrames {
+    pub fn keep<'a>(&mut self, frame: usize, active: usize, parts: impl Iterator<Item = &'a [u8]>) {
+        self.all.push((frame as u32, active as u32, self.bytes.len()));
+        parts.for_each(|p| self.bytes.extend_from_slice(p));
+    }
+
+    /// More bytes for the last one.
+    pub fn add(&mut self, bytes: &[u8]) {
+        self.bytes.extend_from_slice(bytes);
+    }
+
+    /// Gives `put` the bytes of the last one of `frame`, with `active` PERFORMs active. What was kept after it by PERFORMs
+    /// which did not come back is left.
+    pub fn give_back(&mut self, frame: usize, active: usize, put: impl FnOnce(&[u8])) {
+        while let Some((f, depth, start)) = self.all.pop() {
+            if f as usize == frame && depth as usize <= active {
+                put(&self.bytes[start..]);
+                self.bytes.truncate(start);
+                return;
+            }
+            self.bytes.truncate(start);
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Buckets {
     /// How many PERFORMs which end at the same place can be active at once.
@@ -59,5 +105,29 @@ impl Buckets {
     /// Whether the ends of the procedures `a` and `b` are the same place.
     fn is_same_place(&self, a: usize, b: usize) -> bool {
         a == b || self.sections.iter().any(|&(s, p)| (s, p) == (a, b) || (p, s) == (a, b))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::KeptFrames;
+
+    /// What a PERFORM which did not come back kept is left: that of another frame, and that with more PERFORMs active.
+    #[test]
+    fn kept_frames() {
+        let mut kept = KeptFrames::default();
+        let back = |kept: &mut KeptFrames, frame, active| {
+            let mut out = None;
+            kept.give_back(frame, active, |b| out = Some(b.to_vec()));
+            out
+        };
+        kept.keep(0, 1, [&b"ab"[..], &b"c"[..]].into_iter());
+        kept.keep(1, 2, [&b"xy"[..]].into_iter());
+        kept.keep(0, 3, [&b"d"[..]].into_iter());
+        kept.keep(0, 4, [&b"left"[..]].into_iter());
+        assert_eq!(back(&mut kept, 0, 3).as_deref(), Some(&b"d"[..]));
+        assert_eq!(back(&mut kept, 0, 3).as_deref(), Some(&b"abc"[..]));
+        assert_eq!(back(&mut kept, 0, 3), None);
+        assert!(kept.bytes.is_empty());
     }
 }

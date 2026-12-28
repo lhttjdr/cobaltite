@@ -69,6 +69,20 @@ scope = "MF"
 what = "which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC\"MF\""
 searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits"
 
+# HRLHLHPDFA02 moves "the sending item ... as if it were an unsigned numeric integer", and tells of no value which the bytes
+# hold and the picture does not. A picture of X is told: HRLHLHPDF40Q gives its digits, and the vendor's forum shows the move.
+[UAR013]
+name = "unspecified.arithmetic.digits-beyond-picture-mf"
+class = "unknown"
+scope = "MF"
+what = "which digits characters get of a binary item with a numeric picture (COMP-5, COMP-X, COMP with NOTRUNC, or COMP whose bytes were filled through a group) whose value has more digits than its picture, or of PIC X(16) COMP-X or COMP-5 with more than 38 digits, in a MOVE to them or a comparison with them"
+searched = "MOVE (HRLHLHPDFA02), the comparison (HRLHLHPDF60C), USAGE (HRLHLHPDF40Q), the sizes of binary items (HRLHLHCLANU935, 939, 940, 943) and TRUNC (HRCDRHCDIR73) of COBOL for UNIX 5.0 to Visual COBOL 12.0; the vendor's forum tells it of PIC X(n) COMP-X only; docs/evidence/micro-focus.md#mf-binary-beyond-picture"
+values = ["last-digits"]
+
+[UAR013.unguaranteed]
+value = "last-digits"
+why = "the last digits, as many as the picture has, as the vendor's forum shows for PIC X(n) COMP-X, where the digits of the type count (Visual COBOL forum, 2014); no page of Micro Focus tells it for a numeric picture"
+
 [retired]
 UAR005 = "proposed by the inventory (T0356) for computing with COMP-1 and COMP-2 of Micro Focus, which is UAR001 (T0413)"
 UAR008 = "proposed by the inventory (T0356) for the Java translation, which refuses an arithmetic statement of hexadecimal floating point without ON SIZE ERROR when it translates it, where run refuses only a size error when it happens: a limit of the Java translation, not a point (T0361)"

@@ -752,6 +752,7 @@ impl Lowerer<'_> {
                 );
                 let decided = match code {
                     "UDT047" => self.decide("UDT047", &place),
+                    "UDT059" => self.decide("UDT059", &place),
                     _ => self.decide("UDT048", &place),
                 };
                 return match decided {

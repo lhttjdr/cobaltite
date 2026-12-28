@@ -267,7 +267,7 @@ impl Kit {
         let compiler = format!("{}.java", compiler::CLASS);
         fs::write(kit.runtime.join(&compiler), compiler::SOURCE).unwrap();
         let mut javac = Command::new("javac");
-        javac.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-nowarn", &compiler]).args(&kit.of_runtime);
+        javac.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", &compiler]).args(&kit.of_runtime);
         let made = javac.current_dir(&kit.runtime).output().expect("Java is needed for this test: javac and java have to be on the PATH");
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         // Only the classes: a source there would be compiled again with each program.

@@ -16,17 +16,21 @@ pub(crate) struct HostName {
     /// The innermost group first, as after OF.
     pub qualifiers: Vec<Rc<Tree>>,
     pub access: Access,
+    /// With [`Access::Any`]: the statement gets its value and can give it another one, but does not
+    /// keep where it is, as an argument of a stored procedure.
+    pub in_out: bool,
     pub is_procedure: bool,
 }
 
 /// The names in an EXEC statement which need their own rules. Those in DL/I
 /// commands are the same nodes as elsewhere in a program. `pro_cobol`: the SQL
 /// is for Pro*COBOL, which takes a host variable without its colon in the INTO
-/// clause, as `bareHostParameterSpecification` in the grammar tells.
-pub(crate) fn names(exec: &Rc<Tree>, pro_cobol: bool) -> Vec<HostName> {
+/// clause, as `bareHostParameterSpecification` in the grammar tells. `open_esql`: it is for OpenESQL,
+/// where a parameter of CALL without a direction is an input.
+pub(crate) fn names(exec: &Rc<Tree>, pro_cobol: bool, open_esql: bool) -> Vec<HostName> {
     let mut out = Vec::new();
     match exec.name().unwrap_or_default() {
-        "execSQLStatement" => sql(exec, pro_cobol, &mut Vec::new(), &mut out),
+        "execSQLStatement" => sql(exec, pro_cobol, open_esql, &mut Vec::new(), &mut out),
         "execHTMLStatement" => html(exec, &mut out),
         "execCICSStatement" => {
             if let Some(command) = first_below(exec, "cicsStatement") {
@@ -40,7 +44,7 @@ pub(crate) fn names(exec: &Rc<Tree>, pro_cobol: bool) -> Vec<HostName> {
 
 // -- SQL ---------------------------------------------------------------------
 
-fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec<HostName>) {
+fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<String>, out: &mut Vec<HostName>) {
     // In `SET :A = :B` only the first one gets a value.
     let target = node.child_named("hostParameterSpecification").filter(|_| node.is_node_named("hostAssignment"));
     for c in node.children() {
@@ -53,6 +57,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
                 node: c.clone(),
                 qualifiers: Vec::new(),
                 access: Access::Read,
+                in_out: false,
                 name: None,
                 is_procedure: true,
             }),
@@ -61,7 +66,11 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
                 let mut parts = c.children_named("identifier");
                 let Some(node) = parts.pop() else { continue };
                 parts.reverse();
-                out.push(HostName { node, qualifiers: parts, access: sql_access(within), name: None, is_procedure: false });
+                let (access, in_out) = match sql_access(within) {
+                    Way::Is(access) => (access, false),
+                    Way::InOut => (Access::Any, true),
+                };
+                out.push(HostName { node, qualifiers: parts, access, in_out, name: None, is_procedure: false });
             }
             // Pro*COBOL: the name of a descriptor, without the colon, as `INTO BNDDSC` (Pro*COBOL
             // Programmer's Guide 10.2, 10-12 to 10-14, and Sample Program 12); the SQL statement
@@ -70,7 +79,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
                 let text = text_of(&c);
                 let text = text.trim();
                 if !text.is_empty() && !text.starts_with('\'') && !text.starts_with('"') {
-                    out.push(HostName { node: c.clone(), qualifiers: Vec::new(), access: Access::Any, name: None, is_procedure: false });
+                    out.push(HostName { node: c.clone(), qualifiers: Vec::new(), access: Access::Any, in_out: false, name: None, is_procedure: false });
                 }
             }
             name => {
@@ -79,22 +88,99 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, within: &mut Vec<String>, out: &mut Vec
                 // host variable in the descriptor, which later statements read or write through
                 // it (Pro*COBOL Programmer's Guide 10.2, 10-7).
                 let is_ref = name == "setDescriptorItem" && c.tokens().iter().any(|t| t.text().eq_ignore_ascii_case("REF"));
-                let label = if is_ref { "setDescriptorRef" } else if is_assigned { "assigned" } else { name };
+                let label = match direction(node, &c, within, open_esql) {
+                    Some(way) => way,
+                    None if is_ref => "setDescriptorRef",
+                    None if is_assigned => "assigned",
+                    None => name,
+                };
                 within.push(label.to_string());
-                sql(&c, pro_cobol, within, out);
+                sql(&c, pro_cobol, open_esql, within, out);
                 within.pop();
             }
         }
     }
 }
 
-fn sql_access(within: &[String]) -> Access {
+/// What a statement of SQL does with a host variable.
+enum Way {
+    Is(Access),
+    /// See [`HostName::in_out`].
+    InOut,
+}
+
+// The labels of `direction`; no rule of the grammar has such a name.
+const IN: &str = "argument IN";
+const OUT: &str = "argument OUT";
+const IN_OUT: &str = "argument IN OUT";
+
+/// Which way the values in `c`, a part of `node`, go, if it is an argument or a bind: one of the
+/// three labels.
+///
+/// - An expression, as in `P(:A + 1)`, has no place for a value: only a host variable, or an element of
+///   a host table, can get one.
+/// - What is between the parentheses after a host variable or a target of `:=` is an index.
+/// - A bind of USING says it, and is IN without a word (PL/SQL Language Reference 19, chapter 13, EXECUTE
+///   IMMEDIATE, p. 78, and OPEN FOR, p. 122).
+/// - A parameter of CALL may say it in OpenESQL, where INPUT is the default (Visual COBOL 11.0, CALL,
+///   HRDBRHESQL04); one of EXECSP is an output only with OUT or OUTPUT (EXECSP, HRDBRHESQL0F).
+/// - Elsewhere only the procedure knows it.
+fn direction(node: &Rc<Tree>, c: &Rc<Tree>, within: &[String], open_esql: bool) -> Option<&'static str> {
+    let name = c.name()?;
+    if name == "plsqlArgument" && within.last().is_some_and(|w| w == IN) {
+        return Some(IN);
+    }
+    let value = match name {
+        "plsqlArguments" if node.is_node_named("plsqlTarget") || node.is_node_named("plsqlHostParameter") => return Some(IN),
+        "plsqlBind" => c.child_named("plsqlExpression"),
+        // The value of `NAME => :V` is the last one.
+        "plsqlArgument" => {
+            let choice = ["named", "others", "iteratorChoice"].iter().find_map(|n| c.child_named(n));
+            choice.as_ref().unwrap_or(c).children_named("plsqlExpression").pop()
+        }
+        // A single host variable has no `extendedValueExpression` around it.
+        "callArgument" | "execspArgument" => c.child_named("hostParameterSpecification").or_else(|| c.child_named("extendedValueExpression")),
+        _ => return None,
+    };
+    // An argument whose structure is not known can be anything.
+    let Some(value) = value else { return Some(IN_OUT) };
+    let is_place = |rule: &str| value.is_node_named(rule) || first_below(&value, rule).is_some_and(|h| squeezed(&h) == squeezed(&value));
+    if !is_place("plsqlHostParameter") && !is_place("hostParameterSpecification") {
+        return Some(IN);
+    }
+    let mode = match name {
+        "plsqlBind" => {
+            let words: Vec<String> = c.tokens().iter().map(|t| t.text().to_uppercase()).filter(|w| !w.trim().is_empty()).take(2).collect();
+            match (words.first().map(String::as_str), words.get(1).map(String::as_str)) {
+                (Some("IN"), Some("OUT")) => "INOUT",
+                (Some("OUT"), _) => "OUT",
+                _ => "IN",
+            }
+            .to_string()
+        }
+        _ => c.child_named("argumentMode").map(|m| squeezed(&m)).unwrap_or_default(),
+    };
+    Some(match mode.as_str() {
+        "OUT" | "OUTPUT" => OUT,
+        "INOUT" => IN_OUT,
+        "IN" | "INPUT" => IN,
+        _ if name == "execspArgument" || name == "callArgument" && open_esql => IN,
+        _ => IN_OUT,
+    })
+}
+
+/// The text of a node without spaces, in upper case.
+fn squeezed(node: &Rc<Tree>) -> String {
+    text_of(node).split_whitespace().collect::<String>().to_uppercase()
+}
+
+fn sql_access(within: &[String]) -> Way {
     let is = |name: &str| within.iter().any(|w| w == name);
     if is("plsqlBlockStatement") {
         return block_access(within);
     }
     let innermost = within.iter().rev().find(|w| !matches!(w.as_str(), "hostParameterSpecification" | "bareHostParameterSpecification" | "indicator"));
-    match innermost.map(|s| s.as_str()).unwrap_or_default() {
+    Way::Is(match innermost.map(|s| s.as_str()).unwrap_or_default() {
         "into" | "fetchInto" | "valuesInto" | "returningInto" | "callInto" | "diagnosticsItem" | "hostAssignment" => Access::Write,
         // OpenESQL: the result of a procedure, `:R = CALL P`, and the connection string which
         // CONNECT gives back (Visual COBOL 11.0, CALL, EXECSP and CONNECT).
@@ -102,36 +188,41 @@ fn sql_access(within: &[String]) -> Access {
         // Pro*COBOL: ALLOCATE puts a handle in it, CONTEXT FREE a null pointer (E-7, E-14, E-15,
         // 12-7); a locator of a LOB which the manual marks IN OUT can be changed (13-8 to 13-18).
         "allocateHostStatement" | "contextAllocate" | "contextFree" | "lobOut" => Access::Write,
-        "freeHostStatement" | "lobInOut" => Access::Any,
+        "lobInOut" => return Way::InOut,
+        "freeHostStatement" => Access::Any,
         _ if is("executeInto") => Access::Write,
-        // Only the procedure knows which of its parameters it sets, and the program of WHENEVER
-        // ... DO CALL which of its own.
-        _ if is("callStatement") || is("execspStatement") || is("descriptorName") || is("doCall") => Access::Any,
+        // Only the procedure knows which of its parameters it sets, unless the argument tells.
+        _ if is(OUT) => Access::Write,
+        _ if is(IN_OUT) => return Way::InOut,
+        // The program of WHENEVER ... DO CALL knows which of its own.
+        _ if is("descriptorName") || is("doCall") => Access::Any,
         // What GET DESCRIPTOR fills.
         "descriptorItem" | "count" if is("getDescriptorStatement") => Access::Write,
         // Pro*COBOL: a host variable of SET DESCRIPTOR ... REF is read or written through the
         // descriptor by later statements.
         "setDescriptorRef" => Access::Any,
+        // The name of the procedure and an argument which is an expression are here too.
         _ => Access::Read,
-    }
+    })
 }
 
-/// A host variable in a block of PL/SQL. Where the block can give it a value, it may also not get
-/// there, so it can keep the one it had: the target of `:=` or of INTO, an argument, which a
-/// procedure can change, a bind of USING, which can be OUT, and a cursor variable. Elsewhere in a
-/// block whose structure is known, as in an expression or in the WHERE of a query, it is only
-/// read. In one whose structure is not known it can be anything.
-fn block_access(within: &[String]) -> Access {
-    const SETS: [&str; 10] =
-        ["into", "fetchInto", "valuesInto", "returningInto", "executeInto", "callInto", "plsqlTarget", "plsqlArguments", "plsqlBind", "plsqlCursorName"];
+/// A host variable in a block of PL/SQL (Pro*COBOL Programmer's Guide 10.2, 6-3 to 6-9).
+///
+/// - The target of `:=` or of INTO gets a value, and a bind of USING which is OUT.
+/// - An argument and a cursor variable may get one: only the procedure knows.
+/// - Elsewhere in a block whose structure is known, as in an expression or in the WHERE of a query, it is
+///   only read; in one whose structure is not known it can be anything.
+fn block_access(within: &[String]) -> Way {
+    const SETS: [&str; 7] = ["into", "fetchInto", "valuesInto", "returningInto", "executeInto", "callInto", "plsqlTarget"];
     for w in within.iter().rev() {
         match w.as_str() {
-            w if SETS.contains(&w) => return Access::Any,
-            "plsqlSql" | "plsqlBlock" => return Access::Read,
+            IN | "plsqlSql" | "plsqlBlock" => return Way::Is(Access::Read),
+            w if w == OUT || SETS.contains(&w) => return Way::Is(Access::Write),
+            IN_OUT | "plsqlCursorName" => return Way::InOut,
             _ => {}
         }
     }
-    Access::Any
+    Way::InOut
 }
 
 /// The name of the cursor, if the statement declares one.
@@ -185,7 +276,7 @@ pub(crate) fn changes_only_then(statement: &Rc<Tree>) -> bool {
 
 fn html(exec: &Rc<Tree>, out: &mut Vec<HostName>) {
     let mut add = |node: Rc<Tree>, name: Option<String>| {
-        out.push(HostName { node, name, qualifiers: Vec::new(), access: Access::Read, is_procedure: false });
+        out.push(HostName { node, name, qualifiers: Vec::new(), access: Access::Read, in_out: false, is_procedure: false });
     };
     for c in exec.child_named("text").into_iter().flat_map(|t| t.children()) {
         if c.is_node_named("hostVariable") {
@@ -227,7 +318,7 @@ fn cics(statement: &Rc<Tree>, out: &mut Vec<HostName>) {
         if command == "HANDLE" && option != "PROGRAM" {
             // HANDLE CONDITION NOTFND(label)
             for node in value.children_named("cobolWord") {
-                out.push(HostName { node, qualifiers: Vec::new(), access: Access::Read, name: None, is_procedure: true });
+                out.push(HostName { node, qualifiers: Vec::new(), access: Access::Read, name: None, in_out: false, is_procedure: true });
             }
             continue;
         }
@@ -275,7 +366,7 @@ fn in_value(value: &Rc<Tree>, access: Access, out: &mut Vec<HostName>) {
             0 => of_special.unwrap_or(access),
             _ => Access::Read,
         };
-        out.push(HostName { node, qualifiers, access, name: None, is_procedure: false });
+        out.push(HostName { node, qualifiers, access, name: None, in_out: false, is_procedure: false });
         of_special = None;
         i += 1;
     }

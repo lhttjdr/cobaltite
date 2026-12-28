@@ -306,6 +306,11 @@ fn names_of_tables_in_from() {
         ("SELECT A INTO :X FROM T CROSS APPLY (SELECT 1 FROM U) V", "applyOperator", &["CROSS APPLY"]),
         ("SELECT A INTO :X FROM LATERAL L", "tableName", &["LATERAL"]),
         ("SELECT A INTO :X FROM T, LATERAL (SELECT 1 FROM U) V", "lateralTable", &["LATERAL (SELECT 1 FROM U)"]),
+        // Db2: data-change-table-reference (Db2 12 for z/OS SQL Reference SC27-8859-02, p. 1055).
+        ("SELECT A INTO :X FROM FINAL TABLE (INSERT INTO T (A) VALUES (:Y))", "dataChangeTable", &["FINAL TABLE (INSERT INTO T (A) VALUES (:Y))"]),
+        ("SELECT A INTO :X FROM FINAL TABLE (UPDATE T SET A = (B + 1) WHERE C = 1) F", "correlationName", &["F"]),
+        ("SELECT A INTO :X FROM OLD TABLE (DELETE FROM T WHERE A IN (1, 2))", "tableName", &["T"]),
+        ("SELECT A INTO :X FROM FINAL F, OLD", "tableName", &["FINAL", "OLD"]),
         ("SELECT A INTO :X FROM F(1) G", "tableFunction", &["F(1)"]),
         ("SELECT A INTO :X FROM GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A)) V WHERE A = 2", "graphTable", &["GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A))"]),
         ("SELECT A INTO :X FROM GRAPH_TABLE (G MATCH (P WHERE P.K = 1) COLUMNS (P.A AS A)) V WHERE A = 2", "correlationName", &["V"]),

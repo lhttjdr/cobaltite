@@ -31,20 +31,51 @@ final class Cobol {
     private Cobol() {
     }
 
-    /** Ends the program from anywhere in it. */
+    /** Ends the run from anywhere in it. */
     static final class StopRun extends RuntimeException {
         private static final long serialVersionUID = 1L;
 
-        /** [MF] What GIVING of STOP RUN gives the system instead of RETURN-CODE (HRLHLHPDFC06), or null. */
-        final transient Integer given;
+        /**
+         * What the system gets: the RETURN-CODE of the program which ends the run, or [MF] what GIVING of its STOP RUN
+         * gives instead (HRLHLHPDFC06).
+         */
+        final int code;
+        /** The class library ended the run, which does not know the program that called it. */
+        private final boolean isOfLibrary;
 
+        /** Of a program whose RETURN-CODE is 0. */
         StopRun() {
-            this(null);
+            this(0);
         }
 
-        StopRun(Integer given) {
+        StopRun(int code) {
+            this(code, false);
+        }
+
+        private StopRun(int code, boolean isOfLibrary) {
             super("STOP RUN", null, false, false);
-            this.given = given;
+            this.code = code;
+            this.isOfLibrary = isOfLibrary;
+        }
+
+        static StopRun ofLibrary() {
+            return new StopRun(0, true);
+        }
+
+        /** The same in a program which called the class library: it is the one which ends the run, with this RETURN-CODE. */
+        StopRun in(int returnCode) {
+            return isOfLibrary ? new StopRun(returnCode) : this;
+        }
+    }
+
+    /** The code of the last run which ended, where {@link #exits} is false. */
+    static int ended;
+
+    /** The end of a run: the system gets this code. */
+    static void ends(int code) {
+        ended = code;
+        if (exits && code != 0) {
+            System.exit(code);
         }
     }
 
@@ -163,6 +194,39 @@ final class Cobol {
             throw e;
         }
         failed(cause);
+    }
+
+    /**
+     * Runs a program whose PERFORMs can be active within themselves, each a call of a method: with a stack of 512 MB, as
+     * the one of the main thread is full after some thousands. A full one ends the run with the text of `too_deep` of
+     * cobaltite_runtime::performs, which counts them.
+     */
+    static void nesting(Runnable program) {
+        Throwable[] end = new Throwable[1];
+        Thread thread = new Thread(null, () -> {
+            try {
+                program.run();
+            } catch (Throwable e) {
+                end[0] = e;
+            }
+        }, "main", 512L << 20);
+        thread.start();
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+        if (end[0] instanceof StackOverflowError) {
+            System.out.flush();
+            System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
+            System.exit(3);
+        }
+        if (end[0] instanceof Error e) {
+            throw e;
+        }
+        if (end[0] instanceof RuntimeException e) {
+            throw e;
+        }
     }
 
     /** Ends the program with this text, as `Operation::Fail` of the interpreter does; a condition of `Condition::Fail` uses it. */
@@ -2660,6 +2724,26 @@ final class Cobol {
         throw new IllegalStateException(text);
     }
 
+    /**
+     * [MF] The digits of a binary item, without its sign: one with more digits than its picture is UAR013. `point` is what is
+     * decided at it: code, "accept" or "refuse", and the text (`Number::characters` of the interpreter).
+     */
+    static String digitsOfPicture(BigDecimal value, int count, String[] point) {
+        BigInteger all = value.toBigInteger().abs();
+        if (all.compareTo(BigInteger.TEN.pow(count)) >= 0) {
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException("not supported: moving a binary item with the value " + all + " to characters, or comparing it with them, as its picture or its type has "
+                    + count + " digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C) (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+        return digits(value, count);
+    }
+
+    static String digitsOfPicture(long value, int count, String[] point) {
+        return digitsOfPicture(BigDecimal.valueOf(value), count, point);
+    }
+
     /** The digits of an integer, without its sign. */
     static String digits(BigDecimal value, int count) {
         String all = value.toBigInteger().abs().toString();
@@ -2989,7 +3073,12 @@ final class Cobol {
 
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + (stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : ""));
+        return new NumberFormatException("'" + field + "' is not a number" + error163());
+    }
+
+    /** What follows in the message where it is run-time error 163, also for packed numbers. */
+    private static String error163() {
+        return stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : "";
     }
 
     /** As the interpreter reads it, by {@link #readsLowBits}. */
@@ -3058,7 +3147,7 @@ final class Cobol {
         char sign = all.charAt(all.length() - 1);
         String digits = all.substring(0, all.length() - 1);
         if (!isNumeric(digits) || Character.isDigit(sign)) {
-            throw new NumberFormatException("0x" + all + " is not a packed number");
+            throw new NumberFormatException("0x" + all + " is not a packed number" + error163());
         }
         BigInteger number = checked(new BigInteger(digits), count);
         boolean isNegative = !plain.equals(picture) && (sign == 'd' || sign == 'b');
@@ -3090,7 +3179,7 @@ final class Cobol {
             all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
         }
         if (!isNumeric(all.toString())) {
-            throw new NumberFormatException("0x" + all + " is not a packed number without a sign");
+            throw new NumberFormatException("0x" + all + " is not a packed number without a sign" + error163());
         }
         return new BigDecimal(new BigInteger(all.substring(all.length() - count)), decimals(picture));
     }
@@ -3299,7 +3388,7 @@ final class Cobol {
 
     private static BigInteger checked(BigInteger number, int digits) {
         if (number.compareTo(BigInteger.TEN.pow(digits)) >= 0) {
-            throw new NumberFormatException(number + " has more than " + digits + " digits");
+            throw new NumberFormatException(number + " has more than " + digits + " digits" + error163());
         }
         return number;
     }
@@ -12139,7 +12228,7 @@ final class Cobol {
             if (typedLine() == null) {
                 throw fail("there is nothing more to ACCEPT, which the system exception handler of the class library does after \"Hit enter to terminate program.\"");
             }
-            throw new StopRun();
+            throw StopRun.ofLibrary();
         }
 
         /** [MF] An object which an exception handler is registered for: one of a class written in COBOL, or its class object (20.2.3). */

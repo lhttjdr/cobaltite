@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 21)
+# Graph export: control flow and data flow as JSON lines (format 22)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 21. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 22. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -27,6 +27,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Storage rules not known](#storage-rules-not-known)
 - [Data of other classes](#data-of-other-classes)
 - [Unknown](#unknown)
+- [A graph written by an older version](#a-graph-written-by-an-older-version)
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)
 - [Control level](units.md#control-level)
@@ -101,6 +102,7 @@ refusal ends with status 3, a message which says what is there, and every file a
   first. A folder with `analyze.unfinished` or without `manifest.json` is no whole layer: the run was stopped or
   ended with an error. Run it again with the same `-o`. Put no file into its `units/`: one with the name of a
   unit file, such as `units/src/payroll.cbl.cgu.gz`, counts as written by that run and is removed.
+  So does one with the name of an output file which the run was writing or removing when it was stopped, such as `links.jsonl`.
 - Of two runs into one folder at the same time, the second is refused.
 - To use a folder which was refused, empty it yourself or give another one:
 
@@ -394,7 +396,17 @@ How the edges are made:
 - PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
   end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
   return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
-  also goes out with `loop-exit` when the test comes first.
+  also goes out with `loop-exit` when the test comes first. Where the last procedure itself ends with a
+  PERFORM, the blocks at the end of the inner one have a `return` to what follows the outer one.
+  - The same holds at the end of a performed procedure for whatever else executes one: SORT and MERGE
+    (INPUT and OUTPUT PROCEDURE), XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM, and an I/O statement
+    with a USE procedure.
+  - A GO TO out of an inner range to the end of an outer one counts as the return of the outer one, in
+    every dialect. With PERFORM-TYPE"MF" only the innermost range returns (HRCDRHCDIR53), so there the
+    graph may have a `return`, and writes that reach a read through it, which no run takes.
+  - A graph written by an executable without these returns has fewer `FLOWS_TO` and `REACHES` edges.
+    Each unit is exported again with the new executable, as its hash is part of the key
+    ([units](units.md)); the format is the same.
 - An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
@@ -405,8 +417,22 @@ How the edges are made:
 - `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
   ERROR section of the program, when the section names one of the files of the statement, or names
   a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
-  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  the section goes back to what follows the statement, `return`. USE itself is
+  never executed (HRLHLHPDFC0C) and sets no FILE STATUS. Declaratives of an outer program
   (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
+- SORT (HRLHLHPDFC04) and MERGE (HRLHLHPDFA01) open, read, write and close their files themselves, and execute the USE
+  procedures for them there. They open USING files as INPUT and GIVING files as OUTPUT; how an OPEN of the program opens
+  them does not count.
+  - USING: `declarative` from the SORT or MERGE, and `perform` from the end of the section to the output procedure if there
+    is one. MERGE reads the files while its output procedure asks for records, and closes them after it: `declarative` also
+    from each RETURN of its file and from the end of the output procedure.
+  - GIVING: `declarative` from the end of the input procedure, or from the statement if there is none.
+  - The end of the section also goes to its start, and from USING to a section for GIVING, `declarative`: more than one of
+    these operations can fail.
+- Two more ways have no edges yet, so writes on them do not reach the reads behind them:
+  - XML PARSE: from the end of the processing procedure back to its start, for the next event;
+  - HANDLE CONDITION, AID and ABEND: from the command at which CICS goes to the label. A write between
+    the HANDLE and that command does not reach the label.
 
 ## Data flow
 
@@ -414,36 +440,113 @@ How the edges are made:
   them (`Program::uses`):
   - the items written are those of MOVE (CORRESPONDING too, one edge for each item), COMPUTE and the
     other arithmetic statements, INITIALIZE (the item it names), READ INTO, RETURN INTO, ACCEPT, the
-    receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
-    the called program may read and write them), except where a call of IBM MQ gives the direction
+    receiving items of STRING and UNSTRING, SET, and the arguments of CALL and INVOKE BY REFERENCE (`update`:
+    the called program or method may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
-  - the item after RETURNING or GIVING of a CALL is `write`; of Micro Focus it is `update`, as the item in the
-    header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
-    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
+  - the item after RETURNING or GIVING of a CALL or INVOKE is `write`; of Micro Focus it is `update`, as the item in the
+    header of the called program or method has its storage (HRLHLHDPF602), or is the first parameter with the call
+    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was. For a CALL of RM/COBOL it is `update`
+    too: it is as an argument of USING (Language Reference 12, p. 283);
+  - the host variables of EXEC SQL are `read` or `write` as their place in the statement says. In a block of
+    PL/SQL and in CALL of a stored procedure:
+    - the target of INTO and of `:=`, the result of a function and a bind `OUT` are `write`; a bind of USING without a
+      word is `IN`, `read`;
+    - an argument which is a host variable alone, with its indicator, is `update`, as only the procedure knows its
+      direction; so are a bind `IN OUT` and a cursor variable;
+    - an argument which is an expression, as in `P(:A + 1)`, and the index of a host table are `read`;
+    - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
+      output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
+    - none of these ends an earlier write: the statement may fail, or not get to the assignment;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
-  - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
-    a file;
-  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
+  - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
+  - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
+    statement is not known to read or set it;
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
+- The items which the clauses of a file name are implicit uses of its statements:
+
+  | Clause | `read` | `write` |
+  | --- | --- | --- |
+  | RECORD KEY | READ at random without KEY (HRLHLHPDFB02), WRITE (HRLHLHPDFC0E), REWRITE (HRLHLHPDFB05), DELETE at random (HRLHLHPDF80B), START without KEY (HRLHLHPDFC05) | |
+  | ALTERNATE RECORD KEY | WRITE, REWRITE | |
+  | RELATIVE KEY | READ, WRITE, REWRITE and DELETE at random, START without KEY | READ in sequence, WRITE with ACCESS SEQUENTIAL |
+  | RECORD VARYING DEPENDING ON (HRLHLHPDF40I) | WRITE, REWRITE, RELEASE | READ, RETURN |
+  | LINAGE (HRLHLHPDF40E) | WRITE, OPEN OUTPUT | |
+
+  - At random: ACCESS RANDOM, or ACCESS DYNAMIC and no NEXT or PREVIOUS.
+  - With KEY in READ or START the item or split key named there is read, and the other keys are `any`.
+  - START with FIRST or LAST and without KEY (ISO 2002 and GnuCOBOL) does not read the key: it is `any`.
+  - WRITE FROM and REWRITE FROM fill the record first, so no earlier write reaches the keys in it.
+  - A `write` here ends no earlier one, as the statement may fail.
+- `READS` and `WRITES` go from a statement that moves records to the `FileDescription`, without `host`, `into` and `from`. A
+  GLOBAL file (HRLHLHPDF40A) belongs to the program that describes it.
+  - `READS`: READ (HRLHLHPDFB02) and RETURN (HRLHLHPDFB04).
+  - `WRITES`: WRITE (HRLHLHPDFC0E), REWRITE (HRLHLHPDFB05), DELETE (HRLHLHPDF80B) and RELEASE.
+  - SORT (HRLHLHPDFC04) and MERGE: `READS` of the USING files, `WRITES` of the GIVING files. Their own file (SD) gets `WRITES`
+    with USING and `READS` with GIVING.
+  - GENERATE and TERMINATE: `WRITES` of the files of the report.
+  - OPEN, CLOSE, START, UNLOCK, INITIATE and DELETE FILE (HRLHLHPDF80C) move no record and have neither.
 - A write reaches a read when the statement which writes an item may be the last write of it before
   the statement which reads it, on some path through the control flow. It counts storage, not names:
   a write of a group reaches a read of an item in it, and a write of an item reaches a read of the
   item that REDEFINES it or overlaps it (level 66 RENAMES too). It says "may": it holds for at least
   one path.
   - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
+  - A PERFORM works after each round, too: it adds the BY value to the item it varies, and tests the condition WITH TEST AFTER
+    (HRLHLHPDFB01). A write in the loop reaches these reads, a write before the loop only where it is still there after a round.
+    `USES` and `REACHES` have them on the PERFORM statement; the item varied is read and written.
   - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
     INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
-    the earlier one, not an element of a table nor a part by reference modification. An `EXEC SQL`
-    statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
+    the earlier one, not an element of a table nor a part by reference modification. PERFORM VARYING ends those of its
+    items with FROM, before its first test, and after each round; with AFTER, after a round only those of the item which
+    changes in each one. An `EXEC SQL` statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
-    may not write it.
+    may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
+    so what was in it before stays a possible source.
+- After SET ADDRESS OF (HRLHLHPDFC03) an item of the linkage section stands for the item whose address it has: a write by one of
+  the two names reaches a read by the other, for the bytes which they share.
+  - An address is followed through pointers: `SET P TO ADDRESS OF X`, `SET ADDRESS OF LK TO P`. For the pointers the order of
+    the statements does not count: one holds every address which the file gives it. After UP or DOWN BY it is somewhere in the
+    record.
+  - A write by one name does not end the writes by the other.
+  - Where the address is not known, as that of a pointer which the caller or a called program sets, the SET statement has
+    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
+- What one call of a program leaves is there in the next one (HRLHLHPDF804): a write that is there when the program goes back
+  reaches the reads from the start of the program and from its ENTRY statements on.
+  - Not for LOCAL-STORAGE. Not for a program that is INITIAL or is in one that is, but for its records with EXTERNAL
+    (HRLHLHPDF409).
+  - A record of the linkage section which SET ADDRESS OF linked is linked in the next call only with STICKY-LINKAGE
+    (HRCDRHCDIR6S): with `"1"` if it is no parameter of the entry which is called, with `"2"` always.
+  - What a program leaves in its parameters is in the items which the caller passed: the CALL has it, and the next CALL reads
+    it.
+  - The edges are there where the source tells that the program is called again: it has an ENTRY statement, RETURNING or
+    parameters other than those of CICS (DFHEIBLK, DFHCOMMAREA); or the programs of its file call it from several places, in
+    a loop, or from a program that is called again.
+  - Where the source does not tell it, and what is left would reach a read, the `Program` has `next-call` in `unknown`.
+- A program which calls itself, directly or through others of its file, has one WORKING-STORAGE for all its calls: `REACHES`
+  follows these CALLs as those between programs. If it could be called while it calls a program that is not in its file (it has
+  LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE), the `Program` has `next-call` in `unknown`.
+- Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
+  GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
+  with these clauses.
+  - What is there at the CALL reaches the reads of the called program; what is there when it goes back (GOBACK, EXIT
+    PROGRAM, the end of the procedure division) reaches the reads after the CALL. What one CALL leaves is there at the next
+    one, and what one caller wrote does not come back to another.
+  - A write in the called program that is always done ends the earlier ones. They stay possible if the CALL has ON
+    EXCEPTION or ON OVERFLOW, or may go to a program which is not in the file.
+  - The set is of the item in the program that reads it; its writes are statements of any program of the file.
+  - Two descriptions of one EXTERNAL record are compared by their bytes.
+  - Not between files: the record of an item with EXTERNAL, or of a file with it, has `external` in `unknown` of its
+    `DataItem`, also in a method. Programs of other files can write and read it.
+  - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
+    `alias` in `unknown`: what is done by one of the two names is not told of the other.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
   - A write reaches a read for an item exactly when it has `DEFINES_INTO` to a `Definitions` vertex
     whose `item` is that item and which has `REACHES` to the read. Nothing is lost: joining the two
-    edges gives the `REACHES` edges of format 11, triple for triple (tested on every fixture, on the
+    edges gives the `REACHES` edges of format 11, but for the triples that later formats correct (tested on every fixture, on the
     NIST programs NC and on the generated programs of [Compression and speed](speed.md#compression-and-speed)).
   - `item` is on the vertex: the item read. A read has one `REACHES` for each item it reads that a
     write reaches, from the set of that item. Format 11 had `REACHES[<item id>]` where one write
@@ -476,6 +579,8 @@ How the edges are made:
     is `in('REACHES').item`, from the read.
 - `OVERLAPS` joins two items whose storage overlaps when neither contains the other: an item and the
   one it REDEFINES, and a level 66 item and the outermost items it RENAMES. Their parts overlap too.
+  - The 01 records of a file share their storage (HRLHLHPDFB02), and so do those of the files with SAME RECORD AREA
+    (HRLHLHPDF20A): each has the edge to the first of them. SAME AREA without RECORD gives none.
 - A level 66 item has the id of its record, `data:P/REC.ALIAS`, as COBOL qualifies it, and is
   defined by the program: it is no part of the record.
 - Where an item is in its record, as `cobaltite layout` shows it, from the same analysis:
@@ -552,6 +657,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     columns;
   - the tables in FROM or USING of UPDATE and DELETE are read. Where the statement names the table to change by
     its alias there, as in `UPDATE E SET A = 1 FROM T1 AS E`, the edges are of the table `T1`, not of `E`;
+  - `FINAL TABLE` and `OLD TABLE` of Db2 (SQL Reference SC27-8859-02, p. 1055): the statement in them writes its table, and the
+    query around it reads that table and its columns;
   - a qualifier is the name which the nearest query or statement gives a table, in the USING of MERGE too;
     a column which a query in FROM, WITH or USING names in its list has no edge, those in its query have. One which
     comes through `*` is of the table there, as `T1.A` in `SELECT S.A FROM (SELECT * FROM T1) S`; where `*` is of
@@ -738,17 +845,45 @@ What the analysis cannot know is said so, never guessed.
     other names are there;
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
   - `alter`: ALTER of a procedure that is not known;
+  - `file`: an input-output statement, SORT, MERGE, GENERATE or TERMINATE that names a file, a record or a report which is
+    not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
+    `declarative` edges and the `USES` of the items of that file are missing;
   - `not-found`: a CALL whose program is not in the project;
+  - `address`: SET ADDRESS OF an item to an address which is not known, or a CALL or INVOKE which passes ADDRESS OF an item BY
+    REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
+  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name: `REACHES` does not
+    have what is written by one name and read by the other ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
+- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, or a record of a file with EXTERNAL: programs of
+  other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
+- A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
+  tell whether there is a next one ([Data flow](#data-flow)).
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`; the reason is in `warnings` of its unit in the manifest ([Units](units.md#units-keys-and-the-manifest)).
+
+## A graph written by an older version
+
+**A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases`).
+
+| In the source | Graph of format 21 | Graph of format 22 |
+| --- | --- | --- |
+| `:A` in `EXEC SQL CALL` or a block of PL/SQL | `USES` with `any` for each | `read`, `write` or `update`, and `REACHES` |
+| `SELECT ... FROM FINAL TABLE (...)` of Db2 | host variables of the inner statement missing | they are read, and the table is written |
+| INVOKE with an argument BY REFERENCE; the item after RETURNING of INVOKE (Micro Focus) and after GIVING of CALL (RM/COBOL) | `any`, or only written | `update`: a value before it reaches the statement |
+| GLOBAL and EXTERNAL items, CALL within the file | no `REACHES` across the CALL | `REACHES` between the programs; a write before the CALL ends where the called program always writes |
+| EXTERNAL | nothing told | `external` in `unknown` of the record |
+| SET ADDRESS OF, pointers | the linkage item alone | `REACHES` between the two names; `address` in `unknown` |
+| a program which is called again, or calls itself | no `REACHES` from its end to its start | `REACHES`, or `next-call` in `unknown` of the `Program` |
+| PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
+
+The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

@@ -12,5 +12,8 @@ cobaltite-kg = { path = "../cobaltite-kg" }
 cobaltite-plsql-base = { path = "../cobaltite-plsql-base" }
 cobaltite-rules = { path = "../cobaltite-rules" }
 
+[build-dependencies]
+cobaltite-kg = { path = "../cobaltite-kg" }
+
 [dev-dependencies]
 cobaltite-stage = { path = "../cobaltite-stage" }

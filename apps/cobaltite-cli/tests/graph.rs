@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 21);
+    assert_eq!(manifest["format"], 22);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -187,10 +187,9 @@ fn reaches_expanded(graph: &str) -> Vec<String> {
     out
 }
 
-/// Format 12 loses nothing of the REACHES of format 11: in every fixture, DEFINES_INTO joined with
-/// REACHES gives exactly the triples (write, read, item) of the REACHES edges that format 11
-/// wrote, kept in `reaches.tsv` (written by the cobaltite of format 11, c36d31aaa, for every fixture;
-/// none where there is no such file).
+/// The vertices between lose nothing: in every fixture, DEFINES_INTO joined with REACHES gives exactly
+/// the triples (write, read, item) of `reaches.tsv`, those of the REACHES edges of format 11 (none
+/// where there is no such file). Only a corrected result changes a triple.
 #[test]
 fn reaches_through_definitions_equal_format_11() {
     let mut total = 0;
@@ -639,7 +638,7 @@ fn definitions_of_a_global_item_in_two_programs() {
         .filter(|v| v["label"] == "DEFINES_INTO" && flag.contains(v["end"]["id"].as_str().unwrap()))
         .map(|v| v["start"]["id"].as_str().unwrap().to_string())
         .collect();
-    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#1"].iter().map(|s| s.to_string()).collect());
+    assert_eq!(writes, ["statement:KILLS//MAIN#14", "statement:KILLS/INNER//WORK#2"].iter().map(|s| s.to_string()).collect());
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&out);
 }
@@ -769,8 +768,8 @@ fn embedded() {
 /// through a branch, through a PERFORM, through a REDEFINES and a table element. `kills.cbl`:
 /// a write of a group replaces an earlier write of its field; a write by reference modification
 /// or of a table element replaces nothing; in a REDEFINES pair the redefining record replaces
-/// its field but the record it redefines does not; a GLOBAL item written in a nested program
-/// reaches only that program's reads (a CALL carries no data flow).
+/// its field but the record it redefines does not; what is written to a GLOBAL item before a CALL reaches the
+/// nested program, and what that writes reaches the reads after the CALL (HRLHLHPDF40A).
 #[test]
 fn data() {
     check("data");
@@ -1431,6 +1430,60 @@ fn incremental_changed_copybook() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// COPYDIR (nge1742953117033 of Visual COBOL 11.0), which only a `$SET` of the source names: its folders are searched for the graph, for the
+/// COPY statements after it, and a copybook made in one of them, with the extension of programs too, changes the key of the unit; a program
+/// which is added beside the source does not. The
+/// list of copybooks without expanding them, as `find copybooks` gives it, names the same files.
+#[test]
+fn incremental_folders_of_copydir_nge1742953117033() {
+    for expand in [true, false] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-copydir-{expand}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        for folder in ["src", "d1", "d2", "d3"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nsources = [\"src\"]\n[source]\ndialect = \"mf\"\n[copybooks]\nexpand = {expand}\n")).unwrap();
+        let program = "      $SET COPYDIR\"d1\" COPYDIR\"d2\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY BOOK.\n      $SET NOCOPYDIR COPYDIR\"d3\"\n       COPY LAST.\n       PROCEDURE DIVISION.\n           GOBACK.\n";
+        std::fs::write(root.join("src/a.cbl"), program).unwrap();
+        std::fs::write(root.join("src/b.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. B.\n       PROCEDURE DIVISION.\n           GOBACK.\n").unwrap();
+        std::fs::write(root.join("d2/BOOK.cpy"), "       01 BOOK-ITEM PIC X.\n").unwrap();
+        std::fs::write(root.join("d2/LAST.cpy"), "       01 LAST-ITEM PIC X.\n").unwrap();
+        std::fs::write(root.join("d3/LAST.cpy"), "       01 LAST-ITEM PIC XX.\n").unwrap();
+        let found = cobaltite().args(["find", "copybooks", "A", "--project"]).arg(&root).output().unwrap();
+        let found = String::from_utf8(found.stdout).unwrap();
+        assert!(found.contains("BOOK,d2/BOOK.cpy,") && found.contains("LAST,d3/LAST.cpy,"), "{expand}: {found}");
+        if !expand {
+            let _ = std::fs::remove_dir_all(&root);
+            continue;
+        }
+        let base = outside(&root, "base");
+        analyze(&root, &base);
+        let graph = read_text(&base.join("graph.ndjson"));
+        assert!(graph.contains("d2/BOOK.cpy") && graph.contains("d3/LAST.cpy") && !graph.contains("d2/LAST.cpy"), "{expand}: {graph}");
+
+        // A program beside the source, which COPYDIR does not name: only that one is new.
+        std::fs::write(root.join("src/zed.cbl"), "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ZED.\n       PROCEDURE DIVISION.\n           GOBACK.\n").unwrap();
+        let added = outside(&root, "added");
+        analyze_with(&root, &added, &["--base", base.join("manifest.json").to_str().unwrap()]);
+        let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(added.join("changes.json")).unwrap()).unwrap();
+        assert_eq!(changed_units(&changes, "added"), vec!["src/zed.cbl"]);
+        assert_eq!(changed_units(&changes, "changed"), Vec::<String>::new());
+        std::fs::remove_file(root.join("src/zed.cbl")).unwrap();
+
+        std::fs::write(root.join("d1/BOOK.cbl"), "       01 BOOK-ITEM PIC XX.\n").unwrap();
+        let upper = outside(&root, "upper");
+        analyze_with(&root, &upper, &["--base", base.join("manifest.json").to_str().unwrap()]);
+        let changes: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(upper.join("changes.json")).unwrap()).unwrap();
+        assert_eq!(changed_units(&changes, "changed"), vec!["src/a.cbl"], "{expand}");
+        let upserts = json_lines(&upper.join("upsert.jsonl"));
+        let has = |path: &str| upserts.iter().any(|v| v.to_string().contains(path));
+        assert!(has("d1/BOOK.cbl") && !has("d2/BOOK.cpy"), "{expand}: {upserts:?}");
+        for folder in [&root, &base, &added, &upper] {
+            let _ = std::fs::remove_dir_all(folder);
+        }
+    }
+}
+
 /// A removed file: its unit, its shared File, and the calls to it (the caller gets not-found).
 #[test]
 fn incremental_removed_file() {
@@ -1636,8 +1689,8 @@ fn units_plain_and_gzip_graph() {
 /// which ASSIGN gives as words (format 18); format 18, whose ids of methods did not tell the type after AS, nor the
 /// parameters in the header of the method, nor the interface after FOR,
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
-/// another one by WITH DATA (HRLHLHOOXT02, format 20); and format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
-/// format 21).
+/// another one by WITH DATA (HRLHLHOOXT02, format 20); format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
+/// format 21); and format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1645,14 +1698,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 21") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 22") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -3238,7 +3291,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(21));
+        assert_eq!(manifest["format"], serde_json::json!(22));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {

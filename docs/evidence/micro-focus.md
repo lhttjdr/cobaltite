@@ -995,8 +995,8 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
   - 2.1 to 2.3 Update 2: ALIGN without OPT; no FASTINIT in MF; COMS85 in ANS85 and most mainframe dialects; HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2"; RECMODE"COB370" and PERFORM-TYPE"COB370"; NOEXTINDEX and NOOLDSTRSUB, and NOFLAGCD in MF; no TRUNCCALLNAME"8" in ANS85.
   - 2.1 to 2.2 Update 1 besides: COMP5-BYTE-ORDER"NATIVE" (MF, ENTCOBOL, OS390, BS2000), INDD, OUTDD and STICKY-LINKAGE without a value, FLAGCD"W"; 2.3 Update 1 adds TRUNCCALLNAME"8" and HOSTFD to ENTCOBOL and HOSTFD to DOSVS.
   - 3.0 and 4.0: COMS85 still in ANS85 and the mainframe dialects, HOSTNUMMOVE"2", NOEXTINDEX; 5.0: no COMS85; 6.0 to 10.0 are 11.0.
-  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2); those dialects are refused in any case.
-- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, as the list they give sets INDD and OUTDD and is refused by either, so no program depends on the name. Should these ever be done, the name becomes a point of the registry of unspecified behaviour.
+  - Slips of the pages, read as NSYMBOL"NATIONAL" and COPYLISTCOMMENT"7", which the neighbouring versions have in the same place: NONSYMBOL"NATIONAL" (ENTCOBOL of 2.2 Update 2 and 2.3) and COPYCOMMENT"7" (VSC23 and VSC24 of 2.2 Update 2 to 2.3 Update 2). Programs with these dialects run with that reading.
+- COB370 or COBOL370 (searched 2026-12-25): the pages of 2.1 to 2.3 disagree; both names of DIALECT are taken there, and give the same list.
   - 2.1 to 2.3: the DIALECT page (HRCDRHCDIR2P) lists COBOL370 only, a link to HRCDRHCDIRB3; that page says DIALECT"COB370", "COB371" and "COB372", and its English title is "COB370, COB371 and COB372 DIALECT settings".
   - 2.3 Update 1 and 2: the DIALECT page lists the titles of the pages of the dialects, "COB370, COB371, COB372"; HRCDRHCDIRB3 as in 2.3.
   - 3.0 to 11.0: HRCDRHCDIRB3 says DIALECT"COBOL370" to "COBOL372"; its Japanese title keeps COB370, the English title is "COBOL370, COBOL371 and COBOL372 DIALECT settings" (the feedback subject of the page of 3.0; the tables of contents of the English 7.0 to 12.0).
@@ -1632,3 +1632,322 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+`STICKY-LINKAGE` without a value, which the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` have from 2.1 to 2.2 Update 1: no page tells which value it is. Looked at: HRCDRHCDIR6S of 2.1 to 2.2 Update 1, whose syntax has only `"1"` and `"2"`; the lists of the same dialects from 2.2 Update 2 on, and those of `ENTCOBOL` and `OS390` of 2.1 (HRCDRHCDIRB3, B5, B9, BC), which have a value.
+
+`DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
+
+<a id="mf-level78-prec"></a>
+## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
+
+No page tells where these four belong in the order which `LEVEL78-PREC` gives the operators of a level 78. Conclusion: the point UDT059 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0): "Changes the precedence to use normal arithmetic rules (BODMAS) when evaluating an expression for level 78 VALUE clauses". BODMAS has no logical operators.
+- The VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0, HRLHLHPDF40R): AND, OR, EXCLUSIVE OR and NOT "act on the binary representation in a bit-wise manner", as B-AND, B-OR, B-XOR and B-NOT do. It does not say that they have the same place in the order.
+- The order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007): unary signs and B-NOT, `**`, `*` and `/`, `+` and `-`, B-AND, B-XOR, B-OR. In conditions NOT comes before AND and AND before OR, but beside no arithmetic operator.
+- The picture of a constant-expression (GUID-B76959B4, in HRLHLHPDF40R of 5.0 to 11.0) has `NOT` between an operator and the operand after it, as in `6 AND NOT 3`. That shows where it stands, not how far it reaches: it is from before the directive, when all went from left to right. With `6 AND NOT 3 AND 5` it can be of `3` or of `3 AND 5`. It has no `NOT` at the start or right after a parenthesis.
+- What is new in 11.0 (cr3SCeRhPDPy3KgIJ8~e8Q; kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp) names the directive for arithmetic ("数値演算") in the VALUE clause only.
+- All HTML pages of `reference/micro-focus` for `LEVEL78` and `BODMAS`: no other page.
+- The web, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha.
+
+<a id="mf-copydir"></a>
+## Micro Focus: the place of the folders of COPYDIR
+
+No page tells whether the folders of `COPYDIR` come before the folder of the program and the copybook paths, whether the library of a `COPY` is a folder under them, whether `COPYSEARCH"RM"` looks in them, or whether an environment variable can be in one. Conclusion: refused where the answer matters ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- COPYDIR (nge1742953117033 of Visual COBOL 11.0 and 12.0): "those directories are searched in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first". Only the order against COPYPATH.
+- COPYPATH (mtq1742953117195): the same order, and environment variables cannot be its parameter. It does not say so for COPYDIR.
+- Copybook search order (HHBUCHCOMP0D up to 12.0; ppe1742952220123 of 13.0): the folder of the program, the copybook paths, COBCPY. It does not name COPYDIR.
+- COPYSEARCH (GUID-FBE3DF53): `"RM"` and `"RM-EXPANDED"`, without COPYDIR.
+- COBCPY and a library: table 6-1 of the chapter Compiler of Server Express 4.0 SP2 has no folder of the library under COBCPY. Nothing of the kind for COPYDIR.
+- What is new in 11.0 (kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp): the same sentence as the page of COPYDIR.
+- All HTML pages of `reference/micro-focus` for `COPYDIR`: no other page.
+- The web for COPYDIR and NOCOPYDIR, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of COPYPATH and of what is new. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha. The Japanese mirror of Enterprise Developer 11.0 has none of the four pages (404).
+
+<a id="mf-binary-beyond-picture"></a>
+## Micro Focus: a binary item beyond its digits, moved to or compared with characters
+
+For `PIC X(n)` of `COMP-X` and `COMP-5` the digits of the type count, and the digits before them are lost: HRLHLHPDF40Q gives the digits, and the vendor's forum shows the move. For a numeric picture nothing was found; it is the point UAR013 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- `reference/micro-focus/community/comp-x-behavior-20793.html` (community.rocketsoftware.com, forum of Visual COBOL, thread 20793 of April 2014): "the type of the data item described by Pic X(05) Comp-X is 12 digits, and that is what is relevant in a move from numeric to alphanumeric". The program there moves 1099511627775 to `PIC X(13)`: `X(5) COMP-X` gives `099511627775 `, and `PIC 9(13)` in 5 bytes gives `1099511627775`. The reason given: "Micro Focus chose the digit length that would always fit". The page names the author only as a member of the vendor's community.
+- The digits of `X(n)`: "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (HRLHLHPDF40Q, lrpdf4 of Net Express 3.0 to 4.0).
+- Not said by the thread: `PIC 9(n)` of `COMP-5` and `COMP-X`, and `COMP` with `NOTRUNC`, with a value of more digits than the picture. That the digits of the picture count there too is the choice of `unguaranteed`.
+- For a comparison: "The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C), so it has the same digits.
+- 9 to 16 bytes: HRLHLHPDF40Q lists 17 numbers of digits for 16 sizes from the editions with 38 digits on. No page tells which one is not used. The executor takes 21, 24, 26, 28, 31, 33, 36 and 38, the most digits which always fit the bytes, as the thread says of the vendor's choice.
+
+Searched without result:
+
+- The rules of `MOVE` (HRLHLHPDFA02), of the comparison (HRLHLHPDF60C), of the usages (HRLHLHPDF40Q), of the size of binary items (HRLHLHCLANU935, 939, 940, 943) and the directive `TRUNC` (HRCDRHCDIR73) tell what the item holds, not what `MOVE` to characters does with a value beyond its digits.
+- All HTML pages of the 20 folders of `reference/micro-focus` from COBOL for UNIX 5.0 to Visual COBOL 12.0, by regular expressions for these words.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the thread; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.
+
+<a id="mf-p64-default"></a>
+## Micro Focus: P64 as the default on 64-bit UNIX
+
+On UNIX `P64` is the default in 64-bit mode, and 64-bit is the mode of Visual COBOL and Enterprise Developer where nothing sets another. `NOP64` is the default with `cob32` or `COBMODE=32`, on Windows where the build is not set to 64-bit, and in Server Express where nothing sets the mode. With `P64` addresses and `RETURN-CODE` have 8 bytes.
+
+What sets the default:
+
+| Version | Default of P64 (HRCDRHCDIR92) | Mode of `cob` where neither `COBMODE` nor `cobmode -s` sets it |
+| --- | --- | --- |
+| Server Express 2.0 to 5.1 (cyadir) | `NOP64` "on 32-bit systems", `P64` "if compiling with the cob64 command, or if working mode is set to 64" | 32-bit (cy3264 of 4.0 SP2) |
+| Visual COBOL up to R4 | no page here | 32-bit ("In Server Express and in versions of Visual COBOL R4 and earlier, the default working mode set by the COBMODE environment variable was 32-bit", hex1742951384637_1 of 12.0) |
+| 2.1 to 2.3 Update 2; Enterprise Developer 3.0 and 4.0, UNIX edition | `NOP64`; `P64` with `cob64` or in 64-bit mode | 64-bit, by the same sentence: only R4 and earlier have 32-bit. No page of these versions with the default is here |
+| Visual COBOL 3.0 and 4.0, both 5.0 to 11.0, UNIX | `NOP64` "compiling with the cob32 command, or if COBMODE is set to 32", `P64` "compiling with the cob64 command or if COBMODE is set to 64" | 64-bit, read from 7.0 on: "if none of these is set, the default (64-bit)" (BKCYCYCOBCUICC of 7.0 and 8.0), "effective working mode defaults to 64-bit" (GUID-77FA9A24) |
+| 12.0, UNIX | the same (jgl1742953118159_1) | 64-bit (sfv1742952353399, vfm1742953092320) |
+| 3.0 to 12.0, Windows | `NOP64` "on 32-bit systems", `P64` "if the 64-bit check box in the Build Settings dialog box is set" | none; "the default output platform is 32-bit" (Upgrading to Visual COBOL for Visual Studio 10.0) |
+
+- "With the current release of Visual COBOL and Enterprise Developer, it is 64-bit": the page on compatibility with older products of Visual COBOL 7.0 (GUID-8AD22EC0), 10.0 (mru1743377441726_1) and 12.0.
+- A 64-bit-only system has no `cobmode`: "If you are running on a 64-bit-only system, the cobmode utility is unavailable" (vfm1742953092320).
+- Compiling for 64-bit "is effectively setting a Compiler directive (P64)", and `$if P64 set` tells the two apart (fzw1742952462213).
+- `P64` "is not intended for your use, and its setting should not be changed", from 3.0 on (the UNIX edition of Enterprise Developer from 5.0 on). So sources and lists of directives of a 64-bit program do not name it.
+
+What changes with `P64`:
+
+| Subject | `NOP64` | `P64` | Page |
+| --- | --- | --- | --- |
+| `POINTER`, `ADDRESS OF` | 4 bytes | 8 | "the pointer size increases from 4 bytes to 8 bytes in a 64-bit environment" (wxl1742952461947 of 12.0, GUID-8A3FBCAA of 7.0 and 8.0); HHCLCHCALL12 of 2.3 Update 2 |
+| `PROCEDURE-POINTER`, `PROGRAM-POINTER` | 4, 8 with `COBOL370` | 8 | HRLHLHCLANU945 from 8.0 on; 2.1 to 7.0 name only `COBOL370` and "at least four bytes" |
+| `RETURN-CODE` | `RTNCODE-SIZE"4"` | `RTNCODE-SIZE"8"`, `PIC S9(18) COMP` | HRCDRHCDIR92, HRCDRHCDIR5S (from 5.0 on for UNIX alone) |
+| `BY VALUE` items and numeric literals | up to 4 bytes | up to 8 | HRLHLHPDF804 from 6.0 on; 4.0 passes numeric literals as 32-bit `COMP-X` and tells nothing of 64-bit |
+| `COMP`, `COMP-5` and `COMP-X` in 2.1 to 2.2 Update 1 | 18 digits (`INTLEVEL"2"`) | 38 digits (`INTLEVEL"5"`) | HRCDRHCDIR92, HRCDRHCDIR3T, HRLHLHCLANU943 |
+| FCD in 2.1 to 2.2 Update 1 | `NOFCD3` | `FCD3` | HRCDRHCDIR8P; later `FCD3` in both |
+| `INDEX`, `OBJECT REFERENCE` | 4 | 4 | HRLHLHPDF40Q; `INDEX` has 8 only with `AMODE"64"` |
+
+- `P64` sets `RTNCODE-SIZE` "immediately", and as a default it stands before the directives which are given. So a given `RTNCODE-SIZE`, or `XOPEN`, which sets `RTNCODE-SIZE"4"`, wins over it.
+- One page does not go with this: Programs Using Pointers (GUID-8A3FBCAA, wxl1742952461947) says to set `RTNCODE-SIZE"8"` "for your 64-bit programs, as the default is RTNCODE-SIZE"4"". It is the same text in the editions for Windows and for UNIX. The pages of both directives give the rule for UNIX, so they count.
+
+Programs with another result on 64-bit UNIX than with `NOP64`:
+
+- a group with a pointer in it: its length, the offsets after the pointer, records and `REDEFINES` of it;
+- a pointer in `PIC X(4)` or `S9(9) COMP-5`, or passed to such a parameter: in the example of HHCLCHCALL12 `SET myhandle TO NULL` in the called program destroys the item after a `PIC X(4)`;
+- `LENGTH OF` a pointer or of `RETURN-CODE`;
+- a `RETURN-CODE` beyond 4 bytes: 5000000000 stays, where 4 bytes hold 705032704;
+- `BY VALUE` with an item of 5 to 8 bytes, which `NOP64` does not take;
+- `$IF P64 SET`, as in the SQLDA of fnw1742952544182, which gets a `FILLER` of 4 bytes, and in the `DESCRIBE` example elf1742952514882;
+- groups given to library routines whose fields depend on the mode, as `cblte-gpi-size` of `CBL_GET_PROGRAM_INFO` (wxl1742952461947);
+- in 2.1 to 2.2 Update 1, binary items of 19 to 38 digits, which `NOP64` does not take.
+
+The pages name no difference for a program which has none of these.
+
+How it is said to Cobaltite: `platform = "unix"` in a [rule file](../using/copybooks.md#set-the-platform) and `P64` or `NOP64` in the `directives` of the project. `platform` alone does not set `P64`: not yet, as the executor takes `NOP64` wherever `P64` is not given.
+
+Searched without result:
+
+- The default mode in a page of 2.1 to 6.0 itself. In `reference/micro-focus` GUID-F0C24B4E of 2.3 Update 2 and omy1763463770907 of 12.0 give only the values 32 and 64 of `COBMODE`, "Default: None", for starting a server. HODD00COMP of 2.3 Update 2 is an older text about Net Express, without the mode.
+- A sample makefile or a list of settings of a 64-bit compilation which shows `P64` and `RTNCODE-SIZE`: all HTML pages and the PDF files of release notes, upgrading and cumulative changes in `reference/micro-focus`.
+- docs-be.rocketsoftware.com: the pages above of Visual COBOL 7.0 to 12.0 and Enterprise Developer 7.0 to 12.0. It was not searched for books before 7.0.
+- The web in English, Japanese and Chinese, searched with WebSearch/WebFetch, no browser: the results name pages of microfocus.com for 2.3 to 7.0 (HODD00COMP, GUID-77FA9A24, BKCYCYCOBCUICC, BKPRPR3264S001), which answers 403. The summary of the search has "the default (64-bit)" for BKCYCYCOBCUICC of 4.0; the page itself was not read.
+- community.rocketsoftware.com, thread 11990 (Visual COBOL): use `cob`, which takes `cob32` or `cob64` by the mode; `cobmode` shows it. It does not tell the default.
+
+<a id="mf-class-of-empty-group"></a>
+## Micro Focus: a class condition of a group of length 0
+
+The pages contradict each other, so it is refused ([UDT060](../unspecified-behaviour.md#registered-points)).
+
+- Class Condition (HRLHLHPDF60H): without `NOT` "the result of the class test is always false" for a zero-length group item, with `NOT` "always true", and `ZEROLENGTHFALSE` reverses the truth value.
+- `ZEROLENGTHFALSE` (HRCDRHCDIR7G; in English rhcdir7g.htm of the 6.0 copy, and cyadir of Object COBOL 4.1): it "changes the way that class tests involving zero-length items are carried out". When it is set, "all comparisons ... return false; when it is not set, they all return true. For conformance to ANSI you must set" it. Its comment names comparisons only.
+- ISO/IEC FCD 1989:2001, class condition, general rules 1 and 2: false without `NOT`. So by the page of the directive this is the result with it, and by the page of the condition the one without it.
+- Examples: none. No page of `reference/micro-focus`, all versions and languages, has an `IF` with a class condition near a text on length zero.
+
+<a id="mf-set-zero-with-blanks"></a>
+## Micro Focus: SET of a condition-name with the literal 0 for an item with BLANK WHEN ZERO
+
+One page has two sentences which give different results, so it is refused by default ([UDT061](../unspecified-behaviour.md#registered-points)).
+
+- The VALUE Clause (HRLHLHPDF40R): for a numeric-edited item a numeric literal gives "the same as if the numeric literal were moved", and "initialization takes place independent of any BLANK WHEN ZERO or JUSTIFIED clause".
+- The SET Statement (HRLHLHPDFC03) refers to the rules of the `VALUE` clause. The BLANK WHEN ZERO Clause (HRLHLHPDF404) does not name `VALUE`.
+- RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
+- Examples: none. No page or program in `reference/micro-focus` has a level 88 with a `VALUE` after an item with `BLANK WHEN ZERO`.
+
+<a id="mf-control-flow-messages"></a>
+## Micro Focus: compiler messages on conditions
+
+Two messages of which only the title is published. They do not decide what the compiler accepts, as no severity is given.
+
+- COBCH0379, "Non-DISPLAY numeric data cannot be compared with alphanumeric data" (message lists of Enterprise Developer 7.0 and 8.0 in English; those of 10.0 and 11.0 in Japanese name an alphanumeric literal). Comparison of Nonnumeric Operands (HRLHLHPDF60C, from Object COBOL 4.1 to Enterprise Developer 10.0) has a numeric integer operand treated as if it were moved, and names no usage.
+- COBCH0658, "NUMERIC class test on ALPHABETIC item" (the same lists; the Japanese ones name an alphanumeric item). Class Condition (HRLHLHPDF60H) does not allow the test.
+
+<a id="mf-fp-rounding"></a>
+
+## Micro Focus: which receivers FP-ROUNDING rounds
+
+Which receivers are rounded is settled for every value. The digits which a COMP-1 or COMP-2 item brings into the register, and how a result is stored back, are not ([`UAR001`](#mf-floating-items)).
+
+| Value | A sending item is in floating point | Only a receiver is in floating point |
+| --- | --- | --- |
+| `NOFP-ROUNDING` (default), `"ISO2002"` | fixed-point receivers are cut without `ROUNDED` | cut without `ROUNDED` |
+| `"OSVS"` | all receivers are rounded | cut without `ROUNDED` |
+| `"VSC2"`, `"COBOL370"` (`"COB370"` in 2.1 to 4.0), `"MVS"`, `"OS390"`, `"ENTCOBOL"` | all receivers are rounded | all receivers are rounded |
+
+- **Pages:** HRCDRHCDIR8R (2.1 to 11.0, the same rules), `9SbL0rrI0ubF8l1x3Pqclg` (Visual COBOL 12.0), cyadir of Server Express 4.0 SP2 (`"VSC2"` and `"OSVS"` only), System Reference volume 2 of COBOL for UNIX on HP MPE/iX 5.0.
+- **Examples of the page:** `numeric-field pic 999`, `floating-field comp-1`.
+  - `compute numeric-field floating-field = 7.7 + 1`: `numeric-field` is 9 with `"VSC2"` and `"COBOL370"`, 8 with `NOFP-ROUNDING`, `"ISO2002"` and `"OSVS"`.
+  - `compute numeric-field = +7.6E0`: 8 with `"VSC2"`, `"COBOL370"` and `"OSVS"`, 7 with `NOFP-ROUNDING` and `"ISO2002"`.
+- **Versions:** `"ISO2002"` is not on the pages of 2.1 to 2.2 Update 1. 12.0 has `"ROCKET"` too, without a described effect. Before COBOL 3.0, `NOFP-ROUNDING` did what `"OSVS"` does (`changes.html` of Object COBOL 4.1 and COBOL 3.2).
+- **Not told:** a result near a half, or from an item whose binary value is not exact. Both examples have only literals as senders.
+
+<a id="mf-de-edit"></a>
+
+## Micro Focus: DE-EDIT"1"
+
+Only a sending item whose contents are all digits is settled: `DE-EDIT"1"` reads them as they stand, without the decimal point of the picture. All other contents stay open (`UDI033`).
+
+- **Pages:** HRCDRHCDIR2K (all versions), `tcTAJtj~W0Hy9S19wWrMyQ` (Visual COBOL 12.0), cyadir of Server Express 4.0 SP2, HP MPE/iX 5.0. `"1"`: "Behavior as in earlier versions of this Compiler. Ignores the PICTURE clause of the sending field". `"2"`: de-edits according to the picture.
+- **The only example:** `a pic 909V99 value "30456"`, `b pic 9(5)`, `move a to b`: `b` is 30456 with `"1"` and 00034 with `"2"`.
+- **Not told for `"1"`:** a sign, `CR` and `DB`, a decimal point character, a comma, a currency symbol, `*`, spaces, `BLANK WHEN ZERO`, a receiver with decimals, an edited receiver. The page of `MOVE` (HRLHLHPDFA02) says only that the directive "controls whether the value of numeric-edited sending fields is determined by their PICTURE clause or not".
+- **Searched without more:**
+  - the compatibility guide of HP MPE/iX 5.0 ("Changes the behavior of edited to numeric moves") and the change lists of COBOL 3.2 to Object COBOL 4.1.10;
+  - simotime.com (`dirpil01.htm`), which names the directive without a result;
+  - a thread of comp.lang.cobol (comp.lang.cobol.narkive.com, `F4SxtvMX`), which according to the search engine tells that `"1"` ignores the picture: the page answered 503;
+  - tek-tips.com and srinimf.com: 403.
+
+<a id="mf-odoosvs"></a>
+
+## Micro Focus: the length of a group with ODOOSVS
+
+With `ODOOSVS` the length of a variable-length group, and the address of what follows its table, are computed when the object of `DEPENDING ON` changes, not when the group is used. When it counts as changed is told by the OS/VS COBOL guide of IBM, as the Micro Focus page gives the directive as the processing compatible with that compiler.
+
+- **Micro Focus:** HRCDRHCDIR8Z, `35CqeDjPXbCSokmLExm1GA` (Visual COBOL 12.0) and HP MPE/iX 5.0: "the length of variable-length groups and the address of items following variable-length tables is evaluated at the time when the OCCURS DEPENDING ON item is modified, rather than at the time when the variable-length group or sliding data item is referenced". The directive sets `ODOSLIDE` at the end. HRLHLHPDF40F calls it "OS/VS COBOL compatible processing".
+- **IBM:** OS/VS COBOL Compiler and Library Programmer's Guide, SC28-6483-2 (June 1984), pages 169 to 172 and 305.
+  - The length is computed when a file is read and the object is in the record, and when the object is changed "as a result of a move to it or to a group that contains it".
+  - `MOVE 5 TO CONTROL-1` computes the length of `SALARY-HISTORY`; `MOVE SALARY (5) TO WORKAREA-1` does not.
+  - A `READ` computes the length of every level 01 of the file, and of the tables of working-storage which depend on an object in it. It does not when the object does not fit its picture.
+  - A group `MOVE` which also brings a new object uses the length computed before; the new one holds after the move.
+  - `ADD 1 TO CONTROL-1` is shown as a change.
+- **Not a change:**
+  - a move to an item which redefines or renames the object (page 169); the length then "cannot be determined" (page 305);
+  - a change from outside the program: the object in the linkage section needs `MOVE REC-AMT-CNT TO REC-AMT-CNT` (COBOL for OS/390 & VM 2.2 Migration Guide, SC28-1939-02, page 167).
+- **Senders and receivers alike** take the current length, not the maximum for a receiver (Migration Guide, page 139).
+- **Undefined by the guide:** the length before the first change: "The length of REC-1 may never have been calculated at all. In this case, the result of the move will be unpredictable".
+- **Not told:** whether `ACCEPT`, `STRING`, `INSPECT`, `INITIALIZE`, a `VALUE` or the parameter of a `CALL` counts as a change for Micro Focus.
+
+<a id="mf-native-ebcdic-alone"></a>
+
+## Micro Focus: NATIVE"EBCDIC" with ASCII data
+
+`NATIVE"EBCDIC"` without `CHARSET"EBCDIC"` changes only the order of comparisons and sort keys. The data stay ASCII.
+
+- **The directive:** HRCDRHCDIR4I and `MxJL7DDfTx8o7~MGLkkH7A` (Visual COBOL 12.0): "Specifies the default collating sequence for comparisons"; the keys of indexed files are always in the order of ASCII. `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once, so `NATIVE"EBCDIC"` has to follow it.
+- **Where it applies:** without `PROGRAM COLLATING SEQUENCE` the native sequence is used, for nonnumeric comparisons and for the keys of `SORT` and `MERGE` without `COLLATING SEQUENCE` (HRLHLHPDF204). `ALPHABET ... IS NATIVE` is ASCII or EBCDIC as the directive says (HRLHLHPDF205).
+- **Where it does not:** comparisons of DBCS and national items (HRLHLHDBCS0ZU902, HRLHLHEDBC0T), and indexed files.
+- **The order:** the table of HRLHLHACHA01; from 2.3 Update 2 `EBC-COL-SEQ"1"`, the default, is this fixed order (GUID-AFB39961). So `"1" > "A"` and `"A" > "a"` are true.
+- **A sort of ASCII data:** a post on the Rocket community forum by a "Rocketeer" (`sort-collating-sequence-of-ebcdic-with-dialect-entcobol-charset-ascii-18060`) puts `NATIVE(EBCDIC)` after `CHARSET(ASCII)` and gets spaces, special characters, small letters, capital letters, digits.
+- **Not told:** the place of bytes outside ASCII, such as those of Shift_JIS.
+
+<a id="mf-identifierlen-short"></a>
+
+## Micro Focus: names longer than IDENTIFIERLEN
+
+A name longer than `IDENTIFIERLEN` is valid; only its first characters count. Names which differ only after them are the same name.
+
+- **Page:** GUID-E0DE015B (2.3 to 11.0) and `WtViNMIXbc2Dj1YdsIgxtQ` (Visual COBOL 12.0): "Specifies the portion of an identifier name that the compiler will consider to be significant". `"30"` and `"31"` are characters, `"62"` and `"128"` bytes. The default is `"128"`.
+- **Two items** whose names have the same first 30 characters therefore have the same name with `"30"`, with the rules for names defined twice.
+- **Not found:** an example with a result.
+
+<a id="mf-comp-6-binary"></a>
+
+## Micro Focus: the bytes of COMP-6"1" and COMP-6"2"
+
+With `COMP-6"1"` an item of n digits has n/2 bytes, rounded up. It is a binary number, and the bytes it does not need are null bytes on its left.
+
+- **Page:** COBOL Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (`compatibility-guide-32`): "pads the space with a byte containing a zero"; the bytes are "required to precede COMP". "The padding byte precedes the converted field and is therefore included in any redefinition of group fields"; it "would not be included if you redefined only the converted field". So `REDEFINES` of the item alone begins after the null byte (11 digits and more). The page has a row `9(1)` twice; the second is read as `9(2)`.
+
+| Digits | Null bytes on the left | Bytes of the number |
+| --- | --- | --- |
+| 1 to 10 | none | 1 to 5 |
+| 11, 12 | 1 | 5 |
+| 13, 14 | 1 | 6 |
+| 15, 16 | 1 | 7 |
+| 17, 18 | 1 | 8 |
+
+- **Examples** (`compatibility-guide-37`): 1234 in `PIC 9(5)` is `00 04 D2`; 123456 in `PIC S9(6)` is `01 E2 40`. So 1 in `PIC 9(7)` is `00 00 00 01`.
+- **Unsigned packed** (`COMP-6"2"`): an odd number of digits gets a zero on the left, "桁数が奇数の場合、パックする前に数値の左端にゼロを追加する"; 123 is `01 23` (BKRTRFDATAS043 of 11.0, Japanese). With a sign in the picture, `"2"` is COMP-3 (HRCDRHCDIR21).
+
+<a id="mf-directive-values-searched"></a>
+
+## Micro Focus: searches for FP-ROUNDING, DE-EDIT, ODOOSVS, NATIVE, IDENTIFIERLEN and COMP-6
+
+These places were searched for the six sections above.
+
+- **Local:** every HTML page of `reference/micro-focus/` for the names of the directives and for de-edit, 逆編集 and 編集解除; the COBOL for OS/390 & VM 2.2 Migration Guide in `reference/ibm/` for `DEPENDING ON`.
+- **Mirrors:** the pages of Visual COBOL 12.0 (docs.rocketsoftware.com); the books of HP MPE/iX 5.0 (3kranger.com).
+- **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
+
+<a id="mf-case-default"></a>
+
+## Micro Focus: CASE as the default on UNIX
+
+`CASE` is the default on UNIX from Enterprise Developer 2.1 and Visual COBOL 2.3 Update 2 on. In the Object COBOL and Server Express books read, up to Server Express 5.1, the default is `NOCASE` on UNIX too.
+
+| Books | Default |
+| --- | --- |
+| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir), Reuze Developer 6.0d (`rhcdir1r`) | `NOCASE` |
+| Enterprise Developer 2.1 to 2.2 Update 1, Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
+| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
+| The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
+
+- **What it does:** "CASE leaves the case of external symbols as is"; "NOCASE folds external symbols to upper case". The symbols are "such as Program-ID and names of called programs".
+- **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
+- **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
+- **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`.
+- **Not settled:** an unquoted `PROGRAM-ID. s.` with `CASE`. The page of `CASE` keeps it as `s`. The page of `FOLD-CALL-NAME` and HRLHLHCLANU005 fold an unquoted name to upper case, without naming `CASE`. An unquoted name in capital letters is the same in both readings.
+- **Files:** a program which is not loaded yet is found by the name of its file (`nZ7hlJJ0N2REdHa4r4xLeA`), whose letters count on UNIX. A post on the Rocket community forum (`upper-and-lower-cases-10994`) names `FOLD-CALL-NAME` for this.
+- **Not found:** an example with a result; a note of the change of the default.
+
+<a id="mf-hash-in-names"></a>
+
+## Micro Focus: # in data names
+
+A data name can begin with one `#`. It cannot have `#` inside: `#item` is a name, `a#c` is not.
+
+- **At the start:** "You can use the "#" character at the start of a COBOL data name in order to give an item a name that might otherwise be a reserved word (for example #Move)" (Avoiding data name conflicts, `MAiFIN4xY6iPJGWv~M5oZA` of Visual COBOL 12.0). It is under Mixed Language Programming, and its example is an enum. The `#` is taken off "when the name is externalised".
+- **In native COBOL too:** `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take the `#` off a data name "prefixed with a # character" (`bo4qNheOXKz7ZQdSPlaI1g`, `0XzbXWBW9bhXp3~yn9vloQ`, `LrNmIPuroB1cJ7hTMHqSIg` of 12.0; the same in 11.0).
+- **Inside:** a COBOL word is made of letters, digits, the hyphen and the underscore (HRLHLHCLANU005 and `E~D65Ehw8WpU05otl_OlEg`), and `#` is not in the character set, to which "this COBOL implementation is restricted" (HRLHLHCLANU002).
+- **`#1st`:** no page has a digit after the `#`. It follows from two rules: `1st` is a valid name, as a name needs only one letter anywhere, and a `#` can stand before a data name.
+- **Since when:** the page is GUID-FA7E8BDD of Visual COBOL 3.0 and 5.0 in the results of the search engine; the pages answered 403. No book before Visual COBOL has the rule.
+- **`@`, `#` and `$` elsewhere:** only in literals, the literal of `PROGRAM-ID` (HRLHLHPDFX02) and the quoted names of `COPY` (HRLHLHCOMP02).
+- **The directive `NATIONAL`** (GUID-485FD903) selects for which items `USAGE NATIONAL` is supported. It does not change names; nor does `NSYMBOL` (HRCDRHCDIR8A).
+- **DBCS:** names can have DBCS characters (HRLHLHDBCS01S007), so a full-width `＃` is another matter than `#`.
+- **IBM:** a COBOL word has letters, digits, the hyphen and the underscore (Enterprise COBOL 6.2 Language Reference), so IBM's `@`, `#` and `$` are not allowed in data names either.
+
+<a id="mf-record-delimiter"></a>
+
+## Micro Focus: RECORD DELIMITER IS LINE-SEQUENTIAL
+
+It is settled up to 3.0, and with `DIALECT"RM"` from 2.3 on. Without `DIALECT"RM"` the pages from 4.0 on contradict each other where `ORGANIZATION` does not say `LINE SEQUENTIAL`.
+
+| Release | Without `DIALECT"RM"` | With `DIALECT"RM"` |
+| --- | --- | --- |
+| up to 2.2 | no effect | no page |
+| 2.3 to 3.0 | no effect | sets the file |
+| 4.0 to 13.0 | contradictory | sets the file (pages up to 12.0) |
+
+- **No effect:** "The RECORD DELIMITER clause is documentary only": COBOL for UNIX on HP MPE/iX 5.0, Object COBOL 4.1, Net Express 3.0 to 5.1, Mainframe Express 2.5 and 3.0, Server Express 1.0 to 5.1 (lrpdf2, lhpdf209), Enterprise Developer 2.1 to 3.0 and Visual COBOL 2.3 Update 2 and 3.0 (HRLHLHPDF209).
+- **Sets the file:** HRLHLHPDF209 of 4.0 to 11.0 (Japanese), `Stkt0DK2CsC~7AN6W2Tc3Q` of 11.0, `chu~8xUivOLFsJtvUbJ~Rg` of 12.0 and `rdi1742952335634` of 13.0: "documentary only unless character-string is LINE-SEQUENTIAL, which is an alternative way of specifying the file is line sequential organization". The same is said of `BINARY-SEQUENTIAL` and record sequential. No dialect is named.
+- **Only with `DIALECT"RM"`:** GUID-C343BC7C of 2.3 to 11.0 and `agfckDdEp1z_PLXmD4oL6Q` of 12.0: the technique "is applied to the file when running under DIALECT"RM"", and only when it does not conflict with `ORGANIZATION`.
+- **Against the effect without it:** GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 (Japanese) and `sjz1742952238557` of Enterprise Developer 12.0, on RM/COBOL programs without `DIALECT"RM"`: "RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL does not set the record delimiting technique for the file. Specify the record delimiting technique in the ORGANIZATION clause or with the SEQUENTIAL directive."
+- **With `DIALECT"RM"`:** `LINE-SEQUENTIAL` goes with `ORGANIZATION SEQUENTIAL`, `LINE SEQUENTIAL` or none; `BINARY-SEQUENTIAL` with `SEQUENTIAL`, `BINARY SEQUENTIAL`, `RECORD SEQUENTIAL` or none. Otherwise the clause is ignored with the message COBCH1773 (GUID-6B4CFA02). Any other name is ignored, a misspelt one too.
+- **The same in both readings:** `LINE-SEQUENTIAL` with `ORGANIZATION LINE SEQUENTIAL`; `BINARY-SEQUENTIAL` where the file is record sequential anyway.
+- **Not found:** an example with a result; a note on the change in 4.0.
+
+<a id="mf-octal-literals"></a>
+
+## Micro Focus: octal literals in native COBOL
+
+No page of native COBOL has `o"52"`. The octal literal of native COBOL is `O#52`, of the ACUCOBOL-GT syntax.
+
+- **Numeric literals** (HRLHLHCLANU014F002 of Enterprise Developer 2.1, `yiDxYltJwJ5ou2ffMmldVw` of Visual COBOL 12.0): digits, sign and decimal point, "In addition" the form `H"nn"`, and floating-point literals. There is no octal form, and no sentence which forbids one.
+- **ACUCOBOL-GT syntax** (GUID-0AA94089 of 2.2 Update 2 to 11.0, `e0c3HnbgRDyrL5O~Gy49ew` of 12.0): the prefixes `B#`, `O#`, and `X#` or `H#`; `O#377` is 255.
+- **`o"52"`** is only in examples of managed COBOL: GUID-B2EFD991 (Enterprise Developer 2.1, Visual COBOL 8.0), GUID-284420F8 (8.0 and 11.0), `Nskd_n6eAYpo1iRdMHiGag` (12.0, JVM COBOL Reference). They compare types with C#, Java and VB.NET.
+
+<a id="mf-case-hash-octal-searched"></a>
+
+## Micro Focus: searches for CASE, #, RECORD DELIMITER and octal literals
+
+These places were searched for the four sections above.
+
+- **Local:** every HTML page of `reference/micro-focus/` for `NOCASE`, `FOLD-CALL-NAME`, case-sensitive, `RECORD DELIMITER`, octal and 8 進, and for examples with `#` in a data name; the Enterprise COBOL 6.2 Language Reference.
+- **Mirrors:** the table of contents and 14 pages of Visual COBOL 12.0 (docs.rocketsoftware.com). amc.rocketsoftware.co.jp gave no answer. microfocus.com answered 403.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. For the name of a program the forum post above; for `#`, `RECORD DELIMITER` and `o"52"` only the pages above.

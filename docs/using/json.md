@@ -42,13 +42,15 @@ The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs`
   not know.
 - `command`: `check` (for lint, `lint`, see [The document of lint](#the-document-of-lint)).
 - `files`: the files which were checked, as `file` of a position gives them.
-- `diagnostics`: in the order of the files. In each file, first those of the parser, then those of
+- `diagnostics`: first those of the settings, which are of no file, then in the order of the files. In each file, first those of the parser, then those of
   the checks. After the files come the refusals of `--for`, and last those of the calls between the files.
 - `for`: only with `--for`, see [What run, compile and java refuse](#what-run-compile-and-java-refuse).
 - `summary`: how many diagnostics there are of each severity.
 - `exit`: the exit code, which is also that of the process.
 - The document is written on one line. Nothing else is written on standard output. Standard error
-  then only has what ends the command before there is a document (exit codes 2 and 3).
+  only has the warnings about the settings (`check.dialect.patch-unlisted`, `check.dialect.cobcpy-replaced`, `check.encoding.environment-disagrees`), which are in the document too
+  (of the last one standard error has only the first file, the document each),
+  and what ends the command before there is a document (exit codes 2 and 3).
 
 ## Diagnostics
 
@@ -61,7 +63,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs`
 | `group` | only for a remark and a finding of `lint`: the group of the rule, such as `flow` |
 | `source` | only for a remark and a finding of `lint`: where the rule comes from: `ISO`, `MF`, `IBM`, `CICS`, `Oracle`, `check`, `style` or `lint` |
 | `text` | the message, as the text output has it |
-| `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
+| `position` | where it is (see below); only `file` and `copy` when it has no place in the file; `null` for what is told of the settings, which are of no file |
 | `refused_by` | only with `--for`: the commands which refuse it, such as `["run", "compile"]` (see [What run, compile and java refuse](#what-run-compile-and-java-refuse)) |
 
 How the kinds map to severities:
@@ -110,6 +112,9 @@ not by the text.
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |
 | `check.dialect.storage-unchecked` | a version of the dialect at which its storage rules are not known to hold; check goes on with them |
+| `check.dialect.patch-unlisted` | a patch of the dialect which is not listed, taken as the release before it ([rule files](rule-files.md#patches-which-are-not-listed)); of no file |
+| `check.dialect.cobcpy-replaced` | COBCPY of the directives from outside the source, which counts in place of the folders given; of no file |
+| `check.encoding.environment-disagrees` | `COBALTITE_ENCODING` is not the encoding which the `cobaltite.toml` gives a file; the file is read in that of the `cobaltite.toml`. One for each such file, which the text names |
 | `check.names.undefined` | a name which is not defined |
 | `check.names.no-procedure` | a section or paragraph which is not there |
 | `check.names.ambiguous` | a name with several definitions |
@@ -302,7 +307,7 @@ The list can be incomplete once something is refused. After the fixes, run the s
 
 The files are taken together, as the commands take them. What depends on more than the sources is told only by the commands themselves:
 
-- which program starts the run: a program which another one has to call can be checked alone;
+- which program starts the run: a program which another one has to call can be checked alone, and the [status which `GOBACK GIVING` gives](status.md) of the program which runs first is not told;
 - the description of the input (`--input`), without which EXEC SQL, EXEC CICS and EXEC DLI are not executed;
 - the message control system (`--mcs`), without which a program with a COMMUNICATION SECTION is not executed;
 - the run-time configuration.
@@ -340,7 +345,7 @@ These are the same with and without `--json`. `--json` with another command than
 `cobaltite lint --json` gives the document of check with `"command": "lint"` ([lint.md](lint.md), Output):
 
 - `diagnostics` are those of check, as check gives them (`problem`, `uncertain`, `syntax`, `dialect`,
-  `preprocessing`, with `id` null), and the findings of the rules: `kind` is `lint`, `id` is the code of the rule (with `name`, `group` and `source`),
+  `preprocessing`, with their [IDs](#ids)), and the findings of the rules: `kind` is `lint`, `id` is the code of the rule (with `name`, `group` and `source`),
   and `severity` its severity under the settings (`error`, `warning` or `info`; a rule which is `off`
   is not there). The remarks of check are among the findings of the rules, not of kind `remark`.
 - `files` and `summary` as in check. `exit`: 1 when an error was found, or a finding of error or

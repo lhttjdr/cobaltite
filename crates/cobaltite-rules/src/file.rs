@@ -1,5 +1,6 @@
 //! Reads rule files.
 
+use std::cell::Cell;
 use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
@@ -82,6 +83,47 @@ pub fn line_at(text: &str, place: &Range<usize>) -> u32 {
     1 + text.as_bytes()[..place.start.min(text.len())].iter().filter(|b| **b == b'\n').count() as u32
 }
 
+/// The lines of a text, found once: for whoever asks for the lines of many places.
+pub(crate) struct Lines<'a> {
+    text: &'a str,
+    /// Where each line starts.
+    starts: Vec<usize>,
+}
+
+impl<'a> Lines<'a> {
+    pub(crate) fn new(text: &'a str) -> Lines<'a> {
+        #[cfg(test)]
+        tests::LINES_FOUND.set(tests::LINES_FOUND.get() + 1);
+        let starts = std::iter::once(0).chain(text.match_indices('\n').map(|(at, _)| at + 1)).collect();
+        Lines { text, starts }
+    }
+
+    /// As [`line_at`].
+    pub(crate) fn at(&self, place: &Range<usize>) -> u32 {
+        self.starts.partition_point(|start| *start <= place.start) as u32
+    }
+
+    /// The lines above line `line`, the nearest first.
+    pub(crate) fn above(&self, line: u32) -> impl Iterator<Item = &'a str> + '_ {
+        (1..line as usize).rev().map(|n| self.text[self.starts[n - 1]..self.starts[n]].trim_end_matches(['\r', '\n']))
+    }
+
+    /// The text from `at` to the end of its line.
+    pub(crate) fn rest(&self, at: usize) -> Option<&'a str> {
+        self.text.get(at..)?.lines().next()
+    }
+}
+
+thread_local! {
+    static READ: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many rule files this thread has read, each one again for each file which extends it. Reading them is a large part of
+/// a start, so tests hold it down by this, and not by time.
+pub fn files_read() -> usize {
+    READ.get()
+}
+
 /// Looks at the `format` of a file, which is `what`. This comes before all else,
 /// as nothing else may mean the same in another version.
 pub fn check_format(format: Option<&Item>, what: &str, known: i64) -> Result<(), Problem> {
@@ -148,6 +190,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
         RuleError { file: id.clone(), line, message }
     };
     let in_file = |p: Problem| Failure::In(failed(p));
+    READ.set(READ.get() + 1);
     let document = Document::parse(text.as_str()).map_err(|e| in_file((e.message().trim().to_string(), e.span())))?;
     check_format(document.get("format"), "a rule file", FORMAT).map_err(in_file)?;
 
@@ -167,18 +210,26 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     if !is_built_in {
         layers::of_user(rules, &id, &text, &document).map_err(in_file)?;
     }
+    let lines = Lines::new(&text);
     let by_release = by_release(&document, (!is_built_in).then_some(rules.layers.vendor()).flatten(), is_built_in).map_err(in_file)?;
     let mut steps: Vec<Step> = Vec::new();
+    // The rules as the file spells them, by their keys: one rule can be spelled in two ways, see `by_release`.
+    let mut spelled: Vec<(String, String)> = Vec::new();
     let of_layers = |key: &str| ["vendor", "since"].contains(&key) || !is_built_in && ["release", "directive", "why"].contains(&key);
     for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_layers(k)) {
         values(key, item, &mut |key, value| {
             if key == "syntax" {
                 return layers::set_syntax(rules, value);
             }
+            let known = known_key(key);
+            if let Some((_, other)) = spelled.iter().find(|(k, _)| *k == known) {
+                return Err(twice(key, other, value));
+            }
             put(rules, &id, key, value)?;
             if !["name", "syntax", "platform"].contains(&key) {
-                steps.push(Step::new(known_key(key), &id, Some(Said::new(&text, value))));
+                steps.push(Step::new(known.clone(), &id, Some(Said::new(&lines, value))));
             }
+            spelled.push((known, key.to_string()));
             Ok(())
         })
         .map_err(in_file)?;
@@ -193,7 +244,7 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
             steps.len() - 1
         });
         steps[at].vendor = Some(rule.vendor.name);
-        steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&text, v)))).collect();
+        steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&lines, v)))).collect();
     }
     std::sync::Arc::make_mut(&mut rules.layers).add(steps);
     // This is also for what this file has inherited and does not say itself.
@@ -240,7 +291,7 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 61] = [
+const KEYS: [&str; 62] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
@@ -248,7 +299,7 @@ const KEYS: [&str; 61] = [
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
-    "types.constant-logic", "types.hp-octal-literals", "types.stop-run-number", "calls.numeric-literals", "calls.null-arguments",
+    "types.constant-logic", "types.constant-powers-and-bits", "types.hp-octal-literals", "types.stop-run-number", "calls.numeric-literals", "calls.null-arguments",
 ];
 
 /// All keys which are the same in all files: those of usages are not here.
@@ -318,6 +369,11 @@ fn put(rules: &mut Rules, file: &str, key: &str, value: &Value) -> Result<(), Pr
     Ok(())
 }
 
+/// Why one rule cannot be there in two spellings.
+fn twice(key: &str, other: &str, value: &Value) -> Problem {
+    (format!("{key} is there twice, also as {other}"), value.span())
+}
+
 /// A rule of a file which is not the same at all releases of its vendor.
 struct ByRelease {
     vendor: &'static Vendor,
@@ -357,14 +413,20 @@ fn by_release(document: &Document<&str>, own: Option<&'static Vendor>, is_built_
     })?;
     let mut rules: Vec<ByRelease> = Vec::new();
     for (start, (key, value)) in entries.into_iter().flat_map(|(start, all)| all.into_iter().map(move |one| (start, one))) {
-        if let Some(rule) = rules.iter_mut().find(|r| r.key == key) {
+        // One rule can be spelled in two ways, as COMP-6 and COMPUTATIONAL-6, or the two kinds of `compare` in either order.
+        if let Some(rule) = rules.iter_mut().find(|r| known_key(&r.key) == known_key(&key)) {
+            if rule.value.later.last().is_some_and(|(at, _)| *at == start) {
+                return Err(twice(&key, &rule.key, &value));
+            }
             rule.value.later.push((start, Some(value)));
             continue;
         }
         let mut first = None;
         for (top, item) in document.iter().filter(|(top, _)| key == *top || key.strip_prefix(top).is_some_and(|rest| rest.starts_with('.'))) {
             values(top, item, &mut |k, value| {
-                first = first.take().or_else(|| (k == key).then(|| value.clone()));
+                if known_key(k) == known_key(&key) {
+                    first = Some(value.clone());
+                }
                 Ok(())
             })?;
         }
@@ -472,6 +534,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
         "types.string-computational" => put!(rules.string_computational, yes_or_no),
         "types.constant-logic" => put!(rules.constant_logic, |v| choice(v, &[("bits", ConstantLogic::Bits), ("truth", ConstantLogic::Truth)])),
+        "types.constant-powers-and-bits" => put!(rules.constant_powers_and_bits, yes_or_no),
         "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
         "types.stop-run-number" => put!(rules.stop_run_number, yes_or_no),
         "calls.null-arguments" => {
@@ -661,6 +724,69 @@ fn usage_size(v: &Value) -> Result<UsageSize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    thread_local! {
+        /// How many texts were divided into lines.
+        pub(super) static LINES_FOUND: Cell<usize> = const { Cell::new(0) };
+    }
+
+    /// The line of a value and the comments at it, found in the simplest way: the whole text for each value.
+    fn said_simply(source: &str, value: &Value) -> Said {
+        let span = value.span().unwrap();
+        let line = line_at(source, &span);
+        let lines: Vec<&str> = source.lines().collect();
+        let own = line as usize - 1;
+        let first = lines[..own].iter().rposition(|l| !l.trim_start().starts_with('#')).map_or(0, |at| at + 1);
+        let behind = source[span.end..].lines().next().and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment);
+        let comments = lines[first..own].iter().map(|l| l.trim_start().trim_start_matches('#').trim()).chain(behind.map(str::trim));
+        let comment = comments.filter(|l| !l.is_empty()).collect::<Vec<_>>().join(" ");
+        Said { value: value.to_string().trim().to_string(), line, comment }
+    }
+
+    fn values_in<'a>(item: &'a Item, all: &mut Vec<&'a Value>) {
+        if let Some(value) = item.as_value() {
+            all.push(value);
+        }
+        for (_, item) in item.as_table_like().iter().flat_map(|t| t.iter()) {
+            values_in(item, all);
+        }
+    }
+
+    /// Lines and comments, which `rules --why` tells, are the same as when each is looked for in the whole text: in all
+    /// built-in files, and with the ends of lines of Windows.
+    #[test]
+    fn lines_found_once_are_the_same() {
+        let mut compared = 0;
+        for (name, text) in built_in() {
+            for text in [text.replace("\r\n", "\n"), text.replace("\r\n", "\n").replace('\n', "\r\n")] {
+                let document = Document::parse(text.as_str()).unwrap();
+                let lines = Lines::new(&text);
+                let mut all = Vec::new();
+                values_in(document.as_item(), &mut all);
+                for value in all.into_iter().filter(|v| v.span().is_some()) {
+                    assert_eq!(Said::new(&lines, value), said_simply(&text, value), "{name}");
+                    compared += 1;
+                }
+            }
+        }
+        assert!(compared > 500, "{compared}");
+        let text = "\n# a\n  # b\n#\nx = 1 # c";
+        let document = Document::parse(text).unwrap();
+        let said = Said::new(&Lines::new(text), document.get("x").unwrap().as_value().unwrap());
+        assert_eq!((said.value.as_str(), said.line, said.comment.as_str()), ("1", 5, "a b c"));
+        for at in 0..text.len() + 2 {
+            assert_eq!(Lines::new(text).at(&(at..at)), line_at(text, &(at..at)), "{at}");
+        }
+    }
+
+    /// The text of a file is divided into lines once, not for each of its values.
+    #[test]
+    fn each_file_is_divided_into_lines_once() {
+        let (read, found) = (files_read(), LINES_FOUND.get());
+        load(&["MF".to_string()], Path::new("")).unwrap();
+        assert!(files_read() > read);
+        assert_eq!(LINES_FOUND.get() - found, files_read() - read);
+    }
 
     fn read(text: &str) -> Result<Vec<ByRelease>, (String, Option<u32>)> {
         by_release(&Document::parse(text).unwrap(), None, true).map_err(|(message, span)| (message, span.map(|s| line_at(text, &s))))

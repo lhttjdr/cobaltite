@@ -1,0 +1,4017 @@
+=== NUM-001 MOVE between numbers: the point is aligned, both ends are cut (HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic 9(3)v9(3) value 123.456.
+01 b pic 9(2)v9.
+01 c pic 9(5)v9(4).
+procedure division.
+move a to b c
+display b "/" c
+--- out
+234/001234560
+=== NUM-002 MOVE of a literal with decimals to an integer (HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic 9(3).
+01 b pic 9(3) comp-3.
+01 c pic 9(3) comp.
+01 d pic 9(3).
+01 e pic 9(3).
+procedure division.
+move 12.99 to a b c
+move b to d
+move c to e
+display a "/" d "/" e
+--- out
+012/012/012
+=== NUM-003 MOVE of a negative number to items without a sign takes the absolute value (HRLHLHPDFA02)
+--- run right compiled right java right
+01 s pic s9(3) value -5.
+01 a pic 9(3).
+01 b pic 9(3) comp-3.
+01 c pic 9(3) comp.
+01 x redefines c pic x(2).
+01 e pic -9(5).
+procedure division.
+move s to a b c
+move a to e display e with no advancing
+move b to e display e with no advancing
+move c to e display e
+if x = x"0005" display "bytes" end-if
+--- out
+ 00005 00005 00005
+bytes
+=== NUM-004 MOVE of -1 to COMP-X and to COMP-5 without a sign is stored as the complement of two (HRLHLHCLANU943)
+--- run right compiled right java right
+01 s pic s9(3) value -1.
+01 a pic 99 comp-x.
+01 b pic 9(4) comp-5.
+01 c pic x(3) comp-x.
+01 d pic 9(8).
+procedure division.
+move s to a b c
+move a to d display d with no advancing
+move b to d display d with no advancing
+move c to d display d
+--- out
+000002550006553516777215
+=== NUM-005 MOVE of a literal -1 to COMP-X and COMP-5 without a sign (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic 99 comp-x.
+01 b pic 9(4) comp-5.
+01 d pic 9(8).
+procedure division.
+move -1 to a b
+move a to d display d with no advancing
+move b to d display d
+--- out
+0000025500065535
+=== NUM-006 COMP-5"1": the sign is removed at a MOVE to COMP-5 without a sign (HRCDRHCDIR20)
+--- run right compiled right java right
+$set comp-5"1"
+01 s pic s9(3) value -1.
+01 b pic 9(4) comp-5.
+01 d pic 9(8).
+procedure division.
+move s to b
+move b to d display d
+--- out
+00000001
+=== NUM-007 TRUNC"ANSI", the default: MOVE to COMP is cut to the picture (HRLHLHCLANU940 HRCDRHCDIR73)
+--- run right compiled right java right
+01 a pic 99 comp.
+01 n pic 9(3).
+01 s pic 9(5) value 263.
+procedure division.
+move 163 to a move a to n display n with no advancing
+move 263 to a move a to n display n with no advancing
+move s to a move a to n display n
+--- out
+063063063
+=== NUM-008 TRUNC: MOVE to COMP is cut to the picture (HRLHLHCLANU940 HRCDRHCDIR73)
+--- run right compiled right java right
+$set trunc
+01 a pic 99 comp.
+01 n pic 9(3).
+01 s pic 9(5) value 263.
+procedure division.
+move 163 to a move a to n display n with no advancing
+move 263 to a move a to n display n with no advancing
+move s to a move a to n display n
+--- out
+063063063
+=== NUM-009 NOTRUNC: MOVE to COMP is cut to the bytes (HRLHLHCLANU940 HRCDRHCDIR73)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp.
+01 n pic 9(3).
+01 s pic 9(5) value 263.
+procedure division.
+move 163 to a move a to n display n with no advancing
+move 263 to a move a to n display n with no advancing
+move s to a move a to n display n
+--- out
+163007007
+=== NUM-010 NOTRUNC: MOVE to a signed COMP item overwrites the sign bit (HRLHLHCLANU940)
+--- run right compiled right java refused
+$set notrunc
+01 a pic s99 comp.
+01 e pic -9(3).
+procedure division.
+move 200 to a move a to e display e with no advancing
+move -200 to a move a to e display e
+--- out
+-056 056
+=== NUM-011 NOTRUNC with IBMCOMP: PIC 99 COMP has two bytes, so 263 fits (HRLHLHCLANU940 HRCDRHCDIR3M HRLHLHCLANU935)
+--- run right compiled right java refused
+$set ibmcomp notrunc
+01 a pic 99 comp.
+01 n pic 9(5).
+procedure division.
+move 263 to a move a to n display n with no advancing
+move 65540 to a move a to n display n
+--- out
+0026300004
+=== NUM-012 MOVE to COMP-5 and COMP-X keeps what the bytes hold, not the picture (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic 99 comp-5.
+01 b pic 99 comp-x.
+01 c pic 9(4) comp-5.
+01 n pic 9(5).
+procedure division.
+move 163 to a b
+move a to n display n with no advancing
+move b to n display n with no advancing
+move 65535 to c
+move c to n display n
+--- out
+001630016365535
+=== NUM-013 MOVE to COMP is cut to the picture, with a sign and from every usage (HRLHLHCLANU939)
+--- run right compiled right java right
+01 a pic s9(3) comp.
+01 d pic s9(5) value -12345.
+01 p pic s9(5) comp-3 value -12345.
+01 q pic s9(5) comp-5 value -12345.
+01 e pic -9(5).
+procedure division.
+move d to a move a to e display e with no advancing
+move p to a move a to e display e with no advancing
+move q to a move a to e display e with no advancing
+move -12345 to a move a to e display e
+--- out
+-00345-00345-00345-00345
+=== NUM-014 MOVE to an integer with P: the last digits are cut (HRLHLHPDF40G HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic 99p(3).
+01 x redefines a pic xx.
+01 b pic 99p(3) comp-3.
+01 c pic 99p(3) comp.
+01 n pic 9(6).
+procedure division.
+move 12345 to a b c
+display x with no advancing
+move a to n display n with no advancing
+move b to n display n with no advancing
+move c to n display n
+--- out
+12012000012000012000
+=== NUM-015 MOVE to a fraction with leading P (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic vp(2)99.
+01 b pic p(2)99 comp-3.
+01 x redefines a pic xx.
+01 n pic 9v9(6).
+procedure division.
+move .001298 to a b
+display x with no advancing
+move a to n display n with no advancing
+move b to n display n
+--- out
+1200012000001200
+=== NUM-016 MOVE of an integer with P to PIC X has the zeros of the P (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 99p(2) value 1200.
+01 x pic x(6).
+procedure division.
+move a to x
+display "[" x "]"
+--- out
+[1200  ]
+=== NUM-017 MOVE of an item with P to an edited item (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 99p(2) value 1200.
+01 b pic vpp99 value .0012.
+01 e pic zz,zz9.
+01 f pic 9.9(5).
+procedure division.
+move a to e
+move b to f
+display "[" e "][" f "]"
+--- out
+[ 1,200][0.00120]
+=== NUM-018 The sign of a DISPLAY item is in the last digit: negative 70h to 79h, positive as without a sign (HRLHLHCLANU933)
+--- run right compiled right java right
+01 a pic s9(3).
+01 x redefines a pic x(3).
+procedure division.
+move -120 to a if x = x"313270" display "1" end-if
+move -129 to a if x = x"313279" display "2" end-if
+move 129 to a if x = "129" display "3" end-if
+--- out
+1
+2
+3
+=== NUM-019 SIGN LEADING, not separate: the sign is in the first digit (HRLHLHCLANU933 HRLHLHPDF40M)
+--- run right compiled right java right
+01 a pic s9(3) sign leading.
+01 x redefines a pic x(3).
+01 e pic -9(3).
+procedure division.
+move -129 to a if x = x"713239" display "1" end-if
+move x"723030" to x move a to e display e
+--- out
+1
+-200
+=== NUM-020 SIGN LEADING SEPARATE and TRAILING SEPARATE (HRLHLHPDF40M)
+--- run right compiled right java right
+01 a pic s9(3) sign leading separate.
+01 b pic s9(3) sign trailing separate character.
+01 x redefines b pic x(4).
+01 e pic -9(3).
+procedure division.
+move -12 to a b
+display a b
+move 12 to a b
+display a b
+move "045-" to x move b to e display e
+--- out
+-012012-
++012012+
+-045
+=== NUM-021 SIGN of a group, and another SIGN of an item in it, which takes precedence (HRLHLHPDF40M)
+--- run right compiled right java right
+01 g sign leading separate.
+   02 a pic s99.
+   02 b pic s99 sign trailing separate.
+   02 c pic 99.
+   02 d pic s99 comp-3.
+01 x redefines g pic x(10).
+procedure division.
+move -1 to a b d
+move 3 to c
+display x(1:8)
+--- out
+-0101-03
+=== NUM-022 SIGN"EBCDIC": the sign digits of IBM (HRLHLHCLANU933 HRCDRHCDIR61)
+--- run right compiled right java refused
+$set sign"EBCDIC"
+01 a pic s9(3).
+01 x redefines a pic x(3).
+procedure division.
+move -123 to a display x
+move 123 to a display x
+move -120 to a display x
+move 120 to a display x
+--- out
+12L
+12C
+12}
+12{
+=== NUM-023 MOVE of a signed number to PIC X does not move the sign (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic s9(3) value -12.
+01 b pic s9(3) sign leading separate value -12.
+01 c pic s9(3) sign trailing separate value -12.
+01 d pic s9(3) comp-3 value -12.
+01 f pic s9(3) comp value -12.
+01 x pic x(5).
+procedure division.
+move a to x display "[" x "]" with no advancing
+move b to x display "[" x "]" with no advancing
+move c to x display "[" x "]" with no advancing
+move d to x display "[" x "]" with no advancing
+move f to x display "[" x "]"
+--- out
+[012  ][012  ][012  ][012  ][012  ]
+=== NUM-024 MOVE of COMP, COMP-3 and COMP-X to PIC X gives all digits of the picture (HRLHLHPDFA02 HRLHLHPDF40Q)
+--- run right compiled right java right
+01 a pic 9(4) comp value 12.
+01 b pic 9(5) comp-3 value 12.
+01 c pic x(2) comp-x value 12.
+01 d pic 9(4) comp-5 value 12.
+01 x pic x(6).
+procedure division.
+move a to x display "[" x "]" with no advancing
+move b to x display "[" x "]" with no advancing
+move c to x display "[" x "]" with no advancing
+move d to x display "[" x "]"
+--- out
+[0012  ][00012 ][0012  ][0012  ]
+=== NUM-025 MOVE of an integer to a shorter PIC X cuts on the right (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(5) value 12345.
+01 b pic 9(5) comp-3 value 12345.
+01 x pic x(3).
+procedure division.
+move a to x display x with no advancing
+move b to x display x with no advancing
+move 6789 to x display x
+--- out
+123123678
+=== NUM-026 MOVE of a number with decimals to PIC X is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9v9 value 1.2.
+01 x pic x(3).
+procedure division.
+display "S"
+move a to x
+display x
+--- told
+cannot
+=== NUM-027 MOVE of a literal with decimals to PIC X is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic x(3).
+procedure division.
+display "S"
+move 1.2 to x
+display x
+--- told
+cannot
+=== NUM-028 MOVE of a number to PIC A is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9 value 1.
+01 x pic a(3).
+procedure division.
+display "S"
+move a to x
+display x
+--- told
+cannot
+=== NUM-029 MOVE of PIC A to a number is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic a(3) value "abc".
+01 x pic 9(3).
+procedure division.
+display "S"
+move a to x
+display x
+--- told
+cannot
+=== NUM-030 MOVE SPACE to a number is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic 9(3).
+procedure division.
+display "S"
+move space to x
+display x
+--- told
+cannot
+=== NUM-031 MOVE of an edited text to a number is not allowed (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic xx/xx.
+01 x pic 9(3).
+procedure division.
+display "S"
+move a to x
+display x
+--- told
+cannot
+=== NUM-032 MOVE of digits in PIC X to numbers: as an integer without a sign (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic x(5) value "12345".
+01 a pic 9(3).
+01 b pic 9(7).
+01 c pic 9(5)v99.
+01 d pic s9(6) comp-3.
+01 f pic 9(6) comp.
+01 n pic 9(6).
+procedure division.
+move x to a b c d f
+display a "/" b "/" c with no advancing
+move d to n display "/" n with no advancing
+move f to n display "/" n
+--- out
+345/0012345/1234500/012345/012345
+=== NUM-033 MOVE of digits in a text literal to numbers and edited items (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(5).
+01 b pic 9(3) comp-3.
+01 c pic zzz9.
+01 n pic 9(5).
+procedure division.
+move "123" to a b c
+move b to n
+display a "/" n "/" c
+--- out
+00123/00123/ 123
+=== NUM-034 MOVE of a text literal which is no integer: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "1.5" to a
+display a
+--- out
+S
+000
+=== NUM-035 MOVE of PIC X to an edited item (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic x(6) value "001234".
+01 e pic zz,zz9.99.
+procedure division.
+move x to e
+display "[" e "]"
+--- out
+[ 1,234.00]
+=== NUM-036 MOVE of an edited number to PIC X moves the characters (HRLHLHPDFA02)
+--- run right compiled right java right
+01 e pic z,zz9.99-.
+01 x pic x(12).
+01 y pic x(4).
+procedure division.
+move -1234.5 to e
+move e to x y
+display "[" x "][" y "]"
+--- out
+[1,234.50-   ][1,23]
+=== NUM-037 MOVE to an edited text: B, 0 and / are put in (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic xx/xx/xx.
+01 b pic xbxbx.
+01 c pic x0xx.
+01 d pic x(6) value "123456".
+01 n pic 9(6) value 112233.
+procedure division.
+move n to a display "[" a "]" with no advancing
+move d to b display "[" b "]" with no advancing
+move d to c display "[" c "]" with no advancing
+move "ab" to a display "[" a "]"
+--- out
+[11/22/33][1 2 3][1023][ab/  /  ]
+=== NUM-038 MOVE of an edited text to PIC X moves the inserted characters (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic xx/xx.
+01 x pic x(6).
+procedure division.
+move "abcd" to a
+move a to x
+display "[" x "]"
+--- out
+[ab/cd ]
+=== NUM-039 Figurative constants to PIC X and to numbers (HRLHLHPDFA02 HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 x pic x(5).
+01 n pic 9(5).
+01 p pic 9(3) comp-3 value 5.
+01 e pic zz9.
+procedure division.
+move zero to x n p e
+display "[" x "][" n "][" e "]" with no advancing
+if p = 0 display "0" with no advancing end-if
+move all "ab" to x display "[" x "]" with no advancing
+move quote to x display "[" x "]"
+--- out
+[00000][00000][  0]0[ababa]["""""]
+=== NUM-040 MOVE ALL digits to numbers: the text is repeated to the size of the item (HRLHLHCLANU014F004)
+--- run wrong compiled wrong java wrong
+01 n pic 9(5).
+01 m pic 9(3).
+procedure division.
+move all "12" to n m
+display n "/" m
+--- out
+12121/121
+=== NUM-041 JUSTIFIED: the examples of its page (HRLHLHPDF40B)
+--- run right compiled right java right
+01 a pic x(4) value "A".
+01 b pic x(6) justified.
+01 c pic x(3) justified right.
+procedure division.
+move a to b c
+display "[" b "][" c "]"
+--- out
+[  A   ][   ]
+=== NUM-042 JUSTIFIED: literals, numbers and figurative constants (HRLHLHPDF40B HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 a pic x(5) just.
+01 b pic x(3) just.
+01 n pic 9(3) value 12.
+01 p pic s9(5) comp-3 value -12.
+procedure division.
+move "abcd" to a b display "[" a "][" b "]" with no advancing
+move n to a display "[" a "]" with no advancing
+move p to b display "[" b "]" with no advancing
+move all "xy" to a display "[" a "]"
+--- out
+[ abcd][bcd][  012][012][xyxyx]
+=== NUM-043 MOVE of a group to a number moves the bytes (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 h pic x(3) value "123".
+01 n pic 9(5).
+01 x redefines n pic x(5).
+01 c pic 9(4) comp.
+01 i.
+   02 j pic x(2) value x"0102".
+01 m pic 9(5).
+procedure division.
+move g to n display "[" x "]" with no advancing
+move i to c move c to m display m
+--- out
+[123  ]00258
+=== NUM-044 MOVE of a number to a group moves the bytes, without conversion (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 h pic x(5).
+01 n pic s9(3) value -12.
+01 p pic s9(3) comp-3 value -12.
+01 c pic 9(4) comp value 258.
+procedure division.
+move n to g if h = x"3031722020" display "1" end-if
+move p to g if h = x"012d202020" display "2" end-if
+move c to g if h = x"0102202020" display "3" end-if
+--- out
+1
+2
+3
+=== NUM-045 MOVE of a numeric literal to a group, and of ZERO to a group with COMP-3 (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 h pic x(5).
+01 i.
+   02 p pic 9(3) comp-3.
+   02 q pic 9(2).
+01 j redefines i pic x(4).
+procedure division.
+move 12 to g display "[" g "]" with no advancing
+move zero to i display "[" j "]"
+--- out
+[12   ][0000]
+=== NUM-046 The example of the page: MOVE a(b) TO b, c(b) (HRLHLHPDFA02)
+--- run right compiled right java refused
+01 t.
+   02 a pic 9 occurs 5.
+01 u.
+   02 c pic 9 occurs 5.
+01 b pic 9 value 2.
+procedure division.
+move "13542" to t
+move "00000" to u
+move a(b) to b, c(b)
+display b "/" u
+--- out
+3/00300
+=== NUM-047 The subscript of a receiving item is taken just before its own move (HRLHLHPDFA02)
+--- run right compiled right java right
+01 u.
+   02 c pic 9 occurs 5.
+01 i pic 9 value 1.
+procedure division.
+move "00000" to u
+move 4 to c(i) i c(i)
+display i "/" u
+--- out
+4/40040
+=== NUM-048 The reference modifier of what is sent is taken once (HRLHLHPDFA02)
+--- run right compiled right java refused
+01 x pic x(5) value "13542".
+01 i pic 9 value 2.
+01 y pic x.
+procedure division.
+move x(i:1) to i y
+display i y
+--- out
+33
+=== NUM-049 BYTE-MODE-MOVE: overlapping items are moved byte by byte (HRCDRHCDIR8G HRLHLHDPF60RU031)
+--- run right compiled right java refused
+$set byte-mode-move
+01 g.
+   02 a pic x(5).
+01 h redefines g.
+   02 f pic x.
+   02 b pic x(4).
+01 k redefines g.
+   02 c pic x(4).
+   02 f2 pic x.
+procedure division.
+move "abcde" to a
+move c to b
+display a
+--- out
+aaaaa
+=== NUM-050 MOVE CORRESPONDING: conversion, FILLER, REDEFINES and OCCURS (HRLHLHPDF60U HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 a pic s9(3) comp-3 value -12.
+   02 b pic x(3) value "abc".
+   02 filler pic x value "f".
+   02 c pic 9 value 5.
+   02 d pic 99 value 34.
+   02 e pic x occurs 2 value "o".
+   02 only-g pic x value "z".
+01 h.
+   02 d pic zz9.9.
+   02 a pic -(4)9.
+   02 b pic x(4) value "....".
+   02 e pic x occurs 2 value "-".
+   02 c pic 9(3) value 0.
+   02 r redefines c pic 9(3).
+procedure division.
+move corresponding g to h
+display "[" h "]"
+--- out
+[ 34.0  -12abc --005]
+=== NUM-051 MOVE CORRESPONDING with names at different depths and with groups (HRLHLHPDF60U)
+--- run right compiled right java right
+01 g.
+   02 p.
+      03 a pic x value "1".
+      03 b pic x value "2".
+   02 q.
+      03 a pic xx value "34".
+01 h.
+   02 q.
+      03 a pic x value ".".
+      03 b pic x value ".".
+   02 p.
+      03 b pic x value ".".
+      03 c pic x value ".".
+procedure division.
+move corr g to h
+display h
+--- out
+3.2.
+=== NUM-052 MOVE CORRESPONDING to two groups (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 a pic 99 value 12.
+01 h.
+   02 a pic 9(3) value 0.
+01 i.
+   02 a pic 9 value 0.
+procedure division.
+move corr g to h i
+display h "/" i
+--- out
+012/2
+=== NUM-053 COMP-3 with an even number of digits: the half byte not used is zero (HRLHLHCLANU942)
+--- run right compiled right java right
+01 a pic 9(4) comp-3.
+01 x redefines a pic x(3).
+01 b pic s9(4) comp-3.
+01 y redefines b pic x(3).
+procedure division.
+move 12345 to a if x = x"02345f" display "1" end-if
+move 12345 to b if y = x"02345c" display "2" end-if
+move -12345 to b if y = x"02345d" display "3" end-if
+move "91234" to a if x = x"01234f" display "4" end-if
+--- out
+1
+2
+3
+4
+=== NUM-054 MOVE of a negative number which is cut to zero compares equal to zero (HRLHLHPDFA02 HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic s9.
+01 b pic s9 comp-3.
+01 c pic s9 comp.
+procedure division.
+move -0.4 to a b c
+if a = 0 and b = 0 and c = 0 display "1" end-if
+if a < 0 or b < 0 or c < 0 display "2" end-if
+if a is negative or b is negative or c is negative display "3" end-if
+if a is zero and b is zero and c is zero display "4" end-if
+--- out
+1
+4
+=== NUM-055 DE-EDIT: the example of its page (HRCDRHCDIR2K)
+--- run right compiled right java right
+01 a pic 909v99 value "30456".
+01 b pic 9(5).
+procedure division.
+move a to b
+display b
+--- out
+00034
+=== NUM-056 De-editing of Z, comma, point and a trailing minus (HRLHLHPDFA02)
+--- run right compiled right java right
+01 e pic z,zz9.99-.
+01 n pic s9(5)v99.
+01 f pic -9(5).99.
+procedure division.
+move -1234.56 to e move e to n move n to f display f with no advancing
+move 0.05 to e move e to n move n to f display f
+--- out
+-01234.56 00000.05
+=== NUM-057 De-editing of CR, DB, a floating currency sign and asterisks (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic $$,$$9.99cr.
+01 b pic **,**9.99db.
+01 c pic $999.99-.
+01 n pic s9(5)v99.
+01 f pic -9(5).99.
+procedure division.
+move -1234.56 to a move a to n move n to f display f with no advancing
+move -34.5 to b move b to n move n to f display f with no advancing
+move 34.5 to b move b to n move n to f display f with no advancing
+move -7.5 to c move c to n move n to f display f
+--- out
+-01234.56-00034.50 00034.50-00007.50
+=== NUM-058 De-editing of floating and leading signs (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic ---,--9.9.
+01 b pic +++9.
+01 c pic +99.
+01 d pic 99-.
+01 n pic s9(5)v9.
+01 f pic -9(5).9.
+procedure division.
+move -1234.5 to a move a to n move n to f display f with no advancing
+move -12 to b move b to n move n to f display f with no advancing
+move 12 to c move c to n move n to f display f with no advancing
+move -12 to d move d to n move n to f display f
+--- out
+-01234.5-00012.0 00012.0-00012.0
+=== NUM-059 De-editing of an item which is all spaces gives zero (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic zzz.zz.
+01 b pic 9(3) blank when zero.
+01 n pic 9(3)v99.
+01 m pic 9(3).
+procedure division.
+move 5 to n m
+move 0 to a b
+move a to n
+move b to m
+display "[" a "][" b "]" n "/" m
+--- out
+[      ][   ]00000/000
+=== NUM-060 De-editing into COMP-3, COMP, COMP-5 and items without a sign (HRLHLHPDFA02)
+--- run right compiled right java right
+01 e pic -(5)9.99.
+01 a pic s9(5)v99 comp-3.
+01 b pic s9(5)v99 comp.
+01 c pic s9(5)v99 comp-5.
+01 d pic 9(5).
+01 f pic -9(5).99.
+procedure division.
+move -1234.56 to e
+move e to a b c d
+move a to f display f with no advancing
+move b to f display f with no advancing
+move c to f display f with no advancing
+display " " d
+--- out
+-01234.56-01234.56-01234.56 01234
+=== NUM-061 MOVE of an edited number to another edited number (HRLHLHPDFA02)
+--- run right compiled right java right
+01 e pic z,zz9.99-.
+01 f pic $$$$9.9cr.
+procedure division.
+move -1234.56 to e
+move e to f
+display "[" f "]"
+--- out
+[$1234.5CR]
+=== NUM-062 De-editing of an edited item with P (HRLHLHPDF40G)
+--- run right compiled right java right
+01 e pic zz9pp.
+01 n pic 9(6).
+procedure division.
+move 1234 to e
+move e to n
+display "[" e "]" n
+--- out
+[ 12]001200
+=== NUM-063 An edited item with characters which do not fit its picture gives zero, with DE-EDIT"2", the default (HRLHLHPDFA02 HRCDRHCDIR2K)
+--- run wrong compiled wrong java wrong
+01 e pic zz9.99.
+01 x redefines e pic x(6).
+01 n pic 9(3)v99 value 5.
+procedure division.
+move "abcdef" to x
+move e to n
+display n
+--- out
+00000
+=== NUM-064 De-editing with simple insertion: B, 0 and / (HRCDRHCDIR2K HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 99/99/99.
+01 b pic 99b99.
+01 c pic 9(3)00.
+01 n pic 9(6).
+procedure division.
+move 123456 to a move a to n display n with no advancing
+move 1234 to b move b to n display "/" n with no advancing
+move 123 to c move c to n display "/" n
+--- out
+123456/001234/000123
+=== NUM-065 A signed number with NOTRUNC in COMP which is beyond the picture is moved whole (HRCDRHCDIR73 HRLHLHCLANU939)
+--- run right compiled right java refused
+$set notrunc
+01 a pic s9(4) comp.
+01 b pic s9(5) comp-3.
+01 e pic -9(5).
+procedure division.
+move 32767 to a move a to b move b to e display e with no advancing
+move -32768 to a move a to b move b to e display e
+--- out
+ 32767-32768
+=== NUM-066 Numbers of 38 digits: MOVE between usages, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF40G HRLHLHCLANU935 HRLHLHCLANU942)
+--- run right compiled right java right
+01 a pic 9(38) value 12345678901234567890123456789012345678.
+01 b pic 9(38) comp-3 value 0.
+01 c pic 9(38) comp-x value 0.
+01 d pic 9(38).
+01 e pic s9(38) comp.
+01 f pic 9(38).
+01 h pic 9(38).
+procedure division.
+move a to b c e
+move b to d move c to f move e to h
+display d
+display f
+display h
+--- out
+12345678901234567890123456789012345678
+12345678901234567890123456789012345678
+12345678901234567890123456789012345678
+=== NUM-067 PIC X COMP-X and COMP-5 of 4 and 8 bytes hold the largest binary numbers (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic x(4) comp-x.
+01 b pic x(8) comp-x.
+01 c pic x(8) comp-5.
+01 n pic 9(20).
+procedure division.
+move 4294967295 to a move a to n display n
+move 18446744073709551615 to b move b to n display n
+move 18446744073709551615 to c move c to n display n
+--- out
+00000000004294967295
+18446744073709551615
+18446744073709551615
+=== NUM-068 Byte order of COMP and COMP-X: the high byte first (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic 9(9) comp value 16909060.
+01 x redefines a pic x(4).
+01 b pic x(3) comp-x value 66051.
+01 y redefines b pic x(3).
+procedure division.
+if x = x"01020304" display "1" end-if
+if y = x"010203" display "2" end-if
+--- out
+1
+2
+=== NUM-069 Bytes of COMP items by their digits: signed 7 and unsigned 7 (HRLHLHCLANU935)
+--- run right compiled right java right
+01 g1. 02 a pic s9(7) comp.
+01 g2. 02 a pic 9(7) comp.
+01 g3. 02 a pic s99 comp.
+01 g4. 02 a pic 9(12) comp.
+01 g5. 02 a pic s9(12) comp.
+01 g6. 02 a pic 9(19) comp.
+01 g7. 02 a pic 9(9) comp-3.
+01 g8. 02 a pic s9(18) comp-3.
+01 n pic 99.
+procedure division.
+move length of g1 to n display n with no advancing
+move length of g2 to n display n with no advancing
+move length of g3 to n display n with no advancing
+move length of g4 to n display n with no advancing
+move length of g5 to n display n with no advancing
+move length of g6 to n display n with no advancing
+move length of g7 to n display n with no advancing
+move length of g8 to n display n
+--- out
+0403010506080510
+=== NUM-070 IBMCOMP: bytes of COMP and COMP-5 items, not of COMP-X (HRLHLHCLANU935 HRLHLHCLANU943)
+--- run right compiled right java right
+$set ibmcomp
+01 g1. 02 a pic s9 comp.
+01 g2. 02 a pic 9(6) comp.
+01 g3. 02 a pic 9(10) comp.
+01 g4. 02 a pic 9 comp-5.
+01 g5. 02 a pic 99 comp-x.
+01 g6. 02 a pic 9(7) comp-5.
+01 n pic 99.
+procedure division.
+move length of g1 to n display n with no advancing
+move length of g2 to n display n with no advancing
+move length of g3 to n display n with no advancing
+move length of g4 to n display n with no advancing
+move length of g5 to n display n with no advancing
+move length of g6 to n display n
+--- out
+020408020104
+=== NUM-071 BINARY-CHAR, -SHORT, -LONG and -DOUBLE hold what their bytes hold (HRLHLHPDF40Q HRLHLHCLANU943)
+--- run right compiled right java right
+01 a binary-char unsigned.
+01 b binary-char.
+01 c binary-short.
+01 d binary-long unsigned.
+01 f binary-double.
+01 e pic -9(20).
+procedure division.
+move 255 to a move -128 to b move -32768 to c
+move 4294967295 to d move -9223372036854775808 to f
+move a to e display e
+move b to e display e
+move c to e display e
+move d to e display e
+move f to e display e
+--- out
+ 00000000000000000255
+-00000000000000000128
+-00000000000000032768
+ 00000000004294967295
+-09223372036854775808
+=== NUM-072 PACKED-DECIMAL and BINARY are COMP-3 and COMP (HRLHLHPDF40Q)
+--- run right compiled right java right
+01 a pic s9(3) packed-decimal value -12.
+01 x redefines a pic x(2).
+01 b pic 99 binary value 5.
+01 n pic 9(3).
+procedure division.
+if x = x"012d" display "1" end-if
+move 163 to b move b to n display n
+--- out
+1
+063
+=== NUM-073 MOVE with OF, a subscript and in a REDEFINES (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 t occurs 3.
+      03 a pic s9(3) comp-3.
+      03 b pic 99.
+01 h.
+   02 a pic 9(4) value 9.
+01 i pic 9 value 3.
+01 e pic -9(4).
+procedure division.
+move -7 to a of g(1)
+move 1234 to a of t(i)
+move a of t(i) to a of h
+move a of g(1) to e
+display a of h "/" e
+--- out
+0234/-0007
+=== NUM-074 A level 78 constant and LENGTH OF as numbers which are sent (HRLHLHPDFA02 HRLHLHPDF40R)
+--- run right compiled right java right
+78 k value 12.
+78 k2 value k * 2 + 1.
+01 a pic 9(3).
+01 x pic x(4).
+01 b pic 9(3).
+procedure division.
+move k to a x
+move k2 to b
+display a "/" x "/" b
+--- out
+012/12  /025
+=== NUM-075 MOVE of a number whose bytes are part of it by reference modification is a text (HRLHLHPDFA02)
+--- run right compiled right java refused
+01 n pic 9(5) value 12345.
+01 m pic 9(4).
+01 x pic x(4).
+procedure division.
+move n(2:2) to m x
+display m "/" x
+move "99" to n(1:2)
+display n
+--- out
+0023/23  
+99345
+=== NUM-076 Z: zeros in front become spaces (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zzz9.
+01 b pic zzzz.
+01 c pic zz9.99.
+01 d pic zzz.99.
+01 e pic zzz.zz.
+01 f pic z,zzz,zz9.
+procedure division.
+move 0 to a b c d e f
+display "[" a "][" b "][" c "][" d "][" e "][" f "]"
+move 12.05 to a b c d e f
+display "[" a "][" b "][" c "][" d "][" e "][" f "]"
+move 1234567.5 to a b c d e f
+display "[" a "][" b "][" c "][" d "][" e "][" f "]"
+--- out
+[   0][    ][  0.00][   .00][      ][        0]
+[  12][  12][ 12.05][ 12.05][ 12.05][       12]
+[4567][4567][567.50][567.50][567.50][1,234,567]
+=== NUM-077 Z on both sides of the point with a fraction only (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zzz.zz.
+01 b pic zz,zzz.zz.
+procedure division.
+move .05 to a b
+display "[" a "][" b "]"
+move .5 to a b
+display "[" a "][" b "]"
+--- out
+[   .05][      .05]
+[   .50][      .50]
+=== NUM-078 Asterisks: zero gives asterisks except for the point (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic ***.**.
+01 b pic **,**9.99.
+01 c pic *,***.
+01 d pic **9.
+procedure division.
+move 0 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 12.3 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 1234.5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[***.**][*****0.00][*****][**0]
+[*12.30][****12.30][***12][*12]
+[234.50][*1,234.50][1,234][234]
+=== NUM-079 A floating currency sign (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic $$$,$$9.99.
+01 b pic $$$.$$.
+01 c pic $$$$.
+procedure division.
+move 0 to a b c
+display "[" a "][" b "][" c "]"
+move 1234.5 to a b c
+display "[" a "][" b "][" c "]"
+move .05 to a b c
+display "[" a "][" b "][" c "]"
+move 123456.78 to a
+display "[" a "]"
+--- out
+[     $0.00][      ][    ]
+[ $1,234.50][$34.50][$234]
+[     $0.05][  $.05][    ]
+[$23,456.78]
+=== NUM-080 A fixed currency sign (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic $999.99.
+01 b pic $zz9.99.
+01 c pic $**9.99.
+01 d pic $z,zz9.99-.
+procedure division.
+move 12.5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move -1012.5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[$012.50][$ 12.50][$*12.50][$   12.50 ]
+[$012.50][$ 12.50][$*12.50][$1,012.50-]
+=== NUM-081 A floating minus (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic ---9.
+01 b pic ---,--9.
+01 c pic ----.
+01 d pic --.--.
+procedure division.
+move -5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 0 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move -1234 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[  -5][     -5][  -5][-5.00]
+[   5][      5][   5][ 5.00]
+[   0][      0][    ][     ]
+[-234][ -1,234][-234][-4.00]
+=== NUM-082 A floating plus (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic +++9.
+01 b pic +++,++9.99.
+01 c pic ++++.
+procedure division.
+move -5 to a b c
+display "[" a "][" b "][" c "]"
+move 5 to a b c
+display "[" a "][" b "][" c "]"
+move 0 to a b c
+display "[" a "][" b "][" c "]"
+--- out
+[  -5][     -5.00][  -5]
+[  +5][     +5.00][  +5]
+[  +0][     +0.00][    ]
+=== NUM-083 Fixed signs in front and at the end (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic +999.
+01 b pic -999.
+01 c pic 999+.
+01 d pic 999-.
+01 e pic 999cr.
+01 f pic 999db.
+01 g pic zz9cr.
+procedure division.
+move -5 to a b c d e f g
+display "[" a "][" b "][" c "][" d "][" e "][" f "][" g "]"
+move 5 to a b c d e f g
+display "[" a "][" b "][" c "][" d "][" e "][" f "][" g "]"
+move 0 to a b c d e f g
+display "[" a "][" b "][" c "][" d "][" e "][" f "][" g "]"
+--- out
+[-005][-005][005-][005-][005CR][005DB][  5CR]
+[+005][ 005][005+][005 ][005  ][005  ][  5  ]
+[+000][ 000][000+][000 ][000  ][000  ][  0  ]
+=== NUM-084 Z with a sign at the end where the number is zero: the whole item is spaces (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zzz-.
+01 b pic zzz+.
+01 c pic zz.zzcr.
+01 d pic -zzz.
+procedure division.
+move 0 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move -7 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[    ][    ][       ][    ]
+[  7-][  7-][ 7.00CR][-  7]
+=== NUM-085 Simple insertion: slash, B and 0 (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 99/99/9999.
+01 b pic 99b99.
+01 c pic 9(3)00.
+01 d pic zzbzz9.
+01 e pic zz/zz/99.
+01 f pic 0999.
+procedure division.
+move 12252026 to a
+move 12 to b c d e f
+display "[" a "][" b "][" c "][" d "][" e "][" f "]"
+move 1234 to d e
+display "[" d "][" e "]"
+--- out
+[12/25/2026][00 12][01200][    12][      12][0012]
+[ 1 234][   12/34]
+=== NUM-086 A comma at the end of the Z is part of the string which is suppressed (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zz,999.
+01 b pic **,999.
+01 c pic $$,999.
+01 d pic --,999.
+procedure division.
+move 5 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 1005 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[   005][***005][  $005][   005]
+[ 1,005][*1,005][$1,005][ 1,005]
+=== NUM-087 The number is cut to the picture before zeros are suppressed (HRLHLHCLANU036)
+--- run right compiled right java right
+01 a pic zz9.9.
+01 b pic zzz9.
+01 c pic $$$9.
+procedure division.
+move 100012.99 to a b c
+display "[" a "][" b "][" c "]"
+--- out
+[ 12.9][  12][ $12]
+=== NUM-088 BLANK WHEN ZERO (HRLHLHPDF404)
+--- run right compiled right java right
+01 a pic 9(3) blank when zero.
+01 b pic zz9.99 blank zero.
+01 c pic +99.9 blank when zero.
+01 d pic $$9.99cr blank when zero.
+procedure division.
+move 0 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 7 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+--- out
+[   ][      ][     ][        ]
+[007][  7.00][+07.0][ $7.00  ]
+=== NUM-089 BLANK WHEN ZERO: the value of the item is zero after the cut (HRLHLHPDF404)
+--- run right compiled right java right
+01 a pic 9(3) blank when zero.
+01 b pic zz9.9 blank when zero.
+procedure division.
+move 1000 to a
+move .04 to b
+display "[" a "][" b "]"
+move 0.4 to a
+display "[" a "]"
+--- out
+[   ][     ]
+[   ]
+=== NUM-090 Editing from COMP-3, COMP, COMP-5 and from a signed DISPLAY item (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic s9(5)v99 comp-3 value -1234.56.
+01 b pic s9(5)v99 comp value -1234.56.
+01 c pic s9(5)v99 comp-5 value -1234.56.
+01 d pic s9(5)v99 value -1234.56.
+01 f pic s9(5)v99 sign leading separate value -1234.56.
+01 e pic z,zz9.99-.
+procedure division.
+move a to e display "[" e "]" with no advancing
+move b to e display "[" e "]" with no advancing
+move c to e display "[" e "]" with no advancing
+move d to e display "[" e "]" with no advancing
+move f to e display "[" e "]"
+--- out
+[1,234.56-][1,234.56-][1,234.56-][1,234.56-][1,234.56-]
+=== NUM-091 P in an edited picture (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zzzpp.
+01 b pic zz9ppp-.
+01 c pic $$$9pp.
+01 d pic ***pp.
+procedure division.
+move 12345 to a b c d
+display "[" a "][" b "][" c "][" d "]"
+move 99 to a b c d
+display "[" a "][" b "]"
+--- out
+[123][ 12 ][$123][123]
+[   ][  0 ]
+=== NUM-092 V in an edited picture (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zz9v99.
+01 b pic zz9v99-.
+01 c pic zzvzz.
+procedure division.
+move -1.25 to a b
+move 0 to c
+display "[" a "][" b "][" c "]"
+move .05 to c
+display "[" c "]"
+--- out
+[  125][  125-][    ]
+[  05]
+=== NUM-093 DECIMAL-POINT IS COMMA (HRLHLHPDF40G)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 a pic z.zzz.zz9,99.
+01 b pic 9(7)v99.
+01 c pic zz9,99-.
+procedure division.
+move 1234,5 to a
+move a to b
+move -1,5 to c
+display "[" a "][" b "][" c "]"
+goback.
+--- out
+[    1.234,50][000123450][  1,50-]
+=== NUM-094 CURRENCY SIGN IS "F" (HRLHLHPDF40G)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. currency sign is "F".
+data division.
+working-storage section.
+01 a pic FFF9.99.
+01 b pic F999.
+procedure division.
+move 12.5 to a b
+display "[" a "][" b "]"
+goback.
+--- out
+[ F12.50][F012]
+=== NUM-095 A currency string of more characters with PICTURE SYMBOL (HRLHLHPDF40G)
+--- run right compiled right java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. currency sign is "EUR" with picture symbol "U".
+data division.
+working-storage section.
+01 a pic UUU9.99.
+01 b pic U999.
+01 n pic 99.
+procedure division.
+move 12.5 to a b
+move length of a to n
+display "[" a "][" b "]" n
+goback.
+--- out
+[ EUR12.50][EUR012]09
+=== NUM-096 External floating point: MOVE of a number (HRLHLHPDF40G HRLHLHCLANU036)
+--- run refused compiled refused java refused
+01 a pic +9.9(3)E+99.
+01 b pic -9.9(3)E-99.
+01 c pic -.9(4)E-99.
+procedure division.
+move 12.5 to a b c
+display "[" a "][" b "][" c "]"
+move -.00125 to a b c
+display "[" a "][" b "][" c "]"
+--- out
+[+1.250E+01][ 1.250E 01][ .1250E 02]
+[-1.250E-03][-1.250E-03][-.1250E-02]
+=== NUM-097 External floating point to a number (HRLHLHPDFA02)
+--- run refused compiled refused java refused
+01 a pic +9.9(3)E+99.
+01 x redefines a pic x(10).
+01 n pic 9(5)v9(3).
+procedure division.
+move "+1.250E+02" to x
+move a to n
+display n
+move "+1.250E-02" to x
+move a to n
+display n
+--- out
+00125000
+00000012
+=== NUM-098 VALUE of an edited item: a numeric literal is edited, a text is not (HRLHLHPDF40R)
+--- run wrong compiled wrong java wrong
+01 a pic zz9.99 value 12.5.
+01 b pic zz9.99 value "1.5".
+procedure division.
+display "[" a "][" b "]"
+--- out
+[ 12.50][1.5   ]
+=== NUM-099 INITIALIZE sets edited items as MOVE ZERO does (HRLHLHPDF90B)
+--- run right compiled right java right
+01 g.
+   02 a pic zz9.
+   02 b pic z.zz.
+   02 c pic 9(3) comp-3.
+   02 d pic x(2).
+   02 e pic xx/xx.
+   02 f pic +99.
+procedure division.
+move "zzzzzzzzzzzzzzzzzz" to g
+initialize g
+display "[" a "][" b "][" d "][" e "][" f "]"
+if c = 0 display "0" end-if
+--- out
+[  0][    ][  ][  /  ][+00]
+0
+=== NUM-100 INITIALIZE REPLACING NUMERIC and NUMERIC-EDITED (HRLHLHPDF90B)
+--- run right compiled right java right
+01 g.
+   02 a pic zz9.
+   02 c pic s9(3) comp-3.
+   02 d pic x(2).
+   02 h pic 9v9.
+01 e pic -9(3).
+procedure division.
+move "zzzzzzzzzzzzzzzzzz" to g
+initialize g replacing numeric data by -1.55 numeric-edited data by 7
+move c to e
+display "[" a "][" d "]" e "/" h
+--- out
+[  7][zz]-001/15
+=== NUM-101 An edited item in GIVING, COMPUTE and with ROUNDED (HRLHLHPDF802 HRLHLHPDF809)
+--- run right compiled right java right
+01 a pic 9v999 value 1.255.
+01 b pic zz9.99.
+01 c pic zz9.99-.
+01 d pic z9.9.
+01 e pic zz9.99.
+procedure division.
+add a 1 giving b
+compute c rounded = 0 - a
+multiply a by 2 giving d rounded
+divide a into 100 giving e
+display "[" b "][" c "][" d "][" e "]"
+--- out
+[  2.25][  1.26-][ 2.5][ 79.68]
+=== NUM-102 An edited item of the largest size (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic z(17)9.
+01 b pic zzz,zzz,zzz,zzz,zzz,zz9.99.
+procedure division.
+move 123456789012345678 to a
+move 123456789012345678.99 to b
+display "[" a "][" b "]"
+--- out
+[123456789012345678][123,456,789,012,345,678.99]
+=== NUM-103 The sign of a negative number which is cut to zero in an edited item (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic -9.
+01 b pic 9.9cr.
+01 c pic ---9.
+procedure division.
+move -0.04 to a b c
+display "[" a "][" b "][" c "]"
+--- unsettled
+--- out
+[ 0][0.0  ][   0]
+=== NUM-104 A comma at the end of the picture (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic zz9,.
+procedure division.
+move 12 to a
+display "[" a "]"
+--- out
+[ 12,]
+=== NUM-105 Floating strings written with numbers in parentheses (HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic $(3),$(3),$(2)9.9(2)cr.
+01 b pic -(3),-(3),-(3).9(2).
+procedure division.
+move -1234567.89 to a b
+display "[" a "][" b "]"
+--- out
+[ $1,234,567.89CR][ -1,234,567.89]
+=== NUM-106 Editing in a table element and by a subscript in COMP (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 t occurs 3.
+      03 e pic z9.9.
+01 i pic 9(4) comp value 2.
+procedure division.
+move spaces to g
+move 1.55 to e(i)
+move e(2) to e(3)
+display "[" g "]"
+--- out
+[     1.5 1.5]
+=== NUM-107 Editing in LINKAGE of a called program (HRLHLHPDFA02)
+--- run right compiled right java right
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic z,zz9.99-.
+01 p pic s9(5)v99 comp-3 value -1234.5.
+procedure division.
+call "S" using e p
+display "[" e "]"
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic z,zz9.99-.
+01 b pic s9(5)v99 comp-3.
+procedure division using a b.
+move b to a
+goback.
+end program S.
+--- out
+[1,234.50-]
+=== NUM-108 ADD to an item, to several items and GIVING (HRLHLHPDF802)
+--- run right compiled right java right
+01 a pic 99 value 5.
+01 b pic 99 value 7.
+01 c pic 99 value 10.
+01 d pic 99 value 20.
+procedure division.
+add a b to c d
+display c d with no advancing
+add a b giving c d
+display c d with no advancing
+add a to b giving c
+display c b
+--- out
+223212121207
+=== NUM-109 The example of the page: ADD a, b, c TO c, d(c), e (HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 a pic 9 value 1.
+01 b pic 9 value 1.
+01 c pic 9 value 1.
+01 t.
+   02 d pic 9 occurs 5.
+01 e pic 9 value 2.
+procedure division.
+move "11111" to t
+add a, b, c to c, d(c), e
+display c "/" t "/" e
+--- out
+4/11141/5
+=== NUM-110 The example of the page: MULTIPLY a(i) BY i, a(i) (HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 t.
+   02 a pic 99 occurs 6.
+01 i pic 9 value 2.
+procedure division.
+move "010301010104" to t
+multiply a(i) by i, a(i)
+display i "/" t
+--- out
+6/010301010112
+=== NUM-111 DIVIDE an item INTO itself and another one: the divisor is taken first (HRLHLHPDF80E)
+--- run right compiled right java right
+01 a pic 99 value 4.
+01 b pic 99 value 20.
+procedure division.
+divide a into a b
+display a b
+--- out
+0105
+=== NUM-112 SUBTRACT from several items, and GIVING (HRLHLHPDFC08)
+--- run right compiled right java right
+01 a pic 99 value 5.
+01 b pic 99 value 7.
+01 c pic s99 value 10.
+01 d pic s99 value 20.
+01 e pic -99.
+01 f pic -99.
+procedure division.
+subtract a b from c d
+move c to e move d to f display e f with no advancing
+subtract a b from 10 giving c d
+move c to e move d to f display e f
+--- out
+-02 08-02-02
+=== NUM-113 SUBTRACT where a subtrahend is a receiving item too (HRLHLHPDFC08 HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 a pic s99 value 5.
+01 b pic s99 value 9.
+01 e pic -99.
+01 f pic -99.
+procedure division.
+subtract a 1 from a b
+move a to e move b to f display e f
+--- out
+-01 03
+=== NUM-114 COMPUTE of several items: the value is computed once, subscripts are taken in turn (HRLHLHPDF809 HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 t.
+   02 a pic 9 occurs 5.
+01 i pic 9 value 1.
+procedure division.
+move "00000" to t
+compute i a(i) = i + 2
+display i "/" t
+--- out
+3/00300
+=== NUM-115 ADD CORRESPONDING and SUBTRACT CORRESPONDING (HRLHLHPDF60U HRLHLHPDF802 HRLHLHPDFC08)
+--- run right compiled right java right
+01 g.
+   02 a pic 99 value 5.
+   02 b pic s99v9 comp-3 value -2.5.
+   02 c pic x value "9".
+   02 d pic 9 value 4.
+01 h.
+   02 b pic s99 value 10.
+   02 a pic 99 comp value 1.
+   02 c pic x value "1".
+   02 d pic z9.
+   02 f pic 9 value 1.
+01 e1 pic -99.
+01 e2 pic -99.
+procedure division.
+move 3 to d of h
+add corresponding g to h
+move a of h to e1 move b of h to e2
+display e1 e2 "/" c of h with no advancing
+subtract corr g from h rounded
+move a of h to e1 move b of h to e2
+display "/" e1 e2 "/" d of h
+--- out
+ 06 07/1/ 01 10/ 3
+=== NUM-116 ROUNDED: 5 and more goes away from zero, also below zero (HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic s99.
+01 e pic -99.
+procedure division.
+compute a rounded = 2.5 move a to e display e with no advancing
+compute a rounded = 2.4999 move a to e display e with no advancing
+compute a rounded = -2.5 move a to e display e with no advancing
+compute a rounded = -2.4999 move a to e display e with no advancing
+compute a = -2.9999 move a to e display e with no advancing
+compute a rounded = 3.5 move a to e display e
+--- out
+ 03 02-03-02-02 04
+=== NUM-117 ROUNDED: the most significant digit of the excess decides, in COMP-3, COMP and COMP-5 (HRLHLHPDF60S)
+--- run right compiled right java right
+01 n pic 9(3)v9(4) value 12.3450.
+01 a pic 9(3)v99 comp-3.
+01 b pic 9(3)v99 comp.
+01 c pic 9(3)v99 comp-5.
+01 d pic 9(3)v99.
+01 e pic 999.99.
+procedure division.
+add n 0 giving a rounded b rounded c rounded d rounded
+move a to e display e with no advancing
+move b to e display "/" e with no advancing
+move c to e display "/" e with no advancing
+move d to e display "/" e
+--- out
+012.35/012.35/012.35/012.35
+=== NUM-118 ROUNDED counts for the item after which it is written (HRLHLHPDF802 HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic 9v9.
+01 b pic 9v9.
+01 c pic 9.
+procedure division.
+compute a b rounded c rounded = 1.27 * 1.2
+display a b c
+move 1.0 to a b
+add 0.25 to a rounded b
+display a b
+--- out
+15152
+1312
+=== NUM-119 ROUNDED to an item with P: the digit for which there is storage (HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic 99p(2).
+01 b pic 99p(2) comp-3.
+01 c pic 99p(2) comp.
+01 n pic 9(5).
+procedure division.
+compute a b c = 1250
+move a to n display n with no advancing
+compute a b rounded c rounded = 1250
+move a to n display "/" n with no advancing
+move b to n display "/" n with no advancing
+move c to n display "/" n with no advancing
+compute a rounded = 1249.99
+move a to n display "/" n
+--- out
+01200/01200/01300/01300/01200
+=== NUM-120 ROUNDED comes before the check of the size (HRLHLHPDF60T)
+--- run right compiled right java right
+01 a pic 99 value 7.
+procedure division.
+compute a rounded = 99.4 on size error display "E" end-compute
+display a
+compute a rounded = 99.5 on size error display "E" end-compute
+display a
+compute a = 99.9 on size error display "F" end-compute
+display a
+--- out
+99
+E
+99
+99
+=== NUM-121 Without ROUNDED the result is cut, towards zero (HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic s9v9 comp-3.
+01 b pic s9v9 comp.
+01 e pic -9.9.
+procedure division.
+compute a = -1.99 move a to e display e with no advancing
+compute b = -1.99 move b to e display e with no advancing
+divide -7 by 4 giving a b move a to e display e with no advancing move b to e display e
+--- out
+-1.9-1.9-1.7-1.7
+=== NUM-122 Intermediate results have 40 digits and are truncated: 1 / 3 * 3 (HRLHLPDF603S005)
+--- run right compiled right java right
+01 a pic 9v99.
+01 b pic 9v99.
+procedure division.
+compute a = 1 / 3 * 3
+compute b rounded = 1 / 3 * 3
+display a "/" b
+--- out
+099/100
+=== NUM-123 The 40 digits of 1 / 7, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLPDF603S005 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 9(4)v99.
+01 b pic v9(38).
+procedure division.
+compute a = (1 - 1 / 7 * 7) * 10 ** 40
+display a
+compute b = 1 / 7
+display b
+--- out
+000400
+14285714285714285714285714285714285714
+=== NUM-124 Leading zeros after the point do not count among the 40 digits (HRLHLPDF603S005)
+--- run right compiled right java right
+01 b pic v9(38).
+01 c pic 9(4)v9(4).
+procedure division.
+compute b = 1 / 7000
+display b
+compute c = 1 / 7000 * 7000 * 1000
+display c
+--- out
+00014285714285714285714285714285714285
+09999999
+=== NUM-125 A product of 36 digits is exact, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLPDF603S005 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 9(18) value 999999999999999999.
+01 b pic 9(36).
+01 c pic 9(36) comp-3.
+01 d pic 9(36).
+procedure division.
+multiply a by a giving b c
+move c to d
+display b
+display d
+--- out
+999999999999999998000000000000000001
+999999999999999998000000000000000001
+=== NUM-126 Sums of 38 digits are exact, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF802 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 9(38) value 12345678901234567890123456789012345678.
+01 b pic 9(38) comp-3 value 1.
+01 c pic 9(38).
+procedure division.
+add a b giving c
+display c
+subtract 1 from a
+display a
+--- out
+12345678901234567890123456789012345679
+12345678901234567890123456789012345677
+=== NUM-127 The order of the operators (HRLHLPDF603U007)
+--- run right compiled right java right
+01 a pic -99.99.
+procedure division.
+compute a = 2 + 3 * 4 display a with no advancing
+compute a = (2 + 3) * 4 display a with no advancing
+compute a = 96 / 8 / 2 display a with no advancing
+compute a = 10 - 3 - 2 display a with no advancing
+compute a = 8 / 4 * 2 display a with no advancing
+compute a = 2 * 3 ** 2 display a
+--- out
+ 14.00 20.00 06.00 05.00 04.00 18.00
+=== NUM-128 A unary minus comes before the power (HRLHLPDF603U007)
+--- run right compiled right java right
+01 a pic -99.
+01 x pic 9 value 3.
+procedure division.
+compute a = - x ** 2 display a with no advancing
+compute a = 0 - x ** 2 display a with no advancing
+compute a = - x + 5 display a with no advancing
+compute a = 5 * (- x) display a
+--- out
+ 09-09 02-15
+=== NUM-129 Powers go from left to right (HRLHLPDF603U007)
+--- run right compiled right java right
+01 a pic 9(4).
+procedure division.
+compute a = 2 ** 3 ** 2 display a
+--- out
+0064
+=== NUM-130 Powers with an integer exponent: negative, zero, of a negative number (HRLHLPDF603S001)
+--- run right compiled right java right
+01 a pic -9(4).9(4).
+01 x pic s9 value -2.
+01 y pic s9 comp-3 value -2.
+procedure division.
+compute a = 2 ** 10 display a with no advancing
+compute a = 2 ** y display a with no advancing
+compute a = x ** 3 display a with no advancing
+compute a = x ** 0 display a with no advancing
+compute a = 1.5 ** 2 display a
+--- out
+ 1024.0000 0000.2500-0008.0000 0001.0000 0002.2500
+=== NUM-131 Powers against the rules are a size error: 0 ** 0 and 0 ** -1 (HRLHLHPDF60T)
+--- run right compiled right java right
+01 a pic 9 value 7.
+01 z pic 9 value 0.
+01 m pic s9 value -1.
+procedure division.
+compute a = z ** z on size error display "1" end-compute
+compute a = z ** m on size error display "2" end-compute
+display a
+--- out
+1
+2
+7
+=== NUM-132 DIVIDE INTO, INTO GIVING and BY GIVING (HRLHLHPDF80E)
+--- run right compiled right java right
+01 a pic 99 value 3.
+01 b pic 99 value 20.
+01 c pic 99v99.
+01 d pic 99.
+procedure division.
+divide a into b giving c d rounded
+display c "/" d with no advancing
+divide b by a giving c rounded
+display "/" c with no advancing
+divide a into b rounded
+display "/" b
+--- out
+0666/07/0667/07
+=== NUM-133 REMAINDER with signs and with decimals (HRLHLHPDF80E)
+--- run right compiled right java right
+01 q pic s99.
+01 r pic s99.
+01 q1 pic 99v9.
+01 r1 pic 99v99.
+01 e pic -99.
+01 f pic -99.
+procedure division.
+divide 17 by 5 giving q remainder r move q to e move r to f display e f with no advancing
+divide -17 by 5 giving q remainder r move q to e move r to f display e f with no advancing
+divide 17 by -5 giving q remainder r move q to e move r to f display e f with no advancing
+divide 10 by 3 giving q1 remainder r1 display "/" q1 "/" r1
+--- out
+ 03 02-03-02-03 02/033/0010
+=== NUM-134 REMAINDER with ROUNDED: the quotient for the remainder is cut (HRLHLHPDF80E)
+--- run right compiled right java right
+01 q pic 99v9.
+01 r pic 99v99.
+01 s pic 99.
+01 t pic 99.
+procedure division.
+divide 20 by 3 giving q rounded remainder r
+divide 5 into 19 giving s rounded remainder t
+display q "/" r "/" s "/" t
+--- out
+067/0020/04/04
+=== NUM-135 REMAINDER with an edited quotient (HRLHLHPDF80E)
+--- run right compiled right java right
+01 q pic zz9.9.
+01 r pic z9.99.
+procedure division.
+divide 10 by 3 giving q remainder r
+display "[" q "][" r "]"
+--- out
+[  3.3][ 0.10]
+=== NUM-136 REMAINDER where the dividend or the divisor is the quotient (HRLHLHPDF80E)
+--- run right compiled right java right
+01 a pic 99 value 17.
+01 b pic 99 value 5.
+01 r pic 99.
+procedure division.
+divide a by b giving a remainder r
+display a r with no advancing
+move 17 to a
+divide a by b giving b remainder r
+display b r with no advancing
+move 5 to b
+divide a by b giving r remainder a
+display r a
+--- out
+030203020302
+=== NUM-137 DIVIDE by zero with ON SIZE ERROR: quotient and remainder are unchanged (HRLHLHPDF80E HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 q pic 99 value 7.
+01 r pic 99 value 8.
+procedure division.
+divide 17 by z giving q remainder r on size error display "E" end-divide
+display q r
+compute q = 5 / z on size error display "F" not on size error display "N" end-compute
+display q
+divide z into q on size error display "G" end-divide
+display q
+--- out
+E
+0708
+F
+07
+G
+07
+=== NUM-138 DIVIDE by zero without ON SIZE ERROR stops, as the result is unpredictable (HRLHLHPDF60TU902 HRCDRHCDIR1U)
+--- run right compiled right java right
+01 z pic 9 value 0.
+01 q pic 99 value 7.
+procedure division.
+display "S"
+divide 17 by z giving q
+display q
+--- out
+S
+--- unsettled
+zero
+=== NUM-139 CHECKDIV"COBOL370": DIVIDE by zero ends the run with error 048 (HRCDRHCDIR1U)
+--- run wrong compiled wrong java wrong
+$set checkdiv"COBOL370"
+01 z pic 9 value 0.
+01 q pic 99 value 7.
+procedure division.
+display "S"
+divide 17 by z giving q
+display q
+--- out
+S
+--- told
+048
+=== NUM-140 CHECKDIV"ACOS": quotient and remainder get the dividend (HRCDRHCDIR1U)
+--- run right compiled right java right
+$set checkdiv"ACOS"
+01 z pic 9 value 0.
+01 q pic 99 value 7.
+01 r pic 99 value 8.
+procedure division.
+divide 17 by z giving q remainder r
+display q r
+--- out
+1717
+=== NUM-141 A size error on the quotient leaves the remainder, one on the remainder leaves only that (HRLHLHPDF80E)
+--- run right compiled right java right
+01 q pic 9 value 7.
+01 r pic 99 value 8.
+01 q2 pic 99 value 7.
+01 r2 pic 9 value 8.
+procedure division.
+divide 100 by 7 giving q remainder r on size error display "E" end-divide
+display q r
+divide 100 by 13 giving q2 remainder r2 on size error display "E" end-divide
+display q2 r2
+divide 100 by 30 giving q2 remainder r2 on size error display "E" end-divide
+display q2 r2
+--- out
+E
+708
+079
+E
+039
+=== NUM-142 A size error of one item: the others are stored, the phrase is carried out once (HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 a pic 9 value 1.
+01 b pic 99 value 2.
+01 c pic 9 value 3.
+01 d pic 99 value 4.
+procedure division.
+add 9 to a b c d on size error display "E" not on size error display "N" end-add
+display a b c d
+--- out
+E
+111313
+=== NUM-143 A size error in every usage leaves the item (HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 a pic 99 comp value 7.
+01 b pic 99 comp-3 value 7.
+01 c pic 99 comp-5 value 7.
+01 d pic 99 comp-x value 7.
+01 f pic z9.
+01 n pic 99.
+procedure division.
+move 7 to f
+compute a b c d f = 100 on size error display "E" end-compute
+move a to n display n with no advancing
+move b to n display n with no advancing
+move c to n display n with no advancing
+move d to n display n with no advancing
+display f
+--- out
+E
+07070707 7
+=== NUM-144 COMP-5 and COMP-X beyond the 9s: a size error with either phrase, stored without one (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic 99 comp-5 value 13.
+01 b pic 99 comp-x value 13.
+01 n pic 9(3).
+procedure division.
+add 150 to a b on size error display "E" end-add
+move a to n display n with no advancing move b to n display n
+add 150 to a b not on size error display "N" end-add
+move a to n display n with no advancing move b to n display n
+add 150 to a b
+move a to n display n with no advancing move b to n display n
+--- out
+E
+013013
+013013
+163163
+=== NUM-145 TRUNC: arithmetic without ON SIZE ERROR is cut to the picture (HRLHLHCLANU940)
+--- run right compiled right java right
+$set trunc
+01 a pic 99 comp value 13.
+01 n pic 9(3).
+procedure division.
+add 150 to a move a to n display n with no advancing
+move 13 to a
+add 250 to a move a to n display n with no advancing
+move 13 to a
+add 150 to a on size error continue end-add move a to n display n
+--- out
+063063013
+=== NUM-146 NOTRUNC: arithmetic without ON SIZE ERROR keeps the whole result while it fits the bytes (HRLHLHCLANU940)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+01 n pic 9(3).
+procedure division.
+add 150 to a move a to n display n
+--- out
+163
+=== NUM-147 TRUNC"ANSI": arithmetic beyond the picture without ON SIZE ERROR is unpredictable, the run stops (HRLHLHCLANU940 HRCDRHCDIR73)
+--- run right compiled right java right
+01 a pic 99 comp value 13.
+procedure division.
+display "S"
+add 150 to a
+display "T"
+--- out
+S
+--- unsettled
+size
+=== NUM-148 A size error without ON SIZE ERROR in COMP-3 is undefined, the run stops (HRLHLHPDF60TU902)
+--- run right compiled right java right
+01 a pic 99 comp-3 value 99.
+procedure division.
+display "S"
+add 1 to a
+display "T"
+--- out
+S
+--- unsettled
+size
+=== NUM-149 HOSTARITHMETIC: DISPLAY and COMP-3 are cut without ON SIZE ERROR (HRCDRHCDIR8C)
+--- run right compiled right java right
+$set hostarithmetic
+01 a pic 99 value 99.
+01 b pic 99 comp-3 value 98.
+01 n pic 99.
+procedure division.
+add 1 to a
+add 3 to b
+move b to n
+display a n
+add 99 to a on size error display "E" not on size error display "N" end-add
+display a
+add 99 to a on size error display "E" not on size error display "N" end-add
+display a
+--- out
+0001
+N
+99
+E
+99
+=== NUM-150 A size error with CORRESPONDING: all items are done first (HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 g.
+   02 a pic 99 value 90.
+   02 b pic 99 value 5.
+   02 c pic 99 value 90.
+01 h.
+   02 a pic 99 value 90.
+   02 b pic 99 value 5.
+   02 c pic 99 value 1.
+procedure division.
+add corresponding g to h on size error display "E" h end-add
+--- out
+E901091
+=== NUM-151 NOT ON SIZE ERROR and END-ADD, nested (HRLHLHPDF60TU904)
+--- run right compiled right java right
+01 a pic 9 value 1.
+01 b pic 9 value 9.
+procedure division.
+add 1 to a not on size error display "1"
+  add 1 to b on size error display "2" not size error display "3" end-add
+  display "4"
+end-add
+display a b
+--- out
+1
+2
+4
+29
+=== NUM-152 A negative result in items without a sign: the absolute value (HRLHLHPDFA02 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 99.
+01 b pic 99 comp-3.
+01 c pic 99 comp.
+01 e pic -99.
+procedure division.
+subtract 5 from 3 giving a b c
+move a to e display e with no advancing
+move b to e display e with no advancing
+move c to e display e with no advancing
+move 3 to a
+subtract 5 from a on size error display "E" end-subtract
+move a to e display e
+--- out
+ 02 02 02 02
+=== NUM-153 A negative result in COMP-5 without a sign is stored as the complement of two (HRCDRHCDIR20)
+--- run right compiled right java right
+01 a pic 9(4) comp-5 value 3.
+01 n pic 9(5).
+procedure division.
+subtract 5 from a
+move a to n display n
+--- out
+65534
+=== NUM-154 Sums across zero in every signed usage (HRLHLHPDF802)
+--- run right compiled right java right
+01 a pic s9(3) value 5.
+01 b pic s9(3) comp-3 value 5.
+01 c pic s9(3) comp value 5.
+01 d pic s9(3) comp-5 value 5.
+01 f pic s9(3) sign leading separate value 5.
+01 g pic s9(3) sign leading value 5.
+01 e pic -9(3).
+procedure division.
+subtract 12 from a b c d f g
+move a to e display e with no advancing
+move b to e display e with no advancing
+move c to e display e with no advancing
+move d to e display e with no advancing
+move f to e display e with no advancing
+move g to e display e
+add 12 to a b c d f g
+move a to e display e with no advancing
+move b to e display e with no advancing
+move c to e display e with no advancing
+move d to e display e with no advancing
+move f to e display e with no advancing
+move g to e display e
+--- out
+-007-007-007-007-007-007
+ 005 005 005 005 005 005
+=== NUM-155 Items with different scales, P among them (HRLHLHDPF60RU030)
+--- run right compiled right java right
+01 a pic v9(4) comp-3 value .0055.
+01 b pic 99p(2) value 1200.
+01 c pic 9(5)v99.
+01 d pic 9(5)v9(4).
+procedure division.
+add a b 1.1 giving c d
+display c "/" d
+--- out
+0120110/012011055
+=== NUM-156 Decimals of COMP and COMP-5 items (HRLHLHPDF809)
+--- run right compiled right java right
+01 a pic s9(3)v99 comp value -1.25.
+01 b pic s9(3)v999 comp-5 value 2.125.
+01 c pic s9(3)v9(3).
+01 e pic -9(3).9(3).
+procedure division.
+compute c = a + b move c to e display e with no advancing
+compute c = a * b move c to e display e with no advancing
+compute c = b / a move c to e display e
+--- out
+ 000.875-002.656-001.700
+=== NUM-157 The largest numbers of COMP-5 and COMP of 8 bytes (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic s9(18) comp-5 value 999999999999999999.
+01 b pic x(8) comp-5.
+01 c pic s9(18) comp value 999999999999999999.
+01 n pic 9(20).
+procedure division.
+add 1 to a move a to n display n
+move 18446744073709551614 to b add 1 to b move b to n display n
+subtract 1 from c move c to n display n
+--- out
+01000000000000000000
+18446744073709551615
+00999999999999999998
+=== NUM-158 Bitwise operators: the example of the page (HRLHLPDF603S002)
+--- run refused compiled refused java refused
+01 n1 pic 9(9).
+01 n2 pic xx comp-5.
+01 n3 pic xxxx comp-5.
+procedure division.
+move 2 to n2
+move 4 to n3
+compute n1 = n2 b-or n3 display n1
+if n2 b-and n3 = n2 display "true" end-if
+compute n1 = b-not n2 display n1
+compute n1 = n2 b-xor n3 + 1 display n1
+compute n1 = n2 b-and 2 display n1
+--- out
+000000006
+true
+000065533
+000000007
+000000002
+=== NUM-159 Arithmetic with table elements in LINKAGE and level 78 (HRLHLHPDF802)
+--- run right compiled right java right
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+   02 a pic s9(3)v9 comp-3 occurs 3.
+01 e pic -9(3).9.
+procedure division.
+move 1.5 to a(1) a(2) a(3)
+call "S" using t
+move a(1) to e display e with no advancing
+move a(2) to e display e with no advancing
+move a(3) to e display e
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+78 k value 3.
+01 i pic 9(4) comp-5 value 2.
+linkage section.
+01 u.
+   02 b pic s9(3)v9 comp-3 occurs k.
+procedure division using u.
+add k to b(i)
+subtract b(i) from b(i + 1)
+multiply k by b(1) rounded
+goback.
+end program S.
+--- out
+ 004.5 004.5-003.0
+=== NUM-160 Floating-point items in arithmetic: no page tells the precision (HRLHLHCLANU941 HRLHLPDF603S005)
+--- run right compiled right java right
+01 a comp-2.
+01 b pic 9v99.
+procedure division.
+display "S"
+move 1 to a
+compute b = a / 3
+display b
+--- unsettled
+UAR001
+=== NUM-161 MOVE to and from COMP-1 and COMP-2 of numbers which are exact (HRLHLHPDFA02 HRLHLHCLANU941)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 c pic s9(3)v99.
+01 e pic -9(3).99.
+01 z pic z(3)9.99-.
+procedure division.
+move -12.5 to a b
+move a to c move c to e display e with no advancing
+move b to c move c to e display e with no advancing
+move b to z display z with no advancing
+move a to b move b to e display e
+--- out
+-012.50-012.50  12.50--012.50
+=== NUM-162 DISPLAY of COMP-1 and COMP-2 (HRLHLHPDF80D)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+procedure division.
+move 12.5 to a move -0.5 to b
+display "[" a "][" b "]"
+--- out
+[ .12500000E 02][-.500000000000000000E 00]
+=== NUM-163 Comparison of COMP-2 with numbers which are exact (HRLHLHPDF60B)
+--- run right compiled right java right
+01 a comp-1.
+01 b comp-2.
+01 c pic s9(3)v99 value -12.5.
+procedure division.
+move -12.5 to a b
+if a = b display "1" end-if
+if b = c display "2" end-if
+if b < 0 display "3" end-if
+if b = -12.5 display "4" end-if
+if b > c display "5" end-if
+--- unsettled
+UAR001
+=== NUM-164 ARITHMETIC"OSVS": the intermediate result of 1 / 3 (HRLHLPDF603S005)
+--- run right compiled right java right
+$set arithmetic"OSVS"
+01 a pic 9v99.
+01 x pic 9 value 1.
+01 y pic 9 value 3.
+procedure division.
+compute a = x / y * 3
+display a
+--- out
+099
+=== NUM-165 A numeric literal with more decimals than the item, in ADD and MULTIPLY (HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic 99v9 value 1.
+01 b pic 99 value 3.
+procedure division.
+add .19 to a display a with no advancing
+add .19 to a rounded display a with no advancing
+multiply 1.5 by b display b with no advancing
+multiply 1.45 by b rounded display b
+--- out
+0110130406
+=== NUM-166 ADD of negative literals and items (HRLHLHPDF802)
+--- run right compiled right java right
+01 a pic s9(3) comp-3 value 10.
+01 b pic s9(3) value -3.
+01 e pic -9(3).
+procedure division.
+add -5 b to a move a to e display e with no advancing
+subtract -5 b from a move a to e display e
+--- out
+ 002 010
+=== NUM-167 MULTIPLY BY several items and GIVING several (HRLHLHPDFA03)
+--- run right compiled right java right
+01 a pic 9v9 value 1.5.
+01 b pic 99 value 3.
+01 c pic 99v9 value 3.
+01 d pic 9v9.
+procedure division.
+multiply a by b c display b "/" c with no advancing
+multiply a by 2.5 giving b c rounded d display "/" b "/" c "/" d
+--- out
+04/045/03/038/37
+=== NUM-168 COMPUTE where the item is part of the expression, and with EQUAL (HRLHLHPDF809)
+--- run right compiled right java right
+01 a pic s9(4) comp value 7.
+01 e pic -9(4).
+procedure division.
+compute a = a * a - a move a to e display e with no advancing
+compute a = (a - 50) ** 3 move a to e display e with no advancing
+compute a equal a / 2 move a to e display e
+--- out
+ 0042-0512-0256
+=== NUM-169 The multiplier is kept while several items are changed (HRLHLHPDFA03 HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 a pic 99 value 3.
+01 b pic 99 value 4.
+procedure division.
+multiply a by a b
+display a b
+--- out
+0912
+=== NUM-170 Intermediate results may be larger than the item: only the final result counts (HRLHLHPDF60T)
+--- run right compiled right java right
+01 a pic 99 value 90.
+01 b pic 99.
+procedure division.
+compute b = a * 90 / 100 on size error display "E" end-compute
+display b
+add a a -170 giving b on size error display "E" end-add
+display b
+--- out
+81
+10
+=== NUM-171 Numbers of all usages compare by their value (HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic s9(3)v9 value -1.5.
+01 b pic s9(5)v999 comp-3 value -1.5.
+01 c pic s9(3)v99 comp value -1.5.
+01 d pic s99v9 comp-5 value -1.5.
+01 f pic s9v9 sign leading separate value -1.5.
+01 g pic s9v9 sign leading value -1.5.
+procedure division.
+if a = b and b = c and c = d and d = f and f = g display "1" end-if
+if a = -1.50 and -1.5 = f display "2" end-if
+if a < b or a > b or c < d or c > d display "3" end-if
+if a > -2 and b < -1 and c > -1.51 and d < -1.49 display "4" end-if
+--- out
+1
+2
+4
+=== NUM-172 Zero is one value, with either sign (HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic s9(3).
+01 x redefines a pic x(3).
+01 b pic s9(3) comp-3.
+01 y redefines b pic x(2).
+01 c pic 9 value 0.
+procedure division.
+move x"303070" to x
+move x"000d" to y
+if a = c and b = c and a = b and a = 0 and b = zero display "1" end-if
+if a < 0 or b < c display "2" end-if
+--- out
+1
+=== NUM-173 An integer and a text: as if the number were moved to a text of its size (HRLHLHPDF60C)
+--- run right compiled right java right
+01 n pic 9(3) value 12.
+01 a pic x(3) value "012".
+01 b pic x(5) value "012".
+01 c pic x(3) value "12".
+01 d pic x(2) value "01".
+procedure division.
+if n = a display "1" end-if
+if n = b display "2" end-if
+if n = c display "3" end-if
+if n = "012" display "4" end-if
+if n = "12" display "5" end-if
+if n > d display "6" end-if
+if n < "02" display "7" end-if
+--- out
+1
+2
+4
+6
+7
+=== NUM-174 A signed number and a text: the sign is not moved (HRLHLHPDF60C HRLHLHPDFA02)
+--- run right compiled right java right
+01 n pic s9(3) value -12.
+01 p pic s9(3) comp-3 value -12.
+01 s pic s9(3) sign trailing separate value -12.
+01 a pic x(3) value "012".
+procedure division.
+if n = a display "1" end-if
+if p = a display "2" end-if
+if s = a display "3" end-if
+if n = "012" display "4" end-if
+--- out
+1
+2
+3
+4
+=== NUM-175 COMP, COMP-3 and COMP-X with a text: as if moved to USAGE DISPLAY (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(4) comp value 12.
+01 b pic 9(3) comp-3 value 12.
+01 c pic x(2) comp-x value 12.
+01 x pic x(4) value "0012".
+01 y pic x(3) value "012".
+procedure division.
+if a = x display "1" end-if
+if b = y display "2" end-if
+if c = x display "3" end-if
+if a = "0012" display "4" end-if
+if a > "0011" display "5" end-if
+--- out
+1
+2
+3
+4
+5
+=== NUM-176 An integer and a group (HRLHLHPDF60C)
+--- run right compiled right java right
+01 n pic 9(3) value 12.
+01 g.
+   02 a pic x(3) value "012".
+01 h.
+   02 a pic x(5) value "012".
+procedure division.
+if n = g display "1" end-if
+if n = h display "2" end-if
+if g = n display "3" end-if
+--- out
+1
+2
+3
+=== NUM-177 A number with decimals cannot be compared with a text (HRLHLHPDF60C)
+--- run right compiled right java right
+01 n pic 9v9 value 1.2.
+01 a pic x(2) value "12".
+procedure division.
+display "S"
+if n = a display "1" end-if
+--- told
+compar
+=== NUM-178 An edited number is compared as a text (HRLHLHPDF60B HRLHLHPDF60C)
+--- run right compiled right java right
+01 e pic zz9.
+01 f pic zzz9.
+procedure division.
+move 12 to e f
+if e = " 12" display "1" end-if
+if e = "012" display "2" end-if
+if e = f display "3" end-if
+if e > f display "4" end-if
+--- out
+1
+4
+=== NUM-179 An edited number and an integer literal: the literal is a text of its digits (HRLHLHPDF60B HRLHLHPDF60C)
+--- run right compiled right java right
+01 e pic zz9.
+01 g pic 99b.
+procedure division.
+move 12 to e g
+if e = 12 display "1" else display "2" end-if
+if g = 12 display "3" else display "4" end-if
+--- out
+2
+3
+=== NUM-180 ZERO is a number beside a number and characters beside a text (HRLHLHCLANU014F004 HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic x(3) value "000".
+01 b pic x(3) value "0".
+01 c pic s9(3) comp-3 value 0.
+01 e pic zz9.
+procedure division.
+move 0 to e
+if a = zero display "1" end-if
+if b = zero display "2" end-if
+if c = zeros display "3" end-if
+if e = zero display "4" end-if
+--- out
+1
+3
+=== NUM-181 Texts of different sizes, ALL and figurative constants (HRLHLHPDF60C HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 a pic x(2) value "ab".
+01 b pic x(5) value "ab".
+01 c pic x(5) value "ababa".
+01 d pic x(3) value spaces.
+01 n pic 9(4) value 1212.
+procedure division.
+if a = b display "1" end-if
+if c = all "ab" display "2" end-if
+if d = space display "3" end-if
+if a < "b" display "4" end-if
+if a > "ab  " or a < "ab  " display "5" end-if
+if n = all "12" display "6" end-if
+if d < low-value or d > high-value display "7" end-if
+--- out
+1
+2
+3
+4
+6
+=== NUM-182 Arithmetic expressions in conditions (HRLHLHPDF60A HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic 9 value 2.
+01 b pic 9v9 value 2.5.
+procedure division.
+if a + b = 4.5 display "1" end-if
+if a / 3 > .6666 and a / 3 < .6667 display "2" end-if
+if a * 2 = b * 2 - 1 display "3" end-if
+if (a + 1) * 2 not = 6 display "4" end-if
+if a + 0.5 >= b display "5" end-if
+if 1 / 3 * 3 + a - a = 1 display "6" end-if
+--- out
+1
+2
+3
+5
+=== NUM-183 Sign conditions (HRLHLHPDF60K)
+--- run right compiled right java right
+01 a pic s9 value -1.
+01 b pic s9 comp-3 value 0.
+01 c pic 9 value 1.
+procedure division.
+if a is negative display "1" end-if
+if a is not positive display "2" end-if
+if b is zero display "3" end-if
+if b is positive or b is negative display "4" end-if
+if a + c is zero display "5" end-if
+if c positive display "6" end-if
+if a - c is negative and a not zero display "7" end-if
+--- out
+1
+2
+3
+5
+6
+7
+=== NUM-184 NUMERIC of DISPLAY items with and without a sign (HRLHLHPDF60H)
+--- run right compiled right java right
+01 a pic 9(3).
+01 x redefines a pic x(3).
+01 b pic s9(3).
+01 y redefines b pic x(3).
+procedure division.
+move "123" to x y
+if a numeric display "1" end-if
+if b numeric display "2" end-if
+move x"313273" to x y
+if a numeric display "3" end-if
+if b numeric display "4" end-if
+move " 12" to x y
+if a numeric display "5" end-if
+if b numeric display "6" end-if
+move "12-" to y
+if b numeric display "7" end-if
+--- out
+1
+2
+4
+=== NUM-185 NUMERIC of items with SIGN SEPARATE and SIGN LEADING (HRLHLHPDF60H HRLHLHPDF40M)
+--- run right compiled right java right
+01 a pic s9(2) sign trailing separate.
+01 x redefines a pic x(3).
+01 b pic s9(2) sign leading separate.
+01 y redefines b pic x(3).
+01 c pic s9(2) sign leading.
+01 z redefines c pic x(2).
+procedure division.
+move "12-" to x if a numeric display "1" end-if
+move "123" to x if a numeric display "2" end-if
+move "-12" to x if a numeric display "3" end-if
+move "+12" to y if b numeric display "4" end-if
+move " 12" to y if b numeric display "5" end-if
+move x"7132" to z if c numeric display "6" end-if
+move x"3172" to z if c numeric display "7" end-if
+--- out
+1
+4
+6
+=== NUM-186 NUMERIC of COMP-3 items (HRLHLHPDF60H HRLHLHCLANU942)
+--- run right compiled right java right
+01 a pic 9(3) comp-3.
+01 x redefines a pic x(2).
+01 b pic s9(3) comp-3.
+01 y redefines b pic x(2).
+procedure division.
+move x"123f" to x if a numeric display "1" end-if
+move x"123c" to y if b numeric display "2" end-if
+move x"123d" to y if b numeric display "3" end-if
+move x"1a3c" to y if b numeric display "4" end-if
+move x"1234" to y if b numeric display "5" end-if
+move spaces to x if a numeric display "6" end-if
+move x"123d" to x if a numeric display "7" end-if
+--- out
+1
+2
+3
+=== NUM-187 NUMERIC of PIC X and of a group (HRLHLHPDF60H)
+--- run right compiled right java right
+01 x pic x(3).
+01 g.
+   02 h pic 9(2).
+   02 i pic x.
+procedure division.
+move "123" to x if x numeric display "1" end-if
+move "12 " to x if x numeric display "2" end-if
+move "+12" to x if x numeric display "3" end-if
+move "1.2" to x if x numeric display "4" end-if
+move "123" to g if g numeric display "5" end-if
+move "12a" to g if g not numeric display "6" end-if
+--- out
+1
+5
+6
+=== NUM-188 COMP-5 beyond its picture compares by its value (HRLHLHCLANU943 HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic 9(4) comp-5 value 50000.
+01 b pic 99 comp-x.
+01 c pic 9(5) value 50000.
+procedure division.
+move 200 to b
+if a = c display "1" end-if
+if a > 9999 display "2" end-if
+if b = 200 display "3" end-if
+if b > 99 display "4" end-if
+if a < b display "5" end-if
+--- out
+1
+2
+3
+4
+=== NUM-189 Condition names of numbers: ranges below zero, decimals (HRLHLHPDF40R HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic s9(3)v9 comp-3.
+   88 low-ones value -10.5 thru -1.
+   88 some value 0 1.5 7 thru 9.
+01 b pic 9(3).
+   88 ten value 10.
+procedure division.
+move -10.5 to a if low-ones display "1" end-if
+move -10.6 to a if low-ones display "2" end-if
+move -1 to a if low-ones display "3" end-if
+move -.9 to a if low-ones display "4" end-if
+move 1.5 to a if some display "5" end-if
+move 9.1 to a if some display "6" end-if
+move 10 to b if ten display "7" end-if
+set some to true if a = 0 display "8" end-if
+--- out
+1
+3
+5
+7
+8
+=== NUM-190 EVALUATE of a number against literals and ranges (HRLHLHPDF903 HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic s9(3)v99 comp-3 value 1.5.
+01 x pic x(2) value "05".
+procedure division.
+evaluate a
+  when 1 display "1"
+  when 1.500 display "2"
+  when other display "3"
+end-evaluate
+evaluate a
+  when -5 thru 1.49 display "4"
+  when 1.5 thru 2 display "5"
+end-evaluate
+evaluate a * 2
+  when 3 display "6"
+  when other display "7"
+end-evaluate
+evaluate x
+  when 5 display "8"
+  when 05 display "9"
+end-evaluate
+--- out
+2
+5
+6
+9
+=== NUM-191 Numbers of more than 18 digits compare exactly (HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic 9(38) value 12345678901234567890123456789012345678.
+01 b pic 9(38) comp-3 value 12345678901234567890123456789012345677.
+01 c pic s9(38) comp value 12345678901234567890123456789012345678.
+01 d pic 9(20)v9(18) value 12345678901234567890.123456789012345678.
+procedure division.
+if a > b display "1" end-if
+if a = c display "2" end-if
+if a = b display "3" end-if
+if d > 12345678901234567890.123456789012345677 display "4" end-if
+if d < a display "5" end-if
+--- out
+1
+2
+4
+5
+=== NUM-192 Abbreviated conditions with numbers of different usage (HRLHLHPDF60Q)
+--- run right compiled right java right
+01 a pic s9(3) comp-3 value 5.
+01 b pic 9 value 4.
+01 c pic 9(4) comp value 6.
+procedure division.
+if a > b and < c display "1" end-if
+if a = b or c or 5 display "2" end-if
+if a not = b and c display "3" end-if
+--- out
+1
+2
+3
+=== NUM-193 A text of digits with a number of another length, in both orders (HRLHLHPDF60C)
+--- run right compiled right java right
+01 n pic 9(5) value 1.
+01 x pic x(2) value "1".
+01 y pic x(8) value "00001".
+procedure division.
+if x > n display "1" end-if
+if n < x display "2" end-if
+if y = n display "3" end-if
+if n = "1" display "4" end-if
+--- out
+1
+2
+3
+=== NUM-194 Characters which are not digits in a number stop the run in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E)
+--- run right compiled right java right
+01 a pic 9(3).
+01 x redefines a pic x(3).
+procedure division.
+move "1a2" to x
+display "S"
+add 1 to a
+display "T"
+--- out
+S
+--- told
+163
+=== NUM-195 Spaces in COMP-3 stop the run in a comparison in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E)
+--- run right compiled right java right
+01 a pic 9(3) comp-3.
+01 x redefines a pic x(2).
+procedure division.
+move spaces to x
+display "S"
+if a = 0 display "Z" end-if
+display "T"
+--- out
+S
+--- told
+163
+=== NUM-196 HOST-NUMMOVE: MOVE of a number with a space (HRCDRHCDIR8U)
+--- run right compiled right java right
+$set host-nummove
+01 a pic 9(3).
+01 x redefines a pic x(3).
+01 b pic 9(5).
+procedure division.
+display "S"
+move " 12" to x
+move a to b
+display b
+--- out
+S
+--- unsettled
+HOST-NUMMOVE
+=== NUM-197 SPZERO: spaces in a number are zeros (HRCDRHCDIR64)
+--- run right compiled refused java refused
+$set spzero
+01 a pic 9(3).
+01 x redefines a pic x(3).
+01 b pic 9(5) value 9.
+procedure division.
+move spaces to x
+if a = 0 display "1" end-if
+move a to b display b
+move " 12" to x
+add 1 to a display a
+--- out
+1
+00000
+013
+=== NUM-198 DISPLAY of numbers: a point is not shown, a sign is separate (HRLHLHPDF80D)
+--- run right compiled right java right
+01 a pic 9(3)v99 value 12.5.
+01 b pic 9(5)v99 comp-3 value 12.5.
+01 c pic 9(4) comp value 12.
+01 d pic s9(3) sign leading separate value -12.
+procedure division.
+display a "/" b "/" c "/" d
+--- out
+01250/0001250/0012/-012
+=== NUM-199 NOTRUNC: more digits than the picture are a size error, whatever the directive (HRLHLHCLANU939)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+01 n pic 9(3).
+procedure division.
+add 150 to a on size error display "E" not on size error display "N" end-add
+move a to n display n
+--- out
+E
+013
+=== NUM-200 NOTRUNC: the same in COMPUTE, MULTIPLY, SUBTRACT and DIVIDE, with a sign (HRLHLHCLANU939)
+--- run right compiled right java refused
+$set notrunc
+01 a pic s9(4) comp value 7.
+01 b pic s9(4) comp value 7.
+01 e pic -9(5).
+procedure division.
+compute a = 9999 + 1 on size error display "1" end-compute
+multiply 2000 by a on size error display "2" end-multiply
+subtract 20000 from a on size error display "3" end-subtract
+divide 20000 by 1 giving a b on size error display "4" end-divide
+move a to e display e with no advancing
+move b to e display e
+--- out
+1
+2
+3
+4
+ 00007 00007
+=== NUM-201 NOTRUNC: NOT ON SIZE ERROR alone is not carried out at a size error (HRLHLHCLANU939 HRLHLHPDF60TU902)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+01 b pic 9(4).
+procedure division.
+add 150 to a not on size error display "N" end-add
+move a to b display b
+--- out
+0163
+=== NUM-202 MOVE ALL of one digit to numbers (HRLHLHCLANU014F004)
+--- run wrong compiled wrong java wrong
+01 n pic 9(5).
+01 k pic 9(3).
+procedure division.
+move all "1" to n k
+display n "/" k
+--- out
+11111/111
+=== NUM-203 MOVE ALL digits to an edited item (HRLHLHCLANU014F004)
+--- run wrong compiled wrong java wrong
+01 e pic zz9.
+procedure division.
+move all "0" to e
+display "[" e "]"
+--- out
+[  0]
+=== NUM-204 A numeric VALUE of an edited item in a table (HRLHLHPDF40R)
+--- run wrong compiled wrong java wrong
+01 g.
+   02 e pic z9.9 occurs 2 value 1.5.
+procedure division.
+display "[" g "]"
+--- out
+[ 1.5 1.5]
+=== NUM-205 PIC X(4) COMP-5 and COMP-X have 9 digits when moved to PIC X (HRLHLHPDF40Q HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic x(4) comp-5 value 12.
+01 b pic x(4) comp-x value 12.
+01 c pic x comp-x value 7.
+01 x pic x(12).
+procedure division.
+move a to x display "[" x "]" with no advancing
+move b to x display "[" x "]" with no advancing
+move c to x display "[" x "]"
+--- out
+[000000012   ][000000012   ][07          ]
+=== NUM-206 COMP with a text (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(4) comp value 12.
+01 x pic x(4) value "0012".
+procedure division.
+if a = x display "1" end-if
+if x not = a display "2" end-if
+--- out
+1
+=== NUM-207 COMP-3 with a text literal (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic s9(3) comp-3 value 12.
+procedure division.
+if a = "012" display "1" end-if
+if a > "011" and a < "013" display "2" end-if
+--- out
+1
+2
+=== NUM-208 COMP-5 with a text (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(4) comp-5 value 12.
+01 x pic x(6) value "0012".
+procedure division.
+if a = x display "1" end-if
+--- out
+1
+=== NUM-209 COMP-3 with a group (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 12.
+01 g.
+   02 h pic x(3) value "012".
+procedure division.
+if a = g display "1" end-if
+--- out
+1
+=== NUM-210 COMP-3 against SPACE and HIGH-VALUE (HRLHLHPDF60C HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 12.
+procedure division.
+if a = spaces display "1" end-if
+if a < high-value display "2" end-if
+--- out
+2
+=== NUM-211 A DISPLAY number with and without a sign with a text (HRLHLHPDF60C HRLHLHPDFA02)
+--- run right compiled right java right
+01 n pic s9(3) value -12.
+01 s pic s9(3) sign trailing separate value -12.
+01 a pic x(3) value "012".
+procedure division.
+if n = a display "1" end-if
+if s = a display "2" end-if
+if n = "012" display "3" end-if
+if a = n display "4" end-if
+--- out
+1
+2
+3
+4
+=== NUM-212 An edited number against a number is a comparison of texts (HRLHLHPDF60B HRLHLHPDF60C)
+--- run right compiled right java right
+01 e pic zz9.
+01 f pic 99b.
+01 n pic 9(3) value 12.
+01 m pic 99 value 12.
+procedure division.
+move 12 to e f
+if e = n display "1" else display "2" end-if
+if f = m display "3" else display "4" end-if
+--- out
+2
+3
+=== NUM-213 A register of 40 digits: a product of 42 digits loses its last two (HRLHLPDF603S005)
+--- run right compiled right java right
+01 x pic 9(20) value 99999999999999999999.
+01 a pic 99.
+procedure division.
+compute a = x * x * 11 - 1099999999999999999978 * 10 ** 20
+display a
+--- out
+00
+=== NUM-214 A size error of an item of 38 digits, in DISPLAY and COMP-3, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF60TU903 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 9(38) value 99999999999999999999999999999999999999.
+01 b pic 9(38) comp-3 value 99999999999999999999999999999999999998.
+01 c pic 9(38).
+procedure division.
+add 1 to a b on size error display "E" end-add
+display a
+move b to c display c
+--- out
+E
+99999999999999999999999999999999999999
+99999999999999999999999999999999999999
+=== NUM-215 REMAINDER in a table element whose subscript is the quotient (HRLHLHPDF80E HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 t.
+   02 r pic 9 occurs 5.
+01 i pic 9 value 1.
+procedure division.
+move "00000" to t
+divide 17 by 5 giving i remainder r(i)
+display i "/" t
+--- out
+3/00200
+=== NUM-216 The value of a table element is taken before its subscript changes, in ADD GIVING (HRLHLHDPF60RU032)
+--- run right compiled right java right
+01 t.
+   02 a pic 9 occurs 5.
+01 i pic 9 value 2.
+procedure division.
+move "12345" to t
+add 1 a(i) giving i a(i)
+display i "/" t
+--- out
+3/12345
+=== NUM-217 ADD and SUBTRACT where the sum is a table element by itself (HRLHLHPDF802)
+--- run right compiled right java right
+01 t.
+   02 a pic s9(3) comp-3 occurs 3 value 1.
+01 i pic 9 value 2.
+01 e pic -9(3).
+procedure division.
+add a(1) a(i) to a(i) a(3)
+subtract a(i) from a(1)
+move a(1) to e display e with no advancing
+move a(2) to e display e with no advancing
+move a(3) to e display e
+--- out
+-002 003 003
+=== NUM-218 NUMERIC SIGN of SPECIAL-NAMES (HRLHLHCLANU933)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. numeric sign is leading separate.
+data division.
+working-storage section.
+01 a pic s9(3).
+01 b pic s9(3) sign trailing separate.
+procedure division.
+move -12 to a b
+display a b
+goback.
+--- out
+-012012-
+=== NUM-219 COMP-5"1": a negative result of arithmetic loses its sign (HRCDRHCDIR20)
+--- run right compiled right java right
+$set comp-5"1"
+01 a pic 9(4) comp-5 value 3.
+01 n pic 9(5).
+procedure division.
+subtract 5 from a
+move a to n display n
+--- out
+00002
+=== NUM-220 MOVE of characters which are no digits to a number: undefined, the run stops (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic x(3) value "1.5".
+01 n pic 9(3).
+procedure division.
+display "S"
+move x to n
+display n
+--- out
+S
+--- unsettled
+163
+=== NUM-221 A zero result has the sign of a positive number (HRLHLHCLANU933 HRLHLHCLANU942)
+--- run right compiled right java right
+01 a pic s9(3) value 5.
+01 x redefines a pic x(3).
+01 b pic s9(3) comp-3 value -5.
+01 y redefines b pic x(2).
+procedure division.
+subtract 5 from a
+add 5 to b
+if x = "000" display "1" end-if
+if y = x"000c" display "2" end-if
+--- out
+1
+2
+=== NUM-222 ROUNDED of a result whose digits go on: 2 / 3, below zero too, and to P (HRLHLHPDF60S HRLHLPDF603S005)
+--- run right compiled right java right
+01 a pic s9v99.
+01 b pic 9(3)p.
+01 e pic -9.99.
+01 f pic zzz9.
+procedure division.
+compute a rounded = 2 / 3 move a to e display e with no advancing
+compute a rounded = -2 / 3 move a to e display e with no advancing
+compute b rounded = 200 / 3 move b to f display f
+--- out
+ 0.67-0.67  70
+=== NUM-223 A power whose exponent is an expression of integers: parentheses first (HRLHLPDF603U007 HRLHLPDF603S005)
+--- run wrong compiled wrong java wrong
+01 a pic 9(4).
+procedure division.
+compute a = 2 ** (3 ** 2)
+display a
+--- out
+0512
+=== NUM-224 A power with an exponent with decimals (HRLHLPDF603S001)
+--- run right compiled right java right
+01 a pic 9(4)v99.
+procedure division.
+display "S"
+compute a = 16 ** 0.5
+display a
+--- unsettled
+UAR004
+=== NUM-225 De-editing of asterisks for a number which is zero (HRLHLHPDFA02 HRLHLHPDF40G)
+--- run right compiled right java right
+01 e pic ***.**.
+01 f pic **9.9.
+01 n pic 9(3)v99 value 5.
+01 m pic 9(3)v99 value 5.
+procedure division.
+move 0 to e f
+move e to n
+move f to m
+display n "/" m
+--- out
+00000/00000
+=== NUM-226 MOVE of a number into a part of PIC X by reference modification (HRLHLHPDFA02)
+--- run right compiled right java right
+01 x pic x(6) value "abcdef".
+01 n pic 9(3) value 12.
+01 p pic s9(3) comp-3 value -45.
+procedure division.
+move n to x(2:4) display "[" x "]" with no advancing
+move p to x(1:2) display "[" x "]"
+--- out
+[a012 f][0412 f]
+=== NUM-227 MOVE of integer literals to PIC X: the digits as written, without the sign (HRLHLHPDFA02 HRLHLHCLANU014F002)
+--- run right compiled right java right
+01 x pic x(5).
+01 n pic 9(3).
+01 e pic zz9.
+procedure division.
+move 007 to x display "[" x "]" with no advancing
+move -5 to x display "[" x "]" with no advancing
+move 5 to x n e display "[" x "]" n "[" e "]"
+--- out
+[007  ][5    ][5    ]005[  5]
+=== NUM-228 MOVE to COMP-X and COMP-5 of more than the bytes hold (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic 99 comp-x.
+01 b pic 9(3) comp-5.
+01 n pic 9(5).
+01 m pic 9(5).
+procedure division.
+move 263 to a move 65540 to b
+move a to n move b to m
+display n "/" m
+--- unsettled
+--- out
+00007/00004
+=== NUM-229 ADD to an edited item without GIVING is not allowed (HRLHLHPDF802)
+--- run right compiled right java right
+01 e pic zz9.
+procedure division.
+display "S"
+add 1 to e
+--- told
+cannot be used in arithmetic
+=== NUM-230 ADD of a PIC X item is not allowed (HRLHLHPDF802)
+--- run right compiled right java right
+01 x pic x(3) value "012".
+01 n pic 9(3) value 1.
+procedure division.
+display "S"
+add x to n
+--- told
+cannot be used in arithmetic
+=== NUM-231 COMPUTE with an edited item in the expression is not allowed (HRLHLPDF603)
+--- run right compiled right java right
+01 e pic zz9.
+01 n pic 9(3) value 1.
+procedure division.
+display "S"
+compute n = e + 1
+--- told
+cannot be used in arithmetic
+=== NUM-232 DIVIDE with REMAINDER of a floating-point item is not allowed (HRLHLHPDF80E)
+--- run right compiled right java right
+01 a comp-2.
+01 q pic 99.
+01 r pic 99.
+procedure division.
+display "S"
+divide a by 3 giving q remainder r
+--- told
+COMP-1 and COMP-2
+=== NUM-233 MOVE of an index-name is not allowed (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 t.
+   02 a pic 9 occurs 3 indexed by i.
+01 n pic 9(3).
+procedure division.
+display "S"
+set i to 2
+move i to n
+display n
+--- told
+index
+=== NUM-234 MOVE of a number and of an edited number to JUSTIFIED (HRLHLHPDF40B HRLHLHPDFA02)
+--- run right compiled right java right
+01 j pic x(8) justified.
+01 k pic x(3) justified.
+01 e pic zz9.99.
+01 c pic 9(4) comp value 12.
+procedure division.
+move 1.5 to e
+move e to j k display "[" j "][" k "]" with no advancing
+move c to j k display "[" j "][" k "]"
+--- out
+[    1.50][.50][    0012][012]
+=== NUM-235 GIVING an item which is an operand too (HRLHLHPDF802 HRLHLHPDFC08 HRLHLHPDFA03 HRLHLHPDF80E)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+01 b pic 9(3) value 2.
+procedure division.
+add a b giving a display a with no advancing
+subtract b from a giving b display b with no advancing
+multiply a by b giving a display a with no advancing
+divide a by b giving b display b
+--- out
+009007063009
+=== NUM-236 MOVE and ADD CORRESPONDING with groups in tables (HRLHLHPDF60U)
+--- run right compiled right java right
+01 t.
+   02 g occurs 2.
+      03 a pic 99.
+      03 b pic x.
+01 h.
+   02 b pic x value "z".
+   02 a pic 9 value 4.
+01 i pic 9 value 2.
+procedure division.
+move "01a02b" to t
+move corresponding h to g(i)
+add corresponding h to g(1)
+display t
+--- out
+05a04z
+=== NUM-237 An item with P is compared by its value (HRLHLHPDF40G HRLHLHPDF60B)
+--- run right compiled right java right
+01 a pic 99p(2) value 1200.
+01 b pic 99p(2) comp-3 value 1200.
+01 c pic vp9 value .02.
+01 n pic 9(5) value 1200.
+procedure division.
+if a = 1200 and b = a and a = n display "1" end-if
+if a > 12 and c < .1 and c = .020 display "2" end-if
+if a + 1 = 1201 display "3" end-if
+--- out
+1
+2
+3
+=== NUM-238 INITIALIZE of numbers of every usage and sign (HRLHLHPDF90B)
+--- run right compiled right java right
+01 g.
+   02 a pic s9(3) sign leading separate.
+   02 b pic s9(3) comp-3.
+   02 c pic 9(4) comp-5.
+   02 d pic x(2) comp-x.
+   02 f pic s9(3) sign trailing separate.
+   02 h pic 9v9.
+procedure division.
+move all "x" to g
+initialize g
+display a "/" f "/" h
+if b = 0 and c = 0 and d = 0 display "1" end-if
+--- out
++000/000+/00
+1
+=== NUM-239 VALUE of signed items in each form of the sign (HRLHLHPDF40R HRLHLHPDF40M HRLHLHCLANU933)
+--- run right compiled right java right
+01 a pic s9(3) sign trailing separate value -5.
+01 b pic s9(3) value -5.
+01 x redefines b pic x(3).
+01 c pic s9(3) sign leading value -5.
+01 y redefines c pic x(3).
+01 d pic s9(3)v99 sign leading separate value +1.5.
+procedure division.
+display a "/" d
+if x = x"303075" display "1" end-if
+if y = x"703035" display "2" end-if
+--- out
+005-/+00150
+1
+2
+=== NUM-240 A size error in items with a separate and a leading sign (HRLHLHPDF60TU903)
+--- run right compiled right java right
+01 a pic s99 sign leading separate value -99.
+01 b pic s99 sign leading value -99.
+01 e pic -999.
+procedure division.
+subtract 1 from a b on size error display "E" end-subtract
+add -0.5 to a rounded b on size error display "F" end-add
+display a "/" with no advancing
+move b to e display e
+--- out
+E
+F
+-99/-099
+=== NUM-241 ROUNDED of a half next to zero, below and above (HRLHLHPDF60S)
+--- run right compiled right java right
+01 a pic s9.
+01 b pic s9 comp-5.
+01 e pic -9.
+procedure division.
+compute a b rounded = -0.5
+if a = 0 display "0" with no advancing end-if
+move b to e display e with no advancing
+compute a rounded b rounded = 0.5
+move a to e display e with no advancing move b to e display e
+--- out
+0-1 1 1
+=== NUM-242 The value which is moved is converted for each receiving item by itself (HRLHLHPDFA02)
+--- run right compiled right java right
+01 n pic s9(3)v99 comp-3 value -123.45.
+01 a pic s9.
+01 b pic 9(3)v9.
+01 c pic z(3)9.99-.
+01 d pic s9(5)v9(3) comp-5.
+01 e pic -9(5).9(3).
+procedure division.
+move n to a b c d
+move a to e display e with no advancing
+display "/" b "/" c with no advancing
+move d to e display "/" e
+--- out
+-00003.000/1234/ 123.45-/-00123.450
+=== NUM-243 NOTRUNC: several targets, only that whose picture is too small keeps its value (HRLHLHCLANU939 HRLHLHPDF60TU903)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+01 b pic 9(4) comp value 13.
+01 n pic 9(4).
+procedure division.
+add 150 to a b on size error display "E" end-add
+move a to n display n
+move b to n display n
+--- out
+E
+0013
+0163
+=== NUM-244 NOTRUNC: with NOT ON SIZE ERROR alone the bytes keep the result (HRLHLHCLANU940 HRLHLHPDF60TU902)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+01 n pic 9(4).
+procedure division.
+add 150 to a not on size error display "N" end-add
+move a to n display n
+--- out
+0163
+=== NUM-245 NOTRUNC: the largest number of the picture fits, one more and one rounded up do not (HRLHLHCLANU939 HRLHLHPDF60S)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 0.
+01 b pic s9(9) comp value 0.
+01 c pic 9(18) comp value 0.
+01 e pic -9(9).
+procedure division.
+compute a = 98 + 1 on size error display "1" not on size error display "a" end-compute
+compute a rounded = 99.5 on size error display "2" end-compute
+compute b = -999999999 on size error display "3" not on size error display "b" end-compute
+subtract 1 from b on size error display "4" end-subtract
+compute c = 999999999999999999 on size error display "5" not on size error display "c" end-compute
+add 1 to c on size error display "6" end-add
+move b to e display e
+--- out
+a
+2
+b
+4
+c
+6
+-999999999
+=== NUM-246 NOTRUNC with IBMCOMP: the picture decides, not the two bytes (HRLHLHCLANU939 HRLHLHCLANU940)
+--- run right compiled right java refused
+$set notrunc ibmcomp
+01 a pic 9 comp value 9.
+01 n pic 9(3).
+procedure division.
+add 1 to a on size error display "E" end-add
+move a to n display n
+add 1 to a
+move a to n display n
+--- out
+E
+009
+010
+=== NUM-247 PIC X to X(8) COMP-X moved to PIC X: 2, 4, 7, 9, 12, 14, 16 and 18 digits (HRLHLHPDF40Q HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic x(1) comp-x value 1.
+01 b pic x(2) comp-x value 1.
+01 c pic x(3) comp-x value 1.
+01 d pic x(4) comp-x value 1.
+01 e pic x(5) comp-x value 1.
+01 f pic x(6) comp-x value 1.
+01 g pic x(7) comp-x value 1.
+01 h pic x(8) comp-x value 1.
+01 x pic x(20).
+procedure division.
+move a to x display "[" x "]"
+move b to x display "[" x "]"
+move c to x display "[" x "]"
+move d to x display "[" x "]"
+move e to x display "[" x "]"
+move f to x display "[" x "]"
+move g to x display "[" x "]"
+move h to x display "[" x "]"
+--- out
+[01                  ]
+[0001                ]
+[0000001             ]
+[000000001           ]
+[000000000001        ]
+[00000000000001      ]
+[0000000000000001    ]
+[000000000000000001  ]
+=== NUM-248 X(2) COMP-X moved to a number keeps all of its value (HRLHLHCLANU943 HRLHLHPDFA02)
+--- run right compiled right java right
+01 c pic x(2) comp-x value 65535.
+01 n pic 9(6).
+01 e pic zzz,zz9.
+procedure division.
+move c to n e display n "/" e
+--- out
+065535/ 65,535
+=== NUM-249 X(2) COMP-X moved to an edited text and to a group (HRLHLHPDF40Q HRLHLHPDFA02)
+--- run right compiled right java right
+01 c pic x(2) comp-x value 1234.
+01 x pic xx/xx.
+procedure division.
+move c to x display x
+--- out
+12/34
+=== NUM-250 X(5) COMP-X with 1099511627775 moved to PIC X: the last 12 digits, as the vendor shows (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 a pic x(5) comp-x value 1099511627775.
+01 b pic 9(13).
+01 x pic x(13).
+procedure division.
+move a to x display "[" x "]"
+move a to b move b to x display "[" x "]"
+--- out
+[099511627775 ]
+[1099511627775]
+=== NUM-251 EVALUATE of a COMP item with texts (HRLHLHPDF903 HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(4) comp value 12.
+01 x pic x(4) value "0012".
+procedure division.
+evaluate a when "12" display "1" when "0012" display "2" when other display "3" end-evaluate
+evaluate a when x display "4" when other display "5" end-evaluate
+evaluate x when a display "6" when other display "7" end-evaluate
+evaluate a when "0010" thru "0013" display "8" when other display "9" end-evaluate
+evaluate true when a = x display "T" when other display "F" end-evaluate
+--- out
+2
+4
+6
+8
+T
+=== NUM-252 SEARCH: a COMP-3 element with a text (HRLHLHPDFC01 HRLHLHPDF60C)
+--- run right compiled right java right
+01 t.
+   02 e occurs 3 indexed by i.
+      03 k pic 9(3) comp-3.
+01 n pic 9.
+procedure division.
+move 7 to k(1) move 12 to k(2) move 30 to k(3)
+set i to 1
+search e at end display "N" when k(i) = "012" set n to i display n end-search
+set i to 1
+search e at end display "N" when k(i) = "12" set n to i display n end-search
+--- out
+2
+N
+=== NUM-253 SEARCH ALL: a COMP key with a text (HRLHLHPDFC01 HRLHLHPDF60C)
+--- run right compiled right java right
+01 t.
+   02 e occurs 3 ascending key k indexed by i.
+      03 k pic 9(4) comp.
+01 n pic 9.
+01 x pic x(4) value "0030".
+procedure division.
+move 7 to k(1) move 12 to k(2) move 30 to k(3)
+search all e at end display "N" when k(i) = x set n to i display n end-search
+move "0031" to x
+search all e at end display "N" when k(i) = x set n to i display n end-search
+--- out
+3
+N
+=== NUM-254 PERFORM UNTIL: a COMP-3 counter with a text (HRLHLHPDFB01 HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic s9(3) comp-3 value 0.
+01 n pic 9(3).
+01 x pic x(3) value "003".
+procedure division.
+perform until a = x add 1 to a end-perform
+move a to n display n
+perform varying a from 1 by 1 until a > "004" display "." with no advancing end-perform
+move a to n display " " n
+--- out
+003
+.... 005
+=== NUM-255 A condition-name of a COMP-3 item has numbers, not texts (HRLHLHPDF40R HRLHLHPDF60I)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 12.
+   88 c value "012".
+procedure division.
+display "S"
+if c display "1" end-if
+--- told
+is not a number
+=== NUM-256 COMP and COMP-3 with a longer and a shorter text (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(4) comp value 12.
+01 b pic s9(3) comp-3 value 12.
+01 x pic x(8) value "0012".
+01 y pic x(2) value "00".
+procedure division.
+if a = x display "1" end-if
+if a > y display "2" end-if
+if "012 " = b display "3" end-if
+if b = "12" display "4" end-if
+if b < "12" display "5" end-if
+--- out
+1
+2
+3
+5
+=== NUM-257 COMP-X and COMP-5 of X(n) with a text: the digits which they stand for (HRLHLHPDF40Q HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic x comp-x value 7.
+01 b pic x(4) comp-5 value 12.
+01 c pic s9(4) comp-5 value -12.
+procedure division.
+if a = "07" display "1" end-if
+if a = "007" display "2" end-if
+if b = "000000012" display "3" end-if
+if c = "0012" display "4" end-if
+--- out
+1
+3
+4
+=== NUM-258 COMP and COMP-3 with LOW-VALUE, QUOTE and ALL (HRLHLHPDF60C HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 a pic 9(4) comp value 1212.
+01 b pic 9(3) comp-3 value 0.
+procedure division.
+if a > low-value display "1" end-if
+if a = all "12" display "2" end-if
+if b = all "0" display "3" end-if
+if b = quote display "4" end-if
+if b = zero display "5" end-if
+--- out
+1
+2
+3
+5
+=== NUM-259 COMP-3 with an edited item: a comparison of characters (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 12.
+01 e pic zz9.
+01 f pic 999.
+01 g pic 9b9.
+procedure division.
+move 12 to e
+if a = e display "1" end-if
+if a > e display "2" end-if
+--- out
+2
+=== NUM-260 COMP and COMP-3 with a part of a text and an element of a table (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 12.
+01 r.
+   02 x pic x(3) occurs 2.
+01 y pic x(5) value "x012y".
+01 i pic 9 value 2.
+procedure division.
+move "111012" to r
+if a = x of r (i) display "1" end-if
+if a = y(2:3) display "2" end-if
+if a = y(1:3) display "3" end-if
+if a = "011" or "012" display "4" end-if
+if not a = "012" display "5" end-if
+--- out
+1
+2
+4
+=== NUM-261 COMP-3 with decimals cannot be compared with a text (HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9v9 comp-3 value 1.2.
+procedure division.
+display "S"
+if a = "12" display "1" end-if
+--- told
+HRLHLHPDF60C
+=== NUM-262 Spaces in COMP-3 stop the run when it is compared with SPACES in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(3) comp-3.
+01 x redefines a pic x(2).
+procedure division.
+move spaces to x
+display "S"
+if a = spaces display "Z" end-if
+display "T"
+--- out
+S
+--- told
+163
+=== NUM-263 38 digits in COMP-3 without a VALUE, set and moved (HRLHLHPDF40G HRLHLHPDFA02)
+--- run right compiled right java right
+01 b pic 9(38) comp-3.
+01 a pic 9(38).
+procedure division.
+move 1 to b move b to a display a
+move 99999999999999999999999999999999999999 to b move b to a display a
+--- out
+00000000000000000000000000000000000001
+99999999999999999999999999999999999999
+=== NUM-264 39 digits in the bytes of 38 digits of COMP-3 stop the run in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E)
+--- run right compiled right java right
+01 b pic 9(38) comp-3.
+01 x redefines b pic x(20).
+01 a pic 9(38).
+procedure division.
+move x"999999999999999999999999999999999999999f" to x
+display "S"
+move b to a
+display a
+--- out
+S
+--- told
+163
+=== NUM-265 Spaces in COMP-3 stop a MOVE and an ADD in intermediate code: error 163 (HRLHLHDPF60RU033 HRRTRHRTSW0E)
+--- run right compiled right java right
+01 a pic s9(5) comp-3.
+01 x redefines a pic x(3).
+01 n pic 9(5).
+procedure division.
+move spaces to x
+display "S"
+add 1 to a
+display "T"
+--- out
+S
+--- told
+163
+=== NUM-266 X(2) COMP-X and COMP-5 with 65535 moved to PIC X: the last four digits, as X(2) stands for four (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 b pic x(2) comp-x value 65535.
+01 c pic x(2) comp-5 value 65535.
+01 x pic x(6).
+procedure division.
+move b to x display "[" x "]"
+move c to x display "[" x "]"
+--- out
+[5535  ]
+[5535  ]
+
+=== NUM-267 S9(4) COMP-5 with -12345 moved to PIC X: no page tells which digits (HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 c pic s9(4) comp-5 value -1234.
+01 x pic x(6).
+procedure division.
+move c to x display "[" x "]"
+move -12345 to c
+move c to x display "[" x "]"
+--- told
+(UAR013 
+--- out
+[1234  ]
+--- unguaranteed UAR013
+[1234  ]
+[2345  ]
+
+=== NUM-268 NOTRUNC PIC 99 COMP with 163 moved to PIC X: no page tells which digits (HRLHLHCLANU940 HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java refused
+$set notrunc
+01 c pic 99 comp.
+01 x pic x(6).
+procedure division.
+move 99 to c move c to x display "[" x "]"
+move 163 to c move c to x display "[" x "]"
+--- told
+(UAR013 
+--- out
+[99    ]
+--- unguaranteed UAR013
+[99    ]
+[63    ]
+
+=== NUM-269 X(2) COMP-X with 65535 compared with texts: as if moved, the last four digits (HRLHLHPDF40Q HRLHLHPDF60C docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 c pic x(2) comp-x value 65535.
+procedure division.
+if c = "5535" display "1" end-if
+if c = "65535" display "2" end-if
+--- out
+1
+=== NUM-270 PIC 9(4) COMP-5 with 65535 compared with a group: no page tells which digits (HRLHLHPDF60C docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 c pic 9(4) comp-5 value 9999.
+01 g.
+   02 h pic x(5) value "9999".
+procedure division.
+if g = c display "0" end-if
+move 65535 to c
+if g = c display "1" else display "2" end-if
+move "5535" to g
+if g = c display "3" end-if
+--- told
+(UAR013 
+--- out
+0
+--- unguaranteed UAR013
+0
+2
+3
+
+=== NUM-271 NOTRUNC PIC 99 COMP with 163: compared with a number as it is, with a text no page tells which digits (HRLHLHCLANU940 HRLHLHPDF60C docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java refused
+$set notrunc
+01 c pic 99 comp.
+procedure division.
+move 163 to c
+if c = 163 display "1" end-if
+if c = "63" display "2" end-if
+--- told
+(UAR013 
+--- out
+1
+--- unguaranteed UAR013
+1
+2
+
+=== NUM-272 X(9) COMP-X moved to PIC X: 21 digits, one of 17 numbers for 16 sizes left out (HRLHLHPDF40Q HRLHLHCLANU935)
+--- run right compiled right java right
+01 c pic x(9) comp-x value 1.
+01 d pic x(16) comp-x value 1.
+01 x pic x(40).
+procedure division.
+move c to x display "[" x "]"
+move d to x display "[" x "]"
+--- unsettled
+--- out
+[000000000000000000001                   ]
+[00000000000000000000000000000000000001  ]
+=== NUM-273 NOTRUNC: an item beyond its picture and ADD 1 with ON SIZE ERROR: a size error, the item is kept (HRLHLHCLANU939 HRLHLHCLANU940)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp.
+01 n pic 9(4).
+procedure division.
+move 163 to a
+add 1 to a on size error display "E" end-add
+move a to n display n
+subtract 100 from a on size error display "F" end-subtract
+move a to n display n
+--- out
+E
+0163
+0063
+=== NUM-274 NOTRUNC: ADD 250 without a phrase, beyond the byte: undefined, so the run stops (HRLHLHCLANU940 HRLHLHPDF60TU902)
+--- run right compiled right java refused
+$set notrunc
+01 a pic 99 comp value 13.
+procedure division.
+display "S"
+add 250 to a
+display "T"
+--- unsettled
+undefined
+--- out
+S
+=== NUM-275 NOTRUNC: a size error in ADD CORRESPONDING is found for its item alone (HRLHLHCLANU939 HRLHLHPDF60TU903)
+--- run right compiled right java refused
+$set notrunc
+01 g.
+   02 a pic 99 value 90.
+   02 b pic 99 value 1.
+01 t.
+   02 a pic 99 comp value 50.
+   02 b pic 99 comp value 50.
+01 n pic 9(4).
+procedure division.
+add corresponding g to t on size error display "E" end-add
+move a of t to n display n
+move b of t to n display n
+--- out
+E
+0050
+0051
+=== NUM-276 A P item in COMP compared with a text and moved to one: its zeros count (HRLHLHPDF40G HRLHLHPDF60C)
+--- run right compiled right java right
+01 a pic 9(2)p(2) comp value 1200.
+01 z pic 9(2)p(2) value 1200.
+01 x pic x(4).
+procedure division.
+move a to x display x
+if a = "1200" display "1" end-if
+if z = "1200" display "2" end-if
+--- out
+1200
+1
+2
+=== NUM-277 NOTRUNC: a REMAINDER beyond the picture is a size error, though the byte holds it (HRLHLHCLANU939 HRLHLHPDF80E)
+--- run right compiled right java refused
+$set notrunc
+01 q pic 99 value 7.
+01 r pic 99 comp value 8.
+01 s pic 9(4).
+procedure division.
+divide 1163 by 1000 giving q remainder r on size error display "E" end-divide
+move q to s display s
+move r to s display s
+--- out
+E
+0001
+0008
+=== NUM-278 MOVE of a text literal with letters: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "abc" to a
+display a
+--- out
+S
+000
+=== NUM-279 MOVE of a text literal which is no integer to an edited item: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 e pic zz9.
+procedure division.
+display "S"
+move "1.5" to e
+display "[" e "]"
+--- out
+S
+[  0]
+=== NUM-280 MOVE of a text literal with a sign: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "-5" to a
+display a
+--- out
+S
+--- unsettled
+number
+=== NUM-281 MOVE of a text literal with a space before its digits: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move " 12" to a
+display a
+--- out
+S
+--- unsettled
+number
+=== NUM-282 MOVE of an empty text literal to a number (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "" to a
+display a
+--- unsettled
+the literal ""
+=== NUM-283 VALUE of an edited item: a literal with a sign, which only a signed numeric item may have (HRLHLHPDF40R)
+--- run right compiled right java right
+01 c pic z,zz9- value -1234.
+procedure division.
+display c
+--- unsettled
+numeric VALUE
+=== NUM-284 MOVE ALL of one digit to COMP-3: no page tells whether digits or bytes are its character positions (HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 m pic 9(3) comp-3.
+procedure division.
+move all "1" to m
+--- unsettled
+cannot receive this constant
+=== NUM-285 MOVE ALL of one digit to a number with decimals: no page tells where the point is (HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 n pic 9(3)v99.
+procedure division.
+move all "1" to n
+display n
+--- unsettled
+cannot receive this constant
+=== NUM-286 DE-EDIT"1": how the number is read without the picture (HRCDRHCDIR2K)
+--- run right compiled right java right
+$set de-edit"1"
+01 e pic zz9.99.
+01 n pic 9(3)v99.
+procedure division.
+move 12.5 to e
+move e to n
+display n
+--- unsettled
+UDI033
+=== NUM-287 MOVE of an index data item is not allowed (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 x usage index.
+01 n pic 9(3).
+procedure division.
+display "S"
+set x to 2
+move x to n
+display n
+--- told
+index
+=== NUM-288 MOVE to an index data item is not allowed (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 x usage index.
+01 n pic 9(3) value 3.
+procedure division.
+display "S"
+move n to x
+set n to x
+display n
+--- told
+index
+=== NUM-289 HOST-NUMCOMPARE: a number with a space compared with a text (HRCDRHCDIR8T)
+--- run right compiled right java right
+$set host-numcompare
+01 a pic 9(3).
+01 x redefines a pic x(3).
+procedure division.
+display "S"
+move " 12" to x
+if a = " 12" display "E" end-if
+--- out
+S
+--- unsettled
+HOST-NUMCOMPARE
+=== NUM-290 HOST-NUMCOMPARE: a valid number compared with texts as characters (HRCDRHCDIR8T HRLHLHPDF60C)
+--- run right compiled right java right
+$set host-numcompare
+01 a pic 9(3) value 12.
+procedure division.
+if a = "012" display "1" end-if
+if a = "12" display "2" end-if
+if a = "12 " display "3" end-if
+--- out
+1
+=== NUM-291 A negative result in COMP-X, which has no sign: the bytes of the complement of two (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic x(2) comp-x value 5.
+01 b pic 9(4) comp-x value 5.
+01 c pic 9(6).
+procedure division.
+subtract 7 from a
+move a to c display c
+subtract 7 from b
+move b to c display c
+--- unsettled
+--- out
+065534
+065534
+
+=== NUM-292 PIC 99 COMP-X with 163 moved to PIC X, as a number and to a number: only the first is not told (HRLHLHCLANU943 HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 a pic 99 comp-x value 163.
+01 n pic 9(4).
+01 x pic x(4).
+procedure division.
+move a to n display n
+if a = 163 display "1" end-if
+move a to x display "[" x "]"
+--- told
+(UAR013 
+--- out
+0163
+1
+--- unguaranteed UAR013
+0163
+1
+[63  ]
+
+=== NUM-293 COMP whose bytes were given more than the picture has by a group, moved to PIC X (HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 g.
+   02 a pic 9(4) comp.
+01 x pic x(6).
+procedure division.
+move x"FFFF" to g
+move a to x display "[" x "]"
+--- told
+(UAR013 
+--- out
+--- unguaranteed UAR013
+[5535  ]
+
+=== NUM-294 10 ** 38 in the bytes of 38 digits of COMP-3, which this edition has with INTLEVEL"4", stops the run in intermediate code: error 163 (HRLHLHPDF40G HRLHLHDPF60RU033 HRRTRHRTSW0E)
+--- run right compiled right java right
+01 b pic 9(38) comp-3.
+01 x redefines b pic x(20).
+01 a pic 9(38).
+procedure division.
+move x"100000000000000000000000000000000000000f" to x
+display "S"
+move b to a
+display a
+--- out
+S
+--- told
+163
+
+=== NUM-295 BINARY-LONG compared with a text: it can be moved to numbers only (HRLHLHPDF60C HRLHLHPDFA02)
+--- run right compiled right java right
+01 a binary-long value 12.
+procedure division.
+display "S"
+if a = "000000012" display "1" end-if
+--- told
+BINARY-LONG or BINARY-DOUBLE cannot be compared with characters, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)
+
+=== NUM-296 BINARY-SHORT and BINARY-CHAR with an item of characters (HRLHLHPDF60C HRLHLHPDFA02)
+--- run right compiled right java right
+01 a binary-short unsigned value 12.
+01 b binary-char value 1.
+01 x pic x(4) value "0012".
+procedure division.
+display "S"
+if x = a display "1" end-if
+evaluate b when x display "2" end-evaluate
+--- told
+cannot be compared with characters, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)
+
+=== NUM-308 X(16) COMP-X with 10 ** 38 moved to PIC X: no page tells which digits (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
+--- run right compiled right java right
+01 g.
+   02 a pic x(16) comp-x.
+01 x pic x(40).
+procedure division.
+move x"4B3B4CA85A86C47A098A223FFFFFFFFF" to g
+move a to x display "[" x "]"
+move x"4B3B4CA85A86C47A098A224000000000" to g
+move a to x display "[" x "]"
+--- told
+its type has 38 digits and no page tells what becomes of the others
+--- out
+[99999999999999999999999999999999999999  ]
+--- unguaranteed UAR013
+[99999999999999999999999999999999999999  ]
+[00000000000000000000000000000000000000  ]

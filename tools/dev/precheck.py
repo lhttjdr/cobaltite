@@ -424,8 +424,44 @@ def form_notes(other, rows, before, now):
     return out + [f"{key} left the list of open forms, and no row names it" for key in sorted(set(before) - set(now) - set(rows))]
 
 
+def not_in_guide(change):
+    """New points no manual settles which the guide does not name: a program which ran before may stop there now."""
+    out = []
+    for path in sorted(change.files):
+        if path.startswith("crates/cobaltite-rules/unspecified/") and path.endswith(".toml"):
+            new = set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.new(path), re.M))
+            for code in sorted(new - set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.old(path), re.M))):
+                # git grep: 0 found, 1 not found.
+                if subprocess.run(["git", "grep", "-qw", code, change.head, "--", "docs/using"], capture_output=True).returncode == 1:
+                    out.append(f"{code} is new and docs/using does not name it: does a program which ran before stop now? "
+                               "Then the guide says who is affected, the message and what to set, and a test runs the example")
+    return out
+
+
+# A file of the repository read by a test, and a search in a text for one with a line end.
+READS = re.compile(r"\binclude_str!|\bread_to_string\(.*CARGO_MANIFEST_DIR|CARGO_MANIFEST_DIR.*\bread_to_string\(")
+SEARCHES = re.compile(r"\.(?:r?split(?:n|_once|_terminator)?|r?find|contains|starts_with|ends_with|strip_prefix|strip_suffix|matches|replace)"
+                      r"\((?:\d+, )?(?:&?format!\()?(?:\"(?:[^\"\\]|\\.)*\\n|'\\n')")
+WITHOUT_CR = re.compile(r"""\breplace\((?:'\\r'|"\\r\\n"|"\\r"),""")
+
+
+def line_ends(path, text, added):
+    """The lines of a test which read a file of the repository, where the test searches for LF and never takes CR LF for it:
+    the first one of each test."""
+    if not is_test_file(path) or not path.endswith(".rs") or WITHOUT_CR.search(text) or not SEARCHES.search(text):
+        return []
+    reads = [n for n, line in enumerate(text.splitlines(), 1) if n in added and READS.search(line) and ".lines()" not in line]
+    return [f"{path}:{n}: reads a file of the repository, and the test searches for \\n: a checkout on Windows has CR LF, so take "
+            "replace(\"\\r\\n\", \"\\n\") of it" for n in reads[:1]]
+
+
 def notes(change):
     """What is no fault, but goes into the report."""
+    ends = [n for path in sorted(change.files) for n in line_ends(path, change.new(path), change.added.get(path, set()))]
+    return not_in_guide(change) + form_changes(change) + ends
+
+
+def form_changes(change):
     if not any(p.startswith((OPEN_FORMS, DIAGRAMS)) for p in git("diff", "--name-only", change.base, change.head).splitlines()):
         return []
     rows = forms_of_rows(of_folder(change.head, CASES, ".tsv"))

@@ -1,0 +1,49 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST028.
+      * PST028: SQLGLS after EXECUTE IMMEDIATE, and after PREPARE of
+      * another text. Expected: text, length and code of the statement
+      * (G 10.2, 8-16; OCI Programmer's Guide, SQL function codes (9
+      * DELETE, 3 INSERT)).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 STM PIC X(40).
+       01 STMLEN PIC S9(9) COMP.
+       01 FC PIC S9(9) COMP.
+       01 TXT PIC X(40).
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS028'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS028 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           MOVE "DELETE FROM CBL_PS028 WHERE K = 9" TO TXT.
+           EXEC SQL EXECUTE IMMEDIATE :TXT END-EXEC.
+           MOVE 40 TO STMLEN.
+           CALL "SQLGLS" USING STM STMLEN FC.
+           DISPLAY "[" STM "]".
+           MOVE STMLEN TO E1.
+           DISPLAY "length" E1.
+           MOVE FC TO E1.
+           DISPLAY "code" E1.
+           MOVE "INSERT INTO CBL_PS028 VALUES (:A, :B)" TO TXT.
+           EXEC SQL PREPARE S1 FROM :TXT END-EXEC.
+           MOVE 40 TO STMLEN.
+           CALL "SQLGLS" USING STM STMLEN FC.
+           DISPLAY "[" STM "]".
+           MOVE FC TO E1.
+           DISPLAY "code" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS028 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

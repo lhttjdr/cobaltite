@@ -69,13 +69,13 @@ pub use conventions::{check_called_by_system, refused_calls, returning_first, Co
 pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
-pub use lower::{join, lower, lower_debugging, Options};
+pub use lower::{join, lower, lower_debugging, lower_suite, Options};
 pub use cobaltite_rules::{ByValue, Objects, Pointers, ProgramNames, Screens, Surroundings};
 pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml, Role, Shape, XmlForm, XmlItems};
 pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, MissingForUpdate, Precision, RestOfArea, Rules};
+pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, declared_uses_among, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
@@ -233,8 +233,11 @@ pub struct Program {
     /// Server Express 4.0 SP2). They are in the memory of the paragraph itself.
     pub shared: Vec<Range<usize>>,
     /// What [`Operation::SaveFrame`] keeps: the locals of parameterized sections, and what
-    /// their statements use.
+    /// their statements use; or how often a PERFORM with TIMES is still executed, see `count_frames`.
     pub frames: Vec<Vec<Range<usize>>>,
+    /// Those of `frames` which keep the count of a PERFORM with TIMES whose range can come to it again: the count is
+    /// that of each execution of the PERFORM (HRLHLHPDFB01).
+    pub count_frames: Vec<usize>,
     pub blocks: Vec<Block>,
     /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
     /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
@@ -316,6 +319,23 @@ pub struct Program {
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
+    /// What counts only for a run which starts with this program.
+    pub as_first: AsFirst,
+    /// [MF] It is the test suite which `cobaltite test` runs: the test runner calls it and its entry points, so it starts no run, and
+    /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
+    /// GUID-338FFB06).
+    pub is_suite: bool,
+}
+
+/// What only a run which starts with the program meets, known before it: the status of the run from an item after GIVING
+/// or RETURNING of GOBACK, or of EXIT PROGRAM with EXITPROGRAM"GOBACK" ([MF] HRLHLHPDFC06). For a program which is
+/// called it does not count.
+#[derive(Clone, Debug, Default)]
+pub struct AsFirst {
+    /// Why such a run is refused, before anything is executed.
+    pub refused: Vec<Error>,
+    /// The points which the policy accepted for it, with their warnings.
+    pub notices: Vec<cobaltite_rules::unspecified::Notice>,
 }
 
 /// [MF] An entry point which an ENTRY statement sets, another way into the program which is called
@@ -728,7 +748,7 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     /// `again`: it can be executed within itself, as a parameterized section can perform
-    /// itself; so what is active is not left by it.
+    /// itself, and any procedure with [`Rules::performs_stay`]; so what is active is not left by it.
     Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the
@@ -973,7 +993,7 @@ impl Input {
 }
 
 /// What addresses count from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Area {
     /// [`Program::memory`]
     Own,

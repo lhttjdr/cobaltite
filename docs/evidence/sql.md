@@ -819,6 +819,10 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
   - Searched in `reference/micro-focus/`: OPEN (HRDBRHESQL0L of Visual COBOL 5.0 to 11.0, xth1742952515813 of 12.0): `CLOSE` updates the output host variables of a procedure which gives a return value, output parameters or both and a result set. CLOSE (HRDBRHESQL05), Working with Stored Procedures and Result Sets (yiw1742952217328, BKDBDBESQLS017), CALL (iaq1742951816041), EXECSP (gmc1742952483983), and `dbesql.htm` and `dbstpc.htm` of Net Express say nothing of a number of rows.
   - The web, through Playwright: Google did not answer within 60 seconds; DuckDuckGo showed a challenge; Bing gave unrelated pages. Yahoo! JAPAN, in English and Japanese: BKDBDBESQLS017 of Visual COBOL 8.0, `dbesql.htm` of Mainframe Express Reuze 6.0d, BKDBDBESQL of Enterprise Developer 2.2 Update 2 and the known issue GUID-1F1C4505 of Enterprise Developer 2.3 Update 1, all four read; GUID-D8BCDC19 of Visual COBOL 7.0, `dbembe.htm` of Server Express and DECLARE CURSOR (vrs1742952484075), found and not opened there. In Chinese only an article on Oracle.
   - Micro Focus may not be measured, so it has no value.
+- **`USQ120`, searched 2026-12-29**: what SQLWARN and SQLSTATE of Pro\*COBOL have after a statement which the database ends with ORA-24344 and which is no static `CREATE` of a procedure, function, package or package body. No page settles it.
+  - Searched in `reference/oracle/`: the Pro\*COBOL Programmer's Guides 8.0.3 to 26 and their Japanese editions 11.1 to 26. All have the same sentence: "This flag is set when an EXEC SQL CREATE {PROCEDURE | FUNCTION | PACKAGE | PACKAGE BODY} statement fails because of a PL/SQL compilation error" (10.2, 8-9; 26, 8.3.4.6). The Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, has it too; the Pro\*C/C++ guides 19 and 26 have no `sqlwarn[5]`. Creating Stored Subprograms (10.2, 6-15, 6-16) names `CREATE FUNCTION`, `PROCEDURE` and `PACKAGE` only.
+  - The web, without a browser: Yahoo! JAPAN, in English and Japanese, gave pages on ORA-24344 of Quest, Stack Overflow and the Database Error Help, and chapter 8 of the precompilers guide 19, none with SQLWARN after another statement; in Chinese nothing. DuckDuckGo showed a challenge; the pages of Bing had no result to read.
+  - Measured on Oracle Database Free 23.26.4: the database gives ORA-24344 for each of these statements. That is no measurement of Pro\*COBOL, so the value `sqlwarn5` is accepted at `measured` only, with its warning.
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
 - **Which routine PostgreSQL calls**: "Function Type Resolution" (10.3), "CALL", "pg_proc", "pg_cast", "pg_type" and "Constants" (4.1.2) of the PostgreSQL 16 documentation. The arguments of `OUT` parameters of `CALL` are not evaluated, and NULL is customary.
@@ -1033,6 +1037,23 @@ No SQL Reference of Oracle has the predicate, up to 26ai (G57157-02, July 30, 20
   - Yahoo! JAPAN, in English, Japanese and Chinese: the hits above; the others are on other databases.
   - Bing, in English and Chinese: only pages on other subjects.
   - Google (429) and DuckDuckGo asked for a check, which was not passed.
+
+<a id="procobol-units-of-plsql"></a>
+
+## Pro\*COBOL: units of PL/SQL made by CREATE, and their last semicolon
+
+A unit which ends with `END` needs the semicolon after it, or the database makes it invalid with ORA-24344. The guide does not tell what goes to the database, so it is measured on Oracle Database Free 23.26.4, in AL32UTF8 and in JA16SJIS, by ODPI-C and JDBC.
+
+| Unit | With the last semicolon | Without it |
+| --- | --- | --- |
+| PROCEDURE, FUNCTION, PACKAGE, PACKAGE BODY, TYPE BODY, TRIGGER with a block | VALID | INVALID |
+| TYPE | VALID | VALID |
+| TRIGGER with CALL | INVALID | VALID |
+
+- **The warning**: ODPI-C gives ORA-24344 as the last warning of the connection, JDBC an `SQLWarning` of the statement (Database Error Messages 19: "success with compilation error"). `ALTER ... COMPILE` and `CREATE FORCE VIEW` give it too. Pro\*COBOL tells it in SQLWARN5 after a static `CREATE` of a procedure, function, package or package body (Programmer's Guide 10.2, 8-9), with "The failure generates a warning, not an error" (6-16); the others are the point `USQ120`.
+- **Another warning**: `CREATE TABLE ... AS SELECT` with NULLs in an aggregate function ends with ORA-24347, "Warning of a NULL column in an aggregate function" (Database Error Messages 19), by ODPI-C. JDBC gives the same `SQLWarning`, ORA-17110 "Execution completed with warning", for it and for ORA-24344. `CREATE MATERIALIZED VIEW` with such a query, `BUILD DEFERRED` too, and `CREATE VIEW` end without a warning, and the unit is VALID. None of these sets SQLWARN.
+- **No commit**: a cursor FOR UPDATE is fetched from after ALTER SESSION, SET ROLE, EXPLAIN PLAN and CREATE PRIVATE TEMPORARY TABLE; after COMMENT and ALTER TABLE it is ORA-01002 (SQL Language Reference 19, ch. 10).
+- **Tests**: `the_units_of_plsql_which_a_program_makes_6_15_8_9` (cobaltite-cli, run, compiled and Java, both databases), `the_statements_which_commit_by_themselves_2_1_3_11` (cobaltite-interp).
 
 <a id="procobol-raw-bind-of-a-block-t0526"></a>
 

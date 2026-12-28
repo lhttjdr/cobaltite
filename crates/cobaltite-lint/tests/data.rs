@@ -15,4 +15,20 @@ fn unreferenced() {
     assert_eq!(ours(lint_with(source, &[(UNREFERENCED, "error")])).iter().all(|f| f.1 == Severity::Error), true);
 }
 
+/// A READ gives the records of its file a value (HRLHLHPDFB02) and refers to none of them: a record which nothing names is reported.
+#[test]
+fn unreferenced_record_of_a_file_read_hrlhlhpdfb02() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 REC PIC X.\nPROCEDURE DIVISION.\n    OPEN INPUT F.\n    READ F.\n    CLOSE F.\n    STOP RUN.\n";
+    let lines = |source: &str| lint(source).into_iter().filter(|f| f.1 == UNREFERENCED).map(|f| f.0).collect::<Vec<_>>();
+    assert_eq!(lines(source), [10]);
+    assert_eq!(lines(&source.replace("CLOSE F", "DISPLAY REC. CLOSE F")), [0; 0]);
+}
 
+/// The records of a file share their storage (HRLHLHPDFB02): one which nothing names is not reported when another one is used, as with REDEFINES.
+#[test]
+fn unreferenced_beside_a_used_record_hrlhlhpdfb02() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 REC PIC X.\n01 REC2 PIC X.\nPROCEDURE DIVISION.\n    OPEN INPUT F.\n    READ F.\n    CLOSE F.\n    STOP RUN.\n";
+    let lines = |source: &str| lint(source).into_iter().filter(|f| f.1 == UNREFERENCED).map(|f| f.0).collect::<Vec<_>>();
+    assert_eq!(lines(source), [10, 11]);
+    assert_eq!(lines(&source.replace("CLOSE F", "DISPLAY REC. CLOSE F")), [0; 0]);
+}

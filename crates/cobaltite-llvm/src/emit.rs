@@ -56,7 +56,7 @@ declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
-declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
+declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
@@ -538,6 +538,14 @@ impl<'a> Gen<'a> {
         }
         if let Some(r) = programs[0].returned_by_header().filter(|_| self.first_starts) {
             self.refuse(format_args!("{} gives back {r} with RETURNING, so it has to be called by another program", programs[0].name));
+        }
+        // [MF] The status which GOBACK of the first program cannot give (HRLHLHPDFC06, UCA041).
+        let starts = self.first_starts;
+        for e in programs[0].as_first.refused.iter().filter(|_| starts) {
+            let (before, at) = (self.program, self.position.clone());
+            (self.program, self.position) = (0, e.position.clone());
+            self.refuse(e.text.strip_prefix("not supported: ").unwrap_or(&e.text));
+            (self.program, self.position) = (before, at);
         }
         // [MF] NOPARAMCOUNTCHECK (HRCDRHCDIR51): a call with fewer arguments, and a main program whose parameters get no
         // storage, which the interpreter refuses when they happen, are not checked by compiled code, so such a program
@@ -1676,10 +1684,12 @@ impl<'a> Gen<'a> {
                 self.relation(&order, *relation)
             }
             Condition::Texts(a, relation, b) => {
-                let (at, ai, ap, al, _) = self.source(a);
-                let (bt, bi, bp, bl, _) = self.source(b);
+                let (at, ai, ap, al, a_name) = self.source(a);
+                let (bt, bi, bp, bl, b_name) = self.source(b);
                 let program = self.program;
-                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
+                // The name of the number, which one of the two at most is.
+                let name = if matches!(a, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_))) { a_name } else { b_name };
+                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {name}"));
                 self.relation(&order, *relation)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J): the DBCS space as a number of two bytes, the first one high.
@@ -2998,7 +3008,9 @@ impl<'a> Gen<'a> {
                 if let Some(or) = or {
                     let leave = self.label();
                     let or = self.to(*or);
-                    self.line(format!("br i1 %main, label %{or}, label %{leave}"));
+                    // The runner called a test suite, which `main` does here.
+                    let goes_on = if self.programs[program].is_suite { "false" } else { "%main" };
+                    self.line(format!("br i1 {goes_on}, label %{or}, label %{leave}"));
                     self.start(&leave);
                     // EXIT PROGRAM with RM, see `Program::exit_closes_files` in cobaltite-ir.
                     if self.programs[program].exit_closes_files {
@@ -3691,7 +3703,7 @@ impl<'a> Gen<'a> {
                 self.fail(&format!("not supported in a compiled program yet: \"invoke\" of an entryCallback for {}, a program for CICS", programs[id].name));
                 continue;
             }
-            if let (true, Err(text)) = (is_program, cobaltite_ir::check_called_by_system(&programs[id], "\"invoke\" of an entryCallback", &programs[0].unspecified)) {
+            if let (true, Err(text)) = (is_program, cobaltite_ir::check_called_by_system(&programs[id], "\"invoke\" of an entryCallback", &programs[self.program].unspecified)) {
                 self.fail(&text);
                 continue;
             }
@@ -3738,7 +3750,7 @@ impl<'a> Gen<'a> {
     /// compiled, and one of a name in an item or of a pointer ends the run where it calls the program.
     fn returning_first(&mut self, id: usize, gives: bool, is_literal: bool, convention: Convention, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>) -> Result<Option<cobaltite_ir::ReturningFirst>, String> {
         let programs = self.programs;
-        let all = cobaltite_ir::returning_first(&programs[id], gives, convention, arguments, returning, &programs[0].unspecified)?;
+        let all = cobaltite_ir::returning_first(&programs[id], gives, convention, arguments, returning, &programs[self.program].unspecified)?;
         if all.as_ref().is_some_and(|a| a.notice.is_some()) {
             let what = format!(
                 "a CALL of {} with the call convention 1024 where only one of the two has RETURNING (HHMXCHMIXL19): UCA018 is accepted, which compiled programs do not follow yet, as they cannot give its warning",
@@ -4084,7 +4096,7 @@ impl<'a> Gen<'a> {
                  cobc 3.2 passes it on as omitted (measured 2026-12-25)",
                 a.place.name
             );
-            match registry().decide("UCA001", &self.programs[0].unspecified) {
+            match registry().decide("UCA001", &self.programs[self.program].unspecified) {
                 Decision::Refuse(r) => refused = Some(r.with(&place)),
                 Decision::Accept { .. } => {
                     self.refuse(format!(

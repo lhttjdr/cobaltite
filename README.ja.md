@@ -25,13 +25,13 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 
 ### 分析
 
-- レコードレイアウト：すべてのデータ項目のオフセットと長さを、IBM Enterprise COBOL（既定）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL のいずれかの記憶域の規則で求めます。
+- レコードレイアウト：すべてのデータ項目のオフセットと長さを、IBM Enterprise COBOL（既定）、Micro Focus、Fujitsu NetCOBOL、Hitachi COBOL2002、GnuCOBOL、RM/COBOL のいずれかの記憶域の規則で求めます。
 - 名前：データ名、ファイル名、節名、段落名がそれぞれ何を指すか、およびどれが未定義またはあいまいか。
 - 制御の流れ：`PERFORM`、`GO TO`、次への落ち込み（fall through）、および決して実行されないコード。
 - データの使用：項目が設定される場所と使用される場所、決して使われない値、値を持たないまま使われる項目。
 - 型：行われる操作に対して型や長さが誤っている項目と定数を、各コンパイラが受け付けるものに従って示します。
 - プログラム間の呼び出し：`CALL` の引数がプログラムの `USING` に合うか、`EXEC CICS LINK` と `XCTL` の `COMMAREA` がその `DFHCOMMAREA` に合うか、およびプログラムがそれらで何をするか。
-- プログラムを実行します（`cobaltite run`）。IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、そして IBM と Micro Focus では COBOL で書かれたクラスとメソッドです。[足りないもの](#開発中)は報告され、その場合は何も実行されません。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
+- プログラムを実行します（`cobaltite run`）。IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格（`--dialect ISO:1985`）の規則と、RM/COBOL（`--dialect RM`）の既知の規則に従い、EBCDIC ではなく ASCII の文字を使います。対象は算術、`STRING`、`UNSTRING`、`INSPECT`、`ACCEPT`、一般的な組込み関数、可変長の表、順ファイル、索引ファイル、相対ファイル、`SORT`、報告書、与えられたソース間の `CALL`、そして IBM と Micro Focus では COBOL で書かれたクラスとメソッドです。[足りないもの](#開発中)は報告され、その場合は何も実行されません。入力は [ファイルで記述](docs/ja/using/input/README.md)できます：`ACCEPT`、ファイル、パラメータ、日付、存在しないプログラムが返すもの、`EXEC SQL` が返すもの。
 - COBOL 85 の[通信モジュール](docs/ja/execution/communication.md)を実行します（IBM 以外）：`RECEIVE`、`SEND` とキュー。同時に動くプログラムの間でも使えます（`cobaltite mcs`）。
 - そのような入力で[プログラムを実行](docs/ja/using/input/README.md#動的-sql-を見つける)することで動的 SQL を見つけ（`cobaltite sql`）、プログラム自身が示すものと区別します。
 - プログラムを、読んで保守することを目的とした Java に変換します（`cobaltite java`）。段落はメソッドに、集団項目はクラスになり、注記は残ります。対象は計算、条件、ループ、段落、ファイル、`SORT`、報告書、`CALL`、`EXEC SQL` で、IBM、Micro Focus、GnuCOBOL、または COBOL 85 規格の規則に従います。[サポート範囲](docs/ja/dialects/compatibility/README.md#java-への変換)を参照してください。プログラムが桁を失いうる箇所は注意書きで示されます。
@@ -99,7 +99,7 @@ COBOL プログラムを読み、分析し、実行し、変換します。コ�
 | Micro Focus | `MF` | あり | あり | あり |
 | GnuCOBOL | `GC` | あり | あり | あり、64 ビット |
 | ACUCOBOL-GT | `ACU` | あり | なし | なし |
-| RM/COBOL | `RM` | あり | なし | なし |
+| RM/COBOL | `RM` | あり | なし | あり |
 | Fujitsu NetCOBOL | `FUJITSU`、`FUJITSU64` | あり | あり | あり、32 ビットと 64 ビット |
 | Hitachi COBOL2002 | `HITACHI`、`HITACHI64` | あり | なし | あり、32 ビットと 64 ビット |
 | HP NonStop COBOL | `TANDEM` | あり | あり | なし |
@@ -241,7 +241,7 @@ VS Code 用には、これを起動する拡張機能が [apps/cobaltite-vscode]
 
 ## 文法
 
-文法は Koopa に由来する `.kg` ファイルで、[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg) にあります。実行時に読み込まれます：変更するには、フォルダをコピーして `--grammars <folder>` で渡すか、アプリケーションで文法フォルダとして設定します。コンパイルは不要です。文を追加したり規則を変えたりするには、内蔵の文法を拡張する小さなファイルで足ります。[docs/execution/semantic-rules.md](docs/ja/execution/semantic-rules.md#文法の一部だけを変える) を参照してください。
+文法は Koopa に由来する `.kg` ファイルで、[crates/cobaltite-grammars/kg](crates/cobaltite-grammars/kg) にあります。内蔵の文法は Cobaltite のビルド時に前もって処理されます。自分のファイルは実行時に読み込まれます：変更するには、フォルダをコピーして `--grammars <folder>` で渡すか、アプリケーションで文法フォルダとして設定します。コンパイルは不要です。文を追加したり規則を変えたりするには、内蔵の文法を拡張する小さなファイルで足ります。[docs/execution/semantic-rules.md](docs/ja/execution/semantic-rules.md#文法の一部だけを変える) を参照してください。
 
 2026 年 10 月 31 日時点の Koopa 自身の文法（[4fa7939](https://github.com/krisds/koopa/commit/4fa7939)）に合わせてあり、さらに [issue 8](https://github.com/krisds/koopa/issues/8)（`COPY` 文を含む `PROCEDURE DIVISION USING`）と [issue 15](https://github.com/krisds/koopa/issues/15)（`XML GENERATE` の句、および関数の引数中の添字）の修正、`crates/cobaltite-parser/tests/issues.rs` にある問題の修正が加えてあります。Koopa が水として読み飛ばす構文を多数追加しました。`crates/cobaltite-semantics/tests/understood` にその例があります。方言の構文はそれぞれのマニュアルから取りました。コンパイラが受け付けるものと比較したのは GnuCOBOL だけです。
 
@@ -305,6 +305,8 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 ```
 
 そのテストスイートのプログラムも実行され、そのテストの結果が表と比較されます：[nist.rs](apps/cobaltite-cli/tests/nist.rs) と [結果と失敗するテスト](docs/ja/dialects/compatibility/README.md#cobol-85-テストスイート)を参照してください。
+
+テストのプログラムは三つの方法（`run`、`compile`、`java`）でも実行され、見えるものがすべて比較されます：[three_ways.rs](apps/cobaltite-cli/tests/three_ways.rs) とその[設計](design/three-ways.md)（英語）を参照してください。
 
 多くのテストは結果を Java 版と比較するため、そのソースが必要です：このフォルダの隣の `koopa` フォルダ、または `KOOPA_JAVA` が指すフォルダに置いてください。Java の結果が欠陥だった箇所では、期待する結果を修正してあります。Koopa の文法のテストは `testdata/koopa` にあります。
 

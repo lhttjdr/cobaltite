@@ -1,0 +1,156 @@
+# When the status of a run is refused (Micro Focus)
+
+What to change or set when Cobaltite refuses the item after `GIVING` or `RETURNING` of `STOP RUN` or `GOBACK`.
+
+Related: [what can follow GIVING, with the evidence](../dialects/compatibility/execution.md) · [behaviour no manual settles](../unspecified-behaviour.md) · [all docs](../README.md)
+
+**The status of the run needs a `COMP-5` item, normally `PIC S9(9) COMP-5`; from Visual COBOL 3.0 on it has the size of `RETURN-CODE`.** The manual asks for "the type and usage that is expected by the operating system" (HRLHLHPDFC06) and does not tell what the system gets of any other item.
+
+Who is affected:
+
+- `STOP RUN GIVING` in every program.
+- `GOBACK GIVING` in the program which runs first, and `EXIT PROGRAM GIVING` there with `EXITPROGRAM"GOBACK"`.
+- Not affected: `GOBACK GIVING` and `EXIT PROGRAM GIVING` in a program which another one called, an integer, `RETURN-CODE` in every size, the statements without `GIVING`, and what a test case of [`cobaltite test`](../execution/mfunit.md) gives back, as the test runner calls it.
+
+Nothing runs: the message comes before the first statement, from `run`, `compile` and the translated Java program. That is so for a `GOBACK GIVING` which the run would never reach too: it stops the program which runs first. Only a length which is computed, as in `X(1:N)`, is compared when the statement is reached.
+
+The exit code is 1 where no run can start with the source (`STOP RUN`, and always from `compile`), and 3 where only the program which runs first is refused, by `run` and in Java.
+
+## From the message to the remedy
+
+| The message has | Why | What to do |
+| --- | --- | --- |
+| `… after GIVING as the status of the run, as it is not COMP-5` (`UCA041`) | The item is `COMP`, `COMP-3`, `DISPLAY`, a group, text or a part of an item | [Use a COMP-5 item, or RETURN-CODE](#the-item-is-not-comp-5), or [accept `UCA041`](#accept-the-point) |
+| `… as it is not an integer` (`UCA041`) | The `COMP-5` item has decimals or `P` in its `PICTURE` | Use a whole number, as for the first row |
+| `… as it is not COMP-5 and cannot be moved to a number` | The item is a pointer or an address | Give a number |
+| `… and a program which called this one can only get … bytes` (`UCA041`) | The item is not `COMP-5`, and has the size of the status but not that of an address | As for the first row. Accepted, it is the status, and a program which called this one still cannot get it |
+| `… has to have the … bytes of the status of the run` | The item is longer or shorter than the status | [Change the PICTURE or the directive](#the-item-has-another-size) |
+| `… does not fit in the … bytes of the status of the run` | The integer is too large | Give a smaller one |
+| `… has to have the … bytes of the system area` | The item is longer or shorter than an address, and does not fit as the status either | [Change the PICTURE](#the-item-has-another-size) |
+
+## The item is not COMP-5
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. JOB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           GOBACK GIVING RC.
+       END PROGRAM JOB.
+```
+
+```
+not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UCA041 …)
+```
+
+- **Remedy 1:** describe the item as `01 RC PIC S9(9) COMP-5 VALUE 4.`
+- **Remedy 2:** leave the item as it is and put the number into `RETURN-CODE`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. JOB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           MOVE RC TO RETURN-CODE
+           GOBACK.
+       END PROGRAM JOB.
+```
+
+## The item has another size
+
+**The size depends on the release (`--dialect MF:VC-2.3`).** `MF` alone is the latest one.
+
+| Release | Size of the item |
+| --- | --- |
+| Visual COBOL 3.0 and later | that of `RETURN-CODE`, which the directive `RTNCODE-SIZE` gives: 2, 4 (the default with `NOP64`) or 8 bytes. The dialects of IBM set 2, and `P64` sets 8 |
+| before 3.0, Server Express, Net Express | 4 bytes, whatever `RTNCODE-SIZE` says; with addresses of 8 bytes (`P64`) also 8 |
+
+**On 64-bit UNIX `P64` is the default of Micro Focus, so the size there is 8 bytes** ([evidence](../evidence/micro-focus.md#mf-p64-default)). Not yet: Cobaltite takes 4 bytes unless `P64` is given. For such programs set `platform = "unix"` in a [rule file](copybooks.md#set-the-platform), and `directives = ['P64']` under `[source]` in `cobaltite.toml`.
+
+```cobol
+      $SET RTNCODE-SIZE"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. JOB.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP-5 VALUE 4.
+       PROCEDURE DIVISION.
+           DISPLAY "done"
+           GOBACK GIVING RC.
+       END PROGRAM JOB.
+```
+
+```
+RC after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)
+```
+
+- **Remedy:** `PIC S9(4) COMP-5` for 2 bytes, `PIC S9(9) COMP-5` for 4 and `PIC S9(18) COMP-5` for 8, or another `RTNCODE-SIZE`.
+- A program which another one called gives back an item with the size of an address, 4 or 8 bytes, whatever `RTNCODE-SIZE` is. If a program is used in both ways and the two sizes differ, use `RETURN-CODE`.
+
+## In a test suite
+
+**`cobaltite test` calls the suite, so an item after `GOBACK GIVING` or `EXIT PROGRAM GIVING` need not be `COMP-5` there.** The return code of the test case is what a `MOVE` of the item to a number gives.
+
+Two things still refuse the whole suite:
+
+- an item which has not the size of an address, 4 or 8 bytes, whatever `RTNCODE-SIZE` is;
+- `STOP RUN GIVING` of an item which is not `COMP-5` (`UCA041`).
+
+A suite can come to another result than with an earlier Cobaltite:
+
+| In a test case | Earlier | Now |
+| --- | --- | --- |
+| `EXIT PROGRAM` | went on with the next statement, but not with `--compiled` and `--java` | ends the test case |
+| `GOBACK GIVING` of an item with decimals, 5.99 in `PIC S9(7)V99 COMP-5` | the bytes, 599 | the integer, 5 |
+| `GOBACK GIVING` of an item which is not `COMP-5` | the bytes as a `COMP-5` number | its number |
+
+```cobol
+       PROGRAM-ID. SUITE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RC PIC S9(9) COMP VALUE 4.
+       PROCEDURE DIVISION.
+           GOBACK.
+       ENTRY "MFUT_CODE".
+           EXIT PROGRAM GIVING RC.
+           DISPLAY "not reached".
+       END PROGRAM SUITE.
+```
+
+```
+MFUT_CODE: failed
+  RETURN-CODE 4
+```
+
+## The exit status of a translated Java program
+
+**A translated program ends with the same status as `cobaltite run`, in every dialect.** Who is affected: a Java program in which a called program ends the run with `STOP RUN` and a `RETURN-CODE` which is not 0.
+
+| In the called program | Java of an earlier Cobaltite | Now |
+| --- | --- | --- |
+| `MOVE 4 TO RETURN-CODE` and `STOP RUN` | the status could be 0 | 4 |
+
+Translate the program again, and look at the scripts which start it: a step which took 0 for success gets the code now. How it works: [java.md](../translation/java.md).
+
+## Accept the point
+
+**With the level `unguaranteed` the status is what a `MOVE` of the item to a `COMP-5` item gives, with a warning.** Nothing promises that a Micro Focus compiler does the same. For one command:
+
+```
+cobaltite run --dialect MF --unspecified UCA041=unguaranteed JOB.cbl
+```
+
+For a whole project, in `cobaltite.toml`:
+
+```toml
+[unspecified]
+rules = { UCA041 = "unguaranteed" }
+```
+
+`measured` does not accept it, as there is no source for Micro Focus which may be measured. All of it: [Configuration](../unspecified-behaviour.md#configuration).

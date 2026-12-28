@@ -53,11 +53,10 @@ impl<'a> Machine<'a> {
         self.returning_from(name, returning)?;
         self.eib_outside(name, false, arguments)?;
         let has_sql = self.programs.iter().any(has_sql);
-        let programs = self.programs;
         let mut session = std::mem::take(&mut self.opentp1);
         let mut files = std::mem::take(&mut self.opentp1_files);
         let mut log = Vec::new();
-        let policy = &programs[0].unspecified;
+        let policy = self.policy();
         // The process of a service group has the transaction attribute of the group.
         let atomic_update = match session.is_server() {
             true => self.group.as_ref().map(|g| o.joins(g.as_bytes())),
@@ -214,7 +213,7 @@ impl<'a> Machine<'a> {
             m.opentp1.deliver(r);
         }
         let done = m.serve(&service);
-        let done = done.and_then(|reply| m.opentp1.served(&service.what, Some(&mut self.opentp1), &programs[0].unspecified).map(|_| reply).map_err(Problem::Text));
+        let done = done.and_then(|reply| m.opentp1.served(&service.what, Some(&mut self.opentp1), service_policy(programs, &service)).map(|_| reply).map_err(Problem::Text));
         record_locks::enter_run_unit(unit);
         self.swap_world(&mut m);
         m.others_open.clear();
@@ -233,8 +232,7 @@ impl<'a> Machine<'a> {
         self.opentp1.serve(joins, false, None);
         let reply = self.serve(&service)?;
         let mut rolls_back = self.opentp1.rolls_back();
-        let policy = &self.programs[0].unspecified;
-        self.opentp1.served(&service.what, None, policy).map_err(Problem::Text)?;
+        self.opentp1.served(&service.what, None, service_policy(self.programs, &service)).map_err(Problem::Text)?;
         // What the client gets, which is not there: to the messages of the run.
         let given = match (&reply, r.answer_length) {
             (Some((length, answer)), Some(room)) => {
@@ -299,7 +297,7 @@ impl<'a> Machine<'a> {
             }
         };
         let end = self.memory.len();
-        let policy = &self.programs[0].unspecified;
+        let policy = &self.programs[id].unspecified;
         if let Some(answer) = &answer {
             let why = opentp1::service_point(ServicePoint::Unset, format!("data name C of {}, the area for its answer, which it did not set (PCBL0030)", s.what), policy);
             self.unknown.mark(answer.clone(), &why);
@@ -393,7 +391,7 @@ impl<'a> Machine<'a> {
         }
         let page = if self.opentp1.mcf.is_serving() { "PCBL0031" } else { "PCBL0030" };
         let place = format!("{} ends the run unit in a service program, which such a statement must not leave ({page})", self.programs[self.current.program].name);
-        Err(Problem::Text(opentp1::service_point(ServicePoint::Stops, place, &self.programs[0].unspecified)))
+        Err(Problem::Text(opentp1::service_point(ServicePoint::Stops, place, self.policy())))
     }
 
     /// After TPRETURN a service program can only come back: "tpreturn()を呼び出したあとで何らかの処理をした場合，その動作については
@@ -406,7 +404,7 @@ impl<'a> Machine<'a> {
             (None, _) => &block.end_position,
         };
         let place = format!("{} goes on after TPRETURN, which ends the service program: only EXIT PROGRAM or GOBACK can come after it (PROG0192 of 3000-3-D51-A0)", self.programs[self.current.program].name);
-        Err((Problem::Text(opentp1::service_point(ServicePoint::Returned, place, &self.programs[0].unspecified)), position))
+        Err((Problem::Text(opentp1::service_point(ServicePoint::Returned, place, self.policy())), position))
     }
 
     /// Why a parameter of a program cannot be used: of a service program of OpenTP1 it is the point
@@ -415,11 +413,18 @@ impl<'a> Machine<'a> {
         match self.serving {
             Some(depth) if self.callers.len() == depth + 1 => {
                 let place = format!("{text}; a service program can use data name A only up to its length B, data name C up to the length which the client gave, and neither C nor D for RPC without an answer (PCBL0030)");
-                opentp1::service_point(ServicePoint::Beyond, place, &self.programs[0].unspecified)
+                opentp1::service_point(ServicePoint::Beyond, place, self.policy())
             }
             _ => text,
         }
     }
+}
+
+/// The policy of a service program, for what it left undone when it came back: that of its source file, which has the
+/// statement that came back.
+fn service_policy<'p>(programs: &'p [cobaltite_ir::Program], s: &Service) -> &'p cobaltite_rules::unspecified::Policy {
+    let id = service_program(programs, if s.is_xatmi { "xatmi-services" } else { "services" }, s.program).expect("it was executed");
+    &programs[id].unspecified
 }
 
 /// The program of the run which a service of the description names, in the list `key`.
@@ -499,7 +504,7 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
             continue;
         };
         let place = format!("the service program {} has {why}, not the four data areas of its page: the input, its length, the answer and its length (PCBL0030); nothing was executed", p.name);
-        return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+        return Some((id, opentp1::service_point(ServicePoint::Form, place, &p.unspecified)));
     }
     for s in &o.xatmi.services {
         let xatmi::Answer::Program(name) = &s.answer else { continue };
@@ -519,7 +524,7 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
             continue;
         };
         let place = format!("the service program {} of XATMI has {why}, where its example has none and TPSVCSTART gives it the data (PCBL0176, PCBL0206); nothing was executed", p.name);
-        return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+        return Some((id, opentp1::service_point(ServicePoint::Form, place, &p.unspecified)));
     }
     for a in &o.mcf.applications {
         let id = match service_program(programs, "mcf-applications", &a.program) {
@@ -538,7 +543,7 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
             continue;
         };
         let place = format!("the service program {} of the MHP application {} has {why}, where an MHP service program has no data areas (PCBL0031); nothing was executed", p.name, a.name);
-        return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+        return Some((id, opentp1::service_point(ServicePoint::Form, place, &p.unspecified)));
     }
     if o.atomic_update == Some(true) && !o.mcf.applications.is_empty() {
         if let Some(i) = programs.iter().position(has_sql) {

@@ -53,7 +53,7 @@ Both disagreements are inside one version, not between versions. Object COBOL 4.
 Language Reference (lrpdf2; in Japanese for 4.0 SP2) and book of Adis (uiadis), and so do Visual COBOL 8.0 and 11.0 (HRLHLHPDF205 and
 BKCICIADISS018, 032). The Language Reference of Visual COBOL and Enterprise Developer 3.0 to 11.0, Net Express 3.0 to
 4.0 and Server Express 2.0 and 2.2 SP1 says the same. The
-English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done on 2026-12-17 with
+English pages of microfocus.com for Visual COBOL 2.3 to 5.0 agree with these. The search was done with
 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" and "Micro Focus "CURSOR IS" ACCEPT
 position "does not correspond" input field "next such field" Adis "first field"". It found no page that settles
 either point.
@@ -67,7 +67,7 @@ The book "Adis" agrees with what `run` does in four more points, and tests pin t
 - An item of the `SCREEN SECTION` has a work area. Only `DISPLAY` fills it from the data and only `ACCEPT` moves it back to the data, and it keeps what it has, so a second `ACCEPT` without a `DISPLAY` between them starts from what the first one left (BKCICIADISS017).
 - In a group each elementary item is a field of its own, and a `FILLER` only takes up its positions: what is on the screen there stays (BKCICIADISS013, 015).
 - A place of `AT` off the screen moves the screen up by one line, and lines of a group which go past the screen are lost (BKCICIADISS021).
-- An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`; a `COMP` item with `COMP"UNPACKED"` is refused in a `DISPLAY` on the screen (HRLHLHPDF80D, T0603). Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
+- An item takes as many columns as it has bytes, except in DBCS encodings such as EUC, where a character can take another size on the screen than in memory. A binary item shows its bytes as they are stored, two for `9(4) COMP`; a `COMP` item with `COMP"UNPACKED"` is refused in a `DISPLAY` on the screen (HRLHLHPDF80D). Only the `DISPLAY` of ANSI makes numbers `USAGE DISPLAY` first (BKCICIADISS008, 009).
 
 Backspace and Delete use the restore buffer and the overflow buffer of Adis, the last in first out, as the pages describe them (Backspace Character, Delete Character, Insert Single Character and the clears in Standard Adis Key Functions, `uikeyc` of Server Express 4.0 SP2; function 14 in BKCICIADISS043 of Visual COBOL 11.0). Tests pin each rule (`crates/cobaltite-runtime/src/screen.rs`, `crates/cobaltite-interp/tests/screens.rs`).
 
@@ -212,7 +212,7 @@ What cobc does there, and we do too:
 | Backspace and Delete in a number | the rest moves to the left, and a 0 comes in at the end |
 | Left at the start of the first field, Right at the end of the last | to the end of the last field, or to the start of the first |
 
-The last seven rows were measured on 2026-12-24 for the rows of GnuCOBOL in the inventory of [behaviour no manual settles](../../unspecified-behaviour.md) (cases `u01a` to `u28e`).
+The last seven rows were measured for the rows of GnuCOBOL in the inventory of [behaviour no manual settles](../../unspecified-behaviour.md) (cases `u01a` to `u28e`).
 
 These are refused, each with the reason in the message:
 

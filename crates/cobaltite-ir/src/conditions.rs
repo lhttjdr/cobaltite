@@ -34,8 +34,17 @@ enum Item {
     Named(Condition, Rc<Tree>, bool),
     /// With whether it is a DBCS literal of Micro Focus, and which, and where it is written.
     Subject(Value, DbcsLiteral, Rc<Tree>),
-    Relation(Relation),
+    Relation(Operator),
     Object(Value, DbcsLiteral, Rc<Tree>),
+}
+
+/// The operator of a relation.
+struct Operator {
+    /// Without its NOT.
+    relation: Relation,
+    has_not: bool,
+    /// GREATER, `>`, LESS, `<`, EQUAL or `=`: a NOT before it is always part of it.
+    is_simple: bool,
 }
 
 /// What an EVALUATE is about.
@@ -122,7 +131,7 @@ impl Lowerer<'_> {
                 let (value, is_dbcs) = self.relation_operand(&inner)?;
                 out.push(Item::Subject(value, is_dbcs, node.clone()));
             }
-            "relop" => out.push(Item::Relation(relation(node)?)),
+            "relop" => out.push(Item::Relation(operator(node)?)),
             "operand" => {
                 let inner = only(node)?;
                 if let Some(c) = self.switch_condition(&inner)? {
@@ -445,7 +454,7 @@ impl Lowerer<'_> {
             if place.kind.is_national() {
                 return error(node, format!("{} has national characters, and cannot have this class condition", place.name));
             }
-            let test = self.class_of_program(place, &name)?;
+            let test = self.unless_empty(&place, self.class_of_program(place.clone(), &name)?, node)?;
             return Ok(if node.has_child("not") { not(test) } else { test });
         }
         let class = match upper(&class).as_str() {
@@ -464,8 +473,22 @@ impl Lowerer<'_> {
                 return error(node, format!("{} cannot have this class condition", place.name));
             }
         }
-        let test = Condition::Class(place, class);
+        let test = self.unless_empty(&place, Condition::Class(place.clone(), class), node)?;
         Ok(if node.has_child("not") { not(test) } else { test })
+    }
+
+    /// [MF] A class condition of a group which can have the length 0. Without NOT it is false then, and ZEROLENGTHFALSE
+    /// reverses it (HRLHLHPDF60H); without ZEROLENGTHFALSE it is true (HRCDRHCDIR7G). So it is refused where the program
+    /// comes to it with that length.
+    fn unless_empty(&self, place: &Place, test: Condition, node: &Rc<Tree>) -> Result<Condition> {
+        if !self.program.settings.rules.has_point("UDT060") || !(place.varies() || place.size == 0) || !self.is_plain_group(place) {
+            return Ok(test);
+        }
+        let Err(text) = self.decide("UDT060", &format!("not supported: a class condition for {}, a group which has the length 0", place.name)) else {
+            return Ok(test);
+        };
+        let length = self.length(Operand::Item(place.clone()), node)?;
+        Ok(and(or(Condition::Numbers(length, Relation::NotEqual, Expression::Number(Decimal::new(0, 0))), Condition::Fail(text)), test))
     }
 
     /// Whether the item has one of the values of a level 88.
@@ -820,7 +843,7 @@ impl Reader<'_, '_> {
         Ok(not(self.simple(false)?))
     }
 
-    /// `negated`: a NOT was read which belongs to the operator.
+    /// `negated`: a NOT was read right before an operator.
     fn simple(&mut self, mut negated: bool) -> Result<Condition> {
         // Where the relation is written: from its subject, or, where an abbreviation leaves that out,
         // at its object. An error of the comparison is told there, not at the start of the whole
@@ -836,10 +859,27 @@ impl Reader<'_, '_> {
             negated = self.items.next_if(|i| matches!(i, Item::Not)).is_some();
         }
         let mut stated = written.is_some();
-        if let Some(Item::Relation(r)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
-            self.relation = Some(if negated { r.inverse() } else { r });
+        if let Some(Item::Relation(o)) = self.items.next_if(|i| matches!(i, Item::Relation(_))) {
+            negated ^= o.has_not;
             stated = true;
+            let inverse = if negated { o.relation.inverse() } else { o.relation };
+            // The NOT is a logical one: what comes after an AND or OR takes over the operator without it, and before a
+            // parenthesis it negates all in there (run.abbreviated-not).
+            if negated && self.lowerer.rules.negates_relations && !o.is_simple {
+                let opens = matches!(self.items.peek(), Some(Item::Open(_)));
+                self.relation = Some(if opens { o.relation } else { inverse });
+                let c = self.object(written, stated, opened, abbreviated)?;
+                self.relation = Some(o.relation);
+                return Ok(if opens { not(c) } else { c });
+            }
+            self.relation = Some(inverse);
         }
+        self.object(written, stated, opened, abbreviated)
+    }
+
+    /// The rest of a simple condition, after its subject and operator, if it has them. `written`: its subject;
+    /// `stated`: it has one of them; `opened`: it is the first in a parenthesis; `abbreviated`: a relation came before it.
+    fn object(&mut self, written: Option<Rc<Tree>>, stated: bool, opened: bool, abbreviated: bool) -> Result<Condition> {
         // `A = 1 OR F-ON AND = 3`: the subject, and the operator where it is left out too, would come from before the
         // condition-name, where their insertion ended.
         if let (None, Some(ended), Some(Item::Object(_, _, at))) = (&written, &self.ended, self.items.peek()) {
@@ -919,10 +959,17 @@ pub(crate) fn or(a: Condition, b: Condition) -> Condition {
     Condition::Or(Box::new(a), Box::new(b))
 }
 
+/// The relation of an operator, with its NOT.
 pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
+    let o = operator(relop)?;
+    Ok(if o.has_not { o.relation.inverse() } else { o.relation })
+}
+
+fn operator(relop: &Rc<Tree>) -> Result<Operator> {
     // Each alternative of relop in the grammar has one of the operators below.
-    let Some(operator) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return internal(relop, "a relational operator") };
-    let r = match operator.name().unwrap_or_default() {
+    let Some(word) = nodes(relop).into_iter().find(|n| !n.is_node_named("not")) else { return internal(relop, "a relational operator") };
+    let name = word.name().unwrap_or_default();
+    let relation = match name {
         "greaterThanOp" | "exceedsOp" => Relation::Greater,
         "lessThanOp" => Relation::Less,
         "equalToOp" | "equalsOp" => Relation::Equal,
@@ -931,7 +978,8 @@ pub(crate) fn relation(relop: &Rc<Tree>) -> Result<Relation> {
         "unequalToOp" => Relation::NotEqual,
         _ => return internal(relop, "a relational operator"),
     };
-    Ok(if relop.has_child("not") { r.inverse() } else { r })
+    let is_simple = matches!(name, "greaterThanOp" | "lessThanOp" | "equalToOp");
+    Ok(Operator { relation, has_not: relop.has_child("not"), is_simple })
 }
 
 /// NOZWB of IBM: a signed zoned integer is compared with characters as it is stored,
@@ -1055,18 +1103,42 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
         lowerer.host_arithmetic(&b, node)?;
         return Ok(Condition::Numbers(a, relation, b));
     }
+    // [MF] "Numeric and nonnumeric operands can be compared when their usage is not the same. The numeric operand is treated
+    // as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C; lrpdf6 of Net Express 3.0 to 4.0). For
+    // IBM a binary or packed item cannot be compared with characters (6.4, "General relation conditions"). The page tells of
+    // items of characters: national and DBCS ones have pages of their own.
+    let is_wide = |v: &Value| matches!(v, Value::Operand(o) if o.is_national() || o.is_dbcs() || o.dbcs_space().is_some());
+    let any_usage = rules.surroundings == cobaltite_rules::Surroundings::MicroFocus && !is_wide(&a) && !is_wide(&b) && !a_dbcs.is() && !b_dbcs.is();
     let characters = |v: Value| match v {
         Value::Operand(o) => {
             let allowed = match &o {
                 Operand::Item(p) => match &*p.kind {
-                    Kind::Number(n) => n.scale <= 0 && matches!(n.repr, Repr::Zoned(_) | Repr::National(_)),
+                    Kind::Number(n) => {
+                        n.scale <= 0
+                            && match n.repr {
+                                Repr::Zoned(_) | Repr::National(_) => true,
+                                Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::Binary | Repr::WholeBinary | Repr::Wrapped { .. } => any_usage,
+                                // BINARY-LONG and the like, see below, and indexes and counters of the program's own.
+                                Repr::Native { .. } | Repr::Integer { .. } => false,
+                            }
+                    }
                     Kind::Floating(_) => false,
                     _ => true,
                 },
                 Operand::Number(n, _) => n.scale <= 0,
                 _ => true,
             };
-            if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
+            match allowed {
+                true => Ok(o),
+                // Compared as if moved, but "identifier-2 must be a numeric or numeric-edited item" for them (HRLHLHPDFA02).
+                false if any_usage && matches!(&o, Operand::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale <= 0)) => error(
+                    node,
+                    "an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE cannot be compared with characters, as it can \
+                     only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)",
+                ),
+                false if any_usage => error(node, "only an integer can be compared with characters (HRLHLHPDF60C)"),
+                false => error(node, "only an integer with USAGE DISPLAY can be compared with characters"),
+            }
         }
         Value::Address(_) => unreachable!("was looked at before"),
         // A numeric operand compared with characters "must be an integer data item or an integer literal": Micro Focus

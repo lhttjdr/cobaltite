@@ -19,3 +19,24 @@ debug = 1
 # The tests parse a lot: they take a third of the time with this.
 opt-level = 1
 debug = "line-tables-only"
+
+# The build step of cobaltite-grammars parses the grammar files with cobaltite-kg. A build step is
+# not optimized by default. With the level of the program for these, which are all that cobaltite-kg
+# needs, the build step is fast, and they are built once for it and for the program.
+[profile.dev.package]
+cobaltite-core = { opt-level = 1 }
+cobaltite-kg = { opt-level = 1 }
+encoding_rs = { opt-level = 1 }
+cfg-if = { opt-level = 1 }
+core_detect = { opt-level = 1 }
+scopeguard = { opt-level = 1 }
+simdutf8 = { opt-level = 1 }
+
+[profile.release.package]
+cobaltite-core = { opt-level = 3 }
+cobaltite-kg = { opt-level = 3 }
+encoding_rs = { opt-level = 3 }
+cfg-if = { opt-level = 3 }
+core_detect = { opt-level = 3 }
+scopeguard = { opt-level = 3 }
+simdutf8 = { opt-level = 3 }

@@ -10,9 +10,9 @@ use std::collections::BTreeMap;
 use toml_edit::{Document, Item, Value};
 
 use crate::directive_files::Directives;
-use crate::file::set;
+use crate::file::{set, Lines};
 use crate::releases::{self, table, text, Since, Vendor};
-use crate::{line_at, Evidence, Known, Problem, Rules};
+use crate::{Evidence, Known, Problem, Rules};
 
 /// A value in a file.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -25,15 +25,14 @@ pub(crate) struct Said {
 }
 
 impl Said {
-    /// `source` is the text of the file.
-    pub(crate) fn new(source: &str, value: &Value) -> Said {
+    /// `lines`: those of the text of the file.
+    pub(crate) fn new(lines: &Lines, value: &Value) -> Said {
         let span = value.span().unwrap_or_default();
-        let line = line_at(source, &span);
-        let lines: Vec<&str> = source.lines().collect();
-        let own = line as usize - 1;
-        let first = lines[..own].iter().rposition(|l| !l.trim_start().starts_with('#')).map_or(0, |at| at + 1);
-        let behind = source.get(span.end..).and_then(|rest| rest.lines().next()).and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment);
-        let comment: Vec<&str> = lines[first..own].iter().map(|l| l.trim_start().trim_start_matches('#').trim()).chain(behind.map(str::trim)).filter(|l| !l.is_empty()).collect();
+        let line = lines.at(&span);
+        let mut above: Vec<&str> = lines.above(line).map(str::trim_start).take_while(|l| l.starts_with('#')).map(|l| l.trim_start_matches('#').trim()).collect();
+        above.reverse();
+        let behind = lines.rest(span.end).and_then(|rest| rest.split_once('#')).map(|(_, comment)| comment.trim());
+        let comment: Vec<&str> = above.into_iter().chain(behind).filter(|l| !l.is_empty()).collect();
         Said { value: value.to_string().trim().to_string(), line, comment: comment.join(" ") }
     }
 }
@@ -243,13 +242,17 @@ impl Rules {
             Some(OfDirective { name: of, file: d.file().to_string(), line, page: d.page(&name), has, values })
         };
         let built_in = crate::directive_files::of(vendor.name);
-        let is_known = built_in.is_some_and(|d| d.written(&name).is_some());
-        let said = |missing: Option<Option<&'static str>>| match missing {
-            Some(why) => why.map_or(Has::Yes, Has::No),
-            None if is_known => Has::NotSaid,
-            None => Has::Yes,
-        };
-        let of_users = self.layers.directives().filter_map(|d| of(d, own, said(d.says_missing(&name, own)), is_known));
+        // Where a file under it, of a user or built in, has the directive too, a file which does not say whether the release has
+        // it leaves that to the one under it.
+        let of_users = self.layers.directives().enumerate().filter_map(|(at, d)| {
+            let is_under = self.layers.directives().skip(at + 1).chain(built_in).any(|d| d.written(&name).is_some());
+            let has = match d.says_missing(&name, own) {
+                Some(why) => why.map_or(Has::Yes, Has::No),
+                None if is_under => Has::NotSaid,
+                None => Has::Yes,
+            };
+            of(d, own, has, is_under)
+        });
         let release = vendor.built_in(own).map_or(own, |r| r.name);
         let has = |d: &Directives| if d.has(&name, release) == Some(false) { Has::No(d.missing(&name, release).unwrap_or_default()) } else { Has::Yes };
         let built_in = built_in.and_then(|d| of(d, release, has(d), false));

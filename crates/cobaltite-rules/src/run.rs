@@ -72,6 +72,17 @@ pub enum RestOfArea {
     Undefined,
 }
 
+/// How INTO of READ and RETURN moves the record of a file whose RECORD clause has VARYING.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum IntoWithVarying {
+    /// As from any other file.
+    Move,
+    /// As a group is moved.
+    Group,
+    /// The same, but for lines the RECORD clause does not count: by the rules of MOVE.
+    GroupExceptLines,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -295,6 +306,18 @@ pub enum Shown {
     /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
     /// separate, or COMP-X, are refused.
     MicroFocus,
+    /// The same, with the sign of the dialects of the IBM mainframe and DISPSIGN"COMPAT" (GUID-D16C5A95): in the last digit,
+    /// as with `AsStored`, or in the first with SIGN LEADING; one which is separate stays where it is.
+    MicroFocusCompat,
+    /// The same with DISPSIGN"SEP": a sign of its own in front.
+    MicroFocusSep,
+}
+
+impl Shown {
+    /// By the rules of Micro Focus, whatever is done with the sign.
+    pub fn follows_micro_focus(self) -> bool {
+        matches!(self, Shown::MicroFocus | Shown::MicroFocusCompat | Shown::MicroFocusSep)
+    }
 }
 
 /// Which classes, methods, INVOKE and object references a compiler has.
@@ -557,6 +580,7 @@ const SELDOM_NEEDED: Run = Run {
     rest_of_area: Some(RestOfArea::Undefined),
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
+    into_with_varying: Some(IntoWithVarying::Group),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -685,6 +709,12 @@ impl crate::Rules {
             other => other,
         };
         crate::unspecified::SCOPES.iter().copied().find(|s| *s == scope)
+    }
+
+    /// Whether the point `code` of the registry is one for these rules: whether its scope is theirs.
+    pub fn has_point(&self, code: &str) -> bool {
+        let point = crate::unspecified::registry().point(code).unwrap_or_else(|| panic!("no point {code}"));
+        self.scope() == Some(point.scope.as_str())
     }
 
     /// [`Run::for_programs`] with the scope of these rules and the policy they carry.
@@ -837,6 +867,8 @@ run_rules! {
             ("as-stored", Shown::AsStored),
             ("sign-in-front", Shown::SignInFront),
             ("micro-focus", Shown::MicroFocus),
+            ("micro-focus-compat", Shown::MicroFocusCompat),
+            ("micro-focus-sep", Shown::MicroFocusSep),
         ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the
@@ -888,6 +920,17 @@ run_rules! {
     /// The item which SEARCH has after VARYING gets what the index has, each
     /// time that this goes on. Otherwise it goes up by one as well.
     sets_varying_to_index: bool = "search-varying", |v| choice(v, &[("by-one", false), ("as-index", true)]);
+    /// NOT in a combined relation condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL`
+    /// and `=`. Before others, as `>=`, it is a logical operator: an abbreviation after it takes over the operator
+    /// without the NOT. Otherwise it is part of each operator.
+    negates_relations: bool = "abbreviated-not", |v| choice(v, &[("before-any-operator", false), ("before-simple-operators", true)]);
+    /// SET condition-name TO TRUE places the literal by the rules of the VALUE clause: JUSTIFIED does not count, and an
+    /// edited item takes a nonnumeric literal as it is written. Otherwise it is a MOVE.
+    sets_like_value: bool = "set-condition", |v| choice(v, &[("as-move", false), ("as-value", true)]);
+    /// A PERFORM is active until the end of its range is reached, also when a GO TO left it and it is executed again:
+    /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
+    /// executed again ends the one before and all since then.
+    performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);
@@ -1027,6 +1070,12 @@ run_rules! {
         ("by-records-or-range", RecordLengths::ByRecordsOrRange),
         ("fixed", RecordLengths::Fixed),
         ("variable", RecordLengths::Variable),
+    ]);
+    /// See [`IntoWithVarying`].
+    into_with_varying: IntoWithVarying = "files.into-with-varying", |v| choice(v, &[
+        ("move", IntoWithVarying::Move),
+        ("group", IntoWithVarying::Group),
+        ("group-except-lines", IntoWithVarying::GroupExceptLines),
     ]);
 
     /// See [`Reports`].

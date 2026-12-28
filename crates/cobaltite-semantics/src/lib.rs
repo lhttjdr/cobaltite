@@ -71,7 +71,7 @@ pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, share_storage, Access, Use};
+pub use uses::{correspond, first_there, share_storage, Access, Use};
 pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
@@ -188,12 +188,19 @@ pub struct Program {
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
     pub spaces_zero: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The statements and WHEN phrases compiled with OLDNEXTSENTENCE, by the address of their node: NEXT SENTENCE in
+    /// them does what CONTINUE does ("$SET: Any", HRCDRHCDIR4Q). The programs in it have the same set.
+    pub old_next_sentences: Rc<std::collections::HashSet<usize>>,
     /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
     /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
     /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to
     /// 2.3), up to one which sets it back: a later $SET counts for what is compiled after it (HHBUCHCOMP08 of Enterprise
     /// Developer 2.3). The programs in it have the same set.
     pub dbcs_space_turned: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The level 78 entries, nodes `constantEntry`, whose operators have the order of arithmetic expressions, by the address of
+    /// their node: those after LEVEL78-PREC, before the program or in it, up to NOLEVEL78-PREC ("$SET: Any", chq1747658133654 of Visual
+    /// COBOL 11.0). The programs in it have the same set.
+    pub normal_order: Rc<std::collections::HashSet<usize>>,
     /// [MF] The b"" literals, nodes `booleanLiteral`, which are booleans and not numbers, by the address of their node: BINLIT,
     /// which an item of PICTURE 1 sets as well (GUID-9B910ADC). The programs in it have the same set.
     pub boolean_literals: Rc<std::collections::HashSet<usize>>,
@@ -471,8 +478,11 @@ pub struct Constant {
     pub(crate) by_directive: bool,
     /// [MF] The point of the registry (docs/unspecified-behaviour.md) for which a constant expression of level 78 has
     /// no value: `UDT047` for `NEXT` and `START OF` which count from a place no page tells, `UDT048` for `LENGTH OF` an
-    /// item with `OCCURS` (see `constant_expressions::after_layout`).
+    /// item with `OCCURS`, `UDT059` for a logical operator beside another one with LEVEL78-PREC (see
+    /// `constant_expressions::after_layout`).
     pub unknown: Option<&'static str>,
+    /// [MF] Whether it is in [`Program::normal_order`].
+    pub(crate) in_normal_order: bool,
 }
 
 #[derive(Debug)]
@@ -487,6 +497,8 @@ pub struct File {
     pub global: bool,
     /// Its level 01 items, which share their storage.
     pub records: Vec<ItemId>,
+    /// The first record in that storage: its own, or that of an earlier file with SAME RECORD AREA.
+    pub first_record: Option<ItemId>,
 }
 
 /// A section or a paragraph.

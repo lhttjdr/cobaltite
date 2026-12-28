@@ -126,7 +126,8 @@ impl Lines {
     }
 }
 
-fn mark(place: Option<u32>) -> String {
+/// The line which tells that those after it are for the statement `place`.
+pub(crate) fn mark(place: Option<u32>) -> String {
     match place {
         Some(p) => format!("{MARK}{p}"),
         None => format!("{MARK}-"),

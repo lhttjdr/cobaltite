@@ -79,11 +79,23 @@ fn resolved(path: &Path) -> Result<PathBuf, String> {
     Ok(at)
 }
 
-fn locked(file: &File) -> Result<(), String> {
-    file.try_lock().map_err(|e| match e {
-        TryLockError::WouldBlock => "another analyze is writing into this folder. Nothing was removed; wait for it, or give -o another folder".into(),
-        TryLockError::Error(e) => format!("{JOURNAL} cannot be locked: {e}"),
-    })
+/// A file with its lock, which is given back when this is dropped, not only by closing the file: the lock belongs to the
+/// open file, and a process which another thread starts has that one too until its program is there. The next look at
+/// the lock would take it for that of another run.
+struct Locked(File);
+
+impl Drop for Locked {
+    fn drop(&mut self) {
+        let _ = self.0.unlock();
+    }
+}
+
+fn locked(file: File) -> Result<Locked, String> {
+    match file.try_lock() {
+        Ok(()) => Ok(Locked(file)),
+        Err(TryLockError::WouldBlock) => Err("another analyze is writing into this folder. Nothing was removed; wait for it, or give -o another folder".into()),
+        Err(TryLockError::Error(e)) => Err(format!("{JOURNAL} cannot be locked: {e}")),
+    }
 }
 
 /// The journal of a run which did not come to its end, `None` without one. An error while its run goes on.
@@ -93,14 +105,14 @@ fn left_by_a_run(folder: &Path) -> Result<Option<String>, String> {
         return Ok(None);
     }
     let told = |e: std::io::Error| format!("{JOURNAL}: {e}");
-    let mut file = match File::open(&path) {
+    let file = match File::open(&path) {
         // Its run ended meanwhile.
         Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
         opened => opened.map_err(told)?,
     };
-    locked(&file)?;
+    let mut file = locked(file)?;
     let mut text = Vec::new();
-    file.read_to_end(&mut text).map_err(told)?;
+    file.0.read_to_end(&mut text).map_err(told)?;
     Ok(Some(String::from_utf8_lossy(&text).into_owned()))
 }
 
@@ -238,24 +250,24 @@ fn some_of(mut names: Vec<String>) -> String {
 /// An output folder while a run writes into it.
 pub struct Output {
     journal: PathBuf,
-    /// Holds the lock.
-    file: File,
+    file: Locked,
 }
 
 impl Output {
     /// Takes the folder, as [`checked`] gave it, for a run which writes `units`, and removes what an earlier output has
     /// there. The files beside them are told by [`Output::writes`].
     pub fn begin(folder: &Path, units: &[String]) -> Result<Output, String> {
-        // `units//a/b` is the file of a source outside the project; `..` would lead out of the folder.
-        let units = units.iter().map(|u| name_of(u).ok_or_else(|| format!("{u} is no name for a file of the output"))).collect::<Result<Vec<_>, _>>()?;
+        // `units//a/b` is the file of a source outside the project; `..` would lead out of the folder, but the paths of
+        // the project have none, so no program comes here with one.
+        let units = units.iter().map(|u| name_of(u).ok_or_else(|| format!("internal error: {u} is no name for a file of the output"))).collect::<Result<Vec<_>, _>>()?;
         let told = |e: std::io::Error| format!("{JOURNAL}: {e}. Nothing was removed");
         fs::create_dir_all(folder).map_err(|e| e.to_string())?;
         let journal = folder.join(JOURNAL);
         let mut file = loop {
             let file = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&journal).map_err(told)?;
-            locked(&file)?;
+            let file = locked(file)?;
             // The run before can have removed it since it was opened: then another run would lock another file.
-            let mine = same_file::Handle::from_file(file.try_clone().map_err(told)?).map_err(told)?;
+            let mine = same_file::Handle::from_file(file.0.try_clone().map_err(told)?).map_err(told)?;
             match same_file::Handle::from_path(&journal) {
                 Ok(there) if there == mine => break file,
                 Ok(_) => {}
@@ -264,7 +276,7 @@ impl Output {
             }
         };
         let mut text = Vec::new();
-        file.read_to_end(&mut text).map_err(told)?;
+        file.0.read_to_end(&mut text).map_err(told)?;
         let text = String::from_utf8_lossy(&text).into_owned();
         // Again, as another run can have written there since the first look.
         let old = match looked_through(folder, Some(&text)) {
@@ -284,12 +296,12 @@ impl Output {
                 lines.push('\n');
             }
         } else {
-            file.set_len(0).map_err(told)?;
+            file.0.set_len(0).map_err(told)?;
             lines.push_str(HEADER);
         }
         let line = |name: &String| format!("{}\n", Value::from(name.as_str()));
         lines.extend(old.iter().map(line));
-        file.seek(SeekFrom::End(0)).and_then(|_| file.write_all(lines.as_bytes())).and_then(|()| file.sync_data()).map_err(told)?;
+        file.0.seek(SeekFrom::End(0)).and_then(|_| file.0.write_all(lines.as_bytes())).and_then(|()| file.0.sync_data()).map_err(told)?;
 
         // The manifest first: a folder without one is no layer.
         let first = old.get(MANIFEST).into_iter();
@@ -304,19 +316,41 @@ impl Output {
             }
         }
         let lines = format!("\n{REMOVED}{}", units.iter().map(line).collect::<String>());
-        file.write_all(lines.as_bytes()).and_then(|()| file.sync_data()).map_err(|e| format!("{JOURNAL}: {e}"))?;
+        file.0.write_all(lines.as_bytes()).and_then(|()| file.0.sync_data()).map_err(|e| format!("{JOURNAL}: {e}"))?;
         fs::create_dir_all(folder.join("units")).map_err(|e| e.to_string())?;
         Ok(Output { journal, file })
     }
 
     /// Before the file `name`, one beside `units`, is written: from now on it is from analyze.
     pub fn writes(&self, name: &str) -> Result<(), String> {
-        let mut file = &self.file;
+        let mut file = &self.file.0;
         file.write_all(format!("{}\n", Value::from(name)).as_bytes()).and_then(|()| file.sync_data()).map_err(|e| format!("{JOURNAL}: {e}"))
     }
 
     /// The output is whole: its manifest names its files from now on.
     pub fn finish(self) -> Result<(), String> {
         fs::remove_file(&self.journal).map_err(|e| format!("{}: {e}", self.journal.display()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A process which another thread starts has the open file of the journal until its program is there. The folder can
+    /// be looked at again and taken at once all the same.
+    #[test]
+    fn free_while_a_process_which_starts_has_the_journal() {
+        let path = std::env::temp_dir().join(format!("cobaltite-analyze-started-{}", std::process::id()));
+        fs::write(&path, "").unwrap();
+        let open = || locked(File::open(&path).unwrap());
+        let ours = open().unwrap();
+        assert!(open().err().unwrap().contains("another analyze is writing into this folder"));
+        // The same open file, as such a process has it.
+        let theirs = ours.0.try_clone().unwrap();
+        drop(ours);
+        drop(open().unwrap());
+        drop(theirs);
+        fs::remove_file(&path).unwrap();
     }
 }
