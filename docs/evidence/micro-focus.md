@@ -1787,3 +1787,80 @@ These places were searched for the six sections above.
 - **Mirrors:** the pages of Visual COBOL 12.0 (docs.rocketsoftware.com); the books of HP MPE/iX 5.0 (3kranger.com).
 - **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
+
+<a id="mf-case-default"></a>
+
+## Micro Focus: CASE as the default on UNIX
+
+`CASE` is the default on UNIX from Enterprise Developer 2.1 and Visual COBOL 2.3 Update 2 on. In the Object COBOL and Server Express books read, up to Server Express 5.1, the default is `NOCASE` on UNIX too.
+
+| Books | Default |
+| --- | --- |
+| COBOL for UNIX on HP MPE/iX 5.0 (`system-reference-2-33`), Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2, Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and 4.0 SP2, 5.0 and 5.1 in Japanese (cyadir), Reuze Developer 6.0d (`rhcdir1r`) | `NOCASE` |
+| Enterprise Developer 2.1 to 2.2 Update 1, Japanese (HRCDRHCDIR1R) | `CASE`, no platform named |
+| Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
+| The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
+
+- **What it does:** "CASE leaves the case of external symbols as is"; "NOCASE folds external symbols to upper case". The symbols are "such as Program-ID and names of called programs".
+- **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
+- **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
+- **`FOLD-CALL-NAME`** (HRCDRHCDIR3F, `9bBePaMK7CgXlJGZGnb6jw`) puts the names of `CALL`, `CANCEL`, `ENTRY`, `CHAIN` and `PROGRAM-ID` in upper or lower case. With it "the case of a program-name in a CALL statement does not matter". It works in the phase syntax check and `CASE` in the phase generate; that names folded so stay as they are with `CASE` is our reading. Its default is `NOFOLD-CALL-NAME` in every version. It does not change `SET ... TO ENTRY`.
+- **Not settled:** an unquoted `PROGRAM-ID. s.` with `CASE`. The page of `CASE` keeps it as `s`. The page of `FOLD-CALL-NAME` and HRLHLHCLANU005 fold an unquoted name to upper case, without naming `CASE`. An unquoted name in capital letters is the same in both readings.
+- **Files:** a program which is not loaded yet is found by the name of its file (`nZ7hlJJ0N2REdHa4r4xLeA`), whose letters count on UNIX. A post on the Rocket community forum (`upper-and-lower-cases-10994`) names `FOLD-CALL-NAME` for this.
+- **Not found:** an example with a result; a note of the change of the default.
+
+<a id="mf-hash-in-names"></a>
+
+## Micro Focus: # in data names
+
+A data name can begin with one `#`. It cannot have `#` inside: `#item` is a name, `a#c` is not.
+
+- **At the start:** "You can use the "#" character at the start of a COBOL data name in order to give an item a name that might otherwise be a reserved word (for example #Move)" (Avoiding data name conflicts, `MAiFIN4xY6iPJGWv~M5oZA` of Visual COBOL 12.0). It is under Mixed Language Programming, and its example is an enum. The `#` is taken off "when the name is externalised".
+- **In native COBOL too:** `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take the `#` off a data name "prefixed with a # character" (`bo4qNheOXKz7ZQdSPlaI1g`, `0XzbXWBW9bhXp3~yn9vloQ`, `LrNmIPuroB1cJ7hTMHqSIg` of 12.0; the same in 11.0).
+- **Inside:** a COBOL word is made of letters, digits, the hyphen and the underscore (HRLHLHCLANU005 and `E~D65Ehw8WpU05otl_OlEg`), and `#` is not in the character set, to which "this COBOL implementation is restricted" (HRLHLHCLANU002).
+- **`#1st`:** no page has a digit after the `#`. It follows from two rules: `1st` is a valid name, as a name needs only one letter anywhere, and a `#` can stand before a data name.
+- **Since when:** the page is GUID-FA7E8BDD of Visual COBOL 3.0 and 5.0 in the results of the search engine; the pages answered 403. No book before Visual COBOL has the rule.
+- **`@`, `#` and `$` elsewhere:** only in literals, the literal of `PROGRAM-ID` (HRLHLHPDFX02) and the quoted names of `COPY` (HRLHLHCOMP02).
+- **The directive `NATIONAL`** (GUID-485FD903) selects for which items `USAGE NATIONAL` is supported. It does not change names; nor does `NSYMBOL` (HRCDRHCDIR8A).
+- **DBCS:** names can have DBCS characters (HRLHLHDBCS01S007), so a full-width `＃` is another matter than `#`.
+- **IBM:** a COBOL word has letters, digits, the hyphen and the underscore (Enterprise COBOL 6.2 Language Reference), so IBM's `@`, `#` and `$` are not allowed in data names either.
+
+<a id="mf-record-delimiter"></a>
+
+## Micro Focus: RECORD DELIMITER IS LINE-SEQUENTIAL
+
+It is settled up to 3.0, and with `DIALECT"RM"` from 2.3 on. Without `DIALECT"RM"` the pages from 4.0 on contradict each other where `ORGANIZATION` does not say `LINE SEQUENTIAL`.
+
+| Release | Without `DIALECT"RM"` | With `DIALECT"RM"` |
+| --- | --- | --- |
+| up to 2.2 | no effect | no page |
+| 2.3 to 3.0 | no effect | sets the file |
+| 4.0 to 13.0 | contradictory | sets the file (pages up to 12.0) |
+
+- **No effect:** "The RECORD DELIMITER clause is documentary only": COBOL for UNIX on HP MPE/iX 5.0, Object COBOL 4.1, Net Express 3.0 to 5.1, Mainframe Express 2.5 and 3.0, Server Express 1.0 to 5.1 (lrpdf2, lhpdf209), Enterprise Developer 2.1 to 3.0 and Visual COBOL 2.3 Update 2 and 3.0 (HRLHLHPDF209).
+- **Sets the file:** HRLHLHPDF209 of 4.0 to 11.0 (Japanese), `Stkt0DK2CsC~7AN6W2Tc3Q` of 11.0, `chu~8xUivOLFsJtvUbJ~Rg` of 12.0 and `rdi1742952335634` of 13.0: "documentary only unless character-string is LINE-SEQUENTIAL, which is an alternative way of specifying the file is line sequential organization". The same is said of `BINARY-SEQUENTIAL` and record sequential. No dialect is named.
+- **Only with `DIALECT"RM"`:** GUID-C343BC7C of 2.3 to 11.0 and `agfckDdEp1z_PLXmD4oL6Q` of 12.0: the technique "is applied to the file when running under DIALECT"RM"", and only when it does not conflict with `ORGANIZATION`.
+- **Against the effect without it:** GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 (Japanese) and `sjz1742952238557` of Enterprise Developer 12.0, on RM/COBOL programs without `DIALECT"RM"`: "RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL does not set the record delimiting technique for the file. Specify the record delimiting technique in the ORGANIZATION clause or with the SEQUENTIAL directive."
+- **With `DIALECT"RM"`:** `LINE-SEQUENTIAL` goes with `ORGANIZATION SEQUENTIAL`, `LINE SEQUENTIAL` or none; `BINARY-SEQUENTIAL` with `SEQUENTIAL`, `BINARY SEQUENTIAL`, `RECORD SEQUENTIAL` or none. Otherwise the clause is ignored with the message COBCH1773 (GUID-6B4CFA02). Any other name is ignored, a misspelt one too.
+- **The same in both readings:** `LINE-SEQUENTIAL` with `ORGANIZATION LINE SEQUENTIAL`; `BINARY-SEQUENTIAL` where the file is record sequential anyway.
+- **Not found:** an example with a result; a note on the change in 4.0.
+
+<a id="mf-octal-literals"></a>
+
+## Micro Focus: octal literals in native COBOL
+
+No page of native COBOL has `o"52"`. The octal literal of native COBOL is `O#52`, of the ACUCOBOL-GT syntax.
+
+- **Numeric literals** (HRLHLHCLANU014F002 of Enterprise Developer 2.1, `yiDxYltJwJ5ou2ffMmldVw` of Visual COBOL 12.0): digits, sign and decimal point, "In addition" the form `H"nn"`, and floating-point literals. There is no octal form, and no sentence which forbids one.
+- **ACUCOBOL-GT syntax** (GUID-0AA94089 of 2.2 Update 2 to 11.0, `e0c3HnbgRDyrL5O~Gy49ew` of 12.0): the prefixes `B#`, `O#`, and `X#` or `H#`; `O#377` is 255.
+- **`o"52"`** is only in examples of managed COBOL: GUID-B2EFD991 (Enterprise Developer 2.1, Visual COBOL 8.0), GUID-284420F8 (8.0 and 11.0), `Nskd_n6eAYpo1iRdMHiGag` (12.0, JVM COBOL Reference). They compare types with C#, Java and VB.NET.
+
+<a id="mf-case-hash-octal-searched"></a>
+
+## Micro Focus: searches for CASE, #, RECORD DELIMITER and octal literals
+
+These places were searched for the four sections above.
+
+- **Local:** every HTML page of `reference/micro-focus/` for `NOCASE`, `FOLD-CALL-NAME`, case-sensitive, `RECORD DELIMITER`, octal and 8 進, and for examples with `#` in a data name; the Enterprise COBOL 6.2 Language Reference.
+- **Mirrors:** the table of contents and 14 pages of Visual COBOL 12.0 (docs.rocketsoftware.com). amc.rocketsoftware.co.jp gave no answer. microfocus.com answered 403.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. For the name of a program the forum post above; for `#`, `RECORD DELIMITER` and `o"52"` only the pages above.
