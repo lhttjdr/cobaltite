@@ -203,6 +203,21 @@ fn messages_of_unknown_parameters_show_japanese_data_names() {
         // of the parameters as Java strings, not the bytes of their UTF-8 (T0317): the whole message is the same.
         assert!(shown.starts_with("BEFORE\nFAILED") && shown.contains(expected) && !shown.contains("AFTER"), "{what}: Java shows {shown}");
     }
+    // EXIT PROGRAM in the program which runs first reads nothing of its GIVING (HRLHLHPDF907), whether the parameter is not known or missing.
+    let source = program("    EXIT PROGRAM GIVING 入力(1:4)");
+    for recorded in [true, false] {
+        let ran = if recorded { interpreted_with_description(&source, toml) } else { interpreted_described(&source, toml, false) };
+        assert_eq!(ran, ("BEFORE\nAFTER\n".to_string(), None), "the interpreter");
+        let shows = || with_rules(on_unix(), || with_encoding(ENCODING, || java_shown("messages-goes-on", &[vec![source.clone()]], Dialect::MicroFocus))).remove(0);
+        let shown = with_env("COBALTITE_INPUT", path.clone().into_os_string(), || {
+            if !recorded {
+                return shows();
+            }
+            let record = format!("-Dcobaltite.sql.record={}", folder.join("statements.txt").display());
+            with_env("JAVA_TOOL_OPTIONS", record.into(), shows)
+        });
+        assert!(shown.starts_with("BEFORE\nAFTER") && !shown.contains("FAILED"), "Java shows {shown}");
+    }
     // Without recording the statements of SQL the program is called without the parameter, and using it ends the run
     // with `missing_parameter` (described.rs of the interpreter; `Cobol.reach` in Java, T0317).
     let source = program("    DISPLAY 入力");

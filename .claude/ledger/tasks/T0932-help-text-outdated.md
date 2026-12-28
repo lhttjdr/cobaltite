@@ -2,13 +2,17 @@
 id: T0932
 title: The help of the command says what runs now
 short: 命令帮助过时
-state: planned
+state: running
+started: 2026-12-29 03:14
+worktree: /home/demo/Workspaces/koopa-rs-t0938-windows
+branch: t0938-windows
+updated: 2026-12-29 03:24
 priority: medium
 size: S
 estimate_h: 0.4
 owner: runtime-engineer
 depends: []
-progress: 0
+progress: 70
 ---
 
 ## Brief
@@ -17,7 +21,11 @@ progress: 0
 
 ## Time
 
+- 2026-12-29 03:14 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 03:24 runtime-engineer: help corrected, tests/help.rs written (dialects, versions, options, pages), tests running (progress by steps of the brief)
 
 ## Result
 

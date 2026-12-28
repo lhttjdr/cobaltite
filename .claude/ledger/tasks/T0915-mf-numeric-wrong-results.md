@@ -30,6 +30,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 
 ## Time
 - 2026-12-29 02:21 → 02:47 runtime-engineer
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
@@ -39,6 +40,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 - Point 6: a case cannot hold a message where the program goes on; the test of T0916 has to check it.
 
 ## Result
+For the reviewer: is the forum thread enough for point 1 of the review of T0891? The digits beyond those of the type are lost without a word, and no point is registered. The thread (docs/evidence/micro-focus.md#mf-binary-beyond-picture, the page in reference/micro-focus/community/comp-x-behavior-20793.html) shows it for X(n) COMP-X moved to PIC X only, and names no version and no author but "Rocketeer". Concluded from it: 9(n) COMP-5 and COMP-X, NOTRUNC COMP, and comparisons (num-266 to 271).
 Tested on i-062e733718aeab4a7 (all rows changed or added, in run, compiled and Java, over three runs, between which only Java P items, a unit test and rows changed; runtime, ir; interp: micro_focus, programs, gnucobol; java: micro_focus): all pass in the last run of each.
 Not run yet: the unit tests of interp, all 291 rows in one run with the final code, the other test files of interp and java, IBM and GC rows of compiled programs, manual_pages, unspecified, cargo check of the workspace for warnings, precheck (its text part finds nothing), release build.
 Defect 8 in a release build, by reading, not run: silently wrong before. Without overflow checks 39 nines in COMP-3 of 38 digits wrap to -20847100762815390390123822295304634369, also for an item without a sign. Corrected with checked arithmetic, which no build profile changes.

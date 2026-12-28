@@ -10,7 +10,8 @@ use std::sync::LazyLock;
 
 use toml_edit::{Document, Item, TableLike, Value};
 
-use crate::releases::{self, Vendor};
+use crate::layers::Has;
+use crate::releases::{self, kept, later, table, Since, Vendor};
 use crate::{check_format, line_at, Problem, RuleError};
 
 // `FILES`: those of `directives`, by the names of the vendors, as build.rs lists them.
@@ -51,32 +52,6 @@ impl InSource {
             InSource::Never(why) => Some(why),
             _ => None,
         }
-    }
-}
-
-/// From where on something holds.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Start {
-    /// This release, and all which come from it.
-    Release(&'static str),
-    /// Every release of this level or above, on all lines of products.
-    Level(u32),
-}
-
-/// What holds from the first release on, and what from later ones on, in the order of the releases.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Since<T> {
-    first: T,
-    later: Vec<(Start, T)>,
-}
-
-impl<T> Since<T> {
-    fn at(&self, vendor: &Vendor, release: &str) -> &T {
-        let holds = |start: &Start| match start {
-            Start::Release(from) => vendor.descends(release, from),
-            Start::Level(from) => vendor.meant(release).and_then(|r| r.level).is_some_and(|level| level >= *from),
-        };
-        self.later.iter().rev().find(|(start, _)| holds(start)).map_or(&self.first, |(_, what)| what)
     }
 }
 
@@ -154,6 +129,7 @@ impl Which {
 struct Form {
     which: Which,
     state: Since<State>,
+    says_state: bool,
     /// What the form does, where the file says it; by release where that differs. `None`: the file does not say (the form
     /// is there only to tell its presence).
     outcome: Since<Option<Outcome>>,
@@ -163,14 +139,27 @@ struct Form {
 struct Directive {
     /// As its page writes it.
     name: &'static str,
+    /// Where it is in the file.
+    line: u32,
     /// Without hyphens, as it is found.
     bare: String,
     page: Option<&'static str>,
     state: Since<State>,
     in_source: Since<InSource>,
+    /// Whether the file says `has` and `set` for the first release, not only for later ones.
+    says_state: bool,
+    says_place: bool,
     /// The form which holds if none is given; `None` where the file does not say it.
     default: Since<Option<&'static str>>,
     forms: Vec<Form>,
+}
+
+impl Directive {
+    /// The rules which its forms set.
+    fn rules(&self) -> impl Iterator<Item = (&'static str, &'static str)> + '_ {
+        let outcomes = self.forms.iter().flat_map(|f| std::iter::once(&f.outcome.first).chain(f.outcome.later.iter().map(|(_, o)| o)));
+        outcomes.flatten().filter_map(|o| if let Outcome::Rules(rules, _) = o { Some(rules.iter().copied()) } else { None }).flatten()
+    }
 }
 
 /// The directives of a vendor of which something has to be said: not all of its releases have them, or not in all forms, or
@@ -178,6 +167,8 @@ struct Directive {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Directives {
     vendor: &'static Vendor,
+    /// Its path, as errors tell it.
+    file: String,
     /// Why a directive which a release does not have is refused, where it has no reason of its own; `None`: not for this.
     missing: Since<Option<&'static str>>,
     /// The other reasons, by their keys.
@@ -190,6 +181,11 @@ static ALL: LazyLock<Vec<Directives>> = LazyLock::new(|| {
     FILES.iter().map(|(name, text)| Directives::parse(&format!("directives/{name}.toml"), text).unwrap_or_else(|e| panic!("{e}"))).collect()
 });
 
+/// Those of a vendor, by its name; `None` if there is no file of them.
+pub fn of(vendor: &str) -> Option<&'static Directives> {
+    ALL.iter().find(|d| d.vendor.name == vendor)
+}
+
 /// Those of Micro Focus.
 pub fn micro_focus() -> &'static Directives {
     ALL.iter().find(|d| d.vendor.name == "MF").expect("directives/MF.toml is built in")
@@ -199,9 +195,101 @@ impl Directives {
     /// Reads a file of directives; `file` is its path, which has the name of the vendor and which errors tell.
     pub fn parse(file: &str, text: &str) -> Result<Directives, RuleError> {
         let vendor = Path::new(file).file_stem().and_then(|s| s.to_str()).unwrap_or_default();
-        read(vendor, text).map_err(|(message, span): Problem| {
+        read(file, vendor, text).map_err(|(message, span): Problem| {
             RuleError { file: file.to_string(), line: span.map(|s| line_at(text, &s)), message }
         })
+    }
+
+    /// `[directive]` and `[why]` of a rule file of a user. Of a directive which Cobaltite knows it can only say which releases
+    /// have it: the grammars read directives too, and would not follow it.
+    pub(crate) fn of_user(file: &str, vendor: &'static Vendor, source: &str, document: &Document<&str>) -> Result<Directives, Problem> {
+        let mut all = Directives { vendor, file: file.to_string(), missing: Since { first: None, later: Vec::new() }, why: texts(document)?, directives: Vec::new() };
+        let mut used = Vec::new();
+        if let Some(item) = document.get("directive") {
+            let built_in = of(vendor.name).ok_or_else(|| (format!("the directives of {} are no data yet, so a rule file cannot add any", vendor.name), item.span()))?;
+            for (name, item) in table(item, "directive")?.iter() {
+                if name.is_empty() || !name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-') {
+                    return Err((format!("the name of a directive is in capitals: {name}"), item.span()));
+                }
+                let bare = name.replace('-', "");
+                if ELSEWHERE.iter().any(|e| bare == *e || bare.strip_prefix("NO") == Some(e)) {
+                    return Err((format!("{name} counts when the source is read, so a rule file cannot say anything of it"), item.span()));
+                }
+                // One which begins with NO is the form of another, by whose name the file has to say it.
+                if let Some((other, true)) = built_in.find(name) {
+                    return Err((format!("{name} is the form with NO of {}: use that name, and no = true for this form", other.name), item.span()));
+                }
+                of_user_only(table(item, name)?, name, built_in.find(name).is_none())?;
+                let mut directive = directive(&all, &mut used, name, item).map_err(|(message, span)| (message, span.or(item.span())))?;
+                directive.line = item.span().map_or(0, |span| line_at(source, &span));
+                let states = || std::iter::once(&directive.state.first).chain(directive.state.later.iter().map(|(_, s)| s));
+                if states().any(|s| *s == State::Missing(None)) {
+                    return Err((format!("{name} must say why where it is missing"), item.span()));
+                }
+                for (key, value) in directive.rules() {
+                    let value: Value = value.parse().expect("it is written so");
+                    crate::file::set(&mut crate::Rules::default(), key, &value).map_err(|message| (format!("{name}: {key} {message}"), item.span()))?;
+                }
+                all.directives.push(directive);
+            }
+        }
+        all_used(&all, &used, document)?;
+        Ok(all)
+    }
+
+    /// Another file adds releases.
+    pub(crate) fn set_vendor(&mut self, vendor: &'static Vendor) {
+        self.vendor = vendor;
+    }
+
+    /// Whether this file, of a user, says that a release has a directive or its form with NO, or why it has not; `None` if it
+    /// says nothing of it.
+    pub(crate) fn says_missing(&self, name: &str, release: &str) -> Option<Option<&'static str>> {
+        let (d, _) = self.find(name)?;
+        let state = d.state.later_at(self.vendor, release).or(d.says_state.then_some(&d.state.first))?;
+        Some(if let State::Missing(why) = state { *why } else { None })
+    }
+
+    /// The same of a value of a directive.
+    pub(crate) fn says_missing_form(&self, name: &str, value: Option<&str>, release: &str) -> Option<Option<&'static str>> {
+        let form = self.named_form(name, value)?;
+        let state = form.state.later_at(self.vendor, release).or(form.says_state.then_some(&form.state.first))?;
+        Some(if let State::Missing(why) = state { *why } else { None })
+    }
+
+    /// Where this file, of a user, says that a directive can be in a source.
+    pub(crate) fn says_place(&self, name: &str, release: &str) -> Option<InSource> {
+        let (d, _) = self.find(name)?;
+        d.in_source.later_at(self.vendor, release).or(d.says_place.then_some(&d.in_source.first)).copied()
+    }
+
+    /// The name of a directive as its page writes it, and the line where the file has it.
+    pub fn written(&self, name: &str) -> Option<(&'static str, u32)> {
+        self.find(name).map(|(d, _)| (d.name, d.line))
+    }
+
+    /// The path of the file, as `directives/MF.toml`.
+    pub fn file(&self) -> &str {
+        &self.file
+    }
+
+    /// The values which the file names of a directive, and whether this release has them. `is_under`: another file under this
+    /// one has the directive too, so that a value of which this one only says what it does is not said to be there.
+    pub(crate) fn values(&self, name: &str, release: &str, is_under: bool) -> Vec<(String, Has)> {
+        let Some((d, _)) = self.find(name) else { return Vec::new() };
+        let mut all = Vec::new();
+        for form in &d.forms {
+            let Kind::Values(values) = &form.which.kind else { continue };
+            let is_said = !is_under || form.says_state || form.state.later_at(self.vendor, release).is_some();
+            let has = match form.state.at(self.vendor, release) {
+                _ if !is_said => Has::NotSaid,
+                State::There => Has::Yes,
+                State::Missing(why) => Has::No(why.unwrap_or_default()),
+                State::Untold(code, why) => Has::Untold(code, why),
+            };
+            all.extend(values.iter().map(|v| (v.to_string(), has)));
+        }
+        all
     }
 
     /// The names of those which the file has, as their pages write them.
@@ -336,40 +424,34 @@ impl Directives {
 
     /// What the file says of this form at this release, if it names it.
     fn form(&self, name: &str, value: Option<&str>, release: &str) -> Option<State> {
+        self.named_form(name, value).map(|f| *f.state.at(self.vendor, release))
+    }
+
+    fn named_form(&self, name: &str, value: Option<&str>) -> Option<&Form> {
         let (directive, is_no) = self.find(name)?;
         let find = |is: &dyn Fn(&Which) -> bool| directive.forms.iter().find(|f| is(&f.which));
-        let form = match value {
+        match value {
             None if is_no => find(&|w| w.no && matches!(&w.kind, Kind::NoValue | Kind::Plain)),
             Some(value) if !is_no => find(&|w| !w.no && matches!(&w.kind, Kind::Values(all) if all.contains(&value)))
                 .or_else(|| find(&|w| !w.no && matches!(&w.kind, Kind::OtherThan(all) if !all.contains(&value)))),
             _ => None,
-        };
-        form.map(|f| *f.state.at(self.vendor, release))
+        }
     }
 }
 
-/// The texts of a file are kept for the whole run, as the refusals of the options are.
-fn kept(text: &str) -> &'static str {
-    Box::leak(text.to_string().into_boxed_str())
-}
-
-fn read(file: &str, source: &str) -> Result<Directives, Problem> {
+/// `file` is the path, and `stem` its name without the ending.
+fn read(file: &str, stem: &str, source: &str) -> Result<Directives, Problem> {
     let document = Document::parse(source).map_err(|e| (e.message().trim().to_string(), e.span()))?;
     check_format(document.get("format"), "a file of directives", FORMAT)?;
     let vendor_item = document.get("vendor");
     let name = vendor_item.and_then(Item::as_str).ok_or_else(|| ("a file of directives must have vendor, a text".to_string(), vendor_item.and_then(Item::span)))?;
-    if name != file {
-        return Err((format!("this file is {file}.toml, but its vendor is {name}"), vendor_item.and_then(Item::span)));
+    if name != stem {
+        return Err((format!("this file is {stem}.toml, but its vendor is {name}"), vendor_item.and_then(Item::span)));
     }
     let vendor = releases::vendor(name).filter(|v| v.name == name).ok_or_else(|| (format!("{name} has no file of releases"), vendor_item.and_then(Item::span)))?;
 
-    let mut all = Directives { vendor, missing: Since { first: None, later: Vec::new() }, why: Vec::new(), directives: Vec::new() };
-    if let Some(item) = document.get("why") {
-        for (key, text) in table(item, "why")?.iter() {
-            let text = text.as_str().filter(|t| !t.is_empty()).ok_or_else(|| (format!("{key} of why must be a text"), text.span()))?;
-            all.why.push((kept(key), kept(text)));
-        }
-    }
+    let mut all = Directives { vendor, file: file.to_string(), missing: Since { first: None, later: Vec::new() }, why: Vec::new(), directives: Vec::new() };
+    all.why = texts(&document)?;
     if let Some(item) = document.get("missing") {
         let missing = table(item, "missing")?;
         known(missing, "missing", &["since"])?;
@@ -385,18 +467,63 @@ fn read(file: &str, source: &str) -> Result<Directives, Problem> {
         if !name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-') {
             return Err((format!("a file of directives has no {name}"), item.span()));
         }
-        let directive = directive(&all, &mut used, name, item).map_err(|(message, span)| (message, span.or(item.span())))?;
+        let mut directive = directive(&all, &mut used, name, item).map_err(|(message, span)| (message, span.or(item.span())))?;
+        directive.line = item.span().map_or(0, |span| line_at(source, &span));
         all.directives.push(directive);
     }
-    if let Some((key, _)) = all.why.iter().find(|(key, _)| !used.contains(key)) {
-        let span = document.get("why").and_then(|w| w.get(key)).and_then(Item::span);
-        return Err((format!("no directive uses the text {key} of why"), span));
+    all_used(&all, &used, &document)?;
+    Ok(all)
+}
+
+/// The texts of `[why]`.
+fn texts(document: &Document<&str>) -> Result<Vec<(&'static str, &'static str)>, Problem> {
+    let mut all = Vec::new();
+    if let Some(item) = document.get("why") {
+        for (key, text) in table(item, "why")?.iter() {
+            let text = text.as_str().filter(|t| !t.is_empty()).ok_or_else(|| (format!("{key} of why must be a text"), text.span()))?;
+            all.push((kept(key), kept(text)));
+        }
     }
     Ok(all)
 }
 
-fn table<'a>(item: &'a Item, of: &str) -> Result<&'a dyn TableLike, Problem> {
-    item.as_table_like().ok_or_else(|| (format!("{of} must be a table"), item.span()))
+/// That a directive uses each of them.
+fn all_used(all: &Directives, used: &[&'static str], document: &Document<&str>) -> Result<(), Problem> {
+    match all.why.iter().find(|(key, _)| !used.contains(key)) {
+        Some((key, _)) => Err((format!("no directive uses the text {key} of why"), document.get("why").and_then(|w| w.get(key)).and_then(Item::span))),
+        None => Ok(()),
+    }
+}
+
+/// Those which count when the source is read or for other directives, so that no file has them.
+const ELSEWHERE: &[&str] = &["SOURCEFORMAT", "BS2000OFFLOAD", "CONSTANT", "DEFINE", "PREPROCESS", "P", "ENDP"];
+
+/// That a directive of a rule file of a user says only what such a file can. `outcomes`: whether it can say what a form does.
+fn of_user_only(own: &dyn TableLike, of: &str, outcomes: bool) -> Result<(), Problem> {
+    for (key, item) in own.iter() {
+        match key {
+            "default" | "point" | "unsettled" | "unsettled-why" | "setting" | "code" => {
+                return Err((format!("{of} cannot have {key} in a rule file: only the built-in files name what is in the code"), item.span()));
+            }
+            _ if !outcomes && (OUTCOME_KEYS.contains(&key) || key == "open") => {
+                return Err((format!("{of} cannot have {key}: Cobaltite knows this directive, and a rule file can only say which releases have it; give the rules themselves instead"), item.span()));
+            }
+            "since" => {
+                for (_, item) in item.as_table_like().iter().flat_map(|t| t.iter()) {
+                    if let Some(entry) = item.as_table_like() {
+                        of_user_only(entry, of, outcomes)?;
+                    }
+                }
+            }
+            "form" => {
+                for form in item.as_array_of_tables().iter().flat_map(|a| a.iter()) {
+                    of_user_only(form, of, outcomes)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// That a table has no other keys than these.
@@ -463,7 +590,8 @@ fn directive(all: &Directives, used: &mut Vec<&'static str>, name: &str, item: &
             forms.push(form);
         }
     }
-    Ok(Directive { name: kept(name), bare, page, state, in_source, default, forms })
+    let (says_state, says_place) = (own.get("has").is_some(), own.get("set").is_some());
+    Ok(Directive { name: kept(name), line: 0, bare, page, state, in_source, says_state, says_place, default, forms })
 }
 
 /// The keys of an outcome of a form.
@@ -537,7 +665,7 @@ fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of:
     if std::iter::once(&state.first).chain(state.later.iter().map(|(_, s)| s)).any(|s| *s == State::Missing(None)) {
         return Err((format!("{of} must say why where it is missing"), None));
     }
-    Ok(Form { which, state, outcome: Since { first: first_outcome, later: outcome_later } })
+    Ok(Form { which, state, says_state: own.get("has").is_some(), outcome: Since { first: first_outcome, later: outcome_later } })
 }
 
 /// What a form, or a `since` of one, says that it does: `None` where it has no outcome key.
@@ -723,38 +851,4 @@ fn default_form(own: &dyn TableLike, name: &str) -> Result<Option<Option<&'stati
         Some(form) => Ok(Some(Some(kept(form)))),
         None => Err((format!("default of {name} must be a form of it, as NO{name} or {name}\"1\", or false"), item.span())),
     }
-}
-
-/// What `since` of a table says, each read by `read`, which gets the name of the table too.
-fn later<T>(vendor: &Vendor, own: &dyn TableLike, of: &str, mut read: impl FnMut(&Item, &str) -> Result<T, Problem>) -> Result<Vec<(Start, T)>, Problem> {
-    let Some(since) = own.get("since") else { return Ok(Vec::new()) };
-    let mut all: Vec<(Start, T)> = Vec::new();
-    let mut last = None;
-    for (key, item) in table(since, &format!("since of {of}"))?.iter() {
-        let wrong = |message: String| Err((message, item.span()));
-        let releases = vendor.releases();
-        let (start, place) = match key.strip_prefix("level ") {
-            Some(level) => {
-                let level = level.parse::<u32>().ok().filter(|l| vendor.has_level(*l));
-                let Some(level) = level else { return wrong(format!("since of {of} names \"{key}\", which no release has")) };
-                (Start::Level(level), releases.iter().position(|r| r.stands_for.is_none() && r.level >= Some(level)))
-            }
-            None => match releases.iter().position(|r| r.name == key) {
-                None => return wrong(format!("since of {of} names {key}, which is no release of {}", vendor.name)),
-                // It is one release, but reads as all of its level, which can be on two lines.
-                Some(at) if releases[at].stands_for.is_some() => {
-                    let level = releases[at].level.unwrap_or_default();
-                    return wrong(format!("since of {of} names {key}, which only stands for a release: give that release, or \"level {level}\""));
-                }
-                Some(at) => (Start::Release(releases[at].name), Some(at)),
-            },
-        };
-        // The last one which holds counts, so a release must not be after one which comes from it.
-        if last.is_some() && place <= last {
-            return wrong(format!("since of {of} must be in the order of the releases, but {key} is not after the one before it"));
-        }
-        last = place;
-        all.push((start, read(item, of)?));
-    }
-    Ok(all)
 }

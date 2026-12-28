@@ -544,7 +544,7 @@ pub fn can_return(program: &Program) -> bool {
         let end = &program.blocks[b].end;
         match end {
             End::Leave { .. } => return true,
-            End::Stop => {}
+            End::Stop { .. } => {}
             End::Jump(to) => stack.push(*to),
             End::Branch { yes, no, .. } => stack.extend([*yes, *no]),
             End::Altered { otherwise, .. } => stack.push(*otherwise),
@@ -676,7 +676,7 @@ pub fn end_forgotten(end: &End) -> Option<Vec<&Place>> {
         End::Dli { .. } => true,
         _ => false,
     };
-    (is_command || matches!(end, End::Stop | End::Leave { .. })).then(Vec::new)
+    (is_command || matches!(end, End::Stop { .. } | End::Leave { .. })).then(Vec::new)
 }
 
 /// The storage whose marks are forgotten where all are, before an operation or an end which is not
@@ -776,12 +776,12 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
 }
 
 /// The places which the end of a block uses before it goes on: the expression of GO TO ... DEPENDING ON, and
-/// the item of GOBACK or EXIT PROGRAM GIVING of Micro Focus, whose bytes go into the system area.
+/// the item of GOBACK, EXIT PROGRAM or STOP RUN GIVING of Micro Focus, whose bytes go into the system area.
 pub fn end_uses(end: &End) -> Vec<&Place> {
     let mut out = Vec::new();
     match end {
         End::Switch { on, .. } => expression(on, &mut out),
-        End::Leave { given: Some(p), .. } => out.push(p),
+        End::Leave { given: Some(p), .. } | End::Stop { given: Some(p) } => out.push(p),
         _ => {}
     }
     out

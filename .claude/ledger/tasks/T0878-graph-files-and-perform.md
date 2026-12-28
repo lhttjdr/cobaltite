@@ -11,7 +11,7 @@ depends: [T0871]
 claims: [cobaltite-semantics uses.rs dataflow.rs, cobaltite-graph data.rs, docs/ai/graph-export]
 size: L
 estimate_h: 4
-actual_min: 90
+actual_min: 99
 progress: 95
 updated: 2026-12-29
 ---
@@ -33,6 +33,8 @@ design/cases/dataflow.tsv.
 ## Time
 
 - 2026-12-29 01:17 → 02:47 runtime-engineer
+- 2026-12-29 02:53 → 03:02 runtime-engineer
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Log
 
@@ -41,6 +43,14 @@ design/cases/dataflow.tsv.
 - 2026-12-29 01:35 runtime-engineer: table commit 4b238052f, for T0879 to T0881 (review 1 A to E but Pro*COBOL): pool, graph_cases 3 passed, graph and manual_pages without a failure. Base has 2a690a77c merged; FORMAT stays 21 (units.md: corrected results do not raise it).
 
 - 2026-12-29 02:47 runtime-engineer: six commits, one for each defect; the pool machine went down at 02:48. "Back from the end of what is performed" in control.rs is left to T0923; 1363682b9 only moved it into `edges_of`.
+- 2026-12-29 03:22 runtime-engineer: d2d4ded2c: review 1 committed on main b091d87ef, related tests green.
+- 2026-12-29 03:02 runtime-engineer: review 1, points 1 to 9 written in the worktree, not compiled, not committed; waits for a machine.
+  - 1: SORT and MERGE perform their USE procedures as `Perform` steps in a copy of the flow (`with_uses_of_sort`, control.rs); `edges_of` is not touched, so it goes with `Frames` of T0923 as it is. DFL-293, 294, 327 to 329.
+  - 2: modes of USING and GIVING only for the SORT or MERGE itself. DFL-295, 296.
+  - 3: `unknown: file`, also for OPEN, CLOSE, START, UNLOCK, DELETE FILE and GENERATE. DFL-297, 298, 330.
+  - 4: DFL-299. 6: DFL-325 (new folder `gc`; ISO FCD 2010, pp. 576 and 577). 7: neither, DFL-326. 8, 9: README.
+  - 5: FROM ends the earlier writes for the loop body when one item varies; the first test still gets them: DFL-300 `defect`. AFTER is pinned by DFL-331.
+  - Merge with T0923: its `control()` keeps `let flow = &with_uses_of_sort(p, index)`; `declaratives` has no SORT and MERGE any more, but RETURN of a MERGE.
 
 ## Result
 

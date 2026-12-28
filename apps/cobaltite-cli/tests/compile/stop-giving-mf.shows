@@ -1,0 +1,4 @@
+BEFORE
+IN
+!AFTER
+exit Some(9)
