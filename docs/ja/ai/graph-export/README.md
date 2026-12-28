@@ -287,7 +287,11 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
 - EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
-- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。SORT と MERGE は、USING のファイル（INPUT で開く）と GIVING のファイル（OUTPUT で開く）についてこれを実行する（HRLHLHPDFC04）。USE 自体は実行されず（HRLHLHPDFC0C）、FILE STATUS を設定しない。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。USE 自体は実行されず（HRLHLHPDFC0C）、FILE STATUS を設定しない。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+- SORT（HRLHLHPDFC04）と MERGE（HRLHLHPDFA01）は自分でファイルを開き、読み、書き、閉じ、そこでそのファイルの USE 手続きを実行する。USING のファイルは INPUT、GIVING のファイルは OUTPUT で開く。プログラムの OPEN がどのモードで開くかは関係しない。
+  - USING：SORT または MERGE からの `declarative`。出力手続きがあれば、節の終わりから `perform` で出力手続きへ行く。MERGE は出力手続きがレコードを求める間にファイルを読み、その後で閉じる：そのファイルの各 RETURN と出力手続きの終わりからも `declarative` がある。
+  - GIVING：入力手続きの終わりからの `declarative`。入力手続きがなければ文から。
+  - 節の終わりは `declarative` で節の始めへも行き、USING の節からは GIVING の節へも行く：これらの操作は 2 つ以上失敗しうる。
 
 ## データフロー
 
@@ -311,6 +315,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
   - 乱呼び出しとは、ACCESS RANDOM、または NEXT も PREVIOUS もない ACCESS DYNAMIC である。
   - READ や START に KEY があれば、そこに書かれた項目または分割キーが読まれ、ほかのキーは `any` になる。
+  - FIRST または LAST があって KEY のない START（ISO 2002 と GnuCOBOL）はキーを読まない：キーは `any` になる。
   - WRITE FROM と REWRITE FROM は先にレコードを埋めるので、その中のキーに前の書き込みは届かない。
   - ここでの `write` は、文が失敗することがあるので、前の書き込みを終わらせない。
 - `READS` と `WRITES` は、レコードを移す文から `FileDescription` へ向かい、`host`、`into`、`from` を持たない。GLOBAL のファイル（HRLHLHPDF40A）は、それを記述するプログラムのものである。
@@ -318,13 +323,13 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）、RELEASE。
   - SORT（HRLHLHPDFC04）と MERGE：USING のファイルは `READS`、GIVING のファイルは `WRITES`。文自身のファイル（SD）は、USING があれば `WRITES`、GIVING があれば `READS` を得る。
   - GENERATE と TERMINATE：レポートのファイルは `WRITES`。
-  - OPEN、CLOSE、START、UNLOCK、INITIATE はレコードを移さず、どちらの辺も持たない。
+  - OPEN、CLOSE、START、UNLOCK、INITIATE、DELETE FILE（HRLHLHPDF80C）はレコードを移さず、どちらの辺も持たない。
 - 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - PERFORM は各回の後にも働く：変化させる項目に BY の値を加え、WITH TEST AFTER では条件を判定する（HRLHLHPDFB01）。ループの中の書き込みはこの読み取りに届き、ループの前の書き込みは 1 回の後にも残っているときだけ届く。`USES` と `REACHES` ではこれらは PERFORM 文のものである。変化させる項目は読まれ、書かれる。
-  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。PERFORM VARYING は、変化させる項目への書き込みを FROM と各回の後に終わらせる。AFTER があれば、毎回変わる項目への書き込みだけを、各回の後にだけ終わらせる。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
-  - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が三つ組ごとに得られる（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
+  - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が得られ、違うのは後の形式が正した三つ組だけである（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
   - ID は `definitions:<項目>#<ハッシュ>`：項目は `data` ID のとおりで、ハッシュは書き込みの ID を並べ替え、それぞれの後に改行を付けたものの 64 ビット FNV-1a を 16 桁の 16 進数にしたもの。同じ項目の同じ書き込みは、どの実行でもどの `-j` でも同じ ID になる（テストあり）。2 つの集合の ID が同じとき（例はない。64 ビット）は、単位のすべてのプログラムにわたって区別する。GLOBAL 項目の集合は、それを読むすべてのプログラムから来るため：プログラムと読み取りの順で後のものが、先にソルトをハッシュする。
   - 上層は変わった単位の頂点を残さない：その単位の頂点をすべて削除し、単位を書き直す（`delete.jsonl`、`apply.sql`）。集合の ID は文の ID に従い、文の ID は段落の中の位置で番号が付く（`<段落>#n`）：
@@ -501,6 +506,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
   - `alter`：知られていない手続きへの ALTER
+  - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。

@@ -287,7 +287,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
 - EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
-- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。SORT 和 MERGE 为其 USING 文件（以 INPUT 打开）和 GIVING 文件（以 OUTPUT 打开）执行它（HRLHLHPDFC04）。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- SORT（HRLHLHPDFC04）和 MERGE（HRLHLHPDFA01）自己打开、读、写和关闭文件，并在那里执行这些文件的 USE 过程。USING 文件以 INPUT 打开，GIVING 文件以 OUTPUT 打开；程序中的 OPEN 以什么模式打开它们不影响这里。
+  - USING：从 SORT 或 MERGE 出发的 `declarative`；有输出过程时，从节的末尾以 `perform` 到输出过程。MERGE 在输出过程取记录时读这些文件，在它之后关闭它们：所以从其文件的每个 RETURN 和从输出过程的末尾也有 `declarative`。
+  - GIVING：从输入过程的末尾出发的 `declarative`；没有输入过程时从该语句出发。
+  - 节的末尾还以 `declarative` 回到节的开头，并从 USING 的节到 GIVING 的节：这些操作可能不止一个失败。
 
 ## 数据流
 
@@ -311,6 +315,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
   - 随机指 ACCESS RANDOM，或 ACCESS DYNAMIC 且没有 NEXT 或 PREVIOUS。
   - READ 或 START 有 KEY 时，读的是其中点名的项或分割键，其他键是 `any`。
+  - 有 FIRST 或 LAST 而没有 KEY 的 START（ISO 2002 和 GnuCOBOL）不读键：键是 `any`。
   - WRITE FROM 和 REWRITE FROM 先填记录，所以之前的写不到达记录中的键。
   - 这里的 `write` 不终止之前的写，因为语句可能失败。
 - `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件（HRLHLHPDF40A）属于描述它的程序。
@@ -318,13 +323,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）和 RELEASE。
   - SORT（HRLHLHPDFC04）和 MERGE：对 USING 文件是 `READS`，对 GIVING 文件是 `WRITES`。它们自己的文件（SD）有 USING 时得到 `WRITES`，有 GIVING 时得到 `READS`。
   - GENERATE 和 TERMINATE：对报表的文件是 `WRITES`。
-  - OPEN、CLOSE、START、UNLOCK 和 INITIATE 不移动记录，两种边都没有。
+  - OPEN、CLOSE、START、UNLOCK、INITIATE 和 DELETE FILE（HRLHLHPDF80C）不移动记录，两种边都没有。
 - 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - PERFORM 在每轮之后也有动作：把 BY 的值加到它所变化的项上，并在 WITH TEST AFTER 时判断条件（HRLHLHPDFB01）。循环内的写到达这些读；循环之前的写只有在一轮之后仍保留时才到达。`USES` 和 `REACHES` 把它们记在 PERFORM 语句上；被变化的项既被读也被写。
-  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 以 FROM 和在每轮之后终止对其项的写；有 AFTER 时，只终止每轮都变化的那个项的写，而且只在一轮之后。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
-  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，逐个三元组得到格式 11 的 `REACHES` 边（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
+  - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
   - ID 是 `definitions:<项>#<哈希>`：项如其 `data` ID 中所写，哈希是各写的 ID 排序后、每个后跟一个换行，取 64 位 FNV-1a 的 16 个十六进制数字。同一项的同样的写在每次运行、任何 `-j` 下都得到同样的 ID（有测试）。两个集合 ID 相同时（未见过；64 位）在单元的所有程序之间区分开，因为 GLOBAL 项的集合来自每个读它的程序：按程序和读的顺序，后一个先对一个盐值做哈希。
   - 上层不保留有变化的单元的顶点：它删除该单元的全部顶点，再整个重写（`delete.jsonl`、`apply.sql`）。集合 ID 跟随语句 ID，而语句 ID 按其在段落中的位置编号（`<段落>#n`）：
@@ -501,6 +506,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
+  - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。

@@ -529,6 +529,9 @@ impl<'a> Finder<'a> {
                     false => ANY,
                 }
             }
+            // [ISO] FIRST and LAST take the first or the last record of the file, whatever the key has (FCD 1989:20xx of 2010,
+            // 14.9.37.3, rules 11, 12, 18 and 19, pp. 576 and 577).
+            (Role::Prime | Role::Relative, "startStatement") if children.iter().any(|c| is_word(c, &["FIRST", "LAST"])) => ANY,
             (Role::Prime | Role::Relative, "startStatement") => READ,
             (Role::Prime, "readStatement") if !next => READ,
             (Role::Prime | Role::Alternate, "writeStatement" | "rewriteStatement") => READ,

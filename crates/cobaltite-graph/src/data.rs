@@ -276,17 +276,27 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
 }
 
 /// `READS` and `WRITES` from a statement to the files which it takes records from and puts them in; a GLOBAL file is of the
-/// program which describes it.
+/// program which describes it. What is not known is told by [`files_unknown`].
 fn file_edges(g: &mut Graph, places: &Places, model: &Model, q: usize, ids: &[String], cfg: &Cfg) {
-    for (step, files) in files_by_step(&model.programs, q) {
+    for (step, of_step) in files_by_step(&model.programs, q) {
         let Some(sid) = cfg.statements.get(&step) else { continue };
-        for ((owner, f), (reads, writes)) in files {
+        for ((owner, f), (reads, writes)) in of_step.files {
             let fd = fd_id(&ids[owner], &model.programs[owner].files[f].name);
             for (label, _) in [("READS", reads), ("WRITES", writes)].into_iter().filter(|x| x.1) {
                 g.edge(label, ("Statement", sid), ("FileDescription", &fd), places.unit());
             }
         }
     }
+}
+
+/// The statements for files of which one is not known: its name, or that of a record or a report, does not tell it.
+pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let steps = &programs[q].flow.steps;
+    let of_statement = |(step, of_step): (usize, cobaltite_semantics::dataflow::StepFiles)| match &steps[step].kind {
+        StepKind::Statement(t) if of_step.is_unknown => Some((Rc::as_ptr(t), vec!["file"])),
+        _ => None,
+    };
+    files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
 }
 
 fn fd_id(prog: &str, file: &str) -> String {
@@ -398,13 +408,16 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     }
 }
 
-/// The statements which always give what they write a value: MOVE, INITIALIZE, SET, and the
-/// arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
+/// The statements which always give what they write a value: MOVE, INITIALIZE, SET, PERFORM VARYING
+/// one item, and the arithmetic statements without ON SIZE ERROR. Others may leave it as it was: READ INTO and
 /// ACCEPT when they fail, STRING and UNSTRING for the positions they do not reach, a size error.
 fn always_stores(statement: &Rc<Tree>) -> bool {
     let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { return false };
     match inner.name().unwrap_or_default() {
         "moveStatement" | "initializeStatement" | "setStatement" => true,
+        // What it writes is the item which it varies, FROM. With AFTER it comes back here for the test in rounds which leave the
+        // outer item as it is.
+        "performStatement" => inner.child_named("varying").is_some_and(|v| !v.has_child("after")),
         "computeStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => {
             find(&inner, "onSizeError").is_none() && find(&inner, "notOnSizeError").is_none()
         }

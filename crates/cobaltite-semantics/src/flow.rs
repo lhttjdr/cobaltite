@@ -18,7 +18,7 @@ use crate::*;
 pub type StepId = usize;
 
 /// The flow of control in a program.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Flow {
     pub steps: Vec<Step>,
     /// Where the program can be entered: its first statement, and the
@@ -39,7 +39,7 @@ pub struct Flow {
     blocks: Vec<Vec<StepId>>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Step {
     pub kind: StepKind,
     /// The innermost section or paragraph it is in.

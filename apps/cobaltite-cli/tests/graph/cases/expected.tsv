@@ -586,3 +586,45 @@ ok	DFL291	reach DP.1:FS<M1.1,M1.2,M1.3
 ok	DFL291	uses DP.1=r:FS
 ok	DFL292	uses 1=w:X iw:CS
 ok	DFL292	reach 2:CS<1
+ok	DFL293	reach DP.1:A<P1.1
+ok	DFL293	flow M1.2>P1.1[perform]
+ok	DFL293	flow P1.2>DS.1[declarative] M1.3[return]
+ok	DFL294	reach P2.1:A<DP.1,M1.1
+ok	DFL294	reach M1.3:A<P2.2
+ok	DFL294	flow M1.2>DS.1[declarative] P2.1[perform]
+ok	DFL295	reach DP.1:FS<M1.4
+ok	DFL295	flow M1.3>M1.4[next]
+ok	DFL295	flow M1.4>DS.1[declarative] M1.5[next]
+ok	DFL296	reach DP.1:FS<M1.1,M1.2,M1.3
+ok	DFL296	flow M1.4>M1.5[next]
+ok	DFL297	unknown 1:file 2:file 3:file 5:file
+ok	DFL297	rw 1=
+ok	DFL297	rw 2=
+ok	DFL297	rw 4=R:F1
+ok	DFL298	unknown 1:file
+ok	DFL298	rw 1=
+ok	DFL298	rw 2=W:F2
+ok	DFL299	uses 2=iw:RA ir:K1 ir:K2
+ok	DFL299	uses 3=ir:K1 ir:K2
+ok	DFL299	reach 2:K2<1
+ok	DFL299	reach 3:K2<1,2
+ok	DFL299	reach 3:K1<2
+ok	DFL300	reach 3:I<2
+ok	DFL300	reach 5:I<4
+defect	DFL300	reach 2:I<2
+defect	DFL300	reach 4:I<4
+ok	DFL325	uses 3=ia:RK
+ok	DFL325	uses 4=ia:RL
+ok	DFL325	uses 5=ir:RK
+ok	DFL325	uses 6=ir:RL
+ok	DFL325	reach 5:RK<1
+ok	DFL325	reach 6:RL<2
+ok	DFL326	rw 1=
+ok	DFL326	unknown
+ok	DFL327	reach DP.1:A<M1.1,P2.1,P2.4
+ok	DFL327	flow P2.4>DS.1[declarative] M1.3[return]
+ok	DFL328	reach D2.1:A<D1.1,M1.1
+ok	DFL329	reach D1.1:B<M1.1
+ok	DFL330	unknown 1:file
+ok	DFL330	rw 1=
+ok	DFL331	reach 2:I<1,3

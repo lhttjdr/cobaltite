@@ -284,7 +284,7 @@ struct Given {
     partial: bool,
 }
 
-/// A file of a program, by its number there; or the name, where it is not known.
+/// A file of a program, by its number there; or the name of the file, of a record or of a report, where it is not known.
 type NamedFile = Result<(ProgramId, usize), Rc<Tree>>;
 
 /// The files which a statement reads records from and writes records to: READ and RETURN; WRITE, REWRITE, RELEASE and DELETE;
@@ -304,9 +304,7 @@ fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&
         });
         match found {
             Some(f) => out.push((Ok(f), way)),
-            None if name.is_node_named("fileName") => out.push((Err(name.clone()), way)),
-            // A record which is not known does not tell the file.
-            None => {}
+            None => out.push((Err(name.clone()), way)),
         }
     };
     match s.name().unwrap_or_default() {
@@ -331,7 +329,11 @@ fn files_of(programs: &[Program], id: ProgramId, s: &Rc<Tree>, target: &dyn Fn(&
         // INITIATE only sets the counters of the report.
         "generateStatement" | "terminateStatement" => {
             for name in s.children().iter().filter(|c| c.is_node_named("dataName") || c.is_node_named("reportName")) {
-                out.extend(files_of_report(programs, id, &name_of(name)).into_iter().map(|f| (Ok(f), Way::Out)));
+                let files = files_of_report(programs, id, &name_of(name));
+                if files.is_empty() {
+                    out.push((Err(name.clone()), Way::Out));
+                }
+                out.extend(files.into_iter().map(|f| (Ok(f), Way::Out)));
             }
         }
         _ => {}
@@ -367,9 +369,26 @@ fn files_of_report(programs: &[Program], id: ProgramId, name: &str) -> Vec<(Prog
     Vec::new()
 }
 
-/// The files which each statement of a program reads records from and writes records to, by its step: the program which has the
-/// file, its number there, whether it is read and whether it is written. As [`DataFlow`] has them for a procedure.
-pub fn files_by_step(programs: &[Program], id: ProgramId) -> BTreeMap<StepId, BTreeMap<(ProgramId, usize), (bool, bool)>> {
+/// The names of files in a statement, not in the statements in it.
+fn files_named(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
+    if node.is_node_named("fileName") {
+        return vec![node.clone()];
+    }
+    let own = |c: &Rc<Tree>| !matches!(c.name(), Some("nestedStatements" | "statement"));
+    node.children().iter().filter(|c| own(c)).flat_map(files_named).collect()
+}
+
+/// The files which a statement reads records from and writes records to.
+#[derive(Debug, Default)]
+pub struct StepFiles {
+    /// By the program which has the file and its number there, whether it is read and whether it is written.
+    pub files: BTreeMap<(ProgramId, usize), (bool, bool)>,
+    /// Whether it names a file, a record or a report of which the file is not known; also where it moves no record, as OPEN.
+    pub is_unknown: bool,
+}
+
+/// The files of each statement of a program which has some, by its step. As [`DataFlow`] has them for a procedure.
+pub fn files_by_step(programs: &[Program], id: ProgramId) -> BTreeMap<StepId, StepFiles> {
     let p = &programs[id];
     let targets: HashMap<*const Tree, Target> = p
         .references
@@ -379,13 +398,23 @@ pub fn files_by_step(programs: &[Program], id: ProgramId) -> BTreeMap<StepId, BT
             _ => None,
         })
         .collect();
-    let mut out: BTreeMap<StepId, BTreeMap<(ProgramId, usize), (bool, bool)>> = BTreeMap::new();
+    let mut out: BTreeMap<StepId, StepFiles> = BTreeMap::new();
     for (step, s) in p.flow.steps.iter().enumerate() {
         let StepKind::Statement(statement) = &s.kind else { continue };
         let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { continue };
-        for (file, way) in files_of(programs, id, &inner, &|name| crate::texts::target_in(&targets, name)) {
-            let Ok(file) = file else { continue };
-            let entry = out.entry(step).or_default().entry(file).or_default();
+        let target = |name: &Rc<Tree>| crate::texts::target_in(&targets, name);
+        if matches!(inner.name(), Some("openStatement" | "closeStatement" | "startStatement" | "unlockStatement" | "deleteFileStatement"))
+            && files_named(&inner).iter().any(|name| target(name).is_none())
+        {
+            out.entry(step).or_default().is_unknown = true;
+        }
+        for (file, way) in files_of(programs, id, &inner, &target) {
+            let of_step = out.entry(step).or_default();
+            let Ok(file) = file else {
+                of_step.is_unknown = true;
+                continue;
+            };
+            let entry = of_step.files.entry(file).or_default();
             entry.0 |= way == Way::In;
             entry.1 |= way == Way::Out;
         }
@@ -486,7 +515,9 @@ impl Finder<'_> {
         for (file, way) in files_of(self.programs, self.id, &s, &|name| self.texts.target(name)) {
             match file {
                 Ok((program, f)) => self.declared_file(&self.programs[program].files[f], way),
-                Err(name) => self.add(StoreKind::File, name_of(&name), way),
+                Err(name) if name.is_node_named("fileName") => self.add(StoreKind::File, name_of(&name), way),
+                // A record or a report which is not known does not tell the file.
+                Err(_) => {}
             }
         }
         match s.name().unwrap_or_default() {

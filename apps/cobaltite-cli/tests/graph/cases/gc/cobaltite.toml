@@ -1,0 +1,6 @@
+[project]
+name="gc"
+sources=["src"]
+[source]
+format="free"
+dialect="gc"

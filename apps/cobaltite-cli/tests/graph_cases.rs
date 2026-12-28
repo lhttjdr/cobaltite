@@ -214,7 +214,7 @@ fn check(folder: &str) -> Vec<String> {
     wrong
 }
 
-const FOLDERS: [&str; 4] = ["mf", "ibm", "ora", "db2"];
+const FOLDERS: [&str; 5] = ["mf", "ibm", "ora", "db2", "gc"];
 
 #[test]
 fn cases_of_the_table() {
@@ -310,7 +310,8 @@ fn files_of_a_containing_program_hrlhlhpdf40a() {
 }
 
 /// SORT and MERGE execute the USE procedures for their files (HRLHLHPDFC04), the USING files as opened INPUT and the GIVING file as opened
-/// OUTPUT: here no OPEN says so. USE names a mode (HRLHLHPDFC0C).
+/// OUTPUT: here no OPEN says so. USE names a mode (HRLHLHPDFC0C). Counted are the ways into the procedure, not that from its own end
+/// (it can be executed again).
 #[test]
 fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
     let from = |mode: &str, statement: &str| {
@@ -328,7 +329,7 @@ fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
         std::fs::write(root.join("src/ma.cbl"), main).unwrap();
         let graph = graph_of(&root, "use");
         let _ = std::fs::remove_dir_all(&root);
-        graph.iter().filter(|v| v["label"] == "FLOWS_TO" && v["properties"]["case"] == "declarative").count()
+        graph.iter().filter(|v| v["label"] == "FLOWS_TO" && v["properties"]["case"] == "declarative" && !v["start"]["id"].as_str().unwrap().contains("/DS/")).count()
     };
     let merge = "MERGE S1 ON ASCENDING KEY SK USING F1 F2 GIVING F3";
     let sort = "SORT S1 ON ASCENDING KEY SK INPUT PROCEDURE P1 GIVING F3";
