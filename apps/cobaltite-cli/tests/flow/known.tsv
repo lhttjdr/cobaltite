@@ -8,11 +8,10 @@ index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
 registers	read	-	*	-	register|below:register	*	return-code-8-mf
 registers	write	-	*	-	register|below:register	*	linage
 later-call	reaches	later-call	*	*	*	*	later-call
-file-keys	read	any|any+write	READ|WRITE|REWRITE|DELETE|START|OPEN	-	working-storage|file|linkage	*	relative
-file-keys	write	any	READ|WRITE	-	working-storage|linkage	*	relative
-declarative-status	reaches	ended	DISPLAY|IF|MOVE	OPEN|CLOSE|READ|WRITE|REWRITE|DELETE	working-storage	*	declarative-status
 global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
+dereferences	read	-	EXIT|GOBACK	-	working-storage	giving-dereferenced-mf	giving-dereferenced-mf
+fdclear	write	read	WRITE	-	file	entcobol-mf	entcobol-mf
 depending-on	read	-	*	-	count|below:count	*	depending-on
 depending-on	read	write	EXEC SQL|READ	-	count	*	sql-places-ibm
 depending-on	reaches	ended	DISPLAY|MOVE|SEARCH	MOVE	working-storage	depending-on|odo	depending-on

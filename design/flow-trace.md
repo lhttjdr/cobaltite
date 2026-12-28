@@ -66,7 +66,6 @@ Some lines of `known.tsv` cover more than their cause, so that a new defect of t
 
 - `depending-on` for SEARCH: also a lost read of an item which its WHEN names; for MOVE in `registers-rm`: each lost read of a MOVE there.
 - `sql-locators`: the read of any host variable which the graph has as written only.
-- `declarative-status`: any FILE STATUS of an I/O statement whose way to a read is ended wrongly.
 - `reports`: any item in the programs which it names.
 - `debugging`: in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
 
@@ -78,9 +77,9 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next |
-| `file-keys` | Keys, RECORD DEPENDING ON and LINAGE items are `any`: no flow |
-| `declarative-status` | The status which the I/O statement gives the declarative |
 | `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
+| `dereferences` | The pointer before `::`, which a statement reads for the address |
+| `fdclear` | With FDCLEAR a WRITE clears the record area after it (HRCDRHCDIR35) |
 | `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |
 | `depending-on`, `after-a-table` | The number of occurrences as read, also by COUNT OF (RM/COBOL); that a move to such a group leaves what is behind its present end; that what is behind the table moves |
 | `initialize` | That INITIALIZE leaves FILLER and pointers |
