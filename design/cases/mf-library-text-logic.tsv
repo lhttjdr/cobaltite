@@ -1,0 +1,35 @@
+id	situation	expected	source	run	compiled	java	test	state
+MLT-001	CBL_TOUPPER using s by value 3, s = "abcdef"	s = "ABCdef": from the left, the bytes beyond the length stay	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-002	CBL_TOLOWER using s by value 3, s = "ABCDEF"	s = "abcDEF"	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-003	CBL_TOUPPER and CBL_TOLOWER with digits, spaces and signs in s	those bytes stay; only letters change	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-004	CBL_TOUPPER with RETURNING status-code, and without	0 in status-code; without RETURNING 0 in RETURN-CODE	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-005	CBL_TOUPPER with the length as LENGTH OF s	all of s	pradva (Server Express 2.0) names LENGTH OF for this parameter of the logic routines; the parameter has the same type in prcblr (Server Express 2.0)	no	no	no		no-test
+MLT-006	CBL_TOUPPER of national characters in a program with the directive NLS	folded by the locale	prnals 8.7.5 (Server Express 2.0)	no	no	no		no-test
+MLT-007	CBL_TOUPPER of bytes above 127 without NLS, and of a multi-byte character whose second byte is a letter in ASCII (Shift_JIS)	not told	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-008	length 0, or a negative one, for each routine of this table	not told	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-009	length larger than the item of CBL_TOUPPER or CBL_TOLOWER	not told; for the logic routines the bytes behind the item are used	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-010	CBL_AND using source target by value 1, source = x"03", target = x"05" (the low four bits are the table)	target = x"01", source stays	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-011	CBL_OR using source target by value 1, source = x"03", target = x"05" (the low four bits are the table)	target = x"07", source stays	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-012	CBL_XOR using source target by value 1, source = x"03", target = x"05" (the low four bits are the table)	target = x"06", source stays	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-013	CBL_EQ using source target by value 1, source = x"03", target = x"05" (the low four bits are the table)	target = x"F9", source stays	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-014	CBL_IMP using source target by value 1, source = x"03", target = x"05" (the low four bits are the table)	target = x"FD", source stays	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-015	CBL_NOT using target by value 1, target = x"05"	target = x"FA"	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-016	CBL_XOR with items of 4 bytes and length 2	the first two bytes of target change, the last two stay	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-017	CBL_IMP with source and target exchanged: source = x"05", target = x"03"	target = x"FB", not x"FD": the only routine for which the order matters	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-018	CBL_AND with items of other types: X(n), 9(9) COMP-5, COMP-X	by the bytes of the item in memory	pradva (Server Express 2.0): items of any format; window-flags and amask, 9(9) COMP-5, in awindow.cbl (Personal COBOL 1.1)	no	no	no		no-test
+MLT-019	CBL_OR with the length as LENGTH OF source, or LENGTH OF target	all bytes of that item	pradva (Server Express 2.0)	no	no	no		no-test
+MLT-020	length larger than source or target of a logic routine, both in one group	the bytes behind the item are used up to the length	prcblr (Server Express 2.0)	no	no	no		no-test
+MLT-021	length larger than source or target, beyond the storage of the program	not told which bytes are there	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-022	RETURN-CODE before a logic routine is 7	7 after it	prcblr (Server Express 2.0): "RETURN-CODE is not affected by these routines"	no	no	no		no-test
+MLT-023	a logic routine with RETURNING status-code	not told: the syntax of Server Express has none, but its introduction speaks of a RETURNING clause; COBOL for UNIX 5.0 has it in the syntax	prcblr (Server Express 2.0); system-reference-1-81 (COBOL for UNIX 5.0)	no	no	no		unsettled
+MLT-024	source and target of a logic routine overlap	not told	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-025	source and target are the same item: CBL_XOR using a a by value 1	x"00": each bit with itself, by the truth table	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-026	X"F4" using byte array, array = 1 1 0 0 1 0 1 1 (x"01" or x"00" each)	byte = b"11001011" (x"CB"): the first element is bit 7	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-027	X"F4" with elements above 1, as x"02" and x"03"	only the lowest bit of each counts: 0 and 1	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-028	X"F5" using byte array, byte = b"10110011" (x"B3")	array = 1 0 1 1 0 0 1 1, each x"01" or x"00"	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-029	RETURN-CODE after X"F4" and X"F5"	not told: their syntax has no RETURNING	no page tells it, prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		unsettled
+MLT-030	CBL_NOR, CBL_NIMP	refused as a routine which is none of Micro Focus	in no page of the manuals; the logic routines of system-reference-1-80 (COBOL for UNIX 5.0) and of prcblr (Server Express 2.0 and 4.0 SP2) are AND, EQ, IMP, NOT, OR, XOR	no	no	no		no-test
+MLT-031	the name in lower case: call "cbl_toupper"	not told what happens: "must be coded in upper case"	prcblr (Server Express 2.0)	no	no	no		unsettled
+MLT-032	data flow of CBL_TOUPPER and CBL_TOLOWER	string read and written, length read	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-033	data flow of a logic routine	source and length read, target read and written; CBL_NOT has no source	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test
+MLT-034	data flow of X"F4" and X"F5"	X"F4": array read, byte written; X"F5": byte read, array written	prcblr (Server Express 2.0 and 4.0 SP2)	no	no	no		no-test

@@ -2100,3 +2100,21 @@ A record whose alternate key consists only of the suppressed character has no en
 - **Releases:** `TIME-OUT` and `TIMEOUT` are reserved from level 7 of `MF` on (language-reference-83).
 - **Searched without result for the status:** every page of `reference/micro-focus/` with a time-out in the Adis, `CRT STATUS` and `ACCEPT` chapters.
 - **Web, in English and Chinese:** searched with WebSearch/WebFetch, no browser: pages of COBOL-IT and ACUCOBOL-GT, and the post above.
+
+<a id="mf-library-text-logic"></a>
+
+## Micro Focus: CBL_TOUPPER, CBL_TOLOWER, the logic routines, X"F4" and X"F5"
+
+The pages tell the parameters, the truth tables and that the logic routines leave `RETURN-CODE` as it is. They do not tell what a length of 0 does, nor `CBL_TOUPPER` with bytes above 127.
+
+- **Case routines:** `using string by value length returning status-code`. From the left end, "positions beyond this are unchanged" (prcblr of Server Express 2.0 and 4.0 SP2, Object COBOL 4.1). With the directive NLS "the run-time system invokes a routine to change the case of national characters correctly" (prnals 8.7.5 of Server Express 2.0).
+- **Logic routines:** `using source target by value length`, `CBL_NOT` with `target` only. Target for the bits 00, 01, 10, 11 of source and target: `AND` 0001, `OR` 0111, `XOR` 0110, `EQ` 1001, `IMP` 1101.
+  - "If length is longer than either data item, bytes following that data item are used" (prcblr).
+  - Exchanging the operands changes the result only for `CBL_IMP`.
+  - The items can have any format, and the length can be `LENGTH OF` one of them (pradva of Server Express 2.0).
+- **`RETURN-CODE`:** "not affected by these routines" (prcblr of Server Express 2.0). COBOL for UNIX 5.0 has `returning status-code` in the syntax (system-reference-1-81), and its directive LOGICOPT, also in Object COBOL 4.1 to 4.2, optimizes the calls "so that they do not affect RETURN-CODE" (cyadir).
+- **`X"F4"` and `X"F5"`:** `using byte array`. The lowest bit of each of eight bytes, the first one becoming bit 7, and back. The drawings pack 1 1 0 0 1 0 1 1 to `11001011` and unpack `10110011` (prcblr of Server Express 2.0).
+- **`CBL_NOR` and `CBL_NIMP`:** in no manual of Micro Focus. COBOL-IT has them.
+- **Examples:** in Personal COBOL 1.1 `awindow.cbl`, `vwindow.cbl` and `valueset.cbl` (logic routines on 9(9) COMP-5 items and one byte), `chararry.cbl` (case routines). None shows a result.
+- **Not told:** a length of 0 or below; bytes above 127 without NLS, and the second byte of a Shift_JIS character; source and target which overlap; `RETURNING` for a logic routine in Server Express.
+- **Web, in English:** searched with WebSearch/WebFetch, no browser: the page of `CBL_TOUPPER` in Visual COBOL 4.0 (HRCLRHCALL53, seen in results only) says the same. A post on characters above 128 and `UPPER-LOWER-MAP` (community.rocketsoftware.com, 9627) is about ACUCOBOL-GT.
