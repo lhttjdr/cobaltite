@@ -17,6 +17,8 @@ mod files;
 mod sorting;
 mod functions;
 mod markup;
+mod memory;
+pub use memory::{Flow, Named, Reached, Used};
 mod mq;
 mod opentp1;
 mod objects;
@@ -183,6 +185,16 @@ pub fn run_counted_shared<'a>(programs: &'a [Program], world: World<'a>, coverag
     m.finish(result)
 }
 
+
+/// As [`run_in`], recording what each statement read and wrote (design/flow-trace.md).
+pub fn run_recording<'a>(programs: &'a [Program], world: World<'a>, flow: &mut Flow) -> Result<i32, Failure> {
+    let mut m = start(programs, world)?;
+    m.memory.record(programs);
+    let result = m.run();
+    *flow = m.memory.recorded();
+    m.finish(result)
+}
+
 /// What a run of these programs refuses before the first statement because of the programs alone, whichever of them starts
 /// it, for `cobaltite check --for run`: for each the index of the program, the position and why. A run ends with the first.
 pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
@@ -339,7 +351,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let loaded = programs.iter().map(|_| None).collect();
     let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: Vec::new(), again: None, given_null: Vec::new(), first_returned: None };
     let outcome = Outcome::Succeeded;
-    let (memory, callers) = (Vec::new(), Vec::new());
+    let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
@@ -463,7 +475,7 @@ struct Machine<'a> {
     observed: RefCell<Vec<(usize, usize, bool)>>,
     programs: &'a [Program],
     /// The data of all programs.
-    memory: Vec<u8>,
+    memory: memory::Memory,
     loaded: Vec<Option<Loaded>>,
     /// The files of all programs.
     files: Vec<files::Connector<'a>>,
@@ -647,12 +659,14 @@ impl<'a> Machine<'a> {
             // after anything which can run other statements.
             for (operation, position) in &block.operations {
                 cobaltite_runtime::set_spaces_zero(block.spaces_zero);
+                self.memory.at(id, self.callers.len(), position);
                 let done = self.operation(operation, position);
                 // The points it reached and accepted, before a failure too.
                 unspecified::place(id, position);
                 done.map_err(|p| p.at(id, position))?;
             }
             cobaltite_runtime::set_spaces_zero(block.spaces_zero);
+            self.memory.at(id, self.callers.len(), &block.end_position);
             let next = self.next(at, &block.end);
             unspecified::place(id, &block.end_position);
             match next.map_err(|p| self.failed_inside.take().unwrap_or_else(|| p.at(id, &block.end_position)))? {
@@ -741,12 +755,12 @@ impl<'a> Machine<'a> {
                     for &f in &l.files {
                         self.files[f].renew(p);
                     }
-                    self.memory[base..base + p.memory.len()].copy_from_slice(&p.memory);
+                    self.memory.renewed(base..base + p.memory.len()).copy_from_slice(&p.memory);
                 }
                 // A call before it came back has its own, see `activation`.
                 if !self.is_active(id) {
                     for part in &p.local {
-                        self.memory[base + part.start..base + part.end].copy_from_slice(&p.memory[part.clone()]);
+                        self.memory.renewed(base + part.start..base + part.end).copy_from_slice(&p.memory[part.clone()]);
                     }
                 }
                 Ok(base)
@@ -877,7 +891,7 @@ impl<'a> Machine<'a> {
             start
         });
         for part in &p.local {
-            self.memory[start + part.start..start + part.end].copy_from_slice(&p.memory[part.clone()]);
+            self.memory.renewed(start + part.start..start + part.end).copy_from_slice(&p.memory[part.clone()]);
         }
         start
     }
@@ -1734,7 +1748,7 @@ impl<'a> Machine<'a> {
                     }
                     // [MF] COMP without a value: a MOVE of a number which does not fit a binary item (HRCDRHCDIR1Z).
                     if self.programs[self.current.program].comp_overflow_undefined
-                        && cobaltite_runtime::comp_overflows_by_move(&t.kind, &self.memory[range.clone()], source).map_err(|f| not_valid(f, from, &copy))?
+                        && cobaltite_runtime::comp_overflows_by_move(&t.kind, self.memory.peek(range.clone()), source).map_err(|f| not_valid(f, from, &copy))?
                     {
                         return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&t.name)));
                     }
@@ -1859,9 +1873,12 @@ impl<'a> Machine<'a> {
                     let at = range.start + *offset;
                     self.undefined.defines(at..at + bytes.len());
                 }
-                let target = &mut self.memory[range];
+                let target = self.memory.part(range.clone());
                 for (offset, bytes) in pieces {
                     statements::fill(target, *offset, bytes);
+                }
+                for (offset, bytes) in pieces {
+                    self.memory.wrote(range.start + *offset..range.start + *offset + bytes.len());
                 }
             }
             Operation::String { items, into, pointer } => {
@@ -1895,7 +1912,7 @@ impl<'a> Machine<'a> {
                 let (base, programs) = (self.current.base, self.programs);
                 let mut kept = Vec::new();
                 for r in &programs[self.current.program].frames[*n] {
-                    kept.extend_from_slice(&self.memory[base + r.start..base + r.end]);
+                    kept.extend_from_slice(self.memory.peek(base + r.start..base + r.end));
                 }
                 self.current.saved.push((*n, kept));
             }
@@ -1908,7 +1925,7 @@ impl<'a> Machine<'a> {
                     }
                     let mut at = 0;
                     for r in &programs[self.current.program].frames[*n] {
-                        self.memory[base + r.start..base + r.end].copy_from_slice(&kept[at..at + r.len()]);
+                        self.memory.renewed(base + r.start..base + r.end).copy_from_slice(&kept[at..at + r.len()]);
                         at += r.len();
                     }
                     break;
@@ -2036,7 +2053,7 @@ impl<'a> Machine<'a> {
         if !self.programs[self.current.program].comp_overflow_undefined {
             return Ok(());
         }
-        match cobaltite_runtime::comp_overflows_by_move(&to.kind, &self.memory[range.clone()], source) {
+        match cobaltite_runtime::comp_overflows_by_move(&to.kind, self.memory.peek(range.clone()), source) {
             Ok(true) => Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name))),
             Ok(false) | Err(_) => Ok(()),
         }
@@ -2045,7 +2062,7 @@ impl<'a> Machine<'a> {
     /// The same for what was typed or found outside, which is a number if `to` is numeric, see
     /// [`statements::put_converted`].
     pub(crate) fn comp_fits_typed(&self, to: &Place, range: &std::ops::Range<usize>, line: &[u8]) -> Result1<()> {
-        if self.programs[self.current.program].comp_overflow_undefined && statements::converted_overflows(&to.kind, &self.memory[range.clone()], line) {
+        if self.programs[self.current.program].comp_overflow_undefined && statements::converted_overflows(&to.kind, self.memory.peek(range.clone()), line) {
             return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
         }
         Ok(())
@@ -2063,13 +2080,13 @@ impl<'a> Machine<'a> {
     fn put_result(&mut self, to: &Place, number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result1<()> {
         let range = self.range(to)?;
         // [MF] COMP without a value: a number which does not fit a binary item, also with ON SIZE ERROR (HRCDRHCDIR1Z).
-        if self.programs[self.current.program].comp_overflow_undefined && cobaltite_runtime::comp_overflows(&to.kind, &self.memory[range.clone()], number.clone(), rounded) {
+        if self.programs[self.current.program].comp_overflow_undefined && cobaltite_runtime::comp_overflows(&to.kind, self.memory.peek(range.clone()), number.clone(), rounded) {
             return Err(Problem::Text(cobaltite_runtime::comp_overflow_text(&to.name)));
         }
         // Before anything is raised, defined or stored.
         statements::check_result(&to.kind, range.len(), &number, rounded, checked, unchecked)?;
         if self.asks_exceptions && !checked {
-            let mut copy = self.memory[range.clone()].to_vec();
+            let mut copy = self.memory.peek(range.clone()).to_vec();
             let would_fit = match &*to.kind {
                 Kind::Number(n) => n.put(&mut copy, number.clone(), rounded, true),
                 Kind::Edited(e) => e.put(&mut copy, number.clone(), rounded, true),
@@ -2115,6 +2132,7 @@ impl<'a> Machine<'a> {
             };
             return Err(Problem::Text(text));
         }
+        self.memory.found(self.callers.len(), place, start, &(address..address + size), || memory::owner(self.programs, self.current.program, place));
         Ok(address..address + size)
     }
 

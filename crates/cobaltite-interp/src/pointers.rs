@@ -226,8 +226,9 @@ impl<'a> Machine<'a> {
         let start = match free.and_then(|all| all.iter().position(|s| *s >= lowest).map(|i| all.swap_remove(i))) {
             Some(start) => start,
             None => {
-                self.memory.resize(self.memory.len() + kept, 0);
-                self.memory.len() - kept
+                let start = self.memory.len();
+                self.memory.resize(start + kept, 0);
+                start
             }
         };
         let block = start..start + size;
