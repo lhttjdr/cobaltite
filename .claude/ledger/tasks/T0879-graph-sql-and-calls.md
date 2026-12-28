@@ -2,7 +2,7 @@
 id: T0879
 title: Data flow - Pro*COBOL blocks and CALL, GLOBAL and EXTERNAL across calls, INVOKE, SET ADDRESS OF, Db2 FINAL TABLE
 short: 数据流：Pro*COBOL、跨程序
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0879-graph-sql-calls
@@ -11,8 +11,8 @@ depends: [T0867, T0878]
 claims: []
 size: L
 estimate_h: 4
-actual_min: 133
-progress: 100
+actual_min: 198
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -33,7 +33,7 @@ design/cases/dataflow.tsv.
 ## Time
 
 - 2026-12-29 03:50 → 06:03 runtime-engineer (133 min)
-- 2026-12-29 06:03 → (open) runtime-engineer
+- 2026-12-29 06:03 → 07:08 runtime-engineer (65 min)
 
 ## Log
 
@@ -54,6 +54,10 @@ design/cases/dataflow.tsv.
   6. `next-call` (379, 385, 399, 401), a program which calls itself is followed (400), `alias` (402).
   7. FORMAT 22. 8. the rule calls.giving-by-reference is gone, `run.by-value` tells it.
   9. docs/using/unused-values.md (en, zh, ja), test `unused_values_as_the_guide_tells`; graph: section "A graph written by an older version" of docs/ai/graph-export.
+
+- Tip ccad0fab3. Precheck on it: commit, text, check, clippy, rules ok; tests failed only for want of disk (semantics and parser sql_syntax not built), and these two passed right after in a run of their own.
+- Passed: on ccad0fab3 graph, semantics, interp sql, cli graph, graph_cases, flow_trace, check_for, with_data; on 16c9e433b also cli calls, lint_file, file_cases, analyze_sources, unspecified, all of lint and interp. java was stopped part way (no failure until then).
+- Not run on the merged tree: golden full, NIST (its lines of known.tsv too), native, all of java.
 
 ## Note of the PM
 

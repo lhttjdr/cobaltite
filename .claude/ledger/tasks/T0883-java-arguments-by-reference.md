@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: running
+state: review
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 124
-progress: 90
-updated: 2026-12-29 06:25
+actual_min: 210
+progress: 95
+updated: 2026-12-29 07:08
 started: 2026-12-29 02:33
 ---
 
@@ -35,7 +35,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
 - 2026-12-29 03:54 → 05:30 java-engineer (96 min, waiting for the pool included)
 - 2026-12-29 05:37 → 05:41 java-engineer (4 min, return of the review; code written, not built)
-- 2026-12-29 05:42 → (open) java-engineer (tests on i-09c7ef44f9d7fe63e)
+- 2026-12-29 05:42 → 07:08 java-engineer (86 min, tests of the return, waiting for the machine included)
 
 ## Log
 
@@ -75,7 +75,11 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 06:25 java-engineer: note from T0933 (REF DATA): right for a FETCH in the program which sets the reference; added with a test. Defect of `run`, not of this task: the reference is kept relative to the call. Probes in scratchpad T0883/ref (i.toml, options in the log of the task): f2 (FETCH in a second call with another argument) writes into that one, f3 (FETCH by the caller after the CALL) stops with " is used, but the program was called without it". In Java f3 would lose the value without a message (read, not run). To correct in both together: keep the address of the time of SET DESCRIPTOR.
   Command: cobaltite run --dialect IBM --sql oracle --precompiler-option DYNAMIC=ANSI --input i.toml f3.cbl
 
+- 2026-12-29 07:08 java-engineer: 1a1e5556a (REF DATA). precheck of it against 9fbf66312 ok (499 s). e9e832c92, 932edf44d and f02da110d alone: call_cases, java files_and_calls, micro_focus, objects and design_cases passed, the first also interp sql 337. All of cobaltite-java with call_cases passed on 4cbda9c1c: 950, 0 failed.
+
 ## Result
+
+Return of the review: 4ecc862e0, 7bcd37062, 4cbda9c1c, 1a1e5556a on e39e24387; the tip is 1a1e5556a.
 
 Commits 56a2ab650 (shared storage), 440a93f04 (subscripts), dd52be82e (order, RETURN-CODE), e9e832c92 (EXEC SQL), 932edf44d (EXTERNAL file), f02da110d (constant loops, RETURNING never set), e39e24387 (guide) on 9fbf66312. Affected programs: docs/using/java-calls.md.
 

@@ -169,3 +169,4 @@ Lines for `cases.md`
 - An analysis which relies on what the resolver or the options accept: try each form that `check` refuses. The graph still exports it, so it needs `unknown`.
 - Code that takes every option with a value as one kind (label, file, item): try it with RESP and RESP2.
 - A directive which counts from its place on: try it between the SELECT clauses, as on its page.
+- 2026-12-29 07:07 pm: T0879 (ccad0fab3) has the rows DFL-385 to 403: yours from 401 on move up by three or more in the merge.

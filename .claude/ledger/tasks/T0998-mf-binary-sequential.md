@@ -33,8 +33,8 @@ What the pages say:
 | 1 | `ORGANIZATION IS BINARY SEQUENTIAL`; without IS | record sequential: `ab  c   ` without line ends | HRLHLHDRMF01U904; HRLHLHDRMF02IMG | refused (FILES-343) |
 | 2 | `BINARY SEQUENTIAL` without ORGANIZATION | the same | HRLHLHPDF206IMG (6.0 on, drawn); before it as the grammar takes it | refused |
 | 3 | releases: `MF:COBOL-3.2`, `MF:OC-4.1`, `MF:SX-4.0-SP2`, `MF:VC-2.1`, `MF:VC-5.0`, `MF:VC-6.0`, `MF` | the same in all | compatibility-guide-102 (since 2.0); HRLHLHDRMF01U904 | refused |
-| 4a | `MF:LEVEL-1` to `LEVEL-3` | refused before anything runs: it came with language level 2.0 (COBOL/2 1.0), and level 3 ends with 1.5 | compatibility-guide-102, -84, -85; language-reference-81 | refused |
-| 4b | `MF:LEVEL-4` to `LEVEL-9` | decided: refused, as no book of these levels is at hand. New evidence for running it as 1, see "To confirm" | as 4a | refused |
+| 4a | `MF:LEVEL-1` to `LEVEL-3` | refused before anything runs; the message names the two pages: it came with language level 2.0 (COBOL/2 1.0), and level 3 ends with 1.5 | compatibility-guide-102; language-reference-81 (levels of the versions: compatibility-guide-84, -85) | refused |
+| 4b | `MF:LEVEL-4` to `LEVEL-9` | as 1 | as 4a: MF(4) is COBOL/2 1.1, language level 2.1 | refused |
 | 5 | `RM"ANSI"` with BINARY SEQUENTIAL | line sequential | HRLHLHDRMF01U904 | refused |
 | 6 | `RM"ANSI"` with SEQUENTIAL and without ORGANIZATION | record sequential, unchanged | HRLHLHDRMF01U904; HRCDRHCDIR5R | runs |
 | 7 | `RM` with BINARY SEQUENTIAL | record sequential | compatibility-guide-102; HRLHLHDRMF01U904 | refused |
@@ -63,7 +63,7 @@ What the pages say:
 | 30 | LINE-SEQUENTIAL with RECORD SEQUENTIAL or BINARY SEQUENTIAL, from 4.0 on | record sequential, no point: in format 1 only BINARY-SEQUENTIAL is more than documentary (our reading) | HRLHLHPDF209; GUID-DE0AF376 | runs; BINARY refused |
 | 31 | LINE-SEQUENTIAL with `SEQUENTIAL"ADVANCING"`, from 4.0 on | the point of 25 | as 25 | ignored |
 | 32 | BINARY-SEQUENTIAL with SEQUENTIAL, RECORD or BINARY SEQUENTIAL, or none, where the file is record sequential | record sequential, no point | both readings the same | runs; BINARY refused |
-| 33 | BINARY-SEQUENTIAL with SEQUENTIAL or none under `RM` or `SEQUENTIAL"LINE"`, from 4.0 on | the same contradiction, so the point of 25 (not named in the decision) | as 25 | line sequential, the clause ignored |
+| 33 | BINARY-SEQUENTIAL with SEQUENTIAL or none under `RM` or `SEQUENTIAL"LINE"`, from 4.0 on | the point of 25; `unguaranteed`: no effect, so line sequential as today, with a warning | as 25 | line sequential, the clause ignored |
 | 34 | BINARY-SEQUENTIAL with LINE SEQUENTIAL | line sequential, no point: in format 2 only LINE-SEQUENTIAL is more than documentary (our reading) | HRLHLHPDF209 | runs |
 | 35 | STANDARD-1, another or a misspelt name | no effect at each release | HRLHLHPDF209; GUID-C343BC7C | runs |
 | 36 | RECORD DELIMITER of a relative, indexed or sort file | as today, to look at in the grammar; no effect if taken | HRLHLHPDF209 | to look at |
@@ -79,15 +79,13 @@ Programs which run today and change:
 
 Docs to correct with it: `national-dbcs.md:655` (en, zh, ja), "Only for GnuCOBOL ... makes a file LINE SEQUENTIAL".
 
-To confirm by the PM:
-
-- 4b: a book does date it. compatibility-guide-102 has BINARY SEQUENTIAL from language level 2.0, which compatibility-guide-84 and -85 give as COBOL/2 1.0; language-reference-81 has MF(4) as COBOL/2 1.1, language level 2.1. So levels 4 to 9 have it and 1 to 3 do not. The message "no book of these levels is at hand" would not be true. Proposed: run at 4 to 9.
-- 33: the same point for BINARY-SEQUENTIAL where a directive makes the file line sequential.
+Rows 4a, 4b and 33 are confirmed by the PM (2026-12-29); for row 4 this replaces the decision below.
 
 ## Log
 - 07:04 research done, commit 45f639019 in t0997-mf-research (worktree koopa-rs-t0997-mf-research). Not implemented.
 - 2026-12-29 07:05: case table of BINARY SEQUENTIAL written (runtime-engineer); compatibility-guide-102 settles plain RM.
 - 2026-12-29 07:06: table completed with the decisions and the research; rows 4b and 33 to confirm.
+- 2026-12-29 07:06: rows 4 and 33 confirmed and entered; the table is complete. Waits for T0957/T0958.
 
 ## Time
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
