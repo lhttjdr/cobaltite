@@ -204,3 +204,4 @@ I reviewed the commit, not the worktree. The worktree now has uncommitted edits 
 - "A rule on a range of procedures: a THRU whose last name is a section with paragraphs."
 
 Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
+- 2026-12-29 06:49 pm: blocked: review 1 written in full, waits for a machine.

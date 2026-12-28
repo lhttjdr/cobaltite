@@ -2,7 +2,7 @@
 id: T0903
 title: Audit of finished work - Formatter keeps the meaning; lint and check without false hits
 short: 补查：格式化和 lint
-state: running
+state: blocked
 priority: high
 owner: grammar-engineer
 worktree: ../koopa-rs-t0903-audit-format-lint
