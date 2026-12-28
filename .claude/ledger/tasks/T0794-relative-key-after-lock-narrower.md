@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: review
+state: running
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
@@ -78,3 +78,72 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - Affected: no program that ran to its end before stops now. One that stopped at the READ goes on to the first use of the key, so the statements between are done. With a side file deleted from outside, CLOSE gives 30 and a warning. All in docs/using/input/README.md (en, zh, ja).
 - Not run: golden (no grammar), NIST, Windows, cobaltite-gui.
 - Notes for others: in Java, with IBM rules, a subscript of READ INTO in undefined bytes is not checked, run checks it.
+
+## Review 1 (RETURN)
+
+T0794 review of b84877ecd (base f7cdd7a45): **RETURN**
+
+There are three ways the doubtful key is used without a refusal, so the program goes on silently. Paths are relative to /home/demo/Workspaces/koopa-rs-t0794-relative-key-doubt. Nothing was built and the branch was not run. All findings are by reading, except where a run on the older main binary is named.
+
+Must fix
+
+1. **The doubt carried by a group MOVE is not seen by file statements.**
+   - Place: `crates/cobaltite-ir/src/undefined.rs`, `number_uses`. It keeps only places that pass `is_number`, which are the keys in `followed_numbers`. `uses()` gives nothing for READ, WRITE, START, REWRITE or DELETE.
+   - Input: 9/068, `MOVE KEYS TO COPIED` (carries the mark to CN), then one of:
+     - `WRITE HR AFTER ADVANCING CN LINES`
+     - CN as DEPENDING ON, LINAGE or ASSIGN
+     - `READ H` or `START H`, where CN is the RELATIVE KEY of a file H that is not followed, or lies in the RECORD KEY of an indexed H
+   - Result: the statement runs with the doubtful number, with no UFI037. All three ways share this function.
+   - RKL-005 promises that the copy is refused. Its test tries only DISPLAY.
+   - `is_watched` instead of `is_number` looks like the right filter. Check that it does not refuse a READ only because its record area is marked.
+
+2. **STICKY-LINKAGE"2" keeps a link to the key.**
+   - Place: `follows_number` (same file) looks only at `addresses_linkage`. That is computed at `crates/cobaltite-ir/src/lower.rs:838` from ADDRESS OF items only, not from `keeps_all_links`.
+   - Input: `CALL 'U' USING GN` before the lock, READ G NEXT gives 9/068, then `CALL 'U'` without USING, where U does `DISPLAY P`.
+   - Result: U shows the doubtful number. The second CALL has no argument to check, and U has no watched items.
+   - A run on the main binary confirms that the second CALL reads the caller's current value (0003, then 0005 after a MOVE). That the mark is missed is by reading.
+   - Fix: treat `keeps_all_links()` of any program in the run like `addresses_linkage`.
+   - Same family, please check: T calls U USING GN, U calls T again (LOCAL-STORAGE recursion), the inner T gets 9/068 and returns, and U uses P.
+
+3. **CALL ... RETURNING/GIVING GN that fails takes the doubt away.**
+   - Place: `call_forgotten` includes the RETURNING item. The mark is cleared before the call by `forget_called` in `crates/cobaltite-interp/src/lib.rs:1542`, by `before_end` in `crates/cobaltite-llvm/src/emit/undefined.rs`, and by `Cobol.defines` in Java.
+   - Input: 9/068, `CALL 'NOPE' RETURNING GN ON EXCEPTION DISPLAY GN`.
+   - Result: the old number is shown without UFI037. The run on main shows that GN keeps its old value in this case.
+   - The mark may go only when the value is put there.
+
+4. **RKL-020 to RKL-022 have no test. This is a must, not acceptable.**
+   - They are refusals. `docs/dialects/compatibility/execution.md` also states the RKL-020 list in three languages (LINKAGE, table, XML, JSON, EXEC CICS, EXEC DLI, INVOKE, SEND, RECEIVE, USE FOR DEBUGGING). testing.md requires a test at the place of each refusal and for each claim in the docs.
+   - Each needs the default and `unguaranteed`. Most are one more line in `relative_key.rs`: key in LINKAGE, key in a table, STRING INTO, STOP GN, ASSIGN.
+   - A form that another refusal stops first is not a case: take it out of the row and the docs, with the reason.
+
+5. **The guide has no example.**
+   - `docs/using/input/README.md:1050` (and zh, ja) says in one table cell that the READ and the statements up to the use are done, also what they wrote. That text is right and equal in the three languages.
+   - task-work asks for an example to copy, run by a test, when existing programs behave differently. Missing: a short READ NEXT loop that writes before it uses the key, what is already written when it stops, and the corrected form.
+
+Minor
+
+6. **UNSTRING ... INTO GN is refused as a use.** `unknown::places` counts the INTO items, and `forgetting_uses` checks them. The docs say the refusal is only for a use "before something is put into it". There is no row for it. Either let a whole INTO item end the doubt, or add the row and name it in the docs beside STRING.
+
+7. **RKL-010 (SQL host variable) says `read` for compiled.** The native path is separate code (`check_read` in `crates/cobaltite-native/src/sql.rs:92`) and has no test for this mark.
+
+8. **Doubt: CLOSE with 30 may say "lost" too early.** Place: the `is_replaced` branch in `crates/cobaltite-runtime/src/keyed.rs` and its twin in `KeyedFile.java`. It does not ask whether another run is still a user of the old, deleted side file.
+   - Order: A and B share the file, A changes a record and keeps only its readers' SELECT, the side file is deleted, C makes a new one, A closes (30, "lost"), and then B closes as last user of the old side file.
+   - By reading, B still saves A's change into the data file, over what C has. FBR-101 has no run B. Add the row and see what happens.
+
+Checked, nothing found
+
+- **Uses that are seen or excluded:** REDEFINES and RENAMES (by address), reference modification, subscripts, DISPLAY of the group, CALL BY REFERENCE, CONTENT and VALUE, an item before the key in its record, GLOBAL, EXTERNAL, LOCAL-STORAGE, address taken. A program with USE FOR DEBUGGING is excluded as a whole (its test is point 4).
+- **What ends the doubt:** MOVE, COMPUTE, INITIALIZE, ACCEPT, a successful READ NEXT, a sequential WRITE, CANCEL. INITIAL programs go through the same `unload`.
+- **Three ways:** same message text; what was displayed before the refusal is compared in run, compiled and Java.
+- **UFI037:** tested at the use and at the READ, at the default and at `unguaranteed`, also between two runs and between processes.
+- **Side file:** the CLOSE checks are made with the gate held. FBR-102 covers a last user killed before the removal, in each way and mixed.
+- No vendor comparison, no task ids in the docs, trailers present.
+
+"Affected" in the task file has to be written again after 1 to 3.
+
+Lines for cases.md
+
+- Common: a mark that a MOVE carries to a copy: use the copy in every kind of statement which checks the original (files, ADVANCING, DEPENDING ON, key of another file), not only in DISPLAY.
+- Common: "a program called can keep the address": also by a directive (STICKY-LINKAGE"2") and by a program which is called again before it came back, not only by ADDRESS OF.
+- Common: a receiving item of a statement that fails (CALL RETURNING with ON EXCEPTION, SIZE ERROR, end of input) keeps its old value, and so its mark.
+- Files and locks: a "changes are lost" message: does another run which still holds the old file save them later?

@@ -106,3 +106,4 @@ batch	task	first review	cause of each return
 293	T0977	return	see T0959, points 2, 3, 6, 7
 293	T0978	return	see T0959, points 2, 3, 6, 7
 294	T0921	return	USE not run for USING and GIVING of SORT, now reached; USE for a mode not run when the name gives the status
+293	T0794	return	the mark carried by a group MOVE is not seen by file statements; STICKY-LINKAGE 2 keeps a link; a failed CALL RETURNING clears it; three refused rows without a test

@@ -54,5 +54,6 @@ A batch does not wait for one late task: it moves to the next.
 | 7 | T0967 results of directives | a5d142a75b40892d7 | directive_cases, java, compile |
 | 8 | T0957, T0958 READY TRACE, RECORD SEQUENTIAL | a05fd136b4c0a43de | 30 min: one compile test, two commits, precheck, S3 copy of the new pages |
 | 9 | T0916 edited items | a33100ee61c3acb74 | precheck 8017eaf7e only, 8 min |
+| 10 | T0885 | a40a19afe035e10eb | precheck, ir, interp, cli compile and graph |
 
 Delete a row when its task is committed.

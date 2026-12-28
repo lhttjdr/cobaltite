@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a receiving item of a statement that fails (CALL RETURNING with ON EXCEPTION, SIZE ERROR, end of input) keeps its old value, and so its mark
+- a called program can keep the address also by a directive (STICKY-LINKAGE) and when it is called again before it came back, not only by ADDRESS OF
+- a mark a MOVE carries to a copy: the copy is used in every kind of statement which checks the original (files, ADVANCING, DEPENDING ON, key of another file), not only in DISPLAY
 - a refusal is lifted: what else did it keep from running?
 - a directive which counts from its place on is tried between the SELECT clauses, as on its page
 - code which takes every option with a value as one kind (label, file, item) is tried with RESP and RESP2
@@ -57,6 +60,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- a message that changes are lost: does another run which still holds the old file save them later?
 - a status given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
 - a USE procedure, by name and by mode: also for the files of SORT and MERGE (USING, GIVING), whose page says that it runs
 - an EXTERNAL file is shared by programs of two dialects: both orders
