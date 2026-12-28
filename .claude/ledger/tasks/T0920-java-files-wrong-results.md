@@ -2,7 +2,7 @@
 id: T0920
 title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number
 short: Java 文件读写错误结果
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
@@ -72,3 +72,15 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 - The two states for the commits are saved in ~/.cobaltite/patches/batch292/t0920/ (genA, gen).
 - Files with records of several lengths written by Java before: they must not be read wrongly. They are recognised and refused with a message that names the remedy (test), and the docs say it; reading both formats is better if it is small.
 - SORT file whose RECORD clause is longer than its records, refused by Java (row return-into-varying): take it in if small, else name it for T0922.
+
+## Review 1 (RETURN)
+
+T0920 review 1 of 957e6e047, b575b6a31, c0984bdfb: **RETURN**. Three points, all docs or table; I found no defect in the changed code. By reading, plus small programs on the older debug binary in the main checkout. The branch itself was not built or run.
+1. **Changed results are not told** (crates/cobaltite-ir/src/files.rs:1312-1325). With `RECORD VARYING FROM 2 TO 4`, `READ INTO` a PIC 9(8) from an elementary 9(4) or X(4) record holding 1234 gives 00001234 today in IBM, ISO:1985 and MF, with no error. The branch makes it a group move: "1234" and 4 spaces. The Result names only error 163 for MF; that came where the clause is longer than the record.
+   Only semantic-rules.md:711 and options.md:169 state the rule. docs/using must say, in en, zh and ja: who is affected, old and new result, and `into-with-varying = "move"` as the way back, with a tested example. Add rows for an X(n) record and for a clause no longer than the record.
+2. **design/files.md, "`INTO` and `FROM` are a `MOVE`", is wrong for IBM, and no row shows it.** Without the clause, IBM takes the record as characters (`length_read` branch, files.rs:1291, unchanged here). 9(3)V9 with 12.3 gives 123.00 in an edited item; S9(3)V9 COMP-3 stops with "not a valid number". READ in 4.2 and 6.5 asks for the MOVE rules. ISO:1985 and MF are right. Correct the sentence and add a `defect` row; the code can be its own task.
+3. **The conversion in docs/using/java-files.md fails for some affected files.** If alternate keys with duplicates have no common order, the old file starts with an order table (the form of files-279). The page's program describes only the primary key: on such a hand-made file it stops with 39, no warning and no new.dat. The page (3 languages) must say that `old-file` needs all alternate keys too, and a test must convert such a file. Today's test covers one hand-made file without alternate keys, only with `run`.
+**Checked, right:** the group-move sentence is in Enterprise COBOL 4.1, 4.2, 6.1-6.5, X3.23-1985 (READ and RETURN) and HRLHLHPDFB04; HRLHLHPDF40I supports the exception for lines. HRLHLHPDFB02 is silent on READ, and the rule file says so.
+**Files:** the headed format matches between Rust and Java by reading; the test compares the files left in every row, except ways marked `no` or `wrong`. Old indexed Java files get 39 with the warning; I found no way to read one wrongly in silence. Old relative files give the longest length: the page says it, no test does. Points A to F are met; docs match in 3 languages apart from the above.
+**Later:** (a) IBM, several descriptions not all alphanumeric, variable length, no VARYING: the pages ask for a group move, today 00001234. (b) Run the conversion compiled and in Java. (c) A row for old relative files. (d) `contains("VARYING")` (files.rs:1313, same idiom at 389) would also match a constant named so; not tried.
+**For cases.md:** "A changed rule: run the old binary on each dialect and record kind, and list old and new results"; "A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty)".

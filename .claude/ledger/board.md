@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 04:16)
+# Board (updated 2026-12-29 04:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 498/592 merged, 43 active, 0 blocked | 82% of 958.9 h | 366.8 | 173.1 h | see 进度 | 0 without estimate |
-| Medium priority | 141/223 merged, 3 active, 1 blocked | 55% of 313.2 h | 83.6 | 140.5 h | see 进度 | 5 without estimate |
+| High priority | 498/592 merged, 44 active, 0 blocked | 82% of 958.9 h | 366.8 | 172.8 h | see 进度 | 0 without estimate |
+| Medium priority | 141/224 merged, 3 active, 1 blocked | 55% of 315.2 h | 83.6 | 142.5 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -41,6 +41,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL - SQLCA warnings and errors in a row of a host table | procobol-engineer | high | running | 95% | T0870 |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits | runtime-engineer | high | running | 95% | T0891 |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names | runtime-engineer | high | running | 35% | T0915 |
+| [T0920](tasks/T0920-java-files-wrong-results.md) | Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number | runtime-engineer | high | running | 95% | T0894 |
+| [T0921](tasks/T0921-mf-files-use-advancing-open.md) | Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE | runtime-engineer | high | running | 5% | T0894, T0920 |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM | runtime-engineer | high | running | 75% | T0888, T0878 |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | Commands that write over files of the user - java, export, probe, coverage, format, desktop | runtime-engineer | high | running | 95% | T0905 |
 | [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java | runtime-engineer | high | running | 75% | T0899 |
@@ -50,7 +52,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0871](tasks/T0871-audit-dataflow.md) | Audit of finished work - data flow and graph for the indexer | runtime-engineer | high | review | 100% |  |
 | [T0894](tasks/T0894-audit-files.md) | Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys | runtime-engineer | high | review | 95% |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value | procobol-engineer | high | review | 100% | T0659 |
-| [T0920](tasks/T0920-java-files-wrong-results.md) | Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number | runtime-engineer | high | review | 95% | T0894 |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | ready-to-merge | 100% | T0690, T0853 |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | ready-to-merge | 100% | T0704, T0705, T0706, T0707, T0853 |
 | [T0873](tasks/T0873-design-archive.md) | Detailed design of finished work archived in design/, and a test that keeps the case tables true | docs-writer | high | ready-to-merge | 100% |  |
@@ -95,7 +96,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | Data flow - the way of an argument into a program that sets it on one path and then adds to it; DAT002 lost with RETURN-CODE | runtime-engineer | high | planned | 0% | T0867, T0878 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | Audit of finished work - data description entries and the structure of programs | runtime-engineer | high | planned | 0% | T0889 |
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | Micro Focus - OPEN of an indexed file whose keys differ gives 00 instead of 39 | runtime-engineer | high | planned | 0% | T0894, T0859, T0875 |
-| [T0921](tasks/T0921-mf-files-use-advancing-open.md) | Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE | runtime-engineer | high | planned | 0% | T0894, T0920 |
 | [T0922](tasks/T0922-mf-files-refused-forms.md) | Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK | runtime-engineer | high | planned | 0% | T0894, T0919, T0921 |
 | [T0924](tasks/T0924-graph-special-registers.md) | Graph - special registers, CD items and parameters nowhere told | runtime-engineer | high | planned | 0% | T0923, T0878 |
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java | runtime-engineer | high | planned | 0% | T0927, T0915 |
@@ -180,7 +180,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 04:16)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 04:20)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -704,6 +704,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0925](tasks/T0925-graph-groups-screens-rest.md) | Graph - groups with DEPENDING ON, INVOKE of intrinsic classes, ACCEPT on the screen, SORT and FILE STATUS | runtime-engineer | medium | planned | 0% | T0924, T0880 |
 | [T0935](tasks/T0935-gnucobol-active-performs.md) | GnuCOBOL - a PERFORM left by GO TO stays active, as cobc does | runtime-engineer | medium | planned | 0% | T0927 |
 | [T0943](tasks/T0943-java-does-not-compile.md) | Java does not compile or stops where run goes on, names no item in messages, does not tell assumed rules | java-engineer | medium | planned | 0% | T0887 |
+| [T0948](tasks/T0948-ibm-read-into-types.md) | IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type | runtime-engineer | medium | planned | 0% | T0920 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

@@ -36,6 +36,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty).
 - Every option that names a file (--index, --coverage=), not only -o: is a file of the user there written over, and is it written before a later refusal?
 - A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.
 - A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
@@ -71,6 +72,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.
 - A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.
 - Evidence that names one format (X(n)): what follows for the others (9(n), NOTRUNC) is a conclusion and a registered point.
 - A rule from a sentence that only later editions have: a row at the last release without it.

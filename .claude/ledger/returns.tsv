@@ -66,3 +66,4 @@ batch	task	first review	cause of each return
 292	T0865	pass	second review passed
 293	T0911	return	release limit by numbers which do not exist; whole SQLWARN marked instead of the flags in doubt; measurement without the option's default
 292	T0938	pass	third look passed
+292	T0920	return	changed results not told in the guide, a design sentence wrong for IBM, conversion program fails with alternate keys
