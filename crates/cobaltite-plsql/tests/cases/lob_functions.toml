@@ -296,18 +296,632 @@ binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "F" }, { value = "F" }]
 
 [[case]]
-name = "LIKE of a CLOB and a DATE is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
-block = "DECLARE C CLOB := '%'; BEGIN :1 := CASE WHEN SYSDATE LIKE C THEN 'T' ELSE 'F' END; END;"
+name = "a CLOB in IN with a DATE is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 65:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
 
 [[case]]
-name = "a CLOB in IN with a DATE is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (SYSDATE) THEN 'T' ELSE 'F' END; END;"
+name = "a DATE in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
+error = 6550
+message = ["ORA-06550: line 1, column 65:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a DATE is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 65:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a DATE in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 65:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a DATE is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 70:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a DATE with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D DATE := SYSDATE; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a TIMESTAMP is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a TIMESTAMP in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a TIMESTAMP is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a TIMESTAMP in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a TIMESTAMP is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 80:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a TIMESTAMP with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D TIMESTAMP := SYSTIMESTAMP; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 64:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with an INTERVAL is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 92:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "an INTERVAL in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 92:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with an INTERVAL is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 92:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "an INTERVAL in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 92:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with an INTERVAL is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 97:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of an INTERVAL with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D INTERVAL DAY TO SECOND := INTERVAL '1' DAY; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 81:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a BOOLEAN in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN TRUE IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'TRUE' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a BOOLEAN is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C BETWEEN TRUE AND TRUE THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a BOOLEAN in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN TRUE BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a BOOLEAN is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN CASE C WHEN TRUE THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 51:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a BOOLEAN with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; BEGIN CASE TRUE WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 35:", "PLS-00615: type mismatch found at 'TRUE' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a RAW is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 74:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a RAW in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 74:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a RAW is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 74:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a RAW in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 74:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a RAW is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 79:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a RAW with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D RAW(1) := HEXTORAW('41'); BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a ROWID is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a ROWID in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a ROWID is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a ROWID in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a ROWID is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 60:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a ROWID with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D ROWID; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 44:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a BLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a BLOB in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a BLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a BLOB in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a BLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 59:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a BLOB with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D BLOB; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 43:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in IN with a cursor variable is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN :1 := CASE WHEN C IN (D) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a cursor variable in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN :1 := CASE WHEN D IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00383: type mismatch found at 'D' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in BETWEEN with a cursor variable is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN :1 := CASE WHEN C BETWEEN D AND D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a cursor variable in BETWEEN with a CLOB is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN :1 := CASE WHEN D BETWEEN C AND C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a CLOB as the selector of a CASE with a cursor variable is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN :1 := CASE WHEN CASE C WHEN D THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 68:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a cursor variable with a CLOB is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; D SYS_REFCURSOR; BEGIN CASE D WHEN C THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 52:", "PLS-00615: type mismatch found at 'D' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CLOB in NOT IN with a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C NOT IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in IN with a text and a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN ('1', TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in IN with a BOOLEAN and a number is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (TRUE, 1) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'C' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a number in IN with a CLOB is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN 1 IN (C) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at '1' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB of || in IN with a number is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C || '1' IN (1) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at '||(C, 1)' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a CLOB in parentheses in IN with a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN (C) IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at '(C)' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "UPPER of a CLOB in IN with a number is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN UPPER(C) IN (1) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'UPPER(C)' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a text in IN with a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE V VARCHAR2(9) := '1'; BEGIN :1 := CASE WHEN V IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 53:", "PLS-00383: type mismatch found at 'V' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a number in NOT IN with a BOOLEAN is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator; measured"
+block = "DECLARE N NUMBER := 1; BEGIN :1 := CASE WHEN N NOT IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00383: type mismatch found at 'N' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a number in BETWEEN with a BOOLEAN is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator; measured"
+block = "DECLARE N NUMBER := 1; BEGIN :1 := CASE WHEN N BETWEEN 1 AND TRUE THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a number as the selector of a CASE with a BOOLEAN is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, CASE Expressions; measured"
+block = "DECLARE N NUMBER := 1; BEGIN :1 := CASE WHEN CASE N WHEN TRUE THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 51:", "PLS-00615: type mismatch found at 'N' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a CASE statement of a CLOB with a number is PLS-00615 before the block runs"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "DECLARE C CLOB := '1'; BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); CASE C WHEN 1 THEN NULL; ELSE NULL; END CASE; END;"
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00615: type mismatch found at 'C' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a BOOLEAN with a number or a text in IN is refused, where Oracle converts it"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured: TRUE"
+block = "BEGIN :1 := CASE WHEN TRUE IN (1) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a BOOLEAN with a number or a text in IN, BETWEEN and CASE, which Oracle converts"
+
+[[case]]
+name = "a BOOLEAN with a number or a text in BETWEEN is refused, where Oracle converts it"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured: TRUE"
+block = "BEGIN :1 := CASE WHEN TRUE BETWEEN FALSE AND 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a BOOLEAN with a number or a text in IN, BETWEEN and CASE, which Oracle converts"
+
+[[case]]
+name = "a BOOLEAN with a number or a text in a CASE expression is refused, where Oracle converts it"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured: TRUE"
+block = "BEGIN :1 := CASE WHEN CASE TRUE WHEN '1' THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a BOOLEAN with a number or a text in IN, BETWEEN and CASE, which Oracle converts"
+
+[[case]]
+name = "a CASE statement of a BOOLEAN with a number is refused, where Oracle converts it"
+manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; measured"
+block = "BEGIN CASE TRUE WHEN 1 THEN NULL; ELSE NULL; END CASE; END;"
+refused = "a BOOLEAN with a number or a text in IN, BETWEEN and CASE, which Oracle converts"
+
+[[case]]
+name = "a collection in IN with a CLOB is refused as not measured, before the block runs"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE C CLOB := '1'; TYPE T IS TABLE OF NUMBER; X T := T(1); BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); :1 := CASE WHEN C IN (X) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "a record or a collection beside a CLOB or a BOOLEAN in IN, BETWEEN and CASE was not measured"
+
+[[case]]
+name = "LIKE of a CLOB takes a RAW, a ROWID, a DATE, an INTERVAL and a BINARY_DOUBLE as its text"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE C CLOB := '41'; P CLOB := '%'; I CLOB := 'AAAACPAABAAAAShAAA'; R RAW(1) := HEXTORAW('41'); W ROWID := 'AAAACPAABAAAAShAAA'; D DATE := SYSDATE; Y INTERVAL DAY TO SECOND := INTERVAL '1' DAY; F BINARY_DOUBLE := 1; O CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE R AND R LIKE C THEN 'T' ELSE 'F' END; :2 := CASE WHEN I LIKE W AND W LIKE P THEN 'T' ELSE 'F' END; :3 := CASE WHEN D LIKE P AND NOT C LIKE D THEN 'T' ELSE 'F' END; :4 := CASE WHEN Y LIKE P AND NOT P LIKE Y THEN 'T' ELSE 'F' END; :5 := CASE WHEN O LIKE F THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "T" }, { value = "T" }, { value = "T" }, { value = "F" }]
+
+[[case]]
+name = "LIKE of a VARCHAR2 takes a number and a DATE as its text"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE V VARCHAR2(9) := '1'; N NUMBER := 1; D DATE := DATE '2024-01-01'; BEGIN :1 := CASE WHEN V LIKE N AND N LIKE V THEN 'T' ELSE 'F' END; :2 := CASE WHEN V LIKE D THEN 'T' ELSE 'F' END; :3 := CASE WHEN D LIKE D THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "T" }, { value = "F" }, { value = "T" }]
+
+[[case]]
+name = "LIKE of a CLOB and a BOOLEAN is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE TRUE THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00306: wrong number or types of arguments in call to 'LIKE'", "..."]
+
+[[case]]
+name = "LIKE of a BOOLEAN and a VARCHAR2 is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE V VARCHAR2(9); BEGIN :1 := CASE WHEN TRUE LIKE V THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 46:", "PLS-00306: wrong number or types of arguments in call to 'LIKE'", "..."]
+
+[[case]]
+name = "LIKE of a CLOB and a BLOB is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE C CLOB := '1'; L BLOB; BEGIN :1 := CASE WHEN C LIKE L THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 54:", "PLS-00306: wrong number or types of arguments in call to 'LIKE'", "..."]
+
+[[case]]
+name = "LIKE of a BFILE and a CLOB is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE C CLOB := '1'; L BFILE; BEGIN :1 := CASE WHEN L LIKE C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 55:", "PLS-00306: wrong number or types of arguments in call to 'LIKE'", "..."]
+
+[[case]]
+name = "LIKE of a CLOB and a cursor variable is PLS-00306"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
+block = "DECLARE C CLOB := '1'; X SYS_REFCURSOR; BEGIN :1 := CASE WHEN C LIKE X THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 63:", "PLS-00306: wrong number or types of arguments in call to 'LIKE'", "..."]
+
+[[case]]
+name = "SUBSTRC of a CLOB is a VARCHAR2, NULL without characters"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32767, 'b'); Q NCLOB := 'banana'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'VARCHAR2'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'CLOB'; END; BEGIN :1 := LENGTH(SUBSTRC(C, 1)); :2 := W(SUBSTRC(C, 1, 5)); :3 := CASE WHEN SUBSTRC(C, 40000) IS NULL THEN 'null' END; :4 := CASE WHEN SUBSTRC(Q, 100) IS NULL THEN 'null' END; :5 := LENGTHB(SUBSTRC(Q, 1)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "32767" }, { value = "VARCHAR2" }, { value = "null" }, { value = "null" }, { value = "12" }]
+
+[[case]]
+name = "SUBSTRC of a CLOB longer than a VARCHAR2 is ORA-06502, also for a short result"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32768, 'b'); BEGIN :1 := SUBSTRC(C, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTRC of an NCLOB longer than an NVARCHAR2 is ORA-06502"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE Q NCLOB := LPAD(TO_NCLOB('a'), 16384, 'b'); BEGIN :1 := SUBSTRC(Q, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTR2 of a CLOB is a VARCHAR2, NULL without characters"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32767, 'b'); Q NCLOB := 'banana'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'VARCHAR2'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'CLOB'; END; BEGIN :1 := LENGTH(SUBSTR2(C, 1)); :2 := W(SUBSTR2(C, 1, 5)); :3 := CASE WHEN SUBSTR2(C, 40000) IS NULL THEN 'null' END; :4 := CASE WHEN SUBSTR2(Q, 100) IS NULL THEN 'null' END; :5 := LENGTHB(SUBSTR2(Q, 1)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "32767" }, { value = "VARCHAR2" }, { value = "null" }, { value = "null" }, { value = "12" }]
+
+[[case]]
+name = "SUBSTR2 of a CLOB longer than a VARCHAR2 is ORA-06502, also for a short result"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32768, 'b'); BEGIN :1 := SUBSTR2(C, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTR2 of an NCLOB longer than an NVARCHAR2 is ORA-06502"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE Q NCLOB := LPAD(TO_NCLOB('a'), 16384, 'b'); BEGIN :1 := SUBSTR2(Q, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTR4 of a CLOB is a VARCHAR2, NULL without characters"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32767, 'b'); Q NCLOB := 'banana'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'VARCHAR2'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'CLOB'; END; BEGIN :1 := LENGTH(SUBSTR4(C, 1)); :2 := W(SUBSTR4(C, 1, 5)); :3 := CASE WHEN SUBSTR4(C, 40000) IS NULL THEN 'null' END; :4 := CASE WHEN SUBSTR4(Q, 100) IS NULL THEN 'null' END; :5 := LENGTHB(SUBSTR4(Q, 1)); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "32767" }, { value = "VARCHAR2" }, { value = "null" }, { value = "null" }, { value = "12" }]
+
+[[case]]
+name = "SUBSTR4 of a CLOB longer than a VARCHAR2 is ORA-06502, also for a short result"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 32768, 'b'); BEGIN :1 := SUBSTR4(C, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
+
+[[case]]
+name = "SUBSTR4 of an NCLOB longer than an NVARCHAR2 is ORA-06502"
+manual = "SQL Language Reference 19, ch. 7, SUBSTR; measured"
+block = "DECLARE Q NCLOB := LPAD(TO_NCLOB('a'), 16384, 'b'); BEGIN :1 := SUBSTR4(Q, 1, 5); END;"
+binds = [{ type = "text" }]
+error = 6502
+message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
 
 [[case]]
 name = "a CLOB with a DATE whose type only the run knows is refused as not measured"
@@ -317,26 +931,6 @@ binds = [{ type = "text" }]
 refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first"
 
 [[case]]
-name = "LIKE of a CLOB with a DATE whose type only the run knows is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators, LIKE Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE CASE WHEN 1 = 1 THEN SYSDATE END THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first"
-
-[[case]]
-name = "a CLOB with a DATE as the selector of a CASE is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators, LIKE Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE C WHEN SYSDATE THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "a CASE statement of a CLOB with a number is refused before the block runs"
-manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement; the error is measured only of the expression"
-block = "DECLARE C CLOB := '1'; BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); CASE C WHEN 1 THEN NULL; ELSE NULL; END CASE; END;"
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
 name = "a CASE statement of a CLOB with a text"
 manual = "PL/SQL Language Reference 19, ch. 13, CASE Statement"
 block = "DECLARE C CLOB := 'a'; BEGIN CASE C WHEN 'x' THEN :1 := 'x'; WHEN 'a' THEN :1 := 'a'; END CASE; END;"
@@ -344,72 +938,15 @@ binds = [{ type = "text" }]
 gives = [{ value = "a" }]
 
 [[case]]
-name = "a CLOB in BETWEEN with dates is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C BETWEEN SYSDATE AND SYSDATE THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "a CLOB in IN with a RAW is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '41'; R RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN C IN (R) THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "a CLOB in BETWEEN with a RAW is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, BETWEEN Operator"
-block = "DECLARE C CLOB := '41'; BEGIN :1 := CASE WHEN C BETWEEN HEXTORAW('41') AND 'x' THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "a CLOB as the selector of a CASE with a ROWID is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators"
-block = "DECLARE C CLOB := '41'; R ROWID; BEGIN :1 := CASE C WHEN R THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "a RAW in IN with a CLOB is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '41'; R RAW(1) := HEXTORAW('41'); BEGIN :1 := CASE WHEN R IN (C) THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "was not measured in IN, BETWEEN and CASE"
-
-[[case]]
-name = "LIKE of a CLOB and a RAW is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
-block = "DECLARE C CLOB := '41'; BEGIN :1 := CASE WHEN C LIKE HEXTORAW('41') THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
-
-[[case]]
-name = "LIKE of a ROWID and a CLOB is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
-block = "DECLARE C CLOB := '%'; R ROWID; BEGIN :1 := CASE WHEN R LIKE C THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "LIKE of a CLOB or an NCLOB with a value which is not a text was not measured"
-
-[[case]]
-name = "a CLOB in IN with a BOOLEAN is PLS-00306"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C IN (TRUE) THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-error = 6550
-message = ["ORA-06550: line 1, column 46:", "PLS-00306: wrong number or types of arguments in call to 'IN'", "..."]
-
-[[case]]
 name = "a comparison of a CLOB with a ROWID takes its characters"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured only of a NULL ROWID"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured"
 block = "DECLARE C CLOB := 'AAAACPAABAAAAShAAA'; R ROWID := 'AAAACPAABAAAAShAAA'; BEGIN :1 := CASE WHEN C = R THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
 gives = [{ value = "T" }]
 
 [[case]]
 name = "LIKE of a CLOB and a number is TRUE for the text of the number"
-manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; PL/SQL User's Guide 10.2, Table 3-1; measured only where it is FALSE"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
 block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE 1 AND 1 LIKE C THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }]
 gives = [{ value = "T" }]
@@ -429,41 +966,6 @@ block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LEAST('x'
 binds = [{ type = "text" }]
 error = 6502
 message = ["ORA-06502: PL/SQL: value or conversion error", "..."]
-
-[[case]]
-name = "SUBSTRC of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTRC(C, 1)); END;"
-binds = [{ type = "text" }]
-refused = "SUBSTRC of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
-
-[[case]]
-name = "SUBSTR2 of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTR2(C, 1)); END;"
-binds = [{ type = "text" }]
-refused = "SUBSTR2 of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
-
-[[case]]
-name = "SUBSTR4 of a CLOB whose result is longer than a VARCHAR2 is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := LPAD(TO_CLOB('a'), 40000, 'b'); BEGIN :1 := LENGTH(SUBSTR4(C, 1)); END;"
-binds = [{ type = "text" }]
-refused = "SUBSTR4 of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2"
-
-[[case]]
-name = "a number in IN with a CLOB is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN 1 IN (C) THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
-
-[[case]]
-name = "the CLOB of || in IN with a number is refused as not measured"
-manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
-block = "DECLARE C CLOB := '1'; BEGIN :1 := CASE WHEN C || '1' IN (1) THEN 'T' ELSE 'F' END; END;"
-binds = [{ type = "text" }]
-refused = "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured"
 
 [[case]]
 name = "a comparison of a CLOB with a BLOB is PLS-00306"
@@ -733,7 +1235,7 @@ message = ["ORA-06550: line 1, column 67:", "PLS-00306: wrong number or types of
 
 [[case]]
 name = "a comparison of a CLOB with a RAW takes its hexadecimal characters"
-manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; PL/SQL User's Guide 10.2, Table 3-1; measured only where it is FALSE, for the CLOB 'banana'"
+manual = "PL/SQL Language Reference 19, ch. 3, Comparison Operators; measured, for the CLOB 'banana'"
 block = "DECLARE C CLOB := 'banana'; D CLOB := '41'; BEGIN :1 := CASE WHEN C = HEXTORAW('41') THEN 'T' ELSE 'F' END; :2 := CASE WHEN D = HEXTORAW('41') THEN 'T' ELSE 'F' END; END;"
 binds = [{ type = "text" }, { type = "text" }]
 gives = [{ value = "F" }, { value = "T" }]
@@ -752,20 +1254,6 @@ manual = "SQL Language Reference 19, ch. 7, SUBSTR, although it does not allow t
 block = "DECLARE C CLOB := 'banana'; G CLOB := 'a😀b'; BEGIN :1 := SUBSTRC(C, 1); :2 := SUBSTR2(C, 1); :3 := SUBSTR4(C, 1); :4 := SUBSTRC(G, 3); :5 := SUBSTR2(G, 4); :6 := SUBSTR4(G, 3); END;"
 binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
 gives = [{ value = "banana" }, { value = "banana" }, { value = "banana" }, { value = "b" }, { value = "b" }, { value = "b" }]
-
-[[case]]
-name = "SUBSTRC of a CLOB whose result has no characters is refused as not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := 'banana'; BEGIN :1 := SUBSTRC(C, 100); END;"
-binds = [{ type = "text" }]
-refused = "SUBSTRC of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2, which was not measured"
-
-[[case]]
-name = "SUBSTR4 of a CLOB for an overloaded parameter is refused, as its type was not measured"
-manual = "SQL Language Reference 19, ch. 7, SUBSTR"
-block = "DECLARE C CLOB := 'banana'; FUNCTION W(P VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'V'; END; FUNCTION W(P CLOB) RETURN VARCHAR2 IS BEGIN RETURN 'C'; END; BEGIN :1 := W(SUBSTR4(C, 1)); END;"
-binds = [{ type = "text" }]
-refused = "a call of the overloaded W with an argument whose type is not known before it runs"
 
 [[case]]
 name = "INSTR2 of a CLOB counts a character beyond U+FFFF as two, INSTRC and INSTR4 as one"

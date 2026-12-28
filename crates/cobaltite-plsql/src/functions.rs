@@ -385,8 +385,8 @@ pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<F
             Family::Lob(LobType::Clob | LobType::Nclob) => Some(Family::Text),
             f => Some(f),
         },
-        // Of a CLOB it was not measured whether the result is one.
-        "SUBSTRB" | "SUBSTRC" | "SUBSTR2" | "SUBSTR4" if first_lob.is_some() => None,
+        // SUBSTRB of a CLOB is an error when it runs. SUBSTRC, SUBSTR2 and SUBSTR4 of one are a VARCHAR2 (measured).
+        "SUBSTRB" if first_lob.is_some() => None,
         "NVL2" => arguments.get(1).and_then(|a| family_of(m, a)).or_else(|| arguments.get(2).and_then(|a| family_of(m, a))),
         _ => Some(Family::Text),
     }
@@ -1125,9 +1125,9 @@ impl Machine<'_> {
                     let _ = lob_or_text(&v[0], at)?;
                     return Err(byte_lob_words("SUBSTRB", at));
                 }
-                // SUBSTRC, SUBSTR2 and SUBSTR4 take a CLOB, although their page does not allow it (measured: SUBSTRC(C, 1)). Whether the
-                // result is a LOB, which could be longer than a text and without characters no NULL, was not measured.
-                let s = if lob { lob_or_text(&v[0], at)? } else { text(&v[0], at)? };
+                // SUBSTRC, SUBSTR2 and SUBSTR4 take a CLOB, although their page does not allow it, and convert it to a VARCHAR2 first
+                // (measured: ORA-06502 of a CLOB of 32768 characters, also for SUBSTRC(C, 1, 5); without characters it is NULL).
+                let s = text(&v[0], at)?;
                 let position = integer(&v[1], at)?;
                 let length = v.get(2).map(|x| integer(x, at)).transpose()?;
                 let out = match f {
@@ -1149,9 +1149,6 @@ impl Machine<'_> {
                     }
                 };
                 if lob {
-                    if out.is_empty() || out.encode_utf16().count() * 2 > LONGEST || text_bytes(&out)? > LONGEST {
-                        return Err(not_yet(&format!("{f} of a CLOB or an NCLOB whose result has no characters or is longer than a VARCHAR2, which was not measured. Use SUBSTR")));
-                    }
                     return Ok(if is_national(&v[0]) { Value::ntext(out) } else { Value::text(out) });
                 }
                 text_result(out, at)

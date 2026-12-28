@@ -172,7 +172,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
   - 包中没有的名称，如 `DBMS_OUTPUT.NOPE` 或 `STANDARD.NOPE`，在该名称处报 PLS-00302。
   - 函数或过程名之后的名称在最后一个名称处报 PLS-00225 "subprogram or cursor 'SYSDATE' reference is out of scope"：`SYSDATE.X`、`SYSDATE.X.Y`、`UPPER.X(1)`，块中的函数也一样。
   - 拒绝：调用结果之后的名称（`SYSDATE().X`，Oracle 报 PLS-00487），以及作为值或目标、由多个未知名称组成的调用。
-- **错误的列按字节计。** 它前面的字符按其在数据库字符集中的字节数计（在 AL32UTF8 中实测：行中的 `'a😀b'`、`'あいう'` 和 `'あい'` 使列增加 13）。
+- **错误的列按字节计。** 它前面的字符按其在数据库字符集中的字节数计（在 AL32UTF8 中实测：行中的 `'a😀b'`、`'あいう'` 和 `'あい'` 使列增加 13；与 `'xx'` 之后相比，`'アイ'` 之后的列在 AL32UTF8 中多 4、在 JA16SJIS 中多 2，`'ｱｲ'` 之后分别多 4 和相同）。
 - **ORA-06550 列出多少个错误。** Oracle 列出前 20 个，"Statement ignored" 和 "Item ignored" 也计入：11 条语句各有一个错误时，列出十个。之后是 `Help:` 行。
 - **正则表达式函数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR 和 REGEXP_REPLACE。
   - REGEXP_LIKE 在 PL/SQL 表达式中是 BOOLEAN；匹配采用最左优先，与 Oracle 一致（`REGEXP_SUBSTR('abc', 'b|bc')` 是 `b`）。接受匹配参数 i、c、n、m 和 x；其他字母或本引擎不接受的模式会被拒绝。
@@ -881,15 +881,17 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
     - LENGTH 和 INSTR 接受 CLOB 或 NCLOB，INSTR 的子串也可以是 CLOB，均按字符计数（SQL Language Reference 19 第 7 章）。U+FFFF 以上的字符算两个。空 CLOB 的 LENGTH 是 0，BLOB 的是字节数。INSTR 的位置为 0 时结果是 0，出现次数小于 1 是 ORA-01428，参数为 NULL 时是 NULL，BLOB 是 PLS-00306。已释放的 LOB 是 ORA-22275。
     - CLOB 或 NCLOB 按数据库字符集中的非补空格文本比较（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator；PL/SQL Language Reference 19 第 3 章 Comparison Operators）。在 Oracle Database Free 23.26.4 上实测：
       - 与 CHAR、VARCHAR2、NVARCHAR2、CLOB 或 NCLOB 比较：`C = 'banana'` 为 TRUE，`C = 'banana '` 为 FALSE，`C < 'c'` 为 TRUE，`Q = 'abc'` 为 TRUE，两个空定位符相等。IN、BETWEEN、LIKE（值或模式）和 CASE 的选择器也这样比较。NULL 定位符或 NULL 字面量得到 NULL，已释放的 LOB 是 ORA-22275。
-      - 比较运算符把 RAW 当作其十六进制字符、把 ROWID 当作其字符，LIKE 把数字当作其文本（PL/SQL User's Guide 10.2 表 3-1）。实测的只有：对 CLOB `'banana'`，`C = HEXTORAW('41')`、`C LIKE 1` 和 `1 LIKE C` 为 FALSE，NULL 的 ROWID 不为 TRUE；字符相同时为 TRUE 依据该表。
+      - 比较运算符把 RAW 当作其十六进制字符、把 ROWID 当作其字符（PL/SQL User's Guide 10.2 表 3-1）：对 CLOB `'41'`，`C = HEXTORAW('41')` 为 TRUE。
       - 与数字、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、游标变量、记录或集合比较时，比较运算符在运算符处报 PLS-00306。
-      - 与数字一起时，IN 是 PLS-00383，BETWEEN 是 PLS-00392，CASE 表达式的选择器是 PLS-00615，都在 CLOB 处。
-      - 没有实测、在块运行之前拒绝的有：CLOB 与非文本值的 CASE 语句；IN、BETWEEN、LIKE 和 CASE 中与 CLOB 一起的日期、RAW 或 ROWID；IN 前的数字与列表中的 CLOB；这些位置与数字一起的、不是变量的 CLOB。
+      - 在 IN、BETWEEN 和 CASE 中，CLOB 只能与文本、CLOB 或 NCLOB 一起。任一侧是其他类型（包括 RAW 和 ROWID）时，IN 和 NOT IN 是 PLS-00383，BETWEEN 是 PLS-00392，CASE 表达式和 CASE 语句是 PLS-00615，都在第一个值或选择器开始处，消息中有它的文本（`C`、`1`、`(C)`、`||(C, 1)`、`UPPER(C)`）。列表中有一个这样的元素就够了：`C IN ('1', TRUE)`。
+      - 第一个值是数字或文本、另一侧是 BOOLEAN 时，错误相同：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。BOOLEAN 是第一个值、另一侧是 NUMBER 或 VARCHAR2 时，Oracle 转换后比较（`TRUE IN (1)` 为 TRUE），这种情况被拒绝。
+      - LIKE 的任一侧都把数字、日期、INTERVAL、RAW 和 ROWID 当作其文本，与 VARCHAR2 一起时也是如此：对 CLOB `'1'`，`C LIKE 1` 为 TRUE；与 BINARY_DOUBLE 则为 FALSE，因为其文本是 1.0E+000。BOOLEAN、BLOB、BFILE 和游标变量是 PLS-00306（call to 'LIKE'）。
+      - 没有实测、在块运行之前就拒绝的是：在 IN、BETWEEN 和 CASE 中，记录或集合与 CLOB 或 BOOLEAN 一起。
     - 字符函数接受 CLOB 或 NCLOB，支持 LOB 的函数返回 LOB（SQL Language Reference 19 第 7 章）。实测：
       - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR 和 REGEXP_REPLACE 返回同种 LOB。CONCAT 就是 `||`，与 NCLOB 或国家字符集文本连接时返回 NCLOB。
       - 没有字符的 LOB 结果是空 LOB，不是 NULL：`UPPER(EMPTY_CLOB())`、对空格的 TRIM、`REPLACE(C, 'banana', '')` 和超出末尾的 SUBSTR 长度为 0。SUBSTR 的长度小于 1 时是 NULL，NULL CLOB 的函数也是 NULL。
       - CLOB 和 NCLOB 的 UPPER 和 LOWER 使用国家字符集的大小写映射：CLOB `'ɐ'` 的 UPPER 是 `'Ɐ'`，而 VARCHAR2 `'ɐ'` 的 UPPER 是 `'ɐ'`。
-      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST 和 LEAST 先把 CLOB 转换成 VARCHAR2，超过 32767 字节时是 ORA-06502（实测了 TO_CHAR、INITCAP 和 NLS_INITCAP；其余依据同样的转换，PL/SQL User's Guide 10.2 表 3-1）。NCLOB 的 INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE 和 DECOMPOSE 得到国家字符集文本（`'Robert'` 的 `LENGTHB(TRANSLATE(Q, 'R', 'S'))` 是 12）。CLOB 与数字的 GREATEST 和 LEAST 是 PLS-00306。
+      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST 和 LEAST 先把 CLOB 转换成 VARCHAR2，超过 32767 字节时是 ORA-06502（实测了 TO_CHAR、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、GREATEST 和 LEAST；其余依据同样的转换，PL/SQL User's Guide 10.2 表 3-1）。NCLOB 的 INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE 和 DECOMPOSE 得到国家字符集文本（`'Robert'` 的 `LENGTHB(TRANSLATE(Q, 'R', 'S'))` 是 12）。CLOB 与数字的 GREATEST 和 LEAST 是 PLS-00306。
       - SUBSTR 把 U+FFFF 以上的字符算作两个，与 LENGTH 和 INSTR 相同。只取其前一半时（`'a😀b'` 的 `SUBSTR(G, 2, 1)`）长度为 0。
       - ASCII 接受 CLOB 或 NCLOB。已释放的 CLOB 是 ORA-22275，但 REGEXP_COUNT 得到 NULL。
       - 作为未实测拒绝：以其他方式切开 U+FFFF 以上字符的 SUBSTR，或从第一个字符之前开始的 SUBSTR；对没有字符的 LOB、到小于 1 或超过 1000000 个字符的 LPAD 和 RPAD；CLOB 与日期的 GREATEST 和 LEAST；已释放 CLOB 的其他 REGEXP 函数。ASCII 以外字符的 LPAD 和 RPAD 与文本一样拒绝。
@@ -897,7 +899,7 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
       - 对 `'a😀b'`，LENGTHC 是 3，LENGTH2 是 4，LENGTH4 是 3；查找 `'b'` 的 INSTRC 是 3，INSTR2 是 4，INSTR4 是 3。`SUBSTRC(C, 1)`、`SUBSTR2(C, 1)` 和 `SUBSTR4(C, 1)` 是 `'banana'`。
       - CLOB 或 NCLOB 的 LENGTHB、INSTRB 和 SUBSTRB 在 AL32UTF8 和 JA16SJIS 中是 ORA-22998。在其他数据库字符集中作为未实测拒绝。
       - BLOB 的 LENGTHB 是其字节数，BLOB 的 LENGTHC 是 PLS-00306。
-      - SUBSTRC、SUBSTR2 和 SUBSTR4 是否返回 LOB 没有实测。因此拒绝没有字符或长于 VARCHAR2 的结果，以及把它们作为重载子程序的参数。
+      - SUBSTRC、SUBSTR2 和 SUBSTR4 先把 CLOB 转换为 VARCHAR2（NCLOB 转换为 NVARCHAR2），结果也是该类型：长于 32767 字节时是 ORA-06502，`SUBSTRC(C, 1, 5)` 也是如此；没有字符时是 NULL。
     - 在 CLOB 不能转换的地方使用 CLOB（PL/SQL User's Guide 10.2 Table 3-1）是编译错误，`||` 和 TO_CLOB 的结果也一样，为 NULL 时也一样：
       - 赋值、默认值、字段、RETURN 和 CAST（如到 NUMBER 或 DATE）在值处报 PLS-00382。
       - 参数、ABS 等函数、IS NAN、AT TIME ZONE、RAISE_APPLICATION_ERROR 的错误号和算术运算是 PLS-00306。算术运算的位置是表达式的开头，包括其括号。

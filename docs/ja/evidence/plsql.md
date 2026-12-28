@@ -172,7 +172,7 @@ PL/SQL の式で使える文字関数、数値関数、NULL に関する関数�
   - `DBMS_OUTPUT.NOPE` や `STANDARD.NOPE` のようにパッケージにない名前は、その位置で PLS-00302 です。
   - 関数やプロシージャの名前の後の名前は、最後の名前の位置で PLS-00225 "subprogram or cursor 'SYSDATE' reference is out of scope" です。`SYSDATE.X`、`SYSDATE.X.Y`、`UPPER.X(1)` のほか、ブロックの関数も同じです。
   - 拒否するもの：呼び出しの値の後の名前（`SYSDATE().X`、Oracle では PLS-00487）と、値や代入先としての、知られていない複数の名前からなる呼び出し。
-- **エラーの列はバイトで数えます。** その前の文字は、データベース文字集合でのバイト数だけ列を進めます（AL32UTF8 での実測：行の中の `'a😀b'`、`'あいう'`、`'あい'` で列は 13 増えます）。
+- **エラーの列はバイトで数えます。** その前の文字は、データベース文字集合でのバイト数だけ列を進めます（AL32UTF8 での実測：行の中の `'a😀b'`、`'あいう'`、`'あい'` で列は 13 増えます。`'xx'` の後と比べて、`'アイ'` の後の列は AL32UTF8 で 4、JA16SJIS で 2 大きく、`'ｱｲ'` の後は AL32UTF8 で 4 大きく、JA16SJIS では同じです）。
 - **ORA-06550 が示すエラーの数。** Oracle は最初の 20 個を示し、"Statement ignored" と "Item ignored" も数えます。エラーが一つずつある 11 の文では 10 個です。その後に `Help:` の行が続きます。
 - **正規表現関数**（SQL Language Reference 23 第 7 章 "Regular Expression Functions"）：REGEXP_LIKE、REGEXP_COUNT、REGEXP_INSTR、REGEXP_SUBSTR、REGEXP_REPLACE。
   - REGEXP_LIKE は PL/SQL の式で BOOLEAN です。一致は Oracle と同じく最も左が先です（`REGEXP_SUBSTR('abc', 'b|bc')` は `b`）。一致パラメータ i、c、n、m、x を受け付け、ほかの文字やここでのエンジンが受け付けないパターンは拒否します。
@@ -881,15 +881,17 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - LENGTH と INSTR は CLOB と NCLOB を受け付け、INSTR の部分文字列も CLOB にできます。どちらも文字数で数えます（SQL Language Reference 19 第 7 章）。U+FFFF を超える文字は二つと数えます。空の CLOB の LENGTH は 0、BLOB ではバイト数です。INSTR の位置 0 は結果が 0、1 未満の出現回数は ORA-01428、NULL の引数は NULL、BLOB は PLS-00306 です。解放済みの LOB は ORA-22275 です。
     - CLOB と NCLOB はデータベース文字集合の非空白詰めテキストとして比較されます（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator、PL/SQL Language Reference 19 第 3 章 Comparison Operators）。Oracle Database Free 23.26.4 での実測：
       - CHAR、VARCHAR2、NVARCHAR2、CLOB、NCLOB との比較：`C = 'banana'` は TRUE、`C = 'banana '` は FALSE、`C < 'c'` は TRUE、`Q = 'abc'` は TRUE、二つの空のロケータは等しいです。IN、BETWEEN、LIKE（値とパターンの両方）、CASE のセレクタでも同じです。NULL のロケータや NULL リテラルは NULL、解放済みの LOB は ORA-22275 です。
-      - 比較演算子は RAW をその 16 進文字、ROWID をその文字として、LIKE は数値をそのテキストとして扱います（PL/SQL User's Guide 10.2 表 3-1）。実測したのは、CLOB `'banana'` について `C = HEXTORAW('41')`、`C LIKE 1`、`1 LIKE C` が FALSE であること、NULL の ROWID が TRUE にならないことだけです。文字が同じなら TRUE になることは表によります。
+      - 比較演算子は RAW をその 16 進文字、ROWID をその文字として扱います（PL/SQL User's Guide 10.2 表 3-1）。CLOB `'41'` では `C = HEXTORAW('41')` は TRUE です。
       - 数値、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、カーソル変数、レコード、コレクションとの比較演算子は、演算子の位置の PLS-00306 です。
-      - 数値との IN は PLS-00383、BETWEEN は PLS-00392、CASE 式のセレクタは PLS-00615 で、どれも CLOB の位置です。
-      - 未計測で、ブロックの実行前に拒否するもの：CLOB とテキストでない値の CASE 文、IN、BETWEEN、LIKE、CASE で CLOB と並ぶ日付、RAW、ROWID、IN の前の数値とリストの CLOB、そこで数値と並ぶ変数でない CLOB。
+      - IN、BETWEEN、CASE で CLOB と並べられるのは、テキスト、CLOB、NCLOB だけです。どちらかの側がほかの型（RAW と ROWID も含む）なら、IN と NOT IN は PLS-00383、BETWEEN は PLS-00392、CASE 式と CASE 文は PLS-00615 です。位置はどれも最初の値またはセレクタの始まりで、メッセージにはそのテキストが入ります（`C`、`1`、`(C)`、`||(C, 1)`、`UPPER(C)`）。リストにそのような要素が 1 つあれば十分です：`C IN ('1', TRUE)`。
+      - 最初の値が数値かテキストで、相手が BOOLEAN の場合も同じエラーです：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。最初の値が BOOLEAN で相手が NUMBER か VARCHAR2 なら、Oracle は変換して比較します（`TRUE IN (1)` は TRUE）。この場合は拒否します。
+      - LIKE はどちらの側でも、数値、日付、INTERVAL、RAW、ROWID をそのテキストとして扱い、VARCHAR2 と並べたときも同じです。CLOB `'1'` では `C LIKE 1` は TRUE ですが、BINARY_DOUBLE とではそのテキストが 1.0E+000 なので FALSE です。BOOLEAN、BLOB、BFILE、カーソル変数は PLS-00306（call to 'LIKE'）です。
+      - 未計測で、ブロックを実行する前に拒否するのは、IN、BETWEEN、CASE で CLOB または BOOLEAN と並べたレコードとコレクションです。
     - 文字関数は CLOB と NCLOB を受け付け、LOB を扱う関数は LOB を返します（SQL Language Reference 19 第 7 章）。実測：
       - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR、REGEXP_REPLACE は同じ種類の LOB を返します。CONCAT は `||` で、NCLOB か各国文字のテキストと連結すると NCLOB です。
       - 文字のない LOB の結果は空の LOB で、NULL ではありません：`UPPER(EMPTY_CLOB())`、空白の TRIM、`REPLACE(C, 'banana', '')`、末尾を過ぎた SUBSTR の長さは 0 です。SUBSTR の長さが 1 未満なら NULL、NULL の CLOB の関数も NULL です。
       - CLOB と NCLOB の UPPER と LOWER は各国文字集合の大文字小文字の対応を使います：CLOB `'ɐ'` の UPPER は `'Ɐ'`、VARCHAR2 `'ɐ'` の UPPER は `'ɐ'` です。
-      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST、LEAST は先に CLOB を VARCHAR2 に変換し、32767 バイトを超えると ORA-06502 です（実測は TO_CHAR、INITCAP、NLS_INITCAP。ほかは同じ変換によります。PL/SQL User's Guide 10.2 表 3-1）。NCLOB の INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE は各国文字のテキストを返します（`'Robert'` の `LENGTHB(TRANSLATE(Q, 'R', 'S'))` は 12）。CLOB と数値の GREATEST と LEAST は PLS-00306 です。
+      - TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT、GREATEST、LEAST は先に CLOB を VARCHAR2 に変換し、32767 バイトを超えると ORA-06502 です（実測は TO_CHAR、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、GREATEST、LEAST。ほかは同じ変換によります。PL/SQL User's Guide 10.2 表 3-1）。NCLOB の INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE は各国文字のテキストを返します（`'Robert'` の `LENGTHB(TRANSLATE(Q, 'R', 'S'))` は 12）。CLOB と数値の GREATEST と LEAST は PLS-00306 です。
       - SUBSTR は LENGTH や INSTR と同じく U+FFFF を超える文字を二つと数えます。その前半だけ（`'a😀b'` の `SUBSTR(G, 2, 1)`）の長さは 0 です。
       - ASCII は CLOB と NCLOB を受け付けます。解放済みの CLOB は ORA-22275 ですが、REGEXP_COUNT は NULL です。
       - 未計測として拒否するもの：U+FFFF を超える文字をほかの形で切る SUBSTR と、最初の文字より前からの SUBSTR、文字のない LOB の、または 1 未満か 1000000 を超える文字数への LPAD と RPAD、CLOB と日付の GREATEST と LEAST、解放済みの CLOB のほかの REGEXP 関数。ASCII 以外の文字の LPAD と RPAD はテキストと同じく拒否します。
@@ -897,7 +899,7 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
       - `'a😀b'` では LENGTHC は 3、LENGTH2 は 4、LENGTH4 は 3 で、`'b'` を探す INSTRC は 3、INSTR2 は 4、INSTR4 は 3 です。`SUBSTRC(C, 1)`、`SUBSTR2(C, 1)`、`SUBSTR4(C, 1)` は `'banana'` です。
       - CLOB と NCLOB の LENGTHB、INSTRB、SUBSTRB は AL32UTF8 と JA16SJIS で ORA-22998 です。ほかのデータベース文字集合では未計測として拒否します。
       - BLOB の LENGTHB はバイト数、BLOB の LENGTHC は PLS-00306 です。
-      - SUBSTRC、SUBSTR2、SUBSTR4 が LOB を返すかどうかは未計測です。そのため、文字がないか VARCHAR2 より長い結果と、オーバーロードされた副プログラムの引数としての使用を拒否します。
+      - SUBSTRC、SUBSTR2、SUBSTR4 は CLOB をまず VARCHAR2 に（NCLOB は NVARCHAR2 に）変換し、結果もその型です。32767 バイトより長ければ `SUBSTRC(C, 1, 5)` でも ORA-06502 で、文字がなければ NULL です。
     - CLOB を変換できない場所（PL/SQL User's Guide 10.2 Table 3-1）での CLOB はコンパイルのエラーです。`||` や TO_CLOB の結果でも、NULL でも同じです：
       - 代入、既定値、フィールド、RETURN、CAST（NUMBER や DATE へなど）は、値の位置の PLS-00382 です。
       - パラメータ、ABS などの関数、IS NAN、AT TIME ZONE、RAISE_APPLICATION_ERROR のエラー番号、算術演算は PLS-00306 です。算術演算では、括弧も含めた式の先頭の位置です。

@@ -278,8 +278,16 @@ message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", 
 
 [[case]]
 name = "the column of an error counts the bytes of JA16SJIS"
-manual = "LR 23, 3-1, Database Character Set; the bytes measured in AL32UTF8"
+manual = "LR 23, 3-1, Database Character Set; measured"
 block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := ABS(C); END;"
 binds = [{ type = "number" }]
 error = 6550
 message = ["ORA-06550: line 1, column 39:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]
+
+[[case]]
+name = "the column of an error counts one byte of a half-width character of JA16SJIS"
+manual = "LR 23, 4-23, Declaring Variables for Multibyte Characters; measured"
+block = "DECLARE C CLOB := 'ｱｲ'; BEGIN :1 := ABS(C); END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 37:", "PLS-00306: wrong number or types of arguments in call to 'ABS'", "..."]
