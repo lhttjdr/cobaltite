@@ -709,14 +709,26 @@ final class KeyedFile extends CobolFile {
         return theirs.ledger == null ? Joins.BEGINS : theirs.ledger.runs == member.runs ? Joins.AS_IT_IS : Joins.MOVES;
     }
 
-    /** As `move_ledger` there: the changes which were read go on in the side file which this OPEN has joined. */
-    private boolean moveLedger(Mode newMode) {
+    /**
+     * As `move_ledger` there: the changes which were read go on in the side file which this OPEN has joined, or this begins with the data file, whose state is
+     * `now`, if the last user of the side file has put them into it.
+     */
+    private boolean moveLedger(Mode newMode, long[] now) {
         Ledger old = kept.ledger;
+        if (!Arrays.equals(old.base, now)) {
+            kept.ledger = null;
+            if (!setupLedger(now, newMode)) {
+                kept.ledger = old;
+                return false;
+            }
+            leave(old);
+            return true;
+        }
         try (RunRecords.Turn turn = member.runs.turn(true)) {
             Ledger l = new Ledger(old, turn.runs);
             syncEntries(l, true);
             if (l.hadEntries && !l.hasHeader) {
-                // No run removes the file while another one has changes of it to read.
+                // The last user puts them into the data file before it removes the side file.
                 throw new IOException("they are gone, as something else removed the file");
             }
             l.runs.hold();
@@ -726,12 +738,17 @@ final class KeyedFile extends CobolFile {
                     + " cannot be read: " + e.getMessage();
             return false;
         }
+        leave(old);
+        return true;
+    }
+
+    /** The side file of `old` is not used any more by this run, but for the one which it has joined. */
+    private void leave(Ledger old) {
         if (old.isShared()) {
             old.runs.letGo();
         } else {
             member.runs.adopt(old.channel);
         }
-        return true;
     }
 
     /** Applies the entries which are in the side file and which this run has not seen yet. */
@@ -882,6 +899,8 @@ final class KeyedFile extends CobolFile {
         byte[] bytes = record == null ? new byte[0] : record.getBytes(StandardCharsets.ISO_8859_1);
         RunRecords.Entry entry = new RunRecords.Entry(kind, place, length, bytes);
         if (!l.hasHeader) {
+            // The header is of the one who writes it: the file on the disk will be written by its record length.
+            l.desc = description();
             RunRecords.writeHeader(l.channel, new RunRecords.Header(l.desc, l.base, new long[] {0, 0}));
             RunRecords.writeVersion2(l.channel);
             l.hasHeader = true;
@@ -1114,7 +1133,7 @@ final class KeyedFile extends CobolFile {
                 content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
             } else if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
-            } else if (other != null && joinsChanges(other.kept) != Joins.BEGINS) {
+            } else if (other != null && joinsChanges(other.kept) == Joins.AS_IT_IS) {
                 // Its records are those of the other one.
                 Files.newInputStream(path).close();
             } else {
@@ -1161,7 +1180,7 @@ final class KeyedFile extends CobolFile {
             return "39";
         }
         // An indexed file which begins with the changes needs the order of the data file for that.
-        if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins == Joins.BEGINS && !isRelative && !takeRecords(content)) {
+        if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content)) {
             return "39";
         }
         if (other != null) {
@@ -1174,15 +1193,12 @@ final class KeyedFile extends CobolFile {
             share(other.kept);
             if (newMode != Mode.INPUT) {
                 kept.size = size;
-                if (kept.ledger != null && !kept.ledger.hasHeader) {
-                    kept.ledger.desc = description();
-                }
             }
-            if (joins == Joins.MOVES && !moveLedger(newMode)) {
-                return "30";
-            }
-            if (joins == Joins.BEGINS && isRelative) {
+            if (isRelative) {
                 dataOrder = new ArrayList<>(records.keySet());
+            }
+            if (joins == Joins.MOVES && !moveLedger(newMode, dataState)) {
+                return "30";
             }
         }
         if ((other == null || joins == Joins.BEGINS) && kept.ledger == null && microFocus && !isMissing && !isInDirectory) {
@@ -1579,6 +1595,10 @@ final class KeyedFile extends CobolFile {
                 return statusOf(e, realPath, 0);
             }
             try {
+                if (l.runs.wasRemoved()) {
+                    // Its last user has put the changes into the data file and removed it. One with the name now is that of others.
+                    return result;
+                }
                 syncEntries(l, true);
                 boolean isLast = isLastOfKept() && !l.runs.others(RunRecords.Area.OPEN);
                 if (isLast && kept.wasWritable && (isChanged || l.hadEntries)) {

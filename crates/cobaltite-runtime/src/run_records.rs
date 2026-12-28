@@ -215,6 +215,11 @@ impl RunRecords {
         write_at(&self.file, b"x", 0)
     }
 
+    /// Whether its last user has removed it, while this run was none. With the gate.
+    pub(crate) fn is_removed(&self) -> bool {
+        self.start().is_ok_and(|start| start.first() == Some(&b'x'))
+    }
+
     /// Takes the gate, for this run alone or together with others who only look, and waits for it.
     pub fn turn(self: &Rc<Self>, is_alone: bool) -> io::Result<Turn> {
         let is_there = self.depth.get() > 0;

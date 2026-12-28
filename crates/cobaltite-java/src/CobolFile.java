@@ -4040,6 +4040,12 @@ class CobolFile {
             }
         }
 
+        /** As `is_removed` there. With the gate. */
+        boolean wasRemoved() throws IOException {
+            byte[] start = start();
+            return start.length > 0 && start[0] == 'x';
+        }
+
         /** While this is there the run has the gate. */
         final class Turn implements AutoCloseable {
             final RunRecords runs = RunRecords.this;

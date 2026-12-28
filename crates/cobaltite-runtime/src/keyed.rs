@@ -335,7 +335,7 @@ enum Joins {
     AsItIs,
     /// The one which has the records does not read them: no other run could change the file while it was the only one.
     Begins,
-    /// They were read alone, or from a side file which this run has left and which is gone since.
+    /// They were read alone, or from a side file which this run has left. The last user of that can have put them into the data file since.
     Moves,
 }
 
@@ -934,9 +934,14 @@ impl KeyedFile {
         }
     }
 
-    /// The changes which `store` has read go on in the side file which this OPEN has joined: from where they were read to, if it still has them.
-    fn move_ledger(&mut self, open: &mut Open, store: &Store, mode: OpenMode) -> Option<Status> {
+    /// This run was no user of the side file since `store` read it, and becomes one again. Meanwhile the last user can have put the changes into the data file,
+    /// whose state is `now`: then this begins with that file, whose records are those in the store, as nobody could change one while a description of
+    /// this run had it open and shared it with readers only. Else the changes go on from where they were read to.
+    fn move_ledger(&mut self, open: &mut Open, store: &Rc<Store>, mode: OpenMode, now: (u64, u64), data_order: Vec<Vec<u8>>) -> Option<Status> {
         let (Some(runs), Some(mut ledger)) = (self.runs.clone(), store.ledger.take()) else { return None };
+        if ledger.base != now {
+            return self.setup_ledger(open, store, now, data_order, mode);
+        }
         ledger.side = Side::Shared(runs.clone());
         ledger.is_writable = true;
         ledger.told = BTreeMap::new();
@@ -945,7 +950,7 @@ impl KeyedFile {
         let moved = runs.turn(true).and_then(|_turn| {
             self.sync_with(open, &mut ledger, true)?;
             match ledger.had_entries && !ledger.has_header {
-                // No run removes the file while another one has changes of it to read.
+                // The last user puts them into the data file before it removes the side file.
                 true => Err(io::Error::other("they are gone, as something else removed the file")),
                 false => Ok(()),
             }
@@ -1164,6 +1169,8 @@ impl KeyedFile {
         if let Some(runs) = ledger.runs() {
             // Shared: with the gate alone the last run which can write puts the changes into the data file and removes the side file.
             match runs.turn(true) {
+                // Its last user has put the changes into the data file and removed it. One with the name now is that of others.
+                Ok(turn) if runs.is_removed() => drop(turn),
                 Ok(turn) => {
                     if let Err(e) = self.sync_with(open, &mut ledger, true) {
                         self.not_saved(open, &e.to_string());
@@ -1417,6 +1424,8 @@ impl KeyedFile {
             record: record.map(|r| r.bytes.clone()).unwrap_or_default(),
         };
         if !ledger.has_header {
+            // The header is of the one who writes it: the file on the disk will be written by its record length.
+            ledger.description = self.keyed_layout().description();
             let header = (ledger.description.clone(), ledger.base, (0, 0));
             run_records::write_header(ledger.file(), &header)?;
             run_records::write_version_2(ledger.file())?;
@@ -1596,7 +1605,7 @@ impl KeyedFile {
             _ if is_kept => made().map(|_| Vec::new()),
             OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
             // Its records are in the store, whose slots may be of another size than here.
-            _ if store.is_some() && joins != Joins::Begins && !is_by_another => std::fs::File::open(path).map(|_| Vec::new()),
+            _ if store.is_some() && joins == Joins::AsItIs && !is_by_another => std::fs::File::open(path).map(|_| Vec::new()),
             _ => std::fs::read(path),
         };
         let content = match content {
@@ -1680,22 +1689,18 @@ impl KeyedFile {
         match store {
             Some(store) => {
                 open.join(store.clone(), self.largest);
-                if let Some(ledger) = store.ledger.borrow_mut().as_mut().filter(|l| is_by_another && !l.has_header) {
-                    ledger.description = self.keyed_layout().description();
+                // An indexed file has them in the order of the data file, which was read for that.
+                if is_joined_relative {
+                    data_order = open.records.keys().cloned().collect();
                 }
                 match joins {
                     Joins::AsItIs => {}
-                    Joins::Begins => {
-                        // An indexed file has them in the order of the data file, which was read for that.
-                        if is_joined_relative {
-                            data_order = open.records.keys().cloned().collect();
-                        }
-                        new_store = Some(store);
-                    }
+                    Joins::Begins => new_store = Some(store),
                     Joins::Moves => {
-                        if let Some(status) = self.move_ledger(&mut open, &store, mode) {
+                        if let Some(status) = self.move_ledger(&mut open, &store, mode, state_of_data, data_order) {
                             return status;
                         }
+                        data_order = Vec::new();
                     }
                 }
             }

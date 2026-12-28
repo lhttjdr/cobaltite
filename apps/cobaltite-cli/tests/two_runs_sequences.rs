@@ -7,9 +7,12 @@
 //! - A READ gives the last change which a statement of any run has made, and 9/068 where another file has the record locked (BKFHFHSHAFS010).
 //! - What a run changed alone is lost if it is killed before its CLOSE; what it changed together with others is not.
 //!
-//! The normal test takes all orders of a few steps and then longer ones by a fixed seed, for about a minute. More by variables:
+//! The normal test takes all orders of a few turns, however long that is, and then longer ones by a fixed seed, for about a minute in all. Orders which were
+//! wrong once are taken with compiled programs too. More by variables:
 //! COBALTITE_SEQUENCE_STEPS=<n> takes all orders of up to n steps, COBALTITE_SEQUENCES=<n> so many of the seed (COBALTITE_SEQUENCE_SEED), without a limit of time.
 //! The shortest order which fails is told.
+
+mod native;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -26,7 +29,20 @@ const LIMIT: Duration = Duration::from_secs(60);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Way {
     Run,
+    /// Only the known orders: the runtime is that of run.
+    Compiled,
     Java,
+}
+
+/// Those of the known orders.
+fn ways() -> Vec<Way> {
+    match native::options() {
+        Ok(_) => vec![Way::Run, Way::Compiled, Way::Java],
+        Err(why) => {
+            eprintln!("Skipped: compiled programs: {why}.");
+            vec![Way::Run, Way::Java]
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -135,6 +151,9 @@ impl Programs {
             let folder = place.join(format!("{org:?}"));
             fs::create_dir_all(&folder).unwrap();
             fs::write(folder.join("T.cbl"), source(org)).unwrap();
+            if let Ok(options) = native::options() {
+                well("compile", &cobaltite("compile").args(options).arg(folder.join("T.cbl")).arg("-o").arg(folder.join("program")).output().unwrap());
+            }
             let java = folder.join("java");
             well("java", &cobaltite("java").arg("-o").arg(&java).arg(folder.join("T.cbl")).output().unwrap());
             let sources: Vec<PathBuf> = fs::read_dir(&java).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
@@ -151,6 +170,7 @@ impl Programs {
                 c.arg(own.join("T.cbl"));
                 c
             }
+            Way::Compiled => Command::new(own.join("program")),
             Way::Java => {
                 let mut c = Command::new("java");
                 c.args(["-XX:-UsePerfData", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Xmx64m", "-cp"]).arg(own.join("java")).arg("T");
@@ -499,10 +519,22 @@ fn casts(org: Org) -> Vec<Cast> {
     all
 }
 
+/// All ways to open each description of the first run and two of the second one: only for the orders by chance.
+fn all_kinds(org: Org) -> Cast {
+    use Kind::*;
+    let mut all = vec![((0, 'F'), Readers), ((0, 'F'), All), ((0, 'G'), Readers), ((0, 'G'), All), ((0, 'H'), Writes)];
+    if org == Org::Relative {
+        all.extend([((0, 'L'), Readers), ((0, 'L'), All)]);
+    }
+    all.extend([((1, 'F'), All), ((1, 'F'), All), ((1, 'H'), Writes), ((1, 'H'), Writes), ((1, 'G'), Readers), ((2, 'H'), Writes), ((2, 'F'), All), ((2, 'F'), Alone)]);
+    all
+}
+
 /// What the next one of the cast does. None if its OPEN would fail or be refused.
 fn turn(model: &Model, (f, kind): (File, Kind)) -> Option<Vec<Step>> {
-    if model.open.contains_key(&f) {
-        return Some(vec![Step::Close(f)]);
+    if let Some(open) = model.open.get(&f) {
+        // The same description can be in the cast again, opened in another way.
+        return (open.kind == kind).then(|| vec![Step::Close(f)]);
     }
     let open = Step::Open(f, kind);
     if !model.can_do(open) || model.clone().does(open, "") != "00" {
@@ -562,11 +594,13 @@ fn by_chance(random: &mut Random, cast: &Cast) -> Vec<Step> {
     let mut steps = Vec::new();
     let last = if records == 1 { 1 } else { 3 };
     let ends = random.below(8) == 0;
-    for _ in 0..6 + random.below(6) {
+    let turns = if cast.len() > 4 { 8 + random.below(13) } else { 6 + random.below(6) };
+    for _ in 0..turns {
         let one = cast[random.below(cast.len())];
         let n = 1 + random.below(last) as u8;
         let next = match random.below(12) {
-            0..=6 => turn(&model, one).unwrap_or_else(|| vec![Step::Open(one.0, one.1)]),
+            0 => turn(&model, one).map_or_else(Vec::new, |steps| steps[..1].to_vec()),
+            1..=6 => turn(&model, one).unwrap_or_else(|| vec![Step::Open(one.0, one.1)]),
             7 => vec![Step::Read(one.0, n)],
             8 => vec![Step::Rewrite(one.0, n)],
             9 if records > 1 => vec![Step::Write(one.0, n)],
@@ -616,6 +650,19 @@ fn known() -> Vec<(u8, Vec<Step>)> {
         (1, vec![Open(long, All), Open(f, All), Close(long), Open(h, Writes), Rewrite(h, 1)]),
         // The one with longer records is the last one which is closed, and puts the changes into the data file.
         (1, vec![Open(f, All), Open(h, Writes), Rewrite(h, 1), Write(h, 2), Close(h), Open(long, Readers), Close(f)]),
+        // The one with longer records was the first which other runs could join, and the changes are written by the one which is open last.
+        (1, then(&[Open(f, Readers), Open(long, All), Open(g, All), Close(f), Close(long), Open(h, Writes), Rewrite(h, 1)], &changed)),
+        (1, vec![Open(f, Readers), Open(long, All), Open(g, All), Close(f), Close(long), Open(h, Writes), Rewrite(h, 1), Kill(0), Open(writer, Writes)]),
+        // The last user puts the changes into the data file while G has read them, and only shares with readers.
+        (2, then(&[Open((1, 'F'), All), Open(writer, Writes), Rewrite(writer, 1), Close(writer), Open(g, Readers), Close((1, 'F')), Open(f, All), Close(g)], &[Open((2, 'H'), Writes), Rewrite((2, 'H'), 1)])),
+        // G had them from the side file of its run, and is closed when another run has a new one.
+        (
+            2,
+            then(
+                &[Open(f, All), Open(h, Writes), Rewrite(h, 1), Open((1, 'F'), All), Open(writer, Writes), Rewrite(writer, 1), Close(writer), Close(h)],
+                &[Open(g, Readers), Close(f), Close((1, 'F')), Open(third, All), Close(g), Open(writer, Writes), Rewrite(writer, 2)],
+            ),
+        ),
     ]
 }
 
@@ -629,9 +676,10 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
     let turns = all_of.unwrap_or(if is_long { 0 } else { 3 }) as usize;
     let wanted = by_seed.unwrap_or(if is_long { 0 } else { u64::MAX });
     let seed = number("COBALTITE_SEQUENCE_SEED").unwrap_or(859);
+    let programs = Programs::new();
+    // The first compiled program can have to wait for its runtime, which is built then.
     let end = (!is_long).then(|| Instant::now() + Duration::from_secs(50));
     let is_over = || end.is_some_and(|end| Instant::now() > end);
-    let programs = Programs::new();
     let mut every: Vec<(Org, Way, Cast)> = Vec::new();
     for org in [Org::Relative, Org::Indexed] {
         for way in [Way::Run, Way::Java] {
@@ -640,7 +688,7 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
     }
     let (next, in_order, group, chance) = (AtomicUsize::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0));
     let failed: Mutex<Vec<Failure>> = Mutex::new(Vec::new());
-    let goes_on = || failed.lock().unwrap().len() < ENOUGH && !is_over();
+    let goes_on = || failed.lock().unwrap().len() < ENOUGH;
     let check = |bench: &mut Bench, records: u8, steps: &[Step]| {
         if bench.check(records, steps).is_err() {
             let steps = bench.shortened(records, steps);
@@ -649,7 +697,7 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
         }
     };
     for org in [Org::Relative, Org::Indexed] {
-        for way in [Way::Run, Way::Java] {
+        for way in ways() {
             let mut bench = Bench::new(&programs, org, [way; 3]);
             for (records, steps) in known().into_iter().filter(|(_, steps)| org == Org::Relative || steps.iter().all(|s| !format!("{s:?}").contains('L'))) {
                 assert!(is_possible(records, &steps), "{steps:?}");
@@ -685,7 +733,7 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
                 drop(had);
                 // Those by chance in groups, each with the same three runs, whose processes go on.
                 const GROUP: u64 = 500;
-                while goes_on() {
+                while goes_on() && !is_over() {
                     let first = group.fetch_add(1, Ordering::Relaxed) * GROUP;
                     if first >= wanted {
                         return;
@@ -694,12 +742,12 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
                     let org = [Org::Relative, Org::Indexed][random.below(2)];
                     let ways = [(); 3].map(|()| [Way::Run, Way::Java][random.below(2)]);
                     let mut bench = Bench::new(&programs, org, ways);
-                    let casts = casts(org);
+                    let (casts, wide) = (casts(org), all_kinds(org));
                     for _ in first..wanted.min(first + GROUP) {
-                        let cast = &casts[random.below(casts.len())];
+                        let cast = if random.below(2) == 0 { &wide } else { &casts[random.below(casts.len())] };
                         chance.fetch_add(1, Ordering::Relaxed);
                         check(&mut bench, records_of(cast), &by_chance(&mut random, cast));
-                        if !goes_on() {
+                        if !goes_on() || is_over() {
                             return;
                         }
                     }
