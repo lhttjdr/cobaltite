@@ -812,3 +812,14 @@ Retro:
 - The 20 idle minutes were the wait for one line (three PL/SQL tasks in one worktree, a probe on Oracle first). From now: tasks which wait for a probe have a worktree of their own, and the probe is run at the end of the round before.
 - The late review found a wrong error number after the tests were green. From now: what a probe changes gets its case for each measured line, before the commit.
 - The estimate of a chain in one worktree is compared as a sum, not by task.
+
+### Batch 290 (2026-12-29 00:09, main cc7372aff)
+
+9 tasks closed: 18.8 h estimated, 42.5 h actual, ratio 2.26; median factor 2.71, median |factor - 1| 1.71. By task: T0690 2.62, T0693 5.61, T0844 2.71, T0707 1.66, T0855 3.44, T0842 3.34, T0856 3.67, T0608 1.52, T0599 1.30.
+Cost: pool about 3.9 USD on 12-28, 0.3 USD until the push on 12-29; the 128-core box ran 2 minutes to save its data and is destroyed.
+Retro:
+- Every task was over its estimate. Causes: a move of the development machine and a change of model in the middle, builds on 4 cores until the pool was there, and several rounds of review of large diffs (T0844, T0707, T0842).
+- The merged tree was compiled and tested as a whole only at the end: 18 failures between tasks appeared late. Changed: testing.md, whole workspace on the pool as soon as the merged tree compiles.
+- What only a real Oracle shows (error numbers beside a CLOB) came out in the last full run. Changed: a PL/SQL task runs by_oracle on the pool before its first review.
+- The PM waited for the test instead of starting the next batch. Changed: the next batch starts when the full test starts, from the tip of the batch.
+- The split full test takes 13 to 17 minutes on 3 pool machines, so no large box is needed.

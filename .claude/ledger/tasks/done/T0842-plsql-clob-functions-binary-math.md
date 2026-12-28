@@ -1,13 +1,13 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: review
+state: merged
 priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
 actual_min: 301
-progress: 95
+progress: 100
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]

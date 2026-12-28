@@ -1,13 +1,13 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
 actual_min: 487
-progress: 95
+progress: 100
 depends: [T0674]
 updated: 2026-12-28 23:20
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
