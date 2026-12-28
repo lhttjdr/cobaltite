@@ -21,7 +21,7 @@ Raised by the user on 2026-12-29. Measured that day (English): 66 pages, 646 000
 4. Links, anchors, manual_pages and the tests that read docs stay green; a script checks links.
 
 Runs alone, right after a batch is merged and before new worktrees, as nearly every branch edits docs.
-Open with the user: whether evidence stays in three languages.
+Decided by the user on 2026-12-29: the evidence is kept in English only. Remove docs/zh/evidence and docs/ja/evidence; about 60 zh and ja pages link there: point them to docs/evidence and its English anchors; tests/docs_contents.rs asks for the same list of pages in each language: except evidence.
 
 ## Time
 

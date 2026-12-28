@@ -111,6 +111,10 @@ def languages(change):
     changed = {p for p in change.files if p.startswith("docs/") and p.endswith(".md")}
     pages = {re.sub(r"^docs/(zh|ja)/", "docs/", p) for p in changed}
     for page in sorted(pages):
+        if page.startswith("docs/evidence/"):
+            # Kept in English only.
+            out += [f"{p}: the evidence is kept in English only" for p in sorted(changed) if re.sub(r"^docs/(zh|ja)/", "docs/", p) == page and p != page]
+            continue
         all_three = [page, page.replace("docs/", "docs/zh/", 1), page.replace("docs/", "docs/ja/", 1)]
         have = [p for p in all_three if p in changed]
         # A correction of one translation alone is right; a change of the English page, or of both translations, is not.

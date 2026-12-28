@@ -35,6 +35,15 @@ class Docs(unittest.TestCase):
         # b is a correction of one translation.
         self.assertEqual([f.split(":")[0] for f in p.languages(Change)], ["docs/ja/a.md", "docs/c.md"])
 
+    def test_evidence_is_english_only(self):
+        class English:
+            files = {"docs/evidence/sql.md": "docs/evidence/sql.md"}
+
+        class Translated:
+            files = {f: f for f in ("docs/evidence/sql.md", "docs/zh/evidence/sql.md")}
+        self.assertEqual(p.languages(English), [])
+        self.assertEqual([f.split(":")[0] for f in p.languages(Translated)], ["docs/zh/evidence/sql.md"])
+
 
 class Inventory(unittest.TestCase):
     rows = p.inventory_rows("code\tclass\nUFI001\tunknown\tnone\tregistered\ta.rs:2\tx\nUFI002\tundefined\tnone\tregistered\ta.rs:1\tx\n")

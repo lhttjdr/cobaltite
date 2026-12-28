@@ -77,7 +77,7 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 ### Docs
 
 - Docs are in three languages. A change to `docs/X.md` goes to `docs/zh/X.md` and
-  `docs/ja/X.md` in the same commit.
+  `docs/ja/X.md` in the same commit. `docs/evidence/` and `design/` are English only.
 - In Chinese and Japanese text, put a half-width space between CJK characters and
   Latin letters, digits or code.
 - Put the conclusion first, then the evidence as a list, one subject per
