@@ -404,6 +404,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - `INSERT ALL` 和 `INSERT FIRST` 的每个 INTO 写它的表和列出的列；其 VALUES 和 WHEN 中的名字是查询的列，在查询处记为读取；
   - PL/SQL 块中用记录的 `INSERT ... VALUES` 和 `UPDATE ... SET ROW` 写它们的表，不写出列；
   - UPDATE 和 DELETE 的 FROM 或 USING 中的表是读取。语句用那里的别名指要修改的表时，如 `UPDATE E SET A = 1 FROM T1 AS E`，边属于表 `T1`，不属于 `E`；
+  - Db2 的 `FINAL TABLE` 和 `OLD TABLE`（SQL Reference SC27-8859-02，第 1055 页）：其中的语句写它的表，外层查询读该表及其列；
   - 限定名按最近一层查询或语句给表起的名字解释，MERGE 的 USING 也一样；FROM、WITH 或 USING 中的查询在选择列表里命名的列没有边，其查询里的列有边。经 `*` 得到的列属于那里的表，如 `SELECT S.A FROM (SELECT * FROM T1) S` 中的 `T1.A`；`*` 涉及多个表或在 UNION 中时没有边，带 `sql-name`；
   - SQL Server 的表提示（如 `WITH (NOLOCK)`）不影响结果；
   - 同一语句既读又写的列（如 `SET A = A + 1`）两种边都有；

@@ -617,6 +617,8 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     columns;
   - the tables in FROM or USING of UPDATE and DELETE are read. Where the statement names the table to change by
     its alias there, as in `UPDATE E SET A = 1 FROM T1 AS E`, the edges are of the table `T1`, not of `E`;
+  - `FINAL TABLE` and `OLD TABLE` of Db2 (SQL Reference SC27-8859-02, p. 1055): the statement in them writes its table, and the
+    query around it reads that table and its columns;
   - a qualifier is the name which the nearest query or statement gives a table, in the USING of MERGE too;
     a column which a query in FROM, WITH or USING names in its list has no edge, those in its query have. One which
     comes through `*` is of the table there, as `T1.A` in `SELECT S.A FROM (SELECT * FROM T1) S`; where `*` is of

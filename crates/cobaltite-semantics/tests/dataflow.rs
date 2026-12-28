@@ -341,6 +341,15 @@ fn database_links() {
     check_for(run, &[(0, "DELETE FROM EMP@REMOTE", "one")], "A-sql A>Table:EMP via REMOTE{one}", true);
 }
 
+/// Db2: the statement in FINAL TABLE changes its table, and the query around it reads the rows (data-change-table-reference,
+/// Db2 12 for z/OS SQL Reference SC27-8859-02, p. 1055).
+#[test]
+fn table_of_final_table() {
+    let sql = |s: &str| format!("A. EXEC SQL {s} END-EXEC.");
+    check(&sql("SELECT C INTO :X FROM FINAL TABLE (INSERT INTO T (C) VALUES (1))"), "A<>T");
+    check(&sql("SELECT C INTO :X FROM OLD TABLE (DELETE FROM T WHERE C IN (SELECT C FROM U))"), "A<>T A<U");
+}
+
 /// The text of `PIC X(n) VARYING` of Pro*COBOL is in NAME-ARR.
 #[test]
 fn varying_text() {

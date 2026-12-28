@@ -107,8 +107,8 @@ ok	DFL044	reach 2:HV-ENO<1
 ok	DFL045	reach 2:HV-ENO<1
 ok	DFL046	reach 2:HN<1
 ok	DFL046	reach 3:HN<1,2
-defect	DFL047	uses 1=w:HV-ENO r:HV-NAME
-defect	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
+ok	DFL047	uses 1=w:HV-ENO r:HV-NAME
+ok	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
 defect	DFL048	uses 2=r:Y r:A w:B
 defect	DFL049	reach P8.1:A<2
@@ -166,7 +166,7 @@ ok	DFL079	uses 1=w:HV-NAME
 ok	DFL079	uses 2=w:HV-NAME
 ok	DFL080	uses 3=r:HN w:AENO
 ok	DFL081	uses 1=w:HN
-defect	DFL082	unknown
+ok	DFL082	unknown
 ok	DFL083	uses P1.1=r:HV-ENO
 ok	DFL083	reach P1.1:HV-ENO<P2.2
 ok	DFL084	uses 1=w:X r:G w:A
@@ -664,3 +664,11 @@ ok	DFL358	reach 3:C<2
 ok	DFL358	reach 4:A<1,3
 ok	DFL358	reach 5:C<2,3
 ok	DFL359	uses 1=r:OB u:T1 r:I a:LK
+ok	DFL360	uses 1=w:HV-SAL r:HI r:HV-ENO
+ok	DFL360	rw 1=W:EMP W:EMP.SAL R:EMP R:EMP.SAL R:EMP.EMPNO
+ok	DFL360	uses 2=w:HV-NAME r:HV-ENO
+ok	DFL360	rw 2=W:EMP R:EMP R:EMP.ENAME R:EMP.EMPNO
+ok	DFL360	unknown
+ok	DFL361	uses 1=w:HV-ENO r:HV-NAME
+ok	DFL361	rw 1=W:EMP W:EMP.EMPNO R:EMP R:EMP.EMPNO R:DEPT R:DEPT.DEPTNO R:DEPT.DNAME
+ok	DFL361	unknown

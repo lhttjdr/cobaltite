@@ -404,6 +404,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `INSERT ALL` と `INSERT FIRST` の各 INTO は、その表と並べた列を書く。VALUES と WHEN の名前は問い合わせの列であり、問い合わせの側で読むとする。
   - PL/SQL ブロックのレコードによる `INSERT ... VALUES` と `UPDATE ... SET ROW` は表を書くとし、列は出さない。
   - UPDATE と DELETE の FROM または USING の表は読むとする。`UPDATE E SET A = 1 FROM T1 AS E` のように、変更する表をそこでの別名で指すとき、辺は `E` ではなく表 `T1` のものとする。
+  - Db2 の `FINAL TABLE` と `OLD TABLE`（SQL Reference SC27-8859-02、1055 ページ）：その中の文は自分の表に書き、外側の問い合わせはその表と列を読む。
   - 限定名は、いちばん近い問い合わせまたは文が表に付けた名前とする（MERGE の USING も同じ）。FROM、WITH、USING の問い合わせが選択リストで名付ける列に辺はなく、その問い合わせの中の列にはある。`*` を通る列はそこの表の列とする（`SELECT S.A FROM (SELECT * FROM T1) S` の `T1.A` など）。`*` が複数の表にわたるときや UNION の中のときは辺がなく、`sql-name` を持つ。
   - SQL Server の表ヒント（`WITH (NOLOCK)` など）は結果を変えない。
   - 一つの文が読み書きする列（`SET A = A + 1` など）は両方の辺を持つ。

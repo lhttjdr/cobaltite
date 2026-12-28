@@ -56,6 +56,5 @@ Not yet, with the rows (`defect`) which show each:
 - PERFORM: the FROM value is taken as read again in each round (DFL-011), and the first test as reached by what the item had before FROM (DFL-300): FROM and the test are one node.
 - Between programs: USE GLOBAL (DFL-289); GLOBAL and EXTERNAL storage between source files, told as `external` (DFL-357); a program that is passed a GLOBAL item and writes it by its own name.
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
-- FINAL TABLE of Db2 (DFL-047, 082).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
 - Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).
