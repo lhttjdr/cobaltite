@@ -285,6 +285,57 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
 }
 
+/// `READS` and `WRITES` go to the file of the program which describes it GLOBAL (HRLHLHPDF40A). OPEN, START, UNLOCK and CLOSE move no
+/// record.
+#[test]
+fn files_of_a_containing_program_hrlhlhpdf40a() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-global-file-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\" ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY RK.\nDATA DIVISION.\nFILE SECTION.\nFD F1 GLOBAL.\n01 RA.\n 05 RK PIC X.\n\
+        PROCEDURE DIVISION.\nSTOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. INN.\nPROCEDURE DIVISION.\nOPEN I-O F1.\nSTART F1.\nREAD F1 NEXT.\nREWRITE RA.\nUNLOCK F1.\nCLOSE F1.\nGOBACK.\n\
+        END PROGRAM INN.\nEND PROGRAM MA.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "global-file");
+    let _ = std::fs::remove_dir_all(&root);
+    let found: BTreeSet<String> = graph
+        .iter()
+        .filter(|v| v["label"] == "READS" || v["label"] == "WRITES")
+        .map(|v| format!("{} {} {}", statement(v["start"]["id"].as_str().unwrap()), v["label"].as_str().unwrap(), v["end"]["id"].as_str().unwrap()))
+        .collect();
+    assert_eq!(found, ["INN.3 READS fd:MA/F1", "INN.4 WRITES fd:MA/F1"].map(String::from).into());
+}
+
+/// SORT and MERGE execute the USE procedures for their files (HRLHLHPDFC04), the USING files as opened INPUT and the GIVING file as opened
+/// OUTPUT: here no OPEN says so. USE names a mode (HRLHLHPDFC0C).
+#[test]
+fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
+    let from = |mode: &str, statement: &str| {
+        let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-use-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        let main = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F1 ASSIGN \"F1\". SELECT F2 ASSIGN \"F2\". SELECT F3 ASSIGN \"F3\". SELECT S1 ASSIGN \"S1\".\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\nSD S1.\n01 SR.\n 05 SK PIC X.\nPROCEDURE DIVISION.\n\
+             DECLARATIVES.\nDS SECTION.\nUSE AFTER ERROR PROCEDURE ON {mode}.\nDP.\nDISPLAY 1.\nEND DECLARATIVES.\nMS SECTION.\nM1.\n{statement}.\nSTOP RUN.\n\
+             P1.\nRELEASE SR.\n"
+        );
+        std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+        let graph = graph_of(&root, "use");
+        let _ = std::fs::remove_dir_all(&root);
+        graph.iter().filter(|v| v["label"] == "FLOWS_TO" && v["properties"]["case"] == "declarative").count()
+    };
+    let merge = "MERGE S1 ON ASCENDING KEY SK USING F1 F2 GIVING F3";
+    let sort = "SORT S1 ON ASCENDING KEY SK INPUT PROCEDURE P1 GIVING F3";
+    assert_eq!([from("INPUT", merge), from("OUTPUT", merge), from("I-O", merge), from("F2", merge)], [1, 1, 0, 1]);
+    assert_eq!([from("INPUT", sort), from("OUTPUT", sort), from("F3", sort), from("F1", sort)], [0, 1, 1, 0]);
+}
+
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
 /// but no edge, and an argument beyond the parameters has none. ENTRY has parameters of its own (HRLHLHPDF902).
 #[test]

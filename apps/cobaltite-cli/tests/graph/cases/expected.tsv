@@ -52,9 +52,9 @@ ok	DFL016	reach 2:RB<1
 ok	DFL017	uses 2=iw:RA w:X
 ok	DFL017	reach 4:X<1,2
 ok	DFL017	reach 5:RA<2
-defect	DFL018	reach DP.1:FS<M1.2
+ok	DFL018	reach DP.1:FS<M1.2
 ok	DFL018	reach DP.1:A<M1.1
-defect	DFL018	reach M1.3:FS<M1.2
+ok	DFL018	reach M1.3:FS<M1.2
 ok	DFL019	reach 1:A<P1.1
 ok	DFL019	reach P1.1:A<P1.1
 ok	DFL020	uses 1=iw:RA iw:FS r:RK
@@ -580,7 +580,7 @@ ok	DFL287	reach P2.4:RA<P2.1
 ok	DFL287	flow P2.1>P2.2[at-end] P2.3[next]
 defect	DFL288	reach M1.2:RA<S1.1
 defect	DFL289	reach DP.1:FS<N1.1
-defect	DFL290	reach DP.1:FS<M1.1
+ok	DFL290	reach DP.1:FS<M1.1
 ok	DFL290	reach M1.2:FS<M1.1
 ok	DFL291	reach DP.1:FS<M1.1,M1.2,M1.3
 ok	DFL291	uses DP.1=r:FS

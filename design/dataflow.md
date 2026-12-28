@@ -50,7 +50,6 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- Files: FILE STATUS in a USE procedure (DFL-018, 290).
 - PERFORM: the FROM value is taken as read again in each round (DFL-011).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).

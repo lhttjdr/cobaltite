@@ -263,7 +263,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
 - EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
-- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+- `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。SORT と MERGE は、USING のファイル（INPUT で開く）と GIVING のファイル（OUTPUT で開く）についてこれを実行する（HRLHLHPDFC04）。USE 自体は実行されず（HRLHLHPDFC0C）、FILE STATUS を設定しない。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
 
 ## データフロー
 
@@ -289,7 +289,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - READ や START に KEY があれば、そこに書かれた項目または分割キーが読まれ、ほかのキーは `any` になる。
   - WRITE FROM と REWRITE FROM は先にレコードを埋めるので、その中のキーに前の書き込みは届かない。
   - ここでの `write` は、文が失敗することがあるので、前の書き込みを終わらせない。
-- `READS` と `WRITES` は、レコードを移す文から `FileDescription` へ向かい、`host`、`into`、`from` を持たない。GLOBAL のファイルは、それを記述するプログラムのものである。
+- `READS` と `WRITES` は、レコードを移す文から `FileDescription` へ向かい、`host`、`into`、`from` を持たない。GLOBAL のファイル（HRLHLHPDF40A）は、それを記述するプログラムのものである。
   - `READS`：READ（HRLHLHPDFB02）と RETURN（HRLHLHPDFB04）。
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）、RELEASE。
   - SORT（HRLHLHPDFC04）と MERGE：USING のファイルは `READS`、GIVING のファイルは `WRITES`。文自身のファイル（SD）は、USING があれば `WRITES`、GIVING があれば `READS` を得る。

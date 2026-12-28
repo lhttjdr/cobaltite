@@ -375,7 +375,9 @@ How the edges are made:
 - `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
   ERROR section of the program, when the section names one of the files of the statement, or names
   a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
-  the section goes back to what follows the statement, `return`. Declaratives of an outer program
+  the section goes back to what follows the statement, `return`. SORT and MERGE execute it for their
+  USING files, which they open as INPUT, and their GIVING files, OUTPUT (HRLHLHPDFC04). USE itself is
+  never executed (HRLHLHPDFC0C) and sets no FILE STATUS. Declaratives of an outer program
   (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
 
 ## Data flow
@@ -412,7 +414,7 @@ How the edges are made:
   - WRITE FROM and REWRITE FROM fill the record first, so no earlier write reaches the keys in it.
   - A `write` here ends no earlier one, as the statement may fail.
 - `READS` and `WRITES` go from a statement that moves records to the `FileDescription`, without `host`, `into` and `from`. A
-  GLOBAL file belongs to the program that describes it.
+  GLOBAL file (HRLHLHPDF40A) belongs to the program that describes it.
   - `READS`: READ (HRLHLHPDFB02) and RETURN (HRLHLHPDFB04).
   - `WRITES`: WRITE (HRLHLHPDFC0E), REWRITE (HRLHLHPDFB05), DELETE (HRLHLHPDF80B) and RELEASE.
   - SORT (HRLHLHPDFC04) and MERGE: `READS` of the USING files, `WRITES` of the GIVING files. Their own file (SD) gets `WRITES`

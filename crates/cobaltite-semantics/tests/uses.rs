@@ -192,6 +192,13 @@ fn records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04() {
     assert_eq!(implicit("OPEN INPUT SEQ. WRITE S1. CLOSE SEQ."), ["FS Write", "FS Write", "FS Write"]);
 }
 
+/// USE is never executed ([MF] HRLHLHPDFC0C): it names the file, and the statements for the file set the FILE STATUS.
+#[test]
+fn use_sets_no_file_status_hrlhlhpdfc0c() {
+    let procedure = "DECLARATIVES.\nD SECTION.\nUSE AFTER ERROR PROCEDURE ON SEQ.\nDP.\nDISPLAY FS.\nEND DECLARATIVES.\nM SECTION.\nM1.\nOPEN INPUT SEQ.";
+    assert_eq!(implicit(procedure), ["FS Write"]);
+}
+
 /// What a PERFORM adds BY to its item after each round only makes the next value of it ([MF] HRLHLHPDFB01): to count is not to
 /// use, and the value which the loop gives an item is what the BY and the condition WITH TEST AFTER see.
 #[test]

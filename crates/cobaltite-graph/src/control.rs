@@ -336,7 +336,11 @@ pub(crate) fn control(
     Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds }
 }
 
-const IO: [&str; 8] = [
+/// SORT and MERGE read the files after USING and write those after GIVING, and execute the USE procedures for them ([MF]
+/// HRLHLHPDFC04).
+const IO: [&str; 10] = [
+    "sortStatement",
+    "mergeStatement",
     "openStatement",
     "closeStatement",
     "readStatement",
@@ -380,8 +384,12 @@ fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::S
         }
         if !node.is_node() {
             let word = node.text().to_uppercase();
-            if matches!(word.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND") {
-                *mode = word;
+            match word.as_str() {
+                "INPUT" | "OUTPUT" | "I-O" | "EXTEND" => *mode = word,
+                // As SORT and MERGE open them.
+                "USING" => *mode = "INPUT".to_string(),
+                "GIVING" => *mode = "OUTPUT".to_string(),
+                _ => {}
             }
             return;
         }
@@ -403,8 +411,8 @@ fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::S
         }
         let mut files = Vec::new();
         files_in(&inner, &targets, &mut String::new(), &mut files);
-        if kind == "openStatement" {
-            for (f, m) in &files {
+        if ["openStatement", "sortStatement", "mergeStatement"].contains(&kind) {
+            for (f, m) in files.iter().filter(|(_, m)| !m.is_empty()) {
                 modes.entry(*f).or_default().insert(m.clone());
             }
         }

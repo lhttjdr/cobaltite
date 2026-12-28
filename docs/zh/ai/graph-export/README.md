@@ -263,7 +263,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
 - EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
-- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。SORT 和 MERGE 为其 USING 文件（以 INPUT 打开）和 GIVING 文件（以 OUTPUT 打开）执行它（HRLHLHPDFC04）。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
 
 ## 数据流
 
@@ -289,7 +289,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - READ 或 START 有 KEY 时，读的是其中点名的项或分割键，其他键是 `any`。
   - WRITE FROM 和 REWRITE FROM 先填记录，所以之前的写不到达记录中的键。
   - 这里的 `write` 不终止之前的写，因为语句可能失败。
-- `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件属于描述它的程序。
+- `READS` 和 `WRITES` 从移动记录的语句指向 `FileDescription`，不带 `host`、`into` 和 `from`。GLOBAL 文件（HRLHLHPDF40A）属于描述它的程序。
   - `READS`：READ（HRLHLHPDFB02）和 RETURN（HRLHLHPDFB04）。
   - `WRITES`：WRITE（HRLHLHPDFC0E）、REWRITE（HRLHLHPDFB05）、DELETE（HRLHLHPDF80B）和 RELEASE。
   - SORT（HRLHLHPDFC04）和 MERGE：对 USING 文件是 `READS`，对 GIVING 文件是 `WRITES`。它们自己的文件（SD）有 USING 时得到 `WRITES`，有 GIVING 时得到 `READS`。

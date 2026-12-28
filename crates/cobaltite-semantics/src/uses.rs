@@ -471,7 +471,8 @@ impl<'a> Finder<'a> {
     /// If a statement does something to a file: what comes with that.
     fn file_of(&mut self, t: Target, node: &Rc<Tree>, step: Option<StepId>) {
         let path = path(node);
-        let Some(statement) = path.first() else { return };
+        // USE is never executed ([MF] HRLHLHPDFC0C): it only names the files.
+        let Some(statement) = path.first().filter(|s| !s.is_node_named("useStatement")) else { return };
         let file = match t.definition {
             Definition::File(f) => f,
             // WRITE record
