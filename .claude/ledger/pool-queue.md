@@ -6,18 +6,16 @@ At most 3 building tasks on a machine. A task gets its place from the PM; the ne
 
 | Machine | Tasks | Next there |
 | --- | --- | --- |
-| i-066288a22ad88002b (until 04:03) | T0911, T0859, T0906 (return) | T0907, T0794 |
+| i-066288a22ad88002b (until 04:03) | T0911, T0859, T0906 (return), T0878, T0915 (since 03:15) | T0907, T0794 on A |
 | i-0a94cfdbb3aaaaa7b (until 05:50) | T0931 measures | B |
-| i-0df59ad9d056aa3b5 (C, until 06:05) | T0882, T0885, T0710 | T0883, T0708, T0709, T0886 |
+| i-0df59ad9d056aa3b5 (C, until 06:05) | T0882, T0885, T0710, T0888 with T0923, T0938 with T0932, T0889 (short) | T0883, T0708, T0709, T0886 |
 | i-0cd464944c086fd77 (A, until 06:05) | T0920, T0875, T0884 with T0868; T0897 (short), then T0864 | T0854/T0865, T0926, T0927 |
 
 The watcher `~/.cobaltite/pool-watch.sh` runs as a Monitor of the PM (30 minutes, then again).
 
 ## Then
 
-| Place | 1 | 2 | 3 | Next |
-| --- | --- | --- | --- | --- |
-| B (graph) | T0878 | T0923 with T0888 | T0915 | T0889, T0887, T0909 |
+i-0a94cfdbb3aaaaa7b after the measuring: T0889 (short), T0926, T0927, T0909, T0887.
 
 T0698 (second commit) and T0877: as soon as a place is free. T0889 is short: before the others of B's "Next".
 
@@ -30,8 +28,8 @@ Hours: estimate of the whole, and what is left by the progress of the tasks (age
 | Batch | Contents | Whole | Left |
 | --- | --- | --- | --- |
 | 291 | Pushed 2026-12-29 03:13, 34af1c436 | 13 | 0 |
-| 292 | What is written: T0873, T0889, T0878, T0923, T0888, T0859, T0875, T0854, T0865, T0920, T0926, T0915, T0882, T0885, T0710, T0868, T0884, T0932, T0931; tables of the audits T0869, T0870, T0871, T0891, T0894, T0899 | 59 | 10 |
-| 293 | What is begun: T0906, T0911, T0897, T0927, T0909, T0698 (rest), T0877, T0708, T0709, T0695, T0794, T0887, T0907, T0908, T0912, T0914, T0883, T0933, T0934, T0936, T0937 | 55 | 48 |
+| 292 | What is written: T0873, T0889, T0878, T0923, T0888, T0859, T0875, T0854, T0865, T0920, T0926, T0915, T0882, T0885, T0710, T0868, T0884, T0932, T0938, T0931; tables of the audits T0869, T0870, T0871, T0891, T0894, T0899 | 59 | 10 |
+| 293 | What is begun: T0906, T0911, T0897, T0927, T0909, T0698 (rest), T0877, T0708, T0709, T0695, T0794, T0887, T0907, T0908, T0912, T0914, T0883, T0933, T0934, T0936, T0937, T0939 | 55 | 48 |
 | 294 | T0913, T0916, T0879, T0880, T0881, T0924, T0919, T0921, T0922, T0928, T0929, T0876, T0886, T0910; audits T0892, T0893, T0895, T0896, T0898, T0900 to T0904, T0917, T0918 | 84 | 84 |
 | 295 | What the audits find, first; T0504, T0587, T0627, T0651, T0665, T0669, T0683, T0739, T0758, T0789, T0816, T0849; T0598, T0614, T0694 | 23 + ? | 23 + ? |
 | alone, after a push | T0691; T0717, T0718, T0874 | 12 | 12 |

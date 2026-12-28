@@ -1,0 +1,5 @@
+id: lobfrtem
+page: GUID-96EA85D5-B1DC-4634-990F-647EA5831F47 LOB FREE TEMPORARY
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB FREE TEMPORARY :src END-EXEC

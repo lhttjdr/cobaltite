@@ -47,7 +47,7 @@ In the unit tests of every_form.rs and precheck_test.py.
 
 ## Log
 - 2026-12-29 02:53 docs-writer: point a and b of review 2 written, not compiled, not committed: every operand name of the three books has classes or a reason in tests/every_form/without-classes.txt, which a test holds (`every_operand_has_classes_or_a_reason`). Left: one run on the pool which writes the lists, tests, commit, precheck.
-- Known limits of precheck: `lost` compares a merge with its two parents and HEAD only, so a row lost by a commit after the merge is told by `reopened` against the base, not by name of the merge; `reopened` lets a diagram which was drawn anew change its open forms one for one, so an answered form can come back under a new key there.
+- Known limits of precheck (review 2): `lost`: if one parent renames a diagram and the other answers a form of it, a row lost in that merge is not found, as the names are compared as they are. `reopened`: in a redrawn diagram an answered form can go back on the list when another one leaves it, as only the number is compared; `lost` covers this for merges only.
 - 2026-12-29 docs-writer: 123b6d372 answers review 1; precheck.sh on i-07ff7ea71a070f35c ok (249 s).
 - 2026-12-29 docs-writer: ea62e4c7d on top of T0873 (01434891b). Pool i-039d74b59e1fcab2b was full (96 GB) at 02:15; removed the build folder of T0873 there. every_form, design_cases, manual_pages, docs_contents, diagrams: 0 failed; precheck.sh ok (195 s).
 
