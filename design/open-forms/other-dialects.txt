@@ -26,6 +26,18 @@ mf/BKUIUIWNSY01IMG:RIGHT
 mf/BKUIUIWNSY01IMG:WITH NO SCROLL
 mf/BKUIUIWNSY01IMG:WITH NO WRAP
 mf/BKUIUIWNSY01IMG:POP-UP AREA IS save-area
+mf/BKUIUIWNSY01IMG:line-num (qualified)
+mf/BKUIUIWNSY01IMG:line-num (subscripted)
+mf/BKUIUIWNSY01IMG:line-num (reference-modified)
+mf/BKUIUIWNSY01IMG:col-num (qualified)
+mf/BKUIUIWNSY01IMG:col-num (subscripted)
+mf/BKUIUIWNSY01IMG:col-num (reference-modified)
+mf/BKUIUIWNSY01IMG:length (qualified)
+mf/BKUIUIWNSY01IMG:length (subscripted)
+mf/BKUIUIWNSY01IMG:length (reference-modified)
+mf/BKUIUIWNSY01IMG:height (qualified)
+mf/BKUIUIWNSY01IMG:height (subscripted)
+mf/BKUIUIWNSY01IMG:height (reference-modified)
 mf/BKUIUIWNSY01IMG:identifier-3 (qualified)
 mf/BKUIUIWNSY01IMG:identifier-3 (subscripted)
 mf/BKUIUIWNSY01IMG:identifier-3 (reference-modified)
@@ -35,6 +47,12 @@ mf/BKUIUIWNSY01IMG:identifier-1 (reference-modified)
 mf/BKUIUIWNSY01IMG:identifier-2 (qualified)
 mf/BKUIUIWNSY01IMG:identifier-2 (subscripted)
 mf/BKUIUIWNSY01IMG:identifier-2 (reference-modified)
+mf/BKUIUIWNSY01IMG:title (qualified)
+mf/BKUIUIWNSY01IMG:title (subscripted)
+mf/BKUIUIWNSY01IMG:title (reference-modified)
+mf/BKUIUIWNSY01IMG:save-area (qualified)
+mf/BKUIUIWNSY01IMG:save-area (subscripted)
+mf/BKUIUIWNSY01IMG:save-area (reference-modified)
 mf/BKUIUIWNSY02IMG	DISPLAY LINE AT LINE NUMBER line-num
 mf/BKUIUIWNSY02IMG:AT COLUMN NUMBER col-num
 mf/BKUIUIWNSY02IMG:COL
@@ -50,9 +68,24 @@ mf/BKUIUIWNSY02IMG:COLOR integer-3
 mf/BKUIUIWNSY02IMG:CENTERED TITLE IS title
 mf/BKUIUIWNSY02IMG:LEFT
 mf/BKUIUIWNSY02IMG:RIGHT
+mf/BKUIUIWNSY02IMG:line-num (qualified)
+mf/BKUIUIWNSY02IMG:line-num (subscripted)
+mf/BKUIUIWNSY02IMG:line-num (reference-modified)
+mf/BKUIUIWNSY02IMG:col-num (qualified)
+mf/BKUIUIWNSY02IMG:col-num (subscripted)
+mf/BKUIUIWNSY02IMG:col-num (reference-modified)
+mf/BKUIUIWNSY02IMG:length (qualified)
+mf/BKUIUIWNSY02IMG:length (subscripted)
+mf/BKUIUIWNSY02IMG:length (reference-modified)
+mf/BKUIUIWNSY02IMG:height (qualified)
+mf/BKUIUIWNSY02IMG:height (subscripted)
+mf/BKUIUIWNSY02IMG:height (reference-modified)
 mf/BKUIUIWNSY02IMG:identifier-3 (qualified)
 mf/BKUIUIWNSY02IMG:identifier-3 (subscripted)
 mf/BKUIUIWNSY02IMG:identifier-3 (reference-modified)
+mf/BKUIUIWNSY02IMG:title (qualified)
+mf/BKUIUIWNSY02IMG:title (subscripted)
+mf/BKUIUIWNSY02IMG:title (reference-modified)
 mf/BKUIUIWNSY03IMG	DISPLAY BOX AT LINE NUMBER line-num
 mf/BKUIUIWNSY03IMG:AT COLUMN NUMBER col-num
 mf/BKUIUIWNSY03IMG:COL
@@ -69,9 +102,24 @@ mf/BKUIUIWNSY03IMG:TOP CENTERED TITLE IS title
 mf/BKUIUIWNSY03IMG:BOTTOM
 mf/BKUIUIWNSY03IMG:LEFT
 mf/BKUIUIWNSY03IMG:RIGHT
+mf/BKUIUIWNSY03IMG:line-num (qualified)
+mf/BKUIUIWNSY03IMG:line-num (subscripted)
+mf/BKUIUIWNSY03IMG:line-num (reference-modified)
+mf/BKUIUIWNSY03IMG:col-num (qualified)
+mf/BKUIUIWNSY03IMG:col-num (subscripted)
+mf/BKUIUIWNSY03IMG:col-num (reference-modified)
+mf/BKUIUIWNSY03IMG:length (qualified)
+mf/BKUIUIWNSY03IMG:length (subscripted)
+mf/BKUIUIWNSY03IMG:length (reference-modified)
+mf/BKUIUIWNSY03IMG:height (qualified)
+mf/BKUIUIWNSY03IMG:height (subscripted)
+mf/BKUIUIWNSY03IMG:height (reference-modified)
 mf/BKUIUIWNSY03IMG:identifier-3 (qualified)
 mf/BKUIUIWNSY03IMG:identifier-3 (subscripted)
 mf/BKUIUIWNSY03IMG:identifier-3 (reference-modified)
+mf/BKUIUIWNSY03IMG:title (qualified)
+mf/BKUIUIWNSY03IMG:title (subscripted)
+mf/BKUIUIWNSY03IMG:title (reference-modified)
 mf/GUID-120E9C49-153C-4499-A1B4-892D103C31CF	NUMERIC SIGN IS TRAILING SEPARATE
 mf/GUID-19C46888-347A-4429-A4BD-B6733DBC2594	BINARY ( integer-1 )
 mf/GUID-19C46888-347A-4429-A4BD-B6733DBC2594:USAGE

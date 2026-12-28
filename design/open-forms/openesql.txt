@@ -1,5 +1,6 @@
 openesql/BKDBDBESQLS027a	EXEC SQL PERSIST cursor_name TO xml_destination END-EXEC
 openesql/BKDBDBESQLS027a:AT db_name
+openesql/BKDBDBESQLS027a:xml_destination (host variable)
 openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a	EXEC SQL SAVEPOINT name END-EXEC
 openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:AT db_name
 openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:UNIQUE
@@ -119,6 +120,10 @@ openesql/HRDBRHESQL07a:USER .password
 openesql/HRDBRHESQL07a:WITH PROMPT
 openesql/HRDBRHESQL07a:NO
 openesql/HRDBRHESQL07a:RETURNING output_connection
+openesql/HRDBRHESQL07a:data_source (host variable)
+openesql/HRDBRHESQL07a:db_name (host variable)
+openesql/HRDBRHESQL07a:user (host variable)
+openesql/HRDBRHESQL07a:password (host variable)
 openesql/HRDBRHESQL07b	EXEC SQL CONNECT user END-EXEC
 openesql/HRDBRHESQL07b:IDENTIFIED BY password
 openesql/HRDBRHESQL07b:CONNECT /password
@@ -127,17 +132,25 @@ openesql/HRDBRHESQL07b:USING data_source
 openesql/HRDBRHESQL07b:WITH PROMPT
 openesql/HRDBRHESQL07b:NO
 openesql/HRDBRHESQL07b:RETURNING output_connection
+openesql/HRDBRHESQL07b:user (host variable)
+openesql/HRDBRHESQL07b:password (host variable)
+openesql/HRDBRHESQL07b:db_name (host variable)
+openesql/HRDBRHESQL07b:data_source (host variable)
 openesql/HRDBRHESQL07c	EXEC SQL CONNECT WITH PROMPT END-EXEC
 openesql/HRDBRHESQL07c:RETURNING output_connection
 openesql/HRDBRHESQL07d	EXEC SQL CONNECT RESET END-EXEC
 openesql/HRDBRHESQL07d:RESET name
+openesql/HRDBRHESQL07d:name (host variable)
 openesql/HRDBRHESQL07e	EXEC SQL CONNECT DSN input_connection END-EXEC
 openesql/HRDBRHESQL07e:RETURNING output_connection
+openesql/HRDBRHESQL07e:input_connection (host variable)
 openesql/HRDBRHESQL07f	EXEC SQL CONNECT USING input_connection END-EXEC
 openesql/HRDBRHESQL07f:AS db_name
 openesql/HRDBRHESQL07f:WITH PROMPT
 openesql/HRDBRHESQL07f:NO
 openesql/HRDBRHESQL07f:RETURNING output_connection
+openesql/HRDBRHESQL07f:input_connection (host variable)
+openesql/HRDBRHESQL07f:db_name (host variable)
 openesql/HRDBRHESQL08a	EXEC SQL DECLARE cursor_name CURSOR FOR select_stmt END-EXEC
 openesql/HRDBRHESQL08a:AT db_name
 openesql/HRDBRHESQL08a:SENSITIVE
@@ -190,6 +203,7 @@ openesql/HRDBRHESQL0Da	EXEC SQL DISCONNECT name END-EXEC
 openesql/HRDBRHESQL0Da:ALL
 openesql/HRDBRHESQL0Da:CURRENT
 openesql/HRDBRHESQL0Da:DEFAULT
+openesql/HRDBRHESQL0Da:name (host variable)
 openesql/HRDBRHESQL0Ea	EXEC SQL END DECLARE SECTION END-EXEC
 openesql/HRDBRHESQL0Fa	EXEC SQL EXECSP stored_procedure_name END-EXEC
 openesql/HRDBRHESQL0Fa:FOR :host_integer
@@ -266,6 +280,10 @@ openesql/HRDBRHESQL0Na:QUALIFIER qualifier_name
 openesql/HRDBRHESQL0Na:OWNER owner_name
 openesql/HRDBRHESQL0Na:TABLENAME table_name
 openesql/HRDBRHESQL0Na:COLUMNNAME column_name
+openesql/HRDBRHESQL0Na:qualifier_name (host variable)
+openesql/HRDBRHESQL0Na:owner_name (host variable)
+openesql/HRDBRHESQL0Na:table_name (host variable)
+openesql/HRDBRHESQL0Na:column_name (host variable)
 openesql/HRDBRHESQL0Nb	EXEC SQL QUERY ODBC DATATYPE END-EXEC
 openesql/HRDBRHESQL0Nb:DATATYPES
 openesql/HRDBRHESQL0Nb:TYPE datatype_name
@@ -288,12 +306,17 @@ openesql/HRDBRHESQL0Nb:TIMESTAMP
 openesql/HRDBRHESQL0Nb:TINYINT
 openesql/HRDBRHESQL0Nb:VARBINARY
 openesql/HRDBRHESQL0Nb:VARCHAR
+openesql/HRDBRHESQL0Nb:datatype_name (host variable)
 openesql/HRDBRHESQL0Nc	EXEC SQL QUERY ODBC TABLE END-EXEC
 openesql/HRDBRHESQL0Nc:TABLES
 openesql/HRDBRHESQL0Nc:QUALIFIER qualifier_name
 openesql/HRDBRHESQL0Nc:OWNER owner_name
 openesql/HRDBRHESQL0Nc:TABLENAME table_name
 openesql/HRDBRHESQL0Nc:TYPE tabletype_name
+openesql/HRDBRHESQL0Nc:qualifier_name (host variable)
+openesql/HRDBRHESQL0Nc:owner_name (host variable)
+openesql/HRDBRHESQL0Nc:table_name (host variable)
+openesql/HRDBRHESQL0Nc:tabletype_name (host variable)
 openesql/HRDBRHESQL0Ra	EXEC SQL ROLLBACK END-EXEC
 openesql/HRDBRHESQL0Ra:AT db_name
 openesql/HRDBRHESQL0Ra:WORK
@@ -331,6 +354,7 @@ openesql/HRDBRHESQL0Va:OPTCC
 openesql/HRDBRHESQL0Va:OPTCCVAL
 openesql/HRDBRHESQL0Wa	EXEC SQL SET CONNECTION name END-EXEC
 openesql/HRDBRHESQL0Wa:DEFAULT
+openesql/HRDBRHESQL0Wa:name (host variable)
 openesql/HRDBRHESQL0Xa	EXEC SQL SET OPTION QUERYTIME value END-EXEC
 openesql/HRDBRHESQL0Xa:LOGINTIME
 openesql/HRDBRHESQL0Xa:APPLICATION

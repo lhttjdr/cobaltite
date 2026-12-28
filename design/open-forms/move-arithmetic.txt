@@ -408,16 +408,24 @@ mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36	pointer-1 :: typedef-name-1
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:AS typedef-name-1
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:typedef-component-1
 mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:DATA
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:pointer-1 (qualified)
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:pointer-1 (subscripted)
 mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787	DATA AT pointer-2
 mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:typedef-name-2
 mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:typedef-component-2
 mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:AS typedef-name-3
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:pointer-2 (qualified)
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:pointer-2 (subscripted)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55	MOVE ADDRESS OF identifier-6 TO pointer-2
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:MOVE pointer-1
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:ADDRESS OF identifier-7
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (qualified)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (subscripted)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (reference-modified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-1 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-1 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-2 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-2 (subscripted)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (qualified)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (subscripted)
 mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (reference-modified)

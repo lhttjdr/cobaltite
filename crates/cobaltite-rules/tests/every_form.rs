@@ -147,24 +147,57 @@ fn repeats_what_is_before(items: &[Element], e: &Element) -> bool {
     comma == "," && items.len() >= rest.len() && format!("{rest:?}") == format!("{:?}", &items[items.len() - rest.len()..])
 }
 
+/// The name of an operand without the number behind it: `data-name` for `data-name-2`.
+fn kind_of(name: &str) -> &str {
+    name.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches(['-', '_'])
+}
+
+/// The operands without classes, by book: `every_form/without-classes.txt`, which has the reason of each.
+fn without_classes() -> BTreeSet<(&'static str, &'static str)> {
+    let mut out = BTreeSet::new();
+    let mut book = "";
+    for line in include_str!("every_form/without-classes.txt").lines() {
+        if let Some(head) = line.strip_prefix("# ") {
+            book = head.split(':').next().unwrap();
+            assert!(BOOKS.contains(&book), "{line}");
+        } else if !book.is_empty() {
+            out.extend(line.split_whitespace().map(|name| (book, name)));
+        }
+    }
+    out
+}
+
 /// The ways to write an operand which are forms of their own; `before` is the keyword it stands behind.
 fn classes(book: &str, place: &str, before: &str, name: &str) -> &'static [&'static str] {
-    // `data-name-2`: data-name.
-    let kind = name.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end_matches('-');
+    const ITEM: &[&str] = &["qualified", "subscripted", "reference-modified"];
+    let kind = kind_of(name);
     // A name in front of its diagram is the one which the entry defines.
     let defined = before.is_empty() && place != "procedure";
     match (book, kind) {
         ("mf", "identifier-name") => &[],
         // `numeric-identifier-1`, `identifier-8-when-phrase` too, and wherever a clause or a statement has one.
-        ("mf", _) if kind.split('-').any(|w| w == "identifier") => &["qualified", "subscripted", "reference-modified"],
+        ("mf", _) if kind.split('-').any(|w| w == "identifier") => ITEM,
+        // Identifiers by other names: of functions, methods and parameterized sections, the object of an abbreviated
+        // condition, the name of an environment variable (GUID-8DFE6307), the CCSID of XML (HRLHLHPDFC48IMG), and the
+        // sizes and texts of a window of ACUCOBOL (BKUIUIWNSY01IMG).
+        ("mf", "argument" | "positional-argument" | "named-argument" | "argument-name" | "returning-item" | "object" | "env-name" | "codepage") => ITEM,
+        ("mf", "title" | "line-num" | "col-num" | "length" | "height" | "save-area") => ITEM,
         // A parameter of the PROCEDURE DIVISION and what REDEFINES names have no qualifier.
         ("mf", "data-name") if !defined && place != "procedure-division" && before != "REDEFINES" => &["qualified"],
-        ("mf", "record-name") if !defined => &["qualified"],
+        ("mf", "record-name" | "screen-name") if !defined => &["qualified"],
         ("mf", "procedure-name") => &["qualified"],
         // In SPECIAL-NAMES a condition-name is defined.
         ("mf", "condition-name") if place == "procedure" => &["qualified", "subscripted"],
-        ("mf", "pointer-name" | "procedure-pointer-name") => &["qualified", "subscripted"],
-        // The name of a connection is one item.
+        // Items of USAGE POINTER, PROCEDURE-POINTER, THREAD-POINTER, MUTEX-POINTER ... and of a delegate.
+        ("mf", "delegate-instance") => &["qualified", "subscripted"],
+        ("mf", _) if kind.ends_with("pointer-name") || kind.rsplit('-').next() == Some("pointer") => &["qualified", "subscripted"],
+        // Behind AT the name of a connection is one item. That of CONNECT is a literal or a host variable, as are
+        // the others here (HRDBRHESQL07, 0N, 0W, 0X, BKDBDBESQLS027).
+        ("openesql", "db_name") if before == "CONNECT" => &["host variable"],
+        ("openesql", "name") if matches!(before, "RESET" | "DISCONNECT" | "CONNECTION") => &["host variable"],
+        ("openesql", "table_name") if before == "TABLENAME" => &["host variable"],
+        ("openesql", "data_source" | "user" | "password" | "input_connection" | "xml_destination") => &["host variable"],
+        ("openesql", "qualifier_name" | "owner_name" | "column_name" | "datatype_name" | "tabletype_name") => &["host variable"],
         ("openesql" | "procobol", _) if before == "AT" => &[],
         ("openesql" | "procobol", ":host_variable" | ":host_var" | ":hv" | ":hvar" | ":result_hvar" | ":param_hvar" | ":ret_var") => &["qualified", "group", "table"],
         // CONDITION of GET DIAGNOSTICS and SET OPTION have a number.
@@ -174,16 +207,26 @@ fn classes(book: &str, place: &str, before: &str, name: &str) -> &'static [&'sta
         }
         ("openesql", "search_conditions" | "select_options") | ("procobol", "condition") => &["host variable", "host variable with an indicator", "table"],
         ("openesql" | "procobol", "select_list") => &["host variable", "host variable with an indicator"],
+        // USING of DO CALL of WHENEVER.
+        ("procobol", "param") => &["qualified", "subscripted"],
         _ => &[],
     }
 }
 
+/// The names whose classes depend on the place, so that they can have none.
+fn has_classes_somewhere(book: &str, kind: &str) -> bool {
+    ["", "AS", "AT", "CONNECT", "RESET", "TABLENAME"].iter().any(|before| ["procedure", "source"].iter().any(|place| !classes(book, place, before, kind).is_empty()))
+}
+
 /// The forms of one spec, in the order of the drawing, without the name of the diagram: "" for the
-/// diagram at its shortest.
-fn forms(book: &str, place: &str, e: &Element) -> Vec<String> {
+/// diagram at its shortest. `operands` gets the names of the operands.
+fn forms_and_operands(book: &str, place: &str, e: &Element, operands: &mut BTreeSet<String>) -> Vec<String> {
     let mut f = Forms { keys: vec![String::new()], names: vec![] };
     f.walk(e, &mut String::new(), true);
+    let connects = drawn(e).starts_with("EXEC SQL CONNECT");
     for (before, name) in &f.names {
+        operands.insert(kind_of(name).to_string());
+        let before = if connects && name == "db_name" { "CONNECT" } else { before.as_str() };
         for class in classes(book, place, before, name) {
             let form = format!("{name} ({class})");
             if !f.keys.contains(&form) {
@@ -192,6 +235,10 @@ fn forms(book: &str, place: &str, e: &Element) -> Vec<String> {
         }
     }
     f.keys
+}
+
+fn forms(book: &str, place: &str, e: &Element) -> Vec<String> {
+    forms_and_operands(book, place, e, &mut BTreeSet::new())
 }
 
 /// The key of a form: `mf/HRLHLHPDF90AIMG`, `mf/HRLHLHPDF90AIMG:ELSE statement-2`.
@@ -363,6 +410,27 @@ fn every_form_has_a_case_or_is_on_a_list() {
     assert!(out.is_empty(), "{} (design/README.md, \"Forms\"):\n{}", out.len(), out.join("\n"));
 }
 
+/// No operand is left out without a reason: each name has classes, or stands on the list of those without.
+#[test]
+fn every_operand_has_classes_or_a_reason() {
+    let without = without_classes();
+    let mut out = Vec::new();
+    for book in BOOKS {
+        let mut operands = BTreeSet::new();
+        for (name, body) in files(&format!("crates/cobaltite-parser/tests/diagrams/{book}"), "ebnf") {
+            forms_and_operands(book, "", &diagram(body.split_once("\n---").unwrap().1, &name), &mut operands);
+        }
+        for kind in operands {
+            match (has_classes_somewhere(book, &kind), without.contains(&(book, kind.as_str()))) {
+                (true, true) => out.push(format!("{book}: {kind} has classes and is on the list")),
+                (false, false) => out.push(format!("{book}: {kind} has no classes and no reason")),
+                _ => {}
+            }
+        }
+    }
+    assert!(out.is_empty(), "crates/cobaltite-rules/tests/every_form/without-classes.txt, {}:\n{}", out.len(), out.join("\n"));
+}
+
 #[test]
 fn forms_of_a_diagram() {
     let of = |book: &str, place: &str, body: &str| forms(book, place, &diagram(body, "test"));
@@ -389,6 +457,18 @@ fn forms_of_a_diagram() {
     assert_eq!(of("mf", "working-storage", "OF identifier-name"), [""]);
     assert_eq!(of("mf", "procedure-division", "USING data-name-1"), [""]);
     assert_eq!(of("mf", "procedure", "PERFORM procedure-name-1"), ["", "procedure-name-1 (qualified)"]);
+    // Identifiers and pointers by other names, and a screen name which is defined or used.
+    assert_eq!(of("mf", "procedure", "FUNCTION ABS \"(\" argument-1 \")\"").len(), 4);
+    for pointer in ["pointer-1", "pointer-name-1", "thread-pointer-1", "procedure-pointer-1", "event-pointer-2"] {
+        let classes = ["qualified", "subscripted"].map(|c| format!("{pointer} ({c})"));
+        assert_eq!(of("mf", "procedure", &format!("SET {pointer}"))[1..], classes);
+    }
+    assert_eq!(of("mf", "procedure", "ACCEPT screen-name"), ["", "screen-name (qualified)"]);
+    assert_eq!(of("mf", "screen", "level-number screen-name"), [""]);
+    // The name of a connection.
+    assert_eq!(of("openesql", "", "EXEC SQL CONNECT user AT db_name"), ["", "user (host variable)", "db_name (host variable)"]);
+    assert_eq!(of("openesql", "", "EXEC SQL AT db_name COMMIT"), [""]);
+    assert_eq!(of("openesql", "", "SAVEPOINT name"), [""]);
     // The same name behind AT and as a host variable: the second has the classes.
     let host = |name: &str| ["qualified", "group", "table"].map(|c| format!("{name} ({c})"));
     assert_eq!(of("procobol", "", "AT :host_variable X :host_var")[1..], host(":host_var"));

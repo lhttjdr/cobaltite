@@ -31,9 +31,10 @@ Tab-separated, with this header:
 - `source`: page ID of the manual, or `measured:` and the file of the measurement (its path in the repository). A choice of our own, which no page asks for, says `ours:` and why.
   - A page ID of Micro Focus or Rocket Software has its edition in brackets behind it, as one ID is another page in another edition: `HRLHLHPDFB03` is READ in Visual COBOL 2.3 Update 2 and RELEASE from 5.0 on. One pair of brackets is for all IDs since the pair before: `HRLHLHPDFA07, HRLHLHPDF209 (VC 11.0 ja)`, `HRLHLHPDFB03 (VC 2.3 U2 ja) is silent (UFI033)`. The names are those of the folders in `reference/micro-focus`: VC `visual-cobol`, ED `enterprise-developer`, SE `server-express`, NE `net-express`, OC `object-cobol`.
   - A `GUID-` of Oracle has its book in the brackets: `(Oracle Globalization Support Guide 19)`.
-- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet), `n/a`, `not looked at`. A row `ok` or `refused` has a `yes` at least once, a row `no-test` has none. In a row of state `defect` without a test, `yes` means that the defect was seen by hand.
+- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet), `n/a`, `not looked at`. A row `ok` or `refused` has a `yes` at least once, or `n/a` in all of these columns if it is about no program (a script, a command); a row `no-test` has no `yes`. In a row of state `defect` without a test, `yes` means that the defect was seen by hand.
 - `test`: the test that fails when the result is wrong, as `path/of/the/file.rs::name_of_the_function`; several with `; ` between them. Empty for `no-test`, and allowed to be empty for `defect` and `unsettled`.
   - A test that runs a folder of cases is named with the file, and the case if the file has several: `…/compile.rs::compiled_programs_do_what_run_does[undefined-ibm.cbl]`, `…/cases.rs::cases[control.toml/WHILE: the condition before each pass; NULL is not TRUE]`.
+  - A script which is a test is named with a text it has at the case: `tools/oracle-pdb-test.sh::No place`.
   - A test that runs only where something is there has a mark behind it: ` (ignored)` for `#[ignore]`, as those with a database, ` (windows)` for one only on Windows.
 - `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
 
@@ -56,21 +57,22 @@ Each form of a syntax diagram of Micro Focus, OpenESQL and Pro*COBOL is named by
 
 | Operand | Classes |
 | --- | --- |
-| `identifier-1`, `numeric-identifier-1` and every other identifier | `qualified`, `subscripted`, `reference-modified` |
-| `condition-name-1` in a statement, `pointer-name-1`, `procedure-pointer-name-1` | `qualified`, `subscripted` |
-| `data-name-1`, `record-name-1` which an entry refers to, `procedure-name-1` | `qualified` |
+| `identifier-1`, `numeric-identifier-1` and every other identifier, by other names too (`argument-1` of a function, `codepage`, `line-num`) | `qualified`, `subscripted`, `reference-modified` |
+| `condition-name-1` in a statement, `pointer-1`, `pointer-name-1` and the pointers to procedures, threads, events, monitors, mutexes and semaphores, `delegate-instance-1`, `param` of `DO CALL` | `qualified`, `subscripted` |
+| `data-name-1`, `record-name-1`, `screen-name-1` which an entry refers to, `procedure-name-1` | `qualified` |
 | `:host_variable`, `:hvar`, `:result_hvar` and the like | `qualified`, `group`, `table` |
 | `expr`, `column_expression`, `constant_expression`, `parm_list` | `host variable`, `host variable with an indicator`, `group`, `table` |
 | `condition`, `search_conditions`, `select_options` | `host variable`, `host variable with an indicator`, `table` |
 | `select_list` | `host variable`, `host variable with an indicator` |
-| the number of `SET OPTION` and `GET DIAGNOSTICS CONDITION` | `host variable` |
+| the number of `SET OPTION` and `GET DIAGNOSTICS CONDITION`; the names of `CONNECT`, `DISCONNECT`, `SET CONNECTION`, `QUERY ODBC` and `PERSIST`, which are a literal or a host variable | `host variable` |
 
-Where a page forbids a class, its row has the refusal. No classes have:
+Where a page forbids a class, its row has the refusal. Every other operand is on `crates/cobaltite-rules/tests/every_form/without-classes.txt` with its reason; the test fails for a name on neither. No classes have:
 
 - a name which the entry itself defines, a parameter of the PROCEDURE DIVISION header and the name behind `REDEFINES`: they are never qualified;
 - names of files, indexes, classes, programs and types, which are one word;
 - `arithmetic-expression-1` and `condition-1`: their operands are in the diagrams of expressions and conditions;
-- host variables with one use, which a diagram names by it: the name of a connection behind `AT`, `:host_integer` of `FOR`, a locator, a descriptor, an indicator.
+- literals and numbers, and parts which have a diagram of their own;
+- host variables with one use, which a diagram names by it: the name of a connection behind `AT` of another statement than `CONNECT`, `:host_integer` of `FOR`, a locator, a descriptor, an indicator.
 
 Combinations of these are not asked for, nor several parts of `{| a | b |}` at once: a row for one which matters is written by whoever knows why it does. Not in the forms at all are types and usages of the operands, sizes and values, the rules in the text of a page, directives, and the statements of SQL and PL/SQL themselves, whose diagrams are in the books of Oracle Database.
 

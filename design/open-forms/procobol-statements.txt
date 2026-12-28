@@ -94,6 +94,8 @@ procobol/describe:SELECT LIST FOR
 procobol/docall	DO CALL subprogram_name
 procobol/docall:USING param
 procobol/docall:USING param ...
+procobol/docall:param (qualified)
+procobol/docall:param (subscripted)
 procobol/enable_t	EXEC SQL ENABLE THREADS END-EXEC
 procobol/execa	EXEC SQL EXECUTE statement_id END-EXEC
 procobol/execa:FOR integer
