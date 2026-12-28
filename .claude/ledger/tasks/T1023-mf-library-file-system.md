@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: planned
+state: review
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 0
+progress: 20
 batch: 294
 ---
 
@@ -28,3 +28,7 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 ## Notes for others
 
 - 2026-12-29 (manual-researcher): cases ready in `design/cases/mf-library-files.tsv` (64, 15 unsettled), page `design/mf-library-files.md`, evidence `#mf-library-files`; commit 8cc73e68c in `t0997-mf-research`. CBL_GET_CURRENT_DIR is included. To decide: an existing target of COPY and RENAME, the status of failures (only 9/37 is told), CBL_CHANGE_DIR against the folder rules of run.
+
+### Decisions (PM, 2026-12-29)
+
+CBL_CHANGE_DIR changes the current folder of the run, for the files and routines after it; a target outside the folders which run may use is refused.
