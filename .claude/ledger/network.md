@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:36）
+# AOV 和 AOE（2026-12-29 02:38）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Java 文件读写错误结果（3.6 h） → MF 文件声明部分与写入（6 h） → MF 被拒绝的文件写法（7 h），共 **16.6 h**。
-- 未完成 94 个，剩余估计 180.1 h；有先后关系的 63 个，独立的 31 个。
+- 未完成 94 个，剩余估计 178.6 h；有先后关系的 63 个，独立的 31 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -32,9 +32,9 @@
 | [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL 变量写法 | 未开始 | 5 h | 9.6 h | 14.6 h | 11.6 h | 16.6 h | 2.1 h | T0870, T0912 |
 | [T0870](tasks/T0870-audit-procobol-host-variables.md) | 补查：宿主变量 | 进行中 | 0.3 h | 0 h | 0.3 h | 2.1 h | 2.4 h | 2.1 h |  |
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL 状态区与行内错误 | 进行中 | 3.3 h | 0.3 h | 3.6 h | 2.4 h | 5.6 h | 2.1 h | T0870 |
-| [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 未开始 | 5 h | 2.2 h | 7.2 h | 4.6 h | 9.6 h | 2.5 h | T0894, T0859, T0875 |
-| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0.2 h | 0 h | 0.2 h | 2.5 h | 2.6 h | 2.5 h |  |
-| [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0.2 h | 2.2 h | 2.6 h | 4.6 h | 2.5 h | T0859, T0670 |
+| [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 0.6 h | 0.1 h | 0.7 h | 4 h | 4.6 h | 3.9 h | T0859, T0670 |
+| [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 未开始 | 5 h | 0.7 h | 5.7 h | 4.6 h | 9.6 h | 3.9 h | T0894, T0859, T0875 |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 卡住 | 0.1 h | 0 h | 0.1 h | 3.9 h | 4 h | 3.9 h |  |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 5.6 h | 5.6 h | 5.6 h |  |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 5.6 h | 5.6 h | 5.6 h | T0658 |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 2.7 h | 4 h | 6.7 h | 9.9 h | 12.6 h | 5.9 h | T0888, T0878 |
@@ -77,7 +77,7 @@
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 14.6 h | 16.6 h | 14.6 h | T0698 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 未开始 | 2 h | 0 h | 2 h | 14.6 h | 16.6 h | 14.6 h | T0866 |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 未开始 | 2 h | 0 h | 2 h | 14.6 h | 16.6 h | 14.6 h | T0670, T0675 |
-| [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0.2 h | 1.7 h | 15.1 h | 16.6 h | 15 h | T0859, T0670 |
+| [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0.1 h | 1.6 h | 15.1 h | 16.6 h | 15 h | T0859, T0670 |
 | [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h | T0866 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 进行中 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h | T0853 |
 | [T0865](tasks/T0865-mf-level78-prec.md) | LEVEL78-PREC | 进行中 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h | T0853 |
@@ -104,7 +104,7 @@
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 15.7 h | 16.6 h | 15.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 15.7 h | 16.6 h | 15.7 h |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
-| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
+| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 未开始 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 16 h | 16.6 h | 16 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 16.1 h | 16.6 h | 16.1 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 16.1 h | 16.6 h | 16.1 h |  |

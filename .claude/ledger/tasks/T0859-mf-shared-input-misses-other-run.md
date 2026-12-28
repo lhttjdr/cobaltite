@@ -14,7 +14,7 @@ started: 2026-12-29 00:01
 finished:
 commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3]
 updated: 2026-12-29 02:40
-progress: 85
+progress: 90
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---

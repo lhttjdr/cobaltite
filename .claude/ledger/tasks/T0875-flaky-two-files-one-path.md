@@ -12,7 +12,7 @@ claims:
 size: S
 estimate_h: 2
 actual_min: 0
-progress: 80
+progress: 70
 updated: 2026-12-29
 ---
 
@@ -36,3 +36,5 @@ A second one: `close_puts_changes_beside_a_file_into_it_...` (cobaltite-java, mi
 - 2026-12-29 02:37 runtime-engineer: cause found. On Linux the lock of `run_lock.rs` belongs to the open file, and Drop gave it back only by closing. A process which another thread starts has that open file too until its program is there. With two files of one run which make the same mark (`.cobaltite-writes`), the first one's lock then outlives its CLOSE, the second is not the last, and the empty mark stays. Older than T0844 and batch 291: the marks came with 043b96487. The unit test `free_while_a_process_which_starts_has_the_file` shows it each time without the fix.
 - 2026-12-29 02:37 runtime-engineer: before the fix java micro_focus failed in 1 of 6 runs (a third test, `external_files_shared_in_two_ways_...`, same file left). Fix: Drop gives the lock back itself. After it 12 of 12 runs with 130 passed, runtime --lib 211 passed, java run_records 1 passed. Not committed: two_runs, opentp1, mf_one_path and mf_record_locks were still running; precheck not run. Changed: `crates/cobaltite-runtime/src/run_lock.rs`, `design/cases/mf-run-locks.tsv`.
 - 2026-12-29 02:37 runtime-engineer: seen by reading: `crates/cobaltite-mcs/src/journal.rs` also frees its lock only by closing the file.
+
+Also here (PM): crates/cobaltite-mcs/src/journal.rs frees its lock only by closing the file; the same correction with a test.
