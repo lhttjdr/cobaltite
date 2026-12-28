@@ -7,6 +7,7 @@
 //! A child of `run`, whose values and errors it uses.
 
 use super::*;
+use crate::elementary;
 
 /// The constants of the package STANDARD of the two types (LR 23, ch. 3, Table 3-1 "Predefined
 /// PL/SQL BINARY_FLOAT and BINARY_DOUBLE Constants").
@@ -225,7 +226,7 @@ pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Do
                     a % b
                 }
             }
-            Binary::Power => a.powf(b),
+            Binary::Power => elementary::power(a, b),
             _ => return Err(Stop::Refused("an operator which is no arithmetic".into())),
         };
         Ok(if double {

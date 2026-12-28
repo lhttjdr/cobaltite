@@ -468,6 +468,34 @@ gives = [
 ]
 
 [[case]]
+name = "the last digit of the functions of BINARY_DOUBLE, where the C libraries of Linux and Windows and other libraries differ from Oracle"
+manual = "SQL Language Reference 19, ch. 7, EXP, LN, SIN, COS, TAN, ASIN, ACOS, ATAN, SINH, COSH, TANH, ATAN2, POWER, LOG; measured"
+block = "BEGIN :1 := EXP(-1.6189720094478486d); :2 := EXP(-2.9d); :3 := LN(1.0874813556099683d); :4 := LN(46.07d); :5 := SIN(-2.5d); :6 := COS(-497.5878444806652d); :7 := TAN(-6.2d); :8 := TAN(-2.435121251554449d); :9 := ASIN(0.6770640325210968d); :10 := ASIN(-0.633d); :11 := ACOS(-0.6019633492754044d); :12 := ACOS(-0.9377924587097608d); :13 := ATAN(-2.968159833997775d); :14 := SINH(71.6267996859089d); :15 := SINH(-0.10370775450970626d); :16 := COSH(-39.91118367068718d); :17 := COSH(1.9323956921489907d); :18 := TANH(-0.1456688959203496d); :19 := TANH(-0.6127056268547877d); :20 := ATAN2(-6.559892433348553d, -0.382039577235048d); :21 := POWER(87.5468288364161d, -9.24482709986674d); :22 := POWER(87.56555222697654d, 6.556749209998472d); :23 := LOG(10.936007885202551d, 374.51343420704376d); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.9810224167856325E-001" }, { value = "5.5023220056407231E-002" }, { value = "8.3864339567041646E-002" }, { value = "3.8301619789478258E+000" }, { value = "-5.9847214410395655E-001" }, { value = "3.47206945027346E-001" }, { value = "8.3377714865928612E-002" }, { value = "8.5341170297093394E-001" }, { value = "7.4376577782959796E-001" }, { value = "-6.8542231000364728E-001" }, { value = "2.216753887460158E+000" }, { value = "2.7870128397717839E+000" }, { value = "-1.2458310596702435E+000" }, { value = "6.3987311668295758E+030" }, { value = "-1.0389375581325944E-001" }, { value = "1.0769036247177058E+017" }, { value = "3.5254180289390087E+000" }, { value = "-1.4464722986637293E-001" }, { value = "-5.4602885471722562E-001" }, { value = "-1.6289693122450106E+000" }, { value = "1.1074474705596911E-018" }, { value = "5.4374123649305811E+012" }, { value = "2.4772061078168859E+000" }]
+
+[[case]]
+name = "SINH, COSH and TANH of small and large numbers and of NaN"
+manual = "SQL Language Reference 19, ch. 7, SINH, COSH, TANH; measured"
+block = "BEGIN :1 := SINH(0.5d); :2 := SINH(-0.5d); :3 := SINH(1e-10d); :4 := SINH(3f); :5 := SINH(30d); :6 := SINH(-30d); :7 := SINH(710d); :8 := SINH(711d); :9 := SINH(BINARY_DOUBLE_NAN); :10 := COSH(0.1d); :11 := COSH(1e-20d); :12 := COSH(-3d); :13 := COSH(30d); :14 := COSH(710d); :15 := COSH(711d); :16 := COSH(BINARY_DOUBLE_NAN); :17 := TANH(0.5d); :18 := TANH(-0.5d); :19 := TANH(1e-20d); :20 := TANH(-3d); :21 := TANH(30d); :22 := TANH(-30d); :23 := TANH(BINARY_DOUBLE_NAN); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "5.2109530549374738E-001" }, { value = "-5.2109530549374738E-001" }, { value = "1.0E-010" }, { value = "1.0017874927409903E+001" }, { value = "5.3432372907622314E+012" }, { value = "-5.3432372907622314E+012" }, { value = "1.1169973830808557E+308" }, { value = "Inf" }, { value = "Nan" }, { value = "1.0050041680558035E+000" }, { value = "1.0E+000" }, { value = "1.0067661995777765E+001" }, { value = "5.3432372907622314E+012" }, { value = "1.1169973830808557E+308" }, { value = "Inf" }, { value = "Nan" }, { value = "4.6211715726000974E-001" }, { value = "-4.6211715726000974E-001" }, { value = "9.9999999999999995E-021" }, { value = "-9.9505475368673046E-001" }, { value = "1.0E+000" }, { value = "-1.0E+000" }, { value = "Nan" }]
+
+[[case]]
+name = "the functions of a -0 give a 0 without a sign"
+manual = "SQL Language Reference 19, ch. 7, SINH, TANH, SIN, TAN, ASIN, ATAN, ATAN2, POWER; measured"
+block = "DECLARE Z BINARY_DOUBLE := -1 / BINARY_DOUBLE_INFINITY; BEGIN :1 := 1 / SINH(Z); :2 := 1 / TANH(Z); :3 := 1 / SIN(Z); :4 := 1 / TAN(Z); :5 := 1 / ASIN(Z); :6 := 1 / ATAN(Z); :7 := 1 / ATAN2(Z, 1); :8 := 1 / POWER(Z, 3); END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "Inf" }, { value = "Inf" }, { value = "Inf" }, { value = "Inf" }, { value = "Inf" }, { value = "Inf" }, { value = "Inf" }, { value = "Inf" }]
+
+[[case]]
+name = "POWER and ** of NaN, the infinities, 1 and -1"
+manual = "SQL Language Reference 19, ch. 7, POWER; measured"
+block = "BEGIN :1 := POWER(BINARY_DOUBLE_NAN, 0); :2 := POWER(1d, BINARY_DOUBLE_INFINITY); :3 := POWER(-1d, BINARY_DOUBLE_INFINITY); :4 := POWER(1d, -BINARY_DOUBLE_INFINITY); :5 := POWER(-BINARY_DOUBLE_INFINITY, BINARY_DOUBLE_INFINITY); :6 := POWER(-BINARY_DOUBLE_INFINITY, 3); :7 := POWER(2d, BINARY_DOUBLE_INFINITY); :8 := 1d ** BINARY_DOUBLE_INFINITY; :9 := (-BINARY_DOUBLE_INFINITY) ** BINARY_DOUBLE_INFINITY; END;"
+binds = [{ type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }, { type = "text" }]
+gives = [{ value = "1.0E+000" }, { value = "Nan" }, { value = "Nan" }, { value = "Nan" }, { value = "-Inf" }, { value = "-Inf" }, { value = "Inf" }, { value = "Nan" }, { value = "-Inf" }]
+
+[[case]]
 name = "POWER, LOG, ATAN2, REMAINDER and MOD of binary numbers"
 manual = "SQL Language Reference 19, ch. 7, POWER, LOG, ATAN2, REMAINDER, MOD; measured"
 block = "BEGIN :1 := POWER(2d, 0.5d); :2 := POWER(2f, 0.5f); :3 := POWER(2f, 3); :4 := POWER(-8d, 1/3); :5 := POWER(0d, 0); :6 := POWER(0d, -1); :7 := POWER(BINARY_DOUBLE_NAN, 0); :8 := LOG(2, 8d); :9 := LOG(10d, 1000); :10 := LOG(0d, 2); :11 := ATAN2(1d, 2); :12 := ATAN2(0d, 0); :13 := REMAINDER(5d, 2); :14 := REMAINDER(7f, 2); :15 := REMAINDER(5.5d, 2.1d); :16 := REMAINDER(5d, 0); :17 := REMAINDER(BINARY_DOUBLE_INFINITY, 2); :18 := REMAINDER(5d, BINARY_DOUBLE_INFINITY); :19 := REMAINDER(BINARY_DOUBLE_NAN, 2); :20 := MOD(5.5d, 2); END;"

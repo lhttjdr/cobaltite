@@ -11,6 +11,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 
 use super::*;
+use crate::elementary;
 
 /// What a session keeps from one block to the next: the buffer of DBMS_OUTPUT and the generator
 /// of DBMS_RANDOM.
@@ -626,7 +627,7 @@ impl Random {
             u1 = 1.0 / ((1u64 << 53) as f64);
         }
         let u2 = self.uniform();
-        let z = (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos();
+        let z = (-2.0 * elementary::ln(u1)).sqrt() * elementary::cos(2.0 * std::f64::consts::PI * u2);
         Number::parse(&format!("{z:.15}")).unwrap_or(Number::ZERO)
     }
 

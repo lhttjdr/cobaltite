@@ -20,6 +20,7 @@ mod charset;
 pub mod cases;
 pub mod convert;
 pub mod datetime;
+mod elementary;
 pub mod lexer;
 mod math;
 pub mod number;
