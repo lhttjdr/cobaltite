@@ -6,14 +6,14 @@ priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 275
+actual_min: 289
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 22:04
+updated: 2026-12-28 23:53
 claims: [cobaltite-plsql]
-commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5]
+commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5, 7f670e1dc]
 ---
 
 ## Brief
@@ -36,6 +36,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 21:23 → 21:49 procobol-engineer (26 min, batch 290: probe-7 against the interpreter)
 - 2026-12-28 21:53 → 22:04 procobol-engineer (11 min, follow-up of the review of 77c7eee0d, probe-8)
 - 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
+- 2026-12-28 23:39 → 23:53 procobol-engineer (14 min, PLS-00383 of IN; probes 8 to 10)
 
 ## Log
 
@@ -108,6 +109,8 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   The kana line must show 83,41,83,43 (JA16SJIS) or e3,82,a2,e3,82,a4 (AL32UTF8); 3f means that the client spoilt the text and the rest says nothing.
 - 2026-12-28 22:04 procobol-engineer: follow-up of the review committed as d980ab0f5. cobaltite-plsql 76/76, cobaltite-description `--lib sql` 68/68, cobaltite-rules `manual_pages` 3/3, check without warnings. Not run on Oracle: the cases of 77c7eee0d and d980ab0f5, and probe-8. Oracle run of the cases:
   `/home/demo/.cobaltite/ec2/ec2.sh batch290 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start bash tools/oracle-test.sh --no-fail-fast by_oracle'`
+- 2026-12-28 23:53 procobol-engineer: 7f670e1dc. Probes 8, 9 and 10 ran on both databases (kana right: 83,41,83,43 and e3,82,a2,e3,82,a4); scripts, `run-probes.sh`, results `probe{8,9,10}-*.txt` and the test output `T0842-oracle-run.txt` are in /home/demo/.cobaltite/patches/batch290/. On the final tree: cobaltite-plsql 76/76, by_oracle 2/2 (AL32UTF8, JA16SJIS), description `--lib sql` 68/68, manual_pages 3/3, workspace check without warnings.
+  Follow-ups with data: (1) probe-9 has IN, BETWEEN, CASE, LIKE of 12 by 12 types; the pairs without a CLOB or a BOOLEAN (N IN (D) is PLS-00383, RAW with a number F) are not compared with the interpreter. (2) TRUE IN (1), TRUE IN (V) are T in Oracle, refused here. (3) The position of an error in SQL counts bytes of the database character set (DBMS_SQL.LAST_ERROR_POSITION after 'アイ': 17 in AL32UTF8, 15 in JA16SJIS; static SQL likewise), while `sql_text` in run.rs has UTF-8 offsets: the column of an ORA-00904 after kana in JA16SJIS may be of the wrong token; not tested through OCI.
 
 ## Result
 
