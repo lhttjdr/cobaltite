@@ -215,12 +215,41 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `title` | the product, as messages name it |
 | `stands-for` | only another name for that release, the last one of its level: `MF:LEVEL-18` is `MF:VC-2.3-U2`, and what holds since 2.3 holds for it |
 | `was` | the name which the release had before. It is not taken: the message on it says the new one |
+| `checked = { storage = "pages" }` | the built-in storage rules of the dialect are known to hold at the release, by these pages. Without it `layout`, `run` and `rules` refuse the release unless `--rules` gives them |
 
 - The parents, not the numbers, tell what came before: Net Express and Server Express both come from Object COBOL 4.1.
 - `latest` at the top is what `MF` alone means.
+- `patches = ["WP", "HF", "PU"]` at the top: a name such as `NE-5.1-WP7`, a listed release with one of these and a number after it, is taken as that release, with a warning. A patch which changes something gets a release of its own.
 - These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
   twice, a `vendor` which is not the name of the file, a `level` without `words`, a `was` which is a name of another
   release, and a `stands-for` which is not the last release of its level.
+
+#### Rules by release
+
+A rule file says with `since` what is not the same at all releases. Its `vendor` is the one whose releases it names. The
+values above are those of the first release:
+
+```toml
+vendor = "MF"
+
+[storage]
+bit = "unknown"
+
+[since."level 14".storage]
+bit = "packed"
+
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+```
+
+- A key of `since` holds as for [directives](#directives-by-release): from that release on, for all which come from it, up to
+  the next one which has the rule; `level 14` is every release of that level or above.
+- `MF` alone, and a file which extends `MF`, have the values of the last release.
+- A version in `--dialect` or `syntax`, also in `syntax` of a rule file, gives each of these rules its value there. A value which a rule file gives without `since`, or an option, stays.
+- These are errors, with their line (tests in `src/file.rs`): `since` without `vendor`, or `vendor` without `since`; an unknown
+  release, rule or value; a `since` out of the order of the releases; a rule without a value for the first release; `name`,
+  `syntax` or `platform` in it.
+- A file of the user can have `since`, `[release]` and `[directive]` too, which count before the built-in ones ([guide](../using/rule-files.md); `tests/user_rule_files.rs`). There a rule needs no value for the first release: without one, what the files before say holds up to the first `since`. Its releases are, for the code and the built-in files, the built-in release from which they come.
 
 #### Directives by release
 
@@ -312,6 +341,51 @@ Two tests watch over what differs by release:
   which combinations of options, platform and policy it leaves out.
 - `tests/dialect_questions.rs` has the places in the code which still ask for the dialect. The list may only get
   shorter.
+
+#### Directives which set others
+
+What `DIALECT` sets with each dialect, by release, and what `ACU`, `RM`, `NORM` and `MS` set is in
+[directive-sets](../../crates/cobaltite-rules/directive-sets), one file for each vendor; Micro Focus is the only one so far. Its
+head tells every key.
+
+```toml
+books = ["NE-3.0", "SX-2.0", "...", "VC-5.0", "VC-6.0"]
+each-dialect-from = "VC-2.1"
+
+[dialect.ACU]
+page = "GUID-04C1CFF2-F851-4315-8425-CD03165272E6"
+rules = { "names.keys-qualified-by-file" = true }
+sets = '''ACU ACUCOMMENT ACUSYNC ... TRUNC"ACU"'''
+
+[[differs]]
+dialects = ["ANS85"]
+at = ["VC-5.0"]
+remove = '''...'''
+add = '''...'''
+```
+
+| Key | Meaning |
+| --- | --- |
+| `books` | the releases from which on the pages of the dialects are others; the book of a release is the last one from which it comes |
+| `each-dialect-from` | the first book which has a list of each dialect |
+| `other-directives` | directives of the lists which the file in `directives` does not have |
+| `[directive.<name>]` | what a directive sets, with its page |
+| `[dialect.<name>]` | what a dialect sets by the last book, in the order of its page, as a later item overrides an earlier one |
+| `also`, `called` | other names of a dialect: always, or only in some books |
+| `rules` | rules which a dialect sets beside its list; any other dialect sets them back to `[without-dialect]` |
+| `instead` | the rules which a directive of the list sets there, in place of what it does alone |
+| `[[differs]]` | how the lists of some books differ from the last one: `remove` and `add` |
+| `[[list]]` | a whole list, for the books before `each-dialect-from`; with `only-grammars = true` only for what the grammars read |
+| `[[untold]]` | a dialect which is refused in some books, as no page gives its list, and `why` |
+| `[grammars]` | the book whose lists the grammars read where the settings refuse the dialect |
+
+- A new release with other lists needs a new last entry in `books` and `[[differs]]` for the one before it, but no change of Rust.
+- These are errors, with their line where one can be named (`tests/directive_sets.rs`): an unknown key, release, rule or value; `books`
+  out of the order of the releases; a dialect given twice; `[[differs]]`, `[[untold]]` or `[[list]]` with a dialect which the
+  file does not have or a book in which it cannot be; two lists or two reasons for one dialect in one book; a dialect with a `[[list]]`
+  for the settings which has neither that nor `[[untold]]` in another book before `each-dialect-from`; a directive which neither the file in
+  `directives` nor `other-directives` has, and one of `other-directives` which no list has; a rule which
+  `[without-dialect]` does not set back; and an `instead` for a directive which the list does not have.
 
 ## Moves and comparisons
 

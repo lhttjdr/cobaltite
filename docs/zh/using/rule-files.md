@@ -1,0 +1,96 @@
+# 自己的规则文件
+
+您的编译器与 Cobaltite 所知的不同时，如何告诉它：未列出的发行版或补丁、从该版本起不同的规则，以及它不认识的指令。
+
+相关：[规则及文件的格式](../execution/semantic-rules.md) · [版本的名字](versions.md) · [指令](directives.md) · [全部文档](../README.md)
+
+**写进一个规则文件，再用 `--rules` 或 `cobaltite.toml` 中的 `rules` 指定这个文件。** 它的键与内置文件相同，内容优先于内置文件。
+
+## 示例
+
+`our.toml`，用于带有自己补丁的 Visual COBOL 2.3 Update 2：
+
+```toml
+format = 1
+name = "our compiler"
+extends = ["MF"]
+vendor = "MF"
+
+[release."VC-2.3-U2-OURS"]
+parent = "VC-2.3-U2"
+title = "Visual COBOL 2.3 Update 2 with our patches"
+
+[since."VC-2.3-U2-OURS".run]
+# Our handbook, page 7.
+quote = "apostrophe"
+
+[directive.OUR-TRACE]
+page = "our handbook, page 12"
+
+[[directive.OUR-TRACE.form]]
+plain = true
+nothing = true
+
+[[directive.OUR-TRACE.form]]
+value = "FULL"
+refused = "as a program which is not here writes the trace"
+```
+
+命令行：
+
+```sh
+cobaltite run --rules our.toml --dialect MF:VC-2.3-U2-OURS PROG.cbl
+```
+
+在 `cobaltite.toml` 中：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "MF:VC-2.3-U2-OURS"
+rules = ["our.toml"]
+```
+
+这样，`QUOTE` 是撇号，`$SET OUR-TRACE` 被略过，`$SET OUR-TRACE"FULL"` 以给出的理由被拒绝。用同一个文件和 `--dialect MF:VC-2.3-U2` 时，`QUOTE` 是双引号。
+
+## 文件中可以写什么
+
+| 键 | 含义 |
+| --- | --- |
+| `vendor` | 文件所说的是哪个厂商的发行版：`MF`、`IBM`、`FUJITSU` 或 `ISO`。使用下面的键时必须写，并且必须是这些规则的方言 |
+| `[release."<名字>"]` | 自己的发行版。`parent`（必须写）是它所来自的发行版，`title` 是完整的名称 |
+| `[since."<发行版>".<节>]` | 从该发行版起，对所有来自它的发行版成立的规则。写 `level 18` 代替发行版时，表示该级别及以上的所有发行版 |
+| `[directive.<NAME>]` 和 `[[directive.<NAME>.form]]` | 指令，只能与 `vendor = "MF"` 一起使用：哪些发行版有它，每种形式做什么 |
+| `[why]` | 指令的 `why` 所指的文本 |
+
+- 自己的发行版做的事与 `parent` 完全相同，只有您的文件针对它所说的除外。它的级别和保留字也是 `parent` 的，所以 `level`、`words`、`stands-for`、`was` 和 `checked` 会被拒绝。
+- 对 Cobaltite 不认识的指令，形式可以写 `rules`、`nothing`、`refused` 或 `outside-only`。指向 Cobaltite 代码的键（`code`、`setting`、`point`、`unsettled`、`default`）会被拒绝。
+- 对 Cobaltite 认识的指令，文件只能说明哪些发行版有它，或有它的某个值：`has`、`why`、`since` 和 `set`。要改变它的作用，请直接给出规则。
+- 文件中的错误会连同行号报告，此时不检查也不执行任何程序。
+- 所有的键见[各发行版的规则](../execution/semantic-rules.md#各发行版的规则)和[各发行版的指令](../execution/semantic-rules.md#各发行版的指令)。
+
+## 哪个值有效
+
+- 您的文件中的值优先于内置的值。有几个文件时，后面的优先；后面的文件可以使用前面文件中的发行版。
+- **不在 `since` 中的值对所有发行版都成立**，即使它与 Cobaltite 中最后一个发行版的值相同。对随发行版而不同的规则，如果这个值不是给较早的发行版用的，请写在 `since` 中。
+- **文件中的 `syntax = "MF:NE-3.0"` 使文件没有写到的规则取该发行版的值。** 如果您的文件在那里写了发行版，却依赖最后一个发行版的值，请检查这一点。
+- 选项（例如源程序中的指令）优先于所有文件。
+
+## 未列出的补丁
+
+`MF:VC-2.3-U2-HF07`、`MF:NE-5.1-WP7` 之类，即在已列出的发行版后面加 `HF`、`WP` 或 `PU` 和数字的名字，按该发行版处理，并给出警告。如果补丁改变了什么，请用 `[release]` 添加它，这样就没有警告。其他未知的版本都是错误。
+
+## 值来自哪里
+
+`cobaltite rules` 显示所选发行版的规则。`--why` 说明其中一条来自哪里：
+
+```sh
+cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
+```
+
+- 它显示值、依据的种类、文件和行号、从哪个发行版起成立、文件中旁边的注释，以及它取代了什么。对 `storage`，还会说明是否没有读过该发行版的页面。
+- 依据的种类跟随值：您的文件的 `[evidence]` 说明其自身的值以及它只是继承的规则是如何得知的。内置文件的值保留自己的依据。
+- 键可以是规则（`run.quote`）、节（`storage`）或 Micro Focus 的指令（`CHECKDIV`）。
+- `--json` 以 [JSON](json.md) 给出相同的内容。不能与 `--project` 一起使用，因为项目中各文件的规则可以不同。

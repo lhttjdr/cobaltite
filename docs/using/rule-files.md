@@ -1,0 +1,96 @@
+# Your own rule files
+
+How to tell Cobaltite what your compiler does otherwise: a release or patch which it does not list, rules which differ from it on, and directives which it does not know.
+
+Related: [the rules and the format of the files](../execution/semantic-rules.md) · [names of versions](versions.md) · [directives](directives.md) · [all docs](../README.md)
+
+**Put it into a rule file and name the file with `--rules`, or with `rules` in `cobaltite.toml`.** It has the keys of the built-in files, and what it says counts before them.
+
+## Example
+
+`our.toml`, for a Visual COBOL 2.3 Update 2 with patches of one's own:
+
+```toml
+format = 1
+name = "our compiler"
+extends = ["MF"]
+vendor = "MF"
+
+[release."VC-2.3-U2-OURS"]
+parent = "VC-2.3-U2"
+title = "Visual COBOL 2.3 Update 2 with our patches"
+
+[since."VC-2.3-U2-OURS".run]
+# Our handbook, page 7.
+quote = "apostrophe"
+
+[directive.OUR-TRACE]
+page = "our handbook, page 12"
+
+[[directive.OUR-TRACE.form]]
+plain = true
+nothing = true
+
+[[directive.OUR-TRACE.form]]
+value = "FULL"
+refused = "as a program which is not here writes the trace"
+```
+
+On the command line:
+
+```sh
+cobaltite run --rules our.toml --dialect MF:VC-2.3-U2-OURS PROG.cbl
+```
+
+In `cobaltite.toml`:
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "MF:VC-2.3-U2-OURS"
+rules = ["our.toml"]
+```
+
+With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR-TRACE"FULL"` is refused with the reason given. With `--dialect MF:VC-2.3-U2` and the same file `QUOTE` is a quotation mark.
+
+## What a file can have
+
+| Key | Meaning |
+| --- | --- |
+| `vendor` | whose releases the file names: `MF`, `IBM`, `FUJITSU` or `ISO`. Needed for the keys below, and it must be the dialect of the rules |
+| `[release."<name>"]` | a release of your own. `parent`, which is needed, is the release from which it comes; `title` is its name in full |
+| `[since."<release>".<section>]` | rules from that release on, for all which come from it. `level 18` in place of a release is every release of that level or above |
+| `[directive.<NAME>]` and `[[directive.<NAME>.form]]` | a directive, only with `vendor = "MF"`: which releases have it, and what each of its forms does |
+| `[why]` | texts which `why` of a directive names |
+
+- A release of your own does all that its parent does, except for what your files say of it. It has the level and the reserved words of its parent, so `level`, `words`, `stands-for`, `was` and `checked` are refused.
+- Of a directive which Cobaltite does not know, a form can say `rules`, `nothing`, `refused` or `outside-only`. The keys which name code of Cobaltite (`code`, `setting`, `point`, `unsettled`, `default`) are refused.
+- Of a directive which Cobaltite knows, a file can only say which releases have it, or one of its values: `has`, `why`, `since` and `set`. To change what it does, give the rules themselves.
+- A mistake in a file is an error with its line, and nothing is checked or executed.
+- All keys are described in [Rules by release](../execution/semantic-rules.md#rules-by-release) and [Directives by release](../execution/semantic-rules.md#directives-by-release).
+
+## Which value counts
+
+- A value of your file counts before a built-in one. Of several files the later one counts; it can name the releases of those before it.
+- **A value without `since` holds at every release**, also where it is the one which Cobaltite has for the last release. For a rule that differs by release, put it under `since` if it is not meant for the older ones.
+- **`syntax = "MF:NE-3.0"` in a file gives the rules that the file does not name their values at that release.** Check this in a file which names a release there and relied on the values of the last one.
+- An option, such as a directive in the source, counts before all files.
+
+## Patches which are not listed
+
+`MF:VC-2.3-U2-HF07`, `MF:NE-5.1-WP7` and the like, with the letters `HF`, `WP` or `PU` and a number after a listed release, are taken as that release, with a warning. If the patch changes something, add it with `[release]`: then there is no warning. Any other unknown version is an error.
+
+## Where a value is from
+
+`cobaltite rules` shows the rules of the chosen release. `--why` tells where one is from:
+
+```sh
+cobaltite rules --rules our.toml --dialect MF:VC-2.3-U2-OURS --why run.quote
+```
+
+- It shows the value, how it is known, the file and the line, the release from which on it holds, the comment of the file beside it, and what it is in place of. For `storage` it also says where the pages of the release were not read.
+- The kind of evidence goes with the value: `[evidence]` of your file tells how its own values are known, and that of a rule which it only inherits. A value of a built-in file keeps its own.
+- The key is a rule (`run.quote`), a section (`storage`) or a directive of Micro Focus (`CHECKDIV`).
+- `--json` gives the same as [JSON](json.md#the-document-of-rules---why). `--project` is refused with it, as the files of a project can have different rules.

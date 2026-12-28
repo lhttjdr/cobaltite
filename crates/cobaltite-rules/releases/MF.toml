@@ -9,6 +9,8 @@
 #   - `words`: that table, a file of crates/cobaltite-grammars/words/mf. Tables which are the same are one file.
 #   - `title`: what the product is called, as messages name it.
 #   - `stands-for`: the name is only another one for that release.
+#   - `checked = { storage = "pages" }`: the storage rules of rules/MF.toml are known to hold at it, by these pages, which
+#     were read. A release without it takes no storage rules (`cobaltite_rules::storage_checked`).
 #   - `was`: the name which it had before, for the message on it. It is no name of the release: nothing takes it.
 #
 # Two lines come from Object COBOL 4.1: Net Express and Server Express. The products of one level whose tables do not
@@ -16,6 +18,8 @@
 
 format = 1
 vendor = "MF"
+# Wrap packs, hot fixes and patch updates: a name which ends so and is not listed is the release before it, with a warning.
+patches = ["WP", "HF", "PU"]
 latest = "VC-12.0"
 
 # Levels 1 to 9 have no product here. They take the table of Appendix D of the Language Reference of Micro Focus COBOL
@@ -198,6 +202,12 @@ parent = "LEVEL-14"
 level = 15
 words = "NX6.0WP2"
 
+# `checked` of 2.1 to 2.3 Update 2: the Japanese Enterprise Developer books, and Visual COBOL 2.3 Update 2, have SIGN"ASCII"
+# (HRCDRHCDIR61; SIGN"TRAILING" there from 2.3 Update 1, before that the trailing digit of HRLHLHCLANU933), CHARSET"ASCII"
+# (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP (HRLHLHPDF40N), an object reference of 4
+# bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18 digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP
+# (HRLHLHCLANU935). That of 12.0: docs/dialects/compatibility-notes, note 6.
+#
 # 2.1, 2.2 and 2.2 Update 1 have the same tables; so have 2.2 Update 2 and 2.3, whose table of context-sensitive words has
 # ELEMENT, NAME and NONNUMERIC in place of ATTRIBUTE. The tables of 2.1 to 2.3 have no column above MF15 and list
 # ATTRIBUTES, ENCODING, NAMESPACE, NAMESPACE-PREFIX and XML-DECLARATION with no mark; they are at 16 here, with VALIDATING
@@ -208,6 +218,7 @@ parent = "LEVEL-15"
 level = 16
 words = "2.1"
 title = "Enterprise Developer 2.1"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933" }
 
 [release."VC-2.2"]
 was = "2.2"
@@ -215,6 +226,7 @@ parent = "VC-2.1"
 level = 16
 words = "2.1"
 title = "Visual COBOL and Enterprise Developer 2.2"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933" }
 
 [release."VC-2.2-U1"]
 was = "2.2U1"
@@ -222,6 +234,7 @@ parent = "VC-2.2"
 level = 17
 words = "2.1"
 title = "Visual COBOL and Enterprise Developer 2.2 Update 1"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933" }
 
 [release."VC-2.2-U2"]
 was = "2.2U2"
@@ -229,6 +242,7 @@ parent = "VC-2.2-U1"
 level = 18
 words = "2.3"
 title = "Visual COBOL and Enterprise Developer 2.2 Update 2"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933" }
 
 [release."VC-2.3"]
 was = "2.3"
@@ -236,6 +250,7 @@ parent = "VC-2.2-U2"
 level = 18
 words = "2.3"
 title = "Visual COBOL and Enterprise Developer 2.3"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933" }
 
 # 2.3 Update 1 and Update 2 add no level: their pages of MFLEVEL (HRCDRHCDIR4E of ED23U1 and VC23U2) end at 18,
 # "2.2 Update 2 or later", as that of 2.3 does, and so does the MF column of their table of reserved words
@@ -250,6 +265,7 @@ parent = "VC-2.3"
 level = 18
 words = "3.0"
 title = "Visual COBOL and Enterprise Developer 2.3 Update 1"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935" }
 
 [release."VC-2.3-U2"]
 was = "2.3U2"
@@ -257,6 +273,7 @@ parent = "VC-2.3-U1"
 level = 18
 words = "3.0"
 title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
+checked = { storage = "HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935" }
 
 # 3.0 to 5.0 have the same table, but for that of Enterprise Developer 3.0, which lacks ALLOCATE, FREE, JSON and END-JSON
 # though its pages have these statements.
@@ -328,6 +345,7 @@ parent = "VC-10.0"
 level = 24
 words = "11.0"
 title = "Visual COBOL and Enterprise Developer 11.0"
+checked = { storage = "those which rules/MF.toml cites" }
 
 [release."VC-12.0"]
 was = "12.0"
@@ -335,6 +353,7 @@ parent = "VC-11.0"
 level = 24
 words = "11.0"
 title = "Visual COBOL and Enterprise Developer 12.0"
+checked = { storage = "those of 11.0, unchanged" }
 
 # A level which has products stands for the latest of them.
 

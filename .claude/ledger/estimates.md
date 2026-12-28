@@ -837,3 +837,30 @@ Basis: the review verdicts of batch 290. One of 9 tasks (T0693) passed its first
 
 The self-check of testing.md named the last two before and did not prevent them: a sentence is no gate. Changed: case table before the code, looked at by the reviewer; no review without a compiled commit and its counts; precheck.sh (T0863); all findings in the first round.
 Measure: share of tasks passing the first review, 11 % in batch 290; aim 50 % in batch 291.
+
+### Batch 291 (2026-12-29 03:13, main 34af1c436)
+
+13 tasks, and step 1 of T0864 and part of T0698. Full test split in the pool: 1012 s, 5182 passed; build 166 s, running 759 s.
+
+| Task | Size | Estimate h | Actual | Factor |
+| --- | --- | --- | --- | --- |
+| T0862 | S | 0.8 | 23 min | 0.48 |
+| T0853 | M | 2 | 37 min | 0.31 |
+| T0773 | M | 2 | 11 min | 0.09 |
+| T0670 | S | 0.5 | 31 min | 1.03 |
+| T0675 | M | 0.6 | 38 min | 1.06 |
+| T0652 | S | 0.2 | 8 min | 0.67 |
+| T0658 | S | 0.2 | 8 min | 0.67 |
+| T0867 | S | 0.6 | 84 min | 2.33 |
+| T0570 | S | 1 | 89 min | 1.48 |
+| T0659 | S | 0.5 | 40 min | 1.33 |
+| T0905 | S | 1.5 | 56 min | 0.62 |
+| T0858 | S | 0.4 | 40 min | 1.67 |
+| T0866 | S | 0.7 | 99 min | 2.36 |
+
+Median |factor - 1| of the last 10: 0.36.
+
+- First review passed: 5 of 15 (batch 290: 11 %; aim was 50 %). Main reason of a return: a case nobody had written down.
+- Actual times of small tasks (0.2 to 0.7 h) are up to three times the estimate where a review came back: T0866, T0867, T0570. A task with a behaviour change is estimated at 1 h at least.
+- Two red Oracle tests were wrong in the test: `compile` without `native::options()`, hidden by old builds in the target folder. A fresh folder shows it: the reviewer looks at every `compile` call of a new test.
+- Lost time: no sccache on the machines, more than 3 builds each, full disks; 22 agents wrote while 2 machines worked. Changed: `pool-queue.md` names the place of each task, `~/.cobaltite/pool-watch.sh` runs all the time and wakes the PM at an idle or overloaded machine, T0931 shares the builds.
