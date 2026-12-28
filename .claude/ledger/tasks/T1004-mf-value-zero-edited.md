@@ -35,3 +35,7 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
   - level 88 VALUE ZERO: true at the start, true after MOVE 7 and SET (HRLHLHPDFC03, HRLHLHPDF60I, HRLHLHPDF60C).
   - `IF A = ZERO` after MOVE ZERO TO A (PIC ZZ9): false, alphanumeric comparison with 000 (HRLHLHPDF60C).
   - the number 0 in VALUE stays edited: [  0] (HRLHLHPDF40R).
+
+### PM, 2026-12-29
+
+Decision: `PIC ZZ9 VALUE ZERO`, the word, gives `000` in VALUE and SET, and the condition compares with it: only a numeric literal is as if moved (HRLHLHPDF40R), and ZERO is alphanumeric outside MOVE (HRLHLHPDFA02). The docs call it our reading of these two pages. Affected: SET gave `  0`.

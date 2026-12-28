@@ -36,3 +36,7 @@ SUPPRESS WHEN ALL of ALTERNATE RECORD KEY (fhmisc, Server Express 4.0 SP2). Evid
   - ZEROS, ZEROES, SPACES, a literal without ALL, without WHEN (diagram of HRLHLHPDF209).
   - a key with the character in some positions only is not suppressed (fhexfh, offset 6).
   Not told, for a registered point: a literal of more than one character; SUPPRESS without DUPLICATES; status 02 for a second suppressed record.
+
+### PM, 2026-12-29
+
+Research accepted (5f67747b4). What no page tells becomes a registered point; the inferences are marked as such in the docs.

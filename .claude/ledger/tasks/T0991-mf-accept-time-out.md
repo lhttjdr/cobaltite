@@ -36,3 +36,7 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
   - FULL and REQUIRED do not hold the ACCEPT.
   - X"AF" function 1 with "6" and 14 (tenths) or 15 (reset at each character): executed, or refused with these pages (uiadis of Server Express 4.0 SP2).
   Not told, for a registered point: CRT STATUS after a time-out; only that key 1 is not "0" (HRLHLHPDF205).
+
+### PM, 2026-12-29
+
+Research accepted (141b09210). CRT STATUS after a time-out is a registered point.

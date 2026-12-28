@@ -195,3 +195,7 @@ None of the 229 CBL_ and PC_ routines below is executed: the crates have no CALL
 By number (uicblr, prcblr, fhdire of Object COBOL 4.1 and 4.1.20): X"84" to X"88" and X"94" to X"97" DOS interrupt, memory and ports; X"91" functions 46 to 49, 52, 53, 69 null and tab insertion, record terminators, scan of a directory; X"A7" functions 16, 17, 18, 25 user attribute, cursor type, console I/O, screen type; X"AF" functions 1, 18, 22, 26 Adis, display character, alarm, get character; X"B0" functions 0, 2, 4 function-key table, shift keys, keyboard interrupts; X"E5" bell; X"F4", X"F5" pack and unpack bytes.
 
 The examples in ~/.cobaltite/patches/examples/micro-focus.tsv name CBL_TOLOWER and CBL_TOUPPER (UOO037).
+
+### PM, 2026-12-29
+
+The list of the missing routines is done: T1020 (told, not silent), T1021 to T1023 (the common ones). This task keeps CBL_ALLOC_MEM and CBL_FREE_MEM and comes after T1020.
