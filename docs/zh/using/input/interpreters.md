@@ -252,6 +252,7 @@ plsql = "interpreter"
 - 与 NUMBER、PLS_INTEGER 和文本之间以 Oracle 的文本形式（`1.5E+000`）转换，TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR 和 TO_NUMBER，以及 DATE 加天数。
 - 单个值的 ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT 和 SIGN，指定位数的 ROUND 和 TRUNC（NUMBER），以及 EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH、TANH、REMAINDER、GREATEST、LEAST 和 NULLIF。
 - EXP、LN、LOG、POWER、ATAN2 以及三角函数和双曲函数的最后一位数字在所有系统上都相同。在 42000 个值的测量中，有 11 个的最后一位与 Oracle 不同：EXP 8 个，SIN 2 个，COSH 1 个（[证据](../../../evidence/plsql.md#plsql-binary-float)）。
+- Oracle 与 IEEE 754 不同之处，给出 Oracle 的值：1 或 -1 的 POWER 和 `**`，指数为无穷大时是 NaN；`POWER(-Inf, Inf)` 是 -Inf；`/`、MOD 和一元负号得到的零没有符号，所以 `1 / -0d` 是 Inf（[证据](../../../evidence/plsql.md#plsql-binary-float)）。
 - 静态 SQL 中的这两种类型的变量和列。
 - 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、它们到文本或 BOOLEAN 的 CAST，以及其列的 BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - 测试：crates/cobaltite-plsql/tests/cases/binary_float.toml，对照 Oracle Database Free 23.26.4 检查。

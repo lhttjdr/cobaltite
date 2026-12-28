@@ -721,6 +721,8 @@ impl Machine<'_> {
                 Ok(if f == "TO_BINARY_FLOAT" {
                     Value::Float(match &v[0] {
                         Value::Float(x) => *x,
+                        // As binary::as_float does.
+                        v if v.text_of().is_some() => x as f32 + 0.0,
                         _ => x as f32,
                     })
                 } else {
@@ -1331,6 +1333,8 @@ impl Machine<'_> {
                     let o = order(&x, &best, at)?;
                     if (greatest && o == Greater) || (!greatest && o == Less) {
                         best = x;
+                    } else if let Some(zero) = binary::equal_zeros(&x, &best) {
+                        best = zero;
                     }
                 }
                 return Ok(best);

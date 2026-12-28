@@ -11,14 +11,14 @@
 use pxfm::{f_acos, f_asin, f_atan, f_atan2, f_exp, f_pow, f_sin, f_tan};
 pub(crate) use pxfm::{f_cos as cos, f_log as ln};
 
-/// Oracle has no zero with a sign (measured: `1 / SINH(z)`, `1 / POWER(z, 3)` and the like of a -0 are Inf).
+/// These functions never give a -0 (measured: `1 / SINH(x)`, `1 / POWER(x, 3)` and the like of a -0 are Inf), though ATAN2 and
+/// POWER look at the sign of a zero they get.
 fn unsigned_zero(x: f64) -> f64 {
     x + 0.0
 }
 
 /// The function `name` of one argument (SQL Language Reference 19, ch. 7); `None` if it is not one of them.
 pub(crate) fn of_one(name: &str, x: f64) -> Option<f64> {
-    let x = unsigned_zero(x);
     let result = match name {
         "EXP" => f_exp(x),
         "LN" => ln(x),
@@ -37,7 +37,7 @@ pub(crate) fn of_one(name: &str, x: f64) -> Option<f64> {
 }
 
 /// A number to the power 0 is 1, also NaN, for which `pxfm` gives NaN. Oracle differs from IEEE 754 for an infinite
-/// exponent (measured): of 1 and -1 the power is NaN, not 1, and `POWER(-Inf, Inf)` is -Inf.
+/// exponent (measured): of 1 and -1 the power is NaN, not 1, and `POWER(-Inf, Inf)` is -Inf. Of a -0 `POWER(x, -1)` is -Inf.
 pub(crate) fn power(x: f64, y: f64) -> f64 {
     if y == 0.0 {
         return 1.0;
@@ -48,18 +48,19 @@ pub(crate) fn power(x: f64, y: f64) -> f64 {
     if x == f64::NEG_INFINITY && y == f64::INFINITY {
         return x;
     }
-    unsigned_zero(f_pow(unsigned_zero(x), y))
+    unsigned_zero(f_pow(x, y))
 }
 
 /// The logarithm of `x` to `base`, as the quotient of two (measured: `LOG(10d, 1000)` is 2.9999999999999996E+000, and
 /// `1 / LOG(0d, 2)` Inf).
 pub(crate) fn log(base: f64, x: f64) -> f64 {
-    unsigned_zero(ln(unsigned_zero(x)) / ln(unsigned_zero(base)))
+    unsigned_zero(ln(x) / ln(base))
 }
 
-/// Of two zeros it is 0 (measured: `ATAN2(0d, -0d)`, `ATAN2(-0d, -0d)`).
+/// By the signs of zeros, as IEEE 754 has it (measured for a -0 `z`: `ATAN2(z, -1d)` and `ATAN2(z, z)` are -pi, `ATAN2(0d, z)` is pi);
+/// `-0d` is 0, so `ATAN2(0d, -0d)` is 0.
 pub(crate) fn atan2(y: f64, x: f64) -> f64 {
-    unsigned_zero(f_atan2(unsigned_zero(y), unsigned_zero(x)))
+    unsigned_zero(f_atan2(y, x))
 }
 
 /// From here on `exp(-|x|)` does not change the result.

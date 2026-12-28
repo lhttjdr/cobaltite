@@ -159,7 +159,8 @@ pub(super) fn text_to_double(t: &str, at: Pos) -> Done<f64> {
         return Err(value_error(None, at));
     }
     match body.parse::<f64>() {
-        Ok(x) => Ok(sign * x),
+        // Without a sign if it is 0 (measured: 1 / TO_BINARY_DOUBLE of '-0' and of '-1e-400' is Inf).
+        Ok(x) => Ok(sign * x + 0.0),
         Err(_) => Err(value_error(None, at)),
     }
 }
@@ -190,7 +191,9 @@ pub(super) fn as_double(v: &Value, at: Pos) -> Done<f64> {
 pub(super) fn as_float(v: &Value, at: Pos) -> Done<f32> {
     Ok(match v {
         Value::Float(f) => *f,
-        v => as_double(v, at)? as f32,
+        // A number too small is a zero with its sign, a text one without (measured: 1 / TO_BINARY_FLOAT(-1e-60) is -Inf, of '-1e-60' Inf).
+        v @ (Value::Double(_) | Value::Number(_) | Value::Integer(..) | Value::Boolean(_)) => as_double(v, at)? as f32,
+        v => as_double(v, at)? as f32 + 0.0,
     })
 }
 
@@ -207,7 +210,8 @@ fn top(x: &Value, y: &Value) -> Option<bool> {
 /// Arithmetic with a value of either type: IEEE arithmetic, without an error for a divisor of
 /// zero or an overflow (measured: 1d/0 is Inf, 0d/0 Nan, 1e308d*10 Inf); MOD is the remainder
 /// with the sign of the dividend, and MOD(x, 0) is x (measured: -7.5d MOD 2 is -1.5, MOD(7d, 0)
-/// 7); `**` is a BINARY_DOUBLE (measured: 2f**0.5 has 17 digits). `None` if neither is one.
+/// 7); `**` is a BINARY_DOUBLE (measured: 2f**0.5 has 17 digits). A zero of `+`, `-` and `*` has the sign of IEEE 754, one of `/`
+/// and MOD has none (measured: 1 / (-5d * x) of a 0 is -Inf, 1 / (x / -5d) and 1 / MOD(-4d, 2) Inf). `None` if neither is one.
 pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Done<Value>> {
     let double = top(x, y)?;
     Some((|| {
@@ -218,13 +222,10 @@ pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Do
             Binary::Plus => a + b,
             Binary::Minus => a - b,
             Binary::Times => a * b,
-            Binary::Divide => a / b,
+            Binary::Divide => a / b + 0.0,
             Binary::Modulo => {
-                if b == 0.0 {
-                    a
-                } else {
-                    a % b
-                }
+                let rest = if b == 0.0 { a } else { a % b };
+                rest + 0.0
             }
             Binary::Power => elementary::power(a, b),
             _ => return Err(Stop::Refused("an operator which is no arithmetic".into())),
@@ -238,7 +239,7 @@ pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Do
                 Binary::Plus => fa + fb,
                 Binary::Minus => fa - fb,
                 Binary::Times => fa * fb,
-                Binary::Divide => fa / fb,
+                Binary::Divide => fa / fb + 0.0,
                 _ => r as f32,
             })
         })
@@ -302,6 +303,8 @@ pub(super) fn math(f: &str, v: &Value) -> Done<Value> {
         "ABS" => x.abs(),
         "CEIL" => x.ceil(),
         "FLOOR" => x.floor(),
+        // ROUND(-0.2d) is a -0, and ROUND of a -0 is 0 (measured).
+        "ROUND" if x == 0.0 => 0.0,
         "ROUND" => x.round_ties_even(),
         // The sum makes 0 of a -0; TRUNC of -0 is -0 (measured).
         "TRUNC" if x != 0.0 => x.trunc() + 0.0,
@@ -313,6 +316,33 @@ pub(super) fn math(f: &str, v: &Value) -> Done<Value> {
     };
     // Each is exact in single precision or, SQRT, rounds to it as the root of a BINARY_FLOAT does.
     Ok(if single { Value::Float(r as f32) } else { Value::Double(r) })
+}
+
+/// `-x`, which of a 0 of either sign is 0 without one (measured: 1 / -x is Inf).
+pub(super) fn negated(v: Value) -> Value {
+    match v {
+        Value::Float(f) => Value::Float(0.0 - f),
+        Value::Double(d) => Value::Double(0.0 - d),
+        v => v,
+    }
+}
+
+/// A value whose zero has no sign.
+pub(super) fn unsigned(v: Value) -> Value {
+    match v {
+        Value::Float(f) => Value::Float(f + 0.0),
+        Value::Double(d) => Value::Double(d + 0.0),
+        v => v,
+    }
+}
+
+/// Two zeros as GREATEST and LEAST take them: with a sign only if both have it (measured).
+pub(super) fn equal_zeros(x: &Value, y: &Value) -> Option<Value> {
+    match (x, y) {
+        (Value::Double(a), Value::Double(b)) if *a == 0.0 && *b == 0.0 => Some(Value::Double(a + b)),
+        (Value::Float(a), Value::Float(b)) if *a == 0.0 && *b == 0.0 => Some(Value::Float(a + b)),
+        _ => None,
+    }
 }
 
 /// The order of two values one of which is of either type, as the higher of their types:
@@ -403,4 +433,24 @@ pub(super) fn from_column(v: Value, code: Option<&i32>, to: Option<&Type>, at: P
         }
     }
     Ok(v)
+}
+
+impl Machine<'_> {
+    /// Whether the compiler of Oracle computes the initial value of a declaration: it is made of numeric literals, constants
+    /// and operators, and of the functions with which it was measured.
+    pub(super) fn is_folded(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Number(_) => true,
+            ExprKind::Name(n) => match self.find(n) {
+                Some(place) => self.variable(place).constant,
+                None => matches!(n.as_slice(), [one] if constant_name(&one.text).is_some()),
+            },
+            ExprKind::Unary(Unary::Plus | Unary::Minus, x) => self.is_folded(x),
+            ExprKind::Binary { op: Binary::Plus | Binary::Minus | Binary::Times | Binary::Divide, left, right, .. } => self.is_folded(left) && self.is_folded(right),
+            ExprKind::Call { name, arguments } => {
+                matches!(name.as_slice(), [one] if ["CEIL", "FLOOR", "ROUND", "TO_BINARY_FLOAT"].contains(&one.text.as_str())) && arguments.iter().all(|a| self.is_folded(a))
+            }
+            _ => false,
+        }
+    }
 }
