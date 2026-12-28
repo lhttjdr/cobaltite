@@ -2,7 +2,7 @@
 id: T0936
 title: CALL - a part of an item after RETURNING or GIVING is refused though no page forbids it
 short: RETURNING 部分引用被拒绝
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
@@ -41,3 +41,7 @@ Open:
 To run when a machine is up: as T0884, and pcw library refusals (unchanged by reading).
 
 ## Notes for others
+
+## Review 1 (PASS)
+
+By reading, together with T0884 (last review there, points 5 to 8 are minor). Not compiled yet: related tests and precheck before the merge.

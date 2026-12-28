@@ -12,7 +12,7 @@ branch: t1011-java-based-storage
 depends: [T0883]
 claims: [crates/cobaltite-java/src/sharing.rs]
 progress: 70
-actual_min: 12
+actual_min: 10
 batch: 294
 updated: 2026-12-29 07:44
 ---

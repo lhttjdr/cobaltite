@@ -2,7 +2,7 @@
 id: T0884
 title: Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes
 short: 编译版 GOBACK GIVING
-state: review
+state: running
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
@@ -163,3 +163,38 @@ Lines for .claude/skills/task-work/cases.md
 ### Decision (PM, 2026-12-29)
 
 IBM takes subscript, place and length after the CALL (LR 6.4 p. 323 with p. 401); GIV-079 is settled and not registered. This replaces the decision of 03:02 for IBM.
+
+## Review 2 (RETURN)
+
+**T0884: RETURN, one small must-fix (docs, row, test; the code is right). T0936: PASS by reading, minor points only.**
+By reading the two patches on 6b97c66f2; nothing compiled. Runs marked (run) used the old main binary, on paths the patch leaves unchanged. Before merge both still need: compile, related tests, precheck, one commit per task.
+
+**(1) My 7 points:** all corrected: OCCURS DEPENDING ON (GIV-074), address of a LINKAGE item (GIV-075 to 077), known.tsv, CALLS-161, H"nn" in GC (GIV-072), COMP-1 and INDEX, the comment. Leftovers: must-fix 1 and minor 2.
+
+**(2) IBM after the CALL: I agree; GIV-079 need not be registered.**
+- LR 6.4 p. 323: identifier-5 is assigned by the rules of SET or MOVE. P. 401: length, subscripts and reference modification of a receiving field are evaluated immediately before the data is moved. P. 67 (once, as the first step) holds only "unless otherwise specified", which these two pages do.
+- Micro Focus stays "before the CALL" (ANSI IV-18). Its MOVE page HRLHLHPDFA02 has IBM's sentence, but CALL (HRLHLHPDF804) applies MOVE only to RETURN-CODE without GIVING, and SET only to GIVING ADDRESS OF. For GIVING INTO it says only that identifier-8 contains the return value.
+
+**(3) GIV-091: right.** Run and compiled hold the MF subscripts before the described values are set, and find the item afterwards for IBM and GC. A description without `returning` is refused earlier.
+
+**(4) T0936: right.** MF allows it (HRLHLHCLANU045F005; HRLHLHPDF804 has no exception), IBM refuses it (p. 323). GC "as measured" is the author's measurement; I did not repeat it. The same rule is in run, compiled and Java. "Affected: none" is right, as all such programs were refused before.
+
+**T0884 must-fix**
+1. `docs/using/returning.md` ("Not affected: an item of the LINKAGE SECTION whose address the called program sets"), `docs/dialects/compatibility/execution.md` (both en, zh, ja) and `design/giving.md` ("Nothing else of the item counts before the CALL") say without limit that MF gives the value where the item is after the CALL. This is false when the called program has RETURNING in its **header**: the item's storage is then taken at the CALL (HRLHLHDPF602, `place_returning`).
+   - (run) L without an address, set by the called program: ends "L is used, but it has no address".
+   - (run) L at W1 before, moved to W2 by the called program: `+0000000007 +0000000002`, so W1 gets the value.
+   - To do: limit the sentences to programs without RETURNING in the header, say what holds for the others, add a row and a test for both cases.
+
+**T0884 minor**
+2. GIV-073 (USAGE INDEX, "as by a MOVE", ok): the MF MOVE page forbids an index data item as operand. I asked for this row in review 1, but its reason does not hold. Cite HRLHLHPDF804 (system area taken as COMP-5) if that is the basis, else mark it as unsettled.
+3. GIV-075 to 079 and 091 have `no` for Java without saying that Java refuses, and why. Put it in the rows or in Known limits of `design/giving.md`.
+4. `docs/evidence/README.md`, `subscript-of-returning`: add that the MF MOVE page has the sentence, and why it does not decide.
+
+**T0936 minor**
+5. GIV-084 and GIV-088: `no` for Java without a reason; `returning-part-size-mf` has no Java test.
+6. No row or test for a part when the CALL is answered by the input description (the code looks right).
+7. `INVOKE ... RETURNING` of a part is still refused, although the Personal COBOL class library uses it. The docs do not say "not yet"; it needs a task.
+8. Doubt, not a defect: no Java test of a part in redefined storage, or of an item also passed in USING.
+
+**Proposed line for cases.md**
+- An item after RETURNING has two forms in Micro Focus: value from the system area, and storage shared through RETURNING in the called program's header. Try each statement of the docs and each row on both.
