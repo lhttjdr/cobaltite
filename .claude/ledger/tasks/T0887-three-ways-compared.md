@@ -31,6 +31,7 @@ T0882 changes the harness of the cobaltite-java tests (exit status): do not edit
 ## Time
 - 2026-12-29 01:24 → 2026-12-29 02:52 runtime-engineer (88 min)
 - 2026-12-29 03:34 → 2026-12-29 04:43 runtime-engineer (69 min)
+- 2026-12-29 04:46 → 2026-12-29 05:06 runtime-engineer (after review 1)
 
 ## Design
 - **Programs**: `three_ways/corpus.rs` reads every `tests/*.rs` of all crates with `syn` and follows each `#[test]` with the values known from the text (literals, `format!`, helper functions of the file and its modules, closures, loops over lists). A text with a PROGRAM-ID which reaches something outside of the file is a program; lists of them run together; the dialects are those named on the way. Nothing is registered. Programs in files (`tests/**/*.cbl`, `*_cases.txt`) come next to them. NIST has its own comparison of `run` and Java reports (nist.rs) and stays there.
@@ -95,6 +96,11 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 34. Java names no item in the run-time errors (about 500 pairs), has the position of the statement or none, shows texts of its library ("Index 3 out of bounds for length 3", "/ by zero", "Rounding necessary", "Overflow"), and leaves out the code of an unspecified point (UOO001 ..). Bad for the AI loop: it reads these messages.
 35. `cobaltite java` does not tell the rules which are only assumed when it translates; run and compile do.
 
+### Positions in messages (found after review 1, seen before as "(position)")
+41. **Java names the CALL, not the GOBACK GIVING**, where what is given back does not fit the item after RETURNING: run `m1.cbl:5:5`, Java `m0.cbl:9:5` (about 25 programs, all MF, #387d77ce, #4f6372ac: another file).
+42. **Java names the statement, not the file or operand in it** (OPEN, SORT USING, MERGE, OPEN of several files; about 45 programs, #aac13e4b, #8657d62d).
+43. **run names the wrong statement**: after a method which the class library called (`Dictionary "atPut"`, `detect`), an error has the position of the END of that method; Java has the INVOKE (#aa56a9f7 oo-dictkeys-mf, #34d19b54 oo-iterators-mf). A defect of run.
+
 Not defects: `$IF` for code of the JVM or native (3), two programs with a pipe whose order nobody decides.
 
 ## Cases
@@ -110,6 +116,7 @@ design/cases/three-ways.tsv of the branch
 - 2026-12-29 04:05 runtime-engineer: tables complete; each worker is kept on one processor with all it starts; sample and unit tests pass; last full run started.
 - 2026-12-29 04:27 runtime-engineer: folders cobol/ and java/ made for each program (files in them are compared too); 16 programs at once in all (COBALTITE_TEST_JOBS); ps: 19 cobaltite in all on the machine during a run of 162 programs. At load 181, 113 of 145 cobaltite processes were of two_runs of another task, 31 of three_ways. Last full run started.
 - 2026-12-29 04:43 runtime-engineer: full run: 35354 programs, 12 min 25 s with 16 at once on a shared machine, one line of messages.tsv not needed any more, removed; after it the sample and precheck pass. Committed 158cce47d.
+- 2026-12-29 05:06 runtime-engineer: points 1 to 8 and the small ones done in the worktree, not committed: made-up results for 1 to 6 (all told), sample green in 45 s. The limit of steps cut 33 tests; it is higher now for tests with programs, which gives 732 more programs (28375). Waits for the full run on a machine named by the coordinator; the lines and the counts in not_yet.tsv follow from it.
 
 ## Result
 Commit 158cce47d on 247fa695b. One commit, not two: a second state would have needed one more full run. Precheck against 247fa695b: ok.

@@ -2,13 +2,13 @@
 id: T0958
 title: Micro Focus - ORGANIZATION RECORD SEQUENTIAL is refused
 short: MF ORGANIZATION RECORD SEQUENTIAL
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5
-owner: grammar-engineer
-worktree:
-branch:
+owner: runtime-engineer
+worktree: ../koopa-rs-t0957-mf-small
+branch: t0957-mf-small
 depends: [T0709]
 claims: [file control entry of Cobol.kg]
 progress: 0
