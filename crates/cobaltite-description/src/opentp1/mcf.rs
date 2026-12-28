@@ -40,6 +40,14 @@ impl AppType {
     }
 }
 
+/// The MCF events, whose names mcfaalcap defines an MHP under: table 3-13 of 3.10 of 3000-3-D51-A0, and those of
+/// TP1/NET/TCP/IP, table 5-1 of 5.2.1 of 3000-3-D70-60. MCF starts such an MHP itself, which changes what a run does:
+/// after ERREVT3 a continuation query response can go on (2.3.5 (6)(a) there). The run starts none, so a description
+/// which names one is refused.
+const EVENTS: [&str; 15] = [
+    "ERREVT1", "ERREVT2", "ERREVT3", "ERREVT4", "ERREVTA", "SERREVT", "SCMPEVT", "CERREVT", "VERREVT", "COPNEVT", "VOPNEVT", "CCLSEVT", "VCLSEVT", "RHLDEVT", "MDELEVT",
+];
+
 /// `[[opentp1.mcf-applications]]`: an application name of the MHP and its service program.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct McfApplication {
@@ -105,6 +113,14 @@ impl Mcf {
                     // "アプリケーション名は，メッセージの先頭から，空白の手前までの1から8バイトの英数字です" (3.6.3, PROG0106).
                     if t.is_empty() || t.len() > 8 || !t.bytes().all(|b| b.is_ascii_alphanumeric()) {
                         return Err(("name must be 1 to 8 ASCII letters and digits, as an application name is (PROG0106 of 3000-3-D51-A0)".into(), item.span()));
+                    }
+                    if EVENTS.contains(&t.as_str()) {
+                        return Err((
+                            format!(
+                                "not supported: the application {t} is the MHP of an MCF event (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60), which MCF starts itself and the run does not start. Without it in mcf-applications, the run is that of a system which has no MHP for this event"
+                            ),
+                            item.span(),
+                        ));
                     }
                     name = Some(t);
                 }
@@ -263,7 +279,7 @@ pub struct McfSession {
     service: Option<Serving>,
     /// Temporary memory of continuation query responses, by logical terminal (PCBL0096, PCBL0097). It is deleted when the
     /// response ends (3.6.6 (3) of 3000-3-D51-A0): by CONTEND, or by an abnormal end of the MHP, which is one without
-    /// REPLY, or one whose transaction rolls back at its end, as there is no MHP for ERREVT3 which could go on with the
+    /// REPLY, or one whose transaction rolls back at its end, as there is no MHP for ERREVT3 ([`EVENTS`]) which could go on with the
     /// response (3.6.6 (4); 2.3.5 (6)(b) of 3000-3-D70-60). ROLLBACK('RTN ') cancels what the MHP did since its start
     /// (PCBL0087) and brings no ERREVT3 (3.7.1 (3)): the response goes on, with the data as it was before the MHP
     /// updated it (2.3.5 (4)(d) of 3000-3-D70-60).

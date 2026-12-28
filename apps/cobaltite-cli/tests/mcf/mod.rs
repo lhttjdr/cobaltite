@@ -1296,6 +1296,35 @@ fn temporary_memory_format2_pcbl0096_pcbl0097() {
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
 }
 
+/// An MHP for an MCF event, which MCF starts itself (3.10, table 3-13, of 3000-3-D51-A0; 5.2.1, table 5-1, of 3000-3-D70-60):
+/// with one for ERREVT3 a continuation query response could go on after a rollback (2.3.5 (6)(a) of 3000-3-D70-60; 3.6.6 (4) of
+/// 3000-3-D51-A0). A description which names one is refused before anything runs, whatever its type; other names which
+/// end in EVT, or an event name in small letters, are applications like any other.
+#[test]
+fn an_mhp_for_an_mcf_event_is_refused_3000_3_d51_a0_3_10_3000_3_d70_60_2_3_5_5_2_1() {
+    let p = Place::new("mcf-event");
+    let run = |name: &str, kind: &str| {
+        let description = desc_with(
+            "now = 2026-12-28T03:04:05+09:00\n",
+            &format!("{}{}{}{}", term("TERM1", "reply = true\n"), app("KEEP", "SV", "cont", ""), app(name, "SV", kind, ""), msg("KEEP", "TERM1", "X", "")),
+        );
+        run_with(&p, &[], &description, &format!("    DISPLAY 'STARTED'\n{}", main_round(false)), &[("SV", "    DISPLAY 'SERVED'\n")])
+    };
+    for name in [
+        "ERREVT1", "ERREVT2", "ERREVT3", "ERREVT4", "ERREVTA", "SERREVT", "SCMPEVT", "CERREVT", "VERREVT", "COPNEVT", "VOPNEVT", "CCLSEVT", "VCLSEVT", "RHLDEVT", "MDELEVT",
+    ] {
+        let (code, out, messages) = run(name, if name == "ERREVT3" { "cont" } else { "noans" });
+        let text = format!(
+            "not supported: the application {name} is the MHP of an MCF event (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60), which MCF starts itself and the run does not start. Without it in mcf-applications, the run is that of a system which has no MHP for this event"
+        );
+        assert!(code != 0 && out.is_empty() && messages.contains(&text), "{name}: {code} {out}\n{messages}");
+    }
+    for name in ["ERREVT5", "MYEVT", "errevt3"] {
+        let (code, out, messages) = run(name, "noans");
+        assert_eq!((code, out.as_str()), (0, "STARTED\nSERVED\n"), "{name}: {messages}");
+    }
+}
+
 /// The end of a continuation query response deletes its temporary memory, and an MHP which ends without REPLY ends it, as an
 /// abnormal end ("継続問い合わせ応答の終了", 3.6.6 (3), p. 206 of 3000-3-D51-A0): the next MHP of that logical terminal
 /// gets the zeros of the initial state (3.6.6 (2)(a), p. 205). REPLY keeps it, and so does the end at another terminal.
