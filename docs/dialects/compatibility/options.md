@@ -96,7 +96,7 @@ How a directive of Micro Focus is written (HRCDRHCDIR0X and HHBUCHCOMP08 of Visu
 
 Each of the 369 directives which have a syntax diagram in Visual COBOL 11.0, 376 names with their synonyms (371 of its 430 pages, HRCDRHCDIR01) was compared with the options here, by its name, its `NO` form and the values of its parameter. 103 of them had no rule then (2026-12-17) and were refused as unknown, unless their default form was accepted without effect: 62 for .NET and JVM code (`IL…`, `JVM…`, `JAVA-…`, `DOTNET`, `MANAGED-FNC-PARAM-BY`), which Cobaltite does not produce, and 41 others; those which still have none are refused as unknown.
 
-**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 181 are accepted, 35 are refused in part and 61 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
+**Every directive, tested one by one (2026-12-19).** Of the 277 directives with a page in the Japanese manual of Visual COBOL 11.0, 183 are accepted, 35 are refused in part and 59 are refused whole (`ARITHMETIC"OSVS"` is accepted since 2026-12-22, `LIBRARIAN` and `PANVALET` too, so are `HOSTARITHMETIC`, `NATIVE-FLOATING-POINT` and `SSRANGE"3"` (see the audit below), and `NCHAR` and `JAPANESE` but at level 1; `PARAMCOUNTCHECK` and `PRESERVECASE` are accepted whole since then, see "Undefined cases refused when they happen", and `KEYCHECK` and `STICKY-LINKAGE` too, see "Run-time directives, second batch", and `RWHARDPAGE`, see "Report pages and Initial directives", and `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `DBSPACE"MIXED"` (from 2.3 Update 1), see "National and DBCS items of Micro Focus"). Every refused form gives a reason; only forms which the pages do not allow are refused without one (see below).
 
 How it was tested:
 
@@ -107,7 +107,7 @@ How it was tested:
 Refused whole (all forms but `NO`):
 
 - 33 for .NET and JVM code, which Cobaltite does not produce: `DOTNET`, `ILSTATIC` and 31 other `IL…` directives.
-- 28 others, each with the reason given in this section or in the tests of `options.rs`:
+- 26 others, each with the reason given in this section or in the tests of `options.rs`:
 
 | Directive | Page | Directive | Page |
 |---|---|---|---|
@@ -117,13 +117,12 @@ Refused whole (all forms but `NO`):
 | `CALL-RECOVERY` | HRCDRHCDIR1M | `ODOOSVS` | HRCDRHCDIR8Z |
 | `CMPR2` | HRCDRHCDIR8K | `OLDCOPY` | HRCDRHCDIR90 |
 | `DATA-CONTEXT` | HRCDRHCDIR2D | `OLDREADINTO` | HRCDRHCDIR4R |
-| `DB2` | HRCDRHCDIR7Z | `OUTDD` | HRCDRHCDIR4Z |
-| `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
-| `FASTCALL` | HRCDRHCDIR30 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
-| `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
-| `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
-| `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
+| `DB2` | HRCDRHCDIR7Z | `PCOMP` | HRCDRHCDIRC1 |
+| `DG` | HRCDRHCDIR2O | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
+| `FASTCALL` | HRCDRHCDIR30 | `SIGN-FIXUP` | HRCDRHCDIR98 |
+| `FCDREG` | HRCDRHCDIR34 | `WB2` | HRCDRHCDIR79 |
+| `INITCALL` | HRCDRHCDIR3Q | `WB3` | HRCDRHCDIR7A |
+| `ISO2002` | HRCDRHCDIR3V | `WB` | HRCDRHCDIR78 |
 | `IXNLSKEY` | HRCDRHCDIR3W | | |
 
 Refused in part (some values, or the `NO` form of a directive which is on by default):
@@ -483,7 +482,7 @@ The books of each level:
 
 - Up to level 12 the books are those of the directives of Object COBOL 4.1 and Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2 (cyadir, by the heading of each directive, 317 names).
 - For levels 16 to 19 the lists of the directives (HRCDRHCDIR0W) on amc.rocketsoftware.co.jp are used: of Enterprise Developer 2.1 and 2.2 for 16, of 2.2 Update 1 for 17, of 2.2 Update 2 and 2.3 for 18, and of Visual COBOL and Enterprise Developer 3.0 and 4.0 for 19.
-  - These lists leave some directives out, as all the IL directives up to 2.2 Update 1 and `DISPSIGN` in 4.0, so a directive whose own page (its ID in Visual COBOL 11.0) is on the site of one of these products counts for its level as well; 101 directives with such an ID were looked up so.
+  - These lists leave some directives out, as all the IL directives up to 2.2 Update 1 and `DISPSIGN` in 4.0 (new there by the Cumulative Changes of 12.0, p. 63, so not in 3.0), so a directive whose own page (its ID in Visual COBOL 11.0) is on the site of one of these products counts for its level as well; 101 directives with such an ID were looked up so.
   - A directive which the lists of changes (Cumulative Changes from Server Express to Visual COBOL for Eclipse (UNIX) 12.0) name as new in a product later than the one whose list is there counts from that product: `NATIONAL`, `COMMAND-LINE-LINKAGE` and `EBC-COL-SEQ` from 2.3 Update 2 (p. 72), of level 18.
   - So `ILPARAMS` is refused at 16 and not at 17, `EOF-1A` at 17 and not at 18, `DISPSIGN` at 18 and not at 19, and `TRUNCALLNAME`, of the books up to level 12, is in the lists of 2.1 to 2.3 but not in those of 3.0 and 4.0.
 - For levels 20 to 24 the contents (`mf-toc.html`) of Visual COBOL and Enterprise Developer of these versions, and for 24 also the pages of its directives. At level 24 and without a level the directives are those of these pages, which tell themselves what is not supported.

@@ -753,12 +753,16 @@ impl Translator<'_> {
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
-            Style::MicroFocus if matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            s if s.follows_micro_focus() && matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            // DISPSIGN"SEP" (GUID-D16C5A95).
+            Style::MicroFocusSep if n.signed => Some("micro-focus-sep"),
             // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
             // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
             // field holds, without the zeros which P stands for and without a point, as `display_as`
             // in moves.rs of cobaltite-runtime shows them.
-            Style::MicroFocus => return self.shown_by_micro_focus(&storage(*n), p),
+            // DISPSIGN"COMPAT" (GUID-D16C5A95): a zoned number is shown as for IBM.
+            Style::MicroFocusCompat if n.signed && matches!(n.repr, Repr::Zoned(_)) => None,
+            s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
@@ -826,6 +830,10 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
+        // DISPSIGN"COMPAT": the sign is in the last digit, and only if it is less than zero.
+        if style(&self.ir.rules) == Style::MicroFocusCompat && n.signed {
+            return Ok(format!("Cobol.displayBinary({}, {})", self.path(p)?, picture.replacen('+', "S", 1)));
+        }
         Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
     }
 
@@ -835,8 +843,8 @@ impl Translator<'_> {
             Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok(quoted(t)),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
-            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
-            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus => {
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules).follows_micro_focus() && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules).follows_micro_focus() => {
                 self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "micro-focus"))
             }
             Operand::Item(p) if p.is_float() => {
@@ -862,7 +870,7 @@ impl Translator<'_> {
                     }
                     Ok(format!("Cobol.show({}.movePointRight({}), \"{}\")", self.path(p)?, described.scale, shown(&n, p.size)))
                 }
-                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || matches!(style(&self.ir.rules), Style::DigitsAndSign | Style::MicroFocus)) => {
+                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || (style(&self.ir.rules) == Style::DigitsAndSign || style(&self.ir.rules).follows_micro_focus())) => {
                     self.shown_as_stored(&n, p)
                 }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),

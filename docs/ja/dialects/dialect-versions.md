@@ -287,7 +287,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - `DBCS` のページは Net Express 5.1 と REUZE Developer 6.0d（Windows）で `DBCS"3"`、Server Express（UNIX）で `NODBCS` です（rhcdir2i）。2.1 から 4.0 のページはすべてのプラットフォームで `NODBCS` とし、5.0 からは Windows で `DBCS"3"`、UNIX で `NODBCS` です（HRCDRHCDIR2I）。UNIX と、2.1 から 4.0 のすべてのプラットフォームで、これは `DIALECT"MF"` と食い違います。unspecified-behaviour.md の点 `UDI007` です。
   - レベル 12 より前：UNIX のレベル 11 では、既定の `DIALECT"ANS85"` にもあるので `NODBCS` です。Windows のレベル 11 と、すべてのプラットフォームのレベル 8 から 10 では、`MF` の既定値が `DBCS"3"` を設定するので `UDI007` です（cyadir、System Reference Volume 2、B2433-90046、Net Express 3.0 と 3.1 の mcdire）。レベル 7 までは拒否します。
 - 2.1 から 2.3 Update 2 の既定値は、それぞれのページに従います（T0399。テストは `options.rs` と cobaltite-interp の `micro_focus_defaults.rs`）：
-  - 2.3 までは `NOPRESERVECASE`、2.3 Update 1 からは `PRESERVECASE`（HRCDRHCDIRC9）。`DIALECT"ENTCOBOL"` による `PRESERVECASE` は起こりません。ここではその方言を拒否するためです。
+  - 2.3 までは `NOPRESERVECASE`、2.3 Update 1 からは `PRESERVECASE`（HRCDRHCDIRC9）。`DIALECT"ENTCOBOL"` ではどのバージョンでも `PRESERVECASE` です。`NOPRESERVECASE` を与えれば別です。
   - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。
   - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
   - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
@@ -295,8 +295,8 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - `DIALECT"MF"` が `FASTINIT` を設定するのは 3.0 からです（HRCDRHCDIRB7）。そのため 2.1 ～ 2.3 Update 2 では、その前の `FASTINIT` や `NOFASTINIT` がそのまま残ります。2.1 ～ 2.2 Update 1 では既定値の `COMP5-BYTE-ORDER"NATIVE"` も設定しますが、何も変わりません（HRCDRHCDIRCD）。
   - `DIALECT"ANS85"` は 4.0 まで `COMS85` を設定します（HRCDRHCDIRB0）。どのバージョンでも受け付けます。レベル 13 からは、通信モジュールのあるプログラムを、これがあってもなくても拒否します（COBCH1895）。
   - `DIALECT"DOSVS"` は 2.1 と 2.2 では拒否します。DIALECT のページのリンク先 HRCDRHCDIRB4 がなく、GUID-890698BF もありません。
-  - メインフレームの方言はさらに多くの項目で違います（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` など）が、`INDD` を設定するので、すべてのレベルで拒否のままです。`BS2000` は、あわせて設定する指令 `BS2000` のために拒否されます（HRCDRHCDIR1K）。
-  - COBOL/370 の方言は、2.1 ～ 2.3 の DIALECT のページの一覧では `COBOL370`（HRCDRHCDIR2P）、2.1 ～ 2.3 Update 2 の専用ページでは `COB370`、`COB371`、`COB372` です（HRCDRHCDIRB3）。そこではどちらの名前も受け付け、どちらでも `INDD` と `OUTDD` を設定するので拒否します。ほかのレベルでは `COB370` を名前のために拒否します。
+  - メインフレームの方言はさらに多くの項目で違います（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` など）。このうち VS COBOL II リリース 3 以降の方言（`MVS` を除く）は、各バージョンの一覧で実行できます（[動作](compatibility/option-effects.md#実行できるメインフレームの方言)）。`DISPLAY` が符号をどう表示するかを決める `DISPSIGN` は 4.0 からあり、`VSC23`、`VSC24`、`COBOL370` ～ `COBOL372` の一覧の `STICKY-LINKAGE` には 2.2 Update 1 まで値がありません。`BS2000` は、あわせて設定する指令 `BS2000` のために拒否されます（HRCDRHCDIR1K）。
+  - COBOL/370 の方言は、2.1 ～ 2.3 の DIALECT のページの一覧では `COBOL370`（HRCDRHCDIR2P）、2.1 ～ 2.3 Update 2 の専用ページでは `COB370`、`COB371`、`COB372` です（HRCDRHCDIRB3）。そこではどちらの名前も受け付けます。ほかのレベルでは `COB370` を名前のために拒否します。
   - `RECMODE"COB370"` は 2.1 ～ 2.3、`COBOL370` は 2.3 Update 1 から受け付けます（HRCDRHCDIR5H）。`PERFORM-TYPE"COB370"` は 2.1 ～ 4.0、`COBOL370` と `OS390` は 5.0 から受け付けます（HRCDRHCDIR53）。それ以外のレベルではそれぞれ拒否します。
   - `SSRANGE"3"` は、それが加わった 3.0 から受け付けます（12.0 の Cumulative Changes）。3.0 より前に `SSRANGE"2"` があるかどうかは点 `UDI073` です。2.3 Update 2 までのページには `"1"` しかありませんが（HRCDRHCDIR6Q）、3.0 の変更の一覧が新しいとしているのは `"3"` だけです。
   - `COMP-6"3"` は 2.2 Update 2 から受け付けます。その `ACU` の一覧が最初に挙げています（GUID-338E190E）。COMP-6 のページにあるのは 5.0 からです（HRCDRHCDIR21）。それより前にあるかどうかは点 `UDI074` です。どちらの点も既定では拒否し、`unguaranteed` は警告付きで値を受け付けます（[根拠](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)）。
@@ -304,7 +304,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - `PROTECT-LINKAGE` はすべてのレベルで拒否します。5.0 からの UNIX での理由は、そこではサポートされないことです（HRCDRHCDIR5A）。
   - `IDXFORMAT"16"` は 6.0 から注記の扱いで、そのときのファイルの形式をページは述べていません（HRCDRHCDIR3N）。これで索引ファイルを開くことはすべてのレベルで拒否します。
   - テスト：`options.rs` の `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`、`mf_run_time_directives.rs` の `index_format_hrcdrhcdir3n`。
-- レベル 16 より前では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品の本の一覧を設定します（T0420。`options.rs` のテスト `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` と cobaltite-interp の `micro_focus_dialects.rs` の `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`。[根拠](../evidence/micro-focus.md#mf-dialect-before-16)）。ほかの方言はそこでも設定する内容のために拒否されます。
+- レベル 16 より前では、`DIALECT"MF"` と `DIALECT"ANS85"` は各製品の本の一覧を設定します（T0420。`options.rs` のテスト `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` と cobaltite-interp の `micro_focus_dialects.rs` の `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`。[根拠](../evidence/micro-focus.md#mf-dialect-before-16)）。メインフレームの方言はそこでは拒否されます。
   - レベル 13 ～ 15、レベル 12 だけの指定、Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1、REUZE Developer 6.0d のオンラインヘルプで、2.1 の一覧（HRCDRHCDIRB7、B0）と一字一句同じです。`DIALECT"MF"` は既定値を設定し直し、`FASTINIT` は設定しません。`DIALECT"ANS85"` はこれらのどのレベルでも受け付けます。
   - Server Express 4.0、4.0 SP1、4.0 SP2、5.0、Net Express 4.0、5.0：Server Express 4.0、4.0 SP2、5.0 と Net Express 5.0 のオンラインヘルプで、同じ一覧に `NOAMODE` があり、`COMP5-BYTE-ORDER"NATIVE"` と `DPC-IN-SUBSCRIPT` がありません。どちらの方言も受け付けます。
   - レベル 11（Server Express 2.0、2.2）：cyadir の表です。`DIALECT"MF"` があってもなくても、プログラムの動作は同じです。表の `NOAPOST` は、同じ表にある `QUOTE` のことです。単独の `NOAPOST` は、`APOST` のページに `NO` の形がないため拒否します（テスト `quote_with_dialect_mf_of_level_11_cyadir`）。表の `MF"11"` は既定値（`MF"10"`）ではありませんが、何も変えません。これらの製品は、それがあってもなくてもレベル 11 の予約語で読むからです（[根拠](../evidence/micro-focus.md#mf-dialect-before-16)）。`DIALECT"ANS85"` は `CURRENT-DATE"MMDDYYYY"` を設定するため拒否します。指令の本がここにない Net Express 3.0 と 3.1 は拒否します。

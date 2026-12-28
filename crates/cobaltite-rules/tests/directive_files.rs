@@ -35,7 +35,7 @@ fn releases_of_directives_hrcdrhcdir0w_hrcdrhcdircd() {
         ("NATIONAL", "VC-2.3-U2", "VC-12.0"),
         ("COMMAND-LINE-LINKAGE", "VC-2.3-U2", "VC-12.0"),
         ("EBC-COL-SEQ", "VC-2.3-U2", "VC-12.0"),
-        ("DISPSIGN", "VC-3.0", "VC-12.0"),
+        ("DISPSIGN", "VC-4.0", "VC-12.0"),
         ("DPC-IN-DATA", "VC-6.0", "VC-12.0"),
         // Its page, HRCDRHCDIRCD, is in the books of 2.1 to 2.2 Update 2 alone.
         ("COMP5-BYTE-ORDER", "VC-2.1", "VC-2.2-U2"),

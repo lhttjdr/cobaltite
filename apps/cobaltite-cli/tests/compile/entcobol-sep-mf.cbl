@@ -1,0 +1,15 @@
+      * DISPSIGN"SEP" (GUID-D16C5A95) before DIALECT, and DISPLAY on
+      * the terminal with NOOUTDD after it (HRCDRHCDIR4Z).
+      $SET DISPSIGN"SEP" DIALECT"COBOL370" NOOUTDD
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 Z PIC S9(3) VALUE -12.
+       01 F PIC S9(3) SIGN LEADING VALUE 12.
+       01 N PIC S9(4) COMP VALUE -1234.
+       01 P PIC S9(3) COMP-3 VALUE 45.
+       01 U PIC 9(3) VALUE 8.
+       PROCEDURE DIVISION.
+           DISPLAY Z " " F " " N " " P " " U
+           STOP RUN.

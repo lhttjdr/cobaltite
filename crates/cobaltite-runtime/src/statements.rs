@@ -529,6 +529,8 @@ pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
         Shown::Readable => Style::Readable,
         Shown::DigitsAndSign => Style::DigitsAndSign,
         Shown::MicroFocus => Style::MicroFocus,
+        Shown::MicroFocusCompat => Style::MicroFocusCompat,
+        Shown::MicroFocusSep => Style::MicroFocusSep,
         Shown::AsStored => Style::AsStored,
         Shown::SignInFront => Style::SignInFront,
     }

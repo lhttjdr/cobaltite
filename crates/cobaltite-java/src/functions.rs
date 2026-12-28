@@ -197,7 +197,7 @@ impl Translator<'_> {
         if call.function == TextFunction::ShownNumber {
             let number = number.expect("has a number");
             if is_random(number) && matches!(number, Expression::Function(_)) {
-                if style(&self.ir.rules) == Style::MicroFocus {
+                if style(&self.ir.rules).follows_micro_focus() {
                     return self.no("DISPLAY of FUNCTION RANDOM by the rules of Micro Focus");
                 }
                 return Ok(shown(format!("Cobol.show(Cobol.toDouble({}))", self.exact(number)?)));

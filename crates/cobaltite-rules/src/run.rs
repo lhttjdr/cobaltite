@@ -295,6 +295,18 @@ pub enum Shown {
     /// and programs which show COMP-3 with a sign, zoned items with SIGN LEADING which is not
     /// separate, or COMP-X, are refused.
     MicroFocus,
+    /// The same, with the sign of the dialects of the IBM mainframe and DISPSIGN"COMPAT" (GUID-D16C5A95): in the last digit,
+    /// as with `AsStored`, or in the first with SIGN LEADING; one which is separate stays where it is.
+    MicroFocusCompat,
+    /// The same with DISPSIGN"SEP": a sign of its own in front.
+    MicroFocusSep,
+}
+
+impl Shown {
+    /// By the rules of Micro Focus, whatever is done with the sign.
+    pub fn follows_micro_focus(self) -> bool {
+        matches!(self, Shown::MicroFocus | Shown::MicroFocusCompat | Shown::MicroFocusSep)
+    }
 }
 
 /// Which classes, methods, INVOKE and object references a compiler has.
@@ -837,6 +849,8 @@ run_rules! {
             ("as-stored", Shown::AsStored),
             ("sign-in-front", Shown::SignInFront),
             ("micro-focus", Shown::MicroFocus),
+            ("micro-focus-compat", Shown::MicroFocusCompat),
+            ("micro-focus-sep", Shown::MicroFocusSep),
         ])
     };
     /// DISPLAY shows COMP-5 items as the integers they are kept as, with the

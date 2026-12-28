@@ -3,7 +3,6 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::Shown;
 use cobaltite_semantics::{Definition, Target};
 use cobaltite_runtime::{Decimal, Elementary, Number, Repr, Zone, MAX_DIGITS};
 
@@ -1196,6 +1195,27 @@ impl Lowerer<'_> {
 
     // -- ACCEPT --------------------------------------------------------------
 
+    /// [MF] INDD: `what`, an ACCEPT of format 1 without FROM or from SYSIN, reads a file (HRCDRHCDIR3O), which is not done.
+    fn refuse_input_file(&self, what: &str, s: &Tree) -> Result<()> {
+        let Some(directive) = &self.program.settings.indd else { return Ok(()) };
+        self.refuse_file_of(what, "reads from a file", directive, "NOINDD", "HRCDRHCDIR3O", s)
+    }
+
+    /// The same for OUTDD, with a DISPLAY without UPON or upon SYSOUT, which writes to a file (HRCDRHCDIR4Z).
+    pub(crate) fn refuse_output_file(&self, what: &str, s: &Tree) -> Result<()> {
+        let Some(directive) = &self.program.settings.outdd else { return Ok(()) };
+        self.refuse_file_of(what, "writes to a file", directive, "NOOUTDD", "HRCDRHCDIR4Z", s)
+    }
+
+    fn refuse_file_of(&self, what: &str, does: &str, directive: &str, without: &str, page: &str, s: &Tree) -> Result<()> {
+        let dialect = match self.program.settings.mf_dialect {
+            "" => String::new(),
+            dialect => format!(" after DIALECT\"{dialect}\""),
+        };
+        let place = format!("not supported: {what} with {directive}, with which it {does} ({page}); with {without}{dialect} it uses the terminal");
+        error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI030", &self.program.settings.rules.unspecified), &place))
+    }
+
     pub fn accept(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let phrase = match nodes(s).as_slice() {
             [p] => p.clone(),
@@ -1211,9 +1231,18 @@ impl Lowerer<'_> {
             return self.message_count(target, s);
         }
         let from = match (phrase.name().unwrap_or_default(), inner.get(1)) {
-            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => Input::Records,
+            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => {
+                self.refuse_input_file("ACCEPT without FROM", s)?;
+                Input::Records
+            }
             ("acceptFromMnemonic", Some(name)) if inner.len() == 2 => match self.device(name)?.as_str() {
-                "SYSIN" | "SYSIPT" => Input::Records,
+                device @ ("SYSIN" | "SYSIPT") => {
+                    // SYSIPT is not named by the page of INDD.
+                    if device == "SYSIN" {
+                        self.refuse_input_file("ACCEPT FROM SYSIN", s)?;
+                    }
+                    Input::Records
+                }
                 "STDIN" | "CONSOLE" | "ALTERNATE-CONSOLE" => Input::Line,
                 _ => return unsupported(s),
             },
@@ -1309,7 +1338,7 @@ impl Lowerer<'_> {
             }
             // As it is written.
             Value::Operand(Operand::Number(n, _)) => {
-                if self.rules.shown == Shown::MicroFocus && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
+                if self.rules.shown.follows_micro_focus() && (n.scale > 0 || text_of(node).starts_with(['+', '-'])) {
                     let place = "not supported: DISPLAY of a literal which is not only digits, as it is not known what is shown";
                     return error(node, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UAR002", &self.program.settings.rules.unspecified), place));
                 }
