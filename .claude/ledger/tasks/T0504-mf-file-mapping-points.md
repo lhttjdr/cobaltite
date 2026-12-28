@@ -2,7 +2,7 @@
 id: T0504
 title: "MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs)"
 owner: runtime-engineer
-priority: medium
+priority: high
 size: M
 estimate_h: 2.5
 actual_min: 0

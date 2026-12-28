@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 00:01)
+# Board (updated 2026-12-29 00:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 477/502 merged, 9 active, 3 blocked | 95% of 721.6 h | 316.2 | 33.2 h | see 进度 | 0 without estimate |
-| Medium priority | 139/233 merged, 2 active, 2 blocked | 56% of 304.8 h | 83.0 | 133.1 h | see 进度 | 5 without estimate |
+| High priority | 477/522 merged, 9 active, 3 blocked | 93% of 739.1 h | 316.2 | 50.0 h | see 进度 | 0 without estimate |
+| Medium priority | 139/213 merged, 2 active, 2 blocked | 60% of 287.3 h | 83.0 | 115.6 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -17,9 +17,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data | runtime-engineer | high | running | 0% | T0690 |
-| [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | running | 0% | T0707 |
+| [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | running | 50% | T0707 |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | running | 0% | T0844 |
-| [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled | runtime-engineer | high | running | 0% | T0608 |
+| [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 - event MHPs of MCF (ERREVT3 and others) are not modelled | runtime-engineer | high | running | 70% | T0608 |
 | [T0863](tasks/T0863-precheck-before-review.md) | Our own checks before a review - clippy, exhaustive matches, refusals without a test, docs in three languages | general-purpose | high | running | 0% |  |
 | [T0608](tasks/T0608-opentp1-mcf-tcpip.md) | OpenTP1: MCF on TCP/IP | runtime-engineer | high | review | 100% | T0607 |
 | [T0707](tasks/T0707-mf-hostfd.md) | Micro Focus - HOSTFD: record areas of files that are not open | runtime-engineer | high | review | 100% | T0689, T0690 |
@@ -28,10 +28,23 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0599](tasks/T0599-mf-rm-syntax.md) | RM syntax and semantics under DIALECT"RM" (R6) | grammar-engineer | high | blocked | 90% | T0594 |
 | [T0690](tasks/T0690-rules-as-data-directives.md) | Rules as data - the directives and their versions into rule files; options.rs split by vendor | runtime-engineer | high | blocked | 100% | T0689, T0697 |
 | [T0693](tasks/T0693-mf-filetype-21-accepted.md) | Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a) | runtime-engineer | high | blocked | 95% | T0690 |
+| [T0504](tasks/T0504-mf-file-mapping-points.md) | MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs) | runtime-engineer | high | planned | 0% | T0243, T0499 |
+| [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL interpreter text_bind does not follow the T0551 bind sizes: values of 24573-32767 bytes differ from the database path | procobol-engineer | high | planned | 0% | T0551 T0571 |
+| [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | high | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM status codes, locks and clauses under DIALECT\"RM\" (R5, split b) | runtime-engineer | high | planned | 0% | T0693 T0672 |
 | [T0614](tasks/T0614-hitachi-execution-rules.md) | HITACHI execution rules (cobaltite run refuses HITACHI programs as a whole, HITACHI-run.toml) | runtime-engineer | high | planned | 0% | T0589 T0607 T0608 T0609 T0610 T0611 |
+| [T0627](tasks/T0627-oracle-insert-set-by-name.md) | Pro*COBOL: INSERT ... SET and BY NAME / BY POSITION (insert_set_clause, by_name_position_clause of SQL Language Reference 26) | procobol-engineer | high | planned | 0% | T0622 |
+| [T0651](tasks/T0651-mf-input-twice-exclusive.md) | Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE | manual-researcher | high | planned | 0% | T0641 |
+| [T0652](tasks/T0652-graph-with-interval-tests.md) | Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL | grammar-engineer | high | planned | 0% | T0633 |
+| [T0658](tasks/T0658-dataflow-giving-item-1024.md) | Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program | runtime-engineer | high | planned | 0% | T0595 |
+| [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW) | procobol-engineer | high | planned | 0% | T0526 |
+| [T0665](tasks/T0665-mask-passwords-other-sql.md) | Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links) | procobol-engineer | high | planned | 0% | T0513 |
+| [T0669](tasks/T0669-binary-sizes-follow-up.md) | Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes | runtime-engineer | high | planned | 0% | T0660 |
+| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 - two separate runs on the same DAM or TAM files | runtime-engineer | high | planned | 0% | T0609 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | Micro Focus - OpenTP1 processes on the same store and record locks (split piece 6) | runtime-engineer | high | planned | 0% | T0672, T0844 |
+| [T0683](tasks/T0683-mf-cblproto-cpy.md) | Micro Focus - cblproto.cpy (piece H) | manual-researcher | high | planned | 0% | T0679 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | Rules as data - questions for the dialect's name outside the rules become rules | runtime-engineer | high | planned | 0% | T0688, T0853 |
+| [T0694](tasks/T0694-mf-interop-rm-sequential.md) | Micro Focus - INTEROP=RM for fixed and line sequential files (split c) | runtime-engineer | high | planned | 0% | T0693 |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | planned | 0% | T0693 |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | planned | 0% | T0690, T0853 |
 | [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | planned | 0% | T0710 |
@@ -39,6 +52,13 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | planned | 0% | T0704, T0705, T0706, T0707, T0853 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja) | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
+| [T0739](tasks/T0739-openesql-odbc-rest.md) | OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table | procobol-engineer | high | planned | 0% | T0685 |
+| [T0758](tasks/T0758-java-long-sql-literals.md) | Pro*COBOL Java - an EXEC SQL statement longer than 65535 bytes of UTF-8 makes a Java literal that does not compile | java-engineer | high | planned | 0% | T0725 |
+| [T0773](tasks/T0773-mf-visual-cobol-13.md) | Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level | manual-researcher | high | planned | 0% | T0763 |
+| [T0789](tasks/T0789-mf-bit-expressions.md) | Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions | runtime-engineer | high | planned | 0% | T0788 |
+| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ | runtime-engineer | high | planned | 0% | T0672 |
+| [T0816](tasks/T0816-dbspace-level-8.md) | Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE | manual-researcher | high | planned | 0% | T0813 |
+| [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | Micro Focus - B-AND, B-OR, B-XOR, B-EXOR, B-NOT as data names before level 12 | grammar-engineer | high | planned | 0% |  |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | planned | 0% | T0690, T0850 |
 | [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle tests - a database (PDB) per test suite, then one shared Oracle service | procobol-engineer | high | planned | 0% | T0842 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
@@ -111,7 +131,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 00:01)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 00:07)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -557,17 +577,14 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0493](tasks/T0493-ub-runtime-tuners.md) | UB: UDI053-058 run-time tuners (configuration.rs, COBCONFIG in Java) | runtime-engineer | medium | planned | 0% | T0361 |
 | [T0494](tasks/T0494-ub-runtime-undefined-results.md) | UB: UAR009-011 run-time undefined results under the policy (Rust, Java, native) | runtime-engineer | medium | planned | 0% | T0361 |
 | [T0502](tasks/T0502-java-mf32-file-mapping.md) | Java: MF 3.2 file-name mapping (now refused at translation) | java-engineer | medium | planned | 0% | T0243, T0499 |
-| [T0504](tasks/T0504-mf-file-mapping-points.md) | MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs) | runtime-engineer | medium | planned | 0% | T0243, T0499 |
 | [T0514](tasks/T0514-java-openesql-jdbc.md) | Java: OpenESQL over JDBC (now refused as not in Java yet) | java-engineer | medium | planned | 0% | T0513 |
 | [T0537](tasks/T0537-db2-sqlerrd-reads-policy.md) | Db2: SQLERRD(4)-(6) count as reads of (1)/(2); the Db2 SQLERRD(1) refusal does not go through the policy | procobol-engineer | medium | planned | 0% | T0473 |
 | [T0560](tasks/T0560-targetdb-postgresql-point.md) | OpenESQL [NOPLAN] with TARGETDB=POSTGRESQL: pages disagree, register as a USQ point | procobol-engineer | medium | planned | 0% | T0540 T0545 |
 | [T0563](tasks/T0563-java-unknown-places-other-statements.md) | Java with parameters not known: screen, message, command-line, XML/JSON statements unchecked | java-engineer | medium | planned | 0% | T0556 |
 | [T0565](tasks/T0565-iso2022-reader-columns.md) | Does the main source reader count byte columns right for ISO-2022-JP (escape sequences)? | grammar-engineer | medium | planned | 0% | T0478 |
-| [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL interpreter text_bind does not follow the T0551 bind sizes: values of 24573-32767 bytes differ from the database path | procobol-engineer | medium | planned | 0% | T0551 T0571 |
 | [T0572](tasks/T0572-java-extfh.md) | Java and EXTFH: does JVM COBOL read extfh.cfg? Research, then do it or refuse at the place | manual-researcher | medium | planned | 0% | T0461 |
 | [T0573](tasks/T0573-java-communication-module.md) | Java: communication module programs (CM101M, DB205A refused at translation); ENTRY points and OO methods started from Java read the description first | java-engineer | medium | planned | 0% | T0461 |
 | [T0583](tasks/T0583-publish-checklist.md) | Before publishing: decide the built-in copybooks and clean the git history | pm | medium | planned | 0% | claims: docs only, decision |
-| [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | medium | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |
 | [T0590](tasks/T0590-pin-java-nist-counts.md) | Pin the Java NIST counts quoted in the compatibility README by a test | java-engineer | medium | planned | 0% | T0578 |
 | [T0591](tasks/T0591-java-plsql-interpreter-refusal-test.md) | Test that reaches the Java refusal of plsql = \"interpreter\" (CobolDatabase.java:452) | java-engineer | medium | planned | 0% | T0578 T0579 |
 | [T0593](tasks/T0593-symbollist-iso2022-unescape.md) | CICS DOCUMENT SYMBOLLIST unescape at kanji bytes in ISO-2022-JP; compiled case for UCI001/UCI002 | runtime-engineer | medium | planned | 0% | T0581 |
@@ -575,22 +592,12 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0612](tasks/T0612-opentp1-java.md) | OpenTP1 in Java (pure Java, cross-checked) | java-engineer | medium | planned | 0% | T0589 |
 | [T0617](tasks/T0617-mq-graph-mqpd-charv.md) | MQ graph: split PropDesc (MQPD) and the MQCHARV Name parameter; field-subpage IDs | runtime-engineer | medium | planned | 0% | T0602 |
 | [T0625](tasks/T0625-occurs-sync-odd-length.md) | OCCURS with SYNC on an item of odd length: element stride apart from the item length (RM/COBOL LR 12 pp. 139-140) | runtime-engineer | medium | planned | 0% | T0596 |
-| [T0627](tasks/T0627-oracle-insert-set-by-name.md) | Pro*COBOL: INSERT ... SET and BY NAME / BY POSITION (insert_set_clause, by_name_position_clause of SQL Language Reference 26) | procobol-engineer | medium | planned | 0% | T0622 |
 | [T0630](tasks/T0630-fujitsu-strict-unit-after-item.md) | Fujitsu strict mode accepts UNIT directly after the item of ACCEPT/DISPLAY | grammar-engineer | medium | planned | 0% | T0620 |
 | [T0642](tasks/T0642-mf-native-paragraph-raise.md) | Micro Focus native: a paragraph RAISE., END-TRY. or END-SYNC. as the only such name is read as the managed statement | grammar-engineer | medium | planned | 0% | T0619 |
-| [T0651](tasks/T0651-mf-input-twice-exclusive.md) | Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE | manual-researcher | medium | planned | 0% | T0641 |
-| [T0652](tasks/T0652-graph-with-interval-tests.md) | Graph SQL - tests for WITH in HAVING and CONNECT BY, and a real column INTERVAL | grammar-engineer | medium | planned | 0% | T0633 |
 | [T0654](tasks/T0654-java-callconv-1024.md) | Java - Micro Focus call convention 1024 (RETURNING as the first parameter) | java-engineer | medium | planned | 0% | T0595 |
-| [T0658](tasks/T0658-dataflow-giving-item-1024.md) | Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program | runtime-engineer | medium | planned | 0% | T0595 |
-| [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW) | procobol-engineer | medium | planned | 0% | T0526 |
 | [T0664](tasks/T0664-numeric-returning-larger-than-system-area.md) | Micro Focus - numeric RETURNING items larger than the system area are accepted despite HRLHLHDPF602 | runtime-engineer | medium | planned | 0% | T0661 |
-| [T0665](tasks/T0665-mask-passwords-other-sql.md) | Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links) | procobol-engineer | medium | planned | 0% | T0513 |
-| [T0669](tasks/T0669-binary-sizes-follow-up.md) | Binary sizes - rule file sizes kept under P64, large CICS literals, SQL host variables over 8 bytes | runtime-engineer | medium | planned | 0% | T0660 |
-| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 - two separate runs on the same DAM or TAM files | runtime-engineer | medium | planned | 0% | T0609 |
 | [T0671](tasks/T0671-java-recursion-sharing-follow-up.md) | Java - INVOKE in find_sharing, keeps_given after an early return, speed of recursive programs | java-engineer | medium | planned | 0% | T0661 |
 | [T0680](tasks/T0680-mf-prototypes-java-native.md) | Micro Focus - prototypes in compiled programs and Java (piece D) | java-engineer | medium | planned | 0% | T0679 |
-| [T0683](tasks/T0683-mf-cblproto-cpy.md) | Micro Focus - cblproto.cpy (piece H) | manual-researcher | medium | planned | 0% | T0679 |
-| [T0694](tasks/T0694-mf-interop-rm-sequential.md) | Micro Focus - INTEROP=RM for fixed and line sequential files (split c) | runtime-engineer | medium | planned | 0% | T0693 |
 | [T0699](tasks/T0699-rules-as-data-docs-lists.md) | Rules as data - lists in the docs generated from the data (step 14) | runtime-engineer | medium | planned | 0% | T0690 |
 | [T0700](tasks/T0700-rules-as-data-other-vendors.md) | Rules as data - options of IBM and GnuCOBOL, Pro*COBOL releases in the same format (step 15) | runtime-engineer | medium | planned | 0% | T0690 |
 | [T0702](tasks/T0702-other-dialects-two-runs.md) | Other dialects - two cobaltite runs that update one relative or indexed file lose updates silently | runtime-engineer | medium | planned | 0% | T0676 |
@@ -602,27 +609,20 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0733](tasks/T0733-release-and-versions.md) | Releases of the command: version numbers, change list, packages for Windows and Linux | pm | medium | planned | 0% | T0703 |
 | [T0734](tasks/T0734-ci-linux-and-alerts.md) | GitHub - full suite on Linux beside Windows; dependency alerts | runtime-engineer | medium | planned | 0% | T0703 |
 | [T0738](tasks/T0738-java-ja16sjis-cursor-variables.md) | Java at a JA16SJIS database - cursor variables with CHAR beside other types, LONG columns, CALL with a text bind | java-engineer | medium | planned | 0% |  |
-| [T0739](tasks/T0739-openesql-odbc-rest.md) | OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table | procobol-engineer | medium | planned | 0% | T0685 |
 | [T0740](tasks/T0740-java-gen-sqlca-initialize.md) | Java - programs with GEN-SQLCA; INITIALIZE REPLACING BY an item of a table under FASTINIT | java-engineer | medium | planned | 0% |  |
 | [T0742](tasks/T0742-small-checks-rest.md) | Three points to confirm: EXTERNAL length in Java, currency default of IBM and GnuCOBOL, reference modified STRING receiver | runtime-engineer | medium | planned | 0% |  |
 | [T0747](tasks/T0747-mf-spzero-compiled-java.md) | Micro Focus - SPZERO in compiled programs and in Java | runtime-engineer | medium | planned | 0% |  |
 | [T0748](tasks/T0748-java-mf-nchar.md) | Java - items of class NCHAR (PIC N, USAGE NCHAR, JAPANESE) under the directive NCHAR of Micro Focus | java-engineer | medium | planned | 0% |  |
 | [T0750](tasks/T0750-java-xml-parse.md) | Java - XML PARSE | java-engineer | medium | planned | 0% | T0725 |
 | [T0751](tasks/T0751-java-gc-display-not-on-exception.md) | Java - NOT ON EXCEPTION of DISPLAY for GnuCOBOL | java-engineer | medium | planned | 0% | T0725 |
-| [T0758](tasks/T0758-java-long-sql-literals.md) | Pro*COBOL Java - an EXEC SQL statement longer than 65535 bytes of UTF-8 makes a Java literal that does not compile | java-engineer | medium | planned | 0% | T0725 |
 | [T0771](tasks/T0771-platform-setting.md) | The platform and the folder of the build settable in cobaltite.toml and on the command line | runtime-engineer | medium | planned | 0% | T0761, T0768 |
 | [T0772](tasks/T0772-json-parse-decimal-comma.md) | Enterprise COBOL - JSON PARSE and JSON GENERATE under DECIMAL-POINT IS COMMA | runtime-engineer | medium | planned | 0% | T0763 |
-| [T0773](tasks/T0773-mf-visual-cobol-13.md) | Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level | manual-researcher | medium | planned | 0% | T0763 |
 | [T0778](tasks/T0778-java-reach-and-or.md) | Java - a parameter the first program did not get ends the run although AND/OR leaves its comparison out | runtime-engineer | medium | planned | 0% | T0770 |
 | [T0787](tasks/T0787-group-usage-bit-hitachi-iso.md) | GROUP-USAGE BIT is ignored for Hitachi and ISO 2002 | runtime-engineer | medium | planned | 0% | T0774 |
-| [T0789](tasks/T0789-mf-bit-expressions.md) | Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions | runtime-engineer | medium | planned | 0% | T0788 |
 | [T0790](tasks/T0790-mf-bit-java.md) | Micro Focus - USAGE BIT at level 14, part 4: Java | java-engineer | medium | planned | 0% | T0789 |
-| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ | runtime-engineer | medium | planned | 0% | T0672 |
 | [T0804](tasks/T0804-mf-bit-compile.md) | Micro Focus - USAGE BIT at level 14 in compiled programs | runtime-engineer | medium | planned | 0% | T0788, T0789 |
 | [T0809](tasks/T0809-gc-assign-name-of-file.md) | GnuCOBOL - ASSIGN TO the name of another file of the program is accepted as a file name; cobc 3.2 refuses it (redefinition) | runtime-engineer | medium | planned | 0% | T0779 |
 | [T0815](tasks/T0815-ibm-method-modifiers.md) | IBM - words of METHOD-ID which the program does not carry out are ignored in run (as T0814 for Micro Focus) | runtime-engineer | medium | planned | 0% | T0814 |
-| [T0816](tasks/T0816-dbspace-level-8.md) | Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives NODBSPACE, the code takes DBSPACE | manual-researcher | medium | planned | 0% | T0813 |
-| [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | Micro Focus - B-AND, B-OR, B-XOR, B-EXOR, B-NOT as data names before level 12 | grammar-engineer | medium | planned | 0% |  |
 | [T0857](tasks/T0857-rm-accept-display-control.md) | RM/COBOL - ACCEPT, DISPLAY, CONTROL and pop-up windows, CRT STATUS conversion (R6b) | grammar-engineer | medium | planned | 0% | T0599 |
 | [T0860](tasks/T0860-gc-stop-run-number.md) | GnuCOBOL - STOP RUN with a number is accepted by cobc and not executed here | runtime-engineer | medium | planned | 0% | T0599 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |

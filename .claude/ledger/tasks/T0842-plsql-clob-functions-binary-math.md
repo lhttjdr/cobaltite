@@ -1,17 +1,17 @@
 ---
 id: T0842
 title: PL/SQL interpreter - LENGTH, INSTR and || of a CLOB, and math of binary numbers
-state: running
+state: review
 priority: medium
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 289
+actual_min: 301
 progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 23:58
+updated: 2026-12-29 00:07
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899, 77c7eee0d, d980ab0f5, 7f670e1dc, 288011fba]
 ---
@@ -37,7 +37,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
 - 2026-12-28 21:53 → 22:04 procobol-engineer (11 min, follow-up of the review of 77c7eee0d, probe-8)
 - 2026-12-28 10:09 → 10:16 procobol-engineer (7 min, EC2: check green with the warning, probe-7 upload started and killed when box stopped)
 - 2026-12-28 23:39 → 23:53 procobol-engineer (14 min, PLS-00383 of IN; probes 8 to 10)
-- 2026-12-28 23:55 → (open) procobol-engineer (return of 7f670e1dc)
+- 2026-12-28 23:55 → 00:07 procobol-engineer (12 min, some 7 of them waiting for the machines; return of 7f670e1dc)
 
 ## Log
 
@@ -119,6 +119,7 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   Right: the rest of the CLOB and BOOLEAN rows of probes 8-10, both character sets; SUBSTRC/2/4; the three languages agree, no ids or history.
 - 2026-12-28 23:58 procobol-engineer: 288011fba fixes the return of 7f670e1dc. Local: cobaltite-plsql 76/76, description `--lib sql` 68/68, manual_pages 3/3, check of plsql and description without warnings. by_oracle on this commit waits for the machines of the full test (pm-latest).
 - 2026-12-29 00:00 reviewer: **PASS** of 288011fba (by reading; nothing built or run). Both points of the return are fixed, each with a case; PLS_INTEGER and BINARY_DOUBLE variables agree with probe 9. Small, no return: a BINARY_FLOAT variable is missing in `binary` (run.rs:5194), so `TRUE IN (X)` is still refused as "which Oracle converts", where probe 10 has PLS-00383. The new cases have not run on Oracle yet.
+- 2026-12-29 00:07 procobol-engineer: by_oracle on 288011fba (tree 3cca28614) 2/2, AL32UTF8 and JA16SJIS, on i-05e0c71f4d977f67c, left up. Output: /home/demo/.cobaltite/patches/batch290/T0842-oracle-run2.txt
 
 ## Result
 

@@ -9,7 +9,8 @@ owner: grammar-engineer
 size: S
 estimate_h: 0.4
 actual_min: 0
-progress: 0
+progress: 50
+started: 2026-12-29 00:01
 depends: [T0707]
 claims: [Cobol.kg exitStatement and returningPhrase, their tests]
 ---
@@ -20,8 +21,11 @@ claims: [Cobol.kg exitStatement and returningPhrase, their tests]
 
 ## Time
 
+- 2026-12-29 00:01 → (open) grammar-engineer
+
 ## Log
 
 - 2026-12-28 22:21 pm: created from the report on T0707 (Java).
+- 2026-12-29 00:03 grammar-engineer: cause: returningPhrase tried `integer` first, whose integerConstant takes any name, so OF, (subscript) and (1:4) stayed unread. HRLHLHPDF907/HRLHLHPDF911IMG: identifier-1, ADDRESS OF identifier-2 or integer-1, same as GOBACK. Fixed the order (also the ACU form without GIVING, and GC, whose cobc 3.2 takes them); tests written, running. Progress by steps of the brief (fix 1/2, tests and golden left).
 
 ## Result

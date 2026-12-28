@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 state: planned
-priority: medium
+priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8

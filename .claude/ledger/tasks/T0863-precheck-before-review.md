@@ -30,6 +30,8 @@ Beside it, for file sharing: tests that generate the order of OPEN/CLOSE of two 
 
 ## Time
 
+- 2026-12-29 00:01 → (open) general-purpose
+
 ## Log
 
 - 2026-12-28 23:13 pm: created at the user's question.
