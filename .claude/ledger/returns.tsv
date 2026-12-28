@@ -121,3 +121,5 @@ batch	task	first review	cause of each return
 293	T0979	return	a jump out of CALL of a literal is still lost in Java; base value without a page before 4.0; an unsettled point runs without a word; IBM pages overlooked; Affected missing
 293	T0893	return	26 rows that stop without the words of the message; count below the minimum not stopped; rows that cannot fail
 294	T0695	return	case table before the code: ten points; NOKEYCHECK differs by release, order of duplicates lost by the way out, a file cut in its header read as records, Affected missing
+293	T0933	return	EXECUTE of a prepared DDL at another connection does nothing with SQLCODE 0; Affected incomplete; sql.md contradicts; DESCRIBE row can pass empty; text with unknown first word taken as no query
+293	T0954	return	DESCRIBE of a non-query only in a test that can skip; a text with unknown first word becomes EXECUTE

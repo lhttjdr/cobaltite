@@ -40,3 +40,7 @@ Found by T0951 in Oracle's examples; row `NEW-OPEN-DML` of `~/.cobaltite/patches
 - OPEN of a cursor whose statement is no query executes it, at a database, with answers, compiled and in Java; FETCH of it is refused (no page). DESCRIBE of such a statement finds no items; at a database it was ORA-24333, which only the samples showed.
 - Rows PST-195 to 200; samples 10 and 12 with INSERT, UPDATE, DELETE and CREATE TABLE in the three ways (`samples_of_the_guide` with the guide, 198 s, ok on 8e8f41761 but for its design row).
 - Not run: as in T0933.
+
+## Review 1 (RETURN)
+
+Reviewed together with T0933: points 6 to 8 of the last review in tasks/T0933-*.md.

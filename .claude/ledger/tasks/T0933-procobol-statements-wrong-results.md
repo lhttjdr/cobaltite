@@ -2,7 +2,7 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -64,3 +64,84 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 ## Also here, from the review of T0897
 
 PST088 and PST090 are one question: DDL is executed once the PREPARE is completed (G 9-4).
+
+## Review 1 (RETURN)
+
+**Verdict: T0933 return. T0954 return.**
+The core holds against the pages I read (9-4, 9-14, 11-22, 11-25, 8-9, 3-5/3-6; Error Messages 10.2 and 19 for ORA-01003, SQL-02117, SQL-02122; Precompilers 1.8 ch. 10; 8.0.3 ch. 11). Rust and Java have the same structure. "Old binary" is the main checkout's `target/debug` build of 12-29 00:53, older than the base. The new code was only read.
+
+Paths are below /home/demo/Workspaces/koopa-rs-t0933-procobol-wrong-results.
+
+Must fix, T0933
+
+1. **EXECUTE of a prepared DDL at another connection gives 0 and does nothing** (by reading). `crates/cobaltite-description/src/sql.rs`, end of `not_parsed` (`defined.contains(&key)`), and `notParsed` in CobolSql.java. The mark has no database.
+   - Input: `AT :DBN DECLARE S1 STATEMENT`; DBN="DB1"; PREPARE S1 FROM 'TRUNCATE TABLE T'; DBN="DB2"; EXECUTE S1.
+   - Before, it truncated at DB2. Now SQLCODE is 0 and DB2 is untouched. OPEN takes the same path.
+   - Compare with `prepared_at`. Where they differ, execute or refuse, with a row.
+
+2. **"Programs this changes" (docs/using/input/databases.md, en/zh/ja) is incomplete.** Missing:
+   - OPEN at another connection without CLOSE. The old binary gives 0 with MODE=ORACLE (now -2122) and -2117 with MODE=ANSI (now refused, the program stops). The new results are only in a bullet, not as a change; no old result and no remedy (CLOSE first).
+   - A DDL prepared once and executed several times (TRUNCATE in a loop). It now runs once, and every EXECUTE gives 0. The list names only "executes it later, or not at all".
+   - `AT DB1 DECLARE C1 CURSOR FOR S1` with a PREPARE that has neither AT nor DECLARE STATEMENT. The text is now parsed at the default connection: -1012 or -942, then -1003 at OPEN. 9-21 requires DECLARE STATEMENT, but such programs ran.
+   - FETCH of a NULL into an ANSI descriptor: -1405 before, 0 now. sql.md has only the new rule.
+   - Only the first bullet of the list has a tested example (PST-194).
+
+3. **docs/using/input/sql.md:842 (zh and ja :652) contradicts the new behaviour.** "OPEN of an open cursor" still says it opens again with MODE=ORACLE and is SQL-02117 with the ANSI modes. The exception for another connection is missing.
+
+4. **No search record for the new "no page says" refusal** of OPEN with MODE=ANSI at another connection (PST-192). docs/evidence/README.md names SQL-02122 only as a source, not the question 02117 against 02122 or where it was searched. evidence.md asks for that before a refusal. The same goes for "may have closed the cursor" (REQUEST BEGIN/END).
+
+5. **The table row "Any, without a connection: -1012, -1012" is not true everywhere.**
+   - After COMMIT RELEASE with `--unspecified USQ067=unguaranteed`: PREPARE S2 is -1012, then EXECUTE S2 stops with "the statement S2 is not prepared" (run with the old binary). The new code keeps this by reading: `logged_off` ends the PREPARE before `unparsed` is set, and EXECUTE looks up the text first. PST-184 covers only "never connected".
+   - With `plsql = "mock"` or `"interpreter"`, PREPARE of a block without a connection gives 0 (`other` is None in to_database.rs).
+
+Must fix, T0954
+
+6. **DESCRIBE of a non-query rests on a test that can pass without testing.** PST-200 is only in `samples_of_the_guide` (apps/cobaltite-cli/tests/oracle.rs:1450), which prints "skipped" and returns when the guide is missing.
+   - PST-091 should have caught ORA-24333 but was `ok` on main. It shows only SQLDFND, which nothing sets before, and never SQLCODE.
+   - Set SQLDFND to 9 before the DESCRIBE and display SQLCODE. Add an own program for DESCRIBE OUTPUT into an ANSI descriptor.
+
+7. **A text whose first word is unknown counts as "no query"** (by reading). `executed_by_open` in sql.rs, `executedByOpen` in Java.
+   - Input: `cobaltite sql` with `MOVE W TO Q(1:10)`, W an unknown LINKAGE item, " A FROM T" after it, then PREPARE, OPEN, CLOSE.
+   - The old binary stops at OPEN: "only part of the text of the statement is known". Now OPEN becomes EXECUTE, `not_known` lets it go on, and the cursor is not marked open. The next FETCH or CLOSE is then refused as "not open" (USQ077), a misleading message.
+   - The same happens for `DELETE ... <unknown>` followed by CLOSE.
+   - Keep the refusal when the text contains PART, with a test.
+
+Before the merge (not run, by the task's own Result)
+
+8. The whole `oracle` suite, `cobaltite-description --features oracle`, and `oracle-pdb-test.sh merge`. PREPARE now reaches the database in some 25 programs of tests/oracle. TDB-38 is new and `ok` but was never run.
+
+Minor
+
+- oracle.rs, `warned` in `statements_of_pro_cobol`: now applies to all three ways, and `result == wanted || warned` also passes when no way warns. PST-181 and PST-190 cannot fail on a lost warning. Pin which way warns.
+- oracle-pdb-test.sh: the stand-in `cargo` returns 0 for every `build`, so nothing tests that a failed build of cobaltite-native ends oracle-test.sh with 1. The script does have `|| exit 1`. Let FAKE_FAILS reach `build`, with a row. I found no other place where the script changes hide a failure; the lock order is sound.
+- crates/cobaltite-interp/tests/sql/cases.rs: four existing answers with -942 got `sqlstate = '42000'` (two in the SQLERRD(5) test, one each in the ORACA and closed-cursor tests). The old binary takes -942 without it in an SQLCA program. Say why; if it is needed now, existing description files stop, and that is an effect to tell.
+- No rows for: WHENEVER at -1003 and -2122 (PST-182 has only PREPARE); a failed PREPARE in a contained program with EXECUTE in another; CONTEXT USE between them; the DDL mark after COMMIT with MODE=ANSI or RELEASE_CURSOR=YES (9-4 and the Method 2 text ask for a new PREPARE there).
+- The guide does not say under "changes" that OPEN of a non-query used to be refused at a database, nor that with answers it now takes the answer of EXECUTE.
+- ja: プレースホルダ in the compatibility page, プレースホルダー in databases.md.
+
+Doubts, not confirmed
+
+- C1 is open for a query; S1 is prepared again with an error, or as an INSERT that fails at OPEN. OPEN gives -1003 or the error, but the old `Open` entry stays, so a FETCH may still return rows of the old query. No row and no page.
+- PST-189: at the default level the refusal comes after the database has made the procedure. EXECUTE IMMEDIATE does the same.
+
+Checked and in order
+
+- -1003 with SQLSTATE 24000; 82117 for SQL-02122; the mock without `connect` (PREPARE takes its answer, EXECUTE of DDL still needs one).
+- REF DATA against DATA by value, UNSAFE_NULL, FOR n; DDL without place-holders, ALTER SESSION, private temporary tables.
+- FETCH after a non-query OPEN is refused at its place in all three ways. It is not a registered point, so there is no other level to test. PST-189/190 cover USQ120 at the default and at `measured`.
+- No vendor comparison; no Cargo.toml change in the three commits; zh and ja changed with en.
+
+Not checked
+
+- Nothing was built or run from the branch; no Oracle and no pool. The measured tables in docs/evidence were not repeated.
+- Table 8-4, 10-6, 10-12 and 10-13 were taken from the citations. The Pro*C 19 quote and the sample `.out` files were not compared with the guide.
+
+Proposed lines for cases.md
+
+- A mark on a prepared statement or cursor (failed, executed, freed): try it with AT :host-variable changed between the two statements.
+- A statement that now does nothing the second time: run it in a loop, and name that in the guide.
+- A row for DESCRIBE shows SQLCODE beside the count, and the count has another value before.
+- A test that skips when a file is missing cannot be the only test of a row.
+- A decision by the first word of a text: try a text whose beginning is unknown (`cobaltite sql`).
+- A statement that ends early (logged off, not connected): are the marks of the normal end set too?
+- A stand-in program in a script test that ignores a call: is the failure of that call still tested?

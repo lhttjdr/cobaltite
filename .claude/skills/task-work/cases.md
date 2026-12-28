@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A test that skips when a file is missing cannot be the only test of a row.
 - "As today" is not an expected result: write the status or the message.
 - A list of phrases that hold statements: each exception in it is tried with a jump as its only way out.
 - A count with limits: one below the minimum as well as one above the maximum.
@@ -119,6 +120,11 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A statement that ends early (logged off, not connected): are the marks of the normal end set too?
+- A decision by the first word of a text: try a text whose beginning is unknown (`cobaltite sql`).
+- A row for DESCRIBE shows SQLCODE beside the count, and the count has another value before.
+- A statement that now does nothing the second time: run it in a loop, and name that in the guide.
+- A mark on a prepared statement or cursor (failed, executed, freed): try it with AT :host-variable changed between the two statements.
 - direction of a host variable: also EXECUTE ... USING of a prepared PL/SQL block, where the text gives the direction or nobody knows it
 - a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
 - A measurement that depends on an option names the option's default.
@@ -158,6 +164,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A stand-in program in a script test that ignores a call: is the failure of that call still tested?
 - A comparison that leaves cases out: each reason needs a list, and a crash, a time-out or a refusal is never one of them.
 - A script that judges results: feed it a missing result, an empty one, and one with 0 tests; each must be red.
 - A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see.
