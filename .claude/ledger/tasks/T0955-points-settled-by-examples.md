@@ -1,0 +1,31 @@
+---
+id: T0955
+title: Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow
+short: 示例定论的 SQL 未定点
+state: planned
+priority: high
+owner: procobol-engineer
+depends: [T0951, T0911]
+claims: []
+size: M
+estimate_h: 4
+progress: 0
+---
+
+## Brief
+
+From T0951; pages and quoted code in `~/.cobaltite/patches/examples/procobol.tsv`. Read the page before you change a point.
+
+- USQ085 (OpenESQL, SELECT INTO tables, more rows than the table): 30 rows into OCCURS 25 give 25 rows, SQLCODE +1, SQLSTATE 21000, SQLWARN4 W, SQLERRD(3) 25 (BKDBDBHOSTU002 of VC 11.0, dbhost.htm of SE 5.1 WP2, values of HRDBRHESQL0T). The joining of the pages is a reading: say so in the evidence.
+- USQ027: RETURNING variables are those of the INTO descriptor (10-17, 10-14); numbering from 1 is a reading.
+- USQ030: the name is cut to its buffer, DEPARTMENT with maximum 5 gives DEPAR (Pro*C 19, 15.3.8 and 15.3.11); CUR-VNAMEL stays open.
+- USQ041: DESCRIBE INPUT with more place-holders than WITH MAX sets COUNT below 0 (sample 12, 10-22); we refuse. The amount is not told: Pro*COBOL's DESCRIBE of a select list tells it for the same field, look there.
+- USQ053: the guide's own VAR example (COMP length, 4-36) is refused with little-endian rules unless COMP5=YES. Valid code of the guide has to run; what the byte order is stays the point.
+- Narrowed: USQ089, USQ038, USQ042, USQ112: the text of each point takes in what the example shows.
+- A point which is settled leaves the registry (retired, code not used again); its test runs the example.
+
+## Log
+
+## Time
+
+## Result

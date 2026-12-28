@@ -9,7 +9,7 @@ depends: []
 claims: []
 size: M
 estimate_h: 3
-progress: 0
+progress: 60
 ---
 
 ## Brief

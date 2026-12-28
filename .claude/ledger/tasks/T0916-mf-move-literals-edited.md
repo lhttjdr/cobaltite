@@ -11,7 +11,7 @@ depends: [T0915]
 claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml]
 size: M
 estimate_h: 4
-progress: 35
+progress: 45
 ---
 
 ## Brief
@@ -27,9 +27,12 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 
 ## Time
 - 2026-12-29 03:40 → 03:46 runtime-engineer (6 min)
-- 2026-12-29 04:22 → (open) runtime-engineer
+- 2026-12-29 04:22 → 04:26 runtime-engineer (4 min)
 
 ## Log
 - 2026-12-29 04:21 runtime-engineer: stopped for the return of T0915. The code of all five defects is written, NOT COMMITTED, NOT BUILT, in the worktree, which is on dd41e18b9 (copy: /home/demo/.cobaltite/t0916/wip.patch). Next: build; set the rows of "Cases" right; add NUM-297 to 307 from /home/demo/.cobaltite/t0916/new-cases.txt (their results are from the pages, none was run); write the table with COBALTITE_WRITE_CASES=1; the test of the message; docs. Text to number reads only the last 31 characters (moves.rs `Source::number`, texts.rs, Cobol.java `min(31)`): NUM-307 needs 38. For "-5" and " 12" the local English manuals have only the sentence of HRLHLHPDFA02 and language-reference-57 of COBOL for UNIX 5.0 ("if the content of the sending item is not an integer, the results of the move are undefined"); the search in Japanese and on the web is still to do before the refusal.
+
+- 2026-12-29 04:48 runtime-engineer: the draft compiles; NOT COMMITTED (copy: /home/demo/.cobaltite/t0916/wip.patch). 23 of 27 changed rows right. NUM-034, 278, 279 stopped, as `check.moves.not-integer` is a sure finding, which the lowering refused: excepted now in lower.rs (not built); NUM-298 rewritten (INITIALIZE ... ALL TO VALUE is not supported). Next: merge 48416f5a8 of T0915; run the rows; a test of the reported message (run, compiled, Java, check, JSON); 31 to 38 characters for text to number; docs, into docs/using/numbers.md too; suites.
+- Search for "-5", " 12" and ALL to COMP-3: no page of reference/micro-focus (69146 files, en and ja) tells it. Web: Yahoo! JAPAN answered, Google (captcha), DuckDuckGo (403) and Bing (nothing useful) did not. Not read yet: https://docs.rocketsoftware.com/r/entdeveclipseux_ug_90/en-us/eas1743705004059 (Undefined Results of MOVE and Arithmetic Operations). Then into docs/evidence/micro-focus.md.
 
 ## Result

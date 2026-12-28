@@ -25,9 +25,12 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 ## Time
 
 - 2026-12-29 04:17 → 2026-12-29 04:20 runtime-engineer (paused for T0920)
-- 2026-12-29 04:35 → (open) runtime-engineer
+- 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
+- 2026-12-29 04:47 → (open) runtime-engineer
 
 ## Log
+
+- 2026-12-29 04:46 runtime-engineer: branch at e195c1028; 8d9ca8c77 is still to be merged in. L2 switch read (Visual COBOL Hub 7.0, Visual Studio 2019 7.0, Server Express 5.1 WP2): files "written using a WRITE ... AFTER ADVANCING statement" are read rightly with +L2, whose terminator is x"0A" on UNIX and x"0D0A" on Windows; the bytes written are not given. Examples: no program with WRITE ... AFTER or BEFORE in the kept pages, in personal-cobol-1.1 (95 files) or in oracle/procobol-samples (searched as text). Still to read: public samples of the vendor, COBSOFT. Then rows and code.
 
 - 2026-12-29 04:20 runtime-engineer: read only, no code yet. USE for a mode: X3.23-1985 VII-51 GR 5 b to e settles it (URR014 value "no"). WRITE ADVANCING of line sequential: BEFORE n (n >= 1) is settled by HRLHLHPDFC0E (record, then n line ends); the bytes of AFTER, PAGE and 0 are not told in reference/ (search script scratchpad/t0921/find.py). Next: the L2 run-time switch page (docs.rocketsoftware.com, "files written using a WRITE ... AFTER ADVANCING statement"), not yet read. Searched: docs.rocketsoftware.com (en, ja), Yahoo! JAPAN: nothing on the bytes; Bing and DuckDuckGo gave no readable results.
 

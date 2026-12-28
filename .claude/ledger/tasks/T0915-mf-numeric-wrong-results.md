@@ -13,9 +13,9 @@ size: M
 estimate_h: 5
 progress: 100
 started: 2026-12-29 02:21
-actual_min: 86
-commits: [8a67af57d, 6c0db4ffa, ce79af35a, 4b75f106a, 1eea484f8, dd41e18b9]
-updated: 2026-12-29 04:21
+actual_min: 108
+commits: [8a67af57d, 6c0db4ffa, ce79af35a, 4b75f106a, 1eea484f8, dd41e18b9, 48416f5a8]
+updated: 2026-12-29 04:48
 ---
 
 ## Brief
@@ -34,6 +34,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 - 2026-12-29 02:21 → 02:47 runtime-engineer
 - 2026-12-29 03:14 → 03:39 runtime-engineer
 - 2026-12-29 03:46 → 04:21 runtime-engineer (35 min)
+- 2026-12-29 04:26 → 04:48 runtime-engineer (22 min)
 
 ## Log
 - 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
@@ -46,7 +47,16 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 
 - 2026-12-29 04:21 runtime-engineer: points 1 to 3 and 14 of review 1 done, 247fa695b merged, all green, precheck ok; state review.
 
+- 2026-12-29 04:48 runtime-engineer: the two points of review 2 and both one-line texts done, precheck ok; the state is the PM's (ready-to-merge).
+
 ## Result
+After review 2 (48416f5a8):
+- **Programs which ran before now stop during the run**: a MOVE to characters, or a comparison with them, of a binary item with more digits than its picture. What was shown and written before stays.
+- Point 1: new page docs/using/numbers.md (en, zh, ja): who is affected, the message, a DISPLAY item first (keeps all digits), `UAR013=unguaranteed` as an option and in a project. `the_guide_on_numbers_hrlhlhpdfa02` runs its examples in run, compiled and Java, for COMP-5, COMP-X, NOTRUNC COMP (Java refuses it), COMP through a group and through REDEFINES. A record which was read is named in the page and has no test of its own.
+- Point 2: `what` has COMP whose bytes were filled through a group, also in Unspecified.java, unspecified-behaviour.md and semantic-rules.md (three languages).
+- X(16) COMP-X from 10 ** 38 on: `what` and the message ("its picture or its type has 38 digits"), new row NUM-308 (297 to 307 are of T0916). Title of NUM-294 has INTLEVEL"4".
+- Tested on i-0cd464944c086fd77: all 297 rows; rules, runtime (all); java unspecified and filled_binaries; the command: unspecified; workspace check without warnings; precheck against dd41e18b9 ok.
+
 After review 1 (4b75f106a merge of 247fa695b, 1eea484f8, dd41e18b9):
 - Point 1: registered point UAR013 (`Number::characters`, `Cobol.digitsOfPicture`). Only a value with more digits than a numeric picture is refused, at the statement; `unguaranteed` takes the last digits with a warning. It counts for COMP under TRUNC too, whose bytes a group can fill (NUM-293). DISPLAY, arithmetic and moves to numbers are unchanged. A case has a part `--- unguaranteed UAR013`: both levels run in run, compiled and Java (NOTRUNC: Java refuses). Rows NUM-266 (X(2) alone), 267, 268, 270, 271, 292, 293. The thread is named with its forum and April 2014.
 - Point 2: limit 10^38, NUM-294 and the unit test. Point 3: NUM-295, 296. Point 14: edition line in design/move-arithmetic.md, and an edition in every row.

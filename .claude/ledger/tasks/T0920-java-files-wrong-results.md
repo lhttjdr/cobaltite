@@ -2,7 +2,7 @@
 id: T0920
 title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number
 short: Java 文件读写错误结果
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
@@ -11,11 +11,11 @@ depends: [T0894]
 claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), got_record of cobaltite-ir files.rs, options.md and java.md (three languages), file_cases.rs/.txt, design/cases/files.tsv, design/files.md, docs/using/java-files.md, semantic-rules.md (three languages), cobaltite-runtime keyed.rs, cobaltite-rules rule files + run.rs + probe + options_dump/hashes.tsv]
 size: M
 estimate_h: 4
-progress: 95
-commits: [957e6e047, b575b6a31, c0984bdfb, e195c1028]
-actual_min: 121
+progress: 100
+commits: [957e6e047, b575b6a31, c0984bdfb, e195c1028, 8d9ca8c77]
+actual_min: 132
 started: 2026-12-29 02:28
-updated: 2026-12-29 04:34
+updated: 2026-12-29 04:46
 ---
 
 ## Brief
@@ -60,6 +60,8 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 - 2026-12-29 04:15 runtime-engineer: precheck of b575b6a31 refused is_micro_focus in got_record: made the rule files.into-with-varying. So IBM and ISO change too (they moved a number): group move, by Enterprise COBOL 4.2/6.5 READ and RETURN, X3.23-1985 VII-45. GnuCOBOL measured (PROBE64, eight -std). Commit c0984bdfb, 312 rows; precheck against 73d610024 ok; NIST SQ, IX, RL, ST as in the tables for GC, IBM, ISO. Folders on the machine removed.
 
 - 2026-12-29 04:32 runtime-engineer: points 1 to 3 of review 1 in e195c1028. (1) docs/using/read-into.md, three languages, its example tested for IBM, ISO:1985 and MF with and without the rule file; rows files-313 to 320. (2) design/files.md corrected; defect rows files-321, files-322 (IBM, T0948). (3) java-files.md: all keys; the program now reads by the alternate key, so that records with the same value keep their order. Tested with one, two (order table) and no alternate keys, in the three ways; old relative files files-323. The order table is only written with two alternate keys whose orders contradict, not with one. file_cases 4/4 (323 rows).
+
+- 2026-12-29 04:46 runtime-engineer: the four corrections of the follow-up look in 8d9ca8c77, with rows files-324 to 335 (group record, two descriptions, group into JUSTIFIED; IBM, ISO, MF, GC). file_cases 4/4 (335 rows), guide_versions 3/3; precheck --no-tests ok.
 
 ## Result
 
