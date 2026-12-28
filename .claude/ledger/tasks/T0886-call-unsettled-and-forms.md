@@ -31,3 +31,7 @@ design/cases/calls.tsv; new rows there.
 ## Log
 
 ## Result
+
+## Added by the review of T0869
+
+Defect 10 is a defect (review B). Rows 009 010 103 105 109 145 146 147 are allowed by the pages. The callee that reads RETURN-CODE as argument (review F).

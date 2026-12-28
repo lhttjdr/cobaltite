@@ -7,11 +7,12 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0891-audit-move-arithmetic
 branch: t0891-audit-move-arithmetic
 depends: []
-claims: [design/cases/move-arithmetic.tsv]
+claims: [design/cases/move-arithmetic.tsv, design/move-arithmetic.md, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt]
 size: M
 estimate_h: 2
 actual_min: 0
-progress: 0
+progress: 2
+started: 2026-12-29 01:24
 updated: 2026-12-29
 ---
 
@@ -23,6 +24,10 @@ Area: MOVE between all categories; ADD to COMPUTE with ROUNDED and SIZE ERROR, i
 
 ## Cases
 
+## Time
+- 2026-12-29 01:24 → (open) runtime-engineer
+
 ## Log
+- 2026-12-29 01:24 runtime-engineer: started; reading the pages of MOVE, arithmetic, PICTURE, USAGE and TRUNC.
 
 ## Result

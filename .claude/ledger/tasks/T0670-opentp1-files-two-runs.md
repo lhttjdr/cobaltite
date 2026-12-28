@@ -11,7 +11,7 @@ estimate_h: 0.5
 progress: 100
 actual_min: 22
 finished: 2026-12-29 01:24
-commits: [385ff539e, 6fe3e906b]
+commits: [385ff539e, 6fe3e906b, 8b4722a43]
 started: 2026-12-29 00:29
 updated: 2026-12-29 01:24
 claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
@@ -87,7 +87,7 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 2026-12-26 12:38 pm: T0676 brings a lock between separate runs; use the same one here.
 - 2026-12-29 00:31 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).
 - 2026-12-29 00:51 runtime-engineer: all 8 points taken in; committed 385ff539e. Pool machine: opentp1 86/86, two_runs 80/80, runtime one_path 18/18 and run_lock 9/9, description opentp1 1/1, manual_pages 3/3, check --workspace --tests 0 warnings. Running: the new tests against the code without the lock.
-- 2026-12-29 01:24 runtime-engineer: all committed; precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. Before the last merge of main also two_runs 80, mf_record_locks 27, mf_one_path 41, 0 failed.
+- 2026-12-29 01:24 runtime-engineer: all committed; precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
 
 ## Result
 

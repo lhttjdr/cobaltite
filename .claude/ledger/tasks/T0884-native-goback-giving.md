@@ -30,3 +30,7 @@ design/cases/calls.tsv; new rows there.
 ## Log
 
 ## Result
+
+## Changed by the review of T0869
+
+Defect 6 (calls-161) has no page: `unsettled`, run is not changed to match Java; search and register the point for the three ways. 090, 172, 177 are in doubt (review B).

@@ -7,3 +7,4 @@ batch	task	first review	cause of each return
 291	T0859	return	case missed (order of three runs, Java only); refusal not needed; reachable internal error. Table written after the code
 291	T0858 (2nd)	return	case missed (checks written before the statement in Java; EXITPROGRAM"GOBACK")
 291	T0871	return	wrong expectation (about 14 of 261 rows); defect rows that hold; missing programs silent
+291	T0869	return	wrong expectation (6 of 232 rows), rule read on one page only, rows not run are silent

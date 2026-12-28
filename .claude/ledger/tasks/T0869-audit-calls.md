@@ -75,3 +75,18 @@ Not covered: call conventions, prototypes and format 2 (CALL AS, NESTED), which 
 - The harness of cobaltite-java (`Cobol.exits = false` in tests/common) never compares the exit status: defect 1 could not be seen there, in any area.
 - Refused, valid by the page, not in a defect: ENTRY with USING (HRLHLHPDF902; documented in mfunit.md), CHAIN (HRLHLHPDF806; not documented as missing), `SET cond TO FALSE` with WHEN SET TO FALSE for MF (HRLHLHPDFC03; found by the way, calls-216). STOP RUN GIVING is in T0866.
 - Plain `check` printed nothing for defects 8, 9, 11, 12 and 14 (calls-073 072 068 133 077); `check --for run` was not tried.
+
+## Review 1 (RETURN, 48e8c15b4; corrected in the branch of T0885, whose base it is)
+
+A. For T0885, first:
+1. calls-069 wrong: with nothing passed the operand must not be referenced (HRLHLHDPF602) unless STICKY-LINKAGE: refuse as 065, or `unsettled`. Missing: argument shorter than the item, STICKY-LINKAGE, a LOCAL-STORAGE parameter (stays refused, HRLHLHPDF306).
+2. Defect 12, rule incomplete: read HRLHLHCLANU008 too. T calling (or cancelling) "T" itself reaches the separate T as well. Exception: a recursive T may be named from within; programs in a recursive program are recursive (HRLHLHPDFX02): with LOCAL-STORAGE in the outer M run gives `T1 U T2`, right today, and must stay. Rows for both.
+3. calls-144: the page is HRLHLHPDFC03 format 8. It also says that SET TO ENTRY of a missing program gives the address of a system error procedure, so the SET does not stop; run stops at the SET. New defect; calls-193 hides it.
+4. calls-077: also ADDRESS OF a LINKAGE item below level 01 (same sentence of HRLHLHPDF804).
+5. calls-067: also `BY VALUE X OMITTED X` to a BY REFERENCE second parameter: NULL (HRLHLHPDF804); P64, where BY VALUE 0 has the size of the system area.
+6. Defect 13: `CALL "S2"` when AS "EXTY" is given: HRLHLHPDFX02 makes EXTY the external name, HRLHLHPDF804 speaks of the program-name: search and decide. CANCEL and SET TO ENTRY of "EXTY".
+B. calls-161 (defect 6): `unsettled`: no page; MOVE (HRLHLHPDFA02) and READ INTO (HRLHLHPDFB02) take the subscript just before the move. calls-012 (defect 10): a defect, zero at first entry (HRLHLHCLANU020), only the sharing is open; row for `CALL "I" GIVING X`. 090, 172, 177: doubt, HRLHLHPDF907 "type and usage expected by the calling runtime element". 073: its "U" is a placeholder.
+C. `refused` rows: 104, 112, 175 `unsettled`; 216 page HRLHLHPDFC03; 009 010 103 105 109 145 146 147 are allowed by the pages; 084 allowed by 804, refused for national items in general.
+D. 128: `CALL "s"` finds S with platform unix, though CASE is the UNIX default (HRCDRHCDIR1R; not in SE 4.0 SP2): goes to T0896. 081, 054 weak. 28 `ok` rows are refused in Java.
+E. The test does not fail for a row that is not run: tie the ids of calls.tsv and call_cases.txt both ways. The programs of the 29 rows not run are not in the commit: saved in ~/.cobaltite/patches/batch291/t0869-programs/rows1.py to rows4.py; add them with a mark "run wrong". 091, 092: compiled `no` against `yes`.
+F. Missing: programs found as files; first program with USING; same length, other type in the callee; literals as arguments; status over 255; STOP RUN in a callee with files open; CALL in a declarative; callee that reads RETURN-CODE as argument (S9(9) COMP shows 50331648 for 3; HRLHLHCLANU020 says COMP). Pro*COBOL ones: T0897.

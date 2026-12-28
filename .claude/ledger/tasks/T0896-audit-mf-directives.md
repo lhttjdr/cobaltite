@@ -26,3 +26,7 @@ Area: each directive with an effect on running programs and each of its values: 
 ## Log
 
 ## Result
+
+## Note
+
+CASE is the default on UNIX (HRCDRHCDIR1R, `MF-run.toml`), yet `CALL "s"` finds S with platform unix (calls-128).

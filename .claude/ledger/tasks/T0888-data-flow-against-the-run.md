@@ -25,6 +25,9 @@ The audit T0871 found 25 defects of the graph, most of them edges missing withou
 - Findings that are not among the 25 of tasks/T0871-audit-dataflow.md: under "## Defects" here with the smallest program.
 T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
+## Time
+- 2026-12-29 01:24 → (open) runtime-engineer
+
 ## Cases
 
 ## Log

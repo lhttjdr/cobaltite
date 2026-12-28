@@ -11,6 +11,7 @@ claims: [a new test file of cobaltite-cli and its list of exceptions]
 size: L
 estimate_h: 5
 actual_min: 0
+started: 2026-12-29 01:24
 progress: 0
 updated: 2026-12-29
 ---
@@ -26,8 +27,12 @@ The audits of 2026-12-29 (T0869) found defects that no test saw, because a progr
 - Fast enough for the full test of a batch (programs bundled, about 2 minutes on 32 cores), and a small sample in the normal test.
 T0882 changes the harness of the cobaltite-java tests (exit status): do not edit that file.
 
+## Time
+- 2026-12-29 01:24 → (open) runtime-engineer
+
 ## Cases
 
 ## Log
+- 2026-12-29 01:24 runtime-engineer: started
 
 ## Result

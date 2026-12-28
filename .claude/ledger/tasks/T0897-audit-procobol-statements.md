@@ -26,3 +26,7 @@ Area: cursors, WHENEVER with its scope, SQLCA and SQLSTATE, precompiler options 
 ## Log
 
 ## Result
+
+## Note
+
+Also: host variables that are parameters, SQLCA and the connection across programs, CANCEL with an open cursor; and the situations of T0871 "Review 1", E.
