@@ -12,7 +12,7 @@ started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 06:15
+updated: 2026-12-28 09:43
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -63,6 +63,8 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
     4. `-p cobaltite-llvm -p cobaltite-native`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test compile record_areas_while_open_in_compiled_programs_hrcdrhcdir8s` (needs clang) and `-p cobaltite-cli --test two_runs record_areas_of_the_guide_hrcdrhcdir8s`; `-p cobaltite-cli --test guide_directives --test unspecified`; `-p cobaltite-rules --test manual_pages`.
     5. Full merge test once per batch; nothing run on branch.
   - Expected risks to check first on EC2: syntax of free-format EXEC CICS/DLI/INVOKE/DECLARE CURSOR/screen statements in the lowering-refusal test; Java translation of `SET P TO ADDRESS OF FA`, XML GENERATE, GLOBAL file and cursor under both unguaranteed; Java `CobolFile.hostfd` visibility; the options_dump counts; `docs/contents` and `manual_pages` for new page-name HRERRHRERR2B (named in options.rs comment).
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 

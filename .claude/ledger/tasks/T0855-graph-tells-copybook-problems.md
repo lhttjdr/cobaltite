@@ -9,7 +9,7 @@ estimate_h: 0.6
 actual_min: 74
 progress: 90
 depends: [T0850]
-updated: 2026-12-28 05:52
+updated: 2026-12-28 09:43
 claims: [graph JSON export (crates/cobaltite-graph, preprocessing problems into it), docs of the graph JSON (en, zh, ja)]
 branch: t0855-graph-copybooks
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
@@ -46,6 +46,8 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
   3. `record_problems` (cobaltite-backend/src/lib.rs) calls `inputs::variable(PREPROCESSING-PROBLEMS=<hash>)` in `index_file` (export/find `index_or_error`) and adds the hash in `index_parsed` (GUI); `graph_shared` uses the same helper inside `recorded`. New test `index_key_has_preprocessing_problems` (cli project) checks `.cobaltite/index.json` has the hash for TOTALS (missing copybook), none for MAIN, and loses it with another key when the copybook is added. Docs bullet says manifest and export/find index keep the hash alike.
   4. Old base (format 20) without PREPROCESSING-PROBLEMS: docs add a conclusion that such a unit is reused as it is and keeps its warnings; `analyze -o` writes them all.
   Extra EC2 command: `-p cobaltite-cli --test project index_key_has_preprocessing_problems` (and `--test project`).
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 

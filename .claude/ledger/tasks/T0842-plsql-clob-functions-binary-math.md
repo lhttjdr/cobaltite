@@ -11,7 +11,7 @@ progress: 95
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0842-plsql-part2
 branch: t0842-plsql-part2
 depends: [T0840]
-updated: 2026-12-28 05:53
+updated: 2026-12-28 09:43
 claims: [cobaltite-plsql]
 commits: [e31e013c5, 935e75899]
 ---
@@ -96,6 +96,8 @@ From T0840: the refusals named in the docs that programs use most. The interpret
   4. zh wording fixed; UPPER(N'ɐ')/LOWER(N'Ɐ') measured for NVARCHAR2; reverted NLS_INITCAP and TRANSLATE output type for NVARCHAR2/NCHAR/NCLOB to VARCHAR2 (as on main and NLS_INITCAP page); NCLOB national text claim now only INITCAP/SOUNDEX/COMPOSE/DECOMPOSE (probe-7 measures LENGTHB of results); docs en/zh/ja updated.
   - Still open: probe-7 unrun (335 lines), first compile, counts, and Oracle cases; state blocked needs EC2.
 - 2026-12-28 05:53 procobol-engineer: EC2 run attempted right after dispatch: `box.sh status` says stopped, `ec2.sh` and `box.sh run` time out at 35.79.226.2:22; removed my ec2.md line. Nothing ran; patch T0842-2.patch (15 files, 1824 lines) and probe-7 (335 lines) stand. Needs the box started (PM only) and another dispatch.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 

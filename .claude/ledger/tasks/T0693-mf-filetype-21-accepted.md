@@ -1,7 +1,7 @@
 ---
 id: T0693
 title: Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a)
-state: ready-to-merge
+state: blocked
 priority: high
 owner: runtime-engineer
 size: S
@@ -14,7 +14,7 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21
 branch: t0693-mf-filetype21
 commits: []
 started: 2026-12-27 19:49
-updated: 2026-12-28 05:05
+updated: 2026-12-28 09:43
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-27 19:49 → 20:01 (12 min) runtime-engineer
 - 2026-12-28 01:25 → 02:53 (88 min) runtime-engineer
 - 2026-12-28 04:18 → 04:46 (28 min) runtime-engineer
+- 2026-12-28 08:55 → (open) runtime-engineer
 
 ## Log
 
@@ -70,6 +71,8 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-28 02:53 runtime-engineer: state blocked: needs EC2. Run first `COBALTITE_WRITE_OPTIONS_DUMP=1 COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-rules --lib options::dump` and commit the regenerated crates/cobaltite-rules/tests/options_dump/hashes.tsv: expected new rows `(none) file_type` for mf, ibm, gc and iso; changed `mf FILETYPE"0"`, `mf FILETYPE"21"`, `mf DIALECT"RM"` (alone/under); changed `after` column of mf rows whose effect after DIALECT"RM" differs (full golden). Then `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast` with `-p cobaltite-rules` (includes manual_pages); `-p cobaltite-interp --test mf_run_time_directives --test micro_focus_dialects --test micro_focus_conventions --test micro_focus`; `-p cobaltite-semantics --test model --test options`; `-p cobaltite-java --test micro_focus`; `-p cobaltite-parser --test issues --test dialects`; `-p cobaltite-cli --test compile --test check_for --test rules --test guide_directives --test graph --test unspecified`. Progress 85% = Left 1-5 and 7 done; EC2 tests and writing hashes.tsv left.
 - 2026-12-28 04:46 runtime-engineer: review fixes (1, 2): reference/README.md rows and docs/evidence/micro-focus.md (en/zh/ja) now say the ten RM/COBOL pages are in all three sets and BKCGCGRMSCS003, GUID-D5474B13, the conversion/utility pages and the REBUILD pages only in 11.0; the acucobol-gt-9.2.5/rm-cobol row has the Wayback capture timestamps (003 20250320012417, 005 20250425131743, 006 20250327041952, 007 20250425132735, 008 20250420093659; acu925b has no Wayback capture and is from the live page), and reference/acucobol/acucobol-gt-9.2.5/rm-cobol/sources.tsv now has the six lines (main checkout, ignored).
 - 2026-12-28 04:46 runtime-engineer: review fixes (3, 4, 5): execution.md COBDATA bullet (en/zh/ja) now refuses only an `IDXFORMAT` other than "0"/"8", which `FILETYPE"21"` sets too, at OPEN (no `FILETYPE"8"`); the FILE STATUS with FILETYPE"21" test covers indexed too (refused; IDXFORMAT"21" refused at OPEN; plain runnable lowered ok); directive_files.rs no longer asserts FILETYPE"11" at LEVEL-1 and its comment notes no page names it before level 11 (no behaviour change). T0693.patch renewed (1813 lines, 43 files; applies cleanly to main). Progress 90% = review fixes folded; EC2 tests, hashes.tsv and commit left.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 

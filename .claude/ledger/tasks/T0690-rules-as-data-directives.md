@@ -10,7 +10,7 @@ actual_min: 190
 progress: 100
 started: 2026-12-27 18:20
 depends: [T0689, T0697]
-updated: 2026-12-28 05:40
+updated: 2026-12-28 09:43
 claims: [crates/cobaltite-rules/src/options.rs, crates/cobaltite-rules/src/options, crates/cobaltite-rules/directives, crates/cobaltite-rules/src/directive_files.rs]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0690-rules-steps
 branch: t0690-rules-steps
@@ -105,6 +105,8 @@ On the tree of T0690-1.patch, after the tests of step 1; T0690-2.patch applies o
 - 2026-12-28 01:25 pm: batch 290, code first; dispatched, the box is off.
 - 2026-12-28 05:37 runtime-engineer: review return fixed, NOT COMPILED, no cargo was run; blocked: needs EC2. T0690-3.patch renewed (applies on the index tree c0d8d8415). Point 1: the 48 [X]/[NOX] pairs merged into no = true forms under the base (FCD3 plain nothing + NO no-value refused; CANCELLBR plain nothing + NO no-value nothing; DBCSSOSI any nothing + NO any nothing; JVMCLASSPATH any refused + NO plain nothing; 44 without-effect pairs any + NO any nothing); a built-in test no_twin_is_a_form_of_the_base pins it. Point 2: directive_files::form() finds the state of NO forms with Kind Plain too (NOPRINT-EXT and NO-SOURCETABSTOP refused before VC-2.3-U1 again). Point 3: ASSIGN-PRINTER's no-value refused form removed; code = "assign-printer" handles 0, 1 and more arguments. Point 4: micro_focus guard exempts NOCOMS85 plain as well as COMS85 plain (DIALECT"MF" at MF taken again). Point 5: tests/unspecified.rs scan points at crates/cobaltite-rules/src/options (the directory). Point 6: docs en/zh/ja and MF.toml header name src/options/mf.rs for outcomes/setting_effect and src/options/settings.rs for Settings. Point 7: 11 retired inventory rows set to the lines the review named, UDI046 to the unsettled-why line; MF.toml sites recomputed after the merge. Point 8: dead value forms LANGLEVEL"24", REPORTLINE"256", SYMBSTART"1", SYSPUNCH"132" removed. Rechecked by scripts: 455 directives, 964 forms, 0 pairs, 0 selector/twice errors, since order 0 errors, 122,173 old-arm/model comparisons with 0 non-artifact differences, 47,457 presence checks 0 differences, 1,570 wanted mf.txt strings 0 missing; rustfmt parsed changed Rust files.
 - 2026-12-28 05:49 runtime-engineer: the box reports stopped at 05:47 and 05:49 (ssh timeout to 35.79.226.2); no test was run, no commit made. T0690-3.patch is renewed and applies on index tree c0d8d8415. blocked: needs the box up for the EC2 list in the log.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 

@@ -7,6 +7,13 @@ stale: check with `pgrep` before trusting them.
 
 ## In use
 
+- T0599 grammar-engineer since 2026-12-28 09:13: check, semantics/interp/java/lint/rules tests, golden full, diagrams
+- T0608 runtime-engineer since 2026-12-28 09:12: check, related tests, commit
+- T0844 runtime-engineer since 2026-12-28 08:55: check, related tests, two_runs Linux/Windows, speed
+- 2026-12-28 08:55 java-engineer: T0856 check, java micro_focus test and crate tests, rules manual_pages
+- 2026-12-28 08:55 runtime-engineer: T0693 hashes.tsv, check, related tests
+- T0842 procobol-engineer since 2026-12-28 08:56: check, probe-7 both containers, plsql/parser/rules/Oracle tests
+
 
 (format: `- T0007 runtime-engineer since 2026-12-21 22:15: cargo test -p cobaltite-interp`)
 
@@ -745,3 +752,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-28 05:34 pm: box up 05:34 (approved 05:33 "准备好了就启动ec2": at most 3 h, 3-5 USD) for batch 290, 9 tasks. Cap 08:34. / is ext4 (no reflink), /dev/shm tmpfs; disk 14 GB free (86 %); old links removed, worktree links made in /dev/shm/w. Style this round: authors compile on the box before and beside the review.
 
 - 2026-12-28 05:54 runtime-engineer T0693: box.sh status says stopped and ssh to 35.79.226.2 times out (box.sh admit says the box is stopped); no T0693 tests run; needs the PM to start the box.
+
+- T0855 runtime-engineer since 2026-12-28 08:55: check, tests, golden full
+- 2026-12-28 09:43 pm: paused by the user. Box up 08:50 (new IP 18.181.215.181) and stopped 09:43 by the PM: 53 min, about 1.2 USD (the 05:34 start stopped itself at 05:47 idle, 13 min, about 0.3 USD). All authors and the merger stopped; nothing committed; patches in C:/Users/lhttjdr/.cobaltite/patches/ (T0690-3, T0693, T0844-CF, T0707, T0855, T0842-2, T0856, T0608, T0599); merged tree 9301af5d3 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290. For the next start: /dev/shm is wiped, links must be made again; start a build within 7 min or hold an ssh connection (the idle check stops the box after 7 min without cargo or an ssh login).

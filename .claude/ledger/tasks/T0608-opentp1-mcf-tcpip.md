@@ -5,9 +5,9 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 168
-progress: 88
-state: review
+actual_min: 213
+progress: 90
+state: blocked
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
 branch: t0608-opentp1-mcf
 depends: T0607
@@ -20,7 +20,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 - 2026-12-28 03:08 → 05:39 runtime-engineer (151 min)
-- 2026-12-28 06:52 → 07:09 runtime-engineer (17 min, review fixes)
+- 2026-12-28 06:52 → 07:54 runtime-engineer (62 min, review fixes)
 
 ## Log
 
@@ -43,6 +43,9 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 - 2026-12-28 07:03 runtime-engineer: RETURN fixes applied without the box (patch renewed, apply-check ok; nothing compiled): compile error mcf_span flattened/fixed; RECEIVE format1 capacity G-8/item 4+G, format2 G-4/item G, tests and docs updated (manual-sized W areas, F2CUT); COMMIT 70906 clears outgoing and test checks no SEND line; REPLY 72011 for non-cont app with R, ans app changed to cont in reply test plus PLAIN ans case; CBLDCTRN in MHP service refused as UTP007 (PROG0112), registry/evidence/docs/tests at levels; tempsize 1..32000 default 4096 (tests for 0/70000/default 4096, docs); UTP031 checks all page-required spaces/0 fields of RECEIVE/SEND/REPLY/TEMPGET/TEMPPUT (field tests at levels), UTP031 text/Java/evidence updated; main-program message calls return 72000 (test/docs); totals 699/631, inventory lines 414/410, UTP007/031 docs, SPP wording, tests MAINLOOP before OPEN UTP030 and SPP OPEN/CLOSE/MAINLOOP UTP007 levels added. EC2 still stopped at 07:01; needs box up to compile/test.
 - 2026-12-28 07:09 runtime-engineer: fixed the guide example and tests for the new UTP031 field checks (G=0/P clear/H, M5 numeric 0) and main-program RECEIVE 72000; reordered UTP031 field cases; patch at C:/Users/lhttjdr/.cobaltite/patches/T0608.patch refreshed and git apply --check on main ok. EC2 still stopped at 07:09. state blocked.
+- 2026-12-28 07:54 runtime-engineer: second look test fixes: added `now = 2026-12-28T03:04:05+09:00` to SEND, TEMP, REPLY, COMMIT(+plain, RTRY/NRTN) and TEMP format2 tests; temp test clears MF-H before GET AFTER; PROG0112 citation corrected to (2) in evidence en/zh/ja and opentp1.rs comment. Patch renewed, apply-check ok; nothing compiled; EC2 stopped.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 
@@ -79,3 +82,12 @@ Doubts / same commit:
 - Tests still to add after fixes: format 1 and format 2 RECEIVE truncation with G-8/G-4 and manual-sized items; COMMIT 70906 after SEND emits nothing; REPLY 72011 (ans with R); CBLDCTRN in MHP service; MAINLOOP after RPC OPEN but without MCF OPEN (UTP030) and CBLDCMCF OPEN/CLOSE/MAINLOOP from an SPP service program (UTP007 at PCBL0030) at levels.
 
 Checked and okay: UTP030/31 registry levels and places tested at all three levels; manual_pages_exempt removals are named by code/tests; Unspecified.java matches opentp1.toml; no vendor compiler comparison; Java/compiled refuse [opentp1] unchanged; docs en/zh/ja present, no task ids added; compatibility rows updated; MHP/SEND/REPLY/TEMP formats otherwise match TCPI0069/71/73/80/81; SPP service 72000 paths pass via Session::server state (mcf.open_called is not checked there for message calls).
+
+### Second look (renewed patch, 07:09)
+
+Verdict: still RETURN. Code fixes checked and correct: opentp1.rs mcf_span (Option<Range>, `.cloned().flatten()`), mcf.rs RECEIVE capacity G-8/4+G and G-4/G with cap 32763, COMMIT checks rollback_only before writing lines and clears on 70906, REPLY 72011 before 72045 (after the noans/72000 check), CBLDCTRN refused as UTP007 while an MHP service runs (UTP007 text in toml/Java/docs updated), tempsize 1..=32000 default 4096 with tests/docs (en/zh/ja), UTP031 fields, main-program calls 72000, totals 699/631, inventory sites 414/410, UTP030/UTP007-levels tests.
+
+Failures found in the new tests (by reading; not yet compiled by the author):
+- apps/cobaltite-cli/tests/mcf/mod.rs: five tests RECEIVE messages whose in.toml message has no date/time and whose description has no `now`: `send_of_tcp_ip_pcbl0088_tcpi0073` (line 384), `temporary_memory_and_contend_pcbl0079_pcbl0096_pcbl0097_tcpi0068` (457-459), `reply_of_tcp_ip_pcbl0085_tcpi0071` (620-624), `commit_and_rollback_pcbl0078_pcbl0087` (720-723, 785, 800), `temporary_memory_format2_pcbl0096_pcbl0097` (1225). `receive` calls `arrival` (mcf.rs:586-605), `around.now` is None because `time_now()` errors for a description without `now` (clock.rs), so the run stops with "the program needs the date or time of a received message, but there is no `now` in the description of the input, and no date or time in the message" instead of RECV 00000. Add `now = ...` to those descriptions (not `desc()` itself, which the explicit no-`now` test uses) or date/time to their messages.
+- apps/cobaltite-cli/tests/mcf/mod.rs: `temporary_memory_and_contend...` temp service: before "GET AFTER"/"PUT AFTER" it has called REPLY_SETUP (H = 'EMI ', line ~514-519) and never clears H again; `temp_items` (mcf.rs:471-484) is checked at the top of `tempget`/`tempput` and refuses H not spaces as UTP031, so the run stops before the 72107 expected at GET AFTER/PUT AFTER. Add `MOVE SPACES TO MF-H` before GET AFTER (as done in the SPP test). Precedence of item checks over 72107 is a choice; the test must satisfy the page's input form.
+- docs/evidence/README.md (and zh/ja) and the comment at opentp1.rs:967 cite PROG0112 (5) for the CBLDCTRN prohibition; it is PROG0112 (2) "関数を使った同期点取得" ((5) is the main function's transaction begin).

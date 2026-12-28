@@ -1,7 +1,7 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 size: L
@@ -9,7 +9,7 @@ estimate_h: 3
 actual_min: 333
 progress: 85
 depends: [T0674]
-updated: 2026-12-28 05:40
+updated: 2026-12-28 09:43
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
@@ -92,6 +92,8 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
   Related test list now includes a_wrong_checksum_of_the_side_file, a_shared_reader_leaves_a_half_entry_uncut, a_side_file_error_at_read_write_and_start, run_records probe badchecksum.
 
 - 2026-12-28 05:55 runtime-engineer: EC2 attempt failed: box.sh status is stopped (aws i-07551972fe8713faa stopped, no public IP), ssh to 35.79.226.2 times out; no cargo ran, nothing tested. Removed my In use line; needs the PM to start the box.
+
+- 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
 
