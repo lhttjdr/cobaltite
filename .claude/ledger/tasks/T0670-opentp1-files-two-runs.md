@@ -88,6 +88,7 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 2026-12-29 00:31 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).
 - 2026-12-29 00:51 runtime-engineer: all 8 points taken in; committed 385ff539e. Pool machine: opentp1 86/86, two_runs 80/80, runtime one_path 18/18 and run_lock 9/9, description opentp1 1/1, manual_pages 3/3, check --workspace --tests 0 warnings. Running: the new tests against the code without the lock.
 - 2026-12-29 01:24 runtime-engineer: all committed; precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
+- 2026-12-29 01:30 rules-reviewer: RETURN, first review of 385ff539e and 6fe3e906b (read only, nothing run): the call which takes a DAM file checks its blocks against the count from the start of the run (data.rs:1155 before :914), so WRIT can write past the end of a file which became shorter; the refusal of a damaged file at its first use has no test; first run with READ 'M', FCHU or OPEN 'F' only, and two limits of the guide, have no test.
 
 ## Result
 
@@ -97,3 +98,12 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 9 of the 11 tests with two runs fail with the lock taken out; the other two (a failed or killed run, the commit at the end) hold without it.
 - Stops programs of today: two runs at once on one file of which one updates. In the guide.
 - Not tested: a kill during the commit itself (the test makes the state it leaves); two rows without a test, other dialects and hard links, are limits told in the guide.
+
+## Review 1 (RETURN, 8b4722a43)
+
+1. data.rs:1155-1161 against :912-914, :1387-1394: `dam_blocks` checks the block number against the count from the start of the run; `has_file` reads the new count only afterwards. Shorter file (10 blocks; an MF run writes it anew with 4; first use WRIT of block 9): 00000 and a hole of zeros. Longer file: a valid block gets 01606, the lock is not taken. TAM is right. Check again after the reading; rows and tests for both.
+2. data.rs:912-917, "nothing of the call was executed" at the first use, has no test (run 1 killed in the middle of an in-place commit, run 2 then FCHR; :2659 covers only the start).
+3. Rows narrower than the table of the task: OFR004 only WRIT as the first run (READ 'M', FCHU, OPEN 'F' missing, the guide claims them); STR beside a reader missing from OFR003.
+4. OFR016, OFR029 are reachable and claimed in the guide: tests.
+5. Doubt: `.old` after a kill between `second_name` and the rename is a hard link to the live table; a later in-place commit changes both, so it is no longer the table before the commit. Correct it or the guide.
+Not here: pending changes of an MF run (`<name>.cobaltite-records`) which OpenTP1 does not look at: T0876.

@@ -56,6 +56,7 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 - 2026-12-26 12:38 pm: created from the split of T0666.
 - 2026-12-29 00:51 runtime-engineer: case table stands. keyed.rs is T0859's: not touched; its texts "of the same run unit" are put right in the interpreter.
 - 2026-12-29 01:24 runtime-engineer: precheck of 8b4722a43 against 7d931e747: ok (commit, text, check, clippy, rules, tests); opentp1 90, description 85, runtime 210, interp lib 2, rules 31, 0 failed. On d948c2dce, not on the final 8b4722a43: two_runs 80; the interp binaries mf_record_locks, mf_one_path, micro_focus_conventions, described: 13, 27, 41, 27 passed (the output does not say which is which), 0 failed. Not run: whole workspace, golden full, NIST, Java, Windows.
+- 2026-12-29 01:30 rules-reviewer: RETURN, first review of a0798ed80 (read only, nothing run): UFI037 between processes is no case and its message still names the run unit; the guide says that the next I/O frees a lock, which is wrong for files which lock several records; EXTEND, line sequential, UFI028 and multiple locks between processes are possible now and have no case. By reading, every test of the locks fails without the fix, at the second OPEN.
 
 ## Result
 
@@ -63,3 +64,11 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 - Refused: a READ which would wait for another process; SORT USING; versions without locks inside a run unit.
 - Cases: design/cases/mf-record-locks-between-processes.tsv (21), each with a test.
 - keyed.rs (T0859) not touched: its texts name "another file of the same run unit", which `refuse_change` of the interpreter replaces. Once T0859 is merged the text can come from keyed.rs itself.
+
+## Review 1 (RETURN, a0798ed80)
+
+1. UFI037 between processes: no case, and the message (record_locks.rs:114, from files.rs:512) says "another file of the run unit has locked"; it does not go through `refuse_change`. Relative file, LOCK MODE AUTOMATIC, client has record 1, the SPP does READ NEXT with another number in RELATIVE KEY. Row, test at the default and at `unguaranteed`, the point in design/opentp1-files.md.
+2. docs/using/input/README.md:528 (ja, zh :481) "goes with the next I/O of its own process": not with LOCK ON MULTIPLE RECORDS, ROLLBACK, MS MANUAL, and START never frees one. RLP006 the same. No case has multiple locks or WRITELOCK between processes.
+3. Refused on main, run now, without a case: AUTOLOCK with EXTEND and EXTEND, EXTEND and INPUT of a sequential file; line sequential I-O and I-O; UFI028 (client reads without a lock, SPP deletes, client REWRITEs); EXTEND of a keyed file; one side without the clause (9/065).
+4. Comments out of date: opentp1.rs:939 (test), connection.rs:478.
+Run the tests once against the code before the fix and log it.

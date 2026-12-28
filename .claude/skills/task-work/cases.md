@@ -21,6 +21,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
+- A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
 - Two runs: reader and writer, two writers; the second run starts before or after the open; a run that is killed; a full disk; a lock file that cannot be made.
 - A third run that only reads and leaves while this run has closed one of its two descriptions: who removes a helper file, and does the next OPEN notice?
