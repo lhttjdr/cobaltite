@@ -113,16 +113,14 @@ impl<'a> Translator<'a> {
         (if k.keys.is_empty() { "relative" } else { "indexed" }, more)
     }
 
-    /// The points of files with keys which its statements can reach.
+    /// The points of a file with keys, not an EXTERNAL one, which its statements can reach.
     pub fn points_of_keys(&self, file: FileId) -> Vec<&'static str> {
         let (f, is_gnucobol) = (&self.ir.files[file], self.ir.rules.has_gnucobol_statuses);
         let Some(k) = &f.keyed else { return Vec::new() };
-        // Another program can read an EXTERNAL one in another way.
-        let is_external = cobaltite_ir::externals::external_name(f).is_some();
         // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus.
         let is_others = k.keys.is_empty() || matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
         let mut codes = Vec::new();
-        if is_external || !self.is_direct(file) && is_others {
+        if !self.is_direct(file) && is_others {
             codes.push(if is_gnucobol { "UFI030" } else { "UFI028" });
         }
         // [MF] What READ NEXT does after READ PREVIOUS was at the start of the file (HRLHLHPDFB03).
@@ -132,15 +130,11 @@ impl<'a> Translator<'a> {
         codes
     }
 
-    /// Whether some program has a READ PREVIOUS of the file. The first program which has an EXTERNAL file makes it for all of them.
+    /// Whether some program has a READ PREVIOUS of the file, which is not EXTERNAL.
     fn reads_backwards(&self, file: FileId) -> bool {
         (0..self.world.all.len()).any(|id| {
             self.world.all[id].1.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match *o {
-                Operation::Read { file: read, by: Reading::Previous, .. } => {
-                    let (owner, there) = self.home_of(id, read);
-                    let read = &self.world.all[owner].1.files[there];
-                    (owner, there) == (self.id, file) || cobaltite_ir::externals::is_same_file(self.ir, &self.ir.files[file], read)
-                }
+                Operation::Read { file: read, by: Reading::Previous, .. } => self.home_of(id, read) == (self.id, file),
                 _ => false,
             })
         })

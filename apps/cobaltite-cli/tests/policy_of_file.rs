@@ -52,6 +52,21 @@ impl Folder {
     }
 }
 
+impl Folder {
+    /// What the program `class` does in Java, translated with the other ones.
+    #[track_caller]
+    fn java(&self, sources: &[&str], class: &str) -> Output {
+        let java = self.0.join("java");
+        let _ = std::fs::remove_dir_all(&java);
+        let o = self.cobaltite(&[&["java", "--project", ".", "-o", "java"], sources].concat());
+        assert!(o.status.success(), "{}", shown(&o));
+        let classes: Vec<PathBuf> = std::fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+        let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(classes).current_dir(&self.0).output().expect("javac has to be on the PATH");
+        assert!(made.status.success(), "{}", shown(&made));
+        self.output(Command::new("java").args(["-XX:-UsePerfData", "-cp", "java", class]))
+    }
+}
+
 impl Drop for Folder {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.0);
@@ -142,14 +157,7 @@ fn decided_below_in_java(name: &str, dialect: &str, code: &str, level: &str, is_
         f.levels(dialect, code, first, below);
         let at = format!("{name} in Java, {first} and {below} below");
         let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
-        let java = f.0.join("java");
-        let _ = std::fs::remove_dir_all(&java);
-        let o = f.cobaltite(&[&["java", "--project", ".", "-o", "java"], &sources[..]].concat());
-        assert!(o.status.success(), "{at}: {}", shown(&o));
-        let classes: Vec<PathBuf> = std::fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
-        let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(classes).current_dir(&f.0).output().expect("javac has to be on the PATH");
-        assert!(made.status.success(), "{at}: {}", shown(&made));
-        let o = f.output(Command::new("java").args(["-XX:-UsePerfData", "-cp", "java", "M"]));
+        let o = f.java(&sources, "M");
         let (accepts, errors) = (is_accepted && below == level, text(&o.stderr));
         assert_eq!((o.status.success(), text(&o.stdout)), (accepts, text(&ran.stdout)), "{at}: {}\n{}", shown(&ran), shown(&o));
         assert_eq!((errors.contains(&format!("({code} unspecified.")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{at}: {}", shown(&o));
@@ -406,6 +414,89 @@ fn files_ufi033_ufi037_ufi038_hrlhlhpdfb03() {
     }
 }
 
+/// An EXTERNAL file which programs of Micro Focus and of GnuCOBOL share is one object, made with the rules of the first of them,
+/// and it asks by those: each program decides all that it can ask, by the policy of its own file. A.cbl and what is beside it are
+/// of GnuCOBOL, `sub/**` of Micro Focus. UFI030 at REWRITE in a program of Micro Focus of a file made by GnuCOBOL; UFI020 at CLOSE
+/// (BKFHFHNAMES015) in one of GnuCOBOL of a file made by Micro Focus.
+#[cfg(unix)]
+#[test]
+fn external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015() {
+    let relative = "ORGANIZATION RELATIVE ACCESS SEQUENTIAL";
+    let program = |name: &str, clauses: &str, path: &str, files: &str, procedure: &str| {
+        let select: String = files.chars().map(|f| format!("    SELECT {f} ASSIGN TO \"{path}\" {clauses} FILE STATUS ST.\n")).collect();
+        let fd: String = files.chars().map(|f| format!("FD {f} IS EXTERNAL.\n01 {f}R PIC X(5).\n")).collect();
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{select}DATA DIVISION.\nFILE SECTION.\n{fd}\
+             WORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n"
+        )
+    };
+    let project = |first: &str, rules: &str, below: &str| format!("[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\n{first}[[override]]\nfiles = \"sub/**\"\n{rules}{below}");
+    let (writes, reads) = ("OPEN OUTPUT F WRITE FR FROM 'ABCDE' CLOSE F DISPLAY 'A ' ST", "OPEN INPUT F DISPLAY 'B ' ST READ F DISPLAY FR ' ' ST CLOSE F");
+    let both = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    CALL 'Q'\n    CALL 'P'\n    GOBACK.\n";
+    // Compiled programs refuse the mix: in GnuCOBOL the name of an EXTERNAL file has case, in Micro Focus not.
+    let all_ways = |f: &Folder, sources: &[&str]| {
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], sources, &options[..]].concat());
+                assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(1), ""), "{}", shown(&o));
+                assert!(text(&o.stderr).contains("EXTERNAL files in programs with different rules for the case of their names"), "{}", shown(&o));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        [("run", f.cobaltite(&[&["run", "--project", "."], sources].concat())), ("java", f.java(sources, "M"))]
+    };
+
+    // No point is reached: the one which counts for the locks of the open file is asked for all the same (UFI025).
+    let read = "A 00\nB 00\nABCDE 00\n";
+    let main_with = |more: &str| program("M", relative, "path.dat", "F", &format!("{writes} {more}"));
+    let made_by_mf = Folder::new("two-dialects-mf", &[("A.cbl", both), ("sub/Q.cbl", &program("Q", relative, "path.dat", "F", writes)), ("P.cbl", &program("P", relative, "path.dat", "F", reads))]);
+    let made_by_gc = Folder::new("two-dialects-gc", &[("A.cbl", &main_with("CALL 'P'")), ("sub/P.cbl", &program("P", relative, "path.dat", "F", reads))]);
+    for (f, sources) in [(&made_by_mf, &["A.cbl", "sub/Q.cbl", "P.cbl"][..]), (&made_by_gc, &["A.cbl", "sub/P.cbl"])] {
+        f.write("cobaltite.toml", &project("dialect = \"gc\"\n", "dialect = \"mf\"\n", ""));
+        for (way, o) in all_ways(f, sources) {
+            assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), read), "{way}: {}", shown(&o));
+        }
+    }
+    // The program of Micro Focus calls the one of GnuCOBOL: `run` refuses this CALL, as the size of its system area is not known.
+    made_by_gc.write("cobaltite.toml", &project("dialect = \"mf\"\n", "dialect = \"gc\"\n", ""));
+    let o = made_by_gc.java(&["A.cbl", "sub/P.cbl"], "M");
+    assert_eq!((o.status.code(), text(&o.stdout).as_str()), (Some(0), read), "{}", shown(&o));
+
+    let deletes = "OPEN I-O F OPEN I-O G READ F READ G DELETE G DISPLAY 'D ' ST REWRITE FR FROM 'QQQQQ' DISPLAY 'R ' ST CLOSE F G";
+    let (lines, command) = ("LINE SEQUENTIAL", ">cat; exit 3");
+    let cases = [
+        (
+            "UFI030",
+            "measured",
+            true,
+            vec![("A.cbl", program("M", relative, "path.dat", "FG", "OPEN OUTPUT F WRITE FR FROM 'ABCDE' CLOSE F CALL 'P'")), ("sub/P.cbl", program("P", relative, "path.dat", "FG", deletes))],
+            ["D 00\n", "D 00\nR 00\n"],
+        ),
+        (
+            "UFI020",
+            "unguaranteed",
+            false,
+            vec![("A.cbl", both.to_string()), ("sub/Q.cbl", program("Q", lines, command, "F", "OPEN OUTPUT F WRITE FR FROM 'PIPED'")), ("P.cbl", program("P", lines, command, "F", "CLOSE F DISPLAY 'CLOSED ' ST"))],
+            ["PIPED\n", "PIPED\nCLOSED 00\n"],
+        ),
+    ];
+    for (code, level, is_below, files, [stops, goes_on]) in cases {
+        let texts: Vec<(&str, &str)> = files.iter().map(|(path, text)| (*path, text.as_str())).chain([UNIX]).collect();
+        let sources: Vec<&str> = files.iter().map(|(path, _)| *path).collect();
+        let f = Folder::new(&format!("two-dialects-{}", code.to_lowercase()), &texts);
+        for (first, below) in [("refuse", level), (level, "refuse")] {
+            let levels = |level: &str| format!("rules = {{ {code} = \"{level}\" }}");
+            f.write("cobaltite.toml", &project(&format!("dialect = \"gc\"\n[unspecified]\n{}\n", levels(first)), "dialect = \"mf\"\nrules = [\"unix.toml\"]\n", &format!("unspecified = {{ {} }}\n", levels(below))));
+            let accepts = if is_below { below == level } else { first == level };
+            for (way, o) in all_ways(&f, &sources) {
+                let (at, errors) = (format!("{code}, {first} and {below} below, {way}: {}", shown(&o)), text(&o.stderr));
+                assert_eq!((o.status.code(), text(&o.stdout).as_str()), if accepts { (Some(0), goes_on) } else { (Some(3), stops) }, "{at}");
+                assert_eq!((errors.contains(&format!("({code} unspecified.")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{at}");
+            }
+        }
+    }
+}
+
 /// The section of the user guide on a point accepted for some files only (docs/using/input/README.md, the same examples in the
 /// three languages; UFI038, HRLHLHPDFB03): with its first level the run stops with the message it quotes, with the second one too
 /// it goes on, in `run`, compiled and in Java.
@@ -445,14 +536,18 @@ fn examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03() {
             }
             Err(why) => eprintln!("Skipped: {why}."),
         }
+        // Java has the text of the message without the place.
+        let java = f.java(&sources, "Main");
+        let expected = if goes_on { (Some(0), "NONE BEFORE\nC01\n") } else { (Some(3), "NONE BEFORE\n") };
+        assert_eq!((java.status.code(), text(&java.stdout).as_str()), expected, "{}", shown(&java));
+        let in_java = format!("{} (UFI038 ", &message[message.find("not supported").unwrap()..]);
+        assert_eq!((text(&java.stderr).contains(&in_java), text(&java.stderr).contains("warning: UFI038 ")), (!goes_on, goes_on), "{}", shown(&java));
         for o in all {
             let expected = if goes_on { (Some(0), "NONE BEFORE\nC01\n") } else { (Some(3), "NONE BEFORE\n") };
             assert_eq!((o.status.code(), text(&o.stdout).as_str()), expected, "{}", shown(&o));
-            assert_eq!((text(&o.stderr).contains(message.as_str()), text(&o.stderr).contains("warning: UFI038 ")), (!goes_on, goes_on), "{}", shown(&o));
+            assert_eq!((text(&o.stderr).contains(&format!("{message} (UFI038 ")), text(&o.stderr).contains("warning: UFI038 ")), (!goes_on, goes_on), "{}", shown(&o));
         }
     }
-    let files = [("batch/MAIN.cbl", main.replace("PROGRAM-ID. MAIN.", "PROGRAM-ID. M.")), ("sub/EDGES.cbl", below)];
-    decided_below_in_java("guide", "mf", "UFI038", "unguaranteed", true, &files.each_ref().map(|(p, t)| (*p, t.as_str())));
 }
 
 /// The run-time configuration file has no statement: its points take the policy of the first program (URR047, HRRTRHRTCF1T),

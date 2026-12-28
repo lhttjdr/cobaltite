@@ -17,13 +17,13 @@ Which policy counts for a point of [docs/unspecified-behaviour.md](../docs/unspe
 | `cobaltite-llvm`: `emit.rs` | the program which is compiled |
 | `cobaltite-native`: `Ctx::policy` | the last of the PERFORM stacks, one for each program which is active |
 | `cobaltite-java`: `calls.rs` | the program which is translated |
-| `cobaltite-java`: `files.rs`, `CobolFile.java` | `POINTS_OF_FILES` of the program: what its policy decides for each point its files can reach |
+| `cobaltite-java`: `files.rs`, `CobolFile.java` | `POINTS_OF_FILES` of the program: what its policy decides for each point its files can reach, for an EXTERNAL file all of them |
 
 ## Data and states
 
 - The running program changes with each block in the interpreter (`run_at`), and when a program is entered or comes back in a compiled one (`cbl_performs`, `cbl_performs_end`). What executes programs within a statement names the earlier one again (`RunningAgain`).
 - A file keeps the policy of the program which describes it. It counts only where no run gave the policies, as in the tests of the runtime.
-- In Java a file has the decided points of one program (`decidedBy`). An EXTERNAL file is one object for all programs, so each program reaches it only through a method of its own, which gives it the points of that program before each statement. Programs translated separately need nothing else.
+- In Java a file has the decided points of one program (`decidedBy`). An EXTERNAL file is one object for all programs, so each program reaches it only through a method of its own, which gives it the points of that program before each statement. The object asks by the dialect and the clauses of the program which made it, which can be another one: so each program decides every point that such an object can ask for (`POINTS_OF_OBJECTS`). Programs translated separately need nothing else.
 
 ## Decisions
 

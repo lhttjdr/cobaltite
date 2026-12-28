@@ -1114,7 +1114,7 @@ environment = { COBFSTATCONV = false }
 
 - 最初のプログラムのファイルだけで点を受け入れる場合：もう一方のファイルの文で、終了コード 3 で実行が止まります。
 - その文のファイルだけで点を受け入れる場合：警告を出して実行を続けます。
-- 対象の点は、呼び出しの点（`UCA001`、`UCA002`、`UCA018`、`UCA040`）と、複数のプログラムが `EXTERNAL` ファイルを共用するときのファイルの点です。`[unspecified]` や `--unspecified` のレベルはすべてのファイルに効くので、変更は要りません。
+- 対象の点は、呼び出しの点（`UCA001`、`UCA002`、`UCA018`、`UCA040`）、OpenTP1 の `CBLDCTAM` の `CALL` でのハッシュ形式のテーブルの順序（`UTP018`）、複数のプログラムが `EXTERNAL` ファイルを共用するときのファイルの点です。`[unspecified]` や `--unspecified` のレベルはすべてのファイルに効くので、変更は要りません。
 
 この例では、`batch/MAIN.cbl` が `EXTERNAL` ファイル `CUSTOMERS` を開き、次の文を持つ `lib/EDGES.cbl` を呼び出します。
 
@@ -1126,7 +1126,7 @@ environment = { COBFSTATCONV = false }
            READ CUSTOMERS NEXT
 ```
 
-`batch/` のレベルだけでは実行が止まり、メッセージは `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one (UFI038` です。
+`batch/` のレベルだけでは実行が止まり、メッセージは `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one` で、その後の括弧に点 `UFI038` があります。
 
 ```toml
 [[override]]

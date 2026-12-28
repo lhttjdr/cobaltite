@@ -25,6 +25,10 @@ use crate::{comments, Translator};
 
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
+/// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
+const POINTS_OF_OBJECTS: [&str; 14] = [
+    "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
+];
 /// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
@@ -200,7 +204,7 @@ impl Translator<'_> {
             let name = self.fields.top.add_item(&file.name);
             self.fields.file_fields.push(name.clone());
             // An EXTERNAL file is one object for all programs: each statement asks for it with the points of its program.
-            let is_shared = cobaltite_ir::externals::external_name(file).is_some() && !self.points_of(self.fields.files.len()).is_empty();
+            let is_shared = cobaltite_ir::externals::external_name(file).is_some() && !file.is_for_sort;
             let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(&file.name, false)) } else { name };
             self.fields.files.push(used_as);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
@@ -230,21 +234,24 @@ impl Translator<'_> {
     /// The points which a statement of this program can reach at a file, in the order of their codes.
     fn points_of(&self, id: FileId) -> Vec<&'static str> {
         let file = &self.ir.files[id];
-        let mut codes = Vec::new();
         if file.is_for_sort {
-            return codes;
+            return Vec::new();
         }
+        // The object of an EXTERNAL file asks by the dialect and the clauses of the program which made it, which can be another
+        // one, also one which is translated by itself.
+        if cobaltite_ir::externals::external_name(file).is_some() {
+            return POINTS_OF_OBJECTS.to_vec();
+        }
+        let mut codes = Vec::new();
         if Self::can_be_pipe(file) {
             codes.extend(["UFI019", "UFI020", "UFI021", "UFI022"]);
         }
-        let is_micro_focus = matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
         // The other file which has the path can be of another program, whose description asks for them.
-        if is_micro_focus {
+        if matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
             codes.extend(["UFI024", "UFI025"]);
         }
         codes.extend(self.points_of_keys(id));
-        // For an EXTERNAL file another program can have the clause which locks.
-        if self.can_lock(id) || is_micro_focus && cobaltite_ir::externals::external_name(file).is_some() {
+        if self.can_lock(id) {
             codes.extend(["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"]);
         }
         codes.sort_unstable();
@@ -1015,5 +1022,16 @@ impl Translator<'_> {
                 to.name
             ));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// A program with an EXTERNAL file decides all that its object can ask for: a code which is asked and not here would end the run.
+    #[test]
+    fn points_of_objects_are_those_which_the_runtime_asks_for() {
+        let sources = [include_str!("CobolFile.java"), include_str!("KeyedFile.java")].concat();
+        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"UFI").map(|(at, _)| &sources[at + 1..at + 7]).collect();
+        assert_eq!(asked.into_iter().collect::<Vec<_>>(), super::POINTS_OF_OBJECTS);
     }
 }
