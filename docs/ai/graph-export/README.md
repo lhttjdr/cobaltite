@@ -483,9 +483,8 @@ How the edges are made:
   - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
     INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
     the earlier one, not an element of a table nor a part by reference modification. PERFORM VARYING ends those of its
-    item with FROM and after each round; with AFTER only those of the item which changes in each round, and only after a
-    round. Without AFTER, the test of the PERFORM statement itself still gets the writes before FROM; the body of the
-    loop and what follows do not. Such an edge is one too many: the value is not really read. An `EXEC SQL` statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
+    items with FROM, before its first test, and after each round; with AFTER, after a round only those of the item which
+    changes in each one. An `EXEC SQL` statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
     may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
     so what was in it before stays a possible source.
@@ -497,6 +496,14 @@ How the edges are made:
   - A write by one name does not end the writes by the other.
   - Where the address is not known, as that of a pointer which the caller or a called program sets, the SET statement has
     `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
+- What one call of a program leaves is there in the next one (HRLHLHPDF804): a write that is there when the program goes back
+  reaches the reads from the start of the program and from its ENTRY statements on.
+  - Not for LOCAL-STORAGE and the linkage section, nor for a program that is INITIAL or is in one that is.
+  - Only where the source tells that the program is called again: it has an ENTRY statement, parameters (without `EXEC CICS`)
+    or RETURNING; or the programs of its file call it from several places, in a loop, or from a program that is called again.
+    A program without any of these may be called again by another file too; there is no edge for that, and nothing in
+    `unknown`.
+  - Not for a program that calls itself, directly or through others, while it is running.
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.

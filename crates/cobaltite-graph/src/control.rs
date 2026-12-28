@@ -22,6 +22,8 @@ pub(crate) enum Node {
     Statement(StepId),
     Empty(usize),
     Round(StepId),
+    /// The conditions which a PERFORM VARYING tests before a round: [`Cfg::tests`].
+    Test(StepId),
 }
 
 /// The control flow of a program between statements, as the blocks are made of it.
@@ -34,6 +36,9 @@ pub(crate) struct Cfg {
     pub edges: Vec<(Node, Node)>,
     /// The PERFORM of each step that is a round of it.
     pub rounds: HashMap<StepId, StepId>,
+    /// The PERFORM VARYING statements whose conditions are a node of their own, [`Node::Test`]: the item gets its FROM value
+    /// once, before that, and a round comes back to the conditions only.
+    pub tests: HashSet<StepId>,
     /// The nodes with which each entry of the program ([`Flow::entries`]) begins.
     pub entries: HashMap<StepId, Vec<Node>>,
     /// The nodes after which the program goes back to the one that called it.
@@ -49,7 +54,7 @@ impl Cfg {
     /// The id of the statement which a node is of.
     pub fn of_node(&self, node: Node) -> Option<&String> {
         match node {
-            Node::Statement(s) | Node::Round(s) => self.statement(s),
+            Node::Statement(s) | Node::Round(s) | Node::Test(s) => self.statement(s),
             Node::Empty(_) => None,
         }
     }
@@ -123,7 +128,7 @@ impl Walk<'_> {
     fn successors(&self, node: Node) -> (Vec<(Node, Case)>, Vec<usize>) {
         let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         let step = match node {
-            Node::Statement(s) | Node::Round(s) => s,
+            Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
             Node::Empty(p) => self.flow.procedures[p].0,
         };
         for (t, c) in &self.flow.steps[step].cases {
@@ -218,7 +223,7 @@ pub(crate) fn control(
     let id_of = |n: Node| -> String {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.0.trim_start_matches("statement:").to_string()).unwrap_or_default(),
-            Node::Round(_) => String::new(),
+            Node::Round(_) | Node::Test(_) => String::new(),
             Node::Empty(i) if p.procedures[i].is_section => format!("{}/#0", procedure_ids[i].1.trim_start_matches("section:")),
             Node::Empty(i) => format!("{}#0", procedure_ids[i].1.trim_start_matches("paragraph:")),
         }
@@ -226,7 +231,7 @@ pub(crate) fn control(
     let container = |n: Node| -> (&str, String) {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.1.clone()).unwrap_or(("Program", program_id.to_string())),
-            Node::Round(_) => ("Program", program_id.to_string()),
+            Node::Round(_) | Node::Test(_) => ("Program", program_id.to_string()),
             Node::Empty(i) => procedure_ids[i].clone(),
         }
     };
@@ -236,7 +241,7 @@ pub(crate) fn control(
             StepKind::Statement(t) => (places.order(t), 1),
             _ => (usize::MAX, 1),
         },
-        Node::Round(_) => (usize::MAX, 1),
+        Node::Round(_) | Node::Test(_) => (usize::MAX, 1),
         Node::Empty(i) => (places.order(&p.procedures[i].node), 0),
     };
     nodes.sort_by_key(|&n| order(n));
@@ -252,7 +257,7 @@ pub(crate) fn control(
         after.entry(a).or_default().push(b);
     }
     let procedure = |n: Node| match n {
-        Node::Statement(s) | Node::Round(s) => flow.steps[s].procedure,
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => flow.steps[s].procedure,
         Node::Empty(i) => Some(i),
     };
     let entries: HashSet<StepId> = flow.entries.iter().copied().collect();
@@ -347,7 +352,7 @@ pub(crate) fn control(
         .iter()
         .filter_map(|n| match n {
             Node::Statement(s) => statement(*s).map(|x| (*s, x.0.clone())),
-            Node::Empty(_) | Node::Round(_) => None,
+            Node::Empty(_) | Node::Round(_) | Node::Test(_) => None,
         })
         .collect();
     // What a PERFORM reads and sets after each round happens there, not where it starts.
@@ -367,9 +372,31 @@ pub(crate) fn control(
     });
     let walk = Walk { rounds: true, ..walk };
     let edges = edges_of(&walk, p, index, &nodes);
+    let varies = |s: StepId| match &flow.steps[s].kind {
+        StepKind::Statement(t) => t.child_named("performStatement").is_some_and(|t| t.has_child("varying")),
+        _ => false,
+    };
+    let tests: HashSet<StepId> = rounds.values().copied().filter(|&s| varies(s)).collect();
+    let last = |n: Node| match n {
+        Node::Statement(s) if tests.contains(&s) => Node::Test(s),
+        n => n,
+    };
+    let split = |(a, b): (Node, Node)| match (a, b) {
+        (Node::Round(r), Node::Statement(s)) if rounds.get(&r) == Some(&s) => (a, last(b)),
+        _ => (last(a), b),
+    };
+    let mut edges: Vec<(Node, Node)> = edges.into_keys().map(split).collect();
+    edges.extend(tests.iter().map(|&s| (Node::Statement(s), Node::Test(s))));
+    edges.sort();
     let entries = flow.entries.iter().map(|&e| (e, walk.from(e).0)).collect();
-    let leaves = leaves_of(&walk, p, index, &nodes);
-    Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds, entries, leaves }
+    let leaves = leaves_of(&walk, p, index, &nodes).into_iter().map(last).collect();
+    nodes.extend(tests.iter().map(|&s| Node::Test(s)));
+    nodes.sort_by_key(|&n| match n {
+        Node::Test(s) => (order(Node::Statement(s)), 1),
+        Node::Round(s) => (order(Node::Statement(rounds[&s])), 2),
+        n => (order(n), 0),
+    });
+    Cfg { statements, edges, nodes, rounds, tests, entries, leaves }
 }
 
 /// The nodes after which the program goes back to its caller: GOBACK and the like, and those from which it comes to
@@ -380,7 +407,7 @@ fn leaves_of(walk: &Walk, p: &Program, index: usize, nodes: &[Node]) -> Vec<Node
     let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
     for &n in nodes {
         let step = match n {
-            Node::Statement(s) | Node::Round(s) => s,
+            Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
             Node::Empty(q) => walk.flow.procedures[q].0,
         };
         let (_, ends, finishes) = walk.all_from(step);

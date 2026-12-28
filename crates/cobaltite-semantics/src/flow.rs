@@ -873,7 +873,8 @@ impl Builder<'_> {
             .and_then(|p| p.child_named("testPosition"))
             .is_some_and(|t| says(&t, "AFTER"));
         let has_by = phrase.as_ref().is_some_and(|p| {
-            p.has_child("by") || p.children_named("after").iter().any(|a| a.has_child("by"))
+            // Without BY it is 1 (GnuCOBOL 3.2, measured).
+            p.is_node_named("varying") || p.has_child("by")
         });
         let names = s.children_named("procedureName");
         if !names.is_empty() {

@@ -34,7 +34,7 @@ defect	DFL010	reach 7:G1<5
 defect	DFL010	reach 8:G<5,6
 ok	DFL011	reach 1:B<2
 ok	DFL011	reach 1:C<3
-defect	DFL011	reach 1:A<
+ok	DFL011	reach 1:A<
 ok	DFL012	uses 1=iw:RA iw:RB
 ok	DFL012	reach 2:RB<1
 defect	DFL012	reach 4:RB2<3
@@ -149,7 +149,7 @@ defect	DFL071	reach 1:N<
 ok	DFL071	reach 3:N<2
 ok	DFL072	reach 3:X<1,2
 defect	DFL072	reach 4:X<1
-defect	DFL073	reach 4:A<1
+ok	DFL073	reach 4:A<1
 ok	DFL074	reach 3:C1<1
 defect	DFL074	reach 4:C2<2
 ok	DFL074	reach 5:CG<1,2
@@ -611,8 +611,8 @@ ok	DFL299	reach 3:K2<1,2
 ok	DFL299	reach 3:K1<2
 ok	DFL300	reach 3:I<2
 ok	DFL300	reach 5:I<4
-defect	DFL300	reach 2:I<2
-defect	DFL300	reach 4:I<4
+ok	DFL300	reach 2:I<2
+ok	DFL300	reach 4:I<4
 ok	DFL325	uses 3=ia:RK
 ok	DFL325	uses 4=ia:RL
 ok	DFL325	uses 5=ir:RK
@@ -688,3 +688,24 @@ ok	DFL368	reach 3:LK<2
 ok	DFL369	reach 5:G2<4
 ok	DFL369	unknown
 ok	DFL370	unknown 1:not-found,address
+ok	DFL371	reach 1:N<1
+ok	DFL371	reach 2:N<1
+ok	DFL372	reach 1:N<
+ok	DFL372	reach 2:N<1
+ok	DFL373	reach 4:N<
+ok	DFL374	reach 4:A<6
+ok	DFL375	reach N1.1:INN/N<
+ok	DFL376	reach N1.1:INN/N<N1.1
+ok	DFL377	reach N1.1:INN/N<N1.1
+ok	DFL377	reach K1.1:NEW/DEEP/K<
+ok	DFL378	reach M1.4:GA<N1.1
+ok	DFL379	reach 1:N<
+ok	DFL380	reach 3:J<3
+ok	DFL380	reach 4:J<3
+ok	DFL380	reach 5:J<3
+ok	DFL381	reach 3:A<1
+ok	DFL381	reach 3:C<2,P1.2
+ok	DFL381	reach 3:I<3
+ok	DFL382	reach 2:I<2
+ok	DFL382	reach 3:I<2
+ok	DFL382	reach 4:I<2

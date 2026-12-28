@@ -39,11 +39,12 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     let mut sets = Sets::default();
     let shared = crate::shared::Shared::new(model);
     let addresses = crate::address::Addresses::new(model, &shared);
-    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, &shared) } else { Vec::new() };
+    let again = crate::again::Again::new(model, cfgs);
+    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, &shared, &again) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            reaches(g, places, model, q, &cfgs[q], list, data_ids, (&shared, &addresses), std::mem::take(&mut between[q]), &mut sets);
+            reaches(g, places, model, q, &cfgs[q], list, data_ids, (&shared, &addresses, again.is_called(q)), std::mem::take(&mut between[q]), &mut sets);
         }
     }
     for (q, p) in model.programs.iter().enumerate() {
@@ -418,9 +419,8 @@ fn always_stores(statement: &Rc<Tree>) -> bool {
     let Some(inner) = statement.children().into_iter().find(|c| c.is_node()) else { return false };
     match inner.name().unwrap_or_default() {
         "moveStatement" | "initializeStatement" | "setStatement" => true,
-        // What it writes is the item which it varies, FROM. With AFTER it comes back here for the test in rounds which leave the
-        // outer item as it is.
-        "performStatement" => inner.child_named("varying").is_some_and(|v| !v.has_child("after")),
+        // What it writes are the items which it varies, FROM, before its test.
+        "performStatement" => inner.has_child("varying"),
         "computeStatement" | "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" => {
             find(&inner, "onSizeError").is_none() && find(&inner, "notOnSizeError").is_none()
         }
@@ -545,6 +545,20 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
     };
     let index = node_index(cfg);
     let node_of = |u: &Use| u.step.and_then(|s| index.get(&if cfg.rounds.contains_key(&s) { Node::Round(s) } else { Node::Statement(s) }).copied());
+    // The conditions of a PERFORM VARYING are read at its test. The FROM value of an item after AFTER is read first, and again
+    // when the item before it has changed (HRLHLHPDFB01).
+    let tested = |u: &Use, n: usize| {
+        let test = match cfg.nodes[n] {
+            Node::Statement(s) if cfg.tests.contains(&s) => index.get(&Node::Test(s)).copied(),
+            _ => None,
+        };
+        let within = |name: &str| u.node.ancestor(name).is_some();
+        match test {
+            Some(test) if within("until") => (test, None),
+            Some(test) if within("after") => (n, Some(test)),
+            _ => (n, None),
+        }
+    };
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
     // The records which WRITE and REWRITE FROM fill: the keys in them are read after that, so no earlier write reaches these.
@@ -557,6 +571,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
     }
     for (owner, u) in list {
         let Some(n) = node_of(u) else { continue };
+        let (n, again) = tested(u, n);
         if u.implicit && u.access == Access::Read && filled.get(&u.step).into_iter().flatten().any(|&(o, i)| o == *owner && share_storage(&model.programs[o], i, u.item)) {
             continue;
         }
@@ -575,7 +590,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
             defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills, by: None });
         }
         if matches!(access, Access::Read | Access::Update | Access::ReadWrite) || by_reference {
-            reads.push((n, *owner, u.item));
+            reads.extend(std::iter::once(n).chain(again).map(|n| (n, *owner, u.item)));
         }
         // A known field of a structure of the MQI passed whole, which the call reads: what
         // reaches the call reaches it under the item in that field too. The writes of the call
@@ -601,7 +616,7 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
 /// of all of an item replaces are a range inside it. The data flow runs over the nodes in
 /// reverse postorder, and a read looks only at the bits of its own storage.
 #[allow(clippy::too_many_arguments)]
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], (shared, addresses): (&crate::shared::Shared, &crate::address::Addresses), between: Into, sets: &mut Sets) {
+fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], (shared, addresses, again): (&crate::shared::Shared, &crate::address::Addresses, bool), between: Into, sets: &mut Sets) {
     let index = node_index(cfg);
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
@@ -631,7 +646,8 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     for (d, def) in defs.iter().enumerate() {
         storage.entry((def.owner, def.root)).and_modify(|r| r.1 = d + 1).or_insert((d, d + 1));
     }
-    let n = cfg.nodes.len();
+    // The last node is from the end of one call to the start of the next.
+    let n = cfg.nodes.len() + 1;
     let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
     for (d, def) in defs.iter().enumerate() {
@@ -653,12 +669,25 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             kill[node].push((*lo, lo + defs[*lo..*hi].partition_point(|e| e.first < usize::MAX)));
         }
     }
+    let next_call = n - 1;
+    kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !crate::again::is_kept(&model.programs[*owner], *root)).map(|(_, range)| *range));
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (a, b) in &cfg.edges {
         if let (Some(&x), Some(&y)) = (index.get(a), index.get(b)) {
             preds[y].push(x);
             succs[x].push(y);
+        }
+    }
+    if again {
+        let of = |nodes: &mut dyn Iterator<Item = &Node>| nodes.filter_map(|x| index.get(x).copied()).collect::<BTreeSet<usize>>();
+        for x in of(&mut cfg.leaves.iter()) {
+            preds[next_call].push(x);
+            succs[x].push(next_call);
+        }
+        for x in of(&mut cfg.entries.values().flatten()) {
+            preds[x].push(next_call);
+            succs[next_call].push(x);
         }
     }
     // Reverse postorder, from the nodes nothing leads to, then from any not reached.

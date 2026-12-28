@@ -333,11 +333,15 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 写到达读：写某个项的语句，在控制流的某条路径上可能是读它的语句之前对它的最后一次写。它按存储而不是按名字算：写一个组项能到达读其中项的语句；写一个项能到达读 REDEFINES 它或与它重叠的项（含 66 级 RENAMES）的语句。它表示"可能"：至少一条路径上成立。
   - 路径就是 `FLOWS_TO` 的路径，含 PERFORM、其返回和 declarative。
   - PERFORM 在每轮之后也有动作：把 BY 的值加到它所变化的项上，并在 WITH TEST AFTER 时判断条件（HRLHLHPDFB01）。循环内的写到达这些读；循环之前的写只有在一轮之后仍保留时才到达。`USES` 和 `REACHES` 把它们记在 PERFORM 语句上；被变化的项既被读也被写。
-  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 以 FROM 和在每轮之后终止对其项的写；有 AFTER 时，只终止每轮都变化的那个项的写，而且只在一轮之后。没有 AFTER 时，PERFORM 语句本身的判断仍会得到 FROM 之前的写，循环体和之后的语句不会：这样的边是多出来的，不表示那个值真的被读到。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
+  - 只有确定给前面写过的全部存储赋值的写，才终止前面的写：MOVE、INITIALIZE、SET，以及没有 ON SIZE ERROR 的算术语句，写的项等于或包含前面的项，且不是表的元素，也不是引用修饰的一部分。PERFORM VARYING 在第一次判断之前以 FROM 终止对其各项的写，并在每轮之后终止；有 AFTER 时，一轮之后只终止每轮都变化的那个项的写。`EXEC SQL` 语句也会终止它所隐式写入的项（SQLCODE 和 SQLCA）前面的写。READ INTO 和 ACCEPT 可能失败而不改变该项；STRING 和 UNSTRING 可能写不到全部；CALL 可能不写它。READ 或 RETURN 不成功之后，记录区的内容未定义（HRLHLHPDFB02），所以之前的内容仍是可能的来源。
 - SET ADDRESS OF（HRLHLHPDFC03）之后，连接节的项代表它所得地址的那个项：用其中一个名字的写到达用另一个名字的读，按它们共有的字节计算。
   - 地址经过指针也会跟随：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。对指针不计语句的先后：它含有该文件给它的每个地址。UP BY 或 DOWN BY 之后，它在该记录中的某处。
   - 用一个名字的写不终止用另一个名字的写。
   - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE 也是如此。
+- 程序一次调用留下的内容，在下一次调用时仍在（HRLHLHPDF804）：程序返回时仍保留的写，到达从程序开头和从各 ENTRY 语句开始的读。
+  - LOCAL-STORAGE 和连接节除外；INITIAL 程序以及其中包含的程序也除外。
+  - 只在源程序表明它会被再次调用时才有：它有 ENTRY 语句、参数（没有 `EXEC CICS` 时）或 RETURNING；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。没有这些的程序也可能被别的文件再次调用；这种情况没有边，`unknown` 中也不说明。
+  - 程序在运行中直接或间接调用自身的情况除外。
 - 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
   - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
   - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。

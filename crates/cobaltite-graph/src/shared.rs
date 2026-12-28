@@ -13,6 +13,7 @@ use cobaltite_semantics::calls::{external_name, within, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
 use cobaltite_semantics::{share_storage, Model, Program, Use};
 
+use crate::again::Again;
 use crate::control::Cfg;
 use crate::data::{events, node_index, storage_root, Def, Into};
 
@@ -200,7 +201,7 @@ pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
 }
 
 /// For each program its reads of shared storage, with the writes that reach them.
-pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared) -> Vec<Into<'a>> {
+pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared, again: &Again) -> Vec<Into<'a>> {
     let mut out: Vec<Into> = model.programs.iter().map(|_| BTreeMap::new()).collect();
     if shared.storage.iter().all(HashMap::is_empty) {
         return out;
@@ -302,12 +303,25 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
     }
     // What is there when each entry is called.
-    let mut at_entry: Vec<Bits> = vec![none; solver.entries.len()];
+    let mut at_entry: Vec<Bits> = vec![none.clone(); solver.entries.len()];
     let mut before: Vec<Vec<Bits>> = vec![Vec::new(); cfgs.len()];
     let mut todo: BTreeSet<usize> = (0..cfgs.len()).collect();
     while let Some(q) = todo.pop_first() {
         let start: Vec<(&[usize], &Bits)> = solver.entries.iter().zip(&at_entry).filter(|((of, _), _)| *of == q).map(|((_, nodes), bits)| (*nodes, bits)).collect();
-        let (at, _) = solver.run(q, &start, true, false);
+        let (at, after) = solver.run(q, &start, true, false);
+        // What is there at the end is there when a program of another file calls it again.
+        if again.is_called_from_outside(q) {
+            let mut left = none.clone();
+            solver.bodies[q].leaves.iter().for_each(|&x| add(&mut left, &after[x]));
+            for e in (0..solver.entries.len()).filter(|&e| solver.entries[e].0 == q) {
+                let mut bits = at_entry[e].clone();
+                add(&mut bits, &left);
+                if bits != at_entry[e] {
+                    at_entry[e] = bits;
+                    todo.insert(q);
+                }
+            }
+        }
         for (x, calls) in solver.bodies[q].calls.iter().enumerate() {
             for &e in calls.iter().flat_map(|c| &c.to) {
                 let mut bits = at_entry[e].clone();
