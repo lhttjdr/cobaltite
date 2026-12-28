@@ -1,7 +1,7 @@
 ---
 id: T0853
 title: Rules as data - `since` in the rule files; lists of DIALECT, ACU, RM, NORM and MS as data
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0853-rules-since
 branch: t0853-rules-since
 priority: high
@@ -29,6 +29,7 @@ Steps 3 and 4 of tasks/done/T0688-rules-as-data-design.md, section 6, left open 
 - 2026-12-27 18:40 pm: created; found missing by the author of T0690.
 - 2026-12-29 00:08 runtime-engineer: baseline: the dump also covers what the grammars read of each DIALECT; written from the old code, 26 rows added, all others identical; hashes.tsv sha256 8dce5d8a. progress 10 (baseline of baseline, step 3, step 4, docs).
 - 2026-12-29 00:38 runtime-engineer: steps 3 and 4 done, tested and committed. progress 100.
+- 2026-12-29 00:42 rules-reviewer: PASS (26fb67476, a7525441f, f00c13e53; read, not run). All lists equal the removed constants item for item, by script. Same commit: (1) docs/evidence/micro-focus.md:1369 (ja 1369, zh 1368) still names `MF_DIALECTS` and `DIALECT_DELTAS` of options.rs; (2) `DIALECTS` of options/dump.rs lacks ISO2000, whose list only the grammars read; (3) the reader takes a book before `each-dialect-from` with neither `[[list]]` nor `[[untold]]` for MF or ANS85, and the settings then take the last list silently.
 
 ## Result
 

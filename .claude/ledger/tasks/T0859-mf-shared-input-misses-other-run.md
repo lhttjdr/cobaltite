@@ -23,6 +23,34 @@ Wrong result (old record, status 00), in Rust and Java alike; found by reading i
 
 First show both with failing tests in two_runs.rs (run, compiled, Java), with the manual page that says what a reader sees; then fix both sides. No data loss seen: the changes stay in the side file.
 
+## Cases
+
+"Red" = failed against the old runtime (batch 290) with the same tests; "guards" = passed there too. All in `two_runs.rs`, relative and indexed, run, compiled and Java, unless said otherwise.
+
+| Case | Test | Old code |
+| --- | --- | --- |
+| A: G (INPUT, no clause), F (SHARING ALL OTHER), CLOSE G; B: F, G, CLOSE F, F, CLOSE G; every way beside every way; with the changes of a killed run beside the file | a_second_select_reads_the_changes_of_another_run | red |
+| F closed, reopened, closed before G; F and G open at STOP RUN | a_second_select_leaves_nothing_beside_the_file | guards |
+| Three descriptions: G F H, -G -F; F G, -F, H, -G; G twice | files_of_one_run_in_every_order (three, three-later, g-twice) | red |
+| Three descriptions: F G H, -F -G | the same (three-g-last) | guards (not seen red) |
+| INPUT closed last with a writer H in the run; both runs' changes in the data file | the same (writes, writes-again) | red (a lost update) |
+| SHARING of the OPEN, of the SELECT, LOCK MODE; none: 9/065 | the same (select, lock-mode); leaves_nothing | red; guards |
+| COMMIT, ROLLBACK, UNLOCK between; STOP RUN; CANCEL of the program with G; the other run killed | the same (frees, stop, cancel, killed) | red |
+| Locks of a third file I-O for the other run, freed by COMMIT, ROLLBACK, UNLOCK, CLOSE, STOP RUN | a_record_locked_by_a_third_file | red |
+| Varying records; alternate key with duplicates | a_second_select_reads_varying_records_and_alternate_keys | red (alternate in Java: not reached there) |
+| The other run was first; the side file cannot be made | a_second_select_beside_a_run_which_was_first_or_without_locks | guards |
+| G with longer records: refused after a change; remedy of the guide | a_second_select_beside_one_with_longer_records | not run against the old code |
+| Three runs, UFI025 or 9/065 | extend_beside_two_readers | red |
+| The look at the marks waits for the gate | one_path.rs the_look_for_marks_waits_for_the_gate_ufi025 | guards |
+
+The runner stops a test after its first failures, so not each row was seen red in each way: A, B and the varying records were in all three, the other red rows at least in run.
+
+Does not apply:
+- Sequential files: no records in memory together, each READ goes to the disk.
+- Writer in the run beside G: 9/065 (told versions); COBOL 3.2, Object COBOL 4.1, up to level 10: no locks for records, so I-O has the file alone (9/065, seen in all three ways).
+- Full disk: the same CLOSE as in a_full_disk_at_close_leaves_the_changes_of_a_keyed_file. Hard links: records are not together. OPTIONAL file which is not there: no records.
+- Order of locks: only the gate of the joined side file is taken, no second one. A failure in the middle is an internal error, as the OPEN has looked at the file under the lock before.
+
 ## Time
 
 - 2026-12-29 00:01 → (open) runtime-engineer
@@ -37,5 +65,7 @@ First show both with failing tests in two_runs.rs (run, compiled, Java), with th
 
 - 2026-12-29 00:18 runtime-engineer: new tests red in run, compiled and Java for case A and B (001old instead of 001new, also with the changes of a killed run beside the file) and for the three runs (UFI025 instead of 9/065); fix written in keyed.rs, one_path.rs, KeyedFile.java, CobolFile.java (these two and docs are beyond the claims; no running task claims them, looked at 00:18). Pool machine i-07ff7ea71a070f35c, own ~/src-t0859, ~/t-t0859.
 - 2026-12-29 00:18 runtime-engineer: the new tests are green in all pairs. The session scratchpad is shared: T0853 and I both wrote p.sh there, so one filtered two_runs run of mine went to its machine i-062e733718aeab4a7 in ~/t0853; it had ended when I went to stop it.
+
+- 2026-12-29 00:42 runtime-engineer: case table by cases.md; four tests more, all green with the fix, three of them red with the old runtime.
 
 ## Result
