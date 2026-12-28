@@ -1,15 +1,15 @@
 ---
 id: T0871
 title: Audit of finished work - data flow and graph for the indexer
-state: running
+state: review
 worktree: ../koopa-rs-t0871-audit-dataflow
 branch: t0871-audit-dataflow
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 2.0
-actual_min: 0
-progress: 0
+actual_min: 26
+progress: 100
 depends: []
 claims: [design/cases/dataflow.tsv]
 ---
@@ -64,12 +64,19 @@ Low (false edges, one direction only)
 25. README: "an edge for each, `USES[read]` and `USES[write]`"; `MOVE T1(I) TO T1(J)` has one `update`.
 
 ## Time
-- 2026-12-29 00:50 → (open) runtime-engineer
+- 2026-12-29 00:50 → 01:16 runtime-engineer (26 min)
 
 ## Log
 - 2026-12-29 00:50 runtime-engineer: started
 - 2026-12-29 01:07 runtime-engineer: 261 rows written and run by script on the build of main of 00:53, 78 rows with a defect (25 defects); test graph_cases.rs building
+- 2026-12-29 01:16 runtime-engineer: commit 6fd45567f; precheck.sh on i-062e733718aeab4a7 ok: 31/31 and 71/71 (2 ignored)
 
 ## Result
+
+- Commit 6fd45567f in t0871-audit-dataflow: `design/cases/dataflow.tsv` (261 rows: 183 ok, 78 defect), `apps/cobaltite-cli/tests/graph_cases.rs` (2 tests), programs and expectations in `apps/cobaltite-cli/tests/graph/cases/`. No product code changed.
+- About 225 rows had no test (compared with the existing tests by hand, so approximate). The 183 rows that hold are now tested. With the `defect` lines switched to `ok` the test fails, so it does compare them.
+- 25 defects, above: 11 high, 10 medium, 4 low. Witness by `cobaltite run` where the defect says "run"; the others rest on the page alone.
+- The same mistakes elsewhere: 1, 6, 8 and 16 are probably missing already in the uses and the overlap of cobaltite-semantics, which `check` and `lint` read too (not traced). `check` said nothing false on five small programs; not looked at further.
+- Not covered: OO beyond INVOKE, EXEC DLI and EXEC HTML, message control (CD), HiRDB and OpenESQL, Fujitsu and Hitachi, the upper layer, the summary level. Page IDs of CICS and Db2 rows name the command, not the page.
 
 ## Notes for others
