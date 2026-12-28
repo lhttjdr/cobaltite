@@ -39,6 +39,8 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 ## Log
 
 - 2026-12-29 04:27 procobol-engineer: pages read, cases above; no code and no row written yet. Interrupted by the corrections of the lane (T0864).
+- 2026-12-29 04:50 procobol-engineer: batch292 (d4d01286f) taken in; the Rust and Java code and the rows PST-180 to PST-193 are written, not run yet.
+- 2026-12-29 04:50 procobol-engineer: for T0907: at 04:44:26 my run of tools/oracle-test.sh with COBALTITE_ORACLE_JA16SJIS=start on i-0df59ad9d056aa3b5 set PROCESSES of cobaltite-oracle-ja16sjis to 400 and started that instance again, while a run (pid 1289956, started 04:33) used its FREEPDB1; the guard saw no connected session. A failure of that run in JA16SJIS between about 04:44 and 04:46 (ORA-12514, ORA-01012, ORA-03113) can come from this: run it again before looking for a defect. The instance has 400 now and is not started again.
 
 ## Result
 

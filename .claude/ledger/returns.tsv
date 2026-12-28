@@ -76,3 +76,4 @@ batch	task	first review	cause of each return
 292	T0920	return	one statement of the new guide page wrong: who is affected; the PM checks the correction
 293	T0877	return	Java takes the policy of the program that made an EXTERNAL file; the guide does not tell who is affected; three places without a two-file test
 293	T0885	return	Java leaves out a CANCEL without a word (regression); no guide page tells seven changed results; name clash refused only at the CALL; one refusal without test
+293	T0887	return	the comparison can be green while a difference exists: panics, time-outs and refusals left out

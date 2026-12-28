@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways
@@ -115,3 +115,25 @@ design/cases/three-ways.tsv of the branch
 Commit 158cce47d on 247fa695b. One commit, not two: a second state would have needed one more full run. Precheck against 247fa695b: ok.
 The full run failed only for one line of messages.tsv that no program needed; the line is out and the full run was not repeated.
 Not done: `*_cases.txt` files are not read (the case tests compare the three ways themselves); programs with EXEC SQL, CICS or DL/I; 4042 programs in versions whose storage rules are not known; 2 minutes for all programs (108 min of CPU: about 3.5 min on 32 free cores). A difference of a program with a pipe fails nothing.
+
+## Review 1 (RETURN)
+
+T0887 RETURN (158cce47d). Read from the code only: nothing built or run. Paths are under /home/demo/Workspaces/koopa-rs-t0887-three-ways/apps/cobaltite-cli/tests/.
+
+**Must change: green while a difference exists**
+1. **A panic in `run` is left out.** `Found::compare` (three_ways/ways.rs) runs `run` again and compares stderr. std writes `thread 'x' (<os id>) panicked at`, and the id is new each time. So where `run` panics and compiled or Java go on, the result is "run is not the same twice", `left_out`, green. The same holds for a stack overflow while the program runs.
+2. **`left_out` never fails and names no program.** Only a count per reason is printed. `compile did not end in time` and `java did not end in time` are left out although `run` ended, so a translator that hangs is green. A 20 s time-out of `run` in a worker is final (`o.left_out.is_none()` in `compared`), but TWC-015 says the real commands decide. Only unknown versions and EXEC should be left out freely; the rest needs a line or fails.
+3. **A refusal by the real commands is dropped.** `compared` keeps the worker's `refused` and discards `real.refused`. If the worker takes a program and the real `compile` or `java` ends with 1, `differs` is empty: green. That is what TWC-016 is for. Also, `refuses()` keeps only lines with "not supported", so after a worker crash any other error with status 1 is lost.
+4. **A refused group of 20 is not compared.** `generated()` checks `differs` and `is_at_the_end` of a group, not `refused`. If Java or compiled refuses the joined source though each snippet was taken alone, that way runs for none of the 20, and the summary still counts them as run.
+5. **`(position)` in messages.tsv is wider than its reason.** The reason is "position of the statement, or none"; `known_message` strips both positions, so a wrong line or file in Java passes. The test covers only the missing position.
+6. **Unneeded lines fail only in the full run** (`if is_full` in `judged`). In the sample, a `differences.tsv` program that ran and now does the same passes. It can fail there too, as that program did run. In the full run the message gives the whole line, which is enough to correct it.
+7. **Endless programs can stay behind.** Each program gets its own process group (`process_group(0)`, `setpgid`), and its 20 s limit lives in the worker. Ctrl-C or a kill of the worker leaves a looping program without a limit; there is no parent-death signal.
+8. **Losses are not told.** A test that yields no program, or is cut at `STEPS` (three_ways/corpus.rs), is not counted, and pipe programs are not in the output. All counts are `println!`, so a passing run shows them only with `--nocapture`; design/three-ways.md does not say so.
+
+**May follow**
+- not_yet.tsv: `COMPUTE `, `DIVIDE `, `CALL of `, `SORT ` match by statement, wider than their reasons. A program Java newly refuses there passes; `refused.tsv` would show it but is deleted on success. Keep counts.
+- A `java` line in differences.tsv covers every later symptom of that program, a panic too.
+- `COBALTITE_GOLDEN=full` with `COBALTITE_THREE_WAYS` reports nearly all lines as unneeded. stderr is compared by lines, so CR and the last newline are lost, not "byte for byte".
+- `each` always takes the first 16 processors, so two runs on one machine share them. `three-ways-<pid>` stays after a failure or an interruption, and nothing removes it later.
+
+**Your questions 3 to 5:** Each cause in differences.tsv is in "## Defects", some only by hash with their older task; none is called "accepted" (`$IF` and pipes: "not a defect"). Not there: the compiled message without the item name (`environment variable`, messages.tsv:34). EXEC, unknown versions and pipes are in the design; `*_cases.txt` is not, and the branch tracks no file of that name. Sample: 1 in 100, at most 16 programs at once; its duration is recorded nowhere, please add it.
