@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A rule shared by all dialects is changed: a row for each dialect that takes the path, GnuCOBOL by -std where its rule differs, and the guide names the exceptions.
 - Where the table says 'told in the guide', it names the page and its tested example; if there is no such page yet, it is part of the task.
 - A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
 - A check added to a length: list each statement that needs only the address or the maximum length (CALL BY REFERENCE, ADDRESS OF, every INTO and FROM), with a wrong value before it that the statement itself or the called program corrects.

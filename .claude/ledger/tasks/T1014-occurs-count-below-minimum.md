@@ -2,7 +2,7 @@
 id: T1014
 title: OCCURS DEPENDING ON: a count below the minimum runs without a word
 short: 变长表：计数低于下限未提示
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -165,3 +165,35 @@ Worktree /home/demo/Workspaces/koopa-rs-t1014-point, on the snapshot 91538ed70 w
 - URR060: `run.occurs-count` has the new value `in-range-or-ends` for RM; the rest in design/tables-sort.md.
 
 **Affected, in addition:** WRITE, REWRITE and RELEASE FROM write all of the FROM item; before, the record was cut at its earlier count. CALL BY REFERENCE and ADDRESS OF no longer stop with a count above integer-2.
+
+## Review 2 (RETURN)
+
+**T1014: RETURN (two small points, no code change needed). T0893 point 4: PASS.**
+By reading only: nothing of the new code was compiled or run. The only runs were cobc 3.2 and the older main binary, on scratch programs.
+
+**T1014, to correct before the commit**
+1. **The guide is wrong for two standards of GnuCOBOL.** docs/using/occurs-count.md (en, zh, ja) says without limit that WRITE, REWRITE and RELEASE FROM "now write all of what follows FROM".
+   - `received` (crates/cobaltite-ir/src/operands.rs) returns early for `MovesAsGnuCobol`, so `-std=ibm` and `mvs` still cut. The code is right; name the exception.
+   - Measured with cobc: count inside the record and 2 before, `WRITE R FROM "5ABCDE"`. `default`, `mf`, `rm` and `cobol85` write `5ABCDE`; `ibm` and `mvs` write `5AB` and three X'00'. The written MOVE plus WRITE gives the same bytes in all six.
+2. **The FROM change has no test or evidence for GC, and none for RM.** Rows 340-349 are MF and IBM; the guide test runs FROM for MF, IBM and ISO. Older main cuts under GC (`5AB`), so the result changes there. Add rows for GC (whole), GC `-std=ibm` (cut) and RM (whole), and put the measurement in docs/evidence/README.md. I measured WRITE only, so REWRITE and RELEASE are still to be measured.
+
+**T1014, your questions**
+3. Earlier points 1 to 6 are answered in code, rows and guide. LINKAGE and BASED storage passed on is safe: interpreter and LLVM both take the length from the real end of the area (TABLE-335).
+4. URR060 pages are right. MF HRLHLHPDF40F 4b and ISO VI-27 give only the range; IBM says "undefined". RM names error 102, so a plain stop is right. It is also right below 0 and above integer-2, where the table has no such occurrences. Default and `unguaranteed` are both tested at the place, in run, compiled and Java.
+5. FROM pages: FC0E and FB05 say MOVE, and that the earlier contents have "no effect". FB03 says only MOVE, which is enough. IBM LR 6.5 p. 210 names all three statements, and the RM manual has the same MOVE rule. For ISO I did not look up the page.
+6. The guide has who, old and new, the changed file contents and the remedy, equal in en, zh and ja. Its examples are tested.
+
+**T1014, minor**
+7. TABLE-344 claims "contents before have no effect" for FB03, which does not say it. TABLE-345 calls the INTO group "the record".
+8. TABLE-267 is `ok` and does not name URR060, but 269, the same kind of stop, is `refused` and does.
+9. Doubt: MF with ODOSLIDE and an item after the group still checks the count at CALL BY REFERENCE. HRLHLHPDF804 says only "same storage". The guide states the limit, but only IBM's page supports it.
+10. On the machine, look first at Java for TABLE-336 and 337 (ADDRESS OF). I did not confirm that Java supports it.
+
+**T0893 point 4**
+11. TABLE-255 to 262 now set the bytes after the count is lowered, or show only the occurrences up to it (`Q1Q2Q.`). They no longer rest on what HRLHLHPDF40F leaves open.
+
+**For cases.md:** "A rule shared by all dialects is changed: a row for each dialect that takes the path, GnuCOBOL by `-std` where its rule differs, and the guide names the exceptions."
+
+### PM decision, 2026-12-29
+
+ODOSLIDE and CALL BY REFERENCE of a group with an item behind it: Micro Focus does not check the count (HRLHLHPDF804: the same storage); only an argument that itself lies behind the table needs it. IBM stays as it is.

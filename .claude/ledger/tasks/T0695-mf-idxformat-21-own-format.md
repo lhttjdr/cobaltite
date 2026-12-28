@@ -9,8 +9,8 @@ priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 8
-actual_min: 64
-progress: 75
+actual_min: 72
+progress: 85
 depends: [T0693]
 ---
 
@@ -25,12 +25,14 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 - 2026-12-29 06:49 → 07:18 runtime-engineer (part of it for T0794)
 - 2026-12-29 07:18 → 07:21 runtime-engineer: evidence search
 - 2026-12-29 07:24 → 08:00 runtime-engineer: corrections of the table, code, docs
+- 2026-12-29 08:05 → 08:14 runtime-engineer: points of review 2
 
 ## Log
 
 - 2026-12-26 17:26 pm: created from the split of T0598.
 - 2026-12-29 07:18 runtime-engineer: case table and design page written, handed over for a review; no code since the draft.
 - 2026-12-29 08:00 runtime-engineer: table corrected (132 rows), code, tests and docs written; nothing compiled, nothing committed. Waits for a machine.
+- 2026-12-29 08:14 runtime-engineer: the five points and the minor ones of review 2 written; not compiled, no test run, nothing committed. Patch on 3c50d95ab: ~/.cobaltite/patches/batch294/t0695.patch.
 
 ## Added (pm, 2026-12-29 06:51)
 KEYCHECK and NOKEYCHECK (MDR-353, 354; tasks/T0967 defects 4 and 25): READ or START by a key the file does not have gives 39, not 00. For this the file must know its keys. Decide it with the format: a header of its own, or a file beside it; existing files without it are read as now, and the guide says so.
@@ -199,3 +201,16 @@ Dropped after checking: a key behind the shortest record and DUPLICATES on the r
 - Damaged header in other dialects: IBM and ISO get 39; GnuCOBOL is refused as at UFI047.
 - Sequential, relative and line sequential programs on a file with the header: IBM and ISO 39 with a row each; GnuCOBOL refused until measured; the guide names the dialect of each statement.
 - NOKEYCHECK in Net Express 4.0 to 5.1: no page of the directive, so it joins the point of Server Express 4.0 (UFI048), with a program at the default and at another level.
+
+## Review 2 answered (runtime-engineer, 2026-12-29 08:14; by reading, not compiled)
+
+1. Java clears `isUnnamed` at the end of each statement (`gated`), so at 47 and where the gate fails. Rust left it set where the gate fails, too: corrected. IXF-133 (READ and START, three ways); IXF-134 has no test, as a lock which the system refuses is not made by one.
+2. 9/041 only for Micro Focus: IXF-135 (IBM, X3.23-1985: 39), IXF-136 (GnuCOBOL: UFI047).
+3. IXF-137, 138 (IBM, X3.23-1985: 39), IXF-139, 140 (GnuCOBOL). GnuCOBOL is measured now with cobc 3.2 on a file with our header: a sequential or line sequential program opens it with 00 and reads the bytes. That is the new point UFI049: refused by default, `measured` does the same. A relative one is refused at each level (UFI047), as cobc has another layout.
+4. Guide: the row on NOKEYCHECK with an alternate key which the file does not have, and what helps by release; the dialect of each statement; DUPLICATES both ways.
+5. The broken text of the evidence is whole again.
+- UFI048 has Net Express 4.0 to 5.1 (IXF-119), and so LEVEL-12, which stands for 5.1. The two names of points are now `mf-indexed-file-gc` and `nokeycheck-other-keys-se40-ne`.
+- Panic: `get` in file_keys.rs, a unit test and IXF-141 with the file of 32 bytes. The other minor points are done.
+- `VERSION` of crates/cobaltite-native/src/meta.rs is 37: the description of a file has new fields.
+
+For the PM to decide: UFI048 for Server Express 4.0. rhcdir3z of 4.0, 4.0 SP2, 5.0 and 5.1 (mirror amc.rocketsoftware.co.jp) has the directive open "without any checks". The sentence on a subset is in mgfile of 2.0.x to 5.1 alike and is about the entry KEYCHECK of the configuration file. So the point may not be needed there; it is kept as decided.

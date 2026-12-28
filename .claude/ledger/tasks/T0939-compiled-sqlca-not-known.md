@@ -53,10 +53,11 @@ G = Pro*COBOL Programmer's Guide 10.2. "Goes on / ends" is for run, compiled and
 - 07:52 The rest of Java, the text of the warning, tests, docs (en, zh, ja) and design rows written; checked by reading only. Blocked: needs a pool machine.
 
 - 08:08 Review 1 corrected (three points, four minor ones), by reading only. Found on the way: `run` and `cbl_store` cleared the mark also when ON SIZE ERROR stored nothing; corrected. Blocked: needs a pool machine.
+- Review 2 corrected: the guide names the dynamic statement with +1, tells to look at SQLCODE first, TESTSQLSTATE and the rollback, with an example (en, zh, ja) run by `dynamic_sql_through_odbc_jmt1742952515913`. By reading only.
 
 ## Result
 
-- Written, nothing compiled, nothing committed. Patch on 99ca27a8b: /tmp/claude-1000/s/124976812947/scratchpad/t0939/t0939.patch.
+- Written, nothing compiled, nothing committed. Patch on 99ca27a8b: ~/.cobaltite/patches/batch294/t0909/t0939.patch.
 - `area_not_known` marks SQLSTATE, SQLWARN, SQLERRD(3) and (5), SQLERRM and the ORACA in `run`, compiled and Java; the end is at the look. STRING, UNSTRING, INSPECT and four functions move marks on in `run` and compiled programs (UKC-051). A MOVE of a number of these areas by its own name is no look, in all three.
 - OpenESQL: SQLSTATE after an error of its own and after +1 of discarded rows, and SQLERRMC (USQ059, USQ083), are marked too. With TESTSQLSTATE the statement goes by SQLSTATE and stays refused, for a result set before the driver executes.
 - Arithmetic stays inlined; `knows` after each inlined store. After ON SIZE ERROR without a store the mark stays (`keeps_after_size_error`).

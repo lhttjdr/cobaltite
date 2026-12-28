@@ -156,3 +156,5 @@ batch	task	first review	cause of each return
 294	T1028	pass	by reading; tests not run
 294	T0883	pass	by reading; not compiled
 294	T1011	pass	by reading; not compiled
+294	T1014	return	guide without the exception of GnuCOBOL ibm and mvs, FROM change without rows for GC and RM
+294	T0893	pass	point 4, by reading; tests not run

@@ -36,10 +36,11 @@ G = Pro*COBOL Programmer's Guide 10.2. For run, compiled and Java alike.
 
 ## Time
 - 2026-12-29 07:53 → 07:58 docs-writer: 5 min
+- PCR-103 says what is ours. Patch saved anew.
 
 ## Result
 
-- Nothing compiled, nothing committed. Patch: /tmp/claude-1000/s/124976812947/scratchpad/t1028/t1028.patch, on 99ca27a8b with T0909's t0909-review3.patch (staged in the worktree; tree ab04c19be).
+- Nothing compiled, nothing committed. Patch: ~/.cobaltite/patches/batch294/t0909/t1028.patch, on 99ca27a8b with T0909's t0909-review3.patch (staged in the worktree; tree ab04c19be).
 - `take_rowids` (Rust) and `takeRowids` (Java) take the hidden ROWID from every row, on the good path and after an error, and keep that of the last.
 - Which row: G 7-13 "the latest row returned by a FETCH statement". G 7-14 says CURRENT OF cannot be used with host tables and selects the ROWID instead; read as host tables in the UPDATE or DELETE (as 7-5), not as those of the FETCH.
 - Affected: none that ran. A FETCH of two rows or more ended the run (one value too many in the second row).

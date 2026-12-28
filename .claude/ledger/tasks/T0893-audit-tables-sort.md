@@ -134,3 +134,7 @@ By reading, with T1014: point 4: four rows expect contents above a lowered count
 ## Answer to review 3
 
 TABLE-255 and 262 set the bytes after lowering the count, 256 and 258 do not show the third number. In the patch of T1014 (its task file, "Answer to review 1"). Not tested.
+
+## Review 4 (2026-12-29, pass by reading)
+
+Point 4 done. Text: last review of T1014.
