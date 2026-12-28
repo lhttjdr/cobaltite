@@ -363,7 +363,7 @@ fn row(family: &Family, releases: &Releases, option: &str, with_after: bool, kee
 }
 
 /// The settings without any option, and what depends on them, with a row for each part; and [MF] what each dialect of
-/// DIALECT sets.
+/// DIALECT sets, for the settings and for the grammars.
 fn rows_of_releases(family: &Family, releases: &Releases, with_after: bool) -> Vec<(Row, String)> {
     // By the name of the part: alone, and what is not the same under each of the conditions.
     let mut parts: BTreeMap<String, [Out; 2]> = BTreeMap::new();
@@ -416,6 +416,16 @@ fn rows_of_releases(family: &Family, releases: &Releases, with_after: bool) -> V
                 writeln!(out, "    {:?}", old_dialect_list(micro_focus_dialect_name(dialect), &s.rules)).unwrap();
             }
             let row = Row { family: family.name, option: format!("(list of {dialect})"), alone: hash(&out), under: "-".to_string(), after: after.clone() };
+            all.push((row, out.text.unwrap_or_default()));
+            // What the grammars read of it, which is not the same before level 16.
+            let mut out = Out::new(true);
+            for (syntax, _) in &releases.plain {
+                if let Some(text) = &mut out.text {
+                    text.push_str(&format!("{} list of {dialect} for the grammars: {syntax}\n", family.name));
+                }
+                writeln!(out, "    {:?}", micro_focus_dialect_at(dialect, syntax.strip_prefix("MF:"))).unwrap();
+            }
+            let row = Row { family: family.name, option: format!("(list of {dialect} for the grammars)"), alone: hash(&out), under: "-".to_string(), after: after.clone() };
             all.push((row, out.text.unwrap_or_default()));
         }
     }

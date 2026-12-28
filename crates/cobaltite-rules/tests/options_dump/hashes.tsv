@@ -1269,31 +1269,57 @@ mf	(none) write_locks	b447d6738631ab38	-	-
 mf	(none) writes_through	b447d6738631ab38	-	-
 mf	(none) zero_length_false	b447d6738631ab38	-	-
 mf	(list of ACU)	7f7b857421d03007	-	-
+mf	(list of ACU for the grammars)	c614968ba9b70225	-	-
 mf	(list of ANS85)	0a2017036fcea0a3	-	-
+mf	(list of ANS85 for the grammars)	6d047f43c41e269b	-	-
 mf	(list of BS2000)	588c673b4c8dd73d	-	-
+mf	(list of BS2000 for the grammars)	85e6d90c127189d3	-	-
 mf	(list of BS2000-OFFLOAD)	2c5978220e917dc6	-	-
+mf	(list of BS2000-OFFLOAD for the grammars)	5fe33570d1347023	-	-
 mf	(list of COBOL370)	a241677c56fe6b54	-	-
+mf	(list of COBOL370 for the grammars)	61d546577ae4f516	-	-
 mf	(list of COBOL371)	b70b08ccde847aba	-	-
+mf	(list of COBOL371 for the grammars)	424407065c1ced91	-	-
 mf	(list of COBOL372)	a241677c56fe6b54	-	-
+mf	(list of COBOL372 for the grammars)	4d9123f7ed32c137	-	-
 mf	(list of COB370)	d680443737d9fbf5	-	-
+mf	(list of COB370 for the grammars)	c73aad6f2a194e3b	-	-
 mf	(list of COB371)	d680443737d9fbf5	-	-
+mf	(list of COB371 for the grammars)	4889e6d74bfba401	-	-
 mf	(list of COB372)	d680443737d9fbf5	-	-
+mf	(list of COB372 for the grammars)	c73aad6f2a194e3b	-	-
 mf	(list of DOSVS)	32d46be3fddc82af	-	-
+mf	(list of DOSVS for the grammars)	624c6be2a09e4157	-	-
 mf	(list of ENTCOBOL)	9e157c79a419cbc6	-	-
+mf	(list of ENTCOBOL for the grammars)	98329c2043b97119	-	-
 mf	(list of ISO2002)	d27c2afccd387501	-	-
+mf	(list of ISO2002 for the grammars)	2bf4592eb53c5599	-	-
 mf	(list of MF)	3cb534913fd6ba6a	-	-
+mf	(list of MF for the grammars)	49206965a653fb8c	-	-
 mf	(list of MVS)	d77ca8581fb5829c	-	-
+mf	(list of MVS for the grammars)	4da26add7c930228	-	-
 mf	(list of OS390)	cd89745f1dcccb46	-	-
+mf	(list of OS390 for the grammars)	176c1fb601e89dbe	-	-
 mf	(list of OSVS)	7cd44821d4f26133	-	-
+mf	(list of OSVS for the grammars)	dee9fff0293aca6f	-	-
 mf	(list of RM)	16caa3a558833e34	-	-
+mf	(list of RM for the grammars)	aeab4f3999ea18e0	-	-
 mf	(list of ROCKET)	3cb534913fd6ba6a	-	-
+mf	(list of ROCKET for the grammars)	49206965a653fb8c	-	-
 mf	(list of SAA1)	f248f7cd3d737bf1	-	-
+mf	(list of SAA1 for the grammars)	948d92497843f7d5	-	-
 mf	(list of SAA2)	99e7f134fe429c21	-	-
+mf	(list of SAA2 for the grammars)	f9e0051d73464807	-	-
 mf	(list of VSC21)	e8277405fa5ddcea	-	-
+mf	(list of VSC21 for the grammars)	e7804da97e0c07c0	-	-
 mf	(list of VSC22)	76cb6d26728f1cae	-	-
+mf	(list of VSC22 for the grammars)	d9e32e735e07c966	-	-
 mf	(list of VSC23)	1c74ec139552a76b	-	-
+mf	(list of VSC23 for the grammars)	82024336be0e1d5a	-	-
 mf	(list of VSC24)	e163efbe13178751	-	-
+mf	(list of VSC24 for the grammars)	4b065dc738536bde	-	-
 mf	(list of NOSUCH)	d680443737d9fbf5	-	-
+mf	(list of NOSUCH for the grammars)	b2da95f559c1e71d	-	-
 mf	64KPARA	e352d81ef895ff3d	aba0310a166701dd	42938311bbe959a5
 mf	64KPARA"1"	9022211b17239959	7b30efca68f64d61	86a3c96168d37be5
 mf	64KPARA"256"	10a3b663ad8f14f1	b107a9d0338afa01	ca0406ddca7fb165
