@@ -1,0 +1,241 @@
+//! Files of one run of Micro Focus: status of each statement, declaratives, record lengths, line sequential files, keys, LINAGE and
+//! names. Every row of `design/cases/files.tsv` has its program in `file_cases.txt`, with the page it rests on, and runs here with
+//! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files.
+//!
+//! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
+//! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
+//! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet) or `wrong` (a known defect, `defect` in the table). A case which
+//! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
+//! `--- in <name> <text>` is a file which is there before, `--- file <name> <text>` one which has to be there afterwards,
+//! `--- told <text>` what the run says on its error output. \\, \n, \r, \t and \0 are written so in the texts of files.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+mod native;
+mod parallel;
+
+const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+
+struct Case {
+    title: String,
+    status: String,
+    dialect: String,
+    run: String,
+    compiled: String,
+    java: String,
+    source: String,
+    out: String,
+    told: Option<String>,
+    before: Vec<(String, String)>,
+    after: Vec<(String, String)>,
+}
+
+/// The name and the contents of a file, from `<name> <text>`.
+fn file(line: &str) -> (String, String) {
+    let (name, text) = line.split_once(' ').unwrap();
+    let mut out = String::new();
+    let mut chars = text.chars();
+    while let Some(c) = chars.next() {
+        out.push(match c {
+            '\\' => match chars.next().unwrap() {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                '0' => '\0',
+                other => other,
+            },
+            other => other,
+        });
+    }
+    (name.to_string(), out)
+}
+
+fn cases() -> Vec<Case> {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/file_cases.txt")).unwrap().replace("\r\n", "\n");
+    let mut all = Vec::new();
+    for case in text.split("=== ").skip(1) {
+        let (title, rest) = case.split_once('\n').unwrap();
+        let (facts, rest) = rest.split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.strip_prefix("--- ").unwrap().split(' ').collect();
+        let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
+        let (before, rest) = rest.split_once("--- source\n").unwrap();
+        let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let mut case = Case {
+            title: title.to_string(),
+            status: fact("status"),
+            dialect: fact("dialect"),
+            run: fact("run"),
+            compiled: fact("compiled"),
+            java: fact("java"),
+            source: source.to_string(),
+            out: String::new(),
+            told: None,
+            before: before.lines().map(|l| file(l.strip_prefix("--- in ").unwrap())).collect(),
+            after: Vec::new(),
+        };
+        for line in rest.lines() {
+            if let Some(told) = line.strip_prefix("--- told ") {
+                case.told = Some(told.to_string());
+            } else if let Some(after) = line.strip_prefix("--- file ") {
+                case.after.push(file(after));
+            } else {
+                case.out.push_str(line);
+                case.out.push('\n');
+            }
+        }
+        all.push(case);
+    }
+    all
+}
+
+fn shown(o: &Output) -> String {
+    format!("{:?}\n{}{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// Whether a way refused the program: `shown` has a status which is not 0, and a message with a place in the program.
+fn refused(shown: &str) -> bool {
+    let mut lines = shown.lines();
+    lines.next() == Some("Some(1)") && lines.next().is_some_and(|l| l.contains("m.cbl:"))
+}
+
+/// What is not as the case has it.
+fn differs(case: &Case, o: &Output, folder: &Path) -> Option<String> {
+    let is_status = match case.status.as_str() {
+        "any" if refused(&shown(o)) => return Some(shown(o)),
+        "any" => return None,
+        "stops" => !o.status.success(),
+        status => o.status.code() == status.parse().ok(),
+    };
+    let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+    if !is_status || out.trim_end_matches('\n') != case.out.trim_end_matches('\n') || case.told.as_ref().is_some_and(|t| !String::from_utf8_lossy(&o.stderr).contains(t.as_str())) {
+        return Some(shown(o));
+    }
+    case.after.iter().find_map(|(name, expected)| {
+        let is = fs::read(folder.join(name)).map_or("not there".to_string(), |b| b.escape_ascii().to_string());
+        (is != expected.as_bytes().escape_ascii().to_string()).then(|| format!("file {name}: {is}"))
+    })
+}
+
+fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
+    let mut c = Command::new("javac");
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
+    if let Some(classes) = classes {
+        c.arg("-cp").arg(classes);
+    }
+    c.args(files).current_dir(folder).output().expect("javac has to be on the PATH")
+}
+
+#[test]
+fn file_cases() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("file-cases-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let runtime = work.join("runtime");
+    fs::create_dir_all(&runtime).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let cases = cases();
+    assert!(cases.len() > 200, "{} cases", cases.len());
+    let cobaltite = |command: &str, case: &Case, folder: &Path| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
+        if case.dialect == "MF" {
+            c.arg("--rules").arg(&rules);
+        }
+        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+        c
+    };
+    // The runtime of Java is the same for all: it is compiled once, from the first case which writes files.
+    let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
+    let with_files = cases.iter().find(|c| c.java == "yes").unwrap();
+    let folder = runtime.join("j");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(runtime.join("m.cbl"), &with_files.source).unwrap();
+    let made = cobaltite("java", with_files, &folder).args(["-o", "."]).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
+    let made = javac(&folder, None, &files);
+    assert!(made.status.success(), "{}", shown(&made));
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let mut wrong = Vec::new();
+        let here = work.join(case.title.split(' ').next().unwrap());
+        let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
+        [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        for (folder, (name, text)) in [&run, &compiled, &java].iter().flat_map(|f| case.before.iter().map(move |b| (f, b))) {
+            fs::write(folder.join(name), text).unwrap();
+        }
+        fs::write(here.join("m.cbl"), &case.source).unwrap();
+        // What a way which is marked wrong does may not be right.
+        let mut judge = |way: &str, mark: &str, differs: Option<String>| match (mark, differs) {
+            ("wrong", None) => wrong.push(format!("{way} is marked wrong and holds")),
+            // Refused: it says so, and nothing was executed.
+            ("no", Some(is)) if refused(&is) => {}
+            ("no", is) => wrong.push(format!("{way} is marked no and runs: {is:?}")),
+            ("wrong", Some(is)) if refused(&is) => wrong.push(format!("{way} is marked wrong and is refused: {is}")),
+            ("wrong", _) | (_, None) => {}
+            (_, Some(is)) => wrong.push(format!("{way}: {is}")),
+        };
+        let ran = cobaltite("run", case, &run).output().unwrap();
+        judge("run", &case.run, differs(case, &ran, &run));
+        if case.status == "any" {
+            eprintln!("{}: {}", case.title, shown(&ran));
+        }
+        let as_run = |o: &Output| (case.status == "any" && (o.status.success() != ran.status.success() || o.stdout != ran.stdout)).then(|| format!("not as run:\n{}\nrun: {}", shown(o), shown(&ran)));
+        if let Ok(options) = options {
+            let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
+            // What run refuses before anything is executed, compile refuses too.
+            let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap() } else { made };
+            judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done)));
+        }
+        let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
+        if !made.status.success() {
+            judge("java", &case.java, Some(shown(&made)));
+        } else {
+            let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !is_runtime(n)).collect();
+            let made = javac(&java, Some(&folder), &files);
+            let done = if made.status.success() {
+                let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();
+                Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap()
+            } else {
+                made
+            };
+            let differs = differs(case, &done, &java).or_else(|| as_run(&done));
+            judge("java", &case.java, differs);
+        }
+        (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The table and the programs have the same rows, and the table tells what the programs are marked with.
+#[test]
+fn every_row_has_its_program() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/files.tsv")).unwrap().replace("\r\n", "\n");
+    let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    let marked: Vec<Vec<String>> = cases()
+        .iter()
+        .map(|case| {
+            let ways = [&case.run, &case.compiled, &case.java];
+            let state = match () {
+                _ if case.status == "any" => "unsettled",
+                _ if ways.iter().any(|w| *w == "wrong") || case.run == "no" => "defect",
+                _ => "ok",
+            };
+            let id = case.title.split(' ').next().unwrap();
+            [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
+        })
+        .collect();
+    let told: Vec<Vec<String>> = rows.iter().map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
+    assert_eq!(told, marked);
+    assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
+}
