@@ -11,7 +11,7 @@ depends: [T0899]
 claims: []
 size: M
 estimate_h: 5
-progress: 60
+progress: 75
 ---
 
 ## Brief
@@ -36,5 +36,6 @@ Uncommitted in the worktree, not built, not tested; copy in ~/.cobaltite/patches
 - Also: check took PIC 9(3) BLANK WHEN ZERO for numeric (HRLHLHPDF404), row 039.
 - Review points 7 to 9 and 11 to 14 of T0899 are in the table and in control_cases.rs. 13 lacks a row for a binary value beyond its PICTURE, 14 is in the known limits.
 To do on a machine: check, write hashes.tsv and Unspecified.java (env variables of their tests), control_cases, the new tests, then the marks of rows 039, 164, 176 and 177, which are assumed. Split into two commits.
+- 2026-12-29 03:48 builds without warnings (merge of 247fa695b and the work, not committed on the branch). First tests: rules, semantics, ir and runtime pass but for 3 tests, corrected (scope from the registry in place of a question for the dialect; a line of PROBE64; an expectation of mine in flow.rs). Generated files written. User guide docs/using/control-flow.md in three languages with a test. Now on i-0df59ad9d056aa3b5.
 
 ## Result

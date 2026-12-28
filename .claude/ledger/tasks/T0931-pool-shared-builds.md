@@ -29,6 +29,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 02:44 → 02:51 ec2-runner, 7 min
 - 2026-12-29 03:09 → 03:33 ec2-runner, 24 min
 - 2026-12-29 03:33 → 03:47 ec2-runner, 14 min
+- 2026-12-29 03:48 → (open) ec2-runner
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.

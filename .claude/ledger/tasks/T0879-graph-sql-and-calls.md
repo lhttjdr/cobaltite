@@ -2,11 +2,11 @@
 id: T0879
 title: Data flow - Pro*COBOL blocks and CALL, GLOBAL and EXTERNAL across calls, INVOKE, SET ADDRESS OF, Db2 FINAL TABLE
 short: 数据流：Pro*COBOL、跨程序
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0879-graph-sql-calls
+branch: t0879-graph-sql-calls
 depends: [T0867, T0878]
 claims: []
 size: L

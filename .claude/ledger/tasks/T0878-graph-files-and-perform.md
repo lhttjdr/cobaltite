@@ -2,7 +2,7 @@
 id: T0878
 title: Data flow - files (READ, keys, FILE STATUS, records of one FD) and what a PERFORM evaluates later
 short: 数据流：文件、PERFORM
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0878-graph-files
@@ -11,8 +11,8 @@ depends: [T0871]
 claims: [cobaltite-semantics uses.rs dataflow.rs, cobaltite-graph data.rs, docs/ai/graph-export]
 size: L
 estimate_h: 4
-actual_min: 99
-progress: 95
+actual_min: 135
+progress: 97
 updated: 2026-12-29
 ---
 
@@ -34,7 +34,7 @@ design/cases/dataflow.tsv.
 
 - 2026-12-29 01:17 → 02:47 runtime-engineer
 - 2026-12-29 02:53 → 03:02 runtime-engineer
-- 2026-12-29 03:14 → (open) runtime-engineer
+- 2026-12-29 03:14 → 03:50 runtime-engineer
 
 ## Log
 
@@ -52,9 +52,14 @@ design/cases/dataflow.tsv.
   - 5: FROM ends the earlier writes for the loop body when one item varies; the first test still gets them: DFL-300 `defect`. AFTER is pinned by DFL-331.
   - Merge with T0923: its `control()` keeps `let flow = &with_uses_of_sort(p, index)`; `declaratives` has no SORT and MERGE any more, but RETURN of a MERGE.
 
+- 2026-12-29 03:50 runtime-engineer: d2d4ded2c (review 1) and eb0aabb4c (merge of 247fa695b, dataflow.tsv in the new form). precheck of eb0aabb4c ok (187 s). On d2d4ded2c: workspace check without warnings; ir, java, cli json, analyze_sources, with_data: one failure, `close_puts_changes_beside_a_file_into_it_…` (cobaltite-java, micro_focus), which passed in two full repeats and is known in T0875.
+  - DFL-293, 294, 295, 327: the way into a USE section leads to its USE statement (DS.1), not to the first paragraph; the expectation written before the run had DP.1.
+  - `git stash` is one list for all worktrees: my `stash pop` took the entry of T0888 (ab0136d97) at 03:14. Git kept the entry, T0888 took it itself, and its worktree has all of it (compared). My copies are removed.
+  - For T0923: rows of dataflow.tsv need 12 columns, `file.rs::test` and an edition behind the page IDs; the script is scratchpad t0878/form.py.
+
 ## Result
 
-Branch t0878-graph-files, tip e9539bc5c.
+Branch t0878-graph-files, tip eb0aabb4c. Review 1: points 1 to 4 and 6 to 9 done, 5 partly (DFL-300 `defect`): d2d4ded2c.
 
 | Defect | Commit | What holds |
 | --- | --- | --- |

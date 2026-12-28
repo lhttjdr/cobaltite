@@ -66,6 +66,16 @@ Commit 3c882c427, tip e80d17e0a (with T0570 and main). Cases: design/cases/proco
 - **L1** (T0870): REPLACE between EXEC SQL and END-EXEC is no REPLACE statement: nothing on standard error.
 - Found beside it: a dynamic trigger with :NEW was refused, by EXECUTE IMMEDIATE and by PREPARE and EXECUTE; it runs now. In a static one :NEW stays refused as not defined.
 
+### Review 1, answered (4059587d9, merge of main ad8e4fa2f..)
+
+- **1**: DROP TABLE and TRUNCATE TABLE of a name with the prefix `ORA$PTT_` commit nothing: cursors stay, a LOB may be open; Rust and Java. With another PRIVATE_TEMP_TABLE_PREFIX the name does not tell it, so the statement counts as one which commits (guide, PSU-019).
+- **2**: OpenESQL sends its text as before; test of the text sent (`a_unit_through_odbc_goes_as_it_is`).
+- **3**: `sqlwarn = [5]` is refused for OpenESQL (iaf1742952518103: reserved), Rust and Java.
+- **Doubt**: point USQ120 (Oracle, value `sqlwarn5`): a static CREATE of a procedure, function, package or package body sets the flag; for any other statement which compiles with errors the default stops the program after the statement, which the database has executed, `measured` sets it.
+- **May follow**, all done: the trigger rule reads the text after ON (CALL as a column); EXECUTE IMMEDIATE 'COMMIT' in PSU-020; the sqlstate example; ORA-24347 measured: JDBC gives ORA-17110 for it as for ORA-24344, so Java takes no warning of CREATE ... TABLE.
+- **Change for existing programs**: a dynamic CREATE PACKAGE without the last `;` was completed before and now goes as written, so the unit is invalid, and by USQ120 the program stops by default.
+- **Open**: guides 10.2 (ch. 5) and 26 (5.3) say that UPDATE or DELETE without WHERE sets SQLWARN(5), where the table on 8-9 has only the compilation; not done.
+
 ## Notes for others
 
 - The interpreter of PL/SQL gives an error for a unit of its own which does not compile, not the warning (T0907).

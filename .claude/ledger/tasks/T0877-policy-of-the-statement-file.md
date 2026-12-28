@@ -49,3 +49,4 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 ## Log
 
 - 2026-12-29 02:52 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted, on 631d65196; the first compile showed three findings, corrected and not compiled again. Waits for a place on machine C.
+- 2026-12-29 03:55 runtime-engineer: T0698 d32de38a3 merged in, uncommitted work on it; UNS-017 set to ok, case table in the new form. cargo check of the workspace runs on i-0cd464944c086fd77; the new tests (policy_of_file.rs, opentp1.rs, xopen/mod.rs) have not run yet. Next: those, the tests of interp, runtime, native and java which are touched, commit, precheck against d32de38a3.
