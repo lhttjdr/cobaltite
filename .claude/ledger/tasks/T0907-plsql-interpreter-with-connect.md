@@ -5,10 +5,10 @@ short: PL/SQL 解释器连数据库
 state: running
 priority: high
 owner: procobol-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0907-plsql-db
+branch: t0907-plsql-db
 depends: [T0659, T0906]
-claims: []
+claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
 actual_min: 0
@@ -19,6 +19,9 @@ updated: 2026-12-29
 ## Brief
 
 Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all with `plsql = "interpreter"` and `connect`. 5 and 8 leave wrong data in the database: first. Each is compared with `plsql = "database"` on Oracle Database Free. Also: messages of cobaltite-plsql contain ids of ledger tasks; take them out.
+
+## Time
+- 2026-12-29 03:06 → (open) procobol-engineer
 
 ## Cases
 

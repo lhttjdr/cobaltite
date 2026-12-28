@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 10
-progress: 0
-updated: 2026-12-29 02:33
+actual_min: 24
+progress: 60
+updated: 2026-12-29 03:07
 started: 2026-12-29 02:33
 ---
 
@@ -32,6 +32,7 @@ design/cases/calls.tsv; new rows there.
 ## Time
 
 - 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
+- 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
 
 ## Log
 
@@ -43,8 +44,19 @@ design/cases/calls.tsv; new rows there.
   - sharing.rs: storage known by record or EXTERNAL name across all programs (now only within one source unit); each parameter has the set of storage it can be, over all CALL and INVOKE to a fixpoint; what a program reaches includes INVOKE; a match shares as today; records of SAME RECORD AREA have one root; the order of the calls is repeated until nothing is added (mutual recursion).
   - calls.rs `call_one`: `take_back` of the arguments before GIVING and `returnCode` (defects 5, 7); subscripts of an argument or GIVING which the call can change are kept before it with `held_place` (defect 4); refusal where a contained program uses RETURN-CODE and gets it as argument; EXEC SQL in `changed_places` (only there, not in areas.rs).
   - Probes: scratchpad T0883/{gen.py,both.sh,p,q,s}.
+- 2026-12-29 03:07 java-engineer: all code, tests, rows and docs written in the worktree, uncommitted; neither compiled nor tested, no machine named. Progress by steps: written; left: check, tests, five commits, precheck.
+  - EXEC SQL: `Sql::each_changed` (cobaltite-runtime sql.rs), used by `changed_places` (calls.rs) and `is_set_in_loop` (statements.rs). Seen with the old binary: SELECT INTO, FETCH INTO and a parameter given twice did not come back.
+  - sharing.rs: storage by record or EXTERNAL name (`Storage`), `held` of each parameter, reach through INVOKE, SAME RECORD AREA one root, repeated until nothing is added.
+  - calls.rs `call_one`: arguments come back before GIVING and RETURN-CODE; `can_move` and `held_place` for subscripts; refusals `cannot_share` and `tells_return_code`.
+  - Endless loops: `go_on` and `constant` in statements.rs. Unused RETURNING item: objects.rs. `model_with` keeps the trees.
+  - Rows calls-401 to 437; 401 to 429 with the output of `run` of the main checkout's binary of 00:53. That compiled programs give the same is assumed, not seen.
+  - To look at once it builds: EXTERNAL E(1:4) moved to a parameter which is E at another place (scratchpad T0883/p/extmove.cbl): run stops there with "not supported"; Java must not go on in silence.
 
 ## Result
+
+Refused now, translated before (Java): a CALL which gives one object reference twice, or beside a name the program has for it, if one of them is changed; for INVOKE the run stops there. RETURN-CODE given to a contained program, if that names it and one of the two is changed. Such programs could show a wrong value before.
+
+GIVING T(I) where the callee changes I (calls-161, `unsettled` in T0884/T0885): Java now takes I after the call in both forms, as run does.
 
 ## Added by the PM
 

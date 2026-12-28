@@ -53,5 +53,6 @@ Also answers without a database
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
+- 2026-12-29 03:07 Related suites: rules, description and Java pass but for five tests of numbers too large (corrected, to run again). Rows of review points 6 to 21 corrected; FOR of 0 is told by 8.0.5, 10-12 (no rows), so PHV060 and PHV161 are defects. Each defect row has a program and a test which fails when it holds; design page written. Database suites to run again on the current sources (databases restarted 03:04)
 
 ## Result

@@ -51,3 +51,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 ## What the user wants to know
 
 How much repeated compiling goes away, total time and cost, before and after; the number of machines (4, at most 7 by the quota) is decided on that.
+
+## Also to measure: the time the tests run
+
+Full test of batch 291, debug lane: check 84 s, build 166 s, running 759 s. The profile dev has opt-level 1. Measure build and running time with a higher level for the heavy crates only (`[profile.dev.package.<crate>] opt-level = 2 or 3`: parser, stage, core, semantics, interp, runtime) and with 2 for all; and what the slowest binaries wait for (opentp1 593 s, two_runs 576 s, compile 516 s, unit_test 509 s, guide_directives 449 s, graph 448 s, `bin-secs` of ~/.cobaltite/logs/pm-20261229-025217/m1): our own code, javac, clang or sleeping. The setting must be the same in Cargo.toml, pool-lane.sh and pool-run.sh, else nothing is shared: today the lane sets CARGO_PROFILE_DEV_DEBUG=0 and the runs of tasks do not.
