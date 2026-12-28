@@ -2,7 +2,7 @@
 id: T1011
 title: Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS
 short: Java：GLOBAL 连接项与 SET ADDRESS 出错
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,10 +11,10 @@ worktree: ../koopa-rs-t1011-java-based-storage
 branch: t1011-java-based-storage
 depends: [T0883]
 claims: [crates/cobaltite-java/src/sharing.rs]
-progress: 70
-actual_min: 10
+progress: 80
+actual_min: 26
 batch: 294
-updated: 2026-12-29 07:44
+updated: 2026-12-29 08:05
 ---
 
 ## Brief
@@ -28,9 +28,12 @@ Finding 5 of the second review of T0883: glob.cbl, ptr2.cbl, ptr2s.cbl make coba
 - 2026-12-29 07:44 Written, not compiled, not committed: `owner` knows OuterBased; a record which is where a pointer says can be each storage whose address is taken (`by_pointer`). Rows CALLS-475 to 498 with `run` as expected (old binary; 485 and 492 measured with cobc 3.2). Old Java: panic in the GLOBAL rows, wrong in 485, 487 to 492, 494 to 497, right in 493. Patch: ~/.cobaltite/patches/batch294/t1011-on-t0883-return3.patch, on top of t0883-return3.patch.
 - To look at once it compiles: the words of the refusals of CALLS-483 and 484, and the generated Java of a GLOBAL based record in a contained program, which the panic hid until now.
 
+- 2026-12-29 08:05 On batch293, not compiled. `OuterBased` in nest.rs, `owner` and `element_of` is that of T0953; my own arm in `owner` fell away. Mine now: ADDRESS OF a GLOBAL based record in a contained program, and passing it to a parameter whose address is used, refused by name; a part of such a record is read alone, as in its own program. Rows CALLS-505 to 516 with `run` as expected: 505 (numbers, silently wrong before), 506 (nogl.cbl), 507 to 510, pointers in a table, EXTERNAL, redefined, ALLOCATE, of a parameter, SQLADR. Patch: ~/.cobaltite/patches/batch294/t1011-on-t0883-on-batch293.patch.
+
 ## Time
 
 - 2026-12-29 07:28 → 2026-12-29 07:44 java-engineer (6 of these minutes were T0883)
+- 2026-12-29 07:50 → 08:05 java-engineer (review 1 and the merge with batch293, half of it T0883)
 
 ## Result
 

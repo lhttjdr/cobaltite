@@ -5,10 +5,10 @@ short: Java：同址重叠记录的 STRING 与 MOVE
 state: running
 priority: high
 size: S
-estimate_h: 4
+estimate_h: 7
 owner: java-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1030-java-overlap-at-address
+branch: t1030-java-overlap-at-address
 depends: [T1011]
 claims: [crates/cobaltite-java]
 progress: 0
@@ -21,7 +21,11 @@ Two silent differences from run inside one program, without a CALL, found by T10
 
 ## Log
 
+- 2026-12-29 08:05 Interrupted for the returns of T0883 and T1011. Worktree made on the older patches, nothing of its own in it: to be put on the T1011 tree on batch293. First comparison of run and old Java (scratch T1030/a/m.py, first.txt; GC still to run, its name is GC), with b at the address of a part of x. Other results in Java, IBM and MF: STRING whose later items or delimiter are in the target, and STRING with the pointer in the target; `MOVE x TO b y` and `MOVE b TO x y` (the source is taken again after the first target); MOVE of a function to several; MOVE of a number to an edited item at its own address, then DISPLAY of the source, which Java stops at. MF: each MOVE forward, also of groups, parts and justified items, where run stops. Same: MOVE back, UNSTRING, INSPECT, INITIALIZE as far as tried.
+
 ## Time
+
+- 2026-12-29 07:45 → 07:50 java-engineer (rows not written yet)
 
 ## Result
 
