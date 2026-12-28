@@ -449,7 +449,7 @@ The commands, each a process (seconds; peak RSS):
 | `test --json` of one suite | 0.39 | | | |
 | 32 agents, each `check` of one program at once (slowest) | | 1.36 | 2.29 | 5.75 |
 
-- Building the grammars takes 0.31 s and 68 MB in each process. When this was measured, `check` and `lint` with `--project` built them twice (once since item 2): once in `cmd_semantic` for the options, and again in the `Session::default()` which each thread of `reading::Reading` makes. That is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
+- Each process links the built-in grammars, about 0.3 billion instructions in a debug build; their texts are parsed when Cobaltite is built ([performance.md](../execution/performance.md)). The times above are from a build which parsed them in each process, 0.31 s and 68 MB, and twice for `check` and `lint` with `--project`: that is the 0.34 s between the first two rows, a third of a check of a 3,000-line program, and the 4.5 GB of a check of 64 programs on 64 threads.
 - The four rows with `--for` have in parentheses how many times as long as a plain `check --json --project .` of the same files they take. Both were measured by turns while other builds and tests ran on the machine, so the ratio says more than the seconds.
 - `--for run` takes at most about 2.5 times as long as a plain check, all three commands at most about 3.3 times, for one program and for a whole project. The files are read on threads as in a plain check, once for all commands, and analysed and lowered there, once for `run` and `compile` and once for `java`. After an edit, a whole project can be checked this way.
 - `analyze --base` already recomputes only the changed unit; what it costs is that unit's graph.
@@ -460,9 +460,8 @@ What to do, in this order:
 
 1. Done (2026-12-22): the REACHES of the graph. Their computation no longer grows with the cube of the program, and format 12 writes each set of reaching writes once instead of an edge for every write and read: `analyze` of eight 10,000-line programs takes 4.1 s and 1.8 GB instead of 10.0 s and 5.1 GB, of two 30,000-line programs 14.0 s and 1.5 GB instead of 42.2 s and 10.2 GB ([performance.md](../execution/performance.md#size-and-time-of-format-12-2026-12-22)).
 2. Done (2026-12-22): one set of grammars for all threads of `check` and `lint` with `--project`, built once: a check of one 3,000-line program takes 0.74 s and 80 MB instead of 1.09 s and 92 MB, of 64 programs on 64 threads 1.3 GB instead of 4.5 GB ([performance.md](../execution/performance.md#grammars-built-once-for-check-and-lint-2026-12-22)).
-3. Then, for the loop of commands, the 0.31 s of building the grammars in each process; a process that stays up, as the language server is, does not pay it.
-4. The semantic model made again only for what changed, if it is still slower than the parse after 1.
-5. No red-green tree for now: the part of the parse it could shorten is 12% of a cycle at 3,000 lines and under 2% at 10,000, and less than the model at every size. Measure again with `measure.py` after 1 and 4.
+3. The semantic model made again only for what changed, if it is still slower than the parse after 1.
+4. No red-green tree for now: the part of the parse it could shorten is 12% of a cycle at 3,000 lines and under 2% at 10,000, and less than the model at every size. Measure again with `measure.py` after 1 and 3.
 
 ## The programs of the tests (2026-12-23)
 

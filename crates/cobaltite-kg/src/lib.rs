@@ -6,7 +6,7 @@ pub mod grammar;
 pub mod loader;
 pub mod stored;
 
-use std::cell::RefCell;
+use std::cell::Cell;
 use std::rc::Rc;
 
 use cobaltite_core::grammar::{Gid, Grammars, GrammarsBuilder};
@@ -61,19 +61,19 @@ pub fn tokens(resource: &str, text: &str) -> Box<dyn Source> {
 }
 
 thread_local! {
-    static PARSED: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    static PARSED: Cell<usize> = const { Cell::new(0) };
 }
 
-/// The names of the grammar files whose text this thread has parsed since it was last asked. That
-/// is most of the work of a start, so tests hold it down by this, and not by time.
-pub fn take_parsed() -> Vec<String> {
-    PARSED.take()
+/// How many texts of grammar files this thread has parsed. That is most of the work of a start, so
+/// tests hold it down by this, and not by time.
+pub fn texts_parsed() -> usize {
+    PARSED.get()
 }
 
 /// Parses `.kg` text into its rule definitions. `source_name` is used in
 /// error messages.
 pub fn parse_grammar(grammars: &Grammars, source_name: &str, text: &str) -> Result<loader::GrammarDef, loader::LoadError> {
-    PARSED.with_borrow_mut(|parsed| parsed.push(source_name.to_string()));
+    PARSED.set(PARSED.get() + 1);
     let tree = parse_tokens(grammars, tokens(source_name, text)).map_err(|e| loader::LoadError {
         source: source_name.to_string(),
         line: 0,

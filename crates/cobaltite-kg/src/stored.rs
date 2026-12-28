@@ -50,6 +50,13 @@ mod kind {
 
 const VISIBILITIES: [Visibility; 3] = [Visibility::Public, Visibility::Hiding, Visibility::Private];
 
+/// The bytes for the text of a grammar file, for a build step. The error is what it fails with:
+/// that of the loader, with the file, line and rule, or an internal one.
+pub fn of_text(source_name: &str, text: &str) -> Result<Vec<u8>, String> {
+    let def = crate::parse_grammar(&crate::kg_grammars(), source_name, text).map_err(|e| e.to_string())?;
+    write(&def).map_err(|e| format!("internal error: {source_name}: {e}"))
+}
+
 /// The definition as bytes. An error is one of the program: the definition has an expression which
 /// the loader does not make of a grammar file, such as a function.
 pub fn write(def: &GrammarDef) -> Result<Vec<u8>, String> {
@@ -388,6 +395,16 @@ mod tests {
         assert_eq!((back.name, back.extends), (def.name, def.extends));
         let (r, was) = (&back.rules[0], &def.rules[0]);
         assert_eq!((&r.qualified, &r.name, r.visibility, r.allow_keywords, r.adds, r.line), (&was.qualified, &was.name, was.visibility, was.allow_keywords, was.adds, was.line));
+    }
+
+    /// What the build fails with when an embedded file has an error: file, line and rule.
+    #[test]
+    fn an_error_in_the_text_names_file_line_and_rule() {
+        let e = of_text("kg/Demo.kg", "grammar Demo.\n\ndef a =\n  foo @NOSUCHTAG _\nend\n").unwrap_err();
+        assert_eq!(e, "kg/Demo.kg:4 (rule a): unknown tag @NOSUCHTAG");
+        let e = of_text("kg/Demo.kg", "grammar Demo.\n\ndef a = ( end\n").unwrap_err();
+        assert!(e.starts_with("kg/Demo.kg: failed to parse grammar; furthest match at "), "{e}");
+        assert!(of_text("kg/Demo.kg", "grammar Demo.\n\ndef a = _ end\n").is_ok());
     }
 
     /// What the loader never makes is an error which names the rule, not something left out.

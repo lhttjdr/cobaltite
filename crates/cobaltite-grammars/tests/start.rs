@@ -1,8 +1,9 @@
 //! The work of a start, by count: the embedded grammar files are parsed when the crate is built and
 //! not again, and of a user's files each is parsed once (`design/grammar-files.md`).
 
+use cobaltite_core::grammar::{Grammars, Node};
 use cobaltite_grammars::{build_grammars, build_grammars_from, GrammarSources, COBOL};
-use cobaltite_kg::take_parsed;
+use cobaltite_kg::texts_parsed;
 
 /// A folder of its own with these files, removed at the end.
 struct Folder(std::path::PathBuf);
@@ -17,8 +18,9 @@ impl Folder {
         Folder(dir)
     }
 
-    fn path(&self, file: &str) -> String {
-        self.0.join(file).display().to_string()
+    /// The grammars with this folder, and how many texts were parsed for them.
+    fn build(&self) -> (Grammars, usize) {
+        build(&GrammarSources::from_dir(&self.0).unwrap())
     }
 }
 
@@ -28,36 +30,52 @@ impl Drop for Folder {
     }
 }
 
+fn build(sources: &GrammarSources) -> (Grammars, usize) {
+    let before = texts_parsed();
+    let (g, _) = build_grammars_from(sources, Default::default()).unwrap();
+    (g, texts_parsed() - before)
+}
+
 #[test]
 fn embedded_grammars_are_not_parsed() {
-    take_parsed();
+    let before = texts_parsed();
     build_grammars();
-    assert_eq!(take_parsed(), Vec::<String>::new());
+    assert_eq!(texts_parsed() - before, 0);
 }
 
 #[test]
 fn only_the_file_of_a_user_is_parsed() {
     let cics = GrammarSources::default().cics.text;
     let changed = format!("{cics}\ndef ruleOfTheUser = NEXT end\n");
-    let folder = Folder::new("changed", &[("CICS.kg", &changed)]);
-    take_parsed();
-    let (g, _) = build_grammars_from(&GrammarSources::from_dir(&folder.0).unwrap(), Default::default()).unwrap();
-    assert_eq!(take_parsed(), [folder.path("CICS.kg")]);
+    let (g, parsed) = Folder::new("changed", &[("CICS.kg", &changed)]).build();
     assert!(g.rule("cics", "ruleOfTheUser").is_some());
+    assert_eq!(parsed, 1);
 
     // The same without a change: it is a file of the user all the same.
-    let folder = Folder::new("same", &[("CICS.kg", &cics)]);
-    build_grammars_from(&GrammarSources::from_dir(&folder.0).unwrap(), Default::default()).unwrap();
-    assert_eq!(take_parsed(), [folder.path("CICS.kg")]);
+    let (_, parsed) = Folder::new("same", &[("CICS.kg", &cics)]).build();
+    assert_eq!(parsed, 1);
 }
 
 #[test]
 fn only_the_extension_of_a_user_is_parsed() {
-    let folder = Folder::new("extension", &[("Our.kg", "grammar Our extends Cobol.\ndef ruleOfTheUser = NEXT end\n")]);
-    take_parsed();
-    let (g, _) = build_grammars_from(&GrammarSources::from_dir(&folder.0).unwrap(), Default::default()).unwrap();
-    assert_eq!(take_parsed(), [folder.path("Our.kg")]);
+    let (g, parsed) = Folder::new("extension", &[("Our.kg", "grammar Our extends Cobol.\ndef ruleOfTheUser = NEXT end\n")]).build();
     assert!(g.rule(COBOL, "ruleOfTheUser").is_some() && g.rule(COBOL, "compilationGroup").is_some());
+    assert_eq!(parsed, 1);
+}
+
+/// `def` with the name of a built-in rule replaces that (docs/execution/semantic-rules.md): the body
+/// is the one of the user, not the stored one.
+#[test]
+fn an_extension_replaces_a_stored_rule() {
+    let body = |g: &Grammars| {
+        let rule = g.rule(COBOL, "paragraphName").unwrap();
+        g.future_body(rule).unwrap()
+    };
+    let is_users = |g: &Grammars| matches!(g.node(body(g)), Node::Keyword { word, .. } if &**word == "ONLY-THIS");
+    assert!(!is_users(&build_grammars().0));
+    let (g, parsed) = Folder::new("replaces", &[("Our.kg", "grammar Our extends Cobol.\ndef paragraphName = ONLY-THIS end\n")]).build();
+    assert!(is_users(&g), "{}", g.describe(body(&g)));
+    assert_eq!(parsed, 1);
 }
 
 /// A text changed in memory keeps the name of the embedded file: the text decides.
@@ -65,8 +83,7 @@ fn only_the_extension_of_a_user_is_parsed() {
 fn a_changed_text_is_parsed_whatever_its_name() {
     let mut sources = GrammarSources::default();
     sources.cics.text += "\ndef ruleOfTheUser = NEXT end\n";
-    take_parsed();
-    let (g, _) = build_grammars_from(&sources, Default::default()).unwrap();
-    assert_eq!(take_parsed(), ["CICS.kg"]);
+    let (g, parsed) = build(&sources);
     assert!(g.rule("cics", "ruleOfTheUser").is_some());
+    assert_eq!(parsed, 1);
 }

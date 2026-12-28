@@ -9,7 +9,7 @@ A program does not parse the grammar files it was built with: the build step doe
 ## Parts
 
 - `crates/cobaltite-kg/src/loader.rs`: the text of a grammar file to its rule definitions (`GrammarDef`), for the build step and the start.
-- `crates/cobaltite-kg/src/stored.rs`: `write` and `read`, a definition as bytes and back.
+- `crates/cobaltite-kg/src/stored.rs`: `write` and `read`, a definition as bytes and back; `of_text`, what the build step does with a file.
 - `crates/cobaltite-grammars/build.rs`: parses the files of `kg` and writes `<file>.stored`.
 - `crates/cobaltite-grammars/src/lib.rs`: `EMBEDDED` holds text and stored definition of each file; `define_grammars` reads or parses, lays the extensions over, and defines the rules.
 - `Cargo.toml` of the workspace: the level of optimisation of what the build step uses.
@@ -32,7 +32,7 @@ A program does not parse the grammar files it was built with: the build step doe
 - No cache in the user's home: it can go stale.
 - The linked grammars are not stored: they hold functions (`Native`), and extensions need the definitions.
 - What the loader never makes of a file (`Native` and others) is an internal error of the build step, not something left out.
-- The work of a start is held down by a count of the parsed texts (`cobaltite_kg::take_parsed`), not by time.
+- The work of a start is held down by a count of the parsed texts (`cobaltite_kg::texts_parsed`), not by time.
 - The build step's crates have the level of optimisation of the program, so Cargo builds them once for both when it does not cross-build.
 
 ## Refusals

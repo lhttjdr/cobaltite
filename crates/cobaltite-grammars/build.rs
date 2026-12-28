@@ -38,8 +38,7 @@ fn grammars() {
             let (path, out) = (folder.join(file), out.join(format!("{file}.stored")));
             let store = move || {
                 let text = fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-                let def = cobaltite_kg::parse_grammar(&cobaltite_kg::kg_grammars(), &path.display().to_string(), &text).unwrap_or_else(|e| panic!("{e}"));
-                let stored = cobaltite_kg::stored::write(&def).unwrap_or_else(|e| panic!("internal error: {}: {e}", path.display()));
+                let stored = cobaltite_kg::stored::of_text(&path.display().to_string(), &text).unwrap_or_else(|e| panic!("{e}"));
                 fs::write(&out, stored).unwrap_or_else(|e| panic!("{}: {e}", out.display()));
             };
             // The parser is recursive, and the main thread of Windows has a stack of 1 MB.
