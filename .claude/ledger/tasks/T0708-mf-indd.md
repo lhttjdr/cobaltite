@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 80
 started: 2026-12-29 02:23
 updated: 2026-12-29 02:23
 depends: [T0710]
@@ -50,10 +50,12 @@ S = settings, I = run, N = compiled, J = Java. "Stops" = the run ends at the sta
 
 ## Time
 
-- 2026-12-29 02:23 → (open) runtime-engineer
+- 2026-12-29 02:23 → 02:50 runtime-engineer
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
+
+- 2026-12-29 03:01 runtime-engineer: written, not committed; `cargo check --workspace --tests` was clean before the last edits of tests and docs, the tests have no result yet. T0709 is written on top in the same worktree: the state of T0708 alone is the git object in /tmp/claude-1000/s/124976812947/scratchpad/t0708/saved/t0708.commit plus /tmp/claude-1000/s/124976812947/scratchpad/t0708/saved/t0708-new.tgz (new files); T0709 is /tmp/claude-1000/s/124976812947/scratchpad/t0708/saved/t0709.patch and the new files. Left: Unspecified.java, tests, warnings, merge of T0710, precheck.
 
 ## Result

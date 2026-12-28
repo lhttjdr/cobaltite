@@ -1,0 +1,448 @@
+procobol/alldesc	EXEC SQL ALLOCATE DESCRIPTOR :descriptor_name END-EXEC
+procobol/alldesc:FOR integer
+procobol/alldesc:FOR :array_size
+procobol/alldesc:GLOBAL
+procobol/alldesc:LOCAL
+procobol/alldesc:DESCRIPTOR 'descriptor-name'
+procobol/alldesc:WITH MAX integer
+procobol/allocob	EXEC SQL ALLOCATE :cursor_variable END-EXEC
+procobol/allocob:ALLOCATE :host_ptr
+procobol/call	EXEC SQL CALL st_proc ( expr ) END-EXEC
+procobol/call:CALL schema.
+procobol/call:CALL pkg.
+procobol/call:CALL @db_link
+procobol/call:CALL , expr ...
+procobol/call:INTO :ret_var
+procobol/call:INTO :ret_ind
+procobol/call:INDICATOR
+procobol/call:expr (host variable)
+procobol/call:expr (host variable with an indicator)
+procobol/call:expr (group)
+procobol/call:expr (table)
+procobol/call::ret_var (qualified)
+procobol/call::ret_var (group)
+procobol/call::ret_var (table)
+procobol/close	EXEC SQL CLOSE cursor END-EXEC
+procobol/close:CLOSE :cursor_variable
+procobol/commit	EXEC SQL COMMIT END-EXEC
+procobol/commit:AT db_name
+procobol/commit:AT :host_variable
+procobol/commit:WORK
+procobol/commit:COMMENT 'text'
+procobol/commit:COMMENT 'text'~2
+procobol/commit:RELEASE
+procobol/commit:FORCE 'text'
+procobol/commit:FORCE , integer
+procobol/conall	EXEC SQL CONTEXT ALLOCATE :context END-EXEC
+procobol/confree	EXEC SQL CONTEXT FREE :context END-EXEC
+procobol/connect	EXEC SQL CONNECT :user IDENTIFIED BY :password END-EXEC
+procobol/connect:CONNECT :user_password
+procobol/connect:USING :dbstring
+procobol/connect:AT db_name
+procobol/connect:AT :host_variable
+procobol/connect:ALTER AUTHORIZATION :new_password
+procobol/connect:IN SYSDBA MODE
+procobol/connect:SYSOPER
+procobol/connect:SYSBACKUP
+procobol/conuse	EXEC SQL CONTEXT USE :context END-EXEC
+procobol/conuse:DEFAULT
+procobol/dcl_stmt	EXEC SQL DECLARE statement_name STATEMENT END-EXEC
+procobol/dcl_stmt:AT db_name
+procobol/dcl_stmt:AT :host_variable
+procobol/dclco	EXEC SQL DECLARE cursor CURSOR FOR SELECT command END-EXEC
+procobol/dclco:AT db_name
+procobol/dclco:AT :host_variable
+procobol/dclco:WITH HOLD
+procobol/dclco:FOR statement_name
+procobol/dclco:FOR block_name
+procobol/dcldbase	EXEC SQL DECLARE db_name DATABASE END-EXEC
+procobol/dcltab	EXEC SQL DECLARE table TABLE ( column datatype ) END-EXEC
+procobol/dcltab:NOT NULL
+procobol/dcltab:TABLE , column datatype ...
+procobol/dealdesc	EXEC SQL DEALLOCATE DESCRIPTOR :descriptor_name END-EXEC
+procobol/dealdesc:GLOBAL
+procobol/dealdesc:LOCAL
+procobol/dealdesc:DESCRIPTOR 'descriptor-name'
+procobol/delete	EXEC SQL DELETE ( subquery ) END-EXEC
+procobol/delete:AT db_name
+procobol/delete:AT :host_variable
+procobol/delete:FOR :host_integer
+procobol/delete:FOR integer
+procobol/delete:FROM
+procobol/delete:DELETE table
+procobol/delete:DELETE schema.
+procobol/delete:DELETE view
+procobol/delete:DELETE @db_link
+procobol/delete:PARTITION ( part_name )
+procobol/delete:DELETE alias
+procobol/delete:WHERE condition
+procobol/delete:CURRENT OF cursor
+procobol/delete:DELETE dml_returning_clause
+procobol/delete:condition (host variable)
+procobol/delete:condition (host variable with an indicator)
+procobol/delete:condition (table)
+procobol/descans	EXEC SQL DESCRIBE statement_id USING DESCRIPTOR :descriptor_name END-EXEC
+procobol/descans:INPUT
+procobol/descans:OUTPUT
+procobol/descans:SQL
+procobol/descans:GLOBAL
+procobol/descans:LOCAL
+procobol/descans:DESCRIPTOR 'descriptor-name'
+procobol/describe	EXEC SQL DESCRIBE statement_name INTO descriptor END-EXEC
+procobol/describe:BIND VARIABLES FOR
+procobol/describe:SELECT LIST FOR
+procobol/docall	DO CALL subprogram_name
+procobol/docall:USING param
+procobol/docall:USING param ...
+procobol/docall:param (qualified)
+procobol/docall:param (subscripted)
+procobol/enable_t	EXEC SQL ENABLE THREADS END-EXEC
+procobol/execa	EXEC SQL EXECUTE statement_id END-EXEC
+procobol/execa:FOR integer
+procobol/execa:FOR :array_size
+procobol/execa:USING DESCRIPTOR :descriptor_name
+procobol/execa:SQL
+procobol/execa:GLOBAL
+procobol/execa:LOCAL
+procobol/execa:DESCRIPTOR 'descriptor-name'
+procobol/execa:INTO DESCRIPTOR :descriptor_name
+procobol/execa:SQL~2
+procobol/execa:GLOBAL~2
+procobol/execa:LOCAL~2
+procobol/execa:DESCRIPTOR 'descriptor-name'~2
+procobol/execeex	EXEC SQL EXECUTE plsql_block END-EXEC
+procobol/execeex:AT db_name
+procobol/execeex:AT :host_variable
+procobol/execi	EXEC SQL EXECUTE IMMEDIATE :host_string END-EXEC
+procobol/execi:AT db_name
+procobol/execi:AT :host_variable
+procobol/execi:IMMEDIATE 'text'
+procobol/execo	EXEC SQL EXECUTE statement_id END-EXEC
+procobol/execo:FOR integer
+procobol/execo:FOR :array_size
+procobol/execo:USING DESCRIPTOR SQLDA_descriptor
+procobol/execo:USING :host_variable
+procobol/execo:USING :indicator_variable
+procobol/execo:INDICATOR
+procobol/execo:USING , :host_variable ...
+procobol/execo::host_variable (qualified)
+procobol/execo::host_variable (group)
+procobol/execo::host_variable (table)
+procobol/fetcha	EXEC SQL FETCH cursor INTO DESCRIPTOR :descriptor_name END-EXEC
+procobol/fetcha:FOR integer
+procobol/fetcha:FOR :array_size
+procobol/fetcha:FETCH :cursor_variable
+procobol/fetcha:SQL
+procobol/fetcha:GLOBAL
+procobol/fetcha:LOCAL
+procobol/fetcha:DESCRIPTOR 'descriptor-name'
+procobol/fetcho	EXEC SQL FETCH cursor USING DESCRIPTOR SQLDA_descriptor END-EXEC
+procobol/fetcho:FOR integer
+procobol/fetcho:FOR :array_size
+procobol/fetcho:FETCH :cursor_variable
+procobol/fetcho:INTO :host_variable
+procobol/fetcho:INTO :indicator_variable
+procobol/fetcho:INDICATOR
+procobol/fetcho:INTO , :host_variable ...
+procobol/fetcho::host_variable (qualified)
+procobol/fetcho::host_variable (group)
+procobol/fetcho::host_variable (table)
+procobol/freecob	EXEC SQL FREE :cursor_variable END-EXEC
+procobol/freecob:FREE :host_ptr
+procobol/getdesc	EXEC SQL GET DESCRIPTOR :descriptor_name VALUE :host_integer :host_var = item_name END-EXEC
+procobol/getdesc:FOR integer
+procobol/getdesc:FOR :array_size
+procobol/getdesc:GLOBAL
+procobol/getdesc:LOCAL
+procobol/getdesc:DESCRIPTOR 'descriptor-name'
+procobol/getdesc:VALUE integer
+procobol/getdesc:VALUE , :host_var = item_name ...
+procobol/getdesc:DESCRIPTOR :host_var = COUNT
+procobol/getdesc::host_var (qualified)
+procobol/getdesc::host_var (group)
+procobol/getdesc::host_var (table)
+procobol/getdncob	TYPE
+procobol/getdncob:LENGTH
+procobol/getdncob:OCTET_LENGTH
+procobol/getdncob:RETURNED_LENGTH
+procobol/getdncob:RETURNED_OCTET_LENGTH
+procobol/getdncob:PRECISION
+procobol/getdncob:SCALE
+procobol/getdncob:NULLABLE
+procobol/getdncob:INDICATOR
+procobol/getdncob:DATA
+procobol/getdncob:NAME
+procobol/getdncob:CHARACTER_SET_NAME
+procobol/getdncob:NATIONAL_CHARACTER
+procobol/getdncob:INTERNAL_LENGTH
+procobol/insert	EXEC SQL INSERT INTO ( subquery ) VALUES ( expr ) END-EXEC
+procobol/insert:AT db_name
+procobol/insert:AT :host_variable
+procobol/insert:FOR :host_integer
+procobol/insert:FOR integer
+procobol/insert:INTO table
+procobol/insert:INTO schema.
+procobol/insert:INTO view
+procobol/insert:INTO @db_link
+procobol/insert:PARTITION ( part_name )
+procobol/insert:INTO ( column )
+procobol/insert:INTO , column ...
+procobol/insert:VALUES , expr ...
+procobol/insert:INTO subquery
+procobol/insert:INTO dml_returning_clause
+procobol/insert:expr (host variable)
+procobol/insert:expr (host variable with an indicator)
+procobol/insert:expr (group)
+procobol/insert:expr (table)
+procobol/lobapp	EXEC SQL LOB APPEND :src TO :dst END-EXEC
+procobol/lobapp:AT db_name
+procobol/lobapp:AT :host_variable
+procobol/lobass	EXEC SQL LOB ASSIGN :src TO :dst END-EXEC
+procobol/lobass:AT db_name
+procobol/lobass:AT :host_variable
+procobol/lobatt	CHUNKSIZE
+procobol/lobatt:DIRECTORY
+procobol/lobatt:FILEEXISTS
+procobol/lobatt:FILENAME
+procobol/lobatt:ISOPEN
+procobol/lobatt:ISTEMPORARY
+procobol/lobatt:LENGTH
+procobol/lobclose	EXEC SQL LOB CLOSE :src END-EXEC
+procobol/lobclose:AT db_name
+procobol/lobclose:AT :host_variable
+procobol/lobcop	EXEC SQL LOB COPY :amt FROM :src TO :dst END-EXEC
+procobol/lobcop:AT db_name
+procobol/lobcop:AT :host_variable
+procobol/lobcop:AT :src_offset
+procobol/lobcop:AT :dst_offset
+procobol/lobcreat	EXEC SQL LOB CREATE TEMPORARY :src END-EXEC
+procobol/lobcreat:AT db_name
+procobol/lobcreat:AT :host_variable
+procobol/lobdesc	EXEC SQL LOB DESCRIBE :src GET attrib INTO :hv END-EXEC
+procobol/lobdesc:AT db_name
+procobol/lobdesc:AT :host_variable
+procobol/lobdesc:GET , attrib ...
+procobol/lobdesc:INTO :hv_ind
+procobol/lobdesc:INDICATOR
+procobol/lobdesc:INTO , :hv ...
+procobol/lobdesc::hv (qualified)
+procobol/lobdesc::hv (group)
+procobol/lobdesc::hv (table)
+procobol/lobdisab	EXEC SQL LOB DISABLE BUFFERING :src END-EXEC
+procobol/lobdisab:AT db_name
+procobol/lobdisab:AT :host_variable
+procobol/lobenab	EXEC SQL LOB ENABLE BUFFERING :src END-EXEC
+procobol/lobenab:AT db_name
+procobol/lobenab:AT :host_variable
+procobol/loberas	EXEC SQL LOB ERASE :amt FROM :src END-EXEC
+procobol/loberas:AT db_name
+procobol/loberas:AT :host_variable
+procobol/loberas:AT :src_offset
+procobol/lobficl	EXEC SQL LOB FILE CLOSE ALL END-EXEC
+procobol/lobficl:AT db_name
+procobol/lobficl:AT :host_variable
+procobol/lobfise	EXEC SQL LOB FILE SET :file DIRECTORY = :alias , FILENAME = :filename END-EXEC
+procobol/lobfise:AT db_name
+procobol/lobfise:AT :host_variable
+procobol/lobflbuf	EXEC SQL LOB FLUSH BUFFER :src END-EXEC
+procobol/lobflbuf:AT db_name
+procobol/lobflbuf:AT :host_variable
+procobol/lobflbuf:FREE
+procobol/lobfrtem	EXEC SQL LOB FREE TEMPORARY :src END-EXEC
+procobol/lobfrtem:AT db_name
+procobol/lobfrtem:AT :host_variable
+procobol/loblofr	EXEC SQL LOB LOAD :amt FROM FILE :file INTO :dst END-EXEC
+procobol/loblofr:AT db_name
+procobol/loblofr:AT :host_variable
+procobol/loblofr:AT :src_offset
+procobol/loblofr:AT :dst_offset
+procobol/lobopen	EXEC SQL LOB OPEN :src END-EXEC
+procobol/lobopen:AT db_name
+procobol/lobopen:AT :host_variable
+procobol/lobopen:READ ONLY
+procobol/lobopen:READ WRITE
+procobol/lobread	EXEC SQL LOB READ :amt FROM :src INTO :buffer END-EXEC
+procobol/lobread:AT db_name
+procobol/lobread:AT :host_variable
+procobol/lobread:AT :src_offset
+procobol/lobread:WITH LENGTH :buflen
+procobol/lobtrim	EXEC SQL LOB TRIM :src TO :newlen END-EXEC
+procobol/lobtrim:AT db_name
+procobol/lobtrim:AT :host_variable
+procobol/lobwri	EXEC SQL LOB WRITE :amt FROM :buffer INTO :dst END-EXEC
+procobol/lobwri:AT db_name
+procobol/lobwri:AT :host_variable
+procobol/lobwri:APPEND
+procobol/lobwri:FIRST
+procobol/lobwri:NEXT
+procobol/lobwri:LAST
+procobol/lobwri:ONE
+procobol/lobwri:WITH LENGTH :buflen
+procobol/lobwri:AT :dst_offset
+procobol/opena	EXEC SQL OPEN cursor END-EXEC
+procobol/opena:FOR integer
+procobol/opena:FOR :array_size
+procobol/opena:USING DESCRIPTOR :descriptor_name
+procobol/opena:SQL
+procobol/opena:GLOBAL
+procobol/opena:LOCAL
+procobol/opena:DESCRIPTOR 'descriptor-name'
+procobol/opena:INTO DESCRIPTOR :descriptor_name
+procobol/opena:SQL~2
+procobol/opena:GLOBAL~2
+procobol/opena:LOCAL~2
+procobol/opena:DESCRIPTOR 'descriptor-name'~2
+procobol/openo	EXEC SQL OPEN cursor END-EXEC
+procobol/openo:FOR integer
+procobol/openo:FOR :array_size
+procobol/openo:USING DESCRIPTOR SQLDA_descriptor
+procobol/openo:USING :host_variable
+procobol/openo:USING :indicator_variable
+procobol/openo:INDICATOR
+procobol/openo:USING , :host_variable ...
+procobol/openo::host_variable (qualified)
+procobol/openo::host_variable (group)
+procobol/openo::host_variable (table)
+procobol/prepare	EXEC SQL PREPARE statement_id FROM :host_string END-EXEC
+procobol/prepare:AT db_name
+procobol/prepare:AT :host_variable
+procobol/prepare:FROM 'text'
+procobol/prepare:FROM select_command
+procobol/return	RETURN expr INTO :host_variable
+procobol/return:RETURNING
+procobol/return:, expr ...
+procobol/return:INTO :ind_variable
+procobol/return:INDICATOR
+procobol/return:INTO , :host_variable ...
+procobol/return:expr (host variable)
+procobol/return:expr (host variable with an indicator)
+procobol/return:expr (group)
+procobol/return:expr (table)
+procobol/return::host_variable (qualified)
+procobol/return::host_variable (group)
+procobol/return::host_variable (table)
+procobol/rollb	EXEC SQL ROLLBACK END-EXEC
+procobol/rollb:AT db_name
+procobol/rollb:AT :host_variable
+procobol/rollb:WORK
+procobol/rollb:TO savepoint
+procobol/rollb:SAVEPOINT
+procobol/rollb:FORCE 'text'
+procobol/rollb:RELEASE
+procobol/savep	EXEC SQL SAVEPOINT savepoint END-EXEC
+procobol/savep:AT db_name
+procobol/savep:AT :host_variable
+procobol/select_a	EXEC SQL SELECT select_list INTO :host_variable FROM table_list
+procobol/select_a:AT db_name
+procobol/select_a:AT :host_variable
+procobol/select_a:INTO :indicator_variable
+procobol/select_a:INDICATOR
+procobol/select_a:INTO , :host_variable ...
+procobol/select_a:WHERE condition
+procobol/select_a:CONNECT BY condition
+procobol/select_a:START WITH condition
+procobol/select_a:CONNECT BY condition~2
+procobol/select_a:START WITH condition~2
+procobol/select_a:GROUP BY expr
+procobol/select_a:BY , expr ...
+procobol/select_a:HAVING condition
+procobol/select_a:CONNECT BY condition ...
+procobol/select_a:WITH READONLY
+procobol/select_a:WITH CHECK OPTION
+procobol/select_a:UNION SELECT command
+procobol/select_a:UNION ALL
+procobol/select_a:INTERSECT
+procobol/select_a:MINUS
+procobol/select_a:select_list (host variable)
+procobol/select_a:select_list (host variable with an indicator)
+procobol/select_a::host_variable (qualified)
+procobol/select_a::host_variable (group)
+procobol/select_a::host_variable (table)
+procobol/select_a:condition (host variable)
+procobol/select_a:condition (host variable with an indicator)
+procobol/select_a:condition (table)
+procobol/select_a:expr (host variable)
+procobol/select_a:expr (host variable with an indicator)
+procobol/select_a:expr (group)
+procobol/select_a:expr (table)
+procobol/select_b	ORDER BY expr
+procobol/select_b:BY position
+procobol/select_b:ASC
+procobol/select_b:DESC
+procobol/select_b:BY , expr ...
+procobol/select_b:FOR UPDATE
+procobol/select_b:OF column
+procobol/select_b:OF table.
+procobol/select_b:OF schema.
+procobol/select_b:OF view.
+procobol/select_b:OF snapshot.
+procobol/select_b:OF , column ...
+procobol/select_b:NOWAIT
+procobol/select_b:ORDER BY expr ...
+procobol/select_b:expr (host variable)
+procobol/select_b:expr (host variable with an indicator)
+procobol/select_b:expr (group)
+procobol/select_b:expr (table)
+procobol/setdesc	EXEC SQL SET DESCRIPTOR :descriptor_name VALUE :host_integer item_name = :host_var END-EXEC
+procobol/setdesc:FOR integer
+procobol/setdesc:FOR :array_size
+procobol/setdesc:GLOBAL
+procobol/setdesc:LOCAL
+procobol/setdesc:DESCRIPTOR 'descriptor-name'
+procobol/setdesc:VALUE integer
+procobol/setdesc:VALUE , item_name = :host_var ...
+procobol/setdesc:COUNT = :host_integer
+procobol/setdesc:COUNT integer
+procobol/setdesc::host_var (qualified)
+procobol/setdesc::host_var (group)
+procobol/setdesc::host_var (table)
+procobol/setdncob	TYPE
+procobol/setdncob:LENGTH
+procobol/setdncob:PRECISION
+procobol/setdncob:SCALE
+procobol/setdncob:INDICATOR
+procobol/setdncob:REF
+procobol/setdncob:DATA
+procobol/setdncob:REF~2
+procobol/setdncob:CHARACTER_SET_NAME
+procobol/setdncob:RETURNED_LENGTH
+procobol/setdncob:REF~3
+procobol/setdncob:NATIONAL_CHARACTER
+procobol/update	EXEC SQL UPDATE ( subquery ) SET column = expr END-EXEC
+procobol/update:AT db_name
+procobol/update:AT :host_variable
+procobol/update:FOR :host_integer
+procobol/update:FOR integer
+procobol/update:UPDATE table
+procobol/update:UPDATE schema.
+procobol/update:UPDATE view
+procobol/update:UPDATE @db_link
+procobol/update:PARTITION ( part_name )
+procobol/update:SET ( subquery_2 )
+procobol/update:SET ( column ) = ( subquery_1 )
+procobol/update:SET , column ...
+procobol/update:SET , column = expr ...
+procobol/update:WHERE condition
+procobol/update:CURRENT OF cursor
+procobol/update:SET dml_returning_clause
+procobol/update:expr (host variable)
+procobol/update:expr (host variable with an indicator)
+procobol/update:expr (group)
+procobol/update:expr (table)
+procobol/update:condition (host variable)
+procobol/update:condition (host variable with an indicator)
+procobol/update:condition (table)
+procobol/var	EXEC SQL VAR host_variable IS dtyp END-EXEC
+procobol/var:IS ( length )
+procobol/var:IS precision , scale
+procobol/var:CONVBUFSZ ( size )
+procobol/var:CONVBUFSZ ( size )~2
+procobol/whenever	EXEC SQL WHENEVER NOT FOUND CONTINUE END-EXEC
+procobol/whenever:NOTFOUND
+procobol/whenever:SQLERROR
+procobol/whenever:SQLWARNING
+procobol/whenever:GO TO label
+procobol/whenever:GOTO
+procobol/whenever:STOP
+procobol/whenever:DO PERFORM label
+procobol/whenever:WHENEVER do_call_clause

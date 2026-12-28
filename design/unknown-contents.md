@@ -1,0 +1,113 @@
+# Bytes whose content is not known or not there
+
+## Purpose and limits
+
+A program can use bytes of which no page, no description and no measurement tells the value. Such a program is stopped where it uses them, and not where they come to be: most programs never look at them. There are three kinds.
+
+| Kind | Where it comes from | Dialects | Kept in |
+| --- | --- | --- | --- |
+| Undefined by a page | READ of a record shorter than the record area ("READ statement notes", Language Reference 6.4); ACCEPT ... FROM ENVIRONMENT without the variable (HRLHLHPDF801) | IBM; Micro Focus | `Marks` |
+| Not filled since OPEN | HOSTFD: the record area is there only while the file is open (HRCDRHCDIR8S), UFI040 | Micro Focus | `Marks` |
+| Not known to us | A parameter the description of the input does not have, or `rest = "unknown"`; fields of the SQLCA and ORACA no page settles; the rest of a VARRAW | all | `Unknown` |
+
+A fourth question is not one of bytes but of time: with HOSTFD, whether the file is open at all when its record area is used (UFI039).
+
+- Users read [the guide](../docs/using/input/README.md) ("Parameters", HOSTFD).
+- Cases: [cases/unknown-contents.tsv](cases/unknown-contents.tsv).
+
+## Parts
+
+| File | What it has | Used by |
+| --- | --- | --- |
+| `crates/cobaltite-runtime/src/undefined.rs` | `Marks`: ranges of addresses with their `Cause` (`Read`, `Accept`, `Opened`) | run, compiled |
+| `crates/cobaltite-runtime/src/unknown.rs` | `Unknown`: ranges with a reason as text; `Symbol` for STRING, UNSTRING and INSPECT; `PART`, the unknown part of the text of a dynamic statement | run |
+| `crates/cobaltite-ir/src/undefined.rs` | The rules: what is tracked, used, carried and forgotten | run, compiled, Java |
+| `crates/cobaltite-ir/src/unknown.rs` | What each operation and end reads (`places`, `end_places`) | run, Java, and HOSTFD |
+| `crates/cobaltite-ir/src/hostfd.rs` | Which files a statement or condition reaches; what is refused when the program is lowered | run, compiled, Java |
+| `crates/cobaltite-interp/src/unknown.rs`, `files.rs`, `lib.rs` | The checks before each operation, end and condition | run |
+| `crates/cobaltite-native/src/undefined.rs`, `crates/cobaltite-llvm/src/emit/undefined.rs` | The same for compiled programs | compiled |
+| `crates/cobaltite-java/src/undefined.rs`, `unknown.rs`; `Cobol.java` | The same for translated programs. An unknown character is a character of its own (`Cobol.unknownChar`) and moves with the string | Java |
+
+Compiled programs do not follow `Unknown`. Where `run` would make such a mark, a compiled program refuses the input description before the start, or stops at the statement.
+
+The rules are in `cobaltite-ir` and not in the three ways, so that all three stop at the same place with the same words. A new operation or end is added to `is_followed` or to `forgotten` and `forgetting_uses` there, and to `places`.
+
+## Data and states
+
+A byte of storage has no mark, or one or more marks with a cause.
+
+| Event | `Marks` | `Unknown` |
+| --- | --- | --- |
+| READ gives a shorter record | the bytes behind it, up to the end of the area, get `Read(file)` | - |
+| OPEN of a file with HOSTFD | the whole record area gets `Opened(file)` | - |
+| CLOSE, or CANCEL of its program | the marks of the area go | - |
+| Something is put into the bytes | they go (`defines`) | they go (`knows`) |
+| MOVE of characters to characters | they go with the bytes, truncated and justified as these, if the program carries marks | they go with the bytes, if the target is not JUSTIFIED |
+| STRING, UNSTRING, INSPECT, TRIM | the marks of what they change go; what they read must have none | they go with the characters; comparing one ends the program |
+| A statement that is not followed | the marks of what it can change go, `Opened` stays (`forget_reads`) | the marks of what it puts go |
+| Any other use | the program ends | the program ends |
+
+`Accept` marks are not carried by a MOVE: HRLHLHPDF801 tells only that the item is undefined, so the MOVE is already the use.
+
+## Steps
+
+### Before an operation
+
+1. HOSTFD: `hostfd::operation_files` gives the files whose area the operation reaches. One that is not open is UFI039.
+2. The places the operation reads must have no marks (`used`, `places`). For an `Opened` mark the point UFI040 is asked.
+3. The operation is done. The bytes it puts are defined.
+
+At the end of a block (`end_files`, `end_sent`, `end_places`) and at each leaf of a condition (`condition_files`, `condition_uses`) it is the same. A leaf that AND or OR does not reach is not asked.
+
+Nothing is changed or displayed by a statement that is stopped. Java works by statements and not by operations. It checks all places of a statement at its start, except those an earlier operation of the same statement fills.
+
+### Statements that send or receive an area
+
+EXEC CICS, EXEC DLI, EXEC SQL, screens, messages, JSON, XML and INVOKE check their names and numbers first. The area itself is checked where its bytes are taken, as only then the number of bytes is known: with LENGTH exactly that many count. What they receive is defined byte by byte, so what a shorter answer leaves keeps its marks.
+
+### CALL
+
+The arguments are checked first. After the CALL only the marks of what the called program can change go (`call_forgotten`): arguments BY REFERENCE and the item of RETURNING.
+
+### Programs that carry marks
+
+A MOVE carries `Marks` only in a program in which every statement tells what it changes (`carries_marks`), and only into its own storage that no other program uses (`carries`). Otherwise the MOVE itself is the use. The reason: where all marks have to be forgotten, a carried one would be lost, and the bytes would be read in silence.
+
+## HOSTFD
+
+`area_while_open` is true for a file of a program with HOSTFD, but not for EXTERNAL files, SORT files and files of SAME RECORD AREA (HRCDRHCDIR8S).
+
+- READ, WRITE and the other statements for a closed file keep their status 47, 48 or 49; they are not UFI039. The implicit MOVE of WRITE ... FROM and the implicit fill of FDCLEAR stand at the position of the statement, and are left out by it (`operation_files`).
+- After OPEN, a READ takes the marks off the whole area. The rest of a shorter record gets spaces, which no page gives: READ calls it undefined (HRLHLHPDFB02 of Enterprise Developer 2.1 en, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja, rule 3), and `run.files.rest-of-area` has no value for Micro Focus. This is a defect.
+- INITIALIZE does not fill FILLER, so FILLER stays marked.
+- With `NOHOSTFD`, or both points `unguaranteed`, the area is the storage of the program at all times.
+
+Compiled programs keep the range of the open area by the index of the file, not by its name: two programs of a run can have files of one name.
+
+## Decisions
+
+- **Stop at the use, not at the origin.** The first is an error of the program by the manual. The second would stop programs that never look at the bytes.
+- **No value is guessed.** No IBM manual from 1983 to 6.4 tells what the rest of the area holds ([the search](../docs/evidence/README.md#ibm-rest-of-area)), and the vendors' compilers are not measured.
+- **HOSTFD is two points.** HRCDRHCDIR8S says that the area is allocated at OPEN. The errors COBRT203 and COBRT114 (HRERRHRERR4D, HRERRHRERR2B) name a missing record area only as a possible cause. So neither the error outside OPEN (UFI039) nor the content after OPEN (UFI040) is settled. Micro Focus may not be measured, so there is no level `measured`.
+- **What HOSTFD cannot follow is refused before the program runs**, and only if one of the points is not accepted. With both accepted there is nothing to follow.
+- **`Opened` marks stay when a statement that is not followed runs**: they say what nothing has filled, and forgetting them would let the bytes be read in silence.
+- **Unknown bytes in the text of a dynamic statement are kept as a part of the text** (`PART`): the tables in the known part can still be told.
+
+## Refusals
+
+| What | Where | Code |
+| --- | --- | --- |
+| Use of the record area while the file is not open | the statement, end or condition | UFI039 |
+| Use of bytes nothing has filled since OPEN | the same | UFI040 |
+| Use of the rest of a shorter record, or of the item of ACCEPT ... FROM ENVIRONMENT | the same | none, an error of the program |
+| Use of bytes that are not known | the same | none; the point of the field, where it has one (USQ035, USQ076, USQ078) |
+| HOSTFD: ADDRESS OF, UNSTRING into the area, CALL BY REFERENCE, screen, CICS, DLI, INVOKE, XML, JSON, a GLOBAL file used in an inner program, items of SELECT and FD, host variables of DECLARE CURSOR | when the program is lowered | none, unless both points are accepted |
+| READ of a GLOBAL file of an outer program or of an EXTERNAL file gives a shorter record | the READ | none (not yet: only the program's own storage is followed) |
+| CALL that passes a record that can be shorter BY REFERENCE, when a program of the run takes the address of a LINKAGE item | before the run | none (not yet) |
+
+## Known limits
+
+- Compiled programs do not follow bytes that are not known to us; they stop at the statement that would leave them.
+- Java does not translate screens, CICS, DL/I and the message control system, so the rules for these are only in `run`, and for CICS and `Marks` in compiled programs.
+- A program with STRING, UNSTRING or INSPECT anywhere carries no marks, so a MOVE of marked bytes stops there though the target is perhaps never read.
+- The CWA, and what LOAD with HOLD has loaded, must be known at the end of a task when a next task is pending, also if that task never reads them.

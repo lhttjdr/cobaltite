@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways
@@ -11,7 +11,7 @@ depends: []
 claims: [a new test file of cobaltite-cli and its list of exceptions]
 size: L
 estimate_h: 5
-actual_min: 0
+actual_min: 88
 started: 2026-12-29 01:24
 progress: 75
 updated: 2026-12-29 02:51
@@ -29,7 +29,7 @@ The audits of 2026-12-29 (T0869) found defects that no test saw, because a progr
 T0882 changes the harness of the cobaltite-java tests (exit status): do not edit that file.
 
 ## Time
-- 2026-12-29 01:24 → (open) runtime-engineer
+- 2026-12-29 01:24 → 2026-12-29 02:52 runtime-engineer (88 min)
 
 ## Design
 - **Programs**: `three_ways/corpus.rs` reads every `tests/*.rs` of all crates with `syn` and follows each `#[test]` with the values known from the text (literals, `format!`, helper functions of the file and its modules, closures, loops over lists). A text with a PROGRAM-ID which reaches something outside of the file is a program; lists of them run together; the dialects are those named on the way. Nothing is registered. Programs in files (`tests/**/*.cbl`, `*_cases.txt`) come next to them. NIST has its own comparison of `run` and Java reports (nist.rs) and stays there.
@@ -99,3 +99,4 @@ design/cases/three-ways.tsv of the branch
 - 2026-12-29 02:51 runtime-engineer: findings sorted; nothing committed, as the last changes are not compiled. Needs a machine: a build, a full run (about 15 min on a loaded machine), corrections of the tables, precheck.
 
 ## Result
+Runner, tables and design page are in the worktree, not committed. Findings: "## Defects". Left: build, full run, corrections of the tables, precheck; then two commits (programs of the tests, generated programs).

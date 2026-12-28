@@ -30,7 +30,8 @@ Defects 11 to 16 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": program, 
 design/cases/calls.tsv; new rows there.
 
 ## Time
-- 2026-12-29 01:20 → (open) runtime-engineer
+- 2026-12-29 01:20 → 02:43 runtime-engineer (83 min)
+- 2026-12-29 03:09 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 01:20 runtime-engineer: started

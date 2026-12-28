@@ -39,3 +39,7 @@ A second one: `close_puts_changes_beside_a_file_into_it_...` (cobaltite-java, mi
 
 Also here (PM): crates/cobaltite-mcs/src/journal.rs frees its lock only by closing the file; the same correction with a test.
 - 2026-12-29 02:43 runtime-engineer: with the fix also two_runs and opentp1 (181 together), mf_one_path and mf_record_locks (68 together) passed, 0 failed. The same correction in crates/cobaltite-mcs/src/journal.rs with a test (RLK004): written, not built. run_records.rs gives its locks back by unlock already, except where `Member` cannot take the gate. Nothing committed. Next: tests, commit, precheck.
+
+## Also seen (batch 291, 292)
+
+Java tests that failed once on a loaded machine and passed again: `external_files_shared_in_two_ways…` (T0710), `close_puts_changes_beside_a_file_into_it_…` (T0866). See whether the cause of this task explains them.

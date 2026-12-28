@@ -55,7 +55,7 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
-- 2026-12-29 02:36 → (open) runtime-engineer, return of review 1
+- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1
 
 ## Log
 
