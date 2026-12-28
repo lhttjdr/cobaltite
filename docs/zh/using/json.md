@@ -59,7 +59,7 @@
 | `group` | 只用于提示和 `lint` 的结果：规则的组，如 `flow` |
 | `source` | 只用于提示和 `lint` 的结果：规则的来源：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style` 或 `lint` |
 | `text` | 消息，与文本输出相同 |
-| `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
+| `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy`；关于设置的消息不属于任何文件，这里是 `null` |
 | `refused_by` | 只在有 `--for` 时：拒绝它的命令，如 `["run", "compile"]`（见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)） |
 
 种类与严重程度的对应：
@@ -106,6 +106,8 @@
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
 | `check.dialect.strict` | 方言没有的语法（--strict） |
 | `check.dialect.storage-unchecked` | 该方言版本下其存储规则未经核实是否成立；check 仍按这些规则继续 |
+| `check.dialect.patch-unlisted` | 未列出的方言补丁，按它之前的发行版处理（[规则文件](rule-files.md#未列出的补丁)）；不属于任何文件 |
+| `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |
 | `check.names.ambiguous` | 有多个定义的名字 |

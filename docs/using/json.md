@@ -61,7 +61,7 @@ The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs`
 | `group` | only for a remark and a finding of `lint`: the group of the rule, such as `flow` |
 | `source` | only for a remark and a finding of `lint`: where the rule comes from: `ISO`, `MF`, `IBM`, `CICS`, `Oracle`, `check`, `style` or `lint` |
 | `text` | the message, as the text output has it |
-| `position` | where it is (see below); only `file` and `copy` when it has no place in the file |
+| `position` | where it is (see below); only `file` and `copy` when it has no place in the file; `null` for what is told of the settings, which are of no file |
 | `refused_by` | only with `--for`: the commands which refuse it, such as `["run", "compile"]` (see [What run, compile and java refuse](#what-run-compile-and-java-refuse)) |
 
 How the kinds map to severities:
@@ -110,6 +110,8 @@ not by the text.
 | `check.source.lone-cr` | a CR which ends no line, with text after it on its line |
 | `check.dialect.strict` | syntax which the dialect does not have (--strict) |
 | `check.dialect.storage-unchecked` | a version of the dialect at which its storage rules are not known to hold; check goes on with them |
+| `check.dialect.patch-unlisted` | a patch of the dialect which is not listed, taken as the release before it ([rule files](rule-files.md#patches-which-are-not-listed)); of no file |
+| `check.dialect.cobcpy-replaced` | COBCPY of the directives from outside the source, which counts in place of the folders given; of no file |
 | `check.names.undefined` | a name which is not defined |
 | `check.names.no-procedure` | a section or paragraph which is not there |
 | `check.names.ambiguous` | a name with several definitions |

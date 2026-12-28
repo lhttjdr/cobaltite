@@ -59,7 +59,7 @@
 | `group` | 注意と `lint` の結果だけ：ルールのグループ、`flow` など |
 | `source` | 注意と `lint` の結果だけ：ルールの出典：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style`、`lint` |
 | `text` | メッセージ。テキスト出力と同じ |
-| `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ |
+| `position` | 位置（下記）。ファイル内に位置がないときは `file` と `copy` だけ。設定についてのメッセージはどのファイルのものでもないので `null` |
 | `refused_by` | `--for` があるときだけ：それを拒否するコマンド。`["run", "compile"]` など（[run、compile、java が拒否するもの](#runcompilejava-が拒否するもの) を参照） |
 
 種類と重大度の対応：
@@ -106,6 +106,8 @@
 | `check.source.lone-cr` | 行を終えない CR で、同じ行のその後に文字があるもの |
 | `check.dialect.strict` | 方言にない構文（--strict） |
 | `check.dialect.storage-unchecked` | 記憶域の規則が成り立つとわかっていない方言のバージョン。check はその規則のまま続ける |
+| `check.dialect.patch-unlisted` | 一覧にない方言のパッチ。その前のリリースとして扱われる（[規則ファイル](rule-files.md#一覧にないパッチ)）。どのファイルのものでもない |
+| `check.dialect.cobcpy-replaced` | ソースの外の指令の COBCPY。指定したフォルダーの代わりに使われる。どのファイルのものでもない |
 | `check.names.undefined` | 定義されていない名前 |
 | `check.names.no-procedure` | 存在しない節または段落 |
 | `check.names.ambiguous` | 定義が複数ある名前 |

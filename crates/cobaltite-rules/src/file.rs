@@ -357,14 +357,20 @@ fn by_release(document: &Document<&str>, own: Option<&'static Vendor>, is_built_
     })?;
     let mut rules: Vec<ByRelease> = Vec::new();
     for (start, (key, value)) in entries.into_iter().flat_map(|(start, all)| all.into_iter().map(move |one| (start, one))) {
-        if let Some(rule) = rules.iter_mut().find(|r| r.key == key) {
+        // One rule can be spelled in two ways, as COMP-6 and COMPUTATIONAL-6, or the two kinds of `compare` in either order.
+        if let Some(rule) = rules.iter_mut().find(|r| known_key(&r.key) == known_key(&key)) {
+            if rule.value.later.last().is_some_and(|(at, _)| *at == start) {
+                return Err((format!("{key} is there twice, also as {}", rule.key), value.span()));
+            }
             rule.value.later.push((start, Some(value)));
             continue;
         }
         let mut first = None;
         for (top, item) in document.iter().filter(|(top, _)| key == *top || key.strip_prefix(top).is_some_and(|rest| rest.starts_with('.'))) {
             values(top, item, &mut |k, value| {
-                first = first.take().or_else(|| (k == key).then(|| value.clone()));
+                if known_key(k) == known_key(&key) {
+                    first = Some(value.clone());
+                }
                 Ok(())
             })?;
         }

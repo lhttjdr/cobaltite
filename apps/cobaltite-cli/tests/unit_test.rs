@@ -710,3 +710,14 @@ fn external_record_longer_in_a_called_program_in_java_hrlhlhpdf409() {
     assert!(out.starts_with("before\n") && out.contains("the EXTERNAL record SHARED has 6 bytes in Sub, but 4 bytes in the program before") && !out.contains("after"), "{out}");
     assert_eq!(ran[1], ran[0], "in Java");
 }
+
+/// What is told of the settings is in the document of `test --json` too, once (docs/using/json.md).
+#[test]
+fn what_is_told_of_a_patch_in_json() {
+    let p = Place::new("patch-json");
+    p.write("suite.cbl", &suite(PASSING));
+    let (code, out, errors) = p.test(&["--json", "--dialect", "MF:VC-2.3-U2-HF07", "-report:noprintfile", "suite.cbl"]);
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{errors}"));
+    let told: Vec<_> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.dialect.patch-unlisted").collect();
+    assert!(code == 0 && told.len() == 1 && told[0]["position"].is_null(), "{code} {document}{errors}");
+}

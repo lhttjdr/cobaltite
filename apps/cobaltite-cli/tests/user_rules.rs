@@ -272,3 +272,95 @@ fn whether_a_release_has_a_directive() {
     let (before, there) = ("--dialect MF:VC-5.0 --why ALPHA-LIT-CONT", "--dialect MF:VC-8.0 --why ALPHA-LIT-CONT");
     assert_eq!((&value(before, 0, "MARGIN")["has"], &value(there, 0, "MARGIN")["has"]), (&false.into(), &true.into()));
 }
+
+/// The same with two files of the user: where the first says that a directive, or one of its values, is not there, the later
+/// one, which names only a value, does not say it, and the first one counts, as when the directive is given.
+#[test]
+fn whether_a_release_has_a_directive_of_two_files() {
+    let f = Folder::new("has-two");
+    let head = |name: &str| format!("format = 1\nname = '{name}'\nvendor = 'MF'\n");
+    f.write("b.toml", &(head("b") + "[directive.OUR-MODE]\n[[directive.OUR-MODE.form]]\nvalue = 'FAST'\nnothing = true\n"));
+    f.write("PLAIN.cbl", &PROGRAM.replace("OUR-TRACE", "OUR-MODE\"FAST\""));
+    let of_directive = "[why]\ngone = 'which we took out'\n[directive.OUR-MODE]\nhas = false\nwhy = 'gone'\n";
+    let of_value = "[why]\ngone = 'which we took out'\n[directive.OUR-MODE]\n[[directive.OUR-MODE.form]]\nvalue = 'FAST'\nhas = false\nwhy = 'gone'\nnothing = true\n";
+    for (first, is_whole) in [(of_directive, true), (of_value, false)] {
+        f.write("a.toml", &format!("{}extends = ['MF']\n{first}", head("a")));
+        let rules = "--rules a.toml,b.toml --dialect MF:VC-3.0";
+        f.refuses(&format!("run {rules} PLAIN.cbl"), "the option OUR-MODE\"FAST\", which we took out");
+        let document: serde_json::Value = serde_json::from_str(&f.passes(&format!("rules --json {rules} --why OUR-MODE")).0).unwrap();
+        let from = document["why"][0]["from"].as_array().unwrap();
+        let fast = |file: usize| from[file]["values"].as_array().unwrap().iter().find(|v| v["value"] == "FAST").cloned();
+        assert!(from.len() == 2 && from[0]["file"].as_str().unwrap().ends_with("b.toml"), "{document}");
+        assert!(from[0]["has"].is_null() && fast(0).unwrap()["has"].is_null(), "{document}");
+        match is_whole {
+            true => assert!(from[1]["has"] == false && from[1]["missing"] == "which we took out", "{document}"),
+            false => assert!(from[1]["has"] == true && fast(1).unwrap()["has"] == false, "{document}"),
+        }
+        // Alone, a file has what it names.
+        let alone: serde_json::Value = serde_json::from_str(&f.passes("rules --json --rules MF,b.toml --dialect MF:VC-3.0 --why OUR-MODE").0).unwrap();
+        assert_eq!(alone["why"][0]["from"][0]["has"], true, "{alone}");
+    }
+}
+
+/// What is told of the settings is in the documents too, and once, also where a release is given twice: `position` is null, as
+/// it is of no file (docs/using/json.md). Standard error has it as without --json.
+#[test]
+fn what_is_told_of_a_patch_in_json() {
+    let f = Folder::new("json");
+    f.write("PLAIN.cbl", &PROGRAM.replace("      $SET OUR-TRACE\n", ""));
+    let text = "MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it.";
+    f.write("cobaltite.toml", "[project]\nsources = ['.']\n[source]\ndialect = 'MF:VC-2.3-U2-HF07'\n");
+    for command in ["check", "lint", "run"] {
+        for options in ["--dialect MF:VC-2.3-U2-HF07", "--dialect MF:VC-2.3-U2-HF07 --dialect MF:VC-2.3-U2-HF07", "--project ."] {
+            let (out, errors) = f.passes(&format!("{command} --json {options} PLAIN.cbl"));
+            let document: serde_json::Value = serde_json::from_str(&out).unwrap();
+            let told: Vec<_> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.dialect.patch-unlisted").collect();
+            assert_eq!(told.len(), 1, "{command} {options}: {out}");
+            assert_eq!((&told[0]["severity"], &told[0]["kind"], &told[0]["position"]), (&"warning".into(), &"uncertain".into(), &serde_json::Value::Null));
+            assert!(told[0]["text"].as_str().unwrap().starts_with(text), "{}", told[0]);
+            assert_eq!(errors.matches(text).count(), 1, "{command} {options}: {errors}");
+            let (out, _) = f.passes(&format!("{command} --json --dialect MF:VC-2.3-U2 PLAIN.cbl"));
+            assert!(!out.contains("patch-unlisted"), "{out}");
+        }
+    }
+}
+
+/// A directive of a user counts in `cobol.dir` and in a file which DIRECTIVES names (HHBUCHCOMP09), as in the source.
+#[test]
+fn a_directive_of_a_user_in_a_directive_file() {
+    let f = Folder::new("directive-file");
+    f.write("PLAIN.cbl", &PROGRAM.replace("      $SET OUR-TRACE\n", ""));
+    let why = "not supported: the option OUR-TRACE\"FULL\", as a program which is not here writes the trace";
+    for (file, more) in [("cobol.dir", ""), ("our.dir", "--directives DIRECTIVES\"our.dir\" ")] {
+        f.write(file, "OUR-TRACE\n");
+        f.passes(&format!("run --rules our.toml --dialect MF:VC-2.3-U2-OURS {more}PLAIN.cbl"));
+        f.refuses(&format!("run --dialect MF:VC-2.3-U2 {more}PLAIN.cbl"), "not supported: the option OUR-TRACE");
+        f.write(file, "OUR-TRACE\"FULL\"\n");
+        f.refuses(&format!("run --rules our.toml --dialect MF:VC-2.3-U2-OURS {more}PLAIN.cbl"), why);
+        std::fs::remove_file(f.0.join(file)).unwrap();
+    }
+}
+
+/// The commands which only read a program take the rule file and its release, from the options and from a project: lint knows
+/// its directive, and the release is read as the one from which it comes. Without the file, and with a mistake in it, they stop.
+#[test]
+fn lint_flow_analyze_and_format_with_a_rule_file() {
+    let f = Folder::new("readers");
+    f.write("cobaltite.toml", blocks(PAGES[0], "toml")[1]);
+    f.write("wrong.toml", "format = 1\nname = 'wrong'\nextends = ['MF']\n[run]\nquot = 'x'\n");
+    for command in ["lint", "flow", "format --check", "analyze -o graph"] {
+        let of_parent = f.passes(&format!("{command} --dialect MF:VC-2.3-U2 PROG.cbl"));
+        let is_refused = format!("{}{}", of_parent.0, of_parent.1).contains("not supported: the option OUR-TRACE");
+        assert_eq!(is_refused, command == "lint", "{command}: {of_parent:?}");
+        // flow takes no project.
+        let ways = &["--rules our.toml --dialect MF:VC-2.3-U2-OURS", "--project ."][..if command == "flow" { 1 } else { 2 }];
+        for options in ways {
+            let ours = f.passes(&format!("{command} {options} PROG.cbl"));
+            assert!(!format!("{}{}", ours.0, ours.1).contains("OUR-TRACE"), "{command} {options}: {ours:?}");
+            assert!(command == "lint" || ours.0 == of_parent.0, "{command} {options}: {ours:?}, {of_parent:?}");
+        }
+        for (options, message) in [("--dialect MF:VC-2.3-U2-OURS", "Unknown dialect: MF:VC-2.3-U2-OURS"), ("--rules wrong.toml", "wrong.toml, line 5: run.quot is not a rule")] {
+            f.refuses(&format!("{command} {options} PROG.cbl"), message);
+        }
+    }
+}
