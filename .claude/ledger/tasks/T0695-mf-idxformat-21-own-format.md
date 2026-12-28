@@ -2,7 +2,7 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: blocked
+state: review
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high

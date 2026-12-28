@@ -2,7 +2,7 @@
 id: T1015
 title: Server Express 4.0: IDXFORMAT in extfh.cfg wins over the directive
 short: extfh.cfg 的 IDXFORMAT 优先于指令
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
