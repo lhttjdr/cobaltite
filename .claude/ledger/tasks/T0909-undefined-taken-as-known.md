@@ -6,9 +6,9 @@ state: running
 worktree: ../koopa-rs-t0909-undefined
 branch: t0909-undefined
 priority: high
-owner: runtime-engineer
+owner: docs-writer
 depends: [T0873, T0670]
-claims: []
+claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL]
 size: M
 estimate_h: 4
 actual_min: 0
@@ -28,6 +28,9 @@ From the review of T0873 (its task file, "Review 1", points 1, 2, 3, 5), each wi
 1 to 3 by the policy for points no manual settles (design/unspecified-behaviour.md): run, compiled and Java the same.
 
 ## Cases
+
+## Time
+- 2026-12-29 02:23 → (open) docs-writer
 
 ## Log
 

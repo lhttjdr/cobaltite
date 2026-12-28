@@ -45,7 +45,7 @@
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 审查或修改 | 0 h | 0 h | 0 h | 10 h | 10 h | 10 h |  |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 10.4 h | 10.5 h | 10.4 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 10.4 h | 10.4 h | 10.4 h |  |
-| [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 未开始 | 1.5 h | 0.1 h | 1.6 h | 10.5 h | 12 h | 10.4 h | T0710 |
+| [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 10.5 h | 12 h | 10.4 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 12 h | 15 h | 10.4 h | T0708 |
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.2 h | 0 h | 0.2 h | 10.8 h | 11 h | 10.8 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.2 h | 4.2 h | 11 h | 15 h | 10.8 h | T0882 |
