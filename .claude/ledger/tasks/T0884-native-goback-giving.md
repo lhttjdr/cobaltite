@@ -35,3 +35,7 @@ design/cases/calls.tsv; new rows there.
 ## Changed by the review of T0869
 
 Defect 6 (calls-161) has no page: `unsettled`, run is not changed to match Java; search and register the point for the three ways. 090, 172, 177 are in doubt (review B).
+
+## From the review of T0866
+
+Also a part of an item, a pointer and ADDRESS OF given back to a CALL without GIVING: compiled programs refuse them until this task, see point 1 of "Review 1" in the T0866 file.

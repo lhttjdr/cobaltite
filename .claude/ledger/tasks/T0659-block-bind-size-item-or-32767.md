@@ -2,7 +2,7 @@
 id: T0659
 title: Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW)
 short: 绑定变量长度
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0570-plsql-bind-sizes
 branch: t0570-plsql-bind-sizes
 priority: high
@@ -10,7 +10,7 @@ owner: procobol-engineer
 size: S
 estimate_h: 0.5
 depends: [T0526]
-updated: 2026-12-29 01:50
+updated: 2026-12-29 02:34
 actual_min: 40
 progress: 100
 ---
@@ -86,6 +86,7 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 - 2026-12-29 01:24 procobol-engineer: the reviewer's 8 points measured and answered (## Cases); the final table is design/cases/plsql-binds.tsv. The machine i-05e0c71f4d977f67c died at 00:59 (memory), going on on i-066288a22ad88002b.
 - 2026-12-29 01:50 procobol-engineer: to review. precheck of efce98b1c (the same tree as f4a2f1632) ok; Oracle: 16/16 of oracle.rs, 4/4 of oracle_sjis.rs, by_oracle in both sets, the T0570 tests.
 - 2026-12-29 01:53 rules-reviewer: RETURN (first review, a762258d7): the pages say what is claimed and the larger binds stand; returned with T0570 for the case table (PLB014, PLB015, PLB022) and the missing design page.
+- 2026-12-29 02:34 procobol-engineer: points 6 and 7 answered in T0570 (## Review 1): design/plsql-binds.md, PLB-014, PLB-015, PLB-022; commit e5514dcee.
 
 ## Result
 
