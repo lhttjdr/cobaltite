@@ -101,3 +101,4 @@ batch	task	first review	cause of each return
 293	T0903	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0975	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0976	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
+293	T0927	pass	third round, by the pm

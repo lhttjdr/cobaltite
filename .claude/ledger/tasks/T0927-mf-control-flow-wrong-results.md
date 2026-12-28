@@ -2,7 +2,7 @@
 id: T0927
 title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
 short: MF 控制流错误结果
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0927-control-flow
@@ -102,3 +102,7 @@ Time: 158 min this session, progress 100%
 Open: new task for you: GnuCOBOL `performs-left` gives a wrong result. cobc 3.2 keeps left PERFORMs active by default and with -std=mf, we end them when repeated (URR058). 20 rows of the case table stay `defect`, outside this task; CTL-176 (a class-name with a numeric item is not refused) is new for T0928. CTL-013 and CTL-177 became right through batch 292 and are `ok`. The limit of 10,000,000 is ours, no page gives a number.
 Needs: review; the whole Java suite in the batch test.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0927-mf-control-flow-wrong-results.md (Log, Result). Folders on the pool machines are removed.
+
+## Review 3 (pm, 2026-12-29 06:47): PASS
+
+EXIT SECTION as a way, read against sections.rs; precheck ok; tip 304af4a7d.
