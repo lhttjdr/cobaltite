@@ -421,6 +421,8 @@ struct Frame {
     /// The PROCEDURE or FUNCTION whose body it is, while it is compiled.
     subprogram: Option<String>,
     variables: Vec<Variable>,
+    /// Which of them are constants whose value the compiler of Oracle computes, see `Machine::is_folded`.
+    folded: Vec<usize>,
     exceptions: Vec<UserException>,
     /// The types of its TYPE definitions.
     types: Vec<(String, Type)>,
@@ -11135,7 +11137,12 @@ impl Machine<'_> {
                 })?,
                 None => Value::Null,
             };
-            self.frames.last_mut().unwrap().variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null, at: name.at });
+            let folded = *constant && value.as_ref().is_some_and(|e| self.is_folded(e));
+            let frame = self.frames.last_mut().unwrap();
+            if folded {
+                frame.folded.push(frame.variables.len());
+            }
+            frame.variables.push(Variable { name: name.text.clone(), data_type, value: v, constant: *constant, not_null, at: name.at });
         }
         Ok(())
     }
