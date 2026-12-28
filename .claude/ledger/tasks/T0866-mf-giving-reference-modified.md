@@ -1,6 +1,7 @@
 ---
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
+short: GIVING 部分引用
 state: running
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified

@@ -1,6 +1,7 @@
 ---
 id: T0708
 title: Micro Focus - INDD: ACCEPT from the external file
+short: ACCEPT 读外部文件
 state: planned
 priority: high
 owner: runtime-engineer

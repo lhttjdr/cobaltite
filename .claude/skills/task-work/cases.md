@@ -15,10 +15,16 @@ Every line comes from a review return. Go through the common part and the part o
 - Something that the run cannot know (platform, a setting of the user's system): is it told, or does the run go on in silence?
 - Every version and product of a level, not only the newest; the first version that has the feature and the one before it.
 - Kanji: Shift_JIS, EUC, UTF-8; characters against bytes.
+- A command that removes or overwrites: what if the user names a folder or file that is not ours (the project, the base, a parent, through a link)? Only what we wrote ourselves is removed.
 - A statement that does nothing in some situation (first program, not called): are all checks written before it (left out, unknown, undefined, HOSTFD) left out too, in Java as well?
+- A case table with expected results: two rows with the same statement expect the same; a row marked `defect` fails today, and the test fails when it holds or when its program is missing. Every row has its program in the repository, and a test ties the ids of both, both ways.
+- One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
+- A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 
 ## Files and locks
 
+- What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
+- A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
 - Two runs: reader and writer, two writers; the second run starts before or after the open; a run that is killed; a full disk; a lock file that cannot be made.
 - A third run that only reads and leaves while this run has closed one of its two descriptions: who removes a helper file, and does the next OPEN notice?

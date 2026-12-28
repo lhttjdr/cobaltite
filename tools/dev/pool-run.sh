@@ -29,16 +29,23 @@ git ls-files -z --cached --others --exclude-standard | grep -zv '^reference/' |
   there "set -e; rm -rf ~/new-$name; mkdir -p ~/new-$name ~/src-$name; tar -xzf - -C ~/new-$name
     rsync -a --checksum --delete --exclude /target --exclude /.git ~/new-$name/ ~/src-$name/; rm -rf ~/new-$name"
 
-# The history comes from the public repository without its contents (they are fetched when a command asks for them),
-# and the commits it does not have from here.
+# The history comes from the public repository without its contents, the commits it does not have from here, and so do
+# the contents of the three trees a comparison with main reads: fetched one by one from there they would take minutes.
 head=$(git rev-parse HEAD) main=$(git rev-parse main) public=$(git remote get-url origin)
 there -n "[ -d ~/history.git ] || { git clone -q --bare --filter=blob:none $public ~/history.new.$name && mv -T ~/history.new.$name ~/history.git; }
   [ -d ~/src-$name/.git ] || cp -a ~/history.git ~/src-$name/.git
   cd ~/src-$name; git config core.bare false"
 known=$(there -n "git -C ~/src-$name for-each-ref --format='%(objectname)'")
-{ printf '%s\n' "$head" "$main"; for commit in $known; do if git cat-file -e "$commit" 2>/dev/null; then echo "^$commit"; fi; done; } |
-  git pack-objects --revs --stdout -q |
-  there "set -e; cd ~/src-$name; git index-pack --stdin >/dev/null
+base=$(git merge-base "$head" "$main")
+sent=$(there -n "cat ~/src-$name/.git/sent 2>/dev/null || true")
+files() { for commit in "$@"; do if git cat-file -e "$commit" 2>/dev/null; then git ls-tree -r "$commit" | awk '$4 !~ /^reference\// && $2 == "blob" { print $3 }'; fi; done | sort -u; }
+{
+  { printf '%s\n' "$head" "$main"; for commit in $known; do if git cat-file -e "$commit" 2>/dev/null; then echo "^$commit"; fi; done; } |
+    git rev-list --objects --no-object-names --stdin
+  # shellcheck disable=SC2086 # the commits are words
+  comm -23 <(files "$head" "$main" "$base") <(files $sent)
+} | sort -u | git pack-objects --stdout -q |
+  there "set -e; cd ~/src-$name; git index-pack --stdin >/dev/null; echo $head $main $base > .git/sent
     git update-ref refs/heads/main $main; git update-ref --no-deref HEAD $head; git read-tree HEAD
     git ls-files -z reference | git update-index --skip-worktree -z --stdin"
 
