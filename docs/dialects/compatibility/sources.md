@@ -314,6 +314,24 @@ guides; for GnuCOBOL that is the baseline, as for executing programs.
 - Refused from 2.3 Update 2 on, with its page named: a folder with any other environment variable, as the page says that an environment variable cannot be its parameter; an empty folder in the list, which the page does not explain; and `COPYPATH` without a list, which its syntax does not allow.
 - NOCOPYPATH: the page does not tell whether the compiler then looks in COBCPY again or in no folder. A copybook which the two readings find in other files is refused.
 
+**COPYDIR gives folders which are looked in before those of COPYPATH, from 11.0 on, and without a version** (nge1742953117033): each `COPYDIR"folder"` adds one to the list, in the order given, and NOCOPYDIR empties it.
+
+- The folders of COPYPATH, or of COBCPY without it, are still looked in, after the list ("in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"; mtq1742953117195).
+- `$SET COPYDIR"folder"` may stand anywhere in the source and counts for the `COPY` statements after it ("$SET: Any"). It can be given outside the source too, as the other directives.
+- A relative folder is of the current folder of the compiler, as for COPYPATH. A folder with spaces is in the quotes of the directive, `COPYDIR"/u/my copy"`. One which is not there is passed over.
+- A name with a folder is not looked for in them, as in no other folder of a list (HHBUCHCOMP0D).
+- OpenESQL's `EXEC SQL INCLUDE` looks in them as `COPY` does (HRDBRHESQL0J); that of Pro\*COBOL does not.
+
+No page places COPYDIR against the other folders ([search record](../../evidence/micro-focus.md#mf-copydir)). A `COPY` for which the answer matters is refused, and the message names both files:
+
+| Not told | Taken | Refused |
+| --- | --- | --- |
+| Whether the list comes before the folder of the program and the copybook paths, or only before COPYPATH and COBCPY | The copybook is in one of them alone, or both are the same file | They have different files |
+| Whether the library of `COPY X OF LIB` is a folder under those of COPYDIR | No folder of COPYDIR has `X` or `LIB/X`, or it is the same file either way | One has it, and it would not be the same file either way |
+| Whether `COPYSEARCH"RM"`, which looks in the current folder, looks in them | No folder of COPYDIR has it, or the same file | One has it, and the current folder none or another file |
+
+Refused where the directive stands: a `$` in the folder, as its page does not tell whether an environment variable can be there; more than one folder (`COPYDIR"a;b"`), as it "Specifies a single directory"; none (`COPYDIR""`); and COPYDIR and NOCOPYDIR before 11.0, which do not have them.
+
 **GnuCOBOL: the current folder, `-I` in its order, then COBCPY in its order**, each folder with all its extensions before the next. With a library, it is a folder under those of COBCPY too.
 
 - cobc 3.2.0, 2026-12-25, on Windows (COBCPY parted by `;`) and on Linux (by `:`): `COBCPY=cpy cobc -E -I inc main/T.cbl` took `inc/X.cpy` over `cpy/X.cpy`; `COBCPY=cpy2;cpy` took `cpy2/X.cpy`; `COPY X OF L` with `COBCPY=cpy` took `cpy/L/X.cpy`.

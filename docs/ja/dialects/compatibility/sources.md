@@ -196,6 +196,24 @@
 - 2.3 Update 2 から、そのページを示して拒否するもの：ほかの環境変数を含むフォルダー（「環境変数はこの指令のパラメーターとして指定できません」）、リストの空のフォルダー（ページに説明がありません）、リストのない `COPYPATH`（構文が許しません）。
 - NOCOPYPATH：そのときコンパイラが COBCPY をまた探すのか、どのフォルダーも探さないのか、ページに書かれていません。2 つの読み方で別のファイルになるコピーブックは拒否します。
 
+**11.0 から（およびバージョンのない場合）、COPYDIR のフォルダーは COPYPATH のフォルダーより先に探します**（nge1742953117033）。`COPYDIR"folder"` は 1 つにつき 1 つのフォルダーを指定順に一覧へ加え、NOCOPYDIR は一覧を空にします。
+
+- 一覧の後に、COPYPATH のフォルダー、COPYPATH がなければ COBCPY のフォルダーも探します（"in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"、mtq1742953117195）。
+- `$SET COPYDIR"folder"` はソースのどこにでも書け、その後の `COPY` 文に有効です（"$SET: Any"）。ほかの指令と同じく、ソースの外でも指定できます。
+- 相対フォルダーは、COPYPATH と同じくコンパイラのカレント フォルダーからです。空白を含むフォルダーは指令の引用符の中に書きます：`COPYDIR"/u/my copy"`。存在しないフォルダーは飛ばします。
+- フォルダーの付いた名前は、ほかの一覧のフォルダーと同じく、ここでは探しません（HHBUCHCOMP0D）。
+- OpenESQL の `EXEC SQL INCLUDE` は `COPY` と同じようにここを探します（HRDBRHESQL0J）。Pro\*COBOL のものは探しません。
+
+COPYDIR とほかのフォルダーの順序を書いたページはありません（[調査記録](../../../evidence/micro-focus.md#mf-copydir)）。その答えで結果が変わる `COPY` は拒否し、メッセージが両方のファイルを示します。
+
+| 書かれていないこと | 受け入れる場合 | 拒否する場合 |
+| --- | --- | --- |
+| 一覧がプログラムのフォルダーとコピーブックのパスより先か、COPYPATH と COBCPY より先なだけか | 片方にしかない、または同じファイルである | 別のファイルがある |
+| `COPY X OF LIB` のライブラリが COPYDIR の各フォルダーの下のフォルダーか | COPYDIR のフォルダーに `X` も `LIB/X` もない、またはどちらの場合も同じファイルである | ここにあり、どちらの場合も同じファイルとはならない |
+| カレント フォルダーを探す `COPYSEARCH"RM"` がここも探すか | COPYDIR のフォルダーにない、または同じファイルである | ここにあり、カレント フォルダーにはないか別のファイルがある |
+
+指令の位置で拒否するもの：フォルダーの中の `$`（環境変数を書けるかどうかがページに書かれていません）、複数のフォルダー（`COPYDIR"a;b"`。"Specifies a single directory" のため）、フォルダーなし（`COPYDIR""`）、11.0 より前の COPYDIR と NOCOPYDIR（その版にはありません）。
+
 **GnuCOBOL：カレント フォルダー、順に `-I`、次に順に COBCPY。** 1 つのフォルダーですべての拡張子を試してから次へ進みます。ライブラリがあれば、COBCPY の各フォルダーの下のフォルダーでもあります。
 
 - cobc 3.2.0、2026-12-25、Windows（COBCPY は `;` 区切り）と Linux（`:` 区切り）：`COBCPY=cpy cobc -E -I inc main/T.cbl` は `cpy/X.cpy` ではなく `inc/X.cpy` を取りました。`COBCPY=cpy2;cpy` は `cpy2/X.cpy`、`COBCPY=cpy` での `COPY X OF L` は `cpy/L/X.cpy` を取りました。

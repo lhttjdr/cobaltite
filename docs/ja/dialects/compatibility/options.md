@@ -316,6 +316,15 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - 有効な間は拒否するもの：ページがほかの注記行を挙げていないためです。7 桁目が `/` の注記行と、自由形式で 1 桁目が `*` または `/` の注記行で、最初の要素が `$SET` のもの。そのような行のあるプログラムは実行せず、解析では警告します。
 - テスト：cobaltite-parser の micro_focus.rs と options.rs の `directives_in_comments_hrcdrhcdir2s`、cobaltite-grammars の directives.rs の `set_in_a_comment_line_hrcdrhcdir2s`、mf_directives.rs の該当行。
 
+<a id="level78-prec"></a>
+**`LEVEL78-PREC`（chq1747658133654、11.0 と 12.0）。** レベル 78 の `VALUE` の演算子を算術式の順序で計算します。既定の `NOLEVEL78-PREC` は厳密に左から右へ計算します。`run`、コンパイルしたプログラム、Java のどれも両方に対応します。
+
+- 順序（3vJulV6IiNNG6rwOOvyK~w）：`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR`、`B-OR`。同じ順位は左から右へ、括弧の中が先です。数は整数のままなので、`7 / 2 * 2` は 6 です。
+- 「$SET: Any」：各レベル 78 は、その前にある `$SET` の行の設定に従います。
+- `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、または `NOT` の作用対象の後に演算子があるとき（`6 AND NOT 3 AND 5`）は、順位を述べたページがないので、定数を使う箇所で拒否します。点 `UDT059` です（[対処](../../using/directives.md#level78-prec-とレベル-78-の演算子)）。
+- 11.0 より前の版にはこの指令がないので、どちらの形も拒否します。
+- テスト：interp micro_focus.rs の `level_78_*`、cobaltite-java micro_focus.rs の `level_78_in_normal_order_chq1747658133654`、cobaltite-cli compile の `level-78-order-mf.cbl`。
+
 **SPZERO（HRCDRHCDIR64、T0232、2026-12-22）。** `SPZERO` でコンパイルした文が `USAGE DISPLAY` の数字項目の値を使うとき、`cobaltite run` はその中の空白を数字 0 とします。バイトは空白のままです。マニュアルが述べていない場合は、空白に出会ったときにプログラムを終えます。調査の記録は [evidence.md](../../evidence/micro-focus.md#micro-focusspzerot02272026-12-22) にあります。
 
 - ゼロとするもの：算術の演算対象（Micro Focus COBOL for UNIX のユーザーガイド第 15 章、旧 KB 3871 "calculations"）、`ZERO` との比較を含む数値比較（DG/UX の `changes.html`、KB 3871 "IF statements"）、数字項目または数字編集項目への `MOVE`（KB 3871 "MOVEs"）。

@@ -158,9 +158,8 @@ pub(crate) fn tables(retained: &Retained, model: &Model) -> Vec<TableEntry> {
 /// must have been set (see `CobolFiles`).
 pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<Vec<CopyEntry>, ApiError> {
     let paths = copybook_paths(settings);
-    let dialect = (!settings.preprocessing).then(|| syntax_of(settings)).transpose()?;
-    let first = dialect.as_ref().map_or(FirstFolder::OfSource, |d| d.copy_first_folder());
-    let later = dialect.as_ref().map_or_else(Default::default, |d| d.copy_later(&cobcpy(settings)));
+    let cobcpy = cobcpy(settings);
+    let mut dialect = (!settings.preprocessing).then(|| syntax_of(settings)).transpose()?;
     let from_environment = dialect.as_ref().is_some_and(|d| d.copy_library_from_environment());
     let working = match &*settings.directives_folder {
         "" => std::env::current_dir().ok(),
@@ -169,9 +168,15 @@ pub(crate) fn copies(retained: &Retained, settings: &ParserSettings) -> Result<V
     let mut out = Vec::new();
     if let Some(tree) = retained.own_tree() {
         visit(tree, &mut |n| {
+            // [MF] A $SET counts for the COPY statements after it: COPYDIR and TRUNCCOPY ("$SET: Any"), and those before the first line.
+            if n.is_node_named("directive") {
+                dialect = dialect.take().map(|d| d.with_directives([n.clone()]));
+            }
             if !n.is_node_named("copyStatement") {
                 return;
             }
+            let first = dialect.as_ref().map_or(FirstFolder::OfSource, |d| d.copy_first_folder());
+            let later = dialect.as_ref().map_or_else(Default::default, |d| d.copy_later(&cobcpy));
             let Some(name) = n.child_named("textName").map(|t| text_of(&t)) else { return };
             let library = n.child_named("libraryName").map(|t| text_of(&t));
             // As the preprocessor looks for it: FOLD-COPY-NAME of Micro Focus (HRCDRHCDIR3G), the

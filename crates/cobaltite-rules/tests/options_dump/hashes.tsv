@@ -22,6 +22,7 @@ mf	(none) comma_in_xml	516644d17fe8790a	-	-
 mf	(none) command_line_linkage	b447d6738631ab38	-	-
 mf	(none) comp_overflow_undefined	b447d6738631ab38	-	-
 mf	(none) completes_qualifiers	b447d6738631ab38	-	-
+mf	(none) constants_in_normal_order	b447d6738631ab38	-	-
 mf	(none) converts_file_status	b447d6738631ab38	-	-
 mf	(none) currency	af02599116823642	-	-
 mf	(none) dbcs	af02599116823642	-	-
@@ -133,6 +134,7 @@ mf	(none) rules.assign_to_items	b2f32228ac65b3f8	-	-
 mf	(none) rules.comparisons	ceb163d92bf9cc3c	-	-
 mf	(none) rules.compute_addresses	7fe82d2660d282c8	-	-
 mf	(none) rules.constant_logic	ee609f0d95bbcaec	-	-
+mf	(none) rules.constant_powers_and_bits	074df4a5dd7c7316	-	-
 mf	(none) rules.hp_octal_literals	af02599116823642	-	-
 mf	(none) rules.implicit_items	243c6db54e99325c	-	-
 mf	(none) rules.keys_qualified_by_file	7fe82d2660d282c8	-	-
@@ -1090,6 +1092,9 @@ mf	(none) rules.known.types.compute-addresses.value	67c4a22e8d5df554	-	-
 mf	(none) rules.known.types.constant-logic.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.constant-logic.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.constant-logic.value	03f0787cb0aa1e86	-	-
+mf	(none) rules.known.types.constant-powers-and-bits.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.constant-powers-and-bits.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.constant-powers-and-bits.value	cf4a9db6c6e6191e	-	-
 mf	(none) rules.known.types.micro-focus.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.micro-focus.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.micro-focus.value	1e9437fdbf576cda	-	-
@@ -1787,6 +1792,21 @@ mf	CONVSPACE	0d0e831a4beddba9	b081060096526095	06ed48e65e37ec25
 mf	CONVSPACE"1"	e75caf7bc3d25505	4b5f644f56ef5135	77f2037c9071b825
 mf	CONVSPACE"256"	06b47083926e92b5	36bd12830d9db9f5	80356a0f2ec0b825
 mf	CONVSPACE"X"	f33ddae78ca7f255	0bdf73463eb420e5	34ece8ff91ebef25
+mf	COPYDIR	c21be09f2819cb15	407727335b7f8a91	d054e35efe10d065
+mf	COPYDIR NOCOPYDIR	fb01a40bd3d1fa93	1a89b53b87b8eb15	e0416e84f88b7225
+mf	COPYDIR" "	e72efb1583ab3d03	81503496227c3c01	3b8a376ac1fd9165
+mf	COPYDIR"1"	b8518b00a36a3eb5	4d9ea0fc7cf4705d	0c1aab2d7c9fdba5
+mf	COPYDIR""	c1b4585757b2fbcd	4313c1a015e37ca1	fd40b81b163c7065
+mf	COPYDIR"$CPY"	4028d345137cc00b	3349a8af92975ac9	49cf1b122e9a9ce5
+mf	COPYDIR"'/u/my copy'"	e7f8093180bf4745	0f4dca407b6c60b1	2a9956e4d53e0065
+mf	COPYDIR"C:\copy"	62ae7e6af59e8959	a4441915f0e276c1	0dfd2d60eabfd7e5
+mf	COPYDIR"cpy"	f8bbed6cfde2428b	44ee3b5247044509	619f569f20eab6e5
+mf	COPYDIR"cpy" COPYDIR"/u/copy"	82921fab353c7a71	c05781dc1f949fed	568e7957f795dfa5
+mf	COPYDIR"cpy" NOCOPYDIR	e7986888debcf119	0da9cc4f38576a25	ca2f33992fa5d325
+mf	COPYDIR"cpy:/u/copy"	9392978dd4dd1b35	b6d96f5aa389e649	c3cb076057cbc165
+mf	COPYDIR"cpy;/u/copy"	ccf18b70375ba5cd	33e19ca3f80e399d	7697b37e32c64025
+mf	COPYDIR()	91e266fdc9812e4b	05087ab67b6b0595	3ee2c79c615cc225
+mf	COPYDIR(cpy)	02564e3a062112fd	35ab81a5e42e1a1d	c22670567509cc25
 mf	COPYEXT	fba2fbfc21f8dc77	e4043ae2b52d38a5	17a2ce970009fb25
 mf	COPYEXT"1"	5080cbafebfe3d15	b081060096526095	06ed48e65e37ec25
 mf	COPYEXT"256"	fbc1281baa9fa845	b081060096526095	06ed48e65e37ec25
@@ -2844,6 +2864,12 @@ mf	LANGLEVEL"256"	0181baf73f36e31b	0d9e076032cd19fd	e25686e40f0daea5
 mf	LANGLEVEL"7"	aefae2f38d51b11a	a2cd87481278e7f9	13d75aa0196b0cc1
 mf	LANGLEVEL"8"	786031ea13730b0f	de7d6df307529591	41274b9d42cdc0c9
 mf	LANGLEVEL"X"	951c5394f2304e27	e9dc7f301ef53b65	0bac511890c06b25
+mf	LEVEL78-PREC	493eebf4d7fc0973	3fcab8553aa6e029	b53ddfb6b8e0ffe5
+mf	LEVEL78-PREC NOLEVEL78-PREC	71726086c126129b	c90cf7d6e0b907d5	cc0dace376523225
+mf	LEVEL78-PREC""	5a417ceabcf2c5bd	992676cc409b2879	d99f33ce60377fe5
+mf	LEVEL78-PREC"1"	1a13f1129c636e89	4aaabb129b8b9bfd	ea56c48afcb3f5a5
+mf	LEVEL78-PREC()	70f4708d5e724621	4bf196454594724d	9dadce9c1b837aa5
+mf	LEVEL78PREC	5bd540f42add0b2d	434552a7c1e4f3a5	dcaf09534f9d3225
 mf	LIBRARIAN	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	LIBRARIAN"1"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	LIBRARIAN"2"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
@@ -3154,6 +3180,8 @@ mf	NOCONFIRM	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCONVERTPTR	6d9268105253a435	000629b7114ef961	7627e5bdfa8d9365
 mf	NOCONVERTRET	8acd033e73580a6d	b081060096526095	06ed48e65e37ec25
 mf	NOCONVSPACE	bd99dc505da03f05	b081060096526095	06ed48e65e37ec25
+mf	NOCOPYDIR	bc3f96772a051319	4cda2d9105d925ed	e0c35d1f1aa898a5
+mf	NOCOPYDIR"cpy"	aabc1cac4252a969	8e0744162712722d	7f24a4246ec33f25
 mf	NOCOPYEXT	49cca4c9dbc4979d	425324a64ed4cc7d	2804714758a60da5
 mf	NOCOPYLBR	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCOPYLIST	94411afe7066919d	b081060096526095	06ed48e65e37ec25
@@ -3366,6 +3394,9 @@ mf	NOKEYCHECK KEYCHECK	4ee604f7eaab988b	b081060096526095	06ed48e65e37ec25
 mf	NOKEYCOMPRESS	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOLANGLEVEL	c5e0d743487574b3	a2bfa0712367e995	9aa7e58089ba14c5
 mf	NOLANGLEVEL LANGLEVEL	a749731e01dc019e	ae20c7ff6b4edd6d	f358d55fe0c7ee03
+mf	NOLEVEL78-PREC	59d8608c4636949d	43eb9fa6b6a1839d	6acd96fe79ab4fa5
+mf	NOLEVEL78-PREC"1"	1340a807b971f21b	0fa93ccca18fde69	ea0fb20ddd2510e5
+mf	NOLEVEL78PREC	9217d750467333b9	c48546c845955799	19f187c6c8107265
 mf	NOLIBRARIAN	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOLINECOUNT	ccba8ac439658555	b081060096526095	06ed48e65e37ec25
 mf	NOLINKALIAS	65beadaff6beac00	1d7e6152a834e5a1	276b5fef3fcce6e5
@@ -4741,6 +4772,7 @@ ibm	(none) comma_in_xml	4e308a55b750562d	-	-
 ibm	(none) command_line_linkage	9f16d48883a23ad5	-	-
 ibm	(none) comp_overflow_undefined	9f16d48883a23ad5	-	-
 ibm	(none) completes_qualifiers	9f16d48883a23ad5	-	-
+ibm	(none) constants_in_normal_order	9f16d48883a23ad5	-	-
 ibm	(none) converts_file_status	9f16d48883a23ad5	-	-
 ibm	(none) currency	9c4837a4e989bbb5	-	-
 ibm	(none) dbcs	9c4837a4e989bbb5	-	-
@@ -4852,6 +4884,7 @@ ibm	(none) rules.assign_to_items	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.comparisons	4651e1bb089fef3d	-	-
 ibm	(none) rules.compute_addresses	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.constant_logic	9c4837a4e989bbb5	-	-
+ibm	(none) rules.constant_powers_and_bits	9c4837a4e989bbb5	-	-
 ibm	(none) rules.hp_octal_literals	9c4837a4e989bbb5	-	-
 ibm	(none) rules.implicit_items	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.keys_qualified_by_file	c6abd1d5ee5a6e75	-	-
@@ -7463,6 +7496,7 @@ gc	(none) comma_in_xml	a485c5e166d3e465	-	-
 gc	(none) command_line_linkage	dd9fa6fbe4afc75e	-	-
 gc	(none) comp_overflow_undefined	dd9fa6fbe4afc75e	-	-
 gc	(none) completes_qualifiers	dd9fa6fbe4afc75e	-	-
+gc	(none) constants_in_normal_order	dd9fa6fbe4afc75e	-	-
 gc	(none) converts_file_status	dd9fa6fbe4afc75e	-	-
 gc	(none) currency	09c20305f21caadb	-	-
 gc	(none) dbcs	09c20305f21caadb	-	-
@@ -7574,6 +7608,7 @@ gc	(none) rules.assign_to_items	1c838d37962d7bc8	-	-
 gc	(none) rules.comparisons	172803cb2370389a	-	-
 gc	(none) rules.compute_addresses	9697c4fe52570ad1	-	-
 gc	(none) rules.constant_logic	e8d381370b22840f	-	-
+gc	(none) rules.constant_powers_and_bits	09c20305f21caadb	-	-
 gc	(none) rules.hp_octal_literals	9697c4fe52570ad1	-	-
 gc	(none) rules.implicit_items	838ebca25ce7defa	-	-
 gc	(none) rules.keys_qualified_by_file	9697c4fe52570ad1	-	-
@@ -9116,6 +9151,7 @@ iso	(none) comma_in_xml	87e9eef8f4cddcbd	-	-
 iso	(none) command_line_linkage	7a9f4c0bd82d4bf5	-	-
 iso	(none) comp_overflow_undefined	7a9f4c0bd82d4bf5	-	-
 iso	(none) completes_qualifiers	7a9f4c0bd82d4bf5	-	-
+iso	(none) constants_in_normal_order	7a9f4c0bd82d4bf5	-	-
 iso	(none) converts_file_status	7a9f4c0bd82d4bf5	-	-
 iso	(none) currency	70a8df3be9975209	-	-
 iso	(none) dbcs	70a8df3be9975209	-	-
@@ -9227,6 +9263,7 @@ iso	(none) rules.assign_to_items	0072fde69a35dad5	-	-
 iso	(none) rules.comparisons	962b0dea14cb2b01	-	-
 iso	(none) rules.compute_addresses	b2ca184bc4398399	-	-
 iso	(none) rules.constant_logic	10ea64df20448f11	-	-
+iso	(none) rules.constant_powers_and_bits	70a8df3be9975209	-	-
 iso	(none) rules.hp_octal_literals	b2ca184bc4398399	-	-
 iso	(none) rules.implicit_items	24c921276df37751	-	-
 iso	(none) rules.keys_qualified_by_file	b2ca184bc4398399	-	-

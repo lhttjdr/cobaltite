@@ -251,6 +251,10 @@ pub struct Settings {
     /// statement compiled with it uses the value of the item (HRCDRHCDIR64). "$SET: Any", Phase Both: each statement has
     /// its own, see `Program::spaces_zero` of cobaltite-semantics.
     pub spaces_zero: bool,
+    /// LEVEL78-PREC of Micro Focus, at this place of the source: the operators in the VALUE of a level 78 have the order of
+    /// arithmetic expressions, not one after the other from left to right (chq1747658133654 of Visual COBOL 11.0). "$SET: Any":
+    /// each level 78 has its own, see `Program::normal_order` of cobaltite-semantics.
+    pub constants_in_normal_order: bool,
     /// BINLIT of Micro Focus, at this place of the source: `Some(true)` if b"" literals are booleans, `Some(false)` if numbers;
     /// `None`, not given, is NUMERIC, but an item of PICTURE 1 sets BOOLEAN from there on (GUID-9B910ADC), see
     /// `Program::boolean_literals` of cobaltite-semantics.
@@ -656,6 +660,8 @@ pub(crate) enum Effect {
     Currency(Option<char>),
     DbcsForN(bool),
     ZeroLengthFalse(bool),
+    /// LEVEL78-PREC and NOLEVEL78-PREC.
+    ConstantsInNormalOrder(bool),
     /// FP-ROUNDING: `sending` sets `rounds_after_floating`, `receiving` `rounds_with_floating_receiver`.
     RoundsAfterFloating { sending: bool, receiving: bool },
     CallNamesCut(Option<usize>),
@@ -855,6 +861,7 @@ impl Settings {
             host_num_move: false,
             host_num_compare: false,
             spaces_zero: false,
+            constants_in_normal_order: false,
             binary_literals_are_boolean: None,
             perform_depth: None,
             sticky_perform: false,
@@ -1420,6 +1427,7 @@ impl Settings {
             Effect::HostNumMove(checks) => self.host_num_move = checks,
             Effect::HostNumCompare(checks) => self.host_num_compare = checks,
             Effect::SpacesZero(on) => self.spaces_zero = on,
+            Effect::ConstantsInNormalOrder(on) => self.constants_in_normal_order = on,
             Effect::BinaryLiterals(are_boolean) => self.binary_literals_are_boolean = Some(are_boolean),
             Effect::PerformDepth(depth) => self.perform_depth = depth,
             Effect::StickyPerform(is_sticky) => self.sticky_perform = is_sticky,
@@ -1672,10 +1680,12 @@ impl Settings {
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
         // description, see `Program::dbcs_space_turned` of cobaltite-semantics.
+        // LEVEL78-PREC and NOLEVEL78-PREC: each level 78 after them has its setting ("$SET: Any", chq1747658133654), see
+        // `Program::normal_order` of cobaltite-semantics.
         // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
         // cobaltite-semantics.
         let is_for_statements_after = can_be == Some(InSource::Anywhere)
-            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "BINLIT");
+            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT");
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };

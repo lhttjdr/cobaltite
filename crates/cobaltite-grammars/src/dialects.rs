@@ -229,6 +229,9 @@ pub struct WordDirectives {
     /// (HRCDRHCDIRCQ), as written, or NOCOPYPATH. `None` for its default, `COPYPATH($COBCPY)`.
     /// Not a word directive, and DIALECT does not set it. See [`Dialect::copy_later`].
     pub copy_path: Option<CopyPath>,
+    /// COPYDIR, from 11.0 on: the folders of the list, a line each, as written; NOCOPYDIR empties it (nge1742953117033). As
+    /// COPYPATH no word directive. See [`Dialect::copy_later`].
+    pub copy_dirs: &'static str,
     /// FOLD-COPY-NAME: converts the text and library names of COPY, words or literals, to this
     /// case before it looks for the copybook (HRCDRHCDIR3G; cyadir of Server Express 4.0 SP2).
     /// `None` for NOFOLD-COPY-NAME, its default; the DIALECT sets of the mainframe dialects have
@@ -446,6 +449,7 @@ impl WordDirectives {
         copy_extensions: None,
         copy_search: None,
         copy_path: None,
+        copy_dirs: "",
         fold_copy_name: None,
         coms85: false,
         ilgen: false,
@@ -605,6 +609,10 @@ impl WordDirectives {
                 // COPYPATH($COBCPY), its default as each edition writes it (HRCDRHCDIRCQ): the folders of COBCPY.
                 ("COPYPATH", Some("$COBCPY")) => self.copy_path = None,
                 ("COPYPATH", Some(folders)) => self.copy_path = Some(CopyPath::Listed(interned(folders))),
+                // "The effect of multiple COPYDIR directives is accumulative" (nge1742953117033).
+                ("COPYDIR", Some(folder)) if self.copy_dirs.is_empty() => self.copy_dirs = interned(folder),
+                ("COPYDIR", Some(folder)) => self.copy_dirs = interned(&format!("{}\n{folder}", self.copy_dirs)),
+                ("NOCOPYDIR", _) => self.copy_dirs = "",
                 ("NOCOPYPATH", _) => self.copy_path = Some(CopyPath::No),
                 // FOLD-COPY-NAME"UPPER" or "LOWER"; "FOLDCOPYNAME without the hyphens is recognized
                 // too" (HRCDRHCDIR3G). Its default is NOFOLD-COPY-NAME.
@@ -1512,8 +1520,12 @@ impl Dialect {
             "GC" => Later { folders: cobcpy.to_vec(), order: PathsOrder::AfterFirst, under_library: true, ..Later::default() },
             "MF" => {
                 let search = self.word_directives.copy_search;
+                let copy_dirs: Vec<PathBuf> = match from("VC-11.0") {
+                    true => self.word_directives.copy_dirs.lines().flat_map(|folder| copy_path_folders(folder, self.version, self.platform)).collect(),
+                    false => Vec::new(),
+                };
                 if search == Some("RM") {
-                    return Later::default();
+                    return Later { copy_dirs, ..Later::default() };
                 }
                 // `set COBCPY=...` of `cobopt` and COBOPT sets the variable of the compiler, whatever it had (10.2.2.1.2 of cycobc, Server Express 4.0 SP2).
                 let cobcpy = self.outside.and_then(|o| o.cobcpy.as_deref()).unwrap_or(cobcpy);
@@ -1532,7 +1544,7 @@ impl Dialect {
                 let is_listed = matches!(self.word_directives.copy_path, Some(CopyPath::Listed(_))) && from("VC-2.3-U2");
                 let untold = self.outside.and_then(|o| o.cobcpy_untold.clone()).filter(|_| !is_listed);
                 let folders = if untold.is_some() { Vec::new() } else { folders };
-                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC-4.1"), untold }
+                Later { folders, order, under_library: false, or_none, for_names_with_folders: !from("OC-4.1"), untold, copy_dirs }
             }
             _ => Later::default(),
         }

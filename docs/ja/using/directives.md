@@ -45,6 +45,7 @@
 | `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く | [`DIALECT` の後に `NOOUTDD` を書く](#メインフレーム方言) |
 | `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | `ACCEPT` と `INDD` について同じ | [`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 から 2.2 Update 1 では、一部のメインフレーム方言が値のない `STICKY-LINKAGE` を設定する | [`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書く](#メインフレーム方言) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | `LEVEL78-PREC` のもとで `AND` と `+` のどちらが先かを述べたページがない | [先に計算する部分を括弧で囲む](#level78-prec-とレベル-78-の演算子) |
 
 ## ODOSLIDE とブール項目
 
@@ -447,4 +448,46 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## LEVEL78-PREC とレベル 78 の演算子
+
+**`LEVEL78-PREC`（11.0 から）があり、レベル 78 の値の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が `+` などの別の演算子と並ぶプログラムが対象です。** この指令は算術を通常の順序にします。`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR`、`B-OR` の順です。したがって `6 + 5 * 12` は 132 ではなく 66 です。ほかの四つがどこに入るかを述べたページはありません。次のプログラムは拒否されます。
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c
+```
+
+- **対処：** 先に計算する部分を括弧で囲みます。するとプログラムは次のように表示します。
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **`NOT` の作用対象の後に演算子があるとき**も拒否します。たとえば `6 AND NOT 3 AND 5` では、`NOT` は `3` にも `3 AND 5` にも掛かりえます。`(6 AND NOT 3) AND 5` と書いてください。
+- **この指令がないとき**（既定）は、すべての演算子を左から右へ計算し、プログラムは受け入れられます。`PAGE-LINES` は 132 になります。ある行より後の定数をそうするには、次のように書きます。
+
+```
+      $SET NOLEVEL78-PREC
 ```

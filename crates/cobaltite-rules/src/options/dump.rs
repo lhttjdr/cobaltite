@@ -185,7 +185,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower
-        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero binary_literals_are_boolean perform_depth
+        clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero constants_in_normal_order binary_literals_are_boolean perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
         byte_mode_move length_from_catalog record_words native_floats converts_file_status hostfd indd outdd links_untold display_sign_separate traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm shown_before_dialect sequential_lines
@@ -214,7 +214,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited
-        string_computational constant_logic hp_octal_literals stop_run_number unspecified
+        string_computational constant_logic constant_powers_and_bits hp_octal_literals stop_run_number unspecified
         ; without syntax own_release layers storage words provided run known
     );
     write_parts!(

@@ -1068,6 +1068,26 @@ nothing = true
 plain = true
 nothing = true
 
+# The folders are used by `Dialect::copy_later` of cobaltite-grammars, for each COPY after the directive.
+[COPYDIR]
+page = "nge1742953117033"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[COPYDIR.form]]
+plain = true
+refused = "without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"
+
+[[COPYDIR.form]]
+other-than = []
+code = "copy-dir"
+
+[[COPYDIR.form]]
+no = true
+plain = true
+nothing = true
+
 [COPYEXT]
 page = "HRCDRHCDIR27"
 set = "first-line"
@@ -3081,6 +3101,22 @@ code = "mf-level"
 no = true
 plain = true
 setting = { "no_mf" = true }
+
+# "$SET: Any": each level 78 after it has its setting, see `Program::normal_order` of cobaltite-semantics.
+[LEVEL78-PREC]
+page = "chq1747658133654"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[LEVEL78-PREC.form]]
+plain = true
+setting = { "constants_in_normal_order" = true }
+
+[[LEVEL78-PREC.form]]
+no = true
+plain = true
+setting = { "constants_in_normal_order" = false }
 
 [LINE-COUNT]
 page = "HRCDRHCDIR41"

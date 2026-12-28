@@ -565,6 +565,7 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("comma_in_subscripts", SettingValue::Bool(b)) => Some(Effect::CommaInSubscripts(b)),
         ("command_line_linkage", SettingValue::Bool(b)) => Some(Effect::CommandLineLinkage(b)),
         ("comp_overflow_undefined", SettingValue::Bool(b)) => Some(Effect::CompOverflow(b)),
+        ("constants_in_normal_order", SettingValue::Bool(b)) => Some(Effect::ConstantsInNormalOrder(b)),
         ("converts_file_status", SettingValue::Bool(b)) => Some(Effect::ConvertsFileStatus(b)),
         ("hostfd", SettingValue::Bool(b)) => Some(Effect::HostFd(b)),
         ("indd", SettingValue::Bool(false)) => Some(Effect::InDd(None)),
@@ -650,7 +651,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
             | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
-            | "comp_overflow_undefined" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
+            | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
             | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
@@ -832,6 +833,18 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
                 Effect::None
             } else {
                 Refused("as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)")
+            }
+        }
+        "copy-dir" => {
+            let folder = s.argument().unwrap_or_default();
+            if folder.contains('$') {
+                Refused("with a $ in it, as its page does not tell whether an environment variable can be its parameter, which the page of COPYPATH forbids there (nge1742953117033, mtq1742953117195): write the folder itself")
+            } else {
+                match crate::directives::copy_path_parts(folder, None, given.platform) {
+                    (parts, None) if parts.len() == 1 && !parts[0].trim().trim_matches(['"', '\'']).trim().is_empty() => Effect::None,
+                    (parts, None) if parts.len() == 1 => Refused("without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"),
+                    _ => Refused("with a list, as it \"Specifies a single directory\" (nge1742953117033): write one COPYDIR for each folder, in their order, and a folder whose name has a ; or : in quotes"),
+                }
             }
         }
         "copy-path" => {
@@ -1029,7 +1042,7 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
 pub(crate) fn knows_code(code: &str) -> bool {
     matches!(
         code,
-        "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-ext"
+        "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-dir" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
             | "flag-as" | "flag-std" | "ibmcomp" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
             | "method-default" | "mf-level" | "mfsync" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"

@@ -1,7 +1,7 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use crate::copybooks::{agreed, arranged, first_listed, only_in_copybook_paths, Extensions, FirstFolder, Later, NameCase, Stop};
+use crate::copybooks::{agreed, arranged, first_listed, not_only_in_copy_dirs, only_in_copybook_paths, Extensions, FirstFolder, Later, NameCase, Stop};
 use crate::files::CobolFiles;
 use crate::util::{self, eq_ignore_case, extension_of, name_of, FilenameFilter};
 
@@ -137,7 +137,7 @@ pub fn locate_sql_include_in_order(
     match first {
         FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),
         FirstFolder::Working => from(working, copybook_paths, later),
-        FirstFolder::OnlyWorking => match from(working, None, &Later::default())? {
+        FirstFolder::OnlyWorking => match not_only_in_copy_dirs(from(working, None, &Later::default())?, later, &|dirs| from(None, None, dirs))? {
             Some(found) => Ok(Some(found)),
             None => match from(working, copybook_paths, &Later::default())? {
                 Some(found) => Err(only_in_copybook_paths(working, &found)),

@@ -105,6 +105,8 @@ pub struct Rules {
     /// Those expressions are of integers and taken from left to right; without
     /// this rule none is worked out.
     pub constant_logic: Option<ConstantLogic>,
+    /// `**`, `B-AND`, `B-OR` and `B-XOR` are operators of the expression of a level 78 constant.
+    pub constant_powers_and_bits: Option<bool>,
     /// `%377` is an octal literal of HP COBOL, the number 255, as with the option
     /// `-fhp-octal-literals` of cobc.
     pub hp_octal_literals: Option<bool>,

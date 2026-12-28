@@ -2,7 +2,7 @@
 
 When the manuals, after a full search, do not settle what a program does, one module decides what Cobaltite does: refuse, or accept with a warning. The default is to refuse, as today.
 
-- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 445 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 53, `UDT` 17, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 23, `UTP` 29, `UPL` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
+- Status: the module is in place: registry, resolver, `[unspecified]` and `--unspecified`, the diagnostics, `Unspecified.java`. 446 points are registered (`URR` 20, `USC` 31, `UXJ` 26, `UOO` 84, `USQ` 81, `UCI` 43, `UDI` 53, `UDT` 18, `UMQ` 1, `UNC` 2, `UAR` 7, `USR` 10, `UCA` 17, `UFI` 23, `UTP` 29, `UPL` 1; see [Registered points](#registered-points)); the places that meet them ask the resolver. The [area tasks](#implementation) move the other places.
 - Every place is listed in [unspecified-inventory.tsv](unspecified-inventory.tsv), with a proposed code.
 - The search comes first. An item enters the registry only after the steps of [evidence.md](evidence/README.md) are done and recorded there.
 
@@ -324,6 +324,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT056` | `unspecified.data.bits-with-group-mf` | unknown | MF | refuse |
 | `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -757,6 +758,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default before anything runs, at the `METHOD-ID` of the subclass, also with `OVERRIDE`. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` executes the method of the class of the object, as for any other method, with a warning.
   - What to write instead: [the user guide](using/methods.md#private).
+- `UDT059` (MF): with `LEVEL78-PREC`, which operator of the `VALUE` of a level 78 comes first where `AND`, `OR`, `EXCLUSIVE OR` or `NOT` is beside another one. "normal arithmetic rules (BODMAS)" (chq1747658133654) and the order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w) do not have these four ([evidence](evidence/micro-focus.md#mf-level78-prec)). Refused where the constant is used, in the procedure division and in a PICTURE, OCCURS or VALUE clause, at every level, as no value is recorded. So is another operator after the operand of `NOT`, as in `6 AND NOT 3 AND 5`, where `NOT` can be that of `3` or of `3 AND 5`. Not concerned: one operator throughout, with `NOT` before the last operand at most, or parentheses around the part which comes first.
 - `UNC020` (ledger T0431, MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1387,11 +1389,11 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 11 | 4 undefined, 7 unknown | none |
-| `UDT` | 57 | 6 undefined, 51 unknown | 3 GnuCOBOL |
+| `UDT` | 58 | 6 undefined, 52 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 31 | 4 undefined, 1 unspecified, 26 unknown | none |
-| `UCB` | 10 | 10 unknown | none |
+| `UCB` | 14 | 14 unknown | none |
 | `UDI` | 73 | 5 undefined, 68 unknown | none |
 | `USC` | 47 (12 found by T0365) | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |

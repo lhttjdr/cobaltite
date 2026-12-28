@@ -196,6 +196,24 @@
 - 从 2.3 Update 2 起拒绝并注明其页：含其他环境变量的文件夹，因为 "環境変数はこの指令のパラメーターとして指定できません"；列表中的空文件夹，该页没有解释；以及没有列表的 `COPYPATH`，其语法不允许。
 - NOCOPYPATH：该页没有说明编译器此时是重新查找 COBCPY 还是不查任何文件夹。两种理解找到不同文件的副本会被拒绝。
 
+**从 11.0 起（以及不带版本时），COPYDIR 给出的文件夹先于 COPYPATH 的文件夹查找**（nge1742953117033）：每条 `COPYDIR"folder"` 按给出的顺序向列表添加一个文件夹，NOCOPYDIR 清空列表。
+
+- 列表之后仍查找 COPYPATH 的文件夹；没有 COPYPATH 时查找 COBCPY 的（"in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"；mtq1742953117195）。
+- `$SET COPYDIR"folder"` 可以写在源程序的任何位置，对其后的 `COPY` 语句有效（"$SET: Any"）。也可以像其他指令一样在源程序之外给出。
+- 相对文件夹相对于编译器的当前文件夹，与 COPYPATH 相同。含空格的文件夹写在指令的引号中，`COPYDIR"/u/my copy"`。不存在的文件夹会被跳过。
+- 带文件夹的名字不在其中查找，与其他列表的文件夹相同（HHBUCHCOMP0D）。
+- OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 一样查找它们（HRDBRHESQL0J）；Pro\*COBOL 的不查找。
+
+没有任何一页说明 COPYDIR 与其他文件夹的先后（[检索记录](../../../evidence/micro-focus.md#mf-copydir)）。答案会影响结果的 `COPY` 会被拒绝，消息列出两个文件：
+
+| 未说明的地方 | 接受 | 拒绝 |
+| --- | --- | --- |
+| 列表先于程序所在的文件夹和副本路径，还是只先于 COPYPATH 和 COBCPY | 只有其中一处有该副本，或两处是同一个文件 | 两处的文件不同 |
+| `COPY X OF LIB` 的库是否是 COPYDIR 各文件夹下的子文件夹 | COPYDIR 的文件夹中既没有 `X` 也没有 `LIB/X`，或两种情况下是同一个文件 | 其中有，而两种情况下不是同一个文件 |
+| 只查当前文件夹的 `COPYSEARCH"RM"` 是否查找它们 | COPYDIR 的文件夹中没有该副本，或是同一个文件 | 其中有该副本，而当前文件夹中没有或是另一个文件 |
+
+在指令处拒绝的有：文件夹中含 `$`，因为其页没有说明那里能否写环境变量；多个文件夹（`COPYDIR"a;b"`），因为它 "Specifies a single directory"；没有文件夹（`COPYDIR""`）；以及 11.0 之前的 COPYDIR 和 NOCOPYDIR，那些版本没有它们。
+
 **GnuCOBOL：当前文件夹，按顺序的 `-I`，再按顺序的 COBCPY**，一个文件夹的所有扩展名都试完再到下一个。有库时，库也是 COBCPY 各文件夹下的子文件夹。
 
 - cobc 3.2.0，2026-12-25，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。

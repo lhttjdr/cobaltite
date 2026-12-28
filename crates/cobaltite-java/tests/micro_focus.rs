@@ -2426,6 +2426,28 @@ fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_b
     }
 }
 
+/// LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0): the operators of a level 78 in the order of arithmetic expressions, in
+/// Java as in the interpreter, in statements, a PICTURE and OCCURS; and the refusal of the point UDT059 at each level.
+#[test]
+fn level_78_in_normal_order_chq1747658133654() {
+    let data = "78 K1 VALUE 1 + 2 * 3.\n78 K2 VALUE 2 + 3 ** 2.\n78 K3 VALUE 1 B-OR 6 B-AND 3 + 1.\n01 T PIC X(K1).\n01 U.\n 05 E PIC X OCCURS K1.";
+    let procedure = "MOVE ALL 'x' TO T U DISPLAY K1 ' ' K2 ' ' K3 ' ' T ' ' U. STOP RUN.";
+    for (what, set, expected) in [("mf-78-order", "$SET LEVEL78-PREC\n", "7 11 5 xxxxxxx xxxxxxx\n"), ("mf-78-left", "", "9 25 4 xxxxxxxxx xxxxxxxxx\n")] {
+        let group = vec![format!("{set}{}", source("MFPROG", data, procedure))];
+        assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+        check_groups_by(what, &[group], &[], Dialect::MicroFocus);
+    }
+    for level in [None, Some("unguaranteed"), Some("measured")] {
+        for (more, procedure) in [("", "DISPLAY K."), ("\n01 H PIC X(K).", "DISPLAY H.")] {
+            let program = format!("$SET LEVEL78-PREC\n{}", source("MFPROG", &format!("78 K VALUE 6 AND 3 + 1.{more}"), &format!("{procedure} STOP RUN.")));
+            let errors = at_level(level, || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+            let place = "not supported: K, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC";
+            let point = "(UDT059 unspecified.data.constant-logical-order-mf, unknown:";
+            assert!(errors.iter().any(|e| e.starts_with(place) && e.contains(point) && e.ends_with("no level accepts it)")), "{level:?} {procedure}: {errors:?}");
+        }
+    }
+}
+
 /// LENGTH OF and SIZE OF an item in a constant which a PICTURE after it uses, as `PIC X(L)` (HRLHLHPDF40R), in Java as
 /// in the interpreter.
 #[test]

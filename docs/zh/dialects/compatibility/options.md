@@ -316,6 +316,15 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 它有效时拒绝，因为页面没有提到其他注释行：第 7 列为 `/` 的注释行，以及自由格式第 1 列为 `*` 或 `/` 的注释行中第一个内容为 `$SET` 的情况。含有这种行的程序不执行；分析时给出警告。
 - 测试：cobaltite-parser micro_focus.rs 和 options.rs 的 `directives_in_comments_hrcdrhcdir2s`，cobaltite-grammars directives.rs 的 `set_in_a_comment_line_hrcdrhcdir2s`，mf_directives.rs 的那一行。
 
+<a id="level78-prec"></a>
+**`LEVEL78-PREC`（chq1747658133654，11.0 和 12.0）。** 78 级 `VALUE` 中的运算符按算术表达式的次序计算；默认的 `NOLEVEL78-PREC` 严格从左到右计算。`run`、编译后的程序和 Java 两种都支持。
+
+- 次序（3vJulV6IiNNG6rwOOvyK~w）：先 `**`，再 `*` 和 `/`、`+` 和 `-`、`B-AND`、`B-XOR`、`B-OR`；同级从左到右，括号优先。数仍是整数，所以 `7 / 2 * 2` 是 6。
+- “$SET: Any”：每个 78 级采用它之前的 `$SET` 行的设置。
+- `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列，或 `NOT` 的操作数后面还有运算符（`6 AND NOT 3 AND 5`）时，在使用该常量的地方拒绝，因为没有页面给它们排序：即点 `UDT059`（[怎么办](../../using/directives.md#使用-level78-prec-时-78-级的运算符)）。
+- 11.0 之前两种形式都拒绝，因为那些版本没有该指令。
+- 测试：interp micro_focus.rs 的 `level_78_*`、cobaltite-java micro_focus.rs 的 `level_78_in_normal_order_chq1747658133654`、cobaltite-cli compile 的 `level-78-order-mf.cbl`。
+
 **SPZERO（HRCDRHCDIR64，T0232，2026-12-22）。** 用 `SPZERO` 编译的语句使用 `USAGE DISPLAY` 数字项的值时，`cobaltite run` 把其中的空格当作数字 0；字节仍是空格。手册没有说明的情形，遇到空格时终止程序。查找记录见 [evidence.md](../../evidence/micro-focus.md#micro-focusspzerot02272026-12-22)。
 
 - 当作零：算术运算的操作数（Micro Focus COBOL for UNIX 用户指南第 15 章；旧 KB 3871 "calculations"）、数值比较，包括与 `ZERO` 的比较（DG/UX 的 `changes.html`；KB 3871 "IF statements"），以及向数字项或数字编辑项的 `MOVE`（KB 3871 "MOVEs"）。

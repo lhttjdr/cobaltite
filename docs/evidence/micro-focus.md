@@ -1636,3 +1636,30 @@ Where it was looked for:
 `STICKY-LINKAGE` without a value, which the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` have from 2.1 to 2.2 Update 1: no page tells which value it is. Looked at: HRCDRHCDIR6S of 2.1 to 2.2 Update 1, whose syntax has only `"1"` and `"2"`; the lists of the same dialects from 2.2 Update 2 on, and those of `ENTCOBOL` and `OS390` of 2.1 (HRCDRHCDIRB3, B5, B9, BC), which have a value.
 
 `DISPSIGN` (GUID-D16C5A95 of Visual COBOL and Enterprise Developer 4.0 to 11.0) is new in 4.0: the Cumulative Changes from Server Express to Visual COBOL 12.0 (p. 63) and from Mainframe Express to Enterprise Developer 7.0 (p. 46). Page 28 of the first has "leading or trailing separate sign, depending on the data definition" for its parameter, the page itself "always" a leading one. No page tells what `COMPAT` shows of a sign included as with `SIGN"ASCII"`.
+
+<a id="mf-level78-prec"></a>
+## Micro Focus: AND, OR, EXCLUSIVE OR and NOT with LEVEL78-PREC
+
+No page tells where these four belong in the order which `LEVEL78-PREC` gives the operators of a level 78. Conclusion: the point UDT059 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0): "Changes the precedence to use normal arithmetic rules (BODMAS) when evaluating an expression for level 78 VALUE clauses". BODMAS has no logical operators.
+- The VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0, HRLHLHPDF40R): AND, OR, EXCLUSIVE OR and NOT "act on the binary representation in a bit-wise manner", as B-AND, B-OR, B-XOR and B-NOT do. It does not say that they have the same place in the order.
+- The order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007): unary signs and B-NOT, `**`, `*` and `/`, `+` and `-`, B-AND, B-XOR, B-OR. In conditions NOT comes before AND and AND before OR, but beside no arithmetic operator.
+- The picture of a constant-expression (GUID-B76959B4, in HRLHLHPDF40R of 5.0 to 11.0) has `NOT` between an operator and the operand after it, as in `6 AND NOT 3`. That shows where it stands, not how far it reaches: it is from before the directive, when all went from left to right. With `6 AND NOT 3 AND 5` it can be of `3` or of `3 AND 5`. It has no `NOT` at the start or right after a parenthesis.
+- What is new in 11.0 (cr3SCeRhPDPy3KgIJ8~e8Q; kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp) names the directive for arithmetic ("数値演算") in the VALUE clause only.
+- All HTML pages of `reference/micro-focus` for `LEVEL78` and `BODMAS`: no other page.
+- The web, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha.
+
+<a id="mf-copydir"></a>
+## Micro Focus: the place of the folders of COPYDIR
+
+No page tells whether the folders of `COPYDIR` come before the folder of the program and the copybook paths, whether the library of a `COPY` is a folder under them, whether `COPYSEARCH"RM"` looks in them, or whether an environment variable can be in one. Conclusion: refused where the answer matters ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- COPYDIR (nge1742953117033 of Visual COBOL 11.0 and 12.0): "those directories are searched in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first". Only the order against COPYPATH.
+- COPYPATH (mtq1742953117195): the same order, and environment variables cannot be its parameter. It does not say so for COPYDIR.
+- Copybook search order (HHBUCHCOMP0D up to 12.0; ppe1742952220123 of 13.0): the folder of the program, the copybook paths, COBCPY. It does not name COPYDIR.
+- COPYSEARCH (GUID-FBE3DF53): `"RM"` and `"RM-EXPANDED"`, without COPYDIR.
+- COBCPY and a library: table 6-1 of the chapter Compiler of Server Express 4.0 SP2 has no folder of the library under COBCPY. Nothing of the kind for COPYDIR.
+- What is new in 11.0 (kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp): the same sentence as the page of COPYDIR.
+- All HTML pages of `reference/micro-focus` for `COPYDIR`: no other page.
+- The web for COPYDIR and NOCOPYDIR, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of COPYPATH and of what is new. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha. The Japanese mirror of Enterprise Developer 11.0 has none of the four pages (404).

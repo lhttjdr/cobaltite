@@ -325,6 +325,15 @@ Changed by this test:
 - Refused while it holds, as the page names no other comment line: a `$SET` first in a comment line with `/` in column 7, or with `*` or `/` in column 1 of free format. A program with one is not executed; an analysis warns of it.
 - Tests: `directives_in_comments_hrcdrhcdir2s` in cobaltite-parser micro_focus.rs and in options.rs, `set_in_a_comment_line_hrcdrhcdir2s` in cobaltite-grammars directives.rs, the row of mf_directives.rs.
 
+<a id="level78-prec"></a>
+**`LEVEL78-PREC` (chq1747658133654, 11.0 and 12.0).** The operators in the `VALUE` of a level 78 have the order of arithmetic expressions; the default `NOLEVEL78-PREC` takes them strictly from left to right. `run`, compiled programs and Java do both.
+
+- The order (3vJulV6IiNNG6rwOOvyK~w): `**`, then `*` and `/`, `+` and `-`, `B-AND`, `B-XOR`, `B-OR`; those alike from left to right, parentheses first. The numbers stay integers, so `7 / 2 * 2` is 6.
+- "$SET: Any": each level 78 has the setting of the `$SET` lines before it.
+- `AND`, `OR`, `EXCLUSIVE OR` or `NOT` beside another operator, or an operator after the operand of `NOT` (`6 AND NOT 3 AND 5`), is refused where the constant is used, as no page ranks them: the point `UDT059` ([what to do](../../using/directives.md#operators-of-level-78-with-level78-prec)).
+- Before 11.0 both forms are refused, as those versions have no such directive.
+- Tests: `level_78_*` in interp micro_focus.rs, `level_78_in_normal_order_chq1747658133654` in cobaltite-java micro_focus.rs, `level-78-order-mf.cbl` in cobaltite-cli compile.
+
 **SPZERO (HRCDRHCDIR64, T0232, 2026-12-22).** `cobaltite run` takes a space in a numeric item of `USAGE DISPLAY` as the digit 0 where a statement compiled with `SPZERO` uses the item's value; the bytes stay spaces. What no manual tells ends the program when it meets spaces. The search is in [evidence.md](../../evidence/micro-focus.md#micro-focus-spzero-t0227-2026-12-22).
 
 - Taken as zeros: arithmetic operands (User Guide chapter 15 of Micro Focus COBOL for UNIX; old KB 3871 "calculations"), numeric comparisons, also with `ZERO` (DG/UX `changes.html`; KB 3871 "IF statements"), and a `MOVE` to a numeric or numeric-edited item (KB 3871 "MOVEs").

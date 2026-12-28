@@ -148,6 +148,13 @@ platform = "unix"
 - 由副本再复制的副本，也在同样的文件夹中查找，而不是在前一个副本的旁边查找。
 - 在 `COPY custrec OF lib` 中，`lib` 是程序所在文件夹和每个副本路径下的子文件夹，而不是 COBCPY 各文件夹下的子文件夹。
 - 指令 `COPYPATH` 和 `COPYSEARCH` 会改变查找的文件夹：[详情](../dialects/compatibility/sources.md#cobcpy-与-copypath)。
+- 在 11.0 及以后，以及不带版本的 `MF` 中，`COPYDIR"folder"` 添加一个先于 COBCPY 和 COPYPATH 查找的文件夹。它也可以写在源程序中：
+
+```cobol
+      $SET COPYDIR"copy/new"
+```
+
+- 每个文件夹写一条 `COPYDIR`。如果程序所在的文件夹或某个副本路径中有同名的另一个文件，这条 `COPY` 会被拒绝，因为 Micro Focus 没有任何一页说明谁先（`it is … by one reading and … by the other`）：请删除其中一个文件，或把另一个文件所在的文件夹从副本路径改为 COBCPY。
 
 ### 带文件夹的名字
 

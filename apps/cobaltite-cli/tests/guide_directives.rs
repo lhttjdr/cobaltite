@@ -136,6 +136,27 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
     f.shows(&command, "000000010");
 }
 
+/// LEVEL78-PREC with AND beside another operator (chq1747658133654, the point UDT059): the message, the parentheses, and the
+/// default, from left to right.
+#[test]
+fn level78_prec_with_logical_operators_chq1747658133654() {
+    let f = Folder::new("level-78");
+    let (program, command) = (starting("      $SET LEVEL78-PREC"), starting("cobaltite run --dialect MF:VC-11.0 MASKS.cbl"));
+    f.write("MASKS.cbl", &program);
+    f.tells(&command, starting("not supported: FLAG-MASK").trim());
+    f.tells(&command, &quoted().into_iter().find(|m| m.contains("LEVEL78-PREC")).unwrap());
+    let mixed = "       78 FLAG-MASK  VALUE 6 AND 3 + 1.\n";
+    f.write("MASKS.cbl", &changed(&program, mixed, &starting("       78 FLAG-MASK  VALUE (6 AND 3) + 1.\n")));
+    f.shows(&command, starting("66 3").trim());
+    // NOT with an operator after its operand, and the form which the message names.
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE 6 AND NOT 3 AND 5.\n"));
+    f.tells(&command, "and around NOT with the operator before it, as in (a AND NOT b) AND c");
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE (6 AND NOT 3) AND 5.\n"));
+    f.shows(&command, "66 4");
+    f.write("MASKS.cbl", &changed(&program, "      $SET LEVEL78-PREC\n", &starting("      $SET NOLEVEL78-PREC\n")));
+    f.shows(&command, "132 3");
+}
+
 /// ODOSLIDE with a boolean data item after a variable-length table (GUID-653C3E8B, HRCDRHCDIR4N): the message, a record of its own,
 /// the item before the table up to 4.0, and NOODOSLIDE. The other two messages of the table with the same program changed.
 #[test]
@@ -718,7 +739,7 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
 fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95() {
     let f = Folder::new("mainframe");
     let rows = quoted();
-    let [display, accept, parameters] = &rows[28..] else { panic!("{rows:?}") };
+    let [display, accept, parameters] = &rows[28..31] else { panic!("{rows:?}") };
     let (program, command) = (starting("      $SET DIALECT\"ENTCOBOL\"\n       IDENTIFICATION"), starting("cobaltite run --dialect MF BALANCE.cbl"));
     let (terminal, in_front) = (starting("      $SET DIALECT\"ENTCOBOL\" NOINDD NOOUTDD\n"), starting("      $SET DIALECT\"ENTCOBOL\" NOINDD NOOUTDD DISPSIGN\"SEP\"\n"));
     let set = "      $SET DIALECT\"ENTCOBOL\"\n";
