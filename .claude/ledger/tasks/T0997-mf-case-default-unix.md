@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -22,6 +22,7 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 ## Log
 
 ## Time
+- 2026-12-29 06:56 → (open) manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T0977
 title: Graph and check: the pointer before :: (P1::F1) counts as read
 short: 数据流：P1::F1 的指针没算作读取
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0959-handler-paths
 branch: t0959-handler-paths
 depends: [T0959]
 claims: [crates/cobaltite-semantics/src/uses.rs]
-progress: 95
+progress: 90
 commits: [1449e1964]
 updated: 2026-12-29
 batch: 294
@@ -24,6 +24,7 @@ visit in crates/cobaltite-semantics/src/uses.rs skips qualifiers, so the pointer
 ## Log
 
 - 2026-12-29 06:44 runtime-engineer: 1449e1964; tested at the tip of the branch, precheck ok
+- 2026-12-29 06:57 runtime-engineer: point of review 2 written, uncommitted, not built: see the log of T0959
 
 ## Time
 

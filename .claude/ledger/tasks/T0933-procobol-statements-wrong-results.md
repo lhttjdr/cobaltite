@@ -36,6 +36,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 04:22 → 2026-12-29 04:25 procobol-engineer (3 min)
 - 2026-12-29 04:28 → 2026-12-29 05:38 procobol-engineer (70 min, T0954 from 05:22 in it)
 - 2026-12-29 06:16 → 2026-12-29 06:17 procobol-engineer
+- 2026-12-29 06:17 → running procobol-engineer (T0954 in it)
 
 ## Log
 
@@ -45,6 +46,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 05:36 procobol-engineer: at Oracle Free in the three ways: all rows of procobol-statements.tsv hold but PST-181, whose expected offset was corrected and then held (run on i-0df59ad9d056aa3b5, ended 05:07 and 05:21); `prepare_in_java_needs_dbms_sql_9_14` ok; interpreter SQL tests 341 of 342, the last one had a wrong option (corrected, not run). Not run yet: the whole suite `oracle`, tools/oracle-pdb-test.sh, cobaltite-java as a whole, `cargo check` for warnings, manual_pages, docs_contents, precheck. Nothing committed. State before T0954: `git show a53ccc2c5` (a commit of no branch; later corrections are in the worktree).
 - 2026-12-29 05:36 procobol-engineer: PST-035 was a defect no more on batch292; its state is ok now.
 - 2026-12-29 06:17 procobol-engineer: main bdf588081 (batch 292) taken into the uncommitted worktree, six docs files put together again; stash 776b33f20 has the state before. Waiting for a machine: none is named for this task, nothing was compiled since 05:30.
+- 2026-12-29 06:58 procobol-engineer: committed 3a96c5475 (T0933) and 41a1cbd07 (points (a) to (d) of the review of T0864). On i-02ce7c4a7bf3fb690: `cargo check --workspace --tests` without warnings, interpreter SQL tests 341/341, manual_pages 3/3, docs_contents 3/3, design_cases 4/4, all rows PST08 to PST10, PST12, PST18, PST035, `prepare_in_java_needs_dbms_sql_9_14`, tools/oracle-pdb-test.sh task and task ja16sjis ok.
 
 ## Result
 

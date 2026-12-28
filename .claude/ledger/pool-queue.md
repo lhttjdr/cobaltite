@@ -56,5 +56,8 @@ A batch does not wait for one late task: it moves to the next.
 | 9 | T0916 edited items | a33100ee61c3acb74 | precheck 8017eaf7e only, 8 min |
 | 10 | T0885 | a40a19afe035e10eb | precheck, ir, interp, cli compile and graph |
 | 11 | T0996 reader panics | a116c33b83e7541e0 | core, cobol, parser, cli line_endings, golden full, semantics, interp |
+| 12 | T0965 literals | a7be1d6f5ce35482e | after T0974; golden full |
+| 13 | T0959, T0977, T0978 graph | afcc75c61f63a67ac | semantics, graph, lint, graph_cases, flow_trace |
+| 14 | T0708, T0709 INDD, OUTDD | a05fd136b4c0a43de | with row 8: one rule by release, then precheck |
 
 Delete a row when its task is committed.

@@ -2,13 +2,13 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
+branch: t0988-mf-statements
 depends: [T0965]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
 progress: 0
@@ -22,6 +22,8 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 ## Log
 
 ## Time
+
+- 2026-12-29 06:56 → (open) runtime-engineer
 
 ## Result
 

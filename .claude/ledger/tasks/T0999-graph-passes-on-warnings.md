@@ -26,3 +26,4 @@ A source with x"00" is warned about by check ("not supported", with its line), a
 ## Result
 
 ## Notes for others
+- 2026-12-29 06:56 pm: refused options are done in T0959 (refused_options of each Program in the manifest, uncommitted). T0999 does the warnings of reading and preprocessing only, and follows that form.

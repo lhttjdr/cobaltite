@@ -2,7 +2,7 @@
 id: T0959
 title: Graph - paths of XML PARSE procedures and HANDLE CONDITION are missing
 short: 图：XML PARSE、HANDLE CONDITION 路径
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 95
+progress: 90
 commits: [6686d7c16, 9c4a04ec5, c38a699ba]
-actual_min: 95
+actual_min: 106
 batch: 294
 ---
 
@@ -73,10 +73,14 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 - 2026-12-29 06:44 runtime-engineer: c38a699ba alone: 417 tests of semantics, graph --lib, lint flow, cli graph, graph_cases, flow_trace green. Precheck of the tip with T0977 and T0978 against 9c4a04ec5 ok, then only DFL-437 corrected
 
 - 2026-12-29 06:45 runtime-engineer: docs/using/lint.md (en, zh, ja), row DAT002: the value left for the next event of XML PARSE. Uncommitted in the worktree, goes in with the findings of the review; docs tests not run
+- 2026-12-29 06:57 runtime-engineer: the seven points of review 2 written, uncommitted, NOT built and not tested (no machine): DSIDERR as FILENOTFOUND, INVTSREQ, `handle-condition`; `pointer` (T0977); `option` and `refused_options` on the Program (T0978); RESP no label; EOC of RECEIVE; FDCLEAR and REWRITE in docs/evidence/micro-focus.md; DFL-451 to 461, one new test in graph.rs. To run: semantics, graph --lib, lint, rules design_cases/manual_pages/docs_contents, cli graph, graph_cases, flow_trace, analyze_output; then commit, precheck
+
+- 2026-12-29 06:56 runtime-engineer: waits for a machine (13th). To do with it too: check and lint on programs with a refused FDCLEAR and with a dereference of unknown storage, before and after; changes of remarks go into docs/using/lint.md (en, zh, ja)
 
 ## Time
 - 2026-12-29 05:10 → 06:14 runtime-engineer (64 min, some of it T0888)
 - 2026-12-29 06:14 → 2026-12-29 06:44 runtime-engineer (with T0977 and T0978)
+- 2026-12-29 06:46 → 2026-12-29 06:57 runtime-engineer (review 2, with T0977 and T0978)
 
 ## Result
 

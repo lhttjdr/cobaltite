@@ -2,7 +2,7 @@
 id: T0978
 title: Graph: WRITE clears the record area with FDCLEAR
 short: 数据流：FDCLEAR 时 WRITE 清空记录
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0959-handler-paths
 branch: t0959-handler-paths
 depends: [T0977]
 claims: [crates/cobaltite-semantics]
-progress: 95
+progress: 90
 commits: [38ecfff2d]
 updated: 2026-12-29
 batch: 294
@@ -24,6 +24,7 @@ With FDCLEAR (HRCDRHCDIR35), also when DIALECT"ENTCOBOL" sets it, WRITE clears t
 ## Log
 
 - 2026-12-29 06:44 runtime-engineer: 38ecfff2d; tested at the tip of the branch, precheck ok
+- 2026-12-29 06:57 runtime-engineer: point of review 2 written, uncommitted, not built: see the log of T0959
 
 ## Time
 

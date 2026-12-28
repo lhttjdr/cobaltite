@@ -4,6 +4,10 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a rule by release: the base value also holds for every release before the first page: is there a page for those, or are they refused?
+- a directive which sets others (RM: DISPLAY CRT): can the program show its result at all, and does the page of the other one speak against it?
+- a row which expects what is also the default passes when the directive is ignored: start from the opposite value
+- a refused row: is the message about the subject of the row, or about a setting the program left out (DBCS level, encoding, screen)? give that setting and run it again
 - one statement per refused row
 - a message with the name of an item is tried where a hidden item takes its place (TRUNC"ACU")
 - a refusal because a count or size is not known: does the result depend on it at all?
@@ -41,7 +45,7 @@ Every line comes from a review return. Go through the common part and the part o
 - What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
 - Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
 - A directive that "reverses" or "changes" a rule: read the directive's page as well as the statement's; if they disagree, the row is `unsettled`.
-- A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.
+- A row is `ok` with `no` for a way only if the row or its design page says that this way refuses it as not yet, and why; a `no` without that reason is a defect. A row that shows several results: each needs its own page, or it is split.
 - A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
 - What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
 - A numeric literal also as H"nn", and as a level 78 with that value.

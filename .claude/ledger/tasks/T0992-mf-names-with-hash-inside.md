@@ -2,7 +2,7 @@
 id: T0992
 title: Micro Focus - data names with # inside or a digit after it
 short: MF：名字中间有 # 的数据项
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -22,6 +22,7 @@ a#c is only answered by the misleading message that the length of MSG is not kno
 ## Log
 
 ## Time
+- 2026-12-29 06:56 → (open) manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 
 ## Result
 

@@ -2,16 +2,16 @@
 id: T0965
 title: Micro Focus - valid literals and operators which are refused
 short: MF 有效的字面量和运算符被拒绝
-state: planned
+state: blocked
 priority: high
 size: S
 estimate_h: 3
 owner: grammar-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0965-mf-literals
+branch: t0965-mf-literals
 depends: []
 claims: [Cobol.kg, crates/cobaltite-ir]
-progress: 0
+progress: 70
 batch: 294
 ---
 
@@ -21,7 +21,14 @@ Control literal `c"\n…"` (8kfo6_Dgq24rHRNIhKKfRg, 12.0); SUPPRESS WHEN ALL (fh
 
 ## Log
 
+- 2026-12-29 06:55 Written, not compiled, not committed; waits for a machine. Case table design/cases/mf-literals.tsv (MFL-001 to 026).
+- X"0": HRLHLHCLANU014F001 itself allows an odd number for MF ("may be odd", box MF); message 1080 gives the zero before the digits. The warning is DAT012 of check and lint, not of run. DIALECT"ACU": zero after the digits (BKRFRFSTRCRF2.1.2.2).
+- o"52": refused; the pages on literals have none, only those on managed COBOL. The web was not searched (no browser in this session).
+- To run: core; parser (micro_focus, diagrams); semantics; interp; ir; lint; cli compile, lint; java micro_focus; rules (design_cases, every_form, manual_pages, docs_contents); golden full; NIST; diagram overview; precheck.
+
 ## Time
+
+- 2026-12-29 06:47 → 2026-12-29 06:55 grammar-engineer/runtime-engineer
 
 ## Result
 
