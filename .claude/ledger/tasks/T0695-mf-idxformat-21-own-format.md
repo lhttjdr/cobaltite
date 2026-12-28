@@ -7,8 +7,8 @@ worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
 owner: runtime-engineer
-size: S
-estimate_h: 0.9
+size: M
+estimate_h: 8
 actual_min: 25
 progress: 25
 depends: [T0693]
