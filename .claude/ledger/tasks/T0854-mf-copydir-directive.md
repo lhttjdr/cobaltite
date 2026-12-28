@@ -2,16 +2,17 @@
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
 short: COPYDIR
-state: running
+state: review
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.5
-actual_min: 0
-progress: 0
+actual_min: 50
+progress: 100
 depends: [T0690, T0850, T0853]
+commits: [206f2a48a]
 ---
 
 ## Brief
@@ -51,10 +52,21 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 50 counted here)
 
 ## Log
 
 - 2026-12-27 pm: created from the open points of T0850.
+- 2026-12-29 02:20 runtime-engineer: committed 206f2a48a; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
 
 ## Result
+
+- `COPYDIR"folder"` from 11.0 on: a list, searched before COPYPATH or COBCPY; NOCOPYDIR empties it; `$SET` anywhere, for the COPY after it. `Dialect::copy_later`, `Later.copy_dirs`, `readings_with_copy_dirs`.
+- Refused where no page tells and two files differ (UCB012 to UCB014 of the inventory): against the folder of the program and the copybook paths, the library, COPYSEARCH"RM"; `$` in the folder (UCB015). Search record: `docs/evidence/micro-focus.md#mf-copydir`.
+- The key of the index cache lists all files of a folder which only a `$SET` names. `find copybooks` and `export` without expanding apply the `$SET` lines before each COPY.
+- Cases: `design/cases/mf-copydir.tsv` (25). Preprocessing is shared, so the cases are tested with run only.
+
+## Notes for others
+
+- The Java test `close_puts_changes_beside_a_file_into_it_…` failed in 2 of 4 full runs of `cobaltite-java --test micro_focus` on this branch on a loaded machine: Rust left `there.cobaltite-writes`, Java did not. It passed 6 of 6 when run alone, and on main 1 full run and 6 alone. The branch changes nothing in cobaltite-runtime or in the Java runtime but the registry, so a race in the marks (T0844) is likely, not proved.
+- A directive without a value is taken with `()` too (the reader drops it), as `LEVEL78-PREC()`; no test of the reader pins that but the one of this task.

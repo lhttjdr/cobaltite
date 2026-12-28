@@ -12,6 +12,8 @@ claims: []
 size: M
 estimate_h: 5
 progress: 0
+started: 2026-12-29 02:21
+updated: 2026-12-29 02:21
 ---
 
 ## Brief
@@ -21,7 +23,9 @@ Every corrected row changes from `defect` to `ok`, in run, compiled programs and
 ## Cases
 
 ## Time
+- 2026-12-29 02:21 → (open) runtime-engineer
 
 ## Log
+- 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
 
 ## Result
