@@ -1,11 +1,11 @@
 ---
 id: T0894
 title: Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0894-audit-files
+branch: t0894-audit-files
 depends: []
 claims: [design/cases/files.tsv]
 size: M
