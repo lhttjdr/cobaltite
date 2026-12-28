@@ -1,0 +1,26 @@
+id	situation	expected	source	run	compiled	java	test	state
+CDR-001	a copybook only in a folder of COPYDIR	taken	nge1742953117033	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-002	in COPYDIR and in COPYPATH, given in either order; in COPYDIR and in COBCPY	that of COPYDIR	nge1742953117033, mtq1742953117195	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-003	only in COPYPATH or COBCPY, with COPYDIR given	still found	nge1742953117033 ("in addition to")	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-004	several COPYDIR; the copybook in both, or in the last alone	the first which has it	nge1742953117033 ("accumulative")	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-005	NOCOPYDIR alone, after a list, and with a new COPYDIR after it	the list is empty, then has only the new folder	nge1742953117033	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-006	different files in COPYDIR and in the folder of the program, or a copybook path	refused, naming both	searched: docs/evidence/micro-focus.md#mf-copydir	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	refused
+CDR-007	the same file by both, also written in another way (./inc)	taken	nge1742953117033	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-008	absolute, relative, in parentheses, with a space, not there	relative of the current folder; one not there is passed over	nge1742953117033, HRCDRHCDIR0X	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-009	COPYEXT with a folder of COPYDIR	its extensions are tried there too	HRCDRHCDIR27	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-010	COPY X OF LIB, X right in the folder of COPYDIR	taken, as under COBCPY	table 6-1 of the chapter Compiler, Server Express 4.0 SP2	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-011	COPY X OF LIB, LIB/X in the folder of COPYDIR	refused	searched: docs/evidence/micro-focus.md#mf-copydir	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	refused
+CDR-012	a name with a folder, only under COPYDIR	not found, as in the other folders	HHBUCHCOMP0D	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	refused
+CDR-013	COPYSEARCH"RM": another file in COPYDIR than in the current folder, or only there	refused	searched: docs/evidence/micro-focus.md#mf-copydir	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	refused
+CDR-014	COPYSEARCH"RM-EXPANDED"	before COBCPY; refused where the current folder has another file	GUID-FBE3DF53	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-015	$SET before the program, twice, between two COPY, after the COPY	for the COPY statements after it	nge1742953117033 ("$SET: Any")	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-016	given on the command line and in cobol.dir	the same	HHBUCHCOMP09	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok
+CDR-017	EXEC SQL INCLUDE of OpenESQL; of Pro*COBOL	as COPY; not looked in	HRDBRHESQL0J	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_for_sql_include_hrdbrhesql0j_nge1742953117033	ok
+CDR-018	no value, "", (), blanks, a value after NOCOPYDIR	refused where the directive stands	nge1742953117033	yes	yes	yes	crates/cobaltite-rules/tests/mf_directives.rs copydir_new_in_11_0_nge1742953117033	refused
+CDR-019	several folders in one directive	refused, with the remedy	nge1742953117033 ("a single directory")	yes	yes	yes	crates/cobaltite-rules/tests/mf_directives.rs copydir_new_in_11_0_nge1742953117033	refused
+CDR-020	a $ in the folder	refused	searched: docs/evidence/micro-focus.md#mf-copydir	yes	yes	yes	crates/cobaltite-rules/tests/mf_directives.rs copydir_new_in_11_0_nge1742953117033	refused
+CDR-021	a drive, C:\copy	one folder	nge1742953117033	yes	yes	yes	crates/cobaltite-rules/tests/mf_directives.rs copydir_new_in_11_0_nge1742953117033	ok
+CDR-022	either form before 11.0	no directive there	nge1742953117033 (in 11.0 and 12.0 alone)	yes	yes	yes	crates/cobaltite-rules/tests/mf_directives.rs copydir_new_in_11_0_nge1742953117033	refused
+CDR-023	analyze: a copybook made in a folder which only $SET COPYDIR names, with the extension of programs too	the key of the unit changes, and only that one	nge1742953117033	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs incremental_folders_of_copydir_nge1742953117033	ok
+CDR-024	find copybooks and export, with the copybooks expanded and without	each COPY by the $SET lines before it, as the program copies them	nge1742953117033	n/a	n/a	n/a	apps/cobaltite-cli/tests/graph.rs incremental_folders_of_copydir_nge1742953117033	ok
+CDR-025	$SET COPYDIR for GnuCOBOL and IBM	nothing is looked for in its folder	nge1742953117033 (of Micro Focus alone)	yes	yes	yes	apps/cobaltite-cli/tests/copybooks.rs copydir_before_copypath_nge1742953117033	ok

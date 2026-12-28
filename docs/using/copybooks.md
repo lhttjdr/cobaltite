@@ -146,6 +146,13 @@ A copybook whose name has no folder is looked for in this order. The first file 
 - A copybook which another copybook copies is looked for in the same folders, not next to the copybook.
 - With `COPY custrec OF lib`, `lib` is a folder below the folder of the program and below each copybook path. It is not one below the folders of COBCPY.
 - The directives `COPYPATH` and `COPYSEARCH` change the folders: [details](../dialects/compatibility/sources.md#cobcpy-and-copypath).
+- With 11.0 and later, and `MF` without a version, `COPYDIR"folder"` adds a folder which is looked in before COBCPY and COPYPATH. It may stand in the source too:
+
+```cobol
+      $SET COPYDIR"copy/new"
+```
+
+- Write one `COPYDIR` for each folder. If the folder of the program or a copybook path has another file of the same name, the `COPY` is refused, as no page of Micro Focus tells which comes first (`it is … by one reading and … by the other`): remove one of the files, or give the folder of the other as COBCPY in place of a copybook path.
 
 ### A name with a folder
 

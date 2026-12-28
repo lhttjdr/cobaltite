@@ -457,3 +457,36 @@ fn directives_new_in_11_0_chq1747658133654() {
         }
     }
 }
+
+/// COPYDIR and NOCOPYDIR of 11.0 (nge1742953117033): one folder, which the list of its values keeps in order; what its page does not
+/// give is refused, and before 11.0 both are no directives.
+#[test]
+fn copydir_new_in_11_0_nge1742953117033() {
+    for place in [Place::Outside, Place::BeforeAll, Place::BetweenPrograms, Place::InProgram] {
+        let set = |syntax: &str, text: &str| Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax)).apply(&Line::Set(text.into()), place);
+        for syntax in ["MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-24", "MF"] {
+            for text in [r#"COPYDIR"cpy""#, "COPYDIR(cpy)", "COPYDIR(/u/copy)", r#"COPYDIR"my copy""#, r#"COPYDIR"C:\copy""#, r#"COPYDIR"cpy" COPYDIR"two""#, "NOCOPYDIR", r#"COPYDIR"cpy" NOCOPYDIR"#] {
+                assert_eq!(set(syntax, text), Vec::<String>::new(), "{syntax} {place:?} {text}");
+            }
+            for (text, why) in [
+                ("COPYDIR", "without a folder, as its page has one (nge1742953117033)"),
+                (r#"COPYDIR"""#, "without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"),
+                ("COPYDIR()", "without a folder"),
+                (r#"COPYDIR" ""#, "without a folder"),
+                (r#"COPYDIR"$CPY""#, "with a $ in it"),
+                (r#"COPYDIR"cpy;two""#, "with a list, as it \"Specifies a single directory\" (nge1742953117033)"),
+                (r#"COPYDIR"cpy:two""#, "(nge1742953117033): write one COPYDIR for each folder"),
+                (r#"NOCOPYDIR"cpy""#, "NOCOPYDIR"),
+            ] {
+                let refused = set(syntax, text);
+                assert!(refused.len() == 1 && refused[0].contains("COPYDIR") && refused[0].contains(why), "{syntax} {place:?} {text}: {refused:?}");
+            }
+        }
+        for syntax in ["MF:COBOL-3.2", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF:VC-10.0", "MF:LEVEL-23"] {
+            for text in [r#"COPYDIR"cpy""#, "NOCOPYDIR"] {
+                let refused = set(syntax, text);
+                assert!(refused.len() == 1 && refused[0].contains("which is no directive"), "{syntax} {place:?} {text}: {refused:?}");
+            }
+        }
+    }
+}

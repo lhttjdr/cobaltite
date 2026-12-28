@@ -1067,6 +1067,26 @@ nothing = true
 plain = true
 nothing = true
 
+# The folders are used by `Dialect::copy_later` of cobaltite-grammars, for each COPY after the directive.
+[COPYDIR]
+page = "nge1742953117033"
+set = "any"
+has = false
+since."VC-11.0" = { has = true }
+
+[[COPYDIR.form]]
+plain = true
+refused = "without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"
+
+[[COPYDIR.form]]
+other-than = []
+code = "copy-dir"
+
+[[COPYDIR.form]]
+no = true
+plain = true
+nothing = true
+
 [COPYEXT]
 page = "HRCDRHCDIR27"
 set = "first-line"

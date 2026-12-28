@@ -1644,3 +1644,17 @@ No page tells where these four belong in the order which `LEVEL78-PREC` gives th
 - What is new in 11.0 (cr3SCeRhPDPy3KgIJ8~e8Q; kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp) names the directive for arithmetic ("数値演算") in the VALUE clause only.
 - All HTML pages of `reference/micro-focus` for `LEVEL78` and `BODMAS`: no other page.
 - The web, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha.
+
+<a id="mf-copydir"></a>
+## Micro Focus: the place of the folders of COPYDIR
+
+No page tells whether the folders of `COPYDIR` come before the folder of the program and the copybook paths, whether the library of a `COPY` is a folder under them, whether `COPYSEARCH"RM"` looks in them, or whether an environment variable can be in one. Conclusion: refused where the answer matters ([sources.md](../dialects/compatibility/sources.md#cobcpy-and-copypath)).
+
+- COPYDIR (nge1742953117033 of Visual COBOL 11.0 and 12.0): "those directories are searched in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first". Only the order against COPYPATH.
+- COPYPATH (mtq1742953117195): the same order, and environment variables cannot be its parameter. It does not say so for COPYDIR.
+- Copybook search order (HHBUCHCOMP0D up to 12.0; ppe1742952220123 of 13.0): the folder of the program, the copybook paths, COBCPY. It does not name COPYDIR.
+- COPYSEARCH (GUID-FBE3DF53): `"RM"` and `"RM-EXPANDED"`, without COPYDIR.
+- COBCPY and a library: table 6-1 of the chapter Compiler of Server Express 4.0 SP2 has no folder of the library under COBCPY. Nothing of the kind for COPYDIR.
+- What is new in 11.0 (kuw1742951239833 of Enterprise Developer 11.0 in Japanese on amc.rocketsoftware.co.jp): the same sentence as the page of COPYDIR.
+- All HTML pages of `reference/micro-focus` for `COPYDIR`: no other page.
+- The web for COPYDIR and NOCOPYDIR, in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of COPYPATH and of what is new. Bing gave nothing on the subject, DuckDuckGo no results to the browser, and Google asked for a captcha. The Japanese mirror of Enterprise Developer 11.0 has none of the four pages (404).

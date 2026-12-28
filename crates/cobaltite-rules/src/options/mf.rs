@@ -774,6 +774,18 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
                 Refused("as it lists up to 25 extensions of up to 10 characters (HRCDRHCDIR27)")
             }
         }
+        "copy-dir" => {
+            let folder = s.argument().unwrap_or_default();
+            if folder.contains('$') {
+                Refused("with a $ in it, as its page does not tell whether an environment variable can be its parameter, which the page of COPYPATH forbids there (nge1742953117033, mtq1742953117195): write the folder itself")
+            } else {
+                match crate::directives::copy_path_parts(folder, None, given.platform) {
+                    (parts, None) if parts.len() == 1 && !parts[0].trim().trim_matches(['"', '\'']).trim().is_empty() => Effect::None,
+                    (parts, None) if parts.len() == 1 => Refused("without a folder, as its page has one (nge1742953117033); NOCOPYDIR empties the list"),
+                    _ => Refused("with a list, as it \"Specifies a single directory\" (nge1742953117033): write one COPYDIR for each folder, in their order, and a folder whose name has a ; or : in quotes"),
+                }
+            }
+        }
         "copy-path" => {
             let list = s.argument().unwrap_or_default();
             if list == "$COBCPY" || copy_path_without_effect(given) {
@@ -966,7 +978,7 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
 pub(crate) fn knows_code(code: &str) -> bool {
     matches!(
         code,
-        "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-ext"
+        "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-dir" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
             | "flag-as" | "flag-std" | "ibmcomp" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
             | "method-default" | "mf-level" | "mfsync" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"

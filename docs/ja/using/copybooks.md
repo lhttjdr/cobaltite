@@ -148,6 +148,13 @@ platform = "unix"
 - コピーブックがコピーするコピーブックも同じフォルダーで探します。コピー元のコピーブックの隣では探しません。
 - `COPY custrec OF lib` の `lib` は、プログラムのフォルダーと各コピーブックのパスの下にあるフォルダーです。COBCPY のフォルダーの下のものではありません。
 - 指令 `COPYPATH` と `COPYSEARCH` は探すフォルダーを変えます：[詳細](../dialects/compatibility/sources.md#cobcpy-と-copypath)。
+- 11.0 以降と、バージョンのない `MF` では、`COPYDIR"folder"` で、COBCPY と COPYPATH より先に探すフォルダーを加えられます。ソースの中にも書けます。
+
+```cobol
+      $SET COPYDIR"copy/new"
+```
+
+- フォルダーごとに `COPYDIR` を 1 つ書きます。プログラムのフォルダーかコピーブックのパスに同じ名前の別のファイルがあると、その `COPY` を拒否します。どちらが先かを書いた Micro Focus のページがないためです（`it is … by one reading and … by the other`）。どちらかのファイルを削除するか、もう一方のフォルダーをコピーブックのパスではなく COBCPY として指定してください。
 
 ### フォルダーの付いた名前
 

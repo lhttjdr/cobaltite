@@ -149,7 +149,7 @@ fn foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7() {
     f.finds("", &without, "cobol.dir of the current folder");
     f.write("cobaltite.toml", &settings("directives = ['FOLDCOPYNAME\"UPPER\"']\n"));
     f.tells(in_project, "Missing copybook custrec");
-    let set = with("$SET");
+    let set = with("$SET FOLDCOPYNAME");
     f.write("src/PROG.cbl", &(set + &program(CUSTREC)));
     f.finds("", in_project, "$SET");
     f.remove("cobol.dir");
@@ -168,6 +168,23 @@ fn foldcopyname_for_some_folders_hrcdrhcdir3g() {
     f.write("cobaltite.toml", &format!("{}\n{}", with("paths = [\"copy\"]\n"), with("[[override]]")));
     f.finds("", PROJECT, "src");
     f.finds("", old, "src/old");
+}
+
+/// The `$SET COPYDIR` of the guide (nge1742953117033): its folder comes before COBCPY; another file in a copybook path is refused with the
+/// message of the table, and the remedy, that folder as COBCPY, is taken.
+#[test]
+fn copydir_in_the_source_nge1742953117033() {
+    let f = project("copydir");
+    f.write("src/PROG.cbl", &(with("$SET COPYDIR") + &program(CUSTREC)));
+    f.write("copy/new/custrec.cpy", BOOK);
+    f.write("copy/custrec.cpy", &BOOK.replace("found", "other"));
+    let config = settings("directives = ['FOLDCOPYNAME\"LOWER\"']\n");
+    f.write("cobaltite.toml", &config.replace("paths = [\"copy\"]", "cobcpy = [\"copy\"]"));
+    f.finds("", PROJECT, "before COBCPY");
+    f.write("cobaltite.toml", &config);
+    f.tells(PROJECT, "it is … by one reading and … by the other");
+    f.remove("copy/custrec.cpy");
+    f.finds("", PROJECT, "only there");
 }
 
 /// A name with a folder is looked for only in that folder (HHBUCHCOMP0D): the library in its place, or another current folder.
