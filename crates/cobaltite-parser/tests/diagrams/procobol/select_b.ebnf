@@ -1,0 +1,8 @@
+id: select_b
+page: GUID-B18DBD95-5444-4376-AE90-056EC2E9633A SELECT
+versions: 12.2-26
+note: goes on from select_a; the picture draws `snapshot` without the period after it, which `table` and `view` have
+---
+{ ORDER BY { expr | position } [ ASC | DESC ] [ "," { expr | position } [ ASC | DESC ] ] ...
+  | FOR UPDATE [ OF [ [ schema ~ "." ~ ] { table ~ "." ~ | view ~ "." ~ | snapshot ~ "." ~ } ] column
+    [ "," [ [ schema ~ "." ~ ] { table ~ "." ~ | view ~ "." ~ | snapshot ~ "." ~ } ] column ] ... ] [ NOWAIT ] } ...

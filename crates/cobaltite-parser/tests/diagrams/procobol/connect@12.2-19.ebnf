@@ -1,0 +1,7 @@
+id: connect
+page: GUID-8E024106-6BB5-434C-99A6-1A55839D8316 CONNECT
+versions: 12.2-19
+---
+EXEC SQL CONNECT { :user IDENTIFIED BY :password | :user_password }
+  [ AT { db_name | :host_variable } ] [ USING :dbstring ]
+  [ ALTER AUTHORIZATION :new_password | IN { SYSDBA | SYSOPER } MODE ] END-EXEC

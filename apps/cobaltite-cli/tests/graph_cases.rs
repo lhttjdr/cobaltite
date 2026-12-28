@@ -234,7 +234,7 @@ fn rows_and_lines_agree() {
     let mut wrong = Vec::new();
     let mut rows = BTreeSet::new();
     for row in table.lines().skip(1) {
-        let [id, _, expected, source, _, _, _, test, state] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
+        let [id, _, expected, source, _, _, _, test, state, ..] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
         let name = id.replace('-', "");
         if !rows.insert(name.clone()) {
             wrong.push(format!("{id}: twice"));
