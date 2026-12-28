@@ -2,25 +2,23 @@
 
 At most 3 building tasks on a machine. A task gets its place from the PM; the next one moves up when a place is free. Finished code before new code. Kept by the PM at every report; times are those of the devbox.
 
-## Now, until the full test of batch 291 (about 02:55)
+## Now (03:09)
 
-| Machine | Tasks |
-| --- | --- |
-| i-066288a22ad88002b (Oracle, until 04:03) | T0911, T0859, T0907 (T0906 and T0897 are done) |
-| i-039d74b59e1fcab2b | precheck of batch 291 only |
+| Machine | Tasks | Next there |
+| --- | --- | --- |
+| i-066288a22ad88002b (Oracle, until 04:03) | T0911, T0859, T0907; the two Oracle tests of 291 | T0794 |
+| i-0a94cfdbb3aaaaa7b (until 05:50) | T0931 alone, measures | B |
+| i-0df59ad9d056aa3b5 (C, until 06:05) | T0882, T0885, T0710 | T0883, T0708, T0709, T0886 |
+| i-0313b0eb25e95bcea | machine 2 of the full test of 291, ends by itself | then A |
 
-T0889 needs no place: its precheck is green, it is in its second review.
-
-## After it (about 03:15), new machines A, B, C
+## Then
 
 | Place | 1 | 2 | 3 | Next |
 | --- | --- | --- | --- | --- |
-| A (files) | T0859 | T0875, then T0854/T0865 | T0920 | T0794, T0926 |
-| B (graph) | T0878 | T0923 with T0888 | T0915 | T0914, T0887 |
-| C (Java, calls, dialects) | T0882 | T0885 | T0710 | T0884 (first commit), T0927, T0909, T0868, T0708 |
-| Oracle | T0906 | T0911 | T0897 | T0907, T0912 |
+| A | T0920 | T0875, then T0854/T0865 | T0884 A, T0868, T0884 | T0926, T0927 |
+| B (graph) | T0878 | T0923 with T0888 | T0915 | T0889, T0887, T0909 |
 
-T0698 (second commit) and T0877: C, as soon as a place is free. T0931 measures on B first, before its builds start: every later build gains from it.
+T0698 (second commit) and T0877: as soon as a place is free. T0889 is short: before the others of B's "Next".
 
 No new task starts until the list "Next" is empty.
 
