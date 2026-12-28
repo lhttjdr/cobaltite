@@ -165,6 +165,33 @@ fn files() {
     }
 }
 
+/// The uses of a statement which it does not name, in a program with a file of each kind; `~` for one which may keep the value.
+fn implicit(procedure: &str) -> Vec<String> {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT SEQ ASSIGN TO 'SEQ' FILE STATUS IS FS.\nSELECT SRT ASSIGN TO 'SRT'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD SEQ.\n01 S1 PIC X(9).\n01 S2 PIC X(9).\n01 PIC X(9).\nSD SRT.\n01 R1.\n   05 RK PIC X.\n\
+         WORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 A PIC X(9).\nPROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let p = &m.programs[0];
+    let text = |u: &Use| format!("{}{} {:?}", if u.may_keep { "~" } else { "" }, p.items[u.item].name.as_deref().unwrap_or("FILLER"), u.access);
+    p.uses.iter().filter(|u| u.implicit).map(text).collect()
+}
+
+/// READ and RETURN put the record into all records of the file, which share their storage; after one which fails the record area
+/// is undefined ([MF] HRLHLHPDFB02, HRLHLHPDFB04). OPEN, CLOSE and WRITE do not.
+#[test]
+fn records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04() {
+    assert_eq!(implicit("READ SEQ."), ["~S1 Write", "~S2 Write", "~FILLER Write", "FS Write"]);
+    assert_eq!(implicit("READ SEQ INTO A AT END CONTINUE."), ["~S1 Write", "~S2 Write", "~FILLER Write", "FS Write"]);
+    assert_eq!(implicit("RETURN SRT AT END CONTINUE."), ["~R1 Write"]);
+    assert_eq!(implicit("OPEN INPUT SEQ. WRITE S1. CLOSE SEQ."), ["FS Write", "FS Write", "FS Write"]);
+}
+
 #[test]
 fn gnucobol_initializes() {
     let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });

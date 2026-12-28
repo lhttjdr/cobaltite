@@ -187,10 +187,9 @@ fn reaches_expanded(graph: &str) -> Vec<String> {
     out
 }
 
-/// Format 12 loses nothing of the REACHES of format 11: in every fixture, DEFINES_INTO joined with
-/// REACHES gives exactly the triples (write, read, item) of the REACHES edges that format 11
-/// wrote, kept in `reaches.tsv` (written by the cobaltite of format 11, c36d31aaa, for every fixture;
-/// none where there is no such file).
+/// The vertices between lose nothing: in every fixture, DEFINES_INTO joined with REACHES gives exactly
+/// the triples (write, read, item) of `reaches.tsv`, those of the REACHES edges of format 11 (none
+/// where there is no such file). Only a corrected result changes a triple.
 #[test]
 fn reaches_through_definitions_equal_format_11() {
     let mut total = 0;

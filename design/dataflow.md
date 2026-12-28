@@ -48,7 +48,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- Files: the record area of READ and RETURN, `READS` and `WRITES` to a file, keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012 to 034, 262 to 281, 287, 290).
+- Files: `READS` and `WRITES` to a file, keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012, 013, 016, 018, 020 to 028, 031, 033, 034, 177, 264 to 281, 290).
 - PERFORM: what it evaluates after a round (DFL-001, 007, 011, 019, 036 to 039, 282 to 285).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).

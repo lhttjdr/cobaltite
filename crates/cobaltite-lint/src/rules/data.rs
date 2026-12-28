@@ -14,8 +14,9 @@ pub const UNREFERENCED: &str = "lint.data.unreferenced";
 /// An item of the program which no use of it, and no reference resolved to it or to what shares
 /// its storage, names.
 fn unreferenced(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
-    // The items which something names, by the program they belong to.
-    let mut direct: Vec<Vec<ItemId>> = model.programs.iter().map(|p| p.uses.iter().map(|u| u.item).collect()).collect();
+    // The items which something names, by the program they belong to. A READ gives the records of its file a value, but
+    // does not refer to them.
+    let mut direct: Vec<Vec<ItemId>> = model.programs.iter().map(|p| p.uses.iter().filter(|u| !u.may_keep).map(|u| u.item).collect()).collect();
     for p in &model.programs {
         for r in &p.references {
             let mut mark = |t: &cobaltite_semantics::Target| {

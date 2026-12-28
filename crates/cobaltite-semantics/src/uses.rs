@@ -35,6 +35,9 @@ pub struct Use {
     /// The statement does not name it, but something in the data or the
     /// environment division does, or it is SQLCODE.
     pub implicit: bool,
+    /// For [`Access::Write`]: the item may also keep the value it had, as the records of a file
+    /// when a READ fails.
+    pub may_keep: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
 }
@@ -416,6 +419,9 @@ impl<'a> Finder<'a> {
             }
             _ => return,
         };
+        if ["readStatement", "returnStatement"].iter().any(|n| statement.is_node_named(n)) {
+            self.may_set(&self.records(t.program, file), step);
+        }
         let Some(f) = self.files.get(&(t.program, file)) else { return };
         let copy = |names: &[Named]| names.iter().map(|(t, n)| (*t, n.clone())).collect::<Vec<_>>();
         let (status, others) = (copy(&f.status), copy(&f.others));
@@ -424,6 +430,13 @@ impl<'a> Finder<'a> {
         self.implicit(&at_open, Access::Read, step);
         self.implicit(&others, Access::Any, step);
         self.implicit(&status, Access::Write, step);
+    }
+
+    /// The records of a file: they share their storage, and what is read is in all of them ([MF] HRLHLHPDFB02, READ).
+    fn records(&self, program: ProgramId, file: usize) -> Vec<Named> {
+        let p = &self.model.programs[program];
+        let node = |i: ItemId| p.items[i].name_node.clone().unwrap_or_else(|| p.items[i].node.clone());
+        p.files[file].records.iter().map(|&i| (Target { program, definition: Definition::Item(i) }, node(i))).collect()
     }
 
     /// Embedded statements.
@@ -465,6 +478,15 @@ impl<'a> Finder<'a> {
         }
     }
 
+    /// Gives them a value without naming them, if it succeeds.
+    fn may_set(&mut self, items: &[Named], step: Option<StepId>) {
+        for (t, node) in items {
+            let from = self.found[t.program].len();
+            self.push(*t, Access::Write, node, step, true);
+            self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = true);
+        }
+    }
+
     fn push(&mut self, t: Target, access: Access, node: &Rc<Tree>, step: Option<StepId>, implicit: bool) {
         let item = match t.definition {
             Definition::Item(i) => i,
@@ -472,7 +494,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, argument });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument });
     }
 }
 

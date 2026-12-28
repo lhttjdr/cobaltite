@@ -508,7 +508,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         };
         let p = &model.programs[*owner];
         if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {
-            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write));
+            let kills = !by_reference && (stores(u) && whole(p, u) || (u.implicit && access == Access::Write && !u.may_keep));
             let first = spans_of.entry(*owner).or_insert_with(|| spans(p))[u.item].0;
             defs.push(Def { owner: *owner, root: storage_root(p, u.item), first, node: n, item: u.item, kills });
         }

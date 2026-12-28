@@ -391,9 +391,10 @@ How the edges are made:
     header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
     convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
+  - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
   - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
     a file;
-  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the keys of a file) have
+  - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
     `implicit: true`;
   - a statement that uses an item in two ways has an edge for each, `USES[read]` and `USES[write]`.
 - A write reaches a read when the statement which writes an item may be the last write of it before
@@ -407,7 +408,8 @@ How the edges are made:
     the earlier one, not an element of a table nor a part by reference modification. An `EXEC SQL`
     statement ends the earlier writes of the items it writes implicitly (SQLCODE and the SQLCA). READ
     INTO and ACCEPT may fail and leave the item; STRING and UNSTRING may not reach all of it; a CALL
-    may not write it.
+    may not write it. After an unsuccessful READ or RETURN the record area is undefined (HRLHLHPDFB02),
+    so what was in it before stays a possible source.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.

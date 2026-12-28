@@ -199,6 +199,17 @@ fn groups_and_tables_of_names() {
     partly("MOVE E-PGM(I) TO P-NAME. CALL PGM2.", "ZZAAAA ZZBBBB", "P-NAME is given the value of E-PGM(I), and the subscript of E-PGM(I) is not a literal");
 }
 
+/// READ puts a record into the record area ([MF] HRLHLHPDFB02): what a MOVE gave an item there is not claimed to be what a CALL names.
+#[test]
+fn name_in_the_record_of_a_file_hrlhlhpdfb02() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F'.\n\
+                  DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n   05 PGM PIC X(8).\nPROCEDURE DIVISION.\nMOVE 'SUB1' TO PGM. READ F. CALL PGM.\n";
+    let m = model(source, Dialect::MicroFocus);
+    let c = m.programs[0].calls.last().unwrap();
+    assert!(c.to.is_empty() && c.candidates.is_empty());
+    assert_eq!(c.unknown.as_deref(), Some("PGM is not in the WORKING-STORAGE or LOCAL-STORAGE SECTION"));
+}
+
 #[test]
 fn passed_on() {
     let of = |last: &str| {
