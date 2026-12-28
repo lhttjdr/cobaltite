@@ -10,7 +10,6 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::options::is_micro_focus;
 
 use crate::flow::{StepId, StepKind};
 use crate::picture::Category;
@@ -779,7 +778,7 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
 
 /// See [`Call::returned`]. `None` for ADDRESS OF, which is no item that the program can change.
 fn returned(p: &Program, targets: &HashMap<*const Tree, Target>, call: &Rc<Tree>) -> Option<Rc<Tree>> {
-    let giving = call.child_named("giving").filter(|_| is_micro_focus(&p.settings.rules))?;
+    let giving = call.child_named("giving").filter(|_| p.settings.passes_returning)?;
     match named(targets, &giving.child_named("identifier")?)? {
         (name, Target { definition: Definition::Item(_), .. }) => Some(name),
         _ => None,
@@ -963,9 +962,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         .and_then(|d| d.child_named("header"))
         .and_then(|h| if h.has_child("copyStatement") { None } else { Some(h) });
     // [MF] GIVING alone, format 3 of the header, is read as `using`.
-    let is_micro_focus = is_micro_focus(&p.settings.rules);
-    let is_giving = |using: &Rc<Tree>| is_micro_focus && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
-    let result = using.as_ref().filter(|_| is_micro_focus).and_then(|h| {
+    let is_passed = p.settings.passes_returning;
+    let is_giving = |using: &Rc<Tree>| is_passed && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
+    let result = using.as_ref().filter(|_| is_passed).and_then(|h| {
         let name = match h.child_named("returning") {
             Some(returning) => returning.child_named("dataName"),
             None => h.child_named("using").filter(is_giving).and_then(|u| first_below(&u, "dataName")),
@@ -1003,7 +1002,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
         let count = names.len() - usize::from(has_result && !names.is_empty());
-        let result = names.last().filter(|_| has_result && is_micro_focus).map(|n| declared(n.clone(), false, false));
+        let result = names.last().filter(|_| has_result && is_passed).map(|n| declared(n.clone(), false, false));
         let mut by_value = false;
         let mut parameters = Vec::new();
         for c in entry.children().into_iter().filter(|c| c.is_node()) {

@@ -25,7 +25,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::options::{call_convention_of_micro_focus, is_micro_focus, PrototypeCheck, PrototypeLevel, PrototypeSeverity};
+use cobaltite_rules::options::{call_convention_of_micro_focus, PrototypeCheck, PrototypeLevel, PrototypeSeverity};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 use crate::calls::{self, Passing};
@@ -1268,7 +1268,7 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
 /// a convention which is refused where the CALL is lowered.
 pub(crate) fn returning_is_first(model: &Model, id: ProgramId, call: &Rc<Tree>) -> Option<bool> {
     let p = &model.programs[id];
-    if !is_micro_focus(&p.settings.rules) {
+    if !p.settings.passes_returning {
         return Some(false);
     }
     if let Some(own) = call.child_named("mnemonicName") {
@@ -1283,7 +1283,7 @@ pub(crate) fn returning_is_first(model: &Model, id: ProgramId, call: &Rc<Tree>) 
 /// [MF] The same of the PROCEDURE DIVISION header of a program (HRLHLHDPF602).
 pub(crate) fn header_is_first(model: &Model, id: ProgramId) -> Option<bool> {
     let p = &model.programs[id];
-    if !is_micro_focus(&p.settings.rules) {
+    if !p.settings.passes_returning {
         return Some(false);
     }
     let header = first_below(&p.node, "procedureDivision").and_then(|d| d.child_named("header"));
