@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 02:58)
+# Board (updated 2026-12-29 03:02)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 485/583 merged, 43 active, 7 blocked | 82% of 925.4 h | 350.7 | 164.3 h | see 进度 | 0 without estimate |
-| Medium priority | 141/220 merged, 1 active, 1 blocked | 57% of 303.7 h | 83.2 | 131.9 h | see 进度 | 5 without estimate |
+| High priority | 485/583 merged, 43 active, 9 blocked | 83% of 925.4 h | 351.4 | 156.9 h | see 进度 | 0 without estimate |
+| Medium priority | 141/221 merged, 1 active, 1 blocked | 56% of 304.7 h | 83.2 | 132.9 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -17,11 +17,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | Id | Title | Owner | Priority | State | Progress | Depends |
 | --- | --- | --- | --- | --- | --- | --- |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | running | 0% | T0693 |
-| [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | running | 0% | T0710 |
+| [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | running | 80% | T0710 |
+| [T0709](tasks/T0709-mf-outdd.md) | Micro Focus - OUTDD: DISPLAY, EXHIBIT and TRACE to the external file | runtime-engineer | high | running | 60% | T0708 |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390) | runtime-engineer | high | running | 95% | T0704, T0705, T0706, T0707, T0853 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | running | 100% | T0690, T0850, T0853 |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | running | 90% | T0844 |
 | [T0865](tasks/T0865-mf-level78-prec.md) | Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values | runtime-engineer | high | running | 100% | T0853 |
-| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE | runtime-engineer | high | running | 75% | T0866 |
 | [T0870](tasks/T0870-audit-procobol-host-variables.md) | Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL | procobol-engineer | high | running | 85% |  |
 | [T0872](tasks/T0872-audit-plan.md) | Audit of finished work - plan of the other areas | pm | high | running | 0% |  |
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | Test two_files_on_one_path_refused_ufi024 (Java) fails now and then | runtime-engineer | high | running | 70% | T0859, T0670 |
@@ -39,10 +40,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL - SQLCA warnings and errors in a row of a host table | procobol-engineer | high | running | 35% | T0870 |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits | runtime-engineer | high | running | 85% | T0891 |
 | [T0920](tasks/T0920-java-files-wrong-results.md) | Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number | runtime-engineer | high | running | 75% | T0894 |
-| [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java | runtime-engineer | high | running | 0% | T0899 |
+| [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java | runtime-engineer | high | running | 60% | T0899 |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | Rules as data - overlays by user files, rules --why, unlisted patches (step 13) | runtime-engineer | high | review | 100% | T0690, T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | review | 100% | T0707 |
-| [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle tests - a database (PDB) per test suite, then one shared Oracle service | procobol-engineer | high | review | 70% | T0842 |
 | [T0869](tasks/T0869-audit-calls.md) | Audit of finished work - CALL, parameters and return values | runtime-engineer | high | review | 100% |  |
 | [T0871](tasks/T0871-audit-dataflow.md) | Audit of finished work - data flow and graph for the indexer | runtime-engineer | high | review | 100% |  |
 | [T0897](tasks/T0897-audit-procobol-statements.md) | Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays | procobol-engineer | high | review | 100% |  |
@@ -60,7 +60,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0873](tasks/T0873-design-archive.md) | Detailed design of finished work archived in design/, and a test that keeps the case tables true | docs-writer | high | ready-to-merge | 100% |  |
 | [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base | runtime-engineer | high | ready-to-merge | 100% |  |
 | [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ | runtime-engineer | high | blocked | 60% | T0672 |
-| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | blocked | 90% | T0844 |
+| [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle tests - a database (PDB) per test suite, then one shared Oracle service | procobol-engineer | high | blocked | 70% | T0842 |
+| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE | runtime-engineer | high | blocked | 75% | T0866 |
+| [T0884](tasks/T0884-native-goback-giving.md) | Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes | grammar-engineer | high | blocked | 70% | T0866 |
 | [T0887](tasks/T0887-three-ways-compared.md) | Every test program runs in run, compiled and Java, and all that can be seen is compared | runtime-engineer | high | blocked | 75% |  |
 | [T0888](tasks/T0888-data-flow-against-the-run.md) | The data flow graph is checked against what a run really reads and writes | runtime-engineer | high | blocked | 90% |  |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM | runtime-engineer | high | blocked | 75% | T0888, T0878 |
@@ -77,7 +79,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | Micro Focus - cblproto.cpy (piece H) | manual-researcher | high | planned | 0% | T0679 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | Rules as data - questions for the dialect's name outside the rules become rules | runtime-engineer | high | planned | 0% | T0688, T0853 |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | Micro Focus - INTEROP=RM for fixed and line sequential files (split c) | runtime-engineer | high | planned | 0% | T0693 |
-| [T0709](tasks/T0709-mf-outdd.md) | Micro Focus - OUTDD: DISPLAY, EXHIBIT and TRACE to the external file | runtime-engineer | high | planned | 0% | T0708 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja) | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | Docs - evidence records and unspecified inventory: shorten to question, places, result; no task ids; a test that keeps ids out | docs-writer | high | planned | 0% | T0663, T0676, T0677, T0685, T0686, T0689 |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table | procobol-engineer | high | planned | 0% | T0685 |
@@ -90,7 +91,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0879](tasks/T0879-graph-sql-and-calls.md) | Data flow - Pro*COBOL blocks and CALL, GLOBAL and EXTERNAL across calls, INVOKE, SET ADDRESS OF, Db2 FINAL TABLE | procobol-engineer | high | planned | 0% | T0867, T0878 |
 | [T0880](tasks/T0880-graph-places-and-index-names.md) | Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON | runtime-engineer | high | planned | 0% | T0878 |
 | [T0881](tasks/T0881-graph-cics-and-reports.md) | Data flow - CICS options and HANDLE CONDITION, Report Writer GENERATE | runtime-engineer | high | planned | 0% | T0878 |
-| [T0884](tasks/T0884-native-goback-giving.md) | Compiled programs - GOBACK GIVING of an item which is not COMP-5; GIVING T(I) with an I the callee changes | grammar-engineer | high | in-progress | 0% | T0866 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE | runtime-engineer | high | planned | 0% | T0885 |
 | [T0892](tasks/T0892-audit-strings-functions.md) | Audit of finished work - STRING, UNSTRING, INSPECT, reference modification, intrinsic functions | runtime-engineer | high | planned | 0% |  |
 | [T0893](tasks/T0893-audit-tables-sort.md) | Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE | runtime-engineer | high | planned | 0% |  |
@@ -184,7 +184,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 02:58)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 03:02)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -691,6 +691,7 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T0918](tasks/T0918-audit-xml-json-threads-jvm.md) | Audit of finished work - XML and JSON, threads, JVM COBOL | runtime-engineer | medium | planned | 0% | T0889 |
 | [T0925](tasks/T0925-graph-groups-screens-rest.md) | Graph - groups with DEPENDING ON, INVOKE of intrinsic classes, ACCEPT on the screen, SORT and FILE STATUS | runtime-engineer | medium | planned | 0% | T0924, T0880 |
 | [T0932](tasks/T0932-help-text-outdated.md) | The help of the command says what runs now | runtime-engineer | medium | planned | 0% |  |
+| [T0935](tasks/T0935-gnucobol-active-performs.md) | GnuCOBOL - a PERFORM left by GO TO stays active, as cobc does | runtime-engineer | medium | planned | 0% | T0927 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

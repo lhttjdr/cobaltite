@@ -2,14 +2,14 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: running
+state: blocked
 worktree: ../koopa-rs-t0868-status-of-run
 branch: t0868-status-of-run
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 0
+actual_min: 20
 progress: 75
 started: 2026-12-29 02:03
 depends: [T0866]
@@ -54,7 +54,7 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 
 ## Time
 
-- 2026-12-29 02:03 → 02:22, 02:42 → (open) grammar-engineer (between them the return of T0866)
+- 2026-12-29 02:03 → 02:22, 02:42 → 02:43 grammar-engineer (between them the return of T0866)
 
 ## Log
 
