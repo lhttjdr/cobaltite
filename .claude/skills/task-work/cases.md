@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A format number is raised: search the tests for the old number.
+- A name looked up around a statement: also from the OBJECT method to CLASS-OBJECT, and from a property.
 - A value that leaves the program (exit status, file, message) is followed to its last place in each way: run, compiled, Java, test.
 - Two pages that disagree make a registered point; the choice is not told as a fact.
 - A rule shared by all dialects is changed: a row for each dialect that takes the path, GnuCOBOL by -std where its rule differs, and the guide names the exceptions.

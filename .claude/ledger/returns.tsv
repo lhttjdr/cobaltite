@@ -163,3 +163,5 @@ batch	task	first review	cause of each return
 294	T1037	return	compiled programs still cut the status to 8 bits on Windows
 294	T1024	return	tables: one rule for every way a transaction ends, OPEN and DESCRIBE of a non-query, no measured level, missing rows
 294	T0912	return	table: a wrong expected value, a rule by length instead of the 20 pairs, NUMBER and VARNUM forgotten, sources which are measurements only
+294	T1032	return	an OBJECT method does not see the method of CLASS-OBJECT: run takes the item; a false not defined from a GETTER; missing tests of equal names
+294	T1026	return	second look: two tests still expect graph format 22

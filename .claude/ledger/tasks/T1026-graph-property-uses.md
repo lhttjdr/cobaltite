@@ -2,7 +2,7 @@
 id: T1026
 title: Graph: uses through SELF::N, a subscripted object, and the statements of GETTER and SETTER
 short: 图：属性读写遗漏与多报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -117,3 +117,7 @@ Review of T1010, T0981, T1019 and T1026, by reading the four patches and the tre
 ### PM, 2026-12-29
 
 The graph format of this group is 23, since batch 293 goes to main with 22.
+
+## Review 2 (2026-12-29, RETURN for one point)
+
+All six points are answered. graph.rs:105 and with_data.rs:264 still expect format 22. Text: last review of T1032.

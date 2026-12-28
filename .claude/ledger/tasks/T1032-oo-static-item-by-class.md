@@ -2,7 +2,7 @@
 id: T1032
 title: Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses
 short: MF：C::N 静态项 check 误报
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -67,3 +67,25 @@ Affected (Micro Focus): programs with `C::N` or `N OF C`, which `run`, `compile`
 - Graph: STATIC items of another class of the same file are told as `member`, not resolved (DFL-549).
 - Doubt of Review 1 not looked into: `address` for `ADDRESS EIB(ADDRESS OF DFHEIBLK)`.
 - T1019: rows DFL-520 to 525 are missing in the case table of its task file.
+
+## Review 1 (RETURN)
+
+Review by reading of /home/demo/.cobaltite/patches/batch294/t1032/t1032.patch and review-fixes.patch. Nothing was compiled or tested. "Tried" means the old binary.
+
+**T1032: RETURN (points 1 to 3). Answers to T1026 Review 1: RETURN (point 4 only; all six points are answered, no wrong logic found).**
+
+Must fix
+1. **T1032, wrong result in `run`. `crates/cobaltite-semantics/src/resolve.rs`, `has_statements`:** it sees only methods whose parent is around the statement. An OBJECT method does not see those of CLASS-OBJECT. Example: `01 RATE PIC 9 VALUE 3 STATIC`, CLASS-OBJECT method "rate" giving 6, and `MOVE BANK::RATE TO K` in an OBJECT method. Old: refused, "not supported: RATE here" (tried). New, by reading: takes the item and gives 3, though design/dataflow.md puts the method first. For a class name, look at the methods of the class and its CLASS-OBJECT/FACTORY. Test it in `run` and in the graph.
+2. **Same cause, false "not defined":** `class_body.rs` moves body methods, but not properties, into a CLASS-OBJECT paragraph. So `C::M` without `()` in a GETTER gives "M OF C is not defined" if C is neither in CLASS-CONTROL nor INHERITS (by reading).
+3. **T1032, missing tests:** a STATIC item with a method, and with a property, of the same name (DFL-551 has only the property); a subclass, `BASE::N` and `SUB::N` with N inherited (`member`); a data item named like the class. The claim in methods.md (en, zh, ja) that `check` says nothing in a class with INHERITS has no test either (`may_have`).
+4. **review-fixes, two tests will fail:** `apps/cobaltite-cli/tests/graph.rs:105` and `apps/cobaltite-cli/tests/with_data.rs:264` still expect `manifest["format"]` 22. Use 23, or `cobaltite_graph::FORMAT`.
+
+Minor
+5. `again.rs`, `members_unknown`: `around` takes only `classDefinition`, `class_around` also `valueTypeDefinition`. In a value type V, `V::N` with N not found is not told as `member`; `TYPE V::N` is.
+6. methods.md, three languages: "nothing in the source" is not enough. Without C in CLASS-CONTROL, `check` is now silent, but `run` still stops with "BANK is not a class in the CLASS-CONTROL paragraph" (tried): say to add it. `C::"N"` is refused by `run` too (tried with a method name) and is not listed beside `TYPE C::N` and `C::T(2)`.
+7. No row has `OB::M(T(1) T(2))`; by the parse tree it should work. `part()` in shared.rs adds unchecked: a huge literal length after an offset overflows (`checked_add`).
+8. README of the graph, last paragraph of the version section: "a reader of format 21" should also name 22, for `member`, `alias` and `inherited-data`.
+
+In order by reading: `OB::M(A)` is `update` except BY VALUE, BY CONTENT or an expression; subscripts stay read. `alias` is left out only for literal parts of one record with no common byte, and stays for T(I), T(1) E(1) and A(1:4) A(4:2). REF1, RECORD1, Java and EIBCALEN2 have tests. The refusal test covers a format 22 base; the format 23 table is in en, zh and ja. DFL rows from 470 on agree with expected.tsv (script), no id twice.
+Not checked: compilation, warnings, golden, `ADDRESS EIB(...)`, other readers of the graph outside this repository.
+For cases.md: a name looked up "around" a statement: also from the OBJECT method to CLASS-OBJECT, and from a property. A format number raised: search the tests for the old number.
