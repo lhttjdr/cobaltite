@@ -148,7 +148,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - 项目的策略随 `ParserSettings::unspecified` 传递，由 `cobaltite_project::rules_of` 放进规则，所以命令行、语言服务器和桌面应用读到的都一样。
 - `Config::parse` 和 `Project::new` 拒绝有错误的策略；`[[override]]` 的错误信息写出它的位置和文件。
 - 不存在的代码、前缀、名称、分类或级别是 `cobaltite.toml` 的错误：退出码 2，与 `[lint]` 相同。
-- 运行中遇到的点采用到达它的语句所在源文件的策略。
+- 运行中遇到的点采用到达它的语句所在源文件的策略；被调用的程序、嵌套程序、方法和声明部分中的语句，以及几个程序共用的 `EXTERNAL` 文件，也是如此。
+- 来自 copybook 的语句采用复制它的程序的策略：针对 copybook 的 `[[override]]` 中只有 `encoding` 有效。
+- 不属于任何语句的内容，即运行时配置文件和运行的命令行，采用第一个程序的策略。
 - `compile` 和 `java` 在翻译时解析策略，并把它记录在结果中。换一种策略需要重新编译。
 
 ## 代码

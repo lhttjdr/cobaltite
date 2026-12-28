@@ -122,9 +122,9 @@ pub fn check_called_by_system(called: &Program, what: &str, policy: &Policy) -> 
 /// checked when it is executed.
 pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
     let mut out = Vec::new();
-    let Some(first) = programs.first() else { return out };
-    let policy = &first.unspecified;
     for (i, p) in programs.iter().enumerate() {
+        // That of the source file of the CALL.
+        let policy = &p.unspecified;
         for b in &p.blocks {
             let End::Call { program: Operand::Text(bytes), arguments, returning, convention, .. } = &b.end else { continue };
             // What else is wrong with the name is told when the CALL is executed.

@@ -15,25 +15,18 @@ thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
-    static UNSPECIFIED: std::cell::RefCell<cobaltite_rules::unspecified::Policy> = std::cell::RefCell::new(cobaltite_rules::unspecified::Policy::default());
-}
-
-/// The policy of behaviour no manual settles of the run unit, before it starts: that of its first program, which
-/// [`Fault::Unpacked`] asks (docs/unspecified-behaviour.md).
-pub fn set_unspecified(policy: &cobaltite_rules::unspecified::Policy) {
-    UNSPECIFIED.with(|p| *p.borrow_mut() = policy.clone());
 }
 
 /// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
-/// byte other than 0Ch and 0Dh, `byte`, of which the pages tell nothing (UDI016, decided with the policy of the run).
+/// byte other than 0Ch and 0Dh, `byte`, of which the pages tell nothing (UDI016, decided with the policy of the running program).
 pub fn unpacked_text(byte: u8) -> String {
-    use cobaltite_rules::unspecified::{registry, Decision};
+    use cobaltite_rules::unspecified::{Decision, Policy};
     let place = format!(
         "not supported: reading a COMP item with COMP\"UNPACKED\" of Micro Focus which has the byte X\"{byte:02X}\", neither a \
          digit, 00h to 09h, nor its sign, 0Ch or 0Dh, as no manual tells what such an item holds (zms1742952256573, \
          ldo1742952238637; RM/COBOL User's Guide 12, pp. 461-462)"
     );
-    match UNSPECIFIED.with(|p| registry().decide("UDI016", &p.borrow())) {
+    match crate::running::decide("UDI016", &Policy::default()) {
         Decision::Refuse(r) => r.with(&place),
         // UDI016 has no value, so no level accepts it: a value recorded for it later needs its reading here first.
         Decision::Accept { value, .. } => format!("internal error: UDI016 accepts {value}, which is not done here; {place}"),

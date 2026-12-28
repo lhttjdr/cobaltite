@@ -1,0 +1,325 @@
+//! A point which is decided while a program runs takes the policy of the source file of its statement
+//! (docs/unspecified-behaviour.md, "Configuration"), not that of the first program: A.cbl, with which each run here starts,
+//! and `sub/**` have other levels, in both orders, in `run`, compiled and in Java. The cases are those of
+//! design/cases/policy-at-run-time.tsv.
+
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+
+#[path = "limit/mod.rs"]
+mod limit;
+#[path = "native/mod.rs"]
+mod native;
+
+struct Folder(PathBuf);
+
+impl Folder {
+    fn new(name: &str, files: &[(&str, &str)]) -> Folder {
+        let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("policy-of-file-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let f = Folder(root);
+        files.iter().for_each(|(path, text)| f.write(path, text));
+        f
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let file = self.0.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+
+    /// The project: `code` has the level `first` for A.cbl and `below` for `sub/**`. The one which is given for the copybooks
+    /// counts nowhere.
+    fn levels(&self, dialect: &str, code: &str, first: &str, below: &str) {
+        let toml = format!(
+            "[project]\nsources = [\".\"]\n[copybooks]\npaths = [\"copy\"]\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n[unspecified]\nrules = {{ {code} = \"{first}\" }}\n\
+             [[override]]\nfiles = \"sub/**\"\nunspecified = {{ rules = {{ {code} = \"{below}\" }} }}\n\
+             [[override]]\nfiles = \"copy/**\"\nunspecified = {{ rules = {{ {code} = \"{first}\" }} }}\n"
+        );
+        self.write("cobaltite.toml", &toml);
+    }
+
+    fn cobaltite(&self, arguments: &[&str]) -> Output {
+        self.output(Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(arguments))
+    }
+
+    /// In a folder of its own, for the files which it writes.
+    fn output(&self, command: &mut Command) -> Output {
+        let command = command.env_remove("ORACLE_HOME").env_remove("COBDIR").current_dir(&self.0).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+        let out = limit::output_of(command.spawn().unwrap());
+        let _ = std::fs::remove_file(self.0.join("path.dat"));
+        out
+    }
+}
+
+impl Drop for Folder {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn text(bytes: &[u8]) -> String {
+    String::from_utf8_lossy(bytes).replace("\r\n", "\n")
+}
+
+fn shown(o: &Output) -> String {
+    format!("{:?}\n{}\n{}", o.status.code(), text(&o.stdout), text(&o.stderr))
+}
+
+/// The options which `compile` needs here, or why nothing is compiled.
+fn compile_options() -> Result<Vec<&'static str>, &'static str> {
+    match native::options() {
+        Ok(all) => Ok(all.iter().map(String::as_str).collect()),
+        Err(why) => Err(why),
+    }
+}
+
+/// What a compiled program does with a point whose level accepts it.
+#[derive(Clone, Copy, PartialEq)]
+enum Compiled {
+    /// What `run` does.
+    Same,
+    /// It says that compiled programs do not follow it yet: when it is compiled, or where it is executed.
+    NotYet,
+    /// No program with it is compiled, for this reason.
+    Never(&'static str),
+}
+
+/// The point `code` is reached in a file of `sub`. `level` accepts it there, or, where no level does, is told in the refusal.
+/// With the levels swapped the refusal is that of `refuse`.
+#[track_caller]
+fn decided_below(name: &str, dialect: &str, code: &str, level: &str, is_accepted: bool, compiled: Compiled, files: &[(&str, &str)]) {
+    let f = Folder::new(name, files);
+    let sources: Vec<&str> = files.iter().map(|(path, _)| *path).filter(|p| p.ends_with(".cbl")).collect();
+    let refusal = format!("({code} unspecified.");
+    for (first, below) in [("refuse", level), (level, "refuse")] {
+        f.levels(dialect, code, first, below);
+        let at = format!("{name}, {first} and {below} below");
+        let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
+        let errors = text(&ran.stderr);
+        let accepts = is_accepted && below == level;
+        assert_eq!((ran.status.success(), errors.contains(&refusal)), (accepts, !accepts), "{at}: {}", shown(&ran));
+        assert_eq!(errors.contains("was asked"), !is_accepted && below == level, "{at}: {}", shown(&ran));
+        assert_eq!(errors.contains(&format!("warning: {code} ")), accepts, "{at}: {}", shown(&ran));
+
+        let Ok(options) = compile_options().map_err(|why| eprintln!("Skipped: {why}.")) else { continue };
+        let program = f.0.join("program");
+        let o = f.cobaltite(&[&["compile", "--project", "."], &sources[..], &options[..], &["-o", program.to_str().unwrap()]].concat());
+        let yet = |o: &Output| assert!(!o.status.success() && text(&o.stderr).contains("compiled programs do not follow yet"), "{at}: {}", shown(o));
+        if accepts && compiled == Compiled::NotYet && !o.status.success() {
+            yet(&o);
+            continue;
+        }
+        if let Compiled::Never(why) = compiled {
+            assert!(!o.status.success() && text(&o.stderr).contains(why), "{at}: {}", shown(&o));
+            continue;
+        }
+        // A CALL by a literal is refused before anything is written.
+        if !o.status.success() {
+            assert!(!accepts && text(&o.stderr).contains(&refusal) && ran.stdout.is_empty(), "{at}: {}", shown(&o));
+            continue;
+        }
+        let executed = f.output(&mut Command::new(&program));
+        if accepts && compiled == Compiled::NotYet {
+            yet(&executed);
+            continue;
+        }
+        assert_eq!((executed.status.success(), text(&executed.stdout)), (ran.status.success(), text(&ran.stdout)), "{at}: {}\n{}", shown(&ran), shown(&executed));
+        if !accepts {
+            // The text of the point, as `run` has it.
+            let of = |o: &Output| text(&o.stderr).lines().find(|l| l.contains(&refusal)).map(|l| l[l.find("not supported").or(l.find(" is ")).unwrap_or(0)..].to_string());
+            assert_eq!(of(&executed), of(&ran), "{at}");
+        }
+    }
+}
+
+const S: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    DISPLAY 'S'\n    GOBACK.\n";
+
+/// UCA001, an omitted parameter passed on: the CALL in a called program, in a program which it contains, in a copybook, which
+/// takes the policy of the program that copies it, and in a declarative (Programmer's Guide of OpenCOBOL 1.1, p. 6-6).
+#[test]
+fn omitted_parameter_passed_on_uca001() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P' USING OMITTED B\n    DISPLAY 'BACK'\n    STOP RUN.\n";
+    let linkage = "LINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\n";
+    let sub = |call: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION USING X Y.\n    DISPLAY 'P'\n    {call}\n    GOBACK.\n");
+    let call = "CALL 'S' USING X Y";
+    let nested = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION USING X Y.\n    CALL 'N' USING OMITTED Y\n    GOBACK.\n\
+         IDENTIFICATION DIVISION.\nPROGRAM-ID. N.\nDATA DIVISION.\n{linkage}PROCEDURE DIVISION USING X Y.\n    DISPLAY 'N'\n    {call}\n    GOBACK.\nEND PROGRAM N.\nEND PROGRAM P.\n"
+    );
+    let declarative = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"none.dat\" FILE STATUS ST.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\n\
+         WORKING-STORAGE SECTION.\n01 ST PIC XX.\n{linkage}PROCEDURE DIVISION USING X Y.\nDECLARATIVES.\nE SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\nE1.\n    DISPLAY 'D'\n    {call}.\nEND DECLARATIVES.\nM SECTION.\nM1.\n    OPEN INPUT F\n    GOBACK.\n"
+    );
+    for (name, below) in [("called", sub(call)), ("nested", nested), ("copied", sub("COPY CALLS.")), ("declarative", declarative)] {
+        decided_below(&format!("uca001-{name}"), "gc", "UCA001", "measured", true, Compiled::NotYet, &[("A.cbl", main), ("sub/B.cbl", &below), ("sub/S.cbl", S), ("copy/CALLS.cpy", &format!("    {call}\n"))]);
+    }
+}
+
+/// The same after a program of `sub` came back: the CALL in A.cbl has the policy of A.cbl again.
+#[test]
+fn the_caller_again_after_a_call_uca001() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 B PIC X VALUE 'B'.\nPROCEDURE DIVISION.\n    CALL 'Q' USING OMITTED B\n    STOP RUN.\nEND PROGRAM M.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. Q.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    CALL 'S' USING Y Y\n    CALL 'S' USING X Y\n    GOBACK.\nEND PROGRAM Q.\n";
+    let f = Folder::new("back", &[("A.cbl", main), ("sub/S.cbl", S)]);
+    for (first, below) in [("refuse", "measured"), ("measured", "refuse")] {
+        f.levels("gc", "UCA001", first, below);
+        let ran = f.cobaltite(&["run", "--project", ".", "A.cbl", "sub/S.cbl"]);
+        let is_right = if first == "measured" { ran.status.success() && text(&ran.stdout) == "S\nS\n" } else { !ran.status.success() && text(&ran.stdout) == "S\n" && text(&ran.stderr).contains("(UCA001 ") };
+        assert!(is_right, "{first} {below}: {}", shown(&ran));
+    }
+}
+
+/// UCA002: IS OMITTED of a parameter which was given a null address, asked in `sub`.
+#[test]
+fn null_address_is_omitted_uca002() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P' USING BY REFERENCE NULL\n    STOP RUN.\n";
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\nPROCEDURE DIVISION USING X.\n    IF X IS OMITTED DISPLAY 'O' ELSE DISPLAY 'P' END-IF\n    GOBACK.\n";
+    decided_below("uca002", "gc", "UCA002", "measured", true, Compiled::Never("the omitted-argument condition"), &[("A.cbl", main), ("sub/B.cbl", below)]);
+}
+
+/// UCA018 and UCA021 with the call convention 1024 (HHMXCHMIXL19, iik1742952253329): the CALL is in `sub`, by a literal, which
+/// is refused before the run, and by a name in an item. The program with only one RETURNING is in the root.
+#[test]
+fn convention_1024_uca018_uca021_hhmxchmixl19() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let called = "$SET DEFAULTCALLS\"1024\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nPROCEDURE DIVISION.\n    DISPLAY 'S'\n    GOBACK.\n";
+    let below = |call: &str| format!("$SET DEFAULTCALLS\"1024\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5) VALUE 1.\n01 NAM PIC X(8) VALUE 'S'.\n01 ROUTINE PIC X(8) VALUE 'MQCONN'.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    {call}\n    GOBACK.\n");
+    let main = format!("$SET DEFAULTCALLS\"1024\"\n{main}");
+    for (name, call) in [("literal", "CALL 'S' RETURNING R"), ("name", "CALL NAM RETURNING R")] {
+        decided_below(&format!("uca018-{name}"), "mf", "UCA018", "unguaranteed", true, Compiled::NotYet, &[("A.cbl", &main), ("sub/B.cbl", &below(call)), ("S.cbl", called)]);
+    }
+    for (name, call) in [("literal", "CALL 'MQCONN' USING R"), ("name", "CALL ROUTINE USING R")] {
+        decided_below(&format!("uca021-{name}"), "mf", "UCA021", "unguaranteed", false, Compiled::Same, &[("A.cbl", &main), ("sub/B.cbl", &below(call))]);
+    }
+}
+
+/// UCA040: an item after RETURNING of CALL X"AF" (HRCLRHCALL6W), in `sub`, in `run` and compiled.
+#[test]
+fn returning_from_a_routine_uca040_hrclrhcall6w() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 F PIC 99 COMP-X VALUE 1.\n01 G.\n  05 G1 PIC X(4).\n01 R PIC 9(4) VALUE 7.\nPROCEDURE DIVISION.\n    IF R = 8 CALL X\"AF\" USING F G RETURNING R END-IF\n    DISPLAY R\n    GOBACK.\n";
+    let f = Folder::new("uca040", &[("A.cbl", main), ("sub/B.cbl", below)]);
+    for (first, accepted) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("mf", "UCA040", first, accepted);
+        let accepts = accepted == "unguaranteed";
+        let mut ways = vec![vec!["run", "--project", ".", "A.cbl", "sub/B.cbl"]];
+        match compile_options() {
+            Ok(options) => ways.push([&["compile", "--project", ".", "A.cbl", "sub/B.cbl", "-o", "program"][..], &options[..]].concat()),
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        for way in ways {
+            let o = f.cobaltite(&way);
+            assert_eq!((o.status.success(), text(&o.stderr).contains("(UCA040 unspecified.calls.")), (accepts, !accepts), "{first} {way:?}: {}", shown(&o));
+        }
+    }
+}
+
+/// UCA040 in Java, which has no X"AF": a routine of the SQLLIB of Pro*COBOL (Pro*COBOL Programmer's Guide 10.2, A-2). The
+/// translated CALL of `sub` tells the warning, or ends the run with the refusal.
+#[test]
+fn returning_from_a_routine_in_java_uca040_a_2() {
+    let items = "01 LEN PIC S9(9) COMP VALUE 1.\n01 PREC PIC S9(9) COMP.\n01 SCAL PIC S9(9) COMP.\n01 R PIC 9(4) VALUE 7.\n";
+    let program = |name: &str, call: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {call}\n    GOBACK.\n").lines().map(|l| format!("       {l}\n")).collect::<String>();
+    let f = Folder::new("uca040-java", &[("A.cbl", &program("M", "CALL 'P'")), ("sub/B.cbl", &program("P", "CALL 'SQLPRC' USING LEN PREC SCAL RETURNING R"))]);
+    for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("mf\"\nsql = \"oracle", "UCA040", first, below);
+        // Pro*COBOL reads the format FREE only with FORMAT=VARIABLE.
+        let toml = std::fs::read_to_string(f.0.join("cobaltite.toml")).unwrap();
+        f.write("cobaltite.toml", &toml.replace("format = \"free\"", "format = \"fixed\""));
+        let _ = std::fs::remove_dir_all(f.0.join("java"));
+        let o = f.cobaltite(&["java", "--project", ".", "-o", "java", "A.cbl", "sub/B.cbl"]);
+        assert!(o.status.success(), "{first}: {}", shown(&o));
+        let (mut left, mut lines) = (vec![f.0.join("java")], Vec::new());
+        while let Some(path) = left.pop() {
+            match std::fs::read_dir(&path) {
+                Ok(entries) => left.extend(entries.map(|e| e.unwrap().path())),
+                // Not the tables of the runtime, which have each point.
+                Err(_) => lines.extend(std::fs::read_to_string(&path).unwrap().lines().filter(|l| l.contains("RETURNING of CALL") || l.contains("Cobol.noted(")).map(str::to_string)),
+            }
+        }
+        let has = |what: &str| lines.iter().any(|l| l.contains(what) && l.contains("UCA040"));
+        assert_eq!((has("Cobol.noted("), has("throw ")), (below == "unguaranteed", below == "refuse"), "{first} {below}: {lines:?}");
+    }
+}
+
+/// The items and procedure of a program for a run with UDI016, and what they show before the point.
+const UNPACKED: &str = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n  05 U PIC 9(4) COMP VALUE 0305.\nPROCEDURE DIVISION.\n    MOVE X'0003001F' TO G\n    DISPLAY 'P'\n    ADD 1 TO U\n    DISPLAY 'NOT HERE'\n    GOBACK.\n";
+
+/// UDI016, in arithmetic of `sub` (zms1742952256573); no level accepts it, so its text tells which policy was asked.
+#[test]
+fn bytes_of_comp_unpacked_udi016_zms1742952256573() {
+    let main = "$SET COMP\"UNPACKED\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    decided_below("udi016", "mf", "UDI016", "unguaranteed", false, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", &format!("$SET COMP\"UNPACKED\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n{UNPACKED}"))]);
+}
+
+/// The points of the class library (the NilObject: UOO060), in a program and in a method of `sub`.
+#[test]
+fn class_library_in_a_program_and_a_method_uoo060() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let statement = "INVOKE NIL \"isClass\" RETURNING N";
+    let items = "01 NIL OBJECT REFERENCE.\n01 N PIC 9(4) COMP-5.\n";
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Base IS CLASS \"base\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {statement}\n    GOBACK.\n");
+    decided_below("uoo060-program", "mf", "UOO060", "unguaranteed", false, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", &program)]);
+    let caller = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE Animal \"new\" RETURNING X\n    DISPLAY 'START'\n    INVOKE X \"ask\"\n    STOP RUN.\n";
+    let class = format!("CLASS-ID. Animal INHERITS FROM Base.\nOBJECT SECTION.\nCLASS-CONTROL.\n    Animal IS CLASS \"animal\"\n    Base IS CLASS \"base\".\nOBJECT.\nMETHOD-ID. \"ask\".\nLOCAL-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {statement}\n    EXIT METHOD.\nEND METHOD \"ask\".\nEND OBJECT.\nEND CLASS Animal.\n");
+    decided_below("uoo060-method", "mf", "UOO060", "unguaranteed", false, Compiled::Same, &[("A.cbl", caller), ("sub/ANIMAL.cbl", &class)]);
+}
+
+/// The points of files (HRLHLHPDFB03, HRLHLHPDFB07): UFI033 at OPEN, UFI037 and UFI038 at READ, of files of the program in
+/// `sub`; and UFI038 of an EXTERNAL file, which A.cbl opened, read by the program in `sub`.
+#[test]
+fn files_ufi033_ufi037_ufi038_hrlhlhpdfb03() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let program = |name: &str, organization: &str, clauses: [&str; 2], external: &str, procedure: &str| {
+        let key = |file: &str| if organization == "INDEXED" { format!("RECORD KEY {file}K") } else { format!("RELATIVE KEY {file}N") };
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"path.dat\" ORGANIZATION {organization} ACCESS DYNAMIC {} {} FILE STATUS ST.\n    \
+             SELECT G ASSIGN TO \"path.dat\" ORGANIZATION {organization} ACCESS DYNAMIC {} {} FILE STATUS ST.\nDATA DIVISION.\nFILE SECTION.\nFD F{external}.\n01 FR.\n  05 FK PIC XX.\n  05 FT PIC X(3).\nFD G{external}.\n01 GR.\n  05 GK PIC XX.\n  05 GT PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 ST PIC XX.\n01 FN PIC 9(4).\n01 GN PIC 9(4).\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n",
+            key("F"), clauses[0], key("G"), clauses[1]
+        )
+    };
+    let made = "OPEN OUTPUT F MOVE 1 TO FN MOVE '01one' TO FR WRITE FR MOVE 2 TO FN MOVE '02two' TO FR WRITE FR CLOSE F";
+    let locks = ["LOCK MODE IS AUTOMATIC", "LOCK MODE IS MANUAL"];
+    let before_first = "READ G PREVIOUS DISPLAY ST READ G NEXT DISPLAY ST";
+    let cases = [
+        ("UFI033", "INDEXED", ["SHARING WITH READ ONLY", "SHARING WITH ALL OTHER"], format!("{made} OPEN I-O F DISPLAY ST OPEN INPUT G DISPLAY ST")),
+        ("UFI037", "RELATIVE", locks, format!("{made} OPEN I-O F OPEN I-O G MOVE 1 TO FN READ F MOVE 77 TO GN READ G NEXT DISPLAY GN")),
+        ("UFI038", "INDEXED", locks, format!("{made} OPEN I-O F OPEN I-O G {before_first}")),
+    ];
+    for (code, organization, clauses, procedure) in cases {
+        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", &program("P", organization, clauses, "", &procedure))]);
+    }
+    let first = program("M", "INDEXED", locks, " IS EXTERNAL", &format!("{made} OPEN I-O F OPEN I-O G DISPLAY 'START' CALL 'P' CLOSE F G"));
+    let below = program("P", "INDEXED", locks, " IS EXTERNAL", before_first);
+    decided_below("ufi038-external", "mf", "UFI038", "unguaranteed", true, Compiled::Same, &[("A.cbl", &first), ("sub/B.cbl", &below)]);
+}
+
+/// The run-time configuration file has no statement: its points take the policy of the first program (URR047, HRRTRHRTCF1T),
+/// in `run` and compiled, and nothing is executed.
+#[test]
+fn run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
+    let f = Folder::new("configuration", &[("A.cbl", main), ("sub/B.cbl", below), ("cobconfig", "set error_on_duplicate_entry_point=TRUE\n")]);
+    for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("mf", "URR047", first, other);
+        let mut ways = vec![Command::new(env!("CARGO_BIN_EXE_cobaltite"))];
+        ways[0].args(["run", "--project", ".", "A.cbl", "sub/B.cbl"]);
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "A.cbl", "sub/B.cbl", "-o", "program"][..], &options[..]].concat());
+                assert!(o.status.success(), "{first}: {}", shown(&o));
+                ways.push(Command::new(f.0.join("program")));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        for mut way in ways {
+            let o = f.output(way.env("COBCONFIG", f.0.join("cobconfig")));
+            let errors = text(&o.stderr);
+            assert!(!o.status.success() && o.stdout.is_empty() && errors.contains("(URR047 "), "{first} {way:?}: {}", shown(&o));
+            assert_eq!(errors.contains("unguaranteed was asked"), first == "unguaranteed", "{first} {way:?}: {}", shown(&o));
+        }
+    }
+}

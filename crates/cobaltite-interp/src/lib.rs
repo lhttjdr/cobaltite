@@ -273,7 +273,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_invalid_zoned(programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
-    cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -637,8 +637,11 @@ impl<'a> Machine<'a> {
 
     /// Executes from `at` until the run ends, or the program which nothing called comes back.
     fn run_at(&mut self, mut at: BlockId) -> Result<i32, Failure> {
+        // A program which a statement executes within it, as a method when an object is deleted.
+        let _again = cobaltite_runtime::running_again();
         loop {
             let id = self.current.program;
+            cobaltite_runtime::set_running(id);
             let block = &self.programs[id].blocks[at];
             if self.has_given_back {
                 self.after_tpreturn(block).map_err(|(p, position)| p.at(id, position))?;
@@ -926,7 +929,7 @@ impl<'a> Machine<'a> {
                  2026-12-25)",
                 if now { "true" } else { "false" }
             );
-            registry().decide("UCA002", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+            registry().decide("UCA002", self.policy()).noted().map_err(|r| Problem::Text(r.with(&place)))?;
         }
         Ok(now)
     }
@@ -1050,7 +1053,7 @@ impl<'a> Machine<'a> {
                     return Ok(then);
                 }
                 if convention.returning_is_first {
-                    if let Some(text) = description::services::refused_with_1024(&name, &self.programs[0].unspecified) {
+                    if let Some(text) = description::services::refused_with_1024(&name, self.policy()) {
                         return Err(Problem::Text(text));
                     }
                 }
@@ -1106,11 +1109,17 @@ impl<'a> Machine<'a> {
         self.enter_program(id, parameters, copies, returning, then)
     }
 
+    /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of the
+    /// statement, which is in the current program (docs/unspecified-behaviour.md).
+    pub(crate) fn policy(&self) -> &'a cobaltite_rules::unspecified::Policy {
+        &self.programs[self.current.program].unspecified
+    }
+
     /// Before a routine of the run-time system does anything: an item after RETURNING of its CALL, for which it has no
     /// value, ends the run, or keeps its value with the warning of the point UCA040 if a level accepts it.
     pub(crate) fn returning_from(&self, name: &str, returning: Option<&Returning>) -> Result1<()> {
         if let Some(Returning::Item(to)) = returning {
-            let notice = description::services::returning_from(name, &to.name, &self.programs[0].unspecified).map_err(Problem::Text)?;
+            let notice = description::services::returning_from(name, &to.name, self.policy()).map_err(Problem::Text)?;
             cobaltite_rules::unspecified::note(&notice);
         }
         Ok(())
@@ -1119,7 +1128,7 @@ impl<'a> Machine<'a> {
     /// [MF] The arguments of a CALL with the call convention 1024, as `cobaltite_ir::returning_first`
     /// gives them, with the warning of the point UCA018 if a level accepts it.
     fn returning_first(&self, id: usize, gives: bool, convention: cobaltite_ir::Convention, arguments: &[Argument], returning: Option<&Returning>) -> Result1<Option<cobaltite_ir::ReturningFirst>> {
-        let all = cobaltite_ir::returning_first(&self.programs[id], gives, convention, arguments, returning, &self.programs[0].unspecified).map_err(Problem::Text)?;
+        let all = cobaltite_ir::returning_first(&self.programs[id], gives, convention, arguments, returning, self.policy()).map_err(Problem::Text)?;
         if let Some(notice) = all.as_ref().and_then(|a| a.notice.as_ref()) {
             cobaltite_rules::unspecified::note(notice);
         }
@@ -1311,7 +1320,7 @@ impl<'a> Machine<'a> {
                  cobc 3.2 passes it on as omitted (measured 2026-12-25)",
                 a.place.name
             );
-            registry().decide("UCA001", &self.programs[0].unspecified).noted().map_err(|r| Problem::Text(r.with(&place)))?;
+            registry().decide("UCA001", self.policy()).noted().map_err(|r| Problem::Text(r.with(&place)))?;
         }
         Ok(self.current.given_null.get(n).copied().unwrap_or(false))
     }

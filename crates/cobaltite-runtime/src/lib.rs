@@ -51,6 +51,7 @@ pub mod programs;
 pub mod record_locks;
 pub mod run_lock;
 pub mod run_records;
+mod running;
 pub mod screen;
 pub mod sql;
 pub mod statements;
@@ -76,7 +77,8 @@ pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_unspecified, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use running::{running_again, set_running, set_unspecified, RunningAgain};
+pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;

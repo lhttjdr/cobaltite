@@ -1797,7 +1797,7 @@ impl<'a> Machine<'a> {
             let Some(id) = self.find(message, true)? else {
                 return wrong(format!("not supported: \"invoke\" of an entryCallback for {message:?}, which is not a program of this run"));
             };
-            cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", &self.programs[0].unspecified).map_err(Problem::Text)?;
+            cobaltite_ir::check_called_by_system(&self.programs[id], "\"invoke\" of an entryCallback", self.policy()).map_err(Problem::Text)?;
             self.check_addresses(id, parameters.len(), which)?;
             let returning = match &invoke.returning {
                 Returning::Nothing => None,
@@ -2176,10 +2176,9 @@ impl<'a> Objects for Machine<'a> {
         }
     }
 
-    /// That of the run unit, of its first program, as the characters of the run are (`run_in`), in compiled
-    /// programs too.
+    /// That of the source file of the INVOKE, in compiled programs too.
     fn unspecified(&self) -> &cobaltite_rules::unspecified::Policy {
-        &self.programs[0].unspecified
+        self.policy()
     }
 
     fn is_finalizing(&self, object: usize) -> bool {

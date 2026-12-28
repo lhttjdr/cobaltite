@@ -641,7 +641,7 @@ impl SequentialFile {
     /// Who else has locked the record which starts there. Where that is not known the statement is refused.
     fn locked_by(&mut self, at: u64) -> io::Result<LockedBy> {
         let Some(held) = self.open.as_ref().and_then(|o| o.held.as_ref()).filter(|_| self.locks.is_some()) else { return Ok(LockedBy::Nobody) };
-        held.is_locked(at, &self.policy)
+        crate::running::with_policy(&self.policy, |p| held.is_locked(at, p))
     }
 
     /// Before a READ of a file which other runs can write: while this is there none of them does, or, where the record can be locked, looks at it.

@@ -530,6 +530,24 @@ fn tx_in_service_programs_of_cbldcrpc_pcbl0185_prog0190_prog0196() {
     assert_eq!((code, out.as_str()), (0, expected.as_str()), "{messages}");
 }
 
+/// UTP028, going on after TPRETURN (PROG0192), takes the policy of the source file of the service program, as the points of
+/// `points_of_a_service_program_take_the_policy_of_its_file_pcbl0030`.
+#[test]
+fn going_on_after_tpreturn_takes_the_policy_of_its_file_prog0192() {
+    let p = Place::new("x-policy");
+    let body = "    MOVE SPACES TO REC-TYPE OF OT-REC\n    CALL 'TPRETURN' USING SVCRET-REC OT-REC OUT-REC\n    DISPLAY 'AFTER'\n    GOBACK.\n";
+    let main = [CLEAR.to_string(), rpc1("OPEN", "OPEN"), send("X_OCTET", "", 5), tpcall("GREET", "GREET")].concat();
+    p.write("in.toml", &x_programs(&[("GREET", "SVPGM")]));
+    p.write("main.cbl", &with_x_areas(program(&main)));
+    p.write("service.cbl", &x_service("SVPGM", body));
+    for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        p.write("cobaltite.toml", &levels_of_two_files("UTP028", first, below));
+        let (exit, _, messages) = shown(p.command(&["run", "--project", ".", "--input", "in.toml", "main.cbl", "service.cbl"]).output().unwrap());
+        assert!(exit != 0 && messages.contains("goes on after TPRETURN") && messages.contains("(UTP028 "), "{first} {below}: {messages}");
+        assert_eq!(messages.contains("unguaranteed was asked"), below == "unguaranteed", "{first} {below}: {messages}");
+    }
+}
+
 /// What the pages of XATMI and TX forbid or leave open is refused by default and at the other levels:
 /// - UTP001, UTP002, UTP004 and UTP005 as for the other programs: before OPEN (but TXOPEN) or after one which failed, after
 ///   CLOSE, another number of parameters, areas and records which are too short (PCBL0124, PCBL0115, PCBL0165, PCBL0179);

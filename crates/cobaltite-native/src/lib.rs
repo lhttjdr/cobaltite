@@ -237,7 +237,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_invalid_zoned(meta.programs.first().map_or(cobaltite_rules::InvalidZoned::Error, |p| p.rules.invalid_zoned));
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
-    cobaltite_runtime::set_unspecified(&meta.programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -393,6 +393,17 @@ fn end_before(text: &str) -> ! {
 }
 
 impl Ctx {
+    /// The program whose statement is executed: each function of a program has its PERFORMs until it comes back.
+    fn running(&self) -> usize {
+        self.stacks.last().map_or(0, |&s| unsafe { (*s).program as usize })
+    }
+
+    /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of
+    /// the statement, as `policy` of the interpreter.
+    pub(crate) fn policy(&self) -> &cobaltite_rules::unspecified::Policy {
+        &self.meta.programs[self.running()].unspecified
+    }
+
     /// Ends the run as the interpreter does when a program goes wrong.
     fn fail(&mut self, text: &str) -> ! {
         let _ = self.close_all();
@@ -1430,7 +1441,7 @@ impl Ctx {
         let starts = |b: &[u8]| cobaltite_core::util::character_starts_with(b, system);
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| self.shown_os_name(b);
-        let policy = &self.meta.programs[self.meta.files[file as usize].program as usize].unspecified;
+        let policy = &self.meta.programs[self.running()].unspecified;
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy };
         let located = files::assigned_os_path(&cobaltite_runtime::outside::os_name(&bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
@@ -1451,7 +1462,7 @@ impl Ctx {
             pipe.variables = self.changed.variables();
             self.flush_displayed();
         }
-        let policy = &self.meta.programs[self.meta.files[file as usize].program as usize].unspecified;
+        let policy = &self.meta.programs[self.running()].unspecified;
         match self.files[file as usize].open_device(&name, device, mode, policy) {
             Ok(status) => status,
             Err(why) => self.fail(&why),
@@ -1629,7 +1640,7 @@ impl Ctx {
             return;
         }
         let f = &self.meta.files[file as usize];
-        if let Err(why) = record_locks::check_number_of_locked(&f.name, &self.meta.programs[f.program as usize].unspecified) {
+        if let Err(why) = record_locks::check_number_of_locked(&f.name, self.policy()) {
             self.fail(&why);
         }
     }
@@ -2058,6 +2069,7 @@ pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Perfo
     };
     let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: Vec::new() }));
     ctx.stacks.push(p);
+    cobaltite_runtime::set_running(program as usize);
     p
 }
 
@@ -2067,6 +2079,7 @@ pub unsafe extern "C" fn cbl_performs_end(p: *mut Performs) {
     if let Some(i) = ctx.stacks.iter().rposition(|&s| s == p) {
         ctx.stacks.remove(i);
     }
+    cobaltite_runtime::set_running(ctx.running());
     let mut p = Box::from_raw(p);
     let program = p.program as usize;
     let is_sticky = ctx.meta.programs[program].buckets.as_ref().is_some_and(|b| b.sticky);

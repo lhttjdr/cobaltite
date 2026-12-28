@@ -318,8 +318,7 @@ fn runs(all: &Lowered, sink: &mut Sink) -> bool {
     for (program, position, text) in &refused {
         let e = cobaltite_ir::Error { position: position.clone(), text: text.clone() };
         let file = all.file(*program);
-        // The policy of a run is that of its first program.
-        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[0].unspecified);
+        tell(sink, &format!("{}:{e}", all.file_of(position, &file)), &e, Path::new(&file), &all.programs[*program].unspecified);
     }
     refused.is_empty()
 }
