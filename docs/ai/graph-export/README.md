@@ -411,6 +411,9 @@ How the edges are made:
   item that REDEFINES it or overlaps it (level 66 RENAMES too). It says "may": it holds for at least
   one path.
   - The paths are those of `FLOWS_TO`, with PERFORM, its return, and the declaratives.
+  - A PERFORM works after each round, too: it adds the BY value to the item it varies, and tests the condition WITH TEST AFTER
+    (HRLHLHPDFB01). A write in the loop reaches these reads, a write before the loop only where it is still there after a round.
+    `USES` and `REACHES` have them on the PERFORM statement; the item varied is read and written.
   - A write ends the earlier ones only where it surely gives all of their storage a value: MOVE,
     INITIALIZE, SET, and the arithmetic statements without ON SIZE ERROR, of an item that is or holds
     the earlier one, not an element of a table nor a part by reference modification. An `EXEC SQL`

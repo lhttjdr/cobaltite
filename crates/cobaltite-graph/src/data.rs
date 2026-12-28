@@ -362,7 +362,7 @@ fn uses(g: &mut Graph, places: &Places, model: &Model, cfg: &Cfg, list: &[(usize
     let mut found: BTreeMap<(String, String), BTreeMap<&'static str, Found>> = BTreeMap::new();
     let new = || Found { implicit: true, parameters: BTreeSet::new(), version: Some(u32::MAX) };
     for (owner, u) in list {
-        let Some(sid) = u.step.and_then(|s| cfg.statements.get(&s)) else { continue };
+        let Some(sid) = u.step.and_then(|s| cfg.statement(s)) else { continue };
         let mq = mq_parameter(model, u);
         let how = mq.map_or_else(|| access(u), |(_, d)| d.access());
         let entry = found.entry((sid.clone(), data_ids[*owner][u.item].clone())).or_default().entry(how).or_insert_with(new);
@@ -508,11 +508,13 @@ struct Def {
 fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], sets: &mut Sets) {
     let flow = &model.programs[q].flow;
     let stores = |u: &Use| match u.step.map(|s| &flow.steps[s].kind) {
+        // The item which a PERFORM varies the most often, before its test.
+        Some(StepKind::Round(_)) => u.access == Access::Update && !u.may_keep,
         Some(StepKind::Statement(t)) => always_stores(t) || (u.implicit && u.access == Access::Write && crate::sql::below(t, "execSQLStatement").is_some()),
         _ => false,
     };
     let index: HashMap<Node, usize> = cfg.nodes.iter().enumerate().map(|(i, n)| (*n, i)).collect();
-    let node_of = |u: &Use| u.step.and_then(|s| index.get(&Node::Statement(s)).copied());
+    let node_of = |u: &Use| u.step.and_then(|s| index.get(&if cfg.rounds.contains_key(&s) { Node::Round(s) } else { Node::Statement(s) }).copied());
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let mut defs: Vec<Def> = Vec::new();
     let mut reads: Vec<(usize, usize, usize)> = Vec::new();
@@ -642,7 +644,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         }
     }
     let statement = |node: usize| match cfg.nodes[node] {
-        Node::Statement(s) => cfg.statements.get(&s),
+        Node::Statement(s) | Node::Round(s) => cfg.statement(s),
         Node::Empty(_) => None,
     };
     let mut share: HashMap<(usize, usize, usize), bool> = HashMap::new();

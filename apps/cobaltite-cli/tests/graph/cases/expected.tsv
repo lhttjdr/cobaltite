@@ -7,8 +7,8 @@
 # unknown ...   what the statements of the program tell as not known
 # A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
 # The host variables on READS and WRITES of an SQL statement (`host`, `from`, `into`) are compared with its line `uses`.
-defect	DFL001	uses 1=r:A
-defect	DFL001	reach 1:A<P1.1
+ok	DFL001	uses 1=r:A
+ok	DFL001	reach 1:A<P1.1
 defect	DFL002	uses 1=r:T2 r:IX w:X
 ok	DFL002	uses 2=r:T1 r:I w:A
 ok	DFL003	uses 2=w:A
@@ -22,7 +22,7 @@ defect	DFL006	uses 1=u:IX r:A
 defect	DFL006	uses 2=w:I r:IX
 defect	DFL006	uses 3=w:IX r:I
 defect	DFL006	uses 4=u:IX
-defect	DFL007	uses 1=u:I r:A r:B r:C r:D u:J r:K r:L r:N
+ok	DFL007	uses 1=u:I r:A r:B r:C r:D u:J r:K r:L r:N
 defect	DFL008	uses 1=u:IX r:T1
 defect	DFL008	uses P1.1=r:T2 r:IX
 defect	DFL008	reach P1.1:IX<1
@@ -32,7 +32,7 @@ defect	DFL010	reach 3:G1<1
 ok	DFL010	reach 4:G2<2
 defect	DFL010	reach 7:G1<5
 defect	DFL010	reach 8:G<5,6
-defect	DFL011	reach 1:B<2
+ok	DFL011	reach 1:B<2
 ok	DFL011	reach 1:C<3
 defect	DFL011	reach 1:A<
 ok	DFL012	uses 1=iw:RA iw:RB
@@ -55,7 +55,7 @@ ok	DFL017	reach 5:RA<2
 defect	DFL018	reach DP.1:FS<M1.2
 ok	DFL018	reach DP.1:A<M1.1
 defect	DFL018	reach M1.3:FS<M1.2
-defect	DFL019	reach 1:A<P1.1
+ok	DFL019	reach 1:A<P1.1
 ok	DFL019	reach P1.1:A<P1.1
 defect	DFL020	uses 1=iw:RA iw:FS r:RK
 ok	DFL020	rw 1=R:F1
@@ -91,13 +91,13 @@ defect	DFL035	uses 1=r:X r:Y r:I r:SG
 defect	DFL035	uses 2=w:X w:A r:I w:SG
 defect	DFL035	reach 3:X<2
 defect	DFL035	reach 3:A<2
-defect	DFL036	uses 1=r:A r:B
-defect	DFL037	uses 1=r:A r:B
-defect	DFL037	reach 1:A<2
-defect	DFL038	uses 1=u:I r:A r:B r:C
+ok	DFL036	uses 1=r:A r:B
+ok	DFL037	uses 1=r:A r:B
+ok	DFL037	reach 1:A<2
+ok	DFL038	uses 1=u:I r:A r:B r:C
 ok	DFL038	reach 2:I<1
-defect	DFL039	uses 1=u:I r:A r:B r:C
-defect	DFL039	reach 1:B<P1.1
+ok	DFL039	uses 1=u:I r:A r:B r:C
+ok	DFL039	reach 1:B<P1.1
 defect	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
 ok	DFL040	rw 1=R:EMP R:EMP.SAL R:EMP.EMPNO
 defect	DFL041	uses 1=u:HV-ENO u:HV-NAME
@@ -562,16 +562,16 @@ ok	DFL281	rw 2=
 ok	DFL281	rw 3=W:F1
 ok	DFL281	rw 4=W:F1
 ok	DFL281	rw 5=
-defect	DFL282	uses 1=u:I r:C u:J r:L r:N
-defect	DFL282	reach 1:N<P1.1
-defect	DFL282	reach 1:L<P1.2
+ok	DFL282	uses 1=u:I r:C u:J r:L r:N
+ok	DFL282	reach 1:N<P1.1
+ok	DFL282	reach 1:L<P1.2
 ok	DFL282	reach P1.3:I<1
 ok	DFL282	reach P1.3:J<1
-defect	DFL283	reach 1:B<2,5
-defect	DFL284	reach 2:B<3
-defect	DFL284	reach 5:A<6
-defect	DFL285	reach 3:I<1
-defect	DFL285	reach 1:I<1,2
+ok	DFL283	reach 1:B<2,5
+ok	DFL284	reach 2:B<3
+ok	DFL284	reach 5:A<6
+ok	DFL285	reach 3:I<1
+ok	DFL285	reach 1:I<1,2
 ok	DFL286	uses 1=r:X w:Y
 ok	DFL286	reach 2:Y<1
 ok	DFL287	reach P1.1:SW<P2.2

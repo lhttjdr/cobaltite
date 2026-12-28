@@ -35,8 +35,8 @@ pub struct Use {
     /// The statement does not name it, but something in the data or the
     /// environment division does, or it is SQLCODE.
     pub implicit: bool,
-    /// For [`Access::Write`]: the item may also keep the value it had, as the records of a file
-    /// when a READ fails.
+    /// The item may also keep the value it had, as the records of a file when a READ fails, or
+    /// what a PERFORM varies when it is done.
     pub may_keep: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
@@ -150,6 +150,8 @@ struct Place<'t> {
     /// The file, in its SELECT statement or description.
     file: Option<usize>,
     clause: &'t str,
+    /// The item which a PERFORM varies, after a round: whether it always gets a value there.
+    varied: Option<bool>,
 }
 
 impl<'a> Finder<'a> {
@@ -214,55 +216,66 @@ impl<'a> Finder<'a> {
     }
 
     fn walk(&mut self, node: &Rc<Tree>, place: Place) {
-        for c in node.children().into_iter().filter(|c| c.is_node()) {
-            if let Some(&outcome) = self.references.get(&Rc::as_ptr(&c)) {
-                // Qualifiers only say which item is meant; unless it is an
-                // object, of which the property is used.
-                if !node.is_node_named("qualifier") || self.is_object(outcome) {
-                    self.reference(&c, outcome, place);
-                }
-                continue;
+        node.children().iter().filter(|c| c.is_node()).for_each(|c| self.visit(node, c, place));
+    }
+
+    /// One of the nodes in a node.
+    fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Place) {
+        if let Some(&outcome) = self.references.get(&Rc::as_ptr(c)) {
+            // Qualifiers only say which item is meant; unless it is an
+            // object, of which the property is used.
+            if !node.is_node_named("qualifier") || self.is_object(outcome) {
+                self.reference(c, outcome, place);
             }
-            let mut place = place;
-            let p = &self.model.programs[self.id];
-            let name = c.name().unwrap_or_default().to_string();
-            match name.as_str() {
-                "identificationDivision" => continue,
-                _ if is_unit(&c) => continue,
-                // These say where an item is, and how a table is sorted.
-                "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => continue,
-                // These say which items of a group JSON or XML has, and how.
-                "naming" | "typing" | "suppression" => continue,
-                "statement" => {
-                    place.step = self.steps.get(&Rc::as_ptr(&c)).copied().or(place.step);
-                }
-                // Evaluated after the first round, when the loop may have set it.
-                "by" if matches!(node.name(), Some("varying" | "after")) => place.step = self.round(place.step),
-                "until" if tests_after(&c) => place.step = self.round(place.step),
-                "selectStatement" => {
-                    place.file = p.files.iter().position(|f| f.select.as_ref().is_some_and(|s| Rc::ptr_eq(s, &c)));
-                }
-                "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => {
-                    let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, &c) || Rc::ptr_eq(d, node));
-                    place.file = p.files.iter().position(described);
-                }
-                "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
-                    place.clause = &name;
-                }
-                "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
-                    self.embedded(&c, place);
-                    continue;
-                }
-                "acceptScreenFormat" | "acceptFromWindow" | "acceptFromOther" => {
-                    let items: Vec<(Named, Access)> =
-                        self.behind.accept.iter().map(|((t, n), a)| ((*t, n.clone()), *a)).collect();
-                    for (item, access) in items {
-                        self.implicit(&[item], access, place.step);
-                    }
-                }
-                _ => {}
+            return;
+        }
+        let p = &self.model.programs[self.id];
+        let name = c.name().unwrap_or_default().to_string();
+        let mut place = place;
+        match name.as_str() {
+            "identificationDivision" => return,
+            _ if is_unit(c) => return,
+            // These say where an item is, and how a table is sorted.
+            "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => return,
+            // These say which items of a group JSON or XML has, and how.
+            "naming" | "typing" | "suppression" => return,
+            "statement" => {
+                place.step = self.steps.get(&Rc::as_ptr(c)).copied().or(place.step);
             }
-            self.walk(&c, place);
+            // Evaluated after the first round, when the loop may have set it.
+            "by" if matches!(node.name(), Some("varying" | "after")) => place.step = self.round(place.step),
+            "until" if tests_after(c) => place.step = self.round(place.step),
+            "selectStatement" => {
+                place.file = p.files.iter().position(|f| f.select.as_ref().is_some_and(|s| Rc::ptr_eq(s, c)));
+            }
+            "fdFileDescriptionEntry" | "sdFileDescriptionEntry" => {
+                let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, c) || Rc::ptr_eq(d, node));
+                place.file = p.files.iter().position(described);
+            }
+            "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
+                place.clause = &name;
+            }
+            "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
+                self.embedded(c, place);
+                return;
+            }
+            "acceptScreenFormat" | "acceptFromWindow" | "acceptFromOther" => {
+                let items: Vec<(Named, Access)> =
+                    self.behind.accept.iter().map(|((t, n), a)| ((*t, n.clone()), *a)).collect();
+                for (item, access) in items {
+                    self.implicit(&[item], access, place.step);
+                }
+            }
+            _ => {}
+        }
+        self.walk(c, place);
+        // After each round what comes BY is added to the item ([MF] HRLHLHPDFB01).
+        let varies = c.is_node_named("varying") && node.is_node_named("performStatement") || c.is_node_named("after") && node.is_node_named("varying");
+        if let Some(item) = c.child_named("identifier").filter(|_| varies) {
+            // The last one always, unless the condition comes first; the others when the one after them is done.
+            let last = if c.is_node_named("varying") { !c.has_child("after") } else { node.children_named("after").last().is_some_and(|a| Rc::ptr_eq(a, c)) };
+            let always = last && c.child_named("until").is_some_and(|u| !tests_after(&u));
+            self.visit(c, &item, Place { step: self.round(place.step), varied: Some(always), ..place });
         }
     }
 
@@ -293,7 +306,16 @@ impl<'a> Finder<'a> {
                     }
                     // What is done with it is up to the program which is called.
                     _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
-                    _ => self.add(t, if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any }, node, place.step),
+                    _ => {
+                        let access = if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any };
+                        if let Some(always) = place.varied.filter(|_| access == Access::Write) {
+                            let from = self.found[t.program].len();
+                            self.add(t, Access::Update, node, place.step);
+                            self.found[t.program][from..].iter_mut().for_each(|u| u.may_keep = !always);
+                        } else {
+                            self.add(t, access, node, place.step);
+                        }
+                    }
                 }
                 continue;
             }

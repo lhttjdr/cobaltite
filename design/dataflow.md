@@ -21,6 +21,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 
 - `Access`: `Read`, `Write`, `Update` (the old value only makes the new one), `ReadWrite`, `Length`, `Any` (it is not known, or its address is used). `REACHES` starts at writes and ends at reads; `Any` is neither, unless the item is passed by reference.
 - `implicit`: the statement does not name the item; a clause of the file, SPECIAL-NAMES or the SQLCA does.
+- `may_keep`: a write which may leave the old value: the records after a READ, or an item of a PERFORM which only gets a value when an inner one is done.
 - Steps of the flow: `Statement`, `Start` and `End` of a procedure, `Perform`, `Round` (what a PERFORM does after each round), `Finish`. Only statements are vertices of the graph.
 - Storage: level 01 and 77 items; one which REDEFINES another is in its storage.
 
@@ -28,7 +29,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 
 1. Names are resolved (`resolve.rs`), the flow is built (`flow.rs`).
 2. `uses.rs` walks the program. The environment and data divisions come first, and give what each file and SPECIAL-NAMES use behind the statements (`OfFile`, `Behind`). Then each name in a statement gives a use, by the place of the name in its statement (`access`).
-3. `control.rs` leaves out the steps which are no statements and joins what is before and after them.
+3. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body.
 4. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. The writes of one storage are a range of bits, ordered by the place in the record.
 5. The set of the writes which reach a read becomes one `Definitions` vertex, shared by the reads with the same set.
 
@@ -49,7 +50,7 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 Not yet, with the rows (`defect`) which show each:
 
 - Files: keys, the storage which the records of a file share, FILE STATUS in a USE procedure (DFL-012, 013, 016, 018, 020, 022 to 025, 031, 033, 034, 177, 266 to 278, 280, 290).
-- PERFORM: what it evaluates after a round (DFL-001, 007, 011, 019, 036 to 039, 282 to 285).
+- PERFORM: the FROM value is taken as read again in each round (DFL-011).
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
 - PL/SQL blocks and CALL of SQL, FINAL TABLE of Db2 (DFL-040 to 047, 082).

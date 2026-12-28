@@ -192,6 +192,17 @@ fn records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04() {
     assert_eq!(implicit("OPEN INPUT SEQ. WRITE S1. CLOSE SEQ."), ["FS Write", "FS Write", "FS Write"]);
 }
 
+/// What a PERFORM adds BY to its item after each round only makes the next value of it ([MF] HRLHLHPDFB01): to count is not to
+/// use, and the value which the loop gives an item is what the BY and the condition WITH TEST AFTER see.
+#[test]
+fn items_of_perform_hrlhlhpdfb01() {
+    check("PERFORM VARYING A FROM 1 BY 1 UNTIL V > 5 ADD 1 TO V END-PERFORM.", &[UNUSED]);
+    check("PERFORM VARYING A FROM 1 BY 1 UNTIL A > 5 CONTINUE END-PERFORM.", &[]);
+    check("PERFORM VARYING V FROM 1 BY A UNTIL V > 5 MOVE 2 TO A END-PERFORM.", &[]);
+    check("PERFORM WITH TEST AFTER UNTIL A = 5 MOVE 5 TO A END-PERFORM.", &[]);
+    check("PERFORM P WITH TEST AFTER UNTIL A = 5. STOP RUN. P. MOVE 5 TO A.", &[]);
+}
+
 #[test]
 fn gnucobol_initializes() {
     let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });

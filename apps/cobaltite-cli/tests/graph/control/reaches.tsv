@@ -12,6 +12,7 @@ statement:FLOW/MAIN/LOOPS#8	statement:FLOW/MAIN/LOOPS#7	data:FLOW/N
 statement:FLOW/MAIN/LOOPS#8	statement:FLOW/MAIN/LOOPS#8	data:FLOW/N
 statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/EVENTS#7	data:FLOW/N
 statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/LOOPS#4	data:FLOW/N
+statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/LOOPS#6	data:FLOW/N
 statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/LOOPS#7	data:FLOW/N
 statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/LOOPS#8	data:FLOW/N
 statement:FLOW/MAIN/WORK#1	statement:FLOW/MAIN/WORK#1	data:FLOW/N
