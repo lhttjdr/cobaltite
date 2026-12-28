@@ -10,9 +10,12 @@ Related: [the rule](../execution/semantic-rules.md) · [your own rule files](rul
 
 - Dialects: `IBM`, `ISO:1985` and `MF`. GnuCOBOL converts as before.
 - The file has `RECORD VARYING`. For line sequential files of Micro Focus the clause has no effect, so `INTO` converts there.
-- The record is one elementary item, such as `PIC 9(4)` or `PIC X(4)`, and it or the item after `INTO` is numeric, edited or `JUSTIFIED`. Nothing changes if one of the two is a group, or if both are plain `PIC X`.
+- The result can change in two cases:
+  - The item after `INTO` is elementary and numeric, edited or `JUSTIFIED`, whatever the record is: an elementary item, a group, or several descriptions.
+  - The record is numeric or edited, and the item after `INTO` is not a group.
+- With Micro Focus a program could also stop with the run-time error 163, if the clause allows longer records than the `FD` describes. Now it goes on.
 
-The manuals ask for it: Enterprise COBOL 4.2 and 6.5 (READ and RETURN), X3.23-1985 (VII-45) and Micro Focus (HRLHLHPDFB04).
+The manuals ask for it: Enterprise COBOL 4.2 and 6.5 (READ and RETURN) and X3.23-1985 (VII-45). The page of Micro Focus on `RETURN` has it too (HRLHLHPDFB04); its page on `READ` is silent, and the standard counts there.
 
 ## Example
 

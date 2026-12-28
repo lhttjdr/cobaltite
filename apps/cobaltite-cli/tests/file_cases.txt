@@ -9222,3 +9222,363 @@ goback.
 6ab    .
 00
 2ab.
+=== files-324 into-varying-group-ibm: IBM: READ INTO of a group record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-325 into-varying-two-records-ibm: IBM: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 q pic 9(3).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-326 into-varying-group-justified-ibm: IBM: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic x(8) justified right.
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-327 into-varying-group-iso-1985: ISO:1985: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-328 into-varying-two-records-iso-1985: ISO:1985: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 q pic 9(3).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-329 into-varying-group-justified-iso-1985: ISO:1985: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic x(8) justified right.
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-330 into-varying-group-mf: MF: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-331 into-varying-two-records-mf: MF: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 q pic 9(3).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-332 into-varying-group-justified-mf: MF: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic x(8) justified right.
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-333 into-varying-group-gc: GC: READ INTO of a group record into a number with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+00001234.
+=== files-334 into-varying-two-records-gc: GC: READ INTO of a file with two record descriptions into a number with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+01 q pic 9(3).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+00001234.
+=== files-335 into-varying-group-justified-gc: GC: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r.
+03 r1 pic x(4).
+working-storage section.
+01 x pic x(8) justified right.
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+    1234.

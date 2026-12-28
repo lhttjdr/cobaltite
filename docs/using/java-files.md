@@ -23,7 +23,7 @@ Without a `FILE STATUS` item the run ends then with this message:
 ## Convert the file
 
 1. Translate the programs again, so that all have the same `KeyedFile.java`.
-2. Copy the file with a program as this one. It describes the old file with records of one length, the longest, and the new one as your programs do. **Both need all the keys of your programs, the alternate ones too**: without one of them `OPEN` of the old file gives 39.
+2. Copy the file with a program as this one. It describes the old file with records of one length, the longest, and the new one as your programs do. **Both need all the keys of your programs, the alternate ones too**: without one of them `OPEN` of the old file can give 39.
 3. Put the new file in the place of the old one.
 
 ```cobol

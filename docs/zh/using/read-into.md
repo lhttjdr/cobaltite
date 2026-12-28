@@ -10,9 +10,12 @@
 
 - 方言：`IBM`、`ISO:1985` 和 `MF`。GnuCOBOL 仍像以前一样转换。
 - 文件有 `RECORD VARYING`。对 Micro Focus 的行顺序文件，该子句不起作用，因此 `INTO` 在那里仍作转换。
-- 记录是一个基本项，例如 `PIC 9(4)` 或 `PIC X(4)`，而且它或 `INTO` 后面的项是数字项、编辑项或带 `JUSTIFIED`。如果两者之一是组项，或者两者都是普通的 `PIC X`，结果不变。
+- 结果在两种情况下可能不同：
+  - `INTO` 后面的项是基本项，并且是数字项、编辑项或带 `JUSTIFIED`。这时记录可以是任何形式：基本项、组项或多个记录描述。
+  - 记录是数字项或编辑项，而且 `INTO` 后面的项不是组项。
+- 使用 Micro Focus 方言时，如果子句允许的记录比 `FD` 描述的更长，程序以前还可能因运行时错误 163 而停止。现在它会继续运行。
 
-这是各手册的要求：Enterprise COBOL 4.2 和 6.5（READ 和 RETURN）、X3.23-1985（VII-45）以及 Micro Focus（HRLHLHPDFB04）。
+这是各手册的要求：Enterprise COBOL 4.2 和 6.5（READ 和 RETURN）以及 X3.23-1985（VII-45）。Micro Focus 关于 `RETURN` 的页面也有这条规则（HRLHLHPDFB04）；其关于 `READ` 的页面没有说明，因此以标准为准。
 
 ## 示例
 
