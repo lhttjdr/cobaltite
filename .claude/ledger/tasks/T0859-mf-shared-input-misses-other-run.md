@@ -2,7 +2,7 @@
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
 short: 索引文件第二个 SELECT
-state: review
+state: running
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
@@ -129,3 +129,20 @@ Branch at efcfe08e3: e44882aa6 and 01434891b (T0873, which has design/files-betw
 - Generator: every way to open for each description of the first run, two descriptions in the second, longer orders, a writer without a change (`all_kinds`); four known orders more; known orders with compiled programs too; all orders of up to 3 turns are always done, the limit of time is only for those by the seed.
 - Tested on i-039d74b59e1fcab2b, only two_runs_sequences: old code red for the four orders; corrected code green, 16,776 sequences (all of up to 3 turns) and the known orders in three ways. The seed part did not run (building the native runtime used the 50 s; the limit begins after it now, not run since).
 - Still to run: two_runs_sequences with the seed, once long (COBALTITE_SEQUENCE_STEPS=4 COBALTITE_SEQUENCES=200000, 23 min on a shared c6a.8xlarge); runtime, java, rules (design_cases, manual_pages), interp; CLI two_runs, compile, unspecified; merge main; precheck.sh. Then commit.
+
+## Review 2 (RETURN)
+
+T0859 RETURN (81e78d49b, 2bf5d8621). Read only, nothing was run. One point must change; I found no order that loses or doubles a record without a word, apart from the crash window in 3.
+
+Must change:
+1. A valid OPEN is refused (exit 3, "they are gone, as something else removed the file") when the changes leave the data file as it was, e.g. REWRITE of an unchanged record, or a change and its reversal. `crates/cobaltite-runtime/src/keyed.rs:942-954` and `crates/cobaltite-java/src/KeyedFile.java:718-732` take "same length and checksum" to mean "not saved yet". But the last user has saved the same bytes and rightly removed the side file.
+   - Order, relative file, 1 record "old": run 2 OPEN F ALL, OPEN I-O H, REWRITE H with "old", CLOSE H; run 1 OPEN INPUT G; run 2 CLOSE F; run 1 OPEN F ALL gives exit 3 instead of 00. This is known order FBR-096 with an equal value. Indexed files escape: the new stamp gives a new store.
+   - Suggestion: look for `x` in the old side file, still open in the ledger (`Side::Own` as well as `Shared`). If it is there, begin with the data file; refuse only without it. FBR-086 (removed from outside) has no `x`, so it stays refused.
+   - The same wrong rule is in `design/files-between-runs.md:82` and the comment at `keyed.rs:953`.
+2. The generator cannot find this: `apps/cobaltite-cli/tests/two_runs_sequences.rs:428` gives every change a new value. Add this order to `known()`, let values repeat by chance (also "old"), and add a case row.
+
+May follow:
+3. Crash window: a last user killed between removing the side file and writing `x` (`keyed.rs:1183-1184`, `KeyedFile.java:1607-1608`). The later CLOSE of G does not see the removal (`keyed.rs:1173`, `KeyedFile.java:1598`) and can delete a third run's new side file by name, as in FBR-097. Comparing file identity too would close it; Java's `isRemoved` already does.
+4. Rust and Java are mixed in one order only in the seed part, which can be 0 sequences on a slow machine and still pass (`two_runs_sequences.rs:681, 736`). Run `known()` with mixed ways, or fail at 0.
+
+Checked by reading, no other finding: review 2 points 1 to 3 are met; membership is taken before the data file is read, and saving and joining are both under the gate; header, entries and first-writer description agree in Rust and Java; the expected results come from an independent model; the guide row is in en, zh and ja.

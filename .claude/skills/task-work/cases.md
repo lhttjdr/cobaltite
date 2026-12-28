@@ -33,6 +33,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A check by content (length, checksum): what if the new content equals the old? Let the generator repeat values.
 - A lock is given back by an explicit unlock, never only by closing the file: a process being started still holds it
 - A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
 - "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.

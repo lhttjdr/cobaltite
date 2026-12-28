@@ -44,6 +44,10 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:41 runtime-engineer: the disk of i-062e733718aeab4a7 was full again (0 free at 02:41:43 JST; 98 % half a minute before, while my Java tests were building, among others). My folders are removed, 5 GB free at 02:42. Failures of others with "No space left" around 17:41 UTC come from it.
 - 2026-12-29 02:42 runtime-engineer: stopped, as the machine goes down at 02:48. Second worktree removed.
 
+- 2026-12-29 03:12 runtime-engineer: machine i-0df59ad9d056aa3b5. Batch 291 merged, corrections on top. rustc of the shared machine crashed at 03:27 (SIGSEGV of several processes at once, also of others, gone on the second try).
+- 2026-12-29 03:42 runtime-engineer: the 4 failures of files_and_calls were the full disk: green now. nested_and_shared failed, a defect of mine in d4cf1bef9: Java did not find programs within a program of a second file ("there is no program"), as is_in_scope went by the number within the file. Corrected, with row 308. calls-009 and 010 are right by batch 291.
+- 2026-12-29 03:45 runtime-engineer: 247fa695b merged, the 308 rows in the new form (ids CALLS-001 to 308, same numbers); row 247 now tests its refusal by its message.
+
 ## Result
 
 Commits, in order: 949efc0a3 table of T0869; 07b5e194c defect 11; d362c1673 defect 13; d4cf1bef9 defect 12; 013633155 defect 14; 267a71081 defect 15; e90be7579 defect 16.

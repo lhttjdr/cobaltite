@@ -11,8 +11,8 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 60
-actual_min: 31
+progress: 70
+actual_min: 45
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 ## Time
 - 2026-12-29 02:44 → 02:51 ec2-runner, 7 min
 - 2026-12-29 03:09 → 03:33 ec2-runner, 24 min
-- 2026-12-29 03:33 → (open) ec2-runner
+- 2026-12-29 03:33 → 03:47 ec2-runner, 14 min
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -51,6 +51,8 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - Inside the mounts: precheck ok (`--no-tests`), MQ 14 + 8 passed, `oracle-test.sh the_column_of_an_error` 1 passed on both databases up (the rest filtered out). A task with folders of today's script changes over, and its edit with an old time was built.
 - Not run: the whole workspace's tests from the seed, whole Oracle suites, a second edit to its end (cut off by my own time limit at 1122 passed, 0 failed), 2 places against 3.
 - Correction to "the time the tests run": the seconds in the logs count from the start. Running took 759 - 166 = 593 s, with a load up to 532 and hardly any idle CPU: the binaries wait for the CPU.
+
+- 2026-12-29 03:47 Changeover: installed on main (f749b7932), skills and POOL.md changed. Seeds: i-0cd464944c086fd77 94 s, i-0df59ad9d056aa3b5 154 s, both under load; none on i-066288a22ad88002b, where the script works without. 39 worktrees hold the old copy of the script, so the skills now name the path in the main checkout. With 3 places the load is still 86 to 119, as each cargo starts up to 32 compilers. Progress 70 %: open are 2 places against 3, running time, image.
 
 ### Design
 - Command sees `~/src` and `~/t` (paths of the debug lane of pool-lane.sh) by mounts of its own; the folders stay `~/src-<name>`, `~/t-<name>`. `../koopa` still resolves.
