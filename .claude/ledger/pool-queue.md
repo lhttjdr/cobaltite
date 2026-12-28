@@ -64,6 +64,7 @@ A batch does not wait for one late task: it moves to the next.
 | 17 | T0921 USE procedures, SORT files | a2669d37411dab32b | generate Unspecified.java and hashes, file_cases, interp, java, compile, precheck |
 | 18 | T0794 relative key | a6e28e92842e92fe5 | 30 min, list in the task file |
 | 19 | T0984 VALUE OF FILE-ID | a44a00c6955ab606b | related tests, golden full, precheck a632f396f |
+| 20 | T1010 graph losses told | aee1f359a2476d442 | after T0959, whose rows from DFL-401 move up first (T0879 has 385 to 403, T1010 has 470 to 493); both edit uses.rs; commands in the task file |
 
 Delete a row when its task is committed.
 

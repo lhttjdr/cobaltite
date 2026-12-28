@@ -2,14 +2,14 @@
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
 short: IDXFORMAT"21"
-state: running
+state: review
 worktree: ../koopa-rs-t0695-idxformat-21
 branch: t0695-idxformat-21
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 8
-actual_min: 25
+actual_min: 28
 progress: 25
 depends: [T0693]
 ---
@@ -23,7 +23,7 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 ## Time
 
 - 2026-12-29 06:49 → 07:18 runtime-engineer (part of it for T0794)
-- 2026-12-29 07:18 → (open) runtime-engineer: evidence search
+- 2026-12-29 07:18 → 07:21 runtime-engineer: evidence search
 
 ## Log
 
@@ -41,3 +41,11 @@ KEYCHECK and NOKEYCHECK (MDR-353, 354; tasks/T0967 defects 4 and 25): READ or ST
 - Tests on main which change: FILES-040 to 042, 284, 285; FBR-044 (one SELECT names fewer keys: 39 when the file has the record); every test that compares the bytes of an indexed file.
 - Found beside it: in Server Express 4.0 the entry IDXFORMAT of extfh.cfg wins over the directive (mgdirs); `Handler::refused_open` lets the directive win in each release (IXF row, defect by reading).
 - With KEYCHECK the work is larger than size S.
+
+## Evidence (2026-12-29 07:21)
+
+docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file in the worktree, not committed. For the rows after the review:
+- IXF-029: 00 by the pages (one kind of key without IXNUMKEY); none names the status.
+- IXF-049: settled, 46.
+- IXF-058: 39 with the default settings; Server Express 1.0 by taking its ON/OFF text as a misprint. NOKEYCHECK with the configuration at its default there: not settled.
+- IXF-111 is T1015: row changed to `defect`, not yet, with its reason. No other row changed.

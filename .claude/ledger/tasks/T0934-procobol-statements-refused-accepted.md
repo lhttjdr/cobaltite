@@ -7,7 +7,9 @@ priority: high
 size: M
 estimate_h: 4
 owner: procobol-engineer
-depends: [T0897]
+depends: [T0897, T0933]
+worktree: ../koopa-rs-t0934-procobol-refused-accepted
+branch: t0934-procobol-refused-accepted
 claims: []
 progress: 0
 ---
@@ -20,7 +22,11 @@ Details, programs and pages: "Defects" in tasks/T0897-audit-procobol-statements.
 
 ## Time
 
+- 2026-12-29 07:21 → (open) procobol-engineer
+
 ## Log
+
+- 2026-12-29 07:21 procobol-engineer: branch cut from 8e8f41761 (T0933, T0954: the same code of PREPARE and OPEN). No machine: nothing is run or committed until the PM names one.
 
 ## Result
 
