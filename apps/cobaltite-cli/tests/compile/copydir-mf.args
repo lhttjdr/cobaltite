@@ -1,0 +1,1 @@
+--dialect MF --preprocess --cobcpy {programs}/copydir/c1 --directives COPYDIR"{programs}/copydir/d1"

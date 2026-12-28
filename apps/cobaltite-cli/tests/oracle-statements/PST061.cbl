@@ -1,0 +1,51 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST061.
+      * PST061: a cursor declared in a program and used in one it
+      * contains. Expected: one cursor: the outer FETCH goes on where
+      * the inner one was (G 10.2, 5-10).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 N PIC S9(4) COMP GLOBAL.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS061'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS061 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS061 VALUES (1, 'a') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS061 VALUES (2, 'b') END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS061 VALUES (3, 'c') END-EXEC.
+           EXEC SQL DECLARE C1 CURSOR FOR SELECT K FROM CBL_PS061 ORDER
+             BY K END-EXEC.
+           CALL "INNER".
+           MOVE N TO E1.
+           DISPLAY "inner" E1.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "outer" E1.
+           CALL "INNER".
+           MOVE N TO E1.
+           DISPLAY "opened again" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS061 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. INNER.
+       PROCEDURE DIVISION.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL FETCH C1 INTO :N END-EXEC.
+           EXIT PROGRAM.
+       END PROGRAM INNER.
+       END PROGRAM PST061.

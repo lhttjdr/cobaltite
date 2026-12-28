@@ -2,7 +2,8 @@
 //! they leave open is refused when it happens. All of it is from the pages of Visual COBOL 11.0, and not compared
 //! with its compiler.
 
-use cobaltite_interp::{run, Failure};
+use cobaltite_interp::description::Description;
+use cobaltite_interp::{run, run_in, Described, Failure, World};
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_semantics::{Dialect, Options, Rules};
 
@@ -39,6 +40,22 @@ fn shown_at(source: &str, level: Option<cobaltite_rules::unspecified::Level>) ->
         other => other.map(|_| ()).unwrap(),
     }
     String::from_utf8(out).unwrap()
+}
+
+/// What the run shows, and the files it leaves in a folder of its own, where the description of the input has the file `F`.
+/// So the source has its name and not the path of the folder, which can be too long for a line of fixed format.
+fn shown_in_a_folder(name: &str, source: &str) -> (String, Vec<String>) {
+    let folder = std::env::temp_dir().join(format!("cobaltite-{name}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut described = Described::new(Description::parse("format = 1\n[files]\nF = 'F'", "in.toml", &folder).unwrap());
+    let mut out = Vec::new();
+    let now = || panic!("the time of the computer is not asked for");
+    let world = World { input: &mut std::io::empty(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: Some(&mut described), terminal: None };
+    let result = run_in(&lowered(source).unwrap(), world);
+    let files = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    let _ = std::fs::remove_dir_all(&folder);
+    result.unwrap();
+    (String::from_utf8(out).unwrap(), files)
 }
 
 /// As [`shown`], with the rules of the platform this test runs on, which a line sequential file needs (BKFHFHORGSS005).
@@ -373,24 +390,18 @@ fn filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13() {
 /// IDXFORMAT is, as the settings of a program are those before it here.
 #[test]
 fn filetype_in_a_program_hrcdrhcdir37() {
-    let folder = std::env::temp_dir().join(format!("cobaltite-filetype-in-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).unwrap();
-    let at = folder.display();
     let base = fixed(
         "",
-        &format!(
-            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
-             SELECT F ASSIGN TO '{at}/F'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
-             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\n\
-             PROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n    OPEN OUTPUT F\n    MOVE 'A' TO K\n    MOVE 'B' TO X\n    WRITE R\n    CLOSE F\n\
-             \x20   DISPLAY 'DONE'\n    STOP RUN."
-        ),
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO 'F'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\n\
+         PROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n    OPEN OUTPUT F\n    MOVE 'A' TO K\n    MOVE 'B' TO X\n    WRITE R\n    CLOSE F\n\
+         \x20   DISPLAY 'DONE'\n    STOP RUN.",
     );
     let with = |line: &str| base.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n      $SET {line}\n"));
-    assert_eq!(shown(&with("FILETYPE\"0\"")), "STARTED\nDONE\n");
+    assert_eq!(shown_in_a_folder("filetype-in", &with("FILETYPE\"0\"")), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
     let errors = lowered(&with("FILETYPE\"21\"")).unwrap_err();
     assert!(errors.iter().any(|e| e == "not supported: the option FILETYPE\"21\", which is not before a program"), "{errors:?}");
-    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// "FILETYPE"integer" sets IDXFORMAT"integer" immediately" (nip1742952235334 of 12.0; HRCDRHCDIR37): with FILETYPE"21" opening an

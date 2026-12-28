@@ -11,7 +11,7 @@ depends: [T0899]
 claims: []
 size: M
 estimate_h: 5
-progress: 88
+progress: 95
 ---
 
 ## Brief
@@ -42,3 +42,25 @@ To do on a machine: check, write hashes.tsv and Unspecified.java (env variables 
 - 2026-12-29 04:43 Java micro_focus of 04:26: 135 passed, 2 failed (external_files_shared_in_two_ways, close_puts_changes_beside): the cause of T0875, whose fix is not in this base.
 
 ## Result
+
+## Review 1 (RETURN)
+
+T0927 review of 1a8f6cb8c against batch292: **RETURN**. The rules follow the pages; the guide leaves out changed results, and there is one compile-time cost to fix. By reading only, nothing was run. The task file has no Result and no precheck block, and its counts (control_cases 179/179, Java micro_focus 135 passed and 2 failed) name no commit.
+
+**Confirmed (by reading)**
+1. docs/using/control-flow.md:20-31 (+ zh, ja): no row for the opposite effect of `performs-left`, CTL-148. `O. PERFORM P … P. IF I = 1 GO TO O` (a retry): earlier, the second PERFORM P dropped the first and the end of O came back. Now control falls out of O into the next paragraph (`ppeox`). Row 2 tells only "goes on → goes back". Needs a row, old/new, remedy, tested example.
+2. Same table: a program that leaves a PERFORM by GO TO 10,000,000 times (a long-running loop) ran before and now stops with the text of error 154. Only the message table (:39) has it, not as a program that used to run.
+3. Same table, OLDNEXTSENTENCE row (:31): only "refused" for `$SET` between statements. Two silent changes are missing for the directive before the program: Java ignored it (CTL-076: `c`, now `bc`), and `WHEN … NEXT SENTENCE` of SEARCH ignored it in all three ways (CTL-169; batch292 searching.rs `found`).
+4. crates/cobaltite-ir/src/sections.rs:115 `can_come_to`: each GO TO met scans all procedures again for every procedure from its target to the end, before `seen` is asked. That is GO TOs × procedures² for each `PERFORM … TIMES` in a procedure. My estimate, not measured: 2,000 paragraphs and 1,000 GO TOs give about 2·10⁹ steps per TIMES statement. Ask `seen` first and index paragraphs by section; add a test with a large program.
+5. rules/GC-run.toml:51-53: the comment says `performs-left` is "Not what cobc 3.2 does", but GC.toml:148 `run = "measured"` gives it the evidence `measured`. It needs its own evidence entry. The wrong GC result itself predates this patch and needs a task.
+6. IBM-run.toml:159 and RM-run.toml:209 add two rules executed with evidence `open`. docs/unspecified-inventory.tsv has no row for them, and docs/unspecified-behaviour.md (+ zh, ja) still says 14 accepted rules (:1352 and the Inventory section). Expected: 2 rows, 16, and a new total.
+7. docs/zh and docs/ja/unspecified-behaviour.md, UDT060 and UDT061: the links `evidence/micro-focus.md#mf-class-of-empty-group` and `#mf-set-zero-with-blanks` are dead, as the zh/ja evidence copies lack these anchors. Use `../evidence/…`, as 13 other links there do.
+
+**Doubts**
+8. MOST_PERFORMS = 10,000,000 (runtime performs.rs:29): I estimate 0.5 to 1 GB in `run`, more with TIMES, whose saved counts stay too. In a small container memory may end before the message. Measure the peak.
+9. The guide names only `>=`, `<=`, `<>`; `NOT EXCEEDS`, `EQUALS` and `UNEQUAL` changed too (CTL-162), as did `A NOT >= 5 OR 3` with its subject written (CTL-161), now always true. Add that form as an example.
+
+**Checked, no finding**: NOT rule against HRLHLHPDF60Q and IBM 6.4 pp. 287-288; SET against HRLHLHPDF40R, IBM and RM 12; error 154 (emrunt) and 4.2.6 (prlimi) of Server Express 2.0. The interpreter keeps recursion and the limit without the stack search, and native has the same limit; TIMES counts are saved by depth. SORT keeps `again: false`, but a SORT left by GO TO is refused when executed again. UDT060 is tested at all three levels in `run`, UDT061 too; compiled and Java only at the default.
+**Read**: all product code of the diff, rules, registry, new tests in interp and semantics, control_cases.rs, all table rows, design page, guide (en; zh and ja in part), evidence.
+**Not read**: most programs of rows 001-146 and 172-177, hashes.tsv line by line, HRLHLHPDFB01, HRLHLHDRMF01U919 and HRLHLHPDFC03 themselves (I relied on the quotes), generated Java. Golden and NIST: no run is logged; `conditions.rs` changes for IBM too, so NIST belongs in the batch test.
+**Proposed for cases.md**: "A changed rule that makes one program come back can make another stop coming back: list both directions in the guide."

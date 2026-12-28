@@ -54,7 +54,6 @@ fn refused(programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>, expected: 
 
 /// HRCDRHCDIRC9: the default is NOPRESERVECASE, "or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set",
 /// on the pages of Enterprise Developer 2.1, 2.2, 2.2 Update 1, 2.2 Update 2 and 2.3; PRESERVECASE from 2.3 Update 1 on.
-/// DIALECT"ENTCOBOL" is refused here in any case (it sets INDD).
 /// So there the data names of XML GENERATE are upper case unless PRESERVECASE is given, and PROPERTY, refused with
 /// NOPRESERVECASE, is refused by default (JSON GENERATE, refused with it too, is no statement before level 19). Levels 16 and 17 are 2.2 and 2.2 Update 1; level 18
 /// alone stands for 2.3 Update 2.
@@ -71,6 +70,13 @@ fn preservecase_default_until_2_3_hrcdrhcdirc9() {
         refused(at(&fixed("", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), syntax), "not supported: PROPERTY with NOPRESERVECASE");
         let with = at(&fixed("PRESERVECASE", "01 Fred PIC 9 PROPERTY.", "    DISPLAY Fred"), syntax).err().unwrap_or_default();
         assert!(with.iter().all(|e| !e.contains("PROPERTY with NOPRESERVECASE")), "{syntax}: {with:?}");
+    }
+    // The names with DIALECT"ENTCOBOL" at 2.1 to 2.3, and with another dialect of the mainframe; UPON CONSOLE, as OUTDD is set.
+    let upon = xml.replace("DISPLAY D", "DISPLAY D UPON CONSOLE");
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3"] {
+        for (set, kept) in [("DIALECT\"ENTCOBOL\"", true), ("DIALECT\"ENTCOBOL\" NOPRESERVECASE", false), ("NOPRESERVECASE DIALECT\"ENTCOBOL\"", false), ("DIALECT\"OS390\"", false)] {
+            assert_eq!(shown(at(&fixed(&format!("{set} CHARSET\"ASCII\""), data, &upon), syntax)), *if kept { &plain } else { &upper }, "{syntax} {set}");
+        }
     }
     for syntax in ["MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:LEVEL-18", "MF:VC-3.0", "MF:VC-11.0"] {
         assert_eq!(shown(at(&fixed("", data, xml), syntax)), plain, "{syntax}");
@@ -200,7 +206,6 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF:LEVEL-12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
         ("MF", "RM-FILE-ERRORS", "UDI028", "what it does without a number"),
         ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),
-        ("MF", "INDD", "UDI030", "when the file is opened and closed"),
         ("MF", "OLDCOPY", "UDI031", "which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"),
         ("MF", "CMPR2", "UDI032", "what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"),
         ("MF", "DE-EDIT\"1\"", "UDI033", "when the picture of the sending item is not followed (HRCDRHCDIR2K)"),

@@ -1,4 +1,4 @@
-"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|clippy|crates <base>
+"""The checks of precheck.sh which read the diff: python3 tools/dev/precheck.py text|notes|clippy|crates <base>
 
 Everything is told of the difference between HEAD and its merge base with <base>, so what
 was there before is never reported. The tests are in precheck_test.py.
@@ -301,11 +301,162 @@ def contents(commit, paths):
         at = end + size + 2
 
 
+# ---- the forms of the syntax diagrams (design/README.md, "Forms") ----
+
+OPEN_FORMS = "design/open-forms"
+CASES = "design/cases"
+DIAGRAMS = "crates/cobaltite-parser/tests/diagrams"
+
+
+def diagram_of(path):
+    """`mf/HRLHLHPDF90AIMG` for a file of the diagrams, else None: the files `<id>@<versions>.ebnf` are one diagram."""
+    m = re.fullmatch(re.escape(DIAGRAMS) + r"/([^/]+/[^/@]+)(@[^/]*)?\.ebnf", path)
+    return m and m[1]
+
+
+def drawn(text):
+    """What the forms come from: the place and the drawing, not the notes in the head."""
+    head, _, body = text.partition("\n---")
+    return re.findall(r"(?m)^place:.*$", head), body.split()
+
+
+def redrawn(changes, old, new, kept):
+    """What a change does to the diagrams: those whose drawing is another one, and new name -> old name of the renamed
+    ones. `changes` has (state, old path, new path), `kept` the diagrams which are still there."""
+    other, renamed = set(), {}
+    for state, before, now in changes:
+        a, b = diagram_of(before), diagram_of(now)
+        if not a or not b:
+            continue
+        if a != b and a not in kept:
+            renamed[b] = a
+        # A file more or less adds or takes a drawing of some versions.
+        if state in "AD" or drawn(old(before)) != drawn(new(now)):
+            other.add(b)
+    return other, renamed
+
+
+def diagram_changes(change):
+    changes = []
+    for line in git("diff", "--name-status", "-M", change.base, change.head, "--", DIAGRAMS).splitlines():
+        state, *paths = line.split("\t")
+        changes.append((state[0], paths[0], paths[-1]))
+    kept = {diagram_of(p) for p in git("ls-tree", "-r", "--name-only", change.head, DIAGRAMS).splitlines()} if changes else set()
+    return redrawn(changes, change.old, change.new, kept)
+
+
+def under_new_names(keys, renamed):
+    names = {old: new for new, old in renamed.items()}
+    return {":".join([names.get(d, d), *part]) for d, *part in (k.split(":", 1) for k in keys)}
+
+
+def reopened(before, now, redrawn=(), renamed=None):
+    """The forms (`book/diagram:part`) which are open now and were not before: a list of open forms only gets shorter.
+    A diagram which was drawn anew may name its forms anew, if no more of them are open; the forms of a renamed one
+    are those of its old name."""
+    def by_diagram(keys):
+        return Counter(k.split(":")[0] for k in keys)
+    if not before:
+        return []
+    before = under_new_names(before, renamed or {})
+    old, new = by_diagram(before), by_diagram(now)
+    out = []
+    for key in sorted(set(now) - before):
+        diagram = key.split(":")[0]
+        if diagram not in redrawn or new[diagram] > old[diagram]:
+            out.append(f"{OPEN_FORMS}: {key} is open now and was not before: write its row in {CASES}")
+    return out
+
+
+def lost(merged, parents, now):
+    """The forms which a parent of a merge answers, but which are open in the merge and still are. `merged` and `now` are
+    the open forms, `parents` has (its commit, its open forms, the forms which its rows name)."""
+    out = []
+    for commit, still_open, answered in parents:
+        for key in sorted(set(merged) & set(now) & set(answered) - set(still_open)):
+            out.append(f"{OPEN_FORMS}: {key} has its rows in {commit[:9]}, which was merged, but is open now: the merge lost them")
+    return out
+
+
+def of_folder(commit, folder, extension):
+    names = [p for p in git("ls-tree", "-r", "--name-only", commit, folder).splitlines() if p.endswith(extension)]
+    return list(contents(commit, names)) if names else []
+
+
+def open_forms(commit):
+    return [line.split("\t")[0] for _, text in of_folder(commit, OPEN_FORMS, ".txt") for line in text.splitlines()]
+
+
+def forms_of_rows(tables):
+    """Form -> the rows which name it, as `calls.tsv CAL-012`."""
+    out = {}
+    for path, text in tables:
+        header, *lines = [line.split("\t") for line in text.splitlines()] or [[]]
+        if "forms" not in header:
+            continue
+        at = header.index("forms")
+        for cells in lines:
+            for form in filter(None, cells[at].split("; ") if len(cells) > at else []):
+                out.setdefault(form, []).append(f"{path.split('/')[-1]} {cells[0]}")
+    return out
+
+
+def form_checks(change):
+    now = open_forms(change.head)
+    out = []
+    if any(p.startswith(OPEN_FORMS) for p in change.files):
+        out += reopened(open_forms(change.base), now, *diagram_changes(change))
+    for line in git("rev-list", "--merges", "--parents", f"{change.base}..{change.head}").splitlines() if now else ():
+        merge, *parents = line.split()
+        out += lost(open_forms(merge), [(p, open_forms(p), forms_of_rows(of_folder(p, CASES, ".tsv"))) for p in parents], now)
+    return list(dict.fromkeys(out))
+
+
+def form_notes(other, rows, before, now):
+    """What to look at again: the rows whose diagram is drawn anew, as the same key can be another form now, and the
+    forms which left the lists without a row."""
+    by_row = {}
+    for form, names in rows.items():
+        if form.split(":")[0] in other:
+            for name in names:
+                by_row.setdefault(name, []).append(form)
+    out = [f"{name}: the diagram of {'; '.join(forms)} changed: is it still the form of the row?" for name, forms in sorted(by_row.items())]
+    return out + [f"{key} left the list of open forms, and no row names it" for key in sorted(set(before) - set(now) - set(rows))]
+
+
+def not_in_guide(change):
+    """New points no manual settles which the guide does not name: a program which ran before may stop there now."""
+    out = []
+    for path in sorted(change.files):
+        if path.startswith("crates/cobaltite-rules/unspecified/") and path.endswith(".toml"):
+            new = set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.new(path), re.M))
+            for code in sorted(new - set(re.findall(r"^\[([A-Z]{3}\d{3})\]", change.old(path), re.M))):
+                # git grep: 0 found, 1 not found.
+                if subprocess.run(["git", "grep", "-qw", code, change.head, "--", "docs/using"], capture_output=True).returncode == 1:
+                    out.append(f"{code} is new and docs/using does not name it: does a program which ran before stop now? "
+                               "Then the guide says who is affected, the message and what to set, and a test runs the example")
+    return out
+
+
+def notes(change):
+    """What is no fault, but goes into the report."""
+    return not_in_guide(change) + form_changes(change)
+
+
+def form_changes(change):
+    if not any(p.startswith((OPEN_FORMS, DIAGRAMS)) for p in git("diff", "--name-only", change.base, change.head).splitlines()):
+        return []
+    rows = forms_of_rows(of_folder(change.head, CASES, ".tsv"))
+    other, renamed = diagram_changes(change)
+    return form_notes(other, rows, under_new_names(open_forms(change.base), renamed), open_forms(change.head))
+
+
 # ---- all of the text ----
 
 
 def text_checks(change):
     out = languages(change)
+    out += form_checks(change)
     for path in change.files:
         if path.startswith("docs/") and path.endswith(".md"):
             out += docs_text(path, change.old(path), change.new(path), change.added.get(path, set()))
@@ -406,6 +557,9 @@ def main():
     change = Change(base)
     if what == "text":
         found = text_checks(change)
+    elif what == "notes":
+        print(*notes(change), sep="\n")
+        return
     elif what == "clippy":
         found = clippy(sys.stdin, change.added, change.new)
     else:

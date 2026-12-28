@@ -18,11 +18,16 @@
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
 - [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために拒否されるとき、何を直し、何を設定するか。
+- [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句が拒否されるとき、代わりに何を書くか。
+- [numbers](using/numbers.md)：Micro Focus のプログラムが数の `MOVE` や比較で止まるとき、何を直し、何を設定するか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
+- [Java が書いた索引ファイル](using/java-files.md)：古い Java ランタイムが書いた、長さの異なるレコードの索引ファイルを変換する方法。
+- [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [自分の規則ファイル](using/rule-files.md)：Cobaltite の知らないリリース、リリースごとの規則、指令の加え方と、規則の出どころ。
+- [上書きするファイル](using/written-files.md)：`-o` がどのファイルを上書きするか、コマンドが書き込みを拒否したときに何をするか。
 - [formatter](using/formatter.md)：レイアウトだけを変える `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` とそのルール、コード、抑止。
 - [json](using/json.md)：`check`、`lint`、`run`、`test`、`rules` の JSON 出力。
@@ -63,7 +68,8 @@
 
 - [evidence](evidence/README.md)：マニュアルやページを探した記録。
 - [unspecified-behaviour](unspecified-behaviour.md)：マニュアルが定めていない動作を Cobaltite がどう扱うか：拒否、測定値、保証なしの受け入れ。
-- 残りの作業は文書ではなく、メンテナーの作業台帳にあります。文書中の `T` と 4 桁の数字（T0452 など）はそのタスクの番号です。
+- [design](../../design/README.md)：各部分の内部の働きと、そのケースの表（英語のみ）。
+- 残りの作業は文書ではなく、メンテナーの作業台帳にあります。
 
 ## 翻訳
 

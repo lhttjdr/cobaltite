@@ -4,23 +4,25 @@
 //! The steps of the flow which are no statements are gone through: the start and end of a
 //! procedure, a `Perform` (into its procedure, `perform`), a `Round` (the test of a loop, `loop`
 //! and `loop-exit`). The end of the procedure that a PERFORM performs goes back to what follows
-//! the PERFORM, `return`. A paragraph with no statement is a block of its own, `#0`.
+//! the PERFORM, `return` ([`super::returns`]). A paragraph with no statement is a block of its own, `#0`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::flow::{Case, Flow, StepId, StepKind};
+use cobaltite_semantics::flow::{Case, Flow, Step, StepId, StepKind};
 use cobaltite_semantics::Program;
 use serde_json::json;
 
+use super::returns::{Call, Frames};
 use super::{Graph, Places};
 
-/// A statement, or a procedure with no statement.
+/// A statement, or a procedure with no statement; for the data, also what a PERFORM does after each round.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub(crate) enum Node {
     Statement(StepId),
     Empty(usize),
+    Round(StepId),
 }
 
 /// The control flow of a program between statements, as the blocks are made of it.
@@ -28,14 +30,25 @@ pub(crate) enum Node {
 pub(crate) struct Cfg {
     /// The id of the statement of each step that is one.
     pub statements: HashMap<StepId, String>,
-    /// Every node, and the edges between them.
+    /// Every node, and the edges between them, for what happens to the data: with the rounds.
     pub nodes: Vec<Node>,
     pub edges: Vec<(Node, Node)>,
+    /// The PERFORM of each step that is a round of it.
+    pub rounds: HashMap<StepId, StepId>,
+}
+
+impl Cfg {
+    /// The id of the statement which a step is of: a round is of its PERFORM.
+    pub fn statement(&self, step: StepId) -> Option<&String> {
+        self.statements.get(self.rounds.get(&step).unwrap_or(&step))
+    }
 }
 
 struct Walk<'a> {
     flow: &'a Flow,
     empty: &'a [bool],
+    /// Whether a round is a node, or gone through.
+    rounds: bool,
 }
 
 impl Walk<'_> {
@@ -64,6 +77,7 @@ impl Walk<'_> {
                 let case = if matches!(case, Case::Next | Case::Return) { Case::Perform } else { case };
                 self.follow(self.flow.procedures[*first].0, case, seen, out, ends);
             }
+            StepKind::Round(_) if self.rounds => out.push((Node::Round(step), case)),
             StepKind::Round(_) => {
                 for (t, c) in &s.cases {
                     self.follow(*t, c.clone(), seen, out, ends);
@@ -77,7 +91,7 @@ impl Walk<'_> {
     fn successors(&self, node: Node) -> (Vec<(Node, Case)>, Vec<usize>) {
         let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         let step = match node {
-            Node::Statement(s) => s,
+            Node::Statement(s) | Node::Round(s) => s,
             Node::Empty(p) => self.flow.procedures[p].0,
         };
         for (t, c) in &self.flow.steps[step].cases {
@@ -85,6 +99,50 @@ impl Walk<'_> {
         }
         (out, ends)
     }
+}
+
+/// The edges between nodes, with their cases.
+fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
+    let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
+    let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
+    for &n in nodes {
+        let (next, ends) = walk.successors(n);
+        for (to, case) in next {
+            edges.entry((n, to)).or_default().insert(case.name());
+        }
+        for q in ends {
+            direct.entry(q).or_default().push(n);
+        }
+    }
+    // The USE procedures for errors of files: from an I/O statement into the section.
+    for &(statement, section) in declaratives {
+        let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        walk.follow(walk.flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
+        for (to, case) in into {
+            edges.entry((Node::Statement(statement), to)).or_default().insert(case.name());
+        }
+    }
+    // Back from the end of what is performed, by a PERFORM or for an I/O statement.
+    let after = |c: &Call| {
+        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, case) in &c.then {
+            walk.follow(*t, case.clone(), &mut seen, &mut next, &mut ends);
+        }
+        (next, ends)
+    };
+    let (next, ends): (Vec<_>, Vec<_>) = frames.calls.iter().map(after).unzip();
+    let step_of = |n: Node| match n {
+        Node::Statement(s) | Node::Round(s) => s,
+        Node::Empty(p) => walk.flow.procedures[p].0,
+    };
+    for (next, from) in next.iter().zip(frames.exits(&direct, &ends, step_of)) {
+        for (to, case) in next {
+            for &x in &from {
+                edges.entry((x, *to)).or_default().insert(case.name());
+            }
+        }
+    }
+    edges
 }
 
 pub(crate) fn control(
@@ -96,7 +154,7 @@ pub(crate) fn control(
     procedure_ids: &[(&str, String)],
     statement_ids: &HashMap<*const Tree, (String, (&str, String))>,
 ) -> Cfg {
-    let flow = &p.flow;
+    let flow = &with_uses_of_sort(p, index);
     // The procedures with no statement: those of a section are in its paragraphs.
     let mut empty = vec![true; p.procedures.len()];
     for s in &flow.steps {
@@ -107,7 +165,7 @@ pub(crate) fn control(
             }
         }
     }
-    let walk = Walk { flow, empty: &empty };
+    let walk = Walk { flow, empty: &empty, rounds: false };
 
     let statement = |step: StepId| match &flow.steps[step].kind {
         StepKind::Statement(t) => statement_ids.get(&Rc::as_ptr(t)),
@@ -123,6 +181,7 @@ pub(crate) fn control(
     let id_of = |n: Node| -> String {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.0.trim_start_matches("statement:").to_string()).unwrap_or_default(),
+            Node::Round(_) => String::new(),
             Node::Empty(i) if p.procedures[i].is_section => format!("{}/#0", procedure_ids[i].1.trim_start_matches("section:")),
             Node::Empty(i) => format!("{}#0", procedure_ids[i].1.trim_start_matches("paragraph:")),
         }
@@ -130,6 +189,7 @@ pub(crate) fn control(
     let container = |n: Node| -> (&str, String) {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.1.clone()).unwrap_or(("Program", program_id.to_string())),
+            Node::Round(_) => ("Program", program_id.to_string()),
             Node::Empty(i) => procedure_ids[i].clone(),
         }
     };
@@ -139,55 +199,14 @@ pub(crate) fn control(
             StepKind::Statement(t) => (places.order(t), 1),
             _ => (usize::MAX, 1),
         },
+        Node::Round(_) => (usize::MAX, 1),
         Node::Empty(i) => (places.order(&p.procedures[i].node), 0),
     };
     nodes.sort_by_key(|&n| order(n));
 
-    // The edges between nodes, with their cases.
-    let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
-    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
-    for &n in &nodes {
-        let (next, ends) = walk.successors(n);
-        for (to, case) in next {
-            edges.entry((n, to)).or_default().insert(case.name());
-        }
-        for q in ends {
-            exits.entry(q).or_default().push(n);
-        }
-    }
-    // Back from the end of what is performed.
-    for s in &flow.steps {
-        let StepKind::Perform { last, .. } = s.kind else { continue };
-        let Some(from) = exits.get(&last) else { continue };
-        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
-        for (t, c) in &s.cases {
-            walk.follow(*t, c.clone(), &mut seen, &mut next, &mut ends);
-        }
-        for &x in from {
-            for (to, case) in &next {
-                edges.entry((x, *to)).or_default().insert(case.name());
-            }
-        }
-    }
-
-    // The USE procedures for errors of files: from an I/O statement into the section, and back
-    // from its end to what follows the statement.
-    for (statement_step, section) in declaratives(p, index, &flow.steps) {
-        let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
-        walk.follow(flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
-        let (mut back, mut seen) = (Vec::new(), HashSet::new());
-        if let Some(after) = flow.steps[statement_step].after {
-            walk.follow(after, Case::Return, &mut seen, &mut back, &mut ends);
-        }
-        for (to, case) in into {
-            edges.entry((Node::Statement(statement_step), to)).or_default().insert(case.name());
-        }
-        for &x in exits.get(&section).map(Vec::as_slice).unwrap_or_default() {
-            for (to, case) in &back {
-                edges.entry((x, *to)).or_default().insert(case.name());
-            }
-        }
-    }
+    let declaratives = declaratives(p, index, &flow.steps);
+    let frames = Frames::new(flow, &declaratives);
+    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
 
     // Blocks: a node starts one unless it has one node before it, of the same procedure, which
     // goes on to it alone and for `next`.
@@ -198,7 +217,7 @@ pub(crate) fn control(
         after.entry(a).or_default().push(b);
     }
     let procedure = |n: Node| match n {
-        Node::Statement(s) => flow.steps[s].procedure,
+        Node::Statement(s) | Node::Round(s) => flow.steps[s].procedure,
         Node::Empty(i) => Some(i),
     };
     let entries: HashSet<StepId> = flow.entries.iter().copied().collect();
@@ -293,12 +312,30 @@ pub(crate) fn control(
         .iter()
         .filter_map(|n| match n {
             Node::Statement(s) => statement(*s).map(|x| (*s, x.0.clone())),
-            Node::Empty(_) => None,
+            Node::Empty(_) | Node::Round(_) => None,
         })
         .collect();
-    Cfg { statements, edges: edges.keys().copied().collect(), nodes }
+    // What a PERFORM reads and sets after each round happens there, not where it starts.
+    let rounds: HashMap<StepId, StepId> = flow
+        .steps
+        .iter()
+        .enumerate()
+        .filter_map(|(i, s)| match s.kind {
+            StepKind::Round(of) if statement(of).is_some() => Some((i, of)),
+            _ => None,
+        })
+        .collect();
+    nodes.extend(rounds.keys().map(|&s| Node::Round(s)));
+    nodes.sort_by_key(|&n| match n {
+        Node::Round(s) => (order(Node::Statement(rounds[&s])), 1),
+        n => (order(n), 0),
+    });
+    let edges = edges_of(&Walk { rounds: true, ..walk }, &frames, &declaratives, &nodes);
+    Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds }
 }
 
+/// The statements for which a USE procedure can be executed when they are. SORT and MERGE have it in the flow:
+/// [`with_uses_of_sort`].
 const IO: [&str; 8] = [
     "openStatement",
     "closeStatement",
@@ -310,12 +347,14 @@ const IO: [&str; 8] = [
     "unlockStatement",
 ];
 
-/// The I/O statements of a program, by their step, with the USE section for errors of files which
-/// can be executed for each: the section names the file, or the mode that the program opens it
-/// in. GLOBAL declaratives of an outer program are not followed.
-fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::Step]) -> Vec<(StepId, usize)> {
+const MODES: [&str; 4] = ["INPUT", "OUTPUT", "I-O", "EXTEND"];
+
+/// The files that the names in a program mean, also by a record.
+type Targets = HashMap<*const Tree, Vec<usize>>;
+
+fn targets_of(p: &Program, index: usize) -> Targets {
     use cobaltite_semantics::{Definition, Outcome};
-    let mut targets: HashMap<*const Tree, Vec<usize>> = HashMap::new();
+    let mut targets = Targets::new();
     for r in &p.references {
         let all = match &r.outcome {
             Outcome::Resolved(t) => std::slice::from_ref(t),
@@ -335,64 +374,189 @@ fn declaratives(p: &Program, index: usize, steps: &[cobaltite_semantics::flow::S
             targets.insert(Rc::as_ptr(&r.node), files);
         }
     }
-    // The files a node names, with the mode of OPEN before each, not in the statements in it.
-    fn files_in(node: &Rc<Tree>, targets: &HashMap<*const Tree, Vec<usize>>, mode: &mut String, out: &mut Vec<(usize, String)>) {
-        if let Some(fs) = targets.get(&Rc::as_ptr(node)) {
-            out.extend(fs.iter().map(|&f| (f, mode.clone())));
-            return;
+    targets
+}
+
+/// The files a node names, with the mode of OPEN before each, not in the statements in it.
+fn files_in(node: &Rc<Tree>, targets: &Targets, mode: &mut String, out: &mut Vec<(usize, String)>) {
+    if let Some(fs) = targets.get(&Rc::as_ptr(node)) {
+        out.extend(fs.iter().map(|&f| (f, mode.clone())));
+        return;
+    }
+    if !node.is_node() {
+        let word = node.text().to_uppercase();
+        match word.as_str() {
+            w if MODES.contains(&w) => *mode = word,
+            // As SORT and MERGE open them.
+            "USING" => *mode = "INPUT".to_string(),
+            "GIVING" => *mode = "OUTPUT".to_string(),
+            _ => {}
         }
-        if !node.is_node() {
-            let word = node.text().to_uppercase();
-            if matches!(word.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND") {
-                *mode = word;
-            }
-            return;
-        }
-        for c in node.children() {
-            if !matches!(c.name().unwrap_or_default(), "nestedStatements" | "statement") {
-                files_in(&c, targets, mode, out);
-            }
+        return;
+    }
+    for c in node.children() {
+        if !matches!(c.name().unwrap_or_default(), "nestedStatements" | "statement") {
+            files_in(&c, targets, mode, out);
         }
     }
-    // The modes each file is opened in.
-    let mut io = Vec::new();
+}
+
+fn files_named(node: &Rc<Tree>, targets: &Targets) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    files_in(node, targets, &mut String::new(), &mut out);
+    out
+}
+
+/// A USE section for errors of files: it names a mode, or files.
+struct Handler {
+    section: usize,
+    mode: Option<String>,
+    files: Vec<usize>,
+}
+
+fn handlers(p: &Program, targets: &Targets) -> Vec<Handler> {
+    let handler = |&section: &usize| {
+        let clause = p.procedures[section].node.descendant(&["sentence", "statement", "useStatement", "errorDeclarative"])?;
+        let mode = clause.tokens().iter().map(|t| t.text().to_uppercase()).find(|w| MODES.contains(&w.as_str()));
+        Some(Handler { section, mode, files: files_named(&clause, targets).into_iter().map(|x| x.0).collect() })
+    };
+    p.flow.declaratives.iter().filter_map(handler).collect()
+}
+
+/// The I/O statements of a program, by their step, with the USE section for errors of files which
+/// can be executed for each: the section names the file, or the mode that the program opens it
+/// in. GLOBAL declaratives of an outer program are not followed.
+fn declaratives(p: &Program, index: usize, steps: &[Step]) -> Vec<(StepId, usize)> {
+    let targets = targets_of(p, index);
+    let (mut io, mut returns) = (Vec::new(), Vec::new());
+    // The modes each file is opened in, and the files which a MERGE reads for each file of an SD.
     let mut modes: HashMap<usize, BTreeSet<String>> = HashMap::new();
+    let mut merged: HashMap<usize, Vec<usize>> = HashMap::new();
     for (i, s) in steps.iter().enumerate() {
         let StepKind::Statement(t) = &s.kind else { continue };
         let Some(inner) = t.children().into_iter().find(|c| c.is_node()) else { continue };
         let kind = inner.name().unwrap_or_default();
-        if !IO.contains(&kind) {
-            continue;
-        }
-        let mut files = Vec::new();
-        files_in(&inner, &targets, &mut String::new(), &mut files);
-        if kind == "openStatement" {
-            for (f, m) in &files {
-                modes.entry(*f).or_default().insert(m.clone());
+        let own = inner.child_named("fileName").and_then(|n| files_named(&n, &targets).first().map(|x| x.0));
+        match (kind, own) {
+            ("mergeStatement", Some(own)) => {
+                let read = files_named(&inner, &targets).into_iter().filter(|(_, m)| m == "INPUT").map(|x| x.0);
+                merged.entry(own).or_default().extend(read);
             }
+            ("returnStatement", Some(own)) => returns.push((i, own)),
+            _ if IO.contains(&kind) => {
+                let files = files_named(&inner, &targets);
+                if kind == "openStatement" {
+                    for (f, m) in files.iter().filter(|(_, m)| !m.is_empty()) {
+                        modes.entry(*f).or_default().insert(m.clone());
+                    }
+                }
+                io.push((i, files));
+            }
+            _ => {}
         }
-        io.push((i, files));
     }
     let mut out = Vec::new();
-    for &section in &p.flow.declaratives {
-        let Some(clause) = p.procedures[section].node.descendant(&["sentence", "statement", "useStatement", "errorDeclarative"]) else {
-            continue;
-        };
-        let mut named = Vec::new();
-        files_in(&clause, &targets, &mut String::new(), &mut named);
-        let words: Vec<String> = clause.tokens().iter().map(|t| t.text().to_uppercase()).collect();
-        let mode = words.iter().find(|w| matches!(w.as_str(), "INPUT" | "OUTPUT" | "I-O" | "EXTEND"));
+    for h in handlers(p, &targets) {
         for (step, files) in &io {
-            let applies = files.iter().any(|(f, _)| match mode {
+            let applies = files.iter().any(|(f, _)| match &h.mode {
                 Some(m) => modes.get(f).is_some_and(|ms| ms.contains(m)),
-                None => named.iter().any(|(n, _)| n == f),
+                None => h.files.contains(f),
             });
             if applies {
-                out.push((*step, section));
+                out.push((*step, h.section));
+            }
+        }
+        // A RETURN asks a MERGE for the next record, which it reads from its USING files ([MF] HRLHLHPDFA01).
+        for (step, own) in &returns {
+            if merged.get(own).into_iter().flatten().any(|f| h.is_for(*f, "INPUT")) {
+                out.push((*step, h.section));
             }
         }
     }
     out
+}
+
+impl Handler {
+    /// Whether it can be executed for a file which is open in a mode.
+    fn is_for(&self, file: usize, mode: &str) -> bool {
+        self.mode.as_ref().map_or(self.files.contains(&file), |m| m == mode)
+    }
+}
+
+/// The flow of a program in which SORT and MERGE perform the USE procedures for their own files where they open, read,
+/// write and close them ([MF] HRLHLHPDFC04, HRLHLHPDFA01). USING, as opened INPUT: before the output procedure, for MERGE
+/// after it too, where it closes them. GIVING, as opened OUTPUT: after the input procedure, for SORT also after all of
+/// USING. A section can be executed more than once: for each file, and when a file is opened, read or written, and closed.
+fn with_uses_of_sort(p: &Program, index: usize) -> Flow {
+    let mut flow = p.flow.clone();
+    let targets = targets_of(p, index);
+    let handlers = handlers(p, &targets);
+    if handlers.is_empty() {
+        return flow;
+    }
+    fn link(flow: &mut Flow, from: StepId, to: StepId, case: Case) {
+        let s = &mut flow.steps[from];
+        if !s.next.contains(&to) {
+            s.next.push(to);
+        }
+        s.cases.push((to, case));
+    }
+    // Performs the sections between two steps, any number of times; then those which come `later`.
+    fn between(flow: &mut Flow, from: StepId, to: StepId, sections: &[usize], later: &[StepId]) -> Vec<StepId> {
+        let procedure = flow.steps[from].procedure;
+        let first = flow.steps.len();
+        flow.steps.extend(sections.iter().map(|&s| Step { kind: StepKind::Perform { first: s, last: s }, procedure, next: Vec::new(), cases: Vec::new(), after: None }));
+        let own: Vec<StepId> = (first..flow.steps.len()).collect();
+        for &at in &own {
+            link(flow, at, to, Case::Return);
+            for &next in own.iter().chain(later) {
+                link(flow, at, next, Case::Event("declarative"));
+            }
+        }
+        for &next in &own {
+            link(flow, from, next, Case::Event("declarative"));
+        }
+        own
+    }
+    for step in 0..p.flow.steps.len() {
+        let (StepKind::Statement(t), Some(after)) = (&p.flow.steps[step].kind, p.flow.steps[step].after) else { continue };
+        let Some(inner) = t.children().into_iter().find(|c| c.is_node()) else { continue };
+        let is_merge = inner.is_node_named("mergeStatement");
+        if !is_merge && !inner.is_node_named("sortStatement") {
+            continue;
+        }
+        let files = files_named(&inner, &targets);
+        let sections = |mode: &str| -> Vec<usize> {
+            let is_for = |h: &&Handler| files.iter().any(|(f, m)| m == mode && h.is_for(*f, mode));
+            handlers.iter().filter(is_for).map(|h| h.section).collect()
+        };
+        let (using, giving) = (sections("INPUT"), sections("OUTPUT"));
+        // With USING or GIVING it has one procedure at most: that of the other side.
+        let procedure = p.flow.steps[step].next.iter().copied().find(|&t| matches!(p.flow.steps[t].kind, StepKind::Perform { .. }));
+        match procedure {
+            Some(output) if inner.has_child("using") => {
+                between(&mut flow, step, output, &using, &[]);
+                if is_merge {
+                    between(&mut flow, output, after, &using, &[]);
+                }
+            }
+            Some(input) => {
+                between(&mut flow, input, after, &giving, &[]);
+            }
+            None if is_merge => {
+                let mut both = using;
+                both.extend(giving);
+                both.sort_unstable();
+                both.dedup();
+                between(&mut flow, step, after, &both, &[]);
+            }
+            None => {
+                let later = between(&mut flow, step, after, &giving, &[]);
+                between(&mut flow, step, after, &using, &later);
+            }
+        }
+    }
+    flow
 }
 
 /// `PERFORMS`: from a statement to the procedure that it performs, by PERFORM, SORT, MERGE,

@@ -118,6 +118,31 @@ fn values_by_release_of_the_user() {
     assert!(rules.missing().contains(&"storage.address") && !at(&rules, "VC-2.3").missing().contains(&"storage.address"));
 }
 
+/// One rule is one rule, in whichever way each part of the file spells it: a usage with COMP or COMPUTATIONAL, and the two
+/// kinds of `compare` in either order.
+#[test]
+fn one_rule_in_two_spellings() {
+    for (section, a, b, key, values) in [("storage.usage", "COMPUTATIONAL-N", "COMP-N", "storage.usage.COMP-N", ["8", "5", "6"]), ("compare", "index.alphabetic", "alphabetic.index", "compare.alphabetic.index", ["true", "false", "true"])] {
+        for (first, second, third) in [(a, b, a), (b, a, b), (a, a, b)] {
+            let text = format!("[{section}]\n{first} = {}\n[since.'VC-3.0'.{section}]\n{second} = {}\n[since.'VC-5.0'.{section}]\n{third} = {}\n", values[0], values[1], values[2]);
+            let rules = load("spellings", &text).unwrap();
+            for (release, value) in ["VC-2.3", "VC-3.0", "VC-5.0"].iter().zip(values) {
+                assert_eq!(rules.with_syntax(&format!("MF:{release}")).known[key].value, value, "{release}: {text}");
+            }
+        }
+        let twice = format!("[since.'VC-3.0'.{section}]\n{a} = {}\n{b} = {}\n", values[0], values[1]);
+        assert_eq!(load("spelled-twice", &twice).unwrap_err(), (format!("{section}.{b} is there twice, also as {section}.{a}"), Some(7)));
+        // Outside `since` too, with and without another value under it.
+        for since in [String::new(), format!("[since.'VC-3.0'.{section}]\n{a} = {}\n", values[2])] {
+            let twice = format!("[{section}]\n{a} = {}\n{b} = {}\n{since}", values[0], values[1]);
+            // Without `vendor`, which a file has for `since` only.
+            let head = if since.is_empty() { HEAD.replace("vendor = 'MF'\n", "") } else { HEAD.to_string() };
+            let e = Folder::new("spelled-outside", &[("our.toml", &format!("{head}{twice}"))]).load(&["our.toml"]).unwrap_err();
+            assert_eq!((e.message, e.line), (format!("{section}.{b} is there twice, also as {section}.{a}"), Some(if since.is_empty() { 6 } else { 7 })), "{twice}");
+        }
+    }
+}
+
 #[test]
 fn mistakes_in_values_by_release() {
     for (text, message, line) in [
@@ -183,6 +208,33 @@ fn several_files() {
     assert!(e.message.starts_with("vendor is IBM, but ") && e.message.ends_with("a.toml, which is read with this file, has MF") && e.line == Some(3), "{e}");
     assert!(error(&["circle.toml"]).message.ends_with("circle.toml extends itself"));
     assert!(folder.load(&["not-there.toml"]).is_err());
+}
+
+/// A later file which extends MF brings the built-in values once more, over those of the file before it; without `extends` it
+/// says only what is in it (docs/using/rule-files.md).
+#[test]
+fn a_later_file_with_and_without_extends() {
+    let folder = Folder::new(
+        "extends",
+        &[
+            ("a.toml", "format = 1\nname = 'a'\nextends = ['MF']\n[run]\nquote = 'apostrophe'\n"),
+            ("with.toml", "format = 1\nname = 'with'\nextends = ['MF']\n[storage]\naddress = 8\n"),
+            ("without.toml", "format = 1\nname = 'without'\n[storage]\naddress = 8\n"),
+        ],
+    );
+    for (later, quote) in [("with.toml", "\"quotation-mark\""), ("without.toml", "\"apostrophe\"")] {
+        let rules = folder.load(&["a.toml", later]).unwrap();
+        assert_eq!((rules.known["run.quote"].value.as_str(), address(&rules)), (quote, Some(8)), "{later}");
+    }
+}
+
+/// A file which is not UTF-8 is named, and nothing of it counts.
+#[test]
+fn a_file_which_is_not_utf_8() {
+    let folder = Folder::new("bytes", &[]);
+    std::fs::write(folder.0.join("our.toml"), b"format = 1\nname = '\x83\x4b'\n").unwrap();
+    let e = folder.load(&["our.toml"]).unwrap_err();
+    assert!(e.to_string().contains("our.toml: stream did not contain valid UTF-8"), "{e}");
 }
 
 /// What a file which has none of these keys means: the values which it gives hold at every release, and its own `syntax` gives
@@ -273,6 +325,24 @@ fn directives_of_the_user() {
     assert!(refused(&ours, "CHECKDIV\"ACOS\"", Place::BeforeAll).is_empty());
     assert_eq!(refused(&rules.with_syntax("MF:VC-2.3-U2"), "CHECKDIV\"ACOS\"", Place::BeforeAll), refused(&plain.with_syntax("MF:VC-2.3-U2"), "CHECKDIV\"ACOS\"", Place::BeforeAll));
     assert_eq!(refused(&ours, "TRUNC-INC\"8\"", Place::Outside), ["not supported: the option TRUNC-INC\"8\", which our release lost"]);
+}
+
+/// FLAGCD is in the books up to level 12 only (HRCDRHCDIR01 has none), and does there what it does also where the file of a
+/// user says that a later release has it.
+#[test]
+fn a_directive_of_old_books_which_a_file_brings_back() {
+    let plain = Rules::of(cobaltite_rules::Dialect::MicroFocus);
+    let old = given(&plain.with_syntax("MF:LEVEL-12"), "FLAGCD\"S\"", Place::Outside);
+    assert_eq!((old.0.flag_cd, old.1), (Some(Some('S')), vec![]));
+    let text = "[directive.FLAGCD]\nsince.'VC-3.0' = { has = true }\n";
+    let rules = load("flagcd", text).unwrap();
+    for (release, is_there) in [("VC-2.3-U2", false), ("VC-3.0", true), ("VC-12.0", true)] {
+        let (settings, refused) = given(&rules.with_syntax(&format!("MF:{release}")), "FLAGCD\"S\"", Place::Outside);
+        assert_eq!((settings.flag_cd, refused.is_empty()), (is_there.then_some(Some('S')), is_there), "{release}: {refused:?}");
+    }
+    // Without a version too, and not where no file says it.
+    assert!(given(&rules, "FLAGCD\"S\"", Place::Outside).1.is_empty());
+    assert!(given(&plain, "FLAGCD\"S\"", Place::Outside).1[0].contains("HRCDRHCDIR01"));
 }
 
 #[test]

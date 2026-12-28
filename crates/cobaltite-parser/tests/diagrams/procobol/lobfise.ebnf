@@ -1,0 +1,5 @@
+id: lobfise
+page: GUID-D977E233-1752-4F42-A4A4-8F8DF8BEB66E LOB FILE SET
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB FILE SET :file DIRECTORY = :alias "," FILENAME = :filename END-EXEC

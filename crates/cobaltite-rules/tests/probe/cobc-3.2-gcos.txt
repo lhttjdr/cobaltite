@@ -399,3 +399,4 @@ RULE run.files.missing-for-update error
 RULE run.invalid-zoned started
 RULE run.invalid-zoned low-four-bits
 RULE run.numval-f-sign before-or-after
+RULE run.files.into-with-varying move

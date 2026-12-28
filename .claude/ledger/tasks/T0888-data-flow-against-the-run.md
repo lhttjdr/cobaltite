@@ -2,7 +2,7 @@
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
 short: 数据流和实际运行对照
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0888-flow-trace
@@ -83,6 +83,7 @@ Low, or not settled
 - 2026-12-29 02:53 runtime-engineer: points of review 1 written in the worktree, uncommitted, never built; answers below the review. Blocked: needs a machine
 
 - 2026-12-29 03:42 runtime-engineer: main merged (e8bc0259f), commit c1bf33102. i-0df59ad9d056aa3b5: flow_trace 9/9 (386 programs, 11586 uses, 5204 reaches), cobaltite-interp whole, compile 35, graph 73 (2 ignored). NIST golden full, 3 dialects (1195 runs): only the findings of IC207A (SEARCH, linkage) and DB201A were left; lines corrected, then these two with DB202A and CM102M 3/3; not the whole suite again. precheck of c1bf33102 against b091d87ef ok (31, 22, 7, 4 passed)
+- 2026-12-29 05:05 runtime-engineer: review 2 done as abb978d7a in t0923-perform-return, in batch 292: GLOBAL items have a kind of their own (`global:`), test `a_lost_argument_is_found`; a record of which nothing can be compared does not pass (4 programs listed by name); flow-trace.md says what the wide lines also cover (`perform-evaluates` is gone, corrected). flow_trace 10/10. NIST full with the recorder of T0923 is also the whole run of this task: only DB202A was left, its line is added, the green run is that of the batch
 
 ## Notes for others
 
@@ -168,3 +169,21 @@ T0888 review 2 of c1bf33102: **RETURN**, one small point. Points 1 to 7 of revie
 **May follow:** (a) `mod.rs:331` tests the raw `uses`: a record whose uses are all skipped ("no item", "of the caller") passes with 0 compared; test `counts.uses` too. (b) No test for the recorder's own cut (`memory.rs:14`, only the JSON is changed) or for `no-statement` with `analysed: false` (`mod.rs:384`). (c) `registers-rm` (MOVE) covers any lost read by a MOVE in that program.
 **For the batch:** full NIST was not run again after the last `known.tsv` lines, and NIST with Java or compiled compares nothing. The merge needs plain `nist` with COBALTITE_GOLDEN=full.
 Proposed for `cases.md`, "Tools and tests": "A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see."
+
+## Review 3 (PASS)
+
+**T0888 (2492d44ca): PASS**, once its running tests and NIST are green.
+- GLOBAL now has a kind of its own, and `a_lost_argument_is_found` takes the USES of the CALL out. An all-skipped record is `Empty`. The other wide lines are told in `design/flow-trace.md`.
+- May follow: no test for the recorder's own cut (`memory.rs:14`).
+
+**T0923 (5efcff558, tip a1a7fd2cd): RETURN, text only. No fault found in the algorithm.** The PM can check the text; no third review needed.
+How I checked: I ported `returns.rs` and `edges_of` to Python and compared them with a simulated PERFORM stack on 17,500 random programs (THRU, loops, SORT, GO TO, recursion; stack depth 5). No path was missing, with "innermost end only" or with "any end". The old rule lost paths in 1,353 of 16,000. The port has no USE procedures, WHENEVER, ENTRY or empty paragraphs. The new loop in `data.rs` reaches the same fixpoint, by reading.
+Must change (`docs/ai/graph-export/README.md`, en, zh, ja):
+1. **A path claimed that the Micro Focus default does not take, not told to the JSON user.** In `dfl312.cbl` (dialect mf) the graph has `P4.1>2[return]` and `2:A<P2.1`. `cobaltite run --dialect mf` (main's binary) ends without executing `DISPLAY A`. Only `design/dataflow.md:47` says so. Simpler cases had this before; the change adds more (new edges outside the MF rule in about 6 % of the random programs). Say at `:394-398` that a GO TO to the end of an outer range counts as its return in every dialect, and that with PERFORM-TYPE"MF" this may be more than the run does. DFL-312 (`design/cases/dataflow.tsv:305`) is `ok` and cites HRCDRHCDIR53, which says the opposite for MF: its situation must say "may".
+2. **Paths lost without a word** (`known.tsv:2-3`, `handlers`; older, but found here). XML PARSE: the procedure runs again for the next event, and the graph has no way back (`markup-xml-ibm`). HANDLE CONDITION: a write between HANDLE and the failing command does not reach the label (DFL-049, `defect`). There is no `unknown`, and `:403-405` tells only the FLOWS_TO side. Add both to the "no edges yet" sentence at `:409-410`; the correction needs a task. I found none in T09*.
+3. `:397-398` names only PERFORM at the end of a range. The same holds for SORT/MERGE, XML PARSE, WHENEVER DO PERFORM and I/O with a USE procedure.
+4. The task file has no `Affected` and no Result. Users get more FLOWS_TO and REACHES, and every unit is exported again. As `docs/using` has no page on the graph, graph-export is the place.
+May follow: `known.tsv:4` (`debugging`, no-path, all verbs, 9 programs) hides any lost path there; add it to the list in `flow-trace.md`. Doubt: `big.py` has no GO TO. Paragraphs which jump into the main line make each frame walk all of it, and `passed` is copied for each call (`returns.rs`, `step`); measure 4,000 paragraphs with such a GO TO.
+**Cost** 12.4 -> 15.3 s is acceptable; NIST as one project is unchanged.
+**Not read or run:** nothing built, no test output seen; the merge a1a7fd2cd only for the ids of both case tables (all kept) and `flow-trace.md`; the T0878 commits below; the DFL rows only by their text; zh and ja only the changed sentence.
+If the text is late, T0888 can go in alone, but not as 2492d44ca: its `known.tsv` rests on T0923. c1bf33102 has the older GLOBAL lines.

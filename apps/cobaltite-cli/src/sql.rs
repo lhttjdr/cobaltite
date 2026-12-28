@@ -14,7 +14,7 @@ use cobaltite_semantics::dataflow::{self, Context, DataFlow, Executed, StoreKind
 use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::{text_of, Model, Program};
 
-use crate::run::{description, full_name, lowered, report_assumed, report_unused, Lowered};
+use crate::run::{description, full_name, lowered, report_assumed, report_unused, warn_as_first, Lowered};
 use crate::terminal::complain;
 use crate::{parser_with, semantic, Options};
 
@@ -41,11 +41,12 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
             d.name = path.display().to_string();
         }
     }
-    let all = lowered(o)?;
+    let (all, inputs) = cobaltite_core::inputs::recorded(|| lowered(o));
+    let all = all?;
     if let Some(file) = &o.output {
         // Before anything is executed.
-        let read: Vec<_> = all.sources.iter().chain(&o.inputs).cloned().collect();
-        crate::targets::not_a_source(file, &read).map_err(|e| {
+        let read: Vec<_> = all.sources.iter().chain(&o.inputs).chain(&inputs.files).cloned().collect();
+        crate::targets::checked(&[(file.clone(), crate::targets::Made::Named)], &read).map_err(|e| {
             complain(&e);
             ExitCode::from(2)
         })?;
@@ -54,6 +55,7 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         eprintln!("{e}");
         ExitCode::from(2)
     })?;
+    warn_as_first(&all, &mut crate::json::Sink::Text);
     report_assumed(&all, &mut crate::json::Sink::Text);
 
     let mut code = ExitCode::SUCCESS;

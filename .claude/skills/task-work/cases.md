@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A guide page which gets another example: every test that reads its blocks (run, compiled, Java) is changed.
+- A changed rule that makes one program come back can make another stop coming back: list both directions in the guide.
 - A shortcut which leaves code out (never called, never used): who else can call it, such as the class library, an entry point, an item?
 - What refuses the first program: also cobaltite test, in all three ways.
 - A rule on items: also the special registers, in each size a directive gives them.
@@ -39,6 +41,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- Text or records which wait in a buffer at an abnormal end: row and message.
+- A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
 - A setting which belongs to a statement: an EXTERNAL file opened in one program and closed in another, in both orders.
 - A conversion program in the docs: try it on every form of the old file (alternate keys, order table, empty).
 - Every option that names a file (--index, --coverage=), not only -o: is a file of the user there written over, and is it written before a later refusal?
@@ -76,6 +80,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A page that speaks against the chosen result stays cited, with the reason why it does not decide.
 - Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.
 - A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.
 - A key with two spellings: both in the base part, both in one release, and one in each, with the value read at every release and by --why.

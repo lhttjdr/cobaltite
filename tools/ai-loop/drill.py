@@ -100,8 +100,13 @@ def check_position(pos, project, issues, where):
     return copy
 
 
-# Those which the JSON format gives without a position (docs/using/json.md): info only.
-NO_POSITION = {"run.rules.assumed", "run.input.unused"}
+# Those which the JSON format gives without a position (docs/using/json.md), with their severity.
+NO_POSITION = {
+    "run.rules.assumed": "info",
+    "run.input.unused": "info",
+    "check.dialect.patch-unlisted": "warning",
+    "check.dialect.cobcpy-replaced": "warning",
+}
 
 
 def analyze_diagnostics(doc, project):
@@ -118,7 +123,7 @@ def analyze_diagnostics(doc, project):
         else:
             out["ids"][i] = out["ids"].get(i, 0) + 1
         pos = d.get("position")
-        if pos is None and i in NO_POSITION and sev == "info":
+        if pos is None and NO_POSITION.get(i) == sev:
             out["without_position"] += 1
             continue
         text = d.get("text", "")

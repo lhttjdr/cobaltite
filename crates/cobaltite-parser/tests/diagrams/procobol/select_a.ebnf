@@ -1,0 +1,10 @@
+id: select_a
+page: GUID-B18DBD95-5444-4376-AE90-056EC2E9633A SELECT
+versions: 12.2-26
+note: the picture draws no way past the part of CONNECT BY and GROUP BY; it is optional, as most SELECTs of the guide have neither
+---
+EXEC SQL [ AT { db_name | :host_variable } ] SELECT select_list INTO :host_variable [ [ INDICATOR ] :indicator_variable ] [ "," :host_variable [ [ INDICATOR ] :indicator_variable ] ] ...
+  FROM table_list [ WHERE condition ]
+  [ [ START WITH condition ] CONNECT BY condition | CONNECT BY condition [ START WITH condition ]
+  | GROUP BY expr [ "," expr ] ... [ HAVING condition ] ] ...
+  [ WITH READONLY | WITH CHECK OPTION ] [ { UNION | UNION ALL | INTERSECT | MINUS } SELECT command ]

@@ -1,0 +1,7 @@
+id: setdesc
+page: GUID-7E9B1314-C8FF-43AC-AE45-B67FEFD66728 SET DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] SET DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" }
+  { VALUE { :host_integer | integer } item_name = :host_var [ "," item_name = :host_var ] ...
+  | COUNT = { :host_integer | integer } } END-EXEC

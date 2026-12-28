@@ -415,6 +415,14 @@ these two agree on. Two things were wrong before: a pointer compared with a numb
 accepted for all dialects, though neither allows it; and packed numbers compared with texts
 were not reported for IBM.
 
+Micro Focus compares an integer of any usage with characters: "The numeric operand is treated as if it were moved to a USAGE
+DISPLAY item of the same size" (HRLHLHPDF60C).
+
+- `COMP`, `COMP-3`, `COMP-5` and `COMP-X` items are compared by their digits, without the sign, as `MOVE` to characters gives them (HRLHLHPDFA02).
+- A number with decimals is refused, as the operand "must be an integer data item or an integer literal".
+- An item of `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` is refused, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02).
+- The other dialects refuse binary and packed items there.
+
 ## Marks in grammars
 
 `%only(MF GC)` marks a part of a grammar without changing what is parsed. These work the
@@ -627,6 +635,7 @@ in a file:
 - `arithmetic = "limited-31"`: as `limited`, but with 31 digits, for `ARITH(EXTEND)`. `max-digits` should be 31 with it.
 - `arithmetic = "os-vs"`: the intermediate results of OS/VS COBOL (Appendix D of GC26-3857-3), for `ARITHMETIC"OSVS"` of Micro Focus; see [compatibility.md](../dialects/compatibility/options.md#options-in-the-source). `max-digits` should be 18 with it.
 - `display-numbers = "sign-in-front"`: `DISPLAY` shows the sign as a character of its own, for `DISPSIGN(SEP)`.
+- `display-numbers = "micro-focus-compat"` and `"micro-focus-sep"`: as `"micro-focus"`, with the sign in the last digit or in front, for `DISPSIGN"COMPAT"` and `"SEP"` of Micro Focus with a dialect of the IBM mainframe (GUID-D16C5A95).
 - `integer-dates = "lilian"`: the day 1 of functions is 15 October 1582, and not 1 January 1601, for `INTDATE(LILIAN)`.
 - `quote = "apostrophe"`: what the figurative constant `QUOTE` is, for `APOST`.
 
@@ -691,7 +700,7 @@ The manuals searched:
 - COBOL for UNIX on HP MPE/iX 5.0;
 - the pages here of Net Express 5.1 and 6.0, Server Express 5.1 and 6.0, Enterprise Developer 2.1,
   REUZE Developer 6.0 and Studio Enterprise Edition 6.0 for UNIX;
-- on 2026-12-21, after the download of the old manuals had ended, Mainframe Express 2.5 SP1 and 3.0,
+- Mainframe Express 2.5 SP1 and 3.0,
   Server Express 2.0.11 SP1, 4.0 and the English 4.0 SP1, the Object COBOL Developer Suite 4.1.40 and
   4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1, and Enterprise Developer 2.1 in English: they tell
   nothing more ([evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)).
@@ -708,6 +717,11 @@ Twelve rules have values which are only for Micro Focus:
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
   - `"by-records"`: as `"all-records"`, but `RECORD CONTAINS` with one number does not give records
     which are described with different lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
+- `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
+  - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
+  - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
+    (Micro Focus, HRLHLHPDFB04, HRLHLHPDF40I).
+  - `"move"`: as from a file without the clause (GnuCOBOL, measured with cobc 3.2).
 - `files.advancing-names = "as-after-1"`: `ADVANCING` with `C01` to `C12`, `S01` to `S05` or `CSP` acts as
   `AFTER ADVANCING 1 LINE`, also where the statement says `BEFORE`, as on DOS, Windows and OS/2 of Object
   COBOL 4.1 (its Programmer's Guide, `prdevc.htm`).
@@ -732,9 +746,9 @@ Twelve rules have values which are only for Micro Focus:
     `mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`, `mf_compx_value_above_picture_uisckb`,
     `mf_comp_value_above_picture_still_refused_hrlhlhpdf40r` (interpreter, `micro_focus.rs`).
 - A binary item of 16 bytes without a sign whose highest bit is set holds 2 ** 127 or more. The number is stored, but
-  refused where it is read, also with `ON SIZE ERROR`, as there is no room for its 39 digits. It is never negative (T0655).
+  refused where it is read, also with `ON SIZE ERROR`, as there is no room for its 39 digits. It is never negative.
   - Micro Focus reaches it with `BINARY (16)` and `COMP-5 (16)`: 1 to 16 bytes and at most 38 digits
-    (HRLHLHPDF40Q), and with 37 or 38 digits or `X(16)` of `COMP-5` and `COMP-X` (HRLHLHCLANU935, T0660). Such an item holds "the largest binary number for which the allocated storage has
+    (HRLHLHPDF40Q), and with 37 or 38 digits or `X(16)` of `COMP-5` and `COMP-X` (HRLHLHCLANU935). Such an item holds "the largest binary number for which the allocated storage has
     space" (HRLHLHCLANU943).
   - RM/COBOL has 16 bytes for 19 to 30 digits; "the value is always interpreted as a positive number" (User's Guide 12,
     pp. 466-467).
@@ -759,6 +773,10 @@ Twelve rules have values which are only for Micro Focus:
   - Plain `TRUNC` sets `size-error-binary = "cut"`: `COMP`, `BINARY` and `COMP-4` are cut to the picture in
     decimal, `PIC 99 COMP` 13 + 150 gives 63 (HRCDRHCDIR73; e_tGrNvvqQi1SuyfwFUsHw). With `TRUNC"ANSI"`, the
     default, the result is not predicted (HRCDRHCDIR73).
+  - With `ON SIZE ERROR`, the picture of a `NOTRUNC` binary item decides, not its bytes: "Regardless of the setting of any
+    directive, an arithmetic statement gives the size error condition if the result has more decimal digits than
+    specified in the PICTURE" (HRLHLHCLANU939). `PIC 99 COMP` 13 + 150 is a size error and keeps 13. With
+    `NOT ON SIZE ERROR` alone the item gets 163, and the phrase is skipped.
   - `NOTRUNC` binary items, `COMP-5` and `COMP-X` keep the whole result while it fits their bytes (163 in the
     table of e_tGrNvvqQi1SuyfwFUsHw; gor1gbCfj_mv7KpGDb7mTQ, HRLHLHCLANU943). Beyond the bytes it is undefined
     ("ADD 250" in the same table, from Net Express 5.0 on). Net Express 3.0 to 4.0 show 7, the byte which fits, so
@@ -768,7 +786,7 @@ Twelve rules have values which are only for Micro Focus:
   - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
     `COMP-2` is refused for Micro Focus before that.
     With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
-    which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z; T0216).
+    which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
     counting.
   - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified"
@@ -828,7 +846,11 @@ Twelve rules have values which are only for Micro Focus:
   - `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same
     as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
     Express 3.0 to 4.0, HRLHLHPDF40Q), so `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5`
-    does. These digits are only for `DISPLAY`: the item holds all that its bytes hold, as a PIC X
+    does. The same digits count when the item is moved to characters or compared with them, and
+    digits before them are lost: `X(5) COMP-X` with 1099511627775 moved to `PIC X(13)` gives `099511627775 `
+    ([evidence](../evidence/micro-focus.md#mf-binary-beyond-picture)). For a numeric picture no page tells it: a value with more
+    digits than the picture, of `PIC 9(n) COMP-5` or `COMP-X`, of `COMP` with `NOTRUNC`, or of `COMP` whose bytes were filled through a group, is
+    refused at the statement ([UAR013](../unspecified-behaviour.md#registered-points), [what to do](../using/numbers.md)). The item itself holds all that its bytes hold, as a PIC X
     COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0). 9 to 16 bytes have 21, 24, 26, 28, 31, 33, 36
     and 38 digits (HRLHLHPDF40Q from 4.0 on).
 
@@ -1001,6 +1023,7 @@ The programs from `PROBE13` on are for `run`, with one rule each:
 - `PROBE61`, for `files.missing-for-update`, opens `PROBEN2` for `I-O` and `PROBEN3` for `EXTEND`, which
   must not exist, and so does not need to be assigned to them on z/OS. It makes them where they are
   taken as `OPTIONAL`.
+- `PROBE64`, for `files.into-with-varying`, makes `PROBEN4`.
 - A program which cannot open its files displays `NOT MEASURED` and the `FILE STATUS`, and
   the rule is then among those which were not measured. This is to be expected of
   `files.length-of-record` and `files.write-without-advancing` on z/OS: their programs read

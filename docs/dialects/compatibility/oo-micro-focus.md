@@ -100,7 +100,7 @@ So:
 - From level 12 on the pages of one version disagree (optrbl and cyadir of Server Express 4.0 SP2, HRCDRHCDIR4U and HRLHLHOOXT01 of Visual COBOL 8.0 and 11.0), so there the WORKING-STORAGE of an object or class object needs OOCTRL(+W) or (-W).
 - That of a method keeps its values with -W (HRLHLHOOXT07), and with +W it is "Working-Storage to mean Local-Storage in methods" (cyadir of Server Express 1.0, 2.0, 2.2 SP1 and 4.0 SP2; those of Visual COBOL do not tell of it), so each call starts from its VALUEs (`oo-local-data-mf` compiled and in Java); from level 12 on, without OOCTRL W it is refused.
 - With +W "a Local-Storage Section or Object-Storage Section, respectively, must not be specified" (cyadir of Server Express 2.0; HRCDRHCDIR4U the same), so an OBJECT-STORAGE SECTION beside it is an error.
-- Data of a method without the header of its section is its local storage, as if `LOCAL-STORAGE SECTION` came first, also without OOCTRL (`micro_focus_method_data_without_section_header_opmeth`; T0505):
+- Data of a method without the header of its section is its local storage, as if `LOCAL-STORAGE SECTION` came first, also without OOCTRL (`micro_focus_method_data_without_section_header_opmeth`):
   - "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage" (opmeth of Server Express 4.0 SP2);
   - the method "add" of opclap (Server Express 4.0 SP2) and setValue of chararry.cbl (class library of Personal COBOL 1.1, 1996) have entries right after `METHOD-ID`, before the `LINKAGE SECTION`;
   - in managed COBOL they are the local-data-item of method-specification (GUID-2D5E9319, page GUID-09EFFEEC, from 2.1, whose example has them).
@@ -456,7 +456,7 @@ Of the methods which only the copy of Server Express 4.0 SP2 has, which chararry
 - `fromResource`, `ToOEM` and `ToOEMInLine`, of resources and the OEM character set of the system (clchar1u, clchar1w, clchar1x);
 - `initializeClassExtension`, whose page holds the texts of other methods (clchar1v).
 
-The pages of these methods in Server Express 2.0 and 4.0 SP2 were read again on 2026-12-17 and tell no more; no other book here uses them. Personal COBOL for Windows 1.1 has the source of CharacterArray, but none of ByteArray, Filename or DBCSCharacterArray (of which it has only the compiled DBCSARRY.GNT).
+The pages of these methods in Server Express 2.0 and 4.0 SP2 were read again and tell no more; no other book here uses them. Personal COBOL for Windows 1.1 has the source of CharacterArray, but none of ByteArray, Filename or DBCSCharacterArray (of which it has only the compiled DBCSARRY.GNT).
 
 ## DBCSCharacterArray
 
@@ -767,7 +767,7 @@ A SortedCollection (`sortedcollection is class "srtdclln"`, clsrtd00 of Server E
 - Each such method is entered from the INVOKE, which goes on when it comes back, as after the initialization of a class.
 - Elements "ofValues" are compared by "lessThanOrEqualByLengthValue" of the template: of COBOLComp5 and cobolcompx as binary numbers without a sign (clintr0g), of SignedCobolComp5 with one (clscm506), of cobolpicx as COBOL compares characters (picx.cbl).
 
-Which elements are compared, in which order, and where equal elements go, the pages do not tell (searched for on 2026-12-17 in the local manuals and on the web: opfwcl of Object COBOL 4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"). srtdclln.cbl of Personal COBOL for Windows 1.1 (1996) settles it:
+Which elements are compared, in which order, and where equal elements go, the pages do not tell (searched for in the local manuals and on the web: opfwcl of Object COBOL 4.1, Server Express 2.0 and REUZE 6.0d says only "duplicates allowed"). srtdclln.cbl of Personal COBOL for Windows 1.1 (1996) settles it:
 
 - `add` looks for the place by halves and puts the element after those which the sort method puts before it ("indexForInserting"), so after equal ones by "lessThanOrEqual";
 - `addAll` adds the elements at the end, and `reSort` and `setSortMethod` leave them as they are, then each sorts them all by its quicksort ("sort"), so `setSortMethod` also sorts the elements which are there;
@@ -1115,4 +1115,4 @@ The sources of the class library themselves cannot be run as the library: they c
 
 - Most called: `oopsindexeddataoffset`, `oopsnewindexedinstance`, `oopsallocmemory`, `oopsnewinstance`; also `oopsgrow`, `oopsbecomes`, `oopsshallowcopy` and others (the sources in `reference/micro-focus/personal-cobol-1.1`).
 - The GUI classes also need PANELS2.
-- Searched: `oops` in all the pages of `reference/micro-focus`, of every product and version (2026-12-21); none names any of these routines, and the class library references document only the methods.
+- Searched: `oops` in all the pages of `reference/micro-focus`, of every product and version; none names any of these routines, and the class library references document only the methods.

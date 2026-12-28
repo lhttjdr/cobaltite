@@ -1055,18 +1055,42 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
         lowerer.host_arithmetic(&b, node)?;
         return Ok(Condition::Numbers(a, relation, b));
     }
+    // [MF] "Numeric and nonnumeric operands can be compared when their usage is not the same. The numeric operand is treated
+    // as if it were moved to a USAGE DISPLAY item of the same size" (HRLHLHPDF60C; lrpdf6 of Net Express 3.0 to 4.0). For
+    // IBM a binary or packed item cannot be compared with characters (6.4, "General relation conditions"). The page tells of
+    // items of characters: national and DBCS ones have pages of their own.
+    let is_wide = |v: &Value| matches!(v, Value::Operand(o) if o.is_national() || o.is_dbcs() || o.dbcs_space().is_some());
+    let any_usage = rules.surroundings == cobaltite_rules::Surroundings::MicroFocus && !is_wide(&a) && !is_wide(&b) && !a_dbcs.is() && !b_dbcs.is();
     let characters = |v: Value| match v {
         Value::Operand(o) => {
             let allowed = match &o {
                 Operand::Item(p) => match &*p.kind {
-                    Kind::Number(n) => n.scale <= 0 && matches!(n.repr, Repr::Zoned(_) | Repr::National(_)),
+                    Kind::Number(n) => {
+                        n.scale <= 0
+                            && match n.repr {
+                                Repr::Zoned(_) | Repr::National(_) => true,
+                                Repr::Packed | Repr::UnsignedPacked | Repr::Decimal | Repr::Binary | Repr::WholeBinary | Repr::Wrapped { .. } => any_usage,
+                                // BINARY-LONG and the like, see below, and indexes and counters of the program's own.
+                                Repr::Native { .. } | Repr::Integer { .. } => false,
+                            }
+                    }
                     Kind::Floating(_) => false,
                     _ => true,
                 },
                 Operand::Number(n, _) => n.scale <= 0,
                 _ => true,
             };
-            if allowed { Ok(o) } else { error(node, "only an integer with USAGE DISPLAY can be compared with characters") }
+            match allowed {
+                true => Ok(o),
+                // Compared as if moved, but "identifier-2 must be a numeric or numeric-edited item" for them (HRLHLHPDFA02).
+                false if any_usage && matches!(&o, Operand::Item(p) if matches!(&*p.kind, Kind::Number(n) if n.scale <= 0)) => error(
+                    node,
+                    "an item of BINARY-CHAR, BINARY-SHORT, BINARY-LONG or BINARY-DOUBLE cannot be compared with characters, as it can \
+                     only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)",
+                ),
+                false if any_usage => error(node, "only an integer can be compared with characters (HRLHLHPDF60C)"),
+                false => error(node, "only an integer with USAGE DISPLAY can be compared with characters"),
+            }
         }
         Value::Address(_) => unreachable!("was looked at before"),
         // A numeric operand compared with characters "must be an integer data item or an integer literal": Micro Focus

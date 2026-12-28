@@ -21,7 +21,8 @@
 #                           cases of tests and docs/evidence/README.md were measured with
 #   COBALTITE_ORACLE_KEEP   when sourced: the container cobaltite-oracle (of the slot), which stays,
 #                           rather than one which is removed when the shell ends
-#   COBALTITE_ORACLE_PORT   the port on this machine, 1521 (1531 in the slot merge)
+#   COBALTITE_ORACLE_PORT   the port on this machine, 1521 (1531 in the slot merge); of a container
+#                           which is removed at the end, a free one
 #   COBALTITE_ORACLE_WAIT   how many minutes the database may take to start, 10 (30 with another
 #                           character set, whose database is made at the first start)
 #   COBALTITE_ORACLE_PROCESSES  the least PROCESSES of the instance, 400; set once, see below
@@ -80,7 +81,9 @@ keep=${COBALTITE_ORACLE_KEEP:-}
 if [ "$charset" = AL32UTF8 ]; then
   image=${COBALTITE_ORACLE_IMAGE:-gvenzl/oracle-free:23-slim@sha256:48a3d9db7fa7c2a2fdbdf5fff7502c93e807349a2d625718fe61668cc3daa844}
   [ -n "$keep" ] && name=$prefix || name=$prefix-$$
-  port=${COBALTITE_ORACLE_PORT:-$((1521 + offset))}
+  # Docker takes a free port for a container of one run, as the one which stays, or another run, may
+  # have 1521.
+  port=${COBALTITE_ORACLE_PORT:-${keep:+$((1521 + offset))}}
   variable=COBALTITE_ORACLE
   wait=${COBALTITE_ORACLE_WAIT:-10}
 else
@@ -101,7 +104,10 @@ for tool in docker:docker.io unzip:unzip; do
 done
 docker=(sudo docker)
 
-exec 8>"/tmp/$name.lock"
+# Opened to read, so that all users of the machine take the same lock (tools/oracle-pdb.sh, lock).
+[ -e "/tmp/$name.lock" ] || (umask 022; : >>"/tmp/$name.lock") 2>/dev/null || true
+[ -r "/tmp/$name.lock" ] || { echo "the lock /tmp/$name.lock cannot be read"; exit 1; }
+exec 8<"/tmp/$name.lock"
 flock 8
 
 # The image of another character set, built once. Containerfile.free has RUN --mount, which needs
@@ -142,13 +148,18 @@ fi
 if [ "$("${docker[@]}" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ]; then
   "${docker[@]}" rm -f "$name" >/dev/null 2>&1 || true
   if [ "$charset" = AL32UTF8 ]; then
-    "${docker[@]}" run -d --name "$name" -p "$port:1521" \
+    "${docker[@]}" run -d --name "$name" -p "${port:+$port:}1521" \
       -e ORACLE_RANDOM_PASSWORD=yes -e APP_USER=COBALTITE -e APP_USER_PASSWORD=COBALTITE "$image" >/dev/null
   else
     # SYS gets a password which nothing needs: this script logs on as SYSDBA in the container.
     "${docker[@]}" run -d --name "$name" -p "$port:1521" \
       -e ORACLE_CHARACTERSET="$charset" -e ORACLE_PWD="$(openssl rand -hex 12)" "$image" >/dev/null
   fi
+fi
+if [ -z "$port" ]; then
+  port=$("${docker[@]}" port "$name" 1521/tcp | head -1)
+  port=${port##*:}
+  [ -n "$port" ] || { echo "$name has no port"; exit 1; }
 fi
 for _ in $(seq 1 $((wait * 12))); do
   # Not grep -q, which stops reading: with pipefail, docker logs then fails of SIGPIPE once the log is long.
@@ -192,6 +203,8 @@ parameter() {
 had=$(parameter processes)
 case "$had" in '' | *[!0-9]*) echo "PROCESSES of $name could not be read: $had"; exit 1 ;; esac
 if [ "$had" -lt "$processes" ]; then
+  # Databases which a lost run left are no reason to refuse.
+  bash "$(dirname "${BASH_SOURCE[0]}")/oracle-pdb.sh" lost "$name" || { echo "the databases of lost runs in $name were not dropped"; exit 1; }
   runs=$(printf '%s\n' 'SET HEADING OFF FEEDBACK OFF PAGESIZE 0' "SELECT NAME FROM V\$PDBS WHERE NAME LIKE 'CBL\_R%' ESCAPE '\' AND OPEN_MODE = 'READ WRITE' UNION SELECT P.NAME FROM V\$PDBS P JOIN V\$SESSION S ON S.CON_ID = P.CON_ID WHERE S.USERNAME IN ('COBALTITE', 'SCOTT');" 'EXIT' |
     "${docker[@]}" exec -i "$name" sqlplus -s / as sysdba | tr -s ' \r\n' ' ')
   [ -z "${runs// }" ] || { echo "PROCESSES of $name is $had, not $processes, and it cannot start again while tests use$runs"; exit 1; }

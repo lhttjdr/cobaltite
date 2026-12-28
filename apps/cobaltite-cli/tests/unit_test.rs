@@ -710,3 +710,75 @@ fn external_record_longer_in_a_called_program_in_java_hrlhlhpdf409() {
     assert!(out.starts_with("before\n") && out.contains("the EXTERNAL record SHARED has 6 bytes in Sub, but 4 bytes in the program before") && !out.contains("after"), "{out}");
     assert_eq!(ran[1], ran[0], "in Java");
 }
+
+/// What is told of the settings is in the document of `test --json` too, once (docs/using/json.md).
+#[test]
+fn what_is_told_of_a_patch_in_json() {
+    let p = Place::new("patch-json");
+    p.write("suite.cbl", &suite(PASSING));
+    let (code, out, errors) = p.test(&["--json", "--dialect", "MF:VC-2.3-U2-HF07", "-report:noprintfile", "suite.cbl"]);
+    let document: serde_json::Value = serde_json::from_str(&out).unwrap_or_else(|e| panic!("{e}: {out}{errors}"));
+    let told: Vec<_> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "check.dialect.patch-unlisted").collect();
+    assert!(code == 0 && told.len() == 1 && told[0]["position"].is_null(), "{code} {document}{errors}");
+}
+
+/// The runner calls the entry points of the suite, so what a test case gives back is no status of a run (UCA041): the runner gets it as
+/// RETURN-CODE after a CALL without GIVING, by a MOVE (HRLHLHPDF804), and a code which is not 0 fails the test case (GUID-338FFB06).
+/// EXIT PROGRAM goes back too. Alike in each way.
+#[test]
+fn a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06() {
+    let data = "01 B pic s9(9) comp value 4.\n01 Z pic s9(7) comp-3 value 0.\n01 T pic x(8) value \"0012abcd\".\n01 V pic s9(7)v99 comp-5 value 5.99.\n01 P usage pointer.\n";
+    let cases = "entry MFU-TC-PREFIX & \"Binary\".\ngoback returning B.\n\
+                 entry MFU-TC-PREFIX & \"Packed\".\ngoback returning Z.\n\
+                 entry MFU-TC-PREFIX & \"Part\".\ngoback returning T(1:4).\n\
+                 entry MFU-TC-PREFIX & \"Decimals\".\ngoback returning V.\n\
+                 entry MFU-TC-PREFIX & \"Register\".\nmove 3 to return-code\ngoback returning return-code.\n\
+                 entry MFU-TC-PREFIX & \"Exit\".\nexit program giving B.\ndisplay \"never\".\n\
+                 entry MFU-TC-PREFIX & \"Leaves\".\nexit program.\ndisplay \"never\".\n\
+                 entry MFU-TC-PREFIX & \"Letters\".\ngoback returning T(5:4).\n\
+                 entry MFU-TC-PREFIX & \"Pointer\".\ngoback returning P.\n\
+                 entry MFU-TC-PREFIX & \"Address\".\ngoback returning address of B.";
+    let with = |set: &str, data: &str, cases: &str| {
+        let data: String = data.lines().map(|l| format!("       {l}\n")).collect();
+        let text = suite(cases).replace("       procedure division.\n", &format!("{data}       procedure division.\n"));
+        format!("{set}{text}")
+    };
+    let p = Place::new("given-back");
+    p.write("s.cbl", &with("", data, cases));
+    // The size is that which a caller needs, whatever RTNCODE-SIZE says (HRLHLHPDF804).
+    let two = "      $set rtncode-size\"2\"\n";
+    p.write("fits.cbl", &with(two, "01 F pic s9(9) comp-5 value 6.\n", "entry MFU-TC-PREFIX & \"Fits\".\ngoback returning F."));
+    p.write("stop.cbl", &with("", data, "entry MFU-TC-PREFIX & \"Stop\".\nstop run giving B."));
+    p.write("short.cbl", &with(two, "01 F pic s9(4) comp-5 value 6.\n", "entry MFU-TC-PREFIX & \"Short\".\ngoback returning F."));
+    // The suite of docs/using/status.md, and what it shows.
+    let guide = include_str!("../../../docs/using/status.md").replace('\r', "");
+    let blocks: Vec<&str> = guide.split("```").skip(1).step_by(2).collect();
+    let at = blocks.iter().rposition(|b| b.starts_with("cobol\n")).unwrap();
+    p.write("guide.cbl", blocks[at].strip_prefix("cobol\n").unwrap());
+    for (way, arguments) in ways() {
+        let test = |file: &str| p.test(&arguments.iter().copied().chain(["-report:noprintfile", file]).collect::<Vec<_>>());
+        let (code, out, err) = test("s.cbl");
+        let told = |name: &str, what: &str| {
+            let from = out.find(&format!("MFUT_{name}:")).unwrap_or_else(|| panic!("{way}, {name}: {out}{err}"));
+            let to = out[from + 1..].find("MFUT_").map_or(out.len(), |n| from + 1 + n);
+            assert!(out[from..to].contains(what), "{way}, {name}: {out}{err}");
+        };
+        for (name, n) in [("Binary", 4), ("Part", 12), ("Decimals", 5), ("Register", 3), ("Exit", 4)] {
+            told(name, &format!("MFUT_{name}: failed\n  RETURN-CODE {n}\n"));
+        }
+        told("Letters", "(error 163, COBRT163: ");
+        told("Pointer", "P does not have a valid number in it");
+        told("Address", "address of B does not have a valid number in it");
+        assert!(out.ends_with("10 run, 2 passed, 5 failed, 3 errored\n") && !out.contains("never") && !err.contains("UCA041"), "{way}: {out}{err}");
+        assert_eq!(code, 1, "{way}");
+        let (code, out, err) = test("guide.cbl");
+        assert_eq!((code, out), (1, format!("{}1 run, 0 passed, 1 failed, 0 errored\n", &blocks[at + 1][1..])), "{way}: {err}");
+        let (code, out, err) = test("fits.cbl");
+        assert_eq!((code, out.as_str()), (1, "MFUT_Fits: failed\n  RETURN-CODE 6\n1 run, 0 passed, 1 failed, 0 errored\n"), "{way}: {err}");
+        let (code, out, err) = test("short.cbl");
+        assert!(code == 36 && out.is_empty() && err.contains("F after GIVING has to have the 4 bytes of the system area"), "{way}: {code} {out}{err}");
+        // STOP RUN gives the status of the run, also here.
+        let (code, out, err) = test("stop.cbl");
+        assert!(code == 36 && out.is_empty() && err.contains("B after GIVING as the status of the run, as it is not COMP-5 (UCA041 "), "{way}: {code} {out}{err}");
+    }
+}

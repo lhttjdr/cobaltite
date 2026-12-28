@@ -171,6 +171,81 @@ fn files() {
     }
 }
 
+/// The uses of a statement which it does not name, in a program with a file of each kind; `~` for one which may keep the value.
+fn implicit(procedure: &str) -> Vec<String> {
+    let source = format!(
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT SEQ ASSIGN TO 'SEQ' FILE STATUS IS FS.\nSELECT SRT ASSIGN TO 'SRT'.\n\
+         DATA DIVISION.\nFILE SECTION.\nFD SEQ.\n01 S1 PIC X(9).\n01 S2 PIC X(9).\n01 PIC X(9).\nSD SRT.\n01 R1.\n   05 RK PIC X.\n\
+         WORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 A PIC X(9).\nPROCEDURE DIVISION.\n{procedure}\n"
+    );
+    let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+    let p = &m.programs[0];
+    let text = |u: &Use| format!("{}{} {:?}", if u.may_keep { "~" } else { "" }, p.items[u.item].name.as_deref().unwrap_or("FILLER"), u.access);
+    p.uses.iter().filter(|u| u.implicit).map(text).collect()
+}
+
+/// READ and RETURN put the record into all records of the file, which share their storage; after one which fails the record area
+/// is undefined ([MF] HRLHLHPDFB02, HRLHLHPDFB04). OPEN, CLOSE and WRITE do not.
+#[test]
+fn records_of_read_hrlhlhpdfb02_and_return_hrlhlhpdfb04() {
+    assert_eq!(implicit("READ SEQ."), ["~S1 Write", "~S2 Write", "~FILLER Write", "FS Write"]);
+    assert_eq!(implicit("READ SEQ INTO A AT END CONTINUE."), ["~S1 Write", "~S2 Write", "~FILLER Write", "FS Write"]);
+    assert_eq!(implicit("RETURN SRT AT END CONTINUE."), ["~R1 Write"]);
+    assert_eq!(implicit("OPEN INPUT SEQ. WRITE S1. CLOSE SEQ."), ["FS Write", "FS Write", "FS Write"]);
+}
+
+/// USE is never executed ([MF] HRLHLHPDFC0C): it names the file, and the statements for the file set the FILE STATUS.
+#[test]
+fn use_sets_no_file_status_hrlhlhpdfc0c() {
+    let procedure = "DECLARATIVES.\nD SECTION.\nUSE AFTER ERROR PROCEDURE ON SEQ.\nDP.\nDISPLAY FS.\nEND DECLARATIVES.\nM SECTION.\nM1.\nOPEN INPUT SEQ.";
+    assert_eq!(implicit(procedure), ["FS Write"]);
+}
+
+/// What a PERFORM adds BY to its item after each round only makes the next value of it ([MF] HRLHLHPDFB01): to count is not to
+/// use, and the value which the loop gives an item is what the BY and the condition WITH TEST AFTER see.
+#[test]
+fn items_of_perform_hrlhlhpdfb01() {
+    check("PERFORM VARYING A FROM 1 BY 1 UNTIL V > 5 ADD 1 TO V END-PERFORM.", &[UNUSED]);
+    check("PERFORM VARYING A FROM 1 BY 1 UNTIL A > 5 CONTINUE END-PERFORM.", &[]);
+    check("PERFORM VARYING V FROM 1 BY A UNTIL V > 5 MOVE 2 TO A END-PERFORM.", &[]);
+    check("PERFORM WITH TEST AFTER UNTIL A = 5 MOVE 5 TO A END-PERFORM.", &[]);
+    check("PERFORM P WITH TEST AFTER UNTIL A = 5. STOP RUN. P. MOVE 5 TO A.", &[]);
+}
+
+/// The items which the clauses of a file name: what `check` says of them. The relative key which a READ takes (HRLHLHPDFB02) is
+/// used, the one which READ NEXT gives has a value, and so has the length of a record (HRLHLHPDF40I).
+#[test]
+fn items_of_files_hrlhlhpdfb02_hrlhlhpdf40i() {
+    let of = |clauses: &str, description: &str, procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO 'F' {clauses}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F {description}.\n01 R PIC X(9).\nWORKING-STORAGE SECTION.\n01 K PIC 9.\nPROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let uses: Vec<String> = p.uses.iter().filter(|u| u.implicit && p.items[u.item].name.as_deref() == Some("K")).map(|u| format!("{:?}", u.access)).collect();
+        (uses.join(" "), p.issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>().join("; "))
+    };
+    let is = |uses: &str| (uses.to_string(), String::new());
+    let relative = |mode: &str| format!("ORGANIZATION RELATIVE ACCESS {mode} RELATIVE KEY K");
+    assert_eq!(of(&relative("RANDOM"), "", "OPEN I-O F. MOVE 1 TO K. READ F. REWRITE R. DELETE F. WRITE R. START F. CLOSE F."), is("Any Read Read Read Read Read Any"));
+    assert_eq!(of(&relative("DYNAMIC"), "", "MOVE 1 TO K. READ F."), is("Read"));
+    assert_eq!(of(&relative("DYNAMIC"), "", "READ F NEXT. DISPLAY K. STOP RUN."), is("Write"));
+    assert_eq!(of(&relative("SEQUENTIAL"), "", "READ F. DISPLAY K. WRITE R. DELETE F."), is("Write Write Any"));
+    let varying = "RECORD VARYING FROM 1 TO 9 DEPENDING ON K";
+    assert_eq!(of("", varying, "MOVE 1 TO K. WRITE R."), is("Read"));
+    assert_eq!(of("", varying, "READ F. DISPLAY K. STOP RUN."), is("Write"));
+    // `check` says nothing of a key without a value, as no statement names it.
+    assert_eq!(of(&relative("RANDOM"), "", "READ F. STOP RUN."), is("Read"));
+}
+
 #[test]
 fn gnucobol_initializes() {
     let m = analyzed(ITEMS, "DISPLAY A.", Options { initialized: true, ..Default::default() });

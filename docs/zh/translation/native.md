@@ -6,7 +6,7 @@
 
 相关：[java](java.md) · [compatibility](../dialects/compatibility/README.md) · [文档目录](../README.md#文档目录)
 
-`cobaltite compile` 用 LLVM 将 COBOL 程序生成本机程序。支持哪些内容见 [compatibility.md](../dialects/compatibility/README.md#编译程序)；尚待完成的是 T0051、T0052 和 T0053。本文面向修改 `crates/cobaltite-llvm` 和 `crates/cobaltite-native` 的人。
+`cobaltite compile` 用 LLVM 将 COBOL 程序生成本机程序。支持哪些内容见 [compatibility.md](../dialects/compatibility/README.md#编译程序)，其余的会被拒绝。本文面向修改 `crates/cobaltite-llvm` 和 `crates/cobaltite-native` 的人。
 
 ## 用法
 

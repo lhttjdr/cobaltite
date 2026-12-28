@@ -92,7 +92,7 @@ The other `-std` of cobc 3.2 were measured the same way, 64-bit, with seeds 77 a
 | `rm` | `GC,GC+RM` | both of the last two |
 | `gcos` | `GC,GC+GCOS` | 2, 4 or 8 bytes, and its words for usages: `COMP` is `COMP-3`, `COMP-1` `BINARY-SHORT`, `COMP-2` `BINARY-LONG`, `COMP-5` and `COMP-8` `PACKED-DECIMAL`, `COMP-9` `FLOAT`, `COMP-10` `FLOAT-LONG` and `COMP-15` `FLOAT-EXTENDED` |
 
-Programs run with `GC,GC+MVS`, and since 2026-12-24 with `GC,GC+ACU` and `GC,GC+RM` as well, with what was not measured refused where a program uses it:
+Programs run with `GC,GC+MVS`, `GC,GC+ACU` and `GC,GC+RM` as well, with what was not measured refused where a program uses it:
 
 - `run.accept`, as `ACCEPT` is on the screen with both: `ACCEPT` from the console and `SYSIN` is refused with its name.
 - With `GC,GC+ACU` also `DISPLAY` without `UPON` and `DISPLAY UPON CONSOLE`, which are on the screen too (`console-is-crt: yes` in `acu-strict.conf`; the probes ran with `-fno-console-is-crt`). `DISPLAY UPON SYSOUT` runs. `-std=rm` has `console-is-crt: no`.
@@ -112,4 +112,4 @@ its words change what the usages are. The parser gets the words of the rules.
 
 How programs are executed with these was measured afterwards with the programs of `cobaltite probe`
 (`crates/cobaltite-rules/tests/probe/cobc-3.2-*.txt`). Programs are executed with `GC+MVS`; with
-the others some rules could not be measured, so programs are refused. Checking those rules only where a program needs them is T0021.
+the others some rules could not be measured, so programs are refused. These rules are not yet checked only where a program needs them.

@@ -61,9 +61,10 @@ impl Machine<'_> {
                 }
             }
             let at = s.at;
-            let fits = s.item(&mut self.memory[target.clone()], &all, delimiter.as_deref());
+            let fits = s.item(self.memory.part(target.clone()), &all, delimiter.as_deref());
             let width = if national { 2 } else { 1 };
             let written = target.start + at * width..target.start + s.at * width;
+            self.memory.wrote(written.clone());
             if !self.unknown.is_empty() {
                 self.unknown.put(&taken, written);
             }

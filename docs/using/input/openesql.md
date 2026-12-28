@@ -41,7 +41,7 @@ With `sql = "openesql"` (`--sql openesql`) the statements of OpenESQL, the preco
 ## Options which are refused
 
 - `DBMAN=JDBC`, as it is for JVM COBOL.
-- `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search on 2026-12-17 found no more in the pages of Visual COBOL 2.3 to 5.0).
+- `NIST`, as its page tells only that it keeps to the NIST interpretation of ANSI 92 entry level (HRDBRHSQLO0R; so does Server Express 4.0 SP2, and a search found no more in the pages of Visual COBOL 2.3 to 5.0).
 - `TARGETDB=MSSQLSERVER`, as `AUTOFETCH` is on then with `BEHAVIOR=OPTIMIZED`, the default, and its page tells that an error of `OPEN` is put off to the next `FETCH`, once only on UNIX and once without that (HRDBRHSQLO07).
 - `BEHAVIOR` without `TARGETDB` of `DB2`, `ORACLE` or `MSSQLSERVER` before it, which is an error (COBES0201, GUID-34A47026).
 - `UPD_CURSOR=DYNAMIC` with `TARGETDB=ORACLE`, in either order, which is an error (COBES0208, GUID-BE5DA735).
@@ -197,7 +197,7 @@ which shows what is changed in the rows while it is open. Where OpenESQL differs
   that of an item which redefines the SQLCA. One which moves the SQLCA as a whole or passes it on is not
   refused but warned of: the two then have what the program put there itself, not the number and the severity ([The SQLCA as a whole](sql.md#the-sqlca-as-a-whole)).
 - An error of OpenESQL itself, as -19701, has no SQLSTATE (hqm1742952528237). It stops a program which looks at SQLSTATE, but not one which only moves or passes the SQLCA as a whole.
-- `sqlwarn` can set `SQLWARN2` to `SQLWARN4`, as for Pro*COBOL.
+- `sqlwarn` can set `SQLWARN2` to `SQLWARN4`. A 5 is refused: `SQLWARN5` is reserved in the SQLCA of OpenESQL (iaf1742952518103).
 
 What is still refused is in [compatibility.md](../../dialects/compatibility/README.md#precompilers).
 
@@ -295,8 +295,8 @@ Host variables:
   - `SQL_CHAR(n)` and `SQL_VARCHAR(n)`: `PIC X(n)`; `SQL_NCHAR(n)` and `SQL_NVARCHAR(n)`: `PIC X(n)` or `PIC N(n)`.
   - `SQL_LONGVARCHAR`: `PIC X(max)` or `SQL TYPE LONG-VARCHAR(max)`; `SQL_NTEXT`: `PIC X(max)` or `PIC N(max)`.
   - `SQL_DECIMAL(p,s)` and `SQL_NUMERIC(p,s)`: `PIC S9(p-s)V9(s) COMP-3`. An unsigned packed decimal is refused: "OpenESQL doesn't support using unsigned packed decimal host variables".
-  - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`. With the rules of Micro Focus COMP-5 takes what its bytes hold, -32768 to 32767 in `PIC S9(4)` (HRLHLHCLANU943; T0647).
-  - A binary item of more than 8 bytes (19 digits or more, `X(9)` to `X(16)`) is refused as a host variable: `BIGINT`, the largest integer, has 8 bytes, as `PIC S9(18) COMP-5`, `PIC X(8) COMP-5` or `PIC X(8) COMP-X` (BKDBDBDTYPS008; T0660; test `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`).
+  - `SQL_SMALLINT`, `SQL_BIT` and `SQL_TINYINT`: `PIC S9(4) COMP-5`; `SQL_INTEGER`: `PIC S9(9) COMP-5`; `SQL_BIGINT`: `PIC S9(18) COMP-3`. With the rules of Micro Focus COMP-5 takes what its bytes hold, -32768 to 32767 in `PIC S9(4)` (HRLHLHCLANU943).
+  - A binary item of more than 8 bytes (19 digits or more, `X(9)` to `X(16)`) is refused as a host variable: `BIGINT`, the largest integer, has 8 bytes, as `PIC S9(18) COMP-5`, `PIC X(8) COMP-5` or `PIC X(8) COMP-X` (BKDBDBDTYPS008; test `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`).
   - `SQL_REAL`: `COMP-1`; `SQL_FLOAT` and `SQL_DOUBLE`: `COMP-2`.
   - `SQL_BINARY(n)`, `SQL_VARBINARY(n)` and `SQL_LONGVARBINARY`: `SQL TYPE BINARY(n)`, `VARBINARY(n)` and `LONG-VARBINARY(max)`.
   - `SQL_DATE` and `SQL_TYPE_DATE`: `PIC X(10)` or `SQL TYPE DATE`, yyyy-mm-dd.
@@ -318,7 +318,7 @@ Which database checks it:
 - PostgreSQL with psqlODBC and unixODBC: open, so it can run on the build machine; first. `WHERECURRENT`, which PostgreSQL and MySQL need, holds on Linux too.
   - Its page is in the Linux/UNIX book of Visual COBOL 12.0 (hff1742952527287 of `visualcoboleclux_ug_120`), with no note of the platform.
   - The note "本トピックは Windows 環境にのみ該当します" (this topic applies to Windows only) is shown on the Japanese page of Visual COBOL and Enterprise Developer 4.0 (GUID-DC52546D). From 5.0 to 11.0 it is inside an HTML comment, not shown; the Japanese pages of 9.0 and the English pages of 5.0 to 12.0 do not have it. The later manuals win.
-- SQL Server, MySQL and Db2 are not checked against a database (decision of 2026-12-22): their kinds stay ◐, "not checked against a database".
+- SQL Server, MySQL and Db2 are not checked against a database: their kinds stay ◐, "not checked against a database".
 - The Java translation uses each database's JDBC driver, as Pro\*COBOL does, and the cross-check tests keep it equal to the Rust side. `DBMAN=JDBC` itself, OpenESQL's own JVM path, stays refused.
 
 ### What runs through ODBC

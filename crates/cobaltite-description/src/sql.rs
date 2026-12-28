@@ -1467,11 +1467,44 @@ pub struct With<'a, M: Memory> {
 }
 
 /// The first words of the data definition statements of Pro*COBOL (Pro*COBOL Programmer's Guide
-/// 10.2, Table 2-1). That of ALTER SESSION too, as the manual does not tell it apart: a cursor
-/// which it may close needs an answer when it is fetched from. AUDIT, ANALYZE and COMMENT are data
-/// definition statements as well, which commit before and after themselves, and EXPLAIN PLAN is
-/// not (SQL Language Reference 23, chapter 10).
-const DEFINITIONS: [&str; 11] = ["ALTER", "ANALYZE", "AUDIT", "COMMENT", "CREATE", "DROP", "GRANT", "NOAUDIT", "RENAME", "REVOKE", "TRUNCATE"];
+/// 10.2, Table 2-1; SQL Language Reference 19 and 23, chapter 10, "Data Definition Language (DDL)
+/// Statements"), which commit before and after themselves. EXPLAIN PLAN is none.
+const DEFINITIONS: [&str; 15] = [
+    "ALTER", "ANALYZE", "ASSOCIATE", "AUDIT", "COMMENT", "CREATE", "DISASSOCIATE", "DROP", "FLASHBACK", "GRANT", "NOAUDIT", "PURGE", "RENAME", "REVOKE",
+    "TRUNCATE",
+];
+
+/// The first word of the data definition statement of these words, which commits; `None` for any
+/// other statement. ALTER SESSION, ALTER SYSTEM and SET ROLE, session and system control statements,
+/// do not commit (SQL Language Reference 19, chapter 10; in Table 2-1 of the Pro*COBOL Programmer's
+/// Guide 10.2 they are "To control sessions"); nor does CREATE PRIVATE TEMPORARY TABLE but with ON
+/// COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE), and DROP TABLE and TRUNCATE TABLE of a private
+/// temporary table ([`private_temporary`]).
+fn definition(words: &[String]) -> Option<&'static str> {
+    let of = DEFINITIONS.iter().copied().find(|&d| words.first().is_some_and(|w| w == d))?;
+    let commits = match (of, words.get(1).map(String::as_str)) {
+        ("ALTER", Some("SESSION" | "SYSTEM")) => false,
+        ("CREATE", Some("PRIVATE")) => words.windows(2).any(|w| w[0] == "PRESERVE" && w[1] == "DEFINITION"),
+        ("DROP" | "TRUNCATE", Some("TABLE")) => !private_temporary(&words[2..]),
+        _ => true,
+    };
+    commits.then_some(of)
+}
+
+/// Whether the words after DROP TABLE or TRUNCATE TABLE name a private temporary table: one whose name begins with the prefix
+/// `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX (SQL Language Reference 19, CREATE TABLE). DROP TABLE of one "will not commit an existing
+/// transaction", nor does TRUNCATE TABLE (SQL Language Reference 19 and 23, DROP TABLE and TRUNCATE TABLE). With another prefix the
+/// name does not tell it, and the statement counts as one which commits.
+fn private_temporary(words: &[String]) -> bool {
+    let mut w = words;
+    if w.len() > 2 && w[0] == "IF" && w[1] == "EXISTS" {
+        w = &w[2..];
+    }
+    if w.get(1).is_some_and(|s| s == ".") {
+        w = &w[2..];
+    }
+    w.first().is_some_and(|name| name.trim_matches('"').starts_with("ORA$PTT_"))
+}
 
 /// Executes a statement.
 pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Place>) -> Done<()> {
@@ -1497,7 +1530,7 @@ pub fn execute<M: Memory>(w: With<M>, program: &Program<M::Place>, s: &Sql<M::Pl
     let detects_dates = s.open_esql.filter(|o| o.detect_date);
     let refuses_bytes = s.open_esql.is_some_and(|o| !o.picx_binary);
     let keeps_blanks = s.oracle.is_some_and(|o| o.picx == Picx::Charf);
-    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, parsed: None, cuts_at_null, detects_dates, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false };
+    let mut x = Executing { m: memory, description, session, given, program, seen: None, at: None, context: None, truncated: false, by_database: false, parsed: None, cuts_at_null, detects_dates, directives, run_dates, refuses_bytes, keeps_blanks, encoding: s.encoding.clone(), oracle: s.oracle.is_some(), changed: Default::default(), unspecified: s.unspecified.clone(), procedure_ran: None, asked: Default::default(), to_driver: false };
     let result = x.in_context(s).and_then(|()| x.oraca(s)).map_err(|e| x.after_procedure(e));
     x.session.executed = true;
     if let Some(out) = seen {
@@ -1520,6 +1553,9 @@ struct Executing<'a, 'b, M: Memory> {
     context: Option<u64>,
     /// For Pro*COBOL: a text was cut to fit its host variable, see [`Executing::fitted`].
     truncated: bool,
+    /// The values of the statement come from the database of `[database]`, not from an answer of the description
+    /// (`Executing::giver`).
+    by_database: bool,
     /// The text which the statement had Oracle parse, as CALL "SQLGLS" gives it, if it did.
     parsed: Option<String>,
     /// OpenESQL without ALLOWNULLCHAR: a PIC X host variable is sent up to its first NUL.
@@ -2534,8 +2570,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         self.text_in_nls_lang(s)?;
         // Pro*COBOL: what must be done before a transaction is committed (13-7, 13-9).
         if s.oracle.is_some() {
-            let w = words(&s.text);
-            let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE") || DEFINITIONS.contains(&f.as_str()));
+            let w = match &s.action {
+                SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => words(other.as_deref().unwrap_or_default()),
+                _ => words(&s.text),
+            };
+            let commits = w.first().is_some_and(|f| f == "COMMIT" && !w.iter().any(|x| x == "FORCE")) || definition(&w).is_some();
             if commits {
                 self.before_commit(s)?;
             }
@@ -2549,6 +2588,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let setting = self.date_setting(s)?;
         let mut result = self.answered(s, other.as_deref(), &codes, &values)?;
+        self.by_database = result.ending.from_database;
         if let Some(why) = s.refused_by_database.as_ref().filter(|_| result.ending.code >= 0) {
             let code = result.ending.code;
             let from = "SQL Language Reference 23, CREATE VIEW and DELETE";
@@ -2696,9 +2736,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() && !lob::cannot_lock(what) {
             self.lock_may_be_held();
         }
-        let definition = DEFINITIONS.iter().find(|&&d| s.oracle.is_some() && is(what, d));
+        let definition = definition(what).filter(|_| s.oracle.is_some());
         let ended_by = match () {
-            _ if definition.is_some() => definition.copied(),
+            _ if definition.is_some() => definition,
             _ if code < 0 => None,
             _ if is(what, "COMMIT") && !has("FORCE") => Some("COMMIT"),
             _ if is(what, "ROLLBACK") && !what.iter().any(|w| ["SAVEPOINT", "TO", "FORCE"].contains(&w.as_str())) => Some("ROLLBACK"),
@@ -4857,7 +4897,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     fn oracle_put_row(&mut self, s: &Sql<M::Place>, d: &OracleSqlda<M::Place>, occurrence: Option<u64>, row: &[Cell]) -> Done<bool> {
         let room = self.sqlda_room(d)? as usize;
         if row.len() != room {
-            return wrong(format!("a row in the description of the input has {} values, but SQLDNUM is {room}: {}", row.len(), short(&s.text)));
+            return wrong(format!("a row of {} has {} values, but SQLDNUM is {room}: {}", self.giver(), row.len(), short(&s.text)));
         }
         // INTEGER (3) and the indicators: in the order of the bytes of the machine, see `OracleSqlda::is_little`.
         let binary = |digits| Kind::Number(Number { repr: Repr::Native { is_little: d.is_little }, digits, scale: 0, signed: true, signs: Signs::Ascii });
@@ -5139,7 +5179,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// variable without an indicator, see [`Executing::null_without_indicator`].
     fn put_row(&mut self, s: &Sql<M::Place>, occurrence: Option<u64>, row: &[Cell]) -> Done<bool> {
         if row.len() != s.into.len() {
-            let text = format!("a row in the description of the input has {} values, but there are {} host variables: {}", row.len(), s.into.len(), short(&s.text));
+            let text = format!("a row of {} has {} values, but there are {} host variables: {}", self.giver(), row.len(), s.into.len(), short(&s.text));
             return wrong(text);
         }
         for (h, cell) in s.into.iter().zip(row) {
@@ -5460,6 +5500,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// What gives the values of the statement, for the messages about them.
+    fn giver(&self) -> &'static str {
+        if self.by_database { "the database" } else { "the description of the input" }
+    }
+
     /// Where a value longer than its host variable `name` of `size` (in `unit`), or than its buffer of an SQLDA of
     /// Method 4, is refused instead of cut, see [`Executing::fitted`]: `t` is how the messages show it.
     #[allow(clippy::too_many_arguments)]
@@ -5479,9 +5524,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // an indicator table stops with ORA-01406 then (10-6).
         if !has_indicator && is_table && o.dbms != Dbms::Native {
             return wrong(format!(
-                "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: with DBMS=V7 \
+                "not supported: {} has {t:?} for {}, which has {size} {unit} and no indicator: with DBMS=V7 \
                  or V8 the Pro*COBOL Programmer's Guide 10.2 says on page 7-4 that a truncation is no error, while that of 8.0.5 says on \
                  10-6 that it stops a host table without an indicator table with ORA-01406: {}",
+                self.giver(),
                 name,
                 short(&s.text)
             ));
@@ -5489,8 +5535,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // With MODE=ANSI, ANSI14 and ANSI13 that is no error (4-20, 14-22).
         if !has_indicator && o.dbms == Dbms::Native && o.mode == Mode::Oracle {
             return wrong(format!(
-                "not supported: the description of the input has {t:?} for {}, which has {size} {unit} and no indicator: the \
+                "not supported: {} has {t:?} for {}, which has {size} {unit} and no indicator: the \
                  Pro*COBOL Programmer's Guide says on page 4-20 that this is an error with MODE=ORACLE, on 5-5 that it is not: {}",
+                self.giver(),
                 name,
                 short(&s.text)
             ));
@@ -6337,10 +6384,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if let Some(p) = area.long_message.as_ref().filter(|_| ending.code != 0) {
             self.set_place(p, &Value::Text(ending.message.clone().unwrap_or_default()))?;
         }
-        // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN4 as the answer says,
-        // and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
+        // SQLWARN0 and SQLWARN1 are 'W' when a text was cut, SQLWARN2 to SQLWARN5 as the answer or the
+        // database says (`to_database::compiled`), and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
         if !ending.warnings.is_empty() && s.oracle.is_none() && s.open_esql.is_none() {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
+        }
+        // SQLWARN5 is a flag of Pro*COBOL (8-9); the SQLCA of OpenESQL has it among those which "are reserved" (iaf1742952518103 of
+        // Enterprise Developer 12.0).
+        if ending.warnings.contains(&5) && s.oracle.is_none() {
+            return wrong(format!("`sqlwarn` in the description of the input has 5, which is for Pro*COBOL only: SQLWARN5 of OpenESQL is reserved (iaf1742952518103): {}", short(&s.text)));
         }
         if let (Some(p), Some(why)) = (&area.warnings, &cut_by_block) {
             self.sqlca_not_known(p, uses.warnings, why)?;
@@ -6797,8 +6849,11 @@ fn ansi_item_name(item: AnsiItem) -> &'static str {
 /// RETURNING ... INTO, which the INTO descriptor of EXECUTE and OPEN gets (10-17, 10-18). A
 /// question mark has no name. A colon or a question mark in a string, in a quoted name or in a comment is not one, nor is
 /// the question mark of a pattern (`database::row_patterns`).
-/// The last is whether there is one between RETURNING and INTO, where the manual has none.
+/// The last is whether there is one between RETURNING and INTO, where the manual has none. A trigger has none: see `database::makes_trigger`.
 fn binds(text: &str) -> (Vec<Option<String>>, Vec<Option<String>>, bool) {
+    if database::makes_trigger(text) {
+        return (Vec::new(), Vec::new(), false);
+    }
     let b: Vec<char> = text.chars().collect();
     let patterns = database::row_patterns(&b);
     let is_word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '$' | '#' | '-');
@@ -7647,7 +7702,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             for (i, row) in rows.iter().enumerate() {
                 let at = if array.is_some() { i as u64 + 1 } else { 1 };
                 if row.len() as i64 != area.count {
-                    return wrong(format!("a row in the description of the input has {} values, but the descriptor {} has COUNT {}: {}", row.len(), key.1, area.count, short(&s.text)));
+                    return wrong(format!("a row of {} has {} values, but the descriptor {} has COUNT {}: {}", self.giver(), row.len(), key.1, area.count, short(&s.text)));
                 }
                 for (j, (entry, cell)) in area.items.iter_mut().zip(row).enumerate() {
                     let (code, length) = kinds[j];

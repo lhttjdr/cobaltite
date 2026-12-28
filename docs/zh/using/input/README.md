@@ -88,9 +88,9 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 - Micro Focus：FLAGEUC 的消息 1092，Shift_JIS 的半角片假名在 EUC 中扩展为两个字节，使源代码移位（Visual COBOL 8.0，HRCDRHCDIRCH）；可变格式的一行有“250 single-byte or 125 double-byte characters”（HRLHLHINTR01U999）。
 - IBM：列是“a byte position within a print line or within a reference format line”（Enterprise COBOL 6.4 Language Reference，SC27-8713-03，术语表，第 809 页）。
 - GnuCOBOL：cobc 3.2 按字节计数，实测了 `-std=default`、`mf`、`ibm`、`cobol85`、`cobol2002`、`cobol2014`、`rm`、`mvs`、`bs2000`、`xopen`、`ibm-strict`、`mf-strict` 和 `rm-strict`，可变格式（`-fformat=variable`）也一样。
-- Pro\*COBOL：按字节，这是用户于 2026-12-22 的决定（见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
+- Pro\*COBOL：按字节，这是用户的决定（见 [COMP5 与 FORMAT](procobol-options.md#comp5-与-format)）。
 - `COPY` 的副本文件和 `EXEC SQL INCLUDE` 的成员与程序本身一样计数。可变格式也一样，它的第 1 到 6 列和第 7 列与固定格式一样是序号和指示符。
-- UTF-8（自 2026-12-22 起）：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
+- UTF-8：MF、IBM 和 GC 也按它的字节计数，而不是按字符，也不是按 Koopa 的宽度（[evidence.md](../../evidence/README.md#utf8-source-columns)）：
   - Micro Focus，依据是间接的（◐）：没有页面给出 UTF-8 源程序中固定格式列的单位。它对 Unicode 源程序行唯一的度量是自由格式的“256 bytes of source when represented in UTF8 encoding”（Visual COBOL 12.0，`qEqyn_rdUHZxTI1S~ofKyA`；3.0 起的 `HRLHLHINTR01U008`），术语表把列定义为存放一个 USAGE DISPLAY 字符所需的存储（`UlZubuEfG3a7MzmmzMWEYg`）。
   - IBM：COBOL for Linux on x86 1.2 按区域设置（locale）的代码页编译，其中包括 UTF-8（SC28-3118-01，第 201 和 205 页），列是“a byte position”（SC28-3117-01，第 648 页）。Enterprise COBOL for z/OS 只读取 EBCDIC 源程序（SC27-8714-03，第 353 页）。
   - GnuCOBOL：cobc 3.2 在 `-std=default`、`mf` 和 `ibm` 下，固定格式和可变格式都按 UTF-8 的字节计数（实测）。
@@ -158,7 +158,7 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 
 - 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
 - 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
-- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖（T0273）。
+- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖。
 - `analyze` 的图能区分两种码位：`Statement` 的文本中有编码回去得不到的码位时带 `bytes`，即源程序中文本的十六进制（[graph-export.md](../../ai/graph-export/README.md#有两种码位的字符)）。
 - 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
 - 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`；编译后：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`，字节见 `two-codes-mf.bytes`；Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
@@ -271,7 +271,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus：由源文件之外给出 `PREPROCESS(BASIS)` 时，被解析的文件是编辑控制文件，编译的是它对首行所指主题程序的编辑结果（T0484）。** 其中的 `INSERT` 和 `DELETE` 语句按第 1 至 6 列的序号编辑该程序。结果像任何源程序一样继续经过 `COPY`、`REPLACE` 和指令，每行在消息中保留自己的文件和行号。
+**Micro Focus：由源文件之外给出 `PREPROCESS(BASIS)` 时，被解析的文件是编辑控制文件，编译的是它对首行所指主题程序的编辑结果。** 其中的 `INSERT` 和 `DELETE` 语句按第 1 至 6 列的序号编辑该程序。结果像任何源程序一样继续经过 `COPY`、`REPLACE` 和指令，每行在消息中保留自己的文件和行号。
 
 - 依据的页面：The BASIS Mechanism、The BASIS Statement、The DELETE Statement 和 The INSERT Statement（Enterprise Developer 2.1 至 11.0 的 HRLHLHCOMP0C 至 0F；Visual COBOL 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA 和 Eyib1hIrzBjB2zK04Q40MQ），以及 Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` 是第一行。每个语句从第 1 至 66 列开始，前面可有位于第 1 至 6 列、后跟空格的序号；标识区不读。
@@ -321,7 +321,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
 
 <a id="digits-of-numbers"></a>
-数字保留所写的全部数字位，最多 38 位，否则被拒绝（T0653）。
+数字保留所写的全部数字位，最多 38 位，否则被拒绝。
 
 - 带小数点或指数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾的零不计，因此 `12.50` 就是 12.5。
 - 不带小数点的整数为 TOML 的 64 位整数。更大的整数会被拒绝并指出行号；请在末尾加上 `.0`。
@@ -1001,6 +1001,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the two do not describe its records in the same way` | 两个顺序文件：让两者的 `ORGANIZATION`、`RECORDING MODE` 和记录长度相同 |
+| `they are gone, as something else removed the file` | 程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了：尚未写入数据文件的修改就在其中。程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件；如果缺少修改，请恢复数据文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
 
 ## 磁盘已满（Micro Focus）

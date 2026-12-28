@@ -247,6 +247,7 @@ fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
         "hostfd-external-mf",
         "hostfd-exit-giving-mf",
         "hostfd-stop-giving-mf",
+        "hostfd-status-part-mf",
     ] {
         if let Some(wrong) = compiled_differs(name, &work, options) {
             panic!("{wrong}");
@@ -1090,6 +1091,42 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z) or `INDD` (HRCDRHCDIR3O), in code
+/// which is not reached, and what `STICKY-LINKAGE` without a value keeps (HRCDRHCDIR6S) are refused before anything runs, and not compiled,
+/// with the same message. What runs is compiled in `entcobol-mf.cbl` and `entcobol-sep-mf.cbl`.
+#[test]
+fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mainframe-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |section: &str, using: &str, last: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", section, "01 N PIC 9.", using,
+            "    DISPLAY \"BEFORE\" UPON CONSOLE", "    STOP RUN.", "NEVER.", last];
+        "      $SET DIALECT\"ENTCOBOL\"\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let (own, plain) = ("WORKING-STORAGE SECTION.", "PROCEDURE DIVISION.");
+    let cases = [
+        ("MF", source(own, plain, "    DISPLAY N."), "not supported: DISPLAY without UPON with OUTDD\"SYSOUT 121 R\""),
+        ("MF", source(own, plain, "    ACCEPT N."), "not supported: ACCEPT without FROM with INDD\"SYSIN 80 R\""),
+        ("MF:VC-2.2", source("LINKAGE SECTION.", "PROCEDURE DIVISION USING N.", "    CONTINUE.").replace("ENTCOBOL", "COBOL370"), "UDI075"),
+    ];
+    for (i, (dialect, text, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("m{i}.cbl")), work.join(format!("m{i}")));
+        fs::write(&file, text).unwrap();
+        let ran = cobaltite().args(["run", "--dialect", dialect]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{i}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
 /// opening an indexed file (HRCDRHCDIR37, nip1742952235334), FILE STATUS (BKCGCGRMSCS003), and the dialect (sjz1742952238557).
 /// What runs is compiled in `filetype-21-mf.cbl`.
@@ -1186,6 +1223,157 @@ fn call_convention_1024_refused_when_compiling_hhmxchmixl19_uca018_to_uca021() {
             assert!(String::from_utf8_lossy(&ran.stderr).contains(expected), "{i}: {}", shown(&ran));
         }
     }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The status of the run which STOP RUN, or GOBACK of the program which runs first, cannot give (HRLHLHPDFC06, HRLHLHPDF908): `run` refuses it
+/// before anything is executed, and `compile` makes no program, with the same text; UCA041 is named where it is one, at each
+/// level which does not accept it.
+#[test]
+fn status_of_the_run_refused_before_it_starts_uca041_hrlhlhpdfc06_hrlhlhpdf908() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("status-refused-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |set: &str, data: &str, statement: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", data, "PROCEDURE DIVISION.", "    DISPLAY \"start\".", statement, "END PROGRAM M."];
+        set.to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let two = "      $SET RTNCODE-SIZE\"2\"\n";
+    let binary = "01 B PIC S9(9) COMP VALUE 5.";
+    let usage = "B after GIVING as the status of the run, as it is not COMP-5 (UCA041 ";
+    let size = "F after GIVING has to have the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)";
+    let cases: [(String, &str, &[&str], &str); 13] = [
+        (source("", binary, "    STOP RUN GIVING B."), "MF", &[], usage),
+        (source("", binary, "    STOP RUN GIVING B."), "MF", &["UCA041=measured"], usage),
+        (source("", binary, "    GOBACK GIVING B."), "MF", &[], usage),
+        (source("", binary, "    GOBACK GIVING B."), "MF", &["measured"], usage),
+        (source("", "01 E PIC X(8) VALUE 'abcdefgh'.", "    GOBACK GIVING E(1:4)."), "MF", &[], "E(1:4) after GIVING as the status of the run, as it is not COMP-5 (UCA041 "),
+        (source("", "01 V PIC S9(7)V99 COMP-5 VALUE 14.50.", "    GOBACK GIVING V."), "MF", &[], "V after GIVING as the status of the run, as it is not an integer (UCA041 "),
+        (source("", "01 P USAGE POINTER.", "    GOBACK GIVING P."), "MF", &["UCA041=unguaranteed"], "P after GIVING as the status of the run, as it is not COMP-5 and cannot be moved to a number (HRLHLHPDFC06)"),
+        (source(two, "01 B PIC S9(4) COMP VALUE 5.", "    GOBACK GIVING B."), "MF", &[], "B after GIVING as the status of the run, as it is not COMP-5, and a program which called this one can only get 4 bytes (UCA041 "),
+        (source(two, "01 F PIC S9(9) COMP-5 VALUE 6.", "    GOBACK GIVING F."), "MF", &[], size),
+        (source(two, "01 F PIC S9(9) COMP-5 VALUE 6.", "    STOP RUN GIVING F."), "MF:VC-3.0", &[], size),
+        (source(two, "01 F PIC S9(9) COMP-5 VALUE 6.", "    GOBACK GIVING 70000."), "MF:VC-3.0", &[], "70000 does not fit in the 2 bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)"),
+        (source(two, "01 F PIC S9(4) COMP-5 VALUE 6.", "    STOP RUN GIVING F."), "MF:VC-2.3", &[], "F after GIVING has to have the 4 bytes of the status of the run (HRLHLHPDFC06)"),
+        (source("", binary, "    EXIT PROGRAM GIVING B.").replacen("       ID", "      $SET EXITPROGRAM\"GOBACK\"\n       ID", 1), "MF", &[], usage),
+    ];
+    for (i, (text, dialect, levels, expected)) in cases.iter().enumerate() {
+        let file = work.join(format!("c{i}.cbl"));
+        fs::write(&file, text).unwrap();
+        let program = work.join(format!("c{i}"));
+        // The storage rules of 3.0 are not among the built-in ones for its version, so they are given.
+        let rules: &[&str] = if *dialect == "MF:VC-3.0" { &["--rules", "MF"] } else { &[] };
+        let asked: Vec<&str> = ["--dialect", dialect].into_iter().chain(rules.iter().copied()).chain(levels.iter().flat_map(|l| ["--unspecified", *l])).collect();
+        let ran = cobaltite().arg("run").args(&asked).arg(&file).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(&asked).arg(&file).arg("-o").arg(&program).output().unwrap();
+        // 3 where the source can be executed but not as the program which runs first, as every refusal at the start of a run (docs/using/json.md).
+        let refused = if text.contains("STOP RUN GIVING") || expected.contains("can only get") { 1 } else { 3 };
+        for (o, code) in [(&ran, refused), (&compiled, 1)] {
+            assert!(o.status.code() == Some(code) && o.stdout.is_empty(), "{i}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected), "{i}: {}", shown(o));
+        }
+        assert!(!program.exists(), "{i}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `goback returning return-code` (GUID-82574520): the register is taken as without GIVING, by a MOVE to COMP-5 (HRLHLHPDFC06, HRLHLHPDF907),
+/// in each size which RTNCODE-SIZE gives it (HRCDRHCDIR5S), before Visual COBOL 3.0 and from it on, as the status and by a program which
+/// called this one. And S9(9) COMP-5 with addresses of 8 bytes before 3.0, whose page has it as the usual status.
+#[test]
+fn return_code_after_giving_in_each_size_guid_82574520_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("status-register-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |set: &str, end: &str| {
+        let main = ["PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 F PIC S9(9) COMP-5.", "01 E PIC 9(4).", "PROCEDURE DIVISION."];
+        let calls = ["    CALL \"S\" MOVE RETURN-CODE TO E DISPLAY E.", "    CALL \"S\" GIVING F DISPLAY F.", "    MOVE 6 TO RETURN-CODE.", end, "END PROGRAM M."];
+        let called = ["PROGRAM-ID. S.", "PROCEDURE DIVISION.", "    MOVE 300 TO RETURN-CODE.", "    GOBACK RETURNING RETURN-CODE.", "END PROGRAM S."];
+        format!("      $SET {set}\n") + &main.iter().chain(&calls).chain(&called).map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let mut cases = Vec::new();
+    for dialect in ["MF:VC-2.3", "MF:VC-3.0"] {
+        for size in [2, 4, 8] {
+            for end in ["    GOBACK RETURNING RETURN-CODE.", "    STOP RUN GIVING RETURN-CODE."] {
+                cases.push((dialect, source(&format!("RTNCODE-SIZE\"{size}\""), end), "0300\n+0000000300\n", 6));
+            }
+        }
+    }
+    for end in ["GOBACK GIVING F.", "STOP RUN GIVING F."] {
+        let lines = ["PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 F PIC S9(9) COMP-5 VALUE 7.", "PROCEDURE DIVISION.", end, "END PROGRAM M."];
+        cases.push(("MF:VC-2.3", "      $SET P64\n".to_string() + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>(), "", 7));
+    }
+    for (i, (dialect, text, out, status)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("r{i}.cbl")), work.join(format!("r{i}")));
+        fs::write(&file, text).unwrap();
+        let rules: &[&str] = if *dialect == "MF:VC-3.0" { &["--rules", "MF"] } else { &[] };
+        let ran = cobaltite().args(["run", "--dialect", dialect]).args(rules).arg(&file).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).args(rules).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{text}: {}", shown(&compiled));
+        for o in [&ran, &Command::new(&program).output().unwrap()] {
+            assert_eq!((o.status.code(), &*String::from_utf8_lossy(&o.stdout)), (Some(*status), *out), "{dialect}\n{text}: {}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The programs, the command and the settings of docs/using/status.md: a remedy ends with the status 4, by `run` and compiled, and so does the
+/// program where UCA041 is accepted, with the warning (HRLHLHPDFC06, HRCDRHCDIR5S). In Java: `micro_focus.rs` of cobaltite-java.
+#[test]
+fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("status-guide-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let guide = include_str!("../../../docs/using/status.md").replace('\r', "");
+    let blocks: Vec<&str> = guide.split("```").skip(1).step_by(2).collect();
+    let sources: Vec<&str> = blocks.iter().filter_map(|b| b.strip_prefix("cobol\n")).collect();
+    // The last one is a test suite, which `unit_test.rs` runs.
+    let [usage, through_return_code, size, _] = sources[..] else { panic!("{} sources", sources.len()) };
+    let command = blocks.iter().find_map(|b| b.strip_prefix("\ncobaltite ")).unwrap().trim();
+    let settings = blocks.iter().find_map(|b| b.strip_prefix("toml\n")).unwrap();
+    let file = work.join("JOB.cbl");
+    let check = |what: &str, asked: &[&str], warns: bool| {
+        let program = work.join("job");
+        let ran = cobaltite().arg("run").args(asked).arg("JOB.cbl").current_dir(&work).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(asked).arg("JOB.cbl").arg("-o").arg(&program).current_dir(&work).output().unwrap();
+        assert!(compiled.status.success(), "{what}: {}", shown(&compiled));
+        let executed = Command::new(&program).current_dir(&work).output().unwrap();
+        for o in [&ran, &executed] {
+            assert_eq!((o.status.code(), &*o.stdout), (Some(4), &b"done\n"[..]), "{what}: {}", shown(o));
+        }
+        for o in [&ran, &compiled] {
+            assert_eq!(String::from_utf8_lossy(&o.stderr).matches("warning: UCA041").count(), usize::from(warns), "{what}: {}", shown(o));
+        }
+        fs::remove_file(&program).unwrap();
+    };
+    for (what, source) in [
+        ("COMP-5", usage.replace("S9(9) COMP VALUE", "S9(9) COMP-5 VALUE")),
+        ("RETURN-CODE", through_return_code.to_string()),
+        ("two bytes", size.replace("S9(9)", "S9(4)")),
+        ("RTNCODE-SIZE 4", size.replace("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"4\"")),
+    ] {
+        fs::write(&file, source).unwrap();
+        check(what, &["--dialect", "MF"], false);
+    }
+    // The size before Visual COBOL 3.0, by the table of the guide.
+    fs::write(&file, size).unwrap();
+    check("2.3", &["--dialect", "MF:VC-2.3"], false);
+    // The point accepted, by the command and by the project.
+    fs::write(&file, usage).unwrap();
+    let words: Vec<&str> = command.split(' ').collect();
+    assert_eq!((words[0], words[words.len() - 1]), ("run", "JOB.cbl"));
+    check("the command", &words[1..words.len() - 1], true);
+    fs::write(work.join("cobaltite.toml"), format!("[project]\nname = \"job\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n\n{settings}")).unwrap();
+    check("the project", &["--project", "."], true);
     fs::remove_dir_all(&work).unwrap();
 }
 

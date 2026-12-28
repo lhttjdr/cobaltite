@@ -72,7 +72,7 @@ impl Machine<'_> {
     fn each(&self, every: &Every, mut f: impl FnMut(&Place) -> Result1<()>) -> Result1<()> {
         let mut offsets = vec![0];
         for t in &every.tables {
-            let n = statements::all_occurrences(self.evaluate(&t.count)?.to_integer(), t.max, &every.place.name).map_err(Problem::Text)?;
+            let n = statements::all_occurrences(self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.max, &every.place.name).map_err(Problem::Text)?;
             offsets = statements::every_offset(&offsets, n, t.stride);
         }
         let mut place = every.place.clone();

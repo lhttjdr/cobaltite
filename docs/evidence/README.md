@@ -880,7 +880,7 @@ The 2.3 pages give the name of the file and its options, but not where `extfh.cf
 - IDXFORMAT: "0" is "オペレーティング システムのデフォルトの形式 (8 と同等)" in the directive (HRCDRHCDIR3N, 2.3 Update 2 to 11.0) and in the option (HRFLRHEXFH15); the directive wins over the file. HRCDRHCDIR3N also says that IDXFORMAT"2" cannot be used with ANS85.
 - The tools: curl against the amc mirror; the table of contents (`tocView.html`) of VC23U2 gives 404, so the pages were followed from BKFHFHCNFGU002 by their links.
 
-## Micro Focus: IDXFORMAT of EXTERNAL files (T0430, 2026-12-25)
+## Micro Focus: IDXFORMAT of EXTERNAL files
 
 No page tells which program's `IDXFORMAT` an EXTERNAL indexed file is opened with when the programs which describe it differ, so such runs are refused ([execution.md](../dialects/compatibility/execution.md#the-file-handler-configuration-of-micro-focus)).
 
@@ -1112,7 +1112,7 @@ Searched without result (2026-12-25):
   - Google and DuckDuckGo were not tried because they show captchas (T0435).
 - Wayback Machine: not needed, as the Net Express 3.1 and Server Express 2.0 and 4.0 SP2 COBSQL pages are already in `reference/`.
 
-## Micro Focus: the copybooks of the XML Extensions, searched again (T0449, 2026-12-25)
+## Micro Focus: the copybooks of the XML Extensions, searched again
 
 The text of `lixmlrpl.cpy`, and with it what each XML Extensions statement turns into, is still not found: it ships only with the product (`sample/xmlext`). The books do give the text of the two smaller copybooks, the layout of `lixmlall.cpy` and part of `lixmldef.cpy`, which the record of 2026-12-23 ([micro-focus.md](micro-focus.md#mf-xml-extensions)) had missed.
 
@@ -1535,6 +1535,22 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
   - amc.rocketsoftware.co.jp `support/manuals.asp` and its `mf-toc.html` sets: all 37 are already in `reference/micro-focus/` and covered by the local search above.
 - Windows is not affected: there the file system gets the UTF-8 of the characters of a name (`os_name` of cobaltite-runtime), whose bytes beyond ASCII are no separator and contain no ESC.
 
+## Pro\*COBOL: another number of host variables
+
+Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs.
+
+Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
+
+- Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
+- Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
+- Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
+- Precompiler guide 1.8: the same rule and the same 07001 without a number.
+- Pro\*C/C++ guides 19 and 26, precompiler guide 26, OCI guides 19 and 26: no ORA-01006, ORA-01008 or 07001.
+
+At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bind and ORA-01006 for an extra one, measured ([PL/SQL](plsql.md)). That does not tell what SQLLIB does before it calls the database.
+
+Not searched: the web.
+
 ## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
 
 The intermittent SQLCODE -1012 of the cli Oracle suite in the merge test came from CONNECTs which the listener refused with TNS-12516 because all PROCESSES of the instance were taken. `tools/oracle-db.sh` now raises PROCESSES from 200 to 400, and `tools/oracle-test.sh` ends with the listener refusals of its run.
@@ -1880,6 +1896,22 @@ What the bit does is settled: the item of `RETURNING` is the first parameter of 
   - Yahoo! JAPAN: "Compiling RM/COBOL Programs Without DIALECT"RM"" at docs.rocketsoftware.com and two tables of contents at amc.rocketsoftware.co.jp; for library routines only the page iik1742952253329; in Japanese only pages of error messages; in Chinese nothing.
   - Bing: no hits, or none about COBOL.
   - Google answered with a CAPTCHA (429), and DuckDuckGo with an image challenge. Neither was gone round.
+
+<a id="status-of-the-run-from-an-item-which-is-not-comp-5"></a>
+
+## Status of the run from an item which is not COMP-5
+
+No page tells what the operating system gets of an item after `GIVING` of `STOP RUN`, or of `GOBACK` in the program which runs first, which is not `COMP-5` (`UCA041`).
+
+- HRLHLHPDFC06 (`lhpdfc06.htm`, `lrpdfc.htm`), in the books from Object COBOL 4.1 and Server Express 2.0.11 to Visual COBOL and Enterprise Developer 12.0:
+  - The item "must describe the same number of character positions as is required to hold the return value in the system area and must be of the type and usage that is expected by the operating system. Typically identifier-1 needs to be declared explicitly or implicitly as PIC S9 (9) USAGE COMP-5."
+  - "The run unit operates as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item." It does not say whether this holds for an item of another usage, nor how the area is described.
+  - Visual COBOL 3.0 to 12.0 and most books of Enterprise Developer from 3.0 for Visual Studio 2017 on add that the declaration depends on `RTNCODE-SIZE`.
+- HRLHLHPDF908: `GOBACK` without a caller is `STOP RUN` with the same clauses. HRCDRHCDIR5S and HRCDRHCDIR92: the sizes of `RETURN-CODE`, nothing on the item.
+- The other pages in `reference/micro-focus/` with `STOP RUN` or `GOBACK` and `GIVING` or `RETURNING`: the examples for unit tests (GUID-5C286FF5, GUID-03EA7C79, GUID-82574520, GUID-0BEAA445) give integers, constants and items without telling their usage; zT1DeO05piHeLOQeb9MuKA and the compatibility guide of COBOL for UNIX 5.0 tell nothing of the usage.
+- The web, in English, Japanese and Chinese, six queries on `STOP RUN GIVING`, `GOBACK GIVING`, `RTNCODE-SIZE` and `COMP-5`, fetched without a browser:
+  - Yahoo! JAPAN: HRLHLHPDFC06 of amc.rocketsoftware.co.jp, and pages on OpenCOBOL and GnuCOBOL, which are no evidence for Micro Focus.
+  - Bing and DuckDuckGo: no usable hit in what they answered. Google was not asked.
 
 <a id="returning-of-a-call-of-a-run-time-routine"></a>
 

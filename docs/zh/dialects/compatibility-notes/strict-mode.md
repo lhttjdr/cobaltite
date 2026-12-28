@@ -72,12 +72,12 @@
   - 这几个级别没有自己独有的缺口：它们没有出处而接受的语法，级别 19 也接受，依据的是同样的 `known:` 行。
   - 只有某版本的 amc 站点上有、却没有该版本可读页面点名的图片，不能单独为语法定年。
 - 画出与 3.0 不同语法的 2.x 图会有自己的规格，并带上它们在 16 到 18 需要的语法标记：以通信记述项名称限定（`lrclan20.gif`、`lrclan26.gif`）；`>=` 和 `<=` 前没有 `NOT`、也没有 `NOT EQUALS` 和 `NOT EXCEEDS` 的比较条件（`lrpdf605.gif`）；没有算术式的下标（`lrclan24.gif`），等等。
-- 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。2.1 英文页面引用的图，若 2.1 网站（ED21）提供，就可作为 2.1 的依据：PM 于 2026-12-25 接受了 ED21（T0486），因为其中 Wayback Machine 存档过的 140 张图有 139 张与存档字节相同。ED22U1、ED22U2 和 ED23 中仅凭图的字节不作依据（T0102），因为 amc 在这些文件包中提供 3.0 的文件。文件包中可读的页面所引用、并保存在 `reference/` 中的图，可作为该版本的依据（PM 2026-12-25，T0485）：
+- 每个图族都写上了 2.1、有自己的 2.x 规格，或写了 `before:`（2026-12-22）。2.1 英文页面引用的图，若 2.1 网站（ED21）提供，就可作为 2.1 的依据：PM 于 2026-12-25 接受了 ED21，因为其中 Wayback Machine 存档过的 140 张图有 139 张与存档字节相同。ED22U1、ED22U2 和 ED23 中仅凭图的字节不作依据，因为 amc 在这些文件包中提供 3.0 的文件。文件包中可读的页面所引用、并保存在 `reference/` 中的图，可作为该版本的依据（PM 2026-12-25）：
   - GUID-F9CE37EA，JVM COBOL 的 `STRING`，由 ED23 的页面 GUID-0BD5F787 引用（2.3）；
   - GUID-7FC564F6，集合的 `REWRITE`，由 ED23 的页面 GUID-54161CCB 引用（2.3）。
-    - 它的 `FROM` 字面量仍与其 `KEY` 字面量一样自级别 16 起接受：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法（PM 2026-12-25，T0531、T0536）。
-- `ENUM-ID` 的 PARTIAL、FINAL、ABSTRACT 和 CUSTOM-ATTRIBUTE 只在级别 16 和 17 保留（2026-12-25，T0485）。2.1 至 2.2 Update 1 的日文 HRLHLHPDFX13 画了它们（lhpdfx15），日文页面就是依据；英文 2.1 和 2.2 Update 2 起画的是不含它们的 ENUMID2010IMG，因此现在没有规格包含它们（测试 `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
-  - 依据 ED21，`OPERATOR-ID`（含 `B-NOT`、`B-LEFT`、`B-RIGHT` 和 `EXTENSION`，因此语法在所有级别都接受它们）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` 的书写形式 5、`USE FOR DEBUGGING`、本机 `CLASS-ID` 和 `XML PARSE` 的 3.0 规格写上了 2.1，画得较少的日文 2.x 规格已删除（T0485）。2.1 的 `XML GENERATE` 是 2.2 至 2.2 Update 2 的图。
+    - 它的 `FROM` 字面量仍与其 `KEY` 字面量一样自级别 16 起接受：GUID-54161CCB 的示例自 2.1 起就有它，2.2 至 2.2 Update 2 的 COBCH1644（GUID-CE0C473B）称它为正确写法（PM 2026-12-25）。
+- `ENUM-ID` 的 PARTIAL、FINAL、ABSTRACT 和 CUSTOM-ATTRIBUTE 只在级别 16 和 17 保留（2026-12-25）。2.1 至 2.2 Update 1 的日文 HRLHLHPDFX13 画了它们（lhpdfx15），日文页面就是依据；英文 2.1 和 2.2 Update 2 起画的是不含它们的 ENUMID2010IMG，因此现在没有规格包含它们（测试 `micro_focus_enum_id_modifiers_of_lhpdfx15_at_16_and_17`）。
+  - 依据 ED21，`OPERATOR-ID`（含 `B-NOT`、`B-LEFT`、`B-RIGHT` 和 `EXTENSION`，因此语法在所有级别都接受它们）、`ITERATOR-ID`、`STOP ITERATOR`、`INSPECT` 的书写形式 5、`USE FOR DEBUGGING`、本机 `CLASS-ID` 和 `XML PARSE` 的 3.0 规格写上了 2.1，画得较少的日文 2.x 规格已删除。2.1 的 `XML GENERATE` 是 2.2 至 2.2 Update 2 的图。
   - 测试 `micro_focus_operators_from_2_1_operatoridext2010img` 固定了从 16 起所有级别的这些运算符。
 - 2.x 页面提到、与 3.0 字节相同的 15 张图（存于 `reference/micro-focus/enterprise-developer-3.0-ja`）已与该页正文核对：11 张一致；4 张（托管 COBOL 参考的 DISPLAY、EXIT、方法和 MOVE）有一部分只靠图，规格中已写明。2.1 的正文指同一项时，2.x 规格用 3.0 的操作数名称（HRLHLHPDF60B 和 60C 的关系条件），并按 3.0 的方式读 RM/COBOL 2.0 版一章中 ACCEPT 和 DISPLAY 的大括号，因此没有检查只因命名或画法而不同。
 - 2.x 的托管 COBOL 参考（www.amc.rocketsoftware.co.jp/manuals/ED21 至 ED23）也同样检查：它的每个图族都写上画出它的 2.x 版本、有 `@2.1-2.2U2` 之类的规格，或写了 `before:`（docs/evidence/README.md）。
@@ -230,7 +230,7 @@ MOVE 格式 3、方法定义格式 2、限定格式 5 和过程指针的比较�
 
 ### 没有表保留的词
 
-某版本的表不保留的词，在数据名可出现的地方都是名字，即使其他方言把它当作关键字。测试 `words_which_are_names_elsewhere` 对每个版本和级别尝试语法中的每个词；仍在某处被当作关键字的词列在 `crates/cobaltite-parser/tests/names_elsewhere.tsv` 中（T0564），该列表有任何变化测试都会失败。
+某版本的表不保留的词，在数据名可出现的地方都是名字，即使其他方言把它当作关键字。测试 `words_which_are_names_elsewhere` 对每个版本和级别尝试语法中的每个词；仍在某处被当作关键字的词列在 `crates/cobaltite-parser/tests/names_elsewhere.tsv` 中，该列表有任何变化测试都会失败。
 
 - `DISPLAY` 和 `ACCEPT` 的屏幕短语（`BLINK`、`BELL`、`HIGHLIGHT`、`REVERSE-VIDEO`、`AUTO`、`SECURE`、颜色等）只在 `WITH` 之后识别，`WITH` 带下划线，是必需的（`DISPLAY` 格式 3，HRLHLHPDF80D；`ACCEPT` 格式 5，HRLHLHPDF801；Server Express 4.0 SP2 的 `lhpdf80d` 格式 3 中的 "a WITH phrase"）。没有 `WITH` 时，只有程序声明了该词，它才是另一个操作数：此时 `DISPLAY A BLINK` 显示数据项 `BLINK`。如果没有声明，严格模式把 `BLINK` 报告为缺少 `WITH` 的短语。有 `PREPROCESS"window1"` 时，只有 `ACCEPT` 的 `BEFORE TIME` 不需要 `WITH`（BKUIUIWNSYS003F001）。测试 `micro_focus_screen_phrases_after_with_hrlhlhpdf80d`。
 - `BOLD`、`BLINKING`、`UNDERLINED`、`COLOR`、`COLOUR` 和 `SCROLL` 在 `WITH` 之后也不是 Micro Focus 的短语：没有哪个版本的语法图画有它们（HRLHLHPDF80D、HRLHLHPDF801），保留字表也只把它们列给 ACUCOBOL-GT（2.3 Update 2 的 HRLHLHARES01U005 的 ACU 列）。`DISPLAY A WITH BLINK BOLD` 先显示 `A`，再显示数据项 `BOLD`；如果程序没有这个数据项，严格模式会报告该短语。测试 `micro_focus_words_which_are_no_phrases_after_with_hrlhlhpdf80d`。

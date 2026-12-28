@@ -28,6 +28,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 ## Time
 - 2026-12-29 03:40 → 03:46 runtime-engineer (6 min)
 - 2026-12-29 04:22 → 04:26 runtime-engineer (4 min)
+- 2026-12-29 04:48 → (open) runtime-engineer
 
 ## Log
 - 2026-12-29 04:21 runtime-engineer: stopped for the return of T0915. The code of all five defects is written, NOT COMMITTED, NOT BUILT, in the worktree, which is on dd41e18b9 (copy: /home/demo/.cobaltite/t0916/wip.patch). Next: build; set the rows of "Cases" right; add NUM-297 to 307 from /home/demo/.cobaltite/t0916/new-cases.txt (their results are from the pages, none was run); write the table with COBALTITE_WRITE_CASES=1; the test of the message; docs. Text to number reads only the last 31 characters (moves.rs `Source::number`, texts.rs, Cobol.java `min(31)`): NUM-307 needs 38. For "-5" and " 12" the local English manuals have only the sentence of HRLHLHPDFA02 and language-reference-57 of COBOL for UNIX 5.0 ("if the content of the sending item is not an integer, the results of the move are undefined"); the search in Japanese and on the web is still to do before the refusal.
