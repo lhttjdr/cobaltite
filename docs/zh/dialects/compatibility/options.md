@@ -169,7 +169,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - 读取源程序时按页面实现：
   - 默认的 `CONVSPACE`（26）在 `NODBSPACE` 下：源程序中的每个双字节空格变成两个单字节空格，字面量中和其他地方都一样；UTF-8 源程序中，在空格个数有影响的地方拒绝。
     - 变成两个，是因为 `NODBSPACE` 下双字节空格“was two ASCII space characters (x"2020")”（2J）。这样行的字节数和列都不变。
-    - UTF-8 中拒绝（自 2026-12-22，T0218）：U+3000 在 UTF-8 中有三个字节，因此占三列，而没有页面说明它变成几个单字节空格（[evidence.md](../../evidence/README.md#convspace-utf8)）。它保持原样；在个数有影响的地方程序不执行：在序号区或标志区中、在字面量中，或在该行其他文本之前（也包括第 73、74 列的文本，它们会移入程序文本）。注释行、`*>` 之后的文本、标识区，或其后只有空白时不拒绝。`NOCONVSPACE` 或 `DBSPACE` 下总是保留原样。
+    - UTF-8 中拒绝（自 2026-12-22）：U+3000 在 UTF-8 中有三个字节，因此占三列，而没有页面说明它变成几个单字节空格（[evidence.md](../../evidence/README.md#convspace-utf8)）。它保持原样；在个数有影响的地方程序不执行：在序号区或标志区中、在字面量中，或在该行其他文本之前（也包括第 73、74 列的文本，它们会移入程序文本）。注释行、`*>` 之后的文本、标识区，或其后只有空白时不拒绝。`NOCONVSPACE` 或 `DBSPACE` 下总是保留原样。
     - 在 `DBSPACE`（`MF"7"` 以上的默认）下不起作用，正如其页面所说（“only has an effect when the DBSPACE Compiler directive is off”）。
     - `$SET DBSPACE` 和 `NODBSPACE` 从所在行起生效；`DBCS"2"`、`SAA`、`VSC2"2"` 和 `"3"`、`COBOL370` 以及 7 以上的 `MF` 会设置 `DBSPACE`（2I、2J）。
     - 各版本的页面相同：Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR26，Object COBOL 4.1、Server Express 2.0 和 4.0 SP2 的 cyadir（测试 `double_byte_spaces_of_the_source`）。
@@ -190,7 +190,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 - 默认值 `CALLFH"EXTFH"` 原先被拒绝，现在与不带值的 `CALLFH` 一样被接受。
 - 默认值 `NOILSTATIC` 和 `NODOTNET` 原先被拒绝，现在被接受；`ILSTATIC` 和 `DOTNET` 与其他 `IL…` 指令一样，以用于 .NET 和 JVM 代码为由拒绝。
-- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"UNPACKED"`（`COMP"PACKED"` 自 2026-12-22 起接受，`COMP"UNPACKED"` 自 T0603 起接受，见下文）。
+- 以下形式现在给出原因：`CALLFH` 的其他值，`AMODE"24"`、`"31"` 和 `"64"`，以及 `COMP"UNPACKED"`（`COMP"PACKED"` 自 2026-12-22 起接受，`COMP"UNPACKED"` 被接受，见下文）。
 
 **再次复查的拒绝（2026-12-22）。** Micro Focus 指令的拒绝又逐一对照其页面复查了一遍；过时或过宽的拒绝现在接受，原因中也写明了页面。
 
@@ -216,7 +216,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 没有 `ON SIZE ERROR` 的其他尺寸错误仍保持接收项不变；有 `ON SIZE ERROR` 时不变，因为该指令对其“没有影响”；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"` 和 `"VSC2"` 以错误结束运行，`"ACOS"` 给出被除数，与以前相同。
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：有符号的 `COMP` 数据项是带符号半字节的压缩十进制，即 `COMP-3`；`COMP"BINARY"` 恢复二进制。无符号的 `COMP` 数据项或组的 `USAGE COMP` 拒绝，因为无符号压缩数据项没有符号半字节，即 `COMP-6` 的形式，而 Micro Focus 的 `COMP-6` 被拒绝。
-- `COMP"UNPACKED"`（T0603，自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
+- `COMP"UNPACKED"`（自 Enterprise Developer 和 Visual COBOL 2.3 Update 2 起）：`COMP` 数据项采用 RM/COBOL 12 的 `COMP` 字节，每字节一位数字（00h 到 09h）；有符号的数据项在数字后有一个符号字节，负号为 0Dh，正号为 0Ch。无符号的数据项没有符号字节。
   - 依据：zms1742952256573 和 HRCDRHCDIR1Z（`COMP` 的页面），ldo1742952238637 和 BKCGCGRMDF（`DIALECT"RM"` 的数据类型），以及 RM/COBOL User's Guide 12 附录 C 第 461-462 页（`S9(3)V99` 中的 `-731.24` 为 `07 03 01 02 04 0D`）；检索记录见[证据](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)。
   - 读取数字字节大于 09h、或符号字节不是 0Ch 和 0Dh 的此类数据项时，在发生处拒绝（未规定点 UDI016，任何级别都拒绝），`run` 和编译后的程序给出相同文本；之前的部分照常执行。对此类数据项，类条件 `NUMERIC` 为假（HRLHLHPDF60H；RM/COBOL 12 Language Reference 第 219 页）。
   - 2.3 Update 2 之前 `COMP` 的页面没有参数，因此与其他值一样在那里被拒绝。`COMP"BINARY"` 恢复二进制数据项。
@@ -224,11 +224,11 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - Java 在翻译时拒绝含有它的程序，因为 Java 不检查这些字节。
 - `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` 的编号从 n 开始数，n 是 "the number to use"（Object COBOL 4.1 的 cyadir 相同）。
   - `"0"` 用于旧产品：`bee is 67` 是 `C`，如页面的示例；默认的 `"1"` 用于 ANSI：是 `B`。
-  - 其他数也同样数（自 T0496 起）：`"2"` 时 `bee is 67` 是 `A`，小于 n 的编号不是字符，是错误。
+  - 其他数也同样数：`"2"` 时 `bee is 67` 是 `A`，小于 n 的编号不是字符，是错误。
   - 大于 255 的拒绝，这是 Cobaltite 的限制。
 - `ALPHASTART"n"`（HRCDRHCDIR15）：`ALPHABET` 子句的编号从 n 开始数，n 是 "the number to be used"（Object COBOL 4.1 和 Server Express 4.0 SP2 的 cyadir 相同）。
   - 默认的 `"1"` 用于 ANSI：`ALPHABET A1 IS 66` 把 `A` 排在最前；`"0"` 如页面的示例：是 `B`。
-  - 其他数也同样数（自 T0507 起）：`"2"` 时 66 是 `@`，小于 n 的编号不是字符，是错误。
+  - 其他数也同样数：`"2"` 时 66 是 `@`，小于 n 的编号不是字符，是错误。
   - 大于 255 的拒绝，这是 Cobaltite 的限制。
   - `CLASS` 子句的编号不论它是多少都从 1 开始数：HRLHLHPDF205 只把 `ALPHABET` 的编号和该指令联系起来。
   - HRLHLHPDF205 中的概述 "can begin with 0 or with 1" 举出的是指令页面举出的两个值，并不拒绝其他值。
@@ -241,10 +241,10 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - 有它时拒绝 `JSON GENERATE`，因为页面只提到 `XML GENERATE`。
   - 有它时拒绝不带 `AS` 的 `PROPERTY`，因为页面此时把属性的外部名变为大写，这里没有这样做。带 `AS` 时由字面量给出外部名（GUID-AD6B1202），所以接受。
 - 程序中的 `LITVAL-SIZE`（“$SET：任意”，HRCDRHCDIR47）以该页面为理由拒绝，因为这里程序的设置是程序之前的设置；在程序之间接受。
-- `DBSPACE"MIXED"`（2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 自 T0217 起接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO`（64）自 T0232 起接受，见“SPZERO”。
+- `DBSPACE"MIXED"`（2J）被接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`RWHARDPAGE` 被接受，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 被接受，见“注释行中的指令”；`SPZERO`（64）被接受，见“SPZERO”。
 - 测试：options.rs 中的 `micro_focus_run_time_refusals_t0205` 和 mf_directives.rs 的各行；interp 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51` 和 `names_upper_case_without_preservecase_hrcdrhcdirc9`，以及 micro_focus_probes.rs 的 PROBE14；cobaltite-java 的 micro_focus.rs 中的 `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` 和 `parameter_count_check_off_hrcdrhcdir51`；cobaltite-cli 的 compile.rs 中的 `parameter_count_check_off_is_not_supported` 和程序 `division-undefined-mf.cbl`。
 
-**运行时指令，第二批（T0216，2026-12-22）。** 审查中的另外四个指令现在接受；页面未规定的情况在程序执行到时拒绝。
+**运行时指令，第二批。** 审查中的另外四个指令现在接受；页面未规定的情况在程序执行到时拒绝。
 
 - 不带值的 `COMP`（HRCDRHCDIR1Z）：二进制 `COMP` 项目的代码“在数值溢出时以非 ANSI 的方式动作”，页面没有说明是怎样的方式。
   - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`（无论有无 `ON SIZE ERROR`）或 `MOVE` 存入放不下的数到二进制项目（`COMP`、`COMP-4`、`BINARY`）时拒绝，`ACCEPT`（`FROM DATE` 等、环境）和 `INITIALIZE ... REPLACING` 也是如此；放得下的数照常存入。对 Micro Focus，`UNSTRING` 到二进制项目和 `ACCEPT` 一行到二进制项目本来就被拒绝（项目“必须是 USAGE DISPLAY”）。
@@ -271,7 +271,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
   - cobaltite-java micro_focus.rs 的 `run_time_directives_t0216`；
   - cobaltite-cli compile.rs：`comp_and_iso_switches_are_not_supported` 以及程序 `sticky-linkage-2-mf.cbl` 和 `nokeycheck-mf.cbl`。
 
-**报表的页和 Initial 指令（T0217，2026-12-22）。** `RWHARDPAGE` 现在接受；页面只允许在 COBOL 代码第一行之前的指令，写在其后时拒绝，即使它不改变任何设置。
+**报表的页和 Initial 指令。** `RWHARDPAGE` 现在接受；页面只允许在 COBOL 代码第一行之前的指令，写在其后时拒绝，即使它不改变任何设置。
 
 - `RWHARDPAGE`（HRCDRHCDIR5T）：报表一页的最后一行之后，报表编写器写一个换页符，代替直到页末的空行，因此下一页与 COBOL 85 一样继续。默认为 `NORWHARDPAGE`。
   - 满页之后也是如此：页面对其第一句没有设任何条件。
@@ -280,9 +280,9 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 - Initial 指令：Visual COBOL 11.0 有 135 个页面写着“$SET: 最初の行”（125 个）或“初期”（10 个），两者都表示 Initial，意思是只能写在 COBOL 代码第一行之前的 `$SET` 中（HRCDRHCDIR0X，指令的读法）。
   - 这样的指令写在程序之间或程序之中时，连同其页面及该页面的原话一起拒绝，包括其默认值、`NO` 形式和带连字符的名称（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）。以前不改变设置时会放行。
   - “$SET: 任意”的指令仍可写在任何位置（`KEYCHECK`，HRCDRHCDIR3Z）。
-  - `DBSPACE` 和 `NODBSPACE` 按版本处理（自 T0398 起）：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
+  - `DBSPACE` 和 `NODBSPACE` 按版本处理：其页面在 2.1 到 2.3 写“$SET: 任意”，在 2.3 Update 1 到 4.0 写“初期”，从 5.0 起写“最初の行”（各版本的 HRCDRHCDIR2J）。
     - 更早的手册也允许写在任何位置：Object COBOL 4.1（级别 10）和 Server Express 2.2 SP1（级别 11）的 cyadir 写“$SET: Any”，Server Express 4.0 SP2（级别 12）的 cyadir 写“$SET 任意の行”。级别 13 到 15 取 12 和 16 共同的内容。
-    - `MF:VC-2.1` 到 `MF:VC-2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受（自 T0403 起）。
+    - `MF:VC-2.1` 到 `MF:VC-2.3` 以及 17 及以下的级别，写在程序之间和程序之中都接受。
     - 写在程序之中时，对该 `$SET` 之后编译的部分有效（Enterprise Developer 2.3 的 HHBUCHCOMP08）。其后每个数据描述的 `VALUE` 和其后每个语句按该设置取 DBCS 空格，用于 `SPACE` 和填充；`$SET` 之前的部分保持之前的设置。
       - 外层程序的 GLOBAL 数据项在嵌套程序中使用时，取使用它的语句处的设置。
       - DBCS 数据项的 88 级条件名，若其条目处与使用它的语句处的 DBSPACE 不同，则在条件和 `SET ... TO TRUE` 中拒绝。没有页面说明其值的 DBCS 空格取条目处的还是语句处的。这是 `UNC019` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)）：`unguaranteed` 取语句处的 DBCS 空格，并给出警告。
@@ -305,10 +305,10 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
     | 2.2 Update 2 及以后 | Initial | HRCDRHCDIR1A |
 
     测试：options.rs 的 `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`，cobaltite-semantics 的 `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
-- 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`，自 T0228 起）。
-- `DBSPACE"MIXED"`（HRCDRHCDIR2J）自 T0228 起接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 自 T0226 起接受，见“注释行中的指令”；`SPZERO` 自 T0232 起接受，见“SPZERO”。
+- 测试：options.rs 的 `micro_focus_late_initial_directives_t0217` 和 mf_directives.rs 中 `RWHARDPAGE` 的行；interp reports.rs 的 `hard_pages_of_micro_focus`；Java 中同样的页（cobaltite-java reports.rs 的 `hard_pages_of_micro_focus_hrcdrhcdir5t`）和编译后的程序（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`）。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）被接受（从 2.3 Update 1 起），见“Micro Focus 的国家字符和 DBCS 数据项”。`DIRECTIVES-IN-COMMENTS` 被接受，见“注释行中的指令”；`SPZERO` 被接受，见“SPZERO”。
 
-**注释行中的指令（T0226，2026-12-22）。** 接受 `DIRECTIVES-IN-COMMENTS`：它有效时，第 7 列为星号、星号后第一个内容是 `$SET` 的注释行按该 `$SET` 读取。
+**注释行中的指令。** 接受 `DIRECTIVES-IN-COMMENTS`：它有效时，第 7 列为星号、星号后第一个内容是 `$SET` 的注释行按该 `$SET` 读取。
 
 - 页面原文："$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)"（Object COBOL 4.1 的 cyadir；Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR2S 以及 Server Express 4.0 SP2 内容相同）。
 - 默认是 `NODIRECTIVES-IN-COMMENTS`，没有 `DIALECT` 设置它。"$SET: 任意"：来自源程序外部、来自该行之前的 `$SET`（该行之后的不算）、来自注释行中的 `$SET` 都有效，在副本文件中也一样。
@@ -523,7 +523,7 @@ Micro Focus 某一级别有哪些指令，取自其手册。一个级别具有�
   - 证据是间接的（◐）：该页只说“下一个指定的制表位”，制表符在划分区域之前展开（GUID-66D06BD6），而列是字节（HRCDRHCDIRCH、HRLHLHINTR01U999）。
   - 测试：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs），`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - `ALPHA-LIT-CONT"margin"` 给续行字面量补的空格也按同样的列计算：从该行最后一个字符之后的列起，到第 72 列为止。
-  - 2026-12-22（T0218）之前，把该字符之后在行内的位置当作它的列，制表符展开过的行因此多补了空格。
+  - 2026-12-22之前，把该字符之后在行内的位置当作它的列，制表符展开过的行因此多补了空格。
   - 测试：`literals_continued_after_tabs_hrcdrhcdirce`（crates/cobaltite-interp/tests/micro_focus.rs），`columns_past_the_end_of_the_line_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` 时制表符不被填充：它占一列，在字面量中保留为 x"09"，这正是该页所说的用途。
 - 指定 `--dialect MF` 时，与 `SOURCETABSTOP` 的制表位不同的 `--tab-length`（给出 `SOURCETABSTOP"4"` 时显式的 8 也算）和任何 `--tab-stops` 在所有命令中都被拒绝，而不是不起作用地被忽略。

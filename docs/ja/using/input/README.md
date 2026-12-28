@@ -158,7 +158,7 @@ IBM 方言では、マルチバイト文字（ソースの符号化で 2 バイ�
 
 - Micro Focus では二つのコードは二つの文字です。DBCS 文字はバイトで比較され（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007）、RUNTIME-ENCODING がソースのエンコーディングと同じときリテラルは変換されません（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。したがって X'8790' の `MOVE '≒'` は X'81E0' のリテラルと等しくなりません。
 - 読み込み時に、そのような文字のコードを位置ごとに記録します（ソースとすべての copybook）。リテラルは自分のトークンのコードを取り、継続されたリテラル、COPY、COPY REPLACING をまたいでも同じです。一つのリテラルが両方のコードを持つこともできます。
-- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です（T0273）。
+- インタプリタでは、VALUE、88 の値、MOVE、比較、DISPLAY、WRITE FROM、`ALL`、78 定数の英数字リテラルに適用されます。コンパイルしたプログラムと Java も IR から同じバイトを受け取り、同じものを表示し書き出します。EXEC SQL のテキストはまだ対象外です。
 - `analyze` のグラフは二つのコードを区別します。`Statement` のテキストに、エンコードして得られないコードがあるとき、ソースのとおりのテキストの 16 進を `bytes` に持ちます（[graph-export.md](../../ai/graph-export/README.md#二つのコードを持つ文字)）。
 - 拒否：ファイルから読んでいないテキスト（言語サーバーがエディターから受け取るテキストなど）。リテラルのノードの中でその文字が複数の場所に異なるコードで現れ、リテラルのものがどれか分からない場合（名前に X'ED40' の 纊、リテラルに X'FA5C' の 纊 を持つ 78 定数など）。そのような文字を含む国別リテラル（`N"…"`）。実行時の値は、どのページも表を示さない変換で決まるからです（HRLHLHCLANU014F003）。
 - テスト：`crates/cobaltite-interp/tests/two_code_literals.rs`。コンパイル：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`（バイトは `two-codes-mf.bytes`）。Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
@@ -271,7 +271,7 @@ Cobaltite が文字からソースのエンコーディングのバイトを書�
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus：ソースの外から `PREPROCESS(BASIS)` を与えると、解析するファイルは編集制御ファイルになり、コンパイルされるのは 1 行目が指す編集元プログラムをそれが編集した結果です（T0484）。** その `INSERT` 文と `DELETE` 文は、第 1 〜 6 桁の一連番号でそのプログラムを編集します。結果はどのソースとも同じく `COPY`、`REPLACE`、指令を通り、各行はメッセージのために自分のファイルと行を保ちます。
+**Micro Focus：ソースの外から `PREPROCESS(BASIS)` を与えると、解析するファイルは編集制御ファイルになり、コンパイルされるのは 1 行目が指す編集元プログラムをそれが編集した結果です。** その `INSERT` 文と `DELETE` 文は、第 1 〜 6 桁の一連番号でそのプログラムを編集します。結果はどのソースとも同じく `COPY`、`REPLACE`、指令を通り、各行はメッセージのために自分のファイルと行を保ちます。
 
 - 根拠のページ：The BASIS Mechanism、The BASIS Statement、The DELETE Statement、The INSERT Statement（Enterprise Developer 2.1 〜 11.0 の HRLHLHCOMP0C 〜 0F、Visual COBOL 12.0 の VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA、Eyib1hIrzBjB2zK04Q40MQ）、Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` は 1 行目です。各文は第 1 〜 66 桁から始まり、前に第 1 〜 6 桁の一連番号と空白を置けます。見出し領域は読みません。
@@ -321,7 +321,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 値は収まらなければなりません。文字や桁が失われる場合はエラーになります。`{ hex = "000C" }` はどのデータ項目にもバイトをそのまま与え、その項目の長さとちょうど同じバイト数が必要です。
 
 <a id="digits-of-numbers"></a>
-数値は書かれた桁を 38 桁まですべて保ち、それを超えると拒否します（T0653）。
+数値は書かれた桁を 38 桁まですべて保ち、それを超えると拒否します。
 
 - 小数点または指数のある数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾のゼロは意味を持たず、`12.50` は 12.5 です。
 - 小数点のない整数は TOML の 64 ビット整数です。それより大きい整数は行番号を示して拒否します。末尾に `.0` を付けて書いてください。

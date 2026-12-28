@@ -320,7 +320,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The bytes of `BINARY (n)`, `COMP (n)`, `COMP-4 (n)` and `COMP-5 (n)` are raised by `IBMCOMP` to the next word, 2, 4,
     8 or 16 (HRLHLHPDF40Q, sjz1742952238557), and `SYNC` goes by a word of 2, 4 or 8. The boundary
     for more than 8 bytes, also of `COMP` and `COMP-5` with 19 digits or more, no page tells, so it is refused ([UDT051](../../unspecified-behaviour.md#registered-points), test
-    `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (T0596; tests
+    `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`). With `NOIBMCOMP` they are n (tests
     `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` and `ibmcomp_raises_given_bytes_hrlhlhpdf40q`).
   - `POINTER`, `PROCEDURE-POINTER`,
     `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` items with `SYNC` are uncertain under
@@ -365,7 +365,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - Of the other directives which `P64` sets, `FCD3` is the default already. `INTLEVEL"5"`, which it sets in Server
       Express 2.0 to 5.1 and Enterprise Developer 2.1 to 4.0, counts at levels 11 to 17 as below.
     - `INTLEVEL"4"` or above gives `COMP`, `COMP-5` and `COMP-X` up to 38 digits or 16 characters at levels 11 to 17, where
-      `"2"`, the default, gives 18 or 8 (HRCDRHCDIR3T, HRLHLHCLANU943; T0660; test
+      `"2"`, the default, gives 18 or 8 (HRCDRHCDIR3T, HRLHLHCLANU943; test
       `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`).
       - `"5"` counts as `"4"`: cyadir of Server Express 4.0 SP2 to 5.1 asks for `INTLEVEL"4"` "or above" for the new syntax,
         and its `ARITHMETIC"TRUNC20"` needs `"2"`, so that items of more than 18 digits cannot be used.
@@ -640,7 +640,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   and their defaults are taken):
   - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does; with `ALPHASTART"0"`
     (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B` (any number
-    up to 255 since T0507, see [options.md](options.md)); with
+    up to 255, see [options.md](options.md)); with
     `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
   - Taken without effect: the directives which their pages give for .NET or JVM COBOL only (`ILGEN` and the other
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
@@ -653,12 +653,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
     [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
-    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and, since T0226, `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
-    (`"0"` is accepted since 2026-12-22, the other numbers since T0496); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
+    and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255
+    (the other numbers are accepted); `CURRENT-DATE"DDMMYY"`, as the special register `CURRENT-DATE` is not supported;
     `CALL-RECOVERY` and `DATA-CONTEXT`, for CICS; and those whose pages do not tell enough or whose behaviour is not
     done here: `CMPR2`, `DE-EDIT"1"`, `DEFAULTCALLS` other than `"0"` and `"1024"`, `FASTCALL`, `INITCALL`, `INITIAL"2"`,
     `LINKALIAS` other than `"ALL"`, `LITVAL-SIZE` above `"4"` or with addresses of 8 bytes, `NLS`, `NUMPROC`,
-    `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted since T0217).
+    `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program (2026-12-22).
   - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"` (since 2026-12-22). Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
   - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
@@ -836,7 +836,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   reports a comment entry in any case. `FILETYPE` other than `"0"` and `"21"` (HRCDRHCDIR37) is refused, as files in
   other formats are not done here; `"21"` is in [execution.md](execution.md#the-file-handler-configuration-of-micro-focus).
 - `ASSIGN-PRINTER` of Micro Focus with its empty value (HRCDRHCDIR1E; sej1742953123279 of 12.0) names the file of an
-  `ASSIGN TO PRINTER` without a file name after its `SELECT`, since T0604. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
+  `ASSIGN TO PRINTER` without a file name after its `SELECT`. `SELECT PRTOUT ASSIGN TO PRINTER` writes to
   `PRTOUT`.
   - Spelling: `ASSIGN-PRINTER()` in every version, `ASSIGN-PRINTER""` from 2.3 Update 1 on; before it `""` is refused.
   - `ASSIGN-PRINTER"filename"` writes to the file it names, which can have a path and an extension, in every version and on every
@@ -867,7 +867,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - The cut of a long name to the limit of the operating system is not done. A name has at most 128 bytes in UTF-8
     (`IDENTIFIERLEN`, GUID-E0DE015B), below the 255 of Linux and Windows. Only in a source in ISO-2022-JP can it have more,
     because of the escape sequences: it is then refused.
-  - With `NOASSIGN-PRINTER`, the default, a clause without a name depends on the platform of the rules (T0638):
+  - With `NOASSIGN-PRINTER`, the default, a clause without a name depends on the platform of the rules:
     - UNIX: the file `LPT1` in the current directory (15.2.3 of prdevc, Server Express 2.0), mapped by `dd_LPT1` and the
       other steps of the filename mapping (BKCGCGRMCIS002F004). Pages of COBOL 3.2, Object COBOL 4.1, Server Express 2.0
       and 4.0 SP2, Visual COBOL 8.0 and Enterprise Developer 11.0 say so; for the other versions, 12.0 included, it is
@@ -876,7 +876,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       spooler (BKFHFHNAMES012), see [Pipes of Micro Focus](execution.md#pipes-of-micro-focus). `PRINT-EXT` and `COBPRINTER`, which is for `DISPLAY UPON PRINTER`, do nothing.
     - Windows: refused, as the output goes to the device `LST:` (HRCDRHCDIR1E).
     - Not told: refused, with how to tell it.
-  - `PRINTER-1` is the second printer (HRLHLHPDF209), since T0640: without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
+  - `PRINTER-1` is the second printer (HRLHLHPDF209): without a name the file `LPT2` on UNIX, mapped by `dd_LPT2`
     (15.2.3 of prdevc), and refused on Windows and without a platform; with a name as `PRINTER`. No page tells whether
     `ASSIGN-PRINTER` names its file too, the point `UFI023`, which `unguaranteed` takes as for `PRINTER`. There is no
     `PRINTER-2`: that is an item as any other.
@@ -919,7 +919,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `EBC-COL-SEQ"2"`, the order of the code set table which `MFCODESET` sets.
   - `SORTTYPE"SYNCSORT"`, as the page tells no more than its name.
   - `METHODDEFAULT"value"` and `MAINFRAME-FLOATING-POINT`, which their pages tell are for JVM COBOL only.
-  - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72, since T0398; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
+  - `CHECKREFMOD`, with the reason of the page of its product (GUID-874F9C72; test `micro_focus_checkrefmod_reason_by_product_guid_874f9c72` in options.rs):
     - Before 2.2: not there, as the list of the directives of Enterprise Developer 2.1 (HRCDRHCDIR0W) does not have it; `NOCHECKREFMOD` is refused too.
     - 2.2 to 2.3, `MF:LEVEL-16` and `MF:LEVEL-17`: the page of 2.3 has no restriction, but does not tell what a failed check does: the point `UDI008` ([unspecified-behaviour.md](../../unspecified-behaviour.md)), refused at every level of the policy.
     - 2.3 Update 1 to 5.0, `MF:LEVEL-18` to `MF:LEVEL-20`: for managed COBOL only (GUID-874F9C72 of 2.3 Update 1 and 2, HRCDRHCDIR0D of 3.0, 4.0 and 5.0).

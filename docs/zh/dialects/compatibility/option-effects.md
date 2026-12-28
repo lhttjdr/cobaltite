@@ -103,7 +103,7 @@
 - 在默认的 `NOIBMCOMP` 下，Micro Focus 的 `SYNCHRONIZED` 只起说明作用：“When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only”（HRLHLHPDF40N；Object COBOL 4.1、Net Express 3.0 和 Server Express 2.0 的 lrpdf4，以及 Server Express 4.0 SP2 和 Net Express 5.0 的 lhpdf40n 也这样说），在字节存储模式下它没有效果（Server Express 4.0 SP2 的 lhclan）。因此没有项会得到松弛字节。
   - Visual COBOL 和 Enterprise Developer 3.0 与 4.0 的日文版 HRLHLHPDF40N 说的正相反，日文版 HRLHLHCLANU936 则说该子句“启用”字存储模式，而英文是“if word-storage mode is enabled”才对齐：两处都是误译。
   - `IBMCOMP` 打开字存储模式：`COMP` 和 `COMP-5` 项按位数占 2、4、8 或 16 字节（lhclan 的表 5，HRLHLHCLANU935），`COMP-X` 项不变（HRLHLHCLANU943），带 `SYNC` 的项从记录开头算起放在与其大小相同的边界上（“S9(5) ... would be aligned to the next nearest 4-byte boundary”，HRLHLHCLANU936）；含这种项的表，其每次出现会被填充，如 HRLHLHCLANU938 的图所示：16 字节的出现从 2 和 18 开始，记录共 50 字节。
-  - `IBMCOMP` 把 `BINARY (n)`、`COMP (n)`、`COMP-4 (n)` 和 `COMP-5 (n)` 的字节数提高到下一个字，即 2、4、8 或 16（HRLHLHPDF40Q、sjz1742952238557），`SYNC` 按 2、4 或 8 字节的字对齐。没有页面说明超过 8 字节的项（包括 19 位及以上的 `COMP` 和 `COMP-5`）放在什么边界上，所以被拒绝（[UDT051](../../unspecified-behaviour.md#已登记的点)，测试 `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`）。使用 `NOIBMCOMP` 时仍是 n 个字节（T0596；测试 `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` 和 `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
+  - `IBMCOMP` 把 `BINARY (n)`、`COMP (n)`、`COMP-4 (n)` 和 `COMP-5 (n)` 的字节数提高到下一个字，即 2、4、8 或 16（HRLHLHPDF40Q、sjz1742952238557），`SYNC` 按 2、4 或 8 字节的字对齐。没有页面说明超过 8 字节的项（包括 19 位及以上的 `COMP` 和 `COMP-5`）放在什么边界上，所以被拒绝（[UDT051](../../unspecified-behaviour.md#已登记的点)，测试 `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`）。使用 `NOIBMCOMP` 时仍是 n 个字节（测试 `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` 和 `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
   - 在 `IBMCOMP` 下，带 `SYNC` 的 `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2` 和 `OBJECT REFERENCE` 项不确定，没有偏移：指针之前“padding bytes can be generated”（HRLHLHCLANU944、945、GUID-1DBCBAE5），但没有页面说有几个，其他几种则什么也没说。
   - `ALIGN"n"` 只把 01 级和 77 级项放在内存的边界上（HRCDRHCDIR14），所以不改变记录中的偏移。
   - `MFSYNC`（Visual COBOL 11.0 起名为 `SYNC`）把带 `SYNC` 的 2、4、8 字节 `COMP`、`COMP-X` 和 `COMP-5` 项放在与其大小相同的边界上，最多到它的值：2、4（不带值时也是 4）或 8（HRCDRHCDIR83，只有 Visual COBOL 11.0 有这一页；默认为 `NOMFSYNC`）。它没有说其他大小，也没有说与 `NOIBMCOMP`（此时该子句只起说明作用）如何共存，所以有它时这些项不确定（规则 `storage.sync.binary` 和 `storage.sync.comp-x` 为未知），`COMP-X` 直到 `NOMFSYNC`，其他直到 `IBMCOMP` 或 `NOIBMCOMP`。
@@ -118,7 +118,7 @@
     - 级别 15 及以下：不运行，见下面的 `RTNCODE-SIZE"8"`。
     - `P64` 之后的 `RTNCODE-SIZE` 给出大小，程序就能运行。
     - `P64` 设定的其他指令中，`FCD3` 本来就是默认值；Server Express 2.0 至 5.1 和 Enterprise Developer 2.1 至 4.0 中它设定的 `INTLEVEL"5"` 在级别 11 到 17 按下述方式起作用。
-    - 在级别 11 到 17，`INTLEVEL"4"` 或更高的值使 `COMP`、`COMP-5` 和 `COMP-X` 最多有 38 位数字或 16 个字符，默认的 `"2"` 则为 18 位或 8 个字符（HRCDRHCDIR3T、HRLHLHCLANU943；T0660；测试 `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
+    - 在级别 11 到 17，`INTLEVEL"4"` 或更高的值使 `COMP`、`COMP-5` 和 `COMP-X` 最多有 38 位数字或 16 个字符，默认的 `"2"` 则为 18 位或 8 个字符（HRCDRHCDIR3T、HRLHLHCLANU943；测试 `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
       - `"5"` 等同于 `"4"`：Server Express 4.0 SP2 至 5.1 的 cyadir 要求新语法使用 `INTLEVEL"4"` “以上”，而其 `ARITHMETIC"TRUNC20"` 需要 `"2"`，因此不能使用超过 18 位的数据项。
       - 其页面不允许它出现在 `$SET` 中（“$SET: No”），也没有说明编译器那时怎么做。4 或更高的值会改变数字的最大位数，因此被拒绝，请用 `--directives` 给出；更低的值和 `NOINTLEVEL` 被接受，并给出警告 `PRT003`（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
       - 从级别 18 起任何值都被忽略，最多总是 38 位。
@@ -255,7 +255,7 @@
 - Micro Focus 的 `NULL-ESCAPE`（GUID-4B78F3D5），默认开启：字符 x"00" 代表其后的控制字符，该字符按原样使用，因此即使有 `EOF-1A`，x"00" x"1A" 也是字符 x"1A"。页面只说它转义不可打印的字符，所以 x"00" 后面是可打印字符、制表符或行尾时不支持：含有它的程序不会被执行。`NONULL-ESCAPE` 时 x"00" 是普通字符，与其他方言相同。这两个指令（以及 `EOF-1A`）可以写在任何位置，也可以从源程序外部给出。
 - Micro Focus 的 `SEQUENTIAL"ADVANCING"`（HRCDRHCDIR5X）使组织为顺序的文件（无论是否写明）成为行进纸文件，与 `LINE ADVANCING FILE`（HRLHLHPDF209）相同，供打印机使用。其格式是 Net Express 3.1 的 fhorgs 中打印机顺序文件的格式：`OPEN` 写一个回车；`WRITE` 写去掉尾部空格的记录，其后跟一个回车；`AFTER` 时在记录之前、`BEFORE` 时在记录之后写换行（`PAGE` 时写换页）；没有 `ADVANCING` 时为 `AFTER ADVANCING 1 LINE`（HRLHLHPDF209）。`OPEN INPUT` 和 `I-O` 被拒绝，因为这种文件 "should not be opened for INPUT or I/O"；对这种文件的 `GIVING`、`LINAGE` 和 `REPORT` 也被拒绝，因为没有页面说明它们一起时的行为。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。`SEQUENTIAL"ANSI"` 被拒绝：Object COBOL 4.1、Server Express 1.0 至 4.0 SP2 和 Visual COBOL 11.0 的指令手册只称它为 "ANSI-conforming RECORD SEQUENTIAL"，这里的文件处理手册和网络（以该短语和 `SEQUENTIAL"ANSI"` 检索，2026-12-17）都没有更多说明。
 - Micro Focus 的 `PROGID-COMMENT`（HRCDRHCDIR94）使 `PROGRAM-ID` 采用格式 1（程序名之后可有注释项），而不是格式 2（带 `AS` 和属性）（Enterprise Developer 11.0 的 HRLHLHPDFX02）。因此在严格模式下，没有它时（默认）报告注释项，有它时报告 `AS` 和属性；`FLAG` 在任何情况下都报告注释项。`"0"` 和 `"21"` 以外的 `FILETYPE`（HRCDRHCDIR37）被拒绝，因为这里没有实现其他格式的文件；`"21"` 见 [execution.md](execution.md#micro-focus-的文件处理器配置)。
-- Micro Focus 的 `ASSIGN-PRINTER` 带空值时（HRCDRHCDIR1E；12.0 的 sej1742953123279），没有文件名的 `ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，自 T0604 起实现。`SELECT PRTOUT ASSIGN TO PRINTER` 写入 `PRTOUT`。
+- Micro Focus 的 `ASSIGN-PRINTER` 带空值时（HRCDRHCDIR1E；12.0 的 sej1742953123279），没有文件名的 `ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，已实现。`SELECT PRTOUT ASSIGN TO PRINTER` 写入 `PRTOUT`。
   - 写法：`ASSIGN-PRINTER()` 用于所有版本，`ASSIGN-PRINTER""` 从 2.3 Update 1 起可用；在此之前 `""` 被拒绝。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）只给这个名称加上 `.ext`，大小写照原样。`NOPRINT-EXT` 是默认值。
   - 子句中的名称优先（HRLHLHPDF209）：文字，或数据项；程序没有声明时由编译器生成（见 [execution.md](execution.md)）。此时这两个指令不起作用。有多个名称时第一个有效，其余只是注释（HRLHLHPDF209 的一般规则）。没有 `PRINTER` 的子句也是如此，`EXTERNAL` 和 `DYNAMIC` 之后也一样；其余名称不必声明。
@@ -270,11 +270,11 @@
   - 两个指令都从其 `$SET` 起生效，也可以写在两个 `SELECT` 之间。
   - 无论有没有名称，`ASSIGN TO PRINTER` 都使文件成为打印机顺序文件（BKFHFHORGSS006、HHFLCHFILE0F），字节与上文的 `SEQUENTIAL"ADVANCING"` 相同。排序、索引、相对和行顺序文件，以及 `LINAGE` 和 `REPORT`，与它一起使用时被拒绝。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。
   - 没有实现按操作系统上限截断过长的名称。名称在 UTF-8 中最多 128 字节（`IDENTIFIERLEN`，GUID-E0DE015B），低于 Linux 和 Windows 的 255。只有 ISO-2022-JP 的源程序中，名称因转义序列可能更长，这时被拒绝。
-  - 默认的 `NOASSIGN-PRINTER` 下，没有名称的子句取决于规则的平台（T0638）：
+  - 默认的 `NOASSIGN-PRINTER` 下，没有名称的子句取决于规则的平台：
     - UNIX：当前目录中的文件 `LPT1`（Server Express 2.0 的 prdevc 15.2.3），由 `dd_LPT1` 和文件名映射的其他步骤映射（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 和 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 的页面这样说明；其他版本（包括 12.0）是由此推断的。两个没有名称的文件是同一个 `LPT1`：先后打开时，第二个的 `OPEN OUTPUT` 替换第一个写入的内容，`OPEN EXTEND` 则追加。`dd_LPT1=">lp"` 是到打印假脱机程序的管道（BKFHFHNAMES012），见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。`PRINT-EXT` 和用于 `DISPLAY UPON PRINTER` 的 `COBPRINTER` 不起作用。
     - Windows：被拒绝，因为输出送到设备 `LST:`（HRCDRHCDIR1E）。
     - 平台未知：被拒绝，并说明如何指定平台。
-  - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），自 T0640 起支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的数据项。
+  - `PRINTER-1` 是第二台打印机（HRLHLHPDF209），已支持：没有名称时，在 UNIX 上是文件 `LPT2`，由 `dd_LPT2` 映射（prdevc 的 15.2.3），在 Windows 上和平台未知时被拒绝；有名称时与 `PRINTER` 相同。没有页面说明 `ASSIGN-PRINTER` 是否也给它的文件命名，这是点 `UFI023`，`unguaranteed` 按 `PRINTER` 处理。`PRINTER-2` 不存在，它只是一个普通的数据项。
   - 被拒绝的：不带值或引号中只有空格的 `ASSIGN-PRINTER`，值为空的 `PRINT-EXT`（例如 `PRINT-EXT("")`），以及带 `ASSIGN"EXTERNAL"` 时 `PRINTER` 之后的第一个名称带 `OF` 或 `IN`，因为没有页面说明限定词在那里的作用：这是点 `UFI026`，每一级都拒绝。
   - 有三点没有页面说明，已作为点登记：`SELECT` 的名称含小写字母时的大小写（`UFI016`；`unguaranteed` 照原样使用），带 `ASSIGN"EXTERNAL"` 时的连字符（`UFI017`），以及 `PRINT-EXT` 含句点、分隔符、冒号或空格或使名称超过 255 字节（`UFI018`）。后两点每一级都拒绝。
   - Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests/mf_assign_printer.rs`，`crates/cobaltite-java/tests/micro_focus.rs` 的 `assign_printer_*`，`apps/cobaltite-cli` 的 `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl` 和 `assign-console-ufi029-mf.cbl`。
@@ -294,7 +294,7 @@
   - `EBC-COL-SEQ"2"`（`MFCODESET` 所设代码集表的顺序）。
   - `SORTTYPE"SYNCSORT"`（页面只给出名字）。
   - `METHODDEFAULT"value"` 和 `MAINFRAME-FLOATING-POINT`（页面说只用于 JVM COBOL）。
-  - `CHECKREFMOD`，理由按其产品的页面给出（GUID-874F9C72，自 T0398 起；测试为 options.rs 的 `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）：
+  - `CHECKREFMOD`，理由按其产品的页面给出（GUID-874F9C72；测试为 options.rs 的 `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）：
     - 2.2 之前：没有这个指令，Enterprise Developer 2.1 的指令列表（HRCDRHCDIR0W）中没有它；`NOCHECKREFMOD` 也拒绝。
     - 2.2 到 2.3、`MF:LEVEL-16` 和 `MF:LEVEL-17`：2.3 的页面没有限制，但没有说明检查失败时怎样：这是 `UDI008` 点（[unspecified-behaviour.md](../../unspecified-behaviour.md)），策略的所有级别都拒绝。
     - 2.3 Update 1 到 5.0、`MF:LEVEL-18` 到 `MF:LEVEL-20`：只用于托管 COBOL（2.3 Update 1 和 2 的 GUID-874F9C72，3.0、4.0 和 5.0 的 HRCDRHCDIR0D）。

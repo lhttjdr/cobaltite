@@ -92,7 +92,7 @@ For Micro Focus, from its Language Reference:
   - An occurrence of a table is found before the program runs, whatever that does to the subscript.
   - A method which the class library calls has storage of its own for the item, as no `CALL` or `INVOKE` gives one.
   - Compiled programs do the same. Java has one storage where the program can see the item by another name: the same item after `USING BY REFERENCE`, an `EXTERNAL` item, data of an object. Otherwise it copies the item before the call and after it, so what a program reaches through a pointer changes only after the call. Object references of an `INVOKE` are always copied: the same one after `USING` and `RETURNING` is refused, unless the method uses the parameter only before it sets what it returns.
-- The item after `GIVING` or `RETURNING` of a `CALL` need not be a number (T0661):
+- The item after `GIVING` or `RETURNING` of a `CALL` need not be a number:
   - It gets the bytes of what is given back, and `RETURN-CODE` stays as it was. With `RETURNING` in the header both items have the same description, or one is a group and the other alphanumeric characters of the same size (HRLHLHPDF620S007, HRLHLHPDF620S008). Otherwise the run ends at the `CALL`.
   - A longer item than the system area, 4 bytes, or 8 with addresses of 8 bytes, is refused before the run ([UCA022](../../unspecified-behaviour.md#registered-points)). An item with an `OCCURS DEPENDING ON` has its maximum length (HRLHLHPDF620S007); one in which the table moves what comes after it (`ODOSLIDE`) is refused, as its bytes then have no fixed places.
   - sjz1742952238557 (GUID-DE0AF376), on moving from RM/COBOL, wants a number there except with the convention 1024. It is not followed, as the Language Reference has no such rule ([evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)).
@@ -112,7 +112,7 @@ For Micro Focus, from its Language Reference:
 
 ### The call convention 1024
 
-With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING` of the `CALL` is passed as the first parameter, `BY REFERENCE`, before those of `USING`: "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Enterprise Developer 2.1 to 11.0, rmz1742952253454 of 12.0). `run` and compiled programs do so since T0595.
+With the call convention 1024 of Micro Focus the item of `RETURNING` or `GIVING` of the `CALL` is passed as the first parameter, `BY REFERENCE`, before those of `USING`: "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Enterprise Developer 2.1 to 11.0, rmz1742952253454 of 12.0). `run` and compiled programs do so.
 
 - Which convention counts:
   - the mnemonic name of `CALL-CONVENTION` in the `CALL` (HRLHLHPDF804) or in the `PROCEDURE DIVISION` header (HRLHLHDPF602); the names of a program count for those in it too (HRLHLHPDF205);
@@ -254,15 +254,15 @@ A hyphen right before a parenthesis is the minus sign once `COPY REPLACING` and 
 - Tests of these two: `replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02` (crates/cobaltite-parser) and `a_placeholder_which_nothing_filled_in_hrlhlhcomp02` (crates/cobaltite-interp).
 - Tests: `a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1` (run and Java), `a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02` in crates/cobaltite-parser/tests/issues.rs, `a_difference_with_a_parenthesis_8_3_1_1` and `a_difference_with_an_indicator_4_19` (SQL, run and Java), `a_difference_with_a_parenthesis_in_an_option_8_3_1_1` (CICS).
 
-`REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters (T0281).
+`REPLACING` and `REPLACE` match text character for character, and two codes of one character are two characters.
 - Example: ≒ at X'8790' (NEC row 13) and at X'81E0' (JIS X 0208) of Shift_JIS, or 纊 at X'ED40' and X'FA5C'. Decoding gives one character of Unicode for each pair, so the reader keeps the code of each such character, and pseudo-text, words and literals with it in one code do not match library text with the other, also with `LEADING` and `TRAILING`.
 - Micro Focus: COPY (HRLHLHCOMP02) and REPLACE (HRLHLHCOMP03) match "if, and only if, ... equal, character for character"; two representations of a character are not taken as equivalent (HRLHLHDBCS01S007). IBM Enterprise COBOL 6.4 Language Reference p.702 says the same. The search is in [evidence.md](../../evidence/micro-focus.md#two-code-characters).
 - Text which is not read from a file (an editor) has only the character of Unicode, and files read in different encodings have codes which cannot be compared: there the text decides.
 - Tests: crates/cobaltite-parser/tests/two_codes.rs.
 
-User-defined names and comparisons of literals tell the two codes apart too (T0281).
+User-defined names and comparisons of literals tell the two codes apart too.
 - Names: data-names, condition-names, file names, paragraph and section names which differ only in the code of such a character are two names; a reference finds the definition written in its codes, and a qualifier (`OF`, `IN`) the group, file or section written in its codes. One whose codes no definition has is not defined, and the message says that a name of the same characters is, in other codes (HRLHLHDBCS01S007).
-- Literals keep the code of the source (T0276), so relation conditions, `88 VALUE ... THRU`, and `EVALUATE` compare the bytes: DBCS literals `G"..."` by the binary value of their codes (HRLHLHDBCS0ZU902), alphanumeric ones by the native collating sequence (HRLHLHPDF60C). A DBCS literal with such a character is a DBCS literal in either code.
+- Literals keep the code of the source, so relation conditions, `88 VALUE ... THRU`, and `EVALUATE` compare the bytes: DBCS literals `G"..."` by the binary value of their codes (HRLHLHDBCS0ZU902), alphanumeric ones by the native collating sequence (HRLHLHPDF60C). A DBCS literal with such a character is a DBCS literal in either code.
 - National literals with such a character are refused: the table which converts them is not named (HRLHLHCLANU014F003; test `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`).
 - Tests: crates/cobaltite-interp/tests/two_code_comparisons.rs.
 
@@ -1231,7 +1231,7 @@ The tests `device_names_of_micro_focus` and `files_on_devices` of `cobaltite-run
 ## Pipes of Micro Focus
 
 On UNIX a file whose name starts with `>`, `<` or `|` is not a file but the command after that character, which OPEN
-starts (T0640; パイプの設定, BKFHFHNAMES012 of Visual COBOL 2.3 Update 2; "Setting Up Pipes" of fhname from Net Express 3.0 and
+starts (パイプの設定, BKFHFHNAMES012 of Visual COBOL 2.3 Update 2; "Setting Up Pipes" of fhname from Net Express 3.0 and
 Server Express 1.0 on).
 
 | Name | OPEN | What the program does |
@@ -1768,7 +1768,7 @@ code) pin it.
 | National items, `PIC N` | ◐ only for IBM, see [above](#executing-programs); for Micro Focus refused with the reason, see [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus); other dialects refused with the option they need or because they have none, see [there](#national-and-dbcs-items-of-other-dialects) |
 | DBCS items, `PIC G` | ◐ for IBM only what does not depend on their code page; for Micro Focus with the directive `DBCS`, in the code page of the source (Shift_JIS or EUC-JP), with the refusals listed [there](national-dbcs.md#national-and-dbcs-items-of-micro-focus) |
 | `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](national-dbcs.md#utf-8-items-of-micro-focus) |
-| `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. Until T0347 they were laid out and executed as fixed items of their picture. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
+| `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
 | `OCCURS DEPENDING ON` at the end of a group | ✔ |
 | `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |

@@ -55,7 +55,7 @@ Micro Focus については、その Language Reference によります：
   - 表のどの要素かは、プログラムが動く前に決まります。プログラムが添字を変えても同じです。
   - クラスライブラリが呼ぶメソッドは、この項目のために自分の記憶域を持ちます。項目を渡す `CALL` や `INVOKE` がないからです。
   - コンパイルしたプログラムも同じです。プログラムから別の名前で項目が見えるときは、Java でも記憶域は一つです。`USING BY REFERENCE` の後にもある同じ項目、`EXTERNAL` の項目、オブジェクトのデータがそうです。それ以外では、Java は呼び出しの前と後に項目をコピーするので、ポインタを通して見えるものは呼び出しの後で初めて変わります。`INVOKE` のオブジェクト参照は常にコピーします。同じものが `USING` と `RETURNING` の両方の後にあるときは、メソッドが返すものを設定する前だけパラメータを使う場合を除いて拒否します。
-- `CALL` の `GIVING` または `RETURNING` の後の項目は、数字でなくてもかまいません（T0661）：
+- `CALL` の `GIVING` または `RETURNING` の後の項目は、数字でなくてもかまいません：
   - 返されたもののバイトを受け取り、`RETURN-CODE` はそのままです。見出しに `RETURNING` があるときは、両方の項目の記述が同じか、一方が集団項目でもう一方が同じ大きさの英数字項目です（HRLHLHPDF620S007、HRLHLHPDF620S008）。そうでなければ実行は `CALL` で終わります。
   - システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きい項目は実行の前に拒否します（[UCA022](../../unspecified-behaviour.md#登録済みの点)）。`OCCURS DEPENDING ON` のある項目は最大の長さになります（HRLHLHPDF620S007）。表がその後のものを動かす項目（`ODOSLIDE`）は、バイトの位置が決まらないので拒否します。
   - RM/COBOL からの移行についての sjz1742952238557（GUID-DE0AF376）は、規則 1024 のときを除き、ここに数字を求めています。言語リファレンスにそのような規則はないので、これには従いません（[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
@@ -75,7 +75,7 @@ Micro Focus については、その Language Reference によります：
 <a id="the-call-convention-1024"></a>
 ### 呼び出し規則 1024
 
-Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または `GIVING` の項目が最初のパラメータとして、`USING` のものより前に `BY REFERENCE` で渡されます："The first parameter is always the RETURNING item for the CALL"（Enterprise Developer 2.1 から 11.0 の HHMXCHMIXL19、12.0 の rmz1742952253454）。T0595 から、`run` とコンパイルしたプログラムはこのとおりに動きます。
+Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または `GIVING` の項目が最初のパラメータとして、`USING` のものより前に `BY REFERENCE` で渡されます："The first parameter is always the RETURNING item for the CALL"（Enterprise Developer 2.1 から 11.0 の HHMXCHMIXL19、12.0 の rmz1742952253454）。`run` とコンパイルしたプログラムはこのとおりに動きます。
 
 - どの規則が使われるか：
   - `CALL`（HRLHLHPDF804）または `PROCEDURE DIVISION` 見出し（HRLHLHDPF602）にある `CALL-CONVENTION` の呼び名。プログラムの呼び名は、その中のプログラムでも有効です（HRLHLHPDF205）。
@@ -198,15 +198,15 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
 - この 2 つのテスト：`replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02`（crates/cobaltite-parser）と `a_placeholder_which_nothing_filled_in_hrlhlhcomp02`（crates/cobaltite-interp）。
 - テスト：`a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1`（run と Java）、crates/cobaltite-parser/tests/issues.rs の `a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02`、`a_difference_with_a_parenthesis_8_3_1_1` と `a_difference_with_an_indicator_4_19`（SQL、run と Java）、`a_difference_with_a_parenthesis_in_an_option_8_3_1_1`（CICS）。
 
-`REPLACING` と `REPLACE` は文字ごとに原文を照合し、1 つの文字の 2 つのコードは 2 つの文字です（T0281）。
+`REPLACING` と `REPLACE` は文字ごとに原文を照合し、1 つの文字の 2 つのコードは 2 つの文字です。
 - 例：Shift_JIS の ≒ は X'8790'（NEC 13 区）と X'81E0'（JIS X 0208）、纊 は X'ED40' と X'FA5C' です。デコードすると各組は Unicode の 1 文字になるので、読み込み時にこうした文字のコードを保持し、一方のコードを含む仮原文・語・定数は、もう一方のコードを含む登録集原文と一致しません。`LEADING` と `TRAILING` も同様です。
 - Micro Focus：COPY（HRLHLHCOMP02）と REPLACE（HRLHLHCOMP03）は "if, and only if, ... equal, character for character" のときだけ一致し、1 つの文字の 2 つの表現は等価とみなされません（HRLHLHDBCS01S007）。IBM Enterprise COBOL 6.4 言語リファレンス p.702 も同じです。調査記録は [evidence.md](../../evidence/micro-focus.md#two-code-characters) にあります。
 - ファイルから読み込まれていないテキスト（エディタ）は Unicode の文字しか持たず、異なるエンコーディングで読み込んだファイルのコードは比較できません：その場合はテキストで判断します。
 - テスト：crates/cobaltite-parser/tests/two_codes.rs。
 
-利用者語と定数の比較も、この 2 つのコードを区別します（T0281）。
+利用者語と定数の比較も、この 2 つのコードを区別します。
 - 名前：データ名、条件名、ファイル名、段落名と節名で、こうした文字のコードだけが異なるものは 2 つの名前です。参照は同じコードで書かれた定義を見つけます。修飾語（`OF`、`IN`）も同じコードで書かれた集団・ファイル・節を見つけます。そのコードの定義がない参照は未定義で、メッセージは同じ文字で別のコードの名前があることを伝えます（HRLHLHDBCS01S007）。
-- 定数はソースのコードを保持するので（T0276）、比較条件、`88 VALUE ... THRU`、`EVALUATE` はバイトを比較します：DBCS 定数 `G"..."` はコードの 2 進値で（HRLHLHDBCS0ZU902）、英数字定数は既定の照合順序で（HRLHLHPDF60C）。こうした文字を含む DBCS 定数は、どちらのコードでも DBCS 定数です。
+- 定数はソースのコードを保持するので、比較条件、`88 VALUE ... THRU`、`EVALUATE` はバイトを比較します：DBCS 定数 `G"..."` はコードの 2 進値で（HRLHLHDBCS0ZU902）、英数字定数は既定の照合順序で（HRLHLHPDF60C）。こうした文字を含む DBCS 定数は、どちらのコードでも DBCS 定数です。
 - こうした文字を含む国別定数は拒否します：変換表が示されていないためです（HRLHLHCLANU014F003、テスト `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
 - テスト：crates/cobaltite-interp/tests/two_code_comparisons.rs。
 
@@ -771,7 +771,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 
 ## Micro Focus のパイプ
 
-UNIX では、名前が `>`、`<`、`|` で始まるファイルはファイルではなく、その文字の後のコマンドで、OPEN が起動します（T0640。Visual COBOL 2.3 Update 2 の「パイプの設定」BKFHFHNAMES012。Net Express 3.0 と Server Express 1.0 以降の fhname の "Setting Up Pipes"）。
+UNIX では、名前が `>`、`<`、`|` で始まるファイルはファイルではなく、その文字の後のコマンドで、OPEN が起動します（Visual COBOL 2.3 Update 2 の「パイプの設定」BKFHFHNAMES012。Net Express 3.0 と Server Express 1.0 以降の fhname の "Setting Up Pipes"）。
 
 | 名前 | OPEN | プログラムがすること |
 | --- | --- | --- |
@@ -1212,7 +1212,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | 国別項目、`PIC N` | ◐ IBM についてのみ。[上述](#プログラムの実行)を参照。Micro Focus では理由とともに拒否。[そこ](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)を参照。他の方言では必要なオプションを挙げるか、その項目がないことを述べて拒否。[そこ](#他の方言の国別項目と-dbcs-項目)を参照 |
 | DBCS 項目、`PIC G` | ◐ IBM ではコードページに依存しないものだけ。Micro Focus では指令 `DBCS` のもと、ソースのコードページ（Shift_JIS または EUC-JP）で実行。拒否するものは[そこ](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)を参照 |
 | `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照 |
-| `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。T0347 までは PICTURE どおりの固定長項目として配置し、実行していました。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
+| `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ |
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |

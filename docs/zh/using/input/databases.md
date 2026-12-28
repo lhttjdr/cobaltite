@@ -48,7 +48,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
   - Oracle 23 的 `BOOLEAN` 进入 `PIC 9` 为 1 或 0，进入 `PIC X` 为 `TRUE` 或 `FALSE`（23，5.4）。
   - 测试：apps/cobaltite-cli/tests/oracle/datetime.cbl。
 - 每个连接是一个独立的会话，有自己的事务和 NLS 设置：默认连接，以及每个运行时上下文中每个 `AT` 名字的连接（G 3-3 至 3-6、12-7）。
-  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12；19c，E.9 CONNECT，GUID-8E024106）；`AT` 的宿主变量给出名字，不是绑定变量。只有 `CONNECT ... AT` 时不建立默认连接（T0558）。
+  - `AT name CONNECT ...`、`CONNECT ... AT name USING ...` 和 `AT :host` 连接并使用该名字的连接（3-3 至 3-5、E-12；19c，E.9 CONNECT，GUID-8E024106）；`AT` 的宿主变量给出名字，不是绑定变量。只有 `CONNECT ... AT` 时不建立默认连接。
   - `AT a CONNECT ... AT b ...` 在 CONNECT 前面和内部都有 AT，程序运行前即被拒绝：AT 只能在其中一处（19c，E.9 CONNECT，GUID-8E024106；3-4）。
   - `OPEN`、`FETCH` 和 `CLOSE` 在其游标的 `DECLARE` 所在的连接上执行（3-5）。
   - `COMMIT`、`ROLLBACK` 和 `RELEASE` 结束自己连接的事务；`RELEASE` 只结束那个连接。
@@ -88,7 +88,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
 - `FETCH` 到 `EXEC SQL VAR` 的宿主变量：得到的值与回答时一样，经过外部数据类型（G 4-34 到 4-38）。游标查询中的宿主变量也是如此。
 - 语句发送的 `VAR` 宿主变量是其文本或数值。
   - `NUMBER` 和 `VARNUM` 发送其字节所表示的数（4-7、4-8，4-38 的 Table 4-13）。
-  - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 把其字节作为 RAW 发送，Oracle 不经转换地接收（Pro\*COBOL Programmer's Guide 10.2，第 4-31 页表 4-9；23，4.1.2.15、4.1.2.22）：对它的 `DUMP` 给出类型 23（varmf.cbl）。T0501 之前发送的是其字节的十六进制字符，数据库在需要 RAW 的地方会转换，但 `DUMP` 显示为类型 1。SELECT INTO 或 FETCH 放入它们的 RAW 或 LONG RAW 列以字节取得（[sql.md](sql.md#procobol-的-exec-sql-var-与-arraylen)）。
+  - `RAW`、`LONG RAW`、`VARRAW` 和 `LONG VARRAW` 把其字节作为 RAW 发送，Oracle 不经转换地接收（Pro\*COBOL Programmer's Guide 10.2，第 4-31 页表 4-9；23，4.1.2.15、4.1.2.22）：对它的 `DUMP` 给出类型 23（varmf.cbl）。SELECT INTO 或 FETCH 放入它们的 RAW 或 LONG RAW 列以字节取得（[sql.md](sql.md#procobol-的-exec-sql-var-与-arraylen)）。
   - `ROWID` 发送语句放进去的 ROWID 文本，不带填充的空格。手册对其字节什么都没说（“you can assume nothing about its contents”，4-7），而数据库以文本给出 ROWID（4-14 的 Table 4-7，注 6）。Oracle Free 在 `WHERE ROWID =` 中接受了它。
   - 描述的应答把 `RAW`、`LONG RAW`、`VARRAW` 或 `LONG VARRAW` 作为字节比较。构成 UTF-8 文本的字节与 `with` 中的该文本相符；任何字节都与 `{ hex = "..." }` 相符，如 X'0102ABFF'，或以 Shift_JIS 读入的源码中 日 的字节（`{ hex = "93FA" }`）。它们不读成 U+FFFD（否则其他字节也会是它），不比较它们的语句照常执行（varsend.cbl）。`ROWID` 是其 ASCII 文本，其他字节被拒绝并指出字节（测试 `raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6`，Java 翻译也运行它）。
   - `DATE` 由其 7 个字节（4-4）作为数据库的 DATE 发送；`BOOLEAN` 作为 BOOLEAN 发送，"TRUE"、"true" 和非 0 整数为 TRUE，"FALSE"、"false" 和 0 为 FALSE（Programmer's Guide 23，4.1.2.24）。PL/SQL 块也以同样的类型还回它们。Oracle Free 在 `INSERT` 和 `WHERE` 中接受了它们，并还回了加 1 后的 DATE 和 BOOLEAN 的 `NOT`；之后 BOOLEAN 的 `PIC X(5)` 中为 `FALSE`。
@@ -177,7 +177,7 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 - 在末尾之后写入时，CLOB 用空格、BLOB 用零字节填补空隙，与应答相同（13-10、13-12）。
 - 手册只说是错误、没给代码的情况：TRIM 超过长度为 ORA-22926，第二次 OPEN 为 ORA-22293，CLOSE 未打开的 LOB 为 ORA-22289，在末尾之后 READ 为 ORA-01403。有数据库时这些就是 SQLCODE；应答模式则拒绝。经由 DBMS_LOB 时，偏移 0 为 ORA-21560；Cobaltite 与应答模式一样拒绝偏移 0。测试：tests/oracle/loberr，它没有 toml，所以没有数据库时被拒绝。
 - 以数量 0 执行 LOAD FROM FILE 和 COPY 给出 ORA-21560（无论 BFILE 是否打开、其文件是否存在，目标 LOB 以 READ ONLY 打开或所在行未加锁时也是如此），在没有打开过 BFILE 的会话中 FILE CLOSE ALL 给出 ORA-22289，与 DBMS_LOB 的记载一致；应答给出相同结果（[LOB](sql.md#procobol-的-lob)）。测试：`lob_points_measured_usq006_usq007_usq008`。
-- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符之所以能写入，是因为同一事务中先前的 `SELECT ... FOR UPDATE` 已经锁定了它所在的行：数据库在写入 LOB 时检查行锁，不论是哪个语句加的锁，没有语句加锁时给出 ORA-22920（13-5；实测，T0508）。应答只知道取得定位符的那个语句，所以拒绝这种写入。测试：tests/oracle/loberr、`lob_points_measured_usq060_usq061`。
+- 不带 `FOR UPDATE` 的 `SELECT` 取得的定位符之所以能写入，是因为同一事务中先前的 `SELECT ... FOR UPDATE` 已经锁定了它所在的行：数据库在写入 LOB 时检查行锁，不论是哪个语句加的锁，没有语句加锁时给出 ORA-22920（13-5；实测）。应答只知道取得定位符的那个语句，所以拒绝这种写入。测试：tests/oracle/loberr、`lob_points_measured_usq060_usq061`。
 - 表中 CLOB 的块大小为 8060。测试：tests/oracle/loberr。
 - 临时 LOB 可以绑定到 `INSERT ... VALUES`，插入的是它的值。测试：tests/oracle/loberr。
 - `ALLOCATE` 给出的空 NCLOB 用 `CAST(EMPTY_CLOB() AS NCLOB)`：`TO_NCLOB(EMPTY_CLOB())` 是临时 LOB，`ISTEMPORARY` 会按临时 LOB 报告。测试：tests/oracle/lob。
@@ -221,7 +221,7 @@ JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`C
 | `task`（默认） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 |
 | `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 |
 
-每个实例至少有 400 个 PROCESSES（`COBALTITE_ORACLE_PROCESSES`），使同时运行的测试的 CONNECT 不被拒绝。镜像中是 200，其中约 90 个是后台进程。全部用尽时，监听程序以 TNS-12516 拒绝 CONNECT；程序在没有连接的情况下继续，下一条语句以 ORA-01012 失败。这曾发生在负载很高的机器上的合并测试中（T0582；实测和依据见[证据](../../evidence/README.md#oracle-测试数据库负载下-connect-被拒随后-ora-01012t05822026-12-25)）。
+每个实例至少有 400 个 PROCESSES（`COBALTITE_ORACLE_PROCESSES`），使同时运行的测试的 CONNECT 不被拒绝。镜像中是 200，其中约 90 个是后台进程。全部用尽时，监听程序以 TNS-12516 拒绝 CONNECT；程序在没有连接的情况下继续，下一条语句以 ORA-01012 失败。这曾发生在负载很高的机器上的合并测试中（实测和依据见[证据](../../evidence/README.md#oracle-测试数据库负载下-connect-被拒随后-ora-01012t05822026-12-25)）。
 
 - `tools/oracle-db.sh` 把 PROCESSES 写入 spfile 并重新启动实例，每个容器一次；容器保留这个值。有测试运行的数据库在其中，或测试的用户已连接时，它拒绝这样做。
 - `tools/oracle-test.sh` 结束时列出运行期间监听程序记录的 TNS 拒绝，以及每个实例自启动以来最多的进程数和会话数，其中也包括同一容器上的其他运行。只报告本机上运行的本槽位容器；这份报告不会中止运行，也不改变其退出码。

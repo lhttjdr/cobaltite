@@ -178,7 +178,7 @@ The `NO` forms of directives on by default, and `COMP` without a value, each dec
 - Done as the pages tell, when the source is read:
   - `CONVSPACE` (26), the default, with `NODBSPACE`: each double-byte space of the source becomes two single-byte spaces, in literals as elsewhere; in a source in UTF-8 it is refused where the number of spaces matters.
     - Two, as with `NODBSPACE` the double-byte space "was two ASCII space characters (x"2020")" (2J). This keeps the bytes and the columns of the line.
-    - Refused in UTF-8 (since 2026-12-22, T0218): U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](../../evidence/README.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
+    - Refused in UTF-8 (since 2026-12-22): U+3000 has three bytes there, and so three columns, and no page tells how many single-byte spaces it becomes ([evidence.md](../../evidence/README.md#convspace-utf8)). It is kept as it is, and a program is not executed where the number matters: in the sequence number or indicator area, in a literal, or before other text of the line (also text in columns 73 and 74, which would move into the program text). A comment line, the text after `*>`, the identification area, or only blanks after it are not refused. `NOCONVSPACE` or `DBSPACE` keep it in any case.
     - With `DBSPACE`, the default above `MF"7"`, it does nothing, as its page says ("only has an effect when the DBSPACE Compiler directive is off").
     - `$SET DBSPACE` and `NODBSPACE` count from their line on; `DBCS"2"`, `SAA`, `VSC2"2"` and `"3"`, `COBOL370` and `MF` above 7 set `DBSPACE` (2I, 2J).
     - The same page in all versions: HRCDRHCDIR26 of Visual COBOL 8.0 and 11.0, cyadir of Object COBOL 4.1, Server Express 2.0 and 4.0 SP2 (test `double_byte_spaces_of_the_source`).
@@ -199,7 +199,7 @@ Changed by this test:
 
 - `CALLFH"EXTFH"`, the default, was refused; it is now accepted, as `CALLFH` without a value is.
 - `NOILSTATIC` and `NODOTNET`, the defaults, were refused; they are now accepted, and `ILSTATIC` and `DOTNET` are refused for .NET and JVM code, as the other `IL…` directives are.
-- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, `COMP"UNPACKED"` since T0603, see below).
+- These now give a reason: other values of `CALLFH`, `AMODE"24"`, `"31"` and `"64"`, and `COMP"UNPACKED"` (`COMP"PACKED"` is accepted since 2026-12-22, `COMP"UNPACKED"`, see below).
 
 **Refusals audited again (2026-12-22).** The refusals of the directives of Micro Focus were checked against their pages once more; those which were stale or too broad are now accepted, and the reasons name their pages.
 
@@ -225,7 +225,7 @@ Changed by this test:
   - other size errors without `ON SIZE ERROR` still leave the targets as they are; with `ON SIZE ERROR` nothing changes, as the directive "has no effect" there;
   - `CHECKDIV"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC2"` end the run with the error, `"ACOS"` gives the dividend, as before.
 - `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, which is refused for Micro Focus.
-- `COMP"UNPACKED"` (T0603, from Enterprise Developer and Visual COBOL 2.3 Update 2): a `COMP` item has the bytes of `COMP` of RM/COBOL 12, one digit a byte (00h to 09h), and for a signed item a trailing sign byte, 0Dh for minus and 0Ch for plus. An unsigned item has no sign byte.
+- `COMP"UNPACKED"` (from Enterprise Developer and Visual COBOL 2.3 Update 2): a `COMP` item has the bytes of `COMP` of RM/COBOL 12, one digit a byte (00h to 09h), and for a signed item a trailing sign byte, 0Dh for minus and 0Ch for plus. An unsigned item has no sign byte.
   - Evidence: zms1742952256573 and HRCDRHCDIR1Z (the page of `COMP`), ldo1742952238637 and BKCGCGRMDF (the data types of `DIALECT"RM"`), and the RM/COBOL User's Guide 12, Appendix C, pp. 461-462 (`-731.24` in `S9(3)V99` is `07 03 01 02 04 0D`); the search: [evidence](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer).
   - Reading such an item with a digit byte above 09h, or a sign byte other than 0Ch and 0Dh, is refused where it happens (point UDI016, at every level), by `run` and by compiled programs with the same text; what came before runs. The class condition `NUMERIC` is false for such an item (HRLHLHPDF60H; RM/COBOL 12 Language Reference, p. 219).
   - Before 2.3 Update 2 the page of `COMP` has no parameter, so it is refused there, as the other values are. `COMP"BINARY"` gives the binary item back.
@@ -233,11 +233,11 @@ Changed by this test:
   - Java refuses a program with it when it is translated, as it does not check those bytes.
 - `SYMBSTART"n"` (HRCDRHCDIR6W): the numbers of `SYMBOLIC CHARACTERS` count from n, "the number to use" (cyadir of Object COBOL 4.1 the same).
   - `"0"`, for older products: `bee is 67` is `C`, as the example of the page has it; `"1"`, the default, for ANSI: `B`.
-  - Another number counts the same way (since T0496): with `"2"` `bee is 67` is `A`, and a number below n is no character, an error.
+  - Another number counts the same way: with `"2"` `bee is 67` is `A`, and a number below n is no character, an error.
   - Above 255 it is refused, a limit of Cobaltite.
 - `ALPHASTART"n"` (HRCDRHCDIR15): the numbers of an `ALPHABET` clause count from n, "the number to be used" (cyadir of Object COBOL 4.1 and Server Express 4.0 SP2 the same).
   - `"1"`, the default, for ANSI: `ALPHABET A1 IS 66` puts `A` first; `"0"`, as the example of the page has it: `B`.
-  - Another number counts the same way (since T0507): with `"2"` 66 is `@`, and a number below n is no character, an error.
+  - Another number counts the same way: with `"2"` 66 is `@`, and a number below n is no character, an error.
   - Above 255 it is refused, a limit of Cobaltite.
   - The numbers of a `CLASS` clause count from 1 whatever it is: HRLHLHPDF205 ties only those of `ALPHABET` to the directive.
   - The summary in HRLHLHPDF205, "can begin with 0 or with 1", names the two values the directive page names; it refuses no other.
@@ -250,10 +250,10 @@ Changed by this test:
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` without `AS` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here. With `AS` the literal gives the external name (GUID-AD6B1202), so it is taken.
 - `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
-- `DBSPACE"MIXED"` (2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `RWHARDPAGE` is accepted since T0217, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS` since T0226, see "Directives in comment lines", and `SPZERO` (64) since T0232, see "SPZERO".
+- `DBSPACE"MIXED"` (2J) is accepted from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `RWHARDPAGE` is accepted, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `SPZERO` (64), see "SPZERO".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
-**Run-time directives, second batch (T0216, 2026-12-22).** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
+**Run-time directives, second batch.** Four more directives of the audits are accepted; what their pages leave open is refused when the program reaches it.
 
 - `COMP` without a value (HRCDRHCDIR1Z): the code for binary `COMP` items works "in a way which is not that of ANSI in the case of numeric overflow", and the page does not tell how.
   - A number which does not fit a binary item (`COMP`, `COMP-4`, `BINARY`) is refused when `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` (with `ON SIZE ERROR` or without) or `MOVE` stores it, and also by `ACCEPT` (`FROM DATE` and the like, the environment) and `INITIALIZE ... REPLACING`; what fits is stored as without it. `UNSTRING` into a binary item, and `ACCEPT` of a line into one, are refused for Micro Focus anyway (the item "has to have USAGE DISPLAY").
@@ -280,7 +280,7 @@ Changed by this test:
   - `run_time_directives_t0216` in cobaltite-java micro_focus.rs;
   - cobaltite-cli compile.rs: `comp_and_iso_switches_are_not_supported` and the programs `sticky-linkage-2-mf.cbl` and `nokeycheck-mf.cbl`.
 
-**Report pages and Initial directives (T0217, 2026-12-22).** `RWHARDPAGE` is accepted, and a directive whose page allows it only before the first line of COBOL code is refused after it, also where it changes nothing.
+**Report pages and Initial directives.** `RWHARDPAGE` is accepted, and a directive whose page allows it only before the first line of COBOL code is refused after it, also where it changes nothing.
 
 - `RWHARDPAGE` (HRCDRHCDIR5T): after the last line of a page the report writer writes a form feed in place of the empty lines up to the end of the page, so the next page goes on as for COBOL 85. `NORWHARDPAGE` is the default.
   - After a full page too: the page sets no condition on its first sentence.
@@ -289,9 +289,9 @@ Changed by this test:
 - Initial directives: 135 pages of Visual COBOL 11.0 give "$SET: 最初の行" (125) or "初期" (10). Both stand for Initial, which means only in a `$SET` before the first line of COBOL code (HRCDRHCDIR0X, the key to the directives).
   - Such a directive between programs or in a program is refused with its page and the words of that page, also its default, its `NO` form and a hyphenated name (`$SET TERMPAGE`, `NOALTER`, `NO-SOURCETABSTOP`). Before, it passed where it changed no setting.
   - Directives with "$SET: 任意" stay allowed anywhere (`KEYCHECK`, HRCDRHCDIR3Z).
-  - `DBSPACE` and `NODBSPACE` by version (since T0398): their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
+  - `DBSPACE` and `NODBSPACE` by version: their page has "$SET: 任意" in 2.1 to 2.3, "初期" in 2.3 Update 1 to 4.0 and "最初の行" from 5.0 (HRCDRHCDIR2J of each).
     - The older books also allow them anywhere: "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server Express 4.0 SP2 (level 12). Levels 13 to 15 take what 12 and 16 both have.
-    - With `MF:VC-2.1` to `MF:VC-2.3` and the levels up to 17 they are taken between programs and in a program (since T0403).
+    - With `MF:VC-2.1` to `MF:VC-2.3` and the levels up to 17 they are taken between programs and in a program.
     - In a program they count for what is compiled after their `$SET` (HHBUCHCOMP08 of Enterprise Developer 2.3). The `VALUE` of each later data description and each later statement take the DBCS space of that setting, for `SPACE` and for padding; what is before the `$SET` keeps the setting before it.
       - A GLOBAL item of a program around, used in a nested program, takes the setting of the statement which uses it.
       - A level 88 of a DBCS item is refused where DBSPACE differs between its entry and the statement which uses it, in a condition and in `SET ... TO TRUE`. No page tells whether the DBCS space of its values is that of the entry or of the statement. It is the point `UNC019` ([unspecified-behaviour.md](../../unspecified-behaviour.md)): `unguaranteed` takes the statement's DBCS space, with a warning.
@@ -314,10 +314,10 @@ Changed by this test:
     | 2.2 Update 2 and later | Initial | HRCDRHCDIR1A |
 
     Tests: `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a` in options.rs, `arithmetic_in_set_cyadir_hrcdrhcdir1a` in cobaltite-semantics.
-- Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`, since T0228).
-- `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted since T0228, from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted since T0226, see "Directives in comment lines", and `SPZERO` since T0232, see "SPZERO".
+- Tests: `micro_focus_late_initial_directives_t0217` in options.rs and the row of `RWHARDPAGE` in mf_directives.rs; `hard_pages_of_micro_focus` in interp reports.rs; the same pages in Java (`hard_pages_of_micro_focus_hrcdrhcdir5t` in cobaltite-java reports.rs) and compiled (`rwhardpage-hardpg1-mf.cbl`, `rwhardpage-hardpg2-mf.cbl`).
+- `DBSPACE"MIXED"` (HRCDRHCDIR2J) is accepted from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `DIRECTIVES-IN-COMMENTS` is accepted, see "Directives in comment lines", and `SPZERO`, see "SPZERO".
 
-**Directives in comment lines (T0226, 2026-12-22).** `DIRECTIVES-IN-COMMENTS` is accepted: while it holds, a comment line with an asterisk in column 7 whose first thing after the asterisk is `$SET` is read as that `$SET`.
+**Directives in comment lines.** `DIRECTIVES-IN-COMMENTS` is accepted: while it holds, a comment line with an asterisk in column 7 whose first thing after the asterisk is `$SET` is read as that `$SET`.
 
 - The page: "$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)" (cyadir of Object COBOL 4.1; the same in HRCDRHCDIR2S of Visual COBOL 8.0 and 11.0 and in Server Express 4.0 SP2).
 - `NODIRECTIVES-IN-COMMENTS` is the default, and no `DIALECT` sets it. "$SET: 任意": it counts from outside the source, from a `$SET` before the line (one after the line does not count for it), also from a `$SET` in a comment line, and in copybooks.
@@ -532,7 +532,7 @@ With `IGNOREEXEC` the EXEC statements of the procedure division are comments (GU
   - The evidence is indirect (◐): the page gives only "the next specified tab position", the tabs are expanded before the areas are told (GUID-66D06BD6), and the columns are bytes (HRCDRHCDIRCH, HRLHLHINTR01U999).
   - Tests: `tab_stops_count_bytes_of_the_encoding` (apps/cobaltite-cli/tests/input.rs), `tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce` (crates/cobaltite-core).
 - The spaces which `ALPHA-LIT-CONT"margin"` adds to a continued literal are counted in the same columns, from the column after the last character of the line through 72.
-  - Before 2026-12-22 (T0218) the place after that character in the line was taken as its column, which gave a line with padded tabs too many spaces.
+  - Before 2026-12-22 the place after that character in the line was taken as its column, which gave a line with padded tabs too many spaces.
   - Tests: `literals_continued_after_tabs_hrcdrhcdirce` (crates/cobaltite-interp/tests/micro_focus.rs), `columns_past_the_end_of_the_line_hrcdrhcdirce` (crates/cobaltite-core).
 - With `NO-SOURCETABSTOP` a tab is not padded: it is one column, and stays x"09" in a literal, which is what the page has it for.
 - A `--tab-length` which differs from the stops of `SOURCETABSTOP` (an explicit 8 too, where `SOURCETABSTOP"4"` is given) and any `--tab-stops` are refused with `--dialect MF` for every command, rather than left without effect.

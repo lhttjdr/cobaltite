@@ -559,8 +559,8 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"wraps"` 只是字节以内存放的情况：算术语句的结果超出字节时值未定义，见下面的 `size-error-bytes`。
   - 依据：HRLHLHCLANU943（限制 COMP-5 和 COMP-X 的是存储而不是 9 的个数，TRUNC 不适用）；HRLHLHPDF40R（VALUE 在“the range of values indicated by the PICTURE clause or the USAGE clause”之内）；Server Express 4.0 SP2 的示例 `pic 99 comp-x value 255` 和 `pic 9(2) comp-x value 126`（`uisckb.htm`、`uiadis.htm`）。检索记录见 [evidence.md](../evidence/micro-focus.md#mf-comp5-value-storage)。
   - 测试 `mf_comp5_value_above_picture_fits_storage_hrlhlhclanu943`、`mf_comp5_value_decimal_above_picture_hrlhlhclanu943`、`mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`、`mf_compx_value_above_picture_uisckb`、`mf_comp_value_above_picture_still_refused_hrlhlhpdf40r`（解释器，`micro_focus.rs`）。
-- 16 字节、无符号且最高位为 1 的二进制项，其值不小于 2 ** 127。这个数可以存入，但读取时会被拒绝（有 `ON SIZE ERROR` 时也是如此），因为容纳不下它的 39 位数字。它绝不会是负数（T0655）。
-  - Micro Focus 可通过 `BINARY (16)` 和 `COMP-5 (16)` 得到这样的项：字节数为 1 到 16，最多 38 位数字（HRLHLHPDF40Q）；37 或 38 位数字或 `X(16)` 的 `COMP-5` 和 `COMP-X` 也会得到（HRLHLHCLANU935，T0660）。这样的项能容纳 "the largest binary number for which the allocated storage has space"（HRLHLHCLANU943）。
+- 16 字节、无符号且最高位为 1 的二进制项，其值不小于 2 ** 127。这个数可以存入，但读取时会被拒绝（有 `ON SIZE ERROR` 时也是如此），因为容纳不下它的 39 位数字。它绝不会是负数。
+  - Micro Focus 可通过 `BINARY (16)` 和 `COMP-5 (16)` 得到这样的项：字节数为 1 到 16，最多 38 位数字（HRLHLHPDF40Q）；37 或 38 位数字或 `X(16)` 的 `COMP-5` 和 `COMP-X` 也会得到（HRLHLHCLANU935）。这样的项能容纳 "the largest binary number for which the allocated storage has space"（HRLHLHCLANU943）。
   - RM/COBOL 对 19 到 30 位数字使用 16 字节；"the value is always interpreted as a positive number"（User's Guide 12，第 466-467 页）。
   - GnuCOBOL 只有 37 或 38 位数字的 `COMP-X` 是 16 字节，这里不执行；cobc 3.2 在那里因缓冲区溢出而终止。IBM 最多 18 位数字，占 8 字节。
   - 测试 `sixteen_bytes_without_a_sign_hrlhlhpdf40q`（运行时和解释器）、`sixteen_bytes_without_a_sign`（RM/COBOL）、`more_than_eight_bytes_hrlhlhpdf40q`（Java）、`binary-sixteen-bytes-mf`（编译）。
@@ -573,7 +573,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
   - 有 `ON SIZE ERROR` 时，由 `NOTRUNC` 二进制项的 PICTURE 决定，而不是由其字节决定："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` 的 13 + 150 是溢出，保留 13。只有 `NOT ON SIZE ERROR` 时该项得到 163，并跳过该短语。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
-  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z；T0216）。
+  - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
   - `not-on-size-error-alone = "no-phrase"`：该页是 “ON SIZE ERROR Phrase Not Specified”（yaGIFm~isanvDJYFRzN45g），并且 “any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified”（X~izEPBZ_fizqEGvwTzZCw）。所以只有 `NOT ON SIZE ERROR` 时目标与没有短语时相同，长度错误跳过该短语。Java 也这样做，只有 DIVIDE、ALL 下标、`**` 和十六进制浮点除外，这些被拒绝。
   - 例外是 `COMP-5` 或 `COMP-X` 目标：“When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored”（gor1gbCfj_mv7KpGDb7mTQ；Server Express 4.0 SP2 的 lhclan s043）。只有 `NOT ON SIZE ERROR` 时，它在长度错误时保持原值，是否长度错误由 9 的个数决定；解释器、本机代码和 Java 都一样。查找记录见 [evidence.md](../evidence/README.md#not-on-size-error-alone)。

@@ -746,9 +746,9 @@ Twelve rules have values which are only for Micro Focus:
     `mf_comp5_signed_value_beyond_storage_refused_hrlhlhclanu943`, `mf_compx_value_above_picture_uisckb`,
     `mf_comp_value_above_picture_still_refused_hrlhlhpdf40r` (interpreter, `micro_focus.rs`).
 - A binary item of 16 bytes without a sign whose highest bit is set holds 2 ** 127 or more. The number is stored, but
-  refused where it is read, also with `ON SIZE ERROR`, as there is no room for its 39 digits. It is never negative (T0655).
+  refused where it is read, also with `ON SIZE ERROR`, as there is no room for its 39 digits. It is never negative.
   - Micro Focus reaches it with `BINARY (16)` and `COMP-5 (16)`: 1 to 16 bytes and at most 38 digits
-    (HRLHLHPDF40Q), and with 37 or 38 digits or `X(16)` of `COMP-5` and `COMP-X` (HRLHLHCLANU935, T0660). Such an item holds "the largest binary number for which the allocated storage has
+    (HRLHLHPDF40Q), and with 37 or 38 digits or `X(16)` of `COMP-5` and `COMP-X` (HRLHLHCLANU935). Such an item holds "the largest binary number for which the allocated storage has
     space" (HRLHLHCLANU943).
   - RM/COBOL has 16 bytes for 19 to 30 digits; "the value is always interpreted as a positive number" (User's Guide 12,
     pp. 466-467).
@@ -786,7 +786,7 @@ Twelve rules have values which are only for Micro Focus:
   - No page gives the value of a floating-point target whose number does not fit; computing with `COMP-1` and
     `COMP-2` is refused for Micro Focus before that.
     With the `COMP` directive, whose overflow is "defined (but nonstandard)" but not described, a number
-    which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z; T0216).
+    which does not fit a binary item is refused when it is stored, before these rules (HRCDRHCDIR1Z).
   - `HOSTARITHMETIC` counts for the whole program wherever its `$SET` is: here for the whole source, the last one
     counting.
   - `not-on-size-error-alone = "no-phrase"`: the page is "ON SIZE ERROR Phrase Not Specified"

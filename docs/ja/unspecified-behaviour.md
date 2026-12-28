@@ -638,21 +638,21 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
 
-- `UCA001`、`UCA002`（台帳 T0426、GC）：OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2、注 6、p. 6-6）が挙げていない形で記憶域を受け取らなかった仮引数の省略引数条件（`IS OMITTED`）。GnuCOBOL Manual 3.2 にはこの条件がありません。
+- `UCA001`、`UCA002`（GC）：OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2、注 6、p. 6-6）が挙げていない形で記憶域を受け取らなかった仮引数の省略引数条件（`IS OMITTED`）。GnuCOBOL Manual 3.2 にはこの条件がありません。
   - `UCA001`：それ自身が省略された仮引数を `CALL` で全体として `BY REFERENCE` で渡すこと。既定ではそれを渡す `CALL` で拒否します。`measured` は cobc 3.2 と同じく省略として渡し、警告を出します。Micro Focus はマニュアルのページに従い省略として渡します（HRLHLHPDF60L、一般規則 1c）。
   - `UCA002`：引数としての空アドレス：`NULL`、またはアドレスのない `BASED` 項目や `LINKAGE` 項目、および `SET ADDRESS` でアドレスが変わったパラメータ。既定では `IS OMITTED` を評価する箇所で拒否します。`measured` は cobc 3.2 と同じく条件をパラメータの今のアドレスに従わせ、警告を出します。
   - `unguaranteed` はどちらも拒否します。記録された選択がないためです。実測は [evidence](evidence/README.md#omitted-and-instance-of-t0426) にあります。
-- `UCA017`（台帳 T0476、MF）：呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）の `PROCEDURE DIVISION` 見出しにある `INVOKED`。Dialog System の登録集 `DSLANG.CPY`（1994 年）が語彙をこれで定義しています。定義しているページはありません：`INVOKED` は外部クラスに入れ子にしたメソッド インターフェイス定義にだけあり（HRLHLHOOXT08）、呼び出しプロトタイプの見出しにはありません（HRLHLHDPF602、HRLHLHPDF604IMG）。検索の記録は[証拠](../evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25)にあります。
+- `UCA017`（MF）：呼び出しプロトタイプ（`PROGRAM-ID. ... IS EXTERNAL`）の `PROCEDURE DIVISION` 見出しにある `INVOKED`。Dialog System の登録集 `DSLANG.CPY`（1994 年）が語彙をこれで定義しています。定義しているページはありません：`INVOKED` は外部クラスに入れ子にしたメソッド インターフェイス定義にだけあり（HRLHLHOOXT08）、呼び出しプロトタイプの見出しにはありません（HRLHLHDPF602、HRLHLHPDF604IMG）。検索の記録は[証拠](../evidence/README.md#micro-focus-invoked-as-in-a-call-prototype-t0450-2026-12-25)にあります。
   - プログラムを解析するところで判定するので、`check` は種類 `unspecified` のエラーとして拒否し（終了コード 1）、`run` と `java` は何かを実行する前にそのソースを拒否します。文法はどのレベルでも構文解析するので、それが定義する文を使うプログラムは読めます。
   - 既定ではその句で拒否します。`unguaranteed` は句を書かれたとおりに受け入れ、メソッド インターフェイス定義の規則は当てはめず（プログラムにはオブジェクトがないので `<SELF>` を求めません）、HRLHLHOOXT08 を挙げる警告を出します。`measured` は拒否します。MF には実測してよい情報源がないためです（GnuCOBOL には `INVOKED` がありません）。プロトタイプは実行せず、それが定義する文も実行しません。
   - テスト：`invoked_in_a_call_prototype_is_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-semantics/tests/invoked.rs`）、`invoked_in_a_call_prototype_is_refused_before_running_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08`（`crates/cobaltite-java/tests/micro_focus.rs`）、`check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img`（`apps/cobaltite-cli/tests/unspecified.rs`）。
-- `UCA018` から `UCA021`（台帳 T0595、MF）：呼び出し規則 1024。`CALL` の `RETURNING` の項目が、呼ばれるプログラムの最初のパラメータになります（HHMXCHMIXL19。12.0 では rmz1742952253454）。動くものは [execution.md](dialects/compatibility/execution.md#the-call-convention-1024) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
+- `UCA018` から `UCA021`（MF）：呼び出し規則 1024。`CALL` の `RETURNING` の項目が、呼ばれるプログラムの最初のパラメータになります（HHMXCHMIXL19。12.0 では rmz1742952253454）。動くものは [execution.md](dialects/compatibility/execution.md#the-call-convention-1024) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
   - `UCA018`：`CALL` と、それが呼ぶプログラムの見出しの一方だけに `RETURNING` があること。もう一方が何を得るかを述べるページはありません。`unguaranteed` は RM/COBOL と同じにし（Language Reference 12、pp. 190-191、283）、警告を出します：`CALL` の項目は値を保ち、見出しの項目は省略になります。HRLHLHPDF804 は、値を返さないプログラムに `GIVING` を使うことを誤りとしています。RM/COBOL では誤りではありません。コンパイルしたプログラムは警告を出せません。そのためこの選択では、定数による `CALL` はコンパイルできず、項目中の名前やポインタの `CALL` は、実行された時点でコンパイルしたプログラムを終わらせます。
   - `UCA019`：呼ばれるプログラムと違う規則の `CALL`（0 と 1024）。COBOL システムは "may become corrupt" なので（HRLHLHPDF804、HRLHLHDPF602）、受け入れるレベルはありません。
   - `UCA020`：1024 での `RETURNING ADDRESS OF`：アドレスはシステム領域で戻りますが（HRLHLHPDF804）、1024 はそれを使いません。受け入れるレベルはありません。
   - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
-- `UCA022`（台帳 T0661、MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
+- `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
 - `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
   - `UCA030`、プロトタイプに合わない `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）と、`PROTOTYPE"REQUIRED"` でプロトタイプのない `CALL`（HRCDRHCDIR7K）：書かれたとおりに実行し、プロトタイプからは何も取りません。`PROTOTYPE"SEVERE"` ではどのレベルでも拒否します。
   - `UCA031`、ソースの中のプログラムや `ENTRY` の記述が、その呼び出しプロトタイプかプログラム プロトタイプと違うもの：比べません。`CALL` はプロトタイプに従います。
@@ -667,22 +667,22 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 対象のルーチン：単体テスト、DL/I、Pro*COBOL の SQLLIB、OpenTP1、MQI のルーチンと `X"AF"`。どの方言のプログラムが呼んでも同じです。
   - 既定では、`CALL` を実行するところで、ルーチンが何かをする前に拒否します。`CALL X"AF"` は実行の前に拒否します。
   - `unguaranteed` は、`CALL` に `RETURNING` がないかのように項目をそのままにし、警告を出します。コンパイルしたプログラムと Java も同じで、この警告は実行の終わりに出します。
-- `UCI001` から `UCI052`（CICS、台帳 T0368）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
+- `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
   - 一覧のうち点ではないコードは、理由とともに `cics.toml` と `dli.toml` で退役扱いにしています。DL/I に点はありません。
 - `UDI006`：Visual COBOL の HRCDRHCDIR2J がその動作を未定義としています。受け入れるレベルはありません。
 - `UDI007`：`DBCS` のページは既定値を `NODBCS` としていますが（2.1 から 4.0 ではすべてのプラットフォームで、レベル 12 以降のほかのバージョンでは UNIX で）、既定の方言 `DIALECT"MF"` は `DBCS"3"` を設定します（HRCDRHCDIR2I、HRCDRHCDIR2P、HRCDRHCDIRB7、rhcdir2i、rhcdirb7）。すべてのプラットフォームのレベル 8 から 10 と、Windows のレベル 11 では `MF` の既定値がそう設定します（Object COBOL 4.1 の cyadir、System Reference Volume 2、B2433-90046、Net Express 3.0 と 3.1 の mcdire）。`DBCS` も `NODBCS` も与えずに DBCS 項目を使うプログラムは、既定では拒否されます。`unguaranteed` は警告付きで `DBCS"3"` を採り、`measured` は拒否します。MF には測定してよいソースがないためです。
 - `UDI008`：2.2 ～ 2.3 では `CHECKREFMOD` のページ（Enterprise Developer 2.3 の GUID-874F9C72）が部分参照の境界チェックをオンにし、制約はありませんが、チェックに失敗したときどうなるかを書いていません。同じマニュアルの HRCDRHCDIR0D はマネージ COBOL と書いています。これらのレベルの `$SET CHECKREFMOD` は、採る値がないため、ポリシーのどのレベルでも拒否します。2.3 Update 1 からはページがマネージ COBOL または JVM COBOL に限っており、ここではどちらも作りません。
-- `UDI001`、`UDI003` ～ `UDI040` と `UDI059`（台帳 T0361）：Micro Focus の指令、その SQL 指令の OpenESQL のオプション（`UDI010`、`UDI011`、`UDI013`）、IBM の NUMCHECK(BIN)（`UDI009`）、Micro Focus のプログラムの CBL または PROCESS カード（`UDI059`）で、その動作をページが述べていないものです。`UDI036`（INITIAL"2"）と `UDI040`（PROTECT-LINKAGE）はページが未定義としています。調べたページは登録簿（`directives.toml`）と [option-effects.md](dialects/compatibility/option-effects.md) にあります。
+- `UDI001`、`UDI003` ～ `UDI040` と `UDI059`：Micro Focus の指令、その SQL 指令の OpenESQL のオプション（`UDI010`、`UDI011`、`UDI013`）、IBM の NUMCHECK(BIN)（`UDI009`）、Micro Focus のプログラムの CBL または PROCESS カード（`UDI059`）で、その動作をページが述べていないものです。`UDI036`（INITIAL"2"）と `UDI040`（PROTECT-LINKAGE）はページが未定義としています。調べたページは登録簿（`directives.toml`）と [option-effects.md](dialects/compatibility/option-effects.md) にあります。
   - どれも採る値がないため、ポリシーのどのレベルでも拒否します。拒否は元の箇所の文に、コードを加えたものです。`measured` は拒否します。MF と IBM には測定してよいソースがないためです。
   - 指令を読む箇所で、何も実行する前に拒否します。`check` は拒否を種類 `unspecified` のエラーとして終了コード 1 で返します。点になる前は不確かな警告でした。
   - `UDI038`（アドレスが 8 バイトのときの LITVAL-SIZE）は、P64 が LITVAL-SIZE の後にあり、数字定数を SIZE なしで BY VALUE で渡す箇所でも出会います。
   - `UDI001`：CHARSET"EBCDIC" のもとで COMMAND-LINE-LINKAGE が最初のプログラムに渡すコマンド行です。プログラムの開始時にプログラムのポリシーで決め、インタープリターとコンパイルしたプログラムはこの箇所を共有します（`cobaltite-description`）。
-  - 廃止：`UDI012`（OpenESQL の `INIT` の接続の失敗）はページが定めています。SQLCODE は -1、「Autoconnect failure」です（Visual COBOL 12.0 の hqm1742952528237。台帳 T0513）。`UDI041` ～ `UDI052` は同じ箇所のテストでした。`UDI060`（PREPROCESS"window1" の AUTOCLOSE、一覧の `UDI007`）はページに書かれていて、ここでは実装していないもので、Cobaltite の制限です。
+  - 廃止：`UDI012`（OpenESQL の `INIT` の接続の失敗）はページが定めています。SQLCODE は -1、「Autoconnect failure」です（Visual COBOL 12.0 の hqm1742952528237）。`UDI041` ～ `UDI052` は同じ箇所のテストでした。`UDI060`（PREPROCESS"window1" の AUTOCLOSE、一覧の `UDI007`）はページに書かれていて、ここでは実装していないもので、Cobaltite の制限です。
   - まだ移していないもの：製品のレベルを超える MF"n"（一覧の `UDI002`。文法が厳格モードで拒否し、ポリシーが届きません）と、`UDI053` ～ `UDI058` の実行時チューナー（構成ファイルはポリシーなしで読みます）。
   - テスト：`directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcdir35_guid_757fb533`（`crates/cobaltite-interp/tests/micro_focus_defaults.rs`）、`options_no_manual_settles_udi009_udi059_sc27_8714_03_p388`（`crates/cobaltite-interp/tests/options.rs`）、`command_line_linkage_refused_hrcdrhcdir1t`（`crates/cobaltite-interp/tests/ebcdic.rs`）、`literal_value_size_then_p64_hrcdrhcdir47`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`crates/cobaltite-interp/tests/micro_focus_dbcs.rs` の `UDI006`、`check_refuses_directives_no_page_tells_udi031_hrcdrhcdir90_udi009_sc27_8714_03`（`apps/cobaltite-cli/tests/unspecified.rs`）。
-- `UDI061` ～ `UDI068`（台帳 T0496、MF）：ページの説明が足りないとして拒否していたが、点のなかった指令です。`UDI003` ～ `UDI040` と同じく採る値がないため、どのレベルでも指令を読む箇所で、何も実行する前に拒否し、`check` は種類 `unspecified` のエラーを返します。
+- `UDI061` ～ `UDI068`（MF）：ページの説明が足りないとして拒否していたが、点のなかった指令です。`UDI003` ～ `UDI040` と同じく採る値がないため、どのレベルでも指令を読む箇所で、何も実行する前に拒否し、`check` は種類 `unspecified` のエラーを返します。
   - `UDI061`：PERFORM-TYPE"MVS"。DIALECT"MVS" のページだけが名前を挙げます（HRCDRHCDIRB8。HRCDRHCDIR53 に MVS はありません）。したがって DIALECT"MVS" は拒否のままで、最初の理由は `FLAG"MVS"` での `FLAGAS"S"`（`UDI003`）です。
   - `UDI062`：数のない DBCS（HRCDRHCDIR2I は 1、2、3 のいずれか）。
   - `UDI063` と `UDI064`：OOCTRL(-F) と OOCTRL(+G)（HRCDRHCDIR4U）。[oo-micro-focus.md](dialects/compatibility/oo-micro-focus.md#ooctrl) 参照。
@@ -721,25 +721,25 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 廃止：一覧の `UAR005` は `UAR001` です。`UAR008` は Java 変換の制限です（テストは `crates/cobaltite-java/tests/hexadecimal.rs` の `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
   - まだ移していないもの：実行中に見つかる、ON SIZE ERROR のないサイズエラーやゼロ除算の未定義の結果（一覧の `UAR009` ～ `UAR011`）。その文は Java 変換とコンパイルしたプログラムが共有しています。
   - テスト：`arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
-- `UDT042`、`UDT043`（台帳 T0410）：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。
+- `UDT042`、`UDT043`：Micro Focus の構文規則に反するが、実際の 2.3 のプログラムではそのコンパイラでビルドされている 2 つの書き方です。そのときコンパイラが何をするかを述べるページはありません。コンパイラメッセージの本は重大度を示さず（指令によって変わるため、HRERRHSERR01）、どちらの場合を名指すメッセージもありません。どちらも既定では拒否され、何も実行されません。`measured` は拒否します。MF には測定してよいソースがないためです。検索記録は[証拠](evidence/README.md#mf-syntax-rule-violations-t0412)にあります。
   - `UDT042`：関係条件の作用対象として、数字でない一意名を括弧で囲んだもの（`(A OF T1)` など）。このような作用対象は算術式で、その一意名は数字でなければならず（HRLHLPDF603）、括弧で囲めるのは非数字定数だけです（HRLHLHPDF60A）。`unguaranteed` は cobc 3.2 と同じく、括弧がないものとして比較します。
   - `UDT043`：USAGE DISPLAY の数字項目への `STRING ... INTO`。一意名-3 は英数字基本項目でなければなりません（HRLHLHPDFC07）。`unguaranteed` は ISO 1985、ISO 2002、IBM と同じく文字を転記します（英数字から英数字へ、空白の補充なし）。編集項目と `JUSTIFIED` の受け取り側は、どのレベルでも拒否されたままです。
-- `UDT044`（台帳 T0423、GC）：省略形の比較条件で条件名の前に書いた比較演算子（`A = 3 OR = C`、`A = 3 OR NOT = C`、`A > 3 OR < C`）、またはスイッチ状態名の前に書いた比較演算子（`A = S`、`NOT A = S`、`A NOT = S`、`EVALUATE A WHEN = S`）。GnuCOBOL のマニュアルには記述がなく、ほかの方言は条件名を比較条件の作用対象として認めません（MF HRLHLHPDF60A）。
+- `UDT044`（GC）：省略形の比較条件で条件名の前に書いた比較演算子（`A = 3 OR = C`、`A = 3 OR NOT = C`、`A > 3 OR < C`）、またはスイッチ状態名の前に書いた比較演算子（`A = S`、`NOT A = S`、`A NOT = S`、`EVALUATE A WHEN = S`）。GnuCOBOL のマニュアルには記述がなく、ほかの方言は条件名を比較条件の作用対象として認めません（MF HRLHLHPDF60A）。
   - 既定では拒否します。`measured` は cobc 3.2 と同じく、演算子とその NOT を落として条件だけを取り、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
   - cobc 3.2 が拒否する、または止まる書き方（`A = C`、`NOT A = C`、`(A = C)`、`EVALUATE A WHEN = C`、`A = 3 OR (= C)`）は、どのレベルでも cobc の動作を示して拒否します。ほかの方言はどの書き方もそれぞれのページで拒否します。検索と実測は[証拠](evidence/README.md#condition-name-relation-object-t0423)にあります。
-- `UDT045`（台帳 T0427、GC）：同じ並びの中で条件名またはスイッチ状態の後にある省略された比較条件（`A = 1 OR C AND = 3` や `A = 1 OR C OR 3` の `3`）。ほかの方言は省略された主語と演算子の挿入を完全な単純条件で終わらせ（MF HRLHLHPDF60Q）、GnuCOBOL のマニュアルには記述がありません。
+- `UDT045`（GC）：同じ並びの中で条件名またはスイッチ状態の後にある省略された比較条件（`A = 1 OR C AND = 3` や `A = 1 OR C OR 3` の `3`）。ほかの方言は省略された主語と演算子の挿入を完全な単純条件で終わらせ（MF HRLHLHPDF60Q）、GnuCOBOL のマニュアルには記述がありません。
   - 既定では拒否します。`measured` は cobc 3.2 と同じく、条件名の前に書かれた主語と演算子を挿入し、警告を出します。`unguaranteed` は選択が記録されていないので拒否します。
   - ほかの方言はそれぞれのページで拒否します。検索と実測は[証拠](evidence/README.md#abbreviation-past-condition-name-t0427)にあります。
-- `UDT046`（台帳 T0463、MF）：PICTURE に必要なバイト数より少ない `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` など。HRLHLHPDF40Q はこれを許しますが、収まらない数がどうなるかを述べていません。値が記録されていないので、どのレベルでも拒否します。インベントリはこれを `UDT011` として提案しましたが、そのコードは廃止しました。`COPY PREFIXING` のアドレス名の `UCB005` も、日立のものであり拒否を外したので廃止しました。
-- `UDT047`（台帳 T0463、MF）：LINKAGE SECTION と EXTERNAL レコード以外の項目の `NEXT` または `START OF` を持つレベル 78 の定数。これらは DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えますが（HRLHLHPDF40R）、そこでレコードがどう配置されるかを述べたページはありません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
-- `UDT048`（台帳 T0463、MF）：`OCCURS` を持つ項目の `LENGTH OF` を持つレベル 78 の定数。「the size of the storage allocated for」（HRLHLHPDF40R）も「the current number of bytes of storage used by」（HRLHLHCLANU020）も、それが 1 回の出現か全体かを述べていません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
-- `UDT049`（台帳 T0603、MF）：`COMP"UNPACKED"` を指定した符号付き `COMP` 項目のコンソールへの `DISPLAY`。ページは "to USAGE DISPLAY with separate sign" と変換するとします（HRLHLHPDF80D、一般規則 1）が、符号の位置も、正の符号に何を表示するかも書いていません。値が記録されていないので、どのレベルでも何も実行せずに拒否します。符号なしの項目は表示します。
-- `UDT050`（台帳 T0596、RM/COBOL と MF の `DIALECT"RM"`）：`SYNCHRONIZED` の FILLER バイトの位置。RM/COBOL 12 の Language Reference（134、139–140 ページ）は四つの配置について述べておらず、Micro Focus はこの場合に句が RM/COBOL に従うとだけ書いています（sjz1742952238557）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
+- `UDT046`（MF）：PICTURE に必要なバイト数より少ない `BINARY (n)`、`COMP (n)`、`COMP-5 (n)` など。HRLHLHPDF40Q はこれを許しますが、収まらない数がどうなるかを述べていません。値が記録されていないので、どのレベルでも拒否します。インベントリはこれを `UDT011` として提案しましたが、そのコードは廃止しました。`COPY PREFIXING` のアドレス名の `UCB005` も、日立のものであり拒否を外したので廃止しました。
+- `UDT047`（MF）：LINKAGE SECTION と EXTERNAL レコード以外の項目の `NEXT` または `START OF` を持つレベル 78 の定数。これらは DATA DIVISION または LOCAL-STORAGE SECTION の先頭から数えますが（HRLHLHPDF40R）、そこでレコードがどう配置されるかを述べたページはありません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
+- `UDT048`（MF）：`OCCURS` を持つ項目の `LENGTH OF` を持つレベル 78 の定数。「the size of the storage allocated for」（HRLHLHPDF40R）も「the current number of bytes of storage used by」（HRLHLHCLANU020）も、それが 1 回の出現か全体かを述べていません。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。
+- `UDT049`（MF）：`COMP"UNPACKED"` を指定した符号付き `COMP` 項目のコンソールへの `DISPLAY`。ページは "to USAGE DISPLAY with separate sign" と変換するとします（HRLHLHPDF80D、一般規則 1）が、符号の位置も、正の符号に何を表示するかも書いていません。値が記録されていないので、どのレベルでも何も実行せずに拒否します。符号なしの項目は表示します。
+- `UDT050`（RM/COBOL と MF の `DIALECT"RM"`）：`SYNCHRONIZED` の FILLER バイトの位置。RM/COBOL 12 の Language Reference（134、139–140 ページ）は四つの配置について述べておらず、Micro Focus はこの場合に句が RM/COBOL に従うとだけ書いています（sjz1742952238557）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
   - 奇数バイトの後にある集団の最初の項目：そのバイトは集団の中とも前とも考えられます。
   - 偶数バイトで終わらない集団の後の項目：そのバイトは集団の中とも後とも考えられます。
   - 各出現の長さが奇数で、その中に `SYNCHRONIZED` 付きの項目がある表。
   - 奇数アドレスにある項目の再定義で、先頭に `SYNCHRONIZED` があるもの。
-- `UDT051`（台帳 T0596、MF）：`IBMCOMP` のもとで、語が 16 バイト（n が 9 ～ 16）の `BINARY (n)` などの項目、19 桁以上の `COMP` と `COMP-5`、`X(9)` から `X(16)` の `COMP-5` を `SYNCHRONIZED` がどの境界に置くか。ページが挙げる境界は 2、4、8 バイトです（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
+- `UDT051`（MF）：`IBMCOMP` のもとで、語が 16 バイト（n が 9 ～ 16）の `BINARY (n)` などの項目、19 桁以上の `COMP` と `COMP-5`、`X(9)` から `X(16)` の `COMP-5` を `SYNCHRONIZED` がどの境界に置くか。ページが挙げる境界は 2、4、8 バイトです（HRLHLHCLANU935、HRLHLHCLANU937、HRCDRHCDIR83）。値が記録されていないので、どのレベルでも何も実行せずに拒否します。
 - `UDT052`（MF）：ビット項目またはビット グループの表で、1 回の出現がバイト単位でないか、最初の出現がバイトから始まらないとき、各出現がどこから始まるか。「ビット データ項目の整列」（HHPFCHPERF1K）は `OCCURS` に触れていません（[証拠](evidence/micro-focus.md#mf-bit-items)）。
   - 既定では拒否します。`check` はエラーを報告し、その表、レコード内でその後にある項目、それを含む集団は位置を持ちません。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、各出現を直前の出現の次のビットから始め、警告を出します。これで表の後の項目は位置を持ちます。各出現がバイトから始まらない表そのものには、示せる位置がありません。
@@ -767,14 +767,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
-- `UTP001` から `UTP005`（台帳 T0589、日立 OpenTP1）：3000-3-D55-A0 のページがプログラムに求め、反したときのステータスコードを示していない規則。受け入れるレベルはありません。OpenTP1 には許可された測定元がなく、記録された選択もないためです。呼び出しは、その何かを実行する前に拒否します。
+- `UTP001` から `UTP005`（日立 OpenTP1）：3000-3-D55-A0 のページがプログラムに求め、反したときのステータスコードを示していない規則。受け入れるレベルはありません。OpenTP1 には許可された測定元がなく、記録された選択もないためです。呼び出しは、その何かを実行する前に拒否します。
   - `UTP001`：呼び出しの前に成功した `CBLDCRPC('OPEN    ')` がない（PCBL0124）。失敗した `OPEN` は呼び出したものと数えるので、呼び出していないときの `CALL`、`CBLDCLOG`、`CBLDCJNL` のコードは当てはまりません。`UTP002`：`CBLDCRPC('CLOSE   ')` の後の呼び出し（PCBL0115）。`UTP003`：トランザクション属性のない `CBLDCTRN`（PCBL0139）。`UTP004`：パラメタの数の違い。これを述べたページはありません。`UTP005`：ページのデータ名より短いパラメタ（PCBL0027）。
   - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-points) にあります。テスト：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
-- `UTP006` から `UTP011`（台帳 T0607、日立 OpenTP1。`UTP007` は MHP のサービス関数での CBLDCTRN にも当たります。PROG0112）：3000-3-D55-A0 のページが SPP（PCBL0030）か MHP（PCBL0031）のサービスプログラムに禁じているか、述べていないこと。同じ理由で、受け入れるレベルはありません。データ領域のない MHP のサービスプログラムにも、同じ点が当たります（PCBL0031）。
+- `UTP006` から `UTP011`（日立 OpenTP1。`UTP007` は MHP のサービス関数での CBLDCTRN にも当たります。PROG0112）：3000-3-D55-A0 のページが SPP（PCBL0030）か MHP（PCBL0031）のサービスプログラムに禁じているか、述べていないこと。同じ理由で、受け入れるレベルはありません。データ領域のない MHP のサービスプログラムにも、同じ点が当たります（PCBL0031）。
   - `UTP006`：実行単位を終わらせる文。その後の動作は保証されません。`UTP007`：メインプログラムだけが呼び出せる OpenTP1 のプログラム。`UTP008`：四つのデータ領域と異なるパラメタ。XATMI のサービスプログラムでは、あらゆるパラメタ（PCBL0176）。実行の開始前に拒否します。`UTP009`：長さを超えたデータ領域の使用と、応答がないときの応答の領域の使用。`UTP010`：プログラムが設定する前の応答の領域。いずれも PCBL0030。
   - `UTP011`：サービスプログラムから戻るとき（PCBL0030）、または `CBLDCRSV('MAINLOOP')` を呼び出すとき（PCBL0129）に、まだ終わっていないトランザクション。
   - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-spp-points) にあります。テスト：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）と `points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
-- `UTP012` から `UTP023`（10 点。台帳 T0609、日立 OpenTP1。`UTP014` と `UTP016` はページで決着したので廃止）：`CBLDCDAM` と `CBLDCTAM` のページ（3000-3-D55-A0）と手引（3000-3-D51-A0）が、DAM ファイルと TAM テーブルについて述べていないこと。受け入れられるのは `unguaranteed` での `UTP018` だけです。ほかはどのレベルでも、呼び出しの何かを実行する前に拒否します。
+- `UTP012` から `UTP023`（10 点、日立 OpenTP1。`UTP014` と `UTP016` はページで決着したので廃止）：`CBLDCDAM` と `CBLDCTAM` のページ（3000-3-D55-A0）と手引（3000-3-D51-A0）が、DAM ファイルと TAM テーブルについて述べていないこと。受け入れられるのは `unguaranteed` での `UTP018` だけです。ほかはどのレベルでも、呼び出しの何かを実行する前に拒否します。
   - `UTP018`：ハッシュ形式のテーブルの先頭と次のレコードの順序。ハッシュの順序です。`unguaranteed` はキーの順序（`key-order`）を使い、警告を出します。テーブル全体をたどるプログラムは、OpenTP1 と同じく各レコードを一度ずつ得ますが、順序は異なります。
   - DAM：`UTP012` は、ファイル名が記述子のファイルの名前でないとき。`UTP015` は、`dam_update_block` に数えるブロック。DEFI0104 の読み方によって結果が変わるときだけです。`UTP017` は、別のブランチが変更してコミットしていないブロックの、排他なしの READ。
   - TAM：`UTP017` は、別のトランザクションが追加または削除したレコードのあるテーブルの検索にも当たります。`UTP019` は、別の種類のテーブルの要求コード。`UTP020` は、同じトランザクションで削除したあとの、満杯のテーブルへの追加。`UTP021` は、トランザクション中の非応答型 RPC。`UTP023` は、X"80" 以上のバイトのあるキー。符号付きと符号なしのバイトで見つかるレコードが違うときだけです。
@@ -786,7 +786,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 検索の記録は[証拠](evidence/README.md#hitachi-opentp1-xatmi-points)にあります。テスト：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
 - `UTP030` と `UTP031`（日立 OpenTP1）：TP1/NET/TCP/IP の `CBLDCMCF` のページ（3000-3-D55-A0 の PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096、PCBL0097。3000-3-D70-50）がプログラムに定め、破ったときのステータスコードを示さないこと：`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順（`UTP030`）、`CLOSE` と `COMMIT` のデータ名 C、`TEMPGET` と `TEMPPUT` のデータ名 M7、RECEIVE、SEND、REPLY、TEMPGET、TEMPPUT のページが空白か 0 を求めるほかのデータ名（`UTP031`）。受け入れるレベルはありません。呼び出しの何かも実行しません。
   - 検索の記録は[証拠](evidence/README.md#hitachi-opentp1-mcf-points)にあります。テスト：`points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
-- `UNC019`（台帳 T0403、MF 2.1 から 2.3 と 17 以下のレベル）：DBCS 項目のレベル 88 を、後の `$SET DBSPACE` か `NODBSPACE` によってその記述項と設定が違う文で使う場合。後の `$SET` の指令はその後にコンパイルされるものに効きます（HHBUCHCOMP08）が、レベル 88 の値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
+- `UNC019`（MF 2.1 から 2.3 と 17 以下のレベル）：DBCS 項目のレベル 88 を、後の `$SET DBSPACE` か `NODBSPACE` によってその記述項と設定が違う文で使う場合。後の `$SET` の指令はその後にコンパイルされるものに効きます（HHBUCHCOMP08）が、レベル 88 の値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
   - 既定では、条件でも `SET ... TO TRUE` でも、何も実行せずに拒否します。`unguaranteed` は文の DBCS 空白を使い、警告を出します。`measured` は MF に測定元がないので拒否します。
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
   - 探した記録は[証拠](evidence/micro-focus.md#dbspace-level-88)にあります。
@@ -795,11 +795,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `URR014`、`URR015`、`URR020`：`MF-run.toml` に値のない三つの実行時規則で、調べたどのマニュアルも述べていません（HRLHLHPDFC0C、HRLHLHRWRI1C、HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `IBM-run.toml` または `GC-run.toml` の値を取ります。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
-- `URR043`、`URR044`（台帳 T0503）：COBOL 3.2（`MF:COBOL-3.2`）のランタイム構成ファイルで、その 14 個のチューナブルは System Reference Vol 2（B2433-90046）第 26 章 p. 19 にあります。どちらも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行されません。
+- `URR043`、`URR044`：COBOL 3.2（`MF:COBOL-3.2`）のランタイム構成ファイルで、その 14 個のチューナブルは System Reference Vol 2（B2433-90046）第 26 章 p. 19 にあります。どちらも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行されません。
   - `URR043`：そのページが読み方を述べていない行：3.2 のチューナブルでない名前（後のレベルのチューナーを含む）、コメント以外の 80 文字を超える行、行末を含めて 80 文字を超えるコメント、0 で始まる数値。
   - `URR044`：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19、Vol 1 p. 59 は状態コードを挙げません）で、ページがその効果を述べていません。`isam_open_key_check=TRUE` と `same_proc_excl_detection=TRUE` は 3.2 のマニュアルで決まるので点ではありません（[execution](dialects/compatibility/execution.md#tunables-of-cobol-3-2) を参照）。
   - 検索の記録は [evidence](evidence/README.md#mf-3-2-tunables) にあります。
-- `URR045` から `URR050`（台帳 T0528）：後のレベル（Enterprise Developer 11.0）のランタイム構成ファイルのチューナーで、既定値だけを受け入れます。ページは他の値の目的を述べていますが、そのとき実行がどうなるかを述べていないためです。どれも選択を記録していないので、どのレベルも受け入れません。実行は始まるときに拒否され、何も実行しません。
+- `URR045` から `URR050`：後のレベル（Enterprise Developer 11.0）のランタイム構成ファイルのチューナーで、既定値だけを受け入れます。ページは他の値の目的を述べていますが、そのとき実行がどうなるかを述べていないためです。どれも選択を記録していないので、どのレベルも受け入れません。実行は始まるときに拒否され、何も実行しません。
   - `URR045`：プラットフォームの既定値以外の `command_line_linkage`。リンクされた実行可能ファイルでだけ働きます（HRRTRHRTCF05）。
   - `URR046`：`entry_point_mapper=TRUE`。マップする名前がどこから来るかをページが述べていません（HRRTRHRTCF1E）。
   - `URR047`：`error_on_duplicate_entry_point=TRUE`。RTS 119 はプログラムのロード時に起きますが、実行中のいつロードされるかをどのページも述べていません（HRRTRHRTCF1T）。
@@ -808,32 +808,32 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR050`：NUL の `filename_quote_char`。`\0` は `filename_escape_char` の既定値としてだけ出てきます（HRRTRHRTCF11、HRRTRHRTCF12）。
   - 検索の記録は [evidence](evidence/README.md#mf-cobconfig-defaults) にあります。
   - テスト：`cobaltite-runtime` の `tunables_of_cobol_3_2_bb243390046_15153_19` と `cobaltite-interp` の `tunables_of_cobol_3_2_when_run_bb243390046_15153_19`。
-- `URR051` から `URR053`（台帳 T0543）：既定値だけを受け入れる、後のレベルのチューナーをさらに 3 つ。ページは他の値の目的を述べていますが、ここでの実行（ページが述べるどの実行でもない）が何を得るかは述べていません。どれも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行しません。
+- `URR051` から `URR053`：既定値だけを受け入れる、後のレベルのチューナーをさらに 3 つ。ページは他の値の目的を述べていますが、ここでの実行（ページが述べるどの実行でもない）が何を得るかは述べていません。どれも選択を記録していないので、どのレベルも受け入れません。実行は開始時に拒否され、何も実行しません。
   - `URR051`：`arguments_are_initial=TRUE`。ページはトリガー（`run`、`cobrun`）による実行と実行可能ファイルによる実行の引数を述べていますが、ここでの実行はどちらでもありません（HRRTRHRTCF0P、Server Express 4.0 SP2 の cyconf）。
   - `URR052`、`URR053`：`screen_cols` と `screen_lines`、どの値でも。ここでの画面は端末のもの、または入力の記述のもので、ページは 0 が何か、コンソールがその大きさを取れないときどうなるかを述べていません（HRRTRHRTCF0F、HRRTRHRTCF0G）。
   - `acu_library=TRUE` と `ansi_input_mode=TRUE` は点ではありません。ページが TRUE の働き（ACUCOBOL-GT のライブラリ aculibs、Windows の ANSI 文字セットでのキー入力）を述べており、それがここでは未実装なので、未実装として拒否します（GUID-DD639017、HRRTRHRTCF03）。
   - テスト：`cobaltite-runtime` の `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` と `cobaltite-interp` の `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`、既定のレベルと `unguaranteed` で。
-- `URR054`、`URR055`（台帳 T0543）：キーがプログラムのキーと合わない索引ファイルの OPEN で、OPEN 時にキーを検査しない場合。ページは検査したときの結果（39）や、そのようなキーを指定する入出力が何を得るかだけを述べ、OPEN と他の入出力がどうなるかは述べていません。どちらも選択を記録していないので、どのレベルも受け入れません。その OPEN は起きた時点で拒否され、それまでに何も表示しません。レコードがキーと矛盾しない場合は未対応で、その OPEN は 00 を返します。
+- `URR054`、`URR055`：キーがプログラムのキーと合わない索引ファイルの OPEN で、OPEN 時にキーを検査しない場合。ページは検査したときの結果（39）や、そのようなキーを指定する入出力が何を得るかだけを述べ、OPEN と他の入出力がどうなるかは述べていません。どちらも選択を記録していないので、どのレベルも受け入れません。その OPEN は起きた時点で拒否され、それまでに何も表示しません。レコードがキーと矛盾しない場合は未対応で、その OPEN は 00 を返します。
   - `URR054`：COBOL 3.2 のプログラムで、`isam_open_key_check=FALSE`（既定値）（System Reference Vol 2 第 26 章 p. 19、B2433-90046、Language Reference pp. 58、80、85）。レベル 10 だけの場合と、後のレベルが読んだ構成の場合は普通の拒否のままで、製品の指定を求めるか、チューナーが読まれなかったことを述べます。
   - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z）。OPEN でも、SORT や MERGE の `USING` が行うオープンでも、`run` でもコンパイルしたプログラムでも同じです。Java はそのようなプログラムを実行前に拒否します。
   - テスト：`cobaltite-interp` の `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` と `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives）、`cobaltite-cli` の `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile）、既定のレベルと `unguaranteed` で。
-- `USC003` から `USC046`：Micro Focus の画面、30 点（台帳 T0365。`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
+- `USC003` から `USC046`：Micro Focus の画面、30 点（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は 2026-12-24 に cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。
   - 測ったがまだ実行しないので拒否のまま：`ACCEPT OMITTED`（`USC006`）、`UPDATE` 付きの `BLANK WHEN ZERO`（`USC008`）、数字編集項目への入力（`USC013`）、空白を含む数字での Backspace と Delete（`USC027`）。`USC001` と `USC002` は、項目に前から数字がなかった場合だけ拒否のままです。その場合は測っていません。
   - テスト：`crates/cobaltite-interp/tests/screens_gnucobol.rs` の `measured_points_of_gnucobol_usc`。
-- `UFI015` と `USC047`（台帳 T0567、MF）：ISO-2022-JP。その漢字は ESC $ B の後の ASCII のバイトです。`UFI015` は、ファイル名のマッピングの後もバイト X'2F' を持つ漢字（渥）が残る UNIX のファイル名で、UNIX はそのバイトを区切りとします。`USC047` は、ソースが ISO-2022-JP のときの画面のフィールドの ACCEPT です。どちらにも測定元も記録された選択もないので、どのレベルも拒否します。調査の記録は [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567) にあります。テスト：`cobaltite-runtime` の `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`（既定で）、`cobaltite-interp` の `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` と `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `file_points_are_refused_at_every_level_bkfhfhnameu002`。
-- `UFI016` から `UFI018`（台帳 T0604、MF）：ファイル名のない `ASSIGN TO PRINTER` に `ASSIGN-PRINTER()` が与えるファイル名（HRCDRHCDIR1E）。`SELECT` の名前がそのまま使われますが、3 つの点はどのページにも書かれていません。既定ではどれも拒否し、何も実行しません。調査の記録は [evidence](evidence/README.md#mf-assign-printer-empty-t0604) にあります。
+- `UFI015` と `USC047`（MF）：ISO-2022-JP。その漢字は ESC $ B の後の ASCII のバイトです。`UFI015` は、ファイル名のマッピングの後もバイト X'2F' を持つ漢字（渥）が残る UNIX のファイル名で、UNIX はそのバイトを区切りとします。`USC047` は、ソースが ISO-2022-JP のときの画面のフィールドの ACCEPT です。どちらにも測定元も記録された選択もないので、どのレベルも拒否します。調査の記録は [evidence](evidence/README.md#iso-2022-jp-outside-cobsql-t0567) にあります。テスト：`cobaltite-runtime` の `mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1`（既定で）、`cobaltite-interp` の `run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002` と `screen_keys_in_iso_2022_jp_refused_bkciciadiss008_guid_12d27cd2`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `file_points_are_refused_at_every_level_bkfhfhnameu002`。
+- `UFI016` から `UFI018`（MF）：ファイル名のない `ASSIGN TO PRINTER` に `ASSIGN-PRINTER()` が与えるファイル名（HRCDRHCDIR1E）。`SELECT` の名前がそのまま使われますが、3 つの点はどのページにも書かれていません。既定ではどれも拒否し、何も実行しません。調査の記録は [evidence](evidence/README.md#mf-assign-printer-empty-t0604) にあります。
   - `UFI016`：`SELECT` の名前に小文字があるときの、ファイル名の大文字小文字。`unguaranteed` は `ASSIGN TO PRINTER` の後の語と同じに扱います。書かれたとおりで、`ASSIGN"EXTERNAL"` のときは大文字です。
   - `UFI017`：`ASSIGN"EXTERNAL"` のとき、ハイフンのある名前の全体が使われるか（HRCDRHCDIR1E）、最後のハイフンの後だけが使われるか（HRLHLHPDF209）。2 つのページはここで矛盾するため、どちらの読み方も登録せず、どの版でもどのレベルも拒否します。
   - `UFI018`：`PRINT-EXT`（HRCDRHCDIR58）の値にピリオド、フォルダーの区切り、コロン、空白があるとき、または名前が 255 バイトを超えるときのファイル名。登録できる読み方を示すページがないため、どのレベルも拒否します。
-- `UFI019` から `UFI023`（台帳 T0640、MF）：UNIX で名前がプロセスを起動するファイル（BKFHFHNAMES012）と `ASSIGN TO PRINTER-1`。既定ではどれも拒否します。動作は [Micro Focus のパイプ](dialects/compatibility/execution.md#micro-focus-のパイプ)、調査の記録は [evidence](evidence/README.md#mf-pipes-t0640) にあります。
+- `UFI019` から `UFI023`（MF）：UNIX で名前がプロセスを起動するファイル（BKFHFHNAMES012）と `ASSIGN TO PRINTER-1`。既定ではどれも拒否します。動作は [Micro Focus のパイプ](dialects/compatibility/execution.md#micro-focus-のパイプ)、調査の記録は [evidence](evidence/README.md#mf-pipes-t0640) にあります。
   - `UFI019`：ほかのモードでの `OPEN`。`>` は `OUTPUT` と `EXTEND`、`<` は `INPUT`、`|` は `I-O` だけです（BKFHFHNAMES013 から BKFHFHNAMES015）。登録できる状態を示すページがないため、どのレベルも拒否し、コマンドは起動しません。
   - `UFI020`：コマンドが 0 以外の終了コードで終わったときの `CLOSE`。コマンドはすでにすべてのレコードで実行されているので、プログラムをもう一度実行すると、もう一度渡ります。`unguaranteed` はコードを無視し、状態は 00 です。
   - `UFI021`：双方向パイプに書く `X"1A"` だけの行（BKFHFHNAMES015、HHFLCHNAME09）。`unguaranteed` はこれでコマンドの入力を終わらせます。
   - `UFI022`：双方向パイプでの `REWRITE`。どのレベルも拒否します。
   - `UFI023`：`ASSIGN-PRINTER()` または `ASSIGN-PRINTER"filename"` と、ファイル名のない `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E は `PRINTER` についてだけ述べています）。何も実行しないうちに拒否します。`unguaranteed` は `PRINTER` のときと同じ名前を付けます。
-- `UFI024`（台帳 T0641、MF）：COBOL 3.2、Object COBOL 4.1、レベル 10 以前で、1 つの実行単位の 2 つのファイルが同じパスを同時に開き、少なくとも一方が `INPUT` でない場合。これらの版の `OPEN` は同じ実行単位のファイルを検査しません（`same_proc_excl_detection`）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。後の版では 9/065 です。[1 つのパスで開いた 2 つの Micro Focus ファイル](dialects/compatibility/execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [evidence](evidence/README.md#mf-one-path-t0641) を参照。
+- `UFI024`（MF）：COBOL 3.2、Object COBOL 4.1、レベル 10 以前で、1 つの実行単位の 2 つのファイルが同じパスを同時に開き、少なくとも一方が `INPUT` でない場合。これらの版の `OPEN` は同じ実行単位のファイルを検査しません（`same_proc_excl_detection`）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。後の版では 9/065 です。[1 つのパスで開いた 2 つの Micro Focus ファイル](dialects/compatibility/execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [evidence](evidence/README.md#mf-one-path-t0641) を参照。
 - `UFI025`（MF）：`OUTPUT` で開いているファイル、または `EXTEND` で開いている相対ファイルか索引ファイルに `SHARING WITH ALL OTHER` か `READ ONLY` があるとき、別のファイルがそれを開けるかどうか。`OPEN` の一般規則ではこのようなファイルは常に排他ですが、同じページの表はほかが開くことを許します（HRLHLHPDFA07）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では一般規則により 9/065 になります。[Micro Focus の LOCK MODE と SHARING](dialects/compatibility/execution.md#micro-focus-の-lock-mode-と-sharing) と [evidence](evidence/README.md#mf-record-locks) を参照。
 - `UFI028`（GnuCOBOL 以外のすべての方言）：順アクセスの `REWRITE` または `DELETE` で、`READ` の後に、実行単位または別の実行の中で同じパスを開いている別のファイルがそのレコードを削除していた場合の状態。マニュアルでは、直前の `READ` が失敗したときが 43、キーで指定したレコードがないときが 23 で、これはどちらでもありません。既定ではその文で拒否し、何も変更しません。どちらの可能性もあります。`unguaranteed` では 23 になり、何も変更しません。[evidence](evidence/README.md#change-of-a-deleted-record) を参照。
 - `UFI030`（GC）：GnuCOBOL の相対ファイルでの同じ場合。既定では拒否します。`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません。
@@ -851,7 +851,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI027`（MF）：`EXTERNAL` も `ASSIGN"EXTERNAL"` もない `ASSIGN TO` の語で、プログラムが宣言せず、ほかのどこにも書いていないもの。2.3 Update 1、2.3 Update 2、6.0 以外の版が対象です。語はプログラムが値を入れないデータ項目で（HRLHLHPDF209、BKFHFHNAMES005）、そのとき `OPEN` が何をするかを述べたページはありません。既定では何も実行しないうちに拒否します。`unguaranteed` は、書かれたとおりの語の名前のファイルを開きます。書き換え方は [ASSIGN](using/input/README.md#assign) にあります。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) も参照。テスト：`cobaltite-interp` の `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）で、ファイル名の付いた `ASSIGN TO KEYBOARD` または `DISPLAY`。デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスでは語を無視します（lrpdf2、lhpdf209）。既定では拒否し、`unguaranteed` では行順にします。もともと行順のファイルと、語を無視するほかの版では、この点は関係しません。[evidence](evidence/README.md#mf-assign-console-with-name) を参照。テスト：`cobaltite-interp` の `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
 - `UFI032`（MF）：レベル 10 より前で、`ASSIGN TO` の後の、プログラムが宣言していない語のためにコンパイラが作る項目の大きさ。`DYNAMIC` があるときも同じです。レベル 10 では PIC X(65)（B2433-90044、fhname の 2.2.2）、その後は PIC X(255)（BKFHFHNAMES005）で、レベル 1 のマニュアルは項目があることだけを述べ、大きさを書いていません（09-01991-08）。長い名前はこの大きさで切られます。既定では何も実行しないうちに拒否します。`unguaranteed` は PIC X(65) とします。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) を参照。テスト：`cobaltite-interp` の `the_size_of_the_item_before_level_10_is_ufi032_b2433_90044_fhname`、`cobaltite-java` の `the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname`。
-- `USR001` と `USR002`（台帳 T0411）：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。
+- `USR001` と `USR002`：行が CR LF と LF の両方で終わる、または行を終えない CR を含むソース、コピーブック、メンバー。Micro Focus の方言では `USR001`、GC 以外のほかの方言では `USR002` です。すべての行が同じように終わるファイルは点ではありません。検索の記録は[証拠](evidence/README.md#ソースの改行t04112026-12-25)にあります。
   - 拒否すると、`run`、`compile`、`java`、`test` はそのファイルを何も実行せず、`check`、`lint`、`flow`、`uses`、`layout` は拒否だけを報告します。`analyze` はそのグラフを作らず、拒否だけを示します。
   - `USR001`：Micro Focus が定めるのは `SOURCEFORMAT"TERMINAL"` だけで、その行は CR または改行で終わります（GUID-69AC447D）。そこでは点ではありません（形式自体は読まないため拒否、HRCDRHCDIR63）。ほかの形式では `unguaranteed` はそのページと同じく、CR、LF、CR LF のそれぞれが行を終えるものとして読み、そのページを示す警告を出します。
   - `USR002`：`unguaranteed` は GnuCOBOL 3.2（実測）と同じく、各 LF が前の CR の有無にかかわらず行を終え、単独の CR は終えないものとして読みます。GC ではこの読み方が規則です。
@@ -863,7 +863,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL の点
 
-EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました（台帳 T0362）。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（台帳 T0380、下記）。後から加わった `USQ051`（台帳 T0387）と `USQ052`（台帳 T0408）も `values` を持ちます（下記）。さらに後の `USQ053`（台帳 T0445）は持たず、`USQ054`（台帳 T0445）は `unguaranteed` の値だけを持ちます。`USQ055`（台帳 T0144、ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（台帳 T0509、ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（台帳 T0510、ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（台帳 T0511、どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（台帳 T0529、ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（台帳 T0532、Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（台帳 T0545、OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（台帳 T0455、PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`（台帳 T0508）は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（台帳 T0535、データベースが切る各国語のバインド）も同じです。`USQ070`（台帳 T0518、固定長の RAW ホスト変数より短い RAW）と `USQ078`（台帳 T0541、少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（台帳 T0512、ODBC 経由の OpenESQL）、`USQ089`（台帳 T0576、OpenESQL のホスト テーブルへの FETCH）、`USQ090`（台帳 T0580、OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（台帳 T0624、OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（台帳 T0624、正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（台帳 T0632、2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（台帳 T0634、長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（台帳 T0648、COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（台帳 T0637、日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（台帳 T0601、0 以下の FOR）と `USQ113`（台帳 T0616、型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`（台帳 T0637）は値を持ちません。`USQ110`（台帳 T0616、バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（台帳 T0513、あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
+EXEC SQL のうち、マニュアルが書いていない、または結果を未定義とするために拒否する 26 か所を `USQ001` から `USQ047` までの点として登録しました。`USQ013` は廃止しました。既定では拒否します。このうち `values` を持つのは `USQ006` から `USQ008` だけで、Oracle Database Free で測定したものです（下記）。後から加わった `USQ051`と `USQ052`も `values` を持ちます（下記）。さらに後の `USQ053`は持たず、`USQ054`は `unguaranteed` の値だけを持ちます。`USQ055`（ODBC 経由の OpenESQL）も `unguaranteed` の値だけを持ち、`USQ058` と `USQ059`（ODBC 経由の OpenESQL）、`USQ063` と `USQ064`（ODBC 経由の OpenESQL の動的 SQL。同じタスクの `USQ065` は値を持ちません）と `USQ072`（どの接続でもない名前への SET CONNECTION）と `USQ074`、`USQ075`（ODBC 経由の OpenESQL の DESCRIBE）と `USQ076`（Pro\*COBOL の SQLERRD(5)、解析エラーのオフセット）と `USQ079`（OpenESQL の SCROLL や OPTIMISTIC が選ぶドライバーのオプション）も同じです。`USQ056`（PL/SQL インタプリタでのテキストバインドの切り詰め）は測定値を持ちます。`USQ060` から `USQ062`は Oracle Database Free で測定した値を持ちます（下記）。`USQ068`（データベースが切る各国語のバインド）も同じです。`USQ070`（固定長の RAW ホスト変数より短い RAW）と `USQ078`（少ないバイトを受け取った VARRAW のデータの残り）は値を持たず、`USQ081`〜`USQ088`（ODBC 経由の OpenESQL）、`USQ089`（OpenESQL のホスト テーブルへの FETCH）、`USQ090`（OpenESQL の OPEN の USING にあるホスト テーブル）、`USQ091` と `USQ092`（OpenESQL の OPTION へのホスト変数の SET と GET DIAGNOSTICS）も同じです。`USQ094`（正常に終わった文のあとの GET DIAGNOSTICS のメッセージ）は `unguaranteed` で空白になります。`USQ095`（2 バイトの 2 進数でない Method 4 の標識変数）、`USQ096`（長さフィールドが短い、ブロックの VARCHAR）、`USQ097`（COMP のホスト変数の PICTURE を超える数値）は `unguaranteed` の値だけを持ちます。`USQ098`、`USQ099`、`USQ101`（日付と時刻の SET OPTION と GET DIAGNOSTICS の ROW_NUMBER）と `USQ103`（0 以下の FOR）と `USQ113`（型の分からないパラメーターへのレベル 49 の集団項目）は `unguaranteed` の値だけを持ち、`USQ100` と `USQ102`は値を持ちません。`USQ110`（バイトがテキストでないレベル 49 の集団項目）と、`USQ111`、`USQ112`（あとから始まるプログラムの `INIT` と、カーソルのない結果セット）、`USQ114`（ちょうど 1 行を返さない呼び出しの `CLOSE`）も持ちません。
 
 - テキストはその場所のテキストのままで、登録簿のテキストを括弧に入れて足します。
 - Rust と Java は同じように判定します。`cobaltite-ir` がソースファイルのポリシーが `USQ` の各点に与えるレベルを各文に入れ（`Sql::unspecified`）、`cobaltite-description`（インタープリターとコンパイルしたプログラム）と `CobolSql.java` がそれで登録簿に問い合わせます。
@@ -880,7 +880,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - 2026-12-25 に、`run` がデータベースに送る DBMS_LOB.OPEN、READ、LOADFROMFILE で、SQL\*Plus とプログラムの両方で測定しました。
 - BFILE の終わりより後でも ORA-22289 です。測定結果です：開いていない BFILE の終わりより後からの DBMS_LOB.READ と、そこからの 0 でない量の LOADFROMFILE はこのエラーを返し、開いている BFILE なら NOT FOUND になるか、何も読み込みません。データベースにつないでいるとき、Cobaltite はこの場合もデータベースに問い合わせ（ISOPEN のあと 1 バイトを読むか、求められた量で読み込む）、エラーはデータベースが返します。
-- 量 0 の LOAD FROM FILE は `USQ008` の場所ではありません。BFILE が開いているかどうかにかかわらず ORA-21560 を返します。DBMS_LOB が LOADFROMFILE について記載しているとおりです（T0471；[LOB](using/input/sql.md#procobol-の-lob)）。
+- 量 0 の LOAD FROM FILE は `USQ008` の場所ではありません。BFILE が開いているかどうかにかかわらず ORA-21560 を返します。DBMS_LOB が LOADFROMFILE について記載しているとおりです（[LOB](using/input/sql.md#procobol-の-lob)）。
 - DESCRIBE は `USQ008` の場所ではありません。BFILE の属性に OPEN は要りません（開いていない BFILE でも DBMS_LOB.GETLENGTH は長さを返しました）。
 - ORA-22293 と ORA-22289 のテキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG がほかの言語ならテキストは分からないので、`measured` でも `USQ007` と `USQ008` を拒否します。`USQ006` にはテキストがありません。
 - `[database]` と `connect` があれば、これらの文はデータベースに送られ、点は判定しません。これらの点は記述ファイルの応答のものです。
@@ -893,12 +893,12 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - バインド：マニュアルのとおり、データ項目のバイト数の CHAR で、表は OCCURS の数の要素を持ちます（Pro\*COBOL Programmer's Guide 19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、6.6.1 GUID-FD098D13）。短い値は空白を補って返ります。
 - マニュアルは、長い値は切り詰められ、標識変数が元の長さを受け取るとしています（6.1.3.2 GUID-EDB24807、6.5.2 GUID-DB2A26EF）。OCI のマニュアルは PL/SQL がバインドをどれだけの大きさにするかを決めていません（19c、GUID-2A4C92CD）。
 - 測定：NLS_LANG がデータベースの文字セットのとき、ブロックは ORA-06502 で終わります。別の文字セットのとき、PL/SQL にはバイト数に文字の幅を掛けた大きさが見え、値は切り詰められて標識変数 0 で返ります。
-- Oracle はブロックのカーソルを共有します。より大きなバインドで解析された子カーソル（別の文字セット、または T0387 より前の Cobaltite の CHAR(2000)）はその大きさを保ち、表は短い値でも ORA-06502「host bind array too small」になります。これも同じ点です。
+- Oracle はブロックのカーソルを共有します。より大きなバインドで解析された子カーソル（別の文字セット、または 古い版の Cobaltite の CHAR(2000)）はその大きさを保ち、表は短い値でも ORA-06502「host bind array too small」になります。これも同じ点です。
 - 拒否する場所：静的なブロックまたは CALL、ホスト表のある、またはない動的 SQL のブロック、要素ごとに一度ずつ実行されるブロック。文の後：テキストがバッファまたはホスト・バインド配列が小さすぎるというもの（英語または日本語）の ORA-06502。Cobaltite はブロック自身の変数が小さすぎる場合と区別できない。ほかの ORA-06502（TO_NUMBER のものなど）は SQLCODE に入る。ほかの言語のものは、どちらか分からないので拒否する。文の前：文字セットが異なり、文がそのような変数に値を与えうるとき（切り詰めは跡を残さない）。
 - ブロックがバインド変数に値を与えうるのは、`:=`、`INTO`、`OUT`、そして PL/SQL の中の呼び出しの引数です（引数の向きはテキストから分かりません）。ブロックの中の SQL 文での呼び出し、たとえば問合せの中の `ANY_VALUE(:A)` や `F(:A)` は値を与えません："PL/SQL functions referenced by SQL statements must not contain the OUT parameter"（ORA-06572、Database Error Messages 19）。ただし `ARR(F(:A))` のように別の名前の括弧の中にある呼び出しは、その名前が PL/SQL のコレクションかもしれず、その添字の中の呼び出しは値を与えることがあるので（Oracle Database Free 23.26.4 で実測、テスト `an_index_in_a_statement_of_sql_of_a_block_is_of_plsql`）、値を与えうるものとして扱います。`EXECUTE IMMEDIATE` と `OPEN` の `USING (:A)` は呼び出しではありません。テスト：`binds_a_block_may_give_values_guid_edb24807`、Java は `binds_a_block_may_give_values_in_java_guid_edb24807`。
 - テスト：`a_longer_value_for_a_charf_table_in_a_block_usq051`、`a_longer_value_by_call_usq051`、`a_longer_value_by_dynamic_sql_usq051`（TO_NUMBER とフランス語を含む）、`a_longer_value_by_dynamic_sql_with_arraylen_usq051`、`a_longer_value_by_dynamic_sql_once_for_each_element_usq051`（tests/oracle.rs、両方のレベルと両方の文字セット）、`a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f`（description）、`a_longer_value_for_a_charf_table_in_a_block_guid_edb24807`（登録表）。
-- PL/SQL インタプリタはそのような変数や要素を同じようにバインドし、同じく ORA-06502 でブロックを終えるので、`plsql = "interpreter"` でもこの点は同じです（T0391）。要素ではそのテキストが「character string buffer too small」で、データベースは「host bind array too small」です。
-  - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（PL/SQL Language Reference 23、3-1、4-23；T0455）。`connect` がないときは AL32UTF8 のデータベースの代わりです（[interpreters.md](using/input/interpreters.md#plsql-インタープリター)）。
+- PL/SQL インタプリタはそのような変数や要素を同じようにバインドし、同じく ORA-06502 でブロックを終えるので、`plsql = "interpreter"` でもこの点は同じです。要素ではそのテキストが「character string buffer too small」で、データベースは「host bind array too small」です。
+  - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（PL/SQL Language Reference 23、3-1、4-23）。`connect` がないときは AL32UTF8 のデータベースの代わりです（[interpreters.md](using/input/interpreters.md#plsql-インタープリター)）。
   - NLS_LANG とデータベースが同じ文字セット（どちらも AL32UTF8、またはどちらも JA16SJIS）のときは、Oracle と同じくこの点ではありません。ブロックはそのまま実行され、ブロックがそのような変数に与える値はその文字セットで項目のバイト数まで埋められます（JA16SJIS では PIC X(4) の U+30A2 は X'8341' と空白 2 つ）。
   - NLS_LANG がデータベースと異なる文字セットのとき、既定のレベルではこの点が文の前に拒否し、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きいサイズを知らないからです。
   - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp、両方のレベルと両方の文字セット）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs）、`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs、NLS_LANG とデータベースがどちらも JA16SJIS）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
@@ -978,14 +978,14 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - テスト：`sql_points_are_refused_at_every_level`（crates/cobaltite-rules）、`prepared_at_another_connection_through_odbc_usq065`（crates/cobaltite-interp/tests/sql、PostgreSQL で OPEN と EXECUTE を既定と `unguaranteed` で。PREPARE の接続では両方とも動きます）。
 
-`USQ074`（台帳 T0529）：ODBC 経由の OpenESQL の DESCRIBE または PREPARE INTO で、SQLTYPE か SQLLEN をマニュアルが決めていない列と、DESCRIBE BIND VARIABLES FOR で SQLNAME をどのページも書いていないパラメーター（台帳 T0546）。SQLDA のページは SQLTYPE の値を挙げ（HRDBRHESQL18）、DESCRIBE 文のページは整数と DECIMAL の SQLLEN だけを書いています（BKDBDBDATAS022）。
+`USQ074`：ODBC 経由の OpenESQL の DESCRIBE または PREPARE INTO で、SQLTYPE か SQLLEN をマニュアルが決めていない列と、DESCRIBE BIND VARIABLES FOR で SQLNAME をどのページも書いていないパラメーター。SQLDA のページは SQLTYPE の値を挙げ（HRDBRHESQL18）、DESCRIBE 文のページは整数と DECIMAL の SQLLEN だけを書いています（BKDBDBDATAS022）。
 
 - 未決：BIGINT の SQLLEN（ページは "1, 2, 4, or 18"）、日付・時刻・タイムスタンプの SQLLEN、浮動小数点の列と長い列、ドライバーが Unicode で返す列（`SQL_WCHAR` など）、ドライバーが NULL を許すか知らない列、DESCRIBE BIND VARIABLES FOR の入力パラメーターの SQLNAME（HRDBRHESQL0C、HRDBRHESQL18）。
 - 既定：SQLDA に書く前に拒否します。
 - `unguaranteed`：値 `by-name`、点の警告付き。ODBC の型と同じ名前の SQLTYPE（ESQL-BIGINT 492、ESQL-REAL 482、ESQL-DOUBLE 480、ESQL-LONGVARCHAR 408、ESQL-WCHAR 1080、ESQL-WVARCHAR 1090、ESQL-WLONGVARCHAR 1100）。SQLLEN は BIGINT で 8、REAL で 4、DOUBLE で 8、文字と文字形式の日付時刻では列の長さ、レコード形式では 6、6、16。NULL を許すか分からないときは奇数の SQLTYPE。パラメーターの SQLNAME はその位置（派生列と同じ、HRDBRHESQL18）。
 - テスト：`dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913`（crates/cobaltite-rules）、`sqlvars_of_odbc_types_hrdbrhesql18`（crates/cobaltite-description）、`describe_through_odbc_usq074_usq075`（crates/cobaltite-interp/tests/sql、PostgreSQL で BIGINT と DATE を既定と `unguaranteed` で）、`describe_bind_variables_through_odbc_hrdbrhesql0c`（同じく、パラメーターの SQLNAME）。
 
-`USQ075`（台帳 T0529）：`BEHAVIOR` も `DESCRIBEDTCHAR` も `DESCRIBEDTREC` も指定しないときの、OpenESQL の DESCRIBE または PREPARE INTO の日付・時刻・タイムスタンプ列。既定についてページの記述が食い違っています。
+`USQ075`：`BEHAVIOR` も `DESCRIBEDTCHAR` も `DESCRIBEDTREC` も指定しないときの、OpenESQL の DESCRIBE または PREPARE INTO の日付・時刻・タイムスタンプ列。既定についてページの記述が食い違っています。
 
 - DESCRIBE（HRDBRHESQL0C）と DESCRIBEDTREC（GUID-D9FDAD96）は、既定をレコード形式としています。
 - BEHAVIOR（HRDBRHSQLO08）は既定を `BEHAVIOR=OPTIMIZED` とし、DESCRIBEDTCHAR（GUID-158F8CE2）は `BEHAVIOR=OPTIMIZED` が `DESCRIBEDTCHAR` を設定するとしています。
@@ -1001,7 +1001,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`set_connection_to_no_connection_of_openesql_yfj1742952516683`（crates/cobaltite-rules）、`set_connection_through_odbc_yfj1742952516683`（crates/cobaltite-interp/tests/sql、PostgreSQL で、CONNECT の前とあと、両方のレベルで）。
 - 調査記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ079`（台帳 T0545）：ODBC 経由の OpenESQL の `SCROLL` や `OPTIMISTIC` が、ドライバーのどのオプションを選ぶか。`SCROLL` は「selects a scroll option, other than FORWARD, that is supported by the driver」、`OPTIMISTIC` は「selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver」です（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。ドライバーが複数を持つとき、どれかを述べるページはありません。
+`USQ079`：ODBC 経由の OpenESQL の `SCROLL` や `OPTIMISTIC` が、ドライバーのどのオプションを選ぶか。`SCROLL` は「selects a scroll option, other than FORWARD, that is supported by the driver」、`OPTIMISTIC` は「selects an optimistic concurrency mode (OPTCC or OPTCCVAL) that is supported by the driver」です（DECLARE CURSOR、Visual COBOL 12.0 の vrs1742952484075）。ドライバーが複数を持つとき、どれかを述べるページはありません。
 
 - `OPEN` で出会います：DECLARE CURSOR の `SCROLL` や `OPTIMISTIC`、`RO_CURSOR=SCROLL`、`UPD_CURSOR=SCROLL`、`UPD_CONCURRENCY=OPTIMISTIC`。psqlODBC には `KEYSET` と `STATIC` があるので `SCROLL` は出会い、`OPTCC` しかないので `OPTIMISTIC` は出会いません。
 - 既定：問い合わせの実行前に拒否します。`measured`：Micro Focus には実測してよい情報源がない（スコープ `MF`）ので拒否します。
@@ -1027,18 +1027,18 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 `USQ056`：PL/SQL インタプリタまたはデータベースが実行する PL/SQL ブロックが、テキストのバインド変数にクライアントのバインドより長い値を与え、NLS_LANG がデータベースと異なる文字セットのとき。どちらもこの変数を、入る値に合わせた大きさの VARCHAR2 としてバインドします。`PIC X` の宣言の長さのほうが長ければ、その長さに合わせます（最大 32767 バイト）：そのバイト数が NLS_LANG の文字セットの 8191 文字に収まれば 8191 文字、そうでなければ 32767 バイトに収まる最大の文字数、それも超えれば ODPI-C の動的なバッファーで、データベースは LONG として受け取り、インタプリタは拒否します。しかし PL/SQL がそれをどの大きさにするか、長い値がどうなるかを書いたマニュアルはありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数にも値が入る前に拒否します。`measured` では Oracle Database Free 23.26.4 と同じように切り、この点を名指す警告を出します。
 
 - AL32UTF8 と JA16SJIS のデータベースで NLS_LANG を各文字セットにして Oracle Database Free 23.26.4 で実測：値はクライアントのバインドのバイト数に収まる文字単位で切られ（JA16SJIS で 16382 バイト、US7ASCII で 8191）、エラーにはなりません（[interpreters.md](using/input/interpreters.md#plsql-インタープリター)）。
-- データベースそのものを通すとき（`plsql = "database"`、T0506）、Cobaltite に見えるのは Oracle が返した値だけです。その変数のクライアントのバインドから NLS_LANG の 1 文字分を引いたバイト数より長い値（US7ASCII では、入った値と `PIC X` の宣言の長さがどちらも 8191 バイト以内なら 8190 バイトより長い値、どちらかがそれより長ければ 32766 バイトより長い値）は切られた値かもしれないので、ブロックの後でこの点になります。それより短い値は切られておらず、そのまま実行します。入った値が 32767 バイトを超える変数は動的なバッファーを持ち、ブロックが与えた値をそのまま受け取るので、この点にはなりません（tests/oracle.rs の `a_text_bind_sized_to_its_value_guid_2a4c92cd` の 40000 バイトの `give`。Java はそのようなブロックを実行前に拒否します）。`measured` では Oracle が返した値を使います。
-- Java も同じです。JDBC ドライバーは値全体を返すので、Java は OCI と同じように切ってから（NLS_LANG にない文字は置換文字の 1 バイトとして数えます）この点で判断します。ブロック内のテキストのローカル変数は OCI を通したときに PL/SQL が持つバイト数を持つので、それより長い値は Java でも ORA-06502 になります。プロシージャがそのバイト数より長い値を返す CALL は、run（ODPI-C が DPI-1037 と ORA-01406 を返します）も Java も同じメッセージで拒否します（T0533）。
-- ブロック内の VARCHAR2 のホスト表の要素もこの点です（T0535）。データベースの経路はそれを VARCHAR2(8000) の PL/SQL 表として、要素か宣言の長さがもっと必要なら 32767 バイトに収まる最大の文字数の表として（T0569）バインドし、NLS_LANG がほかの文字セットのとき、Oracle はそれより長い要素を NLS_LANG の最も幅の広い文字の 8000 倍のバイト数に収まる文字までエラーなしに切ります（US7ASCII で 8000 バイト、JA16SJIS で 16000、UTF8 で 24000、AL32UTF8 で 32000）。同じ文字セットでは切りません。バインドと同じだけ長い要素はブロックの後でこの点になり、run と Java で同じです（`a_text_bind_cut_in_a_host_table_usq056_t0535`、tests/oracle.rs、両方のレベル）。インタプリタも要素に同じ大きさを与え、同じように切ります（`a_text_bind_cut_in_a_host_table_usq056`、cobaltite-interp、両方のレベル）。
+- データベースそのものを通すとき（`plsql = "database"`）、Cobaltite に見えるのは Oracle が返した値だけです。その変数のクライアントのバインドから NLS_LANG の 1 文字分を引いたバイト数より長い値（US7ASCII では、入った値と `PIC X` の宣言の長さがどちらも 8191 バイト以内なら 8190 バイトより長い値、どちらかがそれより長ければ 32766 バイトより長い値）は切られた値かもしれないので、ブロックの後でこの点になります。それより短い値は切られておらず、そのまま実行します。入った値が 32767 バイトを超える変数は動的なバッファーを持ち、ブロックが与えた値をそのまま受け取るので、この点にはなりません（tests/oracle.rs の `a_text_bind_sized_to_its_value_guid_2a4c92cd` の 40000 バイトの `give`。Java はそのようなブロックを実行前に拒否します）。`measured` では Oracle が返した値を使います。
+- Java も同じです。JDBC ドライバーは値全体を返すので、Java は OCI と同じように切ってから（NLS_LANG にない文字は置換文字の 1 バイトとして数えます）この点で判断します。ブロック内のテキストのローカル変数は OCI を通したときに PL/SQL が持つバイト数を持つので、それより長い値は Java でも ORA-06502 になります。プロシージャがそのバイト数より長い値を返す CALL は、run（ODPI-C が DPI-1037 と ORA-01406 を返します）も Java も同じメッセージで拒否します。
+- ブロック内の VARCHAR2 のホスト表の要素もこの点です。データベースの経路はそれを VARCHAR2(8000) の PL/SQL 表として、要素か宣言の長さがもっと必要なら 32767 バイトに収まる最大の文字数の表としてバインドし、NLS_LANG がほかの文字セットのとき、Oracle はそれより長い要素を NLS_LANG の最も幅の広い文字の 8000 倍のバイト数に収まる文字までエラーなしに切ります（US7ASCII で 8000 バイト、JA16SJIS で 16000、UTF8 で 24000、AL32UTF8 で 32000）。同じ文字セットでは切りません。バインドと同じだけ長い要素はブロックの後でこの点になり、run と Java で同じです（`a_text_bind_cut_in_a_host_table_usq056_t0535`、tests/oracle.rs、両方のレベル）。インタプリタも要素に同じ大きさを与え、同じように切ります（`a_text_bind_cut_in_a_host_table_usq056`、cobaltite-interp、両方のレベル）。
 - `unguaranteed`：選択肢はありません。
 - この拒否で終わった実行はそれ以上何もコミットしません。ブロックが実行した SQL は、ブロック自身がコミットしていない限り、ほかの拒否と同じくロールバックされます。
 - テスト：`a_text_bind_cut_usq056` と `a_text_bind_cut_once_for_each_element_usq056`（cobaltite-interp、両方のレベル。後者はホスト表の要素ごとに 1 回ずつ実行される動的 SQL）、`a_text_bind_cut_by_the_interpreter_usq056`（tests/oracle.rs、両方のレベル、拒否の後にブロックが挿入した行が残らないこと）、`a_text_bind_cut_usq056_with_the_database_t0506`（tests/oracle.rs：データベースの経路で 8192 バイトと 8191 バイトを両方のレベルで、ホスト表のあるブロックと CALL でも、8190 バイトは拒否しないこと、PL/SQL のバインドを超える CALL。run と Java）、`a_text_bind_of_a_block_has_the_declared_length_t0571`（tests/oracle.rs：`PIC X(32767)` に 32767 バイト、両方のレベル、run と Java）、`a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd`（cobaltite-java：大きさと Java の検査）、`a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（登録表）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-a-text-bind-cut-usq056-t0455-2026-12-25) にあります。
 
-`USQ068`：データベースを通して（`plsql = "database"`）実行する PL/SQL のブロックが、各国語のバインド変数（PIC N）にクライアントのバインドより長い値を与えます。データベースの経路はそれを、入る値が収まれば接続の UTF-8 で 8191 文字の NVARCHAR2、つまり 32764 バイトとして、収まらなければ ODPI-C の動的なバッファーでバインドし（T0551）、その大きさも、それより長い値がどうなるかも、どのマニュアルにもありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数も値を受け取る前に拒否し、`measured` では Oracle Database Free 23.26.4 が返した値で続け、この点を示す警告を出します。
+`USQ068`：データベースを通して（`plsql = "database"`）実行する PL/SQL のブロックが、各国語のバインド変数（PIC N）にクライアントのバインドより長い値を与えます。データベースの経路はそれを、入る値が収まれば接続の UTF-8 で 8191 文字の NVARCHAR2、つまり 32764 バイトとして、収まらなければ ODPI-C の動的なバッファーでバインドし、その大きさも、それより長い値がどうなるかも、どのマニュアルにもありません（OCI Programmer's Guide 19c、GUID-2A4C92CD）。既定ではブロックの後、どのホスト変数も値を受け取る前に拒否し、`measured` では Oracle Database Free 23.26.4 が返した値で続け、この点を示す警告を出します。
 
 - AL32UTF8 と JA16SJIS のデータベースで、NLS_LANG なし、US7ASCII、UTF8、JA16SJIS にして Oracle Database Free 23.26.4 で実測しました。テキストと違い、どの文字セットでも切られます。U+30A2 の 10922 文字（UTF-8 で 32766 バイト）はエラーなしに 10921 文字で戻り、10923 文字と 16383 文字も同じです。NLS_NCHAR なしで接続する US7ASCII の実測テストだけが 16383 文字で 10922 文字を得ました。PIC N に必要な NLS_NCHAR AL16UTF16 を付けた run は、4 つの文字セットのどれでも 10921 文字を得ます。ASCII の 16383 文字はそのまま戻り、16384 文字は ORA-06502 です（PL/SQL の NVARCHAR2 の 32767 バイト）。
-- Cobaltite に見えるのは Oracle が返した値だけです。UTF-8 で 32760 バイト（バインドから最も幅の広い文字を引いた数）より長い値は切られたものかもしれないのでこの点になり、それより短い値は切られていないので実行します。入った値が 32764 バイトを超える変数は動的なバッファーを持ち、この点にはなりません。Java はそのような値を何も送る前に拒否します（T0551）。
+- Cobaltite に見えるのは Oracle が返した値だけです。UTF-8 で 32760 バイト（バインドから最も幅の広い文字を引いた数）より長い値は切られたものかもしれないのでこの点になり、それより短い値は切られていないので実行します。入った値が 32764 バイトを超える変数は動的なバッファーを持ち、この点にはなりません。Java はそのような値を何も送る前に拒否します。
 - Java は既定で同じメッセージで拒否します。メッセージが示すのは戻った長さではなく 32760 バイトです。JDBC ドライバーは Java に値全体を返すので、`measured` では Java が UTF-8 の 32764 バイトに収まる文字まで切ります。これは NLS_LANG が AL32UTF8、US7ASCII、UTF8、JA16SJIS のときの run の結果と同じです。NLS_LANG が実測していないほかの文字セットのとき、Java はブロックの後、ホスト変数が値を得る前にその値を拒否します（"not supported in Java yet"）。ブロック内の各国語テキストのローカル変数は、OCI を通したときの PL/SQL と同じく 16383 文字の NVARCHAR2 です。
 - `unguaranteed`：選択肢はありません。
 - テスト：`a_national_bind_cut_usq068_with_the_database_t0535`（tests/oracle.rs：NLS_LANG の 5 つの文字セットで両方のレベル、拒否の後にブロックの行が残らないこと、ASCII の 11000 文字は拒否しないこと、run と Java）、`host_tables_and_national_binds_in_each_character_set_t0535`（実測と、Oracle が切った値をすべて捉えること）、`a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd`（レジストリ）。
@@ -1053,8 +1053,8 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `USQ062` | 量が 0 より大きい COPY または LOAD FROM FILE、READ ONLY で開いた一時 LOB へ | ORA-24823 "The write operation is not allowed for read-only LOB"。開いていない BFILE の ORA-22289 より先です。LOB は開いたまま、内容も変わりません |
 
 - 2026-12-25 に、データベースを使う `run` が送る DBMS_LOB.COPY と LOADFROMFILE で、SQL\*Plus とプログラムから、CLOB と BLOB について測定しました。
-- 測定した順序：量 0（ORA-21560、T0481）、次に開いていない BFILE（ORA-22289、`USQ008`）または存在しないファイル、次に READ ONLY、最後にロックです。READ ONLY で開いていて行もロックしていない LOB は `USQ060` です。
-- 元に残りがないとき（オフセットが末尾より後、または元が空）の COPY も同じ点で、同じ値を取ります。ガイドは元の末尾に達してもエラーにならないとしか書いておらず（13-10、13-14）、READ ONLY で開いた LOB やロックしていない行はやはりエラーです（13-15、13-5）。DBMS_LOB.COPY は、末尾より後のオフセットの ORA-22994 より先に上のエラーを返しました。ファイルの末尾より後のオフセットからの LOAD FROM FILE は、どのレベルでも先に ORA-22994 を返します：Database Error Messages がこれを挙げており（19、84-38）、LOADFROMFILE は ORA-22294 と ORA-22920 より先にこれを返しました（T0524）。
+- 測定した順序：量 0（ORA-21560）、次に開いていない BFILE（ORA-22289、`USQ008`）または存在しないファイル、次に READ ONLY、最後にロックです。READ ONLY で開いていて行もロックしていない LOB は `USQ060` です。
+- 元に残りがないとき（オフセットが末尾より後、または元が空）の COPY も同じ点で、同じ値を取ります。ガイドは元の末尾に達してもエラーにならないとしか書いておらず（13-10、13-14）、READ ONLY で開いた LOB やロックしていない行はやはりエラーです（13-15、13-5）。DBMS_LOB.COPY は、末尾より後のオフセットの ORA-22994 より先に上のエラーを返しました。ファイルの末尾より後のオフセットからの LOAD FROM FILE は、どのレベルでも先に ORA-22994 を返します：Database Error Messages がこれを挙げており（19、84-38）、LOADFROMFILE は ORA-22294 と ORA-22920 より先にこれを返しました。
 - 同じくどのレベルでも拒否するもの：LOB を取得した文がその行をロックしておらず、トランザクションの別の文がロックしたかもしれないとき（FOR UPDATE のない問い合わせ、FETCH、CLOSE、LOB の文、ALLOCATE、FREE、CONNECT、COMMIT、ROLLBACK、SAVEPOINT、DESCRIBE、PREPARE 以外のすべての文）。データベースは LOB を書くときに、どの文がロックしたかにかかわらず行のロックを見ます。FOR UPDATE なしで取得したロケーターは、その行への SELECT ... FOR UPDATE や UPDATE の後なら（取得の前でも後でも）書き込めて、別の行への SELECT ... FOR UPDATE の後では ORA-22920 になりました。COMMIT と ROLLBACK でこの状態は終わり、ROLLBACK TO SAVEPOINT では終わりません。テキストの一部しか分からない動的な文は、ロックしたかもしれない文として扱います。実行時コンテキストはそれぞれ自分の接続を持つので（12-6）、コンテキストとデータベースごとに記録します。
 - このような LOB への ERASE、TRIM、WRITE、APPEND は測定していないので、どのレベルでも拒否のままです。
 - テキストは NLS_LANG が AMERICAN のときに測定しました。NLS_LANG が別の言語なら `measured` でも拒否します。
@@ -1074,11 +1074,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`statements_after_release_3_11_3_12`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定、`measured`、`unguaranteed`、NLS_LANG が JAPANESE、まだ実行する文、AT、LOB の文の AT、別のデータベースのカーソルの FETCH と CLOSE、実行時コンテキスト）、`statement_after_release_3_1_3_11_3_12`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`a_statement_after_release_usq067`（apps/cobaltite-cli/tests/oracle.rs：データベース、両レベル、JDBC の Java）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ077`（ledger T0552）：Pro\*COBOL の開いていないカーソルの FETCH と、一度も開いていないカーソルの CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2、5-11；E-10）ですが、そのような FETCH が何を返すかはどのページにもありません。カーソルが何で閉じたかにかかわらず、既定では応答やデータベースに渡す前に拒否します。
+`USQ077`：Pro\*COBOL の開いていないカーソルの FETCH と、一度も開いていないカーソルの CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2、5-11；E-10）ですが、そのような FETCH が何を返すかはどのページにもありません。カーソルが何で閉じたかにかかわらず、既定では応答やデータベースに渡す前に拒否します。
 
 - 対象の文：一度も開いていない、OPEN が失敗した、CLOSE で閉じた、またはプリコンパイラ・オプションのとおり COMMIT か ROLLBACK で終了したカーソルの FETCH（3-11、3-12、14-11；CWH_SQL99、11.2 What's New xxvii）；一度も開いていない、または OPEN が失敗したカーソルの CLOSE。
 - 決まっているので点ではないもの：CLOSE、COMMIT または ROLLBACK で閉じたカーソルの CLOSE は、MODE=ORACLE または ANSI13 では 0、MODE=ANSI または ANSI14 では SQL-02114、SQLSTATE 24000 で終わります。SQL-02114 は "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}" のエラーで、"A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}" です（Oracle Database Error Messages 19 154-2、21 158-2；G 14-22；Table 8-4、8-24；Precompilers 1.8、Table 6-4：MODE=ORACLE では "no error"）。
-- ほかに点ではないもの：RELEASE で解放したカーソル（どのレベルでも拒否、T0538）；COMMIT か ROLLBACK で終了した FOR UPDATE または CURRENT OF のカーソルの FETCH。その "Fetch out of Sequence error" はデータベースが返します（3-16）；REQUEST BEGIN または END で終了したかもしれないカーソル。これらは応答を取るか、データベースに渡します。
+- ほかに点ではないもの：RELEASE で解放したカーソル（どのレベルでも拒否）；COMMIT か ROLLBACK で終了した FOR UPDATE または CURRENT OF のカーソルの FETCH。その "Fetch out of Sequence error" はデータベースが返します（3-16）；REQUEST BEGIN または END で終了したかもしれないカーソル。これらは応答を取るか、データベースに渡します。
 - MODE=ANSI または ANSI14 では、一度も開いていないカーソルの CLOSE をどのレベルでも拒否します：そのカーソルを閉じていると呼ぶページがなく、SQL-02114 も 0 も推測になるからです。
 - `measured`：これらの文に答える SQLLIB は Oracle Database Free で測定できないので拒否します。
 - `unguaranteed`：値 `ora-01001` と、点の警告。Cobaltite が以前していたことをします：
@@ -1089,7 +1089,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`statements_on_a_closed_cursor_usq077_5_11_e_10`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：各原因を既定と `measured` で、失敗した OPEN、CLOSE_ON_COMMIT=YES の COMMIT と ROLLBACK、FOR UPDATE、MODE=ORACLE、ANSI13、ANSI、ANSI14 での CLOSE のやり直し、RELEASE、`unguaranteed`）、`closed_cursor_statement_5_11_e_10`（crates/cobaltite-rules/tests/unspecified_sql.rs）、`statements_on_a_closed_cursor_usq077`（apps/cobaltite-cli/tests/oracle.rs、データベースでの `run` と Java：既定、`unguaranteed`、NLS_LANG が JAPANESE）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ080`（台帳 T0575）：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 で、COMMIT や ROLLBACK が Pro\*COBOL のカーソルを閉じたかどうか。8.0 以降のどのガイドでもページどうしが食い違います。そのカーソルの次の OPEN、FETCH または CLOSE は、応答やデータベースに渡す前に、既定で拒否します。
+`USQ080`：CLOSE_ON_COMMIT を指定しない MODE=ANSI14 または ISO14 で、COMMIT や ROLLBACK が Pro\*COBOL のカーソルを閉じたかどうか。8.0 以降のどのガイドでもページどうしが食い違います。そのカーソルの次の OPEN、FETCH または CLOSE は、応答やデータベースに渡す前に、既定で拒否します。
 
 - 閉じる："If MODE=ANSI | ANSI14 or CLOSE_ON_COMMIT=YES is used, then all explicit cursors are closed"（Pro\*COBOL Developer's Guide 26、3.6、LNPCB-GUID-F6D78EC6）。ROLLBACK も同じです（3.7、LNPCB-GUID-C323E4D2）。
 - 開いたまま：MODE=ANSI14 は CLOSE_ON_COMMIT=NO を設定し（Table 14-1、LNPCB-GUID-B8F5D2F9）、それは FOR UPDATE と CURRENT OF のカーソルだけを閉じます（14.8.6、LNPCB-GUID-839B1E64）。
@@ -1106,7 +1106,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`cursor_after_commit_with_mode_ansi14_usq080`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：COMMIT、ROLLBACK、CREATE の後の OPEN、FETCH、CLOSE を既定、`measured`、`unguaranteed` で、および決まっている場合）、apps/cobaltite-cli/tests/oracle.rs の同名のテスト（データベースでの `run` と Java）、`ansi14_close_on_commit_lnpcb_guid_f6d78ec6`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobol-ansi14-close-on-commit-t0574) にあります。
 
-`USQ081`〜`USQ088`（台帳 T0512）：ODBC 経由の OpenESQL で、ホスト変数に合わせて値を切り詰めるとき、ホスト テーブル、`COMP-1` への倍精度数。ページは通常の場合を述べ、これらを決めていません。どれも出会った所で、ホスト変数が変わる前に拒否します。
+`USQ081`〜`USQ088`：ODBC 経由の OpenESQL で、ホスト変数に合わせて値を切り詰めるとき、ホスト テーブル、`COMP-1` への倍精度数。ページは通常の場合を述べ、これらを決めていません。どれも出会った所で、ホスト変数が変わる前に拒否します。
 
 - `USQ081`：切り詰めたテキストやバイナリ値の標識変数（The SQLCA Data Structure、Visual COBOL 12.0 の iaf1742952518103、11.0 の GUID-54084BF1）。
 - `USQ082`：ASCII でなく切り詰めるテキスト。文字がまるごと収まらないことがあります。
@@ -1119,21 +1119,21 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`host_tables_through_odbc_hrdbrhesql0k` (`USQ085` to `USQ087`), `texts_cut_through_odbc_iaf1742952518103` (`USQ081` to `USQ084`), `binary_columns_through_odbc_guid_54084bf1` (`USQ081`), `floating_point_through_odbc_uie1742952528511` (`USQ088`)（crates/cobaltite-interp/tests/sql/cases.rs、ODBC 経由で PostgreSQL、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ089`（台帳 T0576）：OpenESQL のホスト テーブルへの `FETCH` が行を取得したが、処理する要素（テーブルの大きさと `FOR` の小さい方）より少ないもの。FETCH（Visual COBOL 11.0 の HRDBRHESQL0I）は「取得できる行がこれ以上ない場合」を 100、`SQLERRD(3)` を「実際に取得した行の数」としていますが、この場合の SQLCODE も、何行か取得した後にエラーで止まったときにテーブルが何を受け取るかも、示すページはありません。
+`USQ089`：OpenESQL のホスト テーブルへの `FETCH` が行を取得したが、処理する要素（テーブルの大きさと `FOR` の小さい方）より少ないもの。FETCH（Visual COBOL 11.0 の HRDBRHESQL0I）は「取得できる行がこれ以上ない場合」を 100、`SQLERRD(3)` を「実際に取得した行の数」としていますが、この場合の SQLCODE も、何行か取得した後にエラーで止まったときにテーブルが何を受け取るかも、示すページはありません。
 
 - 出会った所で、テーブルが何かを受け取る前に拒否します。入力の記述の `OPEN` の行からのとき、ODBC 経由で行の終わりやドライバーのエラーによるときです。記述の答えはその `sqlcode` で示し、そのときは必須です。
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`cursors_of_open_esql`（インタープリターと Java）、`fetch_into_host_tables_through_odbc_hrdbrhesql0i`（ODBC 経由で PostgreSQL）（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ091`（台帳 T0624）：OpenESQL の `SET :h = OPTION ...`。ページは `OPTION` をオプションと値を付けて描き、`set :myhostvar option date EUR` を例としますが、何を返すかを述べるのは `CURRENT CONNECTION` と `CURRENT DATABASE` だけです（SET host_variable、Visual COBOL 12.0 の dvh1742952516867）。ホスト変数が何を受け取るか、オプションが設定されるかは書いていません。
+`USQ091`：OpenESQL の `SET :h = OPTION ...`。ページは `OPTION` をオプションと値を付けて描き、`set :myhostvar option date EUR` を例としますが、何を返すかを述べるのは `CURRENT CONNECTION` と `CURRENT DATABASE` だけです（SET host_variable、Visual COBOL 12.0 の dvh1742952516867）。ホスト変数が何を受け取るか、オプションが設定されるかは書いていません。
 
 - ODBC 経由のデータベースで、接続があってもなくても出会い、ホスト変数が何かを受け取る前に拒否します。記述の答えを使うときは、その答えが示します。
 - 値なし：`measured` には情報源がありません（範囲 `MF`）。`unguaranteed` にはあえて選択を置きません。ホスト変数の値は作りごとになり、オプションが設定されるかどうかはあとの文の日付と時刻の読み方を決めますが、近いことを述べるページもないためです。
 - テスト：`set_host_variable_to_option_through_odbc_dvh1742952516867`（crates/cobaltite-interp/tests/sql）、`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ092`（台帳 T0624）：OpenESQL の `GET DIAGNOSTICS` が、ページの書いていないところで何を返すか（Visual COBOL 12.0 の ykl1742952515265）。ページが定めるものは実行します（[openesql.md](using/input/openesql.md#odbc-を通して動くもの)）。この点はその残りです：
+`USQ092`：OpenESQL の `GET DIAGNOSTICS` が、ページの書いていないところで何を返すか（Visual COBOL 12.0 の ykl1742952515265）。ページが定めるものは実行します（[openesql.md](using/input/openesql.md#odbc-を通して動くもの)）。この点はその残りです：
 
 - その前に文がないとき。
 - エラーで終わった文、`INSERT`、`UPDATE`、`DELETE`、`FETCH` 以外の文、結果セットが破棄された文のあとの `ROW_COUNT`。
@@ -1147,14 +1147,14 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`whenever_after_get_diagnostics_hrdbrhesql12`（crates/cobaltite-description）、`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`get_diagnostics_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql、2 つ目は PostgreSQL を使用）、`set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265`（crates/cobaltite-rules）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ094`（台帳 T0624）：正常に終わった文のあとの、OpenESQL の `GET DIAGNOSTICS` の `MESSAGE_TEXT`。"In most cases when a statement executes successfully, only one record is generated" とあり、ページの例は各レコードのメッセージを表示しますが、その 1 つのメッセージが何かを述べるページはありません（Visual COBOL 12.0 の ykl1742952515265）。
+`USQ094`：正常に終わった文のあとの、OpenESQL の `GET DIAGNOSTICS` の `MESSAGE_TEXT`。"In most cases when a statement executes successfully, only one record is generated" とあり、ページの例は各レコードのメッセージを表示しますが、その 1 つのメッセージが何かを述べるページはありません（Visual COBOL 12.0 の ykl1742952515265）。
 
 - 既定：ホスト変数が何かを受け取る前に拒否します。`measured` には情報源がありません（範囲 `MF`）。
 - `unguaranteed`：警告を出して `spaces`（空白）。正常に終わった文のあと、ドライバーはレコードを返さず、メッセージもありません。メッセージを消すエラー マップも空白にします（rzl1742952189757）。ページの例のループが動きます。
 - テスト：`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`（crates/cobaltite-interp/tests/sql）、`message_of_get_diagnostics_after_success_ykl1742952515265`（crates/cobaltite-rules）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ098`、`USQ099`、`USQ100`（台帳 T0637）：OpenESQL の日付と時刻の `SET OPTION`。ページは `DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` を値とともに描き、残りは指令の各ページに任せています（Visual COBOL 12.0 の zao1742952516965）。動くものは [openesql.md](using/input/openesql.md#日付と時刻の-set-option) にあります。
+`USQ098`、`USQ099`、`USQ100`：OpenESQL の日付と時刻の `SET OPTION`。ページは `DATE`、`TIME`、`DATEDELIM`、`TIMEDELIM`、`TSTAMPSEP`、`DETECTDATE` を値とともに描き、残りは指令の各ページに任せています（Visual COBOL 12.0 の zao1742952516965）。動くものは [openesql.md](using/input/openesql.md#日付と時刻の-set-option) にあります。
 
 - `USQ098`：それらの指令のように自分のソース ファイルに効くのか（"Behavior at run time: Source file"）、実行単位全体に効くのか。文が受け取るか送る日付、時刻、タイムスタンプがそれによって変わるとき、何かを渡す前に拒否します。どちらでも同じなら拒否しません。`unguaranteed`：`source-file`。
 - `USQ099`：指令が `ODBC` 以外の形式を示しているときの `DATE DEFAULT` と `TIME DEFAULT`。文を実行する前に拒否します。`unguaranteed`：`directive`。`SET TRACELEVEL DEFAULT` が "Resets the trace setting to the value set by the SQL TRACELEVEL directive" とされているためです（dkf1742952517148）。
@@ -1163,43 +1163,43 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`set_option_in_another_source_file_zao1742952516965_usq098`、`set_option_of_dates_refused_zao1742952516965_usq099_usq100`（crates/cobaltite-interp/tests/sql、インタープリターと Java）、`options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002`（crates/cobaltite-rules、次の 3 点も含みます）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ101`（台帳 T0637）：行や列のないレコードについて、OpenESQL の `GET DIAGNOSTICS` の `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` が返すもの（Visual COBOL 12.0 の ykl1742952515265）。
+`USQ101`：行や列のないレコードについて、OpenESQL の `GET DIAGNOSTICS` の `ROW_NUMBER`、`DB2_ROW_NUMBER`、`COLUMN_NUMBER` が返すもの（Visual COBOL 12.0 の ykl1742952515265）。
 
 - 既定：ホスト変数が何かを受け取る前に拒否します。`measured` には情報源がありません（範囲 `MF`）。
 - `unguaranteed`：警告を出して `odbc`、つまり `SQLGetDiagField` の数（なければ -1、ドライバーがわからなければ -2）。
 - テスト：`get_diagnostics_without_a_connection_through_odbc_ykl1742952515265`、`dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265`（crates/cobaltite-interp/tests/sql）。
 
-`USQ102`（台帳 T0637）：`SET OPTION APPLICATION` か `HOST` のあとの、接続文字列自身もアプリケーションかワークステーションの名前を持つ、ODBC 経由の `CONNECT`（Visual COBOL 12.0 の zao1742952516965、bcj1764777205979）。どちらが渡されるかを述べるページはありません。
+`USQ102`：`SET OPTION APPLICATION` か `HOST` のあとの、接続文字列自身もアプリケーションかワークステーションの名前を持つ、ODBC 経由の `CONNECT`（Visual COBOL 12.0 の zao1742952516965、bcj1764777205979）。どちらが渡されるかを述べるページはありません。
 
 - どのレベルでも、ドライバーに尋ねる前に拒否します。あえて値を置きません。データベースがその名前で権限を与えたり記録を付けたりすることがあるためです。
 - テスト：`application_of_connect_through_odbc_zao1742952516965`（crates/cobaltite-interp/tests/sql、PostgreSQL）、`application_and_host_of_set_option_zao1742952516965`（crates/cobaltite-description）。
 
-`USQ103`（台帳 T0601）：`FOR` が 0 以下の OpenESQL の文の SQLCODE。FOR 句の変数の値が 0 以下なら行は処理されませんが（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）、そのときの SQLCODE を示すページはありません。
+`USQ103`：`FOR` が 0 以下の OpenESQL の文の SQLCODE。FOR 句の変数の値が 0 以下なら行は処理されませんが（ホスト配列、Visual COBOL 11.0 の BKDBDBHOSTU002）、そのときの SQLCODE を示すページはありません。
 
 - 既定：何かを実行する前に拒否します。`measured` には情報源がありません（範囲 `MF`）。
 - `unguaranteed`：警告を出して `100`、SQLSTATE は `02000`、`SQLERRD(3)` は 0 で、行の見つからない文と同じです。答えも使わず、データベースにも尋ねません。
 - ODBC 経由で接続がなければ、ほかの文と同じく -19701 です。
 - テスト：`for_of_zero_or_less_bkdbdbhostu002_usq103`、`for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002`（crates/cobaltite-interp/tests/sql）。
 
-`USQ110`（台帳 T0616）：レベル 49 の 2 項目からなる集団項目を、バイトがテキストでないとき、またはバイナリ列に、静的な文が ODBC 経由で送るとき。ページはこの集団項目を `VARCHAR` の形（Visual COBOL 12.0 の xmk1742952487196）としても `VARBINARY` の形（`varbin-field3`、tvg1742952540748）としても挙げています。後者のページは、バイナリ列にデータを入れる方法として、動的 SQL 文、`ALLOWNULLCHAR`、SQL TYPE のホスト変数を挙げます。それらを使わない静的な文が何を送るかを述べるページはありません。
+`USQ110`：レベル 49 の 2 項目からなる集団項目を、バイトがテキストでないとき、またはバイナリ列に、静的な文が ODBC 経由で送るとき。ページはこの集団項目を `VARCHAR` の形（Visual COBOL 12.0 の xmk1742952487196）としても `VARBINARY` の形（`varbin-field3`、tvg1742952540748）としても挙げています。後者のページは、バイナリ列にデータを入れる方法として、動的 SQL 文、`ALLOWNULLCHAR`、SQL TYPE のホスト変数を挙げます。それらを使わない静的な文が何を送るかを述べるページはありません。
 
 - バイナリ列に送るテキスト（`SQLDescribeParam` から分かります）は、文を実行する前に拒否します。PostgreSQL では、逆斜線のない ASCII は列が同じバイトを受け取るので送ります。
 - 文字の列に送るテキストは `VARCHAR` として送ります。x"00" を含むバイトや UTF-8 でないバイトは、どのレベルでも、ドライバーに尋ねる前に拒否します。
 - `EXECUTE` と `OPEN` の `USING`、`ALLOWNULLCHAR` があるとき、`SQL TYPE IS VARBINARY(n)` では、そのまま送ります。
 - テスト：`level_49_group_through_odbc_tvg1742952540748`、`level_49_text_into_binary_columns_through_odbc_tvg1742952540748`（crates/cobaltite-interp/tests/sql、PostgreSQL、既定のレベルと `unguaranteed`）。
 
-`USQ111`（台帳 T0513）：EXEC SQL の文が実行されたあとに始まるプログラム、または `ENTRY` のあるプログラムの、OpenESQL の `INIT`。`INIT` は「the first SQL program executed in a run unit」のためのもので（Visual COBOL 12.0 の ibk1742952485065）、それ以外のときに接続がどうなるかを述べるページはありません。
+`USQ111`：EXEC SQL の文が実行されたあとに始まるプログラム、または `ENTRY` のあるプログラムの、OpenESQL の `INIT`。`INIT` は「the first SQL program executed in a run unit」のためのもので（Visual COBOL 12.0 の ibk1742952485065）、それ以外のときに接続がどうなるかを述べるページはありません。
 
 - あとから始まるプログラムは、その開始の箇所で、文を実行する前に拒否します。`ENTRY` のあるプログラムは何も動く前に拒否します。どちらもすべてのレベルで拒否します。
 - テスト：`init_in_a_later_program_usq111_ibk1742952485065`（crates/cobaltite-interp/tests/sql、既定のレベルと `unguaranteed`）。
 
-`USQ112`（台帳 T0513）：カーソルのない `CALL` や `EXECSP` に結果セットを返すストアド プロシージャ。「You must first declare it using the DECLARE CURSOR statement」とあり（Visual COBOL 12.0 の yiw1742952217328）、カーソルのないプログラムが何を得るかを述べるページはありません。
+`USQ112`：カーソルのない `CALL` や `EXECSP` に結果セットを返すストアド プロシージャ。「You must first declare it using the DECLARE CURSOR statement」とあり（Visual COBOL 12.0 の yiw1742952217328）、カーソルのないプログラムが何を得るかを述べるページはありません。
 
 - プロシージャが動いたあとで初めて分かります。どのレベルでも実行はそこで終わります。プロシージャの変更は `AUTOCOMMIT` があれば残り、なければロールバックし、メッセージがそれを述べます。
 - PostgreSQL は `OUT` と `INOUT` のパラメーターの値を 1 行で返します。その行はここでは結果セットに数えません。2 行以上のとき、または行がないときは結果セットで、集合を返す関数の `:N = CALL` でも同じです。
 - テスト：`result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l`（crates/cobaltite-interp/tests/sql、PostgreSQL、既定のレベルと `unguaranteed`）、`changes_of_procedures_through_odbc_hrdbrhsqlo06`。
 
-`USQ113`（台帳 T0616）：同じ集団項目のテキストに逆斜線か ASCII でない文字があり、動的 SQL または `ALLOWNULLCHAR` のある文で送るときに、パラメーターがバイナリかどうかをドライバーが教えない場合。この 2 つはバイナリ列にデータを入れる方法で（Visual COBOL 12.0 の tvg1742952540748）、集団項目は `VARCHAR` の形でもあります（xmk1742952487196）。そのとき何を送るかを述べるページはありません。
+`USQ113`：同じ集団項目のテキストに逆斜線か ASCII でない文字があり、動的 SQL または `ALLOWNULLCHAR` のある文で送るときに、パラメーターがバイナリかどうかをドライバーが教えない場合。この 2 つはバイナリ列にデータを入れる方法で（Visual COBOL 12.0 の tvg1742952540748）、集団項目は `VARCHAR` の形でもあります（xmk1742952487196）。そのとき何を送るかを述べるページはありません。
 
 - 型が分からないのは、ドライバーを確かめていない `kind = "mysql"` のときと、`SQLDescribeParam` が ODBC にない型を返すとき、または文そのもののエラー以外の理由で失敗するときです。文そのもののエラーは、その SQLCODE になります。
 - 既定：文を実行する前に拒否します。`measured` には情報源がありません（範囲 `MF`）。
@@ -1228,14 +1228,14 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 値なし：`measured` は情報源がなく（範囲 `MF`）、`unguaranteed` は選択がないので、どのレベルでも拒否します。
 - テスト：`host_tables_in_open_of_open_esql_usq090`（crates/cobaltite-interp/tests/sql/cases.rs、既定と `unguaranteed`）、`openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 
-`USQ093`（台帳 T0561）：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。ガイドはバイト単位と述べていますが（10.2、10-12）、どの文字セットのバイトかは述べていません。ホスト変数の文字セットは PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR で決まり（26、4.10.7）、この項目にはホスト変数がありません。GET は何かを渡す前に拒否します。
+`USQ093`：NATIONAL_CHARACTER が 2 で DATA のない ANSI の項目の `GET DESCRIPTOR ... RETURNED_OCTET_LENGTH`。ガイドはバイト単位と述べていますが（10.2、10-12）、どの文字セットのバイトかは述べていません。ホスト変数の文字セットは PIC X か PIC N か、CHARSET_PICX、CHARSET_PICN、NLS_NCHAR で決まり（26、4.10.7）、この項目にはホスト変数がありません。GET は何かを渡す前に拒否します。
 
 - `measured`：数えるのはデータベースではなく SQLLIB なので、実測できる元はありません（スコープ `SQL`）。`unguaranteed`：選択はありません。
 - FETCH が長さを与えなかった項目（固定長の型、切り詰めた値）は、RETURNED_LENGTH と同じく `USQ038` です。
 - テスト：`ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java、既定のレベル、`unguaranteed`、`measured`）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ095`（台帳 T0632）：Oracle 動的 SQL Method 4 の標識変数で、`CALL "SQLADR"` がアドレスを SELDI または BNDDI に入れるもののうち、数値項目だが符号付きの 2 バイトの 2 進数でないもの（大きさや形式が違うもの、または符号がなく NULL の -1 が 65535 になるもの）。「Declare the SQLDAs」の例は、1.8 から 26 までのどのガイドでも `SEL-DI PIC S9(9) COMP` と宣言しています（Pro\*COBOL Programmer's Guide 10.2、11-18。26、GUID-6F093975）。Figure 11-1（11-4）、11-29、Sample Program 10（11-32、11-33）の宣言は `PIC S9(4) COMP` で、"an indicator variable must be declared as a 2-byte integer" とあります（5-3）。このような表が何を受け取るかを述べるページはありません。
+`USQ095`：Oracle 動的 SQL Method 4 の標識変数で、`CALL "SQLADR"` がアドレスを SELDI または BNDDI に入れるもののうち、数値項目だが符号付きの 2 バイトの 2 進数でないもの（大きさや形式が違うもの、または符号がなく NULL の -1 が 65535 になるもの）。「Declare the SQLDAs」の例は、1.8 から 26 までのどのガイドでも `SEL-DI PIC S9(9) COMP` と宣言しています（Pro\*COBOL Programmer's Guide 10.2、11-18。26、GUID-6F093975）。Figure 11-1（11-4）、11-29、Sample Program 10（11-32、11-33）の宣言は `PIC S9(4) COMP` で、"an indicator variable must be declared as a 2-byte integer" とあります（5-3）。このような表が何を受け取るかを述べるページはありません。
 
 - 既定：プログラムの実行前に `CALL "SQLADR"` で拒否します。`measured` には情報源がありません。標識変数を読み書きするのはデータベースではなく SQLLIB です（スコープ `SQL`）。
 - `unguaranteed`：警告を出して `two-bytes`。ほかの標識変数と同じくアドレスの 2 バイトを読み書きするので、NULL でも項目は -1 になりません。`FOR :n` では次の行の標識変数が 2 バイト先、つまり同じ項目の中になり、行の標識変数は正しくなりません。
@@ -1249,7 +1249,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`oracle_method_4_indicators_of_other_sizes_usq095_11_18`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定のレベル、`measured`、`unguaranteed`）、`method_4_indicators_which_are_not_2_bytes_11_18`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ096`（台帳 T0634）：PL/SQL のブロックか CALL（INTO を含む）が VARCHAR のホスト変数に与える値が、文の前の長さフィールドより長く、宣言の長さは超えない場合です。プログラムはブロックの前に長さフィールドを最大値にしなければなりません（Pro\*COBOL Programmer's Guide 19c、6.1.2、GUID-9F511045。6.4.3、GUID-823348E3。10.2、6-1、6-8）。そうしなかったときにどうなるかは、どのページも述べていません。
+`USQ096`：PL/SQL のブロックか CALL（INTO を含む）が VARCHAR のホスト変数に与える値が、文の前の長さフィールドより長く、宣言の長さは超えない場合です。プログラムはブロックの前に長さフィールドを最大値にしなければなりません（Pro\*COBOL Programmer's Guide 19c、6.1.2、GUID-9F511045。6.4.3、GUID-823348E3。10.2、6-1、6-8）。そうしなかったときにどうなるかは、どのページも述べていません。
 
 - 既定：値はブロックの実行後に初めてわかるため、その後で、ただしブロックのホスト変数が値を受け取る前に、文を拒否します。メッセージは長さフィールドを示し、宣言の長さを入れるように伝えます。
 - `measured` には情報源がありません。どうバインドするかを決めるのはデータベースではなく SQLLIB です（スコープ `SQL`）。
@@ -1265,7 +1265,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`a_varchar_of_a_block_with_a_short_length_field_usq096_6_1`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリターと Java：既定のレベル、`measured`、`unguaranteed`）、`varchar_of_a_block_with_a_short_length_field_guid_9f511045`（crates/cobaltite-rules/tests/unspecified_sql.rs）、データベースを使う `a_varchar_with_a_short_length_field_usq096_t0634`（tests/oracle.rs、run と Java）。
 - 検索の記録は [evidence.md](evidence/sql.md) にあります。
 
-`USQ097`（台帳 T0648）：Oracle が Pro\*COBOL の COMP、BINARY、COMP-4 の項目に与える数値が、バイトには収まるが PICTURE には収まらない場合です。たとえば `PIC S9(4) COMP` の 10000 から 32767 で、COBOL はそのような項目を PICTURE で切ります（IBM の TRUNC(STD)。Micro Focus の TRUNC"ANSI"、既定）。Oracle は整数を項目のアドレスに書くので（Pro\*COBOL Programmer's Guide 10.2、4-5、4-31、9-2）、バイトには数値の全部があります。その後プログラムが項目に何を見るかは、どのページも述べていません。
+`USQ097`：Oracle が Pro\*COBOL の COMP、BINARY、COMP-4 の項目に与える数値が、バイトには収まるが PICTURE には収まらない場合です。たとえば `PIC S9(4) COMP` の 10000 から 32767 で、COBOL はそのような項目を PICTURE で切ります（IBM の TRUNC(STD)。Micro Focus の TRUNC"ANSI"、既定）。Oracle は整数を項目のアドレスに書くので（Pro\*COBOL Programmer's Guide 10.2、4-5、4-31、9-2）、バイトには数値の全部があります。その後プログラムが項目に何を見るかは、どのページも述べていません。
 
 - 既定：項目が数値を受け取る前に文を拒否します。メッセージは COMP-5 なら受け取れることを伝えます。
 - `measured` には情報源がありません。決めるのはデータベースではなくコンパイラーです（スコープ `SQL`）。
@@ -1295,11 +1295,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 - ホスト変数を埋めるのはデータベースではなく SQLLIB なので、測定してよい情報源はなく（scope `SQL`）、`unguaranteed` の選択も記録されていません。
 - 受け取ったバイト、入力ホスト変数としての使用（そのバイトだけを送る、4-8）、プログラムが残りに入れたバイトは既知です。
-- コンパイルしたプログラムと Java はフィールドの一部の不明な印を持たない（Java はフィールド全体で調べる、台帳 T0326）ので、その文で、ホスト変数に何かが入る前に拒否します。
+- コンパイルしたプログラムと Java はフィールドの一部の不明な印を持たない（Java はフィールド全体で調べる）ので、その文で、ホスト変数に何かが入る前に拒否します。
 - テスト：`varraw_rest_is_not_known_usq078_4_8`（crates/cobaltite-interp/tests/sql/cases.rs、インタープリター：RAW とテキストを VARRAW と LONG VARRAW の `PIC X(n)` とグループへ、既定、`USQ078=unguaranteed`、`USQ=measured`）、`apps/cobaltite-cli/tests/oracle-refused` の `varraw-rest`（データベース：run、コンパイル、Java）、`sql_points_are_refused_at_every_level`（登録簿）。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測、台帳 T0362）。
+`USQ013`（行のない RETURNING ... INTO）は廃止しました。Cobaltite が受け付ける文はどれもそこに達しません（2026-12-24 に Oracle Database Free 23ai で実測）。
 
 - 行のない UPDATE と DELETE は NOT FOUND で終わり、こちらが先に来る。
 - エラーなしで行を返さないのは MERGE だけで（`SQL%ROWCOUNT` は 0、INTO の後の変数は変わらない）、文法はまだ MERGE の RETURNING を受け付けない。その箇所はいま Cobaltite の欠陥として報告し、MERGE ... RETURNING には新しいコードが要る。
@@ -1351,7 +1351,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 値のない実行時規則
 
-マニュアルが定めていないために方言が値を持たない実行時規則は登録簿の点で、プログラムを下ろす（lowering）ときにリゾルバーが決めます（台帳 T0360）。
+マニュアルが定めていないために方言が値を持たない実行時規則は登録簿の点で、プログラムを下ろす（lowering）ときにリゾルバーが決めます。
 
 - `cobaltite-rules` の `run.rs` の `POINTS` が、そうした規則ごとに範囲別の点を挙げます：上の `URR014`、`URR015`、`URR020`、`URR040`、`URR041`、`URR042` の六つです。
 - `Rules::for_programs` は規則が持つポリシーでそれぞれをリゾルバーに問い合わせます。拒否された点は不明のままで、`cobaltite-ir` の `needs` がそれに依存するものを拒否します。その文の末尾には点の拒否が付き、受け入れ方を示します。
@@ -1366,7 +1366,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
 - 証拠 `open` または `assumed` で実行している 14 の規則（一覧の `URR026` から `URR039`、`URR035` を含む）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
-- `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値をなくすのは台帳 T0375 の作業です。
+- `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値はまだ残っています。
 
 ## インタープリター、Java、コンパイルしたプログラム
 
@@ -1377,7 +1377,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - Java は純粋な Java のままです。`Unspecified.java` は、各点・各レベルでの Rust の決定をその文言とともに持ちます。`crates/cobaltite-java/tests/unspecified.rs` がそれを生成し（`COBALTITE_WRITE_UNSPECIFIED=1`）、ファイルと比べ、`java` で実行して決定を一つずつ Rust と比べます。
 - 変換したプログラムは解決済みの方針を表として持ち（`Policy::resolved`）、Rust のコードが `decide` に問い合わせるのと同じように `Unspecified.decide(code, level)` に問い合わせます。
 - 警告と拒否の文言はどこでも同じです：モジュールの一つの関数が書き、`Unspecified.java` も同じ文言を持ちます。
-- `cobaltite java` は、解析と下位変換が受け入れた点について `run` と同じ警告行を、ファイルごとに一度出します（T0476。`apps/cobaltite-cli/tests/unspecified.rs` の `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a`）。
+- `cobaltite java` は、解析と下位変換が受け入れた点について `run` と同じ警告行を、ファイルごとに一度出します（`apps/cobaltite-cli/tests/unspecified.rs` の `java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a`）。
 - 相互検証のテストは、各ケースを三つのレベルでインタープリター、Java、コンパイルしたプログラムに通し、出力、終わり方、失敗、`unspecified` の一覧をバイト単位で比べます。
 - 選んだ値を実現できないバックエンドは、コードとバックエンドの名前を示して拒否します。
 
@@ -1400,7 +1400,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |
 | `UCB` | 14 | unknown 14 | なし |
 | `UDI` | 73 | undefined 5、unknown 68 | なし |
-| `USC` | 47（12 行は T0365 が発見） | unknown 47 | GnuCOBOL 14 |
+| `USC` | 47 | unknown 47 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
 | `USQ` | 105 | undefined 4、unknown 101 | 52 はおそらく Oracle Free（データベースが返す部分） |
@@ -1428,7 +1428,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 タスクは次の順です。最初のタスクが他のすべてに先立ち、その後の領域ごとのタスクは並行できます。
 
-1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。完了（T0359）。
+1. モジュール：登録簿の形式、読み込み、リゾルバー、`cobaltite.toml` と `--unspecified` からの `Policy`、通知の受け口、診断と JSON の項目、`Unspecified.java` とその生成、登録簿のテスト、文書（json.md、このページ）。この時点ではどの点も移しません。完了。
 2. 実行時規則：`SELDOM_NEEDED` をなくし、`RunRules` にリゾルバーに問い合わせるアクセサーを持たせ、本来の対象以外に読まれている規則を分けます。
 3. 領域ごとに一つのタスクが、その箇所をリゾルバーに移します：登録簿の項目、調査記録、各レベルのテスト、Java の側。
    - Micro Focus と Pro*COBOL が先：`UAR`、`UDI`、`USQ`、次に `UOO`、`UXJ`、`USC`、`UNC`、`UDT`、`UFI`、`UCA`、`UCB`。

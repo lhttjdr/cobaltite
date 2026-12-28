@@ -38,19 +38,19 @@
 - `crates/cobaltite-grammars/words/*.txt`：予約語。`WORD 6.1` はそのバージョンから予約され、`WORD 12 21` は 12 から 21 の前まで、`WORD` はすべてで予約されます。ISO は規格ごとにファイルを持ちます。
 - `crates/cobaltite-parser/tests/dialects.rs`：テスト。たとえば `versions_of_compilers`。
 - プロジェクト：`dialect` はレコードの配置を選び、`syntax` は、それが別の方言である場合に厳格モードの方言を選びます。
-- バージョンの記憶域の規則（T0415）：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`releases/*.toml` の `checked`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
+- バージョンの記憶域の規則：バージョンがその方言の組み込みの記憶域の規則を使うのは、その規則がそのバージョンで成り立つとわかっている場合だけです（`releases/*.toml` の `checked`）。それ以外のバージョンは、コマンド行でもプロジェクト（`dialect` と `syntax`）でも `layout`、`run`、`rules` が拒否し、メッセージは `--rules` または `rules` を示します。`check` は方言の規則で続けます。
   - わかっているもの：MF.toml と IBM.toml が引くマニュアルの版である `MF:VC-11.0` と `IBM:6.4`、記憶域のページが 11.0 と同じ `MF:VC-12.0`（[注 6](compatibility-notes/README.md#note-6)）、FUJITSU.toml の元である V10.2 の COBOL文法書（B1WD-1361-03Z0：1.3.5、5.4.12、5.4.15。BINARY は 2、4、8 バイト、INDEX と POINTER は 4 バイト、SYNCHRONIZED は 2 と 4 バイト境界）による `FUJITSU:10.2`、記憶域のページが MF.toml と同じことを述べている `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`、`MF:VC-2.3-U1`、`MF:VC-2.3-U2`（とそれらを表すレベル 16 から 18）（下の表）。
   - わからないもの：Micro Focus のほかのレベル（2.1 より前、3.0 から 10.0）、6.4 より前の IBM、V10.2 より後の Fujitsu。4.0 からは USAGE BINARY にバイト数を書けます（HRLHLHPDF40Q）。方言のレイアウトはバージョンで変わりうるということです。
   - `cobaltite.toml` の `dialect = "MF:VC-2.3-U2"` は `dialect = "mf"` と `syntax = "MF:VC-2.3-U2"` と同じです。`ibm:` と `fujitsu:` も同様です。
   - わかっているバージョンでの違いは `rules/MF.toml` と `rules/MF-run.toml` の `since` にあります（Net Express の切り捨ての表や、2.2 Update 1 までは `INTLEVEL"4"` がなければ 2 進項目が 18 桁までであることなど。[根拠](../evidence/micro-focus.md#mf-long-binaries)）。
   - そのようなバージョンでは `check` がファイルごとに一度警告し（`check.dialect.storage-unchecked`、種類 `uncertain`）、方言の規則で続けます。`layout` は `--project` を受け付けません。
-  - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません（T0425）。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
+  - そのようなバージョンでは、言語サーバーとデスクトップアプリケーションはオフセットと長さを表示しません。名前、句、レコードの行は残り、ファイルに一つの警告が理由を示します。
     - データ項目のホバーは "Offset and length not shown" と理由を表示します。
     - デスクトップアプリケーションのインスペクターとレイアウトの表は、バイトの代わりに理由を表示します。
     - テスト：`storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`（backend）、`hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q`（言語サーバー）、それぞれ `MF:VC-3.0` と `MF:VC-11.0` で。
-  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)、T0436）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:VC-3.0` と `MF:VC-11.0` で。
+  - インデクサーが読む `analyze` のグラフ出力も、そのようなバージョンではオフセット、長さ、集団項目のサイズを書きません。各 `Program` は理由を `storage_unknown` として持ち、各 `DataItem` は `unknown: ["storage-rules"]` を持ちます（[グラフ出力](../ai/graph-export/README.md#記憶域規則が分からないとき)）。テスト：`apps/cobaltite-cli/tests/graph.rs` の `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q`、`MF:VC-3.0` と `MF:VC-11.0` で。
 
-T0415 で読んだ Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
+Micro Focus 2.1 から 2.3 Update 2 の記憶域のページ（各版の日本語の Enterprise Developer のマニュアルと Visual COBOL 2.3 Update 2）。どのページも 7 つの版で同じことを述べ、MF.toml とも一致します：
 
 | ページ | 内容 | 規則 |
 | --- | --- | --- |
@@ -291,7 +291,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 2.3 Update 2 までは `NOFASTINIT`、3.0 からは `FASTINIT`（GUID-4ADDAE29）。レベル 16 より前は `NOFASTINIT` として扱います（レベル 12 までは cyadir に `FASTINIT` がなく、レベル 13 ～ 15 は 12 と 16 の両方にあるもの。evidence/micro-focus.md を参照）。
   - 2.3 Update 1 までは `SOURCE-ENCODING"OEM"`、2.3 Update 2 からは `"ANSI"`（GUID-8D8BB85B）。
   - 2.2 と 2.2 Update 1 では `ARITHMETIC` をどの `$SET` にも書けません（「$SET: 不可」、HRCDRHCDIR1A）。
-- `DIALECT` が設定する内容は、2.1 から 5.0 まで各製品のページに従います。6.0 から 10.0 のページは 11.0 と同じです（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF。T0401、テストは `options.rs` の `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` と cobaltite-interp の `micro_focus_dialects.rs`）：
+- `DIALECT` が設定する内容は、2.1 から 5.0 まで各製品のページに従います。6.0 から 10.0 のページは 11.0 と同じです（HRCDRHCDIRB0 ～ HRCDRHCDIRBC、DOSVS は GUID-890698BF、テストは `options.rs` の `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` と cobaltite-interp の `micro_focus_dialects.rs`）：
   - `DIALECT"MF"` が `FASTINIT` を設定するのは 3.0 からです（HRCDRHCDIRB7）。そのため 2.1 ～ 2.3 Update 2 では、その前の `FASTINIT` や `NOFASTINIT` がそのまま残ります。2.1 ～ 2.2 Update 1 では既定値の `COMP5-BYTE-ORDER"NATIVE"` も設定しますが、何も変わりません（HRCDRHCDIRCD）。
   - `DIALECT"ANS85"` は 4.0 まで `COMS85` を設定します（HRCDRHCDIRB0）。どのバージョンでも受け付けます。レベル 13 からは、通信モジュールのあるプログラムを、これがあってもなくても拒否します（COBCH1895）。
   - `DIALECT"DOSVS"` は 2.1 と 2.2 では拒否します。DIALECT のページのリンク先 HRCDRHCDIRB4 がなく、GUID-890698BF もありません。
@@ -310,7 +310,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - レベル 11（Server Express 2.0、2.2）：cyadir の表です。`DIALECT"MF"` があってもなくても、プログラムの動作は同じです。表の `NOAPOST` は、同じ表にある `QUOTE` のことです。単独の `NOAPOST` は、`APOST` のページに `NO` の形がないため拒否します（テスト `quote_with_dialect_mf_of_level_11_cyadir`）。表の `MF"11"` は既定値（`MF"10"`）ではありませんが、何も変えません。これらの製品は、それがあってもなくてもレベル 11 の予約語で読むからです（[根拠](../evidence/micro-focus.md#mf-dialect-before-16)）。`DIALECT"ANS85"` は `CURRENT-DATE"MMDDYYYY"` を設定するため拒否します。指令の本がここにない Net Express 3.0 と 3.1 は拒否します。
   - レベル 10 までは `DIALECT` がありません（Object COBOL 4.1 の cyadir）。どの `DIALECT` も拒否します。
   - Server Express 4.0 SP2、5.0、5.1 の cyadir は 2.2 SP1 の表（`MF"11"` と `SEG` を含む）を繰り返していますが、そこの `MF` のページはまだレベル 11 で終わっており、同じ製品のオンラインヘルプはレベル 12 です。これには従いません。
-- `RECMODE"COB370"` と `PERFORM-TYPE"COB370"`、およびメインフレームの方言のほかの値（`ENTCOBOL`、`VSC2`。`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）はレベル 12 で加わりました（Server Express 4.0 ～ 5.1 と REUZE Developer 6.0d の rhcdir5h、rhcdir53）。レベル 12 ～ 15 では受け付け、レベル 11 までは拒否します（T0420。`micro_focus_dialects.rs` のテスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h` と `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
+- `RECMODE"COB370"` と `PERFORM-TYPE"COB370"`、およびメインフレームの方言のほかの値（`ENTCOBOL`、`VSC2`。`MVS`、`OS390`、`VSC21`、`VSC22`、`VSC24`）はレベル 12 で加わりました（Server Express 4.0 ～ 5.1 と REUZE Developer 6.0d の rhcdir5h、rhcdir53）。レベル 12 ～ 15 では受け付け、レベル 11 までは拒否します（`micro_focus_dialects.rs` のテスト `recmode_cob370_up_to_2_3_hrcdrhcdir5h` と `perform_type_cob370_up_to_4_0_hrcdrhcdir53`）。
   - レベル 11 までの cyadir（Object COBOL 4.1、Server Express 2.0、2.0.11 SP1、2.2 SP1）の RECMODE のページは、パラメータに `F`、`V`、`OSVS` を挙げ、Comments で `VSC23` を rhcdir5h と同じ規則で説明しています。`RECMODE"VSC23"` はそこで受け付けます。
   - その PERFORM-TYPE のページが説明するのは `MF`、`OSVS`、`RM` だけです。同じ本の DIALECT の表は `PERFORM-TYPE"VSC2"` と `"COB370"` を設定しますが、それを説明するページはないので、単独で指定すると拒否します。
   - `OSVS` での節の終わりは、レベル 11 までと Net Express 4.0、Server Express 4.0 SP1 ではその最後の段落の終わりと同じ場所で、Server Express 4.0 SP2 からは別の場所です（[根拠](../evidence/micro-focus.md#mf-perform-type-section-ends)。テスト `perform_type_ends_of_sections_hrcdrhcdir53`）。
@@ -318,7 +318,7 @@ Micro Focus の各バージョンは自分の製品の予約語の表を使い�
   - 既定値の `NATIVE` は受け付け、何も変えません。
   - `PORTABLE`（マシンにかかわらず COMP-5 をビッグエンディアンにする）は拒否します。ここでは COMP-5 項目をマシンのバイト順で持つためです。
   - 2.3 から、およびレベル 18 単独（2.3 Update 2 を表す）では、この指令を拒否します。そのページがなくなっているためです（`tools/mf-manuals/ja-editions-directives.tsv`）。ほかのレベルにもありません。
-- 2.3 より後に加わった値と書き方は、それより前の製品と低いレベルでは拒否します。ソースの外から与えたときも同じです（T0400。テストは `options.rs` と cobaltite-interp の `micro_focus_values.rs`）：
+- 2.3 より後に加わった値と書き方は、それより前の製品と低いレベルでは拒否します。ソースの外から与えたときも同じです（テストは `options.rs` と cobaltite-interp の `micro_focus_values.rs`）：
   - 2.3 Update 1 から：`NO-SOURCETABSTOP`（HRCDRHCDIRCE）、`SIGN` の方言とモードの値（HRCDRHCDIR61。2.3 には `ASCII` と `EBCDIC` だけ）、`RECMODE"RMCOBOL"`（HRCDRHCDIR5H）、`DIALECT"ACU"`（HRCDRHCDIR2P）、`NOPRINT-EXT`（HRCDRHCDIR58）。
   - 2.3 Update 2 から：`COMP"opt"`（HRCDRHCDIR1Z）。
   - 4.0 から：`CHECKDIV"ACOS"` と `"ISO2002"`（HRCDRHCDIR1U）。

@@ -114,7 +114,7 @@
 - デフォルトの `NOIBMCOMP` のもとでは、Micro Focus の `SYNCHRONIZED` は注釈にすぎません：「When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only」（HRLHLHPDF40N。Object COBOL 4.1、Net Express 3.0、Server Express 2.0 の lrpdf4 と、Server Express 4.0 SP2 と Net Express 5.0 の lhpdf40n も同じ）。バイト記憶モードでは効果がありません（Server Express 4.0 SP2 の lhclan）。したがって、どの項目にも遊びバイトは入りません。
   - Visual COBOL と Enterprise Developer 3.0 と 4.0 の日本語の HRLHLHPDF40N は逆のことを言い、日本語の HRLHLHCLANU936 はこの句が語記憶モードを「有効にする」と言いますが、英語では「if word-storage mode is enabled」のときに整列します：どちらも誤訳です。
   - `IBMCOMP` は語記憶モードをオンにします：`COMP` と `COMP-5` の項目は桁数によって 2、4、8、16 バイトになり（lhclan の表 5、HRLHLHCLANU935）、`COMP-X` の項目は変わらず（HRLHLHCLANU943）、`SYNC` のある項目はレコードの先頭から数えて大きさと同じ境界に置かれます（「S9(5) ... would be aligned to the next nearest 4-byte boundary」、HRLHLHCLANU936）。そのような項目を含む表は各出現が埋められます。HRLHLHCLANU938 の図のとおりで、16 バイトの出現が 2 と 18 から始まり、レコードは 50 バイトです。
-  - `IBMCOMP` は `BINARY (n)`、`COMP (n)`、`COMP-4 (n)`、`COMP-5 (n)` のバイト数を次の語、つまり 2、4、8、16 に引き上げ（HRLHLHPDF40Q、sjz1742952238557）、`SYNC` は 2、4、8 バイトの語に合わせます。8 バイトを超える項目（19 桁以上の `COMP` と `COMP-5` も）の境界を書いたページはないので拒否します（[UDT051](../../unspecified-behaviour.md#登録済みの点)、テスト `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`）。`NOIBMCOMP` では n バイトのままです（T0596。テスト `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` と `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
+  - `IBMCOMP` は `BINARY (n)`、`COMP (n)`、`COMP-4 (n)`、`COMP-5 (n)` のバイト数を次の語、つまり 2、4、8、16 に引き上げ（HRLHLHPDF40Q、sjz1742952238557）、`SYNC` は 2、4、8 バイトの語に合わせます。8 バイトを超える項目（19 桁以上の `COMP` と `COMP-5` も）の境界を書いたページはないので拒否します（[UDT051](../../unspecified-behaviour.md#登録済みの点)、テスト `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`）。`NOIBMCOMP` では n バイトのままです（テスト `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` と `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
   - `IBMCOMP` のもとで `SYNC` のある `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE` の項目は不確かで、オフセットを持ちません：ポインターの前には「padding bytes can be generated」（HRLHLHCLANU944、945、GUID-1DBCBAE5）とありますが、何バイトかを書いたページはなく、他のものについては何もありません。
   - `ALIGN"n"` はレベル 01 と 77 の項目をメモリの境界に置くだけなので（HRCDRHCDIR14）、レコードの中のオフセットは変えません。
   - `MFSYNC`（Visual COBOL 11.0 からは `SYNC`）は、`SYNC` のある 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` 項目を、その値まで、大きさと同じ境界に置きます：2、4（値がなくても 4）、8 です（HRCDRHCDIR83。このページは Visual COBOL 11.0 にしかありません。デフォルトは `NOMFSYNC`）。他の大きさも、句が注釈にすぎない `NOIBMCOMP` とどう組み合わさるかも書いていないので、これがあるとそれらの項目は不確かです（規則 `storage.sync.binary` と `storage.sync.comp-x` は不明）。`COMP-X` は `NOMFSYNC` まで、他は `IBMCOMP` か `NOIBMCOMP` までです。
@@ -129,7 +129,7 @@
     - レベル 15 以下：実行しません。下の `RTNCODE-SIZE"8"` を参照。
     - `P64` の後の `RTNCODE-SIZE` が大きさを決めれば実行されます。
     - `P64` が設定する他の指令のうち、`FCD3` はもともとデフォルトです。Server Express 2.0 から 5.1 と Enterprise Developer 2.1 から 4.0 で設定する `INTLEVEL"5"` は、レベル 11 から 17 で次のように働きます。
-    - レベル 11 から 17 では、`INTLEVEL"4"` 以上で `COMP`、`COMP-5`、`COMP-X` が 38 桁または 16 文字までになります。デフォルトの `"2"` では 18 桁または 8 文字までです（HRCDRHCDIR3T、HRLHLHCLANU943。T0660。テスト `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
+    - レベル 11 から 17 では、`INTLEVEL"4"` 以上で `COMP`、`COMP-5`、`COMP-X` が 38 桁または 16 文字までになります。デフォルトの `"2"` では 18 桁または 8 文字までです（HRCDRHCDIR3T、HRLHLHCLANU943。テスト `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
       - `"5"` は `"4"` と同じです。Server Express 4.0 SP2 から 5.1 の cyadir は新しい構文に `INTLEVEL"4"`「以上」を求め、`ARITHMETIC"TRUNC20"` は `"2"` を必要とするので 18 桁を超える項目は使えないとしています。
       - ページは `$SET` での指定を認めず（「$SET: No」）、そのときコンパイラがどうするかも述べていません。4 以上の値は数値の最大桁数を変えるので拒否します。`--directives` で指定してください。それより小さい値と `NOINTLEVEL` は、警告 `PRT003` を出して受け付けます（テスト `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` と `intlevel_in_set_hrcdrhcdir3t`）。
       - レベル 18 からはどの値も無視され、常に 38 桁までです。
@@ -266,7 +266,7 @@
 - Micro Focus の `NULL-ESCAPE`（GUID-4B78F3D5、既定）：文字 x"00" は後ろの制御文字を表し、その文字をそのまま使います。そのため `EOF-1A` があっても x"00" x"1A" は文字 x"1A" です。ページには印字できない文字をエスケープするとしか書かれていないため、x"00" の後ろが印字できる文字、タブ、行末のときはサポートしません。それを含むプログラムは実行しません。`NONULL-ESCAPE` では x"00" は普通の文字で、ほかの方言と同じです。どちらの指令も（`EOF-1A` も）どこにでも書け、ソースの外からも指定できます。
 - Micro Focus の `SEQUENTIAL"ADVANCING"`（HRCDRHCDIR5X）は、編成が順編成のファイル（明記の有無を問わない）を `LINE ADVANCING FILE`（HRLHLHPDF209）と同じ行送りファイルにします。プリンター用のファイルです。形式は Net Express 3.1 の fhorgs にあるプリンター順ファイルのもので、`OPEN` は復帰文字を書き、`WRITE` は末尾の空白を除いたレコードとその後の復帰文字を書きます。改行（`PAGE` では改ページ）は `AFTER` ではレコードの前に、`BEFORE` では後に書きます。`ADVANCING` がなければ `AFTER ADVANCING 1 LINE` です（HRLHLHPDF209）。このようなファイルは "should not be opened for INPUT or I/O" とあるため `OPEN INPUT` と `I-O` は拒否し、一緒に使ったときの動作を書いたページがないため `GIVING`、`LINAGE`、`REPORT` も拒否します。`ADV` と `NOADV` は何もしません（HRCDRHCDIR7J）。`SEQUENTIAL"ANSI"` は拒否します。Object COBOL 4.1、Server Express 1.0 から 4.0 SP2、Visual COBOL 11.0 の指令の本は "ANSI-conforming RECORD SEQUENTIAL" と呼ぶだけで、ここにあるファイル処理の本にもウェブ（その語句と `SEQUENTIAL"ANSI"` で検索、2026-12-17）にもそれ以上の記述はありません。
 - Micro Focus の `PROGID-COMMENT`（HRCDRHCDIR94）は、`PROGRAM-ID` を書き方 2（`AS` と属性があるもの）ではなく書き方 1（プログラム名の後に注記項目があるもの）にします（Enterprise Developer 11.0 の HRLHLHPDFX02）。したがって厳格モードでは、これがないとき（デフォルト）は注記項目を、あるときは `AS` と属性を報告します。`FLAG` はどの場合も注記項目を報告します。`"0"` と `"21"` 以外の `FILETYPE`（HRCDRHCDIR37）は拒否します。ほかの形式のファイルは、ここでは扱わないためです。`"21"` は [execution.md](execution.md#micro-focus-のファイル-ハンドラー構成) を参照。
-- Micro Focus の `ASSIGN-PRINTER` は、空の値のとき（HRCDRHCDIR1E、12.0 の sej1742953123279）、ファイル名のない `ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付けます。T0604 から実装しています。`SELECT PRTOUT ASSIGN TO PRINTER` は `PRTOUT` に書きます。
+- Micro Focus の `ASSIGN-PRINTER` は、空の値のとき（HRCDRHCDIR1E、12.0 の sej1742953123279）、ファイル名のない `ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付けます。実装しています。`SELECT PRTOUT ASSIGN TO PRINTER` は `PRTOUT` に書きます。
   - 書き方：`ASSIGN-PRINTER()` はすべての版、`ASSIGN-PRINTER""` は 2.3 Update 1 以降です。それより前では `""` を拒否します。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）はこの名前にだけ、書かれたとおりの `.ext` を加えます。`NOPRINT-EXT` が既定です。
   - 句の中の名前が優先します（HRLHLHPDF209）。定数、またはデータ項目です。プログラムが宣言していないデータ項目はコンパイラが作ります（[execution.md](execution.md)）。このとき 2 つの指令は何もしません。名前が複数あるときは最初のものが有効で、残りは注記です（HRLHLHPDF209 の一般規則）。`PRINTER` のない句でも、`EXTERNAL` や `DYNAMIC` の後でも同じです。残りの名前は宣言されていなくてもかまいません。
@@ -281,11 +281,11 @@
   - どちらの指令も、その `$SET` から後に効きます。2 つの `SELECT` の間にも書けます。
   - `ASSIGN TO PRINTER` は、名前の有無にかかわらず、ファイルをプリンター順ファイルにします（BKFHFHORGSS006、HHFLCHFILE0F）。バイトは上の `SEQUENTIAL"ADVANCING"` と同じです。整列用、索引、相対、行順の各ファイル、および `LINAGE`、`REPORT` との組み合わせは拒否します。`ADV` と `NOADV` は何もしません（HRCDRHCDIR7J）。
   - 長い名前をオペレーティングシステムの上限で切り詰める処理は実装していません。名前は UTF-8 で最大 128 バイト（`IDENTIFIERLEN`、GUID-E0DE015B）で、Linux と Windows の 255 より短くなります。ISO-2022-JP のソースでだけ、エスケープシーケンスのためにこれを超えることがあり、そのときは拒否します。
-  - 既定の `NOASSIGN-PRINTER` では、名前のない句は規則のプラットフォームによります（T0638）：
+  - 既定の `NOASSIGN-PRINTER` では、名前のない句は規則のプラットフォームによります：
     - UNIX：現在のディレクトリのファイル `LPT1` です（Server Express 2.0 の prdevc の 15.2.3）。`dd_LPT1` とファイル名のマッピングのほかの手順でマップされます（BKCGCGRMCIS002F004）。COBOL 3.2、Object COBOL 4.1、Server Express 2.0 と 4.0 SP2、Visual COBOL 8.0、Enterprise Developer 11.0 のページに書かれています。ほかの版（12.0 を含む）は、これらからの推定です。名前のない 2 つのファイルは同じ `LPT1` です。順に開くと、2 つ目の `OPEN OUTPUT` は 1 つ目が書いた内容を置き換え、`OPEN EXTEND` は追加します。`dd_LPT1=">lp"` はスプーラーへのパイプです（BKFHFHNAMES012）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。`PRINT-EXT` と、`DISPLAY UPON PRINTER` 用の `COBPRINTER` は何もしません。
     - Windows：出力が装置 `LST:` に送られるため拒否します（HRCDRHCDIR1E）。
     - プラットフォームがわからないとき：指定の方法を示して拒否します。
-  - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。T0640 から対応）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただのデータ項目です。
+  - `PRINTER-1` は 2 台目のプリンターです（HRLHLHPDF209。対応済み）。名前がないとき、UNIX ではファイル `LPT2` で、`dd_LPT2` でマップされます（prdevc の 15.2.3）。Windows とプラットフォームがわからないときは拒否します。名前があるときは `PRINTER` と同じです。`ASSIGN-PRINTER` がそのファイルにも名前を与えるかはどのページにも書かれておらず、点 `UFI023` です。`unguaranteed` は `PRINTER` と同じに扱います。`PRINTER-2` はなく、ほかと同じただのデータ項目です。
   - 拒否するもの：値のない、または引用符の間が空白だけの `ASSIGN-PRINTER`、`PRINT-EXT("")` のように値が空の `PRINT-EXT`、そして `ASSIGN"EXTERNAL"` のときに `PRINTER` の後の最初の名前に `OF` か `IN` が付くもの（そこで修飾語が何をするかを書いたページがないため。点 `UFI026` で、どのレベルも拒否します）。
   - どのページにも書かれていない 3 つのことは、点として登録しています。`SELECT` の名前に小文字があるときの大文字小文字（`UFI016`。`unguaranteed` は書かれたとおりに使います）、`ASSIGN"EXTERNAL"` のときのハイフン（`UFI017`）、`PRINT-EXT` にピリオド、区切り、コロン、空白があるときや 255 バイトを超えるとき（`UFI018`）です。後の 2 つはどのレベルも拒否します。
   - Java とコンパイルしたプログラムも同じ動作をします。テスト：`crates/cobaltite-interp/tests/mf_assign_printer.rs`、`crates/cobaltite-java/tests/micro_focus.rs` の `assign_printer_*`、`apps/cobaltite-cli` の `tests/compile/assign-printer-mf.cbl`、`assign-printer-case-mf.cbl`、`assign-printer-lpt1-mf.cbl`、`assign-printer-file-mf.cbl`、`assign-several-mf.cbl`、`assign-device-mf.cbl`、`assign-console-ufi029-mf.cbl`。
@@ -305,7 +305,7 @@
   - `EBC-COL-SEQ"2"`（`MFCODESET` が設定するコードセット表の順序）。
   - `SORTTYPE"SYNCSORT"`（ページは名前しか述べていない）。
   - `METHODDEFAULT"value"`、`MAINFRAME-FLOATING-POINT`（ページによれば JVM COBOL 専用）。
-  - `CHECKREFMOD`。理由はその製品のページによります（GUID-874F9C72、T0398 から。テストは options.rs の `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）。
+  - `CHECKREFMOD`。理由はその製品のページによります（GUID-874F9C72。テストは options.rs の `micro_focus_checkrefmod_reason_by_product_guid_874f9c72`）。
     - 2.2 より前：ありません。Enterprise Developer 2.1 の指令の一覧（HRCDRHCDIR0W）にないためです。`NOCHECKREFMOD` も拒否します。
     - 2.2 から 2.3、`MF:LEVEL-16`、`MF:LEVEL-17`：2.3 のページには制約がありませんが、チェックに失敗したときどうなるかを書いていません。これは `UDI008` の点で（[unspecified-behaviour.md](../../unspecified-behaviour.md)）、ポリシーのどのレベルでも拒否します。
     - 2.3 Update 1 から 5.0、`MF:LEVEL-18` から `MF:LEVEL-20`：マネージ COBOL 専用（2.3 Update 1 と 2 の GUID-874F9C72、3.0、4.0、5.0 の HRCDRHCDIR0D）。

@@ -93,7 +93,7 @@ bytes of UTF-8.
   one for each name of `AT`, in each runtime context (G 3-3 to 3-6, 12-7).
   - `AT name CONNECT ...`, `CONNECT ... AT name USING ...` and `AT :host` connect and use the connection of
     that name (3-3 to 3-5, E-12; 19c, E.9 CONNECT, GUID-8E024106); the host variable of `AT` names it and is no
-    bind variable. `CONNECT ... AT` alone does not make the default connection (T0558).
+    bind variable. `CONNECT ... AT` alone does not make the default connection.
   - `AT a CONNECT ... AT b ...`, with AT both before and within CONNECT, is refused before the program runs: AT is
     one or the other (19c, E.9 CONNECT, GUID-8E024106; 3-4).
   - `OPEN`, `FETCH` and `CLOSE` are at the connection of the `DECLARE` of their cursor (3-5).
@@ -161,8 +161,7 @@ bytes of UTF-8.
   - `NUMBER` and `VARNUM` send the number which their bytes are (4-7, 4-8, Table 4-13 on 4-38).
   - `RAW`, `LONG RAW`, `VARRAW` and `LONG VARRAW` send their bytes as a RAW, which Oracle takes with no
     conversion (Pro\*COBOL Programmer's Guide 10.2, Table 4-9 on 4-31; 23, 4.1.2.15, 4.1.2.22): `DUMP` of one
-    gives type 23 (varmf.cbl). Before T0501 they went as the hexadecimal characters of their bytes, which the
-    database converted where it wanted a RAW, but which `DUMP` showed as type 1. A RAW or LONG RAW column which
+    gives type 23 (varmf.cbl). A RAW or LONG RAW column which
     SELECT INTO or FETCH puts into one of them comes as its bytes ([sql.md](sql.md#exec-sql-var-and-arraylen-of-procobol)).
   - `ROWID` sends the text of the ROWID which a statement put into it, without the spaces which fill it. The
     manuals tell nothing of its bytes ("you can assume nothing about its contents", 4-7), and the database
@@ -358,7 +357,7 @@ What Oracle Database Free 23 did through the `oracle` crate (OCI):
   `lob_points_measured_usq006_usq007_usq008`.
 - A locator which `SELECT` got without `FOR UPDATE` could be written because an earlier `SELECT ... FOR UPDATE` of
   the same transaction had locked its row: the database looks at the lock of the row when the LOB is written,
-  whichever statement took it, and gives ORA-22920 when none did (13-5; measured, T0508). The answers know only the
+  whichever statement took it, and gives ORA-22920 when none did (13-5; measured). The answers know only the
   statement which got the locator, so they refuse such a write. Tests: tests/oracle/loberr,
   `lob_points_measured_usq060_usq061`.
 - The chunk size of a CLOB of a table was 8060. Test: tests/oracle/loberr.
@@ -431,7 +430,7 @@ without that database those tests are skipped.
 | `task` (default) | `cobaltite-oracle`, `cobaltite-oracle-ja16sjis` | 1521, 1522 |
 | `merge` | `cobaltite-oracle-merge`, `cobaltite-oracle-merge-ja16sjis` | 1531, 1532 |
 
-Each instance gets at least 400 PROCESSES (`COBALTITE_ORACLE_PROCESSES`), so that the tests running at once are not refused a CONNECT. The images have 200, and about 90 of them are background processes. When all are taken, the listener refuses CONNECT with TNS-12516; the program then goes on without a connection, and its next statement fails with ORA-01012. This happened in the merge test, on a loaded machine (T0582; measurements and sources in [the evidence](../../evidence/README.md#oracle-test-databases-connect-refused-under-load-ora-01012-after-it-t0582-2026-12-25)).
+Each instance gets at least 400 PROCESSES (`COBALTITE_ORACLE_PROCESSES`), so that the tests running at once are not refused a CONNECT. The images have 200, and about 90 of them are background processes. When all are taken, the listener refuses CONNECT with TNS-12516; the program then goes on without a connection, and its next statement fails with ORA-01012. This happened in the merge test, on a loaded machine (measurements and sources in [the evidence](../../evidence/README.md#oracle-test-databases-connect-refused-under-load-ora-01012-after-it-t0582-2026-12-25)).
 
 - `tools/oracle-db.sh` writes PROCESSES into the spfile and starts the instance again, once for each container; the container keeps the value. It refuses this while a test run has databases there or a user of the tests is connected.
 - `tools/oracle-test.sh` ends with the TNS refusals that the listeners logged during its run, and the most processes and sessions each instance has had since it started; other runs on the same containers count there too. It reports only on the containers of its slot that run on the machine, and the report never stops the run or changes its exit code.

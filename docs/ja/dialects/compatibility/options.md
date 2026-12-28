@@ -169,7 +169,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - ソースを読むときにページどおり行うもの：
   - デフォルトの `CONVSPACE`（26）は `NODBSPACE` のとき：ソースの 2 バイト空白をそれぞれ 1 バイト空白 2 つにします。リテラルの中でもほかの場所でも同じです。UTF-8 のソースでは、空白の個数が効く場所で拒否します。
     - 2 つにするのは、`NODBSPACE` では 2 バイト空白が「two ASCII space characters (x"2020")」だったからです（2J）。これで行のバイト数と桁は変わりません。
-    - UTF-8 では拒否します（2026-12-22 から、T0218）：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](../../evidence/README.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
+    - UTF-8 では拒否します（2026-12-22 から）：U+3000 は UTF-8 で 3 バイトあり、したがって 3 桁で、いくつの 1 バイト空白になるかを述べたページはありません（[evidence.md](../../evidence/README.md#convspace-utf8)）。そのまま残し、個数が効く場所ではプログラムを実行しません：一連番号領域か標識領域の中、リテラルの中、行のほかのテキストの前（プログラムテキストに入り込む 73、74 桁目のテキストも）です。注釈行、`*>` の後のテキスト、識別領域、後ろが空白だけの場合は拒否しません。`NOCONVSPACE` か `DBSPACE` なら常にそのままです。
     - `DBSPACE`（`MF"7"` より上の既定）では、ページのとおり何もしません（「only has an effect when the DBSPACE Compiler directive is off」）。
     - `$SET DBSPACE` と `NODBSPACE` はその行から効きます。`DBCS"2"`、`SAA`、`VSC2"2"` と `"3"`、`COBOL370`、7 より上の `MF` は `DBSPACE` を設定します（2I、2J）。
     - ページはどのバージョンも同じです：Visual COBOL 8.0 と 11.0 の HRCDRHCDIR26、Object COBOL 4.1、Server Express 2.0、4.0 SP2 の cyadir（テスト `double_byte_spaces_of_the_source`）。
@@ -190,7 +190,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - デフォルトの `CALLFH"EXTFH"` は拒否されていましたが、値なしの `CALLFH` と同じく受け付けるようになりました。
 - デフォルトの `NOILSTATIC` と `NODOTNET` は拒否されていましたが、受け付けるようになりました。`ILSTATIC` と `DOTNET` は、ほかの `IL…` 指令と同じく .NET と JVM のコード用として拒否します。
-- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"UNPACKED"`（`COMP"PACKED"` は 2026-12-22 から、`COMP"UNPACKED"` は T0603 から受け付けます。下記を参照）。
+- 次の形式に理由が付くようになりました：`CALLFH` のほかの値、`AMODE"24"`、`"31"`、`"64"`、`COMP"UNPACKED"`（`COMP"PACKED"` は 2026-12-22 から、`COMP"UNPACKED"` は受け付けます。下記を参照）。
 
 **拒否の再監査（2026-12-22）。** Micro Focus の指令の拒否を、もう一度そのページと照合しました。古くなっていたり広すぎたりした拒否は受け付けるようになり、理由にはページを記しています。
 
@@ -216,7 +216,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `ON SIZE ERROR` のないほかのサイズ エラーは、これまでどおり受け取り側をそのままにします。`ON SIZE ERROR` があれば何も変わりません。指令はそこでは「効果がない」ためです；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"`、`"VSC2"` はエラーで実行を終え、`"ACOS"` は被除数を与えます。これまでと同じです。
 - `COMP"PACKED"`（HRCDRHCDIR1Z）：符号付きの `COMP` 項目は符号のニブル付きのパック 10 進数で、`COMP-3` と同じです。`COMP"BINARY"` で 2 進数に戻ります。符号なしの `COMP` 項目と集団の `USAGE COMP` は拒否します。符号なしのパック項目には符号のニブルがなく、Micro Focus では拒否する `COMP-6` の形になるためです。
-- `COMP"UNPACKED"`（T0603、Enterprise Developer と Visual COBOL 2.3 Update 2 から）：`COMP` 項目は RM/COBOL 12 の `COMP` のバイトを持ちます。1 バイトに 1 桁（00h から 09h）で、符号付きの項目は桁の後に符号バイトを持ち、負は 0Dh、正は 0Ch です。符号なしの項目は符号バイトを持ちません。
+- `COMP"UNPACKED"`（Enterprise Developer と Visual COBOL 2.3 Update 2 から）：`COMP` 項目は RM/COBOL 12 の `COMP` のバイトを持ちます。1 バイトに 1 桁（00h から 09h）で、符号付きの項目は桁の後に符号バイトを持ち、負は 0Dh、正は 0Ch です。符号なしの項目は符号バイトを持ちません。
   - 根拠：zms1742952256573 と HRCDRHCDIR1Z（`COMP` のページ）、ldo1742952238637 と BKCGCGRMDF（`DIALECT"RM"` のデータ型）、RM/COBOL User's Guide 12 の付録 C、461-462 ページ（`S9(3)V99` の `-731.24` は `07 03 01 02 04 0D`）。調査の記録は[証拠](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)にあります。
   - 09h より大きい数字バイト、または 0Ch と 0Dh 以外の符号バイトを持つそのような項目を読むと、その場所で拒否します（未規定の点 UDI016、どのレベルでも拒否）。`run` もコンパイルしたプログラムも同じテキストです。それより前の部分は実行されます。そのような項目では字類条件 `NUMERIC` は偽です（HRLHLHPDF60H。RM/COBOL 12 Language Reference、219 ページ）。
   - 2.3 Update 2 より前の `COMP` のページにはパラメータがないので、ほかの値と同じくそこでは拒否します。`COMP"BINARY"` で 2 進項目に戻ります。
@@ -224,11 +224,11 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - Java は、これらのバイトを検査しないので、それを含むプログラムを翻訳時に拒否します。
 - `SYMBSTART"n"`（HRCDRHCDIR6W）：`SYMBOLIC CHARACTERS` の番号を n から数えます。n は「使用する番号」です（Object COBOL 4.1 の cyadir も同じ）。
   - `"0"` は旧製品用：`bee is 67` はページの例のとおり `C`。既定の `"1"` は ANSI 用：`B`。
-  - ほかの数も同じように数えます（T0496 から）：`"2"` では `bee is 67` は `A` で、n より小さい番号は文字がなく、エラーです。
+  - ほかの数も同じように数えます：`"2"` では `bee is 67` は `A` で、n より小さい番号は文字がなく、エラーです。
   - 255 を超える数は拒否します。Cobaltite の制限です。
 - `ALPHASTART"n"`（HRCDRHCDIR15）：`ALPHABET` 句の番号を n から数えます。n は「使用する番号」です（Object COBOL 4.1 と Server Express 4.0 SP2 の cyadir も同じ）。
   - 既定の `"1"` は ANSI 用：`ALPHABET A1 IS 66` は `A` を先頭にします。`"0"` ではページの例のとおり `B` です。
-  - ほかの数も同じように数えます（T0507 から）：`"2"` では 66 は `@` で、n より小さい番号は文字がなく、エラーです。
+  - ほかの数も同じように数えます：`"2"` では 66 は `@` で、n より小さい番号は文字がなく、エラーです。
   - 255 を超える数は拒否します。Cobaltite の制限です。
   - `CLASS` 句の番号は、この指令にかかわらず 1 から数えます。HRLHLHPDF205 が指令と結び付けているのは `ALPHABET` の番号だけです。
   - HRLHLHPDF205 の概要「0 または 1 のどちらで始まるか」は指令のページが挙げる 2 つの値を挙げたもので、ほかの値を拒否してはいません。
@@ -241,10 +241,10 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `AS` のない `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。`AS` があれば定数が外部名を与えるので（GUID-AD6B1202）、受け付けます。
 - プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
-- `DBSPACE"MIXED"`（2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は T0217 から受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO`（64）は T0232 から受け付けます。「SPZERO」を参照。
+- `DBSPACE"MIXED"`（2J）は受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は受け付けます。「注記行の指令」を参照。`SPZERO`（64）は受け付けます。「SPZERO」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
-**実行時の指令、第 2 弾（T0216、2026-12-22）。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
+**実行時の指令、第 2 弾。** 監査で残っていた指令をさらに 4 つ受け付けます。ページが定めていない場合は、プログラムがそこに達したときに拒否します。
 
 - 値なしの `COMP`（HRCDRHCDIR1Z）：2 進の `COMP` 項目のコードは「数値オーバーフローの場合に ANSI 規格ではない方法で動作」し、その方法をページは述べていません。
   - `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE`（`ON SIZE ERROR` の有無を問わない）または `MOVE` が、2 進の項目（`COMP`、`COMP-4`、`BINARY`）に収まらない数を格納するときに拒否します。`ACCEPT`（`FROM DATE` など、環境）と `INITIALIZE ... REPLACING` も同じです。2 進の項目への `UNSTRING` と 1 行の `ACCEPT` は、Micro Focus ではもともと拒否します（項目は「USAGE DISPLAY でなければならない」）。収まる数は指令なしと同じに格納します。
@@ -271,7 +271,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - cobaltite-java micro_focus.rs の `run_time_directives_t0216`
   - cobaltite-cli compile.rs：`comp_and_iso_switches_are_not_supported` と、プログラム `sticky-linkage-2-mf.cbl` と `nokeycheck-mf.cbl`
 
-**報告書のページと Initial の指令（T0217、2026-12-22）。** `RWHARDPAGE` を受け付けます。COBOL のコードの第 1 行目の前でだけ認められる指令は、その後に書くと、設定を何も変えない場合でも拒否します。
+**報告書のページと Initial の指令。** `RWHARDPAGE` を受け付けます。COBOL のコードの第 1 行目の前でだけ認められる指令は、その後に書くと、設定を何も変えない場合でも拒否します。
 
 - `RWHARDPAGE`（HRCDRHCDIR5T）：ページの最後の行の後、報告書作成機能はページの末尾までの空白行の代わりにフォーム フィードを書きます。そのため次のページは COBOL 85 と同じように続きます。デフォルトは `NORWHARDPAGE` です。
   - いっぱいのページの後も同じです。ページは最初の文に条件を付けていません。
@@ -280,9 +280,9 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - Initial の指令：Visual COBOL 11.0 の 135 のページが「$SET: 最初の行」（125）または「初期」（10）としています。どちらも Initial を表します。COBOL のコードの第 1 行目の前の `$SET` でだけ使えるという意味です（HRCDRHCDIR0X、コンパイラ指令の読み方）。
   - そのような指令をプログラムの間やプログラムの中に書くと、そのページとページの文言とともに拒否します。デフォルト値、`NO` 形式、ハイフン付きの名前（`$SET TERMPAGE`、`NOALTER`、`NO-SOURCETABSTOP`）も同じです。以前は設定を変えない場合には通していました。
   - 「$SET: 任意」の指令はどこでも書けます（`KEYCHECK`、HRCDRHCDIR3Z）。
-  - `DBSPACE` と `NODBSPACE` はバージョンによります（T0398 から）。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
+  - `DBSPACE` と `NODBSPACE` はバージョンによります。ページは 2.1 から 2.3 では「$SET: 任意」、2.3 Update 1 から 4.0 では「初期」、5.0 からは「最初の行」です（各版の HRCDRHCDIR2J）。
     - 古いマニュアルもどこにでも書けるとしています：Object COBOL 4.1（レベル 10）と Server Express 2.2 SP1（レベル 11）の cyadir は「$SET: Any」、Server Express 4.0 SP2（レベル 12）の cyadir は「$SET 任意の行」です。レベル 13 から 15 は 12 と 16 に共通するものとします。
-    - `MF:VC-2.1` から `MF:VC-2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます（T0403 から）。
+    - `MF:VC-2.1` から `MF:VC-2.3` と 17 以下のレベルでは、プログラムの間でもプログラムの中でも受け付けます。
     - プログラムの中では、その `$SET` 以降のコンパイルで有効になります（Enterprise Developer 2.3 の HHBUCHCOMP08）。後のデータ記述の `VALUE` と後の文は、その設定の DBCS 空白を `SPACE` と埋め字に使います。`$SET` より前のものは前の設定のままです。
       - 外側のプログラムの GLOBAL 項目を入れ子のプログラムで使うと、それを使う文の設定になります。
       - DBCS 項目のレベル 88 は、その記述項と使う文とで DBSPACE が違えば、条件でも `SET ... TO TRUE` でも拒否します。その値の DBCS 空白が記述項のものか文のものかを述べたページはありません。これは点 `UNC019` です（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。`unguaranteed` は文の DBCS 空白を使い、警告を出します。
@@ -305,10 +305,10 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
     | 2.2 Update 2 以降 | Initial | HRCDRHCDIR1A |
 
     テスト：options.rs の `micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a`、cobaltite-semantics の `arithmetic_in_set_cyadir_hrcdrhcdir1a`。
-- テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`、T0228 から）。
-- `DBSPACE"MIXED"`（HRCDRHCDIR2J）は T0228 から受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は T0226 から受け付けます。「注記行の指令」を参照。`SPZERO` は T0232 から受け付けます。「SPZERO」を参照。
+- テスト：options.rs の `micro_focus_late_initial_directives_t0217` と mf_directives.rs の `RWHARDPAGE` の行、interp reports.rs の `hard_pages_of_micro_focus`。Java での同じページ（cobaltite-java reports.rs の `hard_pages_of_micro_focus_hrcdrhcdir5t`）とコンパイルしたプログラム（`rwhardpage-hardpg1-mf.cbl`、`rwhardpage-hardpg2-mf.cbl`）。
+- `DBSPACE"MIXED"`（HRCDRHCDIR2J）は受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`DIRECTIVES-IN-COMMENTS` は受け付けます。「注記行の指令」を参照。`SPZERO` は受け付けます。「SPZERO」を参照。
 
-**注記行の指令（T0226、2026-12-22）。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
+**注記行の指令。** `DIRECTIVES-IN-COMMENTS` を受け付けます。これが有効な間、7 桁目がアスタリスクで、アスタリスクの後の最初の要素が `$SET` の注記行は、その `$SET` として読みます。
 
 - ページの記述："$SET can appear anywhere on a line, provided it is the first thing on the line. However, if this directive is set, the $SET statement is processed even if the line is a comment line (asterisk in column 7)"（Object COBOL 4.1 の cyadir。Visual COBOL 8.0 と 11.0 の HRCDRHCDIR2S、Server Express 4.0 SP2 も同じ内容です）。
 - 既定は `NODIRECTIVES-IN-COMMENTS` で、どの `DIALECT` も設定しません。「$SET: 任意」：ソースの外、その行より前の `$SET`（その行より後のものはその行に効きません）、注記行の中の `$SET` のどれからでも有効で、コピーブックでも同じです。
@@ -523,7 +523,7 @@ Micro Focus のあるレベルにどの指令があるかは、その手引き�
   - 根拠は間接的です（◐）：ページにあるのは「指定された次のタブ位置」だけで、タブは領域を決める前に展開され（GUID-66D06BD6）、桁はバイトです（HRCDRHCDIRCH、HRLHLHINTR01U999）。
   - テスト：`tab_stops_count_bytes_of_the_encoding`（apps/cobaltite-cli/tests/input.rs）、`tab_stops_count_the_columns_of_the_characters_hrcdrhcdirce`（crates/cobaltite-core）。
 - `ALPHA-LIT-CONT"margin"` が継続するリテラルに足す空白も同じ桁で数えます：行の最後の文字の次の桁から 72 桁目までです。
-  - 2026-12-22（T0218）より前は、その文字の次の行内の位置を桁としていたため、タブを展開した行では空白が多すぎました。
+  - 2026-12-22より前は、その文字の次の行内の位置を桁としていたため、タブを展開した行では空白が多すぎました。
   - テスト：`literals_continued_after_tabs_hrcdrhcdirce`（crates/cobaltite-interp/tests/micro_focus.rs）、`columns_past_the_end_of_the_line_hrcdrhcdirce`（crates/cobaltite-core）。
 - `NO-SOURCETABSTOP` ではタブを埋めません：タブは 1 桁で、リテラルの中では x"09" のままです。これがそのページの説明する用途です。
 - `--dialect MF` では、`SOURCETABSTOP` のタブ位置と異なる `--tab-length`（`SOURCETABSTOP"4"` があるときの明示的な 8 も含む）と `--tab-stops` は、効果のないまま無視せず、すべてのコマンドで拒否します。

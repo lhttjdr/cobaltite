@@ -162,7 +162,7 @@ A character which the encoding of the source has more than one code for keeps, i
 
 - For Micro Focus the two codes are two characters: DBCS characters are compared by their bytes (HRLHLHDBCS0ZU902, HRLHLHDBCS01S007), and a literal is not converted while RUNTIME-ENCODING is the encoding of the source (SOURCE-ENCODING GUID-8D8BB85B, RUNTIME-ENCODING GUID-12D27CD2). So `MOVE '≒'` of X'8790' does not equal a literal of X'81E0'.
 - The reader records the code of each such character by its place, in the source and in every copybook; a literal takes those of its own tokens, through continued literals, COPY and COPY REPLACING. One literal may have both codes.
-- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered (T0273).
+- This holds in the interpreter for alphanumeric literals in VALUE, 88 values, MOVE, comparisons, DISPLAY, WRITE FROM, `ALL` and 78 constants. Compiled programs and Java take the same bytes from the IR and show and write the same; the text of EXEC SQL is not yet covered.
 - The graph of `analyze` tells the two codes apart: a `Statement` whose text has a code which encoding the text does not give has `bytes`, the hex of the text as the source has it ([graph-export.md](../../ai/graph-export/README.md#characters-with-two-codes)).
 - Refused: text not read from a file (as the language server has it from the editor); a character which the node of the literal has in more places with different codes, so that which is the literal's is not known (a 78 constant whose name has 纊 of X'ED40' and whose literal has X'FA5C'); a national literal (`N"…"`) with such a character, as its value at run time comes from a conversion whose table no page names (HRLHLHCLANU014F003).
 - Tests: `crates/cobaltite-interp/tests/two_code_literals.rs`; compiled, `apps/cobaltite-cli/tests/compile/two-codes-mf.cbl` with its bytes in `two-codes-mf.bytes`; Java, `crates/cobaltite-java/tests/two_code_literals.rs`.
@@ -275,7 +275,7 @@ A name which a literal gives is the characters of the literal in the encoding of
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus: with `PREPROCESS(BASIS)` from outside the source, the file parsed is an edit control file, and what is compiled is its edit of the subject program which its first line names (T0484).** Its `INSERT` and `DELETE` statements edit that program by the sequence numbers in columns 1 to 6. The result goes on as any source, through `COPY`, `REPLACE` and the directives, and each line keeps its own file and line for the messages.
+**Micro Focus: with `PREPROCESS(BASIS)` from outside the source, the file parsed is an edit control file, and what is compiled is its edit of the subject program which its first line names.** Its `INSERT` and `DELETE` statements edit that program by the sequence numbers in columns 1 to 6. The result goes on as any source, through `COPY`, `REPLACE` and the directives, and each line keeps its own file and line for the messages.
 
 - The pages: The BASIS Mechanism, The BASIS Statement, The DELETE Statement and The INSERT Statement (HRLHLHCOMP0C to 0F of Enterprise Developer 2.1 to 11.0; VXx5lDb2L5_aJr7hhpO9UQ, vTyNVv4vLDFqVfCDM8LkGA, XgQvFVBOD_q4sctJW7NFmA and Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0), and Sequence Numbers (HRLHLHCPRO01U979).
 - `BASIS` is the first line. Each statement starts in columns 1 to 66, after an optional sequence number in columns 1 to 6 followed by a space; the identification area is not read.
@@ -332,7 +332,7 @@ A value has to fit: it is an error if characters or digits would be lost. `{ hex
 gives the bytes as they are for any item, and needs exactly as many as that has.
 
 <a id="digits-of-numbers"></a>
-A number keeps all the digits which are written, up to 38, and is refused otherwise (T0653).
+A number keeps all the digits which are written, up to 38, and is refused otherwise.
 
 - With a point or an exponent: `9223372036854775808.0`, `123456789.123456789`, `1.25e1`. Zeros at the end count for nothing, so `12.50` is 12.5.
 - An integer without a point has the 64 bits of TOML. A larger one is refused with its line; write it with `.0` at its end.

@@ -21,7 +21,7 @@ For those who change `crates/cobaltite-java`. What is supported is in
   `CobolMarkup.java` (JSON and XML) which the programs need. `main` reads the description of the input of every
   run, so a program with a `main` also needs
   `CobolDescription.java` and what it uses: `CobolSql.java`, `CobolDatabase.java`, `Unspecified.java`, `HexFloat.java`
-  and `Functions.java` (T0461).
+  and `Functions.java`.
 
 ## Where things come from
 
@@ -82,9 +82,9 @@ interpreter decides what is right, and the tests compare with it.
   - With a description the date and the time are its `now`, as in `run` (`Cobol.time`): stopped at a moment, or
     `"computer"`; without `now` a program which asks for them (`ACCEPT FROM DATE` and the like, `CURRENT-DATE`,
     `WHEN-COMPILED`, `SECONDS-PAST-MIDNIGHT`) ends there with the message of the interpreter. `tick`, which lets a
-    stopped time go on, is refused (test `description_without_sql_files_or_stop_docs_using_input`, T0461).
+    stopped time go on, is refused (test `description_without_sql_files_or_stop_docs_using_input`).
   - Test: `files_which_the_description_places_docs_using_input` (`crates/cobaltite-java/tests/files_and_calls.rs`),
-    which runs the same programs in the interpreter and in Java (T0479).
+    which runs the same programs in the interpreter and in Java.
 - A statement is a `CobolSql.Statement` constant made from the IR. Where it runs, the generated
   code gives `CobolSql` the `Cobol.Area` of each host variable, and `CobolSql` reads and writes
   those bytes as the program does.
@@ -113,21 +113,21 @@ interpreter decides what is right, and the tests compare with it.
   - `main` hands the parameter areas to `CobolSql.parameters`, which fills each with the values of the
     description and the rest with spaces, low-values, the initial values or bytes not known (`rest`);
   - the texts of `parm` and `parameters` go in as the bytes of their characters in the encoding of the source,
-    as in the interpreter and native code since T0295 (`given::text_bytes`, `give_in`; GUID-12D27CD2): a
+    as in the interpreter and native code (`given::text_bytes`, `give_in`; GUID-12D27CD2): a
     character with no code there, or more than one (∪ is X'81BE' and X'879B' of Shift_JIS), is refused with
     the same message (`CobolSql.textBytes`, which builds the codes of Shift_JIS and EUC-JP from `Cobol.nameOf`).
     The length of `parm` counts those bytes when the program starts; the parse counts characters. A national item
     gets UTF-16. Other encodings than UTF-8, Shift_JIS, EUC-JP, ISO-8859-1 and US-ASCII are refused for texts other
     than ASCII with a "not supported in Java" message, although the interpreter writes them. The user-defined characters of Shift_JIS (U+E000 to U+E757)
-    go back to X'F040' to X'F9FC', as in cobaltite-core since T0311; ¥, ‾ and − have no code which decodes back
-    and are refused, as there since T0313. A message names the item as the description
+    go back to X'F040' to X'F9FC', as in cobaltite-core; ¥, ‾ and − have no code which decodes back
+    and are refused, as there. A message names the item as the description
     writes it, and writes the text as Rust's `{:?}` does (`CobolSql.printable`: a table of the code points Rust
     escapes, which the test `debug_escapes_what_rust_escapes` checks against the Rust that builds it). Tests: the
     `description_texts_*` tests
     of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter, with ソ (X'835C') and 表 (X'955C');
   - the items are those of the interpreter, `given::Item` of the data of the IR, with their kinds, tables and BASED
-    records, so a value goes in as `given::give_in` puts it (T0317):
+    records, so a value goes in as `given::give_in` puts it:
     - a number goes into a number item, and floating point takes only a number;
     - a JUSTIFIED RIGHT item gets a text at its right end;
     - a pointer or an object reference takes only its bytes, and is NULL with `rest = "spaces"` and `"initialized"`;
@@ -137,7 +137,7 @@ interpreter decides what is right, and the tests compare with it.
     - a name of another area, or of a parameter after the one being filled, is refused with the interpreter's words.
     Tests: the `description_parameters_*` tests of `crates/cobaltite-java/tests/sql.rs`, checked against the
     interpreter;
-  - the program is called with what the description gives, and only with that (T0317): with `parm` the 2 bytes of
+  - the program is called with what the description gives, and only with that: with `parm` the 2 bytes of
     the length and the bytes of the text, with `parameters` the bytes of each record (a longer REDEFINES after it
     goes beyond them), and without the parameters left out at the end. Before each statement `Cobol.reach` checks
     each place of a parameter which it uses, read or written, as `range_at` of the interpreter does, with its
@@ -152,7 +152,7 @@ interpreter decides what is right, and the tests compare with it.
   - the SQL side finds those characters as unknown ranges, for the partial text with PART;
   - only the first program with parameters has these checks, so other programs translate as before.
   Test: `text_known_in_part` of `cases.rs`.
-- Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25, T0007): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
+- Java keeps refusing `plsql = "interpreter"` for now (user decision of 2026-12-25): the database and the answers of the description (`"database"` and `"mock"`) run the blocks of PL/SQL in Java too, and the interpreter of PL/SQL is optional and comes second.
 
 ### JSON and XML
 
@@ -198,7 +198,7 @@ with why; nothing is made up in its place.
   against Oracle Database Free 23.26.4.
 - **`plsql`** as in Rust: `"database"`, the default with `connect`, has the database execute the blocks of PL/SQL;
   `"mock"`, the default without it, has the answers of the description stand for them. `"interpreter"` is
-  refused: the interpreter of PL/SQL is not in the Java runtime (T0007).
+  refused: the interpreter of PL/SQL is not in the Java runtime.
 - **`kind = "oracle:V"`**: CONNECT checks the major version of the server, as `run` does; Java reads it from
   the driver's `DatabaseMetaData`.
 - **The test** is `in_java_with_the_database` in `apps/cobaltite-cli/tests/oracle.rs` (`tools/oracle-test.sh`).
@@ -219,26 +219,26 @@ with why; nothing is made up in its place.
   `oracle.sql.CHAR` keeps its bytes only as a bind value ([evidence](../evidence/sql.md#jdbc-bytes)). Tests:
   `dynamic_text_with_its_codes_guid_372a5104` of `cases.rs` and `dynamic_text_with_other_codes_in_java_guid_372a5104`
   of `tests/oracle.rs`.
-- **Bytes of host variables** (`Bind.sent`, T0292): the text of a bind variable whose bytes are not ASCII keeps the bytes
+- **Bytes of host variables** (`Bind.sent`): the text of a bind variable whose bytes are not ASCII keeps the bytes
   of its host variable. A database of the set of NLS_LANG in AL32UTF8, where the driver is measured to keep them
-  (`CobolDatabase.DRIVER_KEEPS`), gets them as an `oracle.sql.CHAR` in its set, which the driver sends as they are, so bytes which are no character there (X'FF' of AL32UTF8; `sentChars`, T0323,
+  (`CobolDatabase.DRIVER_KEEPS`), gets them as an `oracle.sql.CHAR` in its set, which the driver sends as they are, so bytes which are no character there (X'FF' of AL32UTF8; `sentChars`,
   `tests/oracle/samecharset-bytes.cbl`, and from a bind variable of Method 4, `samecharset-bnddv.cbl`) are not refused,
   except in blocks of PL/SQL, where they stay refused, and in the buffer of LOB WRITE into a CLOB, which the driver takes
   only as characters (`Clob.setString`; `samecharset-lobwrite.cbl`). The log writes these bytes and the text of a statement with its codes,
   as `run` does; `dynamic_text_with_other_codes_in_java_guid_372a5104` compares the two logs. Without the Oracle ID of the
   set of the connection the statement is refused, never sent as characters.
-- **At a database of the set of NLS_LANG whose bytes the driver converts** (T0323): at one in JA16SJIS the driver
+- **At a database of the set of NLS_LANG whose bytes the driver converts**: at one in JA16SJIS the driver
   stores the bytes of an `oracle.sql.CHAR` through their characters, X'8790' as X'81E0', and gives columns in UTF-8
-  (T0293, [evidence](../evidence/sql.md#jdbc-bytes)); no other set is measured, so only AL32UTF8 counts as keeping them. There
+  ([evidence](../evidence/sql.md#jdbc-bytes)); no other set is measured, so only AL32UTF8 counts as keeping them. There
   the runtime sends texts as characters (`setString`, no orai18n.jar needed), but those whose bytes the characters would
   not keep go as they are:
   - The text of a host variable whose code does not come back from its character (X'8790', X'ED40') or which is no
-    character (X'82' alone, X'4182', T0328) goes as a RAW of its bytes in `NVL(UTL_RAW.CAST_TO_VARCHAR2(:n), :En)`, where
-    `:En` is an empty text whose bind makes the expression one of up to 32767 bytes, as the bind of run is (T0623) (PL/SQL
+    character (X'82' alone, X'4182') goes as a RAW of its bytes in `NVL(UTL_RAW.CAST_TO_VARCHAR2(:n), :En)`, where
+    `:En` is an empty text whose bind makes the expression one of up to 32767 bytes, as the bind of run is (PL/SQL
     Packages and Types Reference, UTL_RAW), which gives the database those bytes as they are, as OCI does where NLS_LANG
     has the set of the database (GUID-372A5104). `CobolDatabase.asBytes` puts the function round each such bind variable
     of the text, reading quotes as `bound` does (`quoteEnd`), so that both see the same marks, also in comments; the log
-    has the text as `run` sends it (T0350, `invalid-*`).
+    has the text as `run` sends it (`invalid-*`).
   - Rows of a host table: where the text of one row goes so, those of all rows of its column do (`bytesSent`); a text
     without known bytes there goes as its characters in the set of NLS_LANG (`rawBytes`), and X'82A0' beside X'8790' as
     its bytes (`table-82a0`).
@@ -248,20 +248,20 @@ with why; nothing is made up in its place.
     The elements of a host table of a block are not refused: they go in as their bytes (`blocktable-8790`, below).
   - Without orai18n.jar a connection which fails with ORA-17056 is refused with why: after a logon of the JVM which
     worked, ojdbc11 23.26.4 fails a second logon in the same JVM at a database in JA16SJIS, such as AT a database
-    ("ORA-17056: Non supported character set", measured in T0337); at a first logon the message says it is the first.
+    ("ORA-17056: Non supported character set", measured); at a first logon the message says it is the first.
     With orai18n.jar both connect; the tests run each program with and without it
-    (`second-logon.without-orai18n.out`, T0350).
+    (`second-logon.without-orai18n.out`).
   - It gets the CHAR and VARCHAR2 columns of queries (cursors, SELECT INTO, dynamic SQL) as the bytes which the
-    database has, from the server, as no way of the driver gives them (T0334, T0337,
-    [evidence](../evidence/sql.md#jdbc-stored-bytes-ja16sjis)). The query is wrapped as
+    database has, from the server, as no way of the driver gives them
+    ([evidence](../evidence/sql.md#jdbc-stored-bytes-ja16sjis)). The query is wrapped as
     `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`, each such column as
     `UTL_RAW.CAST_TO_RAW(Ci)` (GUID-E837A246), or, where it can have more than the 2000 bytes of a RAW, as
     `DUMP(Ci, 16, start, 1000)` for each 1000 bytes (GUID-A05793C9). A for_update_clause follows the outer query, where OF
     can name only columns of the WITH (ORA-00904). OF picks only the tables whose rows are locked (GUID-CFA006CA), so of a
     query of one table it is left away (`CobolDatabase.forUpdate`). Comments stay in the text, and its words are
     read without them. The log has the text of the query itself (`CobolDatabase.raw`).
-  - RETURNING gives each text into a character host variable as the bytes which the database has (T0353,
-    `returning-4182`, `returning-8790`). Each such expression `e` of the returning_clause is returned as
+  - RETURNING gives each text into a character host variable as the bytes which the database has
+    (`returning-4182`, `returning-8790`). Each such expression `e` of the returning_clause is returned as
     `DUMP(TO_CHAR(e), 16, start, 1000)` 33 times, for the 32767 bytes of a VARCHAR2 with MAX_STRING_SIZE = EXTENDED
     (`CobolDatabase.returnedRaw`, GUID-A05793C9):
     - TO_CHAR makes any value a text of the database character set, as Oracle converts it for a character host
@@ -272,16 +272,16 @@ with why; nothing is made up in its place.
   - A block gives back each text as `UTL_RAW.CAST_TO_RAW(Qk)` of the variable of its wrap, the bytes which PL/SQL has
     (GUID-E837A246; `block-4182`).
   - A host table of VARCHAR2 in a block (Programmer's Guide 10.2, 6-10 to 6-13) is a local table `Qk` of the wrap of
-    the block, so that its elements go in and come back as their bytes (T0358; `blocktable-4182`, `blocktable-8790`):
+    the block, so that its elements go in and come back as their bytes (`blocktable-4182`, `blocktable-8790`):
     - before the block, the elements come from a bound table of the hexadecimal characters of their bytes, which the
       driver sends as they are, by `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))` (UTL_RAW, GUID-E972F35F); after it they go
       back by `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))` (GUID-E837A246) into another bound table, at the same indexes;
     - the bytes of an element are those of its host variable, X'8790' and X'ED40' too; where an element can have more
       than 16383 bytes, whose hexadecimal characters a VARCHAR2 of PL/SQL does not hold, the bytes after them go and
-      come in a second table, by `UTL_RAW.CONCAT` (GUID-D193E419) and `UTL_RAW.SUBSTR` (GUID-B10F57A2; T0569,
+      come in a second table, by `UTL_RAW.CONCAT` (GUID-D193E419) and `UTL_RAW.SUBSTR` (GUID-B10F57A2,
       `blocktable-long`);
     - the local table has elements of 16000 bytes (8000 characters of two bytes), or 32766 where they need more,
-      as `run` binds them (T0569); the table may be in the block more than once, and a block which uses it whole,
+      as `run` binds them; the table may be in the block more than once, and a block which uses it whole,
       not by its elements, `:k(i)`, or its methods, `:k.COUNT`, is refused before it runs, as the local table is of
       a type of its own, not that of a parameter (`blocktable-whole.java.out`).
   - A CHARF host variable (the default PICX) in a block is at any database a variable `CHAR(n BYTE)` of the wrap, and a host table of CHARF a
@@ -311,7 +311,7 @@ with why; nothing is made up in its place.
       parameter. One which is only a target of INTO as a whole, as in `FETCH ... BULK COLLECT INTO`, and is read elsewhere is a local table.
   - A host table of RAW, VARRAW or LONG VARRAW in a block is at any database a local table of
     `RAW(32767)`, with the hexadecimal characters of its elements in three bound tables, the third for the byte 32767, since the driver binds PL/SQL tables
-    of numbers and texts only (T0656; [evidence](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)). A block which uses it
+    of numbers and texts only ([evidence](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)). A block which uses it
     whole is refused before it runs; `run` executes it (`a_host_table_of_raw_in_a_block_t0656`).
   - Nothing goes into such a local table, of texts or of RAW, where the block only gives its elements values: Oracle has it as
     OUT then, and the elements before the last which gets a value come back NULL, as in `run`
@@ -337,12 +337,12 @@ with why; nothing is made up in its place.
       `GOTO` or `RETURN` can leave them.
     - With any other subscript, `P(:V(I))`, the largest is not known, and each element which comes back as it was is refused.
   - A LONG column, which no function of SQL takes, and a cursor variable, whose query is in the block which opened it,
-    are read through DBMS_SQL, each text as the bytes which PL/SQL has (T0357; `longcolumn-4182`, `curvar-4182`,
+    are read through DBMS_SQL, each text as the bytes which PL/SQL has (`longcolumn-4182`, `curvar-4182`,
     `dbms-4182`; PL/SQL Packages and Types Reference 19, DBMS_SQL):
     - a query with a LONG column is opened in a block as a REF CURSOR, and a cursor variable is a local REF CURSOR of
       the wrap of its block; after it, TO_CURSOR_NUMBER makes it a cursor of DBMS_SQL (GUID-C105E213);
     - DESCRIBE_COLUMNS2 (GUID-D78D23FA) gives its types (DESCRIBE_COLUMNS, GUID-E7924792, is ORA-06502 for a column name of more than 32
-      bytes, such as that of an expression, T0623); with CHAR, VARCHAR2 or LONG columns and else only NUMBER
+      bytes, such as that of an expression); with CHAR, VARCHAR2 or LONG columns and else only NUMBER
       columns, each is defined there (DEFINE_COLUMN, GUID-7D8E4D94), each text, a LONG too, as a VARCHAR2 of 32767
       bytes; otherwise TO_REFCURSOR (GUID-6006977D) makes it a REF CURSOR again;
     - each FETCH is a block with FETCH_ROWS, which gives each text as `UTL_RAW.CAST_TO_RAW` (GUID-E837A246), into
@@ -356,7 +356,7 @@ with why; nothing is made up in its place.
       (`dbms-error-4182`); an error after TO_CURSOR_NUMBER closes the cursor again before it is raised;
     - those lines go from the innermost call out, so only the last go: those without a unit at the end, of the
       runtime's block, then those of SYS.DBMS_SQL; a line without a unit before them, of a function of the WITH of a
-      query which the program's block opened by dynamic SQL, stays (T0358, `curvar-with-4182`). A query of a cursor
+      query which the program's block opened by dynamic SQL, stays (`curvar-with-4182`). A query of a cursor
       with such functions is not opened in a block of the runtime's own, whose lines could not be told from theirs: it
       goes as other queries do (`raw`, refused there with CHAR data, `raw-withfunction`);
     - a LONG is not read by DEFINE_COLUMN_LONG and COLUMN_VALUE_LONG: these gave no bytes of the first of two rows
@@ -365,9 +365,9 @@ with why; nothing is made up in its place.
     - after NOT FOUND no FETCH_ROWS is sent, as DBMS_SQL then raises ORA-01002 (measured with Oracle Free 23.26.4);
       CLOSE sends CLOSE_CURSOR;
     - a cursor variable which is closed (`curvar-shared`), or which a block opens again after COMMIT WORK, which leaves
-      it open in the database (`curvar-commit`, T0358), loses its rows; the statement of the block which opened it, whose
+      it open in the database (`curvar-commit`), loses its rows; the statement of the block which opened it, whose
       REF CURSORs other cursor variables may still read, is closed only when none does.
-  - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them (T0353, T0357). A first
+  - Refused, as the driver gives them only as characters and no wrap of the runtime reaches them. A first
     byte of JA16SJIS at the end of such a text would be lost without a sign, as the server drops it when it converts to
     UTF-8 for the driver (GUID-B53EF51C). A NULL is not refused.
     - a LONG column of a scrollable cursor, of a query with functions of its WITH, or beside a locator or a column of
@@ -385,12 +385,12 @@ with why; nothing is made up in its place.
     code of each, X'81E0' for U+2252, as Java does (`Value.held`; `held-8790.cbl`).
   - Tests: the 68 programs of `tests/oracle-sjis` (`two_codes_of_one_character_in_ja16sjis` of
     `tests/oracle_sjis.rs`), each equal to `run` or refused in Java (`<name>.java.out`).
-- **Messages and names of columns** (T0323): the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
+- **Messages and names of columns**: the driver gives the message of an error (SQLERRMC, `CALL "SQLGLM"`) and
   the names of columns of DESCRIBE as characters at any database, while Pro*COBOL gets the bytes which a database of
   the set of NLS_LANG has (GUID-372A5104). There Java refuses one with a character of more than one code, or with
   U+FFFD (`charactersOfTheDatabase`), as far as SQLERRMC or MSG-TEXT holds it; tested by `glm-8790.cbl`, `glm-long.cbl`
   (after the 70 bytes of SQLERRMC, not refused) and `name-8790.cbl` of `tests/oracle-sjis`.
-- **Bytes of texts from the database** (`Value.chars`, Rust's `Value::Chars`, T0314): at a database of the set of
+- **Bytes of texts from the database** (`Value.chars`, Rust's `Value::Chars`): at a database of the set of
   NLS_LANG in AL32UTF8 (`Database.carriesBytes`) the runtime gets by `getBytes`, which gives the bytes which the database has
   ([evidence](../evidence/sql.md#jdbc-bytes)), the columns of CHAR, VARCHAR2 and LONG, the texts of RETURNING, and what a
   block or CALL gives back in a bind variable. They take the paths which they take in `run`:
@@ -405,7 +405,7 @@ with why; nothing is made up in its place.
     texts; a CLOB, which the driver gives only as characters (`getString`, and LOB READ) and which is refused where
     its bytes are not known (`Value.charData`); the elements of host tables which a block gives back, which the driver
     gives as characters (`getPlsqlIndexTable`) and which `tableTexts` refuses where their bytes are not known. Test:
-    `tests/oracle/samecharset-table.cbl`, whose X'FF' `run` and compiled programs get as the byte and Java refuses (T0327).
+    `tests/oracle/samecharset-table.cbl`, whose X'FF' `run` and compiled programs get as the byte and Java refuses.
   - Tests, at AL32UTF8 with X'E38182FF', which is no UTF-8:
     - `tests/oracle/samecharset-bytes.cbl`: SELECT, FETCH, RETURNING, a block, a VARCHAR and a cut, the same in `run`,
       compiled and in Java;
@@ -429,7 +429,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <the block, :k as
 
 - The prefix is on the first line of the block. So the lines of an error are those of the program's block, and
   the runtime gives the column which `run` has. For an error in a statement of SQL that is the column in the text
-  which PL/SQL makes of it, with each bind variable as `:B1 ` (measured on Oracle Database Free 23.26.4, T0626,
+  which PL/SQL makes of it, with each bind variable as `:B1 ` (measured on Oracle Database Free 23.26.4,
   `the_column_of_an_error_in_sql_of_a_block_t0626`).
 - A block with a RETURN statement of its own is the body of a local procedure, `PROCEDURE COBALTITE_RB IS BEGIN <the block> END; BEGIN COBALTITE_RB; :o1 := Q1; END;`,
   as RETURN "exits its own block and all enclosing blocks" (PL/SQL Language Reference 19, 8), and the values would not come back
@@ -468,25 +468,25 @@ which the database makes, as for a character host variable, the same as `cobalti
   with ojdbc11 23.26.4), so `CobolDatabase.convertedCell` sends a DATE, BINARY_FLOAT or BINARY_DOUBLE back as it
   is (`getOracleObject`) in `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`, or `NVARCHAR2` into `PIC N`, and
   writes RAW and LONG RAW as hexadecimal characters itself. This query is not in the log of the database, as
-  `run` asks nothing of the kind (T0344; `tests/oracle/curvar-text.cbl`, `picn-curvar-*.cbl`).
+  `run` asks nothing of the kind (`tests/oracle/curvar-text.cbl`, `picn-curvar-*.cbl`).
 - Into a host variable of `EXEC SQL VAR ... IS RAW`, `VARRAW`, `LONG RAW` or `LONG VARRAW` a RAW or LONG RAW
   column is not defined and comes by `getBytes`, as its bytes, as in `run`, of a cursor variable too; a FETCH
   which puts a column otherwise than another FETCH of the same cursor or cursor variable is refused as in `run`;
-  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run` (T0516); in a block of PL/SQL it is a local `RAW(32767)` of the wrapped block, and in CALL it is registered as a RAW, and its bytes come back as in `run`, but Java refuses one of more than 32767 bytes before the block is sent (T0526); a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run` (T0517), but where fewer bytes come than its data holds Java refuses the statement (USQ078, T0541; a limit of Java and compiled programs, where `run` only marks the rest as not known and refuses a program which reads it): the Java runtime keeps unknown marks per whole field, and exact marks (T0326) are the way out; an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run` (T0519), and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP (T0525)
-  (T0501, [sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
+  RETURNING ... INTO registers a RAW (`Types.VARBINARY`) for such a host variable and takes its bytes, as `run`; in a block of PL/SQL it is a local `RAW(32767)` of the wrapped block, and in CALL it is registered as a RAW, and its bytes come back as in `run`, but Java refuses one of more than 32767 bytes before the block is sent; a group of VARRAW or LONG VARRAW gets the bytes and their number, as in `run`, but where fewer bytes come than its data holds Java refuses the statement (USQ078; a limit of Java and compiled programs, where `run` only marks the rest as not known and refuses a program which reads it): the Java runtime keeps unknown marks per whole field, and exact marks are the way out; an ANSI descriptor item of TYPE 15, 23, 24 or 95 gets the bytes of the hexadecimal characters which the column was defined as at OPEN, as in `run`, and so do an item of such a TYPE without DATA, read by GET DESCRIPTOR, and a buffer of an SQLDA of such a SELDVTYP
+  ([sql.md](../using/input/sql.md#exec-sql-var-and-arraylen-of-procobol)).
 - A CHARF bind variable of more than 32766 characters outside PL/SQL, such as for a LONG column, is refused in Java
   before the statement goes ("not supported in Java yet"): Java binds a CHARF by setFixedCHAR, which the Oracle JDBC
   driver fails above 32766 characters (ORA-17157), while setString and setCHAR, with which it binds the other texts,
-  take 40000 (measured with ojdbc11 at Oracle Database Free, `the_text_binds_of_the_jdbc_driver_ora_17157`, T0551). `run` and compiled programs bind it through ODPI-C, and with the answers Java does the same as `run`
-  (T0544, `tests/oracle/indminus2-long.cbl`).
-- Other long texts which Java refuses before the statement goes ("not supported in Java yet", T0551, T0605;
+  take 40000 (measured with ojdbc11 at Oracle Database Free, `the_text_binds_of_the_jdbc_driver_ora_17157`). `run` and compiled programs bind it through ODPI-C, and with the answers Java does the same as `run`
+  (`tests/oracle/indminus2-long.cbl`).
+- Other long texts which Java refuses before the statement goes ("not supported in Java yet";
   [interpreters.md](../using/input/interpreters.md)):
   - in a block or CALL, a text or CHARF of more than 32767 bytes;
   - a PIC N of more than 16383 characters, or of more than 32764 bytes of UTF-8;
   - a text which run binds in at most 32767 bytes, but which has more in the database character set.
 - In a statement of SQL Java tells the driver the size of a text bind, so that an expression with it can be as long as in
-  `run` (T0623, `the_declared_size_of_a_text_bind_t0623`), also inside a block of PL/SQL (T0626,
-  `a_text_bind_in_sql_of_a_block_t0626`; what is refused is in [interpreters.md](../using/input/interpreters.md)).
+  `run` (`the_declared_size_of_a_text_bind_t0623`), also inside a block of PL/SQL
+  (`a_text_bind_in_sql_of_a_block_t0626`; what is refused is in [interpreters.md](../using/input/interpreters.md)).
 - At a database in JA16SJIS a text of more than 16383 characters in a block needs orai18n.jar (ORA-17056 of the
   driver without it; `a_text_in_the_set_of_the_database_t0605`).
 - `FETCH ABSOLUTE n` with `n` of 0 or less is NOT FOUND, as through OCI; JDBC would count a negative `n` from
@@ -499,7 +499,7 @@ BOOLEAN. A DATE before 1 AD is refused, as `java.sql.Timestamp` has no year BC. 
 (`CobolDatabase.wrapped`), the local variable of a bind variable has the type of its kind: `NUMBER`, `DATE`,
 `BOOLEAN`, `NVARCHAR2(16383)` for a national text, and for a text a VARCHAR2 of the bytes which PL/SQL has for it
 through OCI: `VARCHAR2(32764 BYTE)` where NLS_LANG is the database set AL32UTF8, `VARCHAR2(16382 BYTE)` where it is
-JA16SJIS, the bytes of `text_bind` where it is another set (T0455, T0506, T0534, T0535), and `VARCHAR2(8191 CHAR)` at a
+JA16SJIS, the bytes of `text_bind` where it is another set, and `VARCHAR2(8191 CHAR)` at a
 database in a set which is not measured. The log of the database writes the kind by its name: `["5","Number"]`.
 A host table of DATE or BOOLEAN in a block of PL/SQL is refused, as in Rust.
 
@@ -707,7 +707,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   without `accept = "standard-input"`. `main` reads the description before the program starts, and Java refuses
   that key there, before anything is executed. A program translated separately and started without that `main`,
   as by Java code, reads the description before its first statement (`Cobol.describe`;
-  test `stop_with_a_literal`, T0461). A run which uses the screen is refused with it: Java has no screen.
+  test `stop_with_a_literal`). A run which uses the screen is refused with it: Java has no screen.
 - **A run-time error** tells where it happened as the interpreter does, `<file>:<line>:<column>: <text>`
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
@@ -716,7 +716,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 
 ### Programs and calls
 
-- **Sources with different settings** (T0372): the files translated together can have different dialects, rules and
+- **Sources with different settings**: the files translated together can have different dialects, rules and
   encodings, as the `[[override]]`s of a project give them. Each program is analysed by the rules of its file, and
   `translate` lowers each source with the source encoding of the thread set to its own (`Options::encodings`), as
   `cobaltite run` lowers each file right after reading it; so the literals of each have the bytes of its encoding. Two
@@ -776,7 +776,7 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   which the description of the input tells only in part, or what EXEC SQL left. Where a program runs with a
   description, which cannot tell of calls in Java (`calls` is refused), the run ends there, also with `ON
   EXCEPTION`, as in the interpreter: "there is no program …, and nothing about it in the description of the
-  input". So does a `CALL` of a name in an item which no given program has (T0461; test
+  input". So does a `CALL` of a name in an item which no given program has (test
   `description_without_sql_files_or_stop_docs_using_input`). A note says so, as the description could tell
   of the program. The calls of IMS (`CBLTDLI`, `AIBTDLI`) and IBM MQ (`MQ...`) are refused.
 - **CALL with a literal and NODYNAM** of IBM: the class of the program keeps in
@@ -1095,7 +1095,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     `INSPECT REPLACING`, a file, or a write into its group or a part of it which is not a
     number stored into all of it, and in programs with pointers or `ALTER`.
   - `BINARY`, `COMP-5` and floating point are a number with any bytes, and stay fields.
-- **`BINARY` which holds more than its `PICTURE`** has the number of all its bytes, as in the interpreter (T0650).
+- **`BINARY` which holds more than its `PICTURE`** has the number of all its bytes, as in the interpreter.
   `TRUNC` of Micro Focus (HRCDRHCDIR73) and `TRUNC(STD)` of IBM cut a number when it is stored, not when it is read.
   - Only items which something else than a stored number can set get the type and the bounds of their bytes
     (`filled.rs`, `Program::filled`): `9(9) COMP` is then a `long`, and `9(18) COMP` a `BigDecimal`. All others keep
@@ -1114,7 +1114,7 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
     item of `COMP-5` is always in an area (`find_areas`), and one of `BINARY` where a `CALL` can set its bytes: a `CALL`
     passes its characters, and does not read it.
   - `COMP`, `COMP-5` and `COMP-X` of Micro Focus with 19 to 38 digits, and `X(9)` to `X(16)`, are the same (HRLHLHCLANU935,
-    HRLHLHCLANU943; T0660; test `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`).
+    HRLHLHCLANU943; test `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`).
   - A counter of `TALLYING` ends the run where it has no room (`counting_range`): beyond the `PICTURE` for `COMP` and for
     `COMP-5` of Micro Focus (HRLHLHCLANU943), beyond the bytes for `COMP-5` of IBM and GnuCOBOL.
   - `POINTER` and `GO TO DEPENDING ON` take such an item: a number which is no `int` is no position and no procedure
@@ -1288,4 +1288,4 @@ note `AGAIN` are compared with GnuCOBOL; without it they are left out.
 `COBALTITE_NIST_JAVA=1` makes `apps/cobaltite-cli/tests/nist.rs` translate the programs of the
 COBOL 85 test suite as well, and compare their reports with those of `cobaltite run`; see its top. Programs with
 a description of the input get it in `COBALTITE_INPUT`; that of NC214M stops the date and time (`now`), so its
-report, which shows them, is compared whole (T0461).
+report, which shows them, is compared whole.

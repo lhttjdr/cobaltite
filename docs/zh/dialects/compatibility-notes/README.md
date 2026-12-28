@@ -73,7 +73,7 @@
 
 两者默认仍被拒绝。没有页面说明编译器如何处理这样的程序（其消息的严重度取决于指令，HRERRHSERR01），因此它们是[登记表](../../unspecified-behaviour.md)中的点 `UDT042` 和 `UDT043`，`unguaranteed` 接受它们。ISO、IBM 和 GnuCOBOL 接受 USAGE DISPLAY 的数字项目作为 `STRING` 的接收项，GnuCOBOL 把括号中的项目按没有括号的方式比较（[证据](../../evidence/README.md#mf-syntax-rule-violations-t0412)）。
 
-`EVALUATE` 中括号里的选择主体或选择对象也是算术表达式（HRLHLHPDF903，语法规则 6a 和一般规则 1c；T0418，2026-12-25），同样如此：
+`EVALUATE` 中括号里的选择主体或选择对象也是算术表达式（HRLHLHPDF903，语法规则 6a 和一般规则 1c），同样如此：
 
 - MF：那里的字母数字项目是 `UDT042`，无论作为主体、对象、在 NOT 之后、嵌套还是在范围中；数字项目不涉及任何点（测试 `alphanumeric_items_in_parentheses_in_evaluate_hrlhlhpdf903`）。
 - ISO 1985（6.13.3 规则 6a，VI-85）、ISO 2002（14.10.12 规则 7a）和 IBM（EVALUATE，p. 356）：以关系条件的页面拒绝（测试 `alphanumeric_item_in_parentheses_in_evaluate_by_dialect_vi_85`）。
@@ -116,13 +116,13 @@ Cobaltite 的处理：`STRING` 送入数字项，以及关系条件中括号里�
 
 常量之后仍然接受的：空格、句子或条目末尾的句点、逗号或分号、括号、冒号（`(1:2)`）。浮点常量（`1.5E+3`、`-.5E-3`；Micro Focus HRLHLHCLANU014F002、Fujitsu p. 12、IBM 第 3 章 p. 45）在指数有数字时接受；以数字开头的字，如 `12E` 或 `404-NOT-FOUND`，仍然是字。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_numeric_literal_ends_at_a_separator`，对每个方言都检查。
 
-同一规则也适用于层号和指数之后（T0307），所有方言都检查：
+同一规则也适用于层号和指数之后，所有方言都检查：
 
 - `05E`、`05-E` 和 `05_E` 是一个字符串，因此不是层号；语法把层号写成常量的 `01E`、`1E`、`66E`、`78E` 和 `88E` 也一样。cobc 3.2 把它们都当作字并报告该条目（2026-12-23 实测：`05-E`、`05_E`、`01E`、`1E`、`66E`、`78E`、`88E` 报“syntax error, unexpected Identifier”；`05 E`、`66 E`、`78 E`、`88 E` 接受）。
 - 紧跟在指数之后的句点加数字属于同一个常量：`1.5E+3.5` 被拒绝，与 cobc 3.2 相同（“invalid floating-point literal”）。`1.5E3_X` 也被拒绝；指数已经取走其后的所有字母、数字、连字符和下划线。
 - 测试：同一个 `a_numeric_literal_ends_at_a_separator`。
 
-GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减号加数字开始另一个常量；在任何常量之后，减号、小数点加数字也开始另一个常量（T0321）。cobc 3.2（2026-12-23 实测）：
+GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减号加数字开始另一个常量；在任何常量之后，减号、小数点加数字也开始另一个常量。cobc 3.2（2026-12-23 实测）：
 
 | 文本 | cobc 3.2 |
 | --- | --- |
@@ -133,19 +133,19 @@ GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减�
 | `78 A VALUE 1.5-A.`、`1.5E.`、`-1_2.` | 拒绝 |
 
 - 因此 `GC` 接受它们，其他方言的严格模式报告它们（同一测试）。
-- 最初测量用的 `78 ... VALUE`（T0307）什么也证明不了：cobc 在那里接受常量列表（`78 A VALUE 1 2.`）。
+- 最初测量用的 `78 ... VALUE`什么也证明不了：cobc 在那里接受常量列表（`78 A VALUE 1 2.`）。
 
-紧跟在常量之后的运算符、关系字符或引号也被拒绝（T0316），GnuCOBOL 以外的所有方言都是如此。这包括紧跟在数字常量之后的 `+`、`*`、`/`、`**`、`=`、`<`、`>` 和开引号，以及紧跟在闭引号之后的字、数字、运算符、关系字符或开引号。
+紧跟在常量之后的运算符、关系字符或引号也被拒绝，GnuCOBOL 以外的所有方言都是如此。这包括紧跟在数字常量之后的 `+`、`*`、`/`、`**`、`=`、`<`、`>` 和开引号，以及紧跟在闭引号之后的字、数字、运算符、关系字符或开引号。
 
 - 它们都不是分隔符。开引号之前是空格或左括号；闭引号之后是空格、逗号、分号、句点、右括号或伪文本定界符（Micro Focus 分隔符，HRLHLHCLANU904）。
 - 算术运算符和关系运算符前后都要有空格（Micro Focus HRLHLPDF603S001 和 HRLHLHPDF60A）。
 - 因此 `1*2`、`1=A`、`1'A'`、`1.5E3*2`、`'AB'TO` 和 `'A'"B"` 各是一个字符串，不是常量加后面的内容（HRLHLHCLANU905、HRLHLHCLANU014F002）。
-- 其他厂商也这样规定（T0321）：ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）和 Arithmetic Expressions（p. 6-6）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7）和 Arithmetic Operators（p. 205）；NetCOBOL V11.1 Language Reference 1.2.1（p. 2、3）和算术表达式规则 4（p. 242）；ILE COBOL Language Reference 7.3 的 p. 40 和 p. 228；NonStop COBOL Manual 862332-003 的 p. 58 和 p. 274。
+- 其他厂商也这样规定：ACUCOBOL-GT 8.1.3 Reference Manual 2.1.4（p. 2-8、2-9）和 Arithmetic Expressions（p. 6-6）；RM/COBOL 12 Language Reference Manual 的 Separators（p. 6、7）和 Arithmetic Operators（p. 205）；NetCOBOL V11.1 Language Reference 1.2.1（p. 2、3）和算术表达式规则 4（p. 242）；ILE COBOL Language Reference 7.3 的 p. 40 和 p. 228；NonStop COBOL Manual 862332-003 的 p. 58 和 p. 274。
 - Hitachi 也报告：COBOL2002“支持 COBOL2002 规格（ISO/IEC 1989:2002）的主要功能”（COBOL2002 言語 拡張仕様編 3021-3-605-60 的前言），所以由 ISO 2002 8.3.2 和 8.7 决定。可能有更多说明的標準仕様編没有在网上公开（[证据](../../evidence/README.md)）。
 - cobc 3.2 全部接受（见下表），所以 `GC` 接受它们，其他方言的严格模式报告它们。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `an_operator_or_a_quote_is_no_separator`。
 
-紧跟在闭引号之后的字符串是另一个常量（T0321）。解析器以前把 `'A'"B"` 当作一个常量，就像对待续行常量的各部分一样。
+紧跟在闭引号之后的字符串是另一个常量。解析器以前把 `'A'"B"` 当作一个常量，就像对待续行常量的各部分一样。
 
 - 续行常量的各部分仍然组成一个常量：续行开头的引号是被跳过的文本，位于每个部分之前。
 - `MOVE 'A'"B" TO B` 在所有方言中都被拒绝，因为 cobc 3.2 拒绝它（“unexpected Literal, expecting TO”）；`DISPLAY 'A'"B"` 与 cobc 一样被 `GC` 接受，被其他方言报告。
@@ -153,7 +153,7 @@ GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减�
 - 闭引号之后的每个运算符都有自己的用例：`H'0A'*2`、`H'0A'/2`、`H'0A'**2`、`H'0A'-C`、`IF H'0A'>C`，以及带前缀的常量 `X'41'TO` 和 `N'A'TO`。Micro Focus 的严格模式报告它们，加上空格则接受。
 - 测试：`a_closing_quote_ends_at_a_separator`。
 
-紧跟着数字的符号不是二元运算符（T0321）：`C +2` 中的 `+2` 是常量，因为二元运算符之后要有空格，而两个操作数不构成表达式。
+紧跟着数字的符号不是二元运算符：`C +2` 中的 `+2` 是常量，因为二元运算符之后要有空格，而两个操作数不构成表达式。
 
 - 出处：Micro Focus Arithmetic Operators（HRLHLPDF603S001）；ISO/IEC 1989:2002 8.7.1（p. 120）；IBM Enterprise COBOL 6.4 Language Reference 第 27 章 Arithmetic operators（p. 267）；ACUCOBOL-GT p. 6-6；RM/COBOL p. 205；NetCOBOL p. 242；ILE COBOL p. 228；NonStop COBOL p. 274。
 - cobc 3.2 在任何位置都把符号加数字读成常量，所以 `GC` 与 cobc 一样拒绝 `COMPUTE A = 1+2`、`1 +2`、`C+2`、`C +2`、`(C)+2`、`C+.5` 和 `MOVE B(C+1:2) TO B`。
@@ -161,20 +161,20 @@ GnuCOBOL 有自己的例外。第一个：在带小数点的常量之后，减�
 - 与上面一样，Hitachi 按 ISO 2002 报告。没有方言有这种写法，所以各方言的严格模式都报告它；不指定方言时仍像 Koopa 一样接受（`cobaltite-interp` 的 `signs_in_lists`）。
 - 测试：`a_sign_with_digits_after_it_is_no_operator`。
 
-连接运算符 `&` 前后都要有空格（T0321）。连接表达式的页面（HRLHLHCLANU014F006）没有提到空格，所以由其他页面决定。
+连接运算符 `&` 前后都要有空格。连接表达式的页面（HRLHLHCLANU014F006）没有提到空格，所以由其他页面决定。
 
 - Micro Focus：“&”，前后必须紧接分隔符空格（为 MPE/iX 5.0 再版的 COBOL for UNIX Language Reference，1994 年 4 月版，第 6 页）；Separators（HRLHLHCLANU904）中，可以跟在闭定界符之后、或位于开定界符之前的分隔符里没有 `&`。
 - ISO/IEC 1989:2002 8.7.3（p. 120）；NetCOBOL V11.1 Language Reference 1.2.1（p. 3）；RM/COBOL 12：`&` 不是分隔符（p. 6、7），Concatenation Expressions（p. 27）。
 - cobc 3.2 接受 `'A'&'B'`、`'A' &'B'` 和 `'A'& 'B'`，所以 `GC` 接受它们；Hitachi 按 ISO 2002 8.7.3 报告。
 - 测试：`a_concatenation_operator_has_spaces_around_it`，针对 `MF`、`FUJITSU`、`RM`、`ISO`、`GC` 和 `HITACHI`。
 
-在 DECIMAL-POINT IS COMMA 下，指数之后的逗号加数字属于浮点常量的延续，正如 `1.5E+3` 之后的句点加数字一样（来自 T0307 的评审）。
+在 DECIMAL-POINT IS COMMA 下，指数之后的逗号加数字属于浮点常量的延续，正如 `1.5E+3` 之后的句点加数字一样。
 
 - `1,5E+3,5` 在所有方言中都被拒绝：cobc 3.2 报告它是无效的浮点常量。
 - `1,5E+3.5` 在 `GC` 中被接受，因为 cobc 3.2 接受它；其他方言拒绝：句点之后没有空格（HRLHLHCLANU904）。
 - 测试：`a_floating_point_literal_with_a_decimal_comma_ends_at_a_separator`，针对 `MF`、`IBM`、`FUJITSU` 和 `GC`。
 
-DECIMAL-POINT IS COMMA 决定每个程序中数字常量的小数点（T0341）。解析器在解析之前先读出每个程序的这个子句：有该子句时 `1,5` 和 `,5` 是常量，`1.5` 不是；没有该子句时 `1,2` 是两个常量。
+DECIMAL-POINT IS COMMA 决定每个程序中数字常量的小数点。解析器在解析之前先读出每个程序的这个子句：有该子句时 `1,5` 和 `,5` 是常量，`1.5` 不是；没有该子句时 `1,2` 是两个常量。
 
 - 该子句在数字常量中交换逗号和句点的作用：Micro Focus Special-Names 段落（HRLHLHPDF205）、ISO/IEC 1989:2002 12.2.6 通用规则 14（第 205 页）、IBM Enterprise COBOL 6.4 Language Reference（第 131 页）。
 - 常量可以以小数点开头（ISO/IEC 1989:2002 8.3.1.2.2.1 规则 3），所以有该子句时 `,5` 和 `-,5` 是常量，正如没有该子句时的 `.5`。
@@ -224,7 +224,7 @@ cobc 3.2，2026-12-23 用 `-std=default`、`mf`、`ibm`、`cobol85` 和 `acu` �
 | 同上但没有 DECIMAL-POINT IS COMMA；对 `ADD 1,5 TO A` 的 `REPLACING 1,5 BY 2,5`，没有和有该子句 | 作为文本接受：6.00、1.50 和 5.00；7.00 和 2,50 |
 
 
-COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一样（T0462）：在这样的程序中 `COPY ... REPLACING 1.5 BY 2` 被接受，`1,5` 在那里被报告。
+COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一样：在这样的程序中 `COPY ... REPLACING 1.5 BY 2` 被接受，`1,5` 在那里被报告。
 
 - ISO/IEC 1989:2002 12.2.6 通用规则 14 的注（p. 205）：该子句“is not processed until after the text manipulation stage of the compilation process and therefore does not impact literals specified in compiler directives, COPY statements, or REPLACE statements”。
 - Micro Focus：翻译含 COPY 语句的翻译组，逻辑上等于先处理所有 COPY 语句，再处理所得的翻译组（HRLHLHCOMP02，通用规则）。
@@ -233,38 +233,38 @@ COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一
 - `GC` 在那里两种小数点都接受，因为 cobc 3.2 把 `COPY ... REPLACING` 的常量当作文本（见上表）。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `the_decimal_point_of_copy_and_directives_is_the_period`。
 
-`GC` 在紧跟于无前缀或前缀为 N 的常量的闭引号之后的减号处连接常量，与 cobc 3.2 相同（T0462）。其他方言没有这一点：减号在闭引号之后不是分隔符（HRLHLHCLANU904；ISO/IEC 1989:2002 8.3.2）。
+`GC` 在紧跟于无前缀或前缀为 N 的常量的闭引号之后的减号处连接常量，与 cobc 3.2 相同。其他方言没有这一点：减号在闭引号之后不是分隔符（HRLHLHCLANU904；ISO/IEC 1989:2002 8.3.2）。
 
 - 因此在 `GC` 中 `DISPLAY 'A'-'B'` 显示 AB，`'A'-'B'-'C'` 显示 ABC；`DISPLAY 'A'-1` 在程序降级时被拒绝，与含数字的连接表达式一样，而以前 `GC` 把它当作两个常量接受。
 - `'A' -'B'`、`X'41'-'B'` 和 `Z'A'-'B'` 被拒绝，与 cobc 相同（见上表）。
-- `'A'- 'B'` 也显示 AB，与 cobc 相同（T0480）。闭引号之后紧跟的减号只有在行尾时才是浮动常量续行标志：该行在那里“terminates within”常量，且续行标志之后不得有行内注释（ISO/IEC 1989:2002 6.2.4 和 6.1.2.1 语法规则 2b）。以前无论在哪里，减号及其后的空格都被当作续行标志，该行其余部分丢失。
+- `'A'- 'B'` 也显示 AB，与 cobc 相同。闭引号之后紧跟的减号只有在行尾时才是浮动常量续行标志：该行在那里“terminates within”常量，且续行标志之后不得有行内注释（ISO/IEC 1989:2002 6.2.4 和 6.1.2.1 语法规则 2b）。以前无论在哪里，减号及其后的空格都被当作续行标志，该行其余部分丢失。
 - 紧挨开引号之前的单词（如 `VALUE'A'-'B'` 和 `DISPLAY'A'-'B'` 中）不是前缀；`NC` 与 `N` 一样是国家字符前缀。其他前缀（如 `X` 和 `NX`）之后的减号被拒绝，与 cobc 相同。
 - 在 `GC` 中 `ALL` 不接受连接表达式：严格模式报告 `MOVE ALL'A'-'B' TO B` 和 `MOVE ALL 'A' & 'B' TO B`，cobc 拒绝它们。
 - 测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol`，`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_after_a_closing_quote_concatenates` 和 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_after_a_closing_quote`（Java 结果相同）；`crates/cobaltite-core/src/sources/separation.rs` 中的 `separation`。
 
-`GC` 在程序降级时拒绝连接表达式中的 ZERO、ZEROS 和 ZEROES，与 cobc 3.2 相同（“only literals with the same category can be concatenated”；T0480）。
+`GC` 在程序降级时拒绝连接表达式中的 ZERO、ZEROS 和 ZEROES，与 cobc 3.2 相同（“only literals with the same category can be concatenated”）。
 
 - 因此 `'A' & ZERO`、`'A'-ZERO` 和 `ZERO & 'A'` 被拒绝；SPACE、QUOTE 和 HIGH-VALUE 被接受，与 cobc 相同（见上表）。
 - Micro Focus 把 ZERO 当作与其他操作数同类的一个字符（HRLHLHCLANU014F006）：`DISPLAY ZERO & ZERO` 显示 00。
 - 测试：`crates/cobaltite-interp/tests/programs.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation_for_gnucobol`，以及 `crates/cobaltite-java/tests/gnucobol.rs` 中的 `a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation`（Java 结果相同，含 `'A'- 'B'`、`C- 2` 和 `C=5`）。
 
-二元算术运算符前后都有空格，不论其旁边是什么；相对下标的运算符也一样（T0462）。严格模式在除 `GC` 外的所有方言中报告 `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2` 和 `E(C+ 1)`。
+二元算术运算符前后都有空格，不论其旁边是什么；相对下标的运算符也一样。严格模式在除 `GC` 外的所有方言中报告 `C+C`、`C+ 2`、`C +C`、`C*2`、`(C)*2` 和 `E(C+ 1)`。
 
 - ISO/IEC 1989:2002 8.7.1（p. 120）：运算符“shall be preceded by a space and followed by a space except that no space is required between a left parenthesis and a unary operator or between a unary operator and a left parenthesis”；Micro Focus HRLHLPDF603S001；IBM Enterprise COBOL 6.4 Language Reference p. 267，相对下标见 p. 74：“The operators + and - must be preceded and followed by a space”；其他厂商的页见上文“符号后紧跟数字”一段。
 - cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。
-- `C- 2` 是 `C` 减 2，与 cobc 的读法相同，其他方言的严格模式报告它（T0480）。单词不以连字符结尾（ISO/IEC 1989:2002 8.3.1.1），所以单词末尾其后有空格的连字符是分隔符。在行尾也是如此：`C-` 加下一行的 `2` 是减法，与 cobc 相同。固定格式中在连字符后断开、于续行继续的单词（如 `CONT-` 加续行上的 `INUED`）仍是一个单词 `CONT-INUED`：解析器跨续行把单词的各部分连同连字符拼起来。以前解析器把 `C-` 读成一个单词，然后拒绝它。
-- 两边都没有空格的 `E(C+1)` 在除 `GC` 外的所有方言中被报告（T0480，来自 T0462 的审查）。
+- `C- 2` 是 `C` 减 2，与 cobc 的读法相同，其他方言的严格模式报告它。单词不以连字符结尾（ISO/IEC 1989:2002 8.3.1.1），所以单词末尾其后有空格的连字符是分隔符。在行尾也是如此：`C-` 加下一行的 `2` 是减法，与 cobc 相同。固定格式中在连字符后断开、于续行继续的单词（如 `CONT-` 加续行上的 `INUED`）仍是一个单词 `CONT-INUED`：解析器跨续行把单词的各部分连同连字符拼起来。以前解析器把 `C-` 读成一个单词，然后拒绝它。
+- 两边都没有空格的 `E(C+1)` 在除 `GC` 外的所有方言中被报告。
 - 测试：`an_arithmetic_operator_has_a_space_before_and_after_it`。
 
-由字符构成的关系运算符前后都有空格，严格模式在除 `GC` 外的所有方言中报告 `C=1`、`C= 1`、`C =1`、`C>=1`、`C NOT=1` 和 `(C)=1`（T0480）。
+由字符构成的关系运算符前后都有空格，严格模式在除 `GC` 外的所有方言中报告 `C=1`、`C= 1`、`C =1`、`C>=1`、`C NOT=1` 和 `(C)=1`。
 
 - ISO/IEC 1989:2002 8.7.5（p. 120）：“A space shall precede and follow each reserved word of the relational operator”，其中 `>`、`<`、`=`、`>=` 和 `<=` 是保留字（8.3.1.1.3.1）；Micro Focus HRLHLHPDF60A；IBM Enterprise COBOL 6.4 Language Reference p. 273：“Each relational operator must be preceded and followed by a space”。对其他厂商，关系字符不是分隔符（页见上文“符号后紧跟数字”一段）。
-- `1=C` 和 `'A'=B` 以前就被报告（T0316）；运算符前是名字或右括号时以前不报告。
+- `1=C` 和 `'A'=B` 以前就被报告；运算符前是名字或右括号时以前不报告。
 - 紧挨在它之前可以是左括号，如 OS/VS COBOL 的 `IF A (= 'X' OR > 'Y')`（HRLHLHPDF60Q），因为分隔符之后的空格可有可无（ISO/IEC 1989:2002 8.3.2 规则 9）；测试 `micro_focus_has_these_with_the_words_of_ibm`。
 - cobc 3.2 全部接受（见上表），所以 `GC` 接受它们。
 - 测试：`a_relational_operator_has_a_space_before_and_after_it`。
 
-对 `GC`，紧跟在名字之后的符号加数字开始一个常量，所以 `E(C+1)` 有 `C` 和 `+1` 两个下标，与 cobc 3.2 的读法相同（T0462）。
+对 `GC`，紧跟在名字之后的符号加数字开始一个常量，所以 `E(C+1)` 有 `C` 和 `+1` 两个下标，与 cobc 3.2 的读法相同。
 
 - 由方言决定，命令行和后端都按方言解析：一维表因此被拒绝（“E needs 1 subscripts, not 2”），二维表的 `E2(C+1)` 即 `E2(C, 1)`。`E(C+ 1)` 在那里是相对下标，与 cobc 相同。
 - 其他方言以及不指定方言的解析把它当作相对下标，严格模式报告缺少的空格。

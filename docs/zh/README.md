@@ -67,7 +67,7 @@
 
 - [evidence](evidence/README.md)：在哪里查找过手册和页面。
 - [unspecified-behaviour](unspecified-behaviour.md)：手册没有确定的行为由 Cobaltite 如何处理：拒绝、按实测值或不保证地接受。
-- 尚未完成的工作不记在文档里，而记在维护者的工作台账中；文档中 `T` 加四位数字（如 T0452）是其任务的编号。
+- 尚未完成的工作不记在文档里，而记在维护者的工作台账中。
 
 ## 翻译
 

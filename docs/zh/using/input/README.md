@@ -158,7 +158,7 @@ Cobaltite 自身环境中的 ORACLE_HOME 会影响 Pro\*COBOL：该 Oracle 的 `
 
 - 对 Micro Focus 来说两个码位是两个字符：DBCS 字符按字节比较（HRLHLHDBCS0ZU902、HRLHLHDBCS01S007），RUNTIME-ENCODING 与源程序编码相同时字面量不转换（SOURCE-ENCODING GUID-8D8BB85B、RUNTIME-ENCODING GUID-12D27CD2）。因此 X'8790' 的 `MOVE '≒'` 不等于 X'81E0' 的字面量。
 - 读取器按位置记录每个这样的字符的码位，源程序和每个 copybook 都记录；字面量取自身 token 的码位，跨续行字面量、COPY 和 COPY REPLACING 都成立。一个字面量可以同时有两种码位。
-- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖（T0273）。
+- 解释器中适用于 VALUE、88 值、MOVE、比较、DISPLAY、WRITE FROM、`ALL` 和 78 常量中的字母数字字面量。编译后的程序和 Java 从 IR 取得相同的字节，显示和写出的也相同；EXEC SQL 文本尚未覆盖。
 - `analyze` 的图能区分两种码位：`Statement` 的文本中有编码回去得不到的码位时带 `bytes`，即源程序中文本的十六进制（[graph-export.md](../../ai/graph-export/README.md#有两种码位的字符)）。
 - 拒绝：不是从文件读取的文本（例如语言服务器从编辑器得到的文本）；字面量所在节点中某字符出现在多处且码位不同、无法得知字面量是哪一个（例如名字中有 X'ED40' 的 纊、字面量中有 X'FA5C' 的 78 常量）；含有这种字符的国家字面量（`N"…"`），因为其运行时的值来自一个没有任何页面指明表的转换（HRLHLHCLANU014F003）。
 - 测试：`crates/cobaltite-interp/tests/two_code_literals.rs`；编译后：`apps/cobaltite-cli/tests/compile/two-codes-mf.cbl`，字节见 `two-codes-mf.bytes`；Java：`crates/cobaltite-java/tests/two_code_literals.rs`。
@@ -271,7 +271,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 
 <a id="the-basis-mechanism"></a>
 
-**Micro Focus：由源文件之外给出 `PREPROCESS(BASIS)` 时，被解析的文件是编辑控制文件，编译的是它对首行所指主题程序的编辑结果（T0484）。** 其中的 `INSERT` 和 `DELETE` 语句按第 1 至 6 列的序号编辑该程序。结果像任何源程序一样继续经过 `COPY`、`REPLACE` 和指令，每行在消息中保留自己的文件和行号。
+**Micro Focus：由源文件之外给出 `PREPROCESS(BASIS)` 时，被解析的文件是编辑控制文件，编译的是它对首行所指主题程序的编辑结果。** 其中的 `INSERT` 和 `DELETE` 语句按第 1 至 6 列的序号编辑该程序。结果像任何源程序一样继续经过 `COPY`、`REPLACE` 和指令，每行在消息中保留自己的文件和行号。
 
 - 依据的页面：The BASIS Mechanism、The BASIS Statement、The DELETE Statement 和 The INSERT Statement（Enterprise Developer 2.1 至 11.0 的 HRLHLHCOMP0C 至 0F；Visual COBOL 12.0 的 VXx5lDb2L5_aJr7hhpO9UQ、vTyNVv4vLDFqVfCDM8LkGA、XgQvFVBOD_q4sctJW7NFmA 和 Eyib1hIrzBjB2zK04Q40MQ），以及 Sequence Numbers（HRLHLHCPRO01U979）。
 - `BASIS` 是第一行。每个语句从第 1 至 66 列开始，前面可有位于第 1 至 6 列、后跟空格的序号；标识区不读。
@@ -321,7 +321,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 值必须放得下：如果会丢失字符或数字位，就是错误。`{ hex = "000C" }` 为任何数据项按原样给出字节，且字节数必须与该数据项的字节数完全相同。
 
 <a id="digits-of-numbers"></a>
-数字保留所写的全部数字位，最多 38 位，否则被拒绝（T0653）。
+数字保留所写的全部数字位，最多 38 位，否则被拒绝。
 
 - 带小数点或指数：`9223372036854775808.0`、`123456789.123456789`、`1.25e1`。末尾的零不计，因此 `12.50` 就是 12.5。
 - 不带小数点的整数为 TOML 的 64 位整数。更大的整数会被拒绝并指出行号；请在末尾加上 `.0`。

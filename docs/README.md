@@ -67,7 +67,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [evidence](evidence/README.md): where manuals and pages were searched for.
 - [unspecified-behaviour](unspecified-behaviour.md): what Cobaltite does where no manual settles the behaviour: refuse, measured or unguaranteed.
-- Open work is kept in the maintainers' work ledger, not in the docs; a `T` with four digits, such as T0452, is the id of its task.
+- Open work is kept in the maintainers' work ledger, not in the docs.
 
 ## Translations
 

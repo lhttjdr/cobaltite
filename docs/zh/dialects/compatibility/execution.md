@@ -55,7 +55,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 表的哪个元素，在程序运行之前确定，不管程序怎样改变下标。
   - 由类库调用的方法用自己的存储保存该数据项，因为没有 `CALL` 或 `INVOKE` 给出数据项。
   - 编译后的程序相同。程序能以别的名称看到该数据项时，Java 也只用一份存储：同时在 `USING BY REFERENCE` 之后的同一数据项、`EXTERNAL` 数据项、对象的数据。其他情况下，Java 在调用之前和之后复制该数据项，所以程序通过指针访问到的内容在调用之后才改变。`INVOKE` 的对象引用总是复制：同一对象引用同时在 `USING` 和 `RETURNING` 之后时被拒绝，除非方法只在设置返回值之前使用该形参。
-- `CALL` 的 `GIVING` 或 `RETURNING` 之后的数据项不必是数字（T0661）：
+- `CALL` 的 `GIVING` 或 `RETURNING` 之后的数据项不必是数字：
   - 它得到所返回内容的字节，`RETURN-CODE` 保持不变。首部有 `RETURNING` 时，两个数据项的描述相同，或者一个是组项，另一个是相同大小的字母数字项（HRLHLHPDF620S007、HRLHLHPDF620S008）。否则运行在 `CALL` 处结束。
   - 大于系统区（4 字节，地址为 8 字节时是 8 字节）的数据项在运行之前被拒绝（[UCA022](../../unspecified-behaviour.md#已登记的点)）。带 `OCCURS DEPENDING ON` 的数据项取最大长度（HRLHLHPDF620S007）；如果其中的表会移动后面的内容（`ODOSLIDE`），则被拒绝，因为各字节没有固定的位置。
   - 关于从 RM/COBOL 迁移的 sjz1742952238557（GUID-DE0AF376）要求这里是数字，约定 1024 除外。这里不遵循它，因为语言参考没有这样的规则（[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。
@@ -75,7 +75,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 <a id="the-call-convention-1024"></a>
 ### 调用约定 1024
 
-在 Micro Focus 的调用约定 1024 下，`CALL` 的 `RETURNING` 或 `GIVING` 数据项作为第一个参数以 `BY REFERENCE` 传递，排在 `USING` 的参数之前：“The first parameter is always the RETURNING item for the CALL”（Enterprise Developer 2.1 至 11.0 的 HHMXCHMIXL19，12.0 的 rmz1742952253454）。自 T0595 起，`run` 和编译后的程序都这样执行。
+在 Micro Focus 的调用约定 1024 下，`CALL` 的 `RETURNING` 或 `GIVING` 数据项作为第一个参数以 `BY REFERENCE` 传递，排在 `USING` 的参数之前：“The first parameter is always the RETURNING item for the CALL”（Enterprise Developer 2.1 至 11.0 的 HHMXCHMIXL19，12.0 的 rmz1742952253454）。`run` 和编译后的程序都这样执行。
 
 - 以哪个约定为准：
   - `CALL`（HRLHLHPDF804）或 `PROCEDURE DIVISION` 首部（HRLHLHDPF602）中 `CALL-CONVENTION` 的助记名；一个程序的助记名对其中包含的程序也有效（HRLHLHPDF205）；
@@ -198,15 +198,15 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 这两条的测试：`replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02`（crates/cobaltite-parser）和 `a_placeholder_which_nothing_filled_in_hrlhlhcomp02`（crates/cobaltite-interp）。
 - 测试：`a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1`（run 和 Java），crates/cobaltite-parser/tests/issues.rs 中的 `a_placeholder_in_parentheses_or_a_difference_hrlhlhcomp02`，`a_difference_with_a_parenthesis_8_3_1_1` 和 `a_difference_with_an_indicator_4_19`（SQL，run 和 Java），`a_difference_with_a_parenthesis_in_an_option_8_3_1_1`（CICS）。
 
-`REPLACING` 和 `REPLACE` 逐字符匹配文本，同一字符的两个编码算两个字符（T0281）。
+`REPLACING` 和 `REPLACE` 逐字符匹配文本，同一字符的两个编码算两个字符。
 - 例：Shift_JIS 的 ≒ 有 X'8790'（NEC 第 13 区）和 X'81E0'（JIS X 0208），纊 有 X'ED40' 和 X'FA5C'。解码后每对都是同一个 Unicode 字符，所以读取时保留这类字符各自的编码；含其中一个编码的伪文本、单词和字面量，不匹配含另一个编码的库文本，`LEADING` 和 `TRAILING` 也一样。
 - Micro Focus：COPY（HRLHLHCOMP02）和 REPLACE（HRLHLHCOMP03）"if, and only if, ... equal, character for character" 时才匹配；一个字符的两种表示不视为等价（HRLHLHDBCS01S007）。IBM Enterprise COBOL 6.4 语言参考 p.702 相同。调查记录在 [evidence.md](../../evidence/micro-focus.md#two-code-characters)。
 - 不是从文件读入的文本（编辑器）只有 Unicode 字符，用不同编码读入的文件的编码无法比较：这两种情况按文本判断。
 - 测试：crates/cobaltite-parser/tests/two_codes.rs。
 
-用户定义的名字和字面量的比较也区分这两个编码（T0281）。
+用户定义的名字和字面量的比较也区分这两个编码。
 - 名字：数据名、条件名、文件名、段落名和节名，只在这类字符的编码上不同的，是两个名字；引用找到用相同编码写的定义，限定符（`OF`、`IN`）也找到用相同编码写的组、文件或节。没有定义使用其编码的引用是未定义的，消息会说明有同样字符但编码不同的名字（HRLHLHDBCS01S007）。
-- 字面量保留源程序的编码（T0276），所以关系条件、`88 VALUE ... THRU` 和 `EVALUATE` 比较字节：DBCS 字面量 `G"..."` 按编码的二进制值（HRLHLHDBCS0ZU902），字母数字字面量按本机排序序列（HRLHLHPDF60C）。含这类字符的 DBCS 字面量，在哪个编码下都是 DBCS 字面量。
+- 字面量保留源程序的编码，所以关系条件、`88 VALUE ... THRU` 和 `EVALUATE` 比较字节：DBCS 字面量 `G"..."` 按编码的二进制值（HRLHLHDBCS0ZU902），字母数字字面量按本机排序序列（HRLHLHPDF60C）。含这类字符的 DBCS 字面量，在哪个编码下都是 DBCS 字面量。
 - 含这类字符的国家字面量被拒绝：手册没有指出转换它们的表（HRLHLHCLANU014F003；测试 `national_literals_with_two_code_characters_refused_hrlhlhclanu014f003`）。
 - 测试：crates/cobaltite-interp/tests/two_code_comparisons.rs。
 
@@ -771,7 +771,7 @@ COBDATA 给出若干位置，Windows 上以 `;` 分隔，UNIX 上以 `:` 分隔�
 
 ## Micro Focus 的管道
 
-在 UNIX 上，名称以 `>`、`<` 或 `|` 开头的文件不是文件，而是该字符之后的命令，由 OPEN 启动（T0640；Visual COBOL 2.3 Update 2 的パイプの設定，BKFHFHNAMES012；Net Express 3.0 和 Server Express 1.0 起 fhname 的 "Setting Up Pipes"）。
+在 UNIX 上，名称以 `>`、`<` 或 `|` 开头的文件不是文件，而是该字符之后的命令，由 OPEN 启动（Visual COBOL 2.3 Update 2 的パイプの設定，BKFHFHNAMES012；Net Express 3.0 和 Server Express 1.0 起 fhname 的 "Setting Up Pipes"）。
 
 | 名称 | OPEN | 程序做什么 |
 | --- | --- | --- |
@@ -1212,7 +1212,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)；其他方言拒绝并说出所需的选项或说明没有这种数据项，参见[那里](#其他方言的国家字符和-dbcs-数据项) |
 | DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项) |
 | `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](national-dbcs.md#utf-8-items-of-micro-focus) |
-| `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。在 T0347 之前，它们按 PICTURE 当作定长数据项布局并执行。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
+| `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ |
 | 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |

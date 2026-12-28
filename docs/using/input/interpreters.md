@@ -248,7 +248,7 @@ it goes to the answers of the description of the input; a statement without an a
   character other than ASCII is ORA-01821 ([evidence.md](../../evidence/plsql.md#plsql-other-characters)).
 - LPAD and RPAD of characters other than ASCII are refused in every character set, NCHAR and
   NVARCHAR2 included, where such a character would be counted: in the text, or in the pad when it
-  is used (T0497); the message says which (T0568). n is the length of the result as displayed on a terminal, which differs from
+  is used; the message says which. n is the length of the result as displayed on a terminal, which differs from
   the number of characters in some multibyte character sets (SQL Language Reference 19c, 23ai and
   26ai, ch. 7, LPAD and RPAD), and no manual gives the display length of a character.
   - ASCII characters, control characters too, count one column each, as Oracle Database Free
@@ -256,7 +256,7 @@ it goes to the answers of the description of the input; a statement without an a
   - Oracle gives 2 columns for 日 and ア in both sets, 1 or 2 for Α and Ж by the set, and a blank
     for a cut wide character (`RPAD('日本', 3, '*')` is `日 `); the table is in
     [evidence.md](../../evidence/plsql.md#plsql-other-characters).
-- The database character set (T0455): PL/SQL has the values of CHAR and VARCHAR2 in it (PL/SQL
+- The database character set: PL/SQL has the values of CHAR and VARCHAR2 in it (PL/SQL
   Language Reference 23, 3-1), so the interpreter counts their bytes in that of the database of
   `connect`, or without `connect` in AL32UTF8. It does in AL32UTF8, UTF8, US7ASCII, JA16SJIS,
   JA16EUC and their TILDE forms, with the mappings of the Japanese sets which Oracle Database Free
@@ -317,7 +317,7 @@ it goes to the answers of the description of the input; a statement without an a
     - At a database in another set, a block which may give a text bind variable or an element of a host table a value is refused
       before it runs.
     - With a database (`plsql = "database"`, and SQL statements), a text bind is sized to its value,
-      as the OCI guide leaves the size to the program (T0551). So a host value longer than 8191
+      as the OCI guide leaves the size to the program. So a host value longer than 8191
       characters goes to the database, and only Oracle's own limits are left:
       - 8191 characters of NLS_LANG where its bytes fit them: the bind above, whose sizes and cuts
         were measured.
@@ -328,9 +328,9 @@ it goes to the answers of the description of the input; a statement without an a
       - A PIC N value the same way, in UTF-8: 8191 characters of up to 4 bytes, else a LONG.
       - This holds for blocks, SQL statements, OPEN, RETURNING and host tables in INSERT, UPDATE or
         DELETE, whose rows get the size of their longest value. ODPI-C's DPI-1019, which run refused
-        before (T0533), is no longer reached.
+        before, is no longer reached.
       - The elements of a host table of VARCHAR2 in a block (6-10 to 6-13) are sized to the longest of
-        them and to their declared length (T0569, `an_element_of_a_host_table_sized_to_it_t0569`):
+        them and to their declared length (`an_element_of_a_host_table_sized_to_it_t0569`):
         - 8000 characters of NLS_LANG where they fit (2000 for a table which goes as CHAR, such as
           EXEC SQL VAR STRING), else the most within 32767 bytes, the most of a VARCHAR2 of PL/SQL
           (PL/SQL Language Reference 19, "VARCHAR2 Data Type").
@@ -344,7 +344,7 @@ it goes to the answers of the description of the input; a statement without an a
         more than 32764 bytes of UTF-8 (JDBC sends an NCLOB) are refused as not supported in Java
         yet, before anything is sent, at the default level and with `unguaranteed`.
       - The result of run does not depend on whether Oracle shares the cursor of a statement text run
-        before with other bind lengths (T0605). Measured on Oracle Database Free 23.26.4 with
+        before with other bind lengths. Measured on Oracle Database Free 23.26.4 with
         dynamic SQL prepared once and executed with lengths up, down and on a fresh text each time,
         in CHAR (PICX=CHARF), VARCHAR2 (PICX=VARCHAR2), PIC N and a VARCHAR in static SQL, with
         NLS_LANG in US7ASCII, AL32UTF8 and JA16SJIS, around 2000, 4000, 8191, 16383 and 32767 bytes.
@@ -356,8 +356,8 @@ it goes to the answers of the description of the input; a statement without an a
         sends it as a LONG: an INSERT into a LONG column gave a row on a fresh cursor and ORA-01401 on
         one shared with a shorter value.
       - Java gives a CHARF of more bytes than the standard bind of a block the bytes PL/SQL has for
-        it, at most 32767, as run binds it as a CHAR of its bytes (T0605).
-      - Java also refuses as not supported in Java yet, before the statement is sent (T0605):
+        it, at most 32767, as run binds it as a CHAR of its bytes.
+      - Java also refuses as not supported in Java yet, before the statement is sent:
         - a CHARF of more than 32767 bytes in a block or CALL. run sends it as a LONG: PL/SQL gives its
           LENGTH, and ORA-22998 for its LENGTHB;
         - a text which run binds in at most 32767 bytes, but which has more in the database character
@@ -367,7 +367,7 @@ it goes to the answers of the description of the input; a statement without an a
         characters in a block, and fails with ORA-17056 without it. With it Java gives the same as run.
       - In a block or CALL a `PIC X` with PICX=VARCHAR2 is bound by its declared length where that is
         longer than its value, at most 32767 bytes (32766 with NLS_LANG in JA16SJIS or UTF8, 32764 in
-        AL32UTF8; T0571): Oracle gives an output host variable up to its declared length (Programmer's
+        AL32UTF8): Oracle gives an output host variable up to its declared length (Programmer's
         Guide 10.2, VARCHAR2 on 4-7 and 4-8), while its trailing blanks do not go in (4-23).
         - So is a `PIC X` which EXEC SQL VAR makes a text without a length field (VARCHAR2, STRING),
           whatever PICX is.
@@ -392,8 +392,8 @@ it goes to the answers of the description of the input; a statement without an a
         - A PIC N is still bound by its value, and the interpreter of PL/SQL still has the 8191 characters.
         - Tests: `a_text_bind_of_a_block_has_the_declared_length_t0571` (tests/oracle.rs, run and Java)
           and `a_text_bind_of_a_block_has_the_declared_length_4_8` (cobaltite-description).
-      - The size of a bind, not its value, decides how long an expression with it can be in SQL (T0623,
-        measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD). With a bind of more than
+      - The size of a bind, not its value, decides how long an expression with it can be in SQL
+        (measured on Oracle Database Free 23.26.4, MAX_STRING_SIZE=STANDARD). With a bind of more than
         4000 bytes in the database character set, `:1 || x` gives up to 32767 bytes. With a smaller one
         `||` is ORA-01489 above 4000 bytes, and RPAD cuts its result to 4000 without an error.
         - run binds a text or PIC N, NULL too, as one of more than 4000 bytes, and a CHARF as a CHAR of
@@ -403,15 +403,15 @@ it goes to the answers of the description of the input; a statement without an a
           an ANSI descriptor or an SQLDA, NULL too.
         - In a SQL statement inside a PL/SQL block Java has the text in a variable of the block, which PL/SQL
           binds by its value. Where the statement has `||` or a function such as RPAD or REPLACE, Java puts it in
-          an NVL with an empty text of a bind of 32764 bytes, so that the statement has the same limit (T0626).
+          an NVL with an empty text of a bind of 32764 bytes, so that the statement has the same limit.
         - A dynamic statement in a block gets the size of the bind too, by `USING` of `EXECUTE IMMEDIATE` or `OPEN`.
-          There Java binds the host variable itself (T0626).
+          There Java binds the host variable itself.
         - A CHARF stays a CHAR in both, so that it is compared blank-padded with a CHAR (SQL Language Reference 23, "Blank-Padded and
           Nonpadded Comparison Semantics"), as NVL would give a VARCHAR2: Java puts it in an NVL only where it is an operand of
           the longer text, not where it is itself compared.
         - Java does the same in SQL outside a block for a CHARF of 1001 to 2000 bytes which are no valid UTF-8,
           with NLS_LANG and database in AL32UTF8, which it sends in a CAST to a CHAR.
-        - Not yet in Java, and refused before anything is executed (T0626): outside a block, such a CHARF inside another
+        - Not yet in Java, and refused before anything is executed: outside a block, such a CHARF inside another
           function or a CASE of a longer text, or in a form which is not in the list below; in a block, a text in
           `GROUP BY`, or in `ORDER BY` with `DISTINCT`, which is also elsewhere in a statement with a longer text;
           and a text in `USING` of a dynamic statement which may make a longer text, if the block may give it a value.
@@ -451,7 +451,7 @@ it goes to the answers of the description of the input; a statement without an a
         (cobaltite-description) and the Java probe check the sizes.
     - A CALL whose procedure gives more than the bytes which PL/SQL has is refused before its values
       come back, as not supported (DPI-1037 with ORA-01406). The same in run and Java; it is no point
-      of the policy (tested at the default level and with `unguaranteed`; T0533, test
+      of the policy (tested at the default level and with `unguaranteed`, test
       `a_text_bind_cut_usq056_with_the_database_t0506`, tests/oracle.rs).
     - Tests: `the_bytes_of_a_text_bind_guid_2a4c92cd` (cobaltite-description),
       `the_size_of_a_text_bind_in_each_character_set_t0455` (Oracle and the interpreter, sql/oracle.rs).
@@ -638,7 +638,7 @@ PROXY_USER = false        # false is NULL
   a length outside 1 to 4096, the bytes which a length keeps, and the errors of the compilation
   (PLS-00306, PLS-00221, PLS-00321, PLS-00382) ([evidence.md](../../evidence/plsql.md#plsql-session-functions)).
 - The Java runtime reads `[database.session]` with the same keys and refuses the same with the same
-  messages; it has no interpreter of PL/SQL yet (T0007).
+  messages; it has no interpreter of PL/SQL yet.
 - Tests: crates/cobaltite-plsql/tests/cases/session.toml, checked against Oracle Database Free 23.26.4
   (its `database = true` cases run the interpreter with the database); `session_functions_by_the_interpreter`
   (crates/cobaltite-interp/tests/sql); `session_values_of_the_description` (crates/cobaltite-description);
@@ -659,7 +659,7 @@ the block gives back as many elements as the PL/SQL table has after it.
   of SELECT).
 - The elements are those which the database binds (Pro\*COBOL Programmer's Guide 10.2, 6-11, Table
   6-1): NUMBER for a numeric host table, a CHAR of the bytes of the element for a PIC X one (CHARF;
-  19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F; T0387, T0391), CHAR(2000) for the other texts which
+  19c, 4.1.2.2 GUID-C6E97CC3, 6.6 GUID-F737A34F), CHAR(2000) for the other texts which
   go as CHAR (EXEC SQL VAR such as STRING), and VARCHAR2(8000) for PICX=VARCHAR2 or EXEC SQL VAR
   VARCHAR2, or the larger sizes of the database for longer elements ([above](#the-interpreter-of-plsql)). A CHARF host variable outside a table is a CHAR of its bytes in a block too.
   - A CHARF element or variable has the value which came, with the trailing blanks of the item;
@@ -669,7 +669,7 @@ the block gives back as many elements as the PL/SQL table has after it.
     `USQ051`, as with the database ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
   - The interpreter counts the bytes of a CHAR in the database character set (below), so a block
     which gives such a variable or element a value runs where NLS_LANG is the character set of
-    the database (JA16SJIS for both: U+30A2 in a PIC X(4) is X'8341' and two blanks; T0455). Where
+    the database (JA16SJIS for both: U+30A2 in a PIC X(4) is X'8341' and two blanks). Where
     they differ, a block which may give it a value is refused before it runs, by `USQ051` at the
     default level and by the interpreter at `measured`, as the larger CHAR which Oracle gives
     PL/SQL then is in no manual; a block which only reads them runs. Tests:
