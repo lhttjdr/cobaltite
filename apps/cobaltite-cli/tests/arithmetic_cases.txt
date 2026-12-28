@@ -781,7 +781,7 @@ move e to n
 display "[" e "]" n
 --- out
 [ 12]001200
-=== num-063 An edited item with characters which do not fit its picture gives zero (HRLHLHPDFA02)
+=== num-063 An edited item with characters which do not fit its picture gives zero, with DE-EDIT"2", the default (HRLHLHPDFA02 HRCDRHCDIR2K)
 --- run wrong compiled wrong java wrong
 01 e pic zz9.99.
 01 x redefines e pic x(6).
@@ -815,7 +815,7 @@ move 32767 to a move a to b move b to e display e with no advancing
 move -32768 to a move a to b move b to e display e
 --- out
  32767-32768
-=== num-066 Numbers of 38 digits: MOVE between usages (HRLHLHPDF40G HRLHLHCLANU935 HRLHLHCLANU942)
+=== num-066 Numbers of 38 digits: MOVE between usages, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF40G HRLHLHCLANU935 HRLHLHCLANU942)
 --- run right compiled right java right
 01 a pic 9(38) value 12345678901234567890123456789012345678.
 01 b pic 9(38) comp-3 value 0.
@@ -1330,11 +1330,10 @@ display n
 --- run wrong compiled wrong java wrong
 01 a pic zz9.99 value 12.5.
 01 b pic zz9.99 value "1.5".
-01 c pic z,zz9- value -1234.
 procedure division.
-display "[" a "][" b "][" c "]"
+display "[" a "][" b "]"
 --- out
-[ 12.50][1.5   ][1,234-]
+[ 12.50][1.5   ]
 === num-099 INITIALIZE sets edited items as MOVE ZERO does (HRLHLHPDF90B)
 --- run right compiled right java right
 01 g.
@@ -1665,7 +1664,7 @@ compute b rounded = 1 / 3 * 3
 display a "/" b
 --- out
 099/100
-=== num-123 The 40 digits of 1 / 7 (HRLHLPDF603S005)
+=== num-123 The 40 digits of 1 / 7, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLPDF603S005 HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic 9(4)v99.
 01 b pic v9(38).
@@ -1689,7 +1688,7 @@ display c
 --- out
 00014285714285714285714285714285714285
 09999999
-=== num-125 A product of 36 digits is exact (HRLHLPDF603S005)
+=== num-125 A product of 36 digits is exact, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLPDF603S005 HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic 9(18) value 999999999999999999.
 01 b pic 9(36).
@@ -1703,7 +1702,7 @@ display d
 --- out
 999999999999999998000000000000000001
 999999999999999998000000000000000001
-=== num-126 Sums of 38 digits are exact (HRLHLHPDF802)
+=== num-126 Sums of 38 digits are exact, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF802 HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic 9(38) value 12345678901234567890123456789012345678.
 01 b pic 9(38) comp-3 value 1.
@@ -1868,10 +1867,10 @@ divide 17 by z giving q
 display q
 --- out
 S
---- told
+--- unsettled
 zero
-=== num-139 CHECKDIV"COBOL370": DIVIDE by zero ends the run (HRCDRHCDIR1U)
---- run right compiled right java right
+=== num-139 CHECKDIV"COBOL370": DIVIDE by zero ends the run with error 048 (HRCDRHCDIR1U)
+--- run wrong compiled wrong java wrong
 $set checkdiv"COBOL370"
 01 z pic 9 value 0.
 01 q pic 99 value 7.
@@ -1882,7 +1881,7 @@ display q
 --- out
 S
 --- told
-zero
+048
 === num-140 CHECKDIV"ACOS": quotient and remainder get the dividend (HRCDRHCDIR1U)
 --- run right compiled right java right
 $set checkdiv"ACOS"
@@ -1992,7 +1991,7 @@ add 150 to a
 display "T"
 --- out
 S
---- told
+--- unsettled
 size
 === num-148 A size error without ON SIZE ERROR in COMP-3 is undefined, the run stops (HRLHLHPDF60TU902)
 --- run right compiled right java right
@@ -2003,7 +2002,7 @@ add 1 to a
 display "T"
 --- out
 S
---- told
+--- unsettled
 size
 === num-149 HOSTARITHMETIC: DISPLAY and COMP-3 are cut without ON SIZE ERROR (HRCDRHCDIR8C)
 --- run right compiled right java right
@@ -2740,9 +2739,9 @@ display "T"
 S
 --- told
 163
-=== num-196 HOST-NUMMOVE and HOST-NUMCOMPARE (HRCDRHCDIR8U HRCDRHCDIR8T)
+=== num-196 HOST-NUMMOVE: MOVE of a number with a space (HRCDRHCDIR8U)
 --- run right compiled right java right
-$set host-nummove host-numcompare
+$set host-nummove
 01 a pic 9(3).
 01 x redefines a pic x(3).
 01 b pic 9(5).
@@ -2824,11 +2823,9 @@ move a to b display b
 === num-202 MOVE ALL of one digit to numbers (HRLHLHCLANU014F004)
 --- run wrong compiled wrong java wrong
 01 n pic 9(5).
-01 m pic 9(3) comp-3.
 01 k pic 9(3).
 procedure division.
-move all "1" to n m
-move m to k
+move all "1" to n k
 display n "/" k
 --- out
 11111/111
@@ -2940,7 +2937,7 @@ compute a = x * x * 11 - 1099999999999999999978 * 10 ** 20
 display a
 --- out
 00
-=== num-214 A size error of an item of 38 digits, in DISPLAY and COMP-3 (HRLHLHPDF60TU903)
+=== num-214 A size error of an item of 38 digits, in DISPLAY and COMP-3, by default in ED 10, with INTLEVEL"4" in ED 2.1 (HRLHLHPDF60TU903 HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic 9(38) value 99999999999999999999999999999999999999.
 01 b pic 9(38) comp-3 value 99999999999999999999999999999999999998.
@@ -3026,7 +3023,7 @@ move x to n
 display n
 --- out
 S
---- told
+--- unsettled
 163
 === num-221 A zero result has the sign of a positive number (HRLHLHCLANU933 HRLHLHCLANU942)
 --- run right compiled right java right
@@ -3054,14 +3051,14 @@ compute a rounded = -2 / 3 move a to e display e with no advancing
 compute b rounded = 200 / 3 move b to f display f
 --- out
  0.67-0.67  70
-=== num-223 A power whose exponent is an expression of integers (HRLHLPDF603U007)
---- run right compiled right java right
+=== num-223 A power whose exponent is an expression of integers: parentheses first (HRLHLPDF603U007 HRLHLPDF603S005)
+--- run wrong compiled wrong java wrong
 01 a pic 9(4).
 procedure division.
 compute a = 2 ** (3 ** 2)
 display a
---- unsettled
-UAR004
+--- out
+0512
 === num-224 A power with an exponent with decimals (HRLHLPDF603S001)
 --- run right compiled right java right
 01 a pic 9(4)v99.
@@ -3763,3 +3760,146 @@ move r to s display s
 E
 0001
 0008
+=== num-278 MOVE of a text literal with letters: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "abc" to a
+display a
+--- out
+S
+000
+=== num-279 MOVE of a text literal which is no integer to an edited item: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 e pic zz9.
+procedure division.
+display "S"
+move "1.5" to e
+display "[" e "]"
+--- out
+S
+[  0]
+=== num-280 MOVE of a text literal with a sign: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "-5" to a
+display a
+--- out
+S
+--- unsettled
+number
+=== num-281 MOVE of a text literal with a space before its digits: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move " 12" to a
+display a
+--- out
+S
+--- unsettled
+number
+=== num-282 MOVE of an empty text literal to a number (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+display "S"
+move "" to a
+display a
+--- unsettled
+the literal ""
+=== num-283 VALUE of an edited item: a literal with a sign, which only a signed numeric item may have (HRLHLHPDF40R)
+--- run right compiled right java right
+01 c pic z,zz9- value -1234.
+procedure division.
+display c
+--- unsettled
+numeric VALUE
+=== num-284 MOVE ALL of one digit to COMP-3: no page tells whether digits or bytes are its character positions (HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 m pic 9(3) comp-3.
+procedure division.
+move all "1" to m
+--- unsettled
+cannot receive this constant
+=== num-285 MOVE ALL of one digit to a number with decimals: no page tells where the point is (HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 n pic 9(3)v99.
+procedure division.
+move all "1" to n
+display n
+--- unsettled
+cannot receive this constant
+=== num-286 DE-EDIT"1": how the number is read without the picture (HRCDRHCDIR2K)
+--- run right compiled right java right
+$set de-edit"1"
+01 e pic zz9.99.
+01 n pic 9(3)v99.
+procedure division.
+move 12.5 to e
+move e to n
+display n
+--- unsettled
+UDI033
+=== num-287 MOVE of an index data item is not allowed (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 x usage index.
+01 n pic 9(3).
+procedure division.
+display "S"
+set x to 2
+move x to n
+display n
+--- told
+index
+=== num-288 MOVE to an index data item is not allowed (HRLHLHPDFA02)
+--- run wrong compiled wrong java wrong
+01 x usage index.
+01 n pic 9(3) value 3.
+procedure division.
+display "S"
+move n to x
+set n to x
+display n
+--- told
+index
+=== num-289 HOST-NUMCOMPARE: a number with a space compared with a text (HRCDRHCDIR8T)
+--- run right compiled right java right
+$set host-numcompare
+01 a pic 9(3).
+01 x redefines a pic x(3).
+procedure division.
+display "S"
+move " 12" to x
+if a = " 12" display "E" end-if
+--- out
+S
+--- unsettled
+HOST-NUMCOMPARE
+=== num-290 HOST-NUMCOMPARE: a valid number compared with texts as characters (HRCDRHCDIR8T HRLHLHPDF60C)
+--- run right compiled right java right
+$set host-numcompare
+01 a pic 9(3) value 12.
+procedure division.
+if a = "012" display "1" end-if
+if a = "12" display "2" end-if
+if a = "12 " display "3" end-if
+--- out
+1
+=== num-291 A negative result in COMP-X, which has no sign: the bytes of the complement of two (HRLHLHCLANU943)
+--- run right compiled right java right
+01 a pic x(2) comp-x value 5.
+01 b pic 9(4) comp-x value 5.
+01 c pic 9(6).
+procedure division.
+subtract 7 from a
+move a to c display c
+subtract 7 from b
+move b to c display c
+--- unsettled
+--- out
+065534
+065534
