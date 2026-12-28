@@ -61,6 +61,8 @@ pub(crate) struct Program {
     pub host_num_move: bool,
     /// [MF] EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM is GOBACK also in the program which runs first.
     pub exit_program_goes_back: bool,
+    /// [MF] The NEXT SENTENCE which do what CONTINUE does, as in `sem::Program`.
+    pub old_next_sentences: Rc<HashSet<usize>>,
     /// How the dialect stores its items, for the usages whose storage it names, such as COMP-6.
     pub rules: std::sync::Arc<sem::Rules>,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
@@ -221,6 +223,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 index_bytes: p.settings.rules.storage.index,
                 host_num_move: p.settings.host_num_move,
                 exit_program_goes_back: p.settings.exit_program_goes_back,
+                old_next_sentences: p.old_next_sentences.clone(),
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),

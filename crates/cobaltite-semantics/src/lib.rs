@@ -188,6 +188,9 @@ pub struct Program {
     /// those after a `$SET SPZERO`, before the program or in it, up to a `$SET NOSPZERO` ("$SET: Any", Phase Both,
     /// HRCDRHCDIR64). The programs in it have the same set.
     pub spaces_zero: Rc<std::collections::HashSet<usize>>,
+    /// [MF] The statements and WHEN phrases compiled with OLDNEXTSENTENCE, by the address of their node: NEXT SENTENCE in
+    /// them does what CONTINUE does ("$SET: Any", HRCDRHCDIR4Q). The programs in it have the same set.
+    pub old_next_sentences: Rc<std::collections::HashSet<usize>>,
     /// [MF] The statements and data description entries compiled with the other setting of DBSPACE than `settings` has,
     /// by the address of their node (`Rc::as_ptr`), such as `moveStatement` and `dataDescriptionEntry`: those after a
     /// `$SET DBSPACE` or `NODBSPACE` in the program, where the page of DBSPACE has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to

@@ -792,6 +792,7 @@ fn program<'a>(
         local: std::mem::take(&mut l.local),
         shared,
         frames: l.frame_ranges(),
+        count_frames: l.count_frames(),
         blocks: std::mem::take(&mut l.blocks),
         hostfd_implicit,
         entry: 0,

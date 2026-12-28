@@ -1739,3 +1739,31 @@ Searched without result:
 - docs-be.rocketsoftware.com: the pages above of Visual COBOL 7.0 to 12.0 and Enterprise Developer 7.0 to 12.0. It was not searched for books before 7.0.
 - The web in English, Japanese and Chinese, searched with WebSearch/WebFetch, no browser: the results name pages of microfocus.com for 2.3 to 7.0 (HODD00COMP, GUID-77FA9A24, BKCYCYCOBCUICC, BKPRPR3264S001), which answers 403. The summary of the search has "the default (64-bit)" for BKCYCYCOBCUICC of 4.0; the page itself was not read.
 - community.rocketsoftware.com, thread 11990 (Visual COBOL): use `cob`, which takes `cob32` or `cob64` by the mode; `cobmode` shows it. It does not tell the default.
+
+<a id="mf-class-of-empty-group"></a>
+## Micro Focus: a class condition of a group of length 0
+
+The pages contradict each other, so it is refused ([UDT060](../unspecified-behaviour.md#registered-points)).
+
+- Class Condition (HRLHLHPDF60H): without `NOT` "the result of the class test is always false" for a zero-length group item, with `NOT` "always true", and `ZEROLENGTHFALSE` reverses the truth value.
+- `ZEROLENGTHFALSE` (HRCDRHCDIR7G; in English rhcdir7g.htm of the 6.0 copy, and cyadir of Object COBOL 4.1): it "changes the way that class tests involving zero-length items are carried out". When it is set, "all comparisons ... return false; when it is not set, they all return true. For conformance to ANSI you must set" it. Its comment names comparisons only.
+- ISO/IEC FCD 1989:2001, class condition, general rules 1 and 2: false without `NOT`. So by the page of the directive this is the result with it, and by the page of the condition the one without it.
+- Examples: none. No page of `reference/micro-focus`, all versions and languages, has an `IF` with a class condition near a text on length zero.
+
+<a id="mf-set-zero-with-blanks"></a>
+## Micro Focus: SET of a condition-name with the literal 0 for an item with BLANK WHEN ZERO
+
+One page has two sentences which give different results, so it is refused by default ([UDT061](../unspecified-behaviour.md#registered-points)).
+
+- The VALUE Clause (HRLHLHPDF40R): for a numeric-edited item a numeric literal gives "the same as if the numeric literal were moved", and "initialization takes place independent of any BLANK WHEN ZERO or JUSTIFIED clause".
+- The SET Statement (HRLHLHPDFC03) refers to the rules of the `VALUE` clause. The BLANK WHEN ZERO Clause (HRLHLHPDF404) does not name `VALUE`.
+- RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
+- Examples: none. No page or program in `reference/micro-focus` has a level 88 with a `VALUE` after an item with `BLANK WHEN ZERO`.
+
+<a id="mf-control-flow-messages"></a>
+## Micro Focus: compiler messages on conditions
+
+Two messages of which only the title is published. They do not decide what the compiler accepts, as no severity is given.
+
+- COBCH0379, "Non-DISPLAY numeric data cannot be compared with alphanumeric data" (message lists of Enterprise Developer 7.0 and 8.0 in English; those of 10.0 and 11.0 in Japanese name an alphanumeric literal). Comparison of Nonnumeric Operands (HRLHLHPDF60C, from Object COBOL 4.1 to Enterprise Developer 10.0) has a numeric integer operand treated as if it were moved, and names no usage.
+- COBCH0658, "NUMERIC class test on ALPHABETIC item" (the same lists; the Japanese ones name an alphanumeric item). Class Condition (HRLHLHPDF60H) does not allow the test.

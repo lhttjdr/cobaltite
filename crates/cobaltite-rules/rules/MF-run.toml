@@ -137,6 +137,21 @@ program-names = "any-case"
 inspect = "by-position"
 # (HRLHLHPDFC01)
 search-varying = "by-one"
+# NOT is part of the operator before GREATER, >, LESS, <, EQUAL and =, "excluding the relational operators GREATER THAN
+# OR EQUAL TO, >=, LESS THAN OR EQUAL TO, and <=", and "otherwise" a logical operator (HRLHLHPDF60Q): so also before
+# <>, UNEQUAL, EXCEEDS and EQUALS, and right after the subject, as in "a NOT EQUAL b OR c" of its examples. That "NOT and
+# the next key word" are one operator (HRLHLHPDF60A) is said of one relation, whose truth is the same either way.
+abbreviated-not = "before-simple-operators"
+# "the literal in the VALUE clause associated with condition-name is placed in the conditional variable according to the
+# rules for the VALUE clause" (HRLHLHPDFC03): "Editing characters ... have no effect on initialization", nor has
+# JUSTIFIED (HRLHLHPDF40R).
+set-condition = "as-value"
+# "Your COBOL system normally uses a stack for handling PERFORM statements" (HRLHLHDRMF01U919 of Enterprise Developer 2.1,
+# iqevS5BpFOVMUR6RcX8fBw of Visual COBOL 11.0); "recursion (a PERFORM statement performing a procedure containing it) is
+# allowed. Only the exit point of the innermost PERFORM statement currently being executed is recognized" (HRLHLHPDFB01).
+# A GO TO out of the range takes nothing off it: the error 154, "PERFORM nested too deeply", "usually results if you have
+# used GO TO to jump out of the range of a PERFORM" (emrunt of Server Express 2.0).
+performs-left = "stay-active"
 # For USAGE DISPLAY. Others are converted (HRLHLHPDF801), which is refused here.
 accept = "characters"
 # (HRLHLHPDF801, HRLHLHPDF80D, HRLHLHPDF501 and the pages on Adis, BKCICIADCFS023 and others)
@@ -396,6 +411,9 @@ size-error-bytes = "undefined"
 "run.program-names" = "assumed"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.abbreviated-not" = "manual"
+"run.set-condition" = "manual"
+"run.performs-left" = "manual"
 "run.accept" = "manual"
 "run.screens" = "manual"
 "run.environment" = "manual"

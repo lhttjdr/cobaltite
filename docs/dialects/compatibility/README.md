@@ -838,6 +838,18 @@ An `ELSE` or `WHEN OTHER` of Micro Focus without statements is taken as `CONTINU
 - "THEN may be used instead of THAN" (HRLHLHPDF60A of Enterprise Developer 2.3 Update 2 and 11.0).
 - The compiler names it in message COBCH0676, "THEN used instead of THAN" (HRERRHSERRHC of 2.3 and 11.0); `FLAG` reports it, see [options.md](options.md#more-on-flag-of-micro-focus).
 
+### PERFORM, abbreviated conditions and SET TO TRUE of Micro Focus
+
+Three rules differ from those of other compilers.
+
+- Each `PERFORM` stays active until control reaches the end of its range as the innermost one (HRLHLHPDFB01).
+  - A procedure can perform itself, directly or through others. `TIMES` has a count of its own for each `PERFORM`.
+  - A `GO TO` out of the range leaves the `PERFORM` active, also when it is executed again. If control comes to that end later, it goes back behind the first one, and the end of an outer `PERFORM` is not recognised until then.
+  - 10,000,000 active ones end the run with the text of the error 154. The manuals give no number for machine code. In Java their number depends on the stack, which has 512 MB: when it is full, the run ends with a text for the same error.
+- `NOT` in an abbreviated condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Before others, such as `>=` and `<>`, it negates that one relation, and the next object takes over the operator without it (HRLHLHPDF60Q): `A = 9 OR NOT >= 5 OR 3` is `A = 9 OR NOT (A >= 5) OR A >= 3`. The same for IBM; for RM/COBOL and GnuCOBOL it is part of each operator.
+- `SET` condition-name `TO TRUE` places the literal by the rules of `VALUE` (HRLHLHPDFC03, HRLHLHPDF40R): from the left in a `JUSTIFIED` item, and unedited in an edited item, unless it is a numeric literal. The same for IBM and RM/COBOL; GnuCOBOL moves it.
+  - Refused by default: the numeric literal 0 for an item with `BLANK WHEN ZERO` ([UDT061](../../unspecified-behaviour.md#registered-points)).
+
 ### TYPEDEF at level 77 of Micro Focus
 
 `TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).
@@ -1076,8 +1088,8 @@ For Micro Focus these are also:
 - `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it.
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
-an item without `VALUE`, and a `PERFORM` which is executed again before it has
-come back. A note tells of the second.
+an item without `VALUE`, and, for dialects other than Micro Focus, a `PERFORM` which is
+executed again before it has come back. A note tells of the second.
 
 ## Compiling programs
 

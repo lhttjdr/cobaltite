@@ -182,5 +182,24 @@ scope = "MF"
 what = "with LEVEL78-PREC, which operator of the VALUE of a level 78 comes first where AND, OR, EXCLUSIVE OR or NOT is beside another one, and how far NOT reaches where an operator follows its operand"
 searched = "the page of LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0) and the VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0) name \"normal arithmetic rules (BODMAS)\"; the order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007) has B-NOT, **, * and /, + and -, B-AND, B-XOR and B-OR, not these four; the picture of a constant-expression (GUID-B76959B4, in HRLHLHPDF40R of 11.0) shows that NOT stands before an operand, not how far it reaches; docs/evidence/micro-focus.md#mf-level78-prec"
 
+[UDT060]
+name = "unspecified.data.class-of-empty-group-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a class condition of a group which has the length 0 is true"
+searched = "Class Condition (HRLHLHPDF60H) tells that it is false without NOT and true with it, and that ZEROLENGTHFALSE reverses both; the page of ZEROLENGTHFALSE (HRCDRHCDIR7G) changes the way of class tests of items of length 0, and has all comparisons true without the directive and false with it, which conformance to ANSI needs: the two contradict each other in all versions here; docs/evidence/micro-focus.md#mf-class-of-empty-group"
+
+[UDT061]
+name = "unspecified.data.set-zero-with-blanks-mf"
+class = "unknown"
+scope = "MF"
+what = "what SET condition-name TO TRUE gives to a numeric-edited item with BLANK WHEN ZERO if the value is the numeric literal 0"
+searched = "The VALUE Clause (HRLHLHPDF40R) tells that a numeric literal gives the same as if it were moved to the numeric-edited item, which would be spaces, and that initialization is independent of any BLANK WHEN ZERO clause; The SET Statement (HRLHLHPDFC03) and The BLANK WHEN ZERO Clause (HRLHLHPDF404) do not decide between them; docs/evidence/micro-focus.md#mf-set-zero-with-blanks"
+values = ["spaces"]
+
+[UDT061.unguaranteed]
+value = "spaces"
+why = "the literal is moved, and BLANK WHEN ZERO counts for a MOVE, as RM/COBOL tells for the same case (The VALUE Clause, rule 3 of the Language Reference of version 12); no page of Micro Focus tells which of its two sentences is the exception"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

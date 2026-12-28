@@ -755,6 +755,8 @@ struct Translator<'a> {
     /// is altered: control which comes in from elsewhere renews it.
     segment_field: Option<String>,
     uses_return_code: bool,
+    /// A PERFORM can be active within itself, see `Cobol.nesting`.
+    nests: bool,
     /// The fields of the special registers of JSON and XML which are used, see `markup.rs`.
     markup_registers: BTreeSet<&'static str>,
     /// The local variables for the places without an item which a PERFORM of a parameterized
@@ -879,6 +881,7 @@ impl<'a> Translator<'a> {
             segment_field: None,
             // Who calls it looks at it.
             uses_return_code: world.uses_return_code && world.is_called(id),
+            nests: false,
             markup_registers: BTreeSet::new(),
             temporaries: HashMap::new(),
             keeps_given: false,

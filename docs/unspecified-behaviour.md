@@ -329,6 +329,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT057` | `unspecified.data.bits-by-type-mf` | unknown | MF | refuse |
 | `UDT058` | `unspecified.data.private-same-name-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
+| `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
+| `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -771,6 +773,11 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed` executes the method of the class of the object, as for any other method, with a warning.
   - What to write instead: [the user guide](using/methods.md#private).
 - `UDT059` (MF): with `LEVEL78-PREC`, which operator of the `VALUE` of a level 78 comes first where `AND`, `OR`, `EXCLUSIVE OR` or `NOT` is beside another one. "normal arithmetic rules (BODMAS)" (chq1747658133654) and the order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w) do not have these four ([evidence](evidence/micro-focus.md#mf-level78-prec)). Refused where the constant is used, in the procedure division and in a PICTURE, OCCURS or VALUE clause, at every level, as no value is recorded. So is another operator after the operand of `NOT`, as in `6 AND NOT 3 AND 5`, where `NOT` can be that of `3` or of `3 AND 5`. Not concerned: one operator throughout, with `NOT` before the last operand at most, or parentheses around the part which comes first.
+- `UDT060` (MF): whether a class condition of a group which has the length 0 is true. The page on the class condition has it false without `NOT`, and reversed by `ZEROLENGTHFALSE` (HRLHLHPDF60H); the page of the directive has it the other way round (HRCDRHCDIR7G) ([evidence](evidence/micro-focus.md#mf-class-of-empty-group)).
+  - Refused at every level, as the two pages contradict each other and no value is recorded: where the program comes to the condition while the group has the length 0. With any other length the condition is tested.
+- `UDT061` (MF): what `SET` condition-name `TO TRUE` gives to a numeric-edited item with `BLANK WHEN ZERO` if the value is the numeric literal 0. A numeric literal is as if it were moved, which gives spaces, and `BLANK WHEN ZERO` does not count for a `VALUE` (HRLHLHPDF40R) ([evidence](evidence/micro-focus.md#mf-set-zero-with-blanks)).
+  - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` moves the literal, which gives spaces, with a warning.
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1372,7 +1379,7 @@ Still open (the size of this part was underestimated; see the ledger task):
 - The fields of `RunRules` are public. Accessors that ask the resolver, so that no place can read a value without a decision, need every reading place to handle a refusal: about 1,100 places.
 - `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
 - A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
-- The 14 rules executed with evidence `open` or `assumed` (`URR026` to `URR039` of the inventory, `URR035` among them) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
+- The rules executed with evidence `open` or `assumed` (`URR026` to `URR039` and `URR056` to `URR058` of the inventory) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
 - `SELDOM_NEEDED` still has stand-ins for `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` and `run.files.first-declarative`. Where the syntax has a point for one, the resolver sets the rule; a rule file of the user without a point for them is refused only where a program needs one, as before. The stand-ins are not removed yet.
 
 ## The interpreter, Java and compiled programs
@@ -1428,7 +1435,7 @@ What the inventory shows:
 
 ## Open questions
 
-- Decided: the 14 run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
+- Decided: the run-time rules executed today with evidence `open` or `assumed` join the registry, and are refused by default like every point. Tests and examples which need them set the level explicitly.
 - Entries with a GnuCOBOL source: measuring them makes them rules, which is the existing rule of evidence. The registry keeps them only until they are measured.
 
 ## Implementation

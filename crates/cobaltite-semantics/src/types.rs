@@ -1466,6 +1466,8 @@ fn kind(item: &DataItem) -> Option<Kind> {
         Category::NumericEdited => Kind::NumericEdited,
         Category::ExternalFloat => Kind::Float,
         Category::National => Kind::National,
+        // "the category of the item is considered to be numeric edited" (HRLHLHPDF404, and all standards).
+        Category::Numeric if item.blank_when_zero && form == Form::Display => Kind::NumericEdited,
         Category::Numeric => Kind::Numeric(Numeric {
             form,
             scale: p.scale,

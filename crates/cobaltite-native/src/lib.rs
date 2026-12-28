@@ -37,6 +37,7 @@ use std::path::PathBuf;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
+use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
@@ -2037,8 +2038,8 @@ pub struct Performs {
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
-    /// What cbl_save_frame kept: the frame, and its bytes.
-    frames: Vec<(u32, Vec<u8>)>,
+    /// What cbl_save_frame kept.
+    frames: KeptFrames,
 }
 
 /// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
@@ -2048,7 +2049,7 @@ struct Performed {
     by: u32,
     last: u32,
     then: u32,
-    debugs: Option<(Outcome, Option<usize>)>,
+    debugs: Option<Box<(Outcome, Option<usize>)>>,
 }
 
 impl Performs {
@@ -2072,7 +2073,7 @@ pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Perfo
         false => std::mem::take(&mut ctx.sticky[program as usize]),
         true => Vec::new(),
     };
-    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: Vec::new() }));
+    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: KeptFrames::default() }));
     ctx.stacks.push(p);
     cobaltite_runtime::set_running(program as usize);
     p
@@ -2120,11 +2121,9 @@ pub unsafe extern "C" fn cbl_decide(ctx: *mut Ctx, program: i32, decision: i32, 
 pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    let mut kept = Vec::new();
-    for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
-        kept.extend_from_slice(std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
-    }
-    p.frames.push((frame, kept));
+    let ranges = &ctx.meta.programs[p.program as usize].frames[frame as usize];
+    let parts = ranges.iter().map(|&(start, end)| std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
+    p.frames.keep(frame as usize, p.all.len(), parts);
 }
 
 /// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
@@ -2133,18 +2132,14 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
 pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    while let Some((f, kept)) = p.frames.pop() {
-        if f != frame {
-            continue;
-        }
+    p.frames.give_back(frame as usize, p.all.len(), |kept| {
         let mut at = 0;
         for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
             let len = (end - start) as usize;
             std::ptr::copy_nonoverlapping(kept[at..].as_ptr(), memory.add(start as usize), len);
             at += len;
         }
-        break;
-    }
+    });
 }
 
 /// The call is for the declarative whose last procedure is `last`, for a program in this one.
@@ -2193,7 +2188,7 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
         p.push(by, last, then);
         return;
     }
-    // If this one is still active it was left by a GO TO, as a PERFORM must not be executed
+    // If this one is still active it was left by a GO TO, where a PERFORM must not be executed
     // within itself. So all since then were left as well.
     if let Some(i) = p.all.iter().position(|x| x.by == by) {
         p.cut(i);
@@ -2201,11 +2196,14 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
     p.push(by, last, then);
 }
 
-/// [MF] PERFORM of a parameterized section, which can perform itself: what is active is not
-/// left by it.
+/// PERFORM of what can perform itself, see `again` of `cobaltite_ir::End::Perform`: what is active is not left by it.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_perform_again(p: *mut Performs, by: u32, last: u32, then: u32) {
-    (*p).push(by, last, then);
+    let p = &mut *p;
+    if p.all.len() >= MOST_PERFORMS {
+        (*p.ctx).fail(&too_deep());
+    }
+    p.push(by, last, then);
 }
 
 /// A declarative, after the block `by`. It is not one which is performed already.
@@ -2221,7 +2219,7 @@ pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u
     let p = &mut *p;
     let ctx = &mut *p.ctx;
     ctx.debugs[p.program as usize] += 1;
-    p.all.push(Performed { by, last, then, debugs: Some((ctx.outcome, ctx.declared.take())) });
+    p.all.push(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
 }
 
 /// Whether the switch for USE FOR DEBUGGING is on, and no section for it is performed in the
@@ -2258,7 +2256,7 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     };
     match returned {
         Some(Performed { then, debugs, .. }) => {
-            if let Some((outcome, declared)) = debugs {
+            if let Some((outcome, declared)) = debugs.map(|d| *d) {
                 let ctx = &mut *p.ctx;
                 ctx.debugs[p.program as usize] -= 1;
                 (ctx.outcome, ctx.declared) = (outcome, declared);

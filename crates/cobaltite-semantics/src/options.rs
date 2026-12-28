@@ -109,10 +109,10 @@ impl OptionsSoFar {
     /// the one before it, if it does not have some itself. With the rules for the names in
     /// ASSIGN clauses which directives in it change, see [`crate::Program::assigned`].
     /// And the directives in it after which SPZERO is on or off, see [`statements_with_spaces_zero`], those after
-    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`], and those after which
-    /// LEVEL78-PREC is on or off, see [`constants_in_normal_order`].
+    /// which DBSPACE is on or off, see [`turned_dbcs_space`], those with BINLIT, see [`boolean_literals`], those after which
+    /// LEVEL78-PREC is on or off, see [`constants_in_normal_order`], and those after which OLDNEXTSENTENCE is, see [`old_next_sentences`].
     #[allow(clippy::type_complexity)]
-    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
+    pub fn of_unit(&mut self, unit: &Rc<Tree>) -> (Arc<Settings>, Vec<(Rc<Tree>, Arc<Settings>)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>, Vec<(Rc<Tree>, bool)>) {
         let (mut directives, mut names) = (Vec::new(), Vec::new());
         in_order(unit, &mut false, &mut directives, &mut names);
         let before = directives.iter().take_while(|(_, is_inside)| !is_inside).count();
@@ -122,6 +122,7 @@ impl OptionsSoFar {
         let mut assigned = Vec::new();
         let mut spaces_zero = Vec::new();
         let mut dbcs_space = Vec::new();
+        let mut next_sentence = Vec::new();
         let mut binary_literals = Vec::new();
         let mut order = Vec::new();
         let mut names = names.into_iter().peekable();
@@ -130,6 +131,7 @@ impl OptionsSoFar {
                 assigned.extend((self.current != *settings).then(|| (name, Arc::new(self.current.clone()))));
             }
             let (was, was_dbcs_space, was_in_order) = (self.current.spaces_zero, self.current.dbcs_space, self.current.constants_in_normal_order);
+            let continued = self.current.next_sentence_continues;
             // Also one which gives the same again counts: an item of PICTURE 1 can have set the other since.
             let had = self.current.binary_literals_are_boolean.take();
             self.take(d, Place::InProgram);
@@ -140,6 +142,9 @@ impl OptionsSoFar {
             if self.current.spaces_zero != was {
                 spaces_zero.push((d.clone(), self.current.spaces_zero));
             }
+            if self.current.next_sentence_continues != continued {
+                next_sentence.push((d.clone(), self.current.next_sentence_continues));
+            }
             if self.current.dbcs_space != was_dbcs_space {
                 dbcs_space.push((d.clone(), self.current.dbcs_space));
             }
@@ -149,7 +154,7 @@ impl OptionsSoFar {
         }
         assigned.extend(names.filter(|_| self.current != *settings).map(|(name, _)| (name, Arc::new(self.current.clone()))));
         (self.has_own, self.has_programs) = (false, true);
-        (settings, assigned, spaces_zero, dbcs_space, binary_literals, order)
+        (settings, assigned, spaces_zero, dbcs_space, binary_literals, order, next_sentence)
     }
 
     /// [MF] Refuses FLAG with FLAGSTD (HRCDRHCDIR3E), once for each pair: after all the directives before a program, one of
@@ -277,6 +282,13 @@ fn leading_sets(node: &Rc<Tree>, stopped: &mut bool, dollar: &mut Option<TokenRe
 /// directives in it after which it is on or off, in their order.
 pub(crate) fn statements_with_spaces_zero(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
     statements_where(unit, on, changes, &|n| n.ends_with("Statement"))
+}
+
+/// [MF] The NEXT SENTENCE statements of a program, and of those in it, and the WHEN phrases of SEARCH, compiled with
+/// OLDNEXTSENTENCE, by the address of their node, among other statements: it is "$SET: Any", so it counts for those after
+/// the `$SET` which sets it (HRCDRHCDIR4Q). `on` and `changes` as for SPZERO.
+pub(crate) fn old_next_sentences(unit: &Rc<Tree>, on: bool, changes: &[(Rc<Tree>, bool)]) -> std::collections::HashSet<usize> {
+    statements_where(unit, on, changes, &|n| n.ends_with("Statement") || n == "when")
 }
 
 /// [MF] The statements and data description entries of a program, and of those in it, compiled with the other setting of

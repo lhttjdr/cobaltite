@@ -638,6 +638,18 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - 「THAN の代わりに THEN も使用できる」（Enterprise Developer 2.3 Update 2 と 11.0 の HRLHLHPDF60A）。
 - コンパイラーはメッセージ COBCH0676「THEN を THAN の代わりに使用している」でそれを示します（2.3 と 11.0 の HRERRHSERRHC）。`FLAG` はそれを報告します。[options.md](options.md) を参照。
 
+### Micro Focus の PERFORM、略記した条件、SET TO TRUE
+
+三つの規則がほかのコンパイラと異なります。
+
+- どの `PERFORM` も、制御がその範囲の終わりに最も内側のものとして達するまで有効です（HRLHLHPDFB01）。
+  - 手続きは、直接にも、ほかの手続きを通しても、自分自身を実行できます。`TIMES` の回数は `PERFORM` ごとに別です。
+  - `GO TO` で範囲の外へ出ても、その `PERFORM` は有効なままで、もう一度実行しても同じです。後で制御がその終わりに来ると、最初のものの後に戻ります。それまでは、外側の `PERFORM` の終わりは認識されません。
+  - 有効なものが 10,000,000 個になると、エラー 154 の文言で実行が終わります。機械語についての数はマニュアルにありません。Java では数はスタックの大きさ（512 MB）によります。スタックがいっぱいになると、同じエラーの文言で実行が終わります。
+- 略記した条件の `NOT` は、`GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` の前でだけ演算子の一部です。`>=` や `<>` などの前では、その比較だけを否定し、次の作用対象は `NOT` のない演算子を引き継ぎます（HRLHLHPDF60Q）。`A = 9 OR NOT >= 5 OR 3` は `A = 9 OR NOT (A >= 5) OR A >= 3` です。IBM も同じです。RM/COBOL と GnuCOBOL では、どの演算子でもその一部です。
+- `SET` 条件名 `TO TRUE` は、定数を `VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
+  - 既定で拒否するもの：`BLANK WHEN ZERO` のある項目への数字定数 0（[UDT061](../../unspecified-behaviour.md#登録済みの点)）。
+
 ### Micro Focus のレベル 77 の TYPEDEF
 
 Micro Focus のすべてのバージョンで、レベル 77 の基本項目の `TYPEDEF` はレベル 01 と同じく `check`、`run`、Java が受け付けます。レベル 02 から 49 のものは拒否します（`check.types.typedef-level`）。
@@ -827,7 +839,7 @@ Micro Focus では次のものも含みます：
 - 拒否：メソッドの WORKING-STORAGE の集団項目や領域、`WITH DATA` で継承する集団項目・表・再定義、クラス拡張のクラス WORKING-STORAGE または `PROCEDURE DIVISION`、データに集団項目や表を持つオブジェクトの "copy"、同じ段落の中で名前が大文字小文字だけ異なる二つのメソッド。
 - `INVOKE` の `ON EXCEPTION` は Micro Focus の形式になく、IR が拒否します。
 
-COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
+COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および（Micro Focus 以外の方言で）戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
 
 ## プログラムのコンパイル
 
