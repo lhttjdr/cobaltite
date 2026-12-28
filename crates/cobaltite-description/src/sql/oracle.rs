@@ -2067,6 +2067,11 @@ mod plsql_cases {
         }
         at_both_databases(|db_env, at| {
             let at_utf8 = db_env == "COBALTITE_ORACLE";
+            let mut db = Oracle::new(at.to_string(), Some(23));
+            db.connect("COBALTITE", "COBALTITE", None).unwrap();
+            for ddl in ["DROP TABLE IF EXISTS CBL_T0570I", "CREATE TABLE CBL_T0570I (V VARCHAR2(4000), C CLOB)"] {
+                db.execute(&Chars::utf8(ddl), &mut []).unwrap();
+            }
             let mut wrong = Vec::new();
             for client in [None, ascii, sjis, utf8, euc, tilde] {
                 let set = client.map_or("AL32UTF8", |c| c.name());
@@ -2113,6 +2118,10 @@ mod plsql_cases {
                 for (block, expected) in [
                     (":1 := RPAD('a', 4000, 'b'); SELECT LENGTH(:1) INTO :2 FROM DUAL;", "ok 4000 4000"),
                     (":1 := RPAD('a', 32000, 'b'); SELECT LENGTH(:1) INTO :2 FROM DUAL;", "ok 32000 32000"),
+                    // A VARCHAR2(4000) column takes 4000 bytes, a CLOB all.
+                    (":1 := RPAD('a', 4000, 'b'); INSERT INTO CBL_T0570I (V) VALUES (:1) RETURNING LENGTH(V) INTO :2;", "ok 4000 4000"),
+                    (":1 := RPAD('a', 4001, 'b'); INSERT INTO CBL_T0570I (V) VALUES (:1); :2 := SQL%ROWCOUNT;", "ORA-12899"),
+                    (":1 := RPAD('a', 32000, 'b'); INSERT INTO CBL_T0570I (C) VALUES (:1); SELECT DBMS_LOB.GETLENGTH(C) INTO :2 FROM CBL_T0570I;", "ok 32000 32000"),
                     ("DECLARE N NUMBER; BEGIN :1 := RPAD('a', 32000, 'b'); SELECT COUNT(*) INTO N FROM DUAL WHERE :1 LIKE 'ab%'; :2 := N; END;", "ok 32000 1"),
                 ] {
                     let [oracle, interpreter] = both.run(&format!("BEGIN /* {set} */ {block} END;"), &one);
@@ -2121,6 +2130,7 @@ mod plsql_cases {
                     }
                 }
             }
+            db.execute(&Chars::utf8("DROP TABLE CBL_T0570I"), &mut []).unwrap();
             wrong
         });
     }
@@ -2197,24 +2207,31 @@ mod plsql_cases {
                 ("V NVARCHAR2(20)", "V", 20, 20, 20),
                 ("V CLOB", "V", 32767, 32767, 32767 / bytes),
                 ("TYPE R IS RECORD (F VARCHAR2(20)); V R", "V.F", 20, 20, 20 / bytes),
+                ("V RAW(20)", "V", 20, 20, 0),
+                ("V RAW(32767)", "V", 32767, 32767, 0),
+                ("TYPE R IS RECORD (F RAW(20)); V R", "V.F", 20, 20, 0),
             ] {
+                let raw = declared.contains("RAW");
+                // A text, or a RAW, of `n` bytes.
+                let of = |n: usize| if raw { format!("UTL_RAW.CAST_TO_RAW(RPAD(''x'', {n}))") } else { format!("RPAD(''x'', {n})") };
                 let mut cases = Vec::new();
                 for (mode, most) in [("OUT", out), ("IN OUT", in_out)] {
-                    cases.extend([(mode, format!("RPAD(''x'', {most})"), "ok 1 1")]);
+                    cases.extend([(mode, of(most), "ok 1 1")]);
                     if most < 32767 {
-                        cases.push((mode, format!("RPAD(''x'', {})", most + 1), "ORA-06502"));
+                        cases.push((mode, of(most + 1), "ORA-06502"));
                     }
                 }
                 for (n, expected) in [(kana, "ok 1 1"), (kana + 1, "ORA-06502")] {
-                    if n * bytes <= 32767 {
+                    if !raw && n * bytes <= 32767 {
                         cases.push(("IN OUT", format!("REPLACE(RPAD(''x'', {n}, ''x''), ''x'', ''\u{30A2}'')"), expected));
                     }
                 }
                 for (mode, value, expected) in cases {
-                    let inner = format!("EXECUTE IMMEDIATE 'BEGIN :a := {value}; :a := ''y''; END;' USING {mode} ");
+                    let inner = format!("EXECUTE IMMEDIATE 'BEGIN :a := {value}; :a := {}; END;' USING {mode} ", if raw { "HEXTORAW(''61'')" } else { "''y''" });
                     let mut blocks = vec![format!("DECLARE {declared}; BEGIN :1 := 'q'; {inner}{target}; :2 := 1; END;")];
-                    if declared.starts_with("V VARCHAR2") {
-                        blocks.push(format!("DECLARE {declared}; PROCEDURE P(X IN OUT VARCHAR2) IS BEGIN {inner}X; END; BEGIN :1 := 'q'; P(V); :2 := 1; END;"));
+                    if declared.starts_with("V VARCHAR2") || declared.starts_with("V RAW") {
+                        let of_type = if raw { "RAW" } else { "VARCHAR2" };
+                        blocks.push(format!("DECLARE {declared}; PROCEDURE P(X IN OUT {of_type}) IS BEGIN {inner}X; END; BEGIN :1 := 'q'; P(V); :2 := 1; END;"));
                     }
                     for block in blocks {
                         let [oracle, interpreter] = both.run(&block, &Bound::One(Bind { value: None, kind: BindKind::Text, declared: 0 }));
@@ -2241,6 +2258,46 @@ mod plsql_cases {
             }
             wrong
         });
+    }
+
+    /// A text of at most 32767 bytes in NLS_LANG which has more in the set of the database, half-width katakana of JA16SJIS
+    /// (one byte, three in AL32UTF8), as a bind variable or an element of a host table (Pro*COBOL Programmer's Guide 10.2, 6-10):
+    /// 10922 of them (32766 bytes) run in both; 10923 (32769, more than a VARCHAR2 of PL/SQL has: PL/SQL Language
+    /// Reference 19, "VARCHAR2 Data Type") Oracle Database Free 23.26.4 refuses with ORA-01460, and the interpreter before the block.
+    #[test]
+    #[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+    fn a_text_which_grows_over_32767_bytes_in_the_set_of_the_database_t0570() {
+        let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+        let mut both = Both::new(&at, Some(Charset::ShiftJis { tilde: false }));
+        let mut wrong = Vec::new();
+        for n in [10922, 10923] {
+            let value = || Some(Chars(vec![0xB1; n]));
+            let table = |kind| Bound::Table { kind, elements: vec![Some(Chars::utf8("a")), value()], declared: n as u32 };
+            for (name, one) in [
+                ("text", Bound::One(Bind { value: value(), kind: BindKind::Text, declared: n as u32 })),
+                ("CHARF", Bound::One(Bind { value: value(), kind: BindKind::Char(n as u32), declared: n as u32 })),
+                ("table", table(TableKind::Varchar2)),
+                ("table of CHAR", table(TableKind::Char)),
+                ("table of CHARF", table(TableKind::Charf(n as u32))),
+            ] {
+                let of = if matches!(one, Bound::One(_)) { ":1" } else { ":1(2)" };
+                // An expression which only reads `:1`, the first bind variable of the block.
+                let [oracle, interpreter] = both.run(&format!("DECLARE /* {name} {n} */ N NUMBER; BEGIN N := LENGTH({of}); :2 := N; END;"), &one);
+                // Of an element of a table of CHAR with more than 2000 characters Oracle gives another length in another set.
+                if n == 10922 && name == "table of CHAR" {
+                    continue;
+                }
+                let ok = if n == 10922 {
+                    oracle.starts_with("ok ") && oracle.ends_with(" 10922") && interpreter == oracle
+                } else {
+                    oracle == "ORA-01460" && interpreter.starts_with("refused ") && interpreter.contains("32769 bytes in the character set of the database, AL32UTF8")
+                };
+                if !ok {
+                    wrong.push(format!("{name} {n} | Oracle {oracle} | interpreter {interpreter:.300}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 
     /// T0497: n of LPAD and RPAD is the length of the result as displayed on a terminal, which in

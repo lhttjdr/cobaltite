@@ -304,10 +304,17 @@ it goes to the answers of the description of the input; a statement without an a
       plsql = "database"
       ```
 
+    - Three more are refused before the block runs, also when it only reads the value:
+      - An element of a host table which is longer than the largest bind, such as one of 40000 bytes. `plsql = "database"`
+        refuses it too: give the table shorter elements, or pass the text in a host variable which is no table.
+      - A CHARF host variable of more than 32767 bytes. `plsql = "database"` runs it.
+      - A text of at most 32767 bytes in NLS_LANG which has more in the character set of the database, such as 10923
+        half-width katakana of JA16SJIS, 32769 bytes of AL32UTF8. With `plsql = "database"` it is ORA-01460.
+
     - Where NLS_LANG is not the database character set, Oracle cuts a value longer than the bind of
       the client without an error; the interpreter cuts it so, and the point `USQ056` refuses it after the
       block by default ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
-    - At a database in another set, a block which may give a text bind variable a value is refused
+    - At a database in another set, a block which may give a text bind variable or an element of a host table a value is refused
       before it runs.
     - With a database (`plsql = "database"`, and SQL statements), a text bind is sized to its value,
       as the OCI guide leaves the size to the program (T0551). So a host value longer than 8191

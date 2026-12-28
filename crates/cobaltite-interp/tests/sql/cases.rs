@@ -2216,6 +2216,50 @@ fn a_text_bind_cut_once_for_each_element_usq056() {
     assert_eq!(run(&block(8191)), ("BEFORE\nbbbbbb|+0000000000\n".to_string(), Ok(0)));
 }
 
+/// USQ056 at the elements of a host table in a static block (Pro*COBOL Programmer's Guide 10.2, 6-10), which a PL/SQL table of
+/// VARCHAR2(8000) has: with NLS_LANG in US7ASCII at a database in AL32UTF8 the block may give 8001 bytes, which Oracle cuts to the 8000
+/// of the client. Refused after the block by default, cut with `measured`; 8000 bytes are no point.
+#[test]
+fn a_text_bind_cut_in_a_host_table_usq056() {
+    let toml = "environment = { NLS_LANG = \"AMERICAN_AMERICA.US7ASCII\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |n: u32| {
+        let procedure = format!("DISPLAY 'BEFORE'. SQL{{EXECUTE BEGIN :BT(1) := 'x'; :BT(2) := RPAD('a', {n}, 'b'); END;}}. DISPLAY BT(1)(1:2) BT(2)(7999:2) '|' SQLCODE.");
+        let text = source(&procedure).replace("01 C PIC", "01 BIGS. 05 BT PIC X(8000) OCCURS 2.\n01 C PIC");
+        let (out, result, _) = outcome_with(toml, &text, Some(OracleOptions { picx: cobaltite_rules::oracle::Picx::Varchar2, ..Default::default() }));
+        (out, result)
+    };
+    let (out, result) = run(8001);
+    assert_eq!(out, "BEFORE\n");
+    let why = result.unwrap_err();
+    assert!(why.contains("gave a text bind variable a value of 8001 bytes") && why.contains("cut to the 8000 bytes of the bind of the client") && why.contains(&unspecified_text("USQ056", None)), "{why}");
+    let (out, result) = with_unspecified("USQ056=measured", || run(8001));
+    assert_eq!((out.as_str(), result), ("BEFORE\nx bb|+0000000000\n", Ok(0)));
+    assert_eq!(run(8000), ("BEFORE\nx bb|+0000000000\n".to_string(), Ok(0)));
+}
+
+/// `plsql = "interpreter"`: half-width katakana of JA16SJIS have one byte there and three in a database in AL32UTF8, so 10923 of them have
+/// 32769 bytes, more than a VARCHAR2 of PL/SQL (PL/SQL Language Reference 19, "VARCHAR2 Data Type"). The interpreter refuses such a
+/// host variable, CHARF or element of a host table before the block, as Oracle refuses its bind with ORA-01460; 10922 run.
+#[test]
+fn a_text_which_grows_over_32767_bytes_by_the_interpreter_guid_2a4c92cd() {
+    let toml = "environment = { NLS_LANG = \"JAPANESE_JAPAN.JA16SJIS\" }\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |picx, n: u32, of: &str| {
+        let procedure = format!("DISPLAY 'BEFORE'. SQL{{EXECUTE BEGIN :N := LENGTH({of}) - 10000; END;}}. DISPLAY N SQLCODE.");
+        let text = source(&procedure).replace("01 C PIC", &format!("01 H PIC X({n}) VALUE ALL X\"B1\".\n01 HS. 05 HT PIC X({n}) OCCURS 2 VALUE ALL X\"B1\".\n01 C PIC"));
+        let (out, result, _) = shift_jis(|| outcome_with(toml, &text, Some(OracleOptions { picx, ..Default::default() })));
+        (out, result)
+    };
+    for picx in [cobaltite_rules::oracle::Picx::Varchar2, cobaltite_rules::oracle::Picx::Charf] {
+        for (of, what) in [(":H", "the value of the text bind variable 2"), (":HT(2)", "the element 1 of the host table of the bind variable 2")] {
+            assert_eq!(run(picx, 10922, of), ("BEFORE\n+0922+0000000000\n".to_string(), Ok(0)), "{picx:?} {of}");
+            let (out, result) = run(picx, 10923, of);
+            assert_eq!(out, "BEFORE\n", "{picx:?} {of}");
+            let why = result.unwrap_err();
+            assert!(why.contains(&format!("{what} of a block of PL/SQL or CALL has 32769 bytes in the character set of the database, AL32UTF8")), "{why}");
+        }
+    }
+}
+
 /// `plsql = "interpreter"`: a text bind variable has the declared length of its PIC X with PICX=VARCHAR2 where that is
 /// more than 8191 characters of NLS_LANG (Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-7 and 4-8), as with the
 /// database: so a value longer than 8191 bytes comes back whole, at each size up to the 32767 bytes of a VARCHAR2 of
@@ -2263,12 +2307,18 @@ fn a_value_over_32767_bytes_by_the_interpreter_guid_2a4c92cd() {
         ("SQL{EXECUTE BEGIN IF :BIG IS NULL THEN :N := 1; END IF; END;}.", "not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes"),
         ("SQL{CALL CBL_NOT_THERE(:BIG)}.", "not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes"),
         ("SQL{EXECUTE BEGIN :RB := HEXTORAW('61'); END;}.", "not supported yet in PL/SQL: the value of the RAW bind variable 1 of a block of PL/SQL or CALL has 32768 bytes"),
+        ("SQL{EXECUTE BEGIN IF :BT(1) IS NULL THEN :N := 1; END IF; END;}.", "the element 2 of the host table of the bind variable 1 of a block of PL/SQL has 40000 bytes, more than the 32767"),
         ("SQL{EXECUTE BEGIN :BT(1) := :BT(2); END;}.", "the element 2 of the host table of the bind variable 1 of a block of PL/SQL has 40000 bytes, more than the 32767"),
     ] {
         let (out, result) = run(&format!("{long} {statement} DISPLAY 'AFTER'."));
         assert_eq!(out, "BEFORE\n", "{statement}");
         assert!(result.as_ref().is_err_and(|e| e.contains(why)), "{statement}: {result:?}");
     }
+    // A CHARF has all the bytes of its item (4-23).
+    let charf = source("DISPLAY 'BEFORE'. SQL{EXECUTE BEGIN :N := LENGTH(:RB); END;}. DISPLAY 'AFTER'.").replace("01 C PIC", "01 RB PIC X(32768) VALUE 'a'.\n01 C PIC");
+    let (out, result, _) = outcome_with(toml, &charf, Some(OracleOptions::default()));
+    assert_eq!(out, "BEFORE\n");
+    assert!(result.as_ref().is_err_and(|e| e.contains("not supported yet in PL/SQL: the value of the CHARF bind variable 2 of a block of PL/SQL or CALL has 32768 bytes")), "{result:?}");
     let short = "MOVE 'q' TO BIG. SQL{EXECUTE BEGIN :BIG := :BIG || 'x'; END;}. DISPLAY BIG(1:3) '|' SQLCODE.";
     assert_eq!(run(short), ("qx |+0000000000\n".to_string(), Ok(0)));
 }

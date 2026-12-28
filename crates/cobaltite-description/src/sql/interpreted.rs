@@ -758,11 +758,13 @@ impl Interpreted {
     /// 10.2, VARCHAR2 on 4-7 and 4-8), the elements of a host table by the longest of them and theirs
     /// ([`table_size`]), an element which is too long being refused with the same message; and what PL/SQL
     /// has for them ([`plsql_bytes`]). 0 for the others, and at a database in a set which
-    /// is not measured. A text or a RAW which goes with more than 32767 bytes is refused ([`long_bind`]).
+    /// is not measured. A text or a RAW which goes with more than 32767 bytes is refused ([`long_bind`]), and
+    /// so is one which has more in the database character set ([`Interpreted::grown`]).
     fn bind_sizes<'b>(&mut self, binds: impl Iterator<Item = Texts<'b>>) -> database::Answered<()> {
         let (client, database) = self.charsets();
         let widest = widest(client);
         for (i, b) in binds.enumerate() {
+            self.grown(i + 1, &b)?;
             let char = matches!(b, Texts::Table(TableKind::Char, ..));
             let sized = match b {
                 Texts::One(b) if b.kind == BindKind::Text => {
@@ -772,6 +774,10 @@ impl Interpreted {
                     }
                     plsql_bytes(bytes, client, &database)
                 }
+                Texts::One(b) if matches!(b.kind, BindKind::Char(_)) => match b.value.as_ref().map_or(0, |v| v.0.len()) {
+                    bytes if bytes > DPI_MAX_BASIC_BUFFER_SIZE as usize => return Err(long_bind("CHARF", i + 1, bytes)),
+                    _ => None,
+                },
                 // Two hexadecimal characters for each byte.
                 Texts::One(b) if b.kind == BindKind::Raw => match b.value.as_ref().map_or(0, |v| v.0.len() / 2) {
                     bytes if bytes > DPI_MAX_BASIC_BUFFER_SIZE as usize => return Err(long_bind("RAW", i + 1, bytes)),
@@ -794,8 +800,41 @@ impl Interpreted {
         Ok(())
     }
 
-    /// A block (or CALL) `text` which may give a value to one of its text bind variables (`text[i]`
-    /// for the bind i; `given_values` of to_database.rs), at a database in a character set for which
+    /// Refuses the text bind variable or host table of texts `b`, the `i`th (from 1), with a value of at most the
+    /// 32767 bytes of a VARCHAR2 of PL/SQL in NLS_LANG but of more in the database character set, as 10923
+    /// half-width katakana of JA16SJIS, 32769 bytes of AL32UTF8. Oracle Database Free 23.26.4 refuses the bind
+    /// of the database path before the block runs, ORA-01460 for a text and an element of a host table. Java
+    /// refuses the text too (`CobolDatabase.convertedOver`).
+    fn grown(&self, i: usize, b: &Texts<'_>) -> database::Answered<()> {
+        let (client, database) = self.charsets();
+        if database.eq_ignore_ascii_case(client) {
+            return Ok(());
+        }
+        let (what, values) = match b {
+            Texts::One(b) if matches!(b.kind, BindKind::Text | BindKind::Char(_)) => (format!("the value of the text bind variable {i}"), std::slice::from_ref(&b.value)),
+            Texts::Table(TableKind::Varchar2 | TableKind::Char | TableKind::Charf(_), elements, _) => (String::new(), *elements),
+            _ => return Ok(()),
+        };
+        let Ok(set) = Charset::of(&database) else { return Ok(()) };
+        for (j, value) in values.iter().enumerate() {
+            let Some(value) = value.as_ref().filter(|v| v.0.len() <= DPI_MAX_BASIC_BUFFER_SIZE as usize) else { continue };
+            // A character which the set does not have is refused where its bytes count (`round_trip`).
+            let Ok(bytes) = set.encode(&self.client.text(value)?) else { continue };
+            if bytes.len() > DPI_MAX_BASIC_BUFFER_SIZE as usize {
+                let what = if what.is_empty() { format!("the element {} of the host table of the bind variable {i}", j + 1) } else { what };
+                return Err(database::Failed::Refused(format!(
+                    "not supported yet in PL/SQL: {what} of a block of PL/SQL or CALL has {} bytes in the character set of the database, {database}, \
+                     more than the 32767 of a VARCHAR2 of PL/SQL (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\"), for which Oracle refuses \
+                     the bind (ORA-01460)",
+                    bytes.len()
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// A block (or CALL) `text` which may give a value to one of its text bind variables or host
+    /// tables of texts (`text[i]` for the bind i; `given_values` of to_database.rs), at a database in a character set for which
     /// [`text_bind`] has no measured size: refused before it runs. A block which only
     /// reads them runs: the value which comes is within the bind which the client makes.
     fn text_given_unsized(&self, text: &str, texts: &[bool]) -> database::Answered<()> {
@@ -808,7 +847,7 @@ impl Interpreted {
             return Ok(());
         }
         Err(database::Failed::Refused(format!(
-            "not supported yet in PL/SQL: a text bind variable which the block may give a value, with NLS_LANG in {client} and a database \
+            "not supported yet in PL/SQL: a text bind variable or host table which the block may give a value, with NLS_LANG in {client} and a database \
              in {database}: the bytes which Oracle gives PL/SQL for it, which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD), \
              are measured only at a database in AL32UTF8 or JA16SJIS (T0455)"
         )))
@@ -1178,7 +1217,14 @@ impl Database for Interpreted {
             })
             .collect();
         self.charf_given_unsized(&text, &charf)?;
-        let texts: Vec<bool> = binds.iter().map(|b| matches!(b, Bound::One(b) if b.kind == BindKind::Text)).collect();
+        let texts: Vec<bool> = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => b.kind == BindKind::Text,
+                Bound::Table { kind, .. } => matches!(kind, TableKind::Varchar2 | TableKind::Char),
+                Bound::Cursor(_) => false,
+            })
+            .collect();
         self.text_given_unsized(&text, &texts)?;
         self.bind_sizes(binds.iter().map(|b| match b {
             Bound::One(b) => Texts::One(b),
@@ -1668,13 +1714,22 @@ mod tests {
         assert!(cut(&mut db, r, 32766, 32764, 32763));
         // A database in JA16EUC, not measured.
         let euc = Some(Charset::Euc { tilde: false });
-        let not_sized = "not supported yet in PL/SQL: a text bind variable which the block may give a value, with NLS_LANG in JA16EUC and a database in JA16EUC";
+        let not_sized = "not supported yet in PL/SQL: a text bind variable or host table which the block may give a value, with NLS_LANG in JA16EUC and a database in JA16EUC";
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16EUC"))), 23).with_client(euc);
         let e = given(&mut db, euc, &rpad(1)).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
         let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text, declared: 0 })];
         let e = db.execute_block(&Chars::utf8(&rpad(1)), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
+        // An element of a host table too, but a block which only reads one runs.
+        for kind in [TableKind::Varchar2, TableKind::Char] {
+            let table = || Bound::Table { kind, elements: vec![Some(Chars::utf8("abc")), None], declared: 9000 };
+            let e = db.execute_block(&Chars::utf8("BEGIN :1(1) := RPAD('a', 8001); END;"), &mut [table()]).unwrap_err();
+            assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{kind:?}: {e:?}");
+            let mut binds = [table(), Bound::One(database::Bind { value: None, kind: BindKind::Number, declared: 0 })];
+            db.execute_block(&Chars::utf8("DECLARE N NUMBER := INSTR(:1(1), 'c'); BEGIN :2 := N; END;"), &mut binds).unwrap();
+            assert!(matches!(&binds[1], Bound::One(b) if b.value == Some(Chars::utf8("3"))));
+        }
         let mut binds = [database::Bind { value: Some(Chars::utf8("abc")), kind: BindKind::Text, declared: 0 }, database::Bind { value: None, kind: BindKind::Number, declared: 0 }];
         db.execute(&Chars::utf8("DECLARE N NUMBER := LENGTH(:1); BEGIN :2 := N; END;"), &mut binds).unwrap();
         assert_eq!(binds[1].value, Some(Chars::utf8("3")));

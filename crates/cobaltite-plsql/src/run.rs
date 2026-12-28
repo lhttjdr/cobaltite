@@ -4835,7 +4835,7 @@ impl<'a> Checker<'_, '_, 'a> {
     fn into_type(&self, t: &Expr) -> Option<Type> {
         match &t.kind {
             ExprKind::Bind(b) => Some(self.m.variable(self.m.bind(b)).data_type.clone()),
-            ExprKind::Name(n) => self.m.find(n).map(|p| self.m.variable(p).data_type.clone()),
+            ExprKind::Name(n) if !self.m.is_part(t) => self.m.find(n).map(|p| self.m.variable(p).data_type.clone()),
             _ => match self.m.designate(t) {
                 Some(composite::Designated::Path(p)) => Some(p.data_type().clone()),
                 _ => None,
@@ -4851,7 +4851,7 @@ impl<'a> Checker<'_, '_, 'a> {
         for t in targets {
             match &t.kind {
                 ExprKind::Bind(_) => {}
-                ExprKind::Name(n) => {
+                ExprKind::Name(n) if !self.m.is_part(t) => {
                     let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
                     let (pls, message) = match self.m.find(n) {
                         None => (201, format!("identifier '{}' must be declared", n[0].text)),
@@ -4926,7 +4926,7 @@ impl<'a> Checker<'_, '_, 'a> {
     /// collection of numbers or texts, not an associative array by VARCHAR2 (measured on Oracle
     /// Database Free 23.26.4: PLS-00497 for a scalar target, PLS-00657 for VARCHAR2 keys).
     fn check_fetch_bulk_target(&mut self, t: &Expr) {
-        if let ExprKind::Name(n) = &t.kind {
+        if let (ExprKind::Name(n), false) = (&t.kind, self.m.is_part(t)) {
             let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
             match self.m.find(n) {
                 None => {
@@ -5930,7 +5930,7 @@ impl<'a> Checker<'_, '_, 'a> {
                     }
                 }
                 ExprKind::Bind(_) => {}
-                ExprKind::Name(n) => {
+                ExprKind::Name(n) if !self.m.is_part(t) => {
                     let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
                     let (pls, message) = match self.m.find(n) {
                         None => (201, format!("identifier '{}' must be declared", n[0].text)),
@@ -6509,7 +6509,7 @@ impl<'a> Checker<'_, '_, 'a> {
         for t in &r.targets {
             let ty = match &t.kind {
                 ExprKind::Bind(b) => self.m.variable(self.m.bind(b)).data_type.clone(),
-                ExprKind::Name(n) => {
+                ExprKind::Name(n) if !self.m.is_part(t) => {
                     let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
                     let bad = match self.m.find(n) {
                         None => Some((201, format!("identifier '{}' must be declared", n[0].text))),
@@ -6651,7 +6651,7 @@ impl<'a> Checker<'_, '_, 'a> {
         for t in &r.targets {
             let ty = match &t.kind {
                 ExprKind::Bind(b) => self.m.variable(self.m.bind(b)).data_type.clone(),
-                ExprKind::Name(n) => {
+                ExprKind::Name(n) if !self.m.is_part(t) => {
                     let shown = n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join(".");
                     let bad = match self.m.find(n) {
                         None => Some((201, format!("identifier '{}' must be declared", n[0].text))),
@@ -8391,6 +8391,11 @@ fn of_any_length(t: &DataType) -> bool {
 /// Whether both types are CHAR, or both NCHAR, of any length.
 fn same_char(a: &Type, b: &Type) -> bool {
     matches!((a, b), (Type::Char { .. }, Type::Char { .. }) | (Type::Nchar { .. }, Type::Nchar { .. }))
+}
+
+/// Whether the type of a parameter is RAW, which has no length there: an OUT or IN OUT one has that of its argument.
+fn raw_of_any_length(t: &DataType) -> bool {
+    t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if one.text == "RAW")
 }
 
 /// Whether the type of a parameter is VARCHAR2 or NVARCHAR2, which has no length there.
@@ -10382,10 +10387,15 @@ impl Machine<'_> {
                         _ => None,
                     };
                 }
-                block_binds.push(BlockBind::One(bind_for_value(&v, family, false)?));
+                let mut bind = bind_for_value(&v, family, false)?;
+                // Its family is that of a text, whose characters are not the bytes of the RAW.
+                if matches!(self.target_type(&arg.expr), Some(Type::Raw { .. })) {
+                    bind.kind = BindKind::Raw;
+                }
+                block_binds.push(BlockBind::One(bind));
             }
             // Its binds are variables of PL/SQL, not those of the client: a text which the block may give a
-            // value has the length of its variable, and a parameter that of its argument (`of_argument`), but a
+            // value, and a RAW, has the length of its variable, and a parameter that of its argument (`of_argument`), but a
             // CHAR which is only OUT 2000 bytes, an NCHAR 1000 characters (measured on Oracle Database Free
             // 23.26.4, T0570).
             let bind_sizes = using
@@ -10394,6 +10404,7 @@ impl Machine<'_> {
                     (ParamMode::In, _) => (0, false),
                     (ParamMode::Out, Some(Type::Char { .. })) => (2000, false),
                     (ParamMode::Out, Some(Type::Nchar { .. })) => (1000, true),
+                    (_, Some(Type::Raw { size })) => (size, false),
                     (_, Some(ty)) => match of_argument(&ty, &Type::Varchar2 { size: 0, chars: false }) {
                         Some(Type::Varchar2 { size, chars }) => (size, chars),
                         _ => (0, false),
@@ -10748,11 +10759,16 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// Whether a target is a part of a record or a collection, as `R.F`, whose name alone is not that of a variable.
+    fn is_part(&self, t: &Expr) -> bool {
+        matches!(&t.kind, ExprKind::Name(n) if self.find(n).is_none()) && matches!(self.designate(t), Some(composite::Designated::Path(_)))
+    }
+
     /// The type of a variable, a bind variable or a part of one, as a target of INTO.
     fn target_type(&self, t: &Expr) -> Option<Type> {
         match &t.kind {
             ExprKind::Bind(b) => Some(self.variable(self.bind(b)).data_type.clone()),
-            ExprKind::Name(n) if self.find(n).is_some() => self.find(n).map(|p| self.variable(p).data_type.clone()),
+            ExprKind::Name(n) if !self.is_part(t) => self.find(n).map(|p| self.variable(p).data_type.clone()),
             _ => match self.designate(t) {
                 Some(composite::Designated::Path(p)) => Some(p.data_type().clone()),
                 _ => None,
@@ -10820,8 +10836,7 @@ impl Machine<'_> {
     /// takes a value of any, as VARCHAR2 does (PL/SQL Language Reference 19, "Formal Parameter Declaration"; "Formal Parameters of Constrained Subtypes").
     fn unconstrained(&self, t: &DataType) -> Done<(Type, bool)> {
         let (ty, not_null) = self.declared_type(t)?;
-        let raw = t.attribute.is_none() && t.sizes.is_empty() && matches!(t.name.as_slice(), [one] if one.text == "RAW");
-        Ok((if raw && matches!(ty, Type::Raw { .. }) { Type::Raw { size: 32767 } } else { ty }, not_null))
+        Ok((if raw_of_any_length(t) && matches!(ty, Type::Raw { .. }) { Type::Raw { size: 32767 } } else { ty }, not_null))
     }
 
     /// A call of a local PROCEDURE or FUNCTION: the arguments fit as the compilation found them;
@@ -10915,6 +10930,8 @@ impl Machine<'_> {
                         of
                     } else if varchar_of_any_length(&p.data_type) {
                         of_argument(&self.variable(place).data_type, &ty).unwrap_or(ty)
+                    } else if let (Type::Raw { .. }, true, Type::Raw { size }) = (&ty, raw_of_any_length(&p.data_type), &self.variable(place).data_type) {
+                        Type::Raw { size: *size }
                     } else {
                         ty
                     };
@@ -12711,9 +12728,9 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
                     Value::Text(hex)
                 }
             };
-            // At least the 32767 bytes of a RAW of PL/SQL, as the database path binds it
-            // (cobaltite-description sql/oracle.rs, `bind_one`, T0526).
-            let size = b.value.as_deref().map_or(0, |t| t.trim().len() / 2).max(32767) as u32;
+            // At least the 32767 bytes of a RAW of PL/SQL, as the database path binds it (cobaltite-description
+            // sql/oracle.rs, `bind_one`, T0526), or in a block of EXECUTE IMMEDIATE the length of its variable.
+            let size = size.map_or(32767, |(n, _)| n).max(b.value.as_deref().map_or(0, |t| t.trim().len() / 2) as u32);
             (Type::Raw { size }, value)
         } else if let BindKind::Locator(_) = b.kind {
             // A locator of a LOB of the database (`BindKind::Locator`). Pro*COBOL takes a
