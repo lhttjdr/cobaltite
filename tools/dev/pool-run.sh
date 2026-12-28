@@ -1,16 +1,33 @@
 #!/usr/bin/env bash
 # pool-run.sh <machine> <worktree> '<command>'
+# pool-run.sh --seed <machine> [<commit>]     builds main (or <commit>) once, for the tasks to start from
+# pool-run.sh --clean <machine> <name>        removes the folders of a finished task
 #
 # Sends a worktree (tracked and new files, also what is not committed, without reference/) to a machine of the
-# build pool and runs the command there, in a folder and a target dir of its own: ~/src-<name> and ~/t-<name>, where
-# <name> is the name of the worktree without "koopa-rs-". Ends with the exit code of the command.
+# build pool and runs the command there. Ends with the exit code of the command.
 # The commits are sent too, so tools/dev/precheck.sh runs there as well:
 #   tools/dev/pool-run.sh "$id" ../koopa-rs-<task> 'tools/dev/precheck.sh'
 # <machine> is an id of `~/.cobaltite/ec2/pool.sh list`. The settings of the pool are not in this repository.
+#
+# Every task has folders of its own, ~/src-<name> and ~/t-<name> (<name>: the worktree without "koopa-rs-"), but its
+# command sees them as ~/src and ~/t, in a mount namespace of its own: with the same paths and flags as the full test
+# (pool-lane.sh), sccache finds what any task or the full test has compiled. Where the machine has a seed, ~/t starts as
+# the finished build of it, and ~/t-<name> holds only what the task built itself: from outside, look there for the rest
+# in vain. At most 3 cargo builds run at once on a machine (tests are not counted), none with less than 8 GB free.
 set -euo pipefail
-[ $# = 3 ] || { sed -n '2,10s/^# \{0,1\}//p' "$0" >&2; exit 2; }
-id=$1 tree=$(cd "$2" && git rev-parse --show-toplevel) command=$3
-name=$(basename "$tree"); name=${name#koopa-rs-}
+usage() { sed -n '2,18s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+mode=run
+case ${1:-} in
+  --seed) mode=seed; shift; [ $# = 1 ] || [ $# = 2 ] || usage
+    id=$1 tree=$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null || git rev-parse --show-toplevel) name=seed
+    commit=$(git -C "$tree" rev-parse --verify "${2:-main}^{commit}") ;;
+  --clean) mode=clean; shift; [ $# = 2 ] || usage; id=$1 tree=$PWD name=${2#koopa-rs-} ;;
+  *) [ $# = 3 ] || usage
+    id=$1 tree=$(cd "$2" && git rev-parse --show-toplevel) command=$3
+    name=$(basename "$tree"); name=${name#koopa-rs-} ;;
+esac
+# The name becomes a part of paths and of mount options.
+[[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "pool-run: the name $name has other characters than letters, digits, . _ -" >&2; exit 2; }
 keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
 address=$("$keys/pool.sh" list | awk -v id="$id" '$1 == id { print $5 }')
 [ -n "$address" ] || { echo "pool-run: no machine $id in the pool" >&2; exit 2; }
@@ -23,11 +40,152 @@ cd "$tree"
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
 
+
+# What runs on the machine: box <step> <name> [<command or commit>].
+box=$(cat <<'BOX'
+set -euo pipefail
+step=$1 name=$2 what=${3:-} H=$HOME; P=$H/pool; T=$P/tasks/$name
+say() { echo "pool-run: $*" >&2; }
+mkdir -p "$P/bin" "$P/slots" "$P/seeds" "$T" "$H/src" "$H/t"
+# The run holds this lock, and so does everything it left running: two overlays never share a folder.
+idle() {
+  exec 9>>"$T/lock"
+  flock -n 9 || { say "a run of $name is still under way on the machine; waiting"; flock 9; }
+  exec 9>&-
+}
+room() {
+  local free; free=$(df --output=avail -BM "$H" | tail -1 | tr -dc 0-9)
+  [ "$free" -ge 8192 ] || { say "error: only $((free / 1024)) GB free on the machine, 8 are needed; remove finished tasks (pool-run.sh --clean <machine> <name>): $(cd "$H" && du -sh t-* 2>/dev/null | tr '\n\t' ', ')"; exit 3; }
+}
+
+# cargo of the runs: a build takes one of 3 places. "cargo test" builds in its place and tests without it.
+cargo_with_places() {
+  cat > "$P/bin/cargo.$$" <<'CARGO'
+#!/usr/bin/env bash
+real=$HOME/.cargo/bin/cargo slots=$HOME/pool/slots
+build=() sub= norun=
+for a; do
+  [ "$a" != -- ] || break
+  case $a in --version|-V|--help|-h) exec "$real" "$@" ;; --no-run|--doc) norun=1 ;; esac
+  case $a in -*|+*) ;; *) [ -n "$sub" ] || sub=$a ;; esac
+  build+=("$a")
+done
+case $sub in build|b|check|c|clippy|test|t|run|r|bench|doc|rustc|nextest|llvm-cov) ;; *) exec "$real" "$@" ;; esac
+# All tasks have the same paths, so in a folder which two of them use cargo would take the code of one for the other's.
+folder=${CARGO_TARGET_DIR:-$HOME/t} next=
+for a in "${build[@]}"; do [ -z "$next" ] || folder=$a; next=; case $a in --target-dir) next=1 ;; --target-dir=*) folder=${a#*=} ;; esac; done
+case $folder in
+  *..*) bad=1 ;; "$HOME/t"|"$HOME/t/"*|"$HOME/src/"*) bad= ;; /*) bad=1 ;; *) bad= ;;
+esac
+[ -z "$bad" ] || { echo "error: the target dir $folder is not the task's own; use one below \$HOME/t, such as \$HOME/t/oracle. Nothing was built." >&2; exit 3; }
+place() {
+  local i said=
+  exec 8>>"$slots/queue"; flock -n 8 || { said=1; echo "pool-run: waiting for a place to build (others wait too)" >&2; flock 8; }
+  while :; do
+    for i in 1 2 3; do
+      exec 7>>"$slots/$i"
+      if flock -n 7; then flock -u 8; exec 8>&-; [ -z "$said" ] || echo "pool-run: building now" >&2; echo "$POOL_NAME" > "$slots/$i.name"; break 2; fi
+    done
+    [ -n "$said" ] || { said=1; echo "pool-run: 3 builds are running ($(cat "$slots"/[123].name 2>/dev/null | tr '\n' ' ')); waiting" >&2; }
+    sleep 2
+  done
+  free=$(df --output=avail -BM "$HOME" | tail -1 | tr -dc 0-9)
+  [ "$free" -ge 8192 ] || { echo "error: only $((free / 1024)) GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>" >&2; exit 3; }
+}
+place
+# What cargo starts must not keep the place (a server of sccache lives on).
+case $sub:$norun in
+  test:|t:) "$real" "${build[@]}" --no-run 1>&2 7>&- || exit; exec 7>&-; exec "$real" "$@" ;;
+  *) "$real" "$@" 7>&- ;;
+esac
+CARGO
+  chmod +x "$P/bin/cargo.$$"; mv "$P/bin/cargo.$$" "$P/bin/cargo"
+}
+
+# Runs <script> as this user where <source> is ~/src and <target> (over the build <seed>, if there is one) is ~/t.
+inside() { # <source> <target> <seed or none> <script>
+  mkdir -p "$1" "$2" "$T/work"; cargo_with_places
+  # shellcheck disable=SC2016 # the variables are those of the inner shell
+  sudo -E unshare --mount bash -c '
+    set -e; H=$1 T=$2 source=$3 target=$4 seed=$5 user=$6 path=$7 script=$8
+    exec 9>>"$T/lock"; flock -n 9 || { echo "pool-run: another run of this task has just started" >&2; exit 3; }
+    mount --bind "$source" "$H/src"
+    if [ "$seed" = none ]; then mount --bind "$target" "$H/t"
+    else mount -t overlay overlay -o "lowerdir=$H/pool/seeds/$seed/target,upperdir=$target,workdir=$T/work" "$H/t"; mount --bind "$H/t" "$target"; fi
+    ulimit -n 65536; cd "$H/src"
+    exec setpriv --reuid "$user" --regid "$user" --init-groups env -u SUDO_USER -u SUDO_UID -u SUDO_GID -u SUDO_COMMAND \
+      HOME="$H" USER="$user" LOGNAME="$user" PATH="$path" POOL_TASK="$T" bash -c "$script"
+  ' pool "$H" "$T" "$1" "$2" "$3" "$(id -un)" "$PATH" "$4"
+}
+# The settings of pool-lane.sh: sccache looks at every CARGO_ variable, so another one here is another key there.
+# The server of sccache starts the compiler itself and would do it in its own namespace, with the files of its own task:
+# each run has a server of its own.
+settings='source ~/.cargo/env; export PATH=$HOME/pool/bin:$PATH POOL_NAME=${POOL_TASK##*/}
+  export CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_TARGET_DIR=$HOME/t
+  export COBALTITE_ORACLE_SLOT=${COBALTITE_ORACLE_SLOT:-task}
+  export RUSTC_WRAPPER=sccache SCCACHE_REGION=ap-northeast-1 SCCACHE_S3_KEY_PREFIX=rust
+  export SCCACHE_BUCKET=cobaltite-sccache-d7f182d91518e9adbfa21fe9a9
+  export SCCACHE_SERVER_UDS=$POOL_TASK/sccache.sock; rm -f "$SCCACHE_SERVER_UDS"
+  sccache --start-server >"$POOL_TASK/sccache.log" 2>&1 9>&- || { echo "pool-run: sccache does not start, building without it:" >&2; cat "$POOL_TASK/sccache.log" >&2; unset RUSTC_WRAPPER; }
+  trap '\''sccache --stop-server 2>/dev/null | grep -E "^(Compile requests|Cache hits|Cache misses|Non-cacheable calls) +[0-9]" | tr -s " \n" " " | sed "s/^/pool-run: sccache: /; s/\$/\n/" >&2'\'' EXIT
+  cargo clippy --version >/dev/null 2>&1 || rustup -q component add clippy
+  export LD_LIBRARY_PATH=$HOME/oracle/instantclient
+'
+
+case $step in
+receive) # the files of the worktree as a tar on stdin
+  room; idle
+  rm -rf "$H/new-$name"; mkdir -p "$H/new-$name" "$H/src-$name"; tar -xzf - -C "$H/new-$name"
+  if [ ! -e "$T/seed" ]; then
+    exec 6>>"$P/seeds.lock"; flock 6 # so that the seed is not removed now
+    seed=none; [ ! -e "$P/seed" ] || seed=$(basename "$(readlink "$P/seed")")
+    # Files which are those of the seed get its times, so that cargo takes its build for them.
+    [ "$seed" = none ] || rsync -a --checksum --delete --exclude /.git "$P/seeds/$seed/src/" "$H/src-$name/"
+    echo "$seed" > "$T/seed"; exec 6>&-
+    say "$name starts from the build of ${seed:0:9}"
+  fi
+  # Without the times of the development machine: a file which changes gets the time of now, and is newer than any build
+  # before. With its own time an edit made before that build, and sent after it, would look built.
+  rsync -rlp --checksum --delete --exclude /target --exclude /.git "$H/new-$name/" "$H/src-$name/"; rm -rf "$H/new-$name" ;;
+run)
+  room; idle
+  export POOL_COMMAND=$what
+  inside "$H/src-$name" "$H/t-$name" "$(cat "$T/seed")" "$settings"'bash -c "$POOL_COMMAND"' ;;
+seed) # the files of the commit as a tar on stdin
+  room; idle; D=$P/seeds/$what
+  if [ -e "$D" ]; then say "the build of ${what:0:9} is there already"; exit 0; fi
+  sudo rm -rf "$D.new"; mkdir -p "$D.new/src" "$D.new/target"; tar -xzf - -C "$D.new/src"
+  find "$D.new/src" -exec touch -h -d 2001-01-01 {} +
+  inside "$D.new/src" "$D.new/target" none "$settings"'set -e
+    cargo check --locked --workspace --tests
+    cargo test --locked --workspace --exclude cobaltite-gui --no-run'
+  mv -T "$D.new" "$D"; ln -sfn "seeds/$what" "$P/seed.new"; mv -T "$P/seed.new" "$P/seed"
+  exec 6>>"$P/seeds.lock"; flock 6
+  for old in "$P"/seeds/*; do
+    [ "$old" = "$D" ] || grep -qsxF "$(basename "$old")" "$P"/tasks/*/seed || { say "removing the seed ${old##*/}, no task uses it"; rm -rf "$old"; }
+  done
+  du -sh "$D/target" >&2 ;;
+clean)
+  exec 9>>"$T/lock"; flock -n 9 || { say "a run of $name is under way; nothing was removed"; exit 3; }
+  sudo rm -rf "$H/src-$name" "$H/t-$name" "$H/new-$name" "$T"; df -h "$H" | tail -1 >&2 ;;
+esac
+BOX
+)
+box() { local step; step=$(printf '%q ' "$@"); there "bash -c $(printf %q "$box") box $step"; }
+
+[ "$mode" != clean ] || { box clean "$name" < /dev/null; exit; }
+
+# The image has no sccache. Its cache is in S3 (POOL.md), one for all machines and the full test.
+if ! there -n 'test -x ~/.cargo/bin/sccache'; then
+  sccache=$(find "$HOME/.local/share/mise/installs/sccache/latest/" -type f -name sccache | head -1)
+  there "cat > ~/.cargo/bin/sccache.$$ && chmod +x ~/.cargo/bin/sccache.$$ && mv ~/.cargo/bin/sccache.$$ ~/.cargo/bin/sccache" < "$sccache"
+fi
+
+[ "$mode" != seed ] || { git archive --format=tar "$commit" -- . ':(exclude)reference' | gzip -1 | box seed "$name" "$commit"; exit; }
+
 git ls-files -z --cached --others --exclude-standard | grep -zv '^reference/' |
   while IFS= read -r -d '' file; do if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi; done |
-  tar --null -T - -czf - |
-  there "set -e; rm -rf ~/new-$name; mkdir -p ~/new-$name ~/src-$name; tar -xzf - -C ~/new-$name
-    rsync -a --checksum --delete --exclude /target --exclude /.git ~/new-$name/ ~/src-$name/; rm -rf ~/new-$name"
+  tar --null -T - -czf - | box receive "$name"
 
 # The history comes from the public repository without its contents, the commits it does not have from here, and so do
 # the contents of the three trees a comparison with main reads: fetched one by one from there they would take minutes.
@@ -49,16 +207,4 @@ files() { for commit in "$@"; do if git cat-file -e "$commit" 2>/dev/null; then 
     git update-ref refs/heads/main $main; git update-ref --no-deref HEAD $head; git read-tree HEAD
     git ls-files -z reference | git update-index --skip-worktree -z --stdin"
 
-# The image has no sccache. Its cache is in S3 (POOL.md), one for all machines and the full test.
-if ! there -n 'test -x ~/.cargo/bin/sccache'; then
-  sccache=$(find "$HOME/.local/share/mise/installs/sccache/latest/" -type f -name sccache | head -1)
-  there "cat > ~/.cargo/bin/sccache.$$ && chmod +x ~/.cargo/bin/sccache.$$ && mv ~/.cargo/bin/sccache.$$ ~/.cargo/bin/sccache" < "$sccache"
-fi
-
-there -n "source ~/.cargo/env; cd ~/src-$name; ulimit -n 65536
-  export CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=\$HOME/t-$name COBALTITE_ORACLE_SLOT=\${COBALTITE_ORACLE_SLOT:-task}
-  export RUSTC_WRAPPER=sccache SCCACHE_REGION=ap-northeast-1 SCCACHE_S3_KEY_PREFIX=rust
-  export SCCACHE_BUCKET=cobaltite-sccache-d7f182d91518e9adbfa21fe9a9
-  cargo clippy --version >/dev/null 2>&1 || rustup -q component add clippy
-  export LD_LIBRARY_PATH=\$HOME/oracle/instantclient
-  $command"
+box run "$name" "$command" < /dev/null
