@@ -2,7 +2,7 @@
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
 short: LEVEL78-PREC
-state: review
+state: running
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
@@ -72,3 +72,7 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 - B-NOT between two operands, as the picture of 11.0 draws it, is refused: not yet. More than 63 bits in a constant is refused (11.0 says 128).
 - NEXT in a level 78 which stands after another level 78 stays refused, as before.
 - The Java test `close_puts_changes_beside_a_file_into_it_…` fails now and then on a loaded machine (`there.cobaltite-writes` left by Rust): see the Result of T0854.
+
+## Review 1 (RETURN)
+
+Point 1 (and 7) of "Review 1" in the T0854 file.

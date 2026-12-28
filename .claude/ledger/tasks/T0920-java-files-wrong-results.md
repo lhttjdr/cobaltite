@@ -4,14 +4,16 @@ title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECOR
 short: Java 文件读写错误结果
 state: running
 priority: high
-owner: java-engineer
+owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
 branch: t0920-java-files
 depends: [T0894]
-claims: []
+claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), file_cases.rs/.txt, design/cases/files.tsv, design/files.md]
 size: M
 estimate_h: 4
-progress: 0
+progress: 10
+started: 2026-12-29 02:28
+updated: 2026-12-29 02:29
 ---
 
 ## Brief
@@ -20,8 +22,27 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 
 ## Cases
 
+Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLHLHPDFB04 RETURN INTO; HRLHLHPDFA02 MOVE; HRLHLHPDF40I; HRLHLHPDF20A; HRLHLHPDFC0E). Each a row of design/cases/files.tsv, three ways.
+
+| # | Case | Expected |
+| --- | --- | --- |
+| 1 | READ INTO of a number: zoned, decimals, signed, SIGN SEPARATE, COMP-3, COMP; sequential, line sequential, relative, indexed, READ KEY | as MOVE record TO item |
+| 2 | target numeric edited, alphanumeric, JUSTIFIED, COMP-3, group, subscripted | as MOVE |
+| 3 | record edited (numeric, alphanumeric), JUSTIFIED, group; used only by READ INTO or WRITE FROM ("passing"), and used elsewhere too | the same in both |
+| 4 | group record into a numeric item, zoned, COMP-3, signed: bytes as they are | group move |
+| 5 | record with OCCURS DEPENDING ON; RECORD VARYING without DEPENDING ON, READ INTO | only as long as the record |
+| 6 | RETURN INTO of 1, 2 and 4 | the same |
+| 7 | WRITE, REWRITE, RELEASE FROM number to edited, edited, JUSTIFIED, number record | as MOVE, then the statement |
+| 8 | RECORD VARYING, and records of several lengths without the clause: indexed, relative; READ NEXT, KEY, PREVIOUS, REWRITE longer and shorter, closed and opened again; alternate keys | length of the record |
+| 9 | the file of 8 written by run and read by Java, and the other way; records of 4095 bytes and more | the same bytes |
+| 10 | SAME RECORD AREA: READ of a file whose record is not named; records of other lengths; READ INTO and WRITE FROM with it; three files | what was read is in all |
+
 ## Time
 
+- 2026-12-29 02:28 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 02:29 runtime-engineer: case table stands. Causes: READ INTO uses the characters read, not the item (set_record, files.rs); records which only FROM or INTO name are kept as text, edited ones too (find_passing_records); a file whose own records are not named does not fill the shared area (find_files); KeyedFile.java does not know the records of Micro Focus with headers, so an indexed file with records of several lengths has another format on the disk than that of run.
 
 ## Result
