@@ -9,10 +9,10 @@ worktree: ../koopa-rs-t0893-audit-tables-sort
 branch: t0893-audit-tables-sort
 depends: []
 claims: [design/cases/tables-sort.tsv]
-commits: [e564d4ad9]
+commits: [e564d4ad9, 4a93463f3]
 size: M
 estimate_h: 2
-actual_min: 61
+actual_min: 90
 progress: 100
 updated: 2026-12-29
 ---
@@ -27,6 +27,7 @@ Area: subscripts and indexes, ODO in groups and records, SEARCH and SEARCH ALL, 
 
 - 2026-12-29 04:38 → 04:41 runtime-engineer (pages read)
 - 2026-12-29 04:50 → 05:48 runtime-engineer (cases; T0877 beside it)
+- 2026-12-29 05:41 → 06:11 runtime-engineer (Review 1; T0877 beside it)
 
 ## Cases
 
@@ -110,3 +111,11 @@ Needs: review, and tasks for the defects, the three silent ones first.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0893-audit-tables-sort.md
 
 My folders are removed from both machines.
+
+## Answer to review 1
+
+- Point 0: decided in design/tables-sort.md ("Decisions"), the search in docs/evidence/micro-focus.md (`mf-noodoslide-initialize`). The sentence on NOODOSLIDE is the exception to the syntax rule on items behind the table, so TABLE-035, 036, 038 to 041, 050 to 052 stay.
+- Points 1 to 10: rows corrected; TABLE-224 to 246 are new. At 4a93463f3 table_cases is not run as a test: the cases were tried with the older program of the main checkout only (run; for the new ones also check and Java).
+- Point 3 for 6.0: a general rule of the same page says how many occurrences are set, against the syntax rule, and the notes on 7.0 say that such programs were compiled. So TABLE-225 and 227 are `unsettled`, and not refused.
+- New defects: TABLE-229 (BOUNDOPT), 233 (MERGE with one file twice), 235 to 237 (USE of GIVING and of MERGE), 240 (SORT-RETURN in USE), 241 to 243 (SORT in declaratives and in procedures of SORT runs).
+- Outside the area: VALUE OF FILE-ID of an ordinary file with a literal in ASSIGN is ignored without a word, and the file of ASSIGN is written; HRLHLHPDF40S says that FILE-ID counts.

@@ -2,7 +2,7 @@
 id: T0927
 title: Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java
 short: MF 控制流错误结果
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0927-control-flow
@@ -77,3 +77,25 @@ T0927 review of 1a8f6cb8c against batch292: **RETURN**. The rules follow the pag
 **Read**: all product code of the diff, rules, registry, new tests in interp and semantics, control_cases.rs, all table rows, design page, guide (en; zh and ja in part), evidence.
 **Not read**: most programs of rows 001-146 and 172-177, hashes.tsv line by line, HRLHLHPDFB01, HRLHLHDRMF01U919 and HRLHLHPDFC03 themselves (I relied on the quotes), generated Java. Golden and NIST: no run is logged; `conditions.rs` changes for IBM too, so NIST belongs in the batch test.
 **Proposed for cases.md**: "A changed rule that makes one program come back can make another stop coming back: list both directions in the guide."
+
+## Review 2 (RETURN)
+
+T0927 review (after return 1, for batch 293)
+Done: all 9 points of the review.
+- Guide (en, zh, ja): rows and tested examples for CTL-148, the error 154 at 10,000,000 left PERFORMs, NOT EXCEEDS / EQUALS / UNEQUAL / <>, `A NOT >= 5 OR 3`, OLDNEXTSENTENCE before the program.
+- Point 3 differs from the review: `run` and compiled programs already honoured OLDNEXTSENTENCE in WHEN of SEARCH. The grammar wraps that NEXT SENTENCE as a statement, and the old binary prints `bc`. Only Java ignored it, so the guide names only Java.
+- Point 4: `can_come_to` looks at each procedure once; the test counts work with 3,000 procedures.
+- Points 5, 6: `run.performs-left` of GC has evidence `open`; inventory rows URR056 to URR058, no totals brought back. Point 7: links corrected.
+- Point 8: peak of `run` at 10,000,000 left PERFORMs, in a cheaper form (`KeptFrames`): 413 MB, with TIMES 640 MB; 6 and 9 s. A 512 MB container holds the first, not the second. Compiled programs and Java not measured. Measured before the last merge of the batch.
+Commits: 249525689, 623ff6eb7, 1a8f6cb8c, 8856ff4d4 in t0927-control-flow. 8856ff4d4 merges batch292 at bbe682b59 and holds the corrections too: read `git diff bbe682b59 8856ff4d4`. batch292 has moved on since (8017eaf7e, not merged).
+Tests on 8856ff4d4: interp, ir, runtime, semantics whole and cli `compile` → 2255/2255 (84 binaries). NIST sample (IBM, GC, ISO: 9 programs each) → no failure, run on the merge of 93385836b, just before the last small merge.
+Not run on the merged tree: the whole Java suite (938 passed before the merge; since then java --lib, `unspecified` and the 179 control cases), golden full, NIST in Java.
+precheck of 8856ff4d4 against bbe682b59: ok (1014 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  rules 40 + 165, control_cases 2 (179 rows in run, compiled, Java), interp 301, ir 5, java lib 6, runtime 214, semantics 66 passed; 0 failed
+Docs: docs/using/control-flow.md, unspecified-behaviour.md, execution/semantic-rules.md (now 73 rules), compatibility/README.md and option-effects.md (en, zh, ja); docs/unspecified-inventory.tsv, docs/evidence/micro-focus.md, design/control-flow.md, design/cases/control-flow.tsv
+Affected: docs/using/control-flow.md, table "Results of earlier builds and now", has who, old, new and what to do. MF: PERFORMs left by GO TO stay active, a class condition of an empty group stops (UDT060), SET TO TRUE with 0 and BLANK WHEN ZERO is refused (UDT061), OLDNEXTSENTENCE in Java. MF and IBM: NOT in abbreviated conditions. MF, IBM and RM: SET TO TRUE of JUSTIFIED and edited items. Not in that table: `check` now takes PIC 9 BLANK WHEN ZERO as numeric-edited (`run` already refused arithmetic with it).
+Time: 158 min this session, progress 100%
+Open: new task for you: GnuCOBOL `performs-left` gives a wrong result. cobc 3.2 keeps left PERFORMs active by default and with -std=mf, we end them when repeated (URR058). 20 rows of the case table stay `defect`, outside this task; CTL-176 (a class-name with a numeric item is not refused) is new for T0928. CTL-013 and CTL-177 became right through batch 292 and are `ok`. The limit of 10,000,000 is ours, no page gives a number.
+Needs: review; the whole Java suite in the batch test.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0927-mf-control-flow-wrong-results.md (Log, Result). Folders on the pool machines are removed.

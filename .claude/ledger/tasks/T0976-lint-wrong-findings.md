@@ -2,7 +2,7 @@
 id: T0976
 title: Lint: wrong findings of SQL005, DAT003 and the other rows of the audit
 short: lint 误报与漏报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0903-audit-format-lint
 branch: t0903-audit-format-lint
 depends: [T0903, T0975]
 claims: [crates/cobaltite-lint, design/cases/format-lint.tsv]
-progress: 65
+progress: 95
 batch: 294
 ---
 
@@ -46,15 +46,20 @@ The rows are in design/cases/format-lint.tsv of the branch (FML-009 to FML-088);
 - 2026-12-29 06:01 Code, tests, docs (en, zh, ja), table and page are written, not built, tested or committed (no machine). 16 defect rows are corrected, among them FML-025 to FML-027 of the formatter, and 18 rows without a test have one.
 - Outside of the claims: small changes in crates/cobaltite-semantics (uses.rs: START of a thread, RM registers, ORACA flags; calls.rs: header of a CICS program; `sets_sqlcode` made public), as DAT001, DAT003 and CAL002 are made there; and apps/cobaltite-cli/src/format.rs with its tests for the rows of the formatter.
 - Not done: FML-036, FML-037 (flow.rs, claimed by T0959), FML-053, FML-054 (types.rs, claimed by T0916); the rows stay `defect`.
+- 2026-12-29 06:15 FML-040 and FML-067 are done as the PM decided: FLW004 leaves out a fall-through inside PERFORM ... THRU, FIL001 counts a MOVE of the status to an item which a condition tests. ASSIGN TO DYNAMIC without a dialect is corrected in resolve.rs (row FML-089).
+- 2026-12-29 06:15 The tests found one more wrong finding, corrected: SQL003 reported UPDATE and DELETE with WHERE in a PL/SQL block (FML-071). `--case` without a dialect changed a PICTURE with the currency sign (FML-024), corrected too.
+- 2026-12-29 06:15 Commit 6192e48d8. lint, semantics, graph, the CLI tests of format, lint, graph, calls, check_for: 46 binaries, 0 failed. Precheck of 6192e48d8 against 3f53c385f: ok, all six steps.
 
 ## Time
 
 - 2026-12-29 05:49 → 06:01 runtime-engineer (written, not built)
+- 2026-12-29 06:02 → 06:15 runtime-engineer
 
 ## Result
+
+Commit 6192e48d8 in t0903-audit-format-lint, on main 3f53c385f.
 
 ## Notes for others
 
 - T0959 (flow.rs): FLW001 says nothing of GO TO, STOP RUN, GOBACK or EXIT which no path reaches (FML-036: the page lint.md must say so, or they are reported), and reports a section which only an expression calls as a function (FML-037, GUID-5F718DAC).
 - T0916 (types.rs): DAT008 reports NAME OF, CONVERTING and SUPPRESS of JSON GENERATE with an item of a table (FML-053), and COUNT OF, COUNT-MAX OF, COUNT-MIN OF of RM (FML-054).
-- New: DAT001 reports the item of `ASSIGN TO DYNAMIC F-NAME` when no dialect is given; with --dialect MF it does not.

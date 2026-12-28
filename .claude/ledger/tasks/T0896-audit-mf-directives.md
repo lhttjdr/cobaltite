@@ -2,7 +2,7 @@
 id: T0896
 title: Audit of finished work - Micro Focus directives
 short: 补查：MF 指令
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0896-audit-mf-directives
@@ -11,8 +11,8 @@ depends: []
 claims: [design/cases/mf-directives.tsv]
 size: M
 estimate_h: 2
-actual_min: 43
-progress: 70
+actual_min: 104
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -74,13 +74,17 @@ Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok)
 ## Time
 
 - 2026-12-29 04:32 → 05:15 runtime-engineer (first part, without a machine)
-- 2026-12-29 05:15 → (open) runtime-engineer
+- 2026-12-29 05:15 → 06:16 runtime-engineer (evidence search, driver, all three ways)
 
 ## Log
 
 - Pages read, rows written, all tried with run. Next: one run of the driver on a machine, correct `compiled`/`java` in the cases and the table, design_cases, precheck, commit.
 
+- 06:16 a36ddafa9 on 3f53c385f (batch292): directive_cases 1/1 (331 programs, run, compiled, Java; nothing skipped), design_cases 4/4, precheck ok (261 s).
+
 ## Result
+
+Commit a36ddafa9. 353 rows: 283 ok, 46 refused, 22 defect, 2 unsettled (NOPARAMCOUNTCHECK, distance of ALIGN). 331 of them are programs of directive_cases. 18 defects are in all three ways, 4 only in Java (D). In 52 programs without a defect Java refuses, in 3 also the compiled program (`no` in the table).
 
 ## Note
 

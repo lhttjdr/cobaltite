@@ -51,6 +51,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 03:11: machine i-0cd464944c086fd77; base is 0f9732ca3 (batch 291). A alone in the worktree, tests and golden full run. B and defect 6 are kept in refs/wip/t0884.
 - 2026-12-29 03:33: A committed as e1bbde574 (parser, grammars, kg, semantics, interp without failures; golden full 510/510 and 459/459, 0 differ). B with defect 2 committed as 1c040884c (cli compile 35/35, llvm lib, manual_pages, docs_contents, dialect_questions). Defect 6 in the worktree, tests follow after the precheck of T0868. Then the merge of T0868, which has T0889 and the new form of the table.
 - 2026-12-29 05:12: defect 6 committed as 7fcaddab1. The merge of batch292 (bb4408590) is resolved and staged in the worktree, **not committed, not built, not tested**. New in it: docs/using/returning.md (en, zh, ja) with the two changed results, and tests which run its examples (compile.rs, java micro_focus.rs). Waits for a machine until about 06:15, on the word of the coordinator. Then: workspace check, ir, interp, llvm, rules, semantics, java, cli compile, call_cases, json, unit_test, check_for, parser dialects; commit; precheck.
+- 2026-12-29 06:14: merge lifted from bb4408590 to main (which has batch 292); GIV-071 new (subscript out of range before the CALL). Tests of the merged tree run on i-02ce7c4a7bf3fb690.
 
 ## Result
 

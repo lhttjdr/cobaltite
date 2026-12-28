@@ -2,13 +2,13 @@
 id: T0967
 title: Micro Focus directives - wrong results without a message: RETURN-CODE by reference, INIT-BY-TYPE, CASE, KEYCHECK
 short: MF 指令：悄悄出错的结果
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0896-audit-mf-directives
+branch: t0967-mf-directives-results
 depends: [T0896]
 claims: [RETURN-CODE, DEFAULTBYTE, CALL names, KEYCHECK in interp, java, native]
 progress: 0
@@ -23,6 +23,11 @@ batch: 293
 
 ## Time
 
+- 2026-12-29 06:17 → (open) runtime-engineer
+
 ## Result
 
 ## Notes for others
+
+## Notes for others (pm, 2026-12-29)
+Taken in too: defects 17 (INIT-BY-TYPE, MDR-113, 114) and 18 (NOIOCONV with WRITE FROM a number, MDR-223) of T0896. 16 (OLDNEXTSENTENCE in Java) is corrected by T0927.

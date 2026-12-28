@@ -12,7 +12,9 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 90
+progress: 100
+commits: [6686d7c16, 9c4a04ec5]
+actual_min: 64
 batch: 294
 ---
 
@@ -66,10 +68,30 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 - 2026-12-29 05:14 runtime-engineer: written, uncommitted, not built: `handles.rs` and `cics_conditions.tsv` (228 commands) in cobaltite-graph, `with_handles` in control.rs, XML PARSE in flow.rs, `unknown: ["abend"]`, FORMAT 22, DFL-341 to 366, docs in three languages, `handlers` out of known.tsv. First run on i-0cd464944c086fd77 at 05:45
 - 2026-12-29 05:46 runtime-engineer: worktree on batch292 de77d60b7, still uncommitted (stash bcb4dc084 is a copy). The 05:45 run did not start (machine gone); first build on i-02ce7c4a7bf3fb690 after the NIST run of T0888
 - 2026-12-29 05:55 runtime-engineer: 6686d7c16 on de77d60b7. Green: cobaltite-semantics, -lint, -graph; rules manual_pages, design_cases, docs_contents; cli graph, graph_cases, flow_trace (without the lines `handlers`), analyze_output, lint, lint_cics, lint_file, with_data, json, semantics. Precheck and the time of big programs run
+- 2026-12-29 06:14 runtime-engineer: a generated program with 200 HANDLE CONDITION took 400 s (2000 paragraphs) and 45 s (500): facts as bits in 9c4a04ec5, now 38 s (800,600 edges) and 2.3 s, graphs byte for byte the same for 500 r, 2000 r, 500 h. 6 HANDLEs in 2000 paragraphs: 9.5 s, without 4.9 s. Precheck of 9c4a04ec5 against de77d60b7 ok
 
 ## Time
-- 2026-12-29 05:10 → (open) runtime-engineer
+- 2026-12-29 05:10 → 06:14 runtime-engineer (64 min, some of it T0888)
 
 ## Result
 
+- Edges `cics:<condition>` leave the commands which can fail so while the HANDLE may be active; `unknown: ["abend"]` at HANDLE ABEND LABEL; XML PARSE goes back for the next event (`loop`). Format 22. DFL-341 to 366, DFL-049 and GRF-022 are ok; no line `handlers` in known.tsv.
+- flow.rs is shared: check and lint see the way back into the XML PARSE procedure too. Their suites pass, no test of its own for it.
+
 ## Notes for others
+
+- HANDLE ABEND CANCEL, then RESET: SC34-7402-00 p. 315 says that RESET reactivates a cancelled exit; crates/cobaltite-description/src/cics/exec/control.rs forgets it at CANCEL. Read only, not run.
+
+## Review 1 (RETURN)
+
+T0959 review
+Done: In the exported graph, the edges `cics:<condition>` to labels of HANDLE CONDITION, AID and ABEND now leave the commands that can fail while the HANDLE may be active, not the HANDLE itself. The conditions of 228 commands are a table from their pages (SC34-7402-00). HANDLE ABEND LABEL has `unknown: ["abend"]`, because a program check at a statement that is no CICS command goes there too and has no edge. XML PARSE goes back for the next event (`loop`; SC27-8713-03, pp. 491, 493). Graph format is now 22.
+Commits: 6686d7c16, 9c4a04ec5 in t0959-handler-paths, on de77d60b7 (without the later merge of main into batch292)
+Tests: precheck of 9c4a04ec5 against de77d60b7 ok. On 9c4a04ec5, cli graph 74/74 (2 ignored), graph_cases 6/6 and flow_trace 10/10, with both `handlers` lines out of known.tsv. On 6686d7c16, all of cobaltite-semantics and cobaltite-lint, and cli lint, lint_cics, lint_file, analyze_output, json, semantics; the second commit changes only crates/cobaltite-graph/src/handles.rs. NIST, golden and the full workspace were not run on this branch. For T0888, NIST golden full is green at de77d60b7 without the removed lines.
+Docs: docs/ai/graph-export (README, units, arcadedb, speed; en, zh, ja), design/dataflow.md, graph-and-dataflow.md, flow-trace.md, case rows DFL-341 to 366, DFL-049, DFL-324, GRF-022
+Affected: run, compiled and Java: none. Readers of the graph: these edges start at other statements and there are more of them; a base of format 21 is refused, so write a new one with `analyze -o` (docs/ai/graph-export/README.md; docs/using is not changed). `check` and `lint` share crates/cobaltite-semantics/src/flow.rs and also see the way back into the XML PARSE procedure, so their findings there may change. Their suites pass, but no test is specific to that.
+Speed: a generated program of 2000 paragraphs takes 9.5 s with 6 HANDLEs, 4.9 s with none. An extreme one with 200 HANDLE CONDITIONs takes 38 s (800,600 edges).
+Time: 64 minutes, part of it T0888; progress 100 %
+Open: (1) no test for `check`/`lint` with the XML PARSE way back. (2) Possible defect in `run`, only read, not run: after HANDLE ABEND CANCEL, RESET should reactivate the exit (SC34-7402-00, p. 315), but crates/cobaltite-description/src/cics/exec/control.rs forgets it at CANCEL.
+Needs: a task for Open (2), and your decision whether (1) belongs to this review. T0977 and T0978 are not started; send me a message to begin.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0959-graph-handler-paths.md; my folder on i-02ce7c4a7bf3fb690 is cleaned.
