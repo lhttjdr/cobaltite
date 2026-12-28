@@ -13,7 +13,7 @@ commits: [e564d4ad9, 4a93463f3]
 size: M
 estimate_h: 2
 actual_min: 90
-progress: 95
+progress: 90
 updated: 2026-12-29
 ---
 

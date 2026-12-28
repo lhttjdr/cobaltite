@@ -2,7 +2,7 @@
 id: T0980
 title: Tables and SORT: valid forms refused or stopped
 short: 表和排序：正确写法被拒绝
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 8

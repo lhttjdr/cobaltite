@@ -26,3 +26,12 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
 ## Result
 
 ## Notes for others
+
+- 2026-12-29 07:35 manual-researcher: evidence is in commit 40e82ddaf in t0997-mf-research (worktree koopa-rs-t0997-mf-research), docs/evidence/micro-focus.md#mf-value-zero-edited.
+  No page states the contents of `PIC ZZ9 VALUE ZERO`. The text speaks for zeros (HRLHLHPDF40R, HRLHLHPDFA02). Settled: SET puts in the same as VALUE (HRLHLHPDFC03), so `000` by VALUE and `  0` by SET, as run does today (build of 2026-12-29 00:53), is wrong in either reading.
+  Proposal: `ZERO` is `000` in VALUE, in SET and in the condition; PM decides between rule and registered point.
+  Cases to pin:
+  - `PIC ZZ9 VALUE ZERO` and `PIC ZZ9.99 VALUE ZEROS`: [000][000000], if the proposal is taken (HRLHLHPDF40R).
+  - level 88 VALUE ZERO: true at the start, true after MOVE 7 and SET (HRLHLHPDFC03, HRLHLHPDF60I, HRLHLHPDF60C).
+  - `IF A = ZERO` after MOVE ZERO TO A (PIC ZZ9): false, alphanumeric comparison with 000 (HRLHLHPDF60C).
+  - the number 0 in VALUE stays edited: [  0] (HRLHLHPDF40R).

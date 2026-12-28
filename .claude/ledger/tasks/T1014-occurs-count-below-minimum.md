@@ -2,7 +2,7 @@
 id: T1014
 title: OCCURS DEPENDING ON: a count below the minimum runs without a word
 short: 变长表：计数低于下限未提示
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4

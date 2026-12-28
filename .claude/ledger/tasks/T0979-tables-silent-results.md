@@ -160,3 +160,7 @@ Uncommitted in the worktree on a632f396f; the same as a patch: ~/.cobaltite/logs
   - MF up to Net Express 3.1 / Server Express 2.2, IBM (groups) and ISO:1985: ran, now refused.
   - To do: set the occurrences one by one, name the version, accept URR059, or a rule file.
 - Java, docs/using/java-go-to.md: translated programs which ended without a word at GO TO out of WHEN of SEARCH, AT END-OF-PAGE or ON EXCEPTION of CALL now go on. To do: translate again.
+
+### Decision (PM, 2026-12-29)
+
+IBM: the refusal of the group stays (LR 6.5 p. 360 with the Glossary p. 864, PG 6.4 p. 74); my earlier reading of p. 210 is withdrawn. T1014 is done on this branch and merged together with it, so that TABLE-266 is no step back.

@@ -68,6 +68,7 @@ A batch does not wait for one late task: it moves to the next.
 | 21 | T0884 review 1 (patch t0884-review1.patch; 6b97c66f2 must not be merged without it) | a2070999b06986733 | check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace, precheck |
 | 22 | T0883 third version, then T1011 | a8859a99a48c79b8e | call_cases, all of cobaltite-java, design_cases, manual_pages, precheck against 9fbf66312 |
 | 23 | T0981 object data, T1019 class names | aee1f359a2476d442 | after row 20; commands in the task file |
+| 24 | T0979, T0893 with T1014 | a44a00c6955ab606b | generate hashes.tsv and Unspecified.java first; rules, interp, java whole, file_cases, table_cases, precheck against bbe682b59; before row 19 (T0984), which is rebased on it |
 
 Delete a row when its task is committed.
 
