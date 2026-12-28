@@ -68,7 +68,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 | プロジェクト内のフォルダ（`out/` など） | ほかのフォルダと同じ。ソースとしては読まない |
 | ファイル | 拒否 |
 
-- 書いている間はフォルダに `analyze.unfinished` があり、古い `manifest.json` を最初に削除する。`analyze.unfinished` があるフォルダや `manifest.json` がないフォルダは完全な層ではない。その実行は中断されたか、エラーで終わっている。同じ `-o` でもう一度実行すればよい。その `units/` にはファイルを置かないこと。単位のファイルと同じ名前のもの（`units/src/payroll.cbl.cgu.gz` など）は、その実行が書いたものとみなして削除する。
+- 書いている間はフォルダに `analyze.unfinished` があり、古い `manifest.json` を最初に削除する。`analyze.unfinished` があるフォルダや `manifest.json` がないフォルダは完全な層ではない。その実行は中断されたか、エラーで終わっている。同じ `-o` でもう一度実行すればよい。その `units/` にはファイルを置かないこと。単位のファイルと同じ名前のもの（`units/src/payroll.cbl.cgu.gz` など）は、その実行が書いたものとみなして削除する。中断されたときに書いていた、または削除していた出力のファイル（`links.jsonl` など）と同じ名前のものも同じである。
 - 2 つの実行が同時に同じフォルダへ書こうとすると、後の実行を拒否する。
 - 拒否されたフォルダを使うには、自分で空にするか、別のフォルダを指定する：
 

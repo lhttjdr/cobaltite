@@ -257,8 +257,9 @@ impl Output {
     /// Takes the folder, as [`checked`] gave it, for a run which writes `units`, and removes what an earlier output has
     /// there. The files beside them are told by [`Output::writes`].
     pub fn begin(folder: &Path, units: &[String]) -> Result<Output, String> {
-        // `units//a/b` is the file of a source outside the project; `..` would lead out of the folder.
-        let units = units.iter().map(|u| name_of(u).ok_or_else(|| format!("{u} is no name for a file of the output"))).collect::<Result<Vec<_>, _>>()?;
+        // `units//a/b` is the file of a source outside the project; `..` would lead out of the folder, but the paths of
+        // the project have none, so no program comes here with one.
+        let units = units.iter().map(|u| name_of(u).ok_or_else(|| format!("internal error: {u} is no name for a file of the output"))).collect::<Result<Vec<_>, _>>()?;
         let told = |e: std::io::Error| format!("{JOURNAL}: {e}. Nothing was removed");
         fs::create_dir_all(folder).map_err(|e| e.to_string())?;
         let journal = folder.join(JOURNAL);

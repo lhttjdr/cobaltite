@@ -1420,7 +1420,10 @@ fn cmd_parse(o: &Options) -> ExitCode {
     }
 
     if let Some(target) = &o.output {
-        if let Err(e) = files.iter().try_for_each(|f| targets::not_a_source(&xml_target(f, target, into_folder), &files)) {
+        if let Err(e) = targets::checked(
+            &files.iter().map(|f| (xml_target(f, target, into_folder), targets::Made::Shape("<?xml version='1.0' encoding='UTF-8'?>\n<koopa>".into(), ""))).collect::<Vec<_>>(),
+            &files,
+        ) {
             eprintln!("{e}");
             return ExitCode::from(2);
         }
@@ -1462,7 +1465,7 @@ fn cmd_parse(o: &Options) -> ExitCode {
                         return ExitCode::from(3);
                     }
                 }
-                if let Err(e) = std::fs::write(&target, xml) {
+                if let Err(e) = targets::write(&target, xml.as_bytes()) {
                     eprintln!("{}: {}", target.display(), e);
                     return ExitCode::from(3);
                 }
@@ -2001,7 +2004,7 @@ fn cmd_format(o: &Options) -> ExitCode {
         changed += 1;
         if o.check {
             println!("{}", file.display());
-        } else if let Err(e) = std::fs::write(file, &out) {
+        } else if let Err(e) = targets::write(file, &out) {
             eprintln!("{}: {}", file.display(), e);
             return ExitCode::from(3);
         }

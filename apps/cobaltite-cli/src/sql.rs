@@ -41,11 +41,12 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
             d.name = path.display().to_string();
         }
     }
-    let all = lowered(o)?;
+    let (all, inputs) = cobaltite_core::inputs::recorded(|| lowered(o));
+    let all = all?;
     if let Some(file) = &o.output {
         // Before anything is executed.
-        let read: Vec<_> = all.sources.iter().chain(&o.inputs).cloned().collect();
-        crate::targets::not_a_source(file, &read).map_err(|e| {
+        let read: Vec<_> = all.sources.iter().chain(&o.inputs).chain(&inputs.files).cloned().collect();
+        crate::targets::checked(&[(file.clone(), crate::targets::Made::Named)], &read).map_err(|e| {
             complain(&e);
             ExitCode::from(2)
         })?;

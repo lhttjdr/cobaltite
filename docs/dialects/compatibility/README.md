@@ -917,7 +917,8 @@ its settings, this program, or what indexing it read besides it. That is what it
 
 A file is written
 next to the index and then put in its place, so that it is never half written; one which cannot be read, or which
-this program did not write, gives a warning, and all files are indexed again. Add `.cobaltite/` to the ignored
+this program did not write, gives a warning, and all files are indexed again. With `--index`, a file which is no index is
+[refused and left as it is](../../using/written-files.md). Add `.cobaltite/` to the ignored
 files of a repository.
 
 | File | Columns |

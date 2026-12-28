@@ -23,6 +23,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
+- [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.
 - [lint](using/lint.md): `cobaltite lint`, its rules, codes and suppressions.
 - [json](using/json.md): the JSON output of `check`, `lint`, `run`, `test` and `rules`.

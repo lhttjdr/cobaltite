@@ -101,6 +101,7 @@ refusal ends with status 3, a message which says what is there, and every file a
   first. A folder with `analyze.unfinished` or without `manifest.json` is no whole layer: the run was stopped or
   ended with an error. Run it again with the same `-o`. Put no file into its `units/`: one with the name of a
   unit file, such as `units/src/payroll.cbl.cgu.gz`, counts as written by that run and is removed.
+  So does one with the name of an output file which the run was writing or removing when it was stopped, such as `links.jsonl`.
 - Of two runs into one folder at the same time, the second is refused.
 - To use a folder which was refused, empty it yourself or give another one:
 

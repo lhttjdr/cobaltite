@@ -5,6 +5,7 @@
 //! was executed. A branch of a statement which was never executed is shown as not taken (`-` in
 //! LCOV). Functions are the sections and paragraphs.
 
+use crate::targets::{self, Made};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -354,11 +355,11 @@ fn cobertura_report(all: &BTreeMap<String, FileCov>, timestamp: u64) -> String {
 /// `hit` (green) for a line which was executed, `miss` (red) for one which was not, and branches
 /// shown at the end of the line.
 fn html_report(all: &BTreeMap<String, FileCov>, folder: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(folder)?;
     const STYLE: &str = "body{font-family:monospace}table{border-collapse:collapse}td,th{padding:2px 6px;text-align:right}.hit{background:#c8f7c5}.miss{background:#f7c5c5}.na{background:#eee;color:#888}pre{margin:0;white-space:pre-wrap}.branch{color:#a60;margin-left:1em}";
     let mut index = format!(
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Coverage</title><style>{STYLE}</style></head><body><h1>Coverage</h1><table><tr><th>File</th><th>Lines</th><th>Branches</th><th>Functions</th></tr>\n"
     );
+    let mut pages = Vec::new();
     for (i, (file, f)) in all.iter().enumerate() {
         let (l, c, b, bt, fn_, fh) = totals(f);
         let page = format!("f{i}.html");
@@ -396,7 +397,7 @@ fn html_report(all: &BTreeMap<String, FileCov>, folder: &Path) -> std::io::Resul
             page_html.push_str(&format!("<tr><td>{n}</td><td class=\"{class}\" data-hits=\"{}\"><pre>{}</pre></td><td>{right}</td></tr>\n", line.map_or(0, |l| l.hits()), xml(text)));
         }
         page_html.push_str("</table></body></html>\n");
-        std::fs::write(folder.join(&page), page_html)?;
+        pages.push((folder.join(&page), page_html));
     }
     let t = all_totals(all);
     index.push_str(&format!(
@@ -411,7 +412,11 @@ fn html_report(all: &BTreeMap<String, FileCov>, folder: &Path) -> std::io::Resul
         t.functions_hit,
         t.functions
     ));
-    std::fs::write(folder.join("index.html"), index)
+    pages.push((folder.join("index.html"), index));
+    let known: Vec<_> = pages.iter().map(|(path, _)| (path.clone(), Made::Shape("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>".into(), "<style>body{font-family:monospace}table{"))).collect();
+    targets::checked(&known, &[]).map_err(std::io::Error::other)?;
+    std::fs::create_dir_all(folder)?;
+    pages.iter().try_for_each(|(path, text)| targets::write(path, text.as_bytes()))
 }
 
 /// `cobaltite coverage merge|report ...`
@@ -465,7 +470,7 @@ fn report(args: &[&str]) -> ExitCode {
     if files.is_empty() {
         files.push(PathBuf::from(crate::coverage::COVERAGE_FILE));
     }
-    if let Some(Err(e)) = output.as_ref().map(|to| crate::targets::not_a_source(to, &files)) {
+    if let Some(Err(e)) = output.as_ref().filter(|_| format != "html").map(|to| targets::checked(&[(to.clone(), Made::Named)], &files)) {
         eprintln!("cobaltite coverage report: {e}");
         return ExitCode::from(2);
     }

@@ -68,7 +68,7 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 | 项目里的目录，如 `out/` | 与其他目录相同；不会被当作源文件读取 |
 | 文件 | 拒绝 |
 
-- 写入期间，目录里有 `analyze.unfinished`，旧的 `manifest.json` 最先删除。有 `analyze.unfinished` 或没有 `manifest.json` 的目录不是完整的层：那次运行被中断或出错结束。用同一个 `-o` 再运行一次即可。不要往它的 `units/` 里放文件：与单元文件同名的文件（如 `units/src/payroll.cbl.cgu.gz`）会被当作那次运行写的而删除。
+- 写入期间，目录里有 `analyze.unfinished`，旧的 `manifest.json` 最先删除。有 `analyze.unfinished` 或没有 `manifest.json` 的目录不是完整的层：那次运行被中断或出错结束。用同一个 `-o` 再运行一次即可。不要往它的 `units/` 里放文件：与单元文件同名的文件（如 `units/src/payroll.cbl.cgu.gz`）会被当作那次运行写的而删除。运行中断时正在写或正在删除的输出文件（如 `links.jsonl`）也是如此。
 - 两次运行同时写同一个目录时，后一次被拒绝。
 - 要使用被拒绝的目录，请自己清空它，或指定另一个目录：
 
