@@ -964,26 +964,30 @@ mod tests {
         assert_eq!(append_entry(&file, end, &two).unwrap(), end + 29 + 6);
         assert_eq!(read_entries(&file, at, 6).unwrap(), (vec![one.clone(), two.clone()], end + 35, false));
         // A full entry with a bad checksum is not a half one at the end.
-        let mut bad = std::fs::read(&side).unwrap();
+        let good = std::fs::read(&side).unwrap();
+        let mut bad = good.clone();
         *bad.last_mut().unwrap() ^= 1;
         std::fs::write(&side, &bad).unwrap();
         assert!(read_entries(&file, at, 6).is_err());
         // A half entry after them is cut off, and the good ones stay.
-        let mut bytes = std::fs::read(&side).unwrap();
+        let mut bytes = good.clone();
         bytes.extend(&two.bytes()[..10]);
         std::fs::write(&side, &bytes).unwrap();
         let file = std::fs::OpenOptions::new().read(true).write(true).open(&side).unwrap();
         assert_eq!(read_entries(&file, at, 6).unwrap(), (vec![one.clone(), two], end + 35, true));
-        cut(&file, end + 35).unwrap();
+        cut(&file, end).unwrap();
         assert_eq!(read_entries(&file, at, 6).unwrap(), (vec![one], end, false));
         assert_eq!(side_state(&side, &data), SideState::Pending);
         // Nothing of another file, and something which is not an entry in the middle, is an error.
         bytes.extend(&[0xFF; 40]);
         std::fs::write(&side, &bytes).unwrap();
         assert!(read_entries(&file, at, 6).is_err());
-        assert_eq!((is_of_later_version(&side), side_state(&side, &data)), (false, SideState::Differs));
+        assert_eq!((is_of_later_version(&side), side_state(&side, &data)), (false, SideState::Broken));
         // With the state after the changes the data has them already.
+        std::fs::write(&side, &good).unwrap();
         write_header(&file, &(desc.clone(), a, (6, sum(b"001new")))).unwrap();
+        assert_eq!(side_state(&side, &data), SideState::Pending);
+        std::fs::write(&data, b"something else").unwrap();
         assert_eq!(side_state(&side, &data), SideState::Differs);
         std::fs::write(&data, b"001new").unwrap();
         assert_eq!(side_state(&side, &data), SideState::Current);

@@ -2916,6 +2916,55 @@ fn lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025() {
     cobaltite_interp::reached();
 }
 
+/// Changes of a relative and of an indexed file which other runs can have open are kept beside it until the last CLOSE of the run, which puts them into
+/// the data file and removes the file beside it, in Java as in the interpreter: `check_groups_by` compares the files which both leave. A second
+/// file which joined the records of the first, and which no other run can have open, can be closed after it (HRLHLHPDF209, HRLHLHPDFA07, BKFHFHSHAFS008).
+#[test]
+fn close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs008() {
+    let there = ("'@/there'", "'@/there'");
+    let made = "OPEN OUTPUT F WRITE RF FROM 'aone' WRITE RF FROM 'btwo' WRITE RF FROM 'cthre' CLOSE F";
+    let changed = "OPEN I-O F PERFORM TELL READ F NEXT RECORD MOVE 'aONE' TO RF REWRITE RF PERFORM TELL READ F NEXT RECORD DELETE F RECORD PERFORM TELL";
+    let read = "OPEN INPUT G PERFORM TELL READ G NEXT RECORD DISPLAY RG READ G NEXT RECORD DISPLAY RG CLOSE G PERFORM TELL";
+    let runs = [
+        format!("{made} {changed} CLOSE F PERFORM TELL {read}"),
+        // Left open: the end of the run closes it.
+        format!("{made} {changed}"),
+        format!("{made} {changed} OPEN I-O G PERFORM TELL CLOSE F PERFORM TELL READ G NEXT RECORD DISPLAY RG CLOSE G PERFORM TELL {read}"),
+        // Nothing is changed: nothing stays beside it.
+        format!("{made} OPEN I-O F READ F NEXT RECORD CLOSE F PERFORM TELL"),
+        // G has no SHARING, so it is closed as one which no other run can have open with it, before and after F, which is opened again between.
+        format!("{made} OPEN INPUT SHARING WITH ALL OTHER F OPEN INPUT G PERFORM TELL CLOSE F OPEN INPUT SHARING WITH ALL OTHER F PERFORM TELL READ F NEXT RECORD DISPLAY RF CLOSE G PERFORM TELL CLOSE F PERFORM TELL"),
+        format!("{made} OPEN INPUT SHARING WITH ALL OTHER F OPEN INPUT G PERFORM TELL CLOSE F PERFORM TELL READ G NEXT RECORD DISPLAY RG CLOSE G PERFORM TELL {read}"),
+    ];
+    let mut groups = Vec::new();
+    for (i, run) in runs.iter().enumerate() {
+        let lock = if run.contains("SHARING") { "" } else { "LOCK MODE IS AUTOMATIC" };
+        groups.push(vec![one_path_program("", &format!("BESIDER{i}"), there, &format!("ORGANIZATION RELATIVE ACCESS SEQUENTIAL {lock}"), run)]);
+        let indexed = one_path_program("", &format!("BESIDEI{i}"), there, &format!("ORGANIZATION INDEXED ACCESS SEQUENTIAL RECORD KEY {lock}"), run);
+        let indexed = indexed.replacen("RECORD KEY", "RECORD KEY KF", 1).replacen("RECORD KEY LOCK", "RECORD KEY KG LOCK", 1).replacen("RECORD KEY  FILE", "RECORD KEY KG FILE", 1);
+        groups.push(vec![indexed.replace("01 RF PIC X(5)", "01 RF.\n 05 KF PIC X.\n 05 PIC X(4)").replace("01 RG PIC X(5)", "01 RG.\n 05 KG PIC X.\n 05 PIC X(4)")]);
+    }
+    // G is the file beside the data: there after a change, and gone after CLOSE.
+    let look = "OPEN INPUT G PERFORM TELL CLOSE G";
+    let seen = one_path_program("", "BESIDES", ("'@/there'", "'@/there.cobaltite-records'"), "ORGANIZATION RELATIVE LOCK MODE IS AUTOMATIC", &format!("{made} OPEN I-O F {look} READ F NEXT RECORD DELETE F RECORD {look} CLOSE F {look}"));
+    let seen = seen.replacen("there.cobaltite-records' ORGANIZATION RELATIVE LOCK MODE IS AUTOMATIC", "there.cobaltite-records' ORGANIZATION LINE SEQUENTIAL", 1);
+    groups.push(vec![seen]);
+    for (i, group) in groups.iter().enumerate() {
+        common::with_rules(unix_rules(None), || check_groups_by(&format!("mf-beside-{i}"), &[group.clone()], &[], Dialect::MicroFocus));
+        // What the interpreter leaves, which is what Java leaves: only the data file.
+        let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-beside-interpreted-{i}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let shown = common::with_rules(unix_rules(None), || common::interpreted_by(&[group[0].replace('@', &dir.display().to_string())], Dialect::MicroFocus));
+        assert!(!shown.contains("FAILED") && (i + 1 == groups.len() || !shown.lines().any(|l| l.starts_with(['3', '9']))), "{shown}\n{}", group[0]);
+        if i + 1 == groups.len() {
+            assert_eq!(shown.lines().collect::<Vec<_>>()[1..], ["00", "35"], "{shown}");
+        }
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name()).filter(|n| n.to_string_lossy().contains("records")).collect();
+        assert!(left.is_empty(), "{left:?}\n{}", group[0]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 /// Call prototypes (HRLHLHPDF601, HRLHLHDPF602, HRLHLHPDF804): in Java, as in the interpreter, the prototype is not translated, and the CALL
 /// takes BY VALUE and BY REFERENCE and the size of a literal from it, which can fill all bits of a parameter without a sign. The copies of
 /// DELIMITED and of a binary item of another size BY VALUE or after RETURNING (HRCDRHCDIR7K) are not in Java yet, and are refused before

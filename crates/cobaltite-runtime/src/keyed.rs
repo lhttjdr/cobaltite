@@ -883,13 +883,13 @@ impl KeyedFile {
 
     // -- changes of two runs --------------------------------------------------
 
-    /// Whether the open file has a side file with changes which this run reads and adds to: shared with another run, or the changes of a killed
-    /// run.
     /// Whether a READ may wait for another run: WITH WAIT, or RETRYLOCK.
     fn waiting_possible(&self) -> bool {
         self.phrase == ReadLock::Wait || self.locks.is_some_and(|l| l.retries)
     }
 
+    /// Whether the open file has a side file with changes which this run reads and adds to: shared with another run, or the changes of a killed
+    /// run.
     fn has_ledger(&self) -> bool {
         self.open.as_ref().and_then(|o| o.store.as_ref()).is_some_and(|s| s.ledger.borrow().is_some())
     }
@@ -1102,9 +1102,6 @@ impl KeyedFile {
 
     /// Before CLOSE: what this has, with the gate alone if it is shared.
     fn close_with_ledger(&mut self, open: &mut Open) -> Status {
-        if !self.has_ledger() {
-            return self.save(open);
-        }
         let Some(store) = open.store.clone() else { return self.save(open) };
         let Some(mut ledger) = store.ledger.borrow_mut().take() else { return self.save(open) };
         let mut result = OK;
@@ -1206,7 +1203,10 @@ impl KeyedFile {
             self.open = Some(open);
             return Ok(());
         };
+        // The records are in the store between two statements: without them here the changes would be lost with the next `fetch`.
+        open.fetch();
         let result = self.sync_with(&mut open, &mut ledger, is_alone);
+        open.lend();
         store.ledger.borrow_mut().replace(ledger);
         self.open = Some(open);
         result
