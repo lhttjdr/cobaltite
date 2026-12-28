@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 120
+actual_min: 124
 progress: 90
-updated: 2026-12-29 05:37
+updated: 2026-12-29 05:42
 started: 2026-12-29 02:33
 ---
 
@@ -34,7 +34,8 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
 - 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
 - 2026-12-29 03:54 → 05:30 java-engineer (96 min, waiting for the pool included)
-- 2026-12-29 05:37 → (open) java-engineer (return of the review)
+- 2026-12-29 05:37 → 05:41 java-engineer (4 min, return of the review; code written, not built)
+- 2026-12-29 05:42 → (open) java-engineer (tests on i-09c7ef44f9d7fe63e)
 
 ## Log
 
@@ -61,6 +62,14 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 05:30 java-engineer: i-0a94cfdbb3aaaaa7b closed the connection in step 4 and is gone. Steps 1 to 3 passed each by itself (call_cases, java objects/micro_focus/files_and_calls, design_cases); 4 to 6 were not tested alone, only as part of the whole. design/calls.md and the move of `sets_returning` to the sixth commit came after the tests. Blocked: no machine named. Left: precheck, commits 4 to 6 alone.
 
 - 2026-12-29 05:37 java-engineer: review returned six points (tells_return_code, RETURN-CODE twice, INVOKE in find_shared, guide, CALLS-437 compiled, constant); no machine yet, code first.
+
+- 2026-12-29 05:41 java-engineer: the six points and the extra SQL cases are written in the worktree on e39e24387, uncommitted, neither compiled nor tested. rcnest, rcnest2, rc2, obj, vary2 give with the interpreter what the reviewer says; `tally` is no case (TALLY is refused by run too).
+  - 1, 2: `tells_register` (calls.rs) instead of `tells_return_code`: also a CALL without RETURNING/GIVING, STOP RUN, and the end of a further contained program; every register without an item; twice refused. INVOKE ends the run there (`no_call`).
+  - 3: `Sharing::reached` follows INVOKE by name, without what the class library calls back.
+  - 6: `constant_number`; what it does not compute goes through `Cobol.holds`.
+  - Rows CALLS-440 to 447; CALLS-437 has a compiled test (compile.rs) and more SQL statements.
+  - Timing: scratchpad T0883/time (gen.py, time.sh): 300 programs, 6,000 calls of one utility; the binary of main of 00:53 takes 9.3 s on the devbox.
+  - Next on a machine: check, call_cases, compile, cobaltite-java, interp sql, cobaltite-rules; commit; time 9fbf66312 against the tip; precheck on 9fbf66312; e9e832c92, 932edf44d, f02da110d alone.
 
 ## Result
 

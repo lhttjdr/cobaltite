@@ -2,7 +2,7 @@
 id: T0903
 title: Audit of finished work - Formatter keeps the meaning; lint and check without false hits
 short: 补查：格式化和 lint
-state: running
+state: review
 priority: high
 owner: grammar-engineer
 worktree: ../koopa-rs-t0903-audit-format-lint
@@ -11,8 +11,8 @@ depends: []
 claims: [design/cases/format-lint.tsv]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 58
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -24,7 +24,7 @@ Area: the formatter on the whole corpus: the program after it gives the same tre
 
 ## Time
 
-- 2026-12-29 04:43 → (open) runtime-engineer
+- 2026-12-29 04:43 → 05:41 runtime-engineer (58 min)
 
 ## Cases
 
@@ -69,3 +69,6 @@ To decide, not graded: FML-040 (FLW004 inside its own THRU range) and FML-067 (F
 - The probes and scripts are not in the repository; each defect has its text above.
 
 ## Result
+
+Table of 83 rows and page of the area. 25 rows are defects (20 points above). First: three ways in which `format` silently changes what a program means (member names with --case, EXEC blocks, the escape character x"00") and one in which it loses text (behind x"1A" with EOF-1A). SQL005 reports the commonest right programs.
+Commit 543f23736 in t0903-audit-format-lint. No code changed.

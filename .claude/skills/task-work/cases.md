@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a case row does not show storage whose contents the page calls unpredictable
 - RETURN-CODE is changed also by a plain CALL, not only where the program names it
 - A change of speed or structure: search the docs and pictures for the old number and the old statement.
 - A guide page which gets another example: every test that reads its blocks (run, compiled, Java) is changed.

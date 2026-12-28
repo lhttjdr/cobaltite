@@ -51,6 +51,9 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 04:37 runtime-engineer: precheck of 0f5ed5b1a against aa4e40a60 ok; in review.
 
+- 2026-12-29 05:28 runtime-engineer: batch292 merged (rows CALLS-378 to 385), the four points of the review and the small ones in 1115d9c97. 1: Java knows what an entryCallback can call; the same root in a method which cancels the program that sent it the message (row 389). 2: docs/using/program-names.md in three languages, each example and row tested. 3: `refused_calls` refuses a name of several programs in CALL, CANCEL and SET TO ENTRY with a literal; a name in an item stops the run there (row 392). 4: row 394, test in cics.rs.
+- 2026-12-29 05:30 runtime-engineer: the finished batch292 (94d0b1adb) is merged on top; it adds a run rule too, so 71 in tests/files.rs and in semantic-rules.md, and `files.into-with-varying` was missing in the list of rules the probe does not measure. i-08c0835d41f384824 has a load of 200 to 350, so the tests of compiled programs take long.
+
 ## Result
 
 Commits, in order: 949efc0a3 table of T0869; 07b5e194c defect 11; d362c1673 defect 13; d4cf1bef9 defect 12; 013633155 defect 14; 267a71081 defect 15; e90be7579 defect 16.

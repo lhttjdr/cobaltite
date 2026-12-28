@@ -86,3 +86,4 @@ batch	task	first review	cause of each return
 293	T0956	return	docs which tell the old time (3 places), two missing cases; code without fault
 293	T0909	return	defaults stop Oracle's own examples (LR 12-3, Guide 8-13); FETCH host table rows; MOVE of SQLERRD(3); who is affected not told; search not finished
 293	T0883	return	3 silent wrong results: RETURN-CODE changed by a plain CALL in a contained program, RETURN-CODE passed twice, object data changed through a direct INVOKE
+293	T0893	return	expected results against the page: MERGE repeats a file, contents beyond a lowered count, INITIALIZE before 7.0, wrong page ids, ODO default rule undecided

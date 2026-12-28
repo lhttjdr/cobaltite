@@ -28,7 +28,7 @@ Area: each directive with an effect on running programs and each of its values: 
 
 ## Defects
 
-Pages: Visual COBOL 11.0 ja. None corrected. Seen with run; compiled and Java open.
+Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, compiled programs and Java (MDR-328 is refused in Java); D only in Java.
 
 ### A. Wrong result
 
@@ -60,7 +60,16 @@ Pages: Visual COBOL 11.0 ja. None corrected. Seen with run; compiled and Java op
 | 14 | RDW with the subscript 0 | "has no occurrence 0": RDW is not named |
 | 15 | `ADDSYN "a" == "b"`, as the example of HRCDRHCDIR13 is written (its syntax has one `=`) | "must be surrounded by spaces", which it is |
 
-Unsettled, needs the evidence search: SIGN given after `CHARSET"EBCDIC"`: HRCDRHCDIR1T sets SIGN at the end (cannot be overridden), HRCDRHCDIR61 at once. Run follows 1T without a word.
+### D. Only in Java
+
+| # | Rows | Now | Expected | Page |
+| --- | --- | --- | --- | --- |
+| 16 | MDR-080 | silent: OLDNEXTSENTENCE has no effect, NEXT SENTENCE goes behind the period | as CONTINUE; run and compiled do it | HRCDRHCDIR4Q |
+| 17 | MDR-113, 114 | silent: with INIT-BY-TYPE an index without a value holds spaces, not 1 | 1 | GUID-FC6FFD2F |
+| 18 | MDR-223 | NOIOCONV with WRITE FROM a numeric item: `cobaltite java` ends well, its Java does not compile (`setM(text)`, String to int) | the group move, or a refusal | HRCDRHCDIR3U |
+| 19 | MDR-056 to 061, 131 | the message of a division by zero and of a subscript is that of the Java library ("Division by zero", "Index 4 out of bounds for length 3"); place and status are the same | the message of run | - |
+
+Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok). HRCDRHCDIR1T sets SIGN at the end; HRCDRHCDIR0X says that this cannot be overridden. docs/evidence/micro-focus.md#mf-charset-sign.
 
 ## Time
 

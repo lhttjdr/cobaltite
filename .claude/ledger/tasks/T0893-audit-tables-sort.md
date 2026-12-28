@@ -9,10 +9,11 @@ worktree: ../koopa-rs-t0893-audit-tables-sort
 branch: t0893-audit-tables-sort
 depends: []
 claims: [design/cases/tables-sort.tsv]
+commits: [e564d4ad9]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 61
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -25,7 +26,7 @@ Area: subscripts and indexes, ODO in groups and records, SEARCH and SEARCH ALL, 
 ## Time
 
 - 2026-12-29 04:38 → 04:41 runtime-engineer (pages read)
-- 2026-12-29 04:50 → runtime-engineer (cases, while T0877 is tested)
+- 2026-12-29 04:50 → 05:48 runtime-engineer (cases; T0877 beside it)
 
 ## Cases
 
@@ -61,3 +62,51 @@ Defects (all VC 11.0 ja; the way is run, compiled and Java unless named):
 12. OCCURS ANY and OCCURS 2 3 (arrays of .NET, TABLE-217 to 221) are refused with `the length of X is not known`, which does not name the cause.
 
 Not yet in Java, told by it (27 cases): SORT of a table, SORT-RETURN, MOVE to several items where a subscript changes, ODOSLIDE, STRING into a group of variable length. `check` says nothing of 18 programs which the others refuse.
+
+Precheck of e564d4ad9 against bbe682b59: ok, six steps, 721 s; 40 and 1 passed, 0 failed. The test table_cases takes about 5 min on a busy machine.
+
+## Review 1 (RETURN)
+
+T0877 review (answers to review 1) and T0893 review (audit)
+
+**T0877 review**
+Done: All three review points are answered. In Java, a statement on an EXTERNAL file now takes the policy of its own program. The guide says who is affected. The missing two-file tests are written.
+Commits: 65fad9da7, 57189d60d, 880b205da in t0877-policy-of-file (base 3aca5b0c6)
+Tests: on 880b205da, cobaltite-java 938 passed, 0 failed; 9 cobaltite-cli test files 315 passed, 0 failed. Workspace, golden and NIST not run.
+Precheck of 880b205da against 3aca5b0c6: ok (411 s); commit, text, check, clippy, rules, tests ok; 40, 136, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed.
+Docs: docs/using/input/README.md (en, zh, ja), design/policy-at-run-time.md; case rows PRT-002, PRT-008, PRT-009, PRT-013 to PRT-016 and UNS-017. unspecified-behaviour.md:151 is unchanged, as it now holds for Java too.
+Affected: runs of several programs whose files have different levels in `cobaltite.toml`.
+- Which points: those of calls (UCA001, UCA002, UCA018, UCA040) and those of EXTERNAL files.
+- Old: the level of the first program's file counted. New: the level of the statement's file counts, so a run can stop with exit code 3, or go on with a warning.
+- What to do: add an `[[override]]` for the file the message names. Guide section "A point accepted for some files only"; its example is tested.
+Time: 56 min by the clock since the return, T0893 beside it; progress 100%
+Open: a pipe left open at the end of a run (T0952).
+Needs: review
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0877-policy-of-the-statement-file.md
+
+**T0893 review**
+Done: 223 cases, each run with `run`, compiled, Java, check and analyze: 179 ok, 20 refused as they should be, 24 defects. All 267 open forms of the area have a row. Compiled programs match `run` in every case.
+
+Silent wrong results:
+1. **Java only (TABLE-073, TABLE-088):** a SEARCH or SEARCH ALL stands before the first paragraph, and its WHEN does GO TO that paragraph. The Java program then ends without a word; `run` is right.
+2. **INITIALIZE of a group with OCCURS DEPENDING ON, count outside the group (TABLE-043):** only the occurrences up to the count are set. HRLHLHPDF90B says the maximum number from version 7.0 on; 2.1 to 6.0 have the older rule.
+3. **The same INITIALIZE under ODOSLIDE (TABLE-054):** it runs, although the page forbids it from 7.0 on.
+
+Valid code refused or stopped, the ones most likely to block use:
+- a group with an item behind its variable-length table, under the default NOODOSLIDE (TABLE-047)
+- subscripts such as `e(i * j)` (TABLE-013, TABLE-014)
+- an SD with RECORD VARYING ... DEPENDING ON, with a message that wrongly points at the SELECT (TABLE-146, 148, 179, 194)
+- a missing USING file, which stops the run without performing its USE procedure (TABLE-125)
+
+The other defects are in the task file. TABLE-196 and TABLE-197 are the weakest: their pages do not mention qualified names.
+Commits: e564d4ad9 in t0893-audit-tables-sort, on bbe682b59 (tip of batch292)
+Tests: table_cases 1 passed, 0 failed (all 223 cases, about 5 min on the busy machine).
+Precheck of e564d4ad9 against bbe682b59: ok (721 s); all six steps ok; 40 and 1 passed, 0 failed.
+Docs: design/tables-sort.md, design/cases/tables-sort.tsv
+Affected: none, no product code changed.
+Time: 61 min by the clock, T0877 beside it; progress 100%
+Open: 27 cases are not yet supported in Java, which says so (mostly SORT of a table and SORT-RETURN). `check` does not report 18 programs that the others refuse.
+Needs: review, and tasks for the defects, the three silent ones first.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0893-audit-tables-sort.md
+
+My folders are removed from both machines.

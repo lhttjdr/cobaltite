@@ -36,6 +36,11 @@ design/cases/dataflow.tsv.
 
 ## Log
 
+- 2026-12-29 runtime-engineer: commits, on ca9279d5d: 4770e3c49 (defect 4), e81b6bc4d (10), 022e3dba4 (20 and the note's INVOKE RETURNING, RM GIVING), 6d3779ce9 (21), 51a92f7c0 (18), 000fe8ba4 (19 and DFL-300, DFL-011), then the test of FINAL TABLE executed and the rule calls.giving-by-reference.
+- New parts: `cobaltite-graph/src/shared.rs` (GLOBAL and EXTERNAL over CALL), `address.rs` (SET ADDRESS OF), `again.rs` (what one call leaves for the next), `Node::Test` in control.rs (conditions of PERFORM VARYING after FROM).
+- New reasons in `unknown`: `external`, `address`. FORMAT stays 21.
+- cobc 3.2: PERFORM VARYING without BY adds 1 (DFL-382).
+
 ## Result
 
 ## Note of the PM
