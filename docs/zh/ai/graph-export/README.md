@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 21）
+# 图导出：控制流与数据流的 JSON lines（格式 22）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 21。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 22。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -22,6 +22,7 @@
 - [存储规则未知](#存储规则未知)
 - [其他类的数据](#其他类的数据)
 - [未知](#未知)
+- [旧版本写出的图](#旧版本写出的图)
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)
 - [控制级别](units.md#控制级别)
@@ -346,15 +347,19 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 用一个名字的写不终止用另一个名字的写。
   - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE 也是如此。
 - 程序一次调用留下的内容，在下一次调用时仍在（HRLHLHPDF804）：程序返回时仍保留的写，到达从程序开头和从各 ENTRY 语句开始的读。
-  - LOCAL-STORAGE 和连接节除外；INITIAL 程序以及其中包含的程序也除外。
-  - 只在源程序表明它会被再次调用时才有：它有 ENTRY 语句、参数（没有 `EXEC CICS` 时）或 RETURNING；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。没有这些的程序也可能被别的文件再次调用；这种情况没有边，`unknown` 中也不说明。
-  - 程序在运行中直接或间接调用自身的情况除外。
+  - LOCAL-STORAGE 除外。INITIAL 程序以及其中包含的程序也除外，但其 EXTERNAL 记录保留（HRLHLHPDF409）。
+  - 由 SET ADDRESS OF 链接的连接节记录，只有指定 STICKY-LINKAGE（HRCDRHCDIR6S）时才在下一次调用中仍然链接：`"1"` 时限于不是参数的记录，`"2"` 时参数也保留。
+  - 程序留在参数里的内容在调用者传递的项中：CALL 语句有它，下一次 CALL 读它。
+  - 源程序表明它会被再次调用时有这些边：它有 ENTRY 语句、RETURNING，或 CICS 的参数（DFHEIBLK、DFHCOMMAREA）以外的参数；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。
+  - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。
+- 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。如果它在调用文件之外的程序时可能被调用（它有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE），`Program` 的 `unknown` 中有 `next-call`。
 - 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
   - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
   - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。
   - 集合属于读它的程序中的那个项；其中的写可以是该文件任何程序的语句。
   - 同一条 EXTERNAL 记录的两种描述按字节比较。
-  - 文件之间不跟随：该文件有程序带 EXTERNAL 的记录或文件时，调用（或可能调用）其他文件中程序的 CALL 在 `unknown` 中有 `external`。
+  - 文件之间不跟随：带 EXTERNAL 的项的记录，或带 EXTERNAL 的文件的记录，其 `DataItem` 的 `unknown` 中有 `external`，在方法中也是如此。其他文件的程序可以读写它。
+  - CALL 把这样的项按引用传给一个也用自己的名字使用它（或调用这样的程序）的程序时，该 CALL 的 `unknown` 中有 `alias`：用其中一个名字做的读写，对另一个名字没有说明。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
@@ -537,13 +542,32 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，或以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
-  - `external`：调用（或可能调用）其他文件中程序的 CALL，而该文件有程序带 EXTERNAL 的记录或文件：那个程序可以读写它们，`REACHES` 中没有这一点（[数据流](#数据流)）；
+  - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
+- 层号 01 或 77 的 `DataItem` 是 EXTERNAL，或是带 EXTERNAL 的文件的记录时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
+- `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
+
+## 旧版本写出的图
+
+**旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 的用例测试）。
+
+| 源程序中 | 格式 21 的图 | 格式 22 的图 |
+| --- | --- | --- |
+| `EXEC SQL CALL` 或 PL/SQL 块中的 `:A` | 一律是 `any` 的 `USES` | `read`、`write` 或 `update`，并有 `REACHES` |
+| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的主变量 | 主变量被读，表被写 |
+| INVOKE 的 BY REFERENCE 实参；INVOKE 的 RETURNING 之后的项（Micro Focus）和 CALL 的 GIVING 之后的项（RM/COBOL） | `any`，或只是写 | `update`：之前的值到达该语句 |
+| GLOBAL 和 EXTERNAL 项，文件内的 CALL | `REACHES` 不跨 CALL | 程序之间有 `REACHES`；被调程序必定写时，CALL 之前的写终止 |
+| EXTERNAL | 不说明 | 记录的 `unknown` 中有 `external` |
+| SET ADDRESS OF、指针 | 只有连接节的项 | 两个名字之间有 `REACHES`；`unknown` 中有 `address` |
+| 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
+| PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
+
+格式 21 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`：不看它，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

@@ -76,7 +76,7 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `handlers` | That the procedure of XML PARSE is executed again for the next event; that the label of HANDLE CONDITION goes on from the command which failed |
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
-| `later-call` | What one call of a program leaves for the next: in its parameters, in the data of objects, and where the source does not tell that it is called again |
+| `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
 | `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
 | `dereferences` | The pointer before `::`, which a statement reads for the address |
 | `fdclear` | With FDCLEAR a WRITE clears the record area after it (HRCDRHCDIR35) |

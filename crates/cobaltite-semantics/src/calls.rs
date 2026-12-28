@@ -1631,6 +1631,11 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
     files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
 }
 
+/// The records of a program which its callers pass, and the item of RETURNING in its headers.
+pub fn parameters(p: &Program) -> HashSet<ItemId> {
+    headers(p).iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).filter_map(|d| d.item).collect()
+}
+
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the
 /// literal of AS or BY, or its own name (HRLHLHPDF409).
 pub fn external_name(entry: &Rc<Tree>, name: &str) -> Option<String> {

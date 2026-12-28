@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 21)
+# Graph export: control flow and data flow as JSON lines (format 22)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 21. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 22. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -27,6 +27,7 @@ It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Ne
 - [Storage rules not known](#storage-rules-not-known)
 - [Data of other classes](#data-of-other-classes)
 - [Unknown](#unknown)
+- [A graph written by an older version](#a-graph-written-by-an-older-version)
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)
 - [Control level](units.md#control-level)
@@ -513,12 +514,19 @@ How the edges are made:
     `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
 - What one call of a program leaves is there in the next one (HRLHLHPDF804): a write that is there when the program goes back
   reaches the reads from the start of the program and from its ENTRY statements on.
-  - Not for LOCAL-STORAGE and the linkage section, nor for a program that is INITIAL or is in one that is.
-  - Only where the source tells that the program is called again: it has an ENTRY statement, parameters (without `EXEC CICS`)
-    or RETURNING; or the programs of its file call it from several places, in a loop, or from a program that is called again.
-    A program without any of these may be called again by another file too; there is no edge for that, and nothing in
-    `unknown`.
-  - Not for a program that calls itself, directly or through others, while it is running.
+  - Not for LOCAL-STORAGE. Not for a program that is INITIAL or is in one that is, but for its records with EXTERNAL
+    (HRLHLHPDF409).
+  - A record of the linkage section which SET ADDRESS OF linked is linked in the next call only with STICKY-LINKAGE
+    (HRCDRHCDIR6S): with `"1"` if it is no parameter, with `"2"` also a parameter.
+  - What a program leaves in its parameters is in the items which the caller passed: the CALL has it, and the next CALL reads
+    it.
+  - The edges are there where the source tells that the program is called again: it has an ENTRY statement, RETURNING or
+    parameters other than those of CICS (DFHEIBLK, DFHCOMMAREA); or the programs of its file call it from several places, in
+    a loop, or from a program that is called again.
+  - Where the source does not tell it, and what is left would reach a read, the `Program` has `next-call` in `unknown`.
+- A program which calls itself, directly or through others of its file, has one WORKING-STORAGE for all its calls: `REACHES`
+  follows these CALLs as those between programs. If it could be called while it calls a program that is not in its file (it has
+  LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE), the `Program` has `next-call` in `unknown`.
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.
@@ -529,8 +537,10 @@ How the edges are made:
     EXCEPTION or ON OVERFLOW, or may go to a program which is not in the file.
   - The set is of the item in the program that reads it; its writes are statements of any program of the file.
   - Two descriptions of one EXTERNAL record are compared by their bytes.
-  - Not between files: a CALL which goes, or may go, to a program of another file has `external` in `unknown` if a program of
-    its file has a record or a file with EXTERNAL.
+  - Not between files: the record of an item with EXTERNAL, or of a file with it, has `external` in `unknown` of its
+    `DataItem`, also in a method. Programs of other files can write and read it.
+  - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
+    `alias` in `unknown`: what is done by one of the two names is not told of the other.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
@@ -841,18 +851,39 @@ What the analysis cannot know is said so, never guessed.
   - `not-found`: a CALL whose program is not in the project;
   - `address`: SET ADDRESS OF an item to an address which is not known, or a CALL or INVOKE which passes ADDRESS OF an item BY
     REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
-  - `external`: a CALL which goes, or may go, to a program of another file, where a program of this file has a record or a
-    file with EXTERNAL: that program can read and write them, and `REACHES` does not have it ([Data flow](#data-flow));
+  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name: `REACHES` does not
+    have what is written by one name and read by the other ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
+- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, or a record of a file with EXTERNAL: programs of
+  other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
+- A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
+  tell whether there is a next one ([Data flow](#data-flow)).
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
   are only those which parsing gave; it has no `FLOWS_TO`, `USES` or `REACHES` edges.
 - A copybook that was not found has `found: false`; the reason is in `warnings` of its unit in the manifest ([Units](units.md#units-keys-and-the-manifest)).
+
+## A graph written by an older version
+
+**A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases`).
+
+| In the source | Graph of format 21 | Graph of format 22 |
+| --- | --- | --- |
+| `:A` in `EXEC SQL CALL` or a block of PL/SQL | `USES` with `any` for each | `read`, `write` or `update`, and `REACHES` |
+| `SELECT ... FROM FINAL TABLE (...)` of Db2 | host variables of the inner statement missing | they are read, and the table is written |
+| INVOKE with an argument BY REFERENCE; the item after RETURNING of INVOKE (Micro Focus) and after GIVING of CALL (RM/COBOL) | `any`, or only written | `update`: a value before it reaches the statement |
+| GLOBAL and EXTERNAL items, CALL within the file | no `REACHES` across the CALL | `REACHES` between the programs; a write before the CALL ends where the called program always writes |
+| EXTERNAL | nothing told | `external` in `unknown` of the record |
+| SET ADDRESS OF, pointers | the linkage item alone | `REACHES` between the two names; `address` in `unknown` |
+| a program which is called again, or calls itself | no `REACHES` from its end to its start | `REACHES`, or `next-call` in `unknown` of the `Program` |
+| PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
+
+The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

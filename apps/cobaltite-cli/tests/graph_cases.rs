@@ -18,6 +18,8 @@ struct Found {
     /// `r:X` and `w:X` for each host variable on the READS and WRITES of a statement.
     hosts: Sets,
     unknown: Vec<String>,
+    /// `unknown` of the items and of the programs, by the name.
+    told: Sets,
 }
 
 fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
@@ -85,6 +87,13 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
         } else if let (true, Some(why)) = (id.starts_with("statement:"), v["properties"]["unknown"].as_array()) {
             let why: Vec<String> = why.iter().map(text).collect();
             out.entry(case(&id)).or_default().unknown.push(format!("{}:{}", statement(&id), why.join(",")));
+        }
+    }
+    for v in graph.iter().filter(|v| v["type"] == "node") {
+        let id = text(&v["id"]);
+        if let (Some((kind @ ("data" | "program"), name)), Some(why)) = (id.split_once(':'), v["properties"]["unknown"].as_array()) {
+            let name = if kind == "data" { item(&id, &names) } else { name.to_string() };
+            out.entry(case(&id)).or_default().told.entry(name).or_default().extend(why.iter().map(text));
         }
     }
     for (id, list) in &blocks {
@@ -173,6 +182,7 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
         "reach" => (&f.reach, '<'),
         "flow" => (&f.flow, '>'),
         "rw" => (&f.rw, '='),
+        "told" => (&f.told, '='),
         _ => panic!("{expectation}"),
     };
     let (of, list) = rest.split_once(by).unwrap();

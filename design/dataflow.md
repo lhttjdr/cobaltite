@@ -34,8 +34,8 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 4. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body. The conditions of a PERFORM VARYING are a node after its statement (`Cfg::tests`): FROM comes once before them, and a round comes back to them only.
 5. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. The writes of one storage are a range of bits, ordered by the place in the record.
    - `address.rs` tells for each node which items a record of the linkage section stands for after SET ADDRESS OF. A write by its name is put into the storage of these too, and a read by its name looks there as well.
-   - `again.rs` tells which programs of the file are called again. For these, one more node leads from where the program goes back to its entries; it lets only through what stays from one call to the next. `shared.rs` does so for a program that other files call.
-   - `shared.rs` does the same for GLOBAL and EXTERNAL storage over all programs of the file. Each entry of a program has an effect: the writes it leaves, and which earlier ones it keeps. They are found from nothing upwards, so programs may call each other in a round. A CALL applies the effect of the entries it can go to; the writes there at a CALL go into the entry only for the reads of the called program.
+   - `again.rs` tells which programs of the file are called again. For these, one more node leads from where the program goes back to its entries; it lets only through what stays from one call to the next. `shared.rs` does so for a program that other files call. Where the source does not tell it, the flow is run a second time as if it were so, and `next-call` is told if that adds an edge.
+   - `shared.rs` does the same for GLOBAL and EXTERNAL storage over all programs of the file. Each entry of a program has an effect: the writes it leaves, and which earlier ones it keeps. They are found from nothing upwards, so programs may call each other in a round. The storage of a program which can call itself is taken in this way too. A CALL applies the effect of the entries it can go to; the writes there at a CALL go into the entry only for the reads of the called program.
 6. The set of the writes which reach a read becomes one `Definitions` vertex, shared by the reads with the same set.
 
 ## Decisions
@@ -60,8 +60,8 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- A program that calls itself while it is running, and one whose source does not tell that it is called again (DFL-379).
-- Between programs: USE GLOBAL (DFL-289); GLOBAL and EXTERNAL storage between source files, told as `external` (DFL-357); a program that is passed a GLOBAL item and writes it by its own name.
+- Whether a program is called again by a program of another file, or while it calls one: told as `next-call` where it matters (DFL-379, 385, 399, 401).
+- Between programs: USE GLOBAL (DFL-289); EXTERNAL storage between source files, told as `external` (DFL-357, 386, 387); a program that is passed a GLOBAL item and uses it by its own name, told as `alias` (DFL-402).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
 - Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).

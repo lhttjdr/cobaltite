@@ -1,5 +1,6 @@
 //! `REACHES` between the programs of one source file, for the storage which more than one of them can name: the items with
-//! GLOBAL and the records with EXTERNAL.
+//! GLOBAL and the records with EXTERNAL. The storage of a program which can call itself is taken in the same way: the calls
+//! of it which are open at one time share it.
 //!
 //! A CALL is taken as what the entry it goes to does to that storage ([`Effect`]): the writes which are there when the program
 //! comes back, and those from before the CALL which are still there. So what one caller wrote does not come back to
@@ -9,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::calls::{external_name, within, Local};
+use cobaltite_semantics::calls::{external_name, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{share_storage, Model, Program, Use};
+use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
 
 use crate::again::Again;
 use crate::control::Cfg;
@@ -20,7 +21,7 @@ use crate::data::{events, node_index, storage_root, Def, Into};
 /// The storage of an item which other programs of the run unit can name.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Storage {
-    /// Of the program and the first item there.
+    /// Of the program and the first item there: with GLOBAL, or of a program which can call itself.
     Global(usize, usize),
     /// Of a record.
     External(String),
@@ -34,12 +35,14 @@ pub(crate) struct Shared {
 }
 
 impl Shared {
-    pub fn new(model: &Model) -> Shared {
-        if model.programs.len() < 2 {
-            return Shared { storage: model.programs.iter().map(|_| HashMap::new()).collect() };
-        }
+    pub fn new(model: &Model, calls: &[Vec<Local>]) -> Shared {
+        let is_alone = model.programs.len() < 2;
         let of = |(owner, p): (usize, &Program)| {
             let mut out = HashMap::new();
+            let calls_itself = reached(calls, calls[owner].iter()).contains(&owner);
+            if is_alone && !calls_itself {
+                return out;
+            }
             for (i, item) in p.items.iter().enumerate().filter(|(_, item)| item.parent.is_none()) {
                 let root = storage_root(p, i);
                 let file = item.file.map(|f| &p.files[f]);
@@ -49,7 +52,7 @@ impl Shared {
                 } else if item.external {
                     let name = item.name.as_deref().unwrap_or_default();
                     out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_uppercase())));
-                } else if item.global || file.is_some_and(|f| f.global) {
+                } else if item.global || file.is_some_and(|f| f.global) || calls_itself && !matches!(item.section, Section::LocalStorage | Section::Linkage | Section::Block) {
                     out.entry(root).or_insert(Storage::Global(owner, root));
                 }
             }
@@ -62,6 +65,56 @@ impl Shared {
     pub fn has(&self, owner: usize, root: usize) -> bool {
         self.storage[owner].contains_key(&root)
     }
+
+    fn of(&self, model: &Model, owner: usize, item: usize) -> Option<&Storage> {
+        self.storage[owner].get(&storage_root(&model.programs[owner], item))
+    }
+
+    /// The CALLs of a program which pass an item by reference to a program which also uses that storage by a name of its
+    /// own, or calls one which does: `alias`. What is done there by one of the two names is not told of the other.
+    pub fn aliases(&self, model: &Model, calls: &[Vec<Local>], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+        let mut out = HashMap::new();
+        if self.storage.iter().all(HashMap::is_empty) {
+            return out;
+        }
+        for c in &calls[q] {
+            let passed: Vec<&Storage> = model
+                .programs
+                .iter()
+                .enumerate()
+                .flat_map(|(owner, p)| p.uses.iter().map(move |u| (owner, u)))
+                .filter(|(_, u)| u.program == q && u.step == Some(c.step) && u.argument.is_some() && u.access == Access::Any)
+                .filter_map(|(owner, u)| self.of(model, owner, u.item))
+                .collect();
+            if passed.is_empty() {
+                continue;
+            }
+            let called = reached(calls, std::iter::once(c));
+            let uses = |(owner, p): (usize, &Program)| p.uses.iter().any(|u| u.step.is_some() && called.contains(&u.program) && u.access != Access::Length && self.of(model, owner, u.item).is_some_and(|s| passed.contains(&s)));
+            if let (true, StepKind::Statement(t)) = (model.programs.iter().enumerate().any(uses), &model.programs[q].flow.steps[c.step].kind) {
+                out.insert(Rc::as_ptr(t), vec!["alias"]);
+            }
+        }
+        out
+    }
+}
+
+/// The programs which some CALLs go to, and those which these call.
+fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -> BTreeSet<usize> {
+    let mut out: BTreeSet<usize> = BTreeSet::new();
+    let mut todo: Vec<usize> = from.flat_map(|c| c.to.iter().map(|t| t.0)).collect();
+    while let Some(q) = todo.pop() {
+        if out.insert(q) {
+            todo.extend(calls[q].iter().flat_map(|c| c.to.iter().map(|t| t.0)));
+        }
+    }
+    out
+}
+
+/// Whether the entry of a record in the data division, or of its file, has EXTERNAL.
+pub(crate) fn is_external(p: &Program, record: usize) -> bool {
+    let of_file = |f: usize| p.files[f].description.as_ref().is_some_and(|d| external_name(d, &p.files[f].name).is_some());
+    p.items[record].external || p.items[record].file.is_some_and(of_file)
 }
 
 type Bits = Vec<u64>;
@@ -200,8 +253,9 @@ pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
     (!l.moves && l.bits.is_none()).then(|| (l.offset, l.offset + l.total()))
 }
 
-/// For each program its reads of shared storage, with the writes that reach them.
-pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared, again: &Again) -> Vec<Into<'a>> {
+/// For each program its reads of shared storage, with the writes that reach them. `left` gets the programs for which it is not
+/// known whether they are called again, if what they leave would reach a read then.
+pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared, (again, calls): (&Again, &[Vec<Local>]), left: &mut BTreeSet<usize>) -> Vec<Into<'a>> {
     let mut out: Vec<Into> = model.programs.iter().map(|_| BTreeMap::new()).collect();
     if shared.storage.iter().all(HashMap::is_empty) {
         return out;
@@ -257,7 +311,6 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
             entries.push((q, nodes));
         }
     }
-    let calls = within(model);
     let mut bodies: Vec<Body> = Vec::new();
     for (q, cfg) in cfgs.iter().enumerate() {
         let n = cfg.nodes.len();
@@ -302,37 +355,66 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
             }
         }
     }
-    // What is there when each entry is called.
-    let mut at_entry: Vec<Bits> = vec![none.clone(); solver.entries.len()];
-    let mut before: Vec<Vec<Bits>> = vec![Vec::new(); cfgs.len()];
-    let mut todo: BTreeSet<usize> = (0..cfgs.len()).collect();
-    while let Some(q) = todo.pop_first() {
-        let start: Vec<(&[usize], &Bits)> = solver.entries.iter().zip(&at_entry).filter(|((of, _), _)| *of == q).map(|((_, nodes), bits)| (*nodes, bits)).collect();
-        let (at, after) = solver.run(q, &start, true, false);
-        // What is there at the end is there when a program of another file calls it again.
-        if again.is_called_from_outside(q) {
-            let mut left = none.clone();
-            solver.bodies[q].leaves.iter().for_each(|&x| add(&mut left, &after[x]));
-            for e in (0..solver.entries.len()).filter(|&e| solver.entries[e].0 == q) {
-                let mut bits = at_entry[e].clone();
-                add(&mut bits, &left);
-                if bits != at_entry[e] {
-                    at_entry[e] = bits;
-                    todo.insert(q);
+    // What an INITIAL program has of its own, GLOBAL or not, is new in every call.
+    let is_new = |q: usize, d: usize| {
+        let inside = |owner: usize| std::iter::successors(Some(owner), |&o| model.programs[o].parent).any(|o| o == q);
+        matches!(storage(defs[d].1.owner, defs[d].1.item), Storage::Global(owner, _) if again.is_new(q) && inside(*owner))
+    };
+    let stays: Vec<Bits> = (0..cfgs.len())
+        .map(|q| {
+            let mut bits = none.clone();
+            (0..defs.len()).filter(|&d| !is_new(q, d)).for_each(|d| set(&mut bits, d));
+            bits
+        })
+        .collect();
+    let not_new = |q: usize, bits: &Bits| -> Bits { bits.iter().zip(&stays[q]).map(|(b, s)| b & s).collect() };
+    // What is there before each node, and what each program leaves at its end, if `at_entry` is there when each entry is
+    // called. `new`: with what is written on the way.
+    let spread = |mut at_entry: Vec<Bits>, new: bool| -> (Vec<Vec<Bits>>, Vec<Bits>) {
+        let mut before: Vec<Vec<Bits>> = vec![Vec::new(); cfgs.len()];
+        let mut at_end: Vec<Bits> = vec![none.clone(); cfgs.len()];
+        let mut todo: BTreeSet<usize> = (0..cfgs.len()).collect();
+        while let Some(q) = todo.pop_first() {
+            let start: Vec<(&[usize], &Bits)> = solver.entries.iter().zip(&at_entry).filter(|((of, _), _)| *of == q).map(|((_, nodes), bits)| (*nodes, bits)).collect();
+            let (at, after) = solver.run(q, &start, new, false);
+            let mut end = none.clone();
+            solver.bodies[q].leaves.iter().for_each(|&x| add(&mut end, &after[x]));
+            let end = not_new(q, &end);
+            let mut goes_to = |e: usize, bits: &Bits| {
+                let of = solver.entries[e].0;
+                let mut all = at_entry[e].clone();
+                add(&mut all, &not_new(of, bits));
+                if all != at_entry[e] {
+                    at_entry[e] = all;
+                    todo.insert(of);
                 }
+            };
+            // What is there at the end is there when a program of another file calls it again.
+            if again.is_called_from_outside(q) {
+                (0..solver.entries.len()).filter(|&e| solver.entries[e].0 == q).for_each(|e| goes_to(e, &end));
             }
-        }
-        for (x, calls) in solver.bodies[q].calls.iter().enumerate() {
-            for &e in calls.iter().flat_map(|c| &c.to) {
-                let mut bits = at_entry[e].clone();
-                add(&mut bits, &at[x]);
-                if bits != at_entry[e] {
-                    at_entry[e] = bits;
-                    todo.insert(solver.entries[e].0);
-                }
+            for (x, calls) in solver.bodies[q].calls.iter().enumerate() {
+                calls.iter().flat_map(|c| &c.to).for_each(|&e| goes_to(e, &at[x]));
             }
+            before[q] = at;
+            at_end[q] = end;
         }
-        before[q] = at;
+        (before, at_end)
+    };
+    let (before, at_end) = spread(vec![none.clone(); solver.entries.len()], true);
+    for (q, end) in at_end.iter().enumerate() {
+        if model.programs[q].parent.is_some() || !again.may_be_called(q) || *end == none {
+            continue;
+        }
+        let start = solver.entries.iter().map(|(of, _)| if *of == q { end.clone() } else { none.clone() }).collect();
+        let (then, _) = spread(start, false);
+        let is_read = |&(of, node, owner, item): &(usize, usize, usize, usize)| {
+            let there = |d: usize| then[of][node][d / 64] & (1 << (d % 64)) != 0;
+            of_storage.get(storage(owner, item)).into_iter().flatten().any(|&d| there(d))
+        };
+        if reads.iter().any(is_read) {
+            left.insert(q);
+        }
     }
     let statement = |q: usize, node: usize| cfgs[q].of_node(cfgs[q].nodes[node]);
     for (q, node, owner, item) in reads {
@@ -356,21 +438,4 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
     }
     out
-}
-
-/// The CALLs of a program which go, or may go, to a program of another file, if a program of this one has a record or a
-/// file with EXTERNAL: `external`. What is called there can read and write these, and no edge tells it.
-pub(crate) fn unknowns(model: &Model, q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
-    let has_external = |p: &Program| p.items.iter().any(|i| i.external) || p.files.iter().any(|f| f.description.as_ref().is_some_and(|d| external_name(d, &f.name).is_some()));
-    if !model.programs.iter().any(has_external) {
-        return HashMap::new();
-    }
-    let p = &model.programs[q];
-    // The queue manager knows no data of the program but the arguments.
-    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
-    let of = |c: &Local| match &p.flow.steps[c.step].kind {
-        StepKind::Statement(t) if c.elsewhere && !is_mq(c) => Some((Rc::as_ptr(t), vec!["external"])),
-        _ => None,
-    };
-    within(model)[q].iter().filter_map(of).collect()
 }

@@ -148,6 +148,8 @@ struct Graph {
     not_analysed: HashSet<String>,
     /// Programs with an ALTER which the graph does not know.
     altered: HashSet<String>,
+    /// Programs of which the graph does not know whether they are called again (`next-call`).
+    next_call: HashSet<String>,
 }
 
 fn text(v: &Value) -> String {
@@ -189,11 +191,18 @@ fn graph(lines: &[Value]) -> Graph {
                 }
                 g.statements.insert(place(p, copies), Statement { id, verb: text(&p["verb"]), unknown });
             }
-            "Program" if p["analysed"] == false => {
-                g.not_analysed.insert(id.trim_start_matches("program:").to_string());
+            "Program" => {
+                let name = id.trim_start_matches("program:").to_string();
+                if list(&p["unknown"]).iter().any(|u| u == "next-call") {
+                    g.next_call.insert(name.clone());
+                }
+                if p["analysed"] == false {
+                    g.not_analysed.insert(name);
+                }
             }
             "DataItem" => {
-                if !p["unknown"].is_null() {
+                // `external` tells of other files, not of its place.
+                if list(&p["unknown"]).iter().any(|u| u != "external") {
                     g.without_layout.insert(id.clone());
                 }
                 g.sections.insert(id, text(&p["section"]));
@@ -223,6 +232,13 @@ fn graph(lines: &[Value]) -> Graph {
 }
 
 impl Graph {
+    /// Whether the graph tells that what a call of the program of a statement leaves for the next one is not known: of the
+    /// program itself, or of one that it is in.
+    fn tells_next_call(&self, statement: &str) -> bool {
+        let of = program_of(statement);
+        self.next_call.iter().any(|p| of.strip_prefix(p.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/')))
+    }
+
     /// Whether the control flow of the graph has a way from one statement to another, through no statement which `ends`.
     fn has_path(&self, from: &str, to: &str, ends: impl Fn(&str) -> bool) -> bool {
         let Some(first) = self.block_of.get(from) else { return false };
@@ -432,7 +448,7 @@ pub fn compare(file: &Path) -> Outcome {
             }
             continue;
         }
-        if is_told(reader, &b) || is_told(writer, &b) || c.g.altered.contains(program_of(&reader.id)) {
+        if is_told(reader, &b) || is_told(writer, &b) || c.g.altered.contains(program_of(&reader.id)) || r["later"] == true && c.g.tells_next_call(&reader.id) {
             counts.told += 1;
             continue;
         }

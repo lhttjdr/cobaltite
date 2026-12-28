@@ -7,7 +7,7 @@ index-names	read	-	*	-	index|below:index	*	index-names
 index-names	write	-	SET|SEARCH|PERFORM	-	index|below:index	*	index-names
 registers	read	-	*	-	register|below:register	*	return-code-8-mf
 registers	write	-	*	-	register|below:register	*	linage
-later-call	reaches	later-call	*	*	*	*	calls
+later-call	reaches	later-call	*	*	linkage	*	calls
 global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 dereferences	read	-	EXIT|GOBACK	-	working-storage	giving-dereferenced-mf	giving-dereferenced-mf

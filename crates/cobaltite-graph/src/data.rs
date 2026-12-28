@@ -20,9 +20,9 @@ use crate::control::{Cfg, Node};
 /// which nothing else here needs: the control level of `analyze` has none of them. `sizes` false where the storage
 /// rules are not known (`Source::storage_unknown`, T0436): no data item then has an offset or a length ([`layout`]).
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool) {
+pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &crate::shared::Shared, &crate::address::Addresses)) -> BTreeSet<usize> {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i], sizes);
+        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item));
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.
@@ -37,20 +37,43 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     // The ids of the sets of writes are told apart across all programs of the unit: the item of a
     // GLOBAL item read in a nested program is of the program that has it.
     let mut sets = Sets::default();
-    let shared = crate::shared::Shared::new(model);
-    let addresses = crate::address::Addresses::new(model, &shared);
-    let again = crate::again::Again::new(model, cfgs);
-    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, &shared, &again) } else { Vec::new() };
+    let again = crate::again::Again::new(model, cfgs, calls);
+    // The programs for which what is there in a later call is not told.
+    let mut left: BTreeSet<usize> = BTreeSet::new();
+    let mut between = if with_reaches { crate::shared::reaches(model, cfgs, &by_program, data_ids, shared, (&again, calls), &mut left) } else { Vec::new() };
     for (q, list) in by_program.iter().enumerate() {
         uses(g, places, model, &cfgs[q], list, data_ids);
         if with_reaches {
-            reaches(g, places, model, q, &cfgs[q], list, data_ids, (&shared, &addresses, again.is_called(q)), std::mem::take(&mut between[q]), &mut sets);
+            let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses), &again, is_called);
+            let found = pairs(again.is_called(q));
+            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(&model.programs[q], &calls[q]) && has_kept(model, q, list, &again) {
+                left.insert(q);
+            }
+            // Each read of an item, with the writes that reach it.
+            let mut into: Into = std::mem::take(&mut between[q]);
+            for (from_node, node, owner, item) in found {
+                if let (Some(from), Some(to)) = (cfgs[q].of_node(cfgs[q].nodes[from_node]), cfgs[q].of_node(cfgs[q].nodes[node])) {
+                    into.entry((&data_ids[owner][item], to)).or_default().insert(from);
+                }
+            }
+            definitions(g, places, into, &mut sets);
         }
     }
     for (q, p) in model.programs.iter().enumerate() {
         sql_edges(g, places, p, &cfgs[q], &data_ids[q], parse_sql);
         file_edges(g, places, model, q, ids, &cfgs[q]);
     }
+    left
+}
+
+/// Whether a program writes and reads an item whose storage stays from one call to the next.
+fn has_kept(model: &Model, q: usize, list: &[(usize, &Use)], again: &crate::again::Again) -> bool {
+    let kept = |reads: bool| -> BTreeSet<(usize, usize)> {
+        let is = |a: Access| if reads { !matches!(a, Access::Write | Access::Length) } else { !matches!(a, Access::Read | Access::Length) };
+        let roots = list.iter().filter(|(_, u)| is(u.access)).map(|&(owner, u)| (owner, storage_root(&model.programs[owner], u.item)));
+        roots.filter(|&(owner, root)| owner == q && again.is_kept(model, owner, root)).collect()
+    };
+    !kept(true).is_disjoint(&kept(false))
 }
 
 /// The ids of the items of each program.
@@ -116,7 +139,7 @@ fn kebab(debug: &str) -> String {
     out
 }
 
-fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool) {
+fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String], sizes: bool, is_external: &dyn Fn(usize) -> bool) {
     let program = format!("program:{prog}");
     for (i, item) in p.items.iter().enumerate() {
         let mut props = places.of(&item.node);
@@ -139,6 +162,10 @@ fn items(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
             props.insert("redefines".into(), json!(ids[r]));
         }
         layout(&mut props, item, sizes);
+        if item.parent.is_none() && item.level != 66 && is_external(i) {
+            let unknown = props.entry("unknown").or_insert_with(|| json!([]));
+            unknown.as_array_mut().expect("a list").push(json!("external"));
+        }
         g.node("DataItem", &ids[i], props);
         // Level 66 belongs to its record, which qualifies it, but is no part of it.
         match item.parent.filter(|_| item.level != 66) {
@@ -615,8 +642,9 @@ pub(crate) fn events(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)],
 /// it by [`spans`], so that the writes of one storage are a range of bits and those that a write
 /// of all of an item replaces are a range inside it. The data flow runs over the nodes in
 /// reverse postorder, and a read looks only at the bits of its own storage.
-#[allow(clippy::too_many_arguments)]
-fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], data_ids: &[Vec<String>], (shared, addresses, again): (&crate::shared::Shared, &crate::address::Addresses, bool), between: Into, sets: &mut Sets) {
+/// Gives the node of the write, that of the read, and the program and the number of the item read. `is_called`: the program is
+/// called again, so what it leaves is there at its entries.
+fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, addresses): (&crate::shared::Shared, &crate::address::Addresses), again: &crate::again::Again, is_called: bool) -> BTreeSet<(usize, usize, usize, usize)> {
     let index = node_index(cfg);
     let mut spans_of: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     let (mut defs, mut reads) = events(model, q, cfg, list, &mut spans_of);
@@ -625,7 +653,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     reads.retain(|&(_, owner, item)| !shared.has(owner, storage_root(&model.programs[owner], item)));
     // What is written by the name of an item of the linkage section is also in the items whose address it has: it goes on
     // there when that name gets another address.
-    let standing = addresses.places(q, cfg);
+    let standing = addresses.places(q, cfg, &|record| is_called && crate::again::keeps_link(&model.programs[q], record));
     let stands_for = |node: usize, record: (usize, usize)| standing.get(&(cfg.nodes[node], record)).into_iter().flatten().copied();
     let through: Vec<Def> = defs
         .iter()
@@ -639,7 +667,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
     defs.extend(through);
     defs.sort();
     if defs.is_empty() || reads.is_empty() {
-        return definitions(g, places, between, sets);
+        return BTreeSet::new();
     }
     // The range of the writes of each storage.
     let mut storage: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
@@ -670,7 +698,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
         }
     }
     let next_call = n - 1;
-    kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !crate::again::is_kept(&model.programs[*owner], *root)).map(|(_, range)| *range));
+    kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root)).map(|(_, range)| *range));
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (a, b) in &cfg.edges {
@@ -679,7 +707,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             succs[x].push(y);
         }
     }
-    if again {
+    if is_called {
         let of = |nodes: &mut dyn Iterator<Item = &Node>| nodes.filter_map(|x| index.get(x).copied()).collect::<BTreeSet<usize>>();
         for x in of(&mut cfg.leaves.iter()) {
             preds[next_call].push(x);
@@ -793,14 +821,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             }
         }
     }
-    // Each read of an item, with the writes that reach it.
-    let mut into: Into = between;
-    for (from_node, node, owner, item) in pairs {
-        if let (Some(from), Some(to)) = (statement(from_node), statement(node)) {
-            into.entry((&data_ids[owner][item], to)).or_default().insert(from);
-        }
-    }
-    definitions(g, places, into, sets);
+    pairs
 }
 
 /// The sets of writes of a unit which have an id: each id with the item and the writes, sorted,

@@ -140,7 +140,20 @@ impl Addresses {
     }
 
     fn value_of(&self, model: &Model, from: &Source, to: Holder) -> Value {
-        let held = |h: Holder| self.values.get(&h).cloned().unwrap_or_default();
+        let held = |h: Holder| match h {
+            Holder::Address(..) => self.values.get(&h).cloned().unwrap_or_default(),
+            // Pointers which share storage, as with REDEFINES, hold what any of them got.
+            Holder::Pointer(owner, item) => {
+                let mut value = Value::default();
+                for (other, v) in &self.values {
+                    if matches!(*other, Holder::Pointer(o, i) if o == owner && share_storage(&model.programs[owner], i, item)) {
+                        value.places.extend(&v.places);
+                        value.unknown |= v.unknown;
+                    }
+                }
+                value
+            }
+        };
         match *from {
             Source::Null => Value::default(),
             Source::Unknown => Value { places: BTreeSet::new(), unknown: true },
@@ -163,8 +176,8 @@ impl Addresses {
     }
 
     /// What the records of the linkage section can stand for right before each node of the flow of a program: from each SET
-    /// ADDRESS OF on, up to the next one for the same record.
-    pub fn places(&self, q: usize, cfg: &Cfg) -> Places {
+    /// ADDRESS OF on, up to the next one for the same record. `stays`: whether a record still has its address in the next call.
+    pub fn places(&self, q: usize, cfg: &Cfg, stays: &dyn Fn(usize) -> bool) -> Places {
         let mut out: Places = HashMap::new();
         if self.given.is_empty() {
             return out;
@@ -173,12 +186,15 @@ impl Addresses {
         for &(a, b) in &cfg.edges {
             after.entry(a).or_default().push(b);
         }
+        let starts: Vec<Node> = cfg.entries.values().flatten().copied().collect();
         for (&(_, step), records) in self.given.range((q, 0)..(q + 1, 0)) {
             for Record { record, value } in records {
                 let mut seen = HashSet::new();
                 let mut todo = vec![Node::Statement(step)];
+                let next_call: &[Node] = if stays(record.1) { &starts } else { &[] };
                 while let Some(x) = todo.pop() {
-                    for &next in after.get(&x).into_iter().flatten().filter(|&&n| seen.insert(n)) {
+                    let again = if cfg.leaves.contains(&x) { next_call } else { &[] };
+                    for &next in after.get(&x).into_iter().flatten().chain(again).filter(|&&n| seen.insert(n)) {
                         let places = value.places.iter().filter(|x| (x.owner, x.item) != *record);
                         out.entry((next, *record)).or_default().extend(places);
                         let again = matches!(next, Node::Statement(s) if self.given.get(&(q, s)).is_some_and(|r| r.iter().any(|r| r.record == *record)));
@@ -209,13 +225,12 @@ impl Addresses {
     }
 }
 
-/// Whether a use of a pointer gives it an address which is not known here. EXEC CICS gives one of storage that no item of the
-/// program has, INITIALIZE gives NULL.
+/// Whether a use of a pointer gives it an address which is not known here, as EXEC CICS GETMAIN does. INITIALIZE gives NULL.
 fn gives_another(model: &Model, u: &Use, set_at: &BTreeSet<(usize, StepId)>) -> bool {
     let writes = !matches!(u.access, Access::Read | Access::Length);
     let Some(step) = u.step else { return false };
     let StepKind::Statement(t) = &model.programs[u.program].flow.steps[step].kind else { return writes };
-    writes && !set_at.contains(&(u.program, step)) && !["initializeStatement", "execCICSStatement"].iter().any(|n| crate::sql::below(t, n).is_some())
+    writes && !set_at.contains(&(u.program, step)) && !t.has_child("initializeStatement")
 }
 
 /// Whether a use passes ADDRESS OF an item to a program which can change it: not BY CONTENT or BY VALUE.

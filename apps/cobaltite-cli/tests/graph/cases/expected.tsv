@@ -5,6 +5,7 @@
 # flow S>...    all edges of the control flow out of S, with their case
 # rw S=...      all READS and WRITES of S
 # unknown ...   what the statements of the program tell as not known
+# told X=...    what the item X, or the program X, tells as not known
 # A line with `defect` is what the manual says and the graph does not have yet. One that holds fails the test: it is `ok` then.
 # The host variables on READS and WRITES of an SQL statement (`host`, `from`, `into`) are compared with its line `uses`.
 ok	DFL001	uses 1=r:A
@@ -657,7 +658,8 @@ ok	DFL353	reach M1.3:P1<S1.1
 ok	DFL354	reach N1.3:GA<K1.1
 ok	DFL355	reach N1.1:GA<N1.2
 ok	DFL356	reach M1.3:GA<
-ok	DFL357	unknown M1.2:not-found,external
+ok	DFL357	unknown M1.2:not-found
+ok	DFL357	told EX1=external
 ok	DFL357	reach M1.3:EX1<M1.1
 ok	DFL358	reach 3:A<1
 ok	DFL358	reach 3:C<2
@@ -695,11 +697,13 @@ ok	DFL372	reach 2:N<1
 ok	DFL373	reach 4:N<
 ok	DFL374	reach 4:A<6
 ok	DFL375	reach N1.1:INN/N<
+ok	DFL375	told DFL375/INN=
 ok	DFL376	reach N1.1:INN/N<N1.1
 ok	DFL377	reach N1.1:INN/N<N1.1
 ok	DFL377	reach K1.1:NEW/DEEP/K<
 ok	DFL378	reach M1.4:GA<N1.1
 ok	DFL379	reach 1:N<
+ok	DFL379	told DFL379=next-call
 ok	DFL380	reach 3:J<3
 ok	DFL380	reach 4:J<3
 ok	DFL380	reach 5:J<3
@@ -771,3 +775,43 @@ ok	DFL324	flow P2.1>2[return] P2.1[return]
 ok	DFL324	reach 2:A<P2.1
 ok	DFL383	reach M1.4:A<
 ok	DFL384	reach M1.4:A<P1.1
+ok	DFL385	reach N1.1:INN/N<
+ok	DFL385	told DFL385/INN=next-call
+ok	DFL386	reach 1:E1<
+ok	DFL386	told EX1=external
+ok	DFL386	told E1=
+ok	DFL386	told A=
+ok	DFL387	reach 3:R1<2
+ok	DFL387	told R1=external
+ok	DFL388	reach 7:LK<4
+ok	DFL388	unknown 3:address 5:address 6:address
+ok	DFL389	unknown 2:address 4:address
+ok	DFL390	reach 5:X<4
+ok	DFL390	unknown 3:address
+ok	DFL391	reach 4:X<3
+ok	DFL391	unknown
+ok	DFL392	reach 4:X<3
+ok	DFL392	unknown
+ok	DFL393	reach M1.4:LK<M1.3
+ok	DFL393	reach M1.5:X<M1.3
+ok	DFL393	unknown
+ok	DFL394	reach M1.4:LK<
+ok	DFL394	reach M1.5:X<M1.3
+ok	DFL394	unknown
+ok	DFL395	reach E1.2:F<M1.1
+ok	DFL396	reach E1.2:F<
+ok	DFL397	reach 1:EX1<1
+ok	DFL397	told EX1=external
+ok	DFL398	reach 2:N<2
+ok	DFL398	told DFL398=
+ok	DFL399	reach 1:N<
+ok	DFL399	told DFL399=next-call
+ok	DFL400	reach M1.5:N<M1.2,M1.6
+ok	DFL400	reach M1.7:N<M1.6
+ok	DFL401	reach 3:N<1
+ok	DFL401	unknown 2:not-found
+ok	DFL401	told DFL401=next-call
+ok	DFL402	unknown M1.1:alias
+ok	DFL403	reach show().1:OBJECT/show()/EX1<
+ok	DFL403	told OBJECT/show()/EX1=external
+ok	DFL403	told OBJECT/show()/A=

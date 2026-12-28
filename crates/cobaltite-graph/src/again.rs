@@ -1,31 +1,39 @@
 //! What one call of a program leaves for the next one.
 //!
 //! A program without INITIAL is in the state in which it was last left when it is called again, and so are the programs in it
-//! (HRLHLHPDF804). Only LOCAL-STORAGE is new in every call, and the linkage section is what the caller passes.
+//! (HRLHLHPDF804). LOCAL-STORAGE is new in every call. A record of the linkage section is what the caller passes, or keeps the
+//! address which SET gave it, unless each call unlinks it (STICKY-LINKAGE, HRCDRHCDIR6S). An EXTERNAL record is of the run unit,
+//! so INITIAL does not renew it (HRLHLHPDF409).
 
 use std::collections::{HashMap, HashSet};
 
-use cobaltite_semantics::calls::within;
+use cobaltite_core::trees::Tree;
+use cobaltite_semantics::calls::{parameters, Local};
 use cobaltite_semantics::flow::StepId;
 use cobaltite_semantics::{Model, Program, Section};
 
 use crate::control::{Cfg, Node};
 
-/// The programs of a source file which can be called again.
+/// Which programs of a source file are called again.
 pub(crate) struct Again {
     /// By a program of another file, after which nothing else is known.
     from_outside: Vec<bool>,
     by_any: Vec<bool>,
+    /// The source does not tell it, but it may be.
+    maybe: Vec<bool>,
+    /// Its data is new in every call.
+    is_new: Vec<bool>,
 }
 
 impl Again {
-    pub fn new(model: &Model, cfgs: &[Cfg]) -> Again {
+    pub fn new(model: &Model, cfgs: &[Cfg], calls: &[Vec<Local>]) -> Again {
         let programs = &model.programs;
-        let from_outside: Vec<bool> = programs.iter().map(|p| p.parent.is_none_or(|o| programs[o].is_object) && is_called(p)).collect();
+        let is_top = |p: &Program| p.parent.is_none_or(|o| programs[o].is_object);
+        let from_outside: Vec<bool> = programs.iter().map(|p| is_top(p) && is_called(p)).collect();
         // The CALLs which can go to each program: the caller and the step. One whose program is not known can go to those in
         // the caller.
         let mut sites: Vec<Vec<(usize, StepId)>> = vec![Vec::new(); programs.len()];
-        for (caller, calls) in within(model).iter().enumerate() {
+        for (caller, calls) in calls.iter().enumerate() {
             for c in calls {
                 let inside = programs.iter().enumerate().filter(|(_, p)| c.names.is_empty() && p.parent == Some(caller)).map(|(q, _)| q);
                 let to: HashSet<usize> = c.to.iter().map(|&(q, _)| q).chain(inside).collect();
@@ -37,14 +45,18 @@ impl Again {
             _ => s.len() > 1,
         };
         let mut by_any: Vec<bool> = from_outside.iter().zip(&sites).map(|(&o, s)| o || twice(s)).collect();
+        // One which never goes back is not called again.
+        let mut maybe: Vec<bool> = programs.iter().zip(cfgs).map(|(p, cfg)| is_top(p) && !cfg.leaves.is_empty()).collect();
         // What is called by a program which is called again.
-        while let Some(q) = (0..programs.len()).find(|&q| !by_any[q] && sites[q].iter().any(|&(caller, _)| by_any[caller])) {
-            by_any[q] = true;
+        for all in [&mut by_any, &mut maybe] {
+            while let Some(q) = (0..programs.len()).find(|&q| !all[q] && sites[q].iter().any(|&(caller, _)| all[caller])) {
+                all[q] = true;
+            }
         }
+        by_any.iter().zip(&mut maybe).filter(|(known, _)| **known).for_each(|(_, m)| *m = false);
         // INITIAL counts for the programs in it as well.
         let is_new = |q: usize| std::iter::successors(Some(q), |&q| programs[q].parent).any(|q| programs[q].is_initial);
-        let kept = |all: Vec<bool>| all.into_iter().enumerate().map(|(q, x)| x && !is_new(q)).collect();
-        Again { from_outside: kept(from_outside), by_any: kept(by_any) }
+        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect() }
     }
 
     pub fn is_called(&self, program: usize) -> bool {
@@ -54,14 +66,49 @@ impl Again {
     pub fn is_called_from_outside(&self, program: usize) -> bool {
         self.from_outside[program]
     }
+
+    pub fn may_be_called(&self, program: usize) -> bool {
+        self.maybe[program]
+    }
+
+    pub fn is_new(&self, program: usize) -> bool {
+        self.is_new[program]
+    }
+
+    /// Whether the storage of an item stays from one call of its program to the next.
+    pub fn is_kept(&self, model: &Model, owner: usize, item: usize) -> bool {
+        let p = &model.programs[owner];
+        match p.items[item].section {
+            Section::LocalStorage | Section::Block => false,
+            Section::Linkage => keeps_link(p, item),
+            _ => p.items[item].external || !self.is_new[owner],
+        }
+    }
 }
 
-/// Whether the source tells that a program is called by others: it has an ENTRY statement, parameters or RETURNING. Not the
-/// parameters of a program for CICS, which starts it with new data.
+/// Whether a record of the linkage section still has its address in the next call, if that does not pass it.
+pub(crate) fn keeps_link(p: &Program, record: usize) -> bool {
+    p.settings.keeps_all_links || p.settings.keeps_links != Some(false) && !parameters(p).contains(&record)
+}
+
+/// Whether the source tells that a program is called by others: it has an ENTRY statement, parameters or RETURNING. Not
+/// those which CICS passes to a program which it starts, with new data.
 fn is_called(p: &Program) -> bool {
-    let has_parameters = |e: &cobaltite_semantics::calls::Entry| e.returned.is_some() || e.parameters.as_ref().is_none_or(|all| !all.is_empty());
-    let for_cics = crate::sql::below(&p.node, "execCICSStatement").is_some();
-    p.flow.entries.len() > 1 || !for_cics && p.entries.iter().filter(|e| !e.by_cics).any(has_parameters)
+    let by_cics = ["DFHEIBLK", "DFHCOMMAREA"];
+    let has_parameters = |e: &cobaltite_semantics::calls::Entry| {
+        e.returned.is_some() || e.parameters.as_ref().is_none_or(|all| all.iter().any(|x| !by_cics.iter().any(|n| x.name.eq_ignore_ascii_case(n))))
+    };
+    p.flow.entries.len() > 1 || p.entries.iter().filter(|e| !e.by_cics).any(has_parameters)
+}
+
+/// Whether a program can be called while it is running, and calls programs which are not known.
+pub(crate) fn may_come_round(p: &Program, calls: &[Local]) -> bool {
+    let says_recursive = || {
+        let paragraph = crate::sql::below(&p.node, "programIdParagraph");
+        paragraph.is_some_and(|t: std::rc::Rc<Tree>| t.all_text().to_uppercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "RECURSIVE"))
+    };
+    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
+    calls.iter().any(|c| c.elsewhere && !is_mq(c)) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
 }
 
 /// Whether the flow of a program comes from one of some statements to another one of them, or back to it.
@@ -76,9 +123,4 @@ fn comes_again(cfg: &Cfg, sites: &[(usize, StepId)]) -> bool {
         todo.extend(after.get(&x).into_iter().flatten().filter(|&&next| seen.insert(next)));
     }
     sites.iter().any(|&(_, step)| seen.contains(&Node::Statement(step)))
-}
-
-/// Whether the storage of an item stays from one call to the next.
-pub(crate) fn is_kept(p: &Program, item: usize) -> bool {
-    !matches!(p.items[item].section, Section::LocalStorage | Section::Linkage | Section::Block)
 }
