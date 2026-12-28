@@ -560,6 +560,29 @@ fn comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142() {
     assert_eq!(item(p, "A").picture.as_ref().map(|c| c.signed), Some(true));
 }
 
+/// GnuCOBOL with COMP1"BINARY" and no other rules: an item with a PICTURE is an error if the nearest group with a USAGE is
+/// COMP-1, also through a group without one, and none if that group has another USAGE (cobc 3.2, measured with -std=default,
+/// acu and rm: "'C' cannot have PICTURE clause").
+#[test]
+fn picture_in_a_comp_1_group_of_gnucobol_cobc_3_2_measured() {
+    let of = |items: &str| {
+        let source = format!(
+            "$SET COMP1\"BINARY\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n\
+             01 G COMP-1.\n{items}PROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        let (mut model, options) = built(&source, Dialect::GnuCobol);
+        lay_and_resolve(&mut model, &options);
+        let p = &model.programs[0];
+        let errors: Vec<String> = p.issues.iter().filter(|i| i.certainty == Certainty::Sure).map(|i| i.text.clone()).collect();
+        (errors, item(p, "C").layout.map(|l| l.size))
+    };
+    let error = vec!["C cannot have a PICTURE clause, as its group is COMP-1 (cobc 3.2, measured)".to_string()];
+    assert_eq!(of("    05 C PIC 9(8).\n").0, error);
+    assert_eq!(of("    05 H.\n        10 C PIC 9(8).\n").0, error);
+    // Packed decimal, eight digits and the sign nibble.
+    assert_eq!(of("    05 H COMP-3.\n        10 C PIC 9(8).\n"), (vec![], Some(5)));
+}
+
 /// An item of level 77 is no group, so without a PICTURE it is an error with DIALECT"RM" too: only "groups" have length
 /// zero (sjz1742952238557).
 #[test]

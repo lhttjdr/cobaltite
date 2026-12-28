@@ -360,7 +360,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## 使用 DIALECT"ACU" 时的 COMP-1 组
 
-**如果程序有 `DIALECT"ACU"` 或 `COMP1"BINARY"`，并且有带 `COMP-1` 的组，组中的数据项带有 `PICTURE`，就会受影响。程序不会被拒绝：这些数据项无论图形如何，都是两个字节并带符号。** 自身带有 `USAGE` 的数据项保持自己的用法。`DIALECT"ACU"` 会设定 `COMP1"BINARY"`。`DIALECT"RM"` 也会设定，但带有它的程序尚不能运行，只能分析。下面的程序显示其记录的长度，是 4 而不是 16：
+**如果程序有 `DIALECT"ACU"` 或 `COMP1"BINARY"`，并且有带 `COMP-1` 的组，组中的数据项带有 `PICTURE`，就会受影响。程序不会被拒绝：这些数据项无论图形如何，都是两个字节并带符号。** 自身带有 `USAGE` 的数据项保持自己的用法。`DIALECT"ACU"` 会设定 `COMP1"BINARY"`。`DIALECT"RM"` 也会设定，但带有它的程序尚不能运行，只能分析。下面的程序显示其记录的长度，是 4。没有该指令时是 8，因为每个数据项都是四个字节的浮点数：
 
 ```cobol
       $SET DIALECT"ACU" DISPLAY"CONSOLE"

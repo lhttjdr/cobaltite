@@ -358,7 +358,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## COMP-1 groups with DIALECT"ACU"
 
-**A program is affected if it has `DIALECT"ACU"` or `COMP1"BINARY"`, and a group with `COMP-1` whose items have a `PICTURE`. It is not refused: each of these items has two bytes and a sign, whatever its picture.** An item with a `USAGE` of its own keeps that. `DIALECT"ACU"` sets `COMP1"BINARY"`. `DIALECT"RM"` does so too, but a program with it is not run yet, only analysed. This program shows the length of its record, 4 and not 16:
+**A program is affected if it has `DIALECT"ACU"` or `COMP1"BINARY"`, and a group with `COMP-1` whose items have a `PICTURE`. It is not refused: each of these items has two bytes and a sign, whatever its picture.** An item with a `USAGE` of its own keeps that. `DIALECT"ACU"` sets `COMP1"BINARY"`. `DIALECT"RM"` does so too, but a program with it is not run yet, only analysed. This program shows the length of its record, 4. Without the directive it is 8, as each item is then a floating-point number of four bytes:
 
 ```cobol
       $SET DIALECT"ACU" DISPLAY"CONSOLE"

@@ -126,6 +126,8 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
         f.write("COUNTS.cbl", &changed(&program, "DIALECT\"ACU\"", directives));
         f.shows(&command, starting("000000004").trim());
     }
+    f.write("COUNTS.cbl", &changed(&program, "DIALECT\"ACU\" ", ""));
+    f.shows(&command, "000000008");
     f.write("COUNTS.cbl", &changed(&program, "DIALECT\"ACU\"", "DIALECT\"RM\""));
     f.tells(&command, "not supported: running a program with DIALECT\"RM\"");
     let (head, rest) = program.split_once("       01 TOTALS COMP-1.\n").unwrap();

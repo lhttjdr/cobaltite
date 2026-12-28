@@ -360,7 +360,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## DIALECT"ACU" での COMP-1 の集団項目
 
-**プログラムに `DIALECT"ACU"` または `COMP1"BINARY"` があり、`COMP-1` の集団項目の中の項目に `PICTURE` があれば、影響を受けます。拒否はされません。これらの項目は、ピクチャにかかわらず 2 バイトの符号付きになります。** 自分の `USAGE` を持つ項目は、その用途のままです。`DIALECT"ACU"` は `COMP1"BINARY"` を設定します。`DIALECT"RM"` も設定しますが、それを持つプログラムはまだ実行できず、解析だけができます。次のプログラムはレコードの長さを表示し、16 ではなく 4 になります：
+**プログラムに `DIALECT"ACU"` または `COMP1"BINARY"` があり、`COMP-1` の集団項目の中の項目に `PICTURE` があれば、影響を受けます。拒否はされません。これらの項目は、ピクチャにかかわらず 2 バイトの符号付きになります。** 自分の `USAGE` を持つ項目は、その用途のままです。`DIALECT"ACU"` は `COMP1"BINARY"` を設定します。`DIALECT"RM"` も設定しますが、それを持つプログラムはまだ実行できず、解析だけができます。次のプログラムはレコードの長さを表示し、4 になります。この指令がなければ、各項目は 4 バイトの浮動小数点数なので 8 です：
 
 ```cobol
       $SET DIALECT"ACU" DISPLAY"CONSOLE"
