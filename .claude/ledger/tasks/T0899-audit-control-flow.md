@@ -3,7 +3,7 @@ id: T0899
 title: Audit of finished work - Conditions and control flow: IF, EVALUATE, PERFORM, 88, GO TO, sections
 short: 补查：控制流程
 after: [T0867]
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0899-audit-control-flow
@@ -156,3 +156,4 @@ Defects 7 to 10: expectations right. The phrase FALSE and partial expressions ar
 Tests: none run (review by reading)
 Docs: none. Nothing was changed in the worktree.
 Needs: the PM takes defect 4 out of T0927, and opens a task for point 10 (VC 2.1 to 4.0).
+- 2026-12-29 06:47 pm: the corrections of the review are in T0927 (304af4a7d), passed there.

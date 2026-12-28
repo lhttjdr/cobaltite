@@ -2,7 +2,7 @@
 id: T0869
 title: Audit of finished work - CALL, parameters and return values
 short: 补查：CALL
-state: review
+state: running
 worktree: ../koopa-rs-t0869-audit-calls
 branch: t0869-audit-calls
 priority: high
@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 2.0
 actual_min: 27
-progress: 100
+progress: 90
 started: 2026-12-29 00:51
 updated: 2026-12-29 01:18
 finished: 2026-12-29 01:18

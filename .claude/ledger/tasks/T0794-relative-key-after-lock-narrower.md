@@ -2,17 +2,17 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: running
+state: review
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-progress: 60
+progress: 95
 depends: [T0672]
 claims: [record_locks.rs, unspecified marks]
-commits: []
+commits: [e0f37c5c4, 10ab2a01b, b84877ecd]
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 - 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
 - 2026-12-29 02:38 → 02:52 runtime-engineer (code and tests, nothing built)
-- 2026-12-29 03:45 → (open) runtime-engineer (beside T0859 until 04:40)
+- 2026-12-29 03:45 → 06:47 runtime-engineer (beside T0859 until 04:40; 127 min from there)
 
 ## Log
 
@@ -70,3 +70,11 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - That test found a wrong result in Java alone, `00 old`: Java has one `RunRecords` for a path as long as something holds it, so a run which became a user again took its old ledger as current. Now each ledger has the time as a user in which it was read (`time`, `isOfUser`).
 - Known limit in the design: on Windows Java has no identity of a file.
 - Red without the change: both tests, in each way tried.
+
+## Final (2026-12-29 06:47, b84877ecd, base f7cdd7a45 of batch292)
+
+- Before the commit, on the merged tree: 1745 passed, 0 failed (two_runs_sequences, two_runs, opentp1, compile; rules, runtime, java whole); check without warnings.
+- precheck of 10ab2a01b with tests: 886 passed, 0 failed; three line numbers of the inventory wrong, corrected in b84877ecd, whose precheck (--no-tests) is ok.
+- Affected: no program that ran to its end before stops now. One that stopped at the READ goes on to the first use of the key, so the statements between are done. With a side file deleted from outside, CLOSE gives 30 and a warning. All in docs/using/input/README.md (en, zh, ja).
+- Not run: golden (no grammar), NIST, Windows, cobaltite-gui.
+- Notes for others: in Java, with IBM rules, a subscript of READ INTO in undefined bytes is not checked, run checks it.
