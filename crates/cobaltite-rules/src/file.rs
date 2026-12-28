@@ -1,12 +1,12 @@
 //! Reads rule files.
 
-use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
 use toml_edit::{Document, Item, Value};
 
+use crate::layers::{self, Said, Step};
 use crate::releases::{later, Since, Vendor};
 use crate::*;
 
@@ -97,10 +97,11 @@ pub fn check_format(format: Option<&Item>, what: &str, known: i64) -> Result<(),
 
 pub(crate) fn load(names: &[String], folder: &Path) -> Result<Rules, RuleError> {
     let mut rules = Rules::default();
+    let whole = |message| RuleError { file: String::new(), line: None, message };
     for name in names {
-        let whole = |message| RuleError { file: String::new(), line: None, message };
         add(&mut rules, name, folder, &mut Vec::new()).map_err(|e| e.unwrap_or_else(whole))?;
     }
+    layers::finish(&mut rules).map_err(whole)?;
     Ok(rules)
 }
 
@@ -163,25 +164,49 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     if !document.contains_key("name") {
         return Err(in_file(("a rule file must have a name".into(), None)));
     }
-    // Only the built-in files can say what differs by release so far; in others these two are no keys.
-    let by_release = if is_built_in { by_release(&document).map_err(in_file)? } else { Vec::new() };
-    let of_built_in = |key: &str| is_built_in && ["vendor", "since"].contains(&key);
-    for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_built_in(k)) {
-        values(key, item, &mut |key, value| put(rules, &id, key, value)).map_err(in_file)?;
+    if !is_built_in {
+        layers::of_user(rules, &id, &text, &document).map_err(in_file)?;
     }
-    for rule in &by_release {
-        put(rules, &id, &rule.key, rule.value.at(rule.vendor, rule.vendor.latest)).map_err(in_file)?;
+    let by_release = by_release(&document, (!is_built_in).then_some(rules.layers.vendor()).flatten(), is_built_in).map_err(in_file)?;
+    let mut steps: Vec<Step> = Vec::new();
+    let of_layers = |key: &str| ["vendor", "since"].contains(&key) || !is_built_in && ["release", "directive", "why"].contains(&key);
+    for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_layers(k)) {
+        values(key, item, &mut |key, value| {
+            if key == "syntax" && !is_built_in {
+                return layers::set_syntax(rules, value);
+            }
+            put(rules, &id, key, value)?;
+            if !["name", "syntax", "platform"].contains(&key) {
+                steps.push(Step::new(known_key(key), &id, Some(Said::new(&text, value))));
+            }
+            Ok(())
+        })
+        .map_err(in_file)?;
     }
+    for rule in by_release {
+        if let Some(value) = rule.value.at(rule.vendor, rule.vendor.latest) {
+            put(rules, &id, &rule.key, value).map_err(in_file)?;
+        }
+        let key = known_key(&rule.key);
+        let at = steps.iter().position(|s| s.key == key).unwrap_or_else(|| {
+            steps.push(Step::new(key, &id, None));
+            steps.len() - 1
+        });
+        steps[at].vendor = Some(rule.vendor.name);
+        steps[at].value.later = rule.value.later.iter().map(|(start, value)| (*start, value.as_ref().map(|v| Said::new(&text, v)))).collect();
+    }
+    std::sync::Arc::make_mut(&mut rules.layers).add(steps);
     // This is also for what this file has inherited.
     if let Some(item) = document.get("evidence") {
-        evidence(&mut rules.known, item).map_err(in_file)?;
+        evidence(rules, item).map_err(in_file)?;
     }
     Ok(())
 }
 
 /// For single rules, or all in a section: `"storage.binary" = "measured"`. The
 /// one for the smaller part counts.
-fn evidence(known: &mut BTreeMap<String, Known>, item: &Item) -> Result<(), Problem> {
+fn evidence(rules: &mut Rules, item: &Item) -> Result<(), Problem> {
+    let (known, layers) = (&mut rules.known, std::sync::Arc::make_mut(&mut rules.layers));
     let table = item.as_table_like().ok_or_else(|| ("evidence must be a table".into(), item.span()))?;
     let mut all: Vec<(&str, &Item)> = table.iter().collect();
     all.sort_by_key(|(key, _)| key.len());
@@ -191,7 +216,8 @@ fn evidence(known: &mut BTreeMap<String, Known>, item: &Item) -> Result<(), Prob
         let how = choice(how, &Evidence::ALL).map_err(problem)?;
         let key = known_key(key);
         let section = format!("{key}.");
-        let mut is_there = false;
+        // A rule which only an earlier release has is no more known here, but there it is.
+        let mut is_there = layers.tell(how, |k| k == key || k.starts_with(&section));
         for (_, k) in known.iter_mut().filter(|(k, _)| **k == key || k.starts_with(&section)) {
             k.evidence = Some(how);
             is_there = true;
@@ -248,7 +274,7 @@ fn pair(key: &str) -> Option<(ItemKind, ItemKind)> {
 }
 
 /// The same rule has only one key in [`Rules::known`].
-fn known_key(key: &str) -> String {
+pub(crate) fn known_key(key: &str) -> String {
     for section in ["storage.usage.", "storage.sync.usage."] {
         if let Some(usage) = key.strip_prefix(section) {
             return format!("{section}{}", short(usage));
@@ -295,23 +321,25 @@ fn put(rules: &mut Rules, file: &str, key: &str, value: &Value) -> Result<(), Pr
     Ok(())
 }
 
-/// A rule of a built-in file which is not the same at all releases of its vendor.
+/// A rule of a file which is not the same at all releases of its vendor.
 struct ByRelease {
     vendor: &'static Vendor,
     key: String,
-    value: Since<Value>,
+    value: Since<Option<Value>>,
 }
 
-/// What `since` of a built-in file says, by rule. `vendor` of the file is the one whose releases it names, and the value of
-/// the first release is the one outside `since`.
-fn by_release(document: &Document<&str>) -> Result<Vec<ByRelease>, Problem> {
+/// What `since` of a file says, by rule. `vendor` of the file is the one whose releases it names, or `own`, with those which
+/// users add. The value of the first release is the one outside `since`, which a built-in file must have; without one in a
+/// file of a user, what was there before holds.
+fn by_release(document: &Document<&str>, own: Option<&'static Vendor>, is_built_in: bool) -> Result<Vec<ByRelease>, Problem> {
     let name = match document.get("vendor") {
         None => None,
         Some(item) => Some(item.as_str().and_then(releases::vendor).ok_or_else(|| ("vendor must be the name of a file of releases".to_string(), item.span()))?),
     };
     let vendor = match (name, document.get("since")) {
-        (Some(vendor), Some(_)) => vendor,
+        (Some(vendor), Some(_)) => own.unwrap_or(vendor),
         (None, None) => return Ok(Vec::new()),
+        (Some(_), None) if !is_built_in => return Ok(Vec::new()),
         (None, Some(since)) => return Err(("a file with since must have vendor, whose releases it names".into(), since.span())),
         (Some(_), None) => return Err(("a file has vendor only for since".into(), document.get("vendor").and_then(Item::span))),
     };
@@ -333,7 +361,7 @@ fn by_release(document: &Document<&str>) -> Result<Vec<ByRelease>, Problem> {
     let mut rules: Vec<ByRelease> = Vec::new();
     for (start, (key, value)) in entries.into_iter().flat_map(|(start, all)| all.into_iter().map(move |one| (start, one))) {
         if let Some(rule) = rules.iter_mut().find(|r| r.key == key) {
-            rule.value.later.push((start, value));
+            rule.value.later.push((start, Some(value)));
             continue;
         }
         let mut first = None;
@@ -343,44 +371,12 @@ fn by_release(document: &Document<&str>) -> Result<Vec<ByRelease>, Problem> {
                 Ok(())
             })?;
         }
-        let first = first.ok_or_else(|| (format!("{key} is in since, but has no value for the first release"), value.span()))?;
-        rules.push(ByRelease { vendor, key, value: Since { first, later: vec![(start, value)] } });
+        if first.is_none() && is_built_in {
+            return Err((format!("{key} is in since, but has no value for the first release"), value.span()));
+        }
+        rules.push(ByRelease { vendor, key, value: Since { first, later: vec![(start, Some(value))] } });
     }
     Ok(rules)
-}
-
-/// Those of all built-in files.
-fn all_by_release() -> &'static [ByRelease] {
-    static ALL: OnceLock<Vec<ByRelease>> = OnceLock::new();
-    ALL.get_or_init(|| {
-        let read = |(name, text): (&str, &'static str)| {
-            let document = Document::parse(text).map_err(|e| (e.message().trim().to_string(), e.span()));
-            document.and_then(|d| by_release(&d)).unwrap_or_else(|(message, _)| panic!("the built-in rules {name}: {message}"))
-        };
-        built_in().flat_map(read).collect()
-    })
-}
-
-/// Gives the rules which differ by release the value of the release `version`, where they have that of the last one, as the
-/// built-in rules do: another value was given by a rule file or an option. [`Rules::known`] stays, as does everything for a
-/// version which there is not.
-pub(crate) fn for_release(rules: &mut Rules, vendor: &Vendor, version: &str) {
-    let Some(release) = vendor.meant(version) else { return };
-    // What is known does not count when values are compared.
-    let mut bare = Rules { known: BTreeMap::new(), ..rules.clone() };
-    for rule in all_by_release().iter().filter(|r| r.vendor.name == vendor.name) {
-        let (last, own) = (rule.value.at(vendor, vendor.latest), rule.value.at(vendor, release.name));
-        if last.to_string() == own.to_string() {
-            continue;
-        }
-        let mut with_last = bare.clone();
-        set(&mut with_last, &rule.key, last).expect("it was read before");
-        if with_last == bare {
-            for rules in [&mut *rules, &mut bare] {
-                set(rules, &rule.key, own).expect("it was read before");
-            }
-        }
-    }
 }
 
 pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String> {
@@ -670,7 +666,7 @@ mod tests {
     use super::*;
 
     fn read(text: &str) -> Result<Vec<ByRelease>, (String, Option<u32>)> {
-        by_release(&Document::parse(text).unwrap()).map_err(|(message, span)| (message, span.map(|s| line_at(text, &s))))
+        by_release(&Document::parse(text).unwrap(), None, true).map_err(|(message, span)| (message, span.map(|s| line_at(text, &s))))
     }
 
     /// What is wrong with `since` of a built-in file is told with its line (docs/execution/semantic-rules.md).
@@ -681,7 +677,7 @@ mod tests {
         assert_eq!(good.len(), 1);
         let mf = releases::micro_focus();
         for (release, address) in [("OC-4.1", 4), ("SX-5.0", 4), ("NE-3.0", 6), ("NE-5.1", 6), ("LEVEL-12", 6), ("LEVEL-14", 8), ("VC-12.0", 8)] {
-            assert_eq!(good[0].value.at(mf, release).as_integer(), Some(address), "{release}");
+            assert_eq!(good[0].value.at(mf, release).as_ref().and_then(Value::as_integer), Some(address), "{release}");
         }
         assert!(read("[storage]\naddress = 4\n").unwrap_or_else(|e| panic!("{e:?}")).is_empty());
         for (text, message, line) in [
@@ -725,14 +721,18 @@ mod tests {
             assert_eq!(s.bit, (level >= 14).then_some(Bits::Packed), "{}", release.name);
             let is_old = ["NE-3.0", "NE-3.1", "NE-4.0"].contains(&release.name);
             assert_eq!(rules.run.bytes_size_errors, Some(if is_old { SizeErrors::NotruncCut } else { SizeErrors::Undefined }), "{}", release.name);
-            // What is known of the rules, and the rest of them, stays.
-            assert_eq!((&rules.known, &rules.provided, rules.storage.address), (&last.known, &last.provided, last.storage.address));
+            // What is known has the same values, and the rest stays.
+            assert_eq!(rules.known.get("storage.bit").map(|k| (k.value.as_str(), k.evidence)), (level >= 14).then_some(("\"packed\"", Some(Evidence::Manual))), "{}", release.name);
+            assert_eq!(rules.known["run.size-error-bytes"].value, if is_old { "\"notrunc-cut\"" } else { "\"undefined\"" }, "{}", release.name);
+            assert_eq!(rules.known["storage.binary.signed"].value.contains("38"), level >= 18, "{}", release.name);
+            assert_eq!(rules.known.len(), last.known.len() - usize::from(level < 14), "{}", release.name);
+            assert_eq!((&rules.provided, rules.storage.address), (&last.provided, last.storage.address));
         }
         assert_eq!((steps(&last.storage.comp_x_digits), last.storage.bit), ((38, 16), Some(Bits::Packed)));
         assert_eq!(last.known["storage.bit"].evidence, Some(Evidence::Manual));
     }
 
-    /// A value which something else gave stays at every release; and a file of the user cannot say `since` yet.
+    /// A value which something else gave stays at every release.
     #[test]
     fn values_which_are_given_stay_at_a_release() {
         let mut given = Rules::clone(&Rules::of(Dialect::MicroFocus));
@@ -745,13 +745,5 @@ mod tests {
         assert_eq!(old.run.bytes_size_errors, Some(SizeErrors::Cut));
         // The other sizes are still those of the dialect.
         assert_eq!(old.storage.unsigned_binary.as_ref().unwrap().get(19), None);
-
-        let file = std::env::temp_dir().join(format!("cobaltite-since-{}.toml", std::process::id()));
-        for (text, message) in [("[since.'NE-3.0'.storage]\naddress = 6\n", "there is no section since"), ("vendor = 'MF'\n", "vendor is not a rule")] {
-            std::fs::write(&file, format!("format = 1\nname = 'x'\nextends = ['MF']\n{text}")).unwrap();
-            let e = Rules::load(&[file.to_str().unwrap().to_string()], Path::new("")).unwrap_err();
-            assert_eq!(e.message, message);
-        }
-        std::fs::remove_file(&file).unwrap();
     }
 }

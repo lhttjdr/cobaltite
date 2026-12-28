@@ -219,13 +219,14 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 
 - The parents, not the numbers, tell what came before: Net Express and Server Express both come from Object COBOL 4.1.
 - `latest` at the top is what `MF` alone means.
+- `patches = ["WP", "HF", "PU"]` at the top: a name such as `NE-5.1-WP7`, a listed release with one of these and a number after it, is taken as that release, with a warning. A patch which changes something gets a release of its own.
 - These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
   twice, a `vendor` which is not the name of the file, a `level` without `words`, a `was` which is a name of another
   release, and a `stands-for` which is not the last release of its level.
 
 #### Rules by release
 
-A built-in rule file says with `since` what is not the same at all releases. Its `vendor` is the one whose releases it names. The
+A rule file says with `since` what is not the same at all releases. Its `vendor` is the one whose releases it names. The
 values above are those of the first release:
 
 ```toml
@@ -244,12 +245,11 @@ size-error-bytes = "notrunc-cut"
 - A key of `since` holds as for [directives](#directives-by-release): from that release on, for all which come from it, up to
   the next one which has the rule; `level 14` is every release of that level or above.
 - `MF` alone, and a file which extends `MF`, have the values of the last release.
-- A version in `--dialect` or `syntax` gives each of these rules its value there, but only where the rule still has that of the
-  last release. A value which a rule file or an option gave stays.
+- A version in `--dialect` or `syntax`, also in `syntax` of a rule file, gives each of these rules its value there. A value which a rule file gives without `since`, or an option, stays.
 - These are errors, with their line (tests in `src/file.rs`): `since` without `vendor`, or `vendor` without `since`; an unknown
   release, rule or value; a `since` out of the order of the releases; a rule without a value for the first release; `name`,
   `syntax` or `platform` in it.
-- Files of the user cannot have `since` or `vendor` yet, as no way is decided for how theirs go together with the built-in ones.
+- A file of the user can have `since`, `[release]` and `[directive]` too, which count before the built-in ones ([guide](../using/rule-files.md); `tests/user_rule_files.rs`). There a rule needs no value for the first release: without one, what the files before say holds up to the first `since`. Its releases are, for the code and the built-in files, the built-in release from which they come.
 
 #### Directives by release
 
