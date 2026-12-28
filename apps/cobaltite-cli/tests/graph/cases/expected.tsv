@@ -799,7 +799,8 @@ ok	DFL394	reach M1.4:LK<
 ok	DFL394	reach M1.5:X<M1.3
 ok	DFL394	unknown
 ok	DFL395	reach E1.2:F<M1.1
-ok	DFL396	reach E1.2:F<
+ok	DFL396	reach M1.1:F<
+ok	DFL396	reach E1.2:F<M1.2
 ok	DFL397	reach 1:EX1<1
 ok	DFL397	told EX1=external
 ok	DFL398	reach 2:N<2

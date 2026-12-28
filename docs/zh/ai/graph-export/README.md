@@ -348,7 +348,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE 也是如此。
 - 程序一次调用留下的内容，在下一次调用时仍在（HRLHLHPDF804）：程序返回时仍保留的写，到达从程序开头和从各 ENTRY 语句开始的读。
   - LOCAL-STORAGE 除外。INITIAL 程序以及其中包含的程序也除外，但其 EXTERNAL 记录保留（HRLHLHPDF409）。
-  - 由 SET ADDRESS OF 链接的连接节记录，只有指定 STICKY-LINKAGE（HRCDRHCDIR6S）时才在下一次调用中仍然链接：`"1"` 时限于不是参数的记录，`"2"` 时参数也保留。
+  - 由 SET ADDRESS OF 链接的连接节记录，只有指定 STICKY-LINKAGE（HRCDRHCDIR6S）时才在下一次调用中仍然链接：`"1"` 时限于不是所调用入口的参数的记录，`"2"` 时全部保留。
   - 程序留在参数里的内容在调用者传递的项中：CALL 语句有它，下一次 CALL 读它。
   - 源程序表明它会被再次调用时有这些边：它有 ENTRY 语句、RETURNING，或 CICS 的参数（DFHEIBLK、DFHCOMMAREA）以外的参数；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。
   - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。

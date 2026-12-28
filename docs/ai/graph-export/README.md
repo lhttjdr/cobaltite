@@ -517,7 +517,7 @@ How the edges are made:
   - Not for LOCAL-STORAGE. Not for a program that is INITIAL or is in one that is, but for its records with EXTERNAL
     (HRLHLHPDF409).
   - A record of the linkage section which SET ADDRESS OF linked is linked in the next call only with STICKY-LINKAGE
-    (HRCDRHCDIR6S): with `"1"` if it is no parameter, with `"2"` also a parameter.
+    (HRCDRHCDIR6S): with `"1"` if it is no parameter of the entry which is called, with `"2"` always.
   - What a program leaves in its parameters is in the items which the caller passed: the CALL has it, and the next CALL reads
     it.
   - The edges are there where the source tells that the program is called again: it has an ENTRY statement, RETURNING or

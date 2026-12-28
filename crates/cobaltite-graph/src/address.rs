@@ -176,8 +176,9 @@ impl Addresses {
     }
 
     /// What the records of the linkage section can stand for right before each node of the flow of a program: from each SET
-    /// ADDRESS OF on, up to the next one for the same record. `stays`: whether a record still has its address in the next call.
-    pub fn places(&self, q: usize, cfg: &Cfg, stays: &dyn Fn(usize) -> bool) -> Places {
+    /// ADDRESS OF on, up to the next one for the same record. `stays`: whether a record still has its address in the next call of
+    /// an entry.
+    pub fn places(&self, q: usize, cfg: &Cfg, stays: &dyn Fn(usize, StepId) -> bool) -> Places {
         let mut out: Places = HashMap::new();
         if self.given.is_empty() {
             return out;
@@ -186,14 +187,13 @@ impl Addresses {
         for &(a, b) in &cfg.edges {
             after.entry(a).or_default().push(b);
         }
-        let starts: Vec<Node> = cfg.entries.values().flatten().copied().collect();
         for (&(_, step), records) in self.given.range((q, 0)..(q + 1, 0)) {
             for Record { record, value } in records {
                 let mut seen = HashSet::new();
                 let mut todo = vec![Node::Statement(step)];
-                let next_call: &[Node] = if stays(record.1) { &starts } else { &[] };
+                let next_call: Vec<Node> = cfg.entries.iter().filter(|(entry, _)| stays(record.1, **entry)).flat_map(|(_, nodes)| nodes.iter().copied()).collect();
                 while let Some(x) = todo.pop() {
-                    let again = if cfg.leaves.contains(&x) { next_call } else { &[] };
+                    let again = if cfg.leaves.contains(&x) { &next_call[..] } else { &[] };
                     for &next in after.get(&x).into_iter().flatten().chain(again).filter(|&&n| seen.insert(n)) {
                         let places = value.places.iter().filter(|x| (x.owner, x.item) != *record);
                         out.entry((next, *record)).or_default().extend(places);

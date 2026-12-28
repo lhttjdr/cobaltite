@@ -1631,9 +1631,13 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
     files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
 }
 
-/// The records of a program which its callers pass, and the item of RETURNING in its headers.
-pub fn parameters(p: &Program) -> HashSet<ItemId> {
-    headers(p).iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).filter_map(|d| d.item).collect()
+/// The records which the callers of a program pass for each of its entries, with the item of RETURNING.
+pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
+    let mut out: HashMap<StepId, HashSet<ItemId>> = HashMap::new();
+    for h in headers(p) {
+        out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.returned).filter_map(|d| d.item));
+    }
+    out
 }
 
 /// The name of the storage which a record or a file with EXTERNAL has in the run unit, if its entry has that clause: the

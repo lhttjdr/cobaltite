@@ -23,6 +23,8 @@ pub(crate) struct Again {
     maybe: Vec<bool>,
     /// Its data is new in every call.
     is_new: Vec<bool>,
+    /// The records which are passed for each entry.
+    parameters: Vec<HashMap<StepId, HashSet<usize>>>,
 }
 
 impl Again {
@@ -56,7 +58,7 @@ impl Again {
         by_any.iter().zip(&mut maybe).filter(|(known, _)| **known).for_each(|(_, m)| *m = false);
         // INITIAL counts for the programs in it as well.
         let is_new = |q: usize| std::iter::successors(Some(q), |&q| programs[q].parent).any(|q| programs[q].is_initial);
-        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect() }
+        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().map(parameters).collect() }
     }
 
     pub fn is_called(&self, program: usize) -> bool {
@@ -75,20 +77,23 @@ impl Again {
         self.is_new[program]
     }
 
-    /// Whether the storage of an item stays from one call of its program to the next.
-    pub fn is_kept(&self, model: &Model, owner: usize, item: usize) -> bool {
+    /// Whether the storage of an item stays from one call of its program to the next one, of an entry.
+    pub fn is_kept(&self, model: &Model, owner: usize, item: usize, entry: StepId) -> bool {
         let p = &model.programs[owner];
         match p.items[item].section {
             Section::LocalStorage | Section::Block => false,
-            Section::Linkage => keeps_link(p, item),
+            Section::Linkage => self.keeps_link(model, owner, item, entry),
             _ => p.items[item].external || !self.is_new[owner],
         }
     }
-}
 
-/// Whether a record of the linkage section still has its address in the next call, if that does not pass it.
-pub(crate) fn keeps_link(p: &Program, record: usize) -> bool {
-    p.settings.keeps_all_links || p.settings.keeps_links != Some(false) && !parameters(p).contains(&record)
+    /// Whether a record of the linkage section still has its address in the next call of an entry. With STICKY-LINKAGE"1" only
+    /// the parameters of the entry which is called are unlinked, with "2" none.
+    pub fn keeps_link(&self, model: &Model, program: usize, record: usize, entry: StepId) -> bool {
+        let settings = &model.programs[program].settings;
+        let is_passed = || self.parameters[program].get(&entry).is_some_and(|all| all.contains(&record));
+        settings.keeps_all_links || settings.keeps_links != Some(false) && !is_passed()
+    }
 }
 
 /// Whether the source tells that a program is called by others: it has an ENTRY statement, parameters or RETURNING. Not

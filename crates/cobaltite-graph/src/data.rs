@@ -9,7 +9,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
-use cobaltite_semantics::flow::StepKind;
+use cobaltite_semantics::flow::{StepId, StepKind};
 use cobaltite_semantics::{first_there, share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
 
@@ -71,7 +71,7 @@ fn has_kept(model: &Model, q: usize, list: &[(usize, &Use)], again: &crate::agai
     let kept = |reads: bool| -> BTreeSet<(usize, usize)> {
         let is = |a: Access| if reads { !matches!(a, Access::Write | Access::Length) } else { !matches!(a, Access::Read | Access::Length) };
         let roots = list.iter().filter(|(_, u)| is(u.access)).map(|&(owner, u)| (owner, storage_root(&model.programs[owner], u.item)));
-        roots.filter(|&(owner, root)| owner == q && again.is_kept(model, owner, root)).collect()
+        roots.filter(|&(owner, root)| owner == q && model.programs[q].flow.entries.iter().any(|&e| again.is_kept(model, owner, root, e))).collect()
     };
     !kept(true).is_disjoint(&kept(false))
 }
@@ -653,7 +653,7 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     reads.retain(|&(_, owner, item)| !shared.has(owner, storage_root(&model.programs[owner], item)));
     // What is written by the name of an item of the linkage section is also in the items whose address it has: it goes on
     // there when that name gets another address.
-    let standing = addresses.places(q, cfg, &|record| is_called && crate::again::keeps_link(&model.programs[q], record));
+    let standing = addresses.places(q, cfg, &|record, entry| is_called && again.keeps_link(model, q, record, entry));
     let stands_for = |node: usize, record: (usize, usize)| standing.get(&(cfg.nodes[node], record)).into_iter().flatten().copied();
     let through: Vec<Def> = defs
         .iter()
@@ -674,8 +674,9 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     for (d, def) in defs.iter().enumerate() {
         storage.entry((def.owner, def.root)).and_modify(|r| r.1 = d + 1).or_insert((d, d + 1));
     }
-    // The last node is from the end of one call to the start of the next.
-    let n = cfg.nodes.len() + 1;
+    // The last nodes are from the end of one call to the start of the next, one for each entry.
+    let next_calls: Vec<(usize, StepId)> = model.programs[q].flow.entries.iter().enumerate().map(|(i, &e)| (cfg.nodes.len() + i, e)).collect();
+    let n = cfg.nodes.len() + next_calls.len();
     let mut gen: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut kill: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
     for (d, def) in defs.iter().enumerate() {
@@ -697,8 +698,9 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
             kill[node].push((*lo, lo + defs[*lo..*hi].partition_point(|e| e.first < usize::MAX)));
         }
     }
-    let next_call = n - 1;
-    kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root)).map(|(_, range)| *range));
+    for &(next_call, entry) in &next_calls {
+        kill[next_call].extend(storage.iter().filter(|((owner, root), _)| !again.is_kept(model, *owner, *root, entry)).map(|(_, range)| *range));
+    }
     let mut preds: Vec<Vec<usize>> = vec![Vec::new(); n];
     let mut succs: Vec<Vec<usize>> = vec![Vec::new(); n];
     for (a, b) in &cfg.edges {
@@ -709,13 +711,15 @@ fn reaches(model: &Model, q: usize, cfg: &Cfg, list: &[(usize, &Use)], (shared, 
     }
     if is_called {
         let of = |nodes: &mut dyn Iterator<Item = &Node>| nodes.filter_map(|x| index.get(x).copied()).collect::<BTreeSet<usize>>();
-        for x in of(&mut cfg.leaves.iter()) {
-            preds[next_call].push(x);
-            succs[x].push(next_call);
-        }
-        for x in of(&mut cfg.entries.values().flatten()) {
-            preds[x].push(next_call);
-            succs[next_call].push(x);
+        for &(next_call, entry) in &next_calls {
+            for x in of(&mut cfg.leaves.iter()) {
+                preds[next_call].push(x);
+                succs[x].push(next_call);
+            }
+            for x in of(&mut cfg.entries.get(&entry).into_iter().flatten()) {
+                preds[x].push(next_call);
+                succs[next_call].push(x);
+            }
         }
     }
     // Reverse postorder, from the nodes nothing leads to, then from any not reached.
