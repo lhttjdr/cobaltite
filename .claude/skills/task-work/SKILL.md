@@ -44,6 +44,7 @@ Builds and tests run locally on the development machine (`mise exec -- cargo tes
 ## Before you report
 
 - No review of code that was not compiled and run: name the commit, the commands and the counts, and one test per line of the case table. Without a machine the task waits as `blocked`; it does not go to review.
+- Run `flock /tmp/cobaltite-build.lock tools/dev/precheck.sh` in the worktree with everything committed (another base than main as its argument, for a branch cut from a batch). It finds what reviews returned again and again: refusals without a test, `_` in the matches of the IR, warnings, docs in one language, totals of the inventory. A finding is corrected, not explained. Its last block (commit, steps, counts) goes into the report; without it there is no review.
 - Check the diff as the reviewer will ("Before reporting" in `.claude/rules/testing.md`). A review return costs more than the check.
 - A new "no page says" refusal or point needs the full search first: skill `evidence-search`.
 - A refusal that stops programs which run right on main today: say so explicitly.
