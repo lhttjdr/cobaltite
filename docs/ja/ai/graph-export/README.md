@@ -286,7 +286,6 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - PERFORM：PERFORM から手続きへ入る辺は `perform`。最後の手続き（THRU）の終わりに達する各ブロックから PERFORM の後へ戻る辺は `return`。TIMES、UNTIL、VARYING があるときは判定へ戻り、`loop` で手続きへ再び入り、`loop-exit` で出る。判定が先のときは、PERFORM 自身にも `loop-exit` の辺がある。最後の手続き自体が PERFORM で終わるときは、内側の手続きの終わりのブロックから外側の PERFORM の後へも `return` がある。
   - 実行される手続きの終わりにあるのが、手続きを実行する他の文であっても同じである：SORT と MERGE（INPUT、OUTPUT PROCEDURE）、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL、USE 手続きのある入出力文。
   - 内側の範囲から GO TO で外側の範囲の終わりに達すると、どの方言でも外側の戻りと数える。PERFORM-TYPE"MF" では最も内側の範囲だけが戻る（HRCDRHCDIR53）ので、グラフには、実行では通らない `return` と、それを通って読み取りに届く書き込みがありうる。
-  - これらの戻りを持たない実行ファイルが書いたグラフは、`FLOWS_TO` と `REACHES` の辺が少ない。新しい実行ファイルではすべての単位を書き出し直す。キーがそのハッシュを含むためである（[単位](units.md)）。形式は変わらない。
 - ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
@@ -385,6 +384,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 項目のレコード内の位置。`cobaltite layout` が示すものと同じで、同じ解析から取る：
   - `offset`：属する 01 または 77 レベルの項目の先頭からのバイト数。表の中の項目は最初の出現の位置
   - `length`：1 回の出現のバイト数（何回まで出現しうるかは `occurs`）
+  - どちらもポインターを設定の大きさで数える。Micro Focus では `P64` の指定がなければ 4 バイト。`P64` は 64 ビットの UNIX でのデフォルトなので、そのようなプログラムでは指定すること（[設定方法](../../dialects/compatibility/option-effects.md)）
   - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
   - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
   - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
@@ -518,7 +518,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 - `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
 - メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:VC-3.0 では `show(G?)`、MF:VC-11.0 では `show(G5)`。
 - 集団項目のサイズだけが違う多重定義はこのとき同じシグネチャになり、ソースで二つ目のものは `show(G?)~2` になる（[プログラムの名前](#プログラムの名前)）。その ID はメソッドの順序に依存し、一つを動かすと二つが入れ替わる。これらの ID をキーにするインデクサーは、並べ替えの後にそのような ID を同じメソッドとみなさないこと。
-- 形式 14 はこのときから。形式 13 の基底層は拒否する。そのようなバージョンの単位にオフセットがあったため。
 
 ## ほかのクラスのデータ
 
@@ -565,6 +564,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | EXTERNAL | 何も示さない | レコードの `unknown` に `external` |
 | SET ADDRESS OF、ポインター | 連絡節の項目だけ | 2 つの名前の間に `REACHES`。`unknown` に `address` |
 | 再び呼び出されるプログラム、自身を呼び出すプログラム | 終わりから始めへの `REACHES` がない | `REACHES` がある。または `Program` の `unknown` に `next-call` |
+| 実行される手続きが PERFORM、SORT、MERGE、または手続きを実行する他の文で終わる | 外側の PERFORM の後への `return` と、それを通る `REACHES` がないことがある | どちらもある |
 | PERFORM VARYING | ループの前の書き込みが BY と後の回の条件に届く | FROM と各回がそれを終わらせる |
 
 形式 21 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある：見なければ、分からない辺が、ない辺と同じに見える。

@@ -286,7 +286,6 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。最后一个过程本身以 PERFORM 结尾时，内层过程末尾的块也有一条 `return` 回到外层 PERFORM 之后。
   - 被执行的过程末尾是其他会执行过程的语句时也一样：SORT 和 MERGE（INPUT、OUTPUT PROCEDURE）、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL，以及有 USE 过程的 I/O 语句。
   - 从内层范围用 GO TO 到达外层范围的末尾，在每种方言下都算作外层的返回。PERFORM-TYPE"MF" 时只有最内层的范围返回（HRCDRHCDIR53），所以这时图里可能有实际运行不会走的 `return`，以及经它到达读的写。
-  - 没有这些返回的可执行文件写出的图，`FLOWS_TO` 和 `REACHES` 边较少。换用新的可执行文件后，每个单元都会重新导出，因为键里含有它的哈希（[单元](units.md)）；格式不变。
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
@@ -385,6 +384,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 项在记录里的位置，与 `cobaltite layout` 显示的相同，来自同一个分析：
   - `offset`：从所在 01 或 77 级项开头算起的字节数；表里的项为第一次出现的位置；
   - `length`：一次出现所占的字节数（`occurs` 给出最多出现几次）；
+  - 两者都按设置中的大小计算指针：对 Micro Focus，没有给出 `P64` 时为 4 字节。它在 64 位 UNIX 上是默认值，所以对这样的程序请给出它（[设置方法](../../dialects/compatibility/option-effects.md)）；
   - `offset_varies: true`：前面有 OCCURS DEPENDING ON 使该项位置变化（`layout` 的 `~`）；此时偏移按最多出现次数计算；
   - `assumed: ["layout"]`：取决于只是假定的规则（`layout` 的 `!`）；
   - 算不出时（`layout` 的 `?`，例如记录里有缺失的 copybook），两者都不写，`unknown` 里有 `layout`（[未知](#未知)）。
@@ -518,7 +518,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - `DataItem`：没有 `offset`、`length`、`offset_varies` 和 `assumed`，代之以 `unknown: ["storage-rules"]`。名字、层号、picture、usage、OCCURS、REDEFINES 和各条边保留。
 - 方法 ID：组参数写作 `G?` 而不是 `G<字节数>`：MF:VC-3.0 下是 `show(G?)`，MF:VC-11.0 下是 `show(G5)`。
 - 只在组的大小上不同的重载这时签名相同，源里的第二个是 `show(G?)~2`（[程序的名字](#程序的名字)）。它们的 ID 于是取决于方法的顺序：移动其中一个会使两者互换。以这些 ID 为键的索引工具不应在重排之后把这样的 ID 当作同一个方法。
-- 格式 14 从这里开始。格式 13 的基础层被拒绝，因为其中这类版本的单元带偏移。
 
 ## 其他类的数据
 
@@ -559,12 +558,13 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 源程序中 | 格式 21 的图 | 格式 22 的图 |
 | --- | --- | --- |
 | `EXEC SQL CALL` 或 PL/SQL 块中的 `:A` | 一律是 `any` 的 `USES` | `read`、`write` 或 `update`，并有 `REACHES` |
-| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的主变量 | 主变量被读，表被写 |
+| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的宿主变量 | 宿主变量被读，表被写 |
 | INVOKE 的 BY REFERENCE 实参；INVOKE 的 RETURNING 之后的项（Micro Focus）和 CALL 的 GIVING 之后的项（RM/COBOL） | `any`，或只是写 | `update`：之前的值到达该语句 |
 | GLOBAL 和 EXTERNAL 项，文件内的 CALL | `REACHES` 不跨 CALL | 程序之间有 `REACHES`；被调程序必定写时，CALL 之前的写终止 |
 | EXTERNAL | 不说明 | 记录的 `unknown` 中有 `external` |
 | SET ADDRESS OF、指针 | 只有连接节的项 | 两个名字之间有 `REACHES`；`unknown` 中有 `address` |
 | 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
+| 被执行的过程以 PERFORM、SORT、MERGE 或其他会执行过程的语句结尾 | 可能缺少回到外层 PERFORM 之后的 `return`，以及经过它的 `REACHES` | 两者都有 |
 | PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
 
 格式 21 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`：不看它，不可知的边就像不存在的边。

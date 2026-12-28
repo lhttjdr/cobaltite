@@ -31,7 +31,7 @@ exactly what the interpreter counts, decisions included. The DataItem vertices o
 `offset` and `length` which agree with `cobaltite layout` for every item in every phase, and the
 JaCoCo report of the batch run in Java, mapped by `coverage jacoco`, agrees with `run --coverage`
 on every statement, procedure and branch it lists (268 statements, 11 procedures and 55 branches
-in the generated project, none different). The graph is format 9: in every phase `analyze
+in the generated project, none different). For the graph, counted in format 9: in every phase `analyze
 --level control` is the full graph without the REACHES edges (3499 lines to 3013, the 486
 REACHES), `--level summary` is the full graph cut down to its interface and skeleton (234
 lines), and the literal `EXECUTE IMMEDIATE` of SQL005 has its WRITES and READS edges to
@@ -112,7 +112,7 @@ change as an AI would, then runs, in order:
    which Micro Focus reads, `dd_ORDERIN` and `dd_REPORTOUT`; then `org.jacoco.cli report` and
    `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <the 21 programs>`, and
    the mapped counts are compared with those of `run --coverage` for the same program and input
-9. `cobaltite analyze --project . -o <dir>` (format 9: `graph.ndjson.gz`, the unit files
+9. `cobaltite analyze --project . -o <dir>` (`graph.ndjson.gz`, the unit files
    `units/<unit>.cgu.gz`), and `analyze --base <previous>/manifest.json --apply-sql` when there
    is a previous phase, which writes `upsert.jsonl.gz`, `delete.jsonl` and `apply.sql`
 10. `cobaltite analyze --project . --level control` and `--level summary`, compared line by line
@@ -333,7 +333,7 @@ the SHA-1 of the repository checked (agent `4325ec32eef129534b61041814d25ec88e30
 
 ### The graph and ArcadeDB
 
-`analyze` of the generated project writes format 9: 24 binary units, `units/<unit>.cgu.gz`, and a
+`analyze` of the generated project, counted in format 9, writes 24 binary units, `units/<unit>.cgu.gz`, and a
 gzip `graph.ndjson.gz` of 3499 lines (the manifest names it). Its vertices are 24 Program, 1 Routine (`routine:MFU_ASSERT_FAIL_Z`, `kind: "unit-test"`), 10
 Copybook (the 9 of `copy/` and `<builtin>/mfunit/mfunit.cpy`, `builtin: true`), 11 Paragraph, 385
 Statement, 158 BasicBlock, 448 DataItem, 2 FileDescription, 2 File, 5 Table and 13 Column; its edges

@@ -1221,7 +1221,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |
-| `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql) |
+| `EXEC SQL`，包括 `PREPARE`、`EXECUTE` 和游标 | ◐ 只在使用 `--input` 时，其中写明了[它给出的结果](../../using/input/sql.md#sql)；也包括 Db2 的从 `FINAL TABLE (INSERT ...)` 的 `SELECT`，内层的宿主变量会送出（SQL Reference SC27-8859-02，第 1055 页） |
 | 多行的或非下一行的 `FETCH`，多行的 `INSERT`、`UPDATE`、`DELETE`，作为宿主变量的表 | ◐ [使用 `--input` 时](../../using/input/sql.md#多行以及非下一行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ 用于 Db2 的 `SQLDA`，不含 `INPUT` 和标签 |
 | 带描述符的 `OPEN`、`FETCH`、`EXECUTE` | ◐ 用于带指针的 Db2 `SQLDA`，`SQLTYPE` 为 448、452、456、480、484、492、496、500 和 504；`FETCH` 的行集和带 `FOR n ROWS` 的 `EXECUTE` 可用宿主变量数组。编译后的程序拒绝 IBM 的 480（十六进制） |

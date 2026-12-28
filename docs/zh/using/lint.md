@@ -2,7 +2,7 @@
 
 `cobaltite lint` 的设计和规则。
 
-相关：[formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
+相关：[未使用的值](unused-values.md)，`DAT001` 和 `DAT003` 为什么与旧版不同 · [formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [文档目录](../README.md#文档目录)
 
 `cobaltite lint` 报告合法但可疑、有风险或违反风格的 COBOL 代码，每条结果都带稳定的规则代码，如 `SQL003`。它先运行 `cobaltite check` 的分析，所以 `check` 的错误也一并报告；`check` 本身的结果不变。本页是设计：什么算 lint、什么不算，规则及其设置，源码中的抑制，以及输出。
 

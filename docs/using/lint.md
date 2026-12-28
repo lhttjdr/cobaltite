@@ -2,7 +2,7 @@
 
 The design and the rules of `cobaltite lint`.
 
-Related: [formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [all docs](../README.md)
+Related: [unused values](unused-values.md), why `DAT001` and `DAT003` differ from older versions · [formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
 `cobaltite lint` reports what is legal COBOL but suspicious, risky or against a style, each finding under a
 stable rule code, such as `SQL003`. It runs the analysis of `cobaltite check` first, so the errors of `check` come with it; what
