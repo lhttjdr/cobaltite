@@ -1,4 +1,4 @@
-# AOV 和 AOE（2026-12-29 02:45）
+# AOV 和 AOE（2026-12-29 02:46）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
@@ -68,7 +68,7 @@
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 12 h | 15 h | 12 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 14 h | 15 h | 12 h | T0659, T0906 |
-| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 审查或修改 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
+| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 待合并 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 进行中 | 2.5 h | 0 h | 2.5 h | 12.5 h | 15 h | 12.5 h | T0905 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.9 h | 15 h | 12.9 h | T0853 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 待合并 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |

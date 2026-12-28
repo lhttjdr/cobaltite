@@ -2,7 +2,7 @@
 id: T0905
 title: analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base
 short: analyze -o 误删目录
-state: review
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0905-analyze-output
@@ -92,3 +92,28 @@ Not tried: `-o /` and `-o ""`. Auto mode blocked my first script, which had them
 Left on i-062e733718aeab4a7: two small scratch folders, `/tmp/r0905.*`.
 Needs: the author corrects 1 and 2, with tests. The second round can be limited to these and the sentence in 3.
 Details: `/tmp/claude-1000/s/124976812947/scratchpad/r0905/` has `probe.txt` and `run.log`, `probe2.txt` and `run2.log`.
+
+## Review 2 (PASS)
+
+T0905 second review, limited, of 41bc7d610: **PASS**. Nothing has to be done before the merge.
+
+1. **Unfinished run: met.** `analyze.unfinished` now names a file beside `units/` only just before it is written (`analyze_output.rs:313`), and the names of the earlier output stop counting once those files are gone (`:195`, `:306`).
+   - Shown: after `--program NOSUCH`, a user's `apply.sql`, `changes.json`, `schema.sql`, `links.jsonl` or `manifest.json` is refused with exit 3 and stays. The same holds for `schema.sql` after an earlier whole output.
+   - Test: `a_file_put_into_an_output_which_was_not_finished_is_refused` (AOF-022).
+2. **Edited manifest: met.** Only the exact names of `analyze` and `units/<key>.cgu.gz` or `.jsonl` count (`:113-169`).
+   - Shown: my first case is now refused, and `units/mine.txt` and `graph.ndjson.bak` stay.
+   - Test: `an_edited_manifest_brings_in_no_file_of_the_user` (AOF-023).
+3. **Exception: told** in `design/analyze-output.md` and in the docs in en, zh and ja, for the unit files.
+4. **New ways to lose a file through the changed `analyze.unfinished`: none found** beyond the small windows in "May follow".
+   - By reading: each name is on the disk before its file is touched, and a line cut short brings in no name of a file that is still there.
+   - Shown: base and upper runs in turn into one folder, 18 of 20 killed at 0.03 to 1.1 s. No later run was refused, the user's `notes.txt` stayed, and the final output equals an undisturbed one.
+
+**May follow (T0926)**
+- The exception has two more small windows. A run stopped while it removes the earlier output: a user's file put under one of those old names counts as written by `analyze`; neither the design's exception nor the docs say so. A run stopped at a file beside `units/`: the design tells this, the docs do not.
+- The exception has no row in the case table and no test.
+- A manifest edited by hand in both the unit's key and its `file` can still name `units/<anything>.jsonl` or `.cgu.gz` (by reading). The design's "It cannot name another file for removal" is slightly too strong.
+
+Tests, at 41bc7d610: `-p cobaltite-cli --test analyze_output --test line_endings` → 20/20 and 15/15. Not run by me: precheck, `manual_pages`, the other suites. When I looked at 02:41, the task file still had no log, counts or precheck block.
+Left on i-066288a22ad88002b: one scratch folder, `/tmp/r0905.W9YEVP`.
+Needs: none.
+Details: `/tmp/claude-1000/s/124976812947/scratchpad/r0905/probe4.txt` and `/tmp/claude-1000/s/124976812947/scratchpad/r0905/run4.log`.

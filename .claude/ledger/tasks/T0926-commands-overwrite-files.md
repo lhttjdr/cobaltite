@@ -28,3 +28,5 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 ## Added by the PM
 
 From T0905 (read, not tried): `run --coverage` and `coverage jacoco` write over a JSON file that is no coverage file; compiled programs replace any such file; `parse -o <folder>` writes two sources of one name to one XML file.
+
+From "Review 2" of T0905, "May follow": two small windows of the exception, a row and a test for it, one sentence of the design.

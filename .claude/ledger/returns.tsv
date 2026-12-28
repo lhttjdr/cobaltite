@@ -37,3 +37,4 @@ batch	task	first review	cause of each return
 292	T0899	return	table: two pages contradict (class of a zero-length group), look-alike cases missing, refusal rows without their words, one edition wrong
 292	T0882	return	case missed (first program without RETURN-CODE; CALL by item), docs wider than the code
 292	T0888	return	tool: skipped without a word (no partner, empty input), known list too wide
+291	T0905	pass	second review
