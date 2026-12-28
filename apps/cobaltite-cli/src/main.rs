@@ -9,6 +9,7 @@ mod coverage;
 mod coverage_java;
 mod coverage_report;
 mod detect;
+mod flow_trace;
 mod index_cache;
 mod java;
 mod json;
