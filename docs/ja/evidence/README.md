@@ -1997,17 +1997,7 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - 宣言されていない語への `ASSIGN`："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment、9.0 の eci1743705375553）。値のない項目がどうなるかは書かれていません。
 - OpenESQL で数値を `PIC X` に入れること：決まりません。データ型の対応（11.0 と 12.0 の uie1742952528511、9.0 の awq1743705314014）は、数値には数字のホスト変数だけを挙げています。SMALLINT に対する `PIC X(n)` を不一致とする COBSQ0135（bqn1742951931192）は SQL Option for XDB のものです。`PIC X(nn)` を認める「Data Type Mapping」（btr1742952556449）は Db2 用の Database Connectors のものです。
 - `lixmlrpl.cpy`：Google にあるのは名前の載ったファイル一覧だけで、本文はありません。
-- Visual COBOL と Enterprise Developer 13.0 が docs.rocketsoftware.com にあります（2026-10-31 から 2026-11-10 に公開）が、匿名の自動読み取りには開かれていません。ここにあるのはそのうち 5 ページで、COBOL 言語や指令の変更を示すものはありません。
-  - What's New in 13.0（`whats_new_in_13.0`）が挙げる分野は "Enterprise Server" だけです。12.0 の同じページ（xjg1762251187972）は "COBOL Language" や "Compiler Directives" なども挙げています。
-  - Significant Changes（yxh1768308603529）の 13.0 の項目は 1 つです。付属ファイルを持つ索引ファイル（`IDXFORMAT` 4 と 12）について、`rebuild` が空き容量を調べます。12.0 のページにも同じ項目があり、Patch Update 1 で追加されたと記されています（chr1742951235560）。
-  - "Compiler Directives"（zxd1742951247629）は `DISPLAY-PICU` を新規とし、`AMODE"64"` にも触れています。11.0、12.0、13.0 で本文が同じなので、そこの "in this release" は 13.0 のことではありません。
-  - コピーブックの検索順序（ppe1742952220123）とファイル管理記述項（rdi1742952335634、メッセージの本）は 12.0 と同じです。前者は 12.0 でも 13.0 でも `COPYDIR` に触れていません。
-  - 読めなかったため不明なもの：13.0 の予約語表、指令の一覧と各ページ、`LANGLEVEL`、言語リファレンス、Cumulative Changes。
-  - 2026-12-29 の確認：`docs.rocketsoftware.com/r/<book>/en-us` は取得ツールに 401 を返します（`visualcoboldevhub_ug_130`、`visualcoboleclwin_ug_130`、`visualcobolvs_ug_130`、`enterprisedevelopereclwin_ug_130`、`vcedmessages_rg_130`、`cobolserverux_ug_130`）。`visualcoboleclwin_ug_120` は本文を返します。curl が得るのはビューアーの外枠だけです。サイトの robots.txt は、本文の取得元である `/api/khub/maps` を禁止しています。サイトマップに 13.0 の本はありません。
-  - `docs-be.rocketsoftware.com/api/bundle/<book>/toc`：130 で終わる 9 つの名前はすべて 404。PDF の `visualcobol_rn12_130_pdf` と `enterprisedeveloper_rn8_130_pdf` も 404。
-  - www.amc.rocketsoftware.co.jp（`VC130`、`ED130`）：接続できず、`VC110` も同じです。Wayback Machine：Development Hub、Visual Studio、メッセージの本は保存なし。ほかの本の確認時はオフラインでした。
-  - 英語と日本語の WebSearch（"Visual COBOL 13.0"、"Cumulative Changes" 13.0、"13.0J 新機能"）：13.0 についての結果はありません。ブラウザーが使えなかったため、Google、Bing、Yahoo! JAPAN は調べていません。
-- `COPYDIR`（nge1742953117033、11.0 と 12.0 で同じ本文。10.0 の目次にはありません）：1 つの指令に 1 つのディレクトリで、複数の指令は加算され、"with the list of COPYDIR directories being searched first"、つまり `COPYPATH` より先に検索されます。`$SET`：任意。既定は `NOCOPYDIR`、空の一覧です。
+- Visual COBOL と Enterprise Developer 13.0 が docs.rocketsoftware.com にあります（2026-10-31 から 2026-11-10 に公開）。ここにあるのはそのうち 5 ページです。
 
 **Enterprise COBOL 6.5 の英語の言語解説書で加わったもの**（SC27-8713-04、2026 年 10 月 5 日。6.4 と文ごとに比較）：
 
