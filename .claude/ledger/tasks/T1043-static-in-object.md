@@ -2,7 +2,7 @@
 id: T1043
 title: Micro Focus classes: STATIC on an item of the OBJECT paragraph is ignored without a word, each object has its own
 short: MF 类：OBJECT 段中的 STATIC
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -22,6 +22,8 @@ run ignores STATIC on an item in the WORKING-STORAGE of the OBJECT paragraph: ea
 ## Log
 
 ## Time
+
+- 2026-12-29 08:50 start (search and case table)
 
 ## Result
 

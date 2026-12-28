@@ -2,7 +2,7 @@
 id: T0957
 title: Micro Focus - READY TRACE. alone on a line is dropped without a word under TRACE
 short: MF READY TRACE 单独一行被丢掉
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -45,3 +45,22 @@ Next: with a machine, that test; two commits (T0958: files.rs, has_record_sequen
 
 ## Notes for others
 - 2026-12-29 04:58 stopped before its first edit: the returned points of T0708 and T0709 come first (coordinator); the merge of batch292 is resolved in the worktree. Found: the full stop is lost too with NOTRACE, so an IF before the line goes on (cobc ends it); ENTER has the same defect; EJECT, SKIP and TITLE do not end the IF with cobc -std=ibm and mf either
+
+## Review 1 (RETURN)
+
+By reading only: nothing compiled, no tests run. I tried small programs with the older main binary (built 29 Dec 00:53).
+
+**T0957: RETURN**, points 1 and 2
+1. **The guide is wrong about `ENTER`.** docs/using/directives.md (en, zh, ja) says older versions dropped the line with its full stop, for `ENTER COBOL.` too. Main refuses it in MF, IBM and GC: after `DISPLAY "ONE"` "COBOL is not defined", after `END-IF` or `CONTINUE` "not supported: ENTER COBOL". So ENTER in MF and IBM is new support, and in GC nothing stops that ran in these forms. Correct the guide, and "with ENTER in GC (they stop now)" in the Result.
+2. **Tabs in IBM and GC.** `procedure_after` (compiler_directives.rs) takes columns 8 to 72 by counting characters. MF pads tabs before that; IBM and GC keep them. From `<tab>PROCEDURE DIVISION.` it reads "DURE DIVISION.", so `READY TRACE.` is still dropped with its full stop and the IF goes on, against the guide. Main runs such tabbed sources. Count columns by position; add a test for IBM and GC.
+3. Minor: a header split over two lines (`PROCEDURE` / `DIVISION.`) is missed too, in MF as well, so with TRACE the line is dropped without a word. Add rows for this, for a copybook holding `READY TRACE.` (by reading it works), and for IBM and GC: MFD-32 and 33 cite only MF.
+4. Otherwise good: HRLHLHDEBU08, HRCDRHCDIR71, HRLHLHPDF901 and IBM 6.4 pp. 698 and 699 support the results. The TRACE refusal is tested in run, compile, Java and check. No data flow change needed. Still to run: the `compile` test after its last edit, and precheck.
+
+**T0958: PASS**, with these in the same commit
+1. `RECORD BINARY SEQUENTIAL` of GnuCOBOL is accepted (ir/src/files.rs) without a row or test.
+2. The cobc 3.2 measurements (RECORD and BINARY SEQUENTIAL; READY TRACE and ENTER of T0957) and "from 1.2" of the Compatibility Guide are not in docs/evidence. Record them.
+3. The compatibility README does not say that `BINARY SEQUENTIAL` of Micro Focus is not executed yet (FILES-343); only design/files.md does. fhform, fhdfed and BKFHFHORGSS004 support the rest.
+
+**Conflicts with koopa-rs-join-files-294** (trial merge of its present files, nothing written there)
+- Text: java/src/files.rs, runtime/src/connection.rs, rules/tests/files.rs, rules/tests/probe.rs, option-effects.md (zh, ja), reference/SHA256SUMS.
+- By hand, although they may merge cleanly: `VERSION` of cobaltite-native (36 here, 40 there: take a new number), the count 70/71 in rules/tests/files.rs, options_dump/hashes.tsv, and line numbers in unspecified-inventory.tsv.

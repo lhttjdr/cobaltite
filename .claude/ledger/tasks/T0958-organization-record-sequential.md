@@ -43,3 +43,7 @@ Affected: none, main refuses the clause.
 
 - The four new pages and sources.tsv are not in the S3 backup of reference/ yet.
 - RECORD DELIMITER IS LINE-SEQUENTIAL is ignored for MF. HRLHLHPDF209 (VC 11.0 ja) says it makes the file line sequential, GUID-C343BC7C that it counts only with DIALECT"RM": the pages disagree, and nothing is told now. Needs a task.
+
+## Review 1
+
+Pass with three small points; text and the conflicts with join-files-294 in `tasks/T0957-ready-trace-alone.md`, last review.

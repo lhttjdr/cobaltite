@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Columns of a source line: a tab counts as one character for IBM and GC, but fills columns; try a source with tabs.
 - Before a point is called unsettled, read the syntax rules of that statement's own page.
 - The marks of a case (run, compiled, java) are compared with its row by a script before the report.
 - A page cited for several forms: each form is looked up on it; a form that is not there gets its own page or stays refused.
