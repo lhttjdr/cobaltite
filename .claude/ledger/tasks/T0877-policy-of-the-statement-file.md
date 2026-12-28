@@ -2,7 +2,7 @@
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
 short: 设置按文件生效
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0877-policy-of-file
@@ -12,8 +12,9 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 161
+commits: [65fad9da7, 57189d60d]
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -25,7 +26,7 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 
 ## Time
 
-- 2026-12-29 01:56 → runtime-engineer (with T0698 in between)
+- 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
 
 ## Cases
 
@@ -51,3 +52,13 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 - 2026-12-29 02:52 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted, on 631d65196; the first compile showed three findings, corrected and not compiled again. Waits for a place on machine C.
 - 2026-12-29 03:55 runtime-engineer: T0698 d32de38a3 merged in, uncommitted work on it; UNS-017 set to ok, case table in the new form. cargo check of the workspace runs on i-0cd464944c086fd77; the new tests (policy_of_file.rs, opentp1.rs, xopen/mod.rs) have not run yet. Next: those, the tests of interp, runtime, native and java which are touched, commit, precheck against d32de38a3.
 - 2026-12-29 04:06 runtime-engineer: first run of the new tests: all but one pass (353 passed, 2 failed: UCA040 in Java, where X"AF" and the unit test routines cannot be used, now with SQLPRC and not run again; a page of the case table, corrected). The tests of the touched crates run on i-08c0835d41f384824 (scratchpad d2.txt). Still uncommitted; to do: merge 3aca5b0c6, run, commit, precheck.
+- 2026-12-29 04:37 runtime-engineer: committed 65fad9da7 (policy) and 57189d60d (encoding warning) on 3aca5b0c6; precheck ok.
+
+## Result
+
+- 65fad9da7: a point decided while a program runs takes the policy of the source file of its statement, in run, compiled programs, Java and the service programs of OpenTP1. Design and cases: design/policy-at-run-time.md, design/cases/policy-at-run-time.tsv (PRT-001 to 012); UNS-017 is ok.
+- 57189d60d: `check.encoding.environment-disagrees` in the documents of check, lint, run and test, one for each file; standard error still has only the first. json.md in en, zh and ja, drill.py.
+- Who is affected: a run stops where only the first program's file accepted the point and the file of the statement refuses it; the other way round it now goes on with a warning.
+- Tests: touched crates (runtime, ir, llvm, native, java, interp) and cli opentp1, unit_test, compile, two_runs, unspecified: 3130 passed, 2 failed (110 binaries), before 3aca5b0c6 was taken in; both corrected and passing since. On 3aca5b0c6: cli copybooks, input, json, opentp1, user_rules, project_encoding, policy_of_file, cobaltite-rules (4 test files), cobaltite-semantics: 532 passed, 1 failed (UCA040 in Java, the format of the test), then policy_of_file 10 and project_encoding 10 passed, 0 failed.
+- Precheck of aec22e0ec against 3aca5b0c6: ok, all six steps, 625 s; 40, 131, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed. 57189d60d is that tree without a compiled Python file which was committed by mistake.
+- Not run: whole workspace, golden, NIST. drill.py: syntax only.
