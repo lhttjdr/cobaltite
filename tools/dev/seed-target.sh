@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# seed-target.sh <worktree> [<source-worktree>]
+# seed-target.sh <worktree> [<source-target>]
 #
-# Give a new worktree a warm build directory without copying it byte for byte:
-# on btrfs (this machine) `cp --reflink=always` shares the extents of the source
-# target/, so the copy costs almost no disk and no time. Cargo then rebuilds only
-# the crates whose inputs changed, and sccache (RUSTC_WRAPPER in mise.toml) turns
-# the rest into cache hits across all worktrees. Without reflink support the copy
-# falls back to a normal (slow, full-size) copy with a warning.
+# A new worktree starts with a warm build directory, not from nothing: a CoW copy
+# (reflink on btrfs) shares the extents of the main checkout's target/ (this repo:
+# ~/Workspaces/koopa-rs/target), so it costs no disk and takes seconds. Cargo then
+# rebuilds only the crates whose inputs changed, and sccache (RUSTC_WRAPPER in
+# mise.toml, cache in ~/Workspaces/.sccache) turns everything already compiled
+# anywhere into a cache hit.
+#
+# The source is ALWAYS the main checkout koopa-rs/target, never another worktree's:
+# a worktree and its target may be removed when its task merges, and the copy would
+# go with it. If koopa-rs/target is missing or old, build it there first:
+#   cd ~/Workspaces/koopa-rs && mise exec -- cargo check --locked --workspace --tests
 #
 # Usage: tools/dev/seed-target.sh ../koopa-rs-t0693-mf-filetype21
-#        (source: ~/Workspaces/koopa-rs/target, the repository's main checkout)
 set -euo pipefail
 to=${1:?worktree path}
 from=${2:-$HOME/Workspaces/koopa-rs/target}
@@ -30,5 +34,4 @@ else
   echo "seed-target: reflink not available, doing a full copy of $from" >&2
   cp -a "$from/." "$to/target/"
 fi
-# Cargo records absolute paths of each build; stale fingerprints only make it rebuild more, never less.
 du -sh "$to/target" 2>/dev/null | sed 's/^/seed-target: apparent size /'
