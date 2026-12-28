@@ -33,12 +33,14 @@ JSON GENERATE and PARSE of a group with items after an item with OCCURS DEPENDIN
 - 2026-12-29 Table corrected by Review 1, page, code, tests, registry (UXJ002 only for XML, new UXJ029), docs and guide `docs/using/json-tables.md` written. NOTHING compiled or tested. Saved: ~/.cobaltite/patches/T0989.patch (base 2c4b76e1e, new files included).
 - To run on a machine, after T0974 is merged in: `cargo check --locked --workspace --tests`; `-p cobaltite-java --test unspecified` with COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java was changed by hand), then without; `-p cobaltite-java --test markup`; `-p cobaltite-interp --test markup --test unspecified_markup`; cli `--test compile`, `--test check_for`, `--test graph` (names with json_after); `-p cobaltite-rules --test design_cases --test manual_pages --test docs_contents`; precheck.
 - 2026-12-29 07:59 Corrections 1 to 7 of the last review written; ~/.cobaltite/patches/T0989.patch renewed (base 2c4b76e1e, applied to it with the same tree). Not compiled.
+- 2026-12-29 08:27 CHARSET"EBCDIC": it was refused already, for every statement of XML and JSON at every level (`ebcdic::refused`, "XML and JSON with CHARSET"EBCDIC""); tried with the old binary, nothing runs before it. The doubt was wrong. Added: test `json_parse_with_charset_ebcdic_uxj029` (crates/cobaltite-interp/tests/unspecified_markup.rs), row JOD-072, a line in the design page. Three line numbers of the inventory corrected. T0989.patch and T0988.patch renewed (T0989 on 2c4b76e1e, T0988 on top; both applied with the same trees). `precheck.py text` finds nothing. Not compiled.
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0988)
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0988)
+- 2026-12-29 08:05 → 2026-12-29 08:27 runtime-engineer (with T0991)
 
 ## Result
 
@@ -46,7 +48,7 @@ Written, not compiled, no test run. Waits for a machine.
 
 Affected: Micro Focus programs with JSON GENERATE, JSON PARSE or XML GENERATE of a table `OCCURS n TO m DEPENDING ON`, n of 2 or more, whose count is below n (table at the end of the group, or items behind it with ODOSLIDE). They ran with the number of the count and now end at the statement with the count and the range. Remedy: `OCCURS 1 TO m`. Page: docs/using/json-tables.md (en, zh, ja), its example is tested in both forms. Also: a receiver, COUNT item or text which lies by a REDEFINES in the unused room of the table (any lower number) ran and now stops with UXJ031, which no level accepts; remedy: an item outside the group; second example of the same page, tested. No program stops newly for zero occurrences (`[]`, refused before) or for characters outside ASCII in JSON PARSE (refused before).
 
-CHARSET"EBCDIC" (read only): `encoding_of_json` takes the source encoding and does not look at the EBCDIC setting, while literals are converted to EBCDIC. So at `UXJ029=unguaranteed` the characters would be stored in the source encoding. Not changed.
+CHARSET"EBCDIC": all statements of XML and JSON are refused there as not yet, at each level of UXJ029; now with a test (JOD-072).
 
 ## Notes for others
 

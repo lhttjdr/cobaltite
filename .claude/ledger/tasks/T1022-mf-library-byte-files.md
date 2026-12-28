@@ -107,3 +107,7 @@ Rows to add in each table
 ### PM decision, 2026-12-29 (researcher)
 
 RETURN-CODE may have the state "not 0, number not told": a comparison with 0 runs, a look at the number is the point (as the unknown contents of T0909). With `--input`, CBL_CREATE_DIR, CBL_DELETE_DIR and CBL_CHANGE_DIR are refused unless `other-files = "environment"`.
+
+## Review 2 of the table (2026-12-29, RETURN, small)
+
+Text: last review in the file of T1021, points 1 and 7 to 10. PM: MLF-012 is run (0, replaced) as `ours:` with fhdire (OC 4.1) and mgcblr (SE 4.0 SP2); a read-only target gives 9/37. After the corrections the table needs no third look.

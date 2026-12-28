@@ -42,3 +42,25 @@ CBL_NOR and CBL_NIMP are out: in no Micro Focus manual. The table is reviewed be
 Reviewed with T1022: the text and the decisions are in tasks/T1022-*.md.
 
 - 2026-12-29 (manual-researcher), after review 1: table redone by the pages of ED 7.0 and VC 12.0, 57 rows, 10 unsettled; commit c9150b6f8. The rules for the CALL of every routine are in `design/mf-library-text-logic.md`, "The CALL of a routine". The lower-case example is HRCLRHCALL79, not 3J; the default call convention disregards the case (HHMXCHMIXL19).
+
+## Review 2 (RETURN)
+
+T1021, T1022, T1023, second look, by reading only. **All three: RETURN, small.** The points of my first look are answered. T1021's code can start on every row not named here.
+
+**T1021**
+1. **MLT-049 (also MLB-065, MLF-088)** contradicts T1020 (LIB-019 to 021, your decision): there the user's program wins, here it is refused by default. That would stop programs which run today with their own `CBL_TOUPPER`. Take T1020's rule.
+2. **MLT-054** is wrong for COMP-X, and design step 2 ("taken by its bytes") is wrong for BY VALUE. HRLHLHPDF804 (ED 7.0) passes BINARY, COMP-4, COMP-5 and COMP-X by value as COMP-5 with the same contents. So 4 bytes of COMP-X, COMP or 9(9) COMP-5 must run with the right length. DISPLAY and shorter items stay refused.
+3. **MLT-030:** `CBL_NOR` is on no Micro Focus list, so by T1020 (LIB-010) it is a missing program and ON EXCEPTION is taken, not "refused as a routine".
+4. **MLT-006** is no point: `directives/MF.toml` refuses NLS itself, so no CALL is reached. Expect that refusal and drop the code.
+5. **MLT-031:** HHMXCHMIXL19 speaks of bit 9 for litlinking only, and says CASE can still make case count. Rest the row on HRCLRHCALL79 as `ours:`; add a row with CASE.
+6. **Add:** source as a literal (`CBL_OR using x"20" t by value 1`) and as a number (32-bit COMP-X, HRLHLHPDF804); `BY VALUE LENGTH OF s SIZE 4`; a length running from one 01 item into the next (between MLT-020 and 021: no page tells what is there).
+The other unsettled rows (007, 009, 021, 024, 035 to 037, 039) are really open.
+
+**T1022**
+7. **MLB-024 and 026 against 030:** 024 expects a file extended to 20 bytes, and 026 a write that leaves a gap; 030 refuses both by default. HRCLRHCALL57 settles that count 0 extends, so that must run; only the content of the new bytes is open. Say what each row gives at the default.
+8. **MLB-053:** "a CALL" is too wide. A logic routine, or a CALL with RETURNING, leaves RETURN-CODE, so the untold number is still there. Name the CALL and add the opposite row.
+**MLB-036 is right:** by hand, four ">" copy 0, 4096 and 5000 bytes. A fifth "=" (`in-buff-ptr = 2`, get-previous-byte) is never performed: say so. The 19 unsettled rows are open, apart from 065 (point 1).
+
+**T1023**
+9. **MLF-012** (copy onto an existing file) is nearly settled, and it is the everyday use. fhdire (OC 4.1): on UNIX the routine "emulates the equivalent operating system call"; mgcblr (SE 4.0 SP2) gives 9/37 only for a read-only target. I would run it: 0, replaced, as `ours:` with both pages. Your decision.
+10. **Add:** `BY VALUE LENGTH OF d SIZE 4` for `CBL_GET_CURRENT_DIR`, the form HRCLRHCALL2C recommends. **MLF-074:** say whether the joined name gets its quotation marks back; the page does not.

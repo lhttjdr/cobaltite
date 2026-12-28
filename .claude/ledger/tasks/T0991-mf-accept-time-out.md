@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0991-accept-time-out
 branch: t0991-accept-time-out
 depends: []
 claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
-progress: 25
+progress: 80
 batch: 294
 ---
 
@@ -25,12 +25,25 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - Found beside it: the terminal answers "late" for a limit of 0 without a look at waiting keys (cobaltite-console, key_within); `check --strict` warns about the page's own example ("does not have this screen phrase without WITH").
 - Two new points proposed: CRT STATUS at a time-out (stops at the time-out only), two phrases with a time. Both without a value, as all points of the screen.
 - The page links the anchor of 141b09210, which must be merged first.
+- 2026-12-29 08:24 Table corrected by review 1 (83 rows: 62 ok, 15 refused, 6 no-test; the states hold only after the tests ran), page rewritten, code, tests, guide docs/using/screens.md (en, zh, ja) and three points USC048, USC049, USC050 written. NOT compiled, no Rust test run; `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0991.patch, to apply on 13ddc242c (branch t0991-accept-time-out: 6297cc619 of batch 293 with 141b09210 merged in, docs only).
+- 2026-12-29 08:20 By mistake precheck.sh was started on the devbox in a throwaway worktree, and its `cargo check` ran about 3 minutes until it was stopped; it gave no result. Worktree and its target are deleted.
+- To run on a machine: `cargo check --locked --workspace --tests`; `-p cobaltite-interp --test screens_time_out --test unspecified_screens --test screens --test screens_gnucobol`; `-p cobaltite-console`; `-p cobaltite-runtime`; `-p cobaltite-description`; `-p cobaltite-parser --test dialects --test diagrams --test gnucobol_words --test issues`; `-p cobaltite-semantics`; `-p cobaltite-java --test unspecified` (Unspecified.java was changed by hand); `-p cobaltite-rules`; `-p cobaltite-cli --test check_for --test flow_trace --test compile` (screens-*). Grammar changed: `COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden --no-fail-fast`; diagram overview only if it changes; precheck.sh 13ddc242c.
 
 ## Time
 
 - 2026-12-29 07:42 → 2026-12-29 07:50 runtime-engineer
+- 2026-12-29 08:05 → 2026-12-29 08:27 runtime-engineer (with T0989)
 
 ## Result
+
+Written, not compiled, no test run. Waits for a machine.
+
+Affected (docs/using/screens.md, en, zh, ja):
+- Programs with TIME-OUT were refused as a whole and now run; they stop at a time-out with CRT STATUS (USC049) and, with a new start at each character, at a key which enters none (USC050).
+- `BEFORE TIME 0` of the window syntax: a key which was typed before is now read; the ACCEPT ended without a look at it. No setting for the old way.
+- `check --strict`: no message any more for TIME-OUT without WITH, a new one for TIMEOUT without AFTER.
+
+Open: BEFORE TIME given twice still takes the last one without a word (as before; no page looked up for it). No tests: insert mode and half a kanji at the time-out, data flow and graph of the phrase, TIMEOUT below 1 of GnuCOBOL, the word as a name by level.
 
 ## Notes for others
 
