@@ -12,7 +12,7 @@ claims: [design/cases/strings-functions.tsv]
 size: M
 estimate_h: 2
 actual_min: 31
-progress: 85
+progress: 90
 updated: 2026-12-29
 ---
 

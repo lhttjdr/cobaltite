@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0892-audit-strings-functions
+branch: t0892-audit-strings-functions
 depends: [T0892]
 claims: [crates/cobaltite-interp (UNSTRING, functions), crates/cobaltite-java (functions)]
 progress: 0
@@ -22,6 +22,8 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 ## Log
 
 ## Time
+
+- 2026-12-29 08:48 → (open) runtime-engineer
 
 ## Result
 

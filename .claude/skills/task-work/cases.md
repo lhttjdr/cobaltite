@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Before a point is called unsettled, read the syntax rules of that statement's own page.
 - The marks of a case (run, compiled, java) are compared with its row by a script before the report.
 - A page cited for several forms: each form is looked up on it; a form that is not there gets its own page or stays refused.
 - A message page cited for a rule: is it about this construct, or about a neighbour?
@@ -115,6 +116,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A procedure of SORT left by GO TO or GOBACK, then another SORT.
 - A refusal shared by several dialects: a page or a reason of its own for each, in the message and in the guide.
 - A status that only one vendor has is not given to programs of other dialects which read the same file.
 - A flag set before a statement is cleared on each early return, and the next statement is tested after a failed one.
@@ -149,6 +151,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- The formats of the session can change by a comment before ALTER SESSION, EXECUTE IMMEDIATE or a database procedure.
+- A COMMIT that fails (deferred constraint, ORA-02091) has ended the transaction too.
 - A COMMIT in a PL/SQL text: also in an autonomous block or subprogram, which does not end the caller's transaction.
 - A new refusal: try the forms which our own messages and guide tell to write; none of them may stop.
 - Numbers of Oracle: 20 base-100 digits aligned at the point; rows for the odd count before the point, for NUMBER and VARNUM both ways, and for the drivers with another limit.
@@ -184,6 +188,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A group which ends with a table DEPENDING ON, followed by an item outside the group.
 - 'Surely sets' for arithmetic: a dialect may keep the old value after a division by zero or an overflow.
 - A directive given without its value: what does it mean in each release?
 - A run with programs of two dialects: each message and rule goes by the program that has the statement, not by the first; a row for it in compiled runs too.

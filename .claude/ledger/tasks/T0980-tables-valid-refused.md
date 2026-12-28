@@ -2,7 +2,7 @@
 id: T0980
 title: Tables and SORT: valid forms refused or stopped
 short: 表和排序：正确写法被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 8
@@ -64,3 +64,17 @@ Not taken up, still `defect`: 009, 055, 229 (NOBOUND, BOUNDOPT); 104 (SEQUENCE E
 
 - Merge conflict to expect with T0989: `place_by_items` in ir/lower.rs and markup.rs.
 - Open: a SORT in a program CALLed from a procedure of SORT is not looked at; a subscript with a negative intermediate result is computed, though the page calls it unpredictable; GIVING after a record outside the limits of the file ends the run, where the page goes on with the next file. Java does not support yet: SORT of a table, SORT-RETURN, places after ODOSLIDE, some rows of the count.
+
+## Review 1 (RETURN)
+
+T0980 (d7a5fd05d): RETURN, 3 must-fix. By reading: the new code was not compiled or run. "Ran" = small programs on the older main binary.
+**Must-fix**
+1. COMP-1/COMP-2 keys: crates/cobaltite-ir/src/sorting.rs `floating_key` refuses them by default as UAR001, but the page settles it. HRLHLHPDFC04 (rules for all formats, ED 2.1 en, 10.0 and 11.0 ja): "KEY data items can be floating-point items … If the KEY data item is internal floating-point, the records are sorted in numeric order of key values". HRLHLHPDFA01 says the same for MERGE; so do lrpdfc and lrpdfa of NX 3.1. So valid MF code stays refused, and TABLE-101 went from a defect expecting "-1.5 0.5 2.5." to an expected refusal. Accept it without UAR001 for file SORT, MERGE and table SORT; correct TABLE-101, 390 and the design. The `Floating` branch in runtime sorting.rs already orders by value; Java needs it or a "not yet".
+2. A procedure left by GO TO: `return s1 at end go to m2`, with m2 outside the range and `sort s2 …` there. This ran to its end under MF and IBM (ran). Now `sort_begin` stops it with `nested_text`, as S1 was never ended. The pages support the stop (the range includes GO TO), but the idiom is likely in old code and nobody is told: sort-files.md (en, zh, ja) names only PERFORM, and no row has it. Add the guide line with old, new and remedy, plus a row in the three ways. Do the same for a procedure left by GOBACK, then a second CALL which sorts another file.
+3. NOODOSLIDE, lower.rs `slides`: the early return through `is_at_end` still gives a group a varying length when the table is last in it but something follows the group. `01 r. 03 a. 05 t pic x occurs 1 to 5 depending on n. 03 b pic x.` with n = 2: DISPLAY a shows `[12]` (ran; that branch is unchanged). The sentence the patch quotes from HRLHLHPDF40F says "all group items containing the table" have the maximum, so 5 characters. Correct it, or show the page that limits the sentence; add a row either way.
+**Minor**
+4. The guide claims the stops for MF, IBM, RM and ISO:1985. MERGE with a file twice is tested only for MF and RM, the declaratives only for MF. Add IBM and ISO:1985 for both, and RM for the declaratives.
+5. Subscripts: no row for an expression whose result is 0 or above the bound, none for an index-name in one (`E(IX * 2)`), and no accepted one for GC, though the design says cobc gives the same.
+6. Java differs from run for MF: run puts the file's mode back after SORT (`with_mode_of_sort`), Java's `keepsModes` keeps INPUT or OUTPUT. A READ of that closed file afterwards performs `USE … ON INPUT` in Java, not in run. Neither has a page or a row.
+**Right by reading**: IBM, RM and ISO<2002 subscripts; ODOSLIDE; RELEASE and RETURN lengths; choice of the USE procedure; the static search (a PERFORM after the SORT is not taken for its procedure). MF, IBM p. 396 and 453, RM p. 346 and 410 and the 2001 ISO draft support the refusals; I did not open X3.23-1985. Cobol.kg: only `DEPENDING ON x IN/OF y` parses differently. The three guides agree in the parts I compared (table and notes).
+cases.md: "a procedure of SORT left by GO TO or GOBACK, then another SORT"; "a group which ends with the table, followed by an item outside it"; "before a point is called unsettled, read the syntax rules of that statement's own page".

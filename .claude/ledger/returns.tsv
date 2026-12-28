@@ -186,3 +186,5 @@ batch	task	first review	cause of each return
 294	T0962	return	case table: a missing name is settled and runs, code 32 for the open null, IBM row split, rows missing
 294	T0914	return	arithmetic without ON SIZE ERROR counted as always giving a value, gc keeps the old one; guide does not say who gets DAT002
 294	T0999	return	a program cut by an error is told as whole in the graph
+294	T0980	return	floating-point keys refused though the page settles them; procedure left by GO TO stops without the guide saying so; group that ends with the table
+294	T0907	return	failed COMMIT with a deferred constraint, session formats changed by another way, CREATE of a name the database has, known wrong data

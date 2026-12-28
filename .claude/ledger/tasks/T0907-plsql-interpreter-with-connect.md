@@ -2,7 +2,7 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0907-plsql-db
@@ -97,3 +97,21 @@ PLS-106: an OUT or IN OUT argument keeps its value after a subprogram ends with 
 
 The interpreter still gives an error, not the warning (SQLWARN0/5, SQLSTATE 01000, SQLCODE 0), for its own invalid unit.
 - 2026-12-29 06:47 pm: blocked: needs a machine with Oracle (1.5 h left). First the five red tests alone.
+
+## Review 1 (RETURN)
+
+T0907, first review by reading: **RETURN**. I ran nothing; nothing here is confirmed by a run. Paths are in /home/demo/Workspaces/koopa-rs-t0907-plsql-db/crates.
+1. State: nothing is committed, the code after run k5 was never compiled, and 5 cli Oracle tests are red without a cause. A pass needs a commit with its counts.
+2. Wrong result, `transacted` (cobaltite-description/src/sql/interpreted.rs): marks are cleared only when COMMIT succeeds. With a DEFERRABLE INITIALLY DEFERRED constraint, `BEGIN INSERT …; COMMIT; END;` fails with ORA-02091 and Oracle rolls the transaction back. `end_block` then goes to a savepoint which is gone: the program is refused with ORA-01086 instead of getting -2091. Ask for the open transaction after a failed COMMIT too, as after failed DDL. Add a row and a test.
+3. Wrong values without a word: the formats are forgotten only when the text begins with ALTER SESSION (`is_alter_session`, cobaltite-plsql/src/run.rs:1028, `split_whitespace`). Missed: `/* x */ ALTER SESSION …`, which `first_word` would see, and EXECUTE IMMEDIATE 'CALL DBMS_SESSION.SET_NLS(…)' or of a database procedure which alters the session. Use the lexer, and read formats and zones again after each CALL sent to the database.
+4. Without `connect`, an ALTER SESSION in a block which an answer takes changes nothing: `known` takes `options.formats` again, so later conversions keep the old format silently. Refuse it or say so; the guide is silent too.
+5. CREATE does not ask the database for the name; only DROP and uses do (`knows`). CREATE PROCEDURE of a name which the database has gives 0, where Oracle gives ORA-00955; OR REPLACE hides the database's unit. Refuse by name or tell it in the guide; add a row and a test.
+6. PID-028 (TIMESTAMP WITH TIME ZONE before 1950 loses the century) is known wrong data, given with only a guide line. Refuse until it is done, at least where the session's format has a two-digit year.
+7. SQLCODE 0 of a CALL ended by NO_DATA_FOUND is accepted with no page and no full search. Do the search; if it stays silent, register a point (refused by default, `measured` with the warning), tested at its place at both levels. No point is registered in this task, so there was no second level to check.
+8. Tests and table: PID rows say compiled "read", and none names `plsqltran`, the only compiled test. Most rows rest on ignored Oracle tests, so name them in the run. `messages_have_no_ids_of_tasks` finds only T0ddd (T1051 passes) and skips oracle.rs and to_database.rs.
+9. Guide: en, zh and ja agree, but no page says who is affected, old and new. Missing: OR REPLACE with other parameters now replaces (was an overload); a bad unit is now a warning (was -6550); CREATE and DROP now commit; NLS_LANG now changes formats; an END without `;` is no longer completed. The task's Result has no Affected. ja has both プロシージャー and プロシージャ.
+Sound by reading: savepoints of nested blocks and of the program, state per connection (dropped at CONNECT and disconnect), a refused block undone to its last COMMIT. Java: no PL/SQL interpreter, does not apply.
+Conflicts: `git apply --check --3way` of the uncommitted diff on koopa-rs-join-sql-294 reports them in interpreted.rs, to_database.rs, cobaltite-plsql lib.rs, packages.rs and run.rs, design/cases/plsql-binds.tsv, and interpreters.md in ja and zh.
+- T0909: `Options`, `Interpreted::new`, `Session` fields, UPL002. A CALL ended by NO_DATA_FOUND must leave no `undefined_binds`.
+- T0911, T0933: new `Database` methods (`parse`, `connected`, `fetch_until_error`) beside `open_of_block`; the test database `InSet` needs both sets. Check that the COMMIT of CREATE and DROP reaches T0911's rule for FOR UPDATE cursors, and that PREPARE of CREATE PROCEDURE never goes to the database.
+- T0934: to_database.rs and interp cases.rs. After the merge compare the lists of `fn` names.
