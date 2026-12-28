@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 01:50)
+# Board (updated 2026-12-29 01:53)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 485/561 merged, 34 active, 1 blocked | 86% of 834.9 h | 325.1 | 120.9 h | see 进度 | 0 without estimate |
+| High priority | 485/562 merged, 34 active, 1 blocked | 85% of 837.4 h | 325.1 | 123.4 h | see 进度 | 0 without estimate |
 | Medium priority | 141/217 merged, 1 active, 1 blocked | 58% of 295.3 h | 83.2 | 123.5 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
@@ -92,6 +92,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0903](tasks/T0903-audit-format-lint.md) | Audit of finished work - Formatter keeps the meaning; lint and check without false hits | grammar-engineer | high | planned | 0% |  |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database | procobol-engineer | high | planned | 0% | T0659, T0906 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | Pro*COBOL - PIC X(32767) with PICX=VARCHAR2 gives ORA-06502 for its last bytes | procobol-engineer | high | planned | 0% | T0659, T0906 |
+| [T0909](tasks/T0909-undefined-taken-as-known.md) | Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file | runtime-engineer | high | planned | 0% | T0873, T0670 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -162,7 +163,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 01:50)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 01:53)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

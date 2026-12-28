@@ -27,7 +27,12 @@ Defects 13 and 14 of T0873 (task file, by number: how they were shown). Loss of 
 - Defect 14: an upper layer given as `--base` is refused with a message (or works, if that is small).
 - docs in three languages; the interactive use by the indexer (repeated runs into one folder) goes on without a change.
 
+## Time
+- 2026-12-29 01:45 → (open) runtime-engineer
+
 ## Cases
+
+In the repository: design/cases/analyze-output.tsv (AOF-001 to AOF-021), design/analyze-output.md.
 
 ## Log
 

@@ -85,6 +85,7 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 - 2026-12-29 00:32 procobol-engineer: case table stands (## Cases, T0659 and T0570 together). Product code of T0570 was partly written before it (sizes.rs, interpreted.rs), adjusted to the table.
 - 2026-12-29 01:24 procobol-engineer: the reviewer's 8 points measured and answered (## Cases); the final table is design/cases/plsql-binds.tsv. The machine i-05e0c71f4d977f67c died at 00:59 (memory), going on on i-066288a22ad88002b.
 - 2026-12-29 01:50 procobol-engineer: to review. precheck of efce98b1c (the same tree as f4a2f1632) ok; Oracle: 16/16 of oracle.rs, 4/4 of oracle_sjis.rs, by_oracle in both sets, the T0570 tests.
+- 2026-12-29 01:53 rules-reviewer: RETURN (first review, a762258d7): the pages say what is claimed and the larger binds stand; returned with T0570 for the case table (PLB014, PLB015, PLB022) and the missing design page.
 
 ## Result
 

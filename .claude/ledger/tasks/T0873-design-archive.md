@@ -45,6 +45,7 @@ Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code i
 - 2026-12-29 (after 00:54) docs-writer: test df34620f3 (design_cases, 3 passed); page a files-between-runs committed, 74 rows. Two defects seen by a run of the main build: a foreign `<name>.cobaltite-records` is deleted by keyed I-O; an unreadable one is taken as none
 - 2026-12-29 01:14 docs-writer: pages b 660cdb751, c f4eb3b245, d 25840fb4a; main merged 3e280e975. Pages e to h wait for the PM.
 - 2026-12-29 01:44 docs-writer: pages e c8c8e9bef, f ba3116afa, g 207559ac8, h 0439fad49; main merged 82bd7a087. Pool i-039d74b59e1fcab2b: design_cases, manual_pages, docs_contents 3/3 each; precheck.sh ok. No product code changed, no product tests run.
+- 2026-12-29 01:53 reviewer: first review of 82bd7a087: RETURN. Rows against their page or test (UKC-003, PCR-050, PLS-080, PLS-081, OTP-047, FBR-005, -027, -029, -051, -071), two wrong statements of the pages, gaps in design_cases.rs; findings in the report to the PM.
 
 ## Result
 
@@ -92,3 +93,18 @@ Docs that differ from the code or the rules, not changed here:
 - docs/ai/graph-export/units.md: the example of the manifest has `"format": 9` and the text "that of this cobaltite (12)"; `FORMAT` is 20.
 - Doubt, read only, not shown: OpenTP1 `Session::serve` sets `rollback_only` to false, so TXINFORM in a service whose client's transaction can only roll back would say TX-ACTIVE, not TX-ROLLBACK-ONLY (PCBL0183).
 - Messages of cobaltite-plsql to the user contain ids of ledger tasks.
+
+## Review 1 (RETURN, 82bd7a087)
+
+Expected against the page (all `ok` today):
+1. UKC-003 and unknown-contents.md "HOSTFD": no page gives spaces for the rest of a shorter record; READ says undefined (HRLHLHPDFB02 of 2.1 en, HRLHLHPDFB03 of VC 2.3 U2 ja, rule 3), MF-run.toml has `run.files.rest-of-area` open. The test has no shorter record. PM: `defect`, task T0909.
+2. PCR-050 SQLERRD(3) after a failure: 10.2, 8-9 "undefined, with one exception". `defect`, T0909.
+3. PLS-080 targets after NO_DATA_FOUND, TOO_MANY_ROWS: LR 23, 7-2 undefined: source `measured:`; point in T0909. docs/using/input/interpreters.md:121 states it as a fact.
+4. PLS-081 FORALL: only when the exception is handled (LR 23, 12-28).
+5. FBR-051 two hard links to one indexed file lose changes: `defect`, T0909.
+6. OTP-047: 01605 only with atomic_update Y, 01600 with N (PCBL0042).
+Rows against tests: 7. FBR-005 INPUT beside INPUT AUTOLOCK is 00/00. 8. FBR-027, 071: UFI033 is refused at OPEN; 071 leaves out UFI034. 9. FBR-029 "each organization and mode": five combinations only. 10. UKC-005 claims REWRITE, DELETE, 49: only WRITE 48 and READ 47 tested; HRCDRHCDIR8S does not give the codes. 11. PCR-023: with answers FETCH after COMMIT is refused; tell the two apart.
+Pages: 12. unspecified-behaviour.md: the reason for UCA001 in compiled programs is not true (described.rs:224 tells notices; the refusal is emit.rs:4047). 13. dataflow.tsv, procobol-host-variables.tsv are not in the branch. 14. MF page IDs without edition: HRLHLHPDFB03 is READ in 2.1 to 4.0 ja and RELEASE from 5.0, HRLHLHPDFB07 REWRITE then RAISE; design/README.md demands the edition; about 15 FBR rows.
+design_cases.rs does not fail for: 15. `no-test` with `yes|yes|yes`. 16. `ok`/`refused` with a test and only `read`/`n/a`/`no`. 17. a page ID that does not exist; files named in pages; a page without a table and the reverse. 18. `#[ignore]` or `cfg(windows)` tests without a mark. 19. rows that name only a catch-all (`cases.rs::cases`): name the case file and case.
+Doubts: RAD-029 stops at level 17, HRCDRHCDIR3T of 2.2 U2 to 2.3 U2 says `$SET` not allowed too, `directives/MF.toml` gives no warning (T0896). PLS-028: source is the measurement.
+The author looks for other rows of the kinds 1 to 11.

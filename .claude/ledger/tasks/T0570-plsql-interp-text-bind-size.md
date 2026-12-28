@@ -27,6 +27,7 @@ From T0551 (tasks/T0551-size-text-bind-to-value.md, Result "Open"). Make interpr
 - 2026-12-25 pm: created from the T0551 report.
 - 2026-12-29 00:32 procobol-engineer: case table in T0659 (## Cases). The sizes of the database path hold for the interpreter too, measured in both sets; a LONG (over 32767 bytes) differs, to be refused. Host tables are included (interpreters.md names T0570 for them).
 - 2026-12-29 01:50 procobol-engineer: to review. precheck of efce98b1c (the same tree as f4a2f1632) ok; Oracle: 16/16 of oracle.rs, 4/4 of oracle_sjis.rs, by_oracle in both sets, the T0570 tests.
+- 2026-12-29 01:53 rules-reviewer: RETURN (first review, a762258d7): a text over 32767 bytes in the database set runs where Oracle gives ORA-01460; host tables at an unmeasured database are not refused; the USQ056 cut of a host table has no program test; guide, design page and three case rows.
 
 ## Result
 

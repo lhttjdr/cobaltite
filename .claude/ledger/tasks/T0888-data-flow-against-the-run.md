@@ -42,9 +42,16 @@ T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
 ## Cases
 
+## Defects
+
+High
+
+1. **What follows a PERFORM is lost if the performed paragraph ends with a PERFORM** (FLOWS_TO, and so REACHES). `P0. PERFORM A. DISPLAY X. STOP RUN. A. MOVE 1 TO X. PERFORM B. B. CONTINUE.`: the end of B goes to what follows `PERFORM B` in A, and that is the end of A, but there is no `return` from there to the DISPLAY; so 1 does not reach DISPLAY. By reading: crates/cobaltite-graph/src/control.rs, "Back from the end of what is performed": `ends` which `follow` finds after a return is thrown away, so exits are not carried on (a fixpoint is needed; the same for the declaratives below it). Most NIST programs have it (PRINT-DETAIL -> WRITE-LINE -> WRT-LN). Not in tasks/T0871-audit-dataflow.md; concerns T0899 too.
+
 ## Log
 - 2026-12-29 01:24 runtime-engineer: started; design written. Also touches run.rs and nist.rs of cobaltite-cli (no other claim)
 
 - 2026-12-29 01:36 runtime-engineer: recorder, dump and comparison work; first run over tests/compile: 396 programs, 11975 uses, 5204 reaches; sorting the findings by cause
+- 2026-12-29 01:52 runtime-engineer: the large group of missing REACHES in NIST is a defect of the control flow of the graph (Defects 1); the test tells it apart as `no-path`
 
 ## Result

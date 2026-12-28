@@ -20,6 +20,9 @@ updated: 2026-12-29
 
 Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9 is silent and with the default settings: a static `EXEC SQL CREATE [OR REPLACE] PROCEDURE | FUNCTION | PACKAGE | TRIGGER | TYPE ... END; END-EXEC` loses its last `;`. run and Java, both databases; every form of the statement a row in design/cases/procobol-runtime.tsv.
 
+## Time
+- 2026-12-29 01:51 → (open) procobol-engineer
+
 ## Cases
 
 ## Log

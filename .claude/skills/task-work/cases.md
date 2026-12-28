@@ -18,6 +18,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A command that removes or overwrites: what if the user names a folder or file that is not ours (the project, the base, a parent, through a link)? Only what we wrote ourselves is removed.
 - A statement that does nothing in some situation (first program, not called): are all checks written before it (left out, unknown, undefined, HOSTFD) left out too, in Java as well?
 - A case table with expected results: two rows with the same statement expect the same; a row marked `defect` fails today, and the test fails when it holds or when its program is missing. Every row has its program in the repository, and a test ties the ids of both, both ways.
+- A page that says "undefined", or says nothing, cannot support an `ok` row: a registered point, `measured:` or `defect`. A Micro Focus page ID is given with its edition: the same ID is another page in another release.
 - One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 
