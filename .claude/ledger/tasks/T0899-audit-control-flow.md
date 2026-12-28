@@ -1,11 +1,11 @@
 ---
 id: T0899
 title: Audit of finished work - Conditions and control flow: IF, EVALUATE, PERFORM, 88, GO TO, sections
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0899-audit-control-flow
+branch: t0899-audit-control-flow
 depends: []
 claims: [design/cases/control-flow.tsv]
 size: M

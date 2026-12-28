@@ -1,17 +1,19 @@
 ---
 id: T0867
 title: Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it
-state: running
+state: review
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 0
-progress: 0
+actual_min: 57
+progress: 100
 depends: [T0658]
 claims: [cobaltite-semantics uses.rs, graph export of CALL, docs/ai/graph-export]
+commits: [826dd910d, ae51ff614, 2a690a77c]
+updated: 2026-12-29 01:27
 ---
 
 ## Brief
@@ -75,11 +77,21 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 7. ENTRY 'E2' in a SUB whose header has RETURNING (no page checked); two programs of one name, one with RETURNING: PASSES only to that one, dataflow both ways.
 
 ## Time
-- 2026-12-29 00:30 → (open) grammar-engineer
+- 2026-12-29 00:30 → 01:27 grammar-engineer (57 min)
 
 ## Log
 - 2026-12-29 00:31 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.
 
+- 2026-12-29 01:26 grammar-engineer: the reviewer's 7 points taken in (rows 26-33). Point 1 found one more wrong remark: "SUB uses its parameter P, which is not given" with 1024 and RETURNING on one side; arguments are not compared there now. precheck found a dialect question in the code, already in 6fc4f17eb (T0658): now Settings::passes_returning.
+
 ## Result
 
+- Design and cases: design/cases/returning-item-flow.tsv (27 rows, one of them the defect of INVOKE). The item is an argument of its own for the linker: Call::returned, Entry::returned, ArgumentId (call, RETURNED); it replaces Use::returned of T0658. `agrees` in calls.rs: where the conventions or RETURNING do not fit, nothing is concluded.
+- FORMAT is 21: `passing` `returning` is a new value; T0658 alone would have stayed at 20.
+- 6fc4f17eb and 826dd910d fail dialect_questions on their own; ae51ff614 corrects it. The tip is green.
+- Tests in the pool: precheck of ae51ff614 with tests ok (405 passed, 0 failed, 2 ignored), and a second run in semantics, lint, backend, lsp and cli, partly the same tests: 173 passed, 0 failed; precheck --no-tests of the tip 2a690a77c ok. Not run: golden, NIST, the whole workspace.
+
 ## Notes for others
+- INVOKE ... RETURNING follows the same rule (HRLHLHDPF602) but is still only a write (RIF-027, uses.rs `invokeStatement`): a wrong result in Micro Focus, needs a task.
+- RM/COBOL (a dialect of its own): GIVING is passed by reference too (LRM 12, pp. 190-191); still a write.
+- tools/dev/pool-run.sh ended with 127 (line 50: "src-t0652-graph-small: command not found") after a precheck which was ok; the run before ended with 0. Perhaps it was edited during the run.

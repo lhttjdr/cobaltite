@@ -32,3 +32,7 @@ design/cases/dataflow.tsv.
 ## Log
 
 ## Result
+
+## Note of the PM
+
+Defect 20: also INVOKE ... RETURNING in Micro Focus, `defect` row RIF-027 of design/cases/returning-item-flow.tsv; RM/COBOL GIVING is by reference too.
