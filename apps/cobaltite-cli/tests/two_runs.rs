@@ -618,11 +618,11 @@ fn lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07
         (AUTOMATIC, "I-O F", EXCLUSIVE, "I-O F", LOCKED),
         (AUTOMATIC, "I-O F", AUTOMATIC, "I-O F", Some("00\n00\n")),
         (AUTOMATIC, "I-O F", "SHARING WITH ALL OTHER", "INPUT F", Some("00\n00\n")),
-        ("", "I-O SHARING WITH READ ONLY F", AUTOMATIC, "INPUT F", Some("00\n00\n")),
         // The lock tells one who shares with readers only that the other one writes.
         (AUTOMATIC, "I-O F", "", "I-O SHARING WITH READ ONLY F", LOCKED),
         ("", "INPUT F", "", "I-O SHARING WITH READ ONLY F", LOCKED),
-        // SHARING without LOCK MODE, on I-O beside another run: UFI033.
+        // SHARING without LOCK MODE, on I-O beside another run, whichever was first: UFI033.
+        ("", "I-O SHARING WITH READ ONLY F", AUTOMATIC, "INPUT F", Some("UFI033")),
         ("", "INPUT SHARING WITH ALL OTHER F", "", "I-O SHARING WITH READ ONLY F", Some("UFI033")),
     ];
     let text = |clause: &str, open: &str, then: &str| source("", &format!("{RELATIVE_IN_ORDER} {clause}"), &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
@@ -2772,8 +2772,9 @@ fn a_record_of_a_keyed_file_locked_by_another_run_bkfhfhshafs010_bkfhfhshafs012_
         let head = format!("{org} LOCK MODE IS AUTOMATIC");
         let holds = opening("", &head, "I-O", "MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL DISPLAY 'has' ACCEPT W MOVE 'one' TO V REWRITE R PERFORM TELL");
         let reads = opening("", &head, "I-O", "MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL MOVE '001' TO K MOVE 1 TO N MOVE 'two' TO V REWRITE R PERFORM TELL");
-        let holding = Program::new("holds", &holds, "MF", one).having(&folder);
-        let second = Program::new("reads", &reads, "MF", two).holding(&folder);
+        let (holds, reads) = (Program::new("holds", &holds, "MF", one), Program::new("reads", &reads, "MF", two));
+        let holding = holds.having(&folder);
+        let second = reads.holding(&folder);
         assert_eq!(second.rest(), "9/068\n9/068\n00\n", "{what}");
         assert_eq!(holding.end(), "00\n00\n", "{what}");
         let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
@@ -2793,19 +2794,27 @@ fn a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrh
         ("retry", "$SET RETRYLOCK", "LOCK MODE IS AUTOMATIC", "I-O", ""),
         ("input", "$SET RETRYLOCK", "LOCK MODE IS MANUAL", "INPUT", ""),
     ];
+    let next: Vec<Program> = ways().into_iter().map(|way| Program::new("next", &opening("", INDEXED, "I-O", "CONTINUE"), "MF", way)).collect();
     let cases: Vec<_> = pairs().into_iter().flat_map(|pair| kinds.map(|kind| (pair, kind))).collect();
     parallel::each(&cases, || (), |_, &((one, two), (kind, head, clause, mode, phrase))| {
         let name = format!("{kind}-{one:?}-{two:?}");
         let folder = place.data(&format!("data-{name}"), Some(&there));
         let holds = Program::new(&name, &opening("", &format!("{INDEXED} LOCK MODE IS AUTOMATIC"), "I-O", "MOVE '001' TO K MOVE 1 TO N READ F DISPLAY 'has' ACCEPT W MOVE 'new' TO V REWRITE R PERFORM TELL"), "MF", one);
-        let waits = Program::new(&name, &opening(head, &format!("{INDEXED} {clause}"), mode, &format!("MOVE '001' TO K MOVE 1 TO N ACCEPT W READ F {phrase} PERFORM TELL DISPLAY V")), "MF", two);
+        let waits = Program::new(&name, &opening(head, &format!("{INDEXED} {clause}"), mode, &format!("MOVE '001' TO K MOVE 1 TO N ACCEPT W READ F {phrase} PERFORM TELL DISPLAY V ACCEPT W")), "MF", two);
         let holding = holds.having(&folder);
         let mut waiting = waits.holding(&folder);
         waiting.go_on();
         std::thread::sleep(std::time::Duration::from_millis(300));
         assert!(waiting.child.try_wait().unwrap().is_none(), "{name}: it did not wait");
         assert_eq!(holding.end(), "00\n00\n", "{name}");
-        assert_eq!(waiting.rest(), "00\nnew\n00\n", "{name}");
+        assert_eq!(waiting.end(), "00\nnew\n00\n", "{name}");
+        // It closed the file after the other one.
+        if mode == "INPUT" {
+            // A reader which closes the file last leaves the changes beside it, and the next run which can write puts them into the data file.
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{name}");
+            assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{name}");
+            assert_eq!(next.iter().find(|n| n.way == two).unwrap().shown(&folder), "00\n00\n", "{name}");
+        }
         assert_eq!(names(&folder), ["data"], "{name}");
         assert!(String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).contains("001new"), "{name}");
     });
@@ -2836,6 +2845,11 @@ fn a_killed_run_keeps_the_changes_of_a_keyed_file_hrlhlhpdfa07() {
             let (code, out, errors) = Program::new("reads", &reads, "MF", way).ran(&folder);
             assert_eq!((code, out.as_str()), (Some(0), "00\n00\n003new\n00\n"), "{name} {way:?}: {errors}");
             assert!(String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).contains("003new"), "{name} {way:?}");
+            // The marks of the killed run are empty and nobody has a lock on them. A run which does not share the file does not look at them, and the
+            // next one which shares it as the killed one did removes them.
+            assert_eq!(names(&folder), ["data", "data.cobaltite-shared", "data.cobaltite-writes"], "{name} {way:?}");
+            let shares = opening("$SET AUTOLOCK", org, "I-O", "CONTINUE");
+            assert_eq!(Program::new("shares", &shares, "MF", way).shown(&folder), "00\n00\n", "{name} {way:?}");
             assert_eq!(names(&folder), ["data"], "{name} {way:?}");
         }
     }
@@ -2878,8 +2892,9 @@ fn changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07() {
         let head = format!("{RELATIVE} LOCK MODE IS AUTOMATIC");
         let holds = opening("", &head, "I-O", "ACCEPT W");
         let longer = opening("", &head, "I-O", "CONTINUE").replace("02 V PIC X(3)", "02 V PIC X(9)");
-        let holding = Program::new("holds", &holds, "MF", *way).holding(&folder);
-        let (code, out, errors) = Program::new("longer", &longer, "MF", *way).ran(&folder);
+        let (holds, longer) = (Program::new("holds", &holds, "MF", *way), Program::new("longer", &longer, "MF", *way));
+        let holding = holds.holding(&folder);
+        let (code, out, errors) = longer.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
         assert!(errors.contains("which another run has open") && errors.contains("do not describe its records in the same way, in the keys"), "{way:?}: {errors}");
         assert_eq!(holding.end(), "00\n", "{way:?}");
@@ -2924,7 +2939,7 @@ fn changes_beside_a_keyed_file_which_another_run_cannot_take_hrlhlhpdfa07() {
         fs::write(corrupted.join("data"), &changed).unwrap();
         for (dialect, source) in [
             ("MF", opening("", RELATIVE, "I-O", "CONTINUE")),
-            ("MF-AUTOLOCK", opening("$SET AUTOLOCK", RELATIVE, "I-O", "CONTINUE")),
+            ("MF", opening("$SET AUTOLOCK", RELATIVE, "I-O", "CONTINUE")),
             ("GC", gc.clone()),
         ] {
             let (code, out, errors) = Program::new("fix", &source, dialect, *way).ran(&corrupted);
@@ -2958,7 +2973,7 @@ fn a_wrong_checksum_of_the_side_file_hrlhlhpdfa07() {
         fs::write(folder.join("data.cobaltite-records"), &bad).unwrap();
         for (dialect, source) in [
             ("MF", opening("", RELATIVE, "I-O", "CONTINUE")),
-            ("MF-AUTOLOCK", opening("$SET AUTOLOCK", RELATIVE, "I-O", "CONTINUE")),
+            ("MF", opening("$SET AUTOLOCK", RELATIVE, "I-O", "CONTINUE")),
             ("GC", opening("", RELATIVE, "INPUT", "CONTINUE")),
         ] {
             let (code, out, errors) = Program::new("opens", &source, dialect, *way).ran(&folder);
@@ -2969,12 +2984,15 @@ fn a_wrong_checksum_of_the_side_file_hrlhlhpdfa07() {
                 assert!(errors.contains("a full entry has a wrong checksum, or the bytes are not entries"), "{name} {dialect}: {errors}");
             }
             assert_eq!(fs::read(folder.join("data")).unwrap(), data_bytes, "{name} {dialect}");
-            assert_eq!(fs::read(folder.join("data.cobaltite-records")).unwrap(), bad, "{name} {dialect}");
+            // Bytes 8 to 15 count the runs which came and can replace records.
+            let now = fs::read(folder.join("data.cobaltite-records")).unwrap();
+            assert_eq!((&now[..8], &now[16..]), (&bad[..8], &bad[16..]), "{name} {dialect}");
         }
     });
 }
 
-/// A shared reader does not cut a half entry from the side file under the shared gate; the last writer does it at CLOSE (HRLHLHPDFA07).
+/// A shared reader does not cut a half entry from the side file at READ, where it has the gate together with others; who has the gate alone does it, at
+/// CLOSE (HRLHLHPDFA07).
 #[test]
 fn a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07() {
     let place = Place::new("keyed-half");
@@ -2983,17 +3001,19 @@ fn a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07() {
         let folder = place.data(&format!("data-{way:?}"), Some(&there));
         let head = format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC");
         let writes = opening("$SET AUTOLOCK", &head, "I-O", "READ F PERFORM TELL MOVE 'one' TO V REWRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
-        let reads = opening("$SET AUTOLOCK", &head, "INPUT", "ACCEPT W READ F PERFORM TELL");
-        let writing = Program::new("writes", &writes, "MF", Way::Run).having(&folder);
+        let reads = opening("$SET AUTOLOCK", &head, "INPUT", "ACCEPT W READ F PERFORM TELL DISPLAY 'read' ACCEPT W");
+        let (writes, reads) = (Program::new("writes", &writes, "MF", Way::Run), Program::new("reads", &reads, "MF", way));
+        let writing = writes.having(&folder);
         let side = folder.join("data.cobaltite-records");
         let before = fs::read(&side).unwrap();
-        let mut read = Program::new("reads", &reads, "MF", way).holding(&folder);
+        let mut read = reads.holding(&folder);
         let mut with_half = before.clone();
         with_half.extend([1u8; 10]);
         fs::write(&side, &with_half).unwrap();
         read.go_on();
-        assert_eq!(read.rest(), "00\n00\n", "{way:?}");
+        read.waits_for("read");
         assert_eq!(fs::read(&side).unwrap(), with_half, "{way:?}: the shared reader cut the half entry");
+        assert_eq!(read.end(), "00\n", "{way:?}");
         assert_eq!(writing.end(), "00\n", "{way:?}");
         let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
         assert!(data.contains("001one"), "{way:?}: {data}");
@@ -3027,7 +3047,7 @@ fn a_side_file_error_at_read_write_and_start_hrlhlhpdfa07() {
             _ => "ACCEPT W MOVE 1 TO N START F KEY = N PERFORM TELL",
         };
         let program = opening("$SET AUTOLOCK", RELATIVE, "I-O", procedure);
-        let holder = Program::new("run", &program, "MF", way).holding(&folder);
+        let holder = Program::new("run", &program, "MF", way).holding_with(&folder, Stdio::piped());
         let mut bad_entry = entry.clone();
         *bad_entry.last_mut().unwrap() ^= 1;
         let mut bytes = fs::read(&side).unwrap();
@@ -3088,8 +3108,9 @@ fn a_run_that_comes_later_reads_the_side_file_hrlhlhpdfa07() {
         let head = format!("{INDEXED} LOCK MODE IS AUTOMATIC");
         let writes = opening("", &head, "I-O", "MOVE '003new' TO R MOVE '003' TO K MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
         let reads = opening("", &head, "I-O", "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R");
-        let holding = Program::new("writes", &writes, "MF", one).having(&folder);
-        let (code, out, errors) = Program::new("reads", &reads, "MF", two).ran(&folder);
+        let (writes, reads) = (Program::new("writes", &writes, "MF", one), Program::new("reads", &reads, "MF", two));
+        let holding = writes.having(&folder);
+        let (code, out, errors) = reads.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(0), "00\n00\n003new\n00\n"), "{one:?} {two:?}: {errors}");
         assert_eq!(holding.end(), "00\n", "{one:?} {two:?}");
         let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
@@ -3111,9 +3132,11 @@ fn a_second_select_does_not_free_the_lock_of_another_run_bkfhfhshafs010_hrlhlhpd
             "ORGANIZATION RELATIVE ACCESS SEQUENTIAL FILE STATUS S.",
             "ORGANIZATION RELATIVE ACCESS SEQUENTIAL LOCK MODE IS AUTOMATIC FILE STATUS S.",
         );
-        let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "READ F PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", way).ran(&folder);
+        // The RELATIVE KEY has the number of the record already, so that UFI037 is not asked.
+        let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 1 TO N READ F PERFORM TELL");
+        let (first, second) = (Program::new("first", &first, "MF", way), Program::new("second", &second, "MF", way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(0), "00\n9/068\n00\n"), "{way:?}: {errors}");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?}");
@@ -3135,7 +3158,7 @@ fn two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f() {
         let folder = place.data(&format!("data-{way:?}"), Some(&data_bytes));
         fs::write(folder.join("data.cobaltite-records"), &side_bytes).unwrap();
         let text = with_g(&source("", RELATIVE_IN_ORDER, "OPEN INPUT F PERFORM TELL OPEN I-O G PERFORM TELL CLOSE F PERFORM TELL READ G PERFORM TELL MOVE 'new' TO VG REWRITE RG PERFORM TELL CLOSE G PERFORM TELL"));
-        let program = Program::by("both", &text, "MF:COBOL-3.2", way, &["UFI024=unguaranteed"]);
+        let program = Program::by("both", &text, "MF:OC-4.1", way, &["UFI024=unguaranteed"]);
         let (code, out, errors) = program.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n00\n00\n00\n"), "{way:?}: {errors}");
         let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
@@ -3158,11 +3181,12 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let folder = place.data(&format!("data-033-{i}"), Some(&there));
         let first = opening("", &format!("{INDEXED_IN_ORDER} SHARING WITH ALL OTHER"), "I-O", "DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{INDEXED_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", *way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", *way).ran(&folder);
+        let accepted = Program::by("second", &second, "MF", *way, &["UFI033=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?} UFI033: {errors}");
         assert!(errors.contains("which another run has open") && errors.contains("UFI033"), "{way:?} UFI033: {errors}");
-        let accepted = Program::by("second", &second, "MF", *way, &["UFI033=unguaranteed"]);
         assert_eq!(accepted.shown(&folder), "00\n00\n00\n", "{way:?} UFI033 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI033");
@@ -3171,11 +3195,12 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let folder = place.data(&format!("data-035-{i}"), Some(&there));
         let first = opening("", &format!("{INDEXED_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F READ F READ F DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{INDEXED_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F READ F PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", *way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", *way).ran(&folder);
+        let accepted = Program::by("second", &second, "MF", *way, &["UFI035=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI035: {errors}");
         assert!(errors.contains("as it is not known whether another run still has it locked") && errors.contains("UFI035"), "{way:?} UFI035: {errors}");
-        let accepted = Program::by("second", &second, "MF", *way, &["UFI035=unguaranteed"]);
         assert_eq!(accepted.shown(&folder), "00\n00\n00\n", "{way:?} UFI035 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI035");
@@ -3184,11 +3209,12 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let folder = place.data(&format!("data-037-{i}"), Some(&they));
         let first = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 0 TO N READ F PERFORM TELL DISPLAY N");
-        let holding = Program::new("first", &first, "MF", *way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", *way).ran(&folder);
+        let accepted = Program::by("second", &second, "MF", *way, &["UFI037=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI037: {errors}");
         assert!(errors.contains("whose next record another file of the run unit has locked") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
-        let accepted = Program::by("second", &second, "MF", *way, &["UFI037=unguaranteed"]);
         assert_eq!(accepted.shown(&folder), "00\n9/068\n000\n00\n", "{way:?} UFI037 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI037");
@@ -3197,11 +3223,12 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let folder = place.data(&format!("data-034-{i}"), Some(&there));
         let first = opening("", &format!("{INDEXED_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F WITH IGNORE LOCK DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{INDEXED_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", *way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", *way).ran(&folder);
+        let accepted = Program::by("second", &second, "MF", *way, &["UFI034=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI034: {errors}");
         assert!(errors.contains("as it is not known whether another run still has it locked") && errors.contains("UFI034"), "{way:?} UFI034: {errors}");
-        let accepted = Program::by("second", &second, "MF", *way, &["UFI034=unguaranteed"]);
         assert_eq!(accepted.shown(&folder), "00\n00\n00\n", "{way:?} UFI034 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI034");
@@ -3220,16 +3247,18 @@ fn a_record_deleted_by_another_run_keyed_ufi028_hrlhlhpdfb07_hrlhlhpdf80b() {
         let name = format!("{n}-{one:?}-{two:?}");
         let folder = place.data(&format!("data-{name}"), Some(&there));
         let first = opening("", &head, "I-O", "READ F PERFORM TELL DISPLAY 'has' ACCEPT W MOVE 'x' TO V REWRITE R PERFORM TELL");
-        let second = opening("", &head, "I-O", "READ F DELETE R PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", one).having(&folder);
-        assert_eq!(Program::new("second", &second, "MF", two).shown(&folder), "00\n00\n00\n", "{name}");
+        let second = opening("", &head, "I-O", "READ F DELETE F PERFORM TELL");
+        let accepted = Program::by("first", &first, "MF", one, &["UFI028=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", one), Program::new("second", &second, "MF", two));
+        let mut holding = first.holding_with(&folder, Stdio::piped());
+        holding.waits_for("has");
+        assert_eq!(second.shown(&folder), "00\n00\n00\n", "{name}");
         let refused = holding.refused();
         assert_eq!((refused.0, refused.1.as_str()), (Some(3), ""), "{name}: {}", refused.2);
         assert!(refused.2.contains("as another file deleted it meanwhile") && refused.2.contains("UFI028"), "{name}: {}", refused.2);
         let folder2 = place.data(&format!("data2-{name}"), Some(&there));
-        let accepted = Program::by("first", &first, "MF", one, &["UFI028=unguaranteed"]);
         let holding2 = accepted.having(&folder2);
-        assert_eq!(Program::new("second", &second, "MF", two).shown(&folder2), "00\n00\n00\n", "{name} accepted");
+        assert_eq!(second.shown(&folder2), "00\n00\n00\n", "{name} accepted");
         assert_eq!(holding2.end(), "23\n00\n", "{name} accepted");
         let finish = opening("", &head, "I-O", "CONTINUE");
         assert_eq!(Program::new("finish", &finish, "MF", one).shown(&folder), "00\n00\n", "{name} finish");
@@ -3255,11 +3284,12 @@ fn unlock_of_another_select_between_runs_keyed_ufi036_hrlhlhpdfc0a() {
             "ORGANIZATION RELATIVE ACCESS SEQUENTIAL LOCK MODE IS AUTOMATIC FILE STATUS S.",
         );
         let second = opening("", &head, "I-O", "READ F PERFORM TELL");
-        let holding = Program::new("first", &first, "MF", way).having(&folder);
-        let (code, out, errors) = Program::new("second", &second, "MF", way).ran(&folder);
+        let accepted = Program::by("second", &second, "MF", way, &["UFI036=unguaranteed"]);
+        let (first, second) = (Program::new("first", &first, "MF", way), Program::new("second", &second, "MF", way));
+        let holding = first.having(&folder);
+        let (code, out, errors) = second.ran(&folder);
         assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?}: {errors}");
         assert!(errors.contains("as it is not known whether another run still has it locked") && errors.contains("UFI036"), "{way:?}: {errors}");
-        let accepted = Program::by("second", &second, "MF", way, &["UFI036=unguaranteed"]);
         assert_eq!(accepted.shown(&folder), "00\n00\n00\n", "{way:?} accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?}");

@@ -1048,8 +1048,19 @@ impl OnePath {
         let is_exclusive = is_alone || mode != OpenMode::Input && !self.writes_with_others(mode, locking, is_keyed) && !for_readers;
         // Whether a reader makes no mark: it shares with all, so it can be beside a writer.
         let is_reader_for_all = mode == OpenMode::Input && ways.iter().all(|&own| sharing(mode, own, is_keyed) == Sharing::AllOther);
+        let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
+        let is_shared = can_be(matches!(registry().decide("UFI025", &self.policy), Decision::Accept { .. }));
+        let is_by_words = |how| ways.iter().any(|&own| written(mode, own, is_keyed) == how);
         // Those who have the lock together, but not alone, and do not all go together.
         let mark = || match () {
+            // It has the lock alone, but by the words of SHARING another one could be beside it: the mark tells that one which.
+            _ if is_exclusive && is_shared => {
+                let ours = if is_by_words(Sharing::AllOther) { WRITES } else { FOR_READERS };
+                match run_lock::take(&run_lock::beside(path, ours), false, run_lock::TRIES) {
+                    Ok(run_lock::Taken::Lock(mark)) => Ok(Some(mark)),
+                    _ => Ok(None),
+                }
+            }
             _ if is_exclusive => Ok(None),
             _ if for_readers => marked(path, FOR_READERS, true, &[WRITES, READS]),
             _ if mode != OpenMode::Input => marked(path, WRITES, false, &[READS, FOR_READERS]),
@@ -1101,8 +1112,6 @@ impl OnePath {
                 Err(e) => return Ok(Elsewhere::Unlocked(place, e)),
             }
         }
-        let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
-        let is_shared = can_be(matches!(registry().decide("UFI025", &self.policy), Decision::Accept { .. }));
         let place_of_shared = run_lock::beside(path, SHARED);
         // Before the lock itself, so that who finds that one taken finds this one too. Without it the lock still keeps others away.
         let shared = match is_shared {
@@ -1134,8 +1143,30 @@ impl OnePath {
         if run_lock::is_free(&place_of_shared, run_lock::TRIES).unwrap_or(false) {
             return Ok(Elsewhere::Locked);
         }
-        // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
         let refused = refused_beside_a_run(name, path, mode);
+        if !ways.iter().all(|&own| can_be_shared((mode, own, is_keyed), false)) {
+            return Err(format!(
+                "{refused}: AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs which have the EXTERNAL file {name}, \
+                 and no page tells which program counts; by one of them the status is 9/065, by another one both can have it open \
+                 (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)"
+            ));
+        }
+        // Whether the words of SHARING let both have it is told by the marks. One who comes at the same time and finds the lock taken too has the second
+        // lock for a moment, but no mark.
+        let has_mark = |of: &str| {
+            let place = run_lock::beside(path, of);
+            place.exists() && !run_lock::is_free(&place, run_lock::TRIES).unwrap_or(true)
+        };
+        let is_by_table = match () {
+            _ if has_mark(FOR_READERS) => mode == OpenMode::Input && is_by_words(Sharing::AllOther),
+            _ if has_mark(WRITES) => is_by_words(Sharing::AllOther),
+            // Beside those which only read this one is alone itself.
+            _ => is_exclusive,
+        };
+        if !is_by_table {
+            return Ok(Elsewhere::Locked);
+        }
+        // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
         registry().decide("UFI025", &self.policy).noted().map_err(|r| r.with(&refused))?;
         Ok(Elsewhere::Locked)
     }

@@ -1527,7 +1527,11 @@ class CobolFile {
 
     /** At an OPEN, after {@link #isLockedAt}: `can_be_shared` of cobaltite-runtime. */
     private boolean canBeShared(boolean isSettled) {
-        return shares.stream().flatMap(how -> java.util.stream.Stream.of(sharing(how), isSettled ? sharing(how) : written(how)))
+        return shares.stream().anyMatch(how -> canBeShared(how, isSettled));
+    }
+
+    private boolean canBeShared(Shares how, boolean isSettled) {
+        return java.util.stream.Stream.of(sharing(how), isSettled ? sharing(how) : written(how))
                 .anyMatch(s -> s == Sharing.ALL_OTHER || s == Sharing.READ_ONLY && openedAs != OpenMode.INPUT);
     }
 
@@ -4192,7 +4196,7 @@ class CobolFile {
             }
 
             byte[] bytes() {
-                ByteBuffer out = ByteBuffer.allocate(29 + record.length);
+                ByteBuffer out = ByteBuffer.allocate(21 + record.length);
                 out.put((byte) kind).putLong(number).putLong(length).putInt(record.length).put(record);
                 byte[] first = out.array();
                 ByteBuffer all = ByteBuffer.allocate(first.length + 8);
@@ -4997,6 +5001,12 @@ class CobolFile {
                     freeForRuns();
                     return false;
                 }
+                if (isExclusive && isShared) {
+                    // It has the lock alone, but by the words of SHARING another one could be beside it: the mark tells that one which.
+                    Path ours = RunLock.beside(path, isByWords(Sharing.ALL_OTHER) ? ".cobaltite-writes" : ".cobaltite-for-readers");
+                    RunLock mark = RunLock.ofThisRun(ours);
+                    markLock = mark != null ? mark.another() : takenLock(ours, false);
+                }
                 if (!isExclusive && (isForAll() || forReaders)) {
                     joinRuns(path, own != null);
                 }
@@ -5018,8 +5028,37 @@ class CobolFile {
         }
         // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
         String refused = refusedBesideARun();
+        if (!shares.stream().allMatch(how -> canBeShared(how, false))) {
+            throw new IllegalStateException(refused + ": AUTOLOCK, FILESHARE, MS or the LOCKING, LOCK MODE or SHARING clause is not the same in the programs"
+                    + " which have the EXTERNAL file " + name + ", and no page tells which program counts; by one of them the status is 9/065, by another one"
+                    + " both can have it open (HRCDRHCDIR1F, HRLHLHDMSO01U913; HRLHLHPDFA07)");
+        }
+        // Whether the words of SHARING let both have it is told by the marks. One who comes at the same time and finds the lock taken too has the second
+        // lock for a moment, but no mark.
+        boolean isByTable;
+        if (hasMark(path, ".cobaltite-for-readers")) {
+            isByTable = openedAs == OpenMode.INPUT && isByWords(Sharing.ALL_OTHER);
+        } else if (hasMark(path, ".cobaltite-writes")) {
+            isByTable = isByWords(Sharing.ALL_OTHER);
+        } else {
+            // Beside those which only read this one is alone itself.
+            isByTable = isExclusive;
+        }
+        if (!isByTable) {
+            return false;
+        }
         decided(pointOfSharing != null ? pointOfSharing : pointOfLocks("UFI025"), refused);
         return false;
+    }
+
+    /** Whether one of the programs shares the file in this way by the words of SHARING. */
+    private boolean isByWords(Sharing words) {
+        return shares.stream().anyMatch(how -> written(how) == words);
+    }
+
+    private static boolean hasMark(Path path, String of) {
+        Path place = RunLock.beside(path, of);
+        return Files.exists(place) && isMarkedBy(place, RunLock.TRIES);
     }
 
     /** Whether there is something which is no regular file. Looked at once: between two looks another run can put a new file there. */
@@ -5081,7 +5120,7 @@ class CobolFile {
             }
             for (String name : theirs) {
                 Path place = RunLock.beside(path, name);
-                if (Files.exists(place) && RunLock.ofThisRun(place) == null && !isMarkedBy(place, gate == null ? RunLock.TRIES : 1)) {
+                if (Files.exists(place) && RunLock.ofThisRun(place) == null && isMarkedBy(place, gate == null ? RunLock.TRIES : 1)) {
                     // Before the gate is given back.
                     if (markLock != null) {
                         markLock.free();
