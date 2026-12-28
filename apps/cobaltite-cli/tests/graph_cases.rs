@@ -15,6 +15,8 @@ struct Found {
     reach: Sets,
     flow: Sets,
     rw: Sets,
+    /// `r:X` and `w:X` for each host variable on the READS and WRITES of a statement.
+    hosts: Sets,
     unknown: Vec<String>,
 }
 
@@ -100,8 +102,19 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
                 writes.entry(to.clone()).or_default().insert(statement(from));
             }
             "READS" | "WRITES" => {
-                let to = to.split_once(':').unwrap().1;
-                of.rw.entry(statement(from)).or_default().insert(format!("{}:{}", &label[..1], to.rsplit('/').next().filter(|_| to.starts_with("DFL")).unwrap_or(to)));
+                let to = to.split_once(':').unwrap();
+                if !matches!(to.0, "table" | "column") {
+                    let name = if to.0 == "fd" { to.1.rsplit('/').next().unwrap() } else { to.1 };
+                    of.rw.entry(statement(from)).or_default().insert(format!("{}:{name}", &label[..1]));
+                    continue;
+                }
+                let of_hosts = of.hosts.entry(statement(from)).or_default();
+                let list = |key: &str| properties[key].as_array().map(|a| a.iter().map(text).collect::<Vec<_>>()).unwrap_or_default();
+                of_hosts.extend(list("from").iter().map(|h| format!("r:{}", item(h, &names))));
+                of_hosts.extend(list("into").iter().map(|h| format!("w:{}", item(h, &names))));
+                let (host, parts): (BTreeSet<_>, BTreeSet<_>) = (list("host").into_iter().collect(), list("from").into_iter().chain(list("into")).collect());
+                assert_eq!(host, parts, "host is from and into: {from}");
+                of.rw.entry(statement(from)).or_default().insert(format!("{}:{}", &label[..1], to.1));
             }
             "FLOWS_TO" => {
                 let start = blocks[from].last().unwrap_or(from);
@@ -129,54 +142,126 @@ fn both(uses: &BTreeSet<String>) -> BTreeSet<String> {
     uses.iter().flat_map(|u| if u.contains("u:") { vec![u.replace("u:", "r:"), u.replace("u:", "w:")] } else { vec![u.clone()] }).collect()
 }
 
-fn check(folder: &str) {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/cases");
-    let found = found(&graph_of(&root.join(folder), folder));
-    let expected = std::fs::read_to_string(root.join("expected.tsv")).unwrap();
-    let (mut checked, mut wrong) = (0, Vec::new());
-    for line in expected.lines().filter(|l| !l.starts_with('#')) {
-        let [state, name, expectation] = line.split('\t').collect::<Vec<_>>()[..] else { panic!("{line}") };
-        assert!(matches!(state, "ok" | "defect"), "{line}");
-        if state == "defect" || !root.join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists() {
-            continue;
-        }
-        checked += 1;
-        let none = Found::default();
-        let f = found.get(name).unwrap_or(&none);
-        let (kind, rest) = expectation.split_once(' ').unwrap_or((expectation, ""));
-        if kind == "unknown" {
-            if f.unknown.join(" ") != rest {
-                wrong.push(format!("{line}: {:?}", f.unknown));
+fn cases() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/graph/cases")
+}
+
+/// The lines of `expected.tsv`: state, program, expectation.
+fn lines() -> Vec<(String, String, String)> {
+    let text = std::fs::read_to_string(cases().join("expected.tsv")).unwrap().replace("\r\n", "\n");
+    let line = |l: &str| {
+        let [state, name, expectation] = l.split('\t').collect::<Vec<_>>()[..] else { panic!("{l}") };
+        assert!(matches!(state, "ok" | "defect"), "{l}");
+        (state.to_string(), name.to_string(), expectation.to_string())
+    };
+    text.lines().filter(|l| !l.starts_with('#')).map(line).collect()
+}
+
+/// What the graph has where it is not what the expectation says.
+fn difference(f: &Found, expectation: &str) -> Option<String> {
+    let (kind, rest) = expectation.split_once(' ').unwrap_or((expectation, ""));
+    if kind == "unknown" {
+        return (f.unknown.join(" ") != rest).then(|| format!("{:?}", f.unknown));
+    }
+    let (sets, by) = match kind {
+        "uses" => (&f.uses, '='),
+        "reach" => (&f.reach, '<'),
+        "flow" => (&f.flow, '>'),
+        "rw" => (&f.rw, '='),
+        _ => panic!("{expectation}"),
+    };
+    let (of, list) = rest.split_once(by).unwrap();
+    let want: BTreeSet<String> = list.split([' ', ',']).filter(|w| !w.is_empty()).map(str::to_string).collect();
+    let mut has = sets.get(of).cloned().unwrap_or_default();
+    if kind == "uses" && !want.iter().any(|w| w.starts_with('i')) {
+        has.retain(|u| !u.starts_with('i'));
+    }
+    if kind == "uses" {
+        // The host variables on the edges of an SQL statement are those which it reads and writes.
+        if let Some(on_edges) = f.hosts.get(of) {
+            let host: BTreeSet<String> = both(&want).into_iter().filter(|w| w.starts_with("r:") || w.starts_with("w:")).collect();
+            if host != *on_edges {
+                return Some(format!("host variables {on_edges:?}"));
             }
-            continue;
-        }
-        let (sets, by) = match kind {
-            "uses" => (&f.uses, '='),
-            "reach" => (&f.reach, '<'),
-            "flow" => (&f.flow, '>'),
-            "rw" => (&f.rw, '='),
-            _ => panic!("{line}"),
-        };
-        let (of, list) = rest.split_once(by).unwrap();
-        let want: BTreeSet<String> = list.split([' ', ',']).filter(|w| !w.is_empty()).map(str::to_string).collect();
-        let mut has = sets.get(of).cloned().unwrap_or_default();
-        if kind == "uses" && !want.iter().any(|w| w.starts_with('i')) {
-            has.retain(|u| !u.starts_with('i'));
-        }
-        let same = if kind == "uses" { both(&want) == both(&has) } else { want == has };
-        if !same {
-            wrong.push(format!("{line}: {has:?}"));
         }
     }
-    assert!(checked > 0, "no case in {folder}");
-    assert!(wrong.is_empty(), "{} of {checked}:\n{}", wrong.len(), wrong.join("\n"));
+    let same = if kind == "uses" { both(&want) == both(&has) } else { want == has };
+    (!same).then(|| format!("{has:?}"))
 }
+
+/// A line `defect` which holds is as wrong as a line `ok` which does not: the table would not tell what the graph does.
+fn check(folder: &str) -> Vec<String> {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cases-of-{folder}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::copy(cases().join(folder).join("cobaltite.toml"), root.join("cobaltite.toml")).unwrap();
+    for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap().map(|f| f.unwrap()) {
+        std::fs::copy(file.path(), root.join("src").join(file.file_name())).unwrap();
+    }
+    let found = found(&graph_of(&root, folder));
+    let _ = std::fs::remove_dir_all(&root);
+    let mut wrong = Vec::new();
+    let of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
+    assert!(!of_folder.is_empty(), "no case in {folder}");
+    for (state, name, expectation) in &of_folder {
+        match found.get(name).map(|f| difference(f, expectation)) {
+            None => wrong.push(format!("{name}: not in the graph")),
+            Some(Some(has)) if state == "ok" => wrong.push(format!("{name} {expectation}: {has}")),
+            Some(None) if state == "defect" => wrong.push(format!("{name} {expectation}: holds, so it is ok")),
+            _ => {}
+        }
+    }
+    wrong
+}
+
+const FOLDERS: [&str; 4] = ["mf", "ibm", "ora", "db2"];
 
 #[test]
 fn cases_of_the_table() {
-    for folder in ["mf", "ibm", "ora", "db2"] {
-        check(folder);
+    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder)).collect();
+    assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// Every row of design/cases/dataflow.tsv has a program with lines, or a test of its own, and its state is that of its lines; every
+/// line and every program has a row; a page is named for each.
+#[test]
+fn rows_and_lines_agree() {
+    let table = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/dataflow.tsv")).unwrap();
+    let mut of: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (state, name, _) in lines() {
+        of.entry(name).or_default().push(state);
     }
+    let mut wrong = Vec::new();
+    let mut rows = BTreeSet::new();
+    for row in table.lines().skip(1) {
+        let [id, _, expected, source, _, _, _, test, state] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
+        let name = id.replace('-', "");
+        if !rows.insert(name.clone()) {
+            wrong.push(format!("{id}: twice"));
+        }
+        if expected.is_empty() || !source.contains(|c: char| c.is_ascii_digit()) || source.contains("chapter") || source.contains(", the ") {
+            wrong.push(format!("{id}: no expectation or no page: {source}"));
+        }
+        if !test.ends_with("cases_of_the_table") {
+            continue;
+        }
+        let programs = FOLDERS.iter().filter(|f| cases().join(f).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).count();
+        let states = of.get(&name).cloned().unwrap_or_default();
+        let is = if states.iter().any(|s| s == "defect") { "defect" } else { "ok" };
+        if programs != 1 || states.is_empty() || is != state {
+            wrong.push(format!("{id}: {state}, {programs} programs, lines {states:?}"));
+        }
+    }
+    wrong.extend(of.keys().filter(|n| !rows.contains(*n)).map(|n| format!("{n}: lines without a row")));
+    for folder in FOLDERS {
+        for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap() {
+            let file = file.unwrap().file_name().into_string().unwrap();
+            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| !of.contains_key(n)) {
+                wrong.push(format!("{folder}/{name}: a program without a line"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
