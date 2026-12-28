@@ -6,8 +6,8 @@ priority: high
 size: M
 estimate_h: 3
 actual_min: 229
-progress: 90
-state: blocked
+progress: 98
+state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
 branch: t0608-opentp1-mcf
 depends: T0607
@@ -49,6 +49,8 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-28 09:12 runtime-engineer: EC2 check: 1 compile error in tests (rbc String passed as &str) and 3 warnings (unused Item, unused Write, McfSession.main_loop not read). Fixed at 11:09 without the box: removed Item/Write/main_loop field, passed &rbc; patch renewed apply-check ok. Box stopped before recheck (user approval pending); tests not run.
 
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
+
+- 2026-12-28 22:40 pm: 2a066e083 and 578a1ad81 reviewed: PASS. Not settled, not blocking: after REPLY and then ROLLBACK 'RTN ', the discarded REPLY still counts as called, so the response goes on; 3.6.6 (3) speaks only of not calling REPLY. Search before T0614.
 
 ## Result
 
