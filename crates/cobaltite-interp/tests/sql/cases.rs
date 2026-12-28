@@ -623,6 +623,15 @@ C    +0000000003
 ");
 }
 
+/// The INSERT in FINAL TABLE gets its values from the host variables, and the query gives back the row (SQL Reference
+/// SC27-8859-02, p. 1055).
+#[test]
+fn select_from_final_table() {
+    let toml = answer("SELECT EMPNO ...", "rows = [[12]]");
+    let d = check(&toml, "MOVE 'AB' TO NAME. SQL{SELECT EMPNO INTO :N FROM FINAL TABLE (INSERT INTO EMP (ENAME) VALUES (:NAME))}. DISPLAY N.", "+0012\n");
+    assert_eq!(d.statements()[0].values, [(":NAME".to_string(), Some("AB".to_string()))]);
+}
+
 /// FETCH of several rows, as Db2 has it.
 #[test]
 fn rowsets() {
