@@ -410,7 +410,7 @@ fn status_of_the_run_size_by_release_hrlhlhpdfc06() {
                     let main = program("SREG", "01 F PIC S9(9) COMP-5.\n01 E PIC 9(4).", "", "", &calls);
                     let sub = program("SSUB", "", "", "", "MOVE 300 TO RETURN-CODE GOBACK RETURNING RETURN-CODE.");
                     let source = format!("$SET RTNCODE-SIZE\"{size}\"\n{main}{sub}");
-                    assert_eq!(common::interpreted_by(&[source.clone()], Dialect::MicroFocus), "0300\n+0000000300\n");
+                    assert_eq!(common::interpreted_by(&[source.clone()], Dialect::MicroFocus), "0300\n+0000000300\nENDED WITH 6");
                     common::check_exit_code(&format!("mf-status-register-{n}-{size}-{k}"), &source, Dialect::MicroFocus, 6);
                 }
             }
