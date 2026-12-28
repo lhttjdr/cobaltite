@@ -10,7 +10,8 @@ fn world(out: &mut Vec<u8>) -> World<'_> {
 }
 
 /// The flows as `writer>reader NAME from..to` by lines, with `later` for what one call left for the next, and the
-/// accesses as `line r NAME from..to`, with `below` for those of a called program. Both sorted.
+/// accesses as `line r NAME`, with `count` for what is read only for the length of a table and `below` for those of a
+/// called program. Both sorted.
 fn recorded(source: &str) -> (Vec<String>, Vec<String>) {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
@@ -32,7 +33,7 @@ fn recorded(source: &str) -> (Vec<String>, Vec<String>) {
     let mut uses: Vec<String> = flow
         .uses
         .iter()
-        .map(|u| format!("{} {} {}{}", line(u.site), if u.writes { "w" } else { "r" }, u.named.name, if u.is_below { " below" } else { "" }))
+        .map(|u| format!("{} {} {}{}{}", line(u.site), if u.writes { "w" } else { "r" }, u.named.name, if u.is_count { " count" } else { "" }, if u.is_below { " below" } else { "" }))
         .collect();
     reaches.sort();
     uses.sort();
@@ -128,4 +129,51 @@ END PROGRAM B.
     }
     let (reaches, _) = recorded(&source("CANCEL \"B\""));
     assert!(!without_bytes(&reaches).iter().any(|r| r == "20>20 N later"), "{reaches:?}");
+}
+
+/// What a table depends on is read for its length by a statement which does not name it.
+#[test]
+fn the_count_of_a_table_is_read_for_its_length() {
+    let (_, uses) = recorded(
+        "PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 2.
+01 T.
+   05 E PIC X OCCURS 0 TO 3 DEPENDING ON N.
+PROCEDURE DIVISION.
+    MOVE \"AB\" TO T
+    DISPLAY N
+    STOP RUN.
+",
+    );
+    let of_n: Vec<&String> = uses.iter().filter(|u| u.contains(" N")).collect();
+    assert_eq!(of_n, ["8 r N count", "9 r N"]);
+}
+
+/// A section which performs itself has its locals back as they were, written by the statement which wrote them
+/// (Visual COBOL 9.0, GUID-5F718DAC).
+#[test]
+fn what_a_section_gets_back_has_its_writer() {
+    let (reaches, _) = recorded(
+        "PROGRAM-ID. A.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R PIC 9.
+PROCEDURE DIVISION.
+MAIN SECTION.
+    PERFORM DOWN(2)
+    GOBACK.
+DOWN SECTION (N AS BINARY-LONG).
+    DECLARE K AS BINARY-LONG = N
+    IF N < 2
+        EXIT SECTION
+    END-IF
+    PERFORM DOWN(1)
+    MOVE K TO R
+    DISPLAY R.
+",
+    );
+    let reaches = without_bytes(&reaches);
+    assert!(reaches.iter().any(|r| r == "10>15 K"), "{reaches:?}");
 }

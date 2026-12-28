@@ -1324,6 +1324,9 @@ impl<'a> Machine<'a> {
             let base = self.memory.len();
             let taken = self.unknown.taken(&(at..at + size));
             self.memory.extend_from_within(at..at + size);
+            // The recorder does not see what the vector itself does.
+            self.memory.read(at..at + size);
+            self.memory.wrote(base..base + size);
             self.unknown.put(&taken, base..base + size);
             data.push((unit, base));
         }

@@ -1,8 +1,8 @@
 //! The storage of a run, and the recorder of what its statements read and write ([`Flow`]), against
 //! which tests check the data flow graph (design/flow-trace.md).
 //!
-//! Each `memory[range]` is a read, and each mutable one a write, so that no statement gets past the
-//! recorder. Without a recorder it is only a look whether there is one.
+//! Each `memory[range]` is a read, and each mutable one a write. One for which the statement found no
+//! place is told as such ([`Flow::without_place`]). Without a recorder it is only a look whether there is one.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -27,6 +27,8 @@ pub struct Flow {
     pub sites: Vec<(usize, Position)>,
     pub uses: Vec<Used>,
     pub reaches: Vec<Reached>,
+    /// The statements which read (`false`) or wrote (`true`) bytes for which they found no place, so that no item is known.
+    pub without_place: Vec<(usize, bool)>,
     /// The run was too long to be recorded to its end.
     pub is_cut: bool,
 }
@@ -50,6 +52,8 @@ pub struct Used {
     pub site: usize,
     pub named: Named,
     pub writes: bool,
+    /// Only for how many occurrences a table has (OCCURS DEPENDING ON), which the statement need not name.
+    pub is_count: bool,
     /// Not by itself, but by a program which it called.
     pub is_below: bool,
 }
@@ -113,6 +117,9 @@ struct Recorder {
     writers: Vec<u32>,
     uses: HashSet<Used>,
     reaches: HashSet<Reached>,
+    without_place: HashSet<(usize, bool)>,
+    /// While the number of occurrences of a table is looked up.
+    is_counting: bool,
     is_cut: bool,
 }
 
@@ -227,9 +234,17 @@ impl Recorder {
         self.writers.resize(size, NONE);
         self.writers[at.clone()].fill(node);
         for level in 0..self.levels.len() {
-            if let Some(named) = self.named_from(level, &at) {
-                let is_below = level + 1 < self.levels.len();
-                self.uses.insert(Used { site: self.levels[level].site as usize, named, writes: true, is_below });
+            let is_below = level + 1 < self.levels.len();
+            let site = self.levels[level].site as usize;
+            match self.named_from(level, &at) {
+                Some(named) => {
+                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below });
+                }
+                None if !is_below => {
+                    self.without_place.insert((site, true));
+                }
+                // The data of the called program is no business of this one.
+                None => {}
             }
         }
     }
@@ -272,8 +287,13 @@ impl Recorder {
             if of_this.is_some_and(|n| n.execution == execution) {
                 return;
             }
-            let Some(named) = self.named_from(level, &at) else { continue };
-            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_below });
+            let Some(named) = self.named_from(level, &at) else {
+                if !is_below {
+                    self.without_place.insert((reader, false));
+                }
+                continue;
+            };
+            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below });
             // What the program got from the one which called it is a flow there.
             let is_active = |n: &Node| self.levels.iter().any(|l| l.activation == n.activation);
             let from = of_this.map(|n| (n, false)).or(of_earlier.filter(|n| !is_active(n)).map(|n| (n, true)));
@@ -293,7 +313,7 @@ impl Memory {
     pub(crate) fn recorded(&mut self) -> Flow {
         let Some(r) = self.recorder.take() else { return Flow::default() };
         let r = r.into_inner();
-        Flow { sites: r.sites, uses: joined(r.uses, |u| &mut u.named.at), reaches: joined(r.reaches, |f| &mut f.named.at), is_cut: r.is_cut }
+        Flow { sites: r.sites, uses: joined(r.uses, |u| &mut u.named.at), reaches: joined(r.reaches, |f| &mut f.named.at), without_place: r.without_place.into_iter().collect(), is_cut: r.is_cut }
     }
 
     /// Before each operation, and before the end of each block.
@@ -346,6 +366,32 @@ impl Memory {
             if at.start < end {
                 writers[at.start..end].fill(NONE);
             }
+        }
+        &mut self.bytes[at]
+    }
+
+    /// Looks up how many occurrences a table has: what is read meanwhile is read for that.
+    pub(crate) fn counting<T>(&self, look: impl FnOnce() -> T) -> T {
+        let Some(r) = &self.recorder else { return look() };
+        let before = std::mem::replace(&mut r.borrow_mut().is_counting, true);
+        let found = look();
+        r.borrow_mut().is_counting = before;
+        found
+    }
+
+    /// Who wrote the bytes last, for [`Memory::put_back`]. Nothing without a recorder.
+    pub(crate) fn writers(&self, at: Range<usize>) -> Vec<u32> {
+        let Some(r) = &self.recorder else { return Vec::new() };
+        let writers = &r.borrow().writers;
+        at.map(|i| writers.get(i).copied().unwrap_or(NONE)).collect()
+    }
+
+    /// The bytes to change to what they were before, when `writers` wrote them.
+    pub(crate) fn put_back(&mut self, at: Range<usize>, writers: &[u32]) -> &mut [u8] {
+        if let Some(r) = &self.recorder {
+            let of = &mut r.borrow_mut().writers;
+            of.resize(self.bytes.len(), NONE);
+            of[at.clone()].copy_from_slice(writers);
         }
         &mut self.bytes[at]
     }

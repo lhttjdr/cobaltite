@@ -439,7 +439,7 @@ struct Frame<'a> {
     /// `base`, unless the program was called again before it came back.
     local: usize,
     /// What [`Operation::SaveFrame`] kept, with the frame.
-    saved: Vec<(usize, Vec<u8>)>,
+    saved: Vec<(usize, Vec<u8>, Vec<u32>)>,
     /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
     /// comes back (11.4.2).
     again: Option<&'a cobaltite_ir::Invoke>,
@@ -1911,22 +1911,24 @@ impl<'a> Machine<'a> {
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
             Operation::SaveFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                let mut kept = Vec::new();
+                let (mut kept, mut writers) = (Vec::new(), Vec::new());
                 for r in &programs[self.current.program].frames[*n] {
                     kept.extend_from_slice(self.memory.peek(base + r.start..base + r.end));
+                    writers.extend(self.memory.writers(base + r.start..base + r.end));
                 }
-                self.current.saved.push((*n, kept));
+                self.current.saved.push((*n, kept, writers));
             }
             // What was kept by a PERFORM which did not come back is left.
             Operation::RestoreFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                while let Some((m, kept)) = self.current.saved.pop() {
+                while let Some((m, kept, writers)) = self.current.saved.pop() {
                     if m != *n {
                         continue;
                     }
                     let mut at = 0;
                     for r in &programs[self.current.program].frames[*n] {
-                        self.memory.renewed(base + r.start..base + r.end).copy_from_slice(&kept[at..at + r.len()]);
+                        let writers = writers.get(at..at + r.len()).unwrap_or_default();
+                        self.memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
                         at += r.len();
                     }
                     break;
@@ -2171,7 +2173,7 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = statements::occurrences(self.evaluate(&cut.count)?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.max, name).map_err(Problem::Text)?;
             all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)

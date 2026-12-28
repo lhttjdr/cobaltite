@@ -531,6 +531,9 @@ fn run(o: &Options) -> Result<ExitCode, ExitCode> {
         Some(path) => Some(crate::coverage::Agent { destfile: path.to_string_lossy().into_owned(), append: true, session: crate::coverage::Agent::from_env().and_then(|a| a.session), output: None, address: "127.0.0.1:6300".into() }),
         None => crate::coverage::Agent::from_env(),
     };
+    if agent.is_some() && crate::flow_trace::file().is_some() {
+        return Err(wrong("COBALTITE_FLOW_TRACE cannot be used with --coverage or COBALTITE_COVERAGE: a run records the one or the other.".into()));
+    }
     let all = match lowered_with(o, agent.is_some(), &mut sink) {
         Ok(all) => all,
         // Not executed, as a source has mistakes.

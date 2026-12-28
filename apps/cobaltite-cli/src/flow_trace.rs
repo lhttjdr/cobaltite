@@ -3,7 +3,6 @@
 //!
 //! The lines of the graph come first, as `analyze` has them for each source, and then one object with the record.
 
-use std::collections::BTreeSet;
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 
@@ -22,8 +21,6 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     // For each program of the run, the ids of its items in the graph.
     let mut ids: Vec<Vec<String>> = Vec::new();
     let mut index_names: Vec<Vec<&str>> = Vec::new();
-    // What the number of occurrences of a table depends on, by name.
-    let mut counts: BTreeSet<String> = BTreeSet::new();
     for (source, model) in &all.models {
         let Some(first) = model.programs.first() else { continue };
         let root = source.parent().unwrap_or(Path::new(""));
@@ -36,8 +33,6 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
             line["id"].as_str().expect("a vertex has an id").to_string()
         });
         for p in &model.programs {
-            let on = p.items.iter().filter(|i| i.occurs.as_ref().is_some_and(|o| o.variable)).filter_map(|i| i.node.descendant(&["occursClause", "dependingOn", "qualifiedDataName"]));
-            counts.extend(on.filter_map(|n| n.program_text().split_whitespace().next().map(str::to_uppercase)));
             let own: Vec<String> = items.by_ref().take(p.items.len()).collect();
             assert_eq!(own.len(), p.items.len(), "the graph has each item");
             // The run has none for the prototypes of Micro Focus.
@@ -52,9 +47,10 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     }
     let programs: Vec<Value> = all.programs.iter().enumerate().map(|(i, p)| json!({ "id": all.ids[i], "items": items(&p.data, &ids[i]), "index_names": index_names[i] })).collect();
     let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
-    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, &ids), "writes": u.writes, "below": u.is_below })).collect();
+    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, &ids), "writes": u.writes, "count": u.is_count, "below": u.is_below })).collect();
     let reaches: Vec<Value> = flow.reaches.iter().map(|r| json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, &ids), "later": r.is_later_call })).collect();
-    writeln!(out, "{}", json!({ "type": "run", "programs": programs, "counts": counts, "sites": sites, "uses": uses, "reaches": reaches, "cut": flow.is_cut }))?;
+    let without_place: Vec<Value> = flow.without_place.iter().map(|(site, writes)| json!({ "site": site, "writes": writes })).collect();
+    writeln!(out, "{}", json!({ "type": "run", "programs": programs, "sites": sites, "uses": uses, "reaches": reaches, "without_place": without_place, "cut": flow.is_cut }))?;
     out.flush()
 }
 
