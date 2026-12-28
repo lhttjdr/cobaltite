@@ -17,7 +17,7 @@
 - [デスクトップアプリケーションとプロジェクト](using/gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
 - [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
-- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために拒否されるとき、何を直し、何を設定するか。
+- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。

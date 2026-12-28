@@ -301,7 +301,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 ファイルは、各コマンドと同じく、まとめて扱います。ソース以外にも依存するものは、コマンド自身だけが報告します。
 
-- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラムも、単独で検査できます。最初に実行されるプログラムの [`GOBACK GIVING` が渡す状態](status.md)も報告しません。
+- どのプログラムから実行を始めるか：ほかのプログラムから呼び出す必要があるプログラム（[`RETURNING` のあるもの](calls.md#a-program-with-returning-which-was-given-first)）も、単独で検査できます。最初に実行されるプログラムの [`GOBACK GIVING` が渡す状態](status.md)も報告しません。
 - 入力の記述（`--input`）：これがなければ EXEC SQL、EXEC CICS、EXEC DLI は実行されません。
 - メッセージ制御システム（`--mcs`）：これがなければ COMMUNICATION SECTION のあるプログラムは実行されません。
 - 実行時構成。
