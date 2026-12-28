@@ -14,3 +14,13 @@
 - Starting it costs money: ask the user first, each time, with the expected hours and cost. This also applies when it stopped at its time limit or Spot reclaimed it.
 - Start it only when a round of tests is due; stop it as soon as the batch is done. It stops itself after about 7 idle minutes and at most 3 hours after each start.
 - Bill: `aws ce get-cost-and-usage`, when asked.
+
+## The warm target of the main checkout
+
+`~/Workspaces/koopa-rs/target` is only as fresh as the last build run in `koopa-rs` itself. It is refreshed:
+
+- **after every batch is merged to main** (the merge-tester updates it: `cd ~/Workspaces/koopa-rs && git pull && mise exec -- cargo check --locked --workspace --tests`, and rebuilds the changed crates);
+- **at the start of every round** before seeding worktrees (`cargo check --locked --workspace --tests` there: seconds when nothing changed, minutes after a merge);
+- **on demand** when a worktree's seed shows a large rebuild (the main target is behind the branch).
+
+A stale main target is not wrong, only slower: cargo rebuilds what differs. But a target seeded from an older main is never used to judge anything — correctness comes from the build and test in the worktree itself.
