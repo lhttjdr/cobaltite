@@ -26,7 +26,7 @@ JaCoCo による Java と、それを `cobaltite coverage jacoco` で COBOL の�
 コンパイルしたプログラムはインタープリターとまったく同じ数を、決定も含めて数える。グラフの DataItem の `offset` と
 `length` は、どのフェーズでもすべての項目で `cobaltite layout` と一致する。Java で動かしたバッチの JaCoCo レポートを
 `coverage jacoco` で写したものは、挙げているすべての文・手続き・分岐で `run --coverage` の数と同じである（生成した
-プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 である：どのフェーズでも
+プロジェクトで文 268、手続き 11、分岐 55、違いなし）。グラフはフォーマット 9 で数えた：どのフェーズでも
 `analyze --level control` は全グラフから REACHES 辺を除いたもの（3499 行から 3013 行、REACHES 486 本）、
 `--level summary` は全グラフをインターフェースと骨組みに絞ったもの（234 行）で、SQL005 のリテラルの
 `EXECUTE IMMEDIATE` は `table:AUDIT_LOG` への WRITES 辺と `column:AUDIT_LOG.SEQ_NO` への READS 辺を持つ。どのフェーズでも `analyze --program <名前>` は 1 プログラムのユニットの完全なグラフ——ユニットの行、
@@ -99,7 +99,7 @@ MFUnit テスト スイート 3 本、SQL の答えを持つ入力記述があ�
    ファイルに読む環境変数 `dd_ORDERIN`・`dd_REPORTOUT` 付きで Java で実行する。次に `org.jacoco.cli report` と
    `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <その 21 プログラム>` を行い、写した数を
    同じプログラム、同じ入力の `run --coverage` の数と比べる
-9. `cobaltite analyze --project . -o <dir>`（フォーマット 9：`graph.ndjson.gz`、ユニット ファイル
+9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`、ユニット ファイル
    `units/<unit>.cgu.gz`）、前のフェーズがあれば `analyze --base <前>/manifest.json --apply-sql`（`upsert.jsonl.gz`、
    `delete.jsonl`、`apply.sql` を書く）
 10. `cobaltite analyze --project . --level control` と `--level summary` を全グラフと 1 行ずつ比べる：control は全グラフ
@@ -286,7 +286,7 @@ JaCoCo XML、Cobertura は各 6 ミリ秒。copybook の行は copybook とし�
 
 ### グラフと ArcadeDB
 
-生成したプロジェクトの `analyze` はフォーマット 9 で書く。24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3499 行の
+生成したプロジェクトの `analyze` が書くもの（フォーマット 9 で数えた）：24 のバイナリーのユニット `units/<unit>.cgu.gz` と、3499 行の
 gzip の `graph.ndjson.gz`（manifest が名指しする）である。頂点は Program 24、Routine 1（`routine:MFU_ASSERT_FAIL_Z`、
 `kind: "unit-test"`）、Copybook 10（`copy/` の 9 つと `<builtin>/mfunit/mfunit.cpy`、`builtin: true`）、Paragraph 11、
 Statement 385、BasicBlock 158、DataItem 448、FileDescription 2、File 2、Table 5、Column 13。辺は CONTAINS 396、COPIES 28、

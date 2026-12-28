@@ -1221,7 +1221,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |
-| `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソルも | ◐ `--input` 付きでのみ。それが[返すもの](../../using/input/sql.md#sql)を持つ |
+| `EXEC SQL`。`PREPARE`、`EXECUTE`、カーソルも | ◐ `--input` 付きでのみ。それが[返すもの](../../using/input/sql.md#sql)を持つ。Db2 の `FINAL TABLE (INSERT ...)` からの `SELECT` も実行し、内側のホスト変数を渡す（SQL Reference SC27-8859-02、1055 ページ） |
 | 複数行の、または次の行以外の `FETCH`、複数行の `INSERT`、`UPDATE`、`DELETE`、ホスト変数としての表 | ◐ [`--input` 付きで](../../using/input/sql.md#複数の行と次でない行) |
 | `DESCRIBE`、`PREPARE ... INTO` | ◐ Db2 の `SQLDA` について。`INPUT` とラベルは不可 |
 | 記述子付きの `OPEN`、`FETCH`、`EXECUTE` | ◐ ポインタを伴う Db2 の `SQLDA` について。`SQLTYPE` 448、452、456、480、484、492、496、500、504。ホスト変数配列は `FETCH` の行セットと `FOR n ROWS` 付きの `EXECUTE` で可。コンパイルしたプログラムは IBM の 480（16 進）を拒否する |

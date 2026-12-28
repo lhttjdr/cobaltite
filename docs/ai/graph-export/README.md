@@ -404,9 +404,6 @@ How the edges are made:
   - A GO TO out of an inner range to the end of an outer one counts as the return of the outer one, in
     every dialect. With PERFORM-TYPE"MF" only the innermost range returns (HRCDRHCDIR53), so there the
     graph may have a `return`, and writes that reach a read through it, which no run takes.
-  - A graph written by an executable without these returns has fewer `FLOWS_TO` and `REACHES` edges.
-    Each unit is exported again with the new executable, as its hash is part of the key
-    ([units](units.md)); the format is the same.
 - An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
@@ -587,6 +584,8 @@ How the edges are made:
   - `offset`: the bytes from the start of its level 01 or 77 item; for an item in a table, of its
     first occurrence;
   - `length`: the bytes of one occurrence (`occurs` tells how many there may be);
+  - both count a pointer with the size of the settings, for Micro Focus 4 bytes unless `P64` is given. It is the default on
+    64-bit UNIX, so give it for such programs ([how](../../dialects/compatibility/option-effects.md));
   - `offset_varies: true` where an OCCURS DEPENDING ON before the item moves it (the `~` of
     `layout`); the offset is then that for the most occurrences;
   - `assumed: ["layout"]` where rules which are only assumed decide it (the `!` of `layout`);
@@ -820,7 +819,6 @@ Where the storage rules of the dialect at its version are not known, the graph t
 - `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
 - Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:VC-3.0 where MF:VC-11.0 has `show(G5)`.
 - Overloads that differ only in the size of a group then have the same signature, and the second in the source is `show(G?)~2` ([Names of programs](#names-of-programs)). Their ids then depend on the order of the methods: moving one swaps them. An indexer that keys on these ids should not take such an id as the same method after a reorder.
-- Format 14 started with this. A base layer of format 13 is refused, since its units at such versions had offsets.
 
 ## Data of other classes
 
@@ -881,6 +879,7 @@ What the analysis cannot know is said so, never guessed.
 | EXTERNAL | nothing told | `external` in `unknown` of the record |
 | SET ADDRESS OF, pointers | the linkage item alone | `REACHES` between the two names; `address` in `unknown` |
 | a program which is called again, or calls itself | no `REACHES` from its end to its start | `REACHES`, or `next-call` in `unknown` of the `Program` |
+| a performed procedure which ends with a PERFORM, SORT, MERGE or another statement that executes procedures | the `return` to what follows the outer PERFORM can be missing, and the `REACHES` through it | both are there |
 | PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.

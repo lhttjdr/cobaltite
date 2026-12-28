@@ -2,7 +2,7 @@
 
 `cobaltite lint` の設計とルールです。
 
-関連：[formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
+関連：[使われない値](unused-values.md)、`DAT001` と `DAT003` が古い版と違う理由 · [formatter](formatter.md) · [json](json.md) · [semantic-rules](../execution/semantic-rules.md) · [文書の目次](../README.md#文書の目次)
 
 `cobaltite lint` は、正しい COBOL だが疑わしい、危険な、またはスタイルに反するコードを、`SQL003` のような安定したルールのコード付きで報告します。先に `cobaltite check` の解析を実行するので、`check` のエラーも一緒に報告します。`check` 自体の結果は変わりません。このページは設計です：何がリントで何がそうでないか、ルールとその設定、ソース内の抑止、出力。
 

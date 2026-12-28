@@ -1776,7 +1776,7 @@ code) pin it.
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |
-| `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](../../using/input/sql.md#sql) |
+| `EXEC SQL`, also `PREPARE`, `EXECUTE` and cursors | ◐ only with `--input`, which has [what it gives](../../using/input/sql.md#sql); also `SELECT` from `FINAL TABLE (INSERT ...)` of Db2, whose inner host variables are sent (SQL Reference SC27-8859-02, p. 1055) |
 | `FETCH` of several rows or not of the next one, `INSERT`, `UPDATE`, `DELETE` of several rows, tables as host variables | ◐ [with `--input`](../../using/input/sql.md#several-rows-and-not-the-next-one) |
 | `DESCRIBE`, `PREPARE ... INTO` | ◐ for the `SQLDA` of Db2, without `INPUT` and labels |
 | `OPEN`, `FETCH`, `EXECUTE` with a descriptor | ◐ for the `SQLDA` of Db2 with pointers, with the `SQLTYPE` 448, 452, 456, 480, 484, 492, 496, 500 and 504; host-variable arrays for a rowset of `FETCH` and for `EXECUTE` with `FOR n ROWS`. Compiled programs refuse 480 of IBM, which is hexadecimal |

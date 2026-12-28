@@ -23,7 +23,7 @@ AI 开发 COBOL 时把 `cobaltite` 当作反馈：改代码，然后读 `check -
 写出变化单元的增量上层图（改一个程序写 1/24 个单元，改一个 copybook 写 7 个，删除或新增程序各写 2 个）。编译后的程序计数
 （含决策）与解释器完全一致。图中 DataItem 的 `offset` 和 `length` 在每个阶段的每一项都与 `cobaltite layout` 一致；批处理在
 Java 中运行的 JaCoCo 报告经 `coverage jacoco` 映射后，所列的每条语句、过程、分支与 `run --coverage` 的计数一致（生成的项目中
-268 条语句、11 个过程、55 个分支，无一不同）。图是格式 9：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
+268 条语句、11 个过程、55 个分支，无一不同）。图按格式 9 计数：每个阶段 `analyze --level control` 都是全量图去掉 REACHES 边
 （3499 行减到 3013 行，即 486 条 REACHES），`--level summary` 都是全量图裁到接口和骨架（234 行），SQL005 的字面量
 `EXECUTE IMMEDIATE` 有到 `table:AUDIT_LOG` 和 `column:AUDIT_LOG.SEQ_NO` 的 WRITES、READS 边。每个阶段 `analyze --program <名字>` 都写出一个程序单元的
 完整图——该单元的行、它用到的共享顶点和单元内做出的连接——与全量图中该单元的部分一致，不含其它单元的内容。`check`、`lint`、
@@ -88,7 +88,7 @@ copybook 目录，并关闭两条 `[lint]` 规则（隐式作用域结束的风�
    去掉 `[files]` 的输入描述（`COBALTITE_INPUT`）和 Micro Focus 读取的文件环境变量 `dd_ORDERIN`、`dd_REPORTOUT` 在 Java 中
    运行；然后 `org.jacoco.cli report` 和 `cobaltite coverage jacoco <report.xml> <dir> -o <file> --project . <这 21 个程序>`，
    把映射计数与同一程序、同一输入的 `run --coverage` 比较
-9. `cobaltite analyze --project . -o <dir>`（格式 9：`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
+9. `cobaltite analyze --project . -o <dir>`（`graph.ndjson.gz`，单元文件 `units/<unit>.cgu.gz`）；有上一阶段时再运行
    `analyze --base <上一阶段>/manifest.json --apply-sql`，写出 `upsert.jsonl.gz`、`delete.jsonl` 和 `apply.sql`
 10. `cobaltite analyze --project . --level control` 和 `--level summary`，与全量图逐行比较：control 是全量图去掉到达定义（REACHES；自格式 12 起还有 Definitions 顶点和 DEFINES_INTO），
     summary 是全量图只留程序、例程、copybook、文件、文件描述、表、列、段、节以及 CALL 和 EXEC CICS 语句，连同 CONTAINS、
@@ -256,7 +256,7 @@ MC/DC 向量）、11 个过程。546 个位置全有 `file`、`line`、`column`�
 
 ### 图与 ArcadeDB
 
-生成项目的 `analyze` 写格式 9：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3499 行的 gzip 文件 `graph.ndjson.gz`（manifest 指明）。顶点：24 个 Program、1 个 Routine
+生成项目的 `analyze`（按格式 9 计数）写出：24 个二进制单元 `units/<unit>.cgu.gz`，以及 3499 行的 gzip 文件 `graph.ndjson.gz`（manifest 指明）。顶点：24 个 Program、1 个 Routine
 （`routine:MFU_ASSERT_FAIL_Z`，`kind: "unit-test"`）、10 个 Copybook（`copy/` 的 9 个和 `<builtin>/mfunit/mfunit.cpy`，
 `builtin: true`）、11 个 Paragraph、385 个 Statement、158 个 BasicBlock、448 个 DataItem、2 个 FileDescription、2 个 File、
 5 个 Table、13 个 Column；边：396 条 CONTAINS、28 条 COPIES、158 条 HAS_BLOCK、174 条 FLOWS_TO、5 条 PERFORMS、197 条
