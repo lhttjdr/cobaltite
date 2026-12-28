@@ -426,7 +426,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 方言のそのバージョンの記憶域規則が分からないとき、グラフはオフセット、長さ、集団項目のサイズを書かず、各プログラムが理由を持つ。`cobaltite layout` と `run` はそのようなバージョンを拒否し、言語サーバーのホバーもそこではオフセットを示さない。
 
-- どのバージョンか：`cobaltite_rules::STORAGE_CHECKED` のうち読んでいないもの。たとえば `dialect = "MF:VC-3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
+- どのバージョンか：`releases/*.toml` に `checked` がなく、ページを読んでいないもの。たとえば `dialect = "MF:VC-3.0"`。あるバージョンの規則はそのままほかに使えない：Micro Focus の 2.2 Update 1 までは `INTLEVEL"4"` がなければ COMP-X は 8 バイトまで、その後は 16 バイトまで（HRLHLHCLANU943）。`cobaltite.toml` の `rules` か別の方言が記憶域規則を与える（[dialect-versions.md](../../dialects/dialect-versions.md)）。
 - `Program`：`storage_unknown`。理由のテキストで、"The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ..." のようになる。規則が分かるときは書かない。
 - `DataItem`：`offset`、`length`、`offset_varies`、`assumed` を持たず、代わりに `unknown: ["storage-rules"]` を持つ。名前、レベル、picture、usage、OCCURS、REDEFINES と辺は残る。
 - メソッドの ID：集団項目のパラメーターは `G<バイト数>` ではなく `G?`。MF:VC-3.0 では `show(G?)`、MF:VC-11.0 では `show(G5)`。

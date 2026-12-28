@@ -215,12 +215,41 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `title` | the product, as messages name it |
 | `stands-for` | only another name for that release, the last one of its level: `MF:LEVEL-18` is `MF:VC-2.3-U2`, and what holds since 2.3 holds for it |
 | `was` | the name which the release had before. It is not taken: the message on it says the new one |
+| `checked = { storage = "pages" }` | the built-in storage rules of the dialect are known to hold at the release, by these pages. Without it `layout`, `run` and `rules` refuse the release unless `--rules` gives them |
 
 - The parents, not the numbers, tell what came before: Net Express and Server Express both come from Object COBOL 4.1.
 - `latest` at the top is what `MF` alone means.
 - These are errors, with their line (`tests/releases.rs`): an unknown key, a parent which is not above, a name given
   twice, a `vendor` which is not the name of the file, a `level` without `words`, a `was` which is a name of another
   release, and a `stands-for` which is not the last release of its level.
+
+#### Rules by release
+
+A built-in rule file says with `since` what is not the same at all releases. Its `vendor` is the one whose releases it names. The
+values above are those of the first release:
+
+```toml
+vendor = "MF"
+
+[storage]
+bit = "unknown"
+
+[since."level 14".storage]
+bit = "packed"
+
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+```
+
+- A key of `since` holds as for [directives](#directives-by-release): from that release on, for all which come from it, up to
+  the next one which has the rule; `level 14` is every release of that level or above.
+- `MF` alone, and a file which extends `MF`, have the values of the last release.
+- A version in `--dialect` or `syntax` gives each of these rules its value there, but only where the rule still has that of the
+  last release. A value which a rule file or an option gave stays.
+- These are errors, with their line (tests in `src/file.rs`): `since` without `vendor`, or `vendor` without `since`; an unknown
+  release, rule or value; a `since` out of the order of the releases; a rule without a value for the first release; `name`,
+  `syntax` or `platform` in it.
+- Files of the user cannot have `since` or `vendor` yet, as no way is decided for how theirs go together with the built-in ones.
 
 #### Directives by release
 

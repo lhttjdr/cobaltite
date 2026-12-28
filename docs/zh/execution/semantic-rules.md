@@ -158,10 +158,34 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `title` | 消息中使用的产品名 |
 | `stands-for` | 只是该发行版（该级别的最后一个）的另一个名字：`MF:LEVEL-18` 就是 `MF:VC-2.3-U2`，自 2.3 起成立的规则对它也成立 |
 | `was` | 该发行版以前的名字。不接受它：用到它时，消息给出新名字 |
+| `checked = { storage = "pages" }` | 按这些页面，已知该方言的内置存储规则在该发行版成立。没有它时，`layout`、`run` 和 `rules` 拒绝该发行版，除非用 `--rules` 给出规则 |
 
 - 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
 - 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
 - 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，`was` 是另一个发行版的名字，以及 `stands-for` 不是该级别的最后一个发行版。
+
+#### 各发行版的规则
+
+内置规则文件用 `since` 说明并非在所有发行版都相同的规则。文件中的 `vendor` 说明它指的是哪个厂商的发行版。上面的值是第一个发行版的值：
+
+```toml
+vendor = "MF"
+
+[storage]
+bit = "unknown"
+
+[since."level 14".storage]
+bit = "packed"
+
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+```
+
+- `since` 的键与[指令](#各发行版的指令)中的含义相同：从该发行版起，对所有来自它的发行版成立，直到下一个含有该规则的 `since`；`level 14` 是该级别及以上的所有发行版。
+- 单独的 `MF`，以及扩展 `MF` 的文件，取最后一个发行版的值。
+- `--dialect` 或 `syntax` 中的版本使这些规则取该版本的值，但只限仍为最后一个发行版的值的规则。规则文件或选项给出的值保持不变。
+- 以下是错误，并给出行号（测试在 `src/file.rs`）：有 `since` 而无 `vendor`，或有 `vendor` 而无 `since`；未知的发行版、规则或值；`since` 不按发行版的顺序；规则没有第一个发行版的值；其中含有 `name`、`syntax` 或 `platform`。
+- 用户的文件还不能使用 `since` 和 `vendor`，因为它们如何与内置文件的内容合并尚未确定。
 
 #### 各发行版的指令
 

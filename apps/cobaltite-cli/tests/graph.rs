@@ -3088,7 +3088,7 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED: 3.0 is not
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked: 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
 /// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
 /// program the reason as `storage_unknown`, as `layout` refuses such a version and the backend withholds them
