@@ -1906,3 +1906,51 @@ Searched without an example that shows a `MOVE` from a floating-point item and i
 
 - **Local:** every HTML page of `reference/micro-focus/` which names floating point, COMP-1 or COMP-2; the PDF language references of Net Express 3.0, 4.0 and 5.0 (Japanese) and LEVEL II COBOL; the sample programs; the change lists of COBOL 3.2 to Object COBOL 4.1.10; the release notes of COBOL Server 4.0 and Enterprise Developer 7.0. Oracle's `sample9` moves a COMP-2 to an edited item but shows no result.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: the Rocket and Micro Focus community and knowledge base, release notes, comp.lang.cobol. simotime.com (`cblfpa01`) prints COMP-1 values after arithmetic and does not name the compiler; they are values of IBM's hexadecimal format.
+
+<a id="mf-exhibit"></a>
+
+## Micro Focus: the output of EXHIBIT
+
+The page of Micro Focus leaves four points open. IBM's OS/VS COBOL, where the statement comes from, settles the first execution and the place of an unchanged item. The form of subscripts is told nowhere, and the two vendors differ on qualifiers.
+
+| Point | Micro Focus | IBM OS/VS COBOL |
+| --- | --- | --- |
+| Name of an item in a group | with its groups, also one which the statement leaves out (a picture, one case) | "including qualifiers if written" |
+| Subscripts | "including any qualifiers and subscripts"; as written or as values is not told | not told |
+| First execution of `CHANGED` and `CHANGED NAMED` | not told | "all values are considered changed and are displayed" |
+| `CHANGED`: an unchanged item | "spaces are inserted instead"; how many is not told | its position stays blank: "a fixed columnar position" |
+| `CHANGED NAMED`: an unchanged item | neither name nor value | "no space is reserved" |
+| Nothing changed, no literal | `CHANGED` a blank line, `CHANGED NAMED` nothing | the same |
+| Between the items | one space | one space behind each value and each literal |
+
+- **Micro Focus:** HRLHLHPDF906 (Enterprise Developer 2.1 in English; Japanese pages up to 11.0), and the same statement in the language reference of HP MPE/iX 5.0, which marks it "For OSVS and MF only".
+- **Qualifiers, Micro Focus:** the tutorial of Enterprise Developer 12.0 (`urd1742952287901`, program in `omh1742952288002`) has `EXHIBIT NAMED TOWN OF COBOL-STRUCTURE`. Its picture shows `TOWN OF POSTALADDRESS OF COBOL-STRUCTURE = Westminster`. So the name is not taken as written. No output is shown for an item which the statement does not qualify at all; the same rule gives all its groups.
+- **IBM:** VS COBOL for OS/VS 2.4, GC26-3857-3, p. 402 to 404. The output of one identifier is the name, space, equal sign, space, value, space. The same rules are in OS Full American National Standard COBOL, GC28-6396-6 (1976), p. 327, and OS COBOL Language, GC28-6516-8 (1970).
+- **Fixed columns:** "The positions reserved for a given operand are blank when the value of the operand has not changed" (GC26-3857-3, p. 403). So an unchanged item takes as many spaces as its value would.
+- **Examples with output:** OS COBOL Programmer's Guide SC28-6456-0 (1972), p. 188 to 189: `EXHIBIT CHANGED NAMED STATE CITY RAIL BUS TRUCK AIR` gives `STATE = 01 CITY = 01 RAIL = 10 …` first and `CITY = 02` when only the city changed. For `EXHIBIT CHANGED STATE CITY RATE` it shows columns with more than one space between them. It says that the output "could appear" so; the rule of one space is that of the language reference.
+- **Called programs:** "reinitialization of the EXHIBIT statement and ON statement operands is the responsibility of the programmer" (GC26-3857-3, p. 405). Neither vendor tells what `CANCEL` does to the saved values.
+- **Line length:** IBM continues the output on the next line behind 120 characters; Micro Focus says "on a single line".
+- **Other products:** `EXHIBIT` of ACUCOBOL-GT (BKRFRFPROC00000001S145) shows `variable-name=` with "the name of the variable in the EXHIBIT statement". This is no evidence for Micro Focus.
+
+Searched for subscripts and for a name without qualifiers:
+
+- **Local:** every page and sample of `reference/micro-focus/` with `EXHIBIT`. The unit test tutorials (`kvw1742952960731` of 12.0, GUID-0BEAA445 and GUID-03EA7C79 of 11.0) use `exhibit named` but show no output.
+- **IBM:** the four manuals above and the COBOL F Programmer's Guide GC28-6380-3 (1968), from the bitsavers copy at https://archive.decromancer.ca/bitsavers.org/pdf/ibm/360/os/cobol/. Their examples have neither subscripts nor qualifiers.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. microfocus.com answered 403 (`EXHIBIT NAMED` of COBOL-IT).
+
+<a id="mf-json-detail"></a>
+
+## Micro Focus: the messages of JSON PARSE WITH DETAIL
+
+No Micro Focus page tells where the messages go. The best hint is the standard error output, from a forum post on ACUCOBOL. The texts are most likely those of the tables of codes.
+
+- **What the pages tell** (`rO5PKRtYxXpyRfrc_2cbqw` of Visual COBOL 11.0, `5REaL_eZtlBY1RU2381z3w` of 12.0, GUID-B0078DBA of 5.0 to 11.0): "When the WITH DETAIL phrase is specified, JSON PARSE generates run-time error messages when it encounters both non-exception and exception conditions". `AseJ0ppO6JrB4gBS5rE5FA` and `efRbwJRMYlXlE8084LqvYQ` speak of "one or more run-time messages".
+- **`JSON GENERATE`:** its pages do not have `WITH DETAIL`; only `JSON PARSE` has it.
+- **The text:** the tables of `JSON-STATUS` (`XFDxownIyb4srCaYz71Jpw`) and `JSON-CODE` (`fuBtLnZ~pzGPW_x~V7aQ5g`) have a sentence for each code, such as "JSON PARSE on line <line-num>, JSON text invalid at offset <offset>". No page calls them the messages of the phrase.
+- **The place, a hint only:** https://community.rocketsoftware.com/rocket-acucobol-29/how-to-get-the-full-message-from-json-code-28406 (August 2026). A user of ACUCOBOL 10.4.1 asks for the long text of code 100, in the words of the table. A support engineer of Rocket names `WITH DETAIL`. The user then writes "I was sending stderr to /dev/null so all those messages were just being thrown away". The remark on stderr is the user's, and the product is not Visual COBOL.
+- **The order, a hint only:** the tutorial of Enterprise Developer 12.0 (`urd1742952287901`) tells of its third run first the array with fewer elements than the table, then "a list of the fields that were not parsed", then the output of `DISPLAY`. No picture shows the messages.
+- **Not told:** a prefix or number before the text; whether an offset counts from 0 or 1; whether `OUTDD` or a run-time tunable moves the messages. The directive `STDERR` is about the messages of the compiler.
+- **IBM:** the messages have numbers of their own (IGZ0324I, IGZ0335W) and go to the message file of Language Environment. This comes from APARs and the ideas portal, and is no evidence for Micro Focus.
+- **Searched without more:**
+  - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
+  - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
