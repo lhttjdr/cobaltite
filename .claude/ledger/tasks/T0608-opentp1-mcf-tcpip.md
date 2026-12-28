@@ -5,8 +5,8 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 3
-actual_min: 229
-progress: 98
+actual_min: 274
+progress: 100
 state: review
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
 branch: t0608-opentp1-mcf
@@ -23,6 +23,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-28 06:52 → 07:54 runtime-engineer (62 min, review fixes)
 - 2026-12-28 09:12 → 09:18 runtime-engineer (6 min, EC2 check)
 - 2026-12-28 11:09 → 11:19 runtime-engineer (10 min, EC2 check fixes)
+- 2026-12-28 21:20 → 23:05 runtime-engineer (about 45 min of it; the rest is in T0707)
 
 ## Log
 
@@ -96,3 +97,10 @@ Failures found in the new tests (by reading; not yet compiled by the author):
 - apps/cobaltite-cli/tests/mcf/mod.rs: five tests RECEIVE messages whose in.toml message has no date/time and whose description has no `now`: `send_of_tcp_ip_pcbl0088_tcpi0073` (line 384), `temporary_memory_and_contend_pcbl0079_pcbl0096_pcbl0097_tcpi0068` (457-459), `reply_of_tcp_ip_pcbl0085_tcpi0071` (620-624), `commit_and_rollback_pcbl0078_pcbl0087` (720-723, 785, 800), `temporary_memory_format2_pcbl0096_pcbl0097` (1225). `receive` calls `arrival` (mcf.rs:586-605), `around.now` is None because `time_now()` errors for a description without `now` (clock.rs), so the run stops with "the program needs the date or time of a received message, but there is no `now` in the description of the input, and no date or time in the message" instead of RECV 00000. Add `now = ...` to those descriptions (not `desc()` itself, which the explicit no-`now` test uses) or date/time to their messages.
 - apps/cobaltite-cli/tests/mcf/mod.rs: `temporary_memory_and_contend...` temp service: before "GET AFTER"/"PUT AFTER" it has called REPLY_SETUP (H = 'EMI ', line ~514-519) and never clears H again; `temp_items` (mcf.rs:471-484) is checked at the top of `tempget`/`tempput` and refuses H not spaces as UTP031, so the run stops before the 72107 expected at GET AFTER/PUT AFTER. Add `MOVE SPACES TO MF-H` before GET AFTER (as done in the SPP test). Precedence of item checks over 72107 is a choice; the test must satisfy the page's input form.
 - docs/evidence/README.md (and zh/ja) and the comment at opentp1.rs:967 cite PROG0112 (5) for the CBLDCTRN prohibition; it is PROG0112 (2) "関数を使った同期点取得" ((5) is the main function's transaction begin).
+
+### Batch 290 (2026-12-28 23:05, runtime-engineer)
+
+- Commits on `batch290`: 2a066e083 (temporary memory ends with a continuation response without REPLY, 3.6.6 (3), p. 206 of 3000-3-D51-A0; MCF test programs corrected), 578a1ad81 (a rollback cancels TEMPPUT and CONTEND).
+- ROLLBACK 'RTN ' restores the temporary data and the response goes on (PCBL0087; 2.3.5 (4)(d) of 3000-3-D70-60). A transaction which rolls back at the end of the MHP ends the response: zeros (3.6.6 (3), (4); 2.3.5 (6)(b)). COMMIT is only for noans: 72000 in cont, nothing committed.
+- Tests: all MCF tests of the CLI pass (coordinator's pool run, pool/interp-cli.log).
+- Open: MCF event MHPs (ERREVT3) are not modelled.

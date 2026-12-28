@@ -1,18 +1,18 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 273
-progress: 72
+actual_min: 333
+progress: 100
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 22:21
+updated: 2026-12-28 23:05
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -28,6 +28,7 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 - 2026-12-28 08:59 → 2026-12-28 09:50 runtime-engineer (51 min)
 - 2026-12-28 11:10 → 2026-12-28 11:32 runtime-engineer (22 min)
 - 2026-12-28 21:22 → 2026-12-28 22:21 java agent of batch 290 (19 min; the other 40 min are in T0844)
+- 2026-12-28 21:20 → 23:05 runtime-engineer (about 60 min of it; the rest is in T0608)
 
 ## Log
 
@@ -103,3 +104,10 @@ Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main
   - duplicated check: nothing compiled; first EC2 step still `cargo check --locked --workspace --tests`; same test list as the log above plus the new fixtures.
 
 - 2026-12-28 11:32 runtime-engineer: EC2 check at 09:29 on the box (tree f8020c8): cobaltite-ir 3 compile errors (Operand not imported; Option::for_each; &mut l on RefMut) and interp/java errors (lifetime 'a shadowed/required in check_hostfd_*; quoted_text takes &str; Vec<Cow> extend) fixed: hostfd public functions now return owned (FileId, String); Java quoted_text with &str; Cow::Borrowed; then the box was stopped at 10:09/11:10 before the rerun. Patch T0707.patch renewed (78 files). No commit; nothing since compiled; needs EC2. Also changed LINAGE test to `LINAGE IS FB LINES` (the grammar takes dataName or integer, not an expression; refuse_select_items still uses expression_uses).
+
+### Batch 290 (2026-12-28 23:05, runtime-engineer)
+
+- Commits on `batch290`: 5c7839e27 (GLOBAL fields and condition-names, carry rule of MOVE, fixtures, PCW list 98 to 89), 8911ba963 (review return, 4 points).
+- 8911ba963: `forgetting_uses` checks what Outside, CANCEL, SORT of a table, SET UP/DOWN BY, FREE and ALLOCATE read; LENGTH OF and FUNCTION LENGTH of a GLOBAL field of fixed length are allowed in an inner program; tests for a second 01, REDEFINES and two levels; compiled fixture hostfd-environment-mf; docs example CANCEL instead of STRING. Java refuses SORT of a table and the environment statements before the marks are looked for (the translator panicked there).
+- Tests on the pool (adc9d1399 + this change): interp mf_hostfd 10/10, options 38/38; java mf_hostfd 11/11, files_and_calls 23/23; cobaltite-ir 4/4; manual_pages 3/3; cli compile 34/34; no warnings in the workspace.
+- Open: FREE and ALLOCATE have no case in cases.rs. ACCEPT item FROM ARGUMENT-VALUE which fails leaves its item as it is, but its marks are forgotten, so UFI040 can be missed after it. SET P TO Q with undefined bytes in Q is not checked (HOSTFD refuses it at lowering unless both points are unguaranteed; the gap is for the marks of a short READ).
