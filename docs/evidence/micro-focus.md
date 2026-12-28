@@ -1864,3 +1864,45 @@ These places were searched for the four sections above.
 - **Local:** every HTML page of `reference/micro-focus/` for `NOCASE`, `FOLD-CALL-NAME`, case-sensitive, `RECORD DELIMITER`, octal and 8 進, and for examples with `#` in a data name; the Enterprise COBOL 6.2 Language Reference.
 - **Mirrors:** the table of contents and 14 pages of Visual COBOL 12.0 (docs.rocketsoftware.com). amc.rocketsoftware.co.jp gave no answer. microfocus.com answered 403.
 - **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. For the name of a program the forum post above; for `#`, `RECORD DELIMITER` and `o"52"` only the pages above.
+
+<a id="mf-move-floating"></a>
+
+## Micro Focus: MOVE of COMP-1 and COMP-2 to fixed-point items
+
+A `MOVE` cuts the decimals which the receiver does not have; it does not round. Which decimal value is cut is not told: the exact binary value of the item, or its 7 (COMP-1) or 16 (COMP-2) accurate digits. The result is settled only where both give the same.
+
+| Item | Exact binary value | To `PIC 9V9` from the exact value | To `PIC 9V9` from 7 or 16 digits |
+| --- | --- | --- | --- |
+| COMP-1 or COMP-2 with 12.5 to `PIC 99V9` | 12.5 | 12.5 | 12.5 |
+| COMP-1 with 8.7 | 8.69999980926513671875 | 8.6 | 8.7 |
+| COMP-2 with 8.7 | 8.699999999999999289… | 8.6 | 8.7 |
+| COMP-1 or COMP-2 with 8.68 | near 8.68 | 8.6 | 8.6 |
+
+The two right-hand columns are worked out from the rules below; no page shows them.
+
+- **Cut, not rounded:**
+  - Standard Alignment Rules, HRLHLHCLANU036 (Enterprise Developer 2.1; the same up to 11.0): a numeric receiver is "aligned by decimal point and is moved to the receiving character positions with zero fill or truncation on either end as required"; a numeric-edited one "aligned by decimal point with zero fill or truncation at either end as required".
+  - `MOVE`, HRLHLHPDFA02: these rules hold for numeric and numeric-edited receivers, and "Any necessary conversion of data from one form of internal representation to another takes place during legal elementary moves". Conversion to internal floating-point is told only for a floating-point receiver and for external floating-point items.
+  - `TRUNC`, HRLHLHCLANU940: the directive "has no effect on the truncation of low-order digits in non-integer data. This always conforms with the behavior specified in ANSI COBOL".
+  - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
+- **The digits:**
+  - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". It does not say whether the program or the run-time system disregards them.
+  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
+- **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
+- **Rounding which is told for other uses**, not for `MOVE`:
+  - a floating-point subscript is "rounded to the nearest integer" (HRLHLHCLANU045F002), and so is an integer argument of a function (HRLHLHCLANU045F004);
+  - in reference modification "The results are rounded if the expression is in floating-point" (HRLHLHCLANU045F005, `U4fbj8JquCa04qgOOTpStA` of Visual COBOL 12.0);
+  - in arithmetic with `ROUNDED`, "the result of a floating-point operation is always rounded" (HRLHLHPDF60S);
+  - `XML GENERATE` converts as if moved to `-9.9(8)E+99` or `-9.9(17)E+99` (HRLHLHPDFC0G).
+- **Managed COBOL** (GUID-B2EFD991, GUID-284420F8, `Nskd_n6eAYpo1iRdMHiGag`): a `float-short` of 3.5 as `binary-long` is 3, "truncates decimal".
+- **Release notes:** the change list of COBOL 3.2 says of calculations that from 3.0 "no rounding is done for fixed point targets in calculations involving floating-point operands unless the ROUNDED phrase is explicitly used in the source". None speaks of `MOVE`.
+
+Other dialects:
+
+- **IBM rounds.** Enterprise COBOL 6.4 Programming Guide, "Conversions and precision" (p. 51 to 52; the same in SC26-9049-05, p. 39 to 40): when a floating-point item "is moved to a fixed-point data item, rounding occurs in the low-order position of the target data item". A fixed-point item of more than 9 digits gets only 9 significant digits from COMP-1, and one of more than 18 only 18 from COMP-2. This is no evidence for Micro Focus.
+- **GnuCOBOL cuts the binary value**, measured with cobc 3.2.0 and `-std=default`, `mf` and `ibm`: 8.7 in COMP-1 and in COMP-2 gives 8.6 in `PIC 9V9` and in `PIC 9.9`. This is evidence for the GnuCOBOL dialects only.
+
+Searched without an example that shows a `MOVE` from a floating-point item and its result:
+
+- **Local:** every HTML page of `reference/micro-focus/` which names floating point, COMP-1 or COMP-2; the PDF language references of Net Express 3.0, 4.0 and 5.0 (Japanese) and LEVEL II COBOL; the sample programs; the change lists of COBOL 3.2 to Object COBOL 4.1.10; the release notes of COBOL Server 4.0 and Enterprise Developer 7.0. Oracle's `sample9` moves a COMP-2 to an edited item but shows no result.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser: the Rocket and Micro Focus community and knowledge base, release notes, comp.lang.cobol. simotime.com (`cblfpa01`) prints COMP-1 values after arithmetic and does not name the compiler; they are values of IBM's hexadecimal format.
