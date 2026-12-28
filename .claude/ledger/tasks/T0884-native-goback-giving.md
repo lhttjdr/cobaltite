@@ -199,3 +199,7 @@ By reading the two patches on 6b97c66f2; nothing compiled. Runs marked (run) use
 
 **Proposed line for cases.md**
 - An item after RETURNING has two forms in Micro Focus: value from the system area, and storage shared through RETURNING in the called program's header. Try each statement of the docs and each row on both.
+
+## Review 2 (2026-12-29 08:05)
+
+Pass by reading: GIV-092 and 093, the guide in three languages, execution.md and design/giving.md. Text: Review 1 of T1025. To do still: compile, tests, precheck.

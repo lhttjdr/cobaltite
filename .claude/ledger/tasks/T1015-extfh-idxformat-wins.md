@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1015-extfh-idxformat
+branch: t1015-extfh-idxformat
 depends: [T0695]
 claims: [crates/cobaltite-runtime]
 progress: 0
@@ -22,6 +22,8 @@ In Server Express 4.0 the entry IDXFORMAT of extfh.cfg wins over the directive (
 ## Log
 
 ## Time
+
+- 2026-12-29 08:00 → (open) runtime-engineer: pages of each release, rows
 
 ## Result
 

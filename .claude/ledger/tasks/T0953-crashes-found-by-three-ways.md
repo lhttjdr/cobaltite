@@ -2,7 +2,7 @@
 id: T0953
 title: Crashes found by comparing the three ways - Java translation, stack overflow, compiled CALL with ON EXCEPTION
 short: 三种方式对比发现的崩溃
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0953-crashes
@@ -39,15 +39,21 @@ design/cases/tables-and-linkage.tsv of the branch (TLK-001 to 009), page design/
 - 2026-12-29 06:42 runtime-engineer: review 1 taken up on the tip of batch 293. A circular LINKAGE table is left alone unless used; Java refuses a first program with RETURNING, with the guide in docs/using/calls.md. Lists of three_ways: full run 1 on 21741df75 (38156 programs, 97 findings, all read), full run 3 on d4a4615a6 (38321 programs, 6 findings, all read).
 - 2026-12-29 07:53 runtime-engineer: 2649ae5f0 (merge of d4a4615a6 with the review points and the lists). Full three_ways green on that tree (38321 programs, 548 s). unit_test was red on d4a4615a6 already by ways.rs (javac without -XX:-UsePerfData, from T0887): corrected.
 
+- 2026-12-29 08:01 runtime-engineer: review 2, guide and test corrected in branch t0953-guide on ec3a4f9c3; check_for 19 passed.
+
 ## Time
 - 2026-12-29 04:44 → 2026-12-29 04:47 runtime-engineer
 - 2026-12-29 05:07 → 2026-12-29 06:28 runtime-engineer (22 min of it for T0887)
 - 2026-12-29 06:42 → 2026-12-29 07:53 runtime-engineer (with T0960 beside it while the runs went on)
+- 2026-12-29 07:59 → 2026-12-29 08:01 runtime-engineer (review 2)
 
 ## Result
 c95a9c49c and 59f57390f on f2fc62968 (T0887). The second refuses only circles, so that no program which ran before stops. Precheck against f2fc62968 ok; suites of ir, interp and java 0 failed; compile.rs 36/36.
-- 28: right in compiled code. 38: refused at the description in run, compile and java. 36: ACCEPT FROM ENVIRONMENT refused by Java in words; the first program with RETURNING no longer panics, but Java still runs it where run refuses (T0941, defect 2; 5 lines in differences.tsv).
+- 28: right in compiled code. 38: refused at the description in run, compile and java. 36: ACCEPT FROM ENVIRONMENT refused by Java in words; Java refuses a first program with RETURNING, as run and compile do (2649ae5f0).
 - 37: a contained program uses the item in Java; SET of its address there is refused by Java.
+- 2649ae5f0: a circular LINKAGE table is refused only where a statement uses it; the lists of three_ways are those of a full green run.
+
+**Affected** (in place of "none" in the first report): Java programs whose first program has RETURNING in its header were made before and are refused now, as in run: a called program translated alone, one given before its caller (`S.cbl MAIN.cbl`), or one which is first in a source with its caller. The Java of the last two ran when started with the class of the caller. Remedy: the caller first; docs/using/calls.md#a-program-with-returning-which-was-given-first, tested in check_for.rs::a_program_which_is_called_hrlhlhpdf307.
 ## Open
 
 - `cobaltite check` passes a program with a circular table (a table whose length depends on itself): it does not lower, so only run, compile and Java refuse it.

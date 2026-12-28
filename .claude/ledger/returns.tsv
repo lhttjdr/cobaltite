@@ -147,3 +147,5 @@ batch	task	first review	cause of each return
 293	T1014	return	by reading: CALL BY REFERENCE, WRITE FROM and ADDRESS OF stop though only the address or the maximum length is needed; Java raised too early; guide incomplete
 293	T0979	pass	second look, by reading
 293	T0893	return	second look, by reading
+294	T1025	return	INVOKE evaluates start and length again after a callback of the class library, Java does not; the page of UCA022 is wrong
+294	T0884	pass	second look at GIV-092 and 093, by reading; tests not run
