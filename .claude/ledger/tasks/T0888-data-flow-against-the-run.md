@@ -11,7 +11,7 @@ claims: [a recorder of reads and writes in cobaltite-interp, a new test file of 
 size: L
 estimate_h: 5
 actual_min: 0
-progress: 0
+progress: 40
 updated: 2026-12-29
 ---
 
@@ -43,5 +43,7 @@ T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
 ## Log
 - 2026-12-29 01:24 runtime-engineer: started; design written. Also touches run.rs and nist.rs of cobaltite-cli (no other claim)
+
+- 2026-12-29 01:36 runtime-engineer: recorder, dump and comparison work; first run over tests/compile: 396 programs, 11975 uses, 5204 reaches; sorting the findings by cause
 
 ## Result

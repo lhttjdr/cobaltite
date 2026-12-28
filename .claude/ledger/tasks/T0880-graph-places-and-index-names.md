@@ -32,3 +32,7 @@ design/cases/dataflow.tsv.
 ## Log
 
 ## Result
+
+## Added by the PM
+
+Defect 15 of T0873: XML PARSE performs its processing procedure once in the flow, so what one event leaves does not reach the next.

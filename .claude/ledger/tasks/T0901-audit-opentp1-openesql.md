@@ -26,3 +26,7 @@ Area: OpenTP1 calls with their status codes over a transaction; OpenESQL stateme
 ## Log
 
 ## Result
+
+## Added by the PM
+
+Doubt of T0873: `Session::serve` sets `rollback_only` to false, so TXINFORM in a service may say TX-ACTIVE where the transaction of the client can only roll back (PCBL0183).

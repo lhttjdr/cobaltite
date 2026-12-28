@@ -1,7 +1,7 @@
 ---
 id: T0867
 title: Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it
-state: review
+state: running
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small
 priority: high
@@ -78,6 +78,7 @@ Decision on PASSES: yes, an edge. Without it a value which the called program pu
 
 ## Time
 - 2026-12-29 00:30 → 01:27 grammar-engineer (57 min)
+- 2026-12-29 01:34 → (open) grammar-engineer
 
 ## Log
 - 2026-12-29 00:31 grammar-engineer: case table stands; code: the item becomes an argument of its own for the linker (Call::returned, Entry::returned), which replaces Use::returned of T0658.

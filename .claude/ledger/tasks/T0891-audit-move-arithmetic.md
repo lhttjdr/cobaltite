@@ -11,7 +11,7 @@ claims: [design/cases/move-arithmetic.tsv, design/move-arithmetic.md, apps/cobal
 size: M
 estimate_h: 2
 actual_min: 0
-progress: 2
+progress: 25
 started: 2026-12-29 01:24
 updated: 2026-12-29
 ---
@@ -29,5 +29,7 @@ Area: MOVE between all categories; ADD to COMPUTE with ROUNDED and SIZE ERROR, i
 
 ## Log
 - 2026-12-29 01:24 runtime-engineer: started; reading the pages of MOVE, arithmetic, PICTURE, USAGE and TRUNC.
+
+- 2026-12-29 01:35 runtime-engineer: table of 198 rows written from the pages, each with a program; first run on the pool machine.
 
 ## Result

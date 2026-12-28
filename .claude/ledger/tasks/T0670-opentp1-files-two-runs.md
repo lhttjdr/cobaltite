@@ -1,7 +1,7 @@
 ---
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
-state: review
+state: running
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs
 priority: high
@@ -13,7 +13,7 @@ actual_min: 22
 finished: 2026-12-29 01:24
 commits: [385ff539e, 6fe3e906b, 8b4722a43]
 started: 2026-12-29 00:29
-updated: 2026-12-29 01:24
+updated: 2026-12-29 01:34
 claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
 depends: [T0609]
 ---
@@ -41,6 +41,7 @@ Tests with two processes; docs in three languages (T0609 adds a sentence on the 
 ## Time
 
 - 2026-12-29 00:29 → 2026-12-29 01:24 runtime-engineer (22 min)
+- 2026-12-29 01:34 → (open) runtime-engineer (return)
 
 ## Cases
 

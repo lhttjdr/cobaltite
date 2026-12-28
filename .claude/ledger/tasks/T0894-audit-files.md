@@ -1,7 +1,7 @@
 ---
 id: T0894
 title: Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys
-state: running
+state: planned
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0894-audit-files
@@ -10,9 +10,9 @@ depends: []
 claims: [design/cases/files.tsv]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 0
-updated: 2026-12-29 01:27
+actual_min: 7
+progress: 15
+updated: 2026-12-29 01:34
 ---
 
 ## Brief
@@ -23,10 +23,12 @@ Area: sequential, line sequential, relative and indexed files in one run: each s
 
 ## Time
 
-- 2026-12-29 01:27 → (open) runtime-engineer
+- 2026-12-29 01:27 → 2026-12-29 01:34 runtime-engineer (7 min)
 
 ## Cases
 
 ## Log
+
+- 2026-12-29 01:34 runtime-engineer: pages read, about 200 rows drafted from them (scratchpad t0894/rows.py, b.py), nothing run yet; paused for the returns of T0670 and T0675.
 
 ## Result

@@ -37,4 +37,6 @@ design/cases/dataflow.tsv.
 
 - 2026-12-29 01:20 runtime-engineer: read uses.rs, data.rs, control.rs; order 1, 2, 3, 6, 7, 9.
 
+- 2026-12-29 01:35 runtime-engineer: table commit 4b238052f, for T0879 to T0881 (review 1 A to E but Pro*COBOL): pool, graph_cases 3 passed, graph and manual_pages without a failure. Base has 2a690a77c merged; FORMAT stays 21 (units.md: corrected results do not raise it).
+
 ## Result
