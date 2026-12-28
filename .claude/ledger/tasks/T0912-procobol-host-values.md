@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: blocked
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values

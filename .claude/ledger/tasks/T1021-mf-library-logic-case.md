@@ -2,13 +2,13 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1021-library-text-logic
+branch: t1021-library-text-logic
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
 progress: 20

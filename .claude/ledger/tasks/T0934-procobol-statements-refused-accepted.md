@@ -57,6 +57,7 @@ Number of host variables of USING (PST-084, PST-096): refused as now; web search
 - 2026-12-29 07:21 → 2026-12-29 07:27 procobol-engineer
 - 2026-12-29 07:40 → 2026-12-29 07:43 procobol-engineer (set aside for Review 2 of T0933)
 - 2026-12-29 07:50 → 2026-12-29 08:12 procobol-engineer
+- 2026-12-29 08:19 → (open) procobol-engineer (review 1)
 
 ## Log
 

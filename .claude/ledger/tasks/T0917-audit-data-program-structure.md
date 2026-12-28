@@ -8,7 +8,7 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0917-audit-data-descriptions
 branch: t0917-audit-data-descriptions
 depends: [T0889]
-claims: []
+claims: [apps/cobaltite-cli/tests/data_cases.rs, apps/cobaltite-cli/tests/data_cases.txt, design/cases/data-descriptions.tsv, design/data-descriptions.md, design/open-forms/data-description.txt]
 size: M
 estimate_h: 3
 progress: 0
@@ -20,6 +20,7 @@ Method: tasks/T0872-audit-other-areas.md, "How an audit is done". Lists design/o
 ## Cases
 
 ## Time
+- 2026-12-29 08:16 → (open) runtime-engineer
 
 ## Log
 
