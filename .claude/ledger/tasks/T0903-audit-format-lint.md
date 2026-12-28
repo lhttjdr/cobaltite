@@ -22,6 +22,10 @@ One area of the audit; how: tasks/T0872-audit-other-areas.md ("How an audit is d
 
 Area: the formatter on the whole corpus: the program after it gives the same tree and the same result; lint and check on programs which are right: every hit looked at. The AI loop rests on these.
 
+## Time
+
+- 2026-12-29 04:43 → (open) runtime-engineer
+
 ## Cases
 
 ## Log

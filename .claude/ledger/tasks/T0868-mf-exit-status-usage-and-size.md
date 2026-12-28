@@ -67,6 +67,8 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 03:33: committed as f95df1046 on 0f9732ca3. Before the commit on i-0cd464944c086fd77: workspace check without warnings (without cobaltite-gui); ir, llvm, rules, interp, lint, cli compile, java micro_focus, mf_hostfd, pointers, unspecified, files_and_calls: 2260 passed, 0 failed, 7 ignored. Unspecified.java regenerated there, the same. T0889 (247fa695b) merged in the worktree, rows in the new form, design/giving.md joined; its check, commit and the precheck run.
 
 - 2026-12-29 03:39: T0889 merged (2128f2931), precheck clean. From 03:10 half of the time is counted here, half in T0884.
+- 2026-12-29 04:26: the four points of review 1 and the refusal before the run committed as b3be9f827. Its precheck against 0f9732ca3: one finding (line of UCA041 in the inventory), all else ok, 0 failed (rules 40 and 147, cli lib and compile 45, interp 239, ir 4, java 160, llvm 2, diagrams 14).
+- 2026-12-29 04:45: review 2, both points written, not committed, tests run on i-0cd464944c086fd77: RETURN-CODE after GIVING is taken as without GIVING, in each size and for a caller too; the test runner is a caller (`Program::is_suite`, `lower_suite`), in the three ways, EXIT PROGRAM included. No MFUnit page says otherwise: GUID-338FFB06 only has "a code which is not 0", the examples give back binary-long, literals and RETURN-CODE. Also S9(9) COMP-5 with P64 at 2.3 in three ways and the sentence of the guide. Rows GIV-064 to GIV-069.
 
 ## Result
 

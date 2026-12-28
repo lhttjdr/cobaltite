@@ -11,7 +11,7 @@ depends: [T0888, T0878]
 claims: [crates/cobaltite-graph/src/returns.rs (new), edges_of in crates/cobaltite-graph/src/control.rs, DFL-301 to 324 of design/cases/dataflow.tsv]
 size: M
 estimate_h: 3
-progress: 75
+progress: 85
 updated: 2026-12-29
 ---
 
@@ -56,6 +56,10 @@ Rule: HRLHLHPDFB01 (control goes back when the last statement of the range has b
 - 2026-12-29 02:44 runtime-engineer: written, uncommitted: `returns.rs` (new), `edges_of` in control.rs (takes the frames; also the declaratives), DFL-301 to 324. On i-07ff7ea71a070f35c, uncommitted tree: graph_cases 4/4 (all new rows hold), cobaltite-graph 37/37, graph.rs 72 passed and 2 ignored (no pinned output changed). flow_trace 2/3: `nested-perform` is gone from `no-path` and `ended`; three findings which that line had hidden (depending-on, giving-rm) have lines now, not run again
 - 2026-12-29 02:44 runtime-engineer: stopped my run when the PM said no more building. NOT measured: time and size before and after; NIST full; warnings, clippy, precheck. Measuring script: scratchpad t0923/m.sh, big.py
 - 2026-12-29 02:53 runtime-engineer: the points of T0888 review 1 are merged into the worktree (same uncommitted text as in t0888-flow-trace, but for known.tsv and flow-trace.md, which lack the causes corrected here). Not built. Blocked: needs a machine
+
+- 2026-12-29 04:45 runtime-engineer: measured on i-0df59ad9d056aa3b5, before -> after. NIST as one project 23.4 -> 23.5 s, 996 -> 1028 MB, graph 503 -> 521 MB, FLOWS_TO 154819 -> 169660, REACHES 43372 -> 48118. Generated program of 4000 paragraphs 12.4 -> 15.3 s, 36 -> 50 MB. The first form took 1100 s there: `reaches` in data.rs computed the end of a much performed paragraph again for each caller; it goes through the nodes in whole passes now, same output (byte for byte on 1000 paragraphs)
+- 2026-12-29 04:45 runtime-engineer: changed too, for T0878: the worklist loop in `reaches` (data.rs), nothing else there
+- 2026-12-29 04:45 runtime-engineer: running (B3, uncommitted tree with T0923 and T0888 review 2): cobaltite-graph, cobaltite-interp, graph_cases, flow_trace, graph, NIST full with the recorder. The next runs go to i-08c0835d41f384824
 
 Functions changed in control.rs, for T0878: `edges_of` (rewritten, takes the frames) and its two calls in `control`; nothing else.
 Order of the commits: T0888 first in its branch, then stash here, merge t0888-flow-trace, take the stash back (the same text on both sides).
