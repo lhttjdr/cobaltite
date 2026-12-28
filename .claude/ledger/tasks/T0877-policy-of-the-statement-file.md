@@ -2,7 +2,7 @@
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
 short: 设置按文件生效
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0877-policy-of-file
@@ -12,9 +12,9 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 161
-commits: [65fad9da7, 57189d60d]
-progress: 95
+actual_min: 217
+commits: [65fad9da7, 57189d60d, 880b205da]
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -27,7 +27,7 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 ## Time
 
 - 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
-- 2026-12-29 04:42 → runtime-engineer (Review 1)
+- 2026-12-29 04:42 → 05:38 runtime-engineer (Review 1; T0893 beside it while tests ran)
 
 ## Cases
 
@@ -63,6 +63,16 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 - Tests: touched crates (runtime, ir, llvm, native, java, interp) and cli opentp1, unit_test, compile, two_runs, unspecified: 3130 passed, 2 failed (110 binaries), before 3aca5b0c6 was taken in; both corrected and passing since. On 3aca5b0c6: cli copybooks, input, json, opentp1, user_rules, project_encoding, policy_of_file, cobaltite-rules (4 test files), cobaltite-semantics: 532 passed, 1 failed (UCA040 in Java, the format of the test), then policy_of_file 10 and project_encoding 10 passed, 0 failed.
 - Precheck of aec22e0ec against 3aca5b0c6: ok, all six steps, 625 s; 40, 131, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed. 57189d60d is that tree without a compiled Python file which was committed by mistake.
 - Not run: whole workspace, golden, NIST. drill.py: syntax only.
+
+### After review 1 (880b205da)
+
+- Java: each program has `POINTS_OF_FILES`; a statement on an EXTERNAL file goes through a method of its program which gives the file these points first (`decidedBy`). PRT-008, PRT-009 and UNS-017 have a Java test in both orders (UFI033, UFI038, UFI020 to UFI022). docs/unspecified-behaviour.md:151 holds now, so it is unchanged.
+- Guide: "A point accepted for some files only" in docs/using/input/README.md (en, zh, ja), with the message and the `[[override]]`; `examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03` takes them from the three pages and runs them (run, compiled; Java by its own levels).
+- Two-file tests: UFI015, UFI020 to UFI022 of an EXTERNAL file, UCA021 of an entryCallback, the return to the first program compiled (UDI016). Rows PRT-002, PRT-013 to PRT-016.
+- Affected, checked with main's binary: files which are not EXTERNAL took the policy of their own program before too. Changed are the points of calls (UCA001, UCA002, UCA018, UCA040) and those of EXTERNAL files.
+- Tests: cobaltite-java and cobaltite-rules before the last edit: 1264 passed, 1 failed (editions missing in the new rows, corrected). On 880b205da: 9 CLI test files 315 passed, 0 failed.
+- cobaltite-java on 880b205da: 938 passed, 0 failed (31 binaries).
+- Precheck of 880b205da against 3aca5b0c6: ok, six steps, 411 s; 40, 136, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed.
 
 ## Review 1 (RETURN)
 

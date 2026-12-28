@@ -8,10 +8,10 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0916-mf-edited-values
 branch: t0916-mf-edited-values
 depends: [T0915]
-claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml]
+claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml, crates/cobaltite-rules/unspecified/arithmetic.toml, crates/cobaltite-rules/src/lib.rs, crates/cobaltite-rules/src/file.rs, crates/cobaltite-rules/src/options/dump.rs, crates/cobaltite-rules/tests/options_dump/hashes.tsv, crates/cobaltite-runtime/src/moves.rs, crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/lib.rs, crates/cobaltite-interp/src/lib.rs, crates/cobaltite-interp/tests/micro_focus.rs, crates/cobaltite-native/src/lib.rs, crates/cobaltite-ir/src/lib.rs, crates/cobaltite-java/src/calls.rs, crates/cobaltite-java/src/Cobol.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-semantics/src/ids.rs, crates/cobaltite-semantics/tests/types.rs, apps/cobaltite-cli/src/run.rs, apps/cobaltite-cli/src/java.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/inline/digits.cbl, docs/using/numbers.md, docs/using/json.md, docs/execution/semantic-rules.md, docs/dialects/compatibility/README.md, docs/evidence/micro-focus.md, docs/unspecified-behaviour.md, docs/unspecified-inventory.tsv, design/move-arithmetic.md]
 size: M
 estimate_h: 4
-progress: 45
+progress: 80
 ---
 
 ## Brief
@@ -35,5 +35,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
 
 - 2026-12-29 04:48 runtime-engineer: the draft compiles; NOT COMMITTED (copy: /home/demo/.cobaltite/t0916/wip.patch). 23 of 27 changed rows right. NUM-034, 278, 279 stopped, as `check.moves.not-integer` is a sure finding, which the lowering refused: excepted now in lower.rs (not built); NUM-298 rewritten (INITIALIZE ... ALL TO VALUE is not supported). Next: merge 48416f5a8 of T0915; run the rows; a test of the reported message (run, compiled, Java, check, JSON); 31 to 38 characters for text to number; docs, into docs/using/numbers.md too; suites.
 - Search for "-5", " 12" and ALL to COMP-3: no page of reference/micro-focus (69146 files, en and ja) tells it. Web: Yahoo! JAPAN answered, Google (captcha), DuckDuckGo (403) and Bing (nothing useful) did not. Not read yet: https://docs.rocketsoftware.com/r/entdeveclipseux_ug_90/en-us/eas1743705004059 (Undefined Results of MOVE and Arithmetic Operations). Then into docs/evidence/micro-focus.md.
+
+- 2026-12-29 05:50 runtime-engineer: on batch292 (8017eaf7e), still not committed (patch: /home/demo/.cobaltite/t0916/wip.patch; stash ids: stash-id beside it). Points UAR014 and UAR015 registered; rules types.texts-as-integers and types.moved-edited-values; guide, docs, design, evidence written; suites of the crates run once, failures set right, last run under way on i-08c0835d41f384824.
 
 ## Result

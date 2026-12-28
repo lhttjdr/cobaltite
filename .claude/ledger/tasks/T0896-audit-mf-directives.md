@@ -11,8 +11,8 @@ depends: []
 claims: [design/cases/mf-directives.tsv]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 43
+progress: 70
 updated: 2026-12-29
 ---
 
@@ -24,11 +24,61 @@ Area: each directive with an effect on running programs and each of its values: 
 
 ## Cases
 
+`design/cases/mf-directives.tsv`, prefix MDR: 330 rows with a program each (`apps/cobaltite-cli/tests/directive_cases.txt`, driver `directive_cases.rs`), and 23 rows on tests which are there (MDR-401 on). Page: `design/mf-directives.md`. Tried by run with the binary of main of 00:53; each defect of group A looked up in the code of batch 292. In the table compiled and Java say `yes` for what the driver will ask, not yet measured. Not committed.
+
+## Defects
+
+Pages: Visual COBOL 11.0 ja. None corrected. 1 to 12 go the same way in run, compiled programs and Java (MDR-328 is refused in Java); D only in Java.
+
+### A. Wrong result
+
+| # | Rows | Now | Expected | Page | Where |
+| --- | --- | --- | --- | --- | --- |
+| 1 | MDR-326, 328, 329 | silent: RETURN-CODE passed BY REFERENCE has the wrong byte order. Default (size 4) and size 8 are kept in the order of the machine: a callee with `S9(9) COMP` sees 16777216 for 1. With `RTNCODE-SIZE"2" RTNCODE-TYPE"COMP5"` the other way round: `S9(4) COMP-5` sees 256 | 1. RETURN-CODE is COMP, and COMP-5 only with `RTNCODE-TYPE"COMP5"` | HRCDRHCDIR5S, GUID-A34A0AD2 | `return_code` in `crates/cobaltite-ir/src/rules.rs`; `return-code = "s9(9)-comp-5"` in `MF-run.toml` |
+| 2 | MDR-116 | silent: INIT-BY-TYPE does nothing with `DEFAULTBYTE"0"`, so also with `CHARSET"EBCDIC"` and `MS`, which set it: all items are X"00" | spaces and zeros by the type | GUID-FC6FFD2F | `cleared` in `crates/cobaltite-ir/src/lower.rs` returns at once for `FirstValue::LowValues` |
+| 3 | MDR-095 | silent: `CALL "s"` finds S on platform unix without a directive; CASE given explicitly is right | not found: CASE is the default on UNIX | HRCDRHCDIR1R | `program-names = "any-case"` in `MF-run.toml`, whatever the platform; calls-128 pins the present behaviour |
+| 4 | MDR-220, 330 | silent in the run (told in options.md:263): OPEN of an indexed file with fewer or more alternate keys than it was written with gives 00 | 39, KEYCHECK being the default | HRCDRHCDIR3Z | the file does not keep its keys, `crates/cobaltite-runtime/src/keyed.rs` |
+| 5 | MDR-090 | `STICKY-LINKAGE"1"`: an ENTRY without USING loses the parameter of the call before, the run stops at the second CALL of the page's example | "aa" there, and the stop at the third CALL | HRCDRHCDIR6S | `Based::unlinked` in `crates/cobaltite-ir/src/pointers.rs` assumes a program without ENTRY |
+| 6 | MDR-131 | BOUND: subscripts `(1 5)` of a table 2 x 3 stop the run | runs: only the composite subscript is checked | HRCDRHCDIR1H | the check of each subscript |
+
+### B. Valid code refused
+
+| # | Rows | Now | Page |
+| --- | --- | --- | --- |
+| 7 | MDR-137 | `$set CONSTANT EXP_DATE (2024)`, the example of the page: "EXP_DATE is not defined". Any name with an underscore | HRCDRHCDIR24 |
+| 8 | MDR-181 | `$set fdclear` between two SELECT, the example of the page | HRCDRHCDIR35 |
+| 9 | MDR-044, 073, 079, 159, 298, 406 | APOST/QUOTE, FP-ROUNDING, ZEROLENGTHFALSE, ASSIGN, IGNOREEXEC, FILETYPE in the code: refused although the page has "any" | 19, 5E, 8R, 7G, 1D, GUID-BD48A3B0, 37 |
+| 10 | MDR-217 | RDW: `rdw-table (0)`, the example of the page, is refused | HRCDRHCDIR95 |
+| 11 | MDR-250 | NOBOUND is accepted and does nothing: a subscript outside the table stops the run; the docs do not say so | HRCDRHCDIR1H |
+| 12 | MDR-053, 054, 142 to 145 | COMP-6 with ADDRSV, and MFSYNC with a SYNC item | HRCDRHCDIR21, 83 |
+
+### C. Message
+
+| # | Where | Now |
+| --- | --- | --- |
+| 13 | COMP-6, MFSYNC, ACUSYNC | "the length of G is not known": the directive is not named |
+| 14 | RDW with the subscript 0 | "has no occurrence 0": RDW is not named |
+| 15 | `ADDSYN "a" == "b"`, as the example of HRCDRHCDIR13 is written (its syntax has one `=`) | "must be surrounded by spaces", which it is |
+
+### D. Only in Java
+
+| # | Rows | Now | Expected | Page |
+| --- | --- | --- | --- | --- |
+| 16 | MDR-080 | silent: OLDNEXTSENTENCE has no effect, NEXT SENTENCE goes behind the period | as CONTINUE; run and compiled do it | HRCDRHCDIR4Q |
+| 17 | MDR-113, 114 | silent: with INIT-BY-TYPE an index without a value holds spaces, not 1 | 1 | GUID-FC6FFD2F |
+| 18 | MDR-223 | NOIOCONV with WRITE FROM a numeric item: `cobaltite java` ends well, its Java does not compile (`setM(text)`, String to int) | the group move, or a refusal | HRCDRHCDIR3U |
+| 19 | MDR-056 to 061, 131 | the message of a division by zero and of a subscript is that of the Java library ("Division by zero", "Index 4 out of bounds for length 3"); place and status are the same | the message of run | - |
+
+Settled by the evidence search: SIGN given after `CHARSET"EBCDIC"` (MDR-331, ok). HRCDRHCDIR1T sets SIGN at the end; HRCDRHCDIR0X says that this cannot be overridden. docs/evidence/micro-focus.md#mf-charset-sign.
+
 ## Time
 
-- 2026-12-29 04:32 → (open) runtime-engineer
+- 2026-12-29 04:32 → 05:15 runtime-engineer (first part, without a machine)
+- 2026-12-29 05:15 → (open) runtime-engineer
 
 ## Log
+
+- Pages read, rows written, all tried with run. Next: one run of the driver on a machine, correct `compiled`/`java` in the cases and the table, design_cases, precheck, commit.
 
 ## Result
 

@@ -83,3 +83,7 @@ batch	task	first review	cause of each return
 293	T0708	return	ACCEPT into a pointer executed, RM shared file closed in Java only, page against the result removed
 293	T0709	return	RM shared file in Java, SHARE-OUTDD without effect not told, waiting text lost at an abnormal end not told
 292	T0868	return	two guide tests on the old number of blocks, one sentence of the guide not true; both points right
+293	T0956	return	docs which tell the old time (3 places), two missing cases; code without fault
+293	T0909	return	defaults stop Oracle's own examples (LR 12-3, Guide 8-13); FETCH host table rows; MOVE of SQLERRD(3); who is affected not told; search not finished
+293	T0883	return	3 silent wrong results: RETURN-CODE changed by a plain CALL in a contained program, RETURN-CODE passed twice, object data changed through a direct INVOKE
+293	T0893	return	expected results against the page: MERGE repeats a file, contents beyond a lowered count, INITIALIZE before 7.0, wrong page ids, ODO default rule undecided

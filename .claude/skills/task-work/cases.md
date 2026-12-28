@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a case row does not show storage whose contents the page calls unpredictable
+- RETURN-CODE is changed also by a plain CALL, not only where the program names it
+- A change of speed or structure: search the docs and pictures for the old number and the old statement.
 - A guide page which gets another example: every test that reads its blocks (run, compiled, Java) is changed.
 - A changed rule that makes one program come back can make another stop coming back: list both directions in the guide.
 - A shortcut which leaves code out (never called, never used): who else can call it, such as the class library, an entry point, an item?
@@ -64,6 +67,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
 - A measurement that depends on an option names the option's default.
 - A release limit is tested with the numbers release_of gives, on both sides.
 - A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept

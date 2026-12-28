@@ -2,14 +2,15 @@
 id: T0950
 title: Unsettled points read again in the vendor's examples - Micro Focus
 short: MF 未定点对照示例
-state: running
+state: ready-to-merge
 priority: high
 owner: manual-researcher
 depends: []
 claims: []
 size: M
 estimate_h: 3
-progress: 0
+progress: 100
+actual_min: 62
 ---
 
 ## Brief
@@ -24,8 +25,19 @@ Read-only for the repository. Result: `~/.cobaltite/patches/examples/micro-focus
 
 ## Log
 - 2026-12-29 04:35 manual-researcher: started; sorting the inventory rows
+- 2026-12-29 05:12 manual-researcher: points searched in the examples; second question added (what we refuse in an example): 184 whole programs and 1,298 fragments of the pages parsed, about 970 of them checked for run with the main checkout's binary of 00:53
+- 2026-12-29 05:38 manual-researcher: round two: 235 more points; about 2,680 pages of Enterprise Developer 12.0 read from docs-be.rocketsoftware.com with curl (not in reference/); the browser (playwright) could not be started
 
 ## Time
-- 2026-12-29 04:35 → (open) manual-researcher
+- 2026-12-29 04:35 → 2026-12-29 05:12 manual-researcher (37 min)
+- 2026-12-29 05:13 → 2026-12-29 05:38 manual-researcher (25 min)
 
 ## Result
+
+`~/.cobaltite/patches/examples/micro-focus.tsv`: 455 points (22 settled, 57 narrowed, 376 unchanged) and 18 forms NEW-… (11 settled, 7 narrowed). Round two alone: 235 points (21, 38, 176) and 9 forms.
+
+- Registered points: all covered but USR002, which is not a point of Micro Focus.
+- Unregistered rows not covered, as they are about RM, IBM, GnuCOBOL, Pro*COBOL or internal messages: UCA008, UCA011-016, UDT017, UFI003-006, UFI013, URR003, URR004, USQ009-016, USQ018-026, USQ036, USQ040, USQ042, USQ045, USQ048, USQ049.
+- "Unchanged" means that the examples searched do not answer the point; not every example of the corpus was read.
+- New defect with a wrong result: NEW-JSON-HASH (prefix `#` of a data name in JSON and XML).
+- The contents page of Enterprise Developer 12.0 lists 18,464 pages, 1,241 of them in reference/. Rows citing docs-be pages need these pages there before a test can cite them.
