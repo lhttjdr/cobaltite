@@ -1315,10 +1315,10 @@ fn an_mhp_for_an_mcf_event_is_refused_3000_3_d51_a0_3_10_3000_3_d70_60_5_2_1_300
     for name in [
         "ERREVT1", "ERREVT2", "ERREVT3", "ERREVT4", "ERREVTA", "SERREVT", "SCMPEVT", "CERREVT", "VERREVT", "COPNEVT", "VOPNEVT", "CCLSEVT", "VCLSEVT", "RHLDEVT", "MDELEVT",
     ] {
-        let rest = if matches!(name, "ERREVT2" | "ERREVT3") {
-            "To run the other applications, take it out and do not write mcf-events: the run then stops where an MHP ends in a way which gives this event"
-        } else {
-            "To run the other applications, take it out: the run then does not show what this MHP does"
+        let rest = match name {
+            "ERREVT2" | "ERREVT3" => "To run the other applications, take it out and do not write mcf-events: the run then stops where an MHP ends in a way which gives this event",
+            "SCMPEVT" => "To run the other applications, take it out and do not write mcf-events: the run then stops where a SEND asks for this event",
+            _ => "To run the other applications, take it out: the run then does not show what this MHP does",
         };
         refused("", name, "kind = \"mcf\"\n", &format!("not supported: the application {name} with kind \"mcf\" is the MHP of an MCF event (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60), which MCF starts itself and the run does not carry out. {rest}"));
         refused("", name, "", &format!("the application {name} has the name of an MCF event (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60) and needs kind: \"user\" for an application of your own, \"mcf\" for the MHP of the event (kind of mcfaalcap; 3000-3-D52-E0)"));
@@ -1332,7 +1332,7 @@ fn an_mhp_for_an_mcf_event_is_refused_3000_3_d51_a0_3_10_3000_3_d70_60_5_2_1_300
     refused("", "UCMDEVT", "kind = \"mcf\"\n", "kind \"mcf\" is for the MHP of an MCF event, and UCMDEVT is not the name of one (3.10 of 3000-3-D51-A0; 5.2.1 of 3000-3-D70-60); an application of your own has kind \"user\" or none");
     refused("", "A", "kind = \"event\"\n", "kind must be \"user\" or \"mcf\", as kind of mcfaalcap is (3000-3-D52-E0)");
     for events in ["mcf-events = [\"ERREVT3\"]\n", "mcf-events = true\n"] {
-        refused(events, "A", "", "not supported: mcf-events can only be [], for a system which has no MHP for any MCF event; the run does not carry out such an MHP. Leave mcf-events out if the system has one: the run then stops where an MHP ends in a way which gives ERREVT2 or ERREVT3");
+        refused(events, "A", "", "not supported: mcf-events can only be [], for a system which has no MHP for any MCF event; the run does not carry out such an MHP. Leave mcf-events out if the system has one: the run then stops where an MHP ends in a way which gives ERREVT2 or ERREVT3, or a SEND asks for SCMPEVT");
     }
 }
 
@@ -1382,6 +1382,66 @@ fn an_end_which_gives_an_mcf_event_needs_mcf_events_3000_3_d51_a0_3_7_1_3_8_3_3_
             "not supported: the MHP of the application APPL, for the logical terminal TERM1, ended {how}, which gives the MCF event {event} (3.7.1 (3) and 3.10 of 3000-3-D51-A0), and the description does not say whether the system has an MHP for it. If the system has no MHP for any MCF event, write mcf-events = [] in [opentp1]; if it has one for {event}, the run cannot go on here, as it does not carry out that MHP"
         );
         assert!(code != 0 && out == *shown && messages.contains(&text) && !messages.contains("OpenTP1: MCF REPLY"), "{kind} {how}: {code} {out}\n{messages}");
+    }
+}
+
+/// Data name V of SEND asks for SCMPEVT, the event of a message sent, whose MHP the run does not carry out: on AIX and HP-UX with
+/// bit 4 of V, on Linux and Windows with bit 28 (format 1, 8 bytes) or 12 (format 2, 2 bytes), counted from the right end
+/// (pp. 238 and 239 of 3000-3-D70-60, TCPI0073; 2.3.1 there). The description does not say the platform, so either stops the run
+/// before the message is put out, unless `mcf-events = []` says that no MHP is defined, when the bit is without effect. LOW-VALUE,
+/// spaces, the other bits of these bytes and the same bit of other bytes do not ask for it; nor does a SEND which fails.
+#[test]
+fn send_which_asks_for_scmpevt_needs_mcf_events_tcpi0073_3000_3_d70_60_2_3_1() {
+    let p = Place::new("mcf-scmpevt");
+    let stated = desc_with("now = 2026-12-28T03:04:05+09:00\n", &format!("{}{}{}", term("TERM1", ""), app("NOTE", "SV", "noans", ""), msg("NOTE", "TERM1", "X", "")));
+    let unstated = stated.replace("mcf-events = []\n", "");
+    let send = |fmt2: bool, terminal: &str, v: &str| {
+        let (seven, area, name, length) = if fmt2 { ("2", "MCF-ID3-F2", "M3F", 9) } else { ("1", "MCF-ID3", "M3", 5) };
+        format!(
+            "{RECV}{SEND_SETUP}    MOVE '{seven}' TO MF-M7
+    MOVE '{terminal}' TO M2-P
+    MOVE {length} TO {name}-U
+    MOVE 'HELLO' TO {name}-W
+    MOVE {v}
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 {area}
+    DISPLAY 'SEND ' MF-STATUS
+"
+        )
+    };
+    let sent = "OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO";
+    for (fmt2, v, byte, platforms) in [
+        (false, "X'10' TO M3-V(8:1)", 8, "AIX and HP-UX"),
+        (false, "X'10' TO M3-V(5:1)", 5, "Linux and Windows"),
+        (true, "X'10' TO M3F-V(2:1)", 2, "AIX and HP-UX"),
+        (true, "X'10' TO M3F-V(1:1)", 1, "Linux and Windows"),
+        (false, "ALL X'FF' TO M3-V", 8, "AIX and HP-UX"),
+    ] {
+        let (code, out, messages) = run_with(&p, &[], &unstated, &main_round(false), &[("SV", &send(fmt2, "TERM1", v))]);
+        let text = format!(
+            "not supported: CALL 'CBLDCMCF' with the request code 'SEND' (PCBL0088) with the bit X\"10\" of byte {byte} of data name V, which asks for the MCF event SCMPEVT on {platforms} (pp. 238 and 239 of 3000-3-D70-60), and the description does not say whether the system has an MHP for it. The run does not know the platform of the system, so the bit counts on every platform. If the system has no MHP for any MCF event, write mcf-events = [] in [opentp1]; if it has one for SCMPEVT, the run cannot go on here, as it does not carry out that MHP; nothing of the call was executed"
+        );
+        assert!(code != 0 && out.is_empty() && messages.contains(&text) && !messages.contains("OpenTP1: MCF SEND"), "{v}: {code} {out}\n{messages}");
+        let (code, out, messages) = run_with(&p, &[], &stated, &main_round(false), &[("SV", &send(fmt2, "TERM1", v))]);
+        assert!(code == 0 && out == "SEND 00000\n" && messages.contains(sent), "{v}: {code} {out}\n{messages}");
+        let (code, out, messages) = run_with(&p, &[], &unstated, &main_round(false), &[("SV", &send(fmt2, "NOPE", v))]);
+        assert_eq!((code, out.as_str()), (0, "SEND 72001\n"), "{v}: {messages}");
+    }
+    for (fmt2, v) in [
+        (false, "LOW-VALUE TO M3-V"),
+        (false, "SPACES TO M3-V"),
+        (false, "ALL X'EF' TO M3-V"),
+        (false, "X'20' TO M3-V(8:1)"),
+        (false, "X'08' TO M3-V(5:1)"),
+        (false, "ALL X'10' TO M3-V(1:4)"),
+        (false, "ALL X'10' TO M3-V(6:2)"),
+        (true, "LOW-VALUE TO M3F-V"),
+        (true, "SPACES TO M3F-V"),
+        (true, "ALL X'EF' TO M3F-V"),
+        (true, "X'20' TO M3F-V(2:1)"),
+        (true, "X'08' TO M3F-V(1:1)"),
+    ] {
+        let (code, out, messages) = run_with(&p, &[], &unstated, &main_round(false), &[("SV", &send(fmt2, "TERM1", v))]);
+        assert!(code == 0 && out == "SEND 00000\n" && messages.contains(sent), "{v}: {code} {out}\n{messages}");
     }
 }
 

@@ -92,7 +92,7 @@ pub struct Mcf {
     /// `None` when the description does not have `mcf-messages`; `Some([])` for `mcf-messages = []`.
     pub messages: Option<Vec<McfMessage>>,
     /// `mcf-events = []`: the system has no MHP for any MCF event. Where it is not said, the run stops at the end of an MHP
-    /// which gives one.
+    /// which gives one, and at a SEND which asks for one.
     pub no_events: bool,
 }
 
@@ -109,7 +109,7 @@ impl Mcf {
     pub(super) fn events(&mut self, item: &toml_edit::Item) -> Read<()> {
         if !item.as_array().is_some_and(|all| all.is_empty()) {
             return Err((
-                "not supported: mcf-events can only be [], for a system which has no MHP for any MCF event; the run does not carry out such an MHP. Leave mcf-events out if the system has one: the run then stops where an MHP ends in a way which gives ERREVT2 or ERREVT3".into(),
+                "not supported: mcf-events can only be [], for a system which has no MHP for any MCF event; the run does not carry out such an MHP. Leave mcf-events out if the system has one: the run then stops where an MHP ends in a way which gives ERREVT2 or ERREVT3, or a SEND asks for SCMPEVT".into(),
                 item.span(),
             ));
         }
@@ -171,10 +171,10 @@ impl Mcf {
                     "the application {n} has the name of an MCF event ({PAGES}) and needs kind: \"user\" for an application of your own, \"mcf\" for the MHP of the event (kind of mcfaalcap; 3000-3-D52-E0)"
                 )),
                 (true, Some(true)) => {
-                    let rest = if matches!(n.as_str(), "ERREVT2" | "ERREVT3") {
-                        "To run the other applications, take it out and do not write mcf-events: the run then stops where an MHP ends in a way which gives this event"
-                    } else {
-                        "To run the other applications, take it out: the run then does not show what this MHP does"
+                    let rest = match n.as_str() {
+                        "ERREVT2" | "ERREVT3" => "To run the other applications, take it out and do not write mcf-events: the run then stops where an MHP ends in a way which gives this event",
+                        "SCMPEVT" => "To run the other applications, take it out and do not write mcf-events: the run then stops where a SEND asks for this event",
+                        _ => "To run the other applications, take it out: the run then does not show what this MHP does",
                     };
                     Some(format!("not supported: the application {n} with kind \"mcf\" is the MHP of an MCF event ({PAGES}), which MCF starts itself and the run does not carry out. {rest}"))
                 }
@@ -761,6 +761,15 @@ fn receive(what: &str, args: &mut dyn Arguments, session: &mut Session, around: 
     done(args, status)
 }
 
+/// Where data name V of SEND asks for the event SCMPEVT: the byte, counted from 0, whose bit X"10" does it, and the platforms.
+/// The figures of pp. 238 and 239 of 3000-3-D70-60 number the bits of V from the right end: bit 4 on AIX and HP-UX; on Linux
+/// and Windows bit 28 of the 8 bytes of format 1 and bit 12 of the 2 bytes of format 2. The description does not say on which
+/// platform the system is, so either of them counts.
+fn completion_event(v: &[u8], fmt2: bool) -> Option<(usize, &'static str)> {
+    let places = if fmt2 { [(1, "AIX and HP-UX"), (0, "Linux and Windows")] } else { [(7, "AIX and HP-UX"), (4, "Linux and Windows")] };
+    places.into_iter().find(|&(byte, _)| v[byte] & 0x10 != 0)
+}
+
 /// CBLDCMCF('SEND    ') with the TCP/IP form (PCBL0088, TCPI0073): id1 108 bytes, id2 56, id3
 /// has U at 0, V at 4 (format 2: 2) and the segment at 12 (format 2: 4).
 fn send(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &mut Around) -> Result<Next, String> {
@@ -784,6 +793,16 @@ fn send(what: &str, args: &mut dyn Arguments, session: &mut Session, around: &mu
         return stop(format!("not supported: {what} in a service program of an SPP, which the run does not execute; nothing of the call was executed"));
     } else {
         return done(args, "72000");
+    }
+    if !around.opentp1.mcf.no_events {
+        let fmt2 = args.bytes(0)?[93] == b'2';
+        let v = field(args, policy, 2, if fmt2 { 2..4 } else { 4..12 })?;
+        if let Some((byte, platforms)) = completion_event(&v, fmt2) {
+            return stop(format!(
+                "not supported: {what} with the bit X\"10\" of byte {} of data name V, which asks for the MCF event SCMPEVT on {platforms} (pp. 238 and 239 of 3000-3-D70-60), and the description does not say whether the system has an MHP for it. The run does not know the platform of the system, so the bit counts on every platform. If the system has no MHP for any MCF event, write mcf-events = [] in [opentp1]; if it has one for SCMPEVT, the run cannot go on here, as it does not carry out that MHP; nothing of the call was executed",
+                byte + 1
+            ));
+        }
     }
     let target = args.bytes(1)?[4..12].to_vec();
     let target = String::from_utf8_lossy(up_to_space(&target)).to_string();
