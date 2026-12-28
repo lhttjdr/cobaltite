@@ -2268,9 +2268,17 @@ impl Lowerer<'_> {
             if !upper(s).starts_with("EXIT PROGRAM ") {
                 return unsupported(s);
             }
-            // A program which was not called goes on.
-            let given = self.give_back(&only(&phrase)?, s)?;
-            self.exit_program(Some(given), s);
+            let given = only(&phrase)?;
+            if self.program.settings.exit_program_goes_back {
+                let given = self.give_back(&given, s)?;
+                self.exit_program(Some(given), s);
+                return Ok(());
+            }
+            // A program which was not called goes on, and evaluates nothing (HRLHLHPDF907).
+            let (called, next) = (self.block(), self.block());
+            self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, s, called);
+            let given = self.give_back(&given, s)?;
+            self.end(End::Leave { or: Some(next), given: Some(given) }, s, next);
             return Ok(());
         }
         let is_section = |p: ProcedureId| self.program.procedures[p].is_section;

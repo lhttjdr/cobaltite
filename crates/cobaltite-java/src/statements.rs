@@ -1724,6 +1724,11 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// EXIT PROGRAM GIVING in the program which runs first goes on, and evaluates nothing (HRLHLHPDF907).
+    pub(crate) fn goes_on(&self, s: &Rc<Tree>) -> bool {
+        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.is_called()
+    }
+
     /// Back to the program which called this one.
     pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;

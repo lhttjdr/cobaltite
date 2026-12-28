@@ -43,9 +43,10 @@ pub fn ran_in(dir: &std::path::Path, sources: &[String], syntax: &str, levels: &
     Ran { out: shown.lines().map(str::trim_end).collect::<Vec<_>>().join(" ").trim_end().to_string(), ended, noticed }
 }
 
-/// GIVING of GOBACK and of EXIT PROGRAM with an item of the record area ends the run in Java with the words of the interpreter, also where the
+/// GIVING of GOBACK with an item of the record area ends the run in Java with the words of the interpreter, also where the
 /// item is qualified, before OPEN (UFI039) and where nothing has filled it since (UFI040): the bytes go through the system area, which has the
-/// name as it is written (HRLHLHPDF907, HRCDRHCDIR8S).
+/// name as it is written (HRLHLHPDF907, HRCDRHCDIR8S). EXIT PROGRAM in this program, which was not called, reads nothing and goes on
+/// (HRLHLHPDF907, format 4); in one which was called it is in `cases`.
 #[test]
 fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
@@ -61,6 +62,14 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
                  01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
                 dir.display()
             );
+            if statement.starts_with("EXIT") {
+                let shown = source.replace("STOP RUN.", "DISPLAY 'ON' STOP RUN.");
+                common::with_rules(rules.clone(), || {
+                    assert_eq!(common::interpreted_by(&[shown.clone()], Dialect::MicroFocus), "ON\n", "{statement} {item}");
+                    common::check_groups_by(&format!("mf-hostfd-exit-{n}-{code}"), &[vec![shown.clone()]], &[], Dialect::MicroFocus);
+                });
+                continue;
+            }
             let ours = common::with_rules(rules.clone(), || common::interpreted_failure(&[source.clone()], Dialect::MicroFocus));
             assert!(ours.contains(code), "{statement} {item}: {ours}");
             let theirs = common::with_rules(rules.clone(), || common::java_failures(&format!("mf-hostfd-giving-{n}-{code}"), &[vec![source.clone()]], Dialect::MicroFocus));

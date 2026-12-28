@@ -198,6 +198,9 @@ impl Translator<'_> {
     /// REWRITE FROM, before the record is written). In other statements such an item is checked as
     /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if self.goes_on(s) {
+            return Ok(());
+        }
         self.hostfd_before(s)?;
         if !self.tracks_undefined() {
             return Ok(());

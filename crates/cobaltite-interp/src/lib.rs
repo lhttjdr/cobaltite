@@ -2334,6 +2334,7 @@ impl<'a> Machine<'a> {
             Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
+            Condition::Called => self.callers.len() != self.cics.depth(),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,

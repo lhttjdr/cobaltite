@@ -179,6 +179,24 @@ fn exit_program_gives_a_qualified_item_hrlhlhpdf907() {
     check_groups_by("mf-exit-giving-qualified", &[group], &[], Dialect::MicroFocus);
 }
 
+/// HRLHLHPDF907, format 4: EXIT PROGRAM in a program which is not under the control of another one goes on with the next
+/// statement, so nothing of its GIVING is evaluated: a wrong subscript is no error there. In a program which was called it is.
+/// A constant-name (level 78) is an integer.
+#[test]
+fn exit_program_giving_without_a_caller_hrlhlhpdf907() {
+    let data = "01 I PIC 9 VALUE 9.\n01 G.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.\n01 E PIC -9(4).\n78 K VALUE 42.";
+    let sub = |name: &str, operand: &str| program(name, data, "", "", &format!("MOVE 2 TO I EXIT PROGRAM GIVING {operand}."));
+    let main = "EXIT PROGRAM GIVING T(I) DISPLAY 'ON' EXIT PROGRAM GIVING T OF G(I) DISPLAY 'ON' EXIT PROGRAM GIVING K DISPLAY 'ON' \
+                CALL 'XNA' MOVE RETURN-CODE TO E DISPLAY E CALL 'XNB' MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.";
+    let group = vec![program("XNM", data, "", "", main), sub("XNA", "T(I)"), sub("XNB", "K")];
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "ON\nON\nON\n 0012\n 0042\n");
+    check_groups_by("mf-exit-giving-uncalled", &[group], &[], Dialect::MicroFocus);
+    let called = vec![program("XNW", data, "", "", "CALL 'XNX' DISPLAY 'NO' STOP RUN."), program("XNX", data, "", "", "EXIT PROGRAM GIVING T(I).")];
+    let ours = common::interpreted_failure(&called, Dialect::MicroFocus);
+    assert!(ours.contains("a subscript of T is 9, and has to be from 1 to 3"), "{ours}");
+    check_groups_by("mf-exit-giving-called-wrong", &[called], &[], Dialect::MicroFocus);
+}
+
 /// GIVING of other items puts their bytes into the system area (HRLHLHPDF804): the item after
 /// GIVING of the CALL gets them if it has the same type and usage, else the program ends, and
 /// RETURN-CODE gets them as a MOVE of what was given. An item which is not a number is one of them (HRLHLHPDF907).

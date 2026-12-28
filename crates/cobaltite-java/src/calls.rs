@@ -632,7 +632,7 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let Some(given) = given else { return unsupported(s) };
-        if !is_goback && !self.is_called() {
+        if self.goes_on(s) {
             return Ok(Reach::Yes);
         }
         let from = self.operations(s).into_iter().find_map(|o| match o {

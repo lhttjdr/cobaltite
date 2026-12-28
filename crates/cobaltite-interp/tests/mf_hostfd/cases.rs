@@ -492,6 +492,24 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let r = ran_by(&open_giving, &[]);
     let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
     assert!(text.starts_with(&ufi040("FB")), "{text}");
+    // EXIT PROGRAM GIVING does the same in a program which was called. In the one which runs first it goes on with
+    // the next statement (HRLHLHPDF907, format 4) and reads nothing, so no point is asked there.
+    for item in ["FB", "FB OF FR"] {
+        for (source, before) in [(&giving, ""), (&open_giving, "OPEN OUTPUT F ")] {
+            let exits = source.replace("GOBACK GIVING FB.", &format!("EXIT PROGRAM GIVING {item} DISPLAY 'ON' STOP RUN."));
+            let r = ran_by(&exits, &[]);
+            assert_eq!((r.ended.as_deref(), r.out.trim()), (None, "ON"), "{before}{item}: {:?}", r.ended);
+            let called = format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCALL 'U' DISPLAY 'BACK' STOP RUN.\nEND PROGRAM T.\n{}",
+                exits.replacen(&format!("{HOSTFD}\n"), "", 1).replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("END PROGRAM T.", "END PROGRAM U.")
+            );
+            let r = ran_by(&format!("{HOSTFD}\n{called}"), &[]);
+            let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+            let expected = if before.is_empty() { ufi039("FB") } else { ufi040("FB") };
+            assert!(text.starts_with(&expected), "{before}{item}: {text}");
+            assert_eq!(r.out.trim(), "", "{before}{item}");
+        }
+    }
     // XML GENERATE with an item in it.
     let markup = file_program(HOSTFD, "01 D PIC X(20).", "OPEN OUTPUT F XML GENERATE D FROM FR CLOSE F");
     for level in levels {

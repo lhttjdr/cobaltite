@@ -1184,6 +1184,9 @@ pub enum Condition {
     /// this number in [`Program::parameters`] got no argument from the CALL which activated the program: OMITTED, a
     /// trailing argument left out, or a parameter which was itself omitted, passed on BY REFERENCE.
     Omitted(usize),
+    /// Whether the program was called: EXIT PROGRAM in the one which runs first goes on (HRLHLHPDF907), and so
+    /// evaluates nothing of its GIVING.
+    Called,
     /// [MF] The instance-of condition (HRLHLHPDF60M): whether the object which `object` refers to is one of `class`,
     /// by the file which CLASS-CONTROL gives it, in lower case; `None` for NIL. FACTORY tests the class object, ONLY
     /// leaves out the subclasses.
