@@ -767,3 +767,4 @@ stale: check with `pgrep` before trusting them.
 - Instance size for the round: kept m6a.32xlarge as it is (128 vCPU, 493 GB, 1.47 USD/h; c7i.16xlarge 1.22, m6a.16xlarge 1.15 at 19:00). Changing the type needs ModifyInstanceAttribute, which the role lacks; to be told to the user.
 - 2026-12-28 19:10 pm: devbox runs the box now: ec2.sh on the devbox works (its `cd` now looks in /home/demo/Workspaces first); worktree links in /dev/shm/w made; T0855 synced in 5.6 s; probe-7 of T0842 ran on both Oracle containers (cobaltite-oracle, cobaltite-oracle-ja16sjis, 320 lines each, output /tmp/probe7-*.txt).
 - 2026-12-28 21:25 pm: box is stopped (last start 20:24; AWS: User initiated). No tests ran in it. Four agents cut off by the model connection; four new ones on batch290 since 21:23, local only.
+- 2026-12-28 21:25 pm: user approved ONE start for batch 290 (full merge test, Oracle, MQ; at most 3 h, about 4.5 USD), once the local tests are green and the review passed.
