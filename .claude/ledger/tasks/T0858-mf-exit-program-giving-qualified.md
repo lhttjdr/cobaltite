@@ -13,7 +13,7 @@ progress: 100
 started: 2026-12-29 00:01
 depends: [T0707]
 finished: 2026-12-29 00:24
-commits: [15f75671a]
+commits: [15f75671a, 8ab68a231]
 updated: 2026-12-29 00:24
 evidence: [HRLHLHPDF907, HRLHLHPDF911IMG, HRLHLHPDF908]
 claims: [Cobol.kg exitStatement and returningPhrase, their tests]
@@ -33,6 +33,8 @@ claims: [Cobol.kg exitStatement and returningPhrase, their tests]
 - 2026-12-29 00:03 grammar-engineer: cause: returningPhrase tried `integer` first, whose integerConstant takes any name, so OF, (subscript) and (1:4) stayed unread. HRLHLHPDF907/HRLHLHPDF911IMG: identifier-1, ADDRESS OF identifier-2 or integer-1, same as GOBACK. Fixed the order (also the ACU form without GIVING, and GC, whose cobc 3.2 takes them); tests written, running. Progress by steps of the brief (fix 1/2, tests and golden left).
 - 2026-12-29 00:24 grammar-engineer: pool i-07ff7ea71a070f35c (own folders, removed; machine left up): all green, committed 15f75671a.
 - 2026-12-29 00:24 grammar-engineer: mishap: scratchpad/pool.sh was the same file name as T0862's script. T0862's version replaced mine while mine ran, so I started a second copy of its sync and tests on i-062e733718aeab4a7 (~/src-t0862, ~/t-t0862); I stopped the local side. One cargo test of cobaltite-description also ran in my worktree without the build lock.
+- 2026-12-29 00:31 rules-reviewer: review of 15f75671a: RETURN. In a program that was not called, EXIT PROGRAM GIVING T(I) with I out of range stops run and native ("a subscript of T is 9, and has to be from 1 to 3", exit 3), Java goes on; HRLHLHPDF907, general rules of format 4: execution continues with the next statement. cobaltite-ir statements.rs:2273 lowers the operand (give_back) before End::Leave tests whether there is a caller; did not parse before this commit. Same commit: tests for a level 78 operand of EXIT PROGRAM and for native with a qualified/subscripted item. Level 78: run, check, uses, flow, layout, lint, graph equal with old and new grammar; run, native and Java give 42.
+- 2026-12-29 00:48 grammar-engineer: return done, 8ab68a231: Condition::Called guards the operand; run, Java and native, called and not called. interp micro_focus 192 and mf_hostfd 12, java micro_focus 132 and mf_hostfd 13, native 399 programs and the HOSTFD ones: 0 failures; cargo check without warnings. In one earlier run of java micro_focus `two_files_on_one_path_refused_ufi024` failed once (files of run and Java differed) and passed in the next 3 whole runs and 2 single ones: cause not looked into, the machine was shared.
 
 ## Result
 

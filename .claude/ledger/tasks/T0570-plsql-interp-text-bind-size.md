@@ -24,6 +24,7 @@ From T0551 (tasks/T0551-size-text-bind-to-value.md, Result "Open"). Make interpr
 ## Log
 
 - 2026-12-25 pm: created from the T0551 report.
+- 2026-12-29 00:32 procobol-engineer: case table in T0659 (## Cases). The sizes of the database path hold for the interpreter too, measured in both sets; a LONG (over 32767 bytes) differs, to be refused. Host tables are included (interpreters.md names T0570 for them).
 
 ## Result
 
