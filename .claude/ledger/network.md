@@ -1,4 +1,4 @@
-# AOV 和 AOE（2026-12-29 02:33）
+# AOV 和 AOE（2026-12-29 02:35）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
@@ -54,7 +54,7 @@
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 12.6 h | 16.6 h | 10.6 h | T0659, T0906 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 14.6 h | 16.6 h | 10.6 h | T0867, T0878 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 11.6 h | 11.6 h | 11.6 h |  |
-| [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 12 h | 12.1 h | 12 h | T0853 |
+| [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 0.1 h | 0 h | 0.1 h | 12 h | 12.1 h | 12 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 12.1 h | 13.6 h | 12 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 13.6 h | 16.6 h | 12 h | T0708 |

@@ -8,12 +8,13 @@ branch: t0883-java-call-back
 priority: high
 owner: java-engineer
 depends: [T0882]
-claims: []
+claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
 actual_min: 0
 progress: 0
-updated: 2026-12-29
+updated: 2026-12-29 02:33
+started: 2026-12-29 02:33
 ---
 
 ## Brief
@@ -28,7 +29,13 @@ Defects 3, 4, 5 and 7 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": prog
 
 design/cases/calls.tsv; new rows there.
 
+## Time
+
+- 2026-12-29 02:33 → (open) java-engineer
+
 ## Log
+
+- 2026-12-29 02:33 java-engineer: started; build folder of T0882 on the pool machine reused under the new name.
 
 ## Result
 

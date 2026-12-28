@@ -55,6 +55,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
+- A directive sets again what a user's rule file has set: does every directive do that, or only the one which means the rule?
 - One folder or file given in two roles (copybook path and COBCPY or COPYPATH), spelled alike and differently.
 - What is told of a value (evidence, warning, origin) belongs to the file and release that gave it: ask at a release before the user's `since`, and after a second file that extends a built-in one.
 - `X` and `NOX`; without a value, with `()`, with `""`; as `$SET`, on the command line and in a directive file.
