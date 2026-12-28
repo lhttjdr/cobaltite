@@ -7796,11 +7796,11 @@ fn lobs_of_pro_cobol() {
     assert!(run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open).1.unwrap_err().contains("as a LOB is open"));
     // A data definition statement commits, by EXECUTE IMMEDIATE too, but ALTER SESSION does not (SQL Language Reference 19, chapter 10).
     let then = |end: &str| run(&format!("other-sql = {{ sqlcode = 0 }}\n{clob}"), &open.replace("SQL{COMMIT}", &format!("SQL{{{end}}}. DISPLAY SQLCODE")));
-    for commits in ["COMMENT ON TABLE T IS 'X'", "EXECUTE IMMEDIATE 'COMMENT ON TABLE T IS X'", "EXECUTE IMMEDIATE 'PURGE RECYCLEBIN'"] {
+    for commits in ["COMMENT ON TABLE T IS 'X'", "EXECUTE IMMEDIATE 'COMMENT ON TABLE T IS X'", "EXECUTE IMMEDIATE 'PURGE RECYCLEBIN'", "EXECUTE IMMEDIATE 'COMMIT'", "DROP TABLE T"] {
         let (out, result) = then(commits);
         assert!(result.as_ref().is_err_and(|e| e.contains("as a LOB is open")) && !out.contains("+0000000000\n+0000000000"), "{commits}: {out} {result:?}");
     }
-    for keeps in ["ALTER SESSION SET NLS_SORT = BINARY", "EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_SORT = BINARY'"] {
+    for keeps in ["ALTER SESSION SET NLS_SORT = BINARY", "EXECUTE IMMEDIATE 'ALTER SESSION SET NLS_SORT = BINARY'", "EXECUTE IMMEDIATE 'DROP TABLE ORA$PTT_T'"] {
         let (out, result) = then(keeps);
         assert!(result == Ok(0) && out.ends_with("+0000000000\n"), "{keeps}: {out} {result:?}");
     }
@@ -11336,7 +11336,9 @@ fn create_package_body_of_pro_cobol() {
 /// The statements which commit and so end a cursor FOR UPDATE: the data definition statements (SQL Language Reference 19, chapter 10,
 /// "Data Definition Language (DDL) Statements"; Pro*COBOL Programmer's Guide 10.2, Table 2-1, 3-11), static, by EXECUTE IMMEDIATE and
 /// by PREPARE and EXECUTE. ALTER SESSION, SET ROLE and ALTER SYSTEM, "To control sessions" in Table 2-1, do not; nor do EXPLAIN PLAN and
-/// CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE).
+/// CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE), and DROP TABLE and TRUNCATE TABLE of
+/// a private temporary table (DROP TABLE, TRUNCATE TABLE: "will not commit an existing transaction"), known by the default prefix of its name,
+/// ORA$PTT_ (PRIVATE_TEMP_TABLE_PREFIX); a name with another prefix counts as that of another table.
 #[test]
 fn the_statements_which_commit_by_themselves_2_1_3_11() {
     let open = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("SELECT ...", "rows = [['A'], ['B']]"));
@@ -11362,6 +11364,9 @@ fn the_statements_which_commit_by_themselves_2_1_3_11() {
         ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT) ON COMMIT PRESERVE DEFINITION", false),
         ("DISASSOCIATE STATISTICS FROM FUNCTIONS F1", false),
         ("DROP TABLE T3", true),
+        ("DROP TABLE MY$PTT_T3", true),
+        ("DROP TABLE ORA$PTT_U.T3", true),
+        ("DROP VIEW ORA$PTT_T3", true),
         ("FLASHBACK TABLE T3 TO BEFORE DROP", false),
         ("GRANT SELECT ON T3 TO U1", true),
         ("NOAUDIT TABLE", true),
@@ -11369,6 +11374,7 @@ fn the_statements_which_commit_by_themselves_2_1_3_11() {
         ("RENAME T3 TO T4", true),
         ("REVOKE SELECT ON T3 FROM U1", true),
         ("TRUNCATE TABLE T3", true),
+        ("TRUNCATE TABLE MY$PTT_T3", true),
     ] {
         let by = text.split(' ').next().unwrap();
         let why = format!("whether the cursor C1 is still open after {by} depends on the database: the description of the input needs an answer for FETCH C1 INTO :NAME");
@@ -11383,6 +11389,11 @@ fn the_statements_which_commit_by_themselves_2_1_3_11() {
         ("EXPLAIN PLAN FOR SELECT 1 FROM DUAL", true),
         ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT)", false),
         ("CREATE PRIVATE TEMPORARY TABLE ORA$PTT_T3 (A INT) ON COMMIT DROP DEFINITION", false),
+        ("DROP TABLE ORA$PTT_T3", true),
+        ("DROP TABLE U1.ora$ptt_T3", true),
+        ("DROP TABLE IF EXISTS ORA$PTT_T3", false),
+        ("TRUNCATE TABLE ORA$PTT_T3", true),
+        ("TRUNCATE TABLE U1.\"ORA$PTT_T3\"", false),
     ] {
         for way in ways(text, is_static) {
             assert_eq!(run(&way), ("A    \n".to_string(), Ok(0)), "{way}");
@@ -11413,6 +11424,21 @@ fn sqlwarn5_by_an_answer_8_9() {
         let why = Description::parse(&format!("format = 1\n{}", toml.replace("[5]", flags)), "in.toml", Path::new("")).err().map(|e| e.to_string()).unwrap_or_default();
         assert!(why.contains("sqlwarn must be a list of the numbers 2 to 5 of SQLWARN2 to SQLWARN5"), "{flags}: {why}");
     }
+}
+
+/// SQLWARN5 of OpenESQL is among the flags which "are reserved" (SQLCA, iaf1742952518103 of Enterprise Developer 12.0), so an answer
+/// cannot set it; SQLWARN2 to SQLWARN4 it can.
+#[test]
+fn sqlwarn5_is_reserved_in_openesql_iaf1742952518103() {
+    let source = source("SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY '[' SQLWARN ']'.").replace(SQLCA, OPEN_ESQL_SQLCA);
+    let run = |flags: &str| {
+        let toml = answer("SELECT NAME ...", &format!("rows = [['A']]\nsqlwarn = {flags}"));
+        let (out, result, _) = open_esql(|| outcome(&toml, &source));
+        (out, result)
+    };
+    assert_eq!(run("[3, 4]"), ("[W  WW   ]\n".to_string(), Ok(0)));
+    let (out, result) = run("[5]");
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("has 5, which is for Pro*COBOL only: SQLWARN5 of OpenESQL is reserved (iaf1742952518103)")), "{out} {result:?}");
 }
 
 /// The connection string of the database through ODBC of the tests, without the user and the

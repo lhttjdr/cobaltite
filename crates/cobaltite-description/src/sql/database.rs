@@ -1181,6 +1181,12 @@ pub fn bound(text: &str) -> Result<(String, Vec<String>), String> {
     bound_text(text, super::is_plsql_block(text) || ends_with_semicolon(text))
 }
 
+/// [`bound`] for a database through ODBC (OpenESQL): only a block and CREATE PACKAGE get a semicolon at the end and have bind
+/// variables by name. That of other units is for Oracle ([`ends_with_semicolon`]).
+pub(super) fn bound_odbc(text: &str) -> Result<(String, Vec<String>), String> {
+    bound_text(text, super::is_plsql_block(text) || stored_unit(text) == Some(Unit::Package))
+}
+
 /// [`bound`] for the text of dynamic SQL, which goes as the program has it. That of a stored unit
 /// keeps its end, with the semicolon or without it; a trigger has no bind variables ([`makes_trigger`]).
 pub(super) fn bound_dynamic(text: &str) -> Result<(String, Vec<String>), String> {
@@ -1305,8 +1311,10 @@ fn bound_text(text: &str, block: bool) -> Result<(String, Vec<String>), String> 
 /// A unit of PL/SQL which `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE]` makes ([`stored_unit`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Unit {
-    /// A PROCEDURE, FUNCTION, PACKAGE or PACKAGE BODY.
+    /// A PROCEDURE or FUNCTION.
     Subprogram,
+    /// A PACKAGE or PACKAGE BODY.
+    Package,
     Trigger,
     Type,
     TypeBody,
@@ -1327,7 +1335,8 @@ fn stored_unit(text: &str) -> Option<Unit> {
         i += 1;
     }
     match w.get(i)?.as_str() {
-        "PROCEDURE" | "FUNCTION" | "PACKAGE" => Some(Unit::Subprogram),
+        "PROCEDURE" | "FUNCTION" => Some(Unit::Subprogram),
+        "PACKAGE" => Some(Unit::Package),
         "TRIGGER" => Some(Unit::Trigger),
         "TYPE" if is(i + 1, "BODY") => Some(Unit::TypeBody),
         "TYPE" => Some(Unit::Type),
@@ -1343,19 +1352,36 @@ fn stored_unit(text: &str) -> Option<Unit> {
 /// only without it.
 fn ends_with_semicolon(text: &str) -> bool {
     match stored_unit(text) {
-        Some(Unit::Subprogram | Unit::TypeBody) => true,
+        Some(Unit::Subprogram | Unit::Package | Unit::TypeBody) => true,
         Some(Unit::Trigger) => trigger_block(text),
         Some(Unit::Type) | None => false,
     }
 }
 
-/// Whether the body of the trigger `text` is a block or a compound trigger, not CALL.
+/// Whether `text` creates a procedure, function, package or package body, the units whose errors of compilation SQLWARN5 is
+/// for (Pro*COBOL Programmer's Guide 10.2, 8-9).
+pub(super) fn makes_subprogram(text: &str) -> bool {
+    matches!(stored_unit(text), Some(Unit::Subprogram | Unit::Package))
+}
+
+/// Whether the body of the trigger `text` is a block or a compound trigger, not CALL: BEGIN, DECLARE or COMPOUND TRIGGER after
+/// the ON of its event, outside of parentheses (PL/SQL Language Reference 19, ch. 15, CREATE TRIGGER). Before ON, and in WHEN (...),
+/// such words are names of columns.
 fn trigger_block(text: &str) -> bool {
-    crate::words(text).iter().find_map(|w| match w.as_str() {
-        "BEGIN" | "DECLARE" | "COMPOUND" => Some(true),
-        "CALL" => Some(false),
-        _ => None,
-    }) == Some(true)
+    let w = crate::words(text);
+    let (mut depth, mut on) = (0usize, false);
+    for (i, word) in w.iter().enumerate() {
+        match word.as_str() {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            _ if depth > 0 => {}
+            "ON" => on = true,
+            "BEGIN" | "DECLARE" if on => return true,
+            "COMPOUND" if on && w.get(i + 1).is_some_and(|x| x == "TRIGGER") => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn is_word(chars: &[char], i: usize, word: &str) -> bool {
@@ -1528,19 +1554,39 @@ mod tests {
             "CREATE TRIGGER R AFTER INSERT ON T BEGIN NULL;",
             "CREATE TRIGGER R FOR INSERT ON T COMPOUND TRIGGER AFTER STATEMENT IS BEGIN NULL; END AFTER STATEMENT;",
             "CREATE TRIGGER R AFTER INSERT ON T DECLARE N NUMBER; BEGIN NULL;",
+            // CALL is no reserved word: a column in the event and in the condition, and a table.
+            "CREATE TRIGGER R AFTER UPDATE OF CALL ON T BEGIN NULL;",
+            "CREATE TRIGGER R AFTER INSERT ON T FOR EACH ROW WHEN (NEW.CALL = 1) BEGIN NULL;",
+            "CREATE TRIGGER R AFTER INSERT ON CALL BEGIN NULL;",
         ] {
             let text = format!("{head} END");
             assert_eq!(bound(&text).unwrap(), (format!("{text};"), Vec::new()));
             assert_eq!(bound_dynamic(&text).unwrap(), (text.clone(), Vec::new()));
             assert_eq!(bound_dynamic(&format!("{text};")).unwrap(), (format!("{text};"), Vec::new()));
         }
-        for text in ["CREATE TYPE T AS OBJECT (A NUMBER)", "CREATE TRIGGER R AFTER INSERT ON T CALL P", "CREATE TABLE T (A NUMBER)", "CREATE OR REPLACE VIEW V AS SELECT 1 A FROM DUAL"] {
+        for text in ["CREATE TYPE T AS OBJECT (A NUMBER)", "CREATE TRIGGER R AFTER INSERT ON T CALL P", "CREATE TRIGGER R AFTER UPDATE OF COMPOUND ON T CALL P", "CREATE TABLE T (A NUMBER)", "CREATE OR REPLACE VIEW V AS SELECT 1 A FROM DUAL"] {
             assert_eq!(bound(text).unwrap(), (text.to_string(), Vec::new()));
             assert_eq!(bound_dynamic(text).unwrap(), (text.to_string(), Vec::new()));
         }
         let trigger = "CREATE TRIGGER R BEFORE INSERT ON T FOR EACH ROW BEGIN :NEW.A := :OLD.A; END;";
         assert_eq!(bound_dynamic(trigger).unwrap(), (trigger.to_string(), Vec::new()));
         assert_eq!(crate::sql::binds(trigger), (Vec::new(), Vec::new(), false));
+    }
+
+    /// The text of a static CREATE for a database through ODBC goes without a semicolon of ours: that of `bound` is what Oracle needs
+    /// (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16). Host variables stay one bind variable for each place.
+    #[test]
+    fn a_unit_through_odbc_goes_as_it_is() {
+        for text in [
+            "CREATE PROCEDURE P AS BEGIN SELECT 1; END",
+            "CREATE FUNCTION F () RETURNS INT BEGIN RETURN 1; END",
+            "CREATE TRIGGER R AFTER INSERT ON T FOR EACH ROW BEGIN SET @A = 1; END",
+        ] {
+            assert_eq!(bound_odbc(text).unwrap(), (text.to_string(), Vec::new()));
+            assert_eq!(bound(text).unwrap().0, format!("{text};"));
+        }
+        assert_eq!(bound_odbc("CREATE PROCEDURE P AS SELECT :A, :A").unwrap(), ("CREATE PROCEDURE P AS SELECT :1, :2".to_string(), vec!["A".to_string(), "A".to_string()]));
+        assert_eq!(bound_odbc("BEGIN P(:A, :A); END").unwrap(), ("BEGIN P(:1, :1); END;".to_string(), vec!["A".to_string()]));
     }
 
     #[test]

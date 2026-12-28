@@ -1478,15 +1478,32 @@ const DEFINITIONS: [&str; 15] = [
 /// other statement. ALTER SESSION, ALTER SYSTEM and SET ROLE, session and system control statements,
 /// do not commit (SQL Language Reference 19, chapter 10; in Table 2-1 of the Pro*COBOL Programmer's
 /// Guide 10.2 they are "To control sessions"); nor does CREATE PRIVATE TEMPORARY TABLE but with ON
-/// COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE).
+/// COMMIT PRESERVE DEFINITION (chapter 15, CREATE TABLE), and DROP TABLE and TRUNCATE TABLE of a private
+/// temporary table ([`private_temporary`]).
 fn definition(words: &[String]) -> Option<&'static str> {
     let of = DEFINITIONS.iter().copied().find(|&d| words.first().is_some_and(|w| w == d))?;
     let commits = match (of, words.get(1).map(String::as_str)) {
         ("ALTER", Some("SESSION" | "SYSTEM")) => false,
         ("CREATE", Some("PRIVATE")) => words.windows(2).any(|w| w[0] == "PRESERVE" && w[1] == "DEFINITION"),
+        ("DROP" | "TRUNCATE", Some("TABLE")) => !private_temporary(&words[2..]),
         _ => true,
     };
     commits.then_some(of)
+}
+
+/// Whether the words after DROP TABLE or TRUNCATE TABLE name a private temporary table: one whose name begins with the prefix
+/// `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX (SQL Language Reference 19, CREATE TABLE). DROP TABLE of one "will not commit an existing
+/// transaction", nor does TRUNCATE TABLE (SQL Language Reference 19 and 23, DROP TABLE and TRUNCATE TABLE). With another prefix the
+/// name does not tell it, and the statement counts as one which commits.
+fn private_temporary(words: &[String]) -> bool {
+    let mut w = words;
+    if w.len() > 2 && w[0] == "IF" && w[1] == "EXISTS" {
+        w = &w[2..];
+    }
+    if w.get(1).is_some_and(|s| s == ".") {
+        w = &w[2..];
+    }
+    w.first().is_some_and(|name| name.trim_matches('"').starts_with("ORA$PTT_"))
 }
 
 /// Executes a statement.
@@ -6371,6 +6388,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // database says (`to_database::compiled`), and SQLWARN0 with any of them (Pro*COBOL Programmer's Guide 10.2, 8-8, 8-9).
         if !ending.warnings.is_empty() && s.oracle.is_none() && s.open_esql.is_none() {
             return wrong(format!("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: {}", short(&s.text)));
+        }
+        // SQLWARN5 is a flag of Pro*COBOL (8-9); the SQLCA of OpenESQL has it among those which "are reserved" (iaf1742952518103 of
+        // Enterprise Developer 12.0).
+        if ending.warnings.contains(&5) && s.oracle.is_none() {
+            return wrong(format!("`sqlwarn` in the description of the input has 5, which is for Pro*COBOL only: SQLWARN5 of OpenESQL is reserved (iaf1742952518103): {}", short(&s.text)));
         }
         if let (Some(p), Some(why)) = (&area.warnings, &cut_by_block) {
             self.sqlca_not_known(p, uses.warnings, why)?;

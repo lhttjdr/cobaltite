@@ -812,22 +812,30 @@ final class CobolDatabase {
             return false;
         }
         if (unit.equals("Trigger")) {
-            // `trigger_block`: a block or a compound trigger, not CALL.
-            for (String one : w) {
-                switch (one) {
-                    case "BEGIN", "DECLARE", "COMPOUND" -> {
-                        return true;
-                    }
-                    case "CALL" -> {
-                        return false;
-                    }
-                    default -> {
-                    }
+            // `trigger_block`: a block or a compound trigger, not CALL, by the words after the ON of its event, outside of parentheses.
+            int depth = 0;
+            boolean on = false;
+            for (int k = 0; k < w.size(); k++) {
+                String one = w.get(k);
+                if (one.equals("(")) {
+                    depth++;
+                } else if (one.equals(")")) {
+                    depth = Math.max(depth - 1, 0);
+                } else if (depth == 0 && one.equals("ON")) {
+                    on = true;
+                } else if (depth == 0 && on && (one.equals("BEGIN") || one.equals("DECLARE")
+                        || one.equals("COMPOUND") && k + 1 < w.size() && w.get(k + 1).equals("TRIGGER"))) {
+                    return true;
                 }
             }
             return false;
         }
         return true;
+    }
+
+    /** `makes_subprogram`: whether `text` creates a procedure, function, package or package body, which SQLWARN5 is for (10.2, 8-9). */
+    static boolean makesSubprogram(String text) {
+        return "Subprogram".equals(storedUnit(CobolDescription.words(text)));
     }
 
     /** `is_word` */
@@ -2152,10 +2160,16 @@ final class CobolDatabase {
             }
         }
 
-        /** Whether `statement` ended with "Warning: execution completed with warning" of the driver, ORA-17110, for ORA-24344 of OCI. */
-        private static boolean compilationWarning(Statement statement) throws SQLException {
+        /**
+         * Whether `statement` of `text` ended with the warning of a compilation. The driver has one for all, ORA-17110 "Execution completed with
+         * warning": for ORA-24344 of OCI, and for ORA-24347, NULLs in an aggregate function, of CREATE TABLE ... AS SELECT, the only of
+         * these statements which executes a query (Database Error Messages 19; measured on Oracle Database Free 23.26.4).
+         */
+        private static boolean compilationWarning(Statement statement, String text) throws SQLException {
+            List<String> w0 = CobolDescription.words(text);
+            boolean table = !w0.isEmpty() && w0.get(0).equals("CREATE") && w0.subList(0, Math.min(4, w0.size())).contains("TABLE");
             for (java.sql.SQLWarning w = statement.getWarnings(); w != null; w = w.getNextWarning()) {
-                if (w.getErrorCode() == 17110 || w.getErrorCode() == 24344) {
+                if (w.getErrorCode() == 17110 && !table || w.getErrorCode() == 24344) {
                     return true;
                 }
             }
@@ -2205,7 +2219,7 @@ final class CobolDatabase {
                 try (Statement statement = c.createStatement()) {
                     statement.setEscapeProcessing(false);
                     statement.execute(text);
-                    compiledWithErrors = compilationWarning(statement);
+                    compiledWithErrors = compilationWarning(statement, text);
                     rowid = null;
                     return 0;
                 } catch (SQLException e) {
@@ -2245,7 +2259,7 @@ final class CobolDatabase {
                     rowid = keys ? lastGeneratedKey(statement) : null;
                 }
                 // ALTER ... COMPILE.
-                compiledWithErrors = !plsql && compilationWarning(statement);
+                compiledWithErrors = !plsql && compilationWarning(statement, text);
                 return Math.max(statement.getUpdateCount(), 0);
             } catch (SQLException e) {
                 throw sent.equals(text) ? failed(e).in(text) : failed(e).rewritten("its bind variables went as bytes (Jdbc.sent)");

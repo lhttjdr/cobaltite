@@ -4024,7 +4024,7 @@ final class CobolSql {
     /**
      * `definition`: the first word of the data definition statement of these words, which commits; null for any other statement, as ALTER
      * SESSION and ALTER SYSTEM (SQL Language Reference 19, chapter 10), and CREATE PRIVATE TEMPORARY TABLE but with ON COMMIT PRESERVE
-     * DEFINITION (chapter 15, CREATE TABLE).
+     * DEFINITION (chapter 15, CREATE TABLE), and DROP TABLE and TRUNCATE TABLE of a private temporary table (`privateTemporary`).
      */
     static String definition(List<String> words) {
         if (words.isEmpty() || !DEFINITIONS.contains(words.get(0))) {
@@ -4038,7 +4038,26 @@ final class CobolSql {
         if (of.equals("CREATE") && next.equals("PRIVATE") && java.util.Collections.indexOfSubList(words, List.of("PRESERVE", "DEFINITION")) < 0) {
             return null;
         }
+        if ((of.equals("DROP") || of.equals("TRUNCATE")) && next.equals("TABLE") && privateTemporary(words.subList(2, words.size()))) {
+            return null;
+        }
         return of;
+    }
+
+    /**
+     * `private_temporary`: whether the words after DROP TABLE or TRUNCATE TABLE name a private temporary table, whose name begins with
+     * `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX: they do not commit (SQL Language Reference 19 and 23, DROP TABLE and TRUNCATE
+     * TABLE). With another prefix the name does not tell it, and the statement counts as one which commits.
+     */
+    private static boolean privateTemporary(List<String> words) {
+        List<String> w = words;
+        if (w.size() > 2 && w.get(0).equals("IF") && w.get(1).equals("EXISTS")) {
+            w = w.subList(2, w.size());
+        }
+        if (w.size() > 1 && w.get(1).equals(".")) {
+            w = w.subList(2, w.size());
+        }
+        return !w.isEmpty() && w.get(0).replaceFirst("^\"+", "").startsWith("ORA$PTT_");
     }
 
     /** `CHARSET_PAGES` */
@@ -8472,7 +8491,7 @@ final class CobolSql {
                         }
                         boolean changes = List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(first);
                         long n = db.execute(t, given);
-                        return changes ? changed(first, n, nothingFound, mode) : compiled(db, done(null));
+                        return changes ? changed(first, n, nothingFound, mode) : compiled(db, !isDynamic && CobolDatabase.makesSubprogram(t), text);
                     }
                     case "Call" -> {
                         CobolDescription.Pair<String, List<String>> bound = CobolDatabase.bound(callText);
@@ -8663,7 +8682,7 @@ final class CobolSql {
                         if (!isPlsqlBlock(t)) {
                             List<String> tw = CobolDescription.words(t);
                             String f = tw.isEmpty() ? "" : tw.get(0);
-                            return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : compiled(db, done(null));
+                            return List.of("INSERT", "UPDATE", "DELETE", "MERGE").contains(f) ? changed(f, n, nothingFound, mode) : compiled(db, false, text);
                         }
                         return ofDatabase(null, sets(reads, b.second, binds, given, hosts), new CobolDescription.Ending());
                     }
@@ -8909,11 +8928,22 @@ final class CobolSql {
         }
 
         /**
-         * `compiled`: the answer `a` to a statement which may have made a unit of PL/SQL: where that does not compile, SQLWARN5 and SQLSTATE
-         * 01000 (Pro*COBOL Programmer's Guide 10.2, 6-16, 8-8, 8-9, Table 8-4).
+         * `compiled`: the answer to a statement `text` which may have made a unit of PL/SQL: where that does not compile, SQLWARN5 and
+         * SQLSTATE 01000 (Pro*COBOL Programmer's Guide 10.2, 6-16, 8-8, 8-9, Table 8-4). `settled`: it is a static CREATE of a procedure,
+         * function, package or package body, which 8-9 names; for any other statement the flag is the point USQ120.
          */
-        private static CobolDescription.Answer compiled(CobolDatabase.Database db, CobolDescription.Answer a) {
+        private CobolDescription.Answer compiled(CobolDatabase.Database db, boolean settled, String text) {
+            CobolDescription.Answer a = done(null);
             if (db.compiledWithErrors()) {
+                if (!settled) {
+                    Unspecified.Decision d = decide("USQ120");
+                    if (d == null || !d.accepted) {
+                        throw wrong(refusedAt("USQ120", "not supported: the database executed and committed this statement with the warning ORA-24344, \"success with"
+                                + " compilation error\", and no manual tells what SQLWARN and SQLSTATE have then: SQLWARN5 is for a static EXEC SQL CREATE of"
+                                + " a PROCEDURE, FUNCTION, PACKAGE or PACKAGE BODY (Pro*COBOL Programmer's Guide 10.2, 8-9): " + shortly(text)));
+                    }
+                    noted(d);
+                }
                 a.ending.warnings.add(5);
                 a.ending.state = "01000";
             }
@@ -11682,6 +11712,11 @@ final class CobolSql {
             }
             if (!ending.warnings.isEmpty() && s.oracle == null && s.openEsql == null) {
                 throw wrong("`sqlwarn` in the description of the input is for Pro*COBOL and OpenESQL, whose flags it sets: " + shortly(s.text));
+            }
+            // SQLWARN5 is a flag of Pro*COBOL (8-9), and reserved in the SQLCA of OpenESQL (iaf1742952518103).
+            if (ending.warnings.contains(5) && s.oracle == null) {
+                throw wrong("`sqlwarn` in the description of the input has 5, which is for Pro*COBOL only: SQLWARN5 of OpenESQL is reserved (iaf1742952518103): "
+                        + shortly(s.text));
             }
             if (area.warnings != null && cutByBlock != null) {
                 sqlcaNotKnown(area.warnings, uses.warnings, cutByBlock);
