@@ -1,6 +1,7 @@
 ---
 id: T0658
 title: Data flow - the RETURNING item of a CALL with convention 1024 is also read by the called program
+short: 数据流：1024 约定返回项
 state: ready-to-merge
 worktree: ../koopa-rs-t0652-graph-small
 branch: t0652-graph-small

@@ -8,3 +8,19 @@ batch	task	first review	cause of each return
 291	T0858 (2nd)	return	case missed (checks written before the statement in Java; EXITPROGRAM"GOBACK")
 291	T0871	return	wrong expectation (about 14 of 261 rows); defect rows that hold; missing programs silent
 291	T0869	return	wrong expectation (6 of 232 rows), rule read on one page only, rows not run are silent
+291	T0670	return	case missed (check before the lock not repeated); refusal without a test; claims without a test
+291	T0675	return	forms freed by the change without a case; message for another process; docs wrong for multiple locks
+291	T0867	return	case missed (one item passed twice: false remark); remark lost without a row; places without a test
+291	T0873	return	undefined taken as known (4 rows), rows wider than their tests (5), gaps of the checking test
+291	T0659	return	docs only: rows wider than their tests, design page missing
+291	T0570	return	case missed (bytes of the database set; host tables beside scalars); point not reached by a test
+291	T0698	return	case missed (order of release and words; two files; evidence by rule)
+291	T0670	pass	second review
+291	T0675	pass	second review
+291	T0864	pass	first review, 10 points may follow
+291	T0870	return	table: other page contradicts the expectation (3 rows), measured without its probe, tests narrower than rows
+291	T0867	pass	second review
+291	T0858	pass	third review
+291	T0866	return	case missed (CALL without GIVING; H"nn"), page cited does not say it
+291	T0859	return	second review: correction brought a regression; generator too narrow
+292	T0891	return	table: neighbour rows missing, one row defect not seen, undefined taken as ok (4)

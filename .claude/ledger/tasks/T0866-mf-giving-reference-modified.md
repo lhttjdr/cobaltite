@@ -1,6 +1,7 @@
 ---
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
+short: GIVING 部分引用
 state: running
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
@@ -8,9 +9,13 @@ priority: high
 owner: grammar-engineer
 size: S
 estimate_h: 0.7
-actual_min: 0
-progress: 20
+actual_min: 80
+progress: 100
 started: 2026-12-29 00:25
+finished: 2026-12-29 02:02
+updated: 2026-12-29 02:02
+commits: [34afca91e]
+evidence: [HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06, HRLHLHCLANU014F004, GUID-4C982429]
 depends: [T0858]
 claims: [lowering of GIVING of GOBACK, EXIT PROGRAM and STOP RUN in cobaltite-ir, its Java and native parts and tests]
 ---
@@ -83,14 +88,48 @@ In T0868, not here: rows 3/5/13 (usage of the item as the status of the run) and
 
 ## Time
 
-- 2026-12-29 00:25 → (open) grammar-engineer
+- 2026-12-29 00:25 → 02:02 grammar-engineer (80 min, without the 17 min of the return of T0858)
 
 ## Log
 
 - 2026-12-29 00:29 grammar-engineer: case table stands (26 rows, measured on the current binary and with cobc 3.2). Larger than S: STOP RUN GIVING is not executed at all today, not only with reference modification. New estimate: 1.5 h left. Progress by the steps table, lowering, Java, native, tests.
 - 2026-12-29 00:44 grammar-engineer: the return of T0858 goes first, as a commit of its own. Reviewer's points and the dimension called / not called taken in (C1 to C11).
 - 2026-12-29 01:00 grammar-engineer: code, tests, docs (en, zh, ja) and design/cases/giving.tsv (30 rows) written; full run on the pool started (check, crates, Java, compiled, golden full). Found on the way: national items are refused for Micro Focus everywhere, so row 10 is a refusal; a redundant int cast in Java, corrected.
+- 2026-12-29 02:02 grammar-engineer: second return of T0858 taken in (four points). Full run on the pool (i-07ff7ea71a070f35c), on the tree before the commit: check without warnings (without cobaltite-gui); parser, kg, grammars, semantics, interp, lint, ir, llvm, java and cli compile: 0 failures; golden full 510/510 and 459/459, 0 differ. Own folders there removed, machine left up.
+- 2026-12-29 02:02 grammar-engineer: precheck of 34afca91e against 5623b411b: ok (651 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names: 31 passed, 0 failed, 0 ignored (5 binaries)
+  cargo test -p cobaltite-cli --lib --test compile: 42 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-interp --lib --test mf_hostfd --test micro_focus: 208 passed, 0 failed, 5 ignored (3 binaries)
+  cargo test -p cobaltite-ir --lib: 4 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib --test messages_in_source_encoding --test mf_hostfd --test micro_focus --test pointers: 182 passed, 0 failed, 0 ignored (5 binaries)
+  cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-parser --test dialects: 196 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --test flow --test uses: 30 passed, 0 failed, 0 ignored (2 binaries)
 
 ## Result
 
+Commit 34afca91e (on the merge of main 4a2383f47). The full run was before a last change without effect: named End variants instead of `_` in java calls.rs, which clippy asked for; precheck ran after it.
+- STOP RUN GIVING/RETURNING: integer, ZERO, level 78, LENGTH OF, COMP-5 item; run, compiled, Java; also in a called program.
+- GOBACK, EXIT PROGRAM: also a part of an item (known or computed length), pointer, ZERO.
+- T0858 points: (1) Java skips all checks before an EXIT PROGRAM which goes on, parameters included; run did dereference a pointer there, corrected too. (2) Java follows EXITPROGRAM"GOBACK". (3) its item, right and wrong subscript, in run, native, Java. (4) EXIT PROGRAM GIVING ADDRESS OF is executed in run, native, Java.
+- Found on the way: Java did not dereference P1::F1 after GIVING; corrected.
+- Cases: design/cases/giving.tsv (35 rows). Docs: execution.md, compatibility-notes note 24, option-effects.md, java.md (en, zh, ja).
+Programs that change: Java with EXITPROGRAM"GOBACK" ends the run at EXIT PROGRAM in the first program, as run does. Strict MF reports ADDRESS without OF in EXIT PROGRAM and STOP RUN.
+
 ## Notes for others
+
+- Refused still: STOP RUN GIVING of an item which is not COMP-5, and GOBACK of a part or a pointer in the first program (T0868); SIZE, NULL, a section used as a function, national items, a part up to the end of an item with OCCURS DEPENDING ON.
+- GIV018 has no test: GOBACK in the first program with a whole item which is not COMP-5 gives its bytes as COMP-5 (T0868).
+- There is no design/giving.md, only the case table.
+
+## Review 1 (RETURN, 34afca91e)
+
+Before the merge:
+1. statements.rs:2277-2300 `system_area_with`: a CALL without GIVING of a program which gives a part or a pointer: `GOBACK GIVING E(1:4)` with '00120000', then DISPLAY RETURN-CODE: run 12, compiled 842084400 silently, Java refuses. 'abcd' or a pointer: run 163, compiled a number. ADDRESS OF differs the same way. No row. Decided by the PM: compiled programs refuse a part, a pointer and ADDRESS OF there until T0884; rows for the three.
+2. `GIVING H"07"` (HRLHLHCLANU014F002: H"nn" is a numeric literal): STOP RUN gives 7, GOBACK and EXIT PROGRAM refuse (statements.rs:2244), strict MF reports all three (Cobol.kg:6490-6496, 7855-7861, gobackStatement). `78 K VALUE H'07'` runs. No row, no test.
+3. HRLHLHNOTN does not allow 0 or ZERO ("neither signed nor zero unless explicitly allowed"); the result is right by the example `goback returning 0` (GUID-3F646409, ED 11.0): cite that. giving.tsv GIV007, GIV002; Cobol.kg:6487; statements.rs:2250; tests; compatibility-notes en/zh/ja.
+May follow:
+6. The notes say cobc takes no SIZE; strict GC accepts `STOP RUN GIVING 1 SIZE 2` (Cobol.kg:7860 has no mark).
+7. GIV011, GIV032 and the pointer and parameter part of GIV031 say compiled `yes` without a compiled test.
+Points 4 and 5 are in T0868.

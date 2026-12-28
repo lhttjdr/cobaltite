@@ -1,6 +1,7 @@
 ---
 id: T0665
 title: Mask passwords in SQL other than CONNECT (CREATE or ALTER USER ... IDENTIFIED BY, database links)
+short: SQL 里的密码遮盖
 state: planned
 priority: high
 owner: procobol-engineer

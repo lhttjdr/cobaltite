@@ -1,6 +1,7 @@
 ---
 id: T0901
 title: Audit of finished work - OpenTP1 and OpenESQL
+short: 补查：OpenTP1、OpenESQL
 state: planned
 priority: high
 owner: runtime-engineer
@@ -26,3 +27,7 @@ Area: OpenTP1 calls with their status codes over a transaction; OpenESQL stateme
 ## Log
 
 ## Result
+
+## Added by the PM
+
+Doubt of T0873: `Session::serve` sets `rollback_only` to false, so TXINFORM in a service may say TX-ACTIVE where the transaction of the client can only roll back (PCBL0183).
