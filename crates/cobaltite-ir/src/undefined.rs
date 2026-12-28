@@ -49,7 +49,7 @@ use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
+use crate::{Address, Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -567,7 +567,9 @@ pub fn can_return(program: &Program) -> bool {
 /// it fills ("STRING statement", p. 461 of the Language Reference of 6.4), and INSPECT REPLACING
 /// and CONVERTING only some characters: those which they can change are forgotten, and the rest of
 /// the marks stay. UNSTRING, the items of INTO, the POINTER and the TALLYING counter. ACCEPT from the
-/// command line or the environment, the item it fills.
+/// command line or the environment, the item it fills; but ACCEPT FROM ARGUMENT-VALUE without a next
+/// argument leaves its item as it is, so the marks stay until the interpreter and compiled programs put
+/// the argument there.
 pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
@@ -581,11 +583,16 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
         Operation::Tally { item, phrases } => std::iter::once(item).chain(phrases.iter().map(|(_, c)| c)).collect(),
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
         Operation::Outside(o) => match o {
-            Outside::CountArguments(to) | Outside::NextArgument(to) | Outside::Line(to) | Outside::Value(to) | Outside::Variable { to, .. } => vec![to],
+            Outside::CountArguments(to) | Outside::Line(to) | Outside::Value(to) | Outside::Variable { to, .. } => vec![to],
             _ => Vec::new(),
         },
         // SET of pointers, also those which CALL passes: it puts an address into its pointers.
         Operation::Point { to, .. } => to.iter().collect(),
+        // ALLOCATE puts the address into the pointers, and what INITIALIZED fills is storage of its own.
+        Operation::Allocate { to, .. } => to.iter().collect(),
+        // The check of a reference after RETURNING, which changes nothing.
+        Operation::SetObject { returned: true, .. } => Vec::new(),
+        Operation::SetObject { to, .. } | Operation::SetClass { to, .. } => vec![to],
         Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
         // EXEC SQL: what it puts into storage the interpreter, compiled programs and Java put through
         // `bytes_mut` of their SQL storage (`Memory`), which forgets the marks of those bytes there, and
@@ -602,9 +609,10 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
 /// What an operation which is not followed uses, checked before the marks are forgotten: all
 /// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
 /// do not change stay as they are; the table which SORT sorts; the pointer which SET ... UP or DOWN BY
-/// moves, and that of FREE; and what else is read, such as the names of ACCEPT and DISPLAY for
-/// the environment and those of CANCEL, and the size of ALLOCATE. Items which only get
-/// something, as those of ACCEPT and RETURNING of ALLOCATE, are not used, but what finds them is.
+/// moves, and that of FREE; the pointer, the object reference or the name after ENTRY from which SET takes
+/// what it puts into others; and what else is read, such as the names of ACCEPT and DISPLAY for the
+/// environment and those of CANCEL, and the size of ALLOCATE. Items which only get something, as those
+/// of ACCEPT, SET and RETURNING of ALLOCATE, and the item of ADDRESS OF are not used, but what finds them is.
 pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
     match operation {
         Operation::String { .. }
@@ -623,6 +631,30 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
             expression(size, &mut out);
             first.iter().for_each(|o| operand(o, &mut out));
             to.iter().for_each(|p| inside(p, &mut out));
+            out
+        }
+        Operation::Point { to, at } => {
+            let mut out = Vec::new();
+            match at {
+                Address::In(p) => place(p, &mut out),
+                Address::Of(p) => inside(p, &mut out),
+                Address::Program(o) => operand(o, &mut out),
+                Address::Null => {}
+            }
+            to.iter().for_each(|p| inside(p, &mut out));
+            out
+        }
+        // It looks at what the CALL or INVOKE put there.
+        Operation::SetObject { returned: true, .. } => Vec::new(),
+        Operation::SetObject { to, from, .. } => {
+            let mut out = Vec::new();
+            from.iter().for_each(|p| place(p, &mut out));
+            inside(to, &mut out);
+            out
+        }
+        Operation::SetClass { to, .. } => {
+            let mut out = Vec::new();
+            inside(to, &mut out);
             out
         }
         _ => Vec::new(),

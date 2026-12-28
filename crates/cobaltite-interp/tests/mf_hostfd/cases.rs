@@ -215,6 +215,13 @@ fn what_other_statements_read_is_ufi040_hrcdrhcdir8s() {
     let r = ran_by(&file_program(HOSTFD, "", "OPEN OUTPUT F DISPLAY FA UPON ENVIRONMENT-NAME DISPLAY 'on' CLOSE F"), &["UFI040=unguaranteed"]);
     assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", vec!["UFI040".to_string()]), "{:?}", r.ended);
     // What is only filled.
+    // ACCEPT FROM ARGUMENT-VALUE without an argument fills nothing (ON EXCEPTION, HRLHLHPDF801): what was not filled stays so.
+    let next = "OPEN OUTPUT F ACCEPT FA FROM ARGUMENT-VALUE ON EXCEPTION DISPLAY 'none' END-ACCEPT";
+    let r = ran_by(&file_program(HOSTFD, "", &format!("{next} DISPLAY FA CLOSE F")), &[]);
+    let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
+    assert!((text.starts_with(&ufi040("FA")) && r.out == "none") || (not_in_java(&text) && r.out.is_empty()), "{text}: {}", r.out);
+    let r = ran_by(&file_program(HOSTFD, "", &format!("{next} MOVE 'XYZ' TO FA DISPLAY FA CLOSE F")), &[]);
+    assert!(r.ended.as_deref().is_some_and(not_in_java) || (r.ended.is_none() && r.out == "none XYZ"), "{:?} {}", r.ended, r.out);
     let r = ran_by(&file_program(HOSTFD, "", "DISPLAY 'one' UPON COMMAND-LINE OPEN OUTPUT F ACCEPT FA FROM COMMAND-LINE DISPLAY FA CLOSE F"), &[]);
     assert!(r.ended.as_deref().is_some_and(not_in_java) || (r.ended.is_none() && r.out == "one"), "{:?} {}", r.ended, r.out);
 
@@ -230,6 +237,52 @@ fn what_other_statements_read_is_ufi040_hrcdrhcdir8s() {
         let r = ran_by(&of_record(&format!("{filling} {statement}")), &[]);
         assert!(r.ended.as_deref().is_none_or(|t| !t.contains("UFI040")), "{statement}: {:?}", r.ended);
     }
+}
+
+/// HRCDRHCDIR8S: UFI040 also for what ALLOCATE and FREE read: the size, the text of INITIALIZED TO and the subscript of
+/// RETURNING, and the pointer of FREE. The pointer of RETURNING is only filled.
+#[test]
+fn what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s() {
+    let of_record = |statement: &str| {
+        file_program(HOSTFD, "01 P POINTER.\n01 T.\n 05 TP POINTER OCCURS 3.", &format!("OPEN OUTPUT F {statement} DISPLAY 'on' CLOSE F")).replace(" 05 FB PIC X(3).\n", " 05 FN PIC 9.\n 05 FP POINTER.\n")
+    };
+    for (statement, name, filling) in [
+        ("ALLOCATE FN CHARACTERS RETURNING P", "FN", "MOVE 2 TO FN"),
+        ("ALLOCATE 3 CHARACTERS INITIALIZED TO FA RETURNING P", "FA", "MOVE 'abc' TO FA"),
+        ("ALLOCATE 3 CHARACTERS RETURNING TP(FN)", "FN", "MOVE 2 TO FN"),
+        ("FREE FP", "FP", "ALLOCATE 3 CHARACTERS RETURNING FP"),
+    ] {
+        for level in [&[] as &[&str], &["UFI039=unguaranteed"]] {
+            let r = ran_by(&of_record(statement), level);
+            let text = r.ended.unwrap_or_else(|| panic!("{statement} ended well: {}", r.out));
+            assert!(text.starts_with(&ufi040(name)) && r.out.is_empty(), "{statement} {level:?}: {text}: {}", r.out);
+        }
+        let r = ran_by(&of_record(&format!("{filling} {statement}")), &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "on"), "{statement}");
+    }
+}
+
+/// HRCDRHCDIR8S: UFI040 also for what SET takes for others: the name after ENTRY, an object reference and, where both
+/// points let the program be lowered, a pointer. The items which SET fills are not used, and are filled then.
+#[test]
+fn what_set_reads_is_ufi040_hrcdrhcdir8s() {
+    let of_record = |statement: &str| {
+        let data = "01 PP PROCEDURE-POINTER.\n01 P POINTER.\n01 O OBJECT REFERENCE.";
+        file_program(HOSTFD, data, &format!("OPEN OUTPUT F {statement} DISPLAY 'on' CLOSE F")).replace(" 05 FB PIC X(3).\n", " 05 FP POINTER.\n 05 FO OBJECT REFERENCE.\n")
+    };
+    for (statement, name, filling) in [("SET PP TO ENTRY FA", "FA", "MOVE 'T' TO FA"), ("SET O TO FO", "FO", "SET FO TO NULL")] {
+        for level in [&[] as &[&str], &["UFI039=unguaranteed"]] {
+            let r = ran_by(&of_record(statement), level);
+            let text = r.ended.unwrap_or_else(|| panic!("{statement} ended well: {}", r.out));
+            assert!(text.starts_with(&ufi040(name)) && r.out.is_empty(), "{statement} {level:?}: {text}: {}", r.out);
+        }
+        let r = ran_by(&of_record(&format!("{filling} {statement}")), &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "on"), "{statement}");
+    }
+    let r = ran_by(&of_record("SET P TO FP"), &BOTH);
+    assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", vec!["UFI040".to_string()]));
+    let r = ran_by(&of_record("SET FP TO NULL SET P TO FP"), &BOTH);
+    assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", Vec::<String>::new()));
 }
 
 /// HRCDRHCDIR8S: HOSTFD has no effect on EXTERNAL files nor on files of SAME RECORD AREA: their record areas are there

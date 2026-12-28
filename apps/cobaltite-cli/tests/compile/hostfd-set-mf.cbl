@@ -1,0 +1,25 @@
+      $SET HOSTFD
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HOSTFDSE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "f.dat" FILE STATUS S.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F.
+       01 FR.
+          05 FA PIC X(3).
+          05 FB PIC X(3).
+          05 FP POINTER.
+       WORKING-STORAGE SECTION.
+       01 S PIC XX.
+       01 PP PROCEDURE-POINTER.
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           ALLOCATE 3 CHARACTERS RETURNING FP
+           FREE FP
+           DISPLAY "FREED"
+           SET PP TO ENTRY FB
+           CLOSE F
+           STOP RUN.

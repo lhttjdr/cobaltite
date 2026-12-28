@@ -77,6 +77,8 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
             ctx.arguments = all;
             match next {
                 Ok(Some(text)) => {
+                    // Without an argument the item keeps its marks (`undefined::forgotten`).
+                    ctx.undefined.defines(ptr, len);
                     ctx.put_outside(kind, ptr, len, name, &text);
                     true
                 }

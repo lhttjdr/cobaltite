@@ -651,6 +651,25 @@ fn undefined_rest_of_area() {
         ("UWEXT", "WRITE OREC FROM W(1:3). DISPLAY S. WRITE OREC FROM W. DISPLAY 'NO'.", " IS EXTERNAL"),
     ];
     groups.extend(other.iter().map(|(name, procedure, external)| vec![to_other(name, procedure, external)]));
+    // What SET takes from a pointer (p. 443) and from the name after ENTRY (p. 445).
+    let of_set = |name: &str, procedure: &str| {
+        let write = "OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.";
+        with_files(
+            name,
+            &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
+            "FD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R PIC X(8).\n01 G.\n 05 G1 PIC X(4).\n 05 FP POINTER.\n01 H.\n 05 H1 PIC X(4).\n 05 FN PIC X(4).",
+            "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 P POINTER.\n01 PP PROCEDURE-POINTER.",
+            &format!("{write}\n{procedure}\nCLOSE F. DISPLAY 'END'."),
+        )
+    };
+    let sets = [
+        ("USETIN", "SET P TO FP. DISPLAY 'NO'."),
+        ("USETENTR", "SET PP TO ENTRY FN. DISPLAY 'NO'."),
+        ("DSETIN", "SET FP TO ADDRESS OF W. SET P TO FP. IF P = ADDRESS OF W DISPLAY 'YES' END-IF."),
+        ("DSETALL", "ALLOCATE 4 CHARACTERS RETURNING FP. SET P TO FP. IF P NOT = NULL DISPLAY 'YES' END-IF."),
+        ("USETKEEP", "SET P TO ADDRESS OF W. DISPLAY 'YES'. DISPLAY R."),
+    ];
+    groups.extend(sets.iter().map(|(name, procedure)| vec![of_set(name, procedure)]));
     check_groups("undefined rest of area", &groups, &[]);
     // A subprogram does not carry marks into its LINKAGE items: the MOVE is the error.
     let main = main_program("ULMAIN", "01 W PIC X(6).", "CALL 'ULSUB' USING W. DISPLAY W. STOP RUN.");

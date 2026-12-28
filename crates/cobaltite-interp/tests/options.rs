@@ -654,6 +654,26 @@ fn ibm_rest_of_area_forgetting() {
     run("MOVE R TO EX DISPLAY 'NO'", &undefined("R"));
 }
 
+/// SET takes the address in a pointer ("SET statement", format 5, p. 443 of the Language Reference of 6.4) and the
+/// name in the item after ENTRY (format 6, p. 445): what READ left undefined there ("READ statement notes") is the
+/// error. The pointers which SET and ALLOCATE fill are not used, and have an address then.
+#[test]
+fn ibm_rest_of_area_read_by_set() {
+    let select = "    SELECT F ASSIGN TO\n    '@/s'\n    FILE STATUS S.";
+    let fd = "FD F RECORD VARYING FROM 1 TO 8 DEPENDING ON L.\n01 R PIC X(8).\n01 G.\n 05 G1 PIC X(4).\n 05 FP POINTER.\n01 H.\n 05 H1 PIC X(4).\n 05 FN PIC X(4).";
+    let data = "01 S PIC XX.\n01 L PIC 9.\n01 W PIC X(6).\n01 P POINTER.\n01 PP PROCEDURE-POINTER.";
+    let read = "OPEN OUTPUT F MOVE 'ABC' TO R MOVE 3 TO L WRITE R CLOSE F\nOPEN INPUT F READ F\n";
+    let undefined = |name: &str| cobaltite_ir::undefined::message(name, "F");
+    let run = |procedure: &str, expected: &str| with_files("", select, fd, data, &format!("{read}{procedure}"), expected, &["s"]);
+    run("SET P TO FP DISPLAY 'NO'", &undefined("FP"));
+    run("SET PP TO ENTRY FN DISPLAY 'NO'", &undefined("FN"));
+    run("SET FP TO ADDRESS OF W SET P TO FP\nIF P = ADDRESS OF W DISPLAY 'YES' END-IF", "YES\n");
+    run("ALLOCATE 4 CHARACTERS RETURNING FP SET P TO FP\nIF P NOT = NULL DISPLAY 'YES' END-IF", "YES\n");
+    // The other marks stay.
+    run("SET P TO ADDRESS OF W DISPLAY 'YES'\nDISPLAY R", &format!("YES\n{}", undefined("R")));
+    run("ALLOCATE 4 CHARACTERS RETURNING P DISPLAY 'YES'\nDISPLAY R", &format!("YES\n{}", undefined("R")));
+}
+
 /// A subprogram does not carry marks into its LINKAGE items, whose storage is its caller's, which
 /// does not check them: the MOVE is the error ("READ statement notes" of the Language Reference of
 /// 6.4).
