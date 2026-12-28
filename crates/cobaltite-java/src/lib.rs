@@ -78,6 +78,9 @@ pub struct Options {
     /// translated as a program which is called, with its RETURN-CODE, and the unit test routines
     /// (GUID-D6AC86CD) are those of `Cobol`.
     pub unit_test: bool,
+    /// The programs need not be a whole run, as for `cobaltite check --for java`: what only the first program of a run
+    /// is refused for is not told.
+    pub is_part: bool,
     /// The source files, one for each model, as a run-time error tells them: where it happened
     /// is `<file>:<line>:<column>`, as with the interpreter.
     pub files: Vec<String>,
@@ -526,6 +529,10 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let mut translators: Vec<Translator> = (0..programs.len()).map(|i| Translator::new(i, &world)).collect();
     for (t, source) in translators.iter_mut().zip(sources) {
         t.source = source;
+    }
+    // As the interpreter and the compiler refuse it.
+    if let Some(r) = translators[0].ir.returned_by_header().filter(|_| !options.is_part) {
+        return Err(translators[0].refused(&format!("{} gives back {r} with RETURNING, so it has to be called by another program", translators[0].ir.name)));
     }
     // A Java class keeps what its fields point to from one call to the next.
     let unlinked = translators.iter().filter(|t| t.is_called() && t.ir.based.iter().any(|b| b.unlinked));

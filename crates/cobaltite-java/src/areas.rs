@@ -289,6 +289,9 @@ impl Translator<'_> {
                 carried.extend(to.iter().filter_map(|t| t.item).filter(|&i| p.has(i)).map(|i| first_of(p, self.fields.chain(p, i)[0])));
             }
         }
+        // [MF] So are the items of ACCEPT ... FROM ENVIRONMENT, also elementary ones of level 01.
+        let accepted = cobaltite_ir::undefined::accepted(self.ir).filter_map(|t| t.item).filter(|&i| p.has(i));
+        carried.extend(accepted.map(|i| first_of(p, self.fields.chain(p, i)[0])));
         carried.sort_unstable();
         carried.dedup();
         for r in carried {
@@ -356,9 +359,9 @@ impl Translator<'_> {
             self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
         }
         // The parameters of the first program are filled from the description of the input
-        // (`CobolSql.parameters`), which can leave part of them not known.
+        // (`CobolSql.parameters`), which can leave part of them not known. The last one is that of RETURNING.
         if self.id == 0 {
-            for n in 0..self.ir.parameters.len() {
+            for n in 0..=self.ir.parameters.len() {
                 let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
                 self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
             }

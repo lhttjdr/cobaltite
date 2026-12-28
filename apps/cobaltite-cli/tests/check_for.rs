@@ -179,17 +179,32 @@ fn what_follows_is_withheld() {
 }
 
 /// A program which another one has to call, as its header has RETURNING (HRLHLHPDF307), is not refused when it is
-/// checked alone, as check does not know which program starts the run; `compile` refuses it as the first of a run.
+/// checked alone, as check does not know which program starts the run; `compile` and `java` refuse it as the first of a run, as `run` does.
 #[test]
 fn a_program_which_is_called_hrlhlhpdf307() {
     let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 L PIC X.\n\
                 \x20      PROCEDURE DIVISION RETURNING L.\n           MOVE 'A' TO L.\n           EXIT PROGRAM.\n";
     let dir = folder("called", &[("S.cbl", text)]);
-    let (all, code) = check(&dir, "run,compile", &["S.cbl"]);
+    let (all, code) = check(&dir, "run,compile,java", &["S.cbl"]);
     assert_eq!((code, refusals(&all).len()), (Some(0), 0), "{all}");
-    let out = cobaltite(&dir, &["compile", "--dialect", "mf", "-o", "S", "S.cbl"]);
+    let expected = "S gives back L with RETURNING, so it has to be called by another program";
+    for command in ["compile", "java"] {
+        let out = cobaltite(&dir, &[command, "--dialect", "mf", "-o", "S", "S.cbl"]);
+        let errors = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.code() == Some(1) && errors.contains(expected), "{command}: {errors}");
+        assert!(!dir.join("S").exists(), "{command}");
+    }
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "S.cbl"]);
     let errors = String::from_utf8_lossy(&out.stderr);
-    assert!(out.status.code() == Some(1) && errors.contains("S gives back L with RETURNING, so it has to be called by another program"), "{errors}");
+    assert!(!out.status.success() && out.stdout.is_empty() && errors.contains(expected), "{errors}");
+    // The remedy of docs/using/calls.md: the calling program first, together with it.
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. M.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R PIC X.\n\
+                \x20      PROCEDURE DIVISION.\n           CALL 'S' RETURNING R.\n           DISPLAY R.\n           STOP RUN.\n";
+    std::fs::write(dir.join("MAIN.cbl"), main).unwrap();
+    let out = cobaltite(&dir, &["run", "--dialect", "mf", "MAIN.cbl", "S.cbl"]);
+    assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).trim_end()), (Some(0), "A"), "{}", String::from_utf8_lossy(&out.stderr));
+    let out = cobaltite(&dir, &["java", "--dialect", "mf", "-o", "S", "MAIN.cbl", "S.cbl"]);
+    assert!(out.status.success() && dir.join("S").exists(), "{}", String::from_utf8_lossy(&out.stderr));
     let _ = std::fs::remove_dir_all(&dir);
 }
 

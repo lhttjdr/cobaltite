@@ -1,6 +1,6 @@
 # CALL 因原型被拒绝时（Micro Focus）
 
-Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）或 `CALL ... AS` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。
+Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）、`CALL ... AS` 或最先给出的程序首部的 `RETURNING` 拒绝某个 `CALL`、程序或指令时，应该修改或设置什么。
 
 相关：[检查的内容和依据](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus) · [手册没有确定的行为](../unspecified-behaviour.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
@@ -18,6 +18,7 @@ Cobaltite 因调用原型（`IS EXTERNAL`）、程序原型（`IS PROTOTYPE`）�
 | `CALL with AS or of a program prototype, which came with … (level 12)` | 所设的版本没有 `CALL ... AS` | [设置版本](#the-version) |
 | `the option PROTOTYPE"…", as REQUIRED, OPTIONAL and the severity came with … 6.0 (level 21)` | 所设的版本中 `PROTOTYPE` 只有检查级别 | [设置版本](#the-version)，或去掉该词 |
 | `…, which has no call prototype in this source, while PROTOTYPE"REQUIRED" asks for one`（`UCA030`） | 指令 `PROTOTYPE` 带有 `REQUIRED` | [修改指令](#the-directive-prototype)，或加上原型 |
+| `… gives back … with RETURNING, so it has to be called by another program` | 最先给出的程序首部有 `RETURNING` | [把调用它的程序放在最前](#a-program-with-returning-which-was-given-first) |
 | `… with PROTOTYPE"SEVERE" that is an error of severity S` | 指令 `PROTOTYPE` 带有 `SEVERE` | 想接受 `UCA030` 时，[修改指令](#the-directive-prototype) |
 
 <a id="the-item-after-returning-is-of-another-class"></a>
@@ -205,6 +206,14 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 - **如果程序要为调用者修改该形参：** 把实参描述成与形参相同，即 `PIC X(5)`。
 - **如果程序只读取它：** 写 `USING BY CONTENT SHORT-NAME`。值按 `MOVE` 或 `COMPUTE` 转换，此例显示 `abc  .`。
 - 实参个数可以与形参个数不同。程序使用没有实参的形参时，运行在那里结束。Java 翻译的做法相同，但形参的某些用法除外（[翻译为 Java](../translation/java.md#程序和调用)）：这时它拒绝该 `CALL`。
+
+<a id="a-program-with-returning-which-was-given-first"></a>
+## 最先给出的程序带有 RETURNING
+
+**运行从最先给出的程序开始。如果它的首部有 `RETURNING`（HRLHLHPDF307），`cobaltite run`、`compile` 和 `java` 都拒绝它，因为没有谁接收它返回的内容。** `cobaltite check`（包括带 `--for` 时）不拒绝它，因为它不知道运行从哪个程序开始。
+
+- **办法：** 把调用它的程序放在最前，两者一起给出：用 `cobaltite java -o out MAIN.cbl S.cbl` 代替 `cobaltite java -o out S.cbl`。
+- **受影响的人：** 把被调用的程序逐个翻译为 Java 的人。翻译后的程序本来就需要它的调用者，因为一次运行的所有程序的类是一起生成的。
 
 <a id="the-version"></a>
 ## 版本

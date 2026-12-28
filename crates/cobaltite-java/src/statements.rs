@@ -652,6 +652,7 @@ impl<'a> Translator<'a> {
         let (ir, area) = match t.area {
             Area::Outer(_) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Own),
             Area::OuterParameter(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Parameter(n)),
+            Area::OuterBased(_, n) => (self.world.all[self.world.owner(self.id, t.area)].1, Area::Based(n)),
             _ => (self.ir, t.area),
         };
         let mut found = ir.data.iter().filter_map(|d| {

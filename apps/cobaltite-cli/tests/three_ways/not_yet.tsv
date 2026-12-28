@@ -1,5 +1,7 @@
 # way	part of the message	why
 compiled	has USAGE BIT	bit items are not compiled
+compiled	after GIVING as the status of the run	refused when it is compiled, as the first program of the run stops at once
+compiled	of the status of the run, which RTNCODE-SIZE gives	refused when it is compiled, as the first program of the run stops at once
 compiled	so it has to be called by another program	refused when it is compiled, as the first program of the run stops at once
 compiled	with the directive COMP without a value	a store which does not fit is not refused in compiled code
 compiled	EXCEPTION-STATUS and EXCEPTION-FILE	the functions for exceptions
@@ -27,6 +29,7 @@ java	not supported in Java: ADDRESS OF 	addresses of items which Java has as fie
 java	not supported in Java: CALL "MFU	routines of the unit testing framework outside a test
 java	not supported in Java: CALL X"AF"	the routine for keys of the screen
 java	not supported in Java: CALL of 	calls whose arguments, results or exceptions Java cannot pass on
+java	not supported in Java: GIVING of 	object references given back by GIVING
 java	not supported in Java: CALL or INVOKE of 	an argument which is also after RETURNING
 java	not supported in Java: CALL with 	arguments which are not described as the parameter, or OMITTED
 java	not supported in Java: COL	the column of a screen
@@ -63,7 +66,9 @@ java	takes the address of a LINKAGE item	the address of a record in LINKAGE coul
 java	RECORD CONTAINS	record lengths other than those of the records
 java	which is not an integer	RETURN-CODE from a number with decimals
 java	not supported in Java: ROUNDED for 	ROUNDED with P in the picture
+java	so it has to be called by another program	refused when it is translated, as the first program of the run stops at once
 java	RTNCODE-TYPE"COMP5"	native COBOL only
+java	SET of ADDRESS OF	the address of an item of a program around this one
 java	SET of a switch where	switches of each program (SWITCH-TYPE)
 java	not supported in Java: SORT 	SORT of a table in a table
 java	SPZERO of Micro Focus	spaces as zeros
@@ -120,4 +125,3 @@ compiled	is not a program, and a run starts with the first program	a class befor
 java	not supported in Java: ENTRY 'DLITCBL'	DL/I
 java	not supported in Java: EXEC CICS	CICS
 java	not supported in Java: classes and methods	classes of the programs
-java	not supported in Java: setting some of the digits of	parts of numeric items

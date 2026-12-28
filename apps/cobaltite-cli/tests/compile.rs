@@ -993,6 +993,28 @@ fn what_is_not_supported_is_reported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// The number of a table is no group whose length depends on such a table (HRLHLHPDF40F): run, compile and java refuse it with the same
+/// words before anything runs.
+#[test]
+fn circular_tables_are_refused_in_each_way_hrlhlhpdf40f() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("circular-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = work.join("circular.cbl");
+    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CIRCULAR.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A.\n          02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n       PROCEDURE DIVISION.\n           DISPLAY \"RUNS\".\n           STOP RUN.\n").unwrap();
+    let to = work.join("made");
+    for dialect in ["MF", "IBM", "GC"] {
+        for (command, more) in [("run", vec![]), ("compile", vec!["-o".into(), to.clone()]), ("java", vec!["-o".into(), to.clone()])] {
+            let o = cobaltite().arg(command).args(["--dialect", dialect]).args(&more).arg(&source).output().unwrap();
+            assert_eq!(o.status.code(), Some(1), "{command}: {}", shown(&o));
+            assert!(o.stdout.is_empty(), "{command}: {}", shown(&o));
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert!(errors.contains("circular.cbl:6:49: A is not an integer"), "{command}: {errors}");
+            assert!(!to.exists());
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// Pro*COBOL: a block of PL/SQL which gives back NULL for a host variable without an indicator
 /// ends with ORA-01405 (G 14-30), and the manual does not tell what its other host variables get
 /// then. The interpreter marks them as not known; a compiled program, which cannot, refuses the
