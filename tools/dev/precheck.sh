@@ -22,6 +22,7 @@
 set -uo pipefail
 tests=1
 if [ "${1:-}" = --no-tests ]; then tests=0; shift; fi
+case "${1:-}" in -*) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0" >&2; exit 2 ;; esac
 base=${1:-main}
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$(git rev-parse --show-toplevel)" || exit 2
