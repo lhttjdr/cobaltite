@@ -176,6 +176,10 @@ impl Ctx {
             if let Some(text) = c.opened.take_unsaved() {
                 result = result.and(self.errors.write_all(text.as_bytes()).map_err(|e| e.to_string()));
             }
+            // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
+            if self.meta.files[f].area_while_open && !self.files[f].opened.is_open() {
+                self.undefined.closed_file(f as u32);
+            }
         }
         if let Err(e) = result {
             // As `cobaltite run` reports what cannot be written, without a place.

@@ -2144,6 +2144,12 @@ impl Lowerer<'_> {
                     if let Some(d) = c.descendant(&["sqlStatement", "declareCursorStatement"]) {
                         match self.declared_cursor(&d) {
                             Ok(cursor) => {
+                                // [MF] HOSTFD (HRCDRHCDIR8S): host variables of DECLARE CURSOR in a record area which is
+                                // there only while the file is open are refused at lowering, unless both points accept
+                                // them.
+                                if let Query::Text { uses, .. } = &cursor.query {
+                                    crate::hostfd::refuse_cursor(self, &cursor.name, &d, uses);
+                                }
                                 self.cursors.push(cursor);
                                 self.declarations.push(d.clone());
                             }

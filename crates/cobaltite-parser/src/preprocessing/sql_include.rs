@@ -18,6 +18,7 @@ use cobaltite_grammars::dialects::{as_directive, Dialect};
 
 use super::copy_include::{is_being_expanded, not_read, replaced};
 use super::statement::{self, Line};
+use super::{Problem, ProblemPlace};
 use crate::tokens::columns_for;
 
 /// Detects `EXEC SQL INCLUDE name END-EXEC.` statements and replaces them by
@@ -34,7 +35,7 @@ pub struct SqlInclude {
     handled: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
-    problems: Vec<String>,
+    problems: Vec<Problem>,
     /// The bytes of the members which are no character of the encoding.
     bad_bytes: crate::bad_bytes::MemberBytes,
     /// Whether the Ctrl-Z after the text of an included file is cut, see
@@ -95,7 +96,7 @@ impl SqlInclude {
     }
 
     /// Problems met while expanding statements (e.g. missing files).
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Problem] {
         &self.problems
     }
 
@@ -234,6 +235,7 @@ impl SqlInclude {
     }
 
     fn handle_sql_include_statement(&mut self, sql_include: &Rc<Tree>, line: &mut Line) -> bool {
+        let at = || sql_include.start_position().as_ref().and_then(ProblemPlace::of);
         let Some(text_name) = statement::all_text_of(sql_include, "sqlIncludeTextName") else { return false };
         let text_name = statement::unquote(&text_name).to_string();
 
@@ -247,7 +249,7 @@ impl SqlInclude {
         let include_file = match locate_sql_include_in_order(&text_name, file.as_deref(), first, working.as_deref(), paths.as_deref(), &extensions, &later) {
             Ok(found) => found,
             Err(why) => {
-                self.problems.push(format!("EXEC SQL INCLUDE {text_name}: {why}"));
+                self.problems.push(Problem::new(format!("EXEC SQL INCLUDE {text_name}: {why}"), at()));
                 return false;
             }
         };
@@ -274,10 +276,10 @@ impl SqlInclude {
                     Err(why) => Some(why.clone()),
                 };
                 if let Some(also) = differs {
-                    self.problems.push(format!(
+                    self.problems.push(Problem::new(format!(
                         "not supported: EXEC SQL INCLUDE {text_name}, which with INCLUDE= at more than one level is {} with the folders added, the lower level first, and {also} with them {reading}, as no page tells whether the folders of INCLUDE= of the command line add to those of a configuration or replace them (Pro*COBOL Programmer's Guide 19c, 14.7.24, GUID-FEDE115B; 2.3.3.2, GUID-29FE45D4; 14.3.1): give the folders at one level",
                         shown(&include_file)
-                    ));
+                    ), at()));
                     return false;
                 }
             }
@@ -298,25 +300,25 @@ impl SqlInclude {
         };
         let Some(include_file) = include_file else {
             let hint = beside().unwrap_or_default();
-            self.problems.push(format!("Missing SQL include file {text_name}{hint}"));
+            self.problems.push(Problem::new(format!("Missing SQL include file {text_name}{hint}"), at()));
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.
         if is_built_in(&include_file) {
             if let Some(hint) = beside() {
-                self.problems.push(format!("EXEC SQL INCLUDE {text_name}: the built-in {} is taken{hint}", include_file.display()));
+                self.problems.push(Problem::new(format!("EXEC SQL INCLUDE {text_name}: the built-in {} is taken{hint}", include_file.display()), at()));
             }
         }
 
         if is_being_expanded(sql_include, &include_file) {
-            self.problems.push(format!("Recursive inclusion of SQL include file {}", include_file.display()));
+            self.problems.push(Problem::new(format!("Recursive inclusion of SQL include file {}", include_file.display()), at()));
             return false;
         }
 
         let text = match self.bad_bytes.read(&include_file, self.cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
             Err(why) => {
-                self.problems.push(not_read("SQL include file", &include_file, &why));
+                self.problems.push(Problem::new(not_read("SQL include file", &include_file, &why), at()));
                 return false;
             }
         };

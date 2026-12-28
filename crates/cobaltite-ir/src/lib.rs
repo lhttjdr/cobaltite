@@ -11,6 +11,7 @@
 //! never executed without some of its parts.
 
 pub mod arithmetic;
+pub mod hostfd;
 pub mod programs;
 pub mod undefined;
 pub mod unknown;
@@ -235,6 +236,9 @@ pub struct Program {
     /// their statements use.
     pub frames: Vec<Vec<Range<usize>>>,
     pub blocks: Vec<Block>,
+    /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
+    /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
+    pub hostfd_implicit: Vec<(Position, FileId)>,
     pub entry: BlockId,
     /// [MF] The entry points which its ENTRY statements set, in the order of the source.
     pub entries: Vec<Entry>,
@@ -398,6 +402,9 @@ pub struct File {
     pub keyed: Option<Keyed>,
     /// It is the work file of SORT or MERGE.
     pub is_for_sort: bool,
+    /// [MF] HOSTFD (HRCDRHCDIR8S): its record area is there only while the file is open, not for EXTERNAL and SORT
+    /// files and those of SAME RECORD AREA. See [`crate::hostfd`].
+    pub area_while_open: bool,
     /// Where records are read to, with the length of the longest.
     pub record: Place,
     /// SAME RECORD AREA: there is another file with its records at this place.

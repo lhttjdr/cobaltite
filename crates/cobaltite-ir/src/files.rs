@@ -328,6 +328,18 @@ impl Lowerer<'_> {
         };
         // The records of a line sequential file cannot be locked (BKFHFHSHAFS003, HRLHLHPDF611).
         let record_locks = (settings.sees_record_locks && !is_lines && !file.is_sort_file).then(|| self.record_locks(&lock_mode, &locking));
+        // With FILETYPE"21" the statuses are those of RM/COBOL for files of every organization: "FILETYPE=21 コンパイラ指令が有効になっている
+        // 場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0): 93
+        // for 9/065, for example. IDXFORMAT"21" alone does not give them.
+        if let Some(clause) = select.child_named("fileStatusClause").filter(|_| settings.file_type == 21) {
+            return error(
+                &clause,
+                format!(
+                    "not supported: FILE STATUS of {name} with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL \
+                     (BKCGCGRMSCS003), as they are not given here"
+                ),
+            );
+        }
         // With RM the statuses are "mapped onto their RM equivalents" up to Enterprise Developer 2.1 (lhdrmf01 of
         // Net Express 5.0, HRLHLHDRMF01U923 of 2.1); the table of those (fhscod of Server Express 1.0 and 2.0) is for
         // CONVERTSTATUS"rmstat", which needs NOANS85 (fhcnfg), so which they are is not told. From 3.0 (level 19)
@@ -536,6 +548,7 @@ impl Lowerer<'_> {
         let is_for_sort = file.is_sort_file;
         let declaratives = Vec::new();
         let shares_record = self.shares_record(id);
+        let area_while_open = crate::hostfd::area_while_open(self.program.settings.hostfd, external.is_some(), is_for_sort, shares_record);
         let mapping = match self.rules.variable_contents {
             VariableContents::Path => Mapping::ByName,
             // Which options of IBM an environment variable can have for it (pp. 144-145 of SC27-8713-03).
@@ -558,7 +571,7 @@ impl Lowerer<'_> {
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {
@@ -615,6 +628,14 @@ impl Lowerer<'_> {
     fn assigned(&self, clause: &Rc<Tree>, select: &Rc<Tree>) -> Result<(Operand, bool)> {
         match self.program.assigned_to(clause) {
             AssignedTo::Printer(printer) => self.assigned_to_printer(clause, &printer, select),
+            // [RM] A device without the name of a file: the file has the name of its SELECT when no other file access name
+            // is given (RM/COBOL Language Reference Manual, second edition, p. 79; VALUE OF FILE-ID is not consulted yet).
+            AssignedTo::Internal => {
+                let Some(name) = select.child_named("selectClause").and_then(|s| s.child_named("fileName")) else {
+                    return internal(select, "a SELECT without the name of its file,");
+                };
+                Ok((Operand::Text(self.alphanumeric_bytes_of(&text_of(&name), &name)?), false))
+            }
             AssignedTo::Named(name) => self.assigned_name(clause, &name),
             AssignedTo::Dynamic(name) => {
                 let word = upper(&name);
@@ -671,7 +692,12 @@ impl Lowerer<'_> {
         let text = |t: &str| -> Result<Operand> { Ok(Operand::Text(self.alphanumeric_bytes_of(t, name)?)) };
         let whole = self.maps_whole_words();
         let to_items = self.assigns_to_items(name);
-        let only_assigned = self.program.only_assigned(clause, name).filter(|_| to_items && matches!(name.name(), Some("name" | "dataName")));
+        // [MF] only_assigned is a rule of Micro Focus; an RM/COBOL ASSIGN data-name is an item which the semantics makes
+        // (RM/COBOL Language Reference Manual, second edition, p. 80).
+        let only_assigned = self
+            .program
+            .only_assigned(clause, name)
+            .filter(|_| self.rules.variable_contents == VariableContents::MicroFocus && to_items && matches!(name.name(), Some("name" | "dataName")));
         if let Some(only) = only_assigned {
             if only == OnlyAssigned::Unsettled {
                 let word = text_of(name);
@@ -882,7 +908,8 @@ impl Lowerer<'_> {
     /// operating system, and for "8", which the page makes the same ("8 と同等"); the other formats (C-ISAM,
     /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
     /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
-    /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`).
+    /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`). FILETYPE sets IDXFORMAT with the same value
+    /// (HRCDRHCDIR37), so FILETYPE"21" refuses these statements only, and no other file.
     pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
         if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
             k.is_opened = true;
@@ -900,10 +927,11 @@ impl Lowerer<'_> {
             Some(format) if format != 0 && format != 8 => error(
                 at,
                 format!(
-                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in \
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\"{}, as indexed files are kept here in \
                      a format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which \
                      is the same (HRCDRHCDIR3N)",
-                    f.name
+                    f.name,
+                    if format == 21 { ", the format of RM/COBOL, which FILETYPE\"21\" sets too" } else { "" }
                 ),
             ),
             _ => Ok(()),

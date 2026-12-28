@@ -2,7 +2,7 @@
 
 マニュアルをすべて探してもプログラムが何をするかが定まらないとき、Cobaltite がどうするかは一つのモジュールが決めます：拒否するか、警告付きで受け入れるかです。既定は拒否で、今と同じです。
 
-- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。443 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 27、`UPL` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
+- 状態：モジュールは実装済みです：登録簿、リゾルバー、`[unspecified]` と `--unspecified`、診断、`Unspecified.java`。445 点を登録しています（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1。[登録済みの点](#登録済みの点)を参照）。それらに出会う箇所はリゾルバーに問い合わせます。残りの箇所を移すのは[領域ごとのタスク](#実装)です。
 - すべての箇所は、提案するコードとともに [unspecified-inventory.tsv](../unspecified-inventory.tsv) にあります。
 - 調査が先です。[evidence.md](evidence/README.md) の手順を終えて記録してから、はじめて項目が登録簿に入ります。
 
@@ -344,6 +344,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI036` | `unspecified.files.unlock-of-another-select` | unknown | MF | refuse, unguaranteed |
 | `UFI037` | `unspecified.files.relative-key-of-locked-record` | unknown | MF | refuse, unguaranteed |
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
+| `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
+| `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -601,6 +603,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UTP027` | `unspecified.opentp1.xatmi-service-call-in-rpc-service` | unknown | OPENTP1 | refuse |
 | `UTP028` | `unspecified.opentp1.tpreturn-not-last` | undefined | OPENTP1 | refuse |
 | `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
+| `UTP030` | `unspecified.opentp1.mcf-order` | unknown | OPENTP1 | refuse |
+| `UTP031` | `unspecified.opentp1.mcf-item-value` | unknown | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -751,10 +755,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UTP001` から `UTP005`（台帳 T0589、日立 OpenTP1）：3000-3-D55-A0 のページがプログラムに求め、反したときのステータスコードを示していない規則。受け入れるレベルはありません。OpenTP1 には許可された測定元がなく、記録された選択もないためです。呼び出しは、その何かを実行する前に拒否します。
   - `UTP001`：呼び出しの前に成功した `CBLDCRPC('OPEN    ')` がない（PCBL0124）。失敗した `OPEN` は呼び出したものと数えるので、呼び出していないときの `CALL`、`CBLDCLOG`、`CBLDCJNL` のコードは当てはまりません。`UTP002`：`CBLDCRPC('CLOSE   ')` の後の呼び出し（PCBL0115）。`UTP003`：トランザクション属性のない `CBLDCTRN`（PCBL0139）。`UTP004`：パラメタの数の違い。これを述べたページはありません。`UTP005`：ページのデータ名より短いパラメタ（PCBL0027）。
   - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-points) にあります。テスト：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
-- `UTP006` から `UTP011`（台帳 T0607、日立 OpenTP1）：3000-3-D55-A0 のページが SPP のサービスプログラムに禁じているか、述べていないこと。同じ理由で、受け入れるレベルはありません。
+- `UTP006` から `UTP011`（台帳 T0607、日立 OpenTP1。`UTP007` は MHP のサービス関数での CBLDCTRN にも当たります。PROG0112）：3000-3-D55-A0 のページが SPP（PCBL0030）か MHP（PCBL0031）のサービスプログラムに禁じているか、述べていないこと。同じ理由で、受け入れるレベルはありません。データ領域のない MHP のサービスプログラムにも、同じ点が当たります（PCBL0031）。
   - `UTP006`：実行単位を終わらせる文。その後の動作は保証されません。`UTP007`：メインプログラムだけが呼び出せる OpenTP1 のプログラム。`UTP008`：四つのデータ領域と異なるパラメタ。XATMI のサービスプログラムでは、あらゆるパラメタ（PCBL0176）。実行の開始前に拒否します。`UTP009`：長さを超えたデータ領域の使用と、応答がないときの応答の領域の使用。`UTP010`：プログラムが設定する前の応答の領域。いずれも PCBL0030。
   - `UTP011`：サービスプログラムから戻るとき（PCBL0030）、または `CBLDCRSV('MAINLOOP')` を呼び出すとき（PCBL0129）に、まだ終わっていないトランザクション。
-  - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-spp-points) にあります。テスト：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）。
+  - 調査記録は [evidence](evidence/README.md#hitachi-opentp1-spp-points) にあります。テスト：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）と `points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UTP012` から `UTP023`（10 点。台帳 T0609、日立 OpenTP1。`UTP014` と `UTP016` はページで決着したので廃止）：`CBLDCDAM` と `CBLDCTAM` のページ（3000-3-D55-A0）と手引（3000-3-D51-A0）が、DAM ファイルと TAM テーブルについて述べていないこと。受け入れられるのは `unguaranteed` での `UTP018` だけです。ほかはどのレベルでも、呼び出しの何かを実行する前に拒否します。
   - `UTP018`：ハッシュ形式のテーブルの先頭と次のレコードの順序。ハッシュの順序です。`unguaranteed` はキーの順序（`key-order`）を使い、警告を出します。テーブル全体をたどるプログラムは、OpenTP1 と同じく各レコードを一度ずつ得ますが、順序は異なります。
   - DAM：`UTP012` は、ファイル名が記述子のファイルの名前でないとき。`UTP015` は、`dam_update_block` に数えるブロック。DEFI0104 の読み方によって結果が変わるときだけです。`UTP017` は、別のブランチが変更してコミットしていないブロックの、排他なしの READ。
@@ -765,6 +769,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - TX：`UTP024` は、一つのプロセスでの `CBLDCTRN` と TX。`UTP025` は、トランザクション中の `TXOPEN`。
   - XATMI：`UTP026` は、`LEN` が 0 の X_OCTET のレコード。`void` のサービスへのものを除きます。`UTP027` は、`CBLDCRPC` が呼んだサービスプログラムでの `TPSVCSTART` と `TPRETURN`。`UTP028` は、サービスプログラムが呼んだプログラムでの `TPRETURN` と、そのあとの、サービスプログラムの終わり以外のすべての処理。`UTP029` は、`TPNOCHANGE` で、応答が別の型で、データがないか `TPFAIL` のとき。
   - 検索の記録は[証拠](evidence/README.md#hitachi-opentp1-xatmi-points)にあります。テスト：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
+- `UTP030` と `UTP031`（日立 OpenTP1）：TP1/NET/TCP/IP の `CBLDCMCF` のページ（3000-3-D55-A0 の PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096、PCBL0097。3000-3-D70-50）がプログラムに定め、破ったときのステータスコードを示さないこと：`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順（`UTP030`）、`CLOSE` と `COMMIT` のデータ名 C、`TEMPGET` と `TEMPPUT` のデータ名 M7、RECEIVE、SEND、REPLY、TEMPGET、TEMPPUT のページが空白か 0 を求めるほかのデータ名（`UTP031`）。受け入れるレベルはありません。呼び出しの何かも実行しません。
+  - 検索の記録は[証拠](evidence/README.md#hitachi-opentp1-mcf-points)にあります。テスト：`points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UNC019`（台帳 T0403、MF 2.1 から 2.3 と 17 以下のレベル）：DBCS 項目のレベル 88 を、後の `$SET DBSPACE` か `NODBSPACE` によってその記述項と設定が違う文で使う場合。後の `$SET` の指令はその後にコンパイルされるものに効きます（HHBUCHCOMP08）が、レベル 88 の値の DBCS 空白が記述項のものか文のものかを述べたページはありません。
   - 既定では、条件でも `SET ... TO TRUE` でも、何も実行せずに拒否します。`unguaranteed` は文の DBCS 空白を使い、警告を出します。`measured` は MF に測定元がないので拒否します。
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
@@ -814,15 +820,17 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI023`：`ASSIGN-PRINTER()` または `ASSIGN-PRINTER"filename"` と、ファイル名のない `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E は `PRINTER` についてだけ述べています）。何も実行しないうちに拒否します。`unguaranteed` は `PRINTER` のときと同じ名前を付けます。
 - `UFI024`（台帳 T0641、MF）：COBOL 3.2、Object COBOL 4.1、レベル 10 以前で、1 つの実行単位の 2 つのファイルが同じパスを同時に開き、少なくとも一方が `INPUT` でない場合。これらの版の `OPEN` は同じ実行単位のファイルを検査しません（`same_proc_excl_detection`）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では両方を開き、それぞれが独立して読み書きします。後の版では 9/065 です。[1 つのパスで開いた 2 つの Micro Focus ファイル](dialects/compatibility/execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)と [evidence](evidence/README.md#mf-one-path-t0641) を参照。
 - `UFI025`（MF）：`OUTPUT` で開いているファイル、または `EXTEND` で開いている相対ファイルか索引ファイルに `SHARING WITH ALL OTHER` か `READ ONLY` があるとき、別のファイルがそれを開けるかどうか。`OPEN` の一般規則ではこのようなファイルは常に排他ですが、同じページの表はほかが開くことを許します（HRLHLHPDFA07）。既定では 2 つ目の `OPEN` で拒否します。`unguaranteed` では一般規則により 9/065 になります。[Micro Focus の LOCK MODE と SHARING](dialects/compatibility/execution.md#micro-focus-の-lock-mode-と-sharing) と [evidence](evidence/README.md#mf-record-locks) を参照。
-- `UFI028`（GnuCOBOL 以外のすべての方言）：順アクセスの `REWRITE` または `DELETE` で、`READ` の後に、実行単位の中で同じパスを開いている別のファイルがそのレコードを削除していた場合の状態。マニュアルでは、直前の `READ` が失敗したときが 43、キーで指定したレコードがないときが 23 で、これはどちらでもありません。既定ではその文で拒否し、何も変更しません。どちらの可能性もあります。`unguaranteed` では 23 になり、何も変更しません。[evidence](evidence/README.md#change-of-a-deleted-record) を参照。
+- `UFI028`（GnuCOBOL 以外のすべての方言）：順アクセスの `REWRITE` または `DELETE` で、`READ` の後に、実行単位または別の実行の中で同じパスを開いている別のファイルがそのレコードを削除していた場合の状態。マニュアルでは、直前の `READ` が失敗したときが 43、キーで指定したレコードがないときが 23 で、これはどちらでもありません。既定ではその文で拒否し、何も変更しません。どちらの可能性もあります。`unguaranteed` では 23 になり、何も変更しません。[evidence](evidence/README.md#change-of-a-deleted-record) を参照。
 - `UFI030`（GC）：GnuCOBOL の相対ファイルでの同じ場合。既定では拒否します。`measured` では `cobc` 3.2 と同じく 00 になり、何も変更しません。
-- `UFI033` から `UFI036`（MF）：1 つの実行単位の 2 つの相対ファイル、索引ファイル、またはレコード順ファイルを 1 つのパスで同時に開いているとき、また 2 つの実行が 1 つのレコード順ファイルを開いているとき（`UFI034` を除く）、レコードがロックされているかどうか。既定では拒否します。`unguaranteed` では、ロックされていないものとします。[Micro Focus のレコードのロック](dialects/compatibility/execution.md#micro-focus-のレコードのロック) と [evidence](evidence/README.md#mf-record-locks) を参照。
+- `UFI033` から `UFI036`（MF）：1 つの実行単位の 2 つの相対ファイル、索引ファイル、またはレコード順ファイルを 1 つのパスで同時に開いているとき、また 2 つの実行が 1 つのレコード順ファイル、相対ファイル、または索引ファイルを開いているとき、レコードがロックされているかどうか。既定では拒否します。`unguaranteed` では、ロックされていないものとします。[Micro Focus のレコードのロック](dialects/compatibility/execution.md#micro-focus-のレコードのロック) と [evidence](evidence/README.md#mf-record-locks) を参照。
   - `UFI033`：`I-O` で開き、`SHARING` だけによってほかが開けるファイルで、`LOCK MODE IS MANUAL` も `AUTOMATIC` も指令もないとき、`READ` が何をロックするか。2 つ目の `OPEN` で決めます。
-  - `UFI034`：`LOCK MODE IS AUTOMATIC` のファイルで、`READ WITH IGNORE LOCK` がレコードをロックするか。これと次の 2 つは、別のファイルがそのレコードに来たときに決めます。
+  - `UFI034`：`LOCK MODE IS AUTOMATIC` のファイルで、`READ WITH IGNORE LOCK` がレコードをロックするか。これと次の 2 つは、別のファイルまたは実行がそのレコードに来たときに決めます。
   - `UFI035`：1 つのレコードをロックするファイルが、そのファイルに対する別の文の失敗の後もロックを持っているか。
   - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
 - `UFI037`（MF）：`READ NEXT` または `PREVIOUS` が 9/068 になった後、`RELATIVE KEY` がそのレコードの番号になるか。既定ではその `READ` で拒否します。項目がすでにその番号の場合は拒否しません。`unguaranteed` では項目は元のままです。上の 2 か所を参照。
 - `UFI038`（MF）：`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか。ファイルにレコードがあれば、既定ではその `READ NEXT` で拒否します。`unguaranteed` では最初のレコードを読みます。[Micro Focus の READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-の-read-previous) と[証拠](evidence/README.md#mf-read-previous)を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`、`cobaltite-cli` の `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
+- `UFI039`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域の項目を、ファイルが開いていないときに使うこと。ページは、`OPEN` の前または `CLOSE` の後にアクセスすると COBRT203 または COBRT114 が「発生することがある」と述べ（HRCDRHCDIR8S、HRERRHRERR4D、2B）、それらは存在しないレコード領域を考えられる原因の一つとして挙げるだけです。エラーが必ず起きることを述べたページはありません。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じように領域を使います。開いていないファイルに対する `READ`、`WRITE` などの文は状態 47、48、49 のままです。[証拠](evidence/micro-focus.md#mf-entcobol-directives)と[利用ガイド](using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
+- `UFI040`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域で、成功した `OPEN` 以来何も書き込んでいないバイトを使うこと。`OPEN` の後に領域に何があるかを述べたページはありません（HRCDRHCDIR8S）。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく、そのままのバイトを使います。`INITIALIZE` は `FILLER` のバイトを埋めません。上の 2 か所を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：`EXTERNAL` も `ASSIGN"EXTERNAL"` もない `ASSIGN TO` の語で、プログラムが宣言せず、ほかのどこにも書いていないもの。2.3 Update 1、2.3 Update 2、6.0 以外の版が対象です。語はプログラムが値を入れないデータ項目で（HRLHLHPDF209、BKFHFHNAMES005）、そのとき `OPEN` が何をするかを述べたページはありません。既定では何も実行しないうちに拒否します。`unguaranteed` は、書かれたとおりの語の名前のファイルを開きます。書き換え方は [ASSIGN](using/input/README.md#assign) にあります。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) も参照。テスト：`cobaltite-interp` の `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
@@ -1352,10 +1360,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 ## 一覧
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 697 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) は 702 行です：マニュアルが述べていない、または結果を未定義としているために拒否する箇所、値のない実行時規則、証拠 `open` または `assumed` で受け入れている実行時規則。
 
-- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、208 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UPL001` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI074` の 5 行、`UDT052` から `UDT058` の 7 行、`UFI033` から `UFI038` の 6 行、`UTP024` から `UTP029` の 6 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
-- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 629。
+- 447 行は `crates/` で拒否の文言の言い回しから見つけ、手で絞り込みました。4 行は実行時の未定義の結果、21 行は値のない実行時規則（`SELDOM_NEEDED` の 20 の代用値と、実行全体を拒否する箇所）、14 行は受け入れている規則、3 行は MQ、213 行は領域ごとのタスクが加えたもの（T0360 が実行時規則 3 行、T0363 が 3 行、T0364 が 12 行、T0365 が 12 行、T0419 が 5 行、T0408 が 1 行、T0403 が 1 行、T0431 が 1 行、T0476 が 1 行、T0496 が 8 行、T0445 が 2 行、T0144 が 1 行、T0463 が 2 行、T0509 が 2 行、T0508 が 3 行、T0455 が 1 行、T0510 が 3 行、T0473 が 1 行、T0522 が 1 行、T0511 が 1 行、T0525 が 1 行、T0518 が 1 行、T0503 が 2 行、T0529 が 2 行、T0532 が 1 行、T0535 が 1 行、T0543 が 5 行、T0541 が 1 行、T0589 が 5 行、T0603 が 1 行、T0607 が 6 行、T0609 が 10 行、T0604 が 3 行、T0596 が 2 行、T0545 が 1 行、T0624 が 3 行、T0575 が 1 行、T0561 が 1 行、T0640 が 5 行、T0641 が 1 行、T0632 が 1 行、T0634 が 1 行、T0648 が 1 行、T0601 が 1 行、T0616 が 2 行、T0513 が 2 行、T0595 が 4 行、T0661 が 1 行、`UCA030` から `UCA037` の 8 行、`UCA040` の 1 行、`USQ114` の 1 行、`UPL001` の 1 行、`UFI026`、`UFI027`、`UFI029`、`UFI032` の 4 行、`UFI025`、`UFI028`、`UFI030` の 3 行、`UDI070` から `UDI074` の 5 行、`UDT052` から `UDT058` の 7 行、`UFI033` から `UFI038` の 6 行、`UTP024` から `UTP029` の 6 行、`UTP030`、`UTP031` の 2 行、T0637 が 36 行で、うち 31 行はそれまで行のなかった点）です。
+- 分類は第一の見立てです：`undefined` 61、`unspecified` 7、`unknown` 634。
 - 登録済みの点にはどれも行があります。その点のコードの行か、提案したコードの行で状態の欄がその点を示すものです（テスト `every_point_has_a_row_in_the_inventory`、crates/cobaltite-rules）。
 - コードは提案です。登録簿のタスクが、一つの点である箇所（インタープリターとコンパイルしたプログラムでの同じ検査など）をまとめます。
 
@@ -1365,7 +1373,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UAR` | 11 | undefined 4、unknown 7 | なし |
 | `UDT` | 57 | undefined 6、unknown 51 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 37 | undefined 6、unknown 31 | GnuCOBOL 1 |
+| `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
 | `UCA` | 31 | undefined 4、unspecified 1、unknown 26 | なし |
 | `UCB` | 10 | unknown 10 | なし |
 | `UDI` | 73 | undefined 5、unknown 68 | なし |
@@ -1376,7 +1384,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UMQ` | 3 | unknown 3 | IBM MQ の開発者向けキューマネージャー |
 | `UCI` | 52 | unknown 52 | なし |
 | `UDL` | 3 | unknown 3 | なし |
-| `UTP` | 27 | undefined 12、unknown 15 | なし |
+| `UTP` | 29 | undefined 12、unknown 17 | なし |
 | `USR` | 10 | undefined 1、unknown 9 | なし |
 | `UPL` | 1 | unknown 1 | Oracle Free |
 

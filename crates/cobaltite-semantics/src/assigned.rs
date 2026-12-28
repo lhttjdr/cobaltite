@@ -20,13 +20,31 @@ pub enum AssignedTo {
     Dynamic(Rc<Tree>),
     /// [MF] The `diskClause` of PRINTER or PRINTER-1 without the name of a file.
     Printer(Rc<Tree>),
+    /// [RM] A device without the name of a file (`ASSIGN TO DISC`, `ASSIGN TO SORT-WORK`, ...): the file has the name of its
+    /// SELECT (RM/COBOL Language Reference 12, p. 79 when neither ASSIGN nor VALUE OF gives a file access name; VALUE OF
+    /// FILE-ID is not consulted yet).
+    Internal,
     /// [MF] A name and its qualifier, also after a device or DYNAMIC, which is a data item: "All data-names can be qualified"
-    /// (HRLHLHPDF209).
+    /// (HRLHLHPDF209). [RM] RM/COBOL too: "data-name-1 may be qualified" (Language Reference 12, p. 80).
     Qualified { name: Rc<Tree>, qualifier: Rc<Tree>, is_dynamic: bool },
     /// [MF] A word after EXTERNAL and its qualifier, which is refused: there is a COBOL word, not a data-name (HRLHLHPDF209).
     ExternalQualified(Rc<Tree>, Rc<Tree>),
     /// Something which is not executed, as several names of another dialect: the node which is refused.
     Other(Rc<Tree>),
+}
+
+/// [MF] The device types of RM/COBOL which DIALECT"RM" recognizes (sjz1742952238557): SORT-WORK, CARD-PUNCH,
+/// CARD-READER, CASSETTE and DISC; and PRINTER and PRINTER-1 of RM/COBOL itself, which are documentary there (Language
+/// Reference 12, p. 79).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RmDevice {
+    SortWork,
+    CardPunch,
+    CardReader,
+    Cassette,
+    Disc,
+    /// PRINTER or PRINTER-1 of RM/COBOL itself, which is no printer of Micro Focus.
+    Printer,
 }
 
 /// [MF] The words before the name of a file in an ASSIGN clause: see [`Program::device`].
@@ -39,17 +57,53 @@ pub enum Device {
     Console,
     /// PRINTER or PRINTER-1.
     Printer,
+    /// [MF] A device type of RM/COBOL: with DIALECT"RM" SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE and DISC
+    /// (sjz1742952238557); with RM/COBOL itself the five and PRINTER or PRINTER-1 (Language Reference 12, p. 79).
+    Rm(RmDevice),
 }
 
 impl Device {
-    /// The words for a message; `None` for PRINTER, which has checks of its own.
+    /// The words for a message; `None` for PRINTER, which has checks of its own, and for RM devices, which are no
+    /// keyword of Micro Focus and make no such check.
     pub fn words(self) -> Option<&'static str> {
         match self {
             Device::Disk => Some("DISK"),
             Device::DiskFile => Some("DISK FILE"),
             Device::Console => Some("KEYBOARD or DISPLAY"),
-            Device::Printer => None,
+            Device::Printer | Device::Rm(_) => None,
         }
+    }
+}
+
+/// [MF] The device types of RM/COBOL itself (Language Reference 12, p. 79; sjz1742952238557 for DIALECT"RM"):
+/// SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE and DISC. It is no PRINTER with another character.
+pub(crate) fn rm_device_word(word: &str) -> Option<Device> {
+    match word {
+        "SORT-WORK" => Some(Device::Rm(RmDevice::SortWork)),
+        "CARD-PUNCH" => Some(Device::Rm(RmDevice::CardPunch)),
+        "CARD-READER" => Some(Device::Rm(RmDevice::CardReader)),
+        "CASSETTE" => Some(Device::Rm(RmDevice::Cassette)),
+        "DISC" => Some(Device::Rm(RmDevice::Disc)),
+        _ => None,
+    }
+}
+
+/// [MF] With DIALECT"RM" also PRINTER with one character more (PRINTER1, PRINTER?, PRINTERA), which is a printer
+/// (sjz1742952238557). RM/COBOL itself has no such device (Language Reference 12, p. 79).
+pub(crate) fn dialect_rm_device_word(word: &str) -> Option<Device> {
+    rm_device_word(word).or_else(|| word.strip_prefix("PRINTER").filter(|rest| rest.chars().count() == 1).map(|_| Device::Printer))
+}
+
+/// [MF] The device type of a word which an ASSIGN clause reads as a name, by the dialect: with DIALECT"RM" the types of
+/// RM/COBOL and PRINTER with one character more; with RM/COBOL itself SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE
+/// and DISC.
+pub(crate) fn rm_assigned_device_word(settings: &crate::Settings, word: &str) -> Option<Device> {
+    if settings.mf_dialect == "RM" {
+        dialect_rm_device_word(word)
+    } else if crate::is_rm_language(&settings.rules) {
+        rm_device_word(word)
+    } else {
+        None
     }
 }
 
@@ -84,6 +138,35 @@ impl Program {
     /// documentary only" (HRLHLHPDF209 of Enterprise Developer 2.1).
     pub fn assigned_to(&self, clause: &Rc<Tree>) -> AssignedTo {
         let Some(to) = clause.child_named("assignToClause") else { return AssignedTo::Other(clause.clone()) };
+        // [MF] The device types of RM/COBOL with DIALECT"RM" are no reserved words, so the grammar reads them as a name
+        // (sjz1742952238557): from there on the keyword is ignored before the name of a file, as PRINTER is.
+        if let Some((device, device_node, after)) = self.rm_assigned_device(&to) {
+            if after.iter().any(|p| matches!(p, Part::Word(w) if w == "EXTERNAL" || w == "DYNAMIC")) {
+                return AssignedTo::Other(clause.clone());
+            }
+            let names: Vec<Rc<Tree>> = after.iter().filter_map(|p| if let Part::Node(n) = p { Some(n.clone()) } else { None }).collect();
+            if names.is_empty() {
+                return match device {
+                    Device::Printer => AssignedTo::Printer(device_node),
+                    _ => AssignedTo::Internal,
+                };
+            }
+            let name = match names.as_slice() {
+                [name] => name.clone(),
+                [name, qualifier, ..]
+                    if qualifier.is_node_named("qualifier") && (self.maps_file_names() || crate::is_rm_language(&self.settings.rules)) =>
+                {
+                    return AssignedTo::Qualified { name: name.clone(), qualifier: qualifier.clone(), is_dynamic: false };
+                }
+                [first, ..] if self.maps_file_names() => first.clone(),
+                _ => return AssignedTo::Other(to),
+            };
+            return AssignedTo::Named(name);
+        }
+        // RM/COBOL has no PRINTER? device: the Micro Focus syntax after a PRINTER+1 character word is no ASSIGN there.
+        if crate::is_rm_language(&self.settings.rules) && to.child_named("diskClause").is_some() && self.device(clause).is_none() {
+            return AssignedTo::Other(to);
+        }
         let of_device = self.device(clause).map(|(device, words)| (device, nodes(&words), words));
         let words: Vec<String> = parts(&to).into_iter().filter_map(|p| if let Part::Word(w) = p { Some(w) } else { None }).filter(|w| w != "TO").collect();
         let word = match words.as_slice() {
@@ -92,14 +175,22 @@ impl Program {
             _ => return AssignedTo::Other(clause.clone()),
         };
         let names = match of_device {
-            Some((Device::Printer, names, printer)) if names.is_empty() && word.is_empty() => return AssignedTo::Printer(printer),
+            Some((Device::Printer, names, printer)) if names.is_empty() && word.is_empty() => {
+                if crate::is_rm_language(&self.settings.rules) {
+                    return AssignedTo::Internal;
+                }
+                return AssignedTo::Printer(printer);
+            }
+            Some((Device::Rm(_), names, _)) if names.is_empty() && word.is_empty() => return AssignedTo::Internal,
             Some((_, names, _)) if !names.is_empty() => names,
             // The device itself, which is refused, if it has no name.
             _ => nodes(&to),
         };
         let name = match names.as_slice() {
             [name] => name.clone(),
-            [name, qualifier, ..] if qualifier.is_node_named("qualifier") && self.maps_file_names() => {
+            [name, qualifier, ..]
+                if qualifier.is_node_named("qualifier") && (self.maps_file_names() || crate::is_rm_language(&self.settings.rules)) =>
+            {
                 let (name, qualifier) = (name.clone(), qualifier.clone());
                 return match word {
                     "EXTERNAL" => AssignedTo::ExternalQualified(name, qualifier),
@@ -122,15 +213,57 @@ impl Program {
         self.settings.rules.run.variable_contents == Some(VariableContents::MicroFocus)
     }
 
+    /// [MF] A device type of RM/COBOL in an ASSIGN clause, where the grammar reads it as a `name`: SORT-WORK, CARD-PUNCH,
+    /// CARD-READER, CASSETTE and DISC; with DIALECT"RM" also PRINTER with one character more (PRINTER1, PRINTER?)
+    /// (sjz1742952238557). The words after the device word are given as parts.
+    fn rm_assigned_device(&self, to: &Rc<Tree>) -> Option<(Device, Rc<Tree>, Vec<Part>)> {
+        if !crate::is_rm(&self.settings) {
+            return None;
+        }
+        let mut rest: Vec<Part> = parts(to).into_iter().collect();
+        if matches!(rest.first(), Some(Part::Word(w)) if w == "TO") {
+            rest.remove(0);
+        }
+        let (node, mut word) = match rest.first()? {
+            Part::Node(n) if matches!(n.name(), Some("name" | "dataName")) => (n.clone(), text_of(n).to_uppercase()),
+            _ => return None,
+        };
+        rest.remove(0);
+        // `PRINTER?`: `?` is no character of a word, so it is a token of its own.
+        if word == "PRINTER" && matches!(rest.first(), Some(Part::Word(q)) if q == "?") {
+            word.push('?');
+            rest.remove(0);
+        }
+        let device = rm_assigned_device_word(&self.settings, &word)?;
+        Some((device, node, rest))
+    }
+
     /// [MF] The device in an ASSIGN clause and its `diskClause`, with names of files after it or without (HRLHLHPDF209). `None`
     /// for LINE ADVANCING, MULTIPLE REEL or UNIT, and DISK FROM, which say something else.
     pub fn device(&self, clause: &Rc<Tree>) -> Option<(Device, Rc<Tree>)> {
-        let words = clause.child_named("assignToClause").filter(|_| self.maps_file_names())?.child_named("diskClause")?;
-        let device = match device_of(&words).as_str() {
+        let to = clause.child_named("assignToClause")?;
+        if let Some((device, _, _)) = self.rm_assigned_device(&to) {
+            return Some((device, to));
+        }
+        let words = to.child_named("diskClause")?;
+        let name = device_of(&words);
+        if crate::is_rm_language(&self.settings.rules) {
+            // RM/COBOL: PRINTER and PRINTER-1 are documentary device names, no printer of Micro Focus (Language Reference
+            // 12, p. 79). PRINTER? is a file access name of its default DEFINE-DEVICE table, not a device there.
+            return match name.as_str() {
+                "PRINTER" | "PRINTER-1" => Some((Device::Rm(RmDevice::Printer), words)),
+                other => rm_device_word(other).map(|d| (d, words)),
+            };
+        }
+        if !self.maps_file_names() {
+            return None;
+        }
+        let device = match name.as_str() {
             "DISK" => Device::Disk,
             "DISKFILE" | "FILE" => Device::DiskFile,
             "KEYBOARD" | "DISPLAY" => Device::Console,
             "PRINTER" | "PRINTER-1" => Device::Printer,
+            other if self.settings.mf_dialect == "RM" => dialect_rm_device_word(other)?,
             _ => return None,
         };
         Some((device, words))
@@ -175,6 +308,18 @@ impl Program {
                 _ => self.literal_of(&name),
             },
             AssignedTo::External(name) => external(&name),
+            AssignedTo::Internal => {
+                // [RM] The file has the name of its SELECT when no other file access name is given (RM/COBOL Language
+                // Reference 12, p. 79; VALUE OF FILE-ID is not consulted yet).
+                let mut around = clause.parent();
+                while let Some(node) = around {
+                    if let Some(file) = node.child_named("selectClause").and_then(|s| s.child_named("fileName")) {
+                        return FileName::Word(text_of(&file));
+                    }
+                    around = node.parent();
+                }
+                FileName::Unknown
+            }
             AssignedTo::Dynamic(_) | AssignedTo::Printer(_) | AssignedTo::Qualified { .. } | AssignedTo::ExternalQualified(..) | AssignedTo::Other(_) => FileName::Unknown,
         }
     }

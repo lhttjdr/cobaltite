@@ -129,7 +129,7 @@ impl<'a> Executes for Machine<'a> {
 
     /// Exactly the bytes sent, which can go on past the item (FROM without SEGLENGTH).
     fn sent(&self, a: &Argument, r: Range<usize>) -> Result1<()> {
-        self.undefined.check(r.clone(), &a.place.name).map_err(Problem::Text)?;
+        self.undefined.check(r.clone(), &a.place.name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)?;
         self.check_known_at(&r, &a.place.name)
     }
 

@@ -68,6 +68,7 @@ impl Gen<'_> {
         let index = self.t.meta.sql.len();
         self.t.meta.sql.push(SqlMeta {
             source: p.source as u32,
+            program: id as u32,
             statement,
             cursor,
             declared,

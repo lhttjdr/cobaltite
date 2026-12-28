@@ -87,7 +87,7 @@ Micro Focus 指令的写法（Visual COBOL 11.0 的 HRCDRHCDIR0X 和 HHBUCHCOMP0
 
 Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个名字，430 页中的 371 页，HRCDRHCDIR01）逐个按名字、`NO` 形式和参数值与这里的选项对照过。其中 103 个当时（2026-12-17）没有规则，作为未知指令拒绝，除非其默认形式被接受而不起作用：62 个用于 .NET 和 JVM 代码（`IL…`、`JVM…`、`JAVA-…`、`DOTNET`、`MANAGED-FNC-PARAM-BY`），Cobaltite 不生成这类代码；其余 41 个，其中仍没有规则的作为未知指令被拒绝。
 
-**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，180 个接受，35 个部分拒绝，62 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
+**逐个实测的全部指令（2026-12-19）。** Visual COBOL 11.0 日文手册中有页面的 277 个指令里，181 个接受，35 个部分拒绝，61 个整个拒绝（`ARITHMETIC"OSVS"` 自 2026-12-22 起接受，`LIBRARIAN`、`PANVALET`、`HOSTARITHMETIC`、`NATIVE-FLOATING-POINT` 和 `SSRANGE"3"`（见下文的复查）也是，`NCHAR` 和 `JAPANESE` 除级别 1 外也是；`PARAMCOUNTCHECK` 和 `PRESERVECASE` 自那时起整个接受，见“未定义的情况在发生时拒绝”，`KEYCHECK` 和 `STICKY-LINKAGE` 也是，见“运行时指令，第二批”；`RWHARDPAGE` 也是，见“报表的页和 Initial 指令”；`DIRECTIVES-IN-COMMENTS` 也是，见“注释行中的指令”；`DBSPACE"MIXED"`（从 2.3 Update 1 起）也是，见“Micro Focus 的国家字符和 DBCS 数据项”）。每个被拒绝的形式都给出原因；只有页面不允许的形式被拒绝时不给原因（见下文）。
 
 测试方法：
 
@@ -98,7 +98,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 整个拒绝（除 `NO` 形式外的所有形式）：
 
 - 33 个用于 .NET 和 JVM 代码，Cobaltite 不生成这种代码：`DOTNET`、`ILSTATIC` 和另外 31 个 `IL…` 指令。
-- 另外 29 个，原因见本节或 `options.rs` 的测试：
+- 另外 28 个，原因见本节或 `options.rs` 的测试：
 
 | 指令 | 页 | 指令 | 页 |
 |---|---|---|---|
@@ -112,7 +112,6 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `DG` | HRCDRHCDIR2O | `PCOMP` | HRCDRHCDIRC1 |
 | `FASTCALL` | HRCDRHCDIR30 | `PROTECT-LINKAGE` | HRCDRHCDIR5A |
 | `FCDREG` | HRCDRHCDIR34 | `SIGN-FIXUP` | HRCDRHCDIR98 |
-| `HOSTFD` | HRCDRHCDIR8S | `USE` | HRCDRHCDIR74 |
 | `INDD` | HRCDRHCDIR3O | `WB` | HRCDRHCDIR78 |
 | `INITCALL` | HRCDRHCDIR3Q | `WB2` | HRCDRHCDIR79 |
 | `ISO2002` | HRCDRHCDIR3V | `WB3` | HRCDRHCDIR7A |
@@ -134,7 +133,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 | `DE-EDIT` | HRCDRHCDIR2K | 不带值、`"1"`、`"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` 和 `"1024"` 以外的所有数；2.1 之前的 `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"21"` |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` 到 `"6"`、`"8"` 到 `"20"`、`"22"` 及以上；2.2 Update 2 之前的 `"21"`；打开索引文件或文件带 `FILE STATUS` 时的 `"21"`（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `IDXFORMAT` | HRCDRHCDIR3N | 不带值、`"2"`；其余 `"0"` 和 `"8"` 以外的值在打开索引文件处拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |

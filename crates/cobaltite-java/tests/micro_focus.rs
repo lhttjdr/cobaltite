@@ -2232,19 +2232,48 @@ fn alphabet_numbers_from_alphastart_hrcdrhcdir15() {
 }
 
 /// DIALECT"RM" is refused in Java as in the interpreter, before anything is translated: before Enterprise Developer and
-/// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), and from it on by its list: COMP"UNPACKED"
-/// (HRCDRHCDIR1Z) in 2.3 Update 1, FILETYPE"21" (HRCDRHCDIR37) after it. See `dialect_rm_by_version_guid_ffb75d4d` of cobaltite-interp (T0594).
+/// Visual COBOL 2.3 Update 1 (GUID-FFB75D4D; HRCDRHCDIR2P of 2.1 to 2.3), in 2.3 Update 1 by COMP"UNPACKED" of its list
+/// (HRCDRHCDIR1Z), and later by what it changes besides (sjz1742952238557). See
+/// `dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557` of cobaltite-interp.
 #[test]
-fn dialect_rm_refused_guid_ffb75d4d() {
+fn dialect_rm_refused_guid_ffb75d4d_sjz1742952238557() {
     let program = format!("$SET DIALECT\"RM\"\n{}", source("RMDIAL", "01 N PIC 9 VALUE 7.", "DISPLAY N. STOP RUN."));
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D)";
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
-    let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
-    for (syntax, why) in [("MF:VC-2.3", before), ("MF:SX-4.0-SP2", before), ("MF:VC-2.3-U1", unpacked), ("MF:VC-3.0", files), ("MF", files)] {
+    let beyond = "not supported: running a program with DIALECT\"RM\", as what it changes besides setting the directives of its list is not all done here";
+    for (syntax, why) in [("MF:VC-2.3", before), ("MF:SX-4.0-SP2", before), ("MF:VC-2.3-U1", unpacked), ("MF:VC-3.0", beyond), ("MF", beyond)] {
         let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
         rules.syntax = Some(syntax.to_string());
         let errors = common::with_rules(rules, || translated_together(std::slice::from_ref(&program), Dialect::MicroFocus)).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{syntax}: {errors:?}");
+    }
+}
+
+/// FILETYPE"21" in Java as in the interpreter: files which are not indexed keep their format (GUID-8F9ACEE9, GUID-D5474B13), and what is
+/// refused is refused before anything is translated: opening an indexed file (HRCDRHCDIR37, nip1742952235334) and FILE STATUS
+/// (BKCGCGRMSCS003).
+#[test]
+fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
+    let program = |set: &str, name: &str, select: &str, statements: &str| {
+        let files = "FD S.\n01 RS PIC X(4).\nFD L.\n01 RL PIC X(4).\nFD N.\n01 RN PIC X(4).\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.";
+        let select = format!(
+            "SELECT S ASSIGN TO '@/ft21-{name}-s'{select}.\nSELECT L ASSIGN TO '@/ft21-{name}-l' ORGANIZATION LINE SEQUENTIAL.\n\
+             SELECT N ASSIGN TO '@/ft21-{name}-n' ORGANIZATION RELATIVE.\nSELECT F ASSIGN TO '@/ft21-{name}-f' ORGANIZATION INDEXED RECORD KEY K."
+        );
+        format!("{set}\n{}", with_files(name, &select, files, "01 ST PIC XX.", &format!("{statements} STOP RUN.")))
+    };
+    let three = "OPEN OUTPUT S L N MOVE 'SEQ' TO RS WRITE RS MOVE 'LIN' TO RL WRITE RL MOVE 'REL' TO RN WRITE RN CLOSE S L N
+        OPEN INPUT S L N READ S READ L READ N DISPLAY RS RL RN CLOSE S L N.";
+    let group = vec![program("$SET FILETYPE\"21\"", "FT21A", "", three)];
+    check_groups_by("mf-filetype-21", &[group], &[], Dialect::MicroFocus);
+    for (select, statements, why) in [
+        ("", "OPEN INPUT F.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL, which FILETYPE\"21\" sets too"),
+        (" FILE STATUS ST", "OPEN INPUT S.", "not supported: FILE STATUS of S with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003)"),
+    ] {
+        let errors = translated_together(&[program("$SET FILETYPE\"21\"", "FT21B", select, statements)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(why)), "{errors:?}");
+        let plain = translated_together(&[program("", "FT21C", select, statements)], Dialect::MicroFocus).map(|_| ());
+        assert!(plain.is_ok(), "{plain:?}");
     }
 }
 
@@ -3060,21 +3089,87 @@ fn fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09() {
     }
 }
 
-/// HOST-NUMMOVE and HOST-NUMCOMPARE (HRCDRHCDIR8U, HRCDRHCDIR8T; with "1" and "2" in cyadir of Server Express 1.0 to 2.2 SP1): Java
-/// refuses a MOVE of a numeric item of USAGE DISPLAY and a comparison with one with each value, and runs other statements.
+/// HOST-NUMMOVE (HRCDRHCDIR8U) and HOST-NUMCOMPARE (HRCDRHCDIR8T), with "1" and "2" as without a value (cyadir of Object
+/// COBOL 4.1 and Server Express 1.0 to 2.2 SP1): a MOVE of a numeric item of USAGE DISPLAY and a comparison with one stop
+/// the program when its characters are not a valid number, with the message of the interpreter; valid numbers are moved and
+/// compared as without the directives.
 #[test]
-fn host_nummove_and_host_numcompare_are_refused_hrcdrhcdir8u_8t() {
-    let program = |set: &str, procedure: &str| {
-        let data = "01 X PIC X(3) VALUE '123'.\n01 N REDEFINES X PIC 9(3).\n01 T PIC X(3).";
-        format!("$SET {set}\n{}", source("HOSTNUM", data, &format!("{procedure} STOP RUN.")))
+fn host_nummove_and_host_numcompare_hrcdrhcdir8u_8t() {
+    let program = |name: &str, set: &str, x: &str, procedure: &str| {
+        let data = format!("01 X PIC X(3) VALUE '{x}'.\n01 N REDEFINES X PIC 9(3).\n01 T PIC X(3).\n01 M PIC 9(3).\n01 G.\n   05 GX PIC X(3).");
+        format!("$SET {set}\n{}", source(name, &data, &format!("{procedure} STOP RUN.")))
     };
+    let moves = "DISPLAY 'BEFORE' MOVE N TO T MOVE N TO M DISPLAY T ' ' M.";
+    let compares = "DISPLAY 'BEFORE' IF N > 5 DISPLAY 'Y' ELSE DISPLAY 'N' END-IF.";
+    let moved = "not supported: moving N with HOST-NUMMOVE, as its characters are not a valid number";
+    let compared = "not supported: comparing N with HOST-NUMCOMPARE, as its characters are not a valid number";
+    let mut groups: Vec<Vec<String>> = Vec::new();
+    let mut failing: Vec<(String, String, &str)> = Vec::new();
+    let mut i = 0;
     for value in ["", "\"1\"", "\"2\""] {
-        for (name, statement) in [("HOST-NUMMOVE", "MOVE N TO T."), ("HOST-NUMCOMPARE", "IF N > 5 DISPLAY 'Y' END-IF.")] {
-            let set = format!("{name}{value}");
-            let errors = translated_together(&[program(&set, statement)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-            assert!(!errors.is_empty() && errors.iter().all(|e| e.starts_with("not supported in Java: ")), "{set}: {errors:?}");
-            check_groups_by("mf-host-num", &[vec![program(&set, "MOVE X TO T. DISPLAY T.")]], &[], Dialect::MicroFocus);
+        for (directive, good, statement, why) in [
+            ("HOST-NUMMOVE", "123", moves, moved),
+            ("HOST-NUMCOMPARE", "012", compares, compared),
+        ] {
+            let set = format!("{directive}{value}");
+            let name = format!("HNV{i}");
+            groups.push(vec![program(&name, &set, good, statement)]);
+            i += 1;
+            let name = format!("HNB{i}");
+            let bad = program(&name, &set, "A1B", statement);
+            groups.push(vec![bad.clone()]);
+            failing.push((name, bad, why));
+            i += 1;
         }
+    }
+    // An item in an arithmetic expression of the comparison counts; a comparison which the program does not make does
+    // not stop it; HOST-NUMMOVE leaves comparisons alone, also a MOVE of characters to characters.
+    for (directive, x, procedure, why) in [
+        ("HOST-NUMCOMPARE", "A1B", "IF 1 < N + 1 DISPLAY 'Y' END-IF.", compared),
+        ("HOST-NUMCOMPARE", "A1B", "IF N IS NUMERIC AND N > 5 DISPLAY 'Y' ELSE DISPLAY 'N' END-IF.", ""),
+        ("HOST-NUMMOVE", "A1B", "IF N = 'A1B' DISPLAY 'Y' END-IF.", ""),
+        ("HOST-NUMMOVE", "A1B", "MOVE X TO T DISPLAY T.", ""),
+        ("HOST-NUMMOVE", "A1B", "MOVE N TO G DISPLAY G.", moved),
+        ("HOST-NUMMOVE", "123", "MOVE N TO G DISPLAY G.", ""),
+    ] {
+        let name = format!("HNE{i}");
+        let source = program(&name, directive, x, procedure);
+        groups.push(vec![source.clone()]);
+        if !why.is_empty() {
+            failing.push((name, source, why));
+        }
+        i += 1;
+    }
+    // A plain item which Java keeps as a number, not in an area, has only valid numbers: no guard is written and its
+    // class NUMERIC is true (HRCDRHCDIR8U, HRCDRHCDIR8T).
+    let plain = |name: &str, set: &str, procedure: &str| {
+        let data = "01 N PIC 9(3) VALUE 100.\n01 M PIC 9(3).\n01 T PIC X(3).";
+        format!("$SET {set}\n{}", source(name, data, &format!("{procedure} STOP RUN.")))
+    };
+    groups.push(vec![plain(&format!("HNP{i}"), "HOST-NUMMOVE", "MOVE N TO M DISPLAY M.")]);
+    groups.push(vec![plain(&format!("HNP{}", i + 1), "HOST-NUMCOMPARE", "IF N > 5 DISPLAY 'Y' ELSE DISPLAY 'N' END-IF.")]);
+    assert_eq!(common::interpreted_by(&groups[0], Dialect::MicroFocus), "BEFORE\n123 123\n");
+    assert_eq!(common::interpreted_by(&groups[1], Dialect::MicroFocus), "BEFORE\nFAILED");
+    assert_eq!(common::interpreted_by(&groups[2], Dialect::MicroFocus), "BEFORE\nY\n");
+    assert_eq!(common::interpreted_by(&groups[3], Dialect::MicroFocus), "BEFORE\nFAILED");
+    assert_eq!(common::interpreted_by(&groups[13], Dialect::MicroFocus), "N\n");
+    assert_eq!(common::interpreted_by(&groups[14], Dialect::MicroFocus), "Y\n");
+    assert_eq!(common::interpreted_by(&groups[15], Dialect::MicroFocus), "A1B\n");
+    assert_eq!(common::interpreted_by(&groups[16], Dialect::MicroFocus), "FAILED");
+    assert_eq!(common::interpreted_by(&groups[17], Dialect::MicroFocus), "123\n");
+    assert_eq!(common::interpreted_by(&groups[18], Dialect::MicroFocus), "100\n");
+    assert_eq!(common::interpreted_by(&groups[19], Dialect::MicroFocus), "Y\n");
+    check_groups_by("mf-host-num", &groups, &[], Dialect::MicroFocus);
+    for (name, source, why) in &failing {
+        let ours = common::interpreted_failure(std::slice::from_ref(source), Dialect::MicroFocus);
+        assert!(ours.contains(*why), "{name}: {ours}");
+    }
+    let failure_groups: Vec<Vec<String>> = failing.iter().map(|(_, source, _)| vec![source.clone()]).collect();
+    let failures = common::java_failures("mf-host-num-message", &failure_groups, Dialect::MicroFocus);
+    for (name, _, why) in &failing {
+        let prefix = format!("{}: ", name.to_ascii_lowercase());
+        let line = failures.lines().find(|l| l.to_ascii_lowercase().starts_with(&prefix)).unwrap_or_else(|| panic!("{name} did not fail: {failures}"));
+        assert!(line.contains(*why), "{name}: {line}");
     }
 }
 

@@ -2631,3 +2631,34 @@ fn commands_of_cics_of_enterprise_developer() {
     assert_eq!(complaints(&r), Vec::<String>::new());
     assert_eq!(nodes(&r, "cicsStatement").len(), 3);
 }
+
+/// Every problem of preprocessing carries the place of the statement or token it is about, in the same
+/// order and with the same text as `preprocessing_problems`: a missing copybook is at its COPY statement
+/// (HRLHLHCOMP02), and a warning given by directives from outside the source, which no statement of the
+/// source tells, has no place (PANVALET with LIBRARIAN, HRCDRHCDIR93).
+#[test]
+fn preprocessing_problems_have_places_hrlhlhcomp02_hrcdrhcdir93() {
+    let dir = std::env::temp_dir().join(format!("cobaltite-problem-places-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let mf = Some(Dialect::from_name("MF").unwrap());
+    let file = dir.join("PROG.cbl");
+    let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY missing.\n       PROCEDURE DIVISION.\n           STOP RUN.\n";
+    std::fs::write(&file, source).unwrap();
+    let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, working_folder: Some(dir.clone()), strict: mf, dialect: mf, ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_file(&file).unwrap();
+    assert_eq!(r.preprocessing.iter().map(|p| p.text.clone()).collect::<Vec<_>>(), r.preprocessing_problems);
+    assert_eq!(r.preprocessing.len(), 1, "{:?}", r.preprocessing);
+    let p = &r.preprocessing[0];
+    assert!(p.text.contains("Missing copybook missing") && p.text.contains("HRLHLHCOMP02"), "{}", p.text);
+    let at = p.place.as_ref().expect("a place");
+    assert_eq!((Path::new(&at.file).file_name().unwrap().to_string_lossy().as_ref(), at.line, at.column), ("PROG.cbl", 5, 8), "{at:?}");
+    // A warning which directives from outside the source give: no place.
+    let directives = Directives { outside: vec!["LIBRARIAN\"2\"".to_string(), "PANVALET\"2\"".to_string()], ..Default::default() };
+    let both = Dialect::from_name("MF").unwrap().with_outside(&directives).unwrap();
+    let config = ParserConfig { format: SourceFormat::FIXED, preprocessing: true, working_folder: Some(dir.clone()), dialect: Some(both), ..Default::default() };
+    let r = CobolParser::new(config).unwrap().parse_file(&file).unwrap();
+    assert_eq!(r.preprocessing.iter().map(|p| p.text.clone()).collect::<Vec<_>>(), r.preprocessing_problems);
+    assert!(r.preprocessing.iter().any(|p| p.text.contains("PANVALET and LIBRARIAN together") && p.text.contains("HRCDRHCDIR93") && p.place.is_none()), "{:?}", r.preprocessing);
+    let _ = std::fs::remove_dir_all(&dir);
+}

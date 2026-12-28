@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use crate::assigned::Part;
 use crate::options::OptionsSoFar;
 use crate::syntax::*;
 use crate::*;
@@ -344,10 +345,10 @@ impl Program {
     }
 
     /// Items which are only named where a file gets its name.
-    fn names_of_files(&mut self, before: &[Program]) {
+    pub(crate) fn names_of_files(&mut self, before: &[Program]) {
         for f in 0..self.files.len() {
             let file = &self.files[f];
-            let assigned = file.select.as_ref().and_then(|s| first_below(s, "assignToClause")).and_then(|a| assigned_item(&a));
+            let assigned = file.select.as_ref().and_then(|s| first_below(s, "assignToClause")).and_then(|a| assigned_item(&a, &self.settings));
             let assigned = assigned.filter(|a| self.rules_of_assigned(a).assign_defines_items == Some(true));
             let id = || first_below(&first_below(file.description.as_ref()?, "valueOfFileId")?, "dataName");
             let id = id().filter(|_| self.settings.rules.assign_defines_items == Some(true));
@@ -360,6 +361,7 @@ impl Program {
             }
         }
         self.dynamic_items(before);
+        add_rm_implicit_items(self, before);
     }
 
     /// [MF] The item which ASSIGN names and the program does not declare: "プログラムでデータ項目が明示的に
@@ -382,7 +384,7 @@ impl Program {
             let Some(assign) = self.files[f].select.as_ref().and_then(|s| first_below(s, "assignToClause")) else { continue };
             let dynamic = assign.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"));
             let is_item = |n: &Rc<Tree>| dynamic || self.rules_of_assigned(n).run.assigns_to_items == Some(true);
-            let Some(node) = first_assigned(&assign, dynamic).filter(is_item) else { continue };
+            let Some(node) = first_assigned(&assign, dynamic, &self.settings).filter(is_item) else { continue };
             let name = name_of(&node);
             if !is_word(&name) || self.names.contains_key(&name) || is_global_around(self.parent, before, &name) {
                 continue;
@@ -634,26 +636,239 @@ impl Program {
     }
 }
 
+/// [MF] Implicit data-names of RM/COBOL (sjz1742952238557; RM/COBOL Language Reference 12, pp. 69, 70, 78, 79, 81, 83,
+/// 88, 105, 107, 120): where a data-name in one of these clauses is not qualified and not defined in the Data Division,
+/// the compiler assumes an item of the Working-Storage Section. DIALECT"RM" assumes them too, and a remark `NAM002` is
+/// given for each; RM/COBOL itself assumes its `ASSIGN` data-name too (p. 79).
+pub(crate) fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
+    if !crate::is_rm(&p.settings) {
+        return;
+    }
+    let rm_dialect = p.settings.mf_dialect == "RM";
+    let rm_language = crate::is_rm_language(&p.settings.rules);
+    let mut found: Vec<(Rc<Tree>, &'static str, bool)> = Vec::new();
+    if let Some(env) = part(&p.node, "environmentDivision") {
+        collect_rm_implicit(&env, rm_language, &mut found);
+    }
+    if let Some(data) = part(&p.node, "dataDivision") {
+        collect_rm_implicit(&data, rm_language, &mut found);
+    }
+    for (node, picture, binary) in found {
+        let name = name_of(&node);
+        if !is_word(&name) || p.names.contains_key(&name) || is_global_around(p.parent, before, &name) {
+            continue;
+        }
+        let usage = if binary { Usage::Other("BINARY(4)".into()) } else { Usage::Display };
+        let item = DataItem {
+            level: 77,
+            name: Some(name.clone()),
+            node: node.clone(),
+            name_node: Some(node.clone()),
+            parent: None,
+            children: Vec::new(),
+            section: Section::WorkingStorage,
+            file: None,
+            picture: Some(made_up(picture)),
+            usage,
+            sign: None,
+            occurs: None,
+            redefines: None,
+            renames: None,
+            synchronized: false,
+            synchronized_itself: false,
+            utf32: false,
+            national_group: false,
+            bit_group: false,
+            justified: false,
+            blank_when_zero: false,
+            global: false,
+            external: false,
+            value: None,
+            value_clause: None,
+            type_of: None,
+            points_to: None,
+            copy_of: None,
+            incomplete: false,
+            after_gap: false,
+            layout: None,
+        };
+        let id = p.items.len();
+        p.define(&name, Definition::Item(id));
+        if rm_dialect {
+            let desc = if binary { format!("PIC {picture} BINARY(4)") } else { format!("PIC {picture}") };
+            let text = format!("{name} is not defined in the Data Division, so the compiler assumes {desc} in the Working-Storage Section (RM/COBOL Language Reference Manual, second edition; sjz1742952238557)");
+            p.issue(Certainty::Remark, remarks::IMPLICIT_DATA_NAME, &node, text);
+        }
+        p.items.push(item);
+    }
+}
+
+/// The data-names of the clauses of [`add_rm_implicit_items`], with their pictures and whether USAGE is BINARY (4).
+fn collect_rm_implicit(node: &Rc<Tree>, rm_language: bool, out: &mut Vec<(Rc<Tree>, &'static str, bool)>) {
+    for c in node.children() {
+        if is_unit(&c) {
+            continue;
+        }
+        match c.name().unwrap_or_default() {
+            "crtStatusIs" => {
+                if let Some(n) = first_below(&c, "dataName") {
+                    out.push((n, "9(9)", true));
+                }
+            }
+            "cursorIs" => {
+                if let Some(n) = first_below(&c, "dataName") {
+                    out.push((n, "9(6)", false));
+                }
+            }
+            "fileStatusClause" => {
+                for q in all_below(&c, "qualifiedDataName") {
+                    if let Some(n) = unqualified_qualified(&q) {
+                        out.push((n, "X(2)", false));
+                    }
+                }
+            }
+            "paddingClause" => {
+                let name = match first_below(&c, "qualifiedDataName") {
+                    Some(q) => unqualified_qualified(&q),
+                    None => first_below(&c, "dataName"),
+                };
+                if let Some(n) = name {
+                    out.push((n, "X(1)", false));
+                }
+            }
+            "relativeKeyClause" => {
+                if let Some(def) = first_below(&c, "recordKeyDefinition") {
+                    if let Some(n) = unqualified_in_record_key(&def) {
+                        out.push((n, "9(9)", true));
+                    }
+                }
+            }
+            "linageClause" => {
+                for n in all_below(&c, "dataName") {
+                    out.push((n, "9(9)", true));
+                }
+            }
+            "recordClause" => {
+                if let Some(rec) = first_below(&c, "recordIsVaryingClause") {
+                    if let Some(n) = first_below(&rec, "fileName") {
+                        out.push((n, "9(9)", true));
+                    }
+                }
+            }
+            "occursClause" => {
+                if let Some(dep) = c.child_named("dependingOn") {
+                    if let Some(n) = first_below(&dep, "qualifiedDataName").and_then(|q| unqualified_qualified(&q)) {
+                        out.push((n, "9(9)", true));
+                    }
+                }
+            }
+            "valueOf" => {
+                for n in all_below(&c, "dataName") {
+                    out.push((n, "X(256)", false));
+                }
+            }
+            "assignClause" if rm_language => {
+                if let Some(n) = unqualified_assign_data_name(&c) {
+                    out.push((n, "X(256)", false));
+                }
+            }
+            _ => collect_rm_implicit(&c, rm_language, out),
+        }
+    }
+}
+
+/// The data-name of a `qualifiedDataName` when it is not qualified.
+fn unqualified_qualified(q: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if q.has_child("qualifier") {
+        return None;
+    }
+    q.child_named("dataName")
+}
+
+/// The data-name of a RELATIVE KEY clause when it is not qualified.
+fn unqualified_in_record_key(def: &Rc<Tree>) -> Option<Rc<Tree>> {
+    if def.has_child("identifier") || def.has_child("literal") {
+        return None;
+    }
+    if let Some(q) = def.child_named("qualifiedDataName") {
+        return unqualified_qualified(&q);
+    }
+    let n = def.child_named("dataName")?;
+    (!def.children().iter().any(|c| c.is_node_named("qualifier"))).then_some(n)
+}
+
+/// [RM] The data-name of the ASSIGN clause of RM/COBOL (LRM p. 79, and p. 88 for sort-merge files) when it is not qualified.
+fn unqualified_assign_data_name(clause: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let to = clause.child_named("assignToClause")?;
+    let parts = crate::assigned::parts(&to);
+    if parts.iter().any(|p| matches!(p, Part::Word(w) if w == "EXTERNAL" || w == "DYNAMIC")) {
+        return None;
+    }
+    let qualified_after = |parts: &[Part], at: usize| matches!(parts.get(at + 1), Some(Part::Node(q)) if q.is_node_named("qualifier"));
+    for (i, p) in parts.iter().enumerate() {
+        let Part::Node(n) = p else { continue };
+        match n.name().unwrap_or_default() {
+            "diskClause" => {
+                let inner = crate::assigned::parts(n);
+                for (j, ip) in inner.iter().enumerate() {
+                    let Part::Node(m) = ip else { continue };
+                    match m.name().unwrap_or_default() {
+                        "literal" => return None,
+                        "dataName" => {
+                            let qualified = matches!(inner.get(j + 1), Some(Part::Node(q)) if q.is_node_named("qualifier"));
+                            return (!qualified).then(|| m.clone());
+                        }
+                        _ => {}
+                    }
+                }
+                return None;
+            }
+            "literal" => return None,
+            "name" | "dataName" => {
+                let word = text_of(n).to_uppercase();
+                if crate::assigned::rm_device_word(&word).is_some() {
+                    continue;
+                }
+                return (!qualified_after(&parts, i)).then(|| n.clone());
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// The name in an ASSIGN clause which can be that of an item. After EXTERNAL it is
 /// only for the operating system, and after DYNAMIC, FROM or USING the item has to
 /// be declared.
-fn assigned_item(assign: &Rc<Tree>) -> Option<Rc<Tree>> {
+fn assigned_item(assign: &Rc<Tree>, settings: &crate::Settings) -> Option<Rc<Tree>> {
     let names = |node: &Rc<Tree>, name| node.children_named(name).last().cloned().filter(|_| !declares_itself(node));
     match assign.child_named("diskClause") {
         Some(disk) => names(&disk, "dataName").filter(|_| !declares_itself(assign) && !disk.has_child("qualifier")),
-        None => names(assign, "name"),
+        None => {
+            // [MF] A device word of RM/COBOL read as a name is no name of an item (sjz1742952238557; Language Reference 12,
+            // p. 79).
+            let names = assign
+                .children_named("name")
+                .into_iter()
+                .filter(|n| crate::assigned::rm_assigned_device_word(settings, &text_of(n).to_uppercase()).is_none());
+            names.last().filter(|_| !declares_itself(assign))
+        }
     }
 }
 
 /// [MF] The first name of an `assignToClause` or of the device in it, if it is a word without a qualifier which can be an item that
 /// the program does not declare.
-fn first_assigned(assign: &Rc<Tree>, dynamic: bool) -> Option<Rc<Tree>> {
+fn first_assigned(assign: &Rc<Tree>, dynamic: bool, settings: &crate::Settings) -> Option<Rc<Tree>> {
     let device = assign.child_named("diskClause");
     if !dynamic && declares_itself(assign) || device.as_ref().is_some_and(declares_itself) {
         return None;
     }
     let names = device.as_ref().unwrap_or(assign).children();
-    let mut names = names.into_iter().filter(|c| c.is_node() && matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName" | "qualifier")));
+    let mut names = names.into_iter().filter(|c| {
+        c.is_node()
+            && matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName" | "qualifier"))
+            && !(c.is_node_named("name") && crate::assigned::rm_assigned_device_word(settings, &text_of(c).to_uppercase()).is_some())
+    });
     let first = names.next().filter(|n| matches!(n.name(), Some("name" | "dataName")))?;
     names.next().is_none_or(|n| !n.is_node_named("qualifier")).then_some(first)
 }

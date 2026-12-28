@@ -166,7 +166,8 @@ impl Executes for DliRun<'_> {
     fn sent(&self, a: &u32, r: Range<usize>) -> Result<(), Problem> {
         let (meta, _, _) = self.command();
         let name = &meta.places[*a as usize].name;
-        self.ctx().undefined.check_read(r.start as *const u8, r.len(), name).map_err(Problem::Text)
+        let ctx = self.ctx();
+        ctx.undefined.check_read(r.start as *const u8, r.len(), name, &ctx.meta.programs[meta.program as usize].unspecified).map_err(Problem::Text)
     }
 
     fn bytes_mut(&mut self, r: Range<usize>) -> &mut [u8] {

@@ -320,6 +320,9 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
             continue;
         }
         places.push(Some(places.iter().flatten().count()));
+        if let Some(why) = model.programs[id].settings.why_not_run().filter(|_| model.programs[id].parent.is_none()) {
+            errors.push(Error { position: position(&model.programs[id].node), text: why.into() });
+        }
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
@@ -652,6 +655,10 @@ fn program<'a>(
     for e in wrong_files(&l.blocks, |f| l.files[f].as_ref(), rewrites_lines(&l.rules, &l.program.settings)) {
         l.fail(e);
     }
+    // [MF] HOSTFD (HRCDRHCDIR8S): what reaches a record area which is there only while its file is open in ways which
+    // are not followed.
+    crate::hostfd::refuse_in_blocks(l);
+    crate::hostfd::refuse_select_items(l);
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
     let flags = l.program.settings.flags;
@@ -699,6 +706,16 @@ fn program<'a>(
         Unit::Program => rules.program_names.defined(&by_mapname(p, &written_name), p.parent.is_none()),
         _ => written_name.clone(),
     };
+    // [MF] HOSTFD (HRCDRHCDIR8S): the implicit MOVE of WRITE and REWRITE FROM and the FILL of FDCLEAR.
+    let hostfd_implicit: Vec<(Position, FileId)> = l
+        .blocks
+        .iter()
+        .flat_map(|b| &b.operations)
+        .filter_map(|(o, at)| match o {
+            Operation::Write { file, .. } | Operation::Rewrite { file, .. } => Some((at.clone(), *file)),
+            _ => None,
+        })
+        .collect();
     let mut program = Program {
         name,
         written_name,
@@ -750,6 +767,7 @@ fn program<'a>(
         shared,
         frames: l.frame_ranges(),
         blocks: std::mem::take(&mut l.blocks),
+        hostfd_implicit,
         entry: 0,
         entries: std::mem::take(&mut l.entries),
         procedures: std::mem::take(&mut l.procedures),

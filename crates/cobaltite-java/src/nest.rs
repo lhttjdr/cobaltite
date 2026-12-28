@@ -56,6 +56,9 @@ pub(crate) struct Program {
     pub initializes_pointers: bool,
     /// How many bytes an index has: 2 with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
     pub index_bytes: Option<u64>,
+    /// [MF] HOST-NUMMOVE (HRCDRHCDIR8U): a MOVE of a numeric item of USAGE DISPLAY stops the program when its
+    /// characters are not a valid number, see `Translator::host_num_move_guard`.
+    pub host_num_move: bool,
     /// How the dialect stores its items, for the usages whose storage it names, such as COMP-6.
     pub rules: std::sync::Arc<sem::Rules>,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
@@ -214,6 +217,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 wraps_binaries: own.rules.wraps_binaries,
                 initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
+                host_num_move: p.settings.host_num_move,
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),

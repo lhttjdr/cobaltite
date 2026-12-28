@@ -55,6 +55,8 @@ mod types;
 mod uses;
 pub mod with_data;
 mod xml_syntax;
+#[cfg(test)]
+mod rm_dialect_tests;
 
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -609,6 +611,10 @@ pub mod remarks {
     pub const NOT_IN_SET: &str = "lint.portability.not-in-set";
     /// A word which only ASSIGN has and which is the name of the file, though it is a data item in other versions.
     pub const ASSIGNED_WORD: &str = "lint.portability.assigned-word";
+    /// A group without subordinate items, which has length zero, with DIALECT"RM" (COBCH0217, COBCH0256).
+    pub const EMPTY_GROUP: &str = "lint.data.empty-group";
+    /// A data-name which is not defined and for which DIALECT"RM" assumes an item in the Working-Storage Section.
+    pub const IMPLICIT_DATA_NAME: &str = "lint.names.implicit-data-name";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -631,7 +637,19 @@ pub mod remarks {
         COBOL_DIR_REJECTED,
         NOT_IN_SET,
         ASSIGNED_WORD,
+        EMPTY_GROUP,
+        IMPLICIT_DATA_NAME,
     ];
+}
+
+/// Whether the rules are those of RM/COBOL 12 (`--dialect RM`).
+pub(crate) fn is_rm_language(rules: &Rules) -> bool {
+    rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("RM"))
+}
+
+/// [MF] Whether DIALECT"RM" or RM/COBOL itself is in effect.
+pub(crate) fn is_rm(settings: &Settings) -> bool {
+    settings.mf_dialect == "RM" || is_rm_language(&settings.rules)
 }
 
 #[derive(Clone, Debug)]

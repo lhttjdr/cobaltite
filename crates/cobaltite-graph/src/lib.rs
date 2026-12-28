@@ -112,16 +112,18 @@ pub struct Unit {
     pub warnings: Vec<Warning>,
 }
 
-/// A warning of what was read for a unit, at its place.
+/// A warning of what was read for a unit, at its place; `line` and `column` are `None` where only
+/// the file is known (a preprocessing problem which no statement of the source tells).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Warning {
     pub file: String,
-    pub line: u32,
-    pub column: u32,
-    /// As `check --json` names it: the code of the point (`USR001`), or the ID of the warning
-    /// (`check.source.lone-cr`).
+    pub line: Option<u32>,
+    pub column: Option<u32>,
+    /// As `check --json` names it: the code of the point (`USR001`), the ID of the warning
+    /// (`check.source.lone-cr`), or `check.preprocessing.problem`.
     pub id: String,
-    /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`).
+    /// As `check --json` has it: `unspecified` for a point, else the kind of the warning (`source`,
+    /// `preprocessing`, `problem`, `uncertain`).
     pub kind: String,
     /// Of a point: its name, its class, the level which accepted it and, with `measured`, the source as name and
     /// version; `None` otherwise.

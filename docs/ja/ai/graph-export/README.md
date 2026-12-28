@@ -175,7 +175,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
 | `Table` | SQL の表またはビュー | `name`、`schema` |
 | `Column` | 表の列 | `name` |
-| `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ |
+| `Copybook` | COPY 文が指す copybook | `path`（プロジェクトからの相対パス。cobaltite に付属するものは `<builtin>/...`）、`found`、`builtin`。見つからなかったものは書かれたとおりの `name` と `library` も持つ。COPY が行われなかった理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)） |
 | `Routine` | CALL が指す実行時のルーチン：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL のルーチン、IBM MQ の呼び出し | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`）、`mq` では `page`（IBM MQ リファレンスのページ） |
 | `Container` | CICS のコンテナ | `channel`、`name` |
 | `Transaction` | CICS のトランザクション | `name` |
@@ -458,7 +458,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
-- 見つからなかった copybook は `found: false` を持つ。
+- 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)

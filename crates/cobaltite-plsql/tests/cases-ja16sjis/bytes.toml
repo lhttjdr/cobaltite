@@ -251,3 +251,19 @@ manual = "PL/SQL Users Guide 10.2, Table 3-1, Implicit Conversions; LR 19, ch. 3
 block = "DECLARE S VARCHAR2(200) := 'アアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアアア'; V VARCHAR2(32767) := SUBSTR(S, 1, 23); L CLOB; W VARCHAR2(32767); BEGIN FOR K IN 1..109 LOOP V := V || S; END LOOP; L := V; W := L; :1 := LENGTH(W) || ' ' || LENGTHB(W); END;"
 binds = [{ type = "text" }]
 gives = [{ value = "10923 21846" }]
+
+[[case]]
+name = "LENGTHB of a CLOB in JA16SJIS is ORA-22998"
+manual = "SQL Language Reference 19, ch. 7, LENGTH; measured in AL32UTF8 and JA16SJIS"
+block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := LENGTHB(C); END;"
+binds = [{ type = "text" }]
+error = 22998
+message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", "..."]
+
+[[case]]
+name = "INSTRB of a CLOB in JA16SJIS is ORA-22998"
+manual = "SQL Language Reference 19, ch. 7, INSTR; measured in AL32UTF8 and JA16SJIS"
+block = "DECLARE C CLOB := 'アイ'; BEGIN :1 := INSTRB(C, 'ア'); END;"
+binds = [{ type = "text" }]
+error = 22998
+message = ["ORA-22998: CLOB or NCLOB in multibyte character set not supported", "..."]

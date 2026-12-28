@@ -46,6 +46,9 @@ pub struct Retained {
     /// The codes of the characters of the source and its copybooks which their encoding has more than
     /// one code for ([`ParseOutcome::source_bytes`]), for the model and the graph.
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
+    /// The problems of preprocessing with where each is ([`ParseOutcome::preprocessing`]): the graph
+    /// tells them in the warnings of the unit.
+    pub preprocessing: Vec<cobaltite_parser::Problem>,
     /// The encoding of the file, for its text where it was not read (from an editor), as [`program_encoding`] gives
     /// it: that of an `[[override]]` of the project for the file, else that of the sources, UTF-8 where it begins with
     /// the byte order mark of UTF-8 (GUID-8D8BB85B). Always given: see `cobaltite_semantics::Options::encoding`.
@@ -569,7 +572,7 @@ pub fn convert(outcome: ParseOutcome, resource: &str, mode: Mode, settings: &Par
         outline: outline_items,
         messages,
         metrics,
-        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
+        retained: Retained { tree: outcome.tree, mode, sql: settings.sql, oracle, transactions, directives, source_bytes: Arc::new(outcome.source_bytes), preprocessing: outcome.preprocessing, encoding, file, node_ids, spans, inherited: None, own: None, _before: Vec::new(), read_for_classes: ReadInputs::default() },
     }
 }
 

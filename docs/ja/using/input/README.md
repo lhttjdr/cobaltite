@@ -373,7 +373,7 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 ## OpenTP1
 
-記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブル、[XATMI と TX](#opentp1-xatmi) の呼び出しです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
+記述に `[opentp1]` があると、`cobaltite run` は日立 OpenTP1 の `CALL` インタフェースの一部を実行します。記述が答えるか、実行中のサービスプログラムが処理するサービスへの RPC、SPP のメインループ、トランザクション、排他制御、メッセージログ、ユーザジャーナル、DAM ファイル、TAM テーブル、MHP のサービスグループでの TP1/NET/TCP/IP 上の `CBLDCMCF` のメッセージ呼び出し（[MCF](#opentp1-mcf)）、[XATMI と TX](#opentp1-xatmi) の呼び出しです。それ以外のプログラムと要求コードは、ページを示して拒否します。`[opentp1]` がなければ、今までどおり各呼び出しに、存在しないプログラムの呼び出しと同じように答えられます（[呼び出し](#呼び出し)）。ステータスコードは `sets` に書きます。探した記録は [evidence.md](../../evidence/README.md#hitachi-opentp1) にあります。
 
 ```toml
 [opentp1]
@@ -482,6 +482,140 @@ CBLDCRSV('MAINLOOP')（PCBL0129）。実行自身が SPP のとき（PCBL0029）
 - `[[opentp1.requests]]` のサービスプログラムを、メインプログラムのプロセスで順に実行し、SPP の終了が要求されたものとして 00000 になります。要求はすべて一つのグループのものです。
 - 各要求がクライアントに返すものは実行のメッセージに出します：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`。印字できる ASCII でないバイトは `X"00FF"` のように書きます。
 - 前に OPEN がないか、すでに呼び出していれば 00302。データ名 C が 0 でないか、要求コードが正しくなければ 00301。
+
+<a id="opentp1-mcf"></a>TP1/NET/TCP/IP 上の MCF、`CBLDCMCF` のメッセージ呼び出しです（PCBL0074 から PCBL0105。メッセージ呼び出しの形式は TP1/NET/TCP/IP の TCPI0068 から TCPI0086）。MHP のサービスグループとして実行するプロセスでは、メインプログラムが `CBLDCRPC('OPEN    ')`、`CBLDCMCF('OPEN    ')`、`CBLDCMCF('MAINLOOP')`、`CBLDCMCF('CLOSE   ')`、`CBLDCRPC('CLOSE   ')` を呼びます（PCBL0029）。`CBLDCMCF('MAINLOOP')` は `[[opentp1.mcf-messages]]` のメッセージを順に受け取り、それぞれについて、そのアプリケーション（`[[opentp1.mcf-applications]]`）の MHP のサービスプログラムを、パラメタなしで、`[opentp1]` のトランザクション属性（`atomic-update`。PROG0112 of 3000-3-D51-A0）で、実行自身のプロセスの中で実行します。
+
+- **実行する呼び出し。**`OPEN`、`CLOSE`、`MAINLOOP`、`RECEIVE`、`SEND`、`REPLY`、`COMMIT`、`'RTN '` の `ROLLBACK`、`CONTEND`、`TEMPGET`、`TEMPPUT`（PCBL0077、PCBL0078、PCBL0079、PCBL0081、PCBL0082、PCBL0083、PCBL0085、PCBL0087、PCBL0088、PCBL0096、PCBL0097。TCPI0068、TCPI0069、TCPI0071、TCPI0073）。ほかの要求コードはすべてページを示して拒否し、TCP/IP 以外のプロトコルは記述を読むときに拒否します。
+- **記述。**`[[opentp1.mcf-applications]]` は `name`（1 から 8 文字の ASCII の英数字、アプリケーション名。PROG0106）、`program`（MHP のサービスプログラムの PROGRAM-ID。PCBL0031）、`type`（`"noans"`、`"ans"`、`"cont"` のアプリケーション型。PROG0104）、`"cont"` では `tempsize`（一時記憶のバイト数、1 から 32000。記述が示さなければ 4096。PCBL0096）を持ちます。`[[opentp1.mcf-terminals]]` は `name`（1 から 8 文字の ASCII、論理端末。TCPI0069）、`protocol`（実行するのは `"tcp/ip"` だけで、これが既定。TCPI0068 から TCPI0086）、`reply`（`replymsg` のある接続では `true`。REPLY に必要。既定は `false`。TCPI0071）を持ちます。`[[opentp1.mcf-messages]]` は `application`、`terminal`（入力の論理端末、データ名 P）、`data` か `data-hex`（一つのセグメント、最大 1 MB。TCPI0069）、任意で `date`（YYYYMMDD）と `time`（HHMMSS00）を持ちます。省略すると RECEIVE のデータ名 E と F は記述の `now` になります。`mcf-messages = []` はメッセージなしです。これらの表があるとき、`[opentp1]` に `atomic-update` が必要です。
+- **RECEIVE**（TCPI0069）：`'FRST'` はセグメントを W に、長さを U に（形式 2 は長さ + 4）、端末を P に、日付と時刻を E と F に返します。データ名 G はセグメントを受ける領域の長さです：形式 1 のデータは G-8 バイト（W は U と V のあとの 12 バイト目から）で、三つ目のパラメタは 4+G バイトを要します。形式 2 のデータは G-4 バイト（最大 32763）で、三つ目のパラメタは G バイトを要します。長いセグメントは切り詰められて 72013、G が 9（形式 1）か 5（形式 2）未満なら 72036、C が別の値なら 72025、D、N、T、M7 が違えば 72016、O が違えば 72024 です。2 回目の `'FRST'` は 71000、単一セグメントのあとの `'SEG '` は 71001、そのあとのすべての呼び出しは 72000 で、`'FRST'` の前も 72000 です。ページが空白か 0 を求めるデータ名 H から M3、R、および M4 から M6 がそうでなければ、UTP031 として拒否します。
+- **SEND**（TCPI0073）と **REPLY**（TCPI0071）：形式 1 は U が 9(9) COMP、V が X(8)、W が 12 バイト目から。形式 2（`M7 = '2'`）は U が 9(4) COMP、V が X(2)、W が 4 バイト目からで、U は長さ + 4 です。セグメントはコミット時または MHP がロールバックせずに終わるときに実行のメッセージに出ます：`OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO` または `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO`。印字可能な ASCII でないバイトは `X"00FF"` と書きます。SEND は `mcf-terminals` の端末と、その前の RECEIVE が必要です。REPLY は `reply = true` の端末と、`"noans"` でないアプリケーションと、その前の RECEIVE が必要です（72000、72001）。M4 = 16 は上限を 1048576 バイトに上げます（形式 2 では 72016、上限を超えると 71002）。U が 0 以下（形式 2 は 0 から 4）なら 72041、H は 72026、I は 72020、SEND の J、M1、M4、M7、N、T は 72016、K は 72017、M6 は 72019、SEND の O は 72024 です。ページが空白か 0 を求めるデータ名 C、D、G、L、M2、M3、M5（および REPLY の J、M1、O、P、Q と SEND の Q、R）がそうでなければ、UTP031 として拒否します。REPLY のデータ名 R は次に起動するアプリケーションで、`"cont"` 型でないアプリケーションが設定すれば 72011、それで指定したアプリケーションが別の型なら 72045、最初の名前と違う名前は 72046、`mcf-applications` にない名前は 72047、CONTEND のあとは 72044 です。
+- **COMMIT**（PCBL0078）は `atomic-update = true` の `"noans"` のアプリケーションで、RECEIVE のあとにだけ使えます。コミットして次のトランザクションを始め、00000 を返します。トランザクションがロールバックしかできないときは 70906 で、そのとき SEND と REPLY が出したセグメントは出しません（PROG0107）。ほかの呼び出しは 72000 です。**ROLLBACK**（PCBL0087）は `'RTN '` でロールバックし、新しいトランザクションで 00000 を返します。`'RTRY'` と `'NRTN'` は、MHP のプロセスが終わるか再スケジュールされるので、実行しないものとして拒否します。C が違えば 72027、D が違えば 72016、RECEIVE の前かトランザクション属性がなければ 72000 です。
+- **CONTEND、TEMPGET、TEMPPUT**（PCBL0079、PCBL0096、PCBL0097。TCPI0068）は `"cont"` のアプリケーション用です。一時記憶は最初は `tempsize` バイトの 0 で、論理端末ごとに CONTEND まで保たれます。別の型のアプリケーションは 72101、RECEIVE の前は 72106、RECEIVE の前の CONTEND は 72000、CONTEND の 2 回目と CONTEND のあとのこれらの呼び出しは 72107、REPLY で次に起動するアプリケーションを設定したあとの CONTEND は 72111、TEMPGET の前の TEMPPUT は 72105、TEMPPUT の長さが 1 未満（形式 2 は 6 を超えない）か `tempsize` を超えるときは 72035、TEMPGET が切り詰めるときは 72013、G が 9（形式 1）か 7（形式 2）未満は 72036、N か S が違えば 72016 です。ページが空白か 0 を求めるデータ名 C、D、H から M6、O から R、TEMPGET と TEMPPUT の `'1'` でも `'2'` でもない M7、TEMPPUT の 0 でない G がそうでなければ、UTP031 として拒否します。
+- **トランザクション。**`atomic-update = true` では、MHP のサービスプログラムはそれぞれ独自のトランザクションです。`"ans"` か `"cont"` のサービスが REPLY せずに終わるとロールバックし（PROG0104）、そうでなければトランザクションがロールバックしかできない場合を除きコミットします。トランザクション属性がないとき、COMMIT と ROLLBACK は 72000 です。
+- **SPP のサービスプログラムでは**、RECEIVE、REPLY、COMMIT、ROLLBACK、CONTEND、TEMPGET、TEMPPUT は 72000 です（そこでは CBLDCMCF RECEIVE を呼べません）。SEND はトランザクションの外で 72000、中では実行しないものとして拒否します。MHP のサービス関数での CBLDCTRN は UTP007 として拒否します（PROG0112 of 3000-3-D51-A0）。メインプログラムで、MHP のサービス関数の外から行うメッセージ呼び出しは 72000 を返します。MHP でない UAP についてのページのステータスです（PCBL0078、PCBL0087。TCPI0068、TCPI0071、TCPI0073）。
+
+例、`mhp.toml`：
+
+```toml
+format = 1
+[opentp1]
+atomic-update = true
+
+[[opentp1.mcf-terminals]]
+name = "TERM1"
+reply = true
+
+[[opentp1.mcf-applications]]
+name = "GREET"
+program = "GREETPGM"
+type = "ans"
+
+[[opentp1.mcf-messages]]
+application = "GREET"
+terminal = "TERM1"
+data = "WORLD"
+date = "20261228"
+time = "12345600"
+```
+
+メインのプログラム `MHP.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MHPMAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-C PIC S9(9) COMP VALUE 0.
+       01 MCF-OPEN-CLOSE.
+          02 OC-CODE PIC X(8).
+          02 OC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 OC-C PIC S9(9) COMP VALUE 0.
+          02 OC-D PIC X(12) VALUE LOW-VALUE.
+       01 MCF-MAIN.
+          02 MM-CODE PIC X(8) VALUE 'MAINLOOP'.
+          02 MM-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MM-C PIC X(16) VALUE LOW-VALUE.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN    ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           MOVE 'OPEN    ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           CALL 'CBLDCMCF' USING MCF-MAIN
+           DISPLAY 'MCF ' MM-STATUS
+           MOVE 'CLOSE   ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           MOVE 'CLOSE   ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+サービスのプログラム `GREETPGM.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREETPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 MCF-RECV.
+          02 MF-CODE PIC X(8).
+          02 MF-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MF-C PIC X(4) VALUE 'FRST'.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(8).
+          02 MF-G PIC S9(9) COMP VALUE 1024.
+          02 MF-H PIC X(4) VALUE SPACES.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 MF-M4 PIC S9(9) COMP VALUE 0.
+          02 MF-M5 PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(1).
+          02 MF-M7 PIC X(1) VALUE '1'.
+          02 FILLER PIC X(14) VALUE LOW-VALUE.
+       01 MCF-ID2.
+          02 FILLER PIC X(4) VALUE SPACES.
+          02 MF-TERM PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(28) VALUE LOW-VALUE.
+       01 MCF-SEG.
+          02 MF-U PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(8) VALUE LOW-VALUE.
+          02 MF-DATA PIC X(1024) VALUE SPACES.
+       PROCEDURE DIVISION.
+           MOVE 'RECEIVE ' TO MF-CODE
+           CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           IF MF-STATUS = '00000'
+               MOVE 'REPLY   ' TO MF-CODE
+               MOVE SPACES TO MF-C MF-TERM
+               MOVE 0 TO MF-G
+               MOVE 'EMI ' TO MF-H
+               MOVE 5 TO MF-U
+               MOVE 'HELLO' TO MF-DATA
+               CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           END-IF
+           EXIT PROGRAM.
+```
+
+コマンドと表示される内容：
+
+```
+cobaltite run --preprocess --dialect MF --input mhp.toml MHP.cbl GREETPGM.cbl
+```
+
+`MCF 00000` を表示し、メッセージに `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO` を出します。
 
 <a id="opentp1-xatmi"></a>XATMI と TX、X/Open の呼び出し（PCBL0163 から PCBL0188）：TPCALL、TPSVCSTART、TPRETURN と TX のすべての呼び出しを実行します。領域の登録集は内蔵していて、サービスプログラムを終える TPRETURN もあります。これらを使うプログラムでは、記述に次のものが必要です：
 
@@ -640,9 +774,10 @@ LEFT 0088
 
 実行を止めるもの：
 
-- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。まだ実行しない（CBLDCMCF）か、実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
-- **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
+- **開始前**：実行するプログラムの中にないか、実行が始まるプログラムである `program`。`[mq]` と、実行自身のものでないグループの `program` の組み合わせ。そのような `program` があり、実行のどれかのプログラムに `EXEC SQL`、`EXEC CICS`、`EXEC DLI`、通信機能があるもの（そのプロセスに独自のものが必要なため）。`EXEC SQL` のある実行での `in-transaction` の要求。`mcf-applications` のサービスプログラムで実行するプログラムの中にないか、実行が始まるプログラム。パラメタのある MHP のサービスプログラム（`UTP008`）。`EXEC SQL` のある実行でのトランザクション属性のある MHP。実行しない（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）プログラムの、定数による `CALL`。データが EBCDIC の実行単位も同じです。コードを ASCII として読むためです。
+- **呼び出しの時点**（要求コードはそのときにわかるため）：拒否する要求コード（CBLDCRPC の POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY、CBLDCADM の COMMAND、STATUS、CBLDCTRN の RMSELECT、CBLDCDAM の HOLD、RLES、CBLDCTAM の GST、INFO、CBLDCMCF の ADLTAP、APINFO、EXECAP、RECVSYNC、RESEND、SENDRECV、SENDSYNC、TACTCN、TACTLE、TDCTCN、TDCTLE、TDLQLE、TIMERCAN、TIMERSET、TLSCN、TLSCOM、TLSLE、TLSLN、TOFLN、TONLN）、非同期応答型 RPC（C = 2）、ドメイン修飾したサービスグループ（256 を加算）、1 MB を超える入力や応答、`services` が答えないサービス、非応答型の CALL が返すことのない `status`（PCBL0114、(9)）、上のプログラムの一意名による呼び出し。
 - **呼び出しの時点**、プログラムがページの規則に反し、ページがそのステータスコードを示していないとき。これらは[マニュアルで定まらない点](../../unspecified-behaviour.md#登録済みの点)で、どのレベルでも拒否します：成功した CBLDCRPC('OPEN    ') が前にない呼び出し（`UTP001`、PCBL0124）、CBLDCRPC('CLOSE   ') の後の、要求コードを問わない呼び出し（`UTP002`、PCBL0115）、`atomic-update = false` での CBLDCTRN（`UTP003`、PCBL0139）、パラメタの数の違い（`UTP004`）、ページのデータ名より短いパラメタ（`UTP005`、PCBL0027）。
+- **TP1/NET/TCP/IP の CBLDCMCF の呼び出しの時点**、ページがプログラムに定め、破ったときのステータスコードを示さないこと。これもどのレベルでも拒否します：`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順（`UTP030`、PCBL0077、PCBL0081、PCBL0082）、`CLOSE` と `COMMIT` のデータ名 C、`TEMPGET` と `TEMPPUT` のデータ名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097）、MHP のサービスプログラムでの `UTP006`、`UTP007`、`UTP008`（PCBL0031）。
 - **XATMI と TX の呼び出しの時点**、ページが禁じているか、ページで定まらないもの。これもどのレベルでも拒否します：
   - `UTP024`：一つのプロセスでの CBLDCTRN と TX。併用できません（PROG0197）。TXCLOSE と TXINFORM を含む、TX の九つの呼び出しすべてです。
   - `UTP025`：トランザクション中の TXOPEN（PCBL0163）。
@@ -651,7 +786,7 @@ LEFT 0088
   - `UTP028`：サービスプログラムが呼んだプログラムでの TPRETURN と、TPRETURN のあとの、サービスプログラムの終わり以外のすべての処理。REWRITE や DISPLAY など（PCBL0174、PROG0192）。
   - `UTP029`：TPNOCHANGE で、応答が別の型で、データがないか TPFAIL のとき（PCBL0168）。
 - **XATMI と TX の呼び出しの時点**、記述にないか、実行ができないもの：`xatmi-services` にないサービス。`records` にない X_COMMON のレコード（`["ALL"]` のサービスへのものと TPRETURN のもの）。500000 バイトを超えるレコード（PROG0190）。トランザクション中か TPNOTIME での `status = "TPETIME"`（PCBL0168）。`atomic-update` がないときと、`atomic-update = false` のグループのサービスプログラムでの、TXOPEN なしの TX（PROG0196）。`xatmi-services` があって `trn-expiration-time` がないときの TXINFORM（PROG0190）。`requests` にある XATMI のサービスは、まだないものとして、記述を読むときに拒否します。
-- **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030 が禁じているか述べていないもの。これもどのレベルでも拒否します：
+- **サービスプログラムの中、またはサービスプログラムについて**、PCBL0030（SPP）か PCBL0031（MHP）が禁じているか述べていないもの。これもどのレベルでも拒否します：
   - `UTP006`：STOP RUN のような、実行単位を終わらせる文。
   - `UTP007`：CBLDCRPC の OPEN と CLOSE、CBLDCADM の COMPLETE、CBLDCRSV の MAINLOOP。
   - `UTP008`（実行の開始前）：ページの四つと異なるパラメタ。XATMI のサービスプログラムでは、あらゆるパラメタ（PCBL0176）。
@@ -661,7 +796,7 @@ LEFT 0088
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、そのページで定まらないもの、`UTP012` から `UTP023` の点。`UTP015` は一つの読み方でだけ `dam_update_block` に数えるブロックで、どの読み方でも超えないほど `dam-update-block` が大きければ生じません。受け入れられるのはハッシュ形式の順序 `UTP018` だけで、`--unspecified UTP018=unguaranteed` がキーの順序を使います。
 - **CBLDCDAM と CBLDCTAM の呼び出しの時点**、記述が示していないもの：`dam`、`tam`、`atomic-update`、STAT のための `physical-name`。TAM テーブルの名前での DAM の呼び出し（PROG0158）も拒否します。
 - **呼び出しの時点**、記述が `atomic-update` を示していないときの CBLDCTRN（PCBL0139）。
-- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。
+- **呼び出しの時点**、実行が正確にはできないもの：`EXEC SQL` のある実行での、CBLDCTRN か TX によるトランザクションの終了（そのデータベースはトランザクションのリソースマネジャになるため）。記述に `requests` がないときの CBLDCRSV('MAINLOOP')。222 バイトを超えるメッセージログの文字列（OpenTP1 は Linux で 444 バイト、それ以外の OS で 222 バイトまで、PCBL0073）。MCF では、トランザクション中の `CBLDCMCF('MAINLOOP')`、`'RTRY'` か `'NRTN'` の `ROLLBACK`、SPP のサービスプログラムのトランザクションでの `SEND` も拒否します。MHP のサービス関数での CBLDCTRN は拒否します（`UTP007`、PROG0112 of 3000-3-D51-A0）。
 - **最初の変更の時点**：`EXEC SQL` のある実行での、回復対象の DAM ファイル（'U' の REWT、WRIT）または TAM テーブル（MFY、MFYS、STR、ERS、ERSR と、長いレコード用の形）の変更。そのトランザクションをどう終わらせることもできないためです。呼び出しが何かを変更するかどうかは、実行の前ではなく、そのときにわかります。それまでに実行がしたことは残ります：`EXEC SQL` がコミットした行、出力、ファイル、`recoverable = false` の DAM ファイルのブロック。このような実行でも、読み込み、取り消し、回復対象外の DAM ファイルは使えます。
 
 コンパイルしたプログラムと Java に翻訳したプログラムは、まだないものとして、開始前に `[opentp1]` を拒否します。方言 HITACHI のプログラムは、実行の規則がわかるまで `cobaltite run` が全体を拒否する（HITACHI-run.toml）ので、これらの呼び出しは `--dialect MF` のような他の方言の規則で実行します。
@@ -714,7 +849,8 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | この実行 | 別の実行 | 結果 |
 | --- | --- | --- |
 | 共有の `EXTEND`（共通のログなど） | 共有の `EXTEND` か `INPUT` | どちらも 00 |
-| 共有の `I-O`（`LINE SEQUENTIAL` 以外） | 共有の、`OUTPUT` 以外のすべてのモード | どちらも 00 で、レコードをロックする。もう一方の実行がロックしたレコードの `READ` と `REWRITE` は 9/068 |
+| 共有の `I-O`（`LINE SEQUENTIAL` 以外） | 共有の、`OUTPUT` 以外のすべてのモード | どちらも 00 で、レコードをロックする。もう一方の実行がロックしたレコードの `READ`、`REWRITE`、`DELETE` は 9/068 |
+| 共有の `I-O` の相対ファイルまたは索引ファイル | 共有の `I-O` または `INPUT` | どちらも 00 で、レコードをロックする。順ファイルと同じく 9/068 |
 | 共有しない `I-O`、`EXTEND`、`OUTPUT` | すべて | 後から開いたほうが 9/065 |
 | 共有しない `INPUT` | `INPUT` | どちらも 00 |
 | 共有しない `INPUT` | `I-O`、`EXTEND`、`OUTPUT` | 後から開いたほうが 9/065 |
@@ -722,17 +858,17 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 
 `LINE SEQUENTIAL` のファイルでは `LOCK MODE` も `RM` も何もしません。`AUTOLOCK` と `FILESHARE` だけがファイルを共有にします。レコードがロックされることはないので、`I-O` も共有できます。`"ANSI"` のない指令 `RM` は、`ORGANIZATION SEQUENTIAL` と書いたものも含め、すべての順ファイルを行順にします。`OPEN ... WITH LOCK` はこれらのファイルでも有効です。
 
-9/068（`X"3944"`）のときは何も書かれず、次の `READ` は同じレコードを読みます。何がレコードをロックし、何が解除するかは、[1 つの実行が 2 度開くファイル](#1-つの実行が-2-度開くファイルmicro-focus)と同じです。ただし、ここでは `READ` が待つことができます。`WITH WAIT`、または `RETRYLOCK`（`RM` もこれを設定します）があると、もう一方の実行がレコードを放すまで待ってから続けます。**互いに待つ 2 つの実行は終わりません**。すべてのプログラムで同じ順にレコードを読むか、待つ設定を外して 9/068 を調べてください。
+9/068（`X"3944"`）のときは何も書かれず、次の `READ` は同じレコードを読みます。何がレコードをロックし、何が解除するかは、[1 つの実行が 2 度開くファイル](#1-つの実行が-2-度開くファイルmicro-focus)と同じです。ただし、ここでは `READ` が待つことができます。`WITH WAIT`、または `RETRYLOCK`（`RM` もこれを設定します）があると、もう一方の実行がレコードを放すまで待ってから続けます。**互いに待つ 2 つの実行は終わりません**。すべてのプログラムで同じ順にレコードを読むか、待つ設定を外して 9/068 を調べてください。これは `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で共有した `I-O` のレコード順ファイル、相対ファイル、索引ファイルに当てはまります。
 
 このようなファイルの `READ` や `REWRITE` の途中で実行が止められると（Ctrl+Z やデバッガーなど）、そのファイルを開いているほかの実行は期限なしで待ちます。止まった実行を続けるか終わらせると、ほかの実行も続きます。
 
-レコードのロックは、データの横のファイル `<name>.cobaltite-records` にあります。ディスクがいっぱいのときや、その名前を別のものが使っているときなど、これを使えない場合は次のようになります。
+レコードのロックは、データの横のファイル `<name>.cobaltite-records` にあります。相対ファイルと索引ファイルでは、`I-O` でそのファイルを開いた各実行の変更も保持します。ファイルヘッダと、`WRITE`、`REWRITE`、`DELETE` ごとに 1 つの項目からなり、読み手は各変更をまとめて見、複数の実行が同時に開いていても変更は失われません。変更があるときのヘッダは `cobrec2` で始まります。どの実行が開いている間もデータファイルには触れません。最後に書ける実行が `CLOSE` で変更をデータファイルに書き込み、この横のファイルを削除します。終了させられた実行は変更をそこに残します。末尾の途中までの項目は切り取られ、次の実行が読み込みます。別の方言のプログラムや、その変更を適用できないプログラムは `OPEN` で拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。データファイルの長さとチェックサムが変更を書いたときと違う場合は、`OPEN` は拒否され、メッセージに `does not have the length and checksum` があります。ディスクがいっぱいで `CLOSE` がデータファイルに書けないときは、変更は横のファイルに残り、次の実行が書き込みます。読み手は、書き手がデータファイルに書けないときは項目を残します。ディスクがいっぱいのときや、その名前を別のものが使っているときなど、これを使えない場合は次のようになります。
 
 - `I-O` では、その実行だけがファイルを使い、警告します：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。別の実行がファイルを開いていると、`OPEN` は拒否され、メッセージに `and no locks for records can be had at` があります。
 - `INPUT` と `EXTEND`、および `LINE SEQUENTIAL` ファイルの `I-O` では、ほかの実行と一緒に続け、警告します：`warning: the file F (data) is open without the locks between runs`。このとき `READ` は、別の実行が書いている途中のレコードの一部や、古いレコードを渡すことがあります。
 - メッセージに `is of a later version of Cobaltite and can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、その版でファイルを開いてください。`<name>.cobaltite-records` を削除しないでください。中の変更が失われます。
 
-相対ファイルと索引ファイルは、どちらかの実行が書く場合、まだ実行の間で共有できません。これらのレコードのロックが、実行の間にはまだないためです。後から開いた実行は終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` で始まります。共有にする設定を外すか、`WITH LOCK` を付けて開いてください。後から開いた実行は 9/065 を受け取ります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときも、同じメッセージになります。
+別の実行が `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で `I-O` として開いている相対ファイルまたは索引ファイルは、一緒に開けて、レコードがロックされます。2 つの実行がレコードを別の形で記述しているときは、後から開いた実行が終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` で始まります。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` 句なしに `SHARING` だけを持つときは、点 `UFI033` です。既定では拒否され、`unguaranteed` ではレコードを何もロックしません。実行が残した横のファイルがレコードを別の形で記述していたときは拒否され、メッセージに `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` があります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときは、今も終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` です。
 
 設定のしかた：
 
@@ -740,7 +876,7 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - **書いている間、実行が独占する必要のあるファイル**。それぞれの実行で `WITH LOCK` を付けて開き、2 つ目の例のように、状態が 9/065 の間はやり直します。レコード順でも行順でも、`RM` でも `RM"ANSI"` でも、どちらもない場合でも安全です。ただし `SHARING` 句は `WITH LOCK` より優先するので、書かないでください。100 回のやり直しはすぐに終わります。別の実行がファイルをもっと長く使う場合は、回数ではなく時間でループを終えてください。
 - **別の実行がレコードを追加している間に読むプログラム**。共通のログと同じように両方のプログラムでファイルを共有し、`INPUT` と `EXTEND` で開きます。ファイルの終わりに達した後、新しいレコードを読むには、閉じてからもう一度開きます。
 - **書く側の終わりを待てる、読むプログラム**。`WITH LOCK` を付けて開き、同じ方法でやり直します。
-- **複数の実行が `REWRITE` で変更するレコード順ファイル**。すべてのプログラムで `SELECT` に `LOCK MODE IS AUTOMATIC` を書き、`I-O` で開き、3 つ目の例のように、`REWRITE` の前に各レコードを `WITH WAIT` で読みます。`READ` がレコードをロックし、`REWRITE` が解除します。`LOCK MODE IS MANUAL` では、`WITH LOCK` も `WITH WAIT` もない `READ` は何もロックしません。そのため `REWRITE` の前に別の実行がレコードを変更でき、その変更は失われます。
+- **複数の実行が `REWRITE` で変更するレコード順ファイル、相対ファイル、索引ファイル**。すべてのプログラムで `SELECT` に `LOCK MODE IS AUTOMATIC` を書き、`I-O` で開き、3 つ目の例のように、`REWRITE` の前に各レコードを `WITH WAIT` で読みます。`READ` がレコードをロックし、`REWRITE` が解除します。`LOCK MODE IS MANUAL` では、`WITH LOCK` も `WITH WAIT` もない `READ` は何もロックしません。そのため `REWRITE` の前に別の実行がレコードを変更でき、その変更は失われます。複数の実行が `I-O` で開いている相対ファイルと索引ファイルは、最後の実行が `CLOSE` で書き込みます。
 
 `OPTIONAL` があると、最初の実行がファイルを作ります（状態 05）。`RM` や `RM"ANSI"` では、これがないと `OPEN EXTEND` は拒否されます。レベル 19（`MF:LEVEL-19`）より前では、`RM` か `RM"ANSI"` と `FILE STATUS` があるプログラムは、実行の前に拒否されます。
 
@@ -930,6 +1066,23 @@ environment = { COBFSTATCONV = false }
 ```
 
 `READ NEXT` がファイルの終わりに達した後、`READ PREVIOUS` の状態は 46 です。先に `KEY <=` の `START` を使ってください。[Micro Focus の READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-の-read-previous) を参照。
+
+<a id="record-areas-of-files-while-open-micro-focus"></a>
+## ファイルを開いている間のレコード領域（Micro Focus）
+
+`HOSTFD` では、ファイルのレコード領域はファイルを開いている間だけ存在します（HRCDRHCDIR8S）。EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。`OPEN` の前または `CLOSE` の後にレコード領域を使うと終了コード 3 で実行を終え、メッセージは `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)` です。`OPEN` 以来何も書き込んでいないバイトを使うと `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` で終わります。COBRT203 や COBRT114 が必ず起きることを述べたページはなく、`OPEN` の後に領域に何があるかも述べられていません。続ける方法は 2 つあります。
+
+- 指令を付けずにコンパイルする：ソースの最初の行に `$SET NOHOSTFD` を書きます。
+- プログラムを変えない：`--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed` を付けます。2 つの点は警告付きで受け入れられ、レコード領域は `HOSTFD` がないときと同じように使われます。
+
+```cobol
+           MOVE 'XYZ' TO FR
+           OPEN OUTPUT F
+           DISPLAY '[' FB ']'
+           CLOSE F
+```
+
+規則は [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd) にあります。
 
 ## 同じ実行の別のファイルが削除したレコード
 

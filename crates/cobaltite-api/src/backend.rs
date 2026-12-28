@@ -42,6 +42,10 @@ pub trait ClassSources: Send + Sync {
 /// What stands before [`ClassSources::fingerprint`] among the variables of [`ReadInputs`]. It is no environment variable.
 pub const CLASS_SOURCES: &str = "CLASS-SOURCES=";
 
+/// What stands before the hash of the preprocessing problems of a unit among the variables of its [`ReadInputs`], where
+/// it has any: the problems are no environment variable. A change of a problem changes the key of the unit.
+pub const PREPROCESSING_PROBLEMS: &str = "PREPROCESSING-PROBLEMS=";
+
 /// A parsing backend as seen by a GUI.
 ///
 /// Implementations must be thread-safe: the GUI calls them from worker

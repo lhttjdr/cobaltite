@@ -417,7 +417,7 @@ description has no `parameters` or `parm`.
 
 With `[opentp1]` in the description, `cobaltite run` executes part of the `CALL` interface of Hitachi OpenTP1: RPC to
 services which the description answers or a service program of the run executes, the main loop of an SPP, transactions,
-locks, the message log, user journals, DAM files and TAM tables, and the calls of [XATMI and TX](#opentp1-xatmi). Every other program and request code
+locks, the message log, user journals, DAM files and TAM tables, the message calls of `CBLDCMCF` on TP1/NET/TCP/IP in an MHP service group ([MCF](#opentp1-mcf)), and the calls of [XATMI and TX](#opentp1-xatmi). Every other program and request code
 is refused with its page. Without `[opentp1]`, each call can still be answered as that of a program which is not there
 ([Calls](#calls)), with the status code in `sets`. The search record is in
 [evidence.md](../../evidence/README.md#hitachi-opentp1).
@@ -529,6 +529,140 @@ CBLDCRSV('MAINLOOP') (PCBL0129), for a run which is an SPP (PCBL0029):
 - It executes the service programs of `[[opentp1.requests]]` in their order, in the process of the main program, and then gives 00000, as if the end of the SPP was asked for. All requests are for one group.
 - What each request gives its client goes to the messages of the run: `OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`.
 - 00302 without OPEN before it, or when it was called already; 00301 for a data name C which is not 0 or a request code which is none.
+
+<a id="opentp1-mcf"></a>MCF on TP1/NET/TCP/IP, the message calls of `CBLDCMCF` (PCBL0074 to PCBL0105; the forms of the message calls are those of TP1/NET/TCP/IP, TCPI0068 to TCPI0086). A run which is an MHP service group has its main program call `CBLDCRPC('OPEN    ')`, `CBLDCMCF('OPEN    ')`, `CBLDCMCF('MAINLOOP')`, `CBLDCMCF('CLOSE   ')` and `CBLDCRPC('CLOSE   ')` (PCBL0029). `CBLDCMCF('MAINLOOP')` gets the messages of `[[opentp1.mcf-messages]]` in their order; for each, the MHP service program of its application (`[[opentp1.mcf-applications]]`) runs in the process of the run, without parameters and with the transaction attribute of `[opentp1]` (`atomic-update`; PROG0112 of 3000-3-D51-A0).
+
+- **Calls executed.** `OPEN`, `CLOSE`, `MAINLOOP`, `RECEIVE`, `SEND`, `REPLY`, `COMMIT`, `ROLLBACK` with `'RTN '`, `CONTEND`, `TEMPGET` and `TEMPPUT` (PCBL0077, PCBL0078, PCBL0079, PCBL0081, PCBL0082, PCBL0083, PCBL0085, PCBL0087, PCBL0088, PCBL0096, PCBL0097; TCPI0068, TCPI0069, TCPI0071, TCPI0073). Every other request code is refused with its page (PCBL0075 to PCBL0105), and every protocol other than TCP/IP is refused when the description is read.
+- **The description.** `[[opentp1.mcf-applications]]` has `name` (1 to 8 ASCII letters and digits, the application name; PROG0106), `program` (the PROGRAM-ID of its MHP service program; PCBL0031), `type` (`"noans"`, `"ans"` or `"cont"`, the application type; PROG0104) and, for `"cont"`, `tempsize` (bytes of its temporary memory, 1 to 32000; 4096 where the description does not say it; PCBL0096). `[[opentp1.mcf-terminals]]` has `name` (1 to 8 ASCII characters, a logical terminal; TCPI0069), `protocol` (only `"tcp/ip"`, the default; TCPI0068 to TCPI0086) and `reply` (`true` for a connection with `replymsg`, which REPLY needs; default `false`; TCPI0071). `[[opentp1.mcf-messages]]` has `application`, `terminal` (the input logical terminal, data name P), `data` or `data-hex` (one segment, at most 1 MB; TCPI0069), and optionally `date` (YYYYMMDD) and `time` (HHMMSS00); where they are omitted, `now` of the description gives data names E and F of RECEIVE. `mcf-messages = []` is for none. `[opentp1]` needs `atomic-update` with these tables.
+- **RECEIVE** (TCPI0069): `'FRST'` gives the segment in W, its length in U (format 2: length + 4), the terminal in P, and the date and time in E and F. Data name G is the length of the area for the segment: format 1 holds G-8 bytes of data (W starts at byte 12, after U and V) and the third parameter needs 4+G bytes; format 2 holds G-4 bytes (at most 32763) and needs G bytes. A longer segment is truncated with 72013; 72036 when G is below 9 (format 1) or 5 (format 2); 72025 for another C, 72016 for D, N, T or M7, and 72024 for O. A second `'FRST'` gives 71000; `'SEG '` after the single segment 71001, and after that any call 72000, as before `'FRST'`. Data names H to M3, R, and M4 to M6 which the page asks to be spaces or 0 are refused as UTP031 when they are not.
+- **SEND** (TCPI0073) and **REPLY** (TCPI0071): format 1 has U 9(9) COMP, V X(8) and W at byte 12; format 2 (`M7 = '2'`) has U 9(4) COMP, V X(2) and W at byte 4, U the length + 4. The segment goes to the messages of the run at the commit or at the end of the MHP without rollback: `OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO` or `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO`; bytes which are not printable ASCII as `X"00FF"`. SEND needs a terminal of `mcf-terminals` and RECEIVE before it; REPLY needs a terminal with `reply = true`, an application which is not `"noans"`, and RECEIVE before it (72000, 72001). M4 = 16 raises the limit to 1048576 bytes (72016 with format 2, 71002 above the limit); 72041 for U 0 or negative (format 2: 0 to 4); 72026 H, 72020 I, 72016 for J, M1, M4, M7, N or T of SEND, 72017 K, 72019 M6, 72024 for O of SEND. Data names C, D, G, L, M2, M3 and M5 which their TCP/IP pages ask to be spaces or 0 (and J, M1, O, P and Q of REPLY, Q and R of SEND) are refused as UTP031 when they are not. Data name R of REPLY is the next-start application: 72011 when an application not of type `"cont"` sets it, 72045 for an application of another type named by it, 72046 for another than the first such name, 72047 for one not in `mcf-applications`, and 72044 after CONTEND.
+- **COMMIT** (PCBL0078) is only for `"noans"` with `atomic-update = true` after RECEIVE: it commits, starts the next transaction and gives 00000, or 70906 when the transaction could only roll back and then sends nothing which SEND and REPLY put out (PROG0107); another call gives 72000. **ROLLBACK** (PCBL0087) with `'RTN '` rolls back and returns 00000 with a new transaction; `'RTRY'` and `'NRTN'` are refused as not executed, as the MHP process ends or is rescheduled; 72027 C, 72016 D, 72000 before RECEIVE or without the transaction attribute.
+- **CONTEND, TEMPGET and TEMPPUT** (PCBL0079, PCBL0096, PCBL0097; TCPI0068) are for `"cont"`. Temporary memory has `tempsize` zero bytes at the start and is kept by logical terminal until CONTEND. 72101 for another type, 72106 before RECEIVE, 72000 CONTEND before RECEIVE, 72107 CONTEND twice or these calls after CONTEND, 72111 CONTEND after REPLY with a next-start application, 72105 TEMPPUT before TEMPGET, 72035 for a TEMPPUT length below 1 (format 2: not above 6) or above `tempsize`, 72013 when TEMPGET truncates, 72036 for G below 9 (format 1) or 7 (format 2), and 72016 for N or S. Data names C, D, H to M6 and O to R which the pages ask to be spaces or 0, M7 of TEMPGET and TEMPPUT which is not `'1'` or `'2'`, and G of TEMPPUT which is not 0 are refused as UTP031 when they are not.
+- **Transactions.** With `atomic-update = true`, each MHP service program is a transaction of its own: an `"ans"` or `"cont"` service which ends without REPLY rolls back (PROG0104); otherwise it commits unless the transaction can only roll back. Without the transaction attribute COMMIT and ROLLBACK give 72000.
+- **In a service program of an SPP**, RECEIVE, REPLY, COMMIT, ROLLBACK, CONTEND, TEMPGET and TEMPPUT give 72000, as CBLDCMCF RECEIVE cannot be called there; SEND gives 72000 outside a transaction and is refused as not executed in one. CBLDCTRN in the service function of an MHP is refused as UTP007 (PROG0112 of 3000-3-D51-A0). A message call in the main program, outside the service function of an MHP, gives 72000, as the pages give for a UAP which is not an MHP (PCBL0078, PCBL0087; TCPI0068, TCPI0071, TCPI0073).
+
+An example, `mhp.toml`:
+
+```toml
+format = 1
+[opentp1]
+atomic-update = true
+
+[[opentp1.mcf-terminals]]
+name = "TERM1"
+reply = true
+
+[[opentp1.mcf-applications]]
+name = "GREET"
+program = "GREETPGM"
+type = "ans"
+
+[[opentp1.mcf-messages]]
+application = "GREET"
+terminal = "TERM1"
+data = "WORLD"
+date = "20261228"
+time = "12345600"
+```
+
+The main program, `MHP.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MHPMAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-C PIC S9(9) COMP VALUE 0.
+       01 MCF-OPEN-CLOSE.
+          02 OC-CODE PIC X(8).
+          02 OC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 OC-C PIC S9(9) COMP VALUE 0.
+          02 OC-D PIC X(12) VALUE LOW-VALUE.
+       01 MCF-MAIN.
+          02 MM-CODE PIC X(8) VALUE 'MAINLOOP'.
+          02 MM-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MM-C PIC X(16) VALUE LOW-VALUE.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN    ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           MOVE 'OPEN    ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           CALL 'CBLDCMCF' USING MCF-MAIN
+           DISPLAY 'MCF ' MM-STATUS
+           MOVE 'CLOSE   ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           MOVE 'CLOSE   ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+The service program, `GREETPGM.cbl`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREETPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 MCF-RECV.
+          02 MF-CODE PIC X(8).
+          02 MF-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MF-C PIC X(4) VALUE 'FRST'.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(8).
+          02 MF-G PIC S9(9) COMP VALUE 1024.
+          02 MF-H PIC X(4) VALUE SPACES.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 MF-M4 PIC S9(9) COMP VALUE 0.
+          02 MF-M5 PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(1).
+          02 MF-M7 PIC X(1) VALUE '1'.
+          02 FILLER PIC X(14) VALUE LOW-VALUE.
+       01 MCF-ID2.
+          02 FILLER PIC X(4) VALUE SPACES.
+          02 MF-TERM PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(28) VALUE LOW-VALUE.
+       01 MCF-SEG.
+          02 MF-U PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(8) VALUE LOW-VALUE.
+          02 MF-DATA PIC X(1024) VALUE SPACES.
+       PROCEDURE DIVISION.
+           MOVE 'RECEIVE ' TO MF-CODE
+           CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           IF MF-STATUS = '00000'
+               MOVE 'REPLY   ' TO MF-CODE
+               MOVE SPACES TO MF-C MF-TERM
+               MOVE 0 TO MF-G
+               MOVE 'EMI ' TO MF-H
+               MOVE 5 TO MF-U
+               MOVE 'HELLO' TO MF-DATA
+               CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           END-IF
+           EXIT PROGRAM.
+```
+
+The command and what it shows:
+
+```
+cobaltite run --preprocess --dialect MF --input mhp.toml MHP.cbl GREETPGM.cbl
+```
+
+It displays `MCF 00000` and writes `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO` to the messages.
 
 <a id="opentp1-xatmi"></a>XATMI and TX, the calls of X/Open (PCBL0163 to PCBL0188): TPCALL, TPSVCSTART, TPRETURN and all calls of TX are executed. The copy files of their areas are built in, with TPRETURN, which ends a service program. A program which uses them needs in its description:
 
@@ -687,9 +821,10 @@ What the calls do:
 
 What stops the run:
 
-- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; and a `CALL` by a literal of a program of which nothing is executed yet (CBLDCMCF) or ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
-- **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT; CBLDCDAM HOLD, RLES; CBLDCTAM GST, INFO), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
+- **Before it starts**: a `program` which is not among the programs of the run, or is the one it starts with; `[mq]` with a `program` of a group which the run itself is not; `EXEC SQL`, `EXEC CICS`, `EXEC DLI` or the communication module in any program of the run with such a `program`, as its process would need them for itself; a request with `in-transaction` in a run with `EXEC SQL`; a service program of `mcf-applications` which is not among the programs of the run or is the one it starts with, an MHP service program with parameters (`UTP008`), a transactional MHP in a run with `EXEC SQL`, and a `CALL` by a literal of a program of which nothing is executed ever (CBLDCADT, CBLDCDMB, CBLDCIST, CBLDCJUP, CBLDCPRF, CBLDCRAP, CBLDCRTS, CBLDCUTO, CBLDCXAT, TPACALL, TPGETRPLY, TPCANCEL, TPADVERTISE, TPUNADVERTISE, TPCONNECT, TPDISCON, TPSEND, TPRECV). Also a run unit whose data are EBCDIC, as the codes are taken as ASCII.
+- **At the call**, as the request code is known only then: the refused request codes (CBLDCRPC POLLANYR, DISCARDF, DISCARDS, GETERDES, CLTSEND, GETCLADR, GETGWADR, GETSVPRI, SETSVPRI, GETWATCH, SETWATCH, SVRETRY; CBLDCADM COMMAND, STATUS; CBLDCTRN RMSELECT; CBLDCDAM HOLD, RLES; CBLDCTAM GST, INFO; CBLDCMCF ADLTAP, APINFO, EXECAP, RECVSYNC, RESEND, SENDRECV, SENDSYNC, TACTCN, TACTLE, TDCTCN, TDCTLE, TDLQLE, TIMERCAN, TIMERSET, TLSCN, TLSCOM, TLSLE, TLSLN, TOFLN, TONLN), asynchronous RPC (C = 2), a group with a domain (256 added), an input or answer of more than 1 MB, a service which `services` does not answer, a `status` which a CALL without an answer never gives (PCBL0114, (9)), and such a program called by an identifier.
 - **At the call**, where the program breaks a rule of a page which gives no status code for it. These are [points no manual settles](../../unspecified-behaviour.md#registered-points), refused at every level: a call without a successful CBLDCRPC('OPEN    ') before it (`UTP001`, PCBL0124), any call after CBLDCRPC('CLOSE   '), whatever its request code (`UTP002`, PCBL0115), CBLDCTRN with `atomic-update = false` (`UTP003`, PCBL0139), another number of parameters (`UTP004`), and a parameter shorter than the data names of its page (`UTP005`, PCBL0027).
+- **At a call of CBLDCMCF on TCP/IP**, where its pages state something with no status code for breaking it, refused at every level: the order of `OPEN`, `MAINLOOP` and `CLOSE` (`UTP030`, PCBL0077, PCBL0081, PCBL0082), data name C of `CLOSE` and `COMMIT` and data name M7 of `TEMPGET` and `TEMPPUT` (`UTP031`, PCBL0077, PCBL0078, PCBL0096, PCBL0097), and in an MHP service program `UTP006`, `UTP007` and `UTP008` (PCBL0031).
 - **At a call of XATMI or TX**, where the pages forbid something or leave it open, also refused at every level:
   - `UTP024`: CBLDCTRN and TX in one process, which cannot be used together (PROG0197). That is all nine calls of TX, also TXCLOSE and TXINFORM.
   - `UTP025`: TXOPEN in a transaction (PCBL0163).
@@ -698,7 +833,7 @@ What stops the run:
   - `UTP028`: TPRETURN in a program which the service program called, and anything after TPRETURN but the end of the service program, such as a REWRITE or DISPLAY (PCBL0174, PROG0192).
   - `UTP029`: TPNOCHANGE and an answer of another type which has no data or comes with TPFAIL (PCBL0168).
 - **At a call of XATMI or TX**, what the description does not tell or the run cannot do: a service which `xatmi-services` does not have; a record of X_COMMON which `records` does not have, for a service with `["ALL"]` and in TPRETURN; more than 500000 bytes (PROG0190); `status = "TPETIME"` in a transaction or with TPNOTIME (PCBL0168); and TX without TXOPEN where `atomic-update` is not given, or in a service program of a group with `atomic-update = false` (PROG0196); and TXINFORM with `xatmi-services` and without `trn-expiration-time` (PROG0190). A service of XATMI in `requests` is refused when the description is read, as not there yet.
-- **In or for a service program**, where PCBL0030 forbids something or is silent, also refused at every level:
+- **In or for a service program**, where PCBL0030 (SPP) or PCBL0031 (MHP) forbids something or is silent, also refused at every level:
   - `UTP006`: a statement which ends the run unit, such as STOP RUN.
   - `UTP007`: CBLDCRPC OPEN or CLOSE, CBLDCADM COMPLETE or CBLDCRSV MAINLOOP.
   - `UTP008`, before the run starts: other parameters than the four of its page, or any for a service program of XATMI (PCBL0176).
@@ -708,7 +843,7 @@ What stops the run:
 - **At a call of CBLDCDAM or CBLDCTAM**, what their pages leave open, the points `UTP012` to `UTP023`. `UTP015`, blocks which count against `dam_update_block` by one reading only, does not come up if `dam-update-block` is large enough for all readings. Only `UTP018`, the order of a hash table, can be accepted: `--unspecified UTP018=unguaranteed` takes the order of the keys.
 - **At a call of CBLDCDAM or CBLDCTAM**, what the description does not tell: `dam`, `tam`, `atomic-update`, or `physical-name` for STAT; and a DAM call with the name of a TAM table (PROG0158).
 - **At the call**, CBLDCTRN with a description which does not give `atomic-update` (PCBL0139).
-- **At the call**, what the run cannot do exactly: the end of a transaction, by CBLDCTRN or TX, in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073).
+- **At the call**, what the run cannot do exactly: the end of a transaction, by CBLDCTRN or TX, in a run with `EXEC SQL`, whose database would be a resource manager of the transaction; CBLDCRSV('MAINLOOP') without `requests` in the description; a text of the message log of more than 222 bytes, as OpenTP1 takes 444 on Linux and 222 on other OSs (PCBL0073); for MCF, `CBLDCMCF('MAINLOOP')` in a transaction, `ROLLBACK` with `'RTRY'` or `'NRTN'`, `SEND` in a transaction of an SPP service program; CBLDCTRN in an MHP service function is refused (`UTP007`, PROG0112 of 3000-3-D51-A0).
 - **At the first change** of a recoverable DAM file (REWT with 'U', WRIT) or a TAM table (MFY, MFYS, STR, ERS, ERSR and their forms for long records) in a run with `EXEC SQL`, as no end of its transaction could be executed. Whether a call changes something is known only then, not before the run. What the run did before it stays: rows which `EXEC SQL` committed, output, files, and blocks of a DAM file with `recoverable = false`. Reading, a cancel and such DAM files are possible in such a run.
 
 Compiled programs and programs translated to Java refuse `[opentp1]` before they start, as not there yet. Programs of
@@ -763,7 +898,8 @@ Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MA
 | This run | The other run | What happens |
 | --- | --- | --- |
 | `EXTEND`, shared, such as a common log | `EXTEND` or `INPUT`, shared | 00 for both |
-| `I-O`, shared, not `LINE SEQUENTIAL` | any mode but `OUTPUT`, shared | 00 for both, with locks for records: `READ` and `REWRITE` of a record which the other run has locked have 9/068 |
+| `I-O`, shared, not `LINE SEQUENTIAL` | any mode but `OUTPUT`, shared | 00 for both, with locks for records: `READ`, `REWRITE` and `DELETE` of a record which the other run has locked have 9/068 |
+| relative or indexed, `I-O`, shared | `I-O` or `INPUT`, shared | 00 for both, with locks for records: 9/068 as for a sequential file |
 | `I-O`, `EXTEND` or `OUTPUT`, not shared | any | 9/065 for the second |
 | `INPUT`, not shared | `INPUT` | 00 for both |
 | `INPUT`, not shared | `I-O`, `EXTEND` or `OUTPUT` | 9/065 for the second |
@@ -771,17 +907,17 @@ Who is affected with a sequential file. "Shared" is a file with `LOCK MODE IS MA
 
 For a `LINE SEQUENTIAL` file `LOCK MODE` and `RM` do nothing: only `AUTOLOCK` and `FILESHARE` share it, with `I-O` too, as its records are never locked. The directive `RM` without `"ANSI"` makes every sequential file line sequential, also one with `ORGANIZATION SEQUENTIAL`. `OPEN ... WITH LOCK` works for these files too.
 
-With 9/068, `X"3944"`, nothing is written, and the next `READ` comes to the same record. What locks a record and what frees it is as for [a file which one run opens twice](#a-file-which-one-run-opens-twice-micro-focus), other than that `READ` can wait here: with `WITH WAIT`, or with `RETRYLOCK`, which `RM` sets too, it goes on when the other run has let the record go. **Two runs which wait for each other never end**: read the records in the same order in every program, or leave out what waits and ask for 9/068.
+With 9/068, `X"3944"`, nothing is written, and the next `READ` comes to the same record. What locks a record and what frees it is as for [a file which one run opens twice](#a-file-which-one-run-opens-twice-micro-focus), other than that `READ` can wait here: with `WITH WAIT`, or with `RETRYLOCK`, which `RM` sets too, it goes on when the other run has let the record go. This holds for record sequential, relative and indexed files open `I-O` with `LOCK MODE IS MANUAL` or `AUTOMATIC` (or `AUTOLOCK`, `FILESHARE`, `MS`, `RM`). **Two runs which wait for each other never end**: read the records in the same order in every program, or leave out what waits and ask for 9/068.
 
 A run which something stops in the middle of a `READ` or `REWRITE` of such a file, such as Ctrl+Z or a debugger, keeps the other runs which have the file open waiting, without a limit. Let it go on, or end it: then they go on too.
 
-The locks for records are in a file beside the data, `<name>.cobaltite-records`. What happens if it cannot be used, as the disk is full or something else has that name:
+The locks for records are in a file beside the data, `<name>.cobaltite-records`. For a relative or indexed file it also holds the changes of each run which has the file open `I-O`, in a header and one entry for each `WRITE`, `REWRITE` and `DELETE`, so that a reader sees each change whole and no change is lost while several runs have the file open. Its header begins with `cobrec2` when it has entries. The data file is not touched while any run has it open; the last run which can write puts the changes into the data file at `CLOSE` and removes the side file. A run which is killed keeps its changes there: a half entry at the end is cut off, and the next run reads them; one of another dialect, or a program which cannot apply them, refuses at `OPEN` with `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`. If the data file does not have the length and checksum which it had when the changes were written, `OPEN` is refused with `does not have the length and checksum`. If `CLOSE` on a full disk cannot write the data file, the changes stay in the side file and the next run writes them. A reader leaves the entries where the writer cannot write the data file. What happens if the side file cannot be used, as the disk is full or something else has that name:
 
 - With `I-O` the run has the file alone and warns: `warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`. If another run has the file, the `OPEN` is refused with `and no locks for records can be had at` in the message.
 - With `INPUT` and `EXTEND`, and `I-O` of a `LINE SEQUENTIAL` file, the run goes on together with others and warns: `warning: the file F (data) is open without the locks between runs`. A `READ` can then give a part of a record which another run writes, or an old one.
 - If the message has `is of a later version of Cobaltite and can have changes which are not in the file yet`, for any file and in any dialect, open the file with that version. Do not delete `<name>.cobaltite-records`: the changes in it would be lost.
 
-A relative or indexed file cannot be shared between runs yet where one of them writes, as there are no locks for its records between runs. The run which comes second ends with exit code 3 and a message which begins with `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`. Leave out what shares it, or open it `WITH LOCK`, so that the second run gets 9/065. The same message comes for a sequential file which `SORT` reads by `USING` while another run has it open `I-O`.
+A relative or indexed file which another run has open `I-O` with `LOCK MODE IS MANUAL` or `AUTOMATIC` (or `AUTOLOCK`, `FILESHARE`, `MS`, `RM`) opens together with it, with locks for its records. Two runs which describe the records differently end with exit code 3 and a message which begins with `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. `SHARING` without a `LOCK MODE` clause on a file open `I-O` beside another run is the point `UFI033`: refused by default, and `unguaranteed` makes it lock nothing. A side file which a run left behind and which described the records in another way is refused with `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`. A sequential file which `SORT` reads by `USING` while another run has it open `I-O` still ends with exit code 3 and `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`.
 
 What to set:
 
@@ -789,7 +925,7 @@ What to set:
 - **A file which each run needs for itself while it writes.** Open it `WITH LOCK` in each of them, and try again while the status is 9/065, as in the second example. This is safe for record sequential and line sequential files, with `RM`, `RM"ANSI"` or neither. Only leave out a `SHARING` clause, as it counts before `WITH LOCK`. The 100 tries take only a moment: if the other run keeps the file longer, end the loop by the time and not by a count.
 - **A reader which has to read while another run adds records.** Share the file in both programs, as for the common log, and open it `INPUT` and `EXTEND`. After the end of the file, close it and open it again to find more.
 - **A reader which can wait for the writer.** Open it `WITH LOCK` and try again in the same way.
-- **A record sequential file which several runs change with `REWRITE`.** Put `LOCK MODE IS AUTOMATIC` in its `SELECT` in every program, open it `I-O`, and read each record `WITH WAIT` before the `REWRITE`, as in the third example. The `READ` locks the record, and `REWRITE` lets it go. With `LOCK MODE IS MANUAL` a `READ` without `WITH LOCK` or `WITH WAIT` locks nothing, so that another run can change the record before the `REWRITE`, and its change is lost.
+- **A record sequential, relative or indexed file which several runs change with `REWRITE`.** Put `LOCK MODE IS AUTOMATIC` in its `SELECT` in every program, open it `I-O`, and read each record `WITH WAIT` before the `REWRITE`, as in the third example. The `READ` locks the record, and `REWRITE` lets it go. With `LOCK MODE IS MANUAL` a `READ` without `WITH LOCK` or `WITH WAIT` locks nothing, so that another run can change the record before the `REWRITE`, and its change is lost. A relative or indexed file which several runs have open `I-O` is written at the `CLOSE` of the last one.
 
 `OPTIONAL` lets the first run make the file (status 05); with `RM` and `RM"ANSI"`, `OPEN EXTEND` is refused without it. Below level 19 (`MF:LEVEL-19`), a program with `RM` or `RM"ANSI"` and `FILE STATUS` is refused before it runs.
 
@@ -979,6 +1115,23 @@ The program then gets the statuses of Micro Focus, such as 9/065 for a file in u
 ```
 
 After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46. Use `START` with `KEY <=` first. See [READ PREVIOUS of Micro Focus](../../dialects/compatibility/execution.md#read-previous-of-micro-focus).
+
+<a id="record-areas-of-files-while-open-micro-focus"></a>
+## Record areas of files while open (Micro Focus)
+
+With `HOSTFD` the record area of a file is there only while the file is open (HRCDRHCDIR8S); EXTERNAL and SORT files and files of `SAME RECORD AREA` are not affected. Using the area before `OPEN` or after `CLOSE` stops a run with exit code 3 and `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`, and bytes of it which nothing has filled since `OPEN` stop it with `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)`: no page tells that COBRT203 or COBRT114 always come, nor what the area holds after `OPEN`. There are two ways to go on:
+
+- Compile the program without the directive: put `$SET NOHOSTFD` in the first line of the source.
+- Without a change of the program: add `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`. Both points are then accepted with a warning, and the area is used as without `HOSTFD`.
+
+```cobol
+           MOVE 'XYZ' TO FR
+           OPEN OUTPUT F
+           DISPLAY '[' FB ']'
+           CLOSE F
+```
+
+The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effects.md#hostfd).
 
 ## A record which another file of the run deleted
 

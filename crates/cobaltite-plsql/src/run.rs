@@ -5195,12 +5195,6 @@ impl<'a> Checker<'_, '_, 'a> {
         match &e.kind {
             ExprKind::Binary { op, left, right, op_at } => {
                 let (lf, rf) = (family_of(self.m, left), family_of(self.m, right));
-                // PL/SQL compares a CLOB as a text ("Using CLOB values with comparison operators can create temporary LOB values", LR 19, ch. 3),
-                // which is not done: a variable is refused here, and another value, as that of `||`, where it runs, unless it is NULL.
-                let as_compared = |f: Option<Family>| match f {
-                    Some(Family::Lob(LobType::Clob | LobType::Nclob)) => Some(Family::Text),
-                    f => f,
-                };
                 let name = match op {
                     Binary::Plus => "+",
                     Binary::Minus => "-",
@@ -5222,29 +5216,51 @@ impl<'a> Checker<'_, '_, 'a> {
                 self.op_types(right, then.clone());
                 // Where Oracle tells it: at the operator of a comparison (measured: TRUE = 1), at
                 // the left operand of arithmetic (measured: DATE + DATE, DATE * 2).
-                let (wrong, at) = match op {
-                    Binary::And | Binary::Or => (lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean), *op_at),
-                    Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
-                        (matches!((as_compared(lf), as_compared(rf)), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
+                let comparison = matches!(op, Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual);
+                // PL/SQL compares a CLOB as a text ("Using CLOB values with comparison operators
+                // can create temporary LOB values", LR 19, ch. 3): with a text, a CLOB or an NCLOB;
+                // with a number, a BOOLEAN or a BLOB it is PLS-00306 (measured), and the other
+                // types were not measured.
+                let clob_left = matches!(lf, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
+                let clob_right = matches!(rf, Some(Family::Lob(LobType::Clob | LobType::Nclob)));
+                if comparison && (clob_left || clob_right) {
+                    let (other_f, other_e): (Option<Family>, &Expr) = if clob_left { (rf, right) } else { (lf, left) };
+                    match other_f {
+                        None | Some(Family::Text | Family::Lob(LobType::Clob | LobType::Nclob)) => {
+                            if other_f == Some(Family::Text) && matches!(match_type_of_expr(self.m, other_e), MatchType::Raw | MatchType::Rowid) {
+                                self.refuse(format!(
+                                    "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put it into a VARCHAR2 first",
+                                    op_at.line, op_at.column
+                                ));
+                            }
+                        }
+                        Some(Family::Number | Family::Boolean | Family::Lob(LobType::Blob | LobType::Bfile)) => {
+                            self.errors.push(Compiled { at: *op_at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
+                        }
+                        _ => self.refuse(format!(
+                            "a comparison of a CLOB or an NCLOB with a value which is not a text was not measured (line {}, column {}). Put it into a VARCHAR2 first",
+                            op_at.line, op_at.column
+                        )),
                     }
-                    // Measured of a CAST to BOOLEAN, and of a BLOB, also one which is NULL: at the left operand.
-                    Binary::Concat => (
-                        [left, right].iter().any(|x| gives_boolean_cast(x) || casts_to_boolean(x)) || [lf, rf].iter().any(|f| matches!(f, Some(Family::Lob(LobType::Blob | LobType::Bfile)))),
-                        e.at,
-                    ),
-                    _ => (arith_family(*op, lf, rf).is_err(), begins(left)),
-                };
-                // Measured: such a CAST is converted there, + 1 gives a BINARY_DOUBLE, and = compares it with a text.
-                if wrong && !matches!(op, Binary::Concat) && (gives_boolean_cast(left) || gives_boolean_cast(right)) {
-                    self.refuse(format!("a CAST to BOOLEAN beside {name}, which Oracle converts to a number or a text (line {}, column {}). Put it into a variable of the number or text first", e.at.line, e.at.column));
-                } else if !wrong
-                    && matches!(op, Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual)
-                    && matches!((lf, rf), (Some(_), Some(_)))
-                    && [left, right].iter().any(|x| matches!(declared_type_of_part(self.m, x), Some(Type::Lob(LobType::Clob | LobType::Nclob))))
-                {
-                    self.refuse(format!("a CLOB or an NCLOB beside {name} (line {}, column {}). Put it into a variable of VARCHAR2 first, or use DBMS_LOB.COMPARE", op_at.line, op_at.column));
-                } else if wrong {
-                    self.errors.push(Compiled { at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
+                } else {
+                    let (wrong, at) = match op {
+                        Binary::And | Binary::Or => (lf.is_some_and(|f| f != Family::Boolean) || rf.is_some_and(|f| f != Family::Boolean), *op_at),
+                        Binary::Equal | Binary::NotEqual | Binary::Less | Binary::Greater | Binary::LessEqual | Binary::GreaterEqual => {
+                            (matches!((lf, rf), (Some(l), Some(r)) if !comparable(l, r)), *op_at)
+                        }
+                        // Measured of a CAST to BOOLEAN, and of a BLOB, also one which is NULL: at the left operand.
+                        Binary::Concat => (
+                            [left, right].iter().any(|x| gives_boolean_cast(x) || casts_to_boolean(x)) || [lf, rf].iter().any(|f| matches!(f, Some(Family::Lob(LobType::Blob | LobType::Bfile)))),
+                            e.at,
+                        ),
+                        _ => (arith_family(*op, lf, rf).is_err(), begins(left)),
+                    };
+                    // Measured: such a CAST is converted there, + 1 gives a BINARY_DOUBLE, and = compares it with a text.
+                    if wrong && !matches!(op, Binary::Concat) && (gives_boolean_cast(left) || gives_boolean_cast(right)) {
+                        self.refuse(format!("a CAST to BOOLEAN beside {name}, which Oracle converts to a number or a text (line {}, column {}). Put it into a variable of the number or text first", e.at.line, e.at.column));
+                    } else if wrong {
+                        self.errors.push(Compiled { at, pls: 306, message: format!("wrong number or types of arguments in call to '{name}'"), then });
+                    }
                 }
             }
             ExprKind::Unary(op @ (Unary::Not | Unary::Plus | Unary::Minus), v) => {
@@ -8067,11 +8083,52 @@ fn as_other(text: &Value, other: &Value, at: Pos) -> Option<Done<Value>> {
     }
 }
 
+/// The order of two texts: blank-padded if both are CHAR or both NCHAR, nonpadded otherwise (LR 23,
+/// Value Comparisons, 4-24), in the database character set (T0455). A national text keeps its own.
+fn text_order(a: &str, b: &str, padded: bool, any_national: bool) -> Done<std::cmp::Ordering> {
+    use std::cmp::Ordering;
+    let padded_bytes = |a: &[u8], b: &[u8]| -> Ordering {
+        let n = a.len().max(b.len());
+        (0..n).map(|i| a.get(i).copied().unwrap_or(b' ').cmp(&b.get(i).copied().unwrap_or(b' '))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
+    };
+    if crate::charset::other().is_some() && !(a.is_ascii() && b.is_ascii()) && !any_national {
+        let (a, b) = (text_encoded(a)?, text_encoded(b)?);
+        return Ok(if padded { padded_bytes(&a, &b) } else { a.cmp(&b) });
+    }
+    if padded {
+        Ok(padded_bytes(a.as_bytes(), b.as_bytes()))
+    } else {
+        Ok(a.as_bytes().cmp(b.as_bytes()))
+    }
+}
+
+/// A CLOB or an NCLOB as a text for a comparison, ORA-22275 when freed; `None` for a value which is
+/// not a text.
+fn compared_text(v: &Value, at: Pos) -> Done<Option<(String, bool)>> {
+    match v {
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => {
+            if !l.valid {
+                return Err(dbms_lob::freed_lob(at));
+            }
+            Ok(Some((dbms_lob::units_text(&l.units), l.kind == LobType::Nclob)))
+        }
+        Value::Text(s) | Value::Char(s) => Ok(Some((s.clone(), false))),
+        Value::NText(s) | Value::NChar(s) => Ok(Some((s.clone(), true))),
+        _ => Ok(None),
+    }
+}
+
 /// The order of two values which are not NULL, with the implicit conversions of a comparison.
 fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
-    use std::cmp::Ordering;
-    if [x, y].iter().any(|v| matches!(v, Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob))) {
-        return Err(not_yet("a comparison of a CLOB or an NCLOB. Put it into a variable of VARCHAR2 first, or use DBMS_LOB.COMPARE"));
+    if functions::is_char_lob(x) || functions::is_char_lob(y) {
+        // PL/SQL compares a CLOB as a text (PL/SQL Language Reference 19, ch. 3, Comparison
+        // Operators), nonpadded and binary (measured: C = 'banana ' is FALSE, C = Q, C = N).
+        let a = compared_text(x, at)?;
+        let b = compared_text(y, at)?;
+        return match (a, b) {
+            (Some((ta, na)), Some((tb, nb))) => text_order(&ta, &tb, false, na || nb),
+            _ => Err(not_yet("a comparison of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first")),
+        };
     }
     if let Some(r) = binary::order(x, y, at) {
         return r;
@@ -8116,23 +8173,8 @@ fn order(x: &Value, y: &Value, at: Pos) -> Done<std::cmp::Ordering> {
             // a VARCHAR2 (LR 23, Value Comparisons, 4-24; SQL Language Reference 23, Text
             // Literals, 2-62). The order is that of the binary values (LR 23, Character
             // Comparisons, 3-39), in the database character set (T0455): those of its bytes there.
-            if crate::charset::other().is_some() && !(a.is_ascii() && b.is_ascii()) && !(x.national() || y.national()) {
-                let (a, b) = (text_encoded(a)?, text_encoded(b)?);
-                return Ok(if matches!(x, Value::Char(_)) && matches!(y, Value::Char(_)) {
-                    let n = a.len().max(b.len());
-                    let byte = |s: &[u8], i: usize| s.get(i).copied().unwrap_or(b' ');
-                    (0..n).map(|i| byte(&a, i).cmp(&byte(&b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
-                } else {
-                    a.cmp(&b)
-                });
-            }
-            if matches!(x, Value::Char(_) | Value::NChar(_)) && matches!(y, Value::Char(_) | Value::NChar(_)) {
-                let n = a.len().max(b.len());
-                let byte = |s: &str, i: usize| s.as_bytes().get(i).copied().unwrap_or(b' ');
-                (0..n).map(|i| byte(a, i).cmp(&byte(b, i))).find(|o| *o != Ordering::Equal).unwrap_or(Ordering::Equal)
-            } else {
-                a.as_bytes().cmp(b.as_bytes())
-            }
+            let padded = matches!(x, Value::Char(_) | Value::NChar(_)) && matches!(y, Value::Char(_) | Value::NChar(_));
+            return text_order(a, b, padded, x.national() || y.national());
         }
         _ => return Err(not_yet("a comparison between values which are not of one family (implicit conversions)")),
     })
@@ -9019,10 +9061,10 @@ impl Machine<'_> {
                 if v.is_null_like() || p.is_null_like() {
                     return Ok(Value::Null);
                 }
-                match (v.text_of(), p.text_of()) {
-                    (Some(t), Some(pat)) => boolean(Some(like(t, pat, esc)), *not),
-                    _ if [&v, &p].iter().any(|x| matches!(x, Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob))) => {
-                        return Err(not_yet("LIKE of a CLOB or an NCLOB. Put it into a variable of VARCHAR2 first"));
+                match (compared_text(&v, e.at)?, compared_text(&p, e.at)?) {
+                    (Some((t, _)), Some((pat, _))) => boolean(Some(like(&t, &pat, esc)), *not),
+                    _ if functions::is_char_lob(&v) || functions::is_char_lob(&p) => {
+                        return Err(not_yet("LIKE of a CLOB or an NCLOB with a value which is not a text was not measured. Put the value into a VARCHAR2 first"));
                     }
                     _ => return Err(not_yet("LIKE on operands which are not text")),
                 }
@@ -9360,6 +9402,12 @@ impl Machine<'_> {
                         };
                         let n = convert::parse_number(t, &Nls::default()).map_err(l)?;
                         Ok(Value::text(convert::format_number(&n, fmt.as_deref().unwrap_or(""), &nls, explicit_nls).map_err(l)?))
+                    }
+                    // TO_CHAR (character) converts a CLOB or NCLOB to the database character set
+                    // as a VARCHAR2 (SQL Language Reference 19, ch. 7): a freed one is ORA-22275,
+                    // one longer than a VARCHAR2 of PL/SQL is ORA-06502 as an assignment is.
+                    Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) && args.len() == 1 => {
+                        lob_value(l, &Type::Varchar2 { size: MAX_TEXT_BYTES as u32, chars: false }, at)
                     }
                     Value::Lob(_) => Err(not_yet("TO_CHAR of a LOB")),
                     Value::Null => Ok(Value::Null),

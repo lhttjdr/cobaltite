@@ -20,6 +20,7 @@ use cobaltite_grammars::dialects::{as_directive, Dialect, Platform};
 
 use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
 use super::statement::{self, Line};
+use super::{Problem, ProblemPlace};
 use crate::tokens::columns_for;
 
 /// [MF] ++INCLUDE in free format. The ++INCLUDE Statement gives its column (8; HRLHLHCOMP0I,
@@ -48,7 +49,7 @@ pub struct CopyInclude {
     handled: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
-    problems: Vec<String>,
+    problems: Vec<Problem>,
     /// The bytes of the copybooks which are no character of the encoding.
     bad_bytes: crate::bad_bytes::MemberBytes,
     /// Whether the warning of PANVALET with LIBRARIAN was given.
@@ -92,7 +93,7 @@ impl CopyInclude {
     /// The dialect of the source, for PREFIXING, SUFFIXING and JOINING without DISJOINING.
     pub fn with_dialect(self, dialect: Option<Dialect>) -> CopyInclude {
         let mut this = CopyInclude { dialect, ..self };
-        this.warn_of_both();
+        this.warn_of_both(None);
         this
     }
 
@@ -153,7 +154,7 @@ impl CopyInclude {
     /// Problems met while expanding COPY statements (e.g. missing
     /// copybooks). Java logged these as errors; they do not count as parse
     /// errors.
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Problem] {
         &self.problems
     }
 
@@ -203,7 +204,7 @@ impl CopyInclude {
                 statement::parse_statement(&self.grammars, self.grammar, "copyStatement", &copy_statement, true, &mut self.dialect_uses)
             else {
                 // Probably a malformed COPY statement. (Java dropped it.)
-                self.problems.push(format!("Could not parse {}", statement::text(&copy_statement)));
+                self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&copy_statement)), &copy_statement));
                 self.pending.extend(copy_statement);
                 self.unshift_all(line);
                 return self.pending.pop_front();
@@ -256,8 +257,9 @@ impl CopyInclude {
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
                 if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
+                    let place = t.start_position().as_ref().and_then(ProblemPlace::of);
                     self.dialect = Some(dialect.with_directives([directive]));
-                    self.warn_of_both();
+                    self.warn_of_both(place);
                 }
             }
             let included = self.library_include(&mut d, line);
@@ -294,12 +296,13 @@ impl CopyInclude {
         {
             return;
         }
+        let place = ProblemPlace::of(first.start());
         if first.has_tag(Tag::FREE) {
-            self.problems.push(FREE_INCLUDE.to_string());
+            self.problems.push(Problem::new(FREE_INCLUDE, place));
         } else {
-            self.problems.push(format!(
+            self.problems.push(Problem::new(format!(
                 "not supported: ++INCLUDE in column {column}, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
-            ));
+            ), place));
         }
     }
 
@@ -322,7 +325,7 @@ impl CopyInclude {
                 // the options refuse them too.
                 if let Some(s) = ["basis", "insert", "delete"].iter().find_map(|n| directive.descendant(&["ibm", n])) {
                     let text = s.all_text();
-                    self.problems.push(basis_not_taken(text.trim(), dialect));
+                    self.problems.push(Problem::of_tree(basis_not_taken(text.trim(), dialect), t));
                     return false;
                 }
                 let Some(statement) = directive.descendant(&["mf", "inc"]).or_else(|| directive.descendant(&["mf", "include"])) else { return false };
@@ -351,9 +354,9 @@ impl CopyInclude {
                 *d = Data::Tree(directive);
                 let column = 8 + text.len() - trimmed.len();
                 if column != 8 {
-                    self.problems.push(format!(
+                    self.problems.push(Problem::new(format!(
                         "not supported: ++INCLUDE in column {column} of a comment line, as the Language Reference has it begin in column 8 (HRLHLHCOMP0I; HETE0En8QamYlmViTKEfDA of Visual COBOL 12.0) and the page of PANVALET in area A or B (HRCDRHCDIR93; J4cMXaAKOg3eOwXUuYa1dg of Visual COBOL 12.0)"
-                    ));
+                    ), ProblemPlace::of(t.start())));
                     return false;
                 }
                 (include, Replaced::new(t.start().clone(), t.end().clone(), t.replaced().cloned()))
@@ -362,11 +365,12 @@ impl CopyInclude {
         };
         let text = statement.all_text();
         let text = text.trim();
+        let at = || ProblemPlace::of(&replaced.start);
         let (keyword, level) = if text.get(..1) == Some("-") { ("-INC", w.librarian) } else { ("++INCLUDE", w.panvalet) };
         match level {
             None => {
                 let directive = if keyword == "-INC" { "LIBRARIAN (HRCDRHCDIR8W)" } else { "PANVALET (HRCDRHCDIR93)" };
-                self.problems.push(format!("{text} is not included: Micro Focus takes {keyword} only with {directive}"));
+                self.problems.push(Problem::new(format!("{text} is not included: Micro Focus takes {keyword} only with {directive}"), at()));
                 return false;
             }
             Some(1) => {
@@ -376,37 +380,37 @@ impl CopyInclude {
             Some(_) => {}
         }
         if keyword == "++INCLUDE" && statement.start_token().is_some_and(|t| t.has_tag(Tag::FREE)) {
-            self.problems.push(FREE_INCLUDE.to_string());
+            self.problems.push(Problem::new(FREE_INCLUDE, at()));
             return false;
         }
         // "It must, in its entirety, be contained on a single line and must be in upper case": the name,
         // up to the first space, and any other text "is treated as a comment" (HRLHLHCOMP0H, 0I).
         let Some(rest) = text.get(keyword.len()..).filter(|_| text.starts_with(keyword)) else {
-            self.problems.push(format!("not supported: {text}, as Micro Focus has {keyword} in upper case (HRLHLHCOMP0H, 0I)"));
+            self.problems.push(Problem::new(format!("not supported: {text}, as Micro Focus has {keyword} in upper case (HRLHLHCOMP0H, 0I)"), at()));
             return false;
         };
         let mut name = rest.split_whitespace().next().unwrap_or_default().to_string();
         if name.is_empty() {
-            self.problems.push(format!("{keyword} without the name of a file"));
+            self.problems.push(Problem::new(format!("{keyword} without the name of a file"), at()));
             return false;
         }
         if w.inc_format_mainframe {
-            self.problems.push(format!(
+            self.problems.push(Problem::new(format!(
                 "not supported: {keyword} {name} with INC-FORMAT\"MAINFRAME\", as its page tells only that a period is then part of a superset.subset name, not which file that is (GUID-EDF17D22)"
-            ));
+            ), at()));
             return false;
         }
         // TRUNCINC cuts the names of ++INCLUDE, by default to 10 characters (HRCDRHCDIRCC). Its page does not
         // tell whether an extension, which INC-FORMAT"PC" takes a period for (GUID-EDF17D22), is cut too.
         if let Some(length) = w.inc_names.filter(|_| keyword == "++INCLUDE") {
-            if let Some((at, _)) = name.char_indices().nth(usize::from(length)) {
+            if let Some((cut, _)) = name.char_indices().nth(usize::from(length)) {
                 if name.contains('.') {
-                    self.problems.push(format!(
+                    self.problems.push(Problem::new(format!(
                         "not supported: ++INCLUDE {name}, longer than TRUNCINC\"{length}\" with an extension, as the page of TRUNCINC does not tell whether the extension is cut (HRCDRHCDIRCC)"
-                    ));
+                    ), at()));
                     return false;
                 }
-                name.truncate(at);
+                name.truncate(cut);
             }
         }
         let explicit = self.project.explicit_copybook_extensions().to_vec();
@@ -418,22 +422,22 @@ impl CopyInclude {
             Ok(Some(found)) => found,
             Ok(None) => {
                 let hint = self.next_to_the_program(&name, None, file.as_deref(), first, &extensions).unwrap_or_default();
-                self.problems.push(format!("Missing copybook {name} of {keyword}{hint}"));
+                self.problems.push(Problem::new(format!("Missing copybook {name} of {keyword}{hint}"), at()));
                 return false;
             }
             Err(why) => {
-                self.problems.push(format!("{keyword} {name}: {why}"));
+                self.problems.push(Problem::new(format!("{keyword} {name}: {why}"), at()));
                 return false;
             }
         };
         if is_expanded_at(&replaced.start, replaced.context.clone(), &found) {
-            self.problems.push(format!("Recursive inclusion of copybook {}", found.display()));
+            self.problems.push(Problem::new(format!("Recursive inclusion of copybook {}", found.display()), at()));
             return false;
         }
         let text = match self.bad_bytes.read(&found, !dialect.keeps_ctrl_z(), &self.project, self.dialect) {
             Ok(text) => text,
             Err(why) => {
-                self.problems.push(not_read("copybook", &found, &why));
+                self.problems.push(Problem::new(not_read("copybook", &found, &why), at()));
                 return false;
             }
         };
@@ -452,11 +456,11 @@ impl CopyInclude {
 
     /// PANVALET and LIBRARIAN together: "the compiled program is not compatible with the mainframe",
     /// a warning (HRCDRHCDIR93 of Visual COBOL 11.0; COBCH1155), once.
-    fn warn_of_both(&mut self) {
+    fn warn_of_both(&mut self, place: Option<ProblemPlace>) {
         let Some(w) = self.dialect.filter(|d| d.name == "MF").map(|d| d.word_directives) else { return };
         if w.librarian.is_some() && w.panvalet.is_some() && !self.warned_of_both {
             self.warned_of_both = true;
-            self.problems.push("PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)".to_string());
+            self.problems.push(Problem::new("PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)", place));
         }
     }
 
@@ -495,19 +499,20 @@ impl CopyInclude {
     }
 
     fn handle_copy_statement(&mut self, copy: &Rc<Tree>, line: &mut Line) -> bool {
+        let at = || copy.start_position().as_ref().and_then(ProblemPlace::of);
         let Some(mut text_name) = statement::all_text_of(copy, "textName") else { return false };
         // TRUNCCOPY cuts the name to its length (HRCDRHCDIR9A).
         if let Some(length) = self.dialect.and_then(|d| d.word_directives.copy_names) {
             let length = usize::from(length);
             if text_name.starts_with(['"', '\'']) {
                 if text_name.chars().count() > length + 2 {
-                    self.problems.push(format!(
+                    self.problems.push(Problem::new(format!(
                         "not supported: COPY {text_name} with TRUNCCOPY, as the manual does not tell whether a literal, with its folder and extension, is cut"
-                    ));
+                    ), at()));
                     return false;
                 }
-            } else if let Some((at, _)) = text_name.char_indices().nth(length) {
-                text_name.truncate(at);
+            } else if let Some((cut, _)) = text_name.char_indices().nth(length) {
+                text_name.truncate(cut);
             }
         }
         let library_name = statement::all_text_of(copy, "libraryName");
@@ -541,14 +546,14 @@ impl CopyInclude {
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
         // products whose table has them (HRLHLHARES01U005), not with NOMF.
         if let Some(why) = self.dialect.filter(|d| d.name == "MF").and_then(|d| unreserved_copy_word(&d, copy)) {
-            self.problems.push(format!("COPY {text_name}: {why}"));
+            self.problems.push(Problem::new(format!("COPY {text_name}: {why}"), at()));
             return false;
         }
         // Left out where it cannot be done, so that the program is known to be incomplete.
         let renaming = match self.renaming(copy, library_name.as_deref()) {
             Ok(renaming) => renaming,
             Err(why) => {
-                self.problems.push(format!("not supported: the names of COPY {text_name}, {why}"));
+                self.problems.push(Problem::new(format!("not supported: the names of COPY {text_name}, {why}"), at()));
                 return false;
             }
         };
@@ -564,7 +569,7 @@ impl CopyInclude {
                 match library_folders(library, self.project.working_folder().as_deref()) {
                     Ok(folders) => Some(folders),
                     Err(why) => {
-                        self.problems.push(format!("COPY {text_name}, library {library}: {why}"));
+                        self.problems.push(Problem::new(format!("COPY {text_name}, library {library}: {why}"), at()));
                         return false;
                     }
                 }
@@ -580,14 +585,14 @@ impl CopyInclude {
             if let Some(library) = &library_name {
                 found = locate(None);
                 if matches!(found, Ok(Some(_))) {
-                    self.problems.push(format!("Copybook {text_name} not found in library {library}, which is ignored"));
+                    self.problems.push(Problem::new(format!("Copybook {text_name} not found in library {library}, which is ignored"), at()));
                 }
             }
         }
         let found = match found {
             Ok(found) => found,
             Err(why) => {
-                self.problems.push(format!("COPY {text_name}: {why}{folded}"));
+                self.problems.push(Problem::new(format!("COPY {text_name}: {why}{folded}"), at()));
                 return false;
             }
         };
@@ -596,26 +601,26 @@ impl CopyInclude {
         let Some(copybook) = found else {
             let hint = beside().unwrap_or_default();
             let library = library_name.as_deref().map(|l| format!(" in {l}")).unwrap_or_default();
-            self.problems.push(format!("Missing copybook {text_name}{library}{folded}{tried}{hint}"));
+            self.problems.push(Problem::new(format!("Missing copybook {text_name}{library}{folded}{tried}{hint}"), at()));
             return false;
         };
         // A built-in one stands in for that of the project, which the dialect does not look for there.
         if is_built_in(&copybook) {
             if let Some(hint) = beside() {
-                self.problems.push(format!("Copybook {text_name}: the built-in {} is taken{hint}", copybook.display()));
+                self.problems.push(Problem::new(format!("Copybook {text_name}: the built-in {} is taken{hint}", copybook.display()), at()));
             }
         }
 
         if is_being_expanded(copy, &copybook) {
             // It would never end.
-            self.problems.push(format!("Recursive inclusion of copybook {}", copybook.display()));
+            self.problems.push(Problem::new(format!("Recursive inclusion of copybook {}", copybook.display()), at()));
             return false;
         }
 
         // [Fujitsu] ENCODING names the encoding of the descriptor (COPY, format 3, p. 430 of
         // NetCOBOL V12.2), which is not read so.
         if copy.has_child("encoding") {
-            self.problems.push(format!("not supported: ENCODING of COPY {text_name}, the encoding of the descriptor"));
+            self.problems.push(Problem::new(format!("not supported: ENCODING of COPY {text_name}, the encoding of the descriptor"), at()));
             return false;
         }
 
@@ -623,7 +628,7 @@ impl CopyInclude {
         let text = match self.bad_bytes.read(&copybook, cuts_ctrl_z, &self.project, self.dialect) {
             Ok(text) => text,
             Err(why) => {
-                self.problems.push(not_read("copybook", &copybook, &why));
+                self.problems.push(Problem::new(not_read("copybook", &copybook, &why), at()));
                 return false;
             }
         };

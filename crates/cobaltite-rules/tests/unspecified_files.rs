@@ -4,12 +4,12 @@
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI038 in mf_record_locks.rs there.
+//! those for UFI033 to UFI038 in mf_record_locks.rs there, and those for UFI039 and UFI040 in mf_hostfd.rs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -239,6 +239,26 @@ fn read_next_before_the_first_record_hrlhlhpdfb03() {
         match registry().decide("UFI038", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "first-record", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI039 and UFI040, HOSTFD (HRCDRHCDIR8S): a record area used while the file is not open, and the bytes of it which
+/// nothing has filled since OPEN. Of Micro Focus, so `measured` does not accept them; `unguaranteed` uses the area as
+/// without HOSTFD.
+#[test]
+fn hostfd_points_hrcdrhcdir8s() {
+    for (code, name) in [("UFI039", "hostfd-file-not-open"), ("UFI040", "hostfd-after-open")] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.class, p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), cobaltite_rules::unspecified::Class::Unknown, true), "{code}");
+        assert!(p.searched.contains("HRCDRHCDIR8S") && p.searched.contains("docs/evidence/micro-focus.md#mf-entcobol-directives"), "{code}: {}", p.searched);
+        for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(accepted && value == "as-nohostfd", "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{code} {level}: {}", r.text),
+            }
         }
     }
 }

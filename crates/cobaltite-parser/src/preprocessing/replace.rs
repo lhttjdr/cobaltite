@@ -15,6 +15,7 @@ use cobaltite_core::{Data, Tag};
 
 use super::replacing::all_phrases_from;
 use super::statement::{self, Line};
+use super::Problem;
 
 /// Detects REPLACE statements in the token stream. Each one is passed on as
 /// a [`Data::Tree`], followed by the in-band [`ReplacementData`] which a
@@ -31,7 +32,7 @@ pub struct Replace {
     handled: Vec<Rc<Tree>>,
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
-    problems: Vec<String>,
+    problems: Vec<Problem>,
 }
 
 impl Replace {
@@ -59,7 +60,7 @@ impl Replace {
     }
 
     /// REPLACE statements which could not be handled.
-    pub fn problems(&self) -> &[String] {
+    pub fn problems(&self) -> &[Problem] {
         &self.problems
     }
 
@@ -96,7 +97,7 @@ impl Replace {
             let handled = replace.is_some_and(|r| self.handle_replace_statement(r, &mut line));
             if !handled {
                 // (Java dropped the statement.)
-                self.problems.push(format!("Could not parse {}", statement::text(&replace_statement)));
+                self.problems.push(Problem::of_data(format!("Could not parse {}", statement::text(&replace_statement)), &replace_statement));
                 self.pending.extend(replace_statement);
                 self.pending.extend(line);
                 return self.pending.pop_front();

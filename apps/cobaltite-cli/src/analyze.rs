@@ -951,10 +951,19 @@ impl UnitState {
 
 /// A warning of what was read for a unit (`cobaltite_graph::Warning`), as `check --json` has it: a point accepted as
 /// `cobaltite_cli::unspecified::noticed` gives it, another as `json::diagnostic` does (docs/using/json.md). Its
-/// `copy` is empty, as in check: the place is in the file read, copybook or not.
+/// `copy` is empty, as in check: the place is in the file read, copybook or not. `line` and `column` are left out
+/// where the warning has none, as check --json leaves them out for a preprocessing problem which no statement tells.
 fn warning(root: &Path, w: &cobaltite_graph::Warning) -> Value {
-    let position = json!({"file": relative(root, Path::new(&w.file)), "line": w.line, "column": w.column, "copy": []});
-    let mut d = json!({"severity": "warning", "kind": w.kind, "id": w.id, "text": w.text, "position": position});
+    let mut m = Map::new();
+    m.insert("file".into(), json!(relative(root, Path::new(&w.file))));
+    if let Some(line) = w.line {
+        m.insert("line".into(), json!(line));
+    }
+    if let Some(column) = w.column {
+        m.insert("column".into(), json!(column));
+    }
+    m.insert("copy".into(), json!([]));
+    let mut d = json!({"severity": "warning", "kind": w.kind, "id": w.id, "text": w.text, "position": Value::Object(m)});
     if w.kind == cobaltite_cli::unspecified::KIND {
         d["name"] = json!(w.name);
         d["class"] = json!(w.class);
@@ -969,7 +978,11 @@ fn tell_warnings(warnings: &[Value]) {
     for w in warnings {
         let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_string);
         let p = &w["position"];
-        eprintln!("{}:{}:{}: warning: {}", text(&p["file"]), p["line"], p["column"], text(&w["text"]));
+        let at = match (p["line"].as_u64(), p["column"].as_u64()) {
+            (Some(line), Some(column)) => format!("{}:{line}:{column}", text(&p["file"])),
+            _ => text(&p["file"]),
+        };
+        eprintln!("{at}: warning: {}", text(&w["text"]));
     }
 }
 

@@ -16,7 +16,7 @@ use cobaltite_core::trees::{Tree, TreeBuilder};
 use cobaltite_core::{Data, Position, Tag, TokenRef};
 use cobaltite_grammars::dialects::{CodeTarget, Dialect};
 
-use crate::preprocessing::{BasisFindings, CopyInclude, Replace, SqlInclude};
+use crate::preprocessing::{BasisFindings, CopyInclude, Problem, Replace, SqlInclude};
 use crate::tokens::{cobol_tokens_with_codes, columns_for};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
@@ -185,6 +185,9 @@ pub struct ParseResults {
     /// Problems met while preprocessing (e.g. missing copybooks). These do
     /// not affect the outcome; Java only logged them.
     pub preprocessing_problems: Vec<String>,
+    /// The preprocessing problems with the place of the statement or token each is about, in the same
+    /// order as [`ParseResults::preprocessing_problems`], which holds their texts.
+    pub preprocessing: Vec<Problem>,
     /// The codes of the characters which the encoding has more than one code for (Shift_JIS ≒
     /// X'8790' and X'81E0'), by their places, in the source read from a file and in the members it
     /// includes, each in the encoding it was read in: for the bytes of literals and the comparison of
@@ -755,25 +758,26 @@ impl CobolParser {
 
         let mut preprocessed_directives = 0;
         let mut sql_includes = 0;
-        let mut preprocessing_problems = Vec::new();
+        let mut preprocessing: Vec<Problem> = Vec::new();
         // The codes of the source and of the members, which the preprocessing stages noted.
         let source_bytes: SourceBytes = codes.borrow().clone();
         // The warnings of the points of the BASIS mechanism which the policy accepted.
         if let Some(basis) = source.find_source::<BasisFindings>() {
-            preprocessing_problems.extend(basis.notices().iter().cloned());
+            preprocessing.extend(basis.notices().iter().cloned());
         }
         if let Some(copy) = source.find_source::<CopyInclude>() {
             preprocessed_directives += copy.handled_directives().len();
-            preprocessing_problems.extend(copy.problems().iter().cloned());
+            preprocessing.extend(copy.problems().iter().cloned());
         }
         if let Some(sql) = source.find_source::<SqlInclude>() {
             sql_includes += sql.handled_directives().len();
-            preprocessing_problems.extend(sql.problems().iter().cloned());
+            preprocessing.extend(sql.problems().iter().cloned());
         }
         if let Some(replace) = source.find_source::<Replace>() {
             preprocessed_directives += replace.handled_directives().len();
-            preprocessing_problems.extend(replace.problems().iter().cloned());
+            preprocessing.extend(replace.problems().iter().cloned());
         }
+        let preprocessing_problems: Vec<String> = preprocessing.iter().map(|p| p.text.clone()).collect();
 
         let reads = parse.reads();
         let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
@@ -813,6 +817,7 @@ impl CobolParser {
             preprocessed_directives,
             sql_includes,
             preprocessing_problems,
+            preprocessing,
             source_bytes,
             reads,
             time: Duration::ZERO,

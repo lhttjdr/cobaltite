@@ -155,18 +155,15 @@ fn the_numeric_type_of_an_expression_as_measured() {
             Err(Failed::Database { message, .. }) => message.split_once("PLS-").map_or("ORA".to_string(), |(_, rest)| rest[..5].to_string()),
             Err(other) => format!("{other:?}"),
         };
-        // Not done yet: arithmetic with a text, and most functions of a CLOB and of the value of a binary number. That of a variable without a value is NULL, and chooses.
-        if here.contains("a LOB as text") && expression.contains("(L")
-            || here.contains("arithmetic on operands which are not both numeric") && expression.contains('V')
-            || here.contains("of a BINARY_FLOAT or a BINARY_DOUBLE") && (expression.contains("(1.5f") || expression.contains("(1.5d"))
-        {
+        // Not done yet: arithmetic with a text.
+        if here.contains("arithmetic on operands which are not both numeric") && expression.contains('V') {
             not_done += 1;
         } else if here != measured {
             wrong.push(format!("{expression}: Oracle {measured}, here {here}"));
         }
     }
     none_wrong(&wrong, count);
-    assert_eq!((count, not_done), (1458, 36));
+    assert_eq!((count, not_done), (1458, 5));
 }
 
 /// PLS-00616 of a CASE of a number and a DATE has the first result as Oracle writes it (measured on Oracle Database Free 23.26.4), at its

@@ -287,13 +287,13 @@ NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT、NLS_CHARSET_NAME、NLS_CHARSET_I
   - `SQRT(2d)` は `1.4142135623730951E+000` です。負の数の SQRT は NaN、-0 の SQRT は 0 です。-1 と 0 の間の値の TRUNC も 0 です。
   - ROUND は半分を偶数に丸めますが、マニュアルの式は FLOOR(n + 0.5) です。`ROUND(2.5d)` は `2.0E+000`、`ROUND(3.5f)` は `4.0E+000` です。
   - NaN と無限大の CEIL、FLOOR、ROUND、TRUNC はその値のままです。SIGN は 0 未満で -1、0、-0、NaN で 1 です。
+  - 桁数を指定した ROUND と TRUNC は、正確な二進値の NUMBER を返します：`ROUND(2.55d, 1)` は 2.5 で、NUMBER の 2.55 では 2.6 です。`TRUNC(2.55d, 2)` は 2.54 です。NaN は ORA-06502、無限大と NUMBER の範囲を超える値は下記のように拒否します。
+  - この二つの型の EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH、TANH は BINARY_DOUBLE を返します（SQL Language Reference 19 第 7 章、EXP、LN、SIN など："If the argument is BINARY_FLOAT, then the function returns BINARY_DOUBLE"、POWER、LOG、ATAN2："If any argument is BINARY_FLOAT or BINARY_DOUBLE"）。特殊値は IEEE のとおりです：`EXP(Inf)` は Inf、`EXP(-Inf)` は 0、`LN(0)` は -Inf、`LN(-1)` は NaN、`ASIN(2)` と `ACOS(2)` は NaN、`ATAN(±Inf)` は ±pi/2、`SINH(±Inf)` は ±Inf、`TANH(±Inf)` は ±1、`POWER(0, -1)` は Inf、`POWER(NaN, 0)` は 1、`LOG(0, 2)` は 0、`ATAN2(0, 0)` は 0 です。17 桁の値は Oracle Database Free 23.26.4 と同じです（実測：`EXP(2d)` は `7.3890560989306504E+000`、`SIN(2d)` は `9.0929742682568171E-001`、`TANH(2d)` は `9.640275800758169E-001`、`LOG(10d, 1000)` は `2.9999999999999996E+000`）。
+  - REMAINDER は二つの引数のうち上位の型を取り、除数が 0 か被除数が無限大なら NaN、-0 は符号を保ちます：`REMAINDER(5.5d, 2.1d)` は `-8.0000000000000027E-001`、`REMAINDER(7f, 2)` は `-1.0E+000`、`REMAINDER(5d, 0)` と `REMAINDER(Inf, 2)` は NaN、`REMAINDER(5d, Inf)` は `5.0E+000` です。第 1 引数が数値のとき GREATEST と LEAST は数値の優先順位が最も高い引数をその型で返し、NaN が最も大きいです：`GREATEST(1, 2d)` は `2.0E+000`、`GREATEST(0.1f, 0.1d)` は `1.0000000149011612E-001`、`LEAST(1d, NaN)` は `1.0E+000`。第 1 引数がテキストなら結果はテキストです（`GREATEST('1', 2d)` は `2.0E+000`）。等しくないとき NULLIF は第 1 引数を返します：`NULLIF(0.1f, 0.1d)` は `1.00000001E-001`。
 - **日付。** DATE に BINARY_DOUBLE を足すとその日数を足します（`+ 0.1d` は 02:24:00）。NaN は ORA-06502、無限大は ORA-01841 です。
 - **静的 SQL。** この二つの型の変数はテキスト形式を TO_BINARY_FLOAT か TO_BINARY_DOUBLE で囲んで文に渡すので、文の中でもその型です（`bd := 0.1d` のとき `SELECT bd + 1 INTO v FROM DUAL` は `1.1000000000000001E+000`）。この二つの型の列はテキスト形式で返り、値を正確に戻せます。NaN を NUMBER に SELECT INTO すると ORA-03087 "unable to convert BINARY_FLOAT or BINARY_DOUBLE NaN (Not a Number) value to NUMBER"、無限大は ORA-01426 です。DBMS_SQL は BINARY_FLOAT を型 100（4 バイト）、BINARY_DOUBLE を 101（8 バイト）と記述します。
 - **拒否するもの。**
-  - 無限大か 1.0E+126 以上の値を NUMBER に入れること：Oracle はエラーにせず、`~` と表示される NUMBER にします（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`）。そのためそのような値の書式付き TO_CHAR も、Oracle は書式化しますが（`TO_CHAR(1e300d, '9.9EEEE')`）拒否します。
-  - 未実装のもの：桁数を指定した ROUND と TRUNC。Oracle は正確な二進値で計算します：`ROUND(2.55d, 1)` は 2.5 で、NUMBER の 2.55 では 2.6 です。
-  - この二つの型の EXP、LN、SIN など。最後の桁がどのマニュアルにもありません。
-  - 未実装のもの：この二つの型の POWER、REMAINDER、GREATEST、LEAST、NULLIF。結果の型はマニュアルにあり、REMAINDER は NaN とゼロの符号もあります（SQL Language Reference 19 第 7 章）。
+  - 無限大か 1.0E+126 以上の値を NUMBER に入れること：Oracle はエラーにせず、`~` と表示される NUMBER にします（`NUMBER := BINARY_DOUBLE_INFINITY`、`:= 1e300d`、`TO_NUMBER(BINARY_DOUBLE_INFINITY)`、`ROUND(BINARY_DOUBLE_INFINITY, 1)`）。そのためそのような値の書式付き TO_CHAR も、Oracle は書式化しますが（`TO_CHAR(1e300d, '9.9EEEE')`）拒否します。
   - この二つの型からテキストや BOOLEAN への CAST。数との間の CAST は実行します。
   - この二つの型の書式付き TO_NUMBER、TO_NUMBER の TME 書式。
   - その列の BULK COLLECT、および SELECT INTO 以外でテキスト `Nan`、`Inf`、`-Inf` を NUMBER に入れること（エラーが列の型によるため）。
@@ -876,6 +876,9 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - TO_CLOB と TO_NCLOB はテキスト、数値、日付、RAW（その十六進文字）、CLOB、NCLOB を、TO_BLOB は RAW、十六進文字のテキスト、BLOB を受け付けます。結果は新しい LOB で、NULL なら NULL です（SQL Language Reference 19 第 7 章）。CLOB の TO_CLOB と NCLOB の TO_NCLOB は引数の開閉状態を引き継ぎ、ほかは開いていません。BOOLEAN は PLS-00306 で、TO_BLOB では CLOB と数値もそうです。
     - バイトのない BLOB の RAWTOHEX は NULL です。
     - LENGTH と INSTR は CLOB と NCLOB を受け付け、INSTR の部分文字列も CLOB にできます。どちらも文字数で数えます（SQL Language Reference 19 第 7 章）。U+FFFF を超える文字は二つと数えます。空の CLOB の LENGTH は 0、BLOB ではバイト数です。INSTR の位置 0 は結果が 0、1 未満の出現回数は ORA-01428、NULL の引数は NULL、BLOB は PLS-00306 です。解放済みの LOB は ORA-22275 です。
+    - CLOB と NCLOB はデータベース文字集合の非空白詰めテキストとして比較され、CHAR、VARCHAR2、NVARCHAR2、別の CLOB や NCLOB と比べられます。IN、BETWEEN、LIKE（値とパターンの両方）、CASE のセレクタにも使えます（SQL Language Reference 19 第 3 章 Comparison Operators、LIKE Operator、PL/SQL Language Reference 19 第 3 章 Comparison Operators。実測：`C = 'banana'` は TRUE、`C = 'banana '` は FALSE、`C < 'c'` は TRUE、`C = Q` は FALSE、`C = H` は FALSE、`Q = 'abc'` は TRUE、二つの空のロケータは等しく、`C IN ('banana')` は TRUE、`C BETWEEN 'a' AND 'c'` は TRUE、`C LIKE 'b%'` は TRUE、`'banana' LIKE C` は TRUE、`CASE C WHEN 'banana'` は TRUE）。NULL のロケータや NULL リテラルは NULL です。数値、BOOLEAN、BLOB との六つの比較演算子は演算子の位置の PLS-00306 です（実測：C = B、C = TRUE、`(C || '1') = 1`。C = 1 も同じ規則です）。C と DATE、TIMESTAMP、INTERVAL、RAW、ROWID、カーソルとの比較は未計測として拒否し、IN、BETWEEN、LIKE、CASE のセレクタとテキストでない値との比較も未計測として拒否します。レコードやコレクションと C の比較は演算子の位置の PLS-00306 です。解放済みの LOB は ORA-22275 です。
+    - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR、REGEXP_REPLACE は CLOB と NCLOB を受け付け、同じ種類の LOB を返します。CONCAT は `||` で、NCLOB か各国文字のテキストと連結すると NCLOB です（SQL Language Reference 19 第 7 章。実測：`W(UPPER(C))` は CLOB、`UPPER('banana')` は `'BANANA'`、`SUBSTR('banana', 2, 3)` は `'ana'`、REPLACE は `'bonono'`、TRIM は `'banana'`、LTRIM は `'anana'`、LPAD は `'...banana'`、CONCAT は `'bananax'`、`REGEXP_COUNT(L, 'a')` は 1）。NCLOB は NVARCHAR2 と同じく各国文字集合です：UPPER と LOWER は各国文字集合の大文字小文字の対応を使い（NVARCHAR2 での実測：`UPPER(N'ɐ')` は `N'Ɐ'`、`LOWER(N'Ɐ')` は `N'ɐ'`、データベース文字集合では `UPPER('ɐ')` は `'ɐ'`）、NCLOB の INITCAP、SOUNDEX、COMPOSE、DECOMPOSE は各国文字のテキストを返し、長さの上限は NVARCHAR2 と同じです。NLS_INITCAP と TRANSLATE は VARCHAR2 を返します（SQL Language Reference 19 第 7 章 NLS_INITCAP："The string returned is of VARCHAR2 data type"）。TO_CHAR (character)、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE、NLSSORT は先に CLOB を VARCHAR2 に変換し、32767 バイトを超えると ORA-06502 です。NULL の CLOB の文字関数は NULL です。ASCII は CLOB と NCLOB を受け付けます（実測：`ASCII('ab')` は 97）。解放済みの CLOB は ORA-22275 です。LOB を返す関数の結果に文字がないときは未計測として拒否します。LPAD と RPAD の ASCII 以外の文字はテキストと同じく拒否し、1000000 文字を超える結果は未計測として拒否します。
+    - LENGTHC、LENGTH2、LENGTH4 はページの例外に反して CLOB を受け付け（SQL Language Reference 19 第 7 章 LENGTH。実測：CLOB `'ab'` の LENGTHC は 2、`'a😀b'` では 3、LENGTH2 は 4、LENGTH4 は 3）、INSTRC も受け付けます（実測：CLOB `'banana'` で `'an'` を探す INSTRC は 2）。CLOB と NCLOB の LENGTHB と INSTRB は AL32UTF8 と JA16SJIS で ORA-22998 です（実測）。ほかのデータベース文字集合では未計測として拒否します。CLOB の SUBSTR は CLOB か NULL を返し、U+FFFF を超える文字を含むときは未計測として拒否します。CLOB の SUBSTRB、SUBSTRC、SUBSTR2、SUBSTR4、INSTR2、INSTR4 は未計測として拒否します。
     - CLOB を変換できない場所（PL/SQL User's Guide 10.2 Table 3-1）での CLOB はコンパイルのエラーです。`||` や TO_CLOB の結果でも、NULL でも同じです：
       - 代入、既定値、フィールド、RETURN、CAST（NUMBER や DATE へなど）は、値の位置の PLS-00382 です。
       - パラメータ、ABS などの関数、IS NAN、AT TIME ZONE、RAISE_APPLICATION_ERROR のエラー番号、算術演算は PLS-00306 です。算術演算では、括弧も含めた式の先頭の位置です。
@@ -884,11 +887,10 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
     - `||` に BLOB があると、NULL でも、式の先頭の位置の PLS-00306 です。
     - 未実装で拒否するもの：
       - CASE の結果のように、実行前に型が分からない `||` の CLOB。
-      - LOB に対する UPPER などほかのテキストの関数。
       - 括弧のない EMPTY_CLOB と EMPTY_BLOB。Oracle は受け付けます。
       - BLOB の TO_CLOB と、文字セットや MIME タイプを指定した TO_CLOB と TO_BLOB。
       - DBMS_LOB で、サブプログラムが変更する LOB に渡した VARCHAR2 や RAW の変数。Oracle はその変数を変更します。
-      - CLOB の比較（IN、BETWEEN、LIKE、CASE のセレクタも含みます）。この比較は PL/SQL にあります（PL/SQL Language Reference 19 第 3 章 Comparison Operators）。DBMS_LOB には COMPARE があります。
+      - CLOB と DATE、TIMESTAMP、INTERVAL、RAW、ROWID、レコード、コレクション、カーソルとの比較、および CLOB の SUBSTRB、SUBSTRC、SUBSTR2、SUBSTR4、INSTR2、INSTR4。
     - テスト：`tests/cases/lob_functions.toml`、`dbms_lob.toml`、`utl_raw.toml`、`dbms_random.toml`。
   - LOB 変数の代入は値、種類（CLOB と NCLOB は同じ文字の種類）、代入時の開閉状態をコピーします：開いた `a` を `c` に代入すると `c` も開き、`b := a` の後に `a` を開いたり `b` に書いたりしても他方には見えません。BFILE は代入できません。LOB を自分自身に APPEND すると値が二倍になります。
   - FREETEMPORARY は一時 LOB を解放します。変数は NULL ではなく（IS NULL は FALSE）、ロケータは無効になり、GETLENGTH と ISOPEN は ORA-22275 を起こし、もう一度 FREETEMPORARY しても何もしません。

@@ -373,7 +373,7 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 ## OpenTP1
 
-描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对由描述回答或由运行中的服务程序执行的服务的 RPC、SPP 的主循环、事务、锁、消息日志、用户日志、DAM 文件和 TAM 表，以及 [XATMI 和 TX](#opentp1-xatmi) 的调用。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
+描述中有 `[opentp1]` 时，`cobaltite run` 执行日立 OpenTP1 的 `CALL` 接口的一部分：对由描述回答或由运行中的服务程序执行的服务的 RPC、SPP 的主循环、事务、锁、消息日志、用户日志、DAM 文件和 TAM 表，在 MHP 服务组中 TP1/NET/TCP/IP 上的 `CBLDCMCF` 消息调用（[MCF](#opentp1-mcf)），以及 [XATMI 和 TX](#opentp1-xatmi) 的调用。其他程序和请求码都带着页面拒绝。没有 `[opentp1]` 时，每次调用仍可以像调用不存在的程序那样回答（[调用](#调用)），把状态码写在 `sets` 里。查找记录见 [evidence.md](../../evidence/README.md#hitachi-opentp1)。
 
 ```toml
 [opentp1]
@@ -482,6 +482,140 @@ CBLDCRSV('MAINLOOP')（PCBL0129），用于自身是 SPP 的运行（PCBL0029）
 - 它在主程序的进程中依次执行 `[[opentp1.requests]]` 的服务程序，然后得 00000，如同要求 SPP 结束。所有请求都属于一个组。
 - 每个请求给客户端的内容写入运行的消息：`OpenTP1: the service ADDUP of the group SPPGRP gives its client 00000, 5 bytes: HELLO`；不是可打印 ASCII 的字节写成 `X"00FF"`。
 - 之前没有 OPEN 或已经调用过得 00302；数据名 C 不为 0 或请求码无效得 00301。
+
+<a id="opentp1-mcf"></a>TP1/NET/TCP/IP 上的 MCF，即 `CBLDCMCF` 的消息调用（PCBL0074 至 PCBL0105；消息调用的形式见 TP1/NET/TCP/IP 的 TCPI0068 至 TCPI0086）。作为 MHP 服务组运行的进程，其主程序调用 `CBLDCRPC('OPEN    ')`、`CBLDCMCF('OPEN    ')`、`CBLDCMCF('MAINLOOP')`、`CBLDCMCF('CLOSE   ')` 和 `CBLDCRPC('CLOSE   ')`（PCBL0029）。`CBLDCMCF('MAINLOOP')` 按顺序取得 `[[opentp1.mcf-messages]]` 的消息；对每条消息，在运行自身的进程中执行其应用（`[[opentp1.mcf-applications]]`）的 MHP 服务程序，不带参数，并使用 `[opentp1]` 的事务属性（`atomic-update`；PROG0112 of 3000-3-D51-A0）。
+
+- **执行的调用。**`OPEN`、`CLOSE`、`MAINLOOP`、`RECEIVE`、`SEND`、`REPLY`、`COMMIT`、带 `'RTN '` 的 `ROLLBACK`、`CONTEND`、`TEMPGET` 和 `TEMPPUT`（PCBL0077、PCBL0078、PCBL0079、PCBL0081、PCBL0082、PCBL0083、PCBL0085、PCBL0087、PCBL0088、PCBL0096、PCBL0097；TCPI0068、TCPI0069、TCPI0071、TCPI0073）。其他请求码都带着页面拒绝（PCBL0075 至 PCBL0105），TCP/IP 以外的协议在读描述时拒绝。
+- **描述。**`[[opentp1.mcf-applications]]` 有 `name`（1 至 8 个 ASCII 字母和数字，即应用名；PROG0106）、`program`（其 MHP 服务程序的 PROGRAM-ID；PCBL0031）、`type`（`"noans"`、`"ans"` 或 `"cont"`，即应用类型；PROG0104），以及 `"cont"` 的 `tempsize`（临时存储的字节数，1 至 32000；未说明时为 4096；PCBL0096）。`[[opentp1.mcf-terminals]]` 有 `name`（1 至 8 个 ASCII 字符，逻辑终端；TCPI0069）、`protocol`（只执行 `"tcp/ip"`，也是默认值；TCPI0068 至 TCPI0086）和 `reply`（连接有 `replymsg` 时为 `true`，REPLY 需要它；默认 `false`；TCPI0071）。`[[opentp1.mcf-messages]]` 有 `application`、`terminal`（输入逻辑终端，数据名 P）、`data` 或 `data-hex`（一个段，最多 1 MB；TCPI0069），以及可选的 `date`（YYYYMMDD）和 `time`（HHMMSS00）；省略时，RECEIVE 的数据名 E 和 F 取描述中的 `now`。`mcf-messages = []` 表示没有消息。有这些表时，`[opentp1]` 需要 `atomic-update`。
+- **RECEIVE**（TCPI0069）：`'FRST'` 把段放入 W，长度放入 U（格式 2 为长度加 4），终端放入 P，日期和时间放入 E 和 F。数据名 G 是段的区域长度：格式 1 的数据为 G-8 字节（W 从第 12 字节开始，在 U 和 V 之后），第三个参数需要 4+G 字节；格式 2 的数据为 G-4 字节（最多 32763），第三个参数需要 G 字节。更长的段被截断并得 72013；G 小于 9（格式 1）或 5（格式 2）得 72036；C 不是这两个值得 72025；D、N、T 或 M7 错得 72016；O 错得 72024。第二次 `'FRST'` 得 71000；单段消息之后 `'SEG '` 得 71001，其后任何调用得 72000，在 `'FRST'` 之前也一样。页面要求为空格或 0 的数据名 H 至 M3、R 以及 M4 至 M6，不是该值时作为 UTP031 拒绝。
+- **SEND**（TCPI0073）和 **REPLY**（TCPI0071）：格式 1 的 U 为 9(9) COMP，V 为 X(8)，W 在第 12 字节；格式 2（`M7 = '2'`）的 U 为 9(4) COMP，V 为 X(2)，W 在第 4 字节，U 为长度加 4。段在事务提交或 MHP 正常结束时写到运行的消息：`OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO` 或 `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO`；不是可打印 ASCII 的字节写作 `X"00FF"`。SEND 需要 `mcf-terminals` 中的终端，并需要先 RECEIVE；REPLY 需要 `reply = true` 的终端、不是 `"noans"` 的应用，并需要先 RECEIVE（72000、72001）。M4 = 16 把上限提高到 1048576 字节（格式 2 时 72016，超过上限时 71002）；U 为 0 或负数（格式 2 为 0 至 4）得 72041；H 得 72026，I 得 72020，SEND 的 J、M1、M4、M7、N 或 T 得 72016，K 得 72017，M6 得 72019，SEND 的 O 得 72024。页面要求为空格或 0 的数据名 C、D、G、L、M2、M3 和 M5（以及 REPLY 的 J、M1、O、P、Q 和 SEND 的 Q、R），不是该值时作为 UTP031 拒绝。REPLY 的数据名 R 是次启动应用：不是 `"cont"` 类型的应用设置它得 72011，它指定的应用是其他类型得 72045，与第一次的名称不同得 72046，不在 `mcf-applications` 中得 72047，CONTEND 之后得 72044。
+- **COMMIT**（PCBL0078）只用于 `atomic-update = true` 的 `"noans"` 应用，且在 RECEIVE 之后：提交并开始下一个事务，得 00000；事务只能回滚时得 70906，并且那时不发出 SEND 和 REPLY 已放出的段（PROG0107）；其他调用得 72000。**ROLLBACK**（PCBL0087）使用 `'RTN '` 时回滚，以新事务返回 00000；`'RTRY'` 和 `'NRTN'` 作为未执行而拒绝，因为 MHP 进程会结束或重新调度；C 错得 72027，D 错得 72016，RECEIVE 之前或没有事务属性得 72000。
+- **CONTEND、TEMPGET 和 TEMPPUT**（PCBL0079、PCBL0096、PCBL0097；TCPI0068）用于 `"cont"`。临时存储在开始时是 `tempsize` 个零字节，按逻辑终端保留到 CONTEND。其他应用类型得 72101；RECEIVE 之前得 72106；CONTEND 在 RECEIVE 之前得 72000；CONTEND 第二次以及 CONTEND 之后的这些调用得 72107；REPLY 设置了次启动应用后调用 CONTEND 得 72111；TEMPGET 之前调用 TEMPPUT 得 72105；TEMPPUT 长度小于 1（格式 2 为不超过 6）或大于 `tempsize` 得 72035；TEMPGET 截断得 72013；G 小于 9（格式 1）或 7（格式 2）得 72036；N 或 S 错得 72016。页面要求为空格或 0 的数据名 C、D、H 至 M6 和 O 至 R，TEMPGET 和 TEMPPUT 的不是 `'1'` 或 `'2'` 的 M7，以及 TEMPPUT 不为 0 的 G，不是该值时作为 UTP031 拒绝。
+- **事务。**`atomic-update = true` 时，每个 MHP 服务程序是它自己的事务：`"ans"` 或 `"cont"` 服务在没有 REPLY 时结束就回滚（PROG0104）；否则除非事务只能回滚，就提交。没有事务属性时，COMMIT 和 ROLLBACK 得 72000。
+- **在 SPP 的服务程序中**，RECEIVE、REPLY、COMMIT、ROLLBACK、CONTEND、TEMPGET 和 TEMPPUT 得 72000，因为那里不能调用 CBLDCMCF RECEIVE；SEND 在事务外得 72000，在事务中作为未执行而拒绝。MHP 服务函数中的 CBLDCTRN 作为 UTP007 拒绝（PROG0112 of 3000-3-D51-A0）。主程序中、MHP 服务函数之外的消息调用得 72000，与页面为非 MHP UAP 给出的状态一样（PCBL0078、PCBL0087；TCPI0068、TCPI0071、TCPI0073）。
+
+例如 `mhp.toml`：
+
+```toml
+format = 1
+[opentp1]
+atomic-update = true
+
+[[opentp1.mcf-terminals]]
+name = "TERM1"
+reply = true
+
+[[opentp1.mcf-applications]]
+name = "GREET"
+program = "GREETPGM"
+type = "ans"
+
+[[opentp1.mcf-messages]]
+application = "GREET"
+terminal = "TERM1"
+data = "WORLD"
+date = "20261228"
+time = "12345600"
+```
+
+主程序 `MHP.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MHPMAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RPC-AREA.
+          02 RPC-CODE PIC X(8).
+          02 RPC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 RPC-C PIC S9(9) COMP VALUE 0.
+       01 MCF-OPEN-CLOSE.
+          02 OC-CODE PIC X(8).
+          02 OC-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 OC-C PIC S9(9) COMP VALUE 0.
+          02 OC-D PIC X(12) VALUE LOW-VALUE.
+       01 MCF-MAIN.
+          02 MM-CODE PIC X(8) VALUE 'MAINLOOP'.
+          02 MM-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MM-C PIC X(16) VALUE LOW-VALUE.
+       PROCEDURE DIVISION.
+           MOVE 'OPEN    ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           MOVE 'OPEN    ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           CALL 'CBLDCMCF' USING MCF-MAIN
+           DISPLAY 'MCF ' MM-STATUS
+           MOVE 'CLOSE   ' TO OC-CODE
+           CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE
+           MOVE 'CLOSE   ' TO RPC-CODE
+           CALL 'CBLDCRPC' USING RPC-AREA
+           STOP RUN.
+```
+
+服务程序 `GREETPGM.cbl`：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GREETPGM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 MCF-RECV.
+          02 MF-CODE PIC X(8).
+          02 MF-STATUS PIC X(5).
+          02 FILLER PIC X(3).
+          02 MF-C PIC X(4) VALUE 'FRST'.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(8).
+          02 MF-G PIC S9(9) COMP VALUE 1024.
+          02 MF-H PIC X(4) VALUE SPACES.
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 FILLER PIC X(8).
+          02 FILLER PIC X(4).
+          02 MF-M4 PIC S9(9) COMP VALUE 0.
+          02 MF-M5 PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(1).
+          02 MF-M7 PIC X(1) VALUE '1'.
+          02 FILLER PIC X(14) VALUE LOW-VALUE.
+       01 MCF-ID2.
+          02 FILLER PIC X(4) VALUE SPACES.
+          02 MF-TERM PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(8) VALUE SPACES.
+          02 FILLER PIC X(28) VALUE LOW-VALUE.
+       01 MCF-SEG.
+          02 MF-U PIC S9(9) COMP VALUE 0.
+          02 FILLER PIC X(8) VALUE LOW-VALUE.
+          02 MF-DATA PIC X(1024) VALUE SPACES.
+       PROCEDURE DIVISION.
+           MOVE 'RECEIVE ' TO MF-CODE
+           CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           IF MF-STATUS = '00000'
+               MOVE 'REPLY   ' TO MF-CODE
+               MOVE SPACES TO MF-C MF-TERM
+               MOVE 0 TO MF-G
+               MOVE 'EMI ' TO MF-H
+               MOVE 5 TO MF-U
+               MOVE 'HELLO' TO MF-DATA
+               CALL 'CBLDCMCF' USING MCF-RECV MCF-ID2 MCF-SEG
+           END-IF
+           EXIT PROGRAM.
+```
+
+命令和显示的输出：
+
+```
+cobaltite run --preprocess --dialect MF --input mhp.toml MHP.cbl GREETPGM.cbl
+```
+
+它显示 `MCF 00000`，并在消息中写出 `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO`。
 
 <a id="opentp1-xatmi"></a>XATMI 和 TX，即 X/Open 的调用（PCBL0163 至 PCBL0188）：执行 TPCALL、TPSVCSTART、TPRETURN 和 TX 的所有调用。它们的数据区的拷贝簿已内置，还有结束服务程序的 TPRETURN。使用它们的程序，描述中需要：
 
@@ -640,9 +774,10 @@ LEFT 0088
 
 使运行停止的情况：
 
-- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；以及用字面量 `CALL` 一个尚未执行（CBLDCMCF）或不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
+- **开始之前**：`program` 不在运行的程序之中，或就是运行开始的那个程序；`[mq]` 与运行自身不属于的组的 `program` 同时存在；有这样的 `program`，而运行的任何程序中有 `EXEC SQL`、`EXEC CICS`、`EXEC DLI` 或通信模块，因为它的进程需要自己的一份；有 `EXEC SQL` 的运行中带 `in-transaction` 的请求；`mcf-applications` 中不在运行的程序之中或就是运行开始的那个程序的服务程序，有参数的 MHP 服务程序（`UTP008`），有 `EXEC SQL` 的运行中有事务属性的 MHP，以及用字面量 `CALL` 一个不执行（CBLDCADT、CBLDCDMB、CBLDCIST、CBLDCJUP、CBLDCPRF、CBLDCRAP、CBLDCRTS、CBLDCUTO、CBLDCXAT、TPACALL、TPGETRPLY、TPCANCEL、TPADVERTISE、TPUNADVERTISE、TPCONNECT、TPDISCON、TPSEND、TPRECV）的程序。数据为 EBCDIC 的运行单元也是，因为这些码按 ASCII 读取。
 - **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT；CBLDCDAM 的 HOLD、RLES；CBLDCTAM 的 GST、INFO）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务、无应答的 CALL 不会返回的 `status`（PCBL0114，(9)），以及用标识符调用上述程序。
 - **在调用处**，程序违反页面的规则而页面没有给出状态码时。这些是[手册没有定论的点](../../unspecified-behaviour.md#已登记的点)，在每个级别都拒绝：之前没有成功的 CBLDCRPC('OPEN    ') 的调用（`UTP001`，PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用，不论请求码（`UTP002`，PCBL0115）、`atomic-update = false` 时的 CBLDCTRN（`UTP003`，PCBL0139）、参数个数不同（`UTP004`），以及比页面的数据名短的参数（`UTP005`，PCBL0027）。
+- **在 TP1/NET/TCP/IP 上的 CBLDCMCF 调用处**，页面为程序规定了规则而没有给出违规状态码的情况，在每个级别都拒绝：`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序（`UTP030`、PCBL0077、PCBL0081、PCBL0082），`CLOSE` 和 `COMMIT` 的数据名 C 以及 `TEMPGET` 和 `TEMPPUT` 的数据名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097），以及在 MHP 的服务程序中的 `UTP006`、`UTP007` 和 `UTP008`（PCBL0031）。
 - **在 XATMI 或 TX 的调用处**，页面禁止或没有定论的情况，也在每个级别都拒绝：
   - `UTP024`：在一个进程中既用 CBLDCTRN 又用 TX，两者不能并用（PROG0197）。这指 TX 的全部九个调用，包括 TXCLOSE 和 TXINFORM。
   - `UTP025`：事务中的 TXOPEN（PCBL0163）。
@@ -651,7 +786,7 @@ LEFT 0088
   - `UTP028`：在服务程序所调用的程序中的 TPRETURN，以及 TPRETURN 之后除结束服务程序以外的任何处理，如 REWRITE 或 DISPLAY（PCBL0174、PROG0192）。
   - `UTP029`：指定 TPNOCHANGE，而应答是别的类型，并且没有数据或带 TPFAIL（PCBL0168）。
 - **在 XATMI 或 TX 的调用处**，描述没有说明或运行做不到的：`xatmi-services` 中没有的服务；`records` 中没有的 X_COMMON 记录，限于送往 `["ALL"]` 的服务时和 TPRETURN 中；超过 500000 字节（PROG0190）；事务中或指定 TPNOTIME 时的 `status = "TPETIME"`（PCBL0168）；以及没有 TXOPEN 的 TX，而 `atomic-update` 没有给出，或是在 `atomic-update = false` 的组的服务程序中（PROG0196）；有 `xatmi-services` 而没有 `trn-expiration-time` 时的 TXINFORM（PROG0190）。`requests` 中的 XATMI 服务在读描述时拒绝，作为尚未支持。
-- **在服务程序中或针对服务程序**，PCBL0030 禁止或没有说明的情况，也在每个级别都拒绝：
+- **在服务程序中或针对服务程序**，PCBL0030（SPP）或 PCBL0031（MHP）禁止或没有说明的情况，也在每个级别都拒绝：
   - `UTP006`：结束运行单元的语句，如 STOP RUN。
   - `UTP007`：CBLDCRPC 的 OPEN 或 CLOSE、CBLDCADM 的 COMPLETE 或 CBLDCRSV 的 MAINLOOP。
   - `UTP008`，在运行开始之前：参数不是其页面的四个，或 XATMI 的服务程序有参数（PCBL0176）。
@@ -661,7 +796,7 @@ LEFT 0088
 - **在 CBLDCDAM 或 CBLDCTAM 的调用处**，其页面没有定论的情况，即 `UTP012` 至 `UTP023` 各点。`UTP015` 是只按一种读法才计入 `dam_update_block` 的块，`dam-update-block` 大到各种读法都不超过时不会出现。只有哈希表的顺序 `UTP018` 可以接受：`--unspecified UTP018=unguaranteed` 取键的顺序。
 - **在 CBLDCDAM 或 CBLDCTAM 的调用处**，描述没有说明的内容：`dam`、`tam`、`atomic-update`，或 STAT 所需的 `physical-name`；以及用 TAM 表的名称调用 DAM（PROG0158）。
 - **在调用处**，描述没有给出 `atomic-update` 时的 CBLDCTRN（PCBL0139）。
-- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中用 CBLDCTRN 或 TX 结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）。
+- **在调用处**，运行无法确切做到的：有 `EXEC SQL` 的运行中用 CBLDCTRN 或 TX 结束事务，其数据库会是事务的资源管理器；描述中没有 `requests` 时的 CBLDCRSV('MAINLOOP')；超过 222 字节的消息日志文本，因为 OpenTP1 在 Linux 上接受 444 字节，在其他 OS 上接受 222 字节（PCBL0073）；对于 MCF，事务中的 `CBLDCMCF('MAINLOOP')`，使用 `'RTRY'` 或 `'NRTN'` 的 `ROLLBACK`，SPP 服务程序的事务中调用 `SEND`；MHP 服务函数中的 CBLDCTRN 被拒绝（`UTP007`，PROG0112 of 3000-3-D51-A0）。
 - **在第一次改动处**：有 `EXEC SQL` 的运行中，对可恢复的 DAM 文件（带 'U' 的 REWT、WRIT）或 TAM 表（MFY、MFYS、STR、ERS、ERSR 及其长记录形式）的改动，因为它的事务怎样结束都无法执行。一次调用是否改动了什么，到那时才知道，运行之前不知道。运行在此之前所做的都保留：`EXEC SQL` 已提交的行、输出、文件，以及 `recoverable = false` 的 DAM 文件的块。这样的运行中可以读取、取消，也可以使用这类 DAM 文件。
 
 编译的程序和翻译成 Java 的程序在开始之前拒绝 `[opentp1]`，作为尚未支持。方言 HITACHI 的程序在其执行规则明确之前被 `cobaltite run` 整体拒绝（HITACHI-run.toml），所以这些调用要用其他方言的规则运行，例如 `--dialect MF`。
@@ -714,7 +849,8 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | 本运行 | 另一个运行 | 结果 |
 | --- | --- | --- |
 | `EXTEND`，共享，例如共用的日志 | `EXTEND` 或 `INPUT`，共享 | 双方都是 00 |
-| `I-O`，共享，不是 `LINE SEQUENTIAL` | `OUTPUT` 以外的任何方式，共享 | 双方都是 00，并对记录加锁：对另一个运行已锁定的记录执行 `READ` 或 `REWRITE`，得到 9/068 |
+| `I-O`，共享，不是 `LINE SEQUENTIAL` | `OUTPUT` 以外的任何方式，共享 | 双方都是 00，并对记录加锁：对另一个运行已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，得到 9/068 |
+| 相对文件或索引文件，`I-O`，共享 | `I-O` 或 `INPUT`，共享 | 双方都是 00，并对记录加锁：与顺序文件一样得到 9/068 |
 | `I-O`、`EXTEND` 或 `OUTPUT`，不共享 | 任何 | 后打开的得到 9/065 |
 | `INPUT`，不共享 | `INPUT` | 双方都是 00 |
 | `INPUT`，不共享 | `I-O`、`EXTEND` 或 `OUTPUT` | 后打开的得到 9/065 |
@@ -722,17 +858,17 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 
 `LOCK MODE` 和 `RM` 对 `LINE SEQUENTIAL` 文件不起作用：只有 `AUTOLOCK` 和 `FILESHARE` 能让它共享，`I-O` 也可以，因为它的记录从不锁定。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
 
-得到 9/068（即 `X"3944"`）时什么都不写入，下一个 `READ` 仍读到同一条记录。什么会锁定记录、什么会释放锁，与[一个运行两次打开的文件](#一个运行两次打开的文件micro-focus)相同，只是这里 `READ` 可以等待：使用 `WITH WAIT`，或使用 `RETRYLOCK`（`RM` 也会设置它）时，另一个运行释放记录后它才继续。**互相等待的两个运行永远不会结束**：请让每个程序按同样的次序读取记录，或者去掉等待的设置，检查 9/068。
+得到 9/068（即 `X"3944"`）时什么都不写入，下一个 `READ` 仍读到同一条记录。什么会锁定记录、什么会释放锁，与[一个运行两次打开的文件](#一个运行两次打开的文件micro-focus)相同，只是这里 `READ` 可以等待：使用 `WITH WAIT`，或使用 `RETRYLOCK`（`RM` 也会设置它）时，另一个运行释放记录后它才继续。**互相等待的两个运行永远不会结束**：请让每个程序按同样的次序读取记录，或者去掉等待的设置，检查 9/068。这对以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）共享的 `I-O` 记录顺序文件、相对文件和索引文件都适用。
 
 如果某个运行在这种文件的 `READ` 或 `REWRITE` 中途被停住，例如被 Ctrl+Z 或调试器停住，其他打开着该文件的运行会一直等待，没有时限。让它继续或结束它，其他运行就会继续。
 
-记录锁在数据旁边的文件 `<name>.cobaltite-records` 中。如果因为磁盘已满，或该名称已被其他东西占用，而不能使用它：
+记录锁在数据旁边的文件 `<name>.cobaltite-records` 中。对相对文件和索引文件，它还保存以 `I-O` 打开该文件的各运行的修改：一个文件头，以及每条 `WRITE`、`REWRITE` 和 `DELETE` 一个条目，使读取方完整地看到每次修改，并且多个运行同时打开时不会丢失修改。有修改时其文件头以 `cobrec2` 开头。任何运行打开着该文件时都不改动数据文件；最后能写入的运行在 `CLOSE` 时把修改写入数据文件并删除这个旁文件。被终止的运行会在那里保留修改：末尾不完整的条目会被截去，下一个运行读取它们；其他方言的程序或不能应用这些修改的程序在 `OPEN` 时被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。如果数据文件的长度和校验和与写入修改时不同，`OPEN` 被拒绝，消息含 `does not have the length and checksum`。如果磁盘已满使 `CLOSE` 不能写入数据文件，修改留在旁文件中，由下一个运行写入。读取方在写入方不能写数据文件时留下这些条目。如果因为磁盘已满，或该名称已被其他东西占用，而不能使用它：
 
 - 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
 - 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。
 - 如果消息中有 `is of a later version of Cobaltite and can have changes which are not in the file yet`（任何文件、任何方言都可能出现），请用那个版本打开文件。不要删除 `<name>.cobaltite-records`，否则其中的修改会丢失。
 
-相对文件和索引文件，只要有一个运行要写入，目前还不能在运行之间共享，因为运行之间还没有对它们记录的锁。后打开的运行以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` 开头。请去掉使它共享的设置，或用 `WITH LOCK` 打开，这样后打开的运行得到 9/065。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，也会出现同样的消息。
+另一个运行以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）用 `I-O` 打开着的相对文件或索引文件，也能与它一起打开，并对记录加锁。两个运行对记录的描述不同时，后打开的以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` 开头。以 `I-O` 打开的文件在另一个运行旁边只有 `SHARING` 而没有 `LOCK MODE` 子句时，是点 `UFI033`：默认拒绝，`unguaranteed` 使它不锁定任何记录。运行留下的旁文件如果描述记录的方式不同，会被拒绝，消息含 `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，仍以退出码 3 结束，消息为 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`。
 
 应当怎样设置：
 
@@ -740,7 +876,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - **每个运行写入时都要独占的文件**。每个运行都用 `WITH LOCK` 打开，状态是 9/065 时重试，如第二个例子。无论是记录顺序文件还是行顺序文件，无论用 `RM`、`RM"ANSI"` 还是都不用，这样都是安全的。只是不要写 `SHARING` 子句，因为它优先于 `WITH LOCK`。100 次尝试很快就会用完：如果另一个运行占用文件的时间更长，请按时间而不是按次数结束循环。
 - **必须在另一个运行添加记录时读取的程序**。像共用日志那样在两个程序中都让文件共享，分别用 `INPUT` 和 `EXTEND` 打开。到达文件末尾后，关闭再打开文件才能读到新的记录。
 - **可以等写入方结束的读取程序**。用 `WITH LOCK` 打开，以同样的方法重试。
-- **几个运行都用 `REWRITE` 修改的记录顺序文件**。在每个程序的 `SELECT` 中写 `LOCK MODE IS AUTOMATIC`，用 `I-O` 打开，并在 `REWRITE` 之前用 `WITH WAIT` 读取每条记录，如第三个例子。`READ` 锁定记录，`REWRITE` 释放它。使用 `LOCK MODE IS MANUAL` 时，不带 `WITH LOCK` 或 `WITH WAIT` 的 `READ` 什么都不锁定，另一个运行就可能在 `REWRITE` 之前修改该记录，而它的修改会丢失。
+- **几个运行都用 `REWRITE` 修改的记录顺序文件、相对文件或索引文件**。在每个程序的 `SELECT` 中写 `LOCK MODE IS AUTOMATIC`，用 `I-O` 打开，并在 `REWRITE` 之前用 `WITH WAIT` 读取每条记录，如第三个例子。`READ` 锁定记录，`REWRITE` 释放它。使用 `LOCK MODE IS MANUAL` 时，不带 `WITH LOCK` 或 `WITH WAIT` 的 `READ` 什么都不锁定，另一个运行就可能在 `REWRITE` 之前修改该记录，而它的修改会丢失。几个运行以 `I-O` 打开着的相对文件或索引文件由最后一个运行在 `CLOSE` 时写入。
 
 `OPTIONAL` 让第一个运行创建文件（状态 05）；用 `RM` 或 `RM"ANSI"` 时，没有它 `OPEN EXTEND` 会被拒绝。级别 19（`MF:LEVEL-19`）以下，同时用 `RM` 或 `RM"ANSI"` 和 `FILE STATUS` 的程序在运行前就被拒绝。
 
@@ -930,6 +1066,23 @@ environment = { COBFSTATCONV = false }
 ```
 
 `READ NEXT` 到达文件末尾之后，`READ PREVIOUS` 的状态为 46。请先使用带 `KEY <=` 的 `START`。参见 [Micro Focus 的 READ PREVIOUS](../../dialects/compatibility/execution.md#micro-focus-的-read-previous)。
+
+<a id="record-areas-of-files-while-open-micro-focus"></a>
+## 文件打开期间的记录区（Micro Focus）
+
+使用 `HOSTFD` 时，文件的记录区只在文件打开期间存在（HRCDRHCDIR8S）；EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件不受影响。在 `OPEN` 之前或 `CLOSE` 之后使用记录区会以退出码 3 结束运行，消息是 `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`；使用自 `OPEN` 以来没有任何内容填入的字节会以消息 `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` 结束运行：没有页面说明 COBRT203 或 COBRT114 一定会出现，也没有说明 `OPEN` 之后记录区里有什么。有两种继续的方法：
+
+- 编译程序时不使用该指令：在源代码第一行写 `$SET NOHOSTFD`。
+- 不修改程序：加上 `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`。这时两个点都会被接受并给出警告，记录区按没有 `HOSTFD` 一样使用。
+
+```cobol
+           MOVE 'XYZ' TO FR
+           OPEN OUTPUT F
+           DISPLAY '[' FB ']'
+           CLOSE F
+```
+
+规则见 [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd)。
 
 ## 被本运行的另一个文件删除的记录
 

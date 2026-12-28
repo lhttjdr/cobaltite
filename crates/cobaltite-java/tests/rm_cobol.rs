@@ -7,7 +7,7 @@
 mod common;
 
 use cobaltite_semantics::{Dialect, EmbeddedSign, Options};
-use common::{check_groups_by, source, with_rules};
+use common::{check_groups_by, source, with_files, with_rules};
 
 fn rules() -> cobaltite_semantics::Rules {
     let mut rules = (*Options::of(Dialect::Rm).rules).clone();
@@ -36,6 +36,20 @@ fn comp_and_comp_6() {
         IF B NUMERIC DISPLAY 'B' ELSE DISPLAY 'NOT B' END-IF.
         STOP RUN.";
     with_rules(rules(), || check_groups_by("rm-comp", &[vec![source("COMPS", data, procedure)]], &[], Dialect::GnuCobol));
+}
+
+/// STOP RUN with an integer sets RETURN-CODE before it ends (HRLHLHDRMF01U922; LRM p. 424), and ASSIGN TO PRINTER
+/// without a name assigns the file to its SELECT name (LRM p. 79).
+#[test]
+fn stop_run_integer_and_printer_device_hrlhlhdrmf01u922_lrm_p79() {
+    let program = with_files(
+        "RMSTOP",
+        "    SELECT P ASSIGN TO PRINTER.",
+        "FD P.\n01 RP PIC X.",
+        "01 N PIC 9(3) VALUE 5.",
+        "        DISPLAY \"A\"\n        STOP RUN N\n        DISPLAY \"B\"\n        STOP RUN.",
+    );
+    with_rules(rules(), || check_groups_by("rm-stop-run-printer", &[vec![program]], &[], Dialect::GnuCobol));
 }
 
 /// GIVING of CALL and of the header is one more argument BY REFERENCE (LRM pp. 189-191, 283),

@@ -874,8 +874,14 @@ impl<'a> Translator<'a> {
             fields.push("    void closeFiles() {".into());
             // EXTERNAL ones only by some rules.
             let is_closed = |f: &&cobaltite_ir::File| f.outer.is_none() && !f.is_for_sort && (f.external.is_none() || self.ir.rules.cancel_closes_externals);
-            for (name, _) in self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| is_closed(f)) {
+            for (id, (name, f)) in self.fields.files.iter().zip(&self.ir.files).enumerate().filter(|(_, (_, f))| is_closed(f)) {
                 fields.push(format!("        if ({name}.isOpen()) {{\n            {name}.closeLeft();\n        }}"));
+                // [MF] HOSTFD (HRCDRHCDIR8S): with the file closed, the marks of nothing filled since OPEN are gone.
+                if f.area_while_open {
+                    if let Some((area, _)) = self.record_area(id) {
+                        fields.push(format!("        if (!{name}.isOpen()) Cobol.closed({area});"));
+                    }
+                }
             }
             fields.extend(closing.iter().map(|i| format!("        {}.closeFiles();", self.fields.programs[i])));
             fields.push("    }".into());

@@ -50,13 +50,14 @@ fn releases_of_directives_hrcdrhcdir0w_hrcdrhcdircd() {
     }
     // A level alone is the release for which it stands.
     assert!(micro_focus().missing("CHECKREFMOD", "LEVEL-16").is_none() && micro_focus().missing("CHECKREFMOD", "VC-2.1").is_some());
-    // TRUNC is in every book. Of LIST nothing has to be said, so it is not in the file.
+    // TRUNC is in every book. A directive which the file does not have tells nothing of it.
     assert_eq!(releases_where(|r| micro_focus().has("TRUNC", r) == Some(true)), releases::micro_focus().versions());
-    assert_eq!((micro_focus().has("LIST", "VC-2.1"), micro_focus().missing("LIST", "VC-2.1")), (None, None));
+    assert_eq!((micro_focus().has("NOTINFILE", "VC-2.1"), micro_focus().missing("NOTINFILE", "VC-2.1")), (None, None));
 }
 
 /// The releases which have a value or a form: SIGN (HRCDRHCDIR61), RECMODE (HRCDRHCDIR5H), PERFORM-TYPE (HRCDRHCDIR53), DIALECT
-/// (HRCDRHCDIR2P, HRCDRHCDIRB3), COMP (HRCDRHCDIR1Z), SOURCETABSTOP (HRCDRHCDIRCE) and DBSPACE (HRCDRHCDIR2J).
+/// (HRCDRHCDIR2P, HRCDRHCDIRB3), COMP (HRCDRHCDIR1Z), SOURCETABSTOP (HRCDRHCDIRCE), DBSPACE (HRCDRHCDIR2J) and FILETYPE
+/// (HRCDRHCDIR37).
 #[test]
 fn releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrhcdirb3_hrcdrhcdir1z_hrcdrhcdirce() {
     for (name, value, first, last) in [
@@ -74,6 +75,7 @@ fn releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrh
         // There is no DIALECT up to level 10.
         ("DIALECT", Some("MF"), "NE-3.0", "VC-12.0"),
         ("DIALECT", Some("RM"), "VC-2.3-U1", "VC-12.0"),
+        ("FILETYPE", Some("21"), "VC-2.2-U2", "VC-12.0"),
         ("DBSPACE", Some("MIXED"), "VC-2.3-U1", "VC-12.0"),
         ("DBSPACE", None, "LEVEL-1", "VC-12.0"),
         ("COMP", Some("PACKED"), "VC-2.3-U2", "VC-12.0"),
@@ -83,6 +85,8 @@ fn releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrh
     ] {
         assert_eq!(releases_where(|r| micro_focus().missing_form(name, value, r).is_none()), from_to(first, last), "{name} {value:?}");
     }
+    // FILETYPE"11" is not listed: HRCDRHCDIR37 of Visual COBOL 11.0 is its only page here; no page names that value for
+    // the releases before, so nothing is asserted for them. It is taken at every release, like the other no-values.
 }
 
 /// The releases of which no page tells whether they have a value: SSRANGE"2" before 3.0 (HRCDRHCDIR6Q), the point UDI073, and
@@ -118,11 +122,13 @@ fn places_in_a_source_hrcdrhcdir1a_hrcdrhcdir2j_hrcdrhcdir3t_hrcdrhcdir3z_hrcdrh
         assert_eq!(at(name, |p| p == InSource::FirstLine(None)), from_to("VC-5.0", "VC-12.0"), "{name}");
     }
     assert_eq!(at("NOKEYCHECK", |p| p == InSource::Anywhere), all);
+    // HRCDRHCDIR37.
+    assert_eq!(at("FILETYPE", |p| p == InSource::Anywhere), all);
     assert_eq!(at("BELL", |p| p == InSource::Initial(None)), all);
     assert_eq!(at("NO-TRUNC", |p| p == InSource::FirstLine(None)), all);
     // Not in the file.
-    assert_eq!(at("LIST", |p| p == InSource::BeforeProgram), all);
-    assert_eq!([micro_focus().page("NOTRUNC"), micro_focus().page("LIST")], [Some("HRCDRHCDIR73"), None]);
+    assert_eq!(at("NOTINFILE", |p| p == InSource::BeforeProgram), all);
+    assert_eq!([micro_focus().page("NOTRUNC"), micro_focus().page("NOTINFILE")], [Some("HRCDRHCDIR73"), None]);
 }
 
 /// The defaults which differ by release: PRESERVECASE (HRCDRHCDIRC9), FASTINIT (GUID-4ADDAE29), SOURCE-ENCODING (GUID-8D8BB85B)
@@ -220,9 +226,10 @@ fn mistakes_in_a_file_of_directives() {
             "since of A must be in the order of the releases, but VC-2.1 is not after the one before it",
             Some(7),
         ),
-        (body("[[A.form]]\nhas = false\nwhy = 'old'\n"), "a form of A must have one of value, other-than and no", Some(5)),
-        (body("[[A.form]]\nvalue = 'X'\nno = true\n"), "a form of A must have one of value, other-than and no", Some(5)),
+        (body("[[A.form]]\nhas = false\nwhy = 'old'\n"), "a form of A must have one of value, other-than, plain, no-value and any", Some(5)),
+        (body("[[A.form]]\nvalue = 'X'\nother-than = ['Y']\n"), "a form of A must have one of value, other-than, plain, no-value and any", Some(5)),
         (body("[[A.form]]\nno = false\n"), "no of a form of A can only be true", Some(6)),
+        (body("[[A.form]]\nplain = false\n"), "plain, no-value and any of a form of A can only be true", Some(6)),
         (body("[[A.form]]\nvalue = [1]\n"), "value of a form of A must be a text or a list of texts", Some(6)),
         (body("[[A.form]]\nvalue = 'x'\n"), "value of a form of A must be in capitals: x", Some(6)),
         (body("[[A.form]]\nother-than = ['X', 'Yz']\n"), "other-than of a form of A must be in capitals: Yz", Some(6)),
@@ -236,5 +243,69 @@ fn mistakes_in_a_file_of_directives() {
     ] {
         let e = Directives::parse("MF.toml", &text).unwrap_err();
         assert_eq!((e.message.as_str(), e.line, e.file.as_str()), (message, line, "MF.toml"), "{text}");
+    }
+}
+
+/// What forms do, as data: nothing, refused, outside-only, a point, rules, a setting, a code; by release with `since`; and the
+/// selectors for plain, no-value and any arguments. The effects themselves are compared by src/options/dump.rs.
+#[test]
+fn outcomes_of_forms_are_read() {
+    use cobaltite_rules::directive_files::{Outcome, SettingValue};
+    let text = "format = 1\nvendor = 'MF'\n\
+        [A]\n\
+        [[A.form]]\nplain = true\nsetting = { traces = true }\n\
+        [[A.form]]\nno = true\nplain = true\nnothing = true\n\
+        [[A.form]]\nno-value = true\nrefused = 'not here'\n\
+        [[A.form]]\nvalue = ['1', '2']\nrules = { 'run.max-digits' = 38, 'run.binary' = 'picture' }\n\
+        [[A.form]]\nvalue = '3'\nunsettled = 'UDI001'\nunsettled-why = 'what no page tells'\n\
+        [[A.form]]\nvalue = '4'\nrules = { 'run.quote' = 'apostrophe' }\nopen = true\n\
+        since.'VC-5.0' = { refused = 'gone' }\n\
+        [[A.form]]\nvalue = '5'\nnothing = true\nsince.'level 12' = { refused = 'later' }\n\
+        [[A.form]]\nother-than = ['1']\noutside-only = 'not in $SET'\n\
+        [B]\n\
+        [[B.form]]\nany = true\ncode = 'test-code'\n";
+    let d = Directives::parse("MF.toml", text).unwrap();
+    let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    assert_eq!(d.outcome("A", &args(&[]), "VC-12.0"), Some(&Outcome::Setting(vec![("traces", SettingValue::Bool(true))])));
+    assert_eq!(d.outcome("NOA", &args(&[]), "VC-12.0"), Some(&Outcome::Nothing));
+    assert_eq!(d.outcome("A", &args(&["1", "2"]), "VC-12.0"), Some(&Outcome::Refused("not here")));
+    assert_eq!(d.outcome("A", &args(&["1"]), "VC-12.0"), Some(&Outcome::Rules(vec![("run.max-digits", "38"), ("run.binary", "\"picture\"")], false)));
+    assert_eq!(d.outcome("A", &args(&["3"]), "VC-12.0"), Some(&Outcome::Point("UDI001", "what no page tells")));
+    assert_eq!(d.outcome("A", &args(&["4"]), "VC-2.1"), Some(&Outcome::Rules(vec![("run.quote", "\"apostrophe\"")], true)));
+    assert_eq!(d.outcome("A", &args(&["4"]), "VC-5.0"), Some(&Outcome::Refused("gone")));
+    assert_eq!(d.outcome("A", &args(&["5"]), "OC-4.1"), Some(&Outcome::Nothing));
+    assert_eq!(d.outcome("A", &args(&["5"]), "VC-2.1"), Some(&Outcome::Refused("later")));
+    assert_eq!(d.outcome("A", &args(&["6"]), "VC-12.0"), Some(&Outcome::OutsideOnly("not in $SET")));
+    assert_eq!(d.outcome("B", &args(&["anything"]), "VC-12.0"), Some(&Outcome::Code("test-code")));
+    assert_eq!(d.outcome("NOTHING", &args(&[]), "VC-12.0"), None);
+    assert_eq!(d.setting_keys(), ["traces"]);
+    assert_eq!(d.codes(), ["test-code"]);
+
+    let head = "format = 1\nvendor = 'MF'\n";
+    for (form, message) in [
+        ("[[A.form]]\nvalue = 'X'\nnothing = true\nrefused = 'no'\n", "a form of A has more than one of nothing, refused, outside-only, unsettled, rules, setting, code: refused"),
+        ("[[A.form]]\nvalue = 'X'\nnothing = false\n", "nothing of a form of A can only be true"),
+        ("[[A.form]]\nvalue = 'X'\nunsettled = 'UDI999'\nunsettled-why = 'w'\n", "unsettled of a form of A must be the code of a point of unspecified/*.toml"),
+        ("[[A.form]]\nvalue = 'X'\nunsettled = 'UDI001'\n", "unsettled of a form of A must say with unsettled-why what no page tells"),
+        ("[[A.form]]\nvalue = 'X'\nrules = { 'run.max-digits' = [1] }\n", "rules of a form of A must be texts, numbers or true or false"),
+        ("[[A.form]]\nvalue = 'X'\nsetting = { traces = [true] }\n", "setting of a form of A must be true or false, a number or a text"),
+        ("[[A.form]]\nvalue = 'X'\nopen = true\n", "open of a form of A is only with rules"),
+        ("[[A.form]]\nvalue = 'X'\nunsettled-why = 'w'\n", "unsettled-why of a form of A is only with unsettled"),
+        ("[[A.form]]\nvalue = 'X'\ncode = ''\n", "code of a form of A must be a name"),
+    ] {
+        let e = Directives::parse("MF.toml", &format!("{head}{form}")).unwrap_err();
+        assert_eq!(e.message, message, "{form}");
+    }
+}
+
+/// A directive and its form with NO are one table, with `no = true` on the forms of the form with NO; two tables, `[X]` and
+/// `[NOX]`, are an error of the file.
+#[test]
+fn no_twin_is_a_form_of_the_base() {
+    let names: std::collections::BTreeSet<String> = micro_focus().names().map(|name| name.replace('-', "")).collect();
+    for name in &names {
+        if let Some(base) = name.strip_prefix("NO") {
+            assert!(!names.contains(base), "{name} has a table of its own and {base} too");
+        }
     }
 }

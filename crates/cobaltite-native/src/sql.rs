@@ -17,6 +17,8 @@ use crate::{bytes, bytes_mut, Ctx, Meta};
 pub struct SqlMeta {
     /// Which source its program is of.
     pub source: u32,
+    /// The program which has the statement, in [`Meta::programs`], whose policy asks the points it reaches.
+    pub program: u32,
     pub statement: Sql<u32>,
     /// Of OPEN, FETCH and CLOSE.
     pub cursor: Option<Cursor<u32>>,
@@ -86,7 +88,8 @@ impl Storage<'_> {
     fn check_read(&self, ptr: *mut u8, len: usize, p: &Spot) -> Result<(), Wrong> {
         // SAFETY: see `cbl_sql`.
         let ctx = unsafe { &*self.ctx };
-        ctx.undefined.check_read(ptr, len, self.name(p)).map_err(Wrong::Text)
+        let policy = &ctx.meta.programs[self.statement.program as usize].unspecified;
+        ctx.undefined.check_read(ptr, len, self.name(p), policy).map_err(Wrong::Text)
     }
 
     /// What [`SqlLocate`] puts at its last two pointers for place `index`.

@@ -242,7 +242,18 @@ impl<'a> Translator<'a> {
 
     fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match s.name().unwrap_or_default() {
-            "moveStatement" | "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
+            "moveStatement" => {
+                for o in self.operations(s) {
+                    // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
+                    // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
+                    // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
+                    if self.program.host_num_move && matches!(o, Operation::Fail(_)) {
+                        continue;
+                    }
+                    self.operation(o, s)?;
+                }
+            }
+            "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
                     self.operation(o, s)?;
                 }
@@ -295,7 +306,14 @@ impl<'a> Translator<'a> {
             "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" if self.pauses(s) => self.pause(s)?,
-            "stopStatement" | "gobackStatement" => return Ok(self.end_run()),
+            "stopStatement" | "gobackStatement" => {
+                // [RM] STOP RUN with an integer stores it in RETURN-CODE before it ends (HRLHLHDRMF01U922; RM/COBOL
+                // Language Reference Manual, second edition, p. 424).
+                for o in self.operations(s) {
+                    self.operation(o, s)?;
+                }
+                return Ok(self.end_run());
+            }
             "execSQLStatement" => self.exec_sql(s)?,
             _ if crate::markup::is_one(s) => return self.markup(s),
             // It only tells how the precompiler works, as in cobaltite-ir.
@@ -311,6 +329,12 @@ impl<'a> Translator<'a> {
                 let mut sources = Vec::new();
                 operand(from, &mut sources);
                 let taken = self.take_not_known_for(from, to)?;
+                // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
+                if s.is_node_named("moveStatement") {
+                    if let Some(guard) = self.host_num_move_guard(from)? {
+                        self.method.line(guard);
+                    }
+                }
                 for (i, t) in to.iter().enumerate() {
                     // COBOL takes what is moved only once.
                     let is_itself = matches!(from, Operand::Item(p) if t.item == p.item && self.path(p)? == self.path(t)?);

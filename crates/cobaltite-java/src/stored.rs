@@ -236,18 +236,22 @@ impl Translator<'_> {
         Some(Text { code: format!("Cobol.strip({full})"), full, size: p.size, is_constant: false, varies: false })
     }
 
-    /// Whether IS NUMERIC is true for such a number, which is not binary.
-    pub fn is_valid(&mut self, n: &Number, p: &Place) -> Result<String> {
+    /// Whether IS NUMERIC is true for such a number, which is not binary. `None` if Java has no
+    /// characters of it (a plain field, which can only hold digits), or a field of another kind.
+    pub fn is_valid(&mut self, n: &Number, p: &Place) -> Result<Option<String>> {
         let path = self.path(p)?;
+        if self.tested_text(p, &path).is_none() {
+            return Ok(None);
+        }
         // With P in its PICTURE only its digits are stored.
         let Some((text, (kind, picture))) = text_of_number(&path).zip(form(&crate::numbers::storage(*n), p.size)) else {
             return self.no(format!("whether {} is NUMERIC", p.name));
         };
-        Ok(if n.signed || !matches!(n.repr, Repr::Zoned(_)) {
+        Ok(Some(if n.signed || !matches!(n.repr, Repr::Zoned(_)) {
             format!("Cobol.is{kind}({text}, {picture})")
         } else {
             format!("Cobol.isNumeric({text})")
-        })
+        }))
     }
 
     /// What DISPLAY shows of a zoned number which may be none.

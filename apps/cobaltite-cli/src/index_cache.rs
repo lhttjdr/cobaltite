@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use cobaltite_api::{ClassSources, FileIndex, IndexJob, ReadInputs, CLASS_SOURCES};
+use cobaltite_api::{ClassSources, FileIndex, IndexJob, ReadInputs, CLASS_SOURCES, PREPROCESSING_PROBLEMS};
 use cobaltite_project::{ProjectClasses, Workspace};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -153,6 +153,12 @@ fn key_on(job: &IndexJob, read: &ReadInputs, tool: &Tool, kept: &Path, today: Op
         if let Some(used) = variable.strip_prefix(CLASS_SOURCES) {
             (tool.classes.as_ref()?.fingerprint() == used).then_some(())?;
             part("classes", used.as_bytes());
+            continue;
+        }
+        // The preprocessing problems of a unit, as the manifest lists them in its warnings: a change of a
+        // problem, such as a missing copybook or a refusal, gives the unit another key.
+        if let Some(used) = variable.strip_prefix(PREPROCESSING_PROBLEMS) {
+            part("preprocessing", used.as_bytes());
             continue;
         }
         part("value", std::env::var_os(variable).map(|v| v.to_string_lossy().into_owned()).unwrap_or_else(|| "\0none".into()).as_bytes());
@@ -351,6 +357,32 @@ mod tests {
         let second = key_on(&job, &dated("20241226"), &tool, &dir, Some(20241226));
         assert!(first.is_some() && second.is_some() && first != second, "{first:?} {second:?}");
         assert_eq!(key_on(&job, &dated("20241225"), &tool, &dir, Some(20241226)), None);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The preprocessing problems of a unit, which the graph puts in its warnings, are in its key: two units
+    /// which differ only in that hash have different keys (docs/ai/graph-export/units.md, "Units, keys and the
+    /// manifest").
+    #[test]
+    fn preprocessing_problems_count_in_the_key() {
+        let dir = std::env::temp_dir().join(format!("cobaltite-key-problems-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("p.cbl");
+        std::fs::write(&source, "source").unwrap();
+        let job = IndexJob { file: source.to_string_lossy().into_owned(), settings: Default::default() };
+        let tool = Tool { hash: "t".into(), classes: None };
+        let with = |hash: Option<&str>| {
+            let mut read = ReadInputs { folders: Vec::new(), files: Vec::new(), variables: Vec::new() };
+            if let Some(hash) = hash {
+                read.variables.push(format!("{PREPROCESSING_PROBLEMS}{hash}"));
+            }
+            key_of(&job, &read, &tool, &dir)
+        };
+        let (one, two, none) = (with(Some("1111")), with(Some("2222")), with(None));
+        assert!(one.is_some() && two.is_some() && none.is_some(), "{one:?} {two:?} {none:?}");
+        assert!(one != two && one != none && two != none, "{one:?} {two:?} {none:?}");
+        assert_eq!(with(Some("1111")), one);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -140,7 +140,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 区分编译器的哪些发行版也是数据：[releases](../../../crates/cobaltite-rules/releases) 中每个厂商一个文件。`--dialect MF:VC-2.3-U2` 的名字取自那里，文法中的标记也是如此。如果级别已经存在，新增一个发行版只需在那里加几行。有两件事还需要修改 Rust：
 
 - 新的保留字表还要手工加入 `apps/cobaltite-lsp/src/words.rs` 的列表；
-- Micro Focus 的新级别还要加入 `src/options/dump.rs` 的列表；指令的作用在该级别有不同时，还要写入 `src/options.rs`。
+- Micro Focus 的新级别还要加入 `src/options/dump.rs` 的列表；指令的作用在该级别有不同时，还要写入 `directives/MF.toml`（需要计算的部分写入 `src/options/mf.rs`）。
 
 ```toml
 [release."VC-2.3-U2"]
@@ -165,7 +165,27 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 
 #### 各发行版的指令
 
-哪个发行版有哪些指令、有指令的哪些值，指令可以写在源程序的什么位置，以及随发行版而不同的默认值，都写在 [directives](../../../crates/cobaltite-rules/directives) 中，每个厂商一个文件；目前只有 Micro Focus。指令的作用写在 `src/options.rs` 中。
+哪个发行版有哪些指令、有指令的哪些值，指令可以写在源程序的什么位置，以及随发行版而不同的默认值，都写在 [directives](../../../crates/cobaltite-rules/directives) 中，每个厂商一个文件；目前只有 Micro Focus。指令的每个形式做什么也写在这个文件里；需要计算的部分用 `code` 指向 `src/options/mf.rs` 中的函数。
+
+```toml
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+setting = { allows_empty_parts = false }
+
+[[CHECKDIV.form]]
+value = "ACOS"
+has = false
+why = "checkdiv-came-with-4.0"
+since."VC-4.0" = { has = true }
+rules = { "run.division-by-zero" = "dividend" }
+
+[[ANALYZE.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+```
 
 ```toml
 [COMP5-BYTE-ORDER]
@@ -199,7 +219,14 @@ since."VC-3.0" = { has = true }
 | `since."<发行版>"` | 从该发行版起，对所有来自它的发行版成立，直到下一个 `since` |
 | `since."level 12"` | 对每条产品线上该级别及以上的所有发行版成立 |
 | `why` | 没有它时为何拒绝，指向 `[why]` 中的文本；不写则用 `[missing]` 中该发行版的文本 |
-| `[[<名字>.form]]` | 并非所有发行版都有的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）或 `no = true`（带 NO 的形式） |
+| `[[<名字>.form]]` | 指令的形式：`value`（一个值或列表）、`other-than`（这些以外的任何值）、`plain = true`（没有参数）、`no-value = true`（没有参数，或多于一个）、`any = true`（任何参数）；加 `no = true` 为带 NO 的形式（单独的 `no = true` 是无值的 NO 形式） |
+| `nothing = true` | 该形式不起作用 |
+| `refused = "text"` | 该形式被拒绝，理由为这段文字 |
+| `outside-only = "text"` | 该形式只能从源程序外给出；文字说明为何不能写在 `$SET` 中 |
+| `unsettled` 和 `unsettled-why` | 该形式存在，其作用由 `unspecified/*.toml` 中的这个点决定；`unsettled-why` 说明没有页面述说的内容 |
+| `rules = { "key" = value }` | 规则文件中的规则；`open = true` 时证据为 `open`，否则为 `manual` |
+| `setting = { key = value }` | `src/options/settings.rs` 的 `Settings` 的一个字段，或 `src/options/mf.rs` 中命名的设置之一 |
+| `code = "name"` | `src/options/mf.rs` 中的函数，用于需要计算的形式 |
 | `point` | 用在形式中，代替 `has`：没有页面说明该发行版是否有它，由 `unspecified/*.toml` 中的这个点决定；`why` 说明不知道的是什么 |
 | `page` | 指令的页面 |
 | `set` | `$SET` 可以在哪里写它：`any`，任何位置；`initial` 或 `first-line`，只能在第一行代码之前，按其页面的用词；`before-program`，有改变时只能在第一个程序之前，不写即为此；`never`，不能写 |
@@ -208,10 +235,11 @@ since."VC-3.0" = { has = true }
 
 - 以上各项都不需要说明的指令不需要条目。
 - `set`、`set-why` 和 `default` 也可以写在 `since` 中。`since` 没有写的内容保持不变。
+- 一个形式最多只有一种作用，作用也可以写在 `since` 中，从而随发行版而异。多个形式与指令匹配时，以第一个说明其作用的形式为准。
 - 只检查直接给出的内容，不检查由另一个指令设置的内容。
-- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，以及不是该指令形式的 `default`。
+- 以下都是错误，并给出行号（`tests/directive_files.rs`）：未知的键、发行版或文本，没有用到的文本，不按发行版顺序的 `since`，把级别当作发行版的 `since`（`LEVEL-12` 只是 Net Express 5.1），重复的指令或形式（包括带 NO 的，如 `[NOA]` 和 `[A]`），缺少 `why` 的缺失形式，不是大写的值，缺少所需页面或文本的 `set`，不是该指令形式的 `default`，一个形式有多种作用，没有 `unsettled-why` 或不是点的 `unsettled`，类型不对的作用值，没有对应键的 `open` 或 `unsettled-why`，以及不是 true 的 `plain`、`no-value` 或 `any`。
 
-有两个测试监督随发行版而不同的内容：
+`tests/directive_files.rs` 读取形式的作用和选择方式，`src/options/dump.rs` 检查该文件命名的每个设置和代码都是已知的。有两个测试监督随发行版而不同的内容：
 
 - `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
 - `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。

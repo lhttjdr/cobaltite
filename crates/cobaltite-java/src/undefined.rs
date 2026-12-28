@@ -36,6 +36,83 @@ impl Translator<'_> {
         undefined::tracks(&self.ir.rules, &self.ir.files[file])
     }
 
+    /// [MF] HOSTFD (HRCDRHCDIR8S): the check before a statement or condition that `file`, whose record area is
+    /// there only while it is open, is open when `place` is used: UFI039.
+    fn hostfd_call(&self, file: FileId, place: &str) -> String {
+        let field = self.fields.files[file].clone();
+        let name = crate::encoded::quoted_text(&self.ir.files[file].name);
+        let place = crate::encoded::quoted_text(place);
+        format!("CobolFile.hostfd({field}, {name}, {place}, {})", crate::files::HOSTFD_NOT_OPEN)
+    }
+
+    fn hostfd_lines(&self, reached: Vec<(FileId, String)>) -> Vec<String> {
+        reached.into_iter().map(|(file, place)| self.hostfd_call(file, &place)).collect()
+    }
+
+    /// [MF] HOSTFD (HRCDRHCDIR8S): before a statement, the files whose record area is there only while
+    /// they are open, and which it reaches, must be open: UFI039.
+    pub fn hostfd_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        if !cobaltite_ir::hostfd::any(self.ir) {
+            return Ok(());
+        }
+        let operations = self.operations(s);
+        let at = position(s);
+        let ends = self.ends.get(&key(&at)).cloned().unwrap_or_default();
+        let mut reached: Vec<(FileId, String)> = Vec::new();
+        for o in &operations {
+            for (f, p) in cobaltite_ir::hostfd::operation_files(self.ir, o, &at) {
+                reached.push((f, p));
+            }
+        }
+        for e in &ends {
+            for (f, p) in cobaltite_ir::hostfd::end_files(self.ir, e) {
+                reached.push((f, p));
+            }
+        }
+        for line in self.hostfd_lines(reached) {
+            self.method.line(line + ";");
+        }
+        Ok(())
+    }
+
+    /// The same before a leaf condition is evaluated.
+    pub fn hostfd_condition_checks(&mut self, c: &Condition) -> Result<Vec<String>> {
+        if !cobaltite_ir::hostfd::any(self.ir) {
+            return Ok(Vec::new());
+        }
+        let reached: Vec<(FileId, String)> = cobaltite_ir::hostfd::condition_files(self.ir, c);
+        Ok(self.hostfd_lines(reached))
+    }
+
+    /// The same for the leaves of a condition name of AND or OR, which `named` tests as one method call:
+    /// each of its leaves is checked.
+    pub fn hostfd_named_checks(&mut self, c: &Condition) -> Vec<String> {
+        if !cobaltite_ir::hostfd::any(self.ir) {
+            return Vec::new();
+        }
+        fn collect<'a>(c: &'a Condition, out: &mut Vec<&'a Condition>) {
+            match c {
+                Condition::And(a, b) | Condition::Or(a, b) => {
+                    collect(a, out);
+                    collect(b, out);
+                }
+                _ => out.push(c),
+            }
+        }
+        let mut leaves = Vec::new();
+        collect(c, &mut leaves);
+        let mut reached: Vec<(FileId, String)> = Vec::new();
+        for leaf in leaves {
+            if matches!(leaf, Condition::Observed { .. } | Condition::Not(_)) {
+                continue;
+            }
+            for (f, p) in cobaltite_ir::hostfd::condition_files(self.ir, leaf) {
+                reached.push((f, p));
+            }
+        }
+        self.hostfd_lines(reached)
+    }
+
     /// The `Cobol.Area` with the bytes of a place which can have undefined ones, if it can.
     pub fn watched_area(&mut self, p: &Place) -> Result<Option<String>> {
         if !undefined::is_watched(self.ir, p) {
@@ -98,6 +175,7 @@ impl Translator<'_> {
     /// REWRITE FROM, before the record is written). In other statements such an item is checked as
     /// used, which is stricter than the interpreter.
     pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+        self.hostfd_before(s)?;
         if !self.tracks_undefined() {
             return Ok(());
         }
@@ -143,6 +221,8 @@ impl Translator<'_> {
                 used.extend(ends.iter().flat_map(|e| undefined::call_uses(self.ir, e)).map(Cow::Borrowed));
                 // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
                 used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)));
+                // What GOBACK or EXIT PROGRAM GIVING reads of storage (`undefined::end_uses`).
+                used.extend(ends.iter().flat_map(|e| undefined::end_uses(e)).map(Cow::Borrowed));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {
@@ -242,9 +322,15 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         for o in &operations {
-            if let Operation::Fill { to, .. } = o {
+            if let Operation::Fill { to, pieces } = o {
                 if let Some(area) = self.watched_area(to)? {
-                    self.method.line(format!("Cobol.defines({area});"));
+                    if cobaltite_ir::hostfd::any(self.ir) {
+                        // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
+                        let list: Vec<String> = pieces.iter().flat_map(|(off, bytes)| [off.to_string(), bytes.len().to_string()]).collect();
+                        self.method.line(format!("Cobol.initialized({area}, new int[]{{{}}});", list.join(", ")));
+                    } else {
+                        self.method.line(format!("Cobol.defines({area});"));
+                    }
                 }
             }
         }

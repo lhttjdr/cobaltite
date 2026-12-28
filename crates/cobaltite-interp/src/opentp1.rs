@@ -65,7 +65,8 @@ impl<'a> Machine<'a> {
         };
         let before = session.own_transaction();
         let in_subprogram = self.serving.is_some_and(|depth| self.callers.len() != depth + 1);
-        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, atomic_update, in_subprogram, policy, log: &mut log, files: &mut files });
+        let now = self.time_now().ok();
+        let result = opentp1::execute(name, &mut Args { m: self, arguments }, &mut session, &mut Around { opentp1: &o, has_sql, atomic_update, in_subprogram, policy, log: &mut log, files: &mut files, now });
         self.opentp1_files = files;
         if let Some(ended) = before.filter(|_| session.own_transaction() != before) {
             self.transaction_ended(ended);
@@ -94,8 +95,35 @@ impl<'a> Machine<'a> {
                 }
                 opentp1::main_loop_ended(&mut Args { m: self, arguments }).map_err(Problem::Text)?;
             }
+            Next::McfMainLoop(messages) => {
+                for m in &messages {
+                    self.serve_mcf(&o, m)?;
+                }
+                opentp1::main_loop_ended(&mut Args { m: self, arguments }).map_err(Problem::Text)?;
+            }
         }
         Ok(true)
+    }
+
+    /// Executes the service program of an MHP for one message of `[[opentp1.mcf-messages]]`,
+    /// without parameters (PCBL0031), in the process of the run itself.
+    fn serve_mcf(&mut self, o: &OpenTp1, message: &opentp1::mcf::McfMessage) -> Result1<()> {
+        let app = o.mcf.application_of(&message.application).cloned().expect("the description was read with it");
+        let id = service_program(self.programs, "mcf-applications", &app.program).map_err(Problem::Text)?;
+        let what = format!("the MHP service program {} of the application {}", app.program, app.name);
+        let joins = o.atomic_update == Some(true);
+        self.pending_nulls.clear();
+        opentp1::mcf::serve_mhp(&mut self.opentp1, joins);
+        opentp1::mcf::start_service(&mut self.opentp1, app, message.clone(), joins);
+        self.run_service(id, Vec::new(), &what)?;
+        let (ended, lines) = opentp1::mcf::end_service(&mut self.opentp1, o, &mut self.opentp1_files).map_err(Problem::Text)?;
+        if let Some(t) = ended {
+            self.transaction_ended(t);
+        }
+        for line in lines {
+            writeln!(self.errors, "{line}").map_err(Problem::Output)?;
+        }
+        Ok(())
     }
 
     /// Before the run: the files of the host which have the DAM files and TAM tables of the description.
@@ -361,7 +389,8 @@ impl<'a> Machine<'a> {
         if self.serving.is_none() {
             return Ok(());
         }
-        let place = format!("{} ends the run unit in a service program, which such a statement must not leave (PCBL0030)", self.programs[self.current.program].name);
+        let page = if self.opentp1.mcf.is_serving() { "PCBL0031" } else { "PCBL0030" };
+        let place = format!("{} ends the run unit in a service program, which such a statement must not leave ({page})", self.programs[self.current.program].name);
         Err(Problem::Text(opentp1::service_point(ServicePoint::Stops, place, &self.programs[0].unspecified)))
     }
 
@@ -489,6 +518,31 @@ fn refused_service(programs: &[cobaltite_ir::Program], o: &OpenTp1) -> Option<(u
         };
         let place = format!("the service program {} of XATMI has {why}, where its example has none and TPSVCSTART gives it the data (PCBL0176, PCBL0206); nothing was executed", p.name);
         return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+    }
+    for a in &o.mcf.applications {
+        let id = match service_program(programs, "mcf-applications", &a.program) {
+            Ok(id) => id,
+            Err(text) => return Some((0, text)),
+        };
+        if id == 0 {
+            return Some((0, format!("[[opentp1.mcf-applications]] has the program {}, with which the run starts, as an MHP service program; a service program is called by MCF (PCBL0031); nothing was executed", a.program)));
+        }
+        let p = &programs[id];
+        let why = if !p.parameters.is_empty() {
+            format!("{} parameters", p.parameters.len())
+        } else if p.returning.is_some() || p.returning_is_first && p.has_giving {
+            "RETURNING".to_string()
+        } else {
+            continue;
+        };
+        let place = format!("the service program {} of the MHP application {} has {why}, where an MHP service program has no data areas (PCBL0031); nothing was executed", p.name, a.name);
+        return Some((id, opentp1::service_point(ServicePoint::Form, place, &programs[0].unspecified)));
+    }
+    if o.atomic_update == Some(true) && !o.mcf.applications.is_empty() {
+        if let Some(i) = programs.iter().position(has_sql) {
+            let text = "not supported: an MHP with the transaction attribute in a run with EXEC SQL, whose database would be a resource manager of its transactions, which the run does not commit or roll back with it; nothing was executed".to_string();
+            return Some((i, text));
+        }
     }
     if let (Some((name, group)), Some((i, what))) = (o.served_elsewhere(), only_in_the_run(programs)) {
         let text = format!("not supported: the service {name} of the group {group} is executed by a process of its own (PCBL0114, (9)), which a run with {what} does not have yet; nothing was executed");

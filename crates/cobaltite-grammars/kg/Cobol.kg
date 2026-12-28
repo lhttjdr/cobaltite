@@ -1934,6 +1934,12 @@ def diskClause =
     | [MULTIPLE] (REEL | UNIT) [FILE] (dataName [qualifier] | literal)+
     | [DISK] FILE (dataName [qualifier] | literal)+
     | %except(MF) (DISK | PRINTER) DISPLAY   # Not of Micro Focus (HRLHLHPDF209)
+    | # [MF] PRINTER? with DIALECT"RM" (sjz1742952238557), one of the PRINTER device types with one character more,
+      # as PRINTER1 and PRINTERA: `?` is no character of a word, so it is a token of its own. RM/COBOL itself has no
+      # such ASSIGN syntax: its devices are PRINTER and PRINTER-1 (Language Reference 12, p. 79), and PRINTER? is a
+      # file access name of its default DEFINE-DEVICE table (User's Guide p. 342). PRINTER1 to PRINTER9 are names here,
+      # as are PRINTERA and the other one-character names.
+      %only(MF) PRINTER '?' (dataName [qualifier] | literal)*
     | (DISK | KEYBOARD | DISPLAY | PRINTER-1 | PRINTER) (dataName [qualifier] | literal)*
     )
 end

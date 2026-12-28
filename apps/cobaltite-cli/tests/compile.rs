@@ -223,6 +223,33 @@ fn compiled_programs_do_what_run_does() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// HOSTFD (HRCDRHCDIR8S) in compiled programs, as `run` has it: the record area of a file is there only while the file is
+/// open; access outside OPEN and bytes which nothing has filled since OPEN are UFI039 and UFI040, and a closed file keeps
+/// its statuses.
+#[test]
+fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("compile-hostfd-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    for name in [
+        "hostfd-ufi039-mf",
+        "hostfd-ufi040-mf",
+        "hostfd-unguaranteed-mf",
+        "hostfd-status-mf",
+        "hostfd-initialize-mf",
+        "hostfd-same-area-mf",
+        "hostfd-external-mf",
+    ] {
+        if let Some(wrong) = compiled_differs(name, &work, options) {
+            panic!("{wrong}");
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A READ of a two-way pipe in a compiled program (BKFHFHNAMES015), as with `run`: it waits for a slow command and warns once, and
 /// only COBALTITE_PIPE_WAIT ends it.
 #[cfg(unix)]
@@ -1056,6 +1083,42 @@ fn switches_of_each_program_are_not_supported() {
     assert!(errors.contains(expected), "{errors}");
     assert!(!program.exists());
     fs::remove_dir_all(&work).unwrap();
+}
+
+/// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
+/// opening an indexed file (HRCDRHCDIR37, nip1742952235334), FILE STATUS (BKCGCGRMSCS003), and the dialect (sjz1742952238557).
+/// What runs is compiled in `filetype-21-mf.cbl`.
+#[test]
+fn filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("filetype-21-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |set: &str, clauses: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. FT.", "ENVIRONMENT DIVISION.", "INPUT-OUTPUT SECTION.", "FILE-CONTROL.",
+            "    SELECT F ASSIGN TO \"FT.DAT\"", clauses, "DATA DIVISION.", "FILE SECTION.", "FD F.", "01 R.", "   02 K PIC XX.", "   02 X PIC X.",
+            "WORKING-STORAGE SECTION.", "01 ST PIC XX.", "PROCEDURE DIVISION.", "    DISPLAY \"start\"", "    OPEN OUTPUT F", "    STOP RUN."];
+        format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let cases = [
+        ("FILETYPE\"21\"", "    ORGANIZATION INDEXED RECORD KEY K.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL"),
+        ("FILETYPE\"21\"", "    FILE STATUS ST.", "not supported: FILE STATUS of F with FILETYPE\"21\""),
+        ("DIALECT\"RM\"", "    .", "not supported: running a program with DIALECT\"RM\""),
+    ];
+    for (i, (set, clauses, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("f{i}.cbl")), work.join(format!("f{i}")));
+        fs::write(&file, source(set, clauses)).unwrap();
+        let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(o));
+            assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
+        }
+        assert!(!program.exists() && !work.join("FT.DAT").exists(), "{i}");
+    }
+    let _ = fs::remove_dir_all(&work);
 }
 
 /// The call convention 1024 of Micro Focus (HHMXCHMIXL19, HRCDRHCDIR2M): what `run` refuses before anything is executed is

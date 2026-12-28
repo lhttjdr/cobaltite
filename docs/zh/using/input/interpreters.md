@@ -68,7 +68,7 @@ plsql = "interpreter"
   - 也可以把参数改为 VARCHAR2，或用 `PICX=CHARF` 编译。
   - 查找记录：[evidence.md](../../evidence/plsql.md#plsql-char-parameters)。测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp）。
 - DBMS_LOB 处理块内部的 LOB，不需要数据库或答案：CLOB、BLOB 和 NCLOB 变量，临时 LOB（CREATETEMPORARY 和 FREETEMPORARY），把文本赋给 CLOB 或 NCLOB，以及 OPEN、CLOSE、ISOPEN、GETLENGTH、READ、WRITE、WRITEAPPEND、APPEND、ERASE、TRIM、SUBSTR、INSTR、COPY 和 COMPARE（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。块的绑定变量是 LOB 定位符时拒绝，因为该 LOB 属于输入描述或数据库。
-- `||`、LENGTH 和 INSTR 接受 CLOB 和 NCLOB，`||` 的结果也是 LOB，可以超过 32767 字节。EXECUTE IMMEDIATE 和 OPEN FOR 接受 CLOB，EMPTY_CLOB()、TO_CLOB、TO_NCLOB 和 TO_BLOB 得到 LOB（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。CLOB 的比较（`C = 'abc'`）和其他文本函数（如 `UPPER(C)`）会以 `not supported yet in PL/SQL: …` 终止块。不超过 32767 字节时请用 VARCHAR2：`V := C; IF V = 'abc' THEN …`。
+- `||`、LENGTH、INSTR 和 SQL 的字符函数接受 CLOB 或 NCLOB，比较、IN、BETWEEN、LIKE 和 CASE 的选择器把 CLOB 当作非补空格文本比较。UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR 和 REGEXP_REPLACE 返回 CLOB（参数为 NCLOB 时返回 NCLOB）；TO_CHAR、INITCAP、NLS_INITCAP、TRANSLATE、SOUNDEX、COMPOSE、DECOMPOSE 和 NLSSORT 把 CLOB 转换成 VARCHAR2，超过 32767 字节时是 ORA-06502。`||` 的结果也是 LOB，可以超过 32767 字节。EXECUTE IMMEDIATE 和 OPEN FOR 接受 CLOB，EMPTY_CLOB()、TO_CLOB、TO_NCLOB 和 TO_BLOB 得到 LOB（[evidence.md](../../evidence/plsql.md#plsql-dbms-lob)）。CLOB 与数字、BOOLEAN 或 BLOB（以及记录、集合）用六个比较运算符比较时与 Oracle 相同是 PLS-00306；IN、BETWEEN、LIKE 或 CASE 的选择器与非文本比较，与 DATE、TIMESTAMP、INTERVAL、RAW、ROWID 或游标比较，CLOB 的 SUBSTRB、SUBSTRC、SUBSTR2、SUBSTR4、INSTR2 和 INSTR4，含 U+FFFF 以上字符的 CLOB 的 SUBSTR，结果没有字符的 LOB 函数，LPAD 或 RPAD 到超过 1000000 个字符，以及在 AL32UTF8 和 JA16SJIS 以外的数据库字符集中对 CLOB 用 LENGTHB 或 INSTRB（这两种字符集中是 ORA-22998），会以 `not supported yet in PL/SQL: …` 终止块。这些情况请用 VARCHAR2：`V := C; IF V = 'abc' THEN …`。
 - CLOB 不能转换为数值：`N` 是 NUMBER 时，`N := C || '1'` 是 PLS-00382，`(C || '1') + 1` 和 `ABS(C || '1')` 是 PLS-00306，与 Oracle 相同，`C` 为 NULL 时也一样。请用 VARCHAR2：`V := C || '1'; N := V;`。`||` 旁有 BLOB 时是 PLS-00306。
 - 时区：TIMESTAMP WITH TIME ZONE 和 TIMESTAMP WITH LOCAL TIME ZONE 的变量和带偏移的字面量，SESSIONTIMEZONE、DBTIMEZONE、SYSDATE、CURRENT_DATE、CURRENT_TIMESTAMP、LOCALTIMESTAMP、SYSTIMESTAMP、FROM_TZ、SYS_EXTRACT_UTC、TZ_OFFSET、AT TIME ZONE 和 AT LOCAL，以及 TIMEZONE_HOUR、TIMEZONE_MINUTE、TIMEZONE_REGION、TIMEZONE_ABBR 的 EXTRACT（[evidence.md](../../evidence/plsql.md#plsql-time-zones)）。块或存储子程序的文本含时区字样时，解释器从数据库读取会话和数据库的时区；没有数据库时二者都是 `+00:00`。SYSDATE 和 SYSTIMESTAMP 是数据库服务器的时间，因此程序在 `plsql = "interpreter"` 和 `"database"` 下结果相同；没有数据库时是本机时钟，时区为 `+00:00`。需要偏移的地方拒绝时区区域名（Europe/Paris、US/Eastern），因为它需要数据库的时区文件。
 - 还没做的，以及手册没写的，用 `not supported yet` 拒绝，不做猜测（[evidence.md](../../evidence/plsql.md#plsql-number-arithmetic)）。
@@ -228,7 +228,7 @@ plsql = "interpreter"
 - 类型、SIMPLE_FLOAT 和 SIMPLE_DOUBLE、字面量 `1.5f` 和 `2d`，以及 BINARY_FLOAT_NAN、BINARY_DOUBLE_INFINITY 等常量。
 - 带 NaN 和无穷的 IEEE 算术和比较，IS [NOT] NAN 和 IS [NOT] INFINITE。
 - 与 NUMBER、PLS_INTEGER 和文本之间以 Oracle 的文本形式（`1.5E+000`）转换，TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR 和 TO_NUMBER，以及 DATE 加天数。
-- 单个值的 ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT 和 SIGN。
+- 单个值的 ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT 和 SIGN，指定位数的 ROUND 和 TRUNC（NUMBER），以及 EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH、TANH、REMAINDER、GREATEST、LEAST 和 NULLIF。
 - 静态 SQL 中的这两种类型的变量和列。
 - 拒绝：无穷或 1.0E+126 以上的值放入 NUMBER（Oracle 给出显示为 `~` 的 NUMBER）、这两种类型的其他 SQL 函数、它们到文本或 BOOLEAN 的 CAST，以及其列的 BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - 测试：crates/cobaltite-plsql/tests/cases/binary_float.toml，对照 Oracle Database Free 23.26.4 检查。

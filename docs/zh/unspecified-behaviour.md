@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 443 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 27、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 445 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -344,6 +344,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI036` | `unspecified.files.unlock-of-another-select` | unknown | MF | refuse, unguaranteed |
 | `UFI037` | `unspecified.files.relative-key-of-locked-record` | unknown | MF | refuse, unguaranteed |
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
+| `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
+| `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -601,6 +603,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UTP027` | `unspecified.opentp1.xatmi-service-call-in-rpc-service` | unknown | OPENTP1 | refuse |
 | `UTP028` | `unspecified.opentp1.tpreturn-not-last` | undefined | OPENTP1 | refuse |
 | `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
+| `UTP030` | `unspecified.opentp1.mcf-order` | unknown | OPENTP1 | refuse |
+| `UTP031` | `unspecified.opentp1.mcf-item-value` | unknown | OPENTP1 | refuse |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -751,10 +755,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UTP001` 至 `UTP005`（台账 T0589，日立 OpenTP1）：3000-3-D55-A0 的页面为程序规定、却没有给出违反时状态码的规则。没有级别能接受它们，因为 OpenTP1 没有允许的实测来源，也没有记录的选择；调用在执行其任何部分之前被拒绝。
   - `UTP001`：调用之前没有成功的 `CBLDCRPC('OPEN    ')`（PCBL0124）；失败的 `OPEN` 算作已调用，所以 `CALL`、`CBLDCLOG` 和 `CBLDCJNL` 针对未调用的状态码不适用。`UTP002`：`CBLDCRPC('CLOSE   ')` 之后的调用（PCBL0115）。`UTP003`：没有事务属性的 `CBLDCTRN`（PCBL0139）。`UTP004`：参数个数不同，没有页面说到这种情况。`UTP005`：比页面的数据名短的参数（PCBL0027）。
   - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-points)。测试：`points_no_page_settles_are_refused_at_every_level_utp001_to_utp005_pcbl0124_pcbl0115_pcbl0139_pcbl0140_pcbl0142_pcbl0027_pcbl0114`（`apps/cobaltite-cli/tests/opentp1.rs`）。
-- `UTP006` 至 `UTP011`（台账 T0607，日立 OpenTP1）：3000-3-D55-A0 的页面禁止 SPP 的服务程序做的，或没有说明的情况。没有级别能接受它们，原因相同。
+- `UTP006` 至 `UTP011`（台账 T0607，日立 OpenTP1；`UTP007` 也用于 MHP 服务函数中的 CBLDCTRN，PROG0112）：3000-3-D55-A0 的页面禁止 SPP（PCBL0030）或 MHP（PCBL0031）的服务程序做的，或没有说明的情况。没有级别能接受它们，原因相同。这些点也覆盖没有数据区的 MHP 服务程序（PCBL0031）。
   - `UTP006`：结束运行单元的语句，之后的动作不予保证。`UTP007`：只有主程序才能调用的 OpenTP1 程序。`UTP008`：参数不是那四个数据区，或 XATMI 的服务程序有参数（PCBL0176），在运行开始之前拒绝。`UTP009`：超出长度使用数据区，或在没有应答时使用应答的数据区。`UTP010`：程序设置之前的应答区。都见 PCBL0030。
   - `UTP011`：服务程序返回时（PCBL0030）或调用 `CBLDCRSV('MAINLOOP')` 时（PCBL0129）仍未结束的事务。
-  - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-spp-points)。测试：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）。
+  - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-spp-points)。测试：`points_of_service_programs_are_refused_at_every_level_utp006_to_utp011_pcbl0030_pcbl0129`（`apps/cobaltite-cli/tests/opentp1.rs`）和 `points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UTP012` 至 `UTP023`（10 个点；台账 T0609，日立 OpenTP1；`UTP014` 和 `UTP016` 已撤销，因为页面有定论）：`CBLDCDAM` 和 `CBLDCTAM` 的页面（3000-3-D55-A0）以及手引（3000-3-D51-A0）没有说明的 DAM 文件和 TAM 表的情况。只有 `UTP018` 可以在 `unguaranteed` 下接受；其余在每个级别都拒绝，在执行调用的任何部分之前。
   - `UTP018`：哈希表的第一条和下一条记录的顺序，即哈希的顺序。`unguaranteed` 取键的顺序（`key-order`），并给出警告。遍历整个表的程序与在 OpenTP1 中一样得到每条记录一次，但顺序不同。
   - DAM：`UTP012`，文件名不是描述符所指文件的名称。`UTP015`，哪些块计入 `dam_update_block`，仅在 DEFI0104 的几种读法结果不同时。`UTP017`，不加锁 READ 另一分支改动而未提交的块。
@@ -765,6 +769,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - TX：`UTP024`，在一个进程中既用 `CBLDCTRN` 又用 TX。`UTP025`，事务中的 `TXOPEN`。
   - XATMI：`UTP026`，`LEN` 为 0 的 X_OCTET 记录，送往 `void` 的服务时除外。`UTP027`，在 `CBLDCRPC` 调用的服务程序中的 `TPSVCSTART` 和 `TPRETURN`。`UTP028`，在服务程序所调用的程序中的 `TPRETURN`，以及在它之后除结束服务程序以外的任何处理。`UTP029`，指定 `TPNOCHANGE`，而应答是别的类型，并且没有数据或带 `TPFAIL`。
   - 查找记录见[证据](evidence/README.md#hitachi-opentp1-xatmi-points)。测试：`points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`)。
+- `UTP030` 和 `UTP031`（日立 OpenTP1）：TP1/NET/TCP/IP 上的 `CBLDCMCF` 页面（3000-3-D55-A0 的 PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096、PCBL0097；3000-3-D70-50）为程序规定、却没有给出违规状态码的规则：`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序（`UTP030`），以及 `CLOSE` 和 `COMMIT` 的数据名 C、`TEMPGET` 和 `TEMPPUT` 的数据名 M7、RECEIVE、SEND、REPLY、TEMPGET 和 TEMPPUT 页面要求为空格或 0 的其他数据名（`UTP031`）。没有级别能接受它们，调用的任何部分都不执行。
+  - 查找记录在 [evidence](evidence/README.md#hitachi-opentp1-mcf-points)。测试：`points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097`（`apps/cobaltite-cli/tests/mcf/mod.rs`）。
 - `UNC019`（台账 T0403，MF 2.1 到 2.3 及 17 以下的级别）：DBCS 数据项的 88 级条件名，在因后面的 `$SET DBSPACE` 或 `NODBSPACE` 而与其条目处设置不同的语句中使用。后面的 `$SET` 中的指令对其后编译的部分有效（HHBUCHCOMP08），而没有页面说明 88 级的值的 DBCS 空格取条目处的还是语句处的。
   - 默认在条件和 `SET ... TO TRUE` 中拒绝，什么都不执行。`unguaranteed` 取语句处的 DBCS 空格，并给出警告；`measured` 拒绝，因为 MF 没有可测量的来源。
   - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
@@ -814,15 +820,17 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI023`：`ASSIGN-PRINTER()` 或 `ASSIGN-PRINTER"filename"` 与没有文件名的 `ASSIGN TO PRINTER-1`（HRCDRHCDIR1E 只说到 `PRINTER`），在执行任何内容之前拒绝。`unguaranteed` 给文件的名称与用 `PRINTER` 时相同。
 - `UFI024`（台账 T0641，MF）：在 COBOL 3.2、Object COBOL 4.1 和级别 10 及以前，一个运行单元中的两个文件同时打开同一路径，其中一个不是 `INPUT`；这些版本的 `OPEN` 不检查同一运行单元的文件（`same_proc_excl_detection`）。默认在第二个 `OPEN` 处拒绝。`unguaranteed` 让两个都打开，各自独立。以后的版本给出 9/065：见 [同一路径上打开的两个 Micro Focus 文件](dialects/compatibility/execution.md#同一路径上打开的两个-micro-focus-文件) 和 [evidence](evidence/README.md#mf-one-path-t0641)。
 - `UFI025`（MF）：以 `OUTPUT` 打开的文件，或以 `EXTEND` 打开的相对文件或索引文件，带 `SHARING WITH ALL OTHER` 或 `READ ONLY` 时，另一个文件能否打开它。`OPEN` 的一条一般规则说这样的文件始终独占，而同一页的表允许别人打开它（HRLHLHPDFA07）。默认在第二个 `OPEN` 处拒绝。`unguaranteed` 按一般规则给出 9/065。见 [Micro Focus 的 LOCK MODE 和 SHARING](dialects/compatibility/execution.md#micro-focus-的-lock-mode-和-sharing) 和 [evidence](evidence/README.md#mf-record-locks)。
-- `UFI028`（GnuCOBOL 以外的所有方言）：顺序存取的 `REWRITE` 或 `DELETE`，在 `READ` 之后该记录已被运行单元中打开同一路径的另一个文件删除时的状态。手册规定，上一次 `READ` 失败时为 43，用键指定的记录不存在时为 23；这里两者都不是。默认在该语句处拒绝，不作任何改动。两者都有可能。`unguaranteed` 给出 23，不作任何改动。见 [evidence](evidence/README.md#change-of-a-deleted-record)。
+- `UFI028`（GnuCOBOL 以外的所有方言）：顺序存取的 `REWRITE` 或 `DELETE`，在 `READ` 之后该记录已被本运行单元或另一个运行中打开同一路径的另一个文件删除时的状态。手册规定，上一次 `READ` 失败时为 43，用键指定的记录不存在时为 23；这里两者都不是。默认在该语句处拒绝，不作任何改动。两者都有可能。`unguaranteed` 给出 23，不作任何改动。见 [evidence](evidence/README.md#change-of-a-deleted-record)。
 - `UFI030`（GC）：GnuCOBOL 中相对文件的同一情形。默认拒绝。`measured` 给出 00，不作任何改动，与 `cobc` 3.2 相同。
-- `UFI033` 至 `UFI036`（MF）：一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，以及两个运行打开同一个记录顺序文件时（`UFI034` 除外），记录是否被锁定。默认拒绝。`unguaranteed` 按记录未锁定处理。见 [Micro Focus 的记录锁](dialects/compatibility/execution.md#micro-focus-的记录锁) 和 [evidence](evidence/README.md#mf-record-locks)。
+- `UFI033` 至 `UFI036`（MF）：一个运行单元的两个相对文件、索引文件或记录顺序文件在同一路径上同时打开时，以及两个运行打开同一个记录顺序文件、相对文件或索引文件时，记录是否被锁定。默认拒绝。`unguaranteed` 按记录未锁定处理。见 [Micro Focus 的记录锁](dialects/compatibility/execution.md#micro-focus-的记录锁) 和 [evidence](evidence/README.md#mf-record-locks)。
   - `UFI033`：以 `I-O` 打开的文件只因 `SHARING` 而允许别人打开，没有 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`，也没有指令时，`READ` 锁定什么。在第二个 `OPEN` 处决定。
-  - `UFI034`：在 `LOCK MODE IS AUTOMATIC` 的文件中，`READ WITH IGNORE LOCK` 是否锁定记录。这一点和下面两点在另一个文件到达该记录时决定。
+  - `UFI034`：在 `LOCK MODE IS AUTOMATIC` 的文件中，`READ WITH IGNORE LOCK` 是否锁定记录。这一点和下面两点在另一个文件或运行到达该记录时决定。
   - `UFI035`：只锁定一条记录的文件，在该文件的另一条语句失败之后是否仍持有锁。
   - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
 - `UFI037`（MF）：`READ NEXT` 或 `PREVIOUS` 得到 9/068 之后，`RELATIVE KEY` 是否为该记录的编号。默认在该 `READ` 处拒绝，数据项已经是这个编号时除外。`unguaranteed` 使数据项保持原值。见上面的两处。
 - `UFI038`（MF）：`READ PREVIOUS` 在第一条记录之前没有找到记录之后，`READ NEXT` 读哪条记录。文件中有记录时，默认在该 `READ NEXT` 处拒绝。`unguaranteed` 读第一条记录。见 [Micro Focus 的 READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-的-read-previous) 和[证据](evidence/README.md#mf-read-previous)。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`，`cobaltite-cli` 的 `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
+- `UFI039`（MF）：在文件未打开时使用以 `HOSTFD` 编译的文件的记录区中的数据项。页面说明在 `OPEN` 之前或 `CLOSE` 之后访问“可能”产生 COBRT203 或 COBRT114（HRCDRHCDIR8S、HRERRHRERR4D、2B），它们只把不存在的记录区列为可能的原因之一，没有页面说明这个错误一定会出现。默认在语句执行之前拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。对未打开文件的 `READ`、`WRITE` 等语句保持状态 47、48 或 49。见[证据](evidence/micro-focus.md#mf-entcobol-directives)和[用户指南](using/input/README.md#record-areas-of-files-while-open-micro-focus)。
+- `UFI040`（MF）：使用以 `HOSTFD` 编译的文件的记录区中自成功 `OPEN` 以来没有任何内容填入的字节。没有页面说明 `OPEN` 之后记录区里有什么（HRCDRHCDIR8S）。默认在语句执行之前拒绝；`unguaranteed` 按字节的实际内容使用，如同没有 `HOSTFD`。`INITIALIZE` 不会填入 `FILLER` 字节。见同样的两处。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
@@ -1351,10 +1359,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 697 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 702 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；208 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT058` 7 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，629 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；213 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT058` 7 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，`UTP030`、`UTP031` 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，634 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1364,7 +1372,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UAR` | 11 | 4 undefined、7 unknown | 无 |
 | `UDT` | 57 | 6 undefined、51 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 37 | 6 undefined、31 unknown | 1 个 GnuCOBOL |
+| `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
 | `UCA` | 31 | 4 undefined、1 unspecified、26 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
 | `UDI` | 73 | 5 undefined、68 unknown | 无 |
@@ -1375,7 +1383,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
-| `UTP` | 27 | 12 undefined、15 unknown | 无 |
+| `UTP` | 29 | 12 undefined、17 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
 | `UPL` | 1 | 1 unknown | Oracle Free |
 

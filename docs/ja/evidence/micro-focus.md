@@ -1346,7 +1346,7 @@ UNIX 版 Object COBOL 4.1（レベル 10）の言語リファレンスは、最�
 
 ## Micro Focus：DIALECT"RM" と DIALECT"BS2000"（T0592、2026-12-26）
 
-どちらの方言も指令の一覧として完全に定義され、そのページは変わる動作の大部分を説明しています。どちらも当面は拒否のままです。それぞれの一覧に Cobaltite が拒否する指令が含まれるためです。RM の障害の大部分はマニュアルで解消できます（`FILETYPE"21"` のファイル形式は除く。どのマニュアルも説明していません）。BS2000 はさらに、他の方言と共通の三つの拒否（`NOANS85`、`ISO2002`、`FLAG"BS2000"` と `FLAGAS"S"`）と、ここにあるどのマニュアルも説明しない BS2000 の実行時アドオンに依存します。
+どちらの方言も指令の一覧として完全に定義され、そのページは変わる動作の大部分を説明しています。BS2000 は、その一覧に Cobaltite が拒否する指令があるために拒否し、さらに他の方言と共通の三つの拒否（`NOANS85`、`ISO2002`、`FLAG"BS2000"` と `FLAGAS"S"`）と、ここにあるどのマニュアルも説明しない BS2000 の実行時アドオンに依存します。RM の一覧は 2.3 Update 2 以降、`FILETYPE"21"` を含めて受け付けます。`DIALECT"RM"` のあるプログラムは実行しません。この方言が一覧のほかに変える動作をここで全部は実装していないためです（sjz1742952238557）。`FILETYPE"21"` では、索引ファイルを開くことと `FILE STATUS` を使うことを拒否します（[RM/COBOL ファイルの形式](README.md#rm-cobol-file-formats)）。
 
 - DIALECT"RM" は Enterprise Developer と Visual COBOL の 2.3 Update 1 以降にだけあり、それより前にはありません。Server Express と Net Express にもありません。それらの DIALECT の一覧に RM はありません。
 - DIALECT"BS2000" と "BS2000-OFFLOAD" は DIALECT のあるすべての製品にあります。Server Express 2.0（レベル 11）から Enterprise Developer と Visual COBOL 12.0 までです。
@@ -1409,11 +1409,11 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 | 方言 | 拒否の理由 | マニュアルで解決できるか |
 | --- | --- | --- |
 | RM | 2.3 Update 1 より前、および Server Express と Net Express：`dialect-rm-came-with-2.3-u1`。そこでは DIALECT の値ではないため（HRCDRHCDIR2P。GUID-FFB75D4D は 2.3 Update 1 で現れた） | 解決済み：拒否はマニュアルに従う |
-| RM | 2.3 Update 1 以降：リストのうち最初に拒否される指令 `FILETYPE"21"`。2.3 Update 1 ではその前に `COMP"UNPACKED"`（下の行）。リストのほかの IBMCOMP のサブセットは実装済み（T0596）、CALL の内部フラグが行うことも呼び出し規則 1024 によって実装済み（T0595）。リストがこの方言を拒否しなくなるとテストが失敗する | リストは下の行。ほかは大部分は可能：呼び出し規則 1024（rmz1742952253454、sjz1742952238557）。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
+| RM | 一覧は 2.3 Update 2 以降に受け付けます（`FILETYPE"21"` を含む。2.3 Update 1 ではその一覧の `COMP"UNPACKED"` を拒否）。ただし、この方言のあるプログラムは実行の前に拒否します：sjz1742952238557 が一覧のほかに挙げる約 45 の動作のうち、IBMCOMP のサブセット、呼び出し規則 1024 による CALL のフラグ、各ファイルの `LOCK MODE` は実装済みで、残りは未実装です | 未実装のもの：sjz1742952238557 の約 45 の動作、たとえば数字だけの定数と符号なしの `USAGE DISPLAY` 数値項目の比較、RM の ACCEPT と DISPLAY の形式、画面文。バイナリの大きさと SYNC（sjz、RM/COBOL User's Guide 12 の 315 ページ、Language Reference 12 の 139 ページ） |
 | RM | `ASSIGN-PRINTER""` | 決着済み（T0597）、実装済み（T0604）。[下の節](#mf-comp-unpacked-assign-printer)を参照：構文に `""` があり、説明は `ASSIGN-PRINTER()` が `select filename-1 assign to printer filename-1` と「同じ動作になる」、つまり内部ファイル名を出力ファイルとすると述べている（sej1742953123279）。説明は構文の `""` を `()` と書いている |
 | RM | `COMP"UNPACKED"` | 解決済み（T0597）で、2.3 Update 2 以降で実装済み（T0603）：RM/COBOL 12 のバイトを使う。[下の節](#mf-comp-unpacked-assign-printer) を参照。UDI016 は、ほかの数字バイトや符号バイトを読む場合だけになった |
 | RM | `DEFAULTCALLS"1024"` | 決着し、2.1 から実装済み（T0595）：ビット 10 が定義されている（[検索の記録](README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。ページが述べていない部分は UCA018 から UCA021 の点。ほかのビットは拒否 |
-| RM | `FILETYPE"21"`、および `IDXFORMAT"21"` のファイルの OPEN | 状態コードは可能（BKCGCGRMSCS003、uxs1742952241456）。RM のファイル形式は説明されていない |
+| RM | `FILETYPE"21"`：索引ファイルを開くこと、およびどの編成のファイルでも `FILE STATUS` を使うこと | 索引ファイルだけが RM の形式です：記録順ファイル、行順ファイル、相対ファイルはファイル ハンドラーの形式のままです（GUID-8F9ACEE9、GUID-D5474B13）。そのため形式 21 の索引ファイルの OPEN を拒否します。`FILETYPE"21"` では状態が RM/COBOL のものになるので（BKCGCGRMSCS003、uxs1742952241456）、レベルにかかわらず、また後にどの `IDXFORMAT` を指定しても、`FILE STATUS` を拒否します。RM のファイル形式を述べた Micro Focus のページはありません（[形式の記録](README.md#rm-cobol-file-formats)） |
 | BS2000、BS2000-OFFLOAD | `BS2000`（章が残りを Siemens のマニュアルに任せている） | 上記の章のページと、`reference/fujitsu/` に入れた COBOL85 V2.3 のマニュアル |
 | BS2000、BS2000-OFFLOAD | `NOANS85`（ANS'74 のファイル状態）、`ISO2002` | 不可：共通の拒否。それぞれの記録を参照 |
 | BS2000、BS2000-OFFLOAD | `FLAG"BS2000"` と `FLAGAS"S"`（UDI003、BS2000 に欠けているもの） | COBOL85 V2.3 のマニュアルで可能かもしれない |
@@ -1423,6 +1423,7 @@ sjz1742952238557 は DIALECT"RM" が必要な動作を約 45 項目挙げてい�
 
 - `reference/micro-focus/enterprise-developer-12.0-en/`：RM/COBOL 互換性、方言のページ、BS2000 の章の 27 ページ。
 - `reference/micro-focus/visual-cobol-11.0-ja/`：7 ページ。HHMXCHMIXL19、GUID-DE0AF376、BKCGCGRMSCS002、BKCGCGRMDF、BKCGCGRMCI と呼び出し規則の 2 ページ。
+- `reference/micro-focus/visual-cobol-5.0-ja/`、`visual-cobol-8.0-ja/`、`visual-cobol-11.0-ja/`：三つに共通する十の RM/COBOL ページ（GUID-8F9ACEE9 ほか九つ）と、11.0 にだけある BKCGCGRMSCS003、GUID-D5474B13、ファイル変換とデータ ファイル ユーティリティのページ、REBUILD ページ。`sources.tsv` にある；`reference/rm-cobol/rm-cobol-12.20-users-guide.pdf` と `rm-cobol-12.20-codebridge-users-guide.pdf`；`reference/acucobol/acucobol-gt-9.2.5/rm-cobol/`：extend 9.2.5 の RM/COBOL データ ファイルの変換に関するページ、`sources.tsv` にある。
 - `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` と `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`：HRLHLHDSNI01 が名指すマニュアル。所有者から取得。
 
 結果のなかった検索：[検索記録](README.md#mf-dialect-rm-bs2000-t0592)を参照。

@@ -16,18 +16,29 @@
 #     - `initial` and `first-line`: only before the first line of COBOL code. The pages have two words for it, "初期" and
 #       "最初の行" (HRCDRHCDIR0X; lEF4ca4sYyeWktZC6C4gow of Visual COBOL 12.0), and the message gives that of the page;
 #     - `before-program`: where it changes something only before the first program; so it is if nothing is said;
-#     - `never`: not in `$SET`. What that means for a program is told in options.rs, for each of them.
-#     What the directives set does not count here, and options.rs has more on some, as on those for the whole file.
+#     - `never`: not in `$SET`. What that means for a program is told in `src/options/mf.rs`, for each of them.
+#     What the directives set does not count here, and `src/options/mf.rs` has more on some, as on those for the whole file.
 #   - `set-why`: the text of `[why]` which the message has: needed with `never`, and with `initial` and `first-line` in place of
 #     the usual one, which names the page.
 #   - `default`: the form which holds if none is given, where it differs by release: with NO, or with a value, as in a program;
 #     false: not said here.
-# - `[[<name>.form]]`: a form of the directive which not all releases have, with `has`, `why` and `since` as above; one
+# - `[[<name>.form]]`: a form of the directive, with `has`, `why` and `since` as above; one
 #   which is missing must say why. In place of `has`, `point` has the code of the point of unspecified/*.toml which decides where no
-#   page tells whether the release has the form, with `why` too. It has one of
+#   page tells whether the release has the form, with `why` too. Its selector is one of
 #   - `value`: a value, or a list of values, in capitals;
 #   - `other-than`: any value but those of the list;
-#   - `no = true`: the form with NO, without a value.
+#   - `plain = true`: no argument;
+#   - `no-value = true`: no argument, or more than one;
+#   - `any = true`: any arguments;
+#   and with `no = true` it is the form with NO (alone, the form with NO without a value).
+#   Its outcome, one at most, also in a `since`:
+#   - `nothing = true`: changes nothing;
+#   - `refused = "text"`: refused, with this reason;
+#   - `outside-only = "text"`: only from outside the source, with why not in `$SET`;
+#   - `unsettled = "UDIxxx"` and `unsettled-why = "text"`: the form is there, and that point decides what it does;
+#   - `rules = { "key" = value }`: rules of the rule files (`open = true` for open evidence, else manual);
+#   - `setting = { key = value }`: a setting of `src/options/mf.rs` (setting_effect);
+#   - `code = "name"`: a function of `src/options/mf.rs`, for what computes.
 # - `[missing]`: why a directive is refused at a release which does not have it, from each release on; false: not here.
 # - `[why]`: the texts for `why` and `set-why`.
 #
@@ -84,6 +95,7 @@ since."VC-11.0" = false
 "dialect-cob370-of-2.1-to-2.3-u2" = "which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3): from 3.0 on that page names it COBOL370, COBOL371 or COBOL372 (HRCDRHCDIRB3 of 3.0 to 11.0), and before 2.1 the list of DIALECT has COBOL370 (cyadir of Server Express 4.0 SP2)"
 "dialect-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2P)"
 "dialect-rm-came-with-2.3-u1" = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express"
+"filetype-21-came-with-2.2-u2" = "which came with Visual COBOL and Enterprise Developer 2.2 Update 2: the page of FILETYPE of 2.1 to 2.2 Update 1 (HRCDRHCDIR37 of Enterprise Developer) has 12 to 255 as reserved, and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) do not have it either"
 "intlevel-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)"
 "no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
 "noprint-ext-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none"
@@ -103,20 +115,65 @@ since."VC-11.0" = false
 [64KPARA]
 since."LEVEL-13" = { has = false }
 
+[[64KPARA.form]]
+any = true
+nothing = true
+
+[[64KPARA.form]]
+no = true
+any = true
+nothing = true
+
 [64KSECT]
 since."LEVEL-13" = { has = false }
+
+[[64KSECT.form]]
+any = true
+nothing = true
+
+[[64KSECT.form]]
+no = true
+any = true
+nothing = true
 
 [ACCEPTREFRESH]
 page = "HRCDRHCDIR10"
 set = "first-line"
 
+[[ACCEPTREFRESH.form]]
+plain = true
+setting = { "accept_refresh" = true }
+
+[[ACCEPTREFRESH.form]]
+no = true
+plain = true
+setting = { "accept_refresh" = false }
+
 [ACTUAL-PARAMS]
 page = "HRCDRHCDIR11"
 set = "first-line"
 
+[[ACTUAL-PARAMS.form]]
+no = true
+plain = true
+nothing = true
+
+[[ACTUAL-PARAMS.form]]
+any = true
+refused = "as parameterized classes are not supported here (HRCDRHCDIR11)"
+
 [ACU]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ACU.form]]
+plain = true
+setting = { "acu" = true }
+
+[[ACU.form]]
+no = true
+plain = true
+setting = { "acu" = false }
 
 [ACUCOMMENT]
 page = "GUID-200F1867"
@@ -124,29 +181,72 @@ set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
+[[ACUCOMMENT.form]]
+plain = true
+nothing = true
+
+[[ACUCOMMENT.form]]
+no = true
+plain = true
+nothing = true
+
 [ACUOPT]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ACUOPT.form]]
+any = true
+refused = "as the options of the compiler of ACUCOBOL-GT are not read here (GUID-3597A3CB)"
 
 [ACUSYNC]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ACUSYNC.form]]
+plain = true
+rules = { "storage.sync.groups" = "unknown" }
+
 [ACUUNDERSCORE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ACUUNDERSCORE.form]]
+plain = true
+nothing = true
+
+[[ACUUNDERSCORE.form]]
+no = true
+plain = true
+nothing = true
 
 [ADDRSV]
 page = "HRCDRHCDIR12"
 set = "first-line"
 
+[[ADDRSV.form]]
+any = true
+nothing = true
+
 [ADDSYN]
 page = "HRCDRHCDIR13"
 set = "first-line"
 
+[[ADDSYN.form]]
+any = true
+nothing = true
+
 [ALIGN]
 page = "HRCDRHCDIR14"
 set = "first-line"
+
+[[ALIGN.form]]
+any = true
+nothing = true
+
+[[ALIGN.form]]
+no = true
+any = true
+nothing = true
 
 [ALPHA-LIT-CONT]
 page = "GUID-134D0D5E"
@@ -154,32 +254,97 @@ set = "any"
 has = false
 since."VC-8.0" = { has = true }
 
+[[ALPHA-LIT-CONT.form]]
+value = ["MARGIN", "CR"]
+nothing = true
+
 [ALPHASTART]
 page = "HRCDRHCDIR15"
 set = "first-line"
+
+[[ALPHASTART.form]]
+other-than = []
+code = "alphabet-start"
+
+[[ALPHASTART.form]]
+any = true
+refused = "as its value is a number (HRCDRHCDIR15)"
 
 [ALTER]
 page = "HRCDRHCDIR16"
 set = "first-line"
 
+[[ALTER.form]]
+no-value = true
+setting = { "flags.alter" = true }
+
+[[ALTER.form]]
+no = true
+no-value = true
+setting = { "flags.alter" = false }
+
 [AMODE]
 page = "HRCDRHCDIR9E"
 set = "first-line"
 
+[[AMODE.form]]
+value = ["24", "31", "64"]
+refused = "as pointers are not kept in the formats of the mainframe here (HRCDRHCDIR9E)"
+
+[[AMODE.form]]
+no = true
+plain = true
+nothing = true
+
 [ANALYZE]
 since."LEVEL-13" = { has = false }
+
+[[ANALYZE.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[ANALYZE.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [ANIM]
 page = "HRCDRHCDIR17"
 set = "first-line"
 
+[[ANIM.form]]
+any = true
+nothing = true
+
+[[ANIM.form]]
+no = true
+any = true
+nothing = true
+
 [ANS85]
 page = "HRCDRHCDIR18"
 set = "first-line"
 
+[[ANS85.form]]
+no = true
+plain = true
+refused = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85"
+
+[[ANS85.form]]
+value = "SYNTAX"
+refused = "as the manuals give the file statuses of ANSI'74 for few of the conditions which have others in ANSI'85"
+
+[[ANS85.form]]
+plain = true
+nothing = true
+
 [APOST]
 page = "HRCDRHCDIR19"
 set = "any"
+
+[[APOST.form]]
+plain = true
+rules = { "run.quote" = "apostrophe" }
 
 [ARITH]
 has = false
@@ -203,13 +368,47 @@ value = "ROCKET"
 has = false
 why = "rocket-came-with-11.0"
 since."VC-11.0" = { has = true }
+rules = { "run.arithmetic" = "40-digits", "run.max-digits" = 38 }
+
+[[ARITHMETIC.form]]
+value = ["MF", "ISO2002", "ANSI"]
+rules = { "run.arithmetic" = "40-digits", "run.max-digits" = 38 }
+
+[[ARITHMETIC.form]]
+value = "VSC2"
+rules = { "run.arithmetic" = "limited", "run.max-digits" = 18 }
+
+[[ARITHMETIC.form]]
+value = ["ENTCOBOL", "OS390"]
+rules = { "run.arithmetic" = "limited-31", "run.max-digits" = 31 }
+
+[[ARITHMETIC.form]]
+value = "OSVS"
+rules = { "run.arithmetic" = "os-vs", "run.max-digits" = 18 }
 
 [ASMLIST]
 since."LEVEL-13" = { has = false }
 
+[[ASMLIST.form]]
+any = true
+nothing = true
+
+[[ASMLIST.form]]
+no = true
+any = true
+nothing = true
+
 [ASSIGN]
 page = "HRCDRHCDIR1D"
 set = "any"
+
+[[ASSIGN.form]]
+value = "DYNAMIC"
+rules = { "names.assign-to-items" = true, "run.files.assigned-name" = "item-or-name" }
+
+[[ASSIGN.form]]
+value = "EXTERNAL"
+rules = { "names.assign-to-items" = false, "run.files.assigned-name" = "after-last-hyphen" }
 
 # `ASSIGN-PRINTER()` has no value, so this is only `""`.
 [[ASSIGN-PRINTER.form]]
@@ -218,19 +417,65 @@ has = false
 why = "assign-printer-quotes-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
 
+[[ASSIGN-PRINTER.form]]
+any = true
+code = "assign-printer"
+
+[[ASSIGN-PRINTER.form]]
+no = true
+plain = true
+setting = { "names_printer_files" = false }
+
 [ASSUME]
 since."LEVEL-13" = { has = false }
+
+[[ASSUME.form]]
+any = true
+nothing = true
+
+[[ASSUME.form]]
+no = true
+any = true
+nothing = true
 
 [AUTOLOCK]
 page = "HRCDRHCDIR1F"
 set = "initial"
 
+[[AUTOLOCK.form]]
+plain = true
+setting = { "shares_files" = true }
+
+[[AUTOLOCK.form]]
+no = true
+plain = true
+setting = { "shares_files" = false }
+
 [BADSIGNS]
 since."LEVEL-13" = { has = false }
+
+[[BADSIGNS.form]]
+no = true
+plain = true
+nothing = true
+
+[[BADSIGNS.form]]
+any = true
+unsettled = "UDI021"
+unsettled-why = "as its page does not tell what a sign which is not valid gives (OC 0035, SE uhos)"
 
 [BELL]
 page = "HRCDRHCDIR1G"
 set = "initial"
+
+[[BELL.form]]
+any = true
+nothing = true
+
+[[BELL.form]]
+no = true
+any = true
+nothing = true
 
 [BINLIT]
 page = "GUID-9B910ADC"
@@ -238,116 +483,419 @@ set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
+[[BINLIT.form]]
+value = "NUMERIC"
+setting = { "binary_literals_are_boolean" = false }
+
+[[BINLIT.form]]
+value = "BOOLEAN"
+setting = { "binary_literals_are_boolean" = true }
+
 [BOUND]
 page = "HRCDRHCDIR1H"
 set = "first-line"
+
+[[BOUND.form]]
+any = true
+nothing = true
+
+[[BOUND.form]]
+no = true
+any = true
+nothing = true
 
 [BOUNDOPT]
 page = "HRCDRHCDIR1I"
 set = "first-line"
 
+[[BOUNDOPT.form]]
+any = true
+nothing = true
+
+[[BOUNDOPT.form]]
+no = true
+any = true
+nothing = true
+
 [BROWSE]
 since."LEVEL-13" = { has = false }
+
+[[BROWSE.form]]
+any = true
+nothing = true
+
+[[BROWSE.form]]
+no = true
+any = true
+nothing = true
 
 [BS2000]
 page = "HRCDRHCDIR1K"
 set = "first-line"
 
+[[BS2000.form]]
+plain = true
+refused = "as the syntax which behaves differently with it (lhdsni01 of Server Express 4.0 SP2 and Net Express 5.0, which leaves the rest to the manual of Siemens BS2000 COBOL) is not supported here (HRCDRHCDIR1K)"
+
+[[BS2000.form]]
+no = true
+plain = true
+nothing = true
+
 [BYTE-MODE-MOVE]
 page = "HRCDRHCDIR8G"
 set = "first-line"
 
+[[BYTE-MODE-MOVE.form]]
+plain = true
+setting = { "byte_mode_move" = true }
+
+[[BYTE-MODE-MOVE.form]]
+no = true
+plain = true
+setting = { "byte_mode_move" = false }
+
 [CALLADIS]
 since."LEVEL-13" = { has = false }
+
+[[CALLADIS.form]]
+no = true
+plain = true
+nothing = true
+
+[[CALLADIS.form]]
+any = true
+unsettled = "UDI022"
+unsettled-why = "as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)"
 
 [CALLFH]
 page = "HRCDRHCDIR1N"
 set = "first-line"
 
+[[CALLFH.form]]
+plain = true
+nothing = true
+
+[[CALLFH.form]]
+value = "EXTFH"
+nothing = true
+
+[[CALLFH.form]]
+value = "ACUFH"
+refused = "as its page says that it is not supported (HRCDRHCDIR1N)"
+
+[[CALLFH.form]]
+other-than = []
+refused = "as files are handled here, not by a file handler which the program calls (HRCDRHCDIR1N)"
+
 [CALLMAP]
 since."LEVEL-13" = { has = false }
 
+[[CALLMAP.form]]
+no = true
+plain = true
+nothing = true
+
+[[CALLMAP.form]]
+any = true
+unsettled = "UDI022"
+unsettled-why = "as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)"
+
 [CALLMCS]
 since."VC-5.0" = { has = false }
+
+[[CALLMCS.form]]
+no = true
+plain = true
+nothing = true
+
+[[CALLMCS.form]]
+any = true
+unsettled = "UDI022"
+unsettled-why = "as its page does not tell how the program which it names is called (SE 0027, 0029; SE 2.0 0028)"
 
 [CALL-RECOVERY]
 page = "HRCDRHCDIR1M"
 set = "initial"
 
+[[CALL-RECOVERY.form]]
+no = true
+plain = true
+nothing = true
+
+[[CALL-RECOVERY.form]]
+any = true
+refused = "as recovering after an ABEND under a handler of CICS is not done here (HRCDRHCDIR1M)"
+
 [CALLSORT]
 page = "HRCDRHCDIR1P"
 set = "first-line"
+
+[[CALLSORT.form]]
+value = "EXTSM"
+nothing = true
+
+[[CALLSORT.form]]
+any = true
+refused = "as SORT and MERGE are done here, not by a program of the user (HRCDRHCDIR1P)"
 
 [CANCEL]
 has = false
 since."VC-2.1" = { has = true }
 
+[[CANCEL.form]]
+no = true
+no-value = true
+refused = "as its page says that it is reserved for the internal use of Micro Focus, in source code which Micro Focus provides (HRCDRHCDIRCF)"
+
+[[CANCEL.form]]
+plain = true
+nothing = true
+
 [CASE]
 page = "HRCDRHCDIR1R"
 set = "any"
+
+[[CASE.form]]
+plain = true
+rules = { "run.program-names" = "same-case" }
+
+[[CASE.form]]
+no = true
+plain = true
+rules = { "run.program-names" = "any-case" }
 
 [CHARSET]
 page = "HRCDRHCDIR1T"
 set = "first-line"
 
+[[CHARSET.form]]
+value = "ASCII"
+rules = { "storage.charset" = "ascii", "storage.embedded-sign" = "ascii", "run.data-without-value" = 32 }
+
+[[CHARSET.form]]
+value = "EBCDIC"
+rules = { "storage.charset" = "ebcdic", "run.data-without-value" = "low-values" }
+
 [CHECK]
 page = "HRCDRHCDIR8E"
 set = "first-line"
+
+[[CHECK.form]]
+any = true
+nothing = true
+
+[[CHECK.form]]
+no = true
+any = true
+nothing = true
 
 [CHECKDIV]
 page = "HRCDRHCDIR1U"
 set = "initial"
 
 [[CHECKDIV.form]]
-value = ["ACOS", "ISO2002"]
+value = "ACOS"
 has = false
 why = "checkdiv-came-with-4.0"
 since."VC-4.0" = { has = true }
+rules = { "run.division-by-zero" = "dividend" }
+
+[[CHECKDIV.form]]
+value = "ISO2002"
+has = false
+why = "checkdiv-came-with-4.0"
+since."VC-4.0" = { has = true }
+rules = { "run.division-by-zero" = "undefined" }
+
+[[CHECKDIV.form]]
+no = true
+no-value = true
+rules = { "run.division-by-zero" = "undefined" }
+
+[[CHECKDIV.form]]
+value = "ILZERO"
+refused = "which the page of CHECKDIV of Visual COBOL 12.0 tells for JVM COBOL only (Z6vC1BSsRIsd7rmAXRBZ4A)"
+
+[[CHECKDIV.form]]
+value = "ANSI"
+rules = { "run.division-by-zero" = "undefined" }
+
+[[CHECKDIV.form]]
+plain = true
+rules = { "run.division-by-zero" = "undefined" }
+
+[[CHECKDIV.form]]
+value = ["COBOL370", "ENTCOBOL", "MVS", "OS390", "OSVS", "VSC2"]
+rules = { "run.division-by-zero" = "error" }
 
 [CHECKNUM]
 page = "HRCDRHCDIR1V"
 set = "first-line"
+
+[[CHECKNUM.form]]
+any = true
+nothing = true
+
+[[CHECKNUM.form]]
+no = true
+any = true
+nothing = true
 
 [CHECKREFMOD]
 has = false
 why = "checkrefmod-came-with-2.2"
 since."VC-2.2" = { has = true }
 
+[[CHECKREFMOD.form]]
+no = true
+plain = true
+nothing = true
+
+[[CHECKREFMOD.form]]
+plain = true
+code = "checkrefmod"
+
+[[CHECKREFMOD.form]]
+any = true
+refused = "which its page tells is supported only for JVM COBOL"
+
 [CHECKSTACK]
 since."LEVEL-13" = { has = false }
+
+[[CHECKSTACK.form]]
+any = true
+nothing = true
+
+[[CHECKSTACK.form]]
+no = true
+any = true
+nothing = true
 
 [CHIP]
 since."LEVEL-13" = { has = false }
 
+[[CHIP.form]]
+any = true
+nothing = true
+
+[[CHIP.form]]
+no = true
+any = true
+nothing = true
+
 [CICSCPY]
 since."LEVEL-13" = { has = false }
+
+[[CICSCPY.form]]
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
+
+[[CICSCPY.form]]
+no = true
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
 
 [CICSOPT]
 since."LEVEL-13" = { has = false }
 
+[[CICSOPT.form]]
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
+
+[[CICSOPT.form]]
+no = true
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
+
 [CICSOPTIMIZE]
 since."LEVEL-13" = { has = false }
+
+[[CICSOPTIMIZE.form]]
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
+
+[[CICSOPTIMIZE.form]]
+no = true
+any = true
+unsettled = "UDI020"
+unsettled-why = "as it changes how the BLL cells of CICS are handled, which its page does not tell enough of (cyadir of Object COBOL 4.1 and Server Express 2.0)"
 
 [CMPR2]
 page = "HRCDRHCDIR8K"
 set = "first-line"
 
+[[CMPR2.form]]
+no = true
+plain = true
+nothing = true
+
+[[CMPR2.form]]
+plain = true
+unsettled = "UDI032"
+unsettled-why = "as its page does not tell what VS COBOL II release 2 does otherwise (HRCDRHCDIR8K)"
+
 [COBFSTATCONV]
 page = "HRCDRHCDIR1W"
 set = "first-line"
+
+[[COBFSTATCONV.form]]
+plain = true
+setting = { "converts_file_status" = true }
+
+[[COBFSTATCONV.form]]
+no = true
+plain = true
+setting = { "converts_file_status" = false }
 
 [COBOL370]
 page = "HRCDRHCDIR8L"
 set = "first-line"
 
+[[COBOL370.form]]
+no-value = true
+rules = { "storage.procedure-pointer" = 8, "storage.usage.PROGRAM-POINTER" = 8 }
+
+[[COBOL370.form]]
+value = ["1", "2"]
+rules = { "storage.procedure-pointer" = 8, "storage.usage.PROGRAM-POINTER" = 8 }
+
+[[COBOL370.form]]
+no = true
+plain = true
+code = "no-cobol370"
+
 [COLLECTION]
 has = false
 since."VC-3.0" = { has = true }
+
+[[COLLECTION.form]]
+any = true
+nothing = true
+
+[[COLLECTION.form]]
+no = true
+any = true
+nothing = true
 
 [COMMAND-LINE-LINKAGE]
 has = false
 why = "came-with-2.3-u2"
 since."VC-2.3-U2" = { has = true }
+
+[[COMMAND-LINE-LINKAGE.form]]
+plain = true
+setting = { "command_line_linkage" = true }
+
+[[COMMAND-LINE-LINKAGE.form]]
+no = true
+plain = true
+setting = { "command_line_linkage" = false }
 
 [COMP]
 page = "HRCDRHCDIR1Z"
@@ -359,23 +907,103 @@ has = false
 why = "comp-value-came-with-2.3-u2"
 since."VC-2.3-U2" = { has = true }
 
+[[COMP.form]]
+no-value = true
+setting = { "comp_overflow_undefined" = true }
+
+[[COMP.form]]
+no = true
+no-value = true
+setting = { "comp_overflow_undefined" = false }
+
+[[COMP.form]]
+value = "DISPLAY"
+has = false
+why = "comp-value-came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+rules = { "storage.comp" = "display" }
+
+[[COMP.form]]
+value = "PACKED"
+has = false
+why = "comp-value-came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+rules = { "storage.comp" = "packed" }
+
+[[COMP.form]]
+value = "UNPACKED"
+has = false
+why = "comp-value-came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+code = "comp-unpacked"
+
+[[COMP.form]]
+value = "BINARY"
+has = false
+why = "comp-value-came-with-2.3-u2"
+since."VC-2.3-U2" = { has = true }
+code = "comp-binary"
+
 [COMP1]
 has = false
 since."VC-2.1" = { has = true }
+
+[[COMP1.form]]
+value = "FLOAT"
+rules = { "storage.comp-1" = "float" }
+
+[[COMP1.form]]
+value = "BINARY"
+rules = { "storage.comp-1" = "s9(4)-comp" }
 
 [COMP2]
 has = false
 since."VC-2.1" = { has = true }
 
+[[COMP2.form]]
+value = "FLOAT"
+rules = { "storage.comp-2" = "float" }
+
+[[COMP2.form]]
+value = "DECIMAL"
+rules = { "storage.comp-2" = "decimal" }
+
 [COMP-5]
 page = "HRCDRHCDIR20"
 set = "first-line"
+
+[[COMP-5.form]]
+value = "1"
+rules = { "run.comp-5" = "by-bytes" }
+
+[[COMP-5.form]]
+value = "2"
+rules = { "run.comp-5" = "wraps" }
 
 [COMP5-BYTE-ORDER]
 has = false
 since."VC-2.1" = { has = true }
 since."VC-2.3" = { has = false, why = "comp5-byte-order-gone-with-2.3" }
 since."VC-3.0" = { has = false }
+
+[[COMP5-BYTE-ORDER.form]]
+value = "NATIVE"
+refused = ""
+since."level 12" = { nothing = true }
+since."level 19" = { refused = "" }
+since."level 24" = { refused = "which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents" }
+
+[[COMP5-BYTE-ORDER.form]]
+value = "PORTABLE"
+refused = ""
+since."level 16" = { refused = "which makes COMP-5 items big-endian, as on the mainframe, whatever the machine (HRCDRHCDIRCD of Enterprise Developer 2.1 to 2.2 Update 2): COMP-5 items are in the order of the bytes of the machine here (COMP5-BYTE-ORDER\"NATIVE\", the default), and the other order is not made" }
+since."level 19" = { refused = "" }
+since."level 24" = { refused = "which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents" }
+
+[[COMP5-BYTE-ORDER.form]]
+any = true
+refused = ""
+since."VC-11.0" = { refused = "which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents" }
 
 [COMP-6]
 page = "HRCDRHCDIR21"
@@ -386,40 +1014,108 @@ value = "3"
 point = "UDI074"
 why = "comp-6-3-untold"
 since."VC-2.2-U2" = { has = true }
+nothing = true
+
+[[COMP-6.form]]
+value = ["1", "2"]
+nothing = true
 
 [COMS85]
 since."VC-5.0" = { has = false }
 
+[[COMS85.form]]
+plain = true
+nothing = true
+since."VC-5.0" = { refused = "as the compiler does not support the communication module from level 13 on (COBCH1895)" }
+
+[[COMS85.form]]
+no = true
+plain = true
+nothing = true
+
 [CONVERTPTR]
 since."LEVEL-13" = { has = false }
+
+[[CONVERTPTR.form]]
+no = true
+plain = true
+nothing = true
+
+[[CONVERTPTR.form]]
+any = true
+refused = "as its page ties the value of an item which redefines a POINTER to the bytes of the address in the machine (OC 0070, 0221)"
 
 [CONVERTRET]
 page = "HRCDRHCDIR25"
 set = "first-line"
 
+[[CONVERTRET.form]]
+no = true
+plain = true
+nothing = true
+
 [CONVSPACE]
 page = "HRCDRHCDIR26"
 set = "first-line"
+
+[[CONVSPACE.form]]
+no = true
+no-value = true
+nothing = true
+
+[[CONVSPACE.form]]
+plain = true
+nothing = true
 
 [COPYEXT]
 page = "HRCDRHCDIR27"
 set = "first-line"
 
+[[COPYEXT.form]]
+other-than = []
+code = "copy-ext"
+
 [COPYPATH]
 has = false
 since."VC-2.1" = { has = true }
+
+[[COPYPATH.form]]
+other-than = []
+code = "copy-path"
+
+[[COPYPATH.form]]
+no = true
+no-value = true
+outside-only = "in the source, as its page does not let it be in $SET (HRCDRHCDIRCQ: \"$SET: なし\")"
 
 [COPYSEARCH]
 has = false
 since."VC-2.1" = { has = true }
 
+[[COPYSEARCH.form]]
+value = ["MF", "RM", "RM-EXPANDED"]
+nothing = true
+
 [CSI]
 page = "HRCDRHCDIR2A"
 set = "first-line"
 
+[[CSI.form]]
+no = true
+no-value = true
+refused = "as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)"
+
+[[CSI.form]]
+plain = true
+nothing = true
+
 [CURRENCY-SIGN]
 page = "HRCDRHCDIR2B"
 set = "first-line"
+
+[[CURRENCY-SIGN.form]]
+other-than = []
+code = "currency-sign"
 
 [DATA]
 page = "HRCDRHCDIR9F"
@@ -427,30 +1123,84 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[DATA.form]]
+other-than = []
+nothing = true
+
 [DATALIT]
 since."LEVEL-13" = { has = false }
+
+[[DATALIT.form]]
+any = true
+nothing = true
+
+[[DATALIT.form]]
+no = true
+any = true
+nothing = true
 
 [DATAMAP]
 page = "HRCDRHCDIR2F"
 set = "initial"
 
+[[DATAMAP.form]]
+any = true
+nothing = true
+
+[[DATAMAP.form]]
+no = true
+any = true
+nothing = true
+
 [DB2]
 page = "HRCDRHCDIR7Z"
 set = "initial"
+
+[[DB2.form]]
+any = true
+refused = "as EXEC SQL is not turned into calls of DB2 LUW here (HRCDRHCDIR7Z)"
+
+[[DB2.form]]
+no = true
+plain = true
+nothing = true
 
 [DBCHECK]
 page = "HRCDRHCDIR2H"
 set = "first-line"
 set-why = "dbcheck-not-first"
 
+[[DBCHECK.form]]
+no = true
+plain = true
+nothing = true
+
+[[DBCHECK.form]]
+plain = true
+nothing = true
+
 # Before 2.1 and from 5.0 on the default is told by the level and the platform, and in part by no page (UDI007): see
-# Settings::dbcs_level_noticed of options.rs. The pages of 2.1 to 4.0 give it with no platform (HRCDRHCDIR2I of ED21, ED22,
+# Settings::dbcs_level_noticed of `src/options/settings.rs`. The pages of 2.1 to 4.0 give it with no platform (HRCDRHCDIR2I of ED21, ED22,
 # ED22U1, ED22U2, ED23, ED23U1, VC23U2, VC30, ED30, VC40).
 [DBCS]
 page = "HRCDRHCDIR2I"
 set = "first-line"
 since."VC-2.1" = { default = "NODBCS" }
 since."VC-5.0" = { default = false }
+
+[[DBCS.form]]
+value = ["1", "2", "3"]
+nothing = true
+
+[[DBCS.form]]
+plain = true
+unsettled = "UDI062"
+unsettled-why = "as its page does not tell which level DBCS without a number is (HRCDRHCDIR2I)"
+
+[[DBCS.form]]
+no = true
+plain = true
+nothing = true
 
 # "$SET: Any" in cyadir of Object COBOL 4.1 (level 10) and Server Express 2.2 SP1 (level 11), "$SET 任意の行" in that of Server
 # Express 4.0 SP2 (level 12), "$SET: 任意" on its page of 2.1 to 2.3, "初期" from 2.3 Update 1, "最初の行" from 5.0
@@ -466,20 +1216,63 @@ value = "MIXED"
 has = false
 why = "dbspace-mixed-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
+nothing = true
+
+[[DBSPACE.form]]
+no = true
+plain = true
+nothing = true
+
+[[DBSPACE.form]]
+plain = true
+nothing = true
 
 [DECLARE]
 has = false
 since."VC-5.0" = { has = true }
 
+[[DECLARE.form]]
+value = "1"
+setting = { "declare_in_local_storage" = true }
+
+[[DECLARE.form]]
+value = "2"
+setting = { "declare_in_local_storage" = false }
+
+[[DECLARE.form]]
+any = true
+refused = "as its value has to be 1 or 2"
+
 [DEFAULTBYTE]
 page = "HRCDRHCDIR2L"
 set = "first-line"
 
+[[DEFAULTBYTE.form]]
+value = ["0", "00"]
+rules = { "run.data-without-value" = "low-values" }
+
+[[DEFAULTBYTE.form]]
+other-than = []
+code = "defaultbyte"
+
 [DEFFILE]
 since."LEVEL-13" = { has = false }
 
+[[DEFFILE.form]]
+any = true
+nothing = true
+
+[[DEFFILE.form]]
+no = true
+any = true
+nothing = true
+
 [DEFFILETYPE]
 since."LEVEL-13" = { has = false }
+
+[[DEFFILETYPE.form]]
+any = true
+nothing = true
 
 [DEFINE]
 has = false
@@ -489,9 +1282,31 @@ since."VC-5.0" = { has = true }
 page = "HRCDRHCDIR2N"
 set = "first-line"
 
+[[DETECT-LOCK.form]]
+no-value = true
+setting = { "detects_locks" = true }
+
+[[DETECT-LOCK.form]]
+no = true
+no-value = true
+setting = { "detects_locks" = false }
+
 [DG]
 page = "HRCDRHCDIR2O"
 set = "first-line"
+
+[[DG.form]]
+plain = true
+refused = "as what it changes for Data General Interactive COBOL 1.3, such as the switches A to Z and the locks of files (HRLHLHDDGI01), is not done here"
+
+[[DG.form]]
+any = true
+refused = "as it has no parameter (HRCDRHCDIR2O)"
+
+[[DG.form]]
+no = true
+plain = true
+nothing = true
 
 [DIALECT]
 page = "HRCDRHCDIR2P"
@@ -533,37 +1348,107 @@ other-than = []
 has = false
 why = "dialect-came-with-level-11"
 since."level 11" = { has = true }
+code = "dialect"
 
 [DISPLAY]
 has = false
 since."VC-2.1" = { has = true }
 
+[[DISPLAY.form]]
+value = "CRT"
+setting = { "displays_on_crt" = true }
+
+[[DISPLAY.form]]
+value = "CONSOLE"
+setting = { "displays_on_crt" = false }
+
 [DISPLAYAT]
 has = false
 since."VC-6.0" = { has = true }
+
+[[DISPLAYAT.form]]
+other-than = []
+code = "display-at"
+
+[[DISPLAYAT.form]]
+no = true
+plain = true
+setting = { "display_at" = false }
 
 [DISPLAYPICU]
 has = false
 since."VC-8.0" = { has = true }
 
+[[DISPLAYPICU.form]]
+other-than = []
+code = "displaypicu"
+
 [DISPSIGN]
 has = false
 since."VC-3.0" = { has = true }
 
+[[DISPSIGN.form]]
+other-than = []
+nothing = true
+
 [DLL]
 since."VC-5.0" = { has = false }
+
+[[DLL.form]]
+any = true
+nothing = true
+
+[[DLL.form]]
+no = true
+any = true
+nothing = true
 
 [DOSVS]
 page = "HRCDRHCDIR8N"
 set = "first-line"
 
+[[DOSVS.form]]
+plain = true
+nothing = true
+
+[[DOSVS.form]]
+no = true
+plain = true
+nothing = true
+
 [DOTNET]
 has = false
 since."VC-2.1" = { has = true }
 
+[[DOTNET.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[DOTNET.form]]
+no = true
+plain = true
+nothing = true
+
 [DPC-IN-DATA]
 has = false
 since."VC-6.0" = { has = true }
+
+[[DPC-IN-DATA.form]]
+value = "XML"
+setting = { "comma_in_data" = "xml" }
+
+[[DPC-IN-DATA.form]]
+value = "JSON"
+setting = { "comma_in_data" = "json" }
+
+[[DPC-IN-DATA.form]]
+value = "ALL"
+setting = { "comma_in_data" = "all" }
+
+[[DPC-IN-DATA.form]]
+no = true
+plain = true
+setting = { "comma_in_data" = "none" }
 
 [DPC-IN-SUBSCRIPT]
 page = "HRCDRHCDIRCG"
@@ -571,30 +1456,103 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[DPC-IN-SUBSCRIPT.form]]
+plain = true
+setting = { "comma_in_subscripts" = true }
+
+[[DPC-IN-SUBSCRIPT.form]]
+no = true
+plain = true
+setting = { "comma_in_subscripts" = false }
+
 [DYNAM]
 page = "HRCDRHCDIR8O"
 set = "first-line"
 
+[[DYNAM.form]]
+plain = true
+setting = { "ignores_cancel" = false }
+
+[[DYNAM.form]]
+no = true
+plain = true
+setting = { "ignores_cancel" = true }
+
 [EANIM]
 since."LEVEL-13" = { has = false }
+
+[[EANIM.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[EANIM.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [EARLY-RELEASE]
 since."LEVEL-13" = { has = false }
 
+[[EARLY-RELEASE.form]]
+no = true
+plain = true
+nothing = true
+
+[[EARLY-RELEASE.form]]
+any = true
+unsettled = "UDI027"
+unsettled-why = "as its page does not tell which syntax it adds (SE uers)"
+
 [EBC-COL-SEQ]
+# GUID-AFB39961: "1", the default, is the fixed EBCDIC order of NATIVE"EBCDIC"; "2" that of the CODESET table which MFCODESET sets.
 has = false
 why = "came-with-2.3-u2"
 since."VC-2.3-U2" = { has = true }
 
+[[EBC-COL-SEQ.form]]
+value = "1"
+nothing = true
+
+[[EBC-COL-SEQ.form]]
+value = "2"
+refused = "as the order is that of the code set table which MFCODESET sets, which differs between UNIX and Windows"
+
 [EDITOR]
 since."VC-3.0" = { has = false }
+
+[[EDITOR.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[EDITOR.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [ENSUITE]
 since."VC-3.0" = { has = false }
 
+[[ENSUITE.form]]
+any = true
+refused = "as its page tells only that it is for internal use (SE 0062, 0110)"
+
+[[ENSUITE.form]]
+no = true
+any = true
+refused = "as its page tells only that it is for internal use (SE 0062, 0110)"
+
 [ENTCOBOL]
 page = "HRCDRHCDIR9D"
 set = "first-line"
+
+[[ENTCOBOL.form]]
+plain = true
+nothing = true
+
+[[ENTCOBOL.form]]
+no = true
+plain = true
+nothing = true
 
 [EOF-1A]
 page = "GUID-F58A04C3"
@@ -602,27 +1560,90 @@ set = "any"
 has = false
 since."VC-2.2-U2" = { has = true }
 
+[[EOF-1A.form]]
+plain = true
+nothing = true
+
+[[EOF-1A.form]]
+no = true
+plain = true
+nothing = true
+
 [ERRFORMAT]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ERRFORMAT.form]]
+any = true
+nothing = true
+
+[[ERRFORMAT.form]]
+no = true
+any = true
+nothing = true
 
 [EXECSQL-FLAG]
 has = false
 since."VC-6.0" = { has = true }
 
+[[EXECSQL-FLAG.form]]
+any = true
+refused = "as EXEC statements are not checked as the DB2 preprocessor or coprocessor has them here (GUID-48D65E8D)"
+
+[[EXECSQL-FLAG.form]]
+no = true
+plain = true
+nothing = true
+
 [EXIT-PROGRAM]
 has = false
 since."VC-2.1" = { has = true }
 
+[[EXIT-PROGRAM.form]]
+value = "ANSI"
+setting = { "exit_program_goes_back" = false }
+
+[[EXIT-PROGRAM.form]]
+value = "GOBACK"
+setting = { "exit_program_goes_back" = true }
+
 [EXPANDDATA]
 since."LEVEL-13" = { has = false }
+
+[[EXPANDDATA.form]]
+no = true
+plain = true
+nothing = true
+
+[[EXPANDDATA.form]]
+any = true
+refused = "as with it IS INITIAL and CANCEL do not give the data its first values again (OC 0106)"
 
 [EXTINDEX]
 since."LEVEL-13" = { has = false }
 
+[[EXTINDEX.form]]
+plain = true
+setting = { "external_indexes" = true }
+
+[[EXTINDEX.form]]
+no = true
+plain = true
+setting = { "external_indexes" = false }
+
 [FASTCALL]
 page = "HRCDRHCDIR30"
 set = "first-line"
+
+[[FASTCALL.form]]
+no = true
+plain = true
+nothing = true
+
+[[FASTCALL.form]]
+plain = true
+unsettled = "UDI034"
+unsettled-why = "as its page does not tell what EXIT PROGRAM does in the program which runs first (HRCDRHCDIR30)"
 
 # "省略値： NOFASTINIT" on its page of Enterprise Developer 2.1 to 2.3 Update 2, "FASTINIT" from 3.0 (GUID-4ADDAE29 of ED30,
 # ED40, ED50 and ED110). Up to level 12 no book has it, and INITIALIZE leaves elementary FILLER items as they are (the
@@ -634,39 +1655,146 @@ default = "NOFASTINIT"
 since."VC-2.1" = { has = true }
 since."VC-3.0" = { default = "FASTINIT" }
 
+[[FASTINIT.form]]
+plain = true
+setting = { "fast_init" = true }
+
+[[FASTINIT.form]]
+no = true
+plain = true
+setting = { "fast_init" = false }
+
 [FASTLINK]
 page = "HRCDRHCDIR31"
 set = "first-line"
+
+[[FASTLINK.form]]
+no = true
+plain = true
+nothing = true
+
+[[FASTLINK.form]]
+plain = true
+nothing = true
 
 [FASTSORT]
 page = "HRCDRHCDIR32"
 set = "first-line"
 
+[[FASTSORT.form]]
+no = true
+no-value = true
+refused = "as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)"
+
+[[FASTSORT.form]]
+plain = true
+nothing = true
+
 [FAULTFIND]
 since."VC-2.2-U1" = { has = false }
 
+[[FAULTFIND.form]]
+any = true
+nothing = true
+
+[[FAULTFIND.form]]
+no = true
+any = true
+nothing = true
+
 [FCDALIGN]
+# GUID-333747C2: how the FCDs of SYSIN, SYSOUT and SYSPUNCH are aligned in memory, which no program here sees.
 has = false
 since."VC-2.1" = { has = true }
 
+[[FCDALIGN.form]]
+plain = true
+nothing = true
+
+[[FCDALIGN.form]]
+no = true
+plain = true
+nothing = true
+
 [FCDCAT]
+# GUID-9803B53C: with FCDCAT a file is accessed with what the catalog of Enterprise Server has on it.
 has = false
 since."VC-2.1" = { has = true }
+
+[[FCDCAT.form]]
+no = true
+plain = true
+nothing = true
+
+[[FCDCAT.form]]
+plain = true
+refused = "as it uses the catalog of Enterprise Server, which is not here"
 
 [FCDREG]
 page = "HRCDRHCDIR34"
 set = "first-line"
 
+[[FCDREG.form]]
+no = true
+plain = true
+nothing = true
+
+[[FCDREG.form]]
+plain = true
+refused = "as the FCD and the key definition block of a file are not kept here (HRCDRHCDIR34)"
+
 [FILESHARE]
 page = "HRCDRHCDIR36"
 set = "first-line"
 
+[[FILESHARE.form]]
+plain = true
+setting = { "file_share" = true }
+
+[[FILESHARE.form]]
+no = true
+plain = true
+setting = { "file_share" = false }
+
+[FILETYPE]
+page = "HRCDRHCDIR37"
+set = "any"
+
+# RM, the files of RM/COBOL.
+[[FILETYPE.form]]
+value = "21"
+has = false
+why = "filetype-21-came-with-2.2-u2"
+since."VC-2.2-U2" = { has = true }
+setting = { "file_type" = 21 }
+
+[[FILETYPE.form]]
+value = "0"
+setting = { "file_type" = 0 }
+
+[[FILETYPE.form]]
+other-than = []
+refused = "as files are not written in other formats than the default here (HRCDRHCDIR37)"
+
 [FIXING]
 since."LEVEL-13" = { has = false }
+
+[[FIXING.form]]
+any = true
+nothing = true
 
 [FIXOPT]
 page = "HRCDRHCDIR38"
 set = "first-line"
+
+[[FIXOPT.form]]
+no = true
+plain = true
+nothing = true
+
+[[FIXOPT.form]]
+plain = true
+nothing = true
 
 [FLAG]
 page = "HRCDRHCDIR39"
@@ -678,44 +1806,180 @@ has = false
 why = "rocket-came-with-11.0"
 since."VC-11.0" = { has = true }
 
+[[FLAG.form]]
+other-than = []
+code = "flag"
+
+[[FLAG.form]]
+no = true
+plain = true
+setting = { "flag" = false }
+
 [FLAGAS]
 page = "HRCDRHCDIR3A"
 set = "any"
 
+[[FLAGAS.form]]
+other-than = []
+code = "flag-as"
+
+[[FLAGAS.form]]
+no = true
+plain = true
+setting = { "flag_as" = false }
+
 [FLAGCD]
 since."VC-2.2-U1" = { has = false }
 
+[[FLAGCD.form]]
+no-value = true
+setting = { "flag_cd" = "on" }
+
+[[FLAGCD.form]]
+value = "S"
+setting = { "flag_cd" = "S" }
+
+[[FLAGCD.form]]
+value = "E"
+setting = { "flag_cd" = "E" }
+
+[[FLAGCD.form]]
+value = "W"
+setting = { "flag_cd" = "W" }
+
+[[FLAGCD.form]]
+value = "I"
+setting = { "flag_cd" = "I" }
+
+[[FLAGCD.form]]
+no = true
+plain = true
+setting = { "flag_cd" = "off" }
+
 [FLAGCHIP]
 since."LEVEL-13" = { has = false }
+
+[[FLAGCHIP.form]]
+any = true
+nothing = true
+
+[[FLAGCHIP.form]]
+no = true
+any = true
+nothing = true
 
 [FLAGEUC]
 has = false
 since."VC-2.1" = { has = true }
 
+[[FLAGEUC.form]]
+any = true
+nothing = true
+
+[[FLAGEUC.form]]
+no = true
+any = true
+nothing = true
+
 [FLAGSTD]
 page = "HRCDRHCDIR3E"
 set = "first-line"
+
+[[FLAGSTD.form]]
+other-than = []
+code = "flag-std"
+
+[[FLAGSTD.form]]
+no = true
+plain = true
+setting = { "flag_std" = false }
 
 [FOLD-CALL-NAME]
 page = "HRCDRHCDIR3F"
 set = "first-line"
 
+[[FOLD-CALL-NAME.form]]
+value = "UPPER"
+setting = { "folds_call_names" = "upper" }
+
+[[FOLD-CALL-NAME.form]]
+value = "LOWER"
+setting = { "folds_call_names" = "lower" }
+
+[[FOLD-CALL-NAME.form]]
+no = true
+plain = true
+setting = { "folds_call_names" = "off" }
+
+[[FOLD-CALL-NAME.form]]
+any = true
+refused = "as it needs a value, FOLDCALLNAME\"UPPER\" or FOLDCALLNAME\"LOWER\" (HRCDRHCDIR3F)"
+
 [FP-ROUNDING]
 page = "HRCDRHCDIR8R"
 set = "any"
 
+[[FP-ROUNDING.form]]
+value = ["COBOL370", "ENTCOBOL", "MVS", "OS390", "VSC2"]
+setting = { "rounds_after_floating" = "both" }
+
+[[FP-ROUNDING.form]]
+value = "OSVS"
+setting = { "rounds_after_floating" = "sending" }
+
+[[FP-ROUNDING.form]]
+value = "ISO2002"
+setting = { "rounds_after_floating" = "none" }
+
+[[FP-ROUNDING.form]]
+no = true
+plain = true
+setting = { "rounds_after_floating" = "none" }
+
 [GANIM]
 since."LEVEL-13" = { has = false }
+
+[[GANIM.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[GANIM.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [GNTANLZ]
 since."VC-2.2-U1" = { has = false }
 
+[[GNTANLZ.form]]
+any = true
+nothing = true
+
+[[GNTANLZ.form]]
+no = true
+any = true
+nothing = true
+
 [GNTLEVEL]
 since."LEVEL-13" = { has = false }
 
+[[GNTLEVEL.form]]
+any = true
+nothing = true
+
 [GNTLITLINKSTD]
+# GUID-941DC9BB, HRCDRHCDIR0H: whether calling convention 8 is suppressed in CALL statements of .gnt files on 32-bit Intel x86, which are not made here.
 has = false
 since."VC-3.0" = { has = true }
+
+[[GNTLITLINKSTD.form]]
+plain = true
+nothing = true
+
+[[GNTLITLINKSTD.form]]
+no = true
+plain = true
+nothing = true
 
 [HOSTCONTZERO]
 page = "HRCDRHCDIRCT"
@@ -723,160 +1987,523 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[HOSTCONTZERO.form]]
+plain = true
+setting = { "length_from_catalog" = true }
+
+[[HOSTCONTZERO.form]]
+no = true
+plain = true
+setting = { "length_from_catalog" = false }
+
 [HOSTFD]
 page = "HRCDRHCDIR8S"
 set = "first-line"
+
+# The record area of a file is there only while the file is open, and not for EXTERNAL and SORT files and those of
+# SAME RECORD AREA (HRCDRHCDIR8S). Using it before OPEN or after CLOSE "may" give COBRT203 or COBRT114
+# (HRERRHRERR2B, HRERRHRERR4D), whose pages name a record area which is not there only as one of their possible
+# causes; no page tells that the error always comes, nor what the area holds after OPEN: UFI039 and UFI040.
+[[HOSTFD.form]]
+plain = true
+setting = { "hostfd" = true }
+
+[[HOSTFD.form]]
+no = true
+plain = true
+setting = { "hostfd" = false }
 
 [HOSTRW]
 has = false
 since."VC-2.1" = { has = true }
 
+[[HOSTRW.form]]
+plain = true
+refused = "as files of the report writer are not written with ASA characters here, nor is FILETYPE\"11\" (GUID-AD0BD38F)"
+
+[[HOSTRW.form]]
+no = true
+plain = true
+nothing = true
+
 [HOSTSIGNS]
 since."VC-3.0" = { has = false }
+
+[[HOSTSIGNS.form]]
+no = true
+plain = true
+nothing = true
+
+[[HOSTSIGNS.form]]
+any = true
+unsettled = "UDI021"
+unsettled-why = "as its page does not tell what a sign which is not valid gives (OC 0035, SE uhos)"
 
 [IBMCOMP]
 page = "HRCDRHCDIR3M"
 set = "initial"
 
+[[IBMCOMP.form]]
+plain = true
+code = "ibmcomp"
+
+[[IBMCOMP.form]]
+no = true
+plain = true
+code = "no-ibmcomp"
+
 [IBM-MS]
 page = "HRCDRHCDIR3L"
 set = "first-line"
+
+[[IBM-MS.form]]
+any = true
+setting = { "ms" = true }
+
+[[IBM-MS.form]]
+no = true
+plain = true
+nothing = true
 
 [IDENTIFIERLEN]
 has = false
 since."VC-2.1" = { has = true }
 
+[[IDENTIFIERLEN.form]]
+value = ["30", "31", "62", "128"]
+code = "identifier-len"
+
 [IDXFORMAT]
 page = "HRCDRHCDIR3N"
 set = "any"
+
+[[IDXFORMAT.form]]
+value = "2"
+refused = "as with IDXFORMAT\"2\" ANS85, which is always in effect here, cannot be, and its page does not tell what the program then does (HRCDRHCDIR3N)"
+
+[[IDXFORMAT.form]]
+other-than = []
+code = "idxformat"
+
+[[IDXFORMAT.form]]
+any = true
+refused = "as its value is an integer from 0 to 255 (HRCDRHCDIR3N)"
 
 [IDYSRCPATH]
 has = false
 since."VC-2.1" = { has = true }
 
+[[IDYSRCPATH.form]]
+any = true
+nothing = true
+
+[[IDYSRCPATH.form]]
+no = true
+any = true
+nothing = true
+
 [IGNOREEXEC]
 has = false
 since."VC-2.1" = { has = true }
+
+[[IGNOREEXEC.form]]
+plain = true
+setting = { "ignores_exec" = true }
+
+[[IGNOREEXEC.form]]
+no = true
+plain = true
+setting = { "ignores_exec" = false }
 
 [ILARRAYPROPERTY]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILARRAYPROPERTY.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILARRAYPROPERTY.form]]
+no = true
+plain = true
+nothing = true
+
 [ILASSEMBLY]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILASSEMBLY.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILASSEMBLY.form]]
+no = true
+plain = true
+nothing = true
 
 [ILCLR]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILCLR.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCLR.form]]
+no = true
+plain = true
+nothing = true
+
 [ILCOMPANY]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILCOMPANY.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCOMPANY.form]]
+no = true
+plain = true
+nothing = true
 
 [ILCONDITIONPARAM]
 has = false
 since."VC-6.0" = { has = true }
 
+[[ILCONDITIONPARAM.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCONDITIONPARAM.form]]
+no = true
+plain = true
+nothing = true
+
 [ILCOPYRIGHT]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILCOPYRIGHT.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCOPYRIGHT.form]]
+no = true
+plain = true
+nothing = true
 
 [ILCULTURE]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILCULTURE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCULTURE.form]]
+no = true
+plain = true
+nothing = true
+
 [ILCUTPREFIX]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILCUTPREFIX.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILCUTPREFIX.form]]
+no = true
+plain = true
+nothing = true
 
 [ILDELAYSIGN]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILDELAYSIGN.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILDELAYSIGN.form]]
+no = true
+plain = true
+nothing = true
+
 [ILDESCRIPTION]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILDESCRIPTION.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILDESCRIPTION.form]]
+no = true
+plain = true
+nothing = true
 
 [ILDOC]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILDOC.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILDOC.form]]
+no = true
+plain = true
+nothing = true
+
 [ILDYNCALL]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILDYNCALL.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILDYNCALL.form]]
+no = true
+plain = true
+nothing = true
 
 [ILEXPONENTIATION]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILEXPONENTIATION.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILEXPONENTIATION.form]]
+no = true
+plain = true
+nothing = true
+
 [ILEXPOSEALPHA]
 has = false
 since."VC-8.0" = { has = true }
+
+[[ILEXPOSEALPHA.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILEXPOSEALPHA.form]]
+no = true
+plain = true
+nothing = true
 
 [ILEXPOSEGROUP]
 has = false
 since."VC-8.0" = { has = true }
 
+[[ILEXPOSEGROUP.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILEXPOSEGROUP.form]]
+no = true
+plain = true
+nothing = true
+
 [ILFILEVERSION]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILFILEVERSION.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILFILEVERSION.form]]
+no = true
+plain = true
+nothing = true
 
 [ILGEN]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILGEN.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILGEN.form]]
+no = true
+plain = true
+nothing = true
+
 [ILICON]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILICON.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILICON.form]]
+no = true
+plain = true
+nothing = true
 
 [ILINCREMENTALBUILD]
 has = false
 since."VC-2.2-U2" = { has = true }
 
+[[ILINCREMENTALBUILD.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILINCREMENTALBUILD.form]]
+no = true
+plain = true
+nothing = true
+
 [ILKEYFILE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILKEYFILE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILKEYFILE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILKEYNAME]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILKEYNAME.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILKEYNAME.form]]
+no = true
+plain = true
+nothing = true
+
 [ILMAIN]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILMAIN.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILMAIN.form]]
+no = true
+plain = true
+nothing = true
 
 [ILMANIFEST]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILMANIFEST.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILMANIFEST.form]]
+no = true
+plain = true
+nothing = true
+
 [ILNAMESPACE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILNAMESPACE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILNAMESPACE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILNATIVE]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILNATIVE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILNATIVE.form]]
+no = true
+plain = true
+nothing = true
+
 [ILNATIVERESOURCE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILNATIVERESOURCE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILNATIVERESOURCE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILNORMALIZENAMES]
 has = false
 since."VC-5.0" = { has = true }
 
+[[ILNORMALIZENAMES.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILNORMALIZENAMES.form]]
+no = true
+plain = true
+nothing = true
+
 [ILOPTIMIZEDATA]
 has = false
 since."VC-2.2-U2" = { has = true }
+
+[[ILOPTIMIZEDATA.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILOPTIMIZEDATA.form]]
+no = true
+plain = true
+nothing = true
 
 [ILOUTPUT]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILOUTPUT.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILOUTPUT.form]]
+no = true
+plain = true
+nothing = true
+
 [ILPARAMS]
 has = false
 since."VC-2.2-U1" = { has = true }
+
+[[ILPARAMS.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILPARAMS.form]]
+no = true
+plain = true
+nothing = true
 
 [ILPINVOKE]
 page = "HRCDRHCDIRBR"
@@ -884,13 +2511,40 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILPINVOKE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILPINVOKE.form]]
+no = true
+plain = true
+nothing = true
+
 [ILPRODUCT]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILPRODUCT.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILPRODUCT.form]]
+no = true
+plain = true
+nothing = true
+
 [ILPRODUCTVERSION]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILPRODUCTVERSION.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILPRODUCTVERSION.form]]
+no = true
+plain = true
+nothing = true
 
 [ILREF]
 page = "HRCDRHCDIRBT"
@@ -898,49 +2552,157 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILREF.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILREF.form]]
+no = true
+plain = true
+nothing = true
+
 [ILRESOURCE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILRESOURCE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILRESOURCE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILSHOWPERFORMOVERLAP]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILSHOWPERFORMOVERLAP.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSHOWPERFORMOVERLAP.form]]
+no = true
+plain = true
+nothing = true
+
 [ILSMARTLINKAGE]
 has = false
 since."VC-2.2-U1" = { has = true }
+
+[[ILSMARTLINKAGE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSMARTLINKAGE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILSMARTNEST]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILSMARTNEST.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSMARTNEST.form]]
+no = true
+plain = true
+nothing = true
+
 [ILSMARTRESTRICT]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILSMARTRESTRICT.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSMARTRESTRICT.form]]
+no = true
+plain = true
+nothing = true
 
 [ILSMARTSERIAL]
 has = false
 since."VC-2.2-U2" = { has = true }
 
+[[ILSMARTSERIAL.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSMARTSERIAL.form]]
+no = true
+plain = true
+nothing = true
+
 [ILSMARTTRIM]
 has = false
 since."VC-3.0" = { has = true }
+
+[[ILSMARTTRIM.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSMARTTRIM.form]]
+no = true
+plain = true
+nothing = true
 
 [ILSOURCE]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILSOURCE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSOURCE.form]]
+no = true
+plain = true
+nothing = true
+
 [ILSTACKSIZE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILSTACKSIZE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSTACKSIZE.form]]
+no = true
+plain = true
+nothing = true
 
 [ILSTATIC]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILSTATIC.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSTATIC.form]]
+no = true
+plain = true
+nothing = true
+
 [ILSTRINGLOAD]
 has = false
 since."VC-8.0" = { has = true }
+
+[[ILSTRINGLOAD.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILSTRINGLOAD.form]]
+no = true
+plain = true
+nothing = true
 
 [ILTARGET]
 page = "HRCDRHCDIRC7"
@@ -948,13 +2710,40 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILTARGET.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILTARGET.form]]
+no = true
+plain = true
+nothing = true
+
 [ILTITLE]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILTITLE.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILTITLE.form]]
+no = true
+plain = true
+nothing = true
+
 [ILTRADEMARK]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILTRADEMARK.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILTRADEMARK.form]]
+no = true
+plain = true
+nothing = true
 
 [ILUSING]
 page = "HRCDRHCDIRCJ"
@@ -962,44 +2751,139 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILUSING.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILUSING.form]]
+no = true
+plain = true
+nothing = true
+
 [ILVERIFY]
 has = false
 since."VC-2.1" = { has = true }
+
+[[ILVERIFY.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILVERIFY.form]]
+no = true
+plain = true
+nothing = true
 
 [ILVERSION]
 has = false
 since."VC-2.1" = { has = true }
 
+[[ILVERSION.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[ILVERSION.form]]
+no = true
+plain = true
+nothing = true
+
 [INC-FORMAT]
 has = false
 since."VC-8.0" = { has = true }
 
+[[INC-FORMAT.form]]
+value = ["PC", "MAINFRAME"]
+nothing = true
+
 [INCLUDEFILLER]
 since."LEVEL-13" = { has = false }
+
+[[INCLUDEFILLER.form]]
+any = true
+nothing = true
+
+[[INCLUDEFILLER.form]]
+no = true
+any = true
+nothing = true
 
 [INDD]
 page = "HRCDRHCDIR3O"
 set = "first-line"
 
+[[INDD.form]]
+any = true
+unsettled = "UDI030"
+unsettled-why = "as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"
+
+[[INDD.form]]
+no = true
+plain = true
+nothing = true
+
 [INIT-BY-TYPE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[INIT-BY-TYPE.form]]
+plain = true
+setting = { "init_by_type" = true }
+
+[[INIT-BY-TYPE.form]]
+no = true
+plain = true
+setting = { "init_by_type" = false }
 
 [INITCALL]
 page = "HRCDRHCDIR3Q"
 set = "first-line"
 
+[[INITCALL.form]]
+no = true
+plain = true
+nothing = true
+
+[[INITCALL.form]]
+any = true
+unsettled = "UDI035"
+unsettled-why = "as its page does not tell whether the module is called at each entry or at the first (HRCDRHCDIR3Q)"
+
 [INITIAL]
 has = false
 since."VC-5.0" = { has = true }
+
+[[INITIAL.form]]
+value = "1"
+setting = { "initial_one" = true }
+
+[[INITIAL.form]]
+value = "2"
+unsettled = "UDI036"
+unsettled-why = "as with INITIAL\"2\" the items without VALUE are undefined (GUID-757FB533)"
 
 [INITPTR]
 has = false
 since."VC-2.1" = { has = true }
 
+[[INITPTR.form]]
+plain = true
+setting = { "init_pointers_given" = true }
+
+[[INITPTR.form]]
+no = true
+plain = true
+setting = { "init_pointers_given" = false }
+
 [INTDATE]
 page = "HRCDRHCDIR3S"
 set = "any"
+
+[[INTDATE.form]]
+value = "ANSI"
+rules = { "run.integer-dates" = "ansi" }
+
+[[INTDATE.form]]
+value = "LILIAN"
+rules = { "run.integer-dates" = "lilian" }
 
 # "$SET: No" in cyadir of Server Express 1.0 to 2.2 SP1, "$SET: 不可" in that of 4.0 SP2 to 5.1 and on its page of Enterprise
 # Developer 2.1 to 2.2 Update 1. From 2.2 Update 2 on every value is ignored (HRCDRHCDIR3T of 2.2 Update 2 to 2.3 Update 2).
@@ -1008,20 +2892,82 @@ page = "HRCDRHCDIR3T"
 since."level 11" = { set = "never", set-why = "intlevel-not-in-set" }
 since."VC-2.2-U2" = { set = "before-program" }
 
+[[INTLEVEL.form]]
+other-than = []
+code = "intlevel"
+
+[[INTLEVEL.form]]
+any = true
+nothing = true
+
+[[INTLEVEL.form]]
+no = true
+no-value = true
+nothing = true
+
 [ISO2000]
 since."LEVEL-13" = { has = false }
+
+[[ISO2000.form]]
+no = true
+plain = true
+nothing = true
+
+[[ISO2000.form]]
+any = true
+unsettled = "UDI024"
+unsettled-why = "as its page does not tell which behaviours it changes (SE 2.2 SP1, udi2)"
 
 [ISO2002]
 page = "HRCDRHCDIR3V"
 set = "first-line"
 
+[[ISO2002.form]]
+any = true
+refused = "as its page names behaviours which it does not describe, as that of RETURNING of PROCEDURE DIVISION and CALL, and the values which it adds to the file statuses"
+
+[[ISO2002.form]]
+no = true
+plain = true
+nothing = true
+
 [JAPANESE]
 page = "HRCDRHCDIR8V"
 set = "first-line"
 
+[[JAPANESE.form]]
+no = true
+plain = true
+nothing = true
+
+[[JAPANESE.form]]
+no-value = true
+nothing = true
+
+[[JAPANESE.form]]
+value = "2"
+nothing = true
+
+[[JAPANESE.form]]
+value = "1"
+refused = "as NCHAR\"1\" is for compatibility with earlier Nihongo products, whose rules no page here describes beyond the expansion of spaces (HRCDRHCDIR4J)"
+
+[[JAPANESE.form]]
+any = true
+refused = "as its value is 1 or 2 (HRCDRHCDIR4J)"
+
 [JAVA-CALLABLE]
 has = false
 since."VC-8.0" = { has = true }
+
+[[JAVA-CALLABLE.form]]
+plain = true
+nothing = true
+
+[[JAVA-CALLABLE.form]]
+no = true
+plain = true
+nothing = true
 
 [JAVAGENPROGS]
 has = false
@@ -1043,9 +2989,27 @@ since."VC-8.0" = { has = true }
 has = false
 since."VC-2.2-U2" = { has = true }
 
+[[JVMDECIMAL.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[JVMDECIMAL.form]]
+no = true
+plain = true
+nothing = true
+
 [JVMGEN]
 has = false
 since."VC-2.1" = { has = true }
+
+[[JVMGEN.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[JVMGEN.form]]
+no = true
+plain = true
+nothing = true
 
 [JVMSOURCEBASE]
 has = false
@@ -1055,12 +3019,39 @@ since."VC-3.0" = { has = true }
 has = false
 since."VC-5.0" = { has = true }
 
+[[JVMTARGET.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[JVMTARGET.form]]
+no = true
+plain = true
+nothing = true
+
 [KEEPINT]
 since."VC-3.0" = { has = false }
+
+[[KEEPINT.form]]
+any = true
+nothing = true
+
+[[KEEPINT.form]]
+no = true
+any = true
+nothing = true
 
 [KEYCHECK]
 page = "HRCDRHCDIR3Z"
 set = "any"
+
+[[KEYCHECK.form]]
+no = true
+no-value = true
+setting = { "checks_keys" = false }
+
+[[KEYCHECK.form]]
+no-value = true
+setting = { "checks_keys" = true }
 
 [LANGLEVEL]
 page = "HRCDRHCDIR4E"
@@ -1068,9 +3059,31 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[LANGLEVEL.form]]
+plain = true
+setting = { "mf_alone" = true }
+
+[[LANGLEVEL.form]]
+other-than = []
+code = "mf-level"
+
+[[LANGLEVEL.form]]
+no = true
+plain = true
+setting = { "no_mf" = true }
+
 [LINE-COUNT]
 page = "HRCDRHCDIR41"
 set = "first-line"
+
+[[LINE-COUNT.form]]
+any = true
+nothing = true
+
+[[LINE-COUNT.form]]
+no = true
+any = true
+nothing = true
 
 [LINKALIAS]
 page = "HRCDRHCDIR0Z"
@@ -1078,31 +3091,101 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[LINKALIAS.form]]
+value = "ALL"
+nothing = true
+
+[[LINKALIAS.form]]
+any = true
+unsettled = "UDI037"
+unsettled-why = "as its page does not tell what happens when what it lets the compiler assume is wrong (HRCDRHCDIR0Z)"
+
 [LINKCHECK]
 page = "HRCDRHCDIR42"
 set = "first-line"
 
+[[LINKCHECK.form]]
+any = true
+nothing = true
+
+[[LINKCHECK.form]]
+no = true
+any = true
+nothing = true
+
 [LINKCOUNT]
 since."LEVEL-13" = { has = false }
 
+[[LINKCOUNT.form]]
+any = true
+nothing = true
+
+[[LINKCOUNT.form]]
+no = true
+any = true
+nothing = true
+
 [LINKLIB]
 since."LEVEL-13" = { has = false }
+
+[[LINKLIB.form]]
+any = true
+nothing = true
+
+[[LINKLIB.form]]
+no = true
+any = true
+nothing = true
 
 [LISTPATH]
 page = "HRCDRHCDIR44"
 set = "first-line"
 
+[[LISTPATH.form]]
+any = true
+nothing = true
+
+[[LISTPATH.form]]
+no = true
+any = true
+nothing = true
+
 [LITLINK]
 page = "HRCDRHCDIR46"
 set = "first-line"
+
+[[LITLINK.form]]
+any = true
+nothing = true
+
+[[LITLINK.form]]
+no = true
+any = true
+nothing = true
 
 [LITVAL-SIZE]
 page = "HRCDRHCDIR47"
 set = "any"
 
+[[LITVAL-SIZE.form]]
+value = ["1", "2", "3", "4"]
+code = "litval-size"
+
+[[LITVAL-SIZE.form]]
+other-than = []
+refused = "as its value is a number of bytes up to 4 (HRCDRHCDIR47)"
+
 [LOCALCOUNT]
 page = "HRCDRHCDIR49"
 set = "first-line"
+
+[[LOCALCOUNT.form]]
+value = "0"
+nothing = true
+
+[[LOCALCOUNT.form]]
+any = true
+nothing = true
 
 [LOCALSOURCEFORMAT]
 page = "GUID-7E443122"
@@ -1110,53 +3193,176 @@ set = "any"
 has = false
 since."VC-2.1" = { has = true }
 
+[[LOCALSOURCEFORMAT.form]]
+plain = true
+nothing = true
+
+[[LOCALSOURCEFORMAT.form]]
+no = true
+plain = true
+nothing = true
+
 [LOCKTYPE]
 page = "HRCDRHCDIR4A"
 set = "first-line"
 
+[[LOCKTYPE.form]]
+value = "0"
+nothing = true
+
+[[LOCKTYPE.form]]
+any = true
+refused = "as locks are only those of the run here, not of other programs or in a file (HRCDRHCDIR4A)"
+
 [LOGICOPT]
 since."LEVEL-13" = { has = false }
+
+[[LOGICOPT.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[LOGICOPT.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [MAINFRAME-FLOATING-POINT]
 has = false
 since."VC-3.0" = { has = true }
 
+[[MAINFRAME-FLOATING-POINT.form]]
+no = true
+plain = true
+nothing = true
+
+[[MAINFRAME-FLOATING-POINT.form]]
+any = true
+refused = "which its page tells is supported only for JVM COBOL"
+
 [MAKESYN]
 page = "HRCDRHCDIR4C"
 set = "first-line"
+
+[[MAKESYN.form]]
+any = true
+nothing = true
 
 [MANAGED-FNC-PARAM-BY]
 has = false
 since."VC-8.0" = { has = true }
 
+[[MANAGED-FNC-PARAM-BY.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[MANAGED-FNC-PARAM-BY.form]]
+no = true
+plain = true
+nothing = true
+
 [MAPNAME]
 page = "HRCDRHCDIR8X"
 set = "first-line"
 
+[[MAPNAME.form]]
+plain = true
+setting = { "maps_names" = true }
+
+[[MAPNAME.form]]
+no = true
+plain = true
+setting = { "maps_names" = false }
+
 [MASM]
 since."LEVEL-13" = { has = false }
+
+[[MASM.form]]
+any = true
+nothing = true
+
+[[MASM.form]]
+no = true
+any = true
+nothing = true
 
 [METHODDEFAULT]
 has = false
 since."VC-2.1" = { has = true }
 
+[[METHODDEFAULT.form]]
+any = true
+code = "method-default"
+
 [MF]
 page = "HRCDRHCDIR4E"
 set = "first-line"
+
+[[MF.form]]
+plain = true
+setting = { "mf_alone" = true }
+
+[[MF.form]]
+other-than = []
+code = "mf-level"
+
+[[MF.form]]
+no = true
+plain = true
+setting = { "no_mf" = true }
 
 [MFCOMMENT]
 page = "HRCDRHCDIR4F"
 set = "any"
 
+[[MFCOMMENT.form]]
+plain = true
+nothing = true
+
+[[MFCOMMENT.form]]
+no = true
+plain = true
+nothing = true
+
 [MFLEVEL]
 page = "HRCDRHCDIR4E"
 set = "first-line"
 
+[[MFLEVEL.form]]
+plain = true
+setting = { "mf_alone" = true }
+
+[[MFLEVEL.form]]
+other-than = []
+code = "mf-level"
+
+[[MFLEVEL.form]]
+no = true
+plain = true
+setting = { "no_mf" = true }
+
 [MFOO]
 since."LEVEL-13" = { has = false }
 
+[[MFOO.form]]
+any = true
+nothing = true
+
+[[MFOO.form]]
+no = true
+any = true
+nothing = true
+
 [MFSCCS]
 since."LEVEL-13" = { has = false }
+
+[[MFSCCS.form]]
+any = true
+nothing = true
+
+[[MFSCCS.form]]
+no = true
+any = true
+nothing = true
 
 [MFSYNC]
 page = "HRCDRHCDIR83"
@@ -1164,16 +3370,51 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[MFSYNC.form]]
+value = ["2", "4", "8"]
+code = "mfsync"
+
+[[MFSYNC.form]]
+no-value = true
+code = "mfsync"
+
+[[MFSYNC.form]]
+no = true
+plain = true
+rules = { "storage.sync.comp-x" = 1 }
+
 [MODEL]
 since."LEVEL-13" = { has = false }
+
+[[MODEL.form]]
+any = true
+nothing = true
 
 [MS]
 page = "HRCDRHCDIR4H"
 set = "first-line"
 
+[[MS.form]]
+any = true
+setting = { "ms" = true }
+
+[[MS.form]]
+no = true
+plain = true
+setting = { "ms" = false }
+
 [MVS]
 page = "HRCDRHCDIR8Y"
 set = "first-line"
+
+[[MVS.form]]
+plain = true
+nothing = true
+
+[[MVS.form]]
+no = true
+plain = true
+nothing = true
 
 [NATIONAL]
 has = false
@@ -1184,23 +3425,88 @@ since."VC-2.3-U2" = { has = true }
 page = "HRCDRHCDIR4I"
 set = "first-line"
 
+[[NATIVE.form]]
+value = "ASCII"
+setting = { "native_ebcdic" = false }
+
+[[NATIVE.form]]
+value = "EBCDIC"
+setting = { "native_ebcdic" = true }
+
 [NATIVE-FLOATING-POINT]
 page = "HRCDRHCDIRBD"
 set = "first-line"
+
+[[NATIVE-FLOATING-POINT.form]]
+plain = true
+setting = { "native_floats" = true }
+
+[[NATIVE-FLOATING-POINT.form]]
+no = true
+plain = true
+setting = { "native_floats" = false }
 
 [NCHAR]
 page = "HRCDRHCDIR4J"
 set = "first-line"
 
+[[NCHAR.form]]
+no = true
+plain = true
+nothing = true
+
+[[NCHAR.form]]
+no-value = true
+nothing = true
+
+[[NCHAR.form]]
+value = "2"
+nothing = true
+
+[[NCHAR.form]]
+value = "1"
+refused = "as NCHAR\"1\" is for compatibility with earlier Nihongo products, whose rules no page here describes beyond the expansion of spaces (HRCDRHCDIR4J)"
+
+[[NCHAR.form]]
+any = true
+refused = "as its value is 1 or 2 (HRCDRHCDIR4J)"
+
 [NESTCALL]
 since."LEVEL-13" = { has = false }
+
+[[NESTCALL.form]]
+any = true
+nothing = true
+
+[[NESTCALL.form]]
+no = true
+any = true
+nothing = true
 
 [NESTLOCALSTORAGE]
 since."LEVEL-13" = { has = false }
 
+[[NESTLOCALSTORAGE.form]]
+any = true
+nothing = true
+
+[[NESTLOCALSTORAGE.form]]
+no = true
+any = true
+nothing = true
+
 [NLS]
 page = "HRCDRHCDIR4L"
 set = "first-line"
+
+[[NLS.form]]
+no = true
+plain = true
+nothing = true
+
+[[NLS.form]]
+plain = true
+refused = "as programs do not take the locale here (HRCDRHCDIR4L)"
 
 [NULLESCAPE]
 page = "GUID-4B78F3D5"
@@ -1208,83 +3514,257 @@ set = "any"
 has = false
 since."VC-2.2-U2" = { has = true }
 
+[[NULLESCAPE.form]]
+plain = true
+nothing = true
+
+[[NULLESCAPE.form]]
+no = true
+plain = true
+nothing = true
+
 [NUMPROC]
 has = false
 since."VC-3.0" = { has = true }
 
+[[NUMPROC.form]]
+any = true
+unsettled = "UDI067"
+unsettled-why = "as its page only tells that it is partly as AS/400 or ACOS COBOL (GUID-BF6AE898)"
+
+[[NUMPROC.form]]
+no = true
+no-value = true
+nothing = true
+
 [OBJLITE]
 since."LEVEL-13" = { has = false }
+
+[[OBJLITE.form]]
+no = true
+plain = true
+nothing = true
+
+[[OBJLITE.form]]
+any = true
+unsettled = "UDI023"
+unsettled-why = "as its page does not tell when CANCEL does not give the data its first values again (OC 0181)"
 
 [ODOOSVS]
 page = "HRCDRHCDIR8Z"
 set = "first-line"
 
+[[ODOOSVS.form]]
+plain = true
+unsettled = "UDI014"
+unsettled-why = "as no manual tells which changes of the object of OCCURS DEPENDING ON count, such as one by a group, by REDEFINES or by another program, nor what the lengths are before the first"
+
+[[ODOOSVS.form]]
+no = true
+plain = true
+nothing = true
+
 [ODOSLIDE]
 page = "HRCDRHCDIR4N"
 set = "first-line"
 
+[[ODOSLIDE.form]]
+plain = true
+rules = { "storage.after-variable-table" = "moves" }
+
+[[ODOSLIDE.form]]
+no = true
+plain = true
+rules = { "storage.after-variable-table" = "stays" }
+
 [OLDFILEIO]
 since."LEVEL-13" = { has = false }
+
+[[OLDFILEIO.form]]
+no = true
+plain = true
+nothing = true
+
+[[OLDFILEIO.form]]
+any = true
+refused = "as its page tells only that it is for internal use (SE 0062, 0110)"
 
 [OLDINDEX]
 page = "HRCDRHCDIR4P"
 set = "first-line"
 
+[[OLDINDEX.form]]
+plain = true
+rules = { "storage.index" = 2 }
+
+[[OLDINDEX.form]]
+no = true
+plain = true
+rules = { "storage.index" = 4 }
+
 [OLDSTRSUB]
 since."LEVEL-13" = { has = false }
+
+[[OLDSTRSUB.form]]
+no = true
+plain = true
+nothing = true
+
+[[OLDSTRSUB.form]]
+any = true
+unsettled = "UDI025"
+unsettled-why = "as its page does not tell after which of the moves of the statement each subscript is evaluated (OC 0191)"
 
 [OPTIONAL-FILE]
 page = "HRCDRHCDIR4W"
 set = "first-line"
 
+[[OPTIONAL-FILE.form]]
+plain = true
+rules = { "run.files.missing-for-update" = "created" }
+
+[[OPTIONAL-FILE.form]]
+no = true
+plain = true
+rules = { "run.files.missing-for-update" = "error-for-i-o" }
+
 [OPTSIZE]
 since."LEVEL-13" = { has = false }
 
+[[OPTSIZE.form]]
+any = true
+nothing = true
+
 [OPTSPEED]
 since."LEVEL-13" = { has = false }
+
+[[OPTSPEED.form]]
+any = true
+nothing = true
 
 [OS390]
 page = "HRCDRHCDIR91"
 set = "first-line"
 
+[[OS390.form]]
+plain = true
+nothing = true
+
+[[OS390.form]]
+no = true
+plain = true
+nothing = true
+
 [OSVS]
 page = "HRCDRHCDIR4Y"
 set = "first-line"
+
+[[OSVS.form]]
+plain = true
+setting = { "osvs" = true }
+
+[[OSVS.form]]
+no = true
+plain = true
+setting = { "osvs" = false }
 
 [OUTDD]
 page = "HRCDRHCDIR4Z"
 set = "first-line"
 
+[[OUTDD.form]]
+any = true
+unsettled = "UDI030"
+unsettled-why = "as the manuals do not tell when the file is opened and closed, nor what happens to what does not fit the records or at the end of the file"
+
+[[OUTDD.form]]
+no = true
+plain = true
+nothing = true
+
 [OVERRIDE]
 page = "HRCDRHCDIR50"
 set = "first-line"
+
+[[OVERRIDE.form]]
+any = true
+nothing = true
 
 [P]
 has = false
 since."VC-2.1" = { has = true }
 
+[[P.form]]
+no = true
+plain = true
+nothing = true
+
 [PANVALETINCLUDESINCOMMENTS]
 has = false
 since."VC-6.0" = { has = true }
+
+[[PANVALETINCLUDESINCOMMENTS.form]]
+plain = true
+nothing = true
+
+[[PANVALETINCLUDESINCOMMENTS.form]]
+no = true
+plain = true
+nothing = true
 
 [PARAMCOUNTCHECK]
 page = "HRCDRHCDIR51"
 set = "first-line"
 
+[[PARAMCOUNTCHECK.form]]
+no = true
+no-value = true
+setting = { "checks_parameter_count" = false }
+
+[[PARAMCOUNTCHECK.form]]
+no-value = true
+setting = { "checks_parameter_count" = true }
+
 [PARAS]
 since."LEVEL-13" = { has = false }
+
+[[PARAS.form]]
+any = true
+nothing = true
+
+[[PARAS.form]]
+no = true
+any = true
+nothing = true
 
 [PC1]
 page = "HRCDRHCDIR52"
 set = "first-line"
 
+[[PC1.form]]
+any = true
+setting = { "ms" = true }
+
+[[PC1.form]]
+no = true
+plain = true
+nothing = true
+
 [PCOMP]
 has = false
 since."VC-2.1" = { has = true }
 
+[[PCOMP.form]]
+any = true
+refused = "as no program of the user is called to precompile the source here (HRCDRHCDIRC1)"
+
 [PERFORMOPT]
 page = "HRCDRHCDIR54"
 set = "first-line"
+
+[[PERFORMOPT.form]]
+plain = true
+nothing = true
 
 [PERFORM-TYPE]
 page = "HRCDRHCDIR53"
@@ -1295,6 +3775,7 @@ value = "ROCKET"
 has = false
 why = "rocket-came-with-11.0"
 since."VC-11.0" = { has = true }
+nothing = true
 
 # By the pages HRCDRHCDIR53, and rhcdir53 of Server Express 4.0 to 5.1 and REUZE Developer 6.0d.
 [[PERFORM-TYPE.form]]
@@ -1303,12 +3784,14 @@ has = false
 why = "perform-type-cob370-up-to-4.0"
 since."level 12" = { has = true }
 since."VC-5.0" = { has = false, why = "perform-type-cob370-up-to-4.0" }
+setting = { "perform_depth" = 2 }
 
 [[PERFORM-TYPE.form]]
 value = ["COBOL370", "OS390"]
 has = false
 why = "perform-type-came-with-5.0"
 since."VC-5.0" = { has = true }
+setting = { "perform_depth" = 2 }
 
 # The tables of DIALECT in the books up to level 11 set VSC2 and COB370, which no page of theirs describes.
 [[PERFORM-TYPE.form]]
@@ -1316,12 +3799,39 @@ value = ["ENTCOBOL", "VSC2"]
 has = false
 why = "perform-type-came-with-level-12"
 since."level 12" = { has = true }
+setting = { "perform_depth" = 2 }
+
+[[PERFORM-TYPE.form]]
+value = "MF"
+setting = { "perform_depth" = false }
+
+[[PERFORM-TYPE.form]]
+value = "OSVS"
+setting = { "perform_depth" = 2 }
+
+[[PERFORM-TYPE.form]]
+value = "RM"
+setting = { "perform_depth" = 1 }
+
+[[PERFORM-TYPE.form]]
+value = "MVS"
+unsettled = "UDI061"
+unsettled-why = "as no page tells what it does (HRCDRHCDIRB8, HRCDRHCDIR53)"
 
 [PPLITLINK]
 page = "HRCDRHCDIRCU"
 set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
+
+[[PPLITLINK.form]]
+any = true
+nothing = true
+
+[[PPLITLINK.form]]
+no = true
+any = true
+nothing = true
 
 # "NOPRESERVECASE (or PRESERVECASE if the DIALECT"ENTCOBOL" compiler directive is set)" on its page of Enterprise Developer
 # 2.1 to 2.3, PRESERVECASE from 2.3 Update 1 on (HRCDRHCDIRC9 of ED23U1, ED23U2, 3.0 to 11.0). DIALECT"ENTCOBOL" is refused
@@ -1333,47 +3843,142 @@ set = "any"
 since."VC-2.1" = { has = true, default = "NOPRESERVECASE" }
 since."VC-2.3-U1" = { default = "PRESERVECASE" }
 
+[[PRESERVECASE.form]]
+no = true
+no-value = true
+setting = { "preserves_case" = false }
+
+[[PRESERVECASE.form]]
+plain = true
+setting = { "preserves_case" = true }
+
 [[PRINT-EXT.form]]
 no = true
+plain = true
 has = false
 why = "noprint-ext-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
+setting = { "print_extension" = false }
+
+[[PRINT-EXT.form]]
+other-than = []
+code = "print-ext"
 
 [PROGID-COMMENT]
 page = "HRCDRHCDIR94"
 set = "first-line"
 
+[[PROGID-COMMENT.form]]
+plain = true
+nothing = true
+
+[[PROGID-COMMENT.form]]
+no = true
+plain = true
+nothing = true
+
 [PROGID-INT-NAME]
 has = false
 since."VC-2.1" = { has = true }
+
+[[PROGID-INT-NAME.form]]
+no = true
+plain = true
+nothing = true
+
+[[PROGID-INT-NAME.form]]
+plain = true
+nothing = true
 
 [PROTECT-LINKAGE]
 page = "HRCDRHCDIR5A"
 set = "first-line"
 
+[[PROTECT-LINKAGE.form]]
+no = true
+plain = true
+nothing = true
+
+[[PROTECT-LINKAGE.form]]
+plain = true
+code = "protect-linkage"
+
 [PROTMODE]
 since."LEVEL-13" = { has = false }
+
+[[PROTMODE.form]]
+any = true
+nothing = true
+
+[[PROTMODE.form]]
+no = true
+any = true
+nothing = true
 
 [PROTOTYPE]
 page = "HRCDRHCDIR7K"
 set = "any"
 
+[[PROTOTYPE.form]]
+other-than = []
+code = "prototype"
+
 [PUBLICENTRY]
 since."LEVEL-13" = { has = false }
+
+[[PUBLICENTRY.form]]
+any = true
+nothing = true
+
+[[PUBLICENTRY.form]]
+no = true
+any = true
+nothing = true
 
 [QUOTE]
 page = "HRCDRHCDIR5E"
 set = "any"
 
+[[QUOTE.form]]
+plain = true
+rules = { "run.quote" = "quotation-mark" }
+
 [RDEFPTR]
 since."LEVEL-13" = { has = false }
+
+[[RDEFPTR.form]]
+no = true
+plain = true
+nothing = true
+
+[[RDEFPTR.form]]
+any = true
+refused = "as its page ties the value of an item which redefines a POINTER to the bytes of the address in the machine (OC 0070, 0221)"
 
 [RDFPATH]
 page = "HRCDRHCDIR5G"
 set = "first-line"
 
+[[RDFPATH.form]]
+any = true
+nothing = true
+
+[[RDFPATH.form]]
+no = true
+any = true
+nothing = true
+
 [REALOVL]
 since."LEVEL-13" = { has = false }
+
+[[REALOVL.form]]
+any = true
+nothing = true
+
+[[REALOVL.form]]
+no = true
+any = true
+nothing = true
 
 [RECMODE]
 page = "HRCDRHCDIR5H"
@@ -1384,6 +3989,7 @@ value = "RMCOBOL"
 has = false
 why = "rmcobol-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
+rules = { "run.files.record-contains" = "by-records-or-range" }
 
 # By the pages HRCDRHCDIR5H, and rhcdir5h of Server Express 4.0 to 5.1 and REUZE Developer 6.0d.
 [[RECMODE.form]]
@@ -1392,85 +3998,281 @@ has = false
 why = "recmode-cob370-up-to-2.3"
 since."level 12" = { has = true }
 since."VC-2.3-U1" = { has = false, why = "recmode-cob370-up-to-2.3" }
+rules = { "run.files.record-contains" = "all-records" }
 
 [[RECMODE.form]]
 value = "COBOL370"
 has = false
 why = "recmode-cobol370-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
+rules = { "run.files.record-contains" = "all-records" }
 
 # VSC23 is not in it: the books up to level 11 describe it under Comments, with the rule of rhcdir5h.
 [[RECMODE.form]]
-value = ["ENTCOBOL", "MVS", "OS390", "VSC21", "VSC22", "VSC24"]
+value = ["ENTCOBOL", "MVS", "OS390", "VSC24"]
 has = false
 why = "recmode-came-with-level-12"
 since."level 12" = { has = true }
+rules = { "run.files.record-contains" = "all-records" }
+
+[[RECMODE.form]]
+value = ["VSC21", "VSC22"]
+has = false
+why = "recmode-came-with-level-12"
+since."level 12" = { has = true }
+rules = { "run.files.record-contains" = "by-records" }
+
+[[RECMODE.form]]
+value = "F"
+rules = { "run.files.record-contains" = "fixed" }
+
+[[RECMODE.form]]
+value = "OSVS"
+rules = { "run.files.record-contains" = "by-records" }
+
+[[RECMODE.form]]
+value = "VSC23"
+rules = { "run.files.record-contains" = "all-records" }
+
+[[RECMODE.form]]
+value = "V"
+rules = { "run.files.record-contains" = "variable" }
 
 [RECURSECHECK]
 page = "HRCDRHCDIR9I"
 set = "first-line"
 
+[[RECURSECHECK.form]]
+any = true
+nothing = true
+
+[[RECURSECHECK.form]]
+no = true
+any = true
+nothing = true
+
 [REENTRANT]
 page = "HRCDRHCDIR5I"
 set = "initial"
 
+[[REENTRANT.form]]
+any = true
+nothing = true
+
+[[REENTRANT.form]]
+no = true
+any = true
+nothing = true
+
 [REGPARM]
 since."LEVEL-13" = { has = false }
+
+[[REGPARM.form]]
+any = true
+nothing = true
+
+[[REGPARM.form]]
+no = true
+any = true
+nothing = true
 
 [REMAINDER]
 page = "HRCDRHCDIR96"
 set = "any"
 
+[[REMAINDER.form]]
+value = "1"
+rules = { "run.remainder" = "stored-quotient" }
+
+[[REMAINDER.form]]
+value = "2"
+rules = { "run.remainder" = "whole-quotient" }
+
 [REMOVE]
 page = "HRCDRHCDIR5L"
 set = "first-line"
+
+[[REMOVE.form]]
+any = true
+nothing = true
 
 [REPORT-LINE]
 page = "HRCDRHCDIR5M"
 set = "first-line"
 
+[[REPORT-LINE.form]]
+other-than = []
+code = "report-line"
+
 [REPOSITORY]
 page = "HRCDRHCDIR5N"
 set = "first-line"
+
+[[REPOSITORY.form]]
+any = true
+nothing = true
+
+[[REPOSITORY.form]]
+no = true
+any = true
+nothing = true
 
 [RESEQ]
 page = "HRCDRHCDIR5O"
 set = "first-line"
 
+[[RESEQ.form]]
+any = true
+nothing = true
+
+[[RESEQ.form]]
+no = true
+any = true
+nothing = true
+
 [RESTRICTGOTO]
 has = false
 since."VC-2.1" = { has = true }
+
+[[RESTRICTGOTO.form]]
+plain = true
+setting = { "restricts_go_to" = true }
+
+[[RESTRICTGOTO.form]]
+no = true
+plain = true
+setting = { "restricts_go_to" = false }
 
 [RM]
 page = "HRCDRHCDIR5R"
 set = "first-line"
 
+[[RM.form]]
+no = true
+plain = true
+setting = { "rm" = "norm" }
+
+[[RM.form]]
+plain = true
+setting = { "rm" = "default" }
+
+[[RM.form]]
+value = "ANSI"
+setting = { "rm" = "ansi" }
+
+[[RM.form]]
+value = "BEEP"
+unsettled = "UDI019"
+unsettled-why = "as its page does not tell whether it sets RM\"ANSI\" as well"
+
 [RMFILEERRORS]
 has = false
 since."VC-6.0" = { has = true }
 
+[[RMFILEERRORS.form]]
+value = "1"
+setting = { "rm_file_errors" = 1 }
+
+[[RMFILEERRORS.form]]
+value = "2"
+setting = { "rm_file_errors" = 2 }
+
+[[RMFILEERRORS.form]]
+plain = true
+unsettled = "UDI028"
+unsettled-why = "as its page does not tell what it does without a number"
+
+[[RMFILEERRORS.form]]
+no = true
+plain = true
+setting = { "rm_file_errors" = 0 }
+
 [RNIM]
 since."LEVEL-13" = { has = false }
+
+[[RNIM.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[RNIM.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [RTNCODE-SIZE]
 page = "HRCDRHCDIR5S"
 set = "first-line"
 
+[[RTNCODE-SIZE.form]]
+value = "2"
+rules = { "run.return-code" = "s9(4)-binary" }
+
+[[RTNCODE-SIZE.form]]
+value = "4"
+rules = { "run.return-code" = "s9(9)-comp-5" }
+
+[[RTNCODE-SIZE.form]]
+value = "8"
+refused = "which the books of the directives up to level 15 give as PIC S9(16) COMP (cyadir of Server Express 2.0, 2.2 SP1 and 4.0 SP2), not the PIC S9(18) COMP of later levels (HRCDRHCDIR5S), or do not have (cyadir of Object COBOL 4.1 and Server Express 1.0); no book of levels 13 to 15 is here"
+since."level 16" = { rules = { "run.return-code" = "s9(18)-comp-5" } }
+
 [RTNCODE-TYPE]
 has = false
 since."VC-3.0" = { has = true }
+
+[[RTNCODE-TYPE.form]]
+value = "COMP"
+setting = { "return_code_comp5" = false }
+
+[[RTNCODE-TYPE.form]]
+value = "COMP5"
+setting = { "return_code_comp5" = true }
 
 [RUNTIME-ENCODING]
 has = false
 since."VC-2.1" = { has = true }
 
+[[RUNTIME-ENCODING.form]]
+value = "ANSI"
+setting = { "runtime_encoding" = "ansi" }
+
+[[RUNTIME-ENCODING.form]]
+value = "OEM"
+setting = { "runtime_encoding" = "oem" }
+
+[[RUNTIME-ENCODING.form]]
+value = "UTF8"
+setting = { "runtime_encoding" = "utf" }
+
 [RWHARDPAGE]
 page = "HRCDRHCDIR5T"
 set = "first-line"
 
+[[RWHARDPAGE.form]]
+no-value = true
+setting = { "flags.rw_hard_page" = true }
+
+[[RWHARDPAGE.form]]
+no = true
+no-value = true
+setting = { "flags.rw_hard_page" = false }
+
 [SAA]
 page = "HRCDRHCDIR97"
 set = "any"
+
+[[SAA.form]]
+no-value = true
+nothing = true
+
+[[SAA.form]]
+value = ["1", "2"]
+nothing = true
+
+[[SAA.form]]
+no = true
+plain = true
+nothing = true
 
 [SCHEDULER]
 page = "HRCDRHCDIR5U"
@@ -1478,27 +4280,92 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[SCHEDULER.form]]
+any = true
+nothing = true
+
+[[SCHEDULER.form]]
+no = true
+any = true
+nothing = true
+
 [SEG]
 page = "HRCDRHCDIR5V"
 set = "first-line"
 
+[[SEG.form]]
+no = true
+plain = true
+rules = { "run.independent-segments" = "as-left" }
+
+[[SEG.form]]
+plain = true
+rules = { "run.independent-segments" = "initial" }
+
 [SEGCROSS]
 since."LEVEL-13" = { has = false }
 
+[[SEGCROSS.form]]
+any = true
+nothing = true
+
+[[SEGCROSS.form]]
+no = true
+any = true
+nothing = true
+
 [SEGSIZE]
 since."LEVEL-13" = { has = false }
+
+[[SEGSIZE.form]]
+any = true
+nothing = true
 
 [SEQUENTIAL]
 page = "HRCDRHCDIR5X"
 set = "first-line"
 
+[[SEQUENTIAL.form]]
+value = "LINE"
+setting = { "sequential_lines" = true }
+
+[[SEQUENTIAL.form]]
+value = "RECORD"
+setting = { "sequential_lines" = false }
+
+[[SEQUENTIAL.form]]
+value = "ADVANCING"
+setting = { "sequential_advancing" = true }
+
+[[SEQUENTIAL.form]]
+value = "ANSI"
+refused = "as its page (HRCDRHCDIR5X) tells no more of such files than their name"
+
 [SERIAL]
 page = "HRCDRHCDIR5Y"
 set = "first-line"
 
+[[SERIAL.form]]
+any = true
+nothing = true
+
+[[SERIAL.form]]
+no = true
+any = true
+nothing = true
+
 [SETTINGS]
 has = false
 since."VC-2.1" = { has = true }
+
+[[SETTINGS.form]]
+any = true
+nothing = true
+
+[[SETTINGS.form]]
+no = true
+any = true
+nothing = true
 
 [SHARE-OUTDD]
 page = "HRCDRHCDIR82"
@@ -1506,12 +4373,44 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[SHARE-OUTDD.form]]
+no = true
+plain = true
+nothing = true
+
+[[SHARE-OUTDD.form]]
+no-value = true
+nothing = true
+
+[[SHARE-OUTDD.form]]
+no = true
+no-value = true
+nothing = true
+
 [SHOWPERFORMOVERLAP]
 has = false
 since."VC-8.0" = { has = true }
 
+[[SHOWPERFORMOVERLAP.form]]
+plain = true
+nothing = true
+
+[[SHOWPERFORMOVERLAP.form]]
+no = true
+plain = true
+nothing = true
+
 [SHOWSHUFFLE]
 since."LEVEL-13" = { has = false }
+
+[[SHOWSHUFFLE.form]]
+any = true
+nothing = true
+
+[[SHOWSHUFFLE.form]]
+no = true
+any = true
+nothing = true
 
 [SIGN]
 page = "HRCDRHCDIR61"
@@ -1522,6 +4421,7 @@ value = "ROCKET"
 has = false
 why = "rocket-came-with-11.0"
 since."VC-11.0" = { has = true }
+rules = { "storage.embedded-sign" = "ascii" }
 
 [[SIGN.form]]
 other-than = ["ASCII", "EBCDIC"]
@@ -1529,23 +4429,154 @@ has = false
 why = "sign-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
 
+[[SIGN.form]]
+value = "ASCII"
+rules = { "storage.embedded-sign" = "ascii" }
+
+[[SIGN.form]]
+value = "MF"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "ascii" }
+
+[[SIGN.form]]
+value = "EBCDIC"
+rules = { "storage.embedded-sign" = "ebcdic" }
+
+[[SIGN.form]]
+value = "IBM"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "ebcdic" }
+
+[[SIGN.form]]
+value = "ACU"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "acu" }
+
+[[SIGN.form]]
+value = "MBP"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "mbp" }
+
+[[SIGN.form]]
+value = "REALIA"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "realia" }
+
+[[SIGN.form]]
+value = "NCR"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "ncr" }
+
+[[SIGN.form]]
+value = "VAX"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.embedded-sign" = "vax" }
+
+[[SIGN.form]]
+value = ["INCLUDED", "TRAILING"]
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.default-sign" = "trailing" }
+
+[[SIGN.form]]
+value = "LEADING"
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.default-sign" = "leading" }
+
+[[SIGN.form]]
+value = ["SEPARATE", "TRAILING-SEPARATE", "TRAILINGSEPARATE"]
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.default-sign" = "trailing-separate" }
+
+[[SIGN.form]]
+value = ["LEADING-SEPARATE", "LEADINGSEPARATE"]
+has = false
+why = "sign-came-with-2.3-u1"
+since."VC-2.3-U1" = { has = true }
+rules = { "storage.default-sign" = "leading-separate" }
+
 [SIGNCOMPARE]
 since."LEVEL-13" = { has = false }
+
+[[SIGNCOMPARE.form]]
+any = true
+nothing = true
+
+[[SIGNCOMPARE.form]]
+no = true
+any = true
+nothing = true
 
 [SIGNDISCARD]
 has = false
 since."VC-2.1" = { has = true }
 
+[[SIGNDISCARD.form]]
+plain = true
+setting = { "sign_discard" = true }
+
+[[SIGNDISCARD.form]]
+no = true
+plain = true
+setting = { "sign_discard" = false }
+
 [SIGN-FIXUP]
 page = "HRCDRHCDIR98"
 set = "first-line"
 
+[[SIGN-FIXUP.form]]
+no = true
+plain = true
+nothing = true
+
+[[SIGN-FIXUP.form]]
+plain = true
+unsettled = "UDI068"
+unsettled-why = "as its page only tells that it is partly as NUMPROC(NOPFD) of the mainframe (HRCDRHCDIR98)"
+
 [SMALLDD]
 since."LEVEL-13" = { has = false }
+
+[[SMALLDD.form]]
+any = true
+nothing = true
+
+[[SMALLDD.form]]
+no = true
+any = true
+nothing = true
 
 [SORTTYPE]
 has = false
 since."VC-2.1" = { has = true }
+
+[[SORTTYPE.form]]
+value = "DFSORT"
+nothing = true
+
+[[SORTTYPE.form]]
+value = "SYNCSORT"
+unsettled = "UDI029"
+unsettled-why = "as its page does not tell what differs from DFSORT"
 
 # "OEM" on its page of Enterprise Developer 2.1 to 2.3 Update 1, "ANSI" on that of 2.3 Update 2 and the later ones.
 [SOURCE-ENCODING]
@@ -1554,8 +4585,24 @@ has = false
 since."VC-2.1" = { has = true, default = 'SOURCE-ENCODING"OEM"' }
 since."VC-2.3-U2" = { default = 'SOURCE-ENCODING"ANSI"' }
 
+[[SOURCE-ENCODING.form]]
+value = "ANSI"
+setting = { "source_encoding" = "ansi" }
+
+[[SOURCE-ENCODING.form]]
+value = "OEM"
+setting = { "source_encoding" = "oem" }
+
+[[SOURCE-ENCODING.form]]
+value = ["UTF8", "UTF16"]
+setting = { "source_encoding" = "utf" }
+
 [SOURCEEXT]
 since."LEVEL-13" = { has = false }
+
+[[SOURCEEXT.form]]
+any = true
+nothing = true
 
 [SOURCETABSTOP]
 page = "HRCDRHCDIRCE"
@@ -1565,17 +4612,41 @@ since."VC-2.1" = { has = true }
 
 [[SOURCETABSTOP.form]]
 no = true
+plain = true
 has = false
 why = "no-sourcetabstop-came-with-2.3-u1"
 since."VC-2.3-U1" = { has = true }
+setting = { "tab_stop" = false }
+
+[[SOURCETABSTOP.form]]
+other-than = []
+code = "sourcetabstop"
 
 [SPZERO]
 page = "HRCDRHCDIR64"
 set = "any"
 
+[[SPZERO.form]]
+plain = true
+setting = { "spaces_zero" = true }
+
+[[SPZERO.form]]
+no = true
+plain = true
+setting = { "spaces_zero" = false }
+
 [SQL]
 page = "HRCDRHCDIR65"
 set = "first-line"
+
+[[SQL.form]]
+any = true
+code = "sql"
+
+[[SQL.form]]
+no = true
+plain = true
+setting = { "open_esql" = false }
 
 [SSRANGE]
 page = "HRCDRHCDIR6Q"
@@ -1588,62 +4659,215 @@ value = "3"
 has = false
 why = "ssrange-3-came-with-3.0"
 since."VC-3.0" = { has = true }
+setting = { "allows_empty_parts" = true }
 
 [[SSRANGE.form]]
 value = "2"
 point = "UDI073"
 why = "ssrange-2-untold"
 since."VC-3.0" = { has = true }
+setting = { "allows_empty_parts" = false }
+
+[[SSRANGE.form]]
+value = "1"
+setting = { "allows_empty_parts" = false }
+
+[[SSRANGE.form]]
+no-value = true
+setting = { "allows_empty_parts" = false }
+
+[[SSRANGE.form]]
+no = true
+no-value = true
+setting = { "allows_empty_parts" = false }
 
 [STICKY-LINKAGE]
 page = "HRCDRHCDIR6S"
 set = "first-line"
 
+[[STICKY-LINKAGE.form]]
+value = "1"
+setting = { "sticky_linkage" = "1" }
+
+[[STICKY-LINKAGE.form]]
+value = "2"
+setting = { "sticky_linkage" = "2" }
+
+[[STICKY-LINKAGE.form]]
+no = true
+plain = true
+setting = { "sticky_linkage" = "off" }
+
 [STICKY-PERFORM]
 page = "HRCDRHCDIR6T"
 set = "first-line"
 
+[[STICKY-PERFORM.form]]
+plain = true
+setting = { "sticky_perform" = true }
+
+[[STICKY-PERFORM.form]]
+no = true
+plain = true
+setting = { "sticky_perform" = false }
+
 [STRUCT]
 since."LEVEL-13" = { has = false }
+
+[[STRUCT.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[STRUCT.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [SWITCH-TYPE]
 page = "HRCDRHCDIR6V"
 set = "any"
 
+[[SWITCH-TYPE.form]]
+value = "1"
+setting = { "iso_switches" = false }
+
+[[SWITCH-TYPE.form]]
+value = "2"
+setting = { "iso_switches" = true }
+
+[[SWITCH-TYPE.form]]
+value = "3"
+refused = "as it needs the add-on of BS2000 for the run-time system (HRCDRHCDIR6V)"
+
 [SYMBSTART]
 page = "HRCDRHCDIR6W"
 set = "first-line"
 
+[[SYMBSTART.form]]
+other-than = []
+code = "symbol-start"
+
+[[SYMBSTART.form]]
+any = true
+refused = "as its value is a number (HRCDRHCDIR6W)"
+
 [SYSIN]
 since."LEVEL-13" = { has = false }
+
+[[SYSIN.form]]
+no = true
+plain = true
+nothing = true
+
+[[SYSIN.form]]
+any = true
+unsettled = "UDI026"
+unsettled-why = "as the manuals do not tell when the files SYSIN and SYSOUT are opened and closed, nor what happens at the end of the file (OC 0276)"
 
 [TABLESEGCROSS]
 since."LEVEL-13" = { has = false }
 
+[[TABLESEGCROSS.form]]
+any = true
+nothing = true
+
+[[TABLESEGCROSS.form]]
+no = true
+any = true
+nothing = true
+
 [TARGET]
 since."LEVEL-13" = { has = false }
+
+[[TARGET.form]]
+any = true
+nothing = true
 
 [TERMPAGE]
 page = "HRCDRHCDIR6Y"
 set = "first-line"
 
+[[TERMPAGE.form]]
+no-value = true
+setting = { "flags.term_page" = true }
+
+[[TERMPAGE.form]]
+no = true
+no-value = true
+setting = { "flags.term_page" = false }
+
 [TESTCOVER]
 has = false
 since."VC-2.1" = { has = true }
+
+[[TESTCOVER.form]]
+any = true
+nothing = true
+
+[[TESTCOVER.form]]
+no = true
+any = true
+nothing = true
 
 [TRACE]
 page = "HRCDRHCDIR71"
 set = "first-line"
 
+[[TRACE.form]]
+plain = true
+setting = { "traces" = true }
+
+[[TRACE.form]]
+no = true
+plain = true
+setting = { "traces" = false }
+
 [TRICKLECHECK]
 since."LEVEL-13" = { has = false }
+
+[[TRICKLECHECK.form]]
+any = true
+nothing = true
+
+[[TRICKLECHECK.form]]
+no = true
+any = true
+nothing = true
 
 [TRUNC]
 page = "HRCDRHCDIR73"
 set = "first-line"
 
+[[TRUNC.form]]
+value = "ANSI"
+rules = { "run.binary" = "picture", "run.size-error-binary" = "undefined" }
+
+[[TRUNC.form]]
+plain = true
+rules = { "run.binary" = "picture", "run.size-error-binary" = "cut" }
+
+[[TRUNC.form]]
+no = true
+plain = true
+rules = { "run.binary" = "bytes" }
+
+# TRUNC"ACU" is what DIALECT"ACU" sets (GUID-04C1CFF2); its truncation is as TRUNC"ANSI", open (BKUSUSCOMPUS2.2.10.1 of extend 9.2.5, Truncation Options).
+[[TRUNC.form]]
+value = "ACU"
+rules = { "run.binary" = "picture", "run.comp-5-moves" = "picture", "run.size-error-binary" = "undefined" }
+open = true
+
 [TRUNCALLNAME]
 since."VC-3.0" = { has = false }
+
+[[TRUNCALLNAME.form]]
+other-than = []
+code = "truncallname"
+
+[[TRUNCALLNAME.form]]
+no = true
+plain = true
+setting = { "call_names_cut" = false }
 
 [TRUNCCALLNAME]
 page = "HRCDRHCDIR99"
@@ -1651,9 +4875,27 @@ set = "first-line"
 has = false
 since."VC-2.1" = { has = true }
 
+[[TRUNCCALLNAME.form]]
+other-than = []
+code = "trunc-call-name"
+
+[[TRUNCCALLNAME.form]]
+no = true
+plain = true
+setting = { "call_names_cut" = false }
+
 [TRUNCCOPY]
 page = "HRCDRHCDIR9A"
 set = "first-line"
+
+[[TRUNCCOPY.form]]
+other-than = []
+code = "trunc-copy"
+
+[[TRUNCCOPY.form]]
+no = true
+plain = true
+nothing = true
 
 [TRUNCINC]
 page = "HRCDRHCDIRCC"
@@ -1662,41 +4904,1258 @@ set-why = "truncinc-not-first"
 has = false
 since."VC-2.1" = { has = true }
 
+[[TRUNCINC.form]]
+value = "10"
+nothing = true
+
+[[TRUNCINC.form]]
+other-than = []
+code = "trunc-inc"
+
+[[TRUNCINC.form]]
+no = true
+no-value = true
+nothing = true
+
 [VSC2]
 page = "HRCDRHCDIR76"
 set = "first-line"
+
+[[VSC2.form]]
+no-value = true
+nothing = true
+
+[[VSC2.form]]
+value = ["1", "2", "3", "4"]
+nothing = true
+
+[[VSC2.form]]
+no = true
+plain = true
+nothing = true
 
 [WARNINGS]
 has = false
 since."VC-2.1" = { has = true }
 
+[[WARNINGS.form]]
+any = true
+nothing = true
+
+[[WARNINGS.form]]
+no = true
+any = true
+nothing = true
+
 [WRITELOCK]
 page = "HRCDRHCDIR7C"
 set = "first-line"
+
+[[WRITELOCK.form]]
+plain = true
+setting = { "write_locks" = true }
+
+[[WRITELOCK.form]]
+no = true
+plain = true
+setting = { "write_locks" = false }
 
 [WRITETHRU]
 has = false
 since."VC-2.1" = { has = true }
 
+[[WRITETHRU.form]]
+plain = true
+setting = { "writes_through" = true }
+
+[[WRITETHRU.form]]
+no = true
+plain = true
+setting = { "writes_through" = false }
+
 [XMLGEN]
 has = false
 since."VC-2.2-U2" = { has = true }
+
+[[XMLGEN.form]]
+any = true
+refused = "as no XML model file is written for the XML Extensions here (GUID-50F7918A)"
+
+[[XMLGEN.form]]
+no = true
+plain = true
+nothing = true
 
 [XMLPARSE]
 has = false
 since."VC-2.1" = { has = true }
 
+[[XMLPARSE.form]]
+value = "XMLSS"
+nothing = true
+
 [XNIM]
 since."LEVEL-13" = { has = false }
+
+[[XNIM.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+
+[[XNIM.form]]
+no = true
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
 
 [XOPEN]
 page = "HRCDRHCDIR7E"
 set = "first-line"
 
+[[XOPEN.form]]
+no-value = true
+rules = { "run.return-code" = "s9(9)-comp-5" }
+
+[[XOPEN.form]]
+value = ["3", "4"]
+rules = { "run.return-code" = "s9(9)-comp-5" }
+
+[[XOPEN.form]]
+any = true
+refused = "as its level is 3 or 4 (HRCDRHCDIR7E)"
+
+[[XOPEN.form]]
+no = true
+plain = true
+nothing = true
+
 [XREF]
 page = "HRCDRHCDIR7F"
 set = "first-line"
 
+[[XREF.form]]
+any = true
+nothing = true
+
+[[XREF.form]]
+no = true
+any = true
+nothing = true
+
 [ZEROLENGTHFALSE]
 page = "HRCDRHCDIR7G"
 set = "any"
+
+[[ZEROLENGTHFALSE.form]]
+plain = true
+setting = { "zero_length_false" = true }
+
+[[ZEROLENGTHFALSE.form]]
+no = true
+plain = true
+setting = { "zero_length_false" = false }
+
+[DEFAULTCALLS]
+
+[[DEFAULTCALLS.form]]
+plain = true
+setting = { "default_returning_first" = "none" }
+
+[[DEFAULTCALLS.form]]
+no = true
+no-value = true
+setting = { "default_returning_first" = false }
+
+[[DEFAULTCALLS.form]]
+other-than = []
+code = "default-calls"
+
+[[DEFAULTCALLS.form]]
+any = true
+refused = "as a call convention is a number of 16 bits, from 0 to 65535 (HRLHLHPDF205, HHMXCHMIXL19)"
+
+[COBOLDIR]
+
+[[COBOLDIR.form]]
+no-value = true
+outside-only = "in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"
+
+[[COBOLDIR.form]]
+no = true
+no-value = true
+outside-only = "in the source, as its page does not let it be in $SET (HRCDRHCDIR1Y)"
+
+[NOPREPROCESS]
+
+[[NOPREPROCESS.form]]
+plain = true
+nothing = true
+
+[SYNC]
+
+[[SYNC.form]]
+value = ["2", "4", "8"]
+code = "mfsync"
+
+[[SYNC.form]]
+no-value = true
+code = "mfsync"
+
+[[SYNC.form]]
+no = true
+plain = true
+rules = { "storage.sync.comp-x" = 1 }
+
+[NSYMBOL]
+
+[[NSYMBOL.form]]
+value = "DBCS"
+setting = { "n_is_dbcs" = true }
+
+[[NSYMBOL.form]]
+value = "NATIONAL"
+setting = { "n_is_dbcs" = false }
+
+[FDCLEAR]
+
+[[FDCLEAR.form]]
+plain = true
+setting = { "clears_after_write" = true }
+
+[[FDCLEAR.form]]
+value = "1"
+setting = { "clears_after_write" = true }
+
+[[FDCLEAR.form]]
+value = "2"
+unsettled = "UDI017"
+unsettled-why = "as the manual does not tell whether the first OPEN is that of the file or of the run (HRCDRHCDIR35)"
+
+[[FDCLEAR.form]]
+value = "3"
+unsettled = "UDI018"
+unsettled-why = "as the manual does not tell which files are print files (HRCDRHCDIR35; no page of Server Express 4.0 SP2, Net Express 5.0, Enterprise Developer 2.1 or Visual COBOL 11.0 defines them)"
+
+[[FDCLEAR.form]]
+no = true
+plain = true
+setting = { "clears_after_write" = false }
+
+[RETRYLOCK]
+
+[[RETRYLOCK.form]]
+plain = true
+setting = { "retries_locks" = true }
+
+[[RETRYLOCK.form]]
+no = true
+plain = true
+setting = { "retries_locks" = false }
+
+[WRITETHROUGH]
+
+[[WRITETHROUGH.form]]
+plain = true
+setting = { "writes_through" = true }
+
+[[WRITETHROUGH.form]]
+no = true
+plain = true
+setting = { "writes_through" = false }
+
+[FOLDCOPYNAME]
+
+[[FOLDCOPYNAME.form]]
+value = ["UPPER", "LOWER"]
+nothing = true
+
+[[FOLDCOPYNAME.form]]
+any = true
+refused = "as it needs a value, FOLDCOPYNAME\"UPPER\" or FOLDCOPYNAME\"LOWER\" (HRCDRHCDIR3G)"
+
+[[FOLDCOPYNAME.form]]
+no = true
+any = true
+nothing = true
+
+[HOSTNUMMOVE]
+
+[[HOSTNUMMOVE.form]]
+value = ["1", "2"]
+setting = { "host_num_move" = true }
+
+[[HOSTNUMMOVE.form]]
+plain = true
+setting = { "host_num_move" = true }
+
+[[HOSTNUMMOVE.form]]
+no = true
+plain = true
+setting = { "host_num_move" = false }
+
+[HOSTNUMCOMPARE]
+
+[[HOSTNUMCOMPARE.form]]
+value = ["1", "2"]
+setting = { "host_num_compare" = true }
+
+[[HOSTNUMCOMPARE.form]]
+plain = true
+setting = { "host_num_compare" = true }
+
+[[HOSTNUMCOMPARE.form]]
+no = true
+plain = true
+setting = { "host_num_compare" = false }
+
+[AREACHECK]
+
+[[AREACHECK.form]]
+plain = true
+setting = { "area_check" = true }
+
+[[AREACHECK.form]]
+no = true
+plain = true
+setting = { "area_check" = false }
+
+[ADV]
+
+[[ADV.form]]
+plain = true
+nothing = true
+
+[[ADV.form]]
+no = true
+plain = true
+nothing = true
+
+[RDW]
+
+[[RDW.form]]
+plain = true
+setting = { "record_words" = true }
+
+[[RDW.form]]
+no = true
+plain = true
+setting = { "record_words" = false }
+
+[ZWB]
+
+[[ZWB.form]]
+plain = true
+nothing = true
+
+[[ZWB.form]]
+no = true
+plain = true
+nothing = true
+
+[ALTCOMMENT]
+
+[[ALTCOMMENT.form]]
+plain = true
+nothing = true
+
+[[ALTCOMMENT.form]]
+no = true
+plain = true
+nothing = true
+
+[UNICODE]
+
+[[UNICODE.form]]
+value = "PORTABLE"
+nothing = true
+
+[[UNICODE.form]]
+value = "NATIVE"
+nothing = true
+
+[OLDNEXTSENTENCE]
+
+[[OLDNEXTSENTENCE.form]]
+plain = true
+setting = { "next_sentence_continues" = true }
+
+[[OLDNEXTSENTENCE.form]]
+no = true
+plain = true
+setting = { "next_sentence_continues" = false }
+
+[OLDBLANKLINE]
+
+[[OLDBLANKLINE.form]]
+plain = true
+setting = { "old_blank_line" = true }
+
+[[OLDBLANKLINE.form]]
+no = true
+plain = true
+setting = { "old_blank_line" = false }
+
+[HOSTARITHMETIC]
+
+[[HOSTARITHMETIC.form]]
+plain = true
+rules = { "run.size-error-decimal" = "host-arithmetic" }
+
+[[HOSTARITHMETIC.form]]
+no = true
+plain = true
+rules = { "run.size-error-decimal" = "undefined" }
+
+[OLDSTRMIX]
+
+[[OLDSTRMIX.form]]
+no = true
+plain = true
+nothing = true
+
+[[OLDSTRMIX.form]]
+no-value = true
+nothing = true
+
+[[OLDSTRMIX.form]]
+no = true
+no-value = true
+nothing = true
+
+[WB]
+
+[[WB.form]]
+no = true
+plain = true
+nothing = true
+
+[[WB.form]]
+any = true
+refused = "as its page does not let it be set in the source"
+
+[WB2]
+
+[[WB2.form]]
+no = true
+plain = true
+nothing = true
+
+[[WB2.form]]
+any = true
+refused = "as its page does not let it be set in the source"
+
+[WB3]
+
+[[WB3.form]]
+no = true
+plain = true
+nothing = true
+
+[[WB3.form]]
+any = true
+refused = "as its page does not let it be set in the source"
+
+[LNKALIGN]
+
+[[LNKALIGN.form]]
+no = true
+plain = true
+nothing = true
+
+[[LNKALIGN.form]]
+any = true
+refused = "as its page does not let it be set in the source"
+
+[USE]
+
+[[USE.form]]
+any = true
+refused = "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"
+
+[DIRECTIVES]
+
+[[DIRECTIVES.form]]
+any = true
+refused = "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"
+
+[DIR]
+
+[[DIR.form]]
+any = true
+refused = "as no folder is known here in which to look for its file of directives (HRCDRHCDIR74, 2R)"
+
+[DATACOMPRESS]
+
+[[DATACOMPRESS.form]]
+value = "0"
+nothing = true
+
+[[DATACOMPRESS.form]]
+other-than = []
+refused = "as files are not compressed here (HRCDRHCDIR2E, 40)"
+
+[[DATACOMPRESS.form]]
+no = true
+no-value = true
+nothing = true
+
+[KEYCOMPRESS]
+
+[[KEYCOMPRESS.form]]
+value = "0"
+nothing = true
+
+[[KEYCOMPRESS.form]]
+other-than = []
+refused = "as files are not compressed here (HRCDRHCDIR2E, 40)"
+
+[[KEYCOMPRESS.form]]
+no = true
+no-value = true
+nothing = true
+
+[IXNLSKEY]
+
+[[IXNLSKEY.form]]
+no = true
+plain = true
+nothing = true
+
+[[IXNLSKEY.form]]
+any = true
+refused = "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"
+
+[IXNUMKEY]
+
+[[IXNUMKEY.form]]
+no = true
+plain = true
+nothing = true
+
+[[IXNUMKEY.form]]
+any = true
+refused = "as the keys of indexed files are in the order of their characters here (HRCDRHCDIR3W, 3X)"
+
+[DIRECTIVESINCOMMENTS]
+
+[[DIRECTIVESINCOMMENTS.form]]
+no = true
+plain = true
+nothing = true
+
+[[DIRECTIVESINCOMMENTS.form]]
+plain = true
+nothing = true
+
+[LIBRARIAN]
+
+[[LIBRARIAN.form]]
+no = true
+plain = true
+nothing = true
+
+[[LIBRARIAN.form]]
+no-value = true
+nothing = true
+
+[[LIBRARIAN.form]]
+value = ["1", "2"]
+nothing = true
+
+[PANVALET]
+
+[[PANVALET.form]]
+no = true
+plain = true
+nothing = true
+
+[[PANVALET.form]]
+no-value = true
+nothing = true
+
+[[PANVALET.form]]
+value = ["1", "2"]
+nothing = true
+
+[OLDCOPY]
+
+[[OLDCOPY.form]]
+no = true
+plain = true
+nothing = true
+
+[[OLDCOPY.form]]
+plain = true
+unsettled = "UDI031"
+unsettled-why = "as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90)"
+
+[CICSECM]
+
+[[CICSECM.form]]
+any = true
+code = "cics-ecm"
+
+[[CICSECM.form]]
+no = true
+no-value = true
+setting = { "cics_ecm" = "none" }
+
+[DATACONTEXT]
+
+[[DATACONTEXT.form]]
+no = true
+plain = true
+nothing = true
+
+[[DATACONTEXT.form]]
+plain = true
+refused = "as a program called again at a deeper link level of CICS does not get data of its own here (HRCDRHCDIR2D)"
+
+[CURRENTDATE]
+
+[[CURRENTDATE.form]]
+value = "MMDDYY"
+nothing = true
+
+[[CURRENTDATE.form]]
+any = true
+refused = "as the special register CURRENT-DATE of OS/VS COBOL is not supported here (HRCDRHCDIR2C)"
+
+[DEEDIT]
+
+[[DEEDIT.form]]
+value = "2"
+nothing = true
+
+[[DEEDIT.form]]
+any = true
+unsettled = "UDI033"
+unsettled-why = "as its page does not tell how the number is read when the picture of the sending item is not followed (HRCDRHCDIR2K)"
+
+[OLDREADINTO]
+
+[[OLDREADINTO.form]]
+no = true
+plain = true
+nothing = true
+
+[[OLDREADINTO.form]]
+plain = true
+unsettled = "UDI039"
+unsettled-why = "as the record area after a READ which fails is not told (HRCDRHCDIR4R)"
+
+[BWZSTAR]
+
+[[BWZSTAR.form]]
+no-value = true
+setting = { "flags.bwz_star" = true }
+
+[[BWZSTAR.form]]
+no = true
+no-value = true
+setting = { "flags.bwz_star" = false }
+
+[IOCONV]
+
+[[IOCONV.form]]
+no-value = true
+setting = { "flags.io_conv" = true }
+
+[[IOCONV.form]]
+no = true
+no-value = true
+setting = { "flags.io_conv" = false }
+
+[QUAL]
+
+[[QUAL.form]]
+no-value = true
+setting = { "flags.qual" = true }
+
+[[QUAL.form]]
+no = true
+no-value = true
+setting = { "flags.qual" = false }
+
+[QUALPROC]
+
+[[QUALPROC.form]]
+no-value = true
+setting = { "flags.qual_proc" = true }
+
+[[QUALPROC.form]]
+no = true
+no-value = true
+setting = { "flags.qual_proc" = false }
+
+[REWRITELS]
+
+[[REWRITELS.form]]
+no-value = true
+setting = { "flags.rewrite_ls" = true }
+
+[[REWRITELS.form]]
+no = true
+no-value = true
+setting = { "flags.rewrite_ls" = false }
+
+[DBCSSOSI]
+
+[[DBCSSOSI.form]]
+any = true
+nothing = true
+
+[[DBCSSOSI.form]]
+no = true
+any = true
+nothing = true
+
+[P64]
+
+[[P64.form]]
+no = true
+plain = true
+code = "no-p64"
+
+[[P64.form]]
+plain = true
+code = "p64"
+
+[SYSPUNCH]
+
+[[SYSPUNCH.form]]
+other-than = []
+code = "syspunch"
+
+[OOCTRL]
+
+[[OOCTRL.form]]
+any = true
+code = "ooctrl"
+
+[OSEXT]
+
+[[OSEXT.form]]
+other-than = []
+nothing = true
+
+[NLSCURRENCYLENGTH]
+
+[[NLSCURRENCYLENGTH.form]]
+other-than = []
+nothing = true
+
+[CANCELLBR]
+
+[[CANCELLBR.form]]
+plain = true
+nothing = true
+
+[[CANCELLBR.form]]
+no = true
+no-value = true
+nothing = true
+
+[FCD3]
+
+[[FCD3.form]]
+plain = true
+nothing = true
+
+[[FCD3.form]]
+no = true
+no-value = true
+refused = "as its page says that it is reserved for the use of the COBOL system, and is not to be changed (HRCDRHCDIR2A, 32, 8P)"
+
+[JVMCLASSPATH]
+
+[[JVMCLASSPATH.form]]
+any = true
+refused = "as it is for programs compiled to .NET or JVM code, which this is not"
+
+[[JVMCLASSPATH.form]]
+no = true
+plain = true
+nothing = true
+
+[BRIEF]
+
+[[BRIEF.form]]
+any = true
+nothing = true
+
+[[BRIEF.form]]
+no = true
+any = true
+nothing = true
+
+[CHANGEMESSAGE]
+
+[[CHANGEMESSAGE.form]]
+any = true
+nothing = true
+
+[[CHANGEMESSAGE.form]]
+no = true
+any = true
+nothing = true
+
+[COBIDY]
+
+[[COBIDY.form]]
+any = true
+nothing = true
+
+[[COBIDY.form]]
+no = true
+any = true
+nothing = true
+
+[CONFIRM]
+
+[[CONFIRM.form]]
+any = true
+nothing = true
+
+[[CONFIRM.form]]
+no = true
+any = true
+nothing = true
+
+[COPYLBR]
+
+[[COPYLBR.form]]
+any = true
+nothing = true
+
+[[COPYLBR.form]]
+no = true
+any = true
+nothing = true
+
+[COPYLIST]
+
+[[COPYLIST.form]]
+any = true
+nothing = true
+
+[[COPYLIST.form]]
+no = true
+any = true
+nothing = true
+
+[COPYLISTCOMMENT]
+
+[[COPYLISTCOMMENT.form]]
+any = true
+nothing = true
+
+[[COPYLISTCOMMENT.form]]
+no = true
+any = true
+nothing = true
+
+[DATE]
+
+[[DATE.form]]
+any = true
+nothing = true
+
+[[DATE.form]]
+no = true
+any = true
+nothing = true
+
+[ECHO]
+
+[[ECHO.form]]
+any = true
+nothing = true
+
+[[ECHO.form]]
+no = true
+any = true
+nothing = true
+
+[ECHOALL]
+
+[[ECHOALL.form]]
+any = true
+nothing = true
+
+[[ECHOALL.form]]
+no = true
+any = true
+nothing = true
+
+[ERRLIST]
+
+[[ERRLIST.form]]
+any = true
+nothing = true
+
+[[ERRLIST.form]]
+no = true
+any = true
+nothing = true
+
+[ERRQ]
+
+[[ERRQ.form]]
+any = true
+nothing = true
+
+[[ERRQ.form]]
+no = true
+any = true
+nothing = true
+
+[FLAGMIG]
+
+[[FLAGMIG.form]]
+any = true
+nothing = true
+
+[[FLAGMIG.form]]
+no = true
+any = true
+nothing = true
+
+[FLAGQ]
+
+[[FLAGQ.form]]
+any = true
+nothing = true
+
+[[FLAGQ.form]]
+no = true
+any = true
+nothing = true
+
+[FLAGSINEDIT]
+
+[[FLAGSINEDIT.form]]
+any = true
+nothing = true
+
+[[FLAGSINEDIT.form]]
+no = true
+any = true
+nothing = true
+
+[FORM]
+
+[[FORM.form]]
+any = true
+nothing = true
+
+[[FORM.form]]
+no = true
+any = true
+nothing = true
+
+[GNT]
+
+[[GNT.form]]
+any = true
+nothing = true
+
+[[GNT.form]]
+no = true
+any = true
+nothing = true
+
+[HIDEMESSAGE]
+
+[[HIDEMESSAGE.form]]
+any = true
+nothing = true
+
+[[HIDEMESSAGE.form]]
+no = true
+any = true
+nothing = true
+
+[IMPLICITSCOPE]
+
+[[IMPLICITSCOPE.form]]
+any = true
+nothing = true
+
+[[IMPLICITSCOPE.form]]
+no = true
+any = true
+nothing = true
+
+[INFORETURN]
+
+[[INFORETURN.form]]
+any = true
+nothing = true
+
+[[INFORETURN.form]]
+no = true
+any = true
+nothing = true
+
+[INT]
+
+[[INT.form]]
+any = true
+nothing = true
+
+[[INT.form]]
+no = true
+any = true
+nothing = true
+
+[LIST]
+
+[[LIST.form]]
+any = true
+nothing = true
+
+[[LIST.form]]
+no = true
+any = true
+nothing = true
+
+[LISTWIDTH]
+
+[[LISTWIDTH.form]]
+any = true
+nothing = true
+
+[[LISTWIDTH.form]]
+no = true
+any = true
+nothing = true
+
+[LW]
+
+[[LW.form]]
+any = true
+nothing = true
+
+[[LW.form]]
+no = true
+any = true
+nothing = true
+
+[MAXERROR]
+
+[[MAXERROR.form]]
+any = true
+nothing = true
+
+[[MAXERROR.form]]
+no = true
+any = true
+nothing = true
+
+[MOVELENCHECK]
+
+[[MOVELENCHECK.form]]
+any = true
+nothing = true
+
+[[MOVELENCHECK.form]]
+no = true
+any = true
+nothing = true
+
+[OBJ]
+
+[[OBJ.form]]
+any = true
+nothing = true
+
+[[OBJ.form]]
+no = true
+any = true
+nothing = true
+
+[OPT]
+
+[[OPT.form]]
+any = true
+nothing = true
+
+[[OPT.form]]
+no = true
+any = true
+nothing = true
+
+[PREPLIST]
+
+[[PREPLIST.form]]
+any = true
+nothing = true
+
+[[PREPLIST.form]]
+no = true
+any = true
+nothing = true
+
+[PRINT]
+
+[[PRINT.form]]
+any = true
+nothing = true
+
+[[PRINT.form]]
+no = true
+any = true
+nothing = true
+
+[PROFILE]
+
+[[PROFILE.form]]
+any = true
+nothing = true
+
+[[PROFILE.form]]
+no = true
+any = true
+nothing = true
+
+[QUERY]
+
+[[QUERY.form]]
+any = true
+nothing = true
+
+[[QUERY.form]]
+no = true
+any = true
+nothing = true
+
+[RAWLIST]
+
+[[RAWLIST.form]]
+any = true
+nothing = true
+
+[[RAWLIST.form]]
+no = true
+any = true
+nothing = true
+
+[REF]
+
+[[REF.form]]
+any = true
+nothing = true
+
+[[REF.form]]
+no = true
+any = true
+nothing = true
+
+[REFNO]
+
+[[REFNO.form]]
+any = true
+nothing = true
+
+[[REFNO.form]]
+no = true
+any = true
+nothing = true
+
+[SEQCHK]
+
+[[SEQCHK.form]]
+any = true
+nothing = true
+
+[[SEQCHK.form]]
+no = true
+any = true
+nothing = true
+
+[SETTING]
+
+[[SETTING.form]]
+any = true
+nothing = true
+
+[[SETTING.form]]
+no = true
+any = true
+nothing = true
+
+[SHOWDIR]
+
+[[SHOWDIR.form]]
+any = true
+nothing = true
+
+[[SHOWDIR.form]]
+no = true
+any = true
+nothing = true
+
+[STDERR]
+
+[[STDERR.form]]
+any = true
+nothing = true
+
+[[STDERR.form]]
+no = true
+any = true
+nothing = true
+
+[SUPFF]
+
+[[SUPFF.form]]
+any = true
+nothing = true
+
+[[SUPFF.form]]
+no = true
+any = true
+nothing = true
+
+[TIME]
+
+[[TIME.form]]
+any = true
+nothing = true
+
+[[TIME.form]]
+no = true
+any = true
+nothing = true
+
+[VERBOSE]
+
+[[VERBOSE.form]]
+any = true
+nothing = true
+
+[[VERBOSE.form]]
+no = true
+any = true
+nothing = true
+
+[WARNING]
+
+[[WARNING.form]]
+any = true
+nothing = true
+
+[[WARNING.form]]
+no = true
+any = true
+nothing = true
+
+[ZEROSEQ]
+
+[[ZEROSEQ.form]]
+any = true
+nothing = true
+
+[[ZEROSEQ.form]]
+no = true
+any = true
+nothing = true

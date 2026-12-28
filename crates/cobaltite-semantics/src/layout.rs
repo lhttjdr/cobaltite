@@ -125,6 +125,14 @@ impl Layouter<'_> {
             return None;
         }
         let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
+        // [MF] A group without subordinate items has length zero: COBCH0217 or COBCH0256 is a warning with DIALECT"RM"
+        // (sjz1742952238557), and a severe error without it, which the missing picture gives below. RM/COBOL has no page
+        // for such a group (Language Reference 12, p. 105 speaks only of records), so it stays an error there.
+        if is_empty_group(item) && self.p.settings.mf_dialect == "RM" {
+            let text = format!("the group {name} has no subordinate items, so it has length zero (COBCH0217, COBCH0256; sjz1742952238557)");
+            self.p.issue(Certainty::Remark, crate::remarks::EMPTY_GROUP, &node, text);
+            return Some(0);
+        }
         // Clauses we do not handle, or text the grammar skipped.
         if let (None, Some(c)) = (item.type_of, ["typeNameTypeClause", "sameAsClause"].iter().find_map(|c| node.child_named(c))) {
             let other: Vec<String> = ["typeName", "dataName", "qualifier"].iter().filter_map(|n| c.child_named(n)).map(|n| name_of(&n)).collect();
@@ -750,4 +758,13 @@ impl Layouter<'_> {
             }
         }
     }
+}
+
+/// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.
+fn is_empty_group(item: &DataItem) -> bool {
+    item.children.is_empty()
+        && item.picture.is_none()
+        && item.type_of.is_none()
+        && item.value.is_none()
+        && item.node.children().iter().filter(|c| c.is_node()).all(|c| matches!(c.name(), Some("levelNumber" | "entryName" | "omittedDataName")))
 }

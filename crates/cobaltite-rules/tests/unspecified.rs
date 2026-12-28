@@ -211,18 +211,28 @@ fn codes_asked_in(text: &str) -> Vec<String> {
     codes
 }
 
-/// The codes which a file of directives (`directives/*.toml` of cobaltite-rules) names for `decide`: `point = "CODE"`, by itself
-/// or in a `since`, outside comments.
+/// The codes which a file of directives (`directives/*.toml` of cobaltite-rules) names for `decide`: `point = "CODE"` of a
+/// form which no page tells, or `unsettled = "CODE"` of what it does, by itself or in a `since`, outside comments.
 fn codes_named_in(text: &str) -> Vec<String> {
-    let lines = text.lines().filter(|l| !l.trim_start().starts_with('#'));
-    let codes = lines.flat_map(|l| l.split("point = \"").skip(1)).filter_map(|rest| rest.split('"').next());
-    codes.filter(|code| is_code(code)).map(str::to_string).collect()
+    let mut codes = Vec::new();
+    for l in text.lines().filter(|l| !l.trim_start().starts_with('#')) {
+        for key in ["point = \"", "unsettled = \""] {
+            for rest in l.split(key).skip(1) {
+                if let Some(code) = rest.split('"').next() {
+                    if is_code(code) {
+                        codes.push(code.to_string());
+                    }
+                }
+            }
+        }
+    }
+    codes
 }
 
 #[test]
 fn codes_of_the_files_of_directives_count_outside_comments() {
-    let text = "[[A.form]]\nvalue = \"2\"\npoint = \"UDI073\"\n# point = \"UDI001\"\nsince.\"VC-3.0\" = { point = \"UDI074\", why = \"x\" }\n";
-    assert_eq!(codes_named_in(text), ["UDI073", "UDI074"]);
+    let text = "[[A.form]]\nvalue = \"2\"\npoint = \"UDI073\"\nunsettled = \"UDI014\"\nunsettled-why = \"x\"\n# point = \"UDI001\"\nsince.\"VC-3.0\" = { point = \"UDI074\", why = \"x\" }\nsince.\"VC-5.0\" = { unsettled = \"UDI015\", unsettled-why = \"y\" }\n";
+    assert_eq!(codes_named_in(text), ["UDI073", "UDI014", "UDI074", "UDI015"]);
 }
 
 /// The scan of [`every_point_is_asked_for_and_every_code_asked_is_registered`] on a fixture: the
@@ -586,7 +596,7 @@ fn accept_of_gnucobol_acu_and_rm_is_a_point_until_measured() {
 #[test]
 fn points_without_values_are_refused_at_every_level() {
     let places: &[(&str, &[&str])] = &[
-        ("crates/cobaltite-rules/src/options.rs", &["unsettled(", "unsettled_why("]),
+        ("crates/cobaltite-rules/src/options", &["unsettled(", "unsettled_why("]),
         ("crates/cobaltite-ir/src", &["refused_point("]),
         ("crates/cobaltite-description/src/given.rs", &["decide(\"UDI001\""]),
         // The run-time configuration file of Micro Focus (URR043 to URR053), and OPEN of an indexed file whose keys are
@@ -595,6 +605,21 @@ fn points_without_values_are_refused_at_every_level() {
         ("crates/cobaltite-runtime/src/keyed.rs", &["decide(\"URR"]),
     ];
     let mut codes = std::collections::BTreeSet::new();
+    // The points of the files of directives, which a form names with `unsettled`.
+    for entry in std::fs::read_dir(root().join("crates/cobaltite-rules/directives")).unwrap().flatten() {
+        let path = entry.path();
+        if path.extension().is_some_and(|e| e == "toml") {
+            let text = std::fs::read_to_string(&path).unwrap();
+            let text = without_comments(&text);
+            for (i, _) in text.match_indices("unsettled = \"") {
+                let start = i + "unsettled = \"".len();
+                let code = text.get(start..start + 6).unwrap_or("");
+                if is_code(code) && text[start + 6..].starts_with('"') {
+                    codes.insert(code.to_string());
+                }
+            }
+        }
+    }
     for (place, calls) in places {
         let path = root().join(place);
         let files: Vec<std::path::PathBuf> = if path.is_dir() {

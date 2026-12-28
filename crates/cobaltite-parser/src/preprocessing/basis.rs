@@ -26,6 +26,8 @@ use cobaltite_rules::unspecified::{registry, Decision, Policy};
 use crate::bad_bytes::{MemberBytes, SharedCodes};
 use crate::tokens::columns_for;
 
+use super::{Problem, ProblemPlace};
+
 /// The pages of the mechanism, as the messages cite them.
 const MECHANISM: &str = "HRLHLHCOMP0C; VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0";
 const BASIS_PAGES: &str = "HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0";
@@ -69,7 +71,7 @@ impl Source for BasisEdit {
 #[derive(Default)]
 pub struct Findings {
     errors: Vec<(Option<TokenRef>, String)>,
-    notices: Vec<String>,
+    notices: Vec<Problem>,
     bad_bytes: MemberBytes,
 }
 
@@ -90,8 +92,8 @@ impl BasisFindings {
         &self.findings.errors
     }
 
-    /// The warnings of the points accepted, with their notices.
-    pub fn notices(&self) -> &[String] {
+    /// The warnings of the points accepted, with their notices and places.
+    pub fn notices(&self) -> &[Problem] {
         &self.findings.notices
     }
 
@@ -327,9 +329,10 @@ impl Findings {
         self.errors.push((token, text));
     }
 
-    /// Takes a point which the policy accepted: its warning, at the place.
-    fn accepted(&mut self, place: &str, notice: &cobaltite_rules::unspecified::Notice) {
-        self.notices.push(format!("{place}: {}", notice.text));
+    /// Takes a point which the policy accepted: its warning, at the place of `at`, where there is one.
+    fn accepted(&mut self, what: &str, notice: &cobaltite_rules::unspecified::Notice, at: Option<&TokenRef>) {
+        let place = at.and_then(|t| ProblemPlace::of(t.start()));
+        self.notices.push(Problem::new(format!("{what}: {}", notice.text), place));
     }
 
     /// The lines of the edited program; `Err` after the errors, when there is nothing to compile.
@@ -349,7 +352,7 @@ impl Findings {
                     self.error(first, format!("not supported: {}", r.with(&place)));
                     return Err(());
                 }
-                Decision::Accept { notice, .. } => self.accepted(&place, &notice),
+                Decision::Accept { notice, .. } => self.accepted(&place, &notice, first.as_ref()),
             }
         }
         // Another preprocessor beside it (USR008).
@@ -361,7 +364,7 @@ impl Findings {
                     self.error(first, format!("not supported: {}", r.with(&place)));
                     return Err(());
                 }
-                Decision::Accept { notice, .. } => self.accepted(&place, &notice),
+                Decision::Accept { notice, .. } => self.accepted(&place, &notice, first.as_ref()),
             }
         }
         // The BASIS statement, which must be the first line (HRLHLHCOMP0D).
@@ -374,7 +377,7 @@ impl Findings {
                     Err(())
                 }
                 Decision::Accept { notice, .. } => {
-                    self.accepted(place, &notice);
+                    self.accepted(place, &notice, first.as_ref());
                     Ok(control)
                 }
             };
@@ -461,7 +464,7 @@ impl Findings {
                     self.error(at, format!("not supported: {place}, as the current folder is not known"));
                     return Err(());
                 };
-                self.accepted(&place, &notice);
+                self.accepted(&place, &notice, at.as_ref());
                 Ok(folder.join(name))
             }
         }
@@ -559,13 +562,13 @@ impl Findings {
         // Lines before the first INSERT or DELETE (USR007).
         if !before.is_empty() {
             let place = "lines between BASIS and the first INSERT or DELETE";
+            let at = before[0].token();
             match registry().decide("USR007", &Policy::all(levels.of("USR007"))) {
                 Decision::Refuse(r) => {
-                    let at = before[0].token();
                     self.error(at, format!("not supported: {}", r.with(place)));
                     return Err(());
                 }
-                Decision::Accept { notice, .. } => self.accepted(place, &notice),
+                Decision::Accept { notice, .. } => self.accepted(place, &notice, at.as_ref()),
             }
         }
         if edits.is_empty() {
@@ -610,7 +613,7 @@ impl Findings {
                     }
                     Decision::Accept { notice, .. } if !missing_taken => {
                         missing_taken = true;
-                        self.accepted(&place, &notice);
+                        self.accepted(&place, &notice, at.as_ref());
                     }
                     Decision::Accept { .. } => {}
                 }

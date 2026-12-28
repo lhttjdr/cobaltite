@@ -4,8 +4,9 @@ use std::io;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 
+use cobaltite_ir::hostfd;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{externals, Advance, Closing, Declarative, End, Expression, File, FileId, Operation, Place, Reading};
+use cobaltite_ir::{externals, Advance, Closing, Condition, Declarative, End, Expression, File, FileId, Operation, Place, Reading};
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
@@ -368,6 +369,16 @@ impl<'a> Machine<'a> {
         self.done("opening", id, status, false)?;
         let has_modes = self.rules().closed_files_have_modes;
         self.home(id).connection.forget_mode(has_modes);
+        // [MF] HOSTFD (HRCDRHCDIR8S): with a successful OPEN, nothing has filled the record area since it was opened.
+        let opened = if status[0] == b'0' {
+            let file = &self.programs[self.current.program].files[id];
+            if file.area_while_open { Some((self.range(&file.record)?, file.name.clone())) } else { None }
+        } else {
+            None
+        };
+        if let Some((range, name)) = opened {
+            self.undefined.opened(range, &name);
+        }
         Ok(())
     }
 
@@ -470,6 +481,13 @@ impl<'a> Machine<'a> {
         self.done("closing", id, status, false)?;
         let has_modes = self.rules().closed_files_have_modes;
         self.home(id).connection.closed(how, has_modes);
+        // [MF] HOSTFD (HRCDRHCDIR8S): after CLOSE the record area is no longer there, and its marks are gone.
+        let area_while_open = self.programs[self.current.program].files[id].area_while_open;
+        let record = self.programs[self.current.program].files[id].record.clone();
+        if area_while_open && !self.home(id).connection.opened.is_open() {
+            let range = self.range(&record)?;
+            self.undefined.defines(range);
+        }
         Ok(())
     }
 
@@ -553,6 +571,7 @@ impl<'a> Machine<'a> {
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.pass_displayed(id)?;
         let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance.map(|a| (a, before)), page, &area, number);
+        self.refuse_change(id, "WRITE")?;
         if let Some(line) = wrote.line {
             self.set_line(id, wrote.status, line)?;
         }
@@ -637,12 +656,14 @@ impl<'a> Machine<'a> {
     }
 
     /// Where all marks are forgotten: those of the current program's own storage, which only it
-    /// marks ([`undefined::own_watched`]); those of the programs which called it stay.
+    /// marks ([`undefined::own_watched`]); those of the programs which called it stay. The marks of
+    /// HOSTFD (nothing filled since OPEN) stay: what they say is not changed by a statement which is
+    /// not followed, but by what it does not fill.
     pub(crate) fn forget_own(&mut self) {
         let own = undefined::own_watched(&self.programs[self.current.program]);
         for p in &own {
             if let Ok(range) = self.range(p) {
-                self.undefined.defines(range);
+                self.undefined.forget_reads(range);
             }
         }
     }
@@ -669,7 +690,57 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn check_defined(&self, range: &Range<usize>, name: &str) -> Result1<()> {
-        self.undefined.check(range.clone(), name).map_err(Problem::Text)
+        self.undefined.check(range.clone(), name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)
+    }
+
+    /// [MF] HOSTFD (HRCDRHCDIR8S): the files whose record area is there only while they are open,
+    /// and which these places reach, must be open: UFI039.
+    fn check_hostfd(&self, reached: Vec<(FileId, String)>) -> Result1<()> {
+        if reached.is_empty() {
+            return Ok(());
+        }
+        let program = &self.programs[self.current.program];
+        for (file, place) in reached {
+            let i = self.home_at(file);
+            if self.files[i].connection.opened.is_open() {
+                continue;
+            }
+            let name = &program.files[file].name;
+            if let Err(r) = cobaltite_rules::unspecified::registry().decide("UFI039", &program.unspecified).noted() {
+                return Err(Problem::Text(r.with(&hostfd::not_open_text(&place, name))));
+            }
+        }
+        Ok(())
+    }
+
+    /// The same before an operation.
+    pub(crate) fn check_hostfd_operation(&self, operation: &Operation, position: &cobaltite_ir::Position) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        if !hostfd::any(program) {
+            return Ok(());
+        }
+        let reached = hostfd::operation_files(program, operation, position);
+        self.check_hostfd(reached)
+    }
+
+    /// The same before the end of a block.
+    pub(crate) fn check_hostfd_end(&self, end: &End) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        if !hostfd::any(program) {
+            return Ok(());
+        }
+        let reached = hostfd::end_files(program, end);
+        self.check_hostfd(reached)
+    }
+
+    /// The same before a leaf condition is evaluated.
+    pub(crate) fn check_hostfd_condition(&self, condition: &Condition) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        if !hostfd::any(program) {
+            return Ok(());
+        }
+        let reached = hostfd::condition_files(program, condition);
+        self.check_hostfd(reached)
     }
 
     /// What is put there is not undefined any more.
@@ -721,6 +792,7 @@ impl<'a> Machine<'a> {
         let area = self.area(id)?;
         let number = self.record_number(id)?;
         let status = self.file(id).start(&area, key, length, relation, number);
+        self.refuse_change(id, "START")?;
         self.done("starting", id, status, handled)
     }
 
@@ -731,8 +803,29 @@ impl<'a> Machine<'a> {
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
         // A lock does not last longer than they do.
         own.iter().for_each(|&f| self.files[f].connection.is_locked = false);
-        let (out, errors) = (&mut *self.out, &mut *self.errors);
-        own.into_iter().map(|f| close(&mut self.files[f], out, errors)).fold(Ok(()), Result::and)
+        let mut result: io::Result<()> = Ok(());
+        {
+            let (out, errors) = (&mut *self.out, &mut *self.errors);
+            for &f in &own {
+                if let Err(e) = close(&mut self.files[f], &mut *out, &mut *errors) {
+                    result = result.and(Err(e));
+                }
+            }
+        }
+        // [MF] HOSTFD (HRCDRHCDIR8S): with the files closed, the marks of nothing filled since OPEN are gone.
+        for &f in &own {
+            let c = &self.files[f];
+            if !c.file.area_while_open {
+                continue;
+            }
+            let (area, start, size, name) = (c.file.record.area, c.file.record.address, c.file.record.size, c.file.name.clone());
+            let base = self.loaded[c.program].as_ref().map(|l| l.base);
+            match (base, area) {
+                (Some(base), cobaltite_ir::Area::Own) => self.undefined.defines(base + start..base + start + size),
+                _ => self.undefined.forget_opened(&name),
+            }
+        }
+        result
     }
 
     pub(crate) fn close_all(&mut self) -> io::Result<()> {

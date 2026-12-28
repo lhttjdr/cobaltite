@@ -81,10 +81,11 @@ fn casts_of_numbers_as_measured() {
         let [ty, expression, measured] = parts[..] else { panic!("{line}") };
         let head = format!("DECLARE {declarations} BEGIN {statements} :1 := CAST(");
         let here = result(&format!("{head}{expression} AS {ty}); END;"), head.len() + 1);
-        // Not done yet: the functions of STANDARD of a CLOB but LENGTH and INSTR, and an infinite NUMBER.
+        // Not done yet: a text with a number of 1E126 or more, of which Oracle makes an infinite NUMBER.
         let not_done = here.starts_with("refused: ")
             && !measured.starts_with("!00382")
-            && (expression.contains("(L") && here.contains("a LOB as text") || expression == "'-1e126'" && here.contains("beyond the range of NUMBER"));
+            && expression == "'-1e126'"
+            && here.contains("beyond the range of NUMBER");
         if not_done {
             refused += 1;
         } else if here != measured {
@@ -92,7 +93,7 @@ fn casts_of_numbers_as_measured() {
         }
     }
     assert!(wrong.is_empty(), "{} of {count}:\n{}", wrong.len(), wrong.join("\n"));
-    assert_eq!((count, refused), (2484, 56));
+    assert_eq!((count, refused), (2484, 7));
 }
 
 /// What the refusal of a CAST says where Oracle keeps its digits in some cases only.

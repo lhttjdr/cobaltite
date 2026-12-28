@@ -1508,6 +1508,8 @@ impl<'a> Machine<'a> {
     }
 
     fn next(&mut self, at: BlockId, end: &'a End) -> Result1<Option<BlockId>> {
+        // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
+        self.check_hostfd_end(end)?;
         if undefined::called(end).is_some() {
             if !self.undefined.is_empty() {
                 self.check_all(&undefined::call_uses(&self.programs[self.current.program], end))?;
@@ -1517,6 +1519,9 @@ impl<'a> Machine<'a> {
             if !self.undefined.is_empty() {
                 let sent = undefined::end_sent(end);
                 self.check_all(&sent.iter().map(|p| &**p).collect::<Vec<_>>())?;
+                // [MF] GOBACK or EXIT PROGRAM GIVING: its bytes go into the system area.
+                let used = undefined::end_uses(end);
+                self.check_all(&used)?;
             }
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
@@ -1650,6 +1655,8 @@ impl<'a> Machine<'a> {
         if self.copies_omitted(operation) {
             return Ok(());
         }
+        // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
+        self.check_hostfd_operation(operation, position)?;
         if !self.undefined.is_empty() {
             if !undefined::is_followed(operation) && self.forgetting[self.current.program].contains(&undefined::at(position)) {
                 self.check_all(&undefined::forgetting_uses(operation))?;
@@ -1844,7 +1851,14 @@ impl<'a> Machine<'a> {
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
                 let range = self.range(to)?;
-                self.defines(&range);
+                self.unknown.knows(range.clone());
+                // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills. Those of
+                // READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area, as before.
+                self.undefined.forget_reads(range.clone());
+                for (offset, bytes) in pieces {
+                    let at = range.start + *offset;
+                    self.undefined.defines(at..at + bytes.len());
+                }
                 let target = &mut self.memory[range];
                 for (offset, bytes) in pieces {
                     statements::fill(target, *offset, bytes);
@@ -2276,6 +2290,8 @@ impl<'a> Machine<'a> {
         }
     }
     fn condition(&self, c: &Condition) -> Result1<bool> {
+        // [MF] HOSTFD (HRCDRHCDIR8S): files whose record area is there only while they are open.
+        self.check_hostfd_condition(c)?;
         if !self.undefined.is_empty() {
             self.check_all(&undefined::condition_uses(c))?;
         }

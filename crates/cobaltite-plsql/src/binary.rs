@@ -244,6 +244,40 @@ pub(super) fn arithmetic(op: Binary, x: &Value, y: &Value, at: Pos) -> Option<Do
     })())
 }
 
+/// REMAINDER of two values of either type, by SQL Language Reference 19, ch. 7, REMAINDER: NaN
+/// where the divisor is 0 or the dividend an infinity, and n2 - (n1 * N) with N the integer
+/// nearest n2/n1, a half to the even one, of the sign of n2 when it is 0. The remainder is computed
+/// in double precision and rounded once to the single precision of a BINARY_FLOAT (measured on
+/// Oracle Database Free 23.26.4: REMAINDER(5.5d, 2.1d) is -8.0000000000000027E-001,
+/// REMAINDER(7f, 2) is -1.0E+000, REMAINDER(5d, 0) and REMAINDER(Inf, 2) NaN).
+pub(super) fn remainder(x: f64, y: f64) -> f64 {
+    if x.is_nan() || y.is_nan() || x.is_infinite() || y == 0.0 {
+        return f64::NAN;
+    }
+    if y.is_infinite() || x == 0.0 {
+        return x;
+    }
+    // The truncating remainder, exact; then the nearer of r and r - sign(r)*|y|, for x.5 the even
+    // integer of the quotient. Both operands are within a factor of 2 here, so the subtraction is exact.
+    let r = x % y;
+    if r == 0.0 {
+        return r;
+    }
+    let half = y.abs() * 0.5;
+    let keep = if r.abs() < half {
+        true
+    } else if r.abs() > half {
+        false
+    } else {
+        (x / y).trunc() % 2.0 == 0.0
+    };
+    if keep {
+        r
+    } else {
+        r - y.abs().copysign(r)
+    }
+}
+
 /// A function of one value of either type, whose result has its type, but SIGN (SQL Language Reference 19, ch. 7, ABS, CEIL, FLOOR,
 /// ROUND, SIGN, SQRT, TRUNC). A half goes to the even integer (measured: ROUND(2.5d) is 2.0E+000; the page has FLOOR(n + 0.5)). SIGN is
 /// -1 "if n<0" and +1 "if n>=0 or n=NaN"; SQRT of a value below 0 is NaN and of -0 it is 0 (measured), as is TRUNC of a value between -1 and 0.

@@ -45,22 +45,22 @@ searched = "docs/evidence/README.md#hitachi-opentp1-points: PCBL0027; web search
 name = "unspecified.opentp1.service-ends-run-unit"
 class = "undefined"
 scope = "OPENTP1"
-what = "a statement which ends the run unit, such as STOP RUN, in a service program of an SPP, which must not use one; what the UAP does then is not guaranteed (PCBL0030)"
-searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0129, PCBL0114; PRGC0029 and PRGC0134 of the C reference; web searches"
+what = "a statement which ends the run unit, such as STOP RUN, in a service program of an SPP (PCBL0030) or of an MHP (PCBL0031), which must not use one; what the UAP does then is not guaranteed"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0129, PCBL0114; PRGC0029 and PRGC0134 of the C reference; #hitachi-opentp1-mcf-points: PCBL0031; web searches"
 
 [UTP007]
 name = "unspecified.opentp1.service-calls-for-main-program"
 class = "undefined"
 scope = "OPENTP1"
-what = "CBLDCRPC('OPEN    ') or ('CLOSE   '), CBLDCADM('COMPLETE') or CBLDCRSV('MAINLOOP') from a service program of an SPP, which cannot call them (PCBL0030)"
-searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0034, PCBL0115, PCBL0124, PCBL0129; PRGC0029 of the C reference; web searches"
+what = "CBLDCRPC('OPEN    ') or ('CLOSE   '), CBLDCADM('COMPLETE'), CBLDCRSV('MAINLOOP') or CBLDCMCF('OPEN    '), ('CLOSE   ') or ('MAINLOOP') from a service program of an SPP (PCBL0030) or of an MHP (PCBL0031), or CBLDCTRN in a service function of an MHP (PROG0112 of 3000-3-D51-A0), which cannot call them"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0034, PCBL0115, PCBL0124, PCBL0129; PRGC0029 of the C reference; #hitachi-opentp1-mcf-points: PCBL0031, PCBL0077, PCBL0081, PCBL0082; PROG0112; web searches"
 
 [UTP008]
 name = "unspecified.opentp1.service-program-form"
 class = "unknown"
 scope = "OPENTP1"
-what = "a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030), or one of XATMI with parameters, which gets its data from TPSVCSTART (PCBL0176)"
-searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; #hitachi-opentp1-xatmi-points: PCBL0176, PCBL0206; web searches"
+what = "a service program of an SPP with other parameters than the four data areas of its page, the input, its length, the answer and its length (PCBL0030), one of an MHP with parameters (PCBL0031), or one of XATMI with parameters, which gets its data from TPSVCSTART (PCBL0176)"
+searched = "docs/evidence/README.md#hitachi-opentp1-spp-points: PCBL0030, PCBL0114; PRGC0029 of the C reference; #hitachi-opentp1-xatmi-points: PCBL0176, PCBL0206; #hitachi-opentp1-mcf-points: PCBL0031; web searches"
 
 [UTP009]
 name = "unspecified.opentp1.service-beyond-data-area"
@@ -199,6 +199,20 @@ class = "unknown"
 scope = "OPENTP1"
 what = "TPCALL with TPNOCHANGE where the answer has another type than OTPTYPE-REC and either no data or TPFAIL: whether TPEOTYPE comes, or the answer (PCBL0168)"
 searched = "docs/evidence/README.md#hitachi-opentp1-xatmi-points: PCBL0168, PCBL0174, PROG0191; tpcall of the C reference; the XATMI specification of X/Open; web searches"
+
+[UTP030]
+name = "unspecified.opentp1.mcf-order"
+class = "unknown"
+scope = "OPENTP1"
+what = "a call of CBLDCMCF in an order which its pages state and give no status code for: before CBLDCMCF('OPEN    ') was called (PCBL0082), CBLDCMCF('MAINLOOP') more than once (PCBL0081), CBLDCMCF('CLOSE   ') again or another program after CBLDCMCF('CLOSE   ') (PCBL0077)"
+searched = "docs/evidence/README.md#hitachi-opentp1-mcf-points: PCBL0077, PCBL0081, PCBL0082; web searches"
+
+[UTP031]
+name = "unspecified.opentp1.mcf-item-value"
+class = "unknown"
+scope = "OPENTP1"
+what = "a value which the TCP/IP pages of CBLDCMCF ask for and give no status code for: data name C of CBLDCMCF('CLOSE   ') not 0 (PCBL0077), data name C of CBLDCMCF('COMMIT  ') not LOW-VALUE (PCBL0078), data name M7 of CBLDCMCF('TEMPGET ') or ('TEMPPUT ') not '1' or '2' and data name G of TEMPGET above 32008 (format 1) or 32006 (format 2) and of TEMPPUT not 0 (PCBL0096, PCBL0097), the data names of RECEIVE, SEND, REPLY, TEMPGET and TEMPPUT which their TCP/IP pages ask to be spaces or 0 (TCPI0069, TCPI0071, TCPI0073)"
+searched = "docs/evidence/README.md#hitachi-opentp1-mcf-points: PCBL0077, PCBL0078, PCBL0096, PCBL0097, TCPI0069, TCPI0071, TCPI0073; web searches"
 
 [retired]
 UTP014 = "data names H, I, J and K of CBLDCDAM('STAT') which are not spaces before the call: 01612 is for a wrong value in them and for no spaces in them, so for each value which is not spaces (PCBL0046; T0609)"

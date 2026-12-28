@@ -576,6 +576,37 @@ impl Lowerer<'_> {
                 self.leave(End::Stop, &s);
                 Ok(())
             }
+            // [RM] STOP RUN with an integer data item or literal stores it in RETURN-CODE (HRLHLHDRMF01U922; RM/COBOL
+            // Language Reference Manual, second edition, p. 424). DIALECT"RM" sets RM"ANSI", and RM and RM"ANSI" give
+            // the same here.
+            "stopStatement" if self.stop_run_sets_return_code() && rm_stop_run_operand(&s).is_some() => {
+                let operand = rm_stop_run_operand(&s).expect("the guard found it");
+                let value = self.value(&operand)?;
+                let is_rm_language = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM");
+                let from = match value {
+                    Value::Operand(Operand::Number(n, digits)) if n.scale <= 0 => Operand::Number(n, digits),
+                    Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(n) if n.scale <= 0) => {
+                        if is_rm_language && !crate::conditions::is_zoned(&p) {
+                            return error(
+                                &operand,
+                                format!("{} in STOP RUN is not an integer data item of USAGE DISPLAY (RM/COBOL Language Reference Manual, second edition, p. 424)", text_of(&operand)),
+                            );
+                        }
+                        Operand::Item(p)
+                    }
+                    Value::Operand(_) => {
+                        return error(
+                            &operand,
+                            format!("{} in STOP RUN is not an integer data item or an integer literal (HRLHLHDRMF01U922; RM/COBOL Language Reference Manual, second edition, p. 424)", text_of(&operand)),
+                        );
+                    }
+                    _ => return unsupported(&s),
+                };
+                let target = self.return_code.clone();
+                self.add(Operation::Move { from, to: vec![target] }, &s);
+                self.leave(End::Stop, &s);
+                Ok(())
+            }
             "stopStatement" => match parts(&s).as_slice() {
                 [_, Part::Node(n)] if n.is_node_named("literal") => {
                     // [MF] Also a DBCS literal, shown as it is (HRLHLHDBCS18, HRLHLHDBCS01S014).
@@ -611,6 +642,13 @@ impl Lowerer<'_> {
     fn leave(&mut self, end: End, node: &Tree) {
         let next = self.block();
         self.end(end, node, next);
+    }
+
+    /// [RM] Whether STOP RUN takes an integer data item or literal, which it stores in RETURN-CODE (HRLHLHDRMF01U922;
+    /// RM/COBOL Language Reference Manual, second edition, p. 424): with RM or RM"ANSI" (DIALECT"RM" sets RM"ANSI"), and
+    /// in RM/COBOL.
+    fn stop_run_sets_return_code(&self) -> bool {
+        self.program.settings.rm.is_some() || self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM")
     }
 
     // -- MOVE, SET and DISPLAY -----------------------------------------------
@@ -2386,6 +2424,18 @@ fn sum(all: Vec<Expression>, node: &Tree) -> Result<Expression> {
 
 fn shown_by(function: TextFunction, arguments: Vec<Given<Operand>>, number: Option<Expression>) -> Operand {
     Operand::Function(Box::new(TextCall { function, arguments, numbers: number.into_iter().collect(), part: None, is_national: false }))
+}
+
+/// [RM] The operand after `STOP RUN` when it is an integer data item or a literal (HRLHLHDRMF01U922).
+fn rm_stop_run_operand(s: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match parts(s).as_slice() {
+        [Part::Word(stop), Part::Node(endpoint), Part::Node(operand)]
+            if stop == "STOP" && endpoint.name() == Some("endpoint") && upper(endpoint).trim() == "RUN" && matches!(operand.name(), Some("identifier" | "literal")) =>
+        {
+            Some(operand.clone())
+        }
+        _ => None,
+    }
 }
 
 /// Whether the sending item or literal can be moved to the receiving item.

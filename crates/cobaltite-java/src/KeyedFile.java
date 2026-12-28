@@ -14,6 +14,7 @@ import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,8 @@ final class KeyedFile extends CobolFile {
         int size;
         /** [MF] The locks on the records, by the first key or the number, as `Table` in `record_locks` of cobaltite-runtime. */
         final Map<String, List<Lock>> locks = new HashMap<>();
+        /** [MF] The changes beside the data file which this run read and adds to, if it is shared or has changes of a killed run. */
+        Ledger ledger;
     }
 
     private final boolean isRelative;
@@ -174,6 +177,12 @@ final class KeyedFile extends CobolFile {
     /** What {@code at} says. */
     private int wantedKey;
     private String wanted = "";
+    /** For a relative or indexed file: its keys in the order of the data file, for the places which other runs count. */
+    private List<String> dataOrder = new ArrayList<>();
+    /** Why the last OPEN is refused, for changes beside the data file which cannot be read by this program. */
+    private String openRefusal;
+    /** [MF] A READ found its record locked by another run with WITH WAIT or RETRYLOCK, and is tried again. */
+    private boolean isWaitingKeyed;
 
     private KeyedFile(String name, String assigned, int size, boolean isRelative) {
         super(name, assigned, size);
@@ -419,6 +428,549 @@ final class KeyedFile extends CobolFile {
         return mode != null;
     }
 
+    // -- changes of two runs --------------------------------------------------
+
+    /** A change of a relative or indexed file kept in the side file, or the side file itself for a run which has the data file alone. */
+    private static final class Ledger {
+        final RunRecords runs;
+        final FileChannel channel;
+        final Path sidePath;
+        final boolean isWritable;
+        final RunRecords.Description desc;
+        final long entriesAt;
+        long at;
+        final List<String> ordinals = new ArrayList<>();
+        final Map<String, Long> numbers = new HashMap<>();
+        long next;
+        final long[] base;
+        boolean hasHeader, hadEntries;
+        final Map<Long, Integer> told = new HashMap<>();
+
+        Ledger(RunRecords runs, FileChannel channel, Path sidePath, boolean isWritable, RunRecords.Description desc, long[] base) {
+            this.runs = runs;
+            this.channel = channel;
+            this.sidePath = sidePath;
+            this.isWritable = isWritable;
+            this.desc = desc;
+            this.base = base;
+            this.entriesAt = RunRecords.entriesAt(desc);
+            this.at = entriesAt;
+        }
+
+        boolean isShared() {
+            return runs != null;
+        }
+    }
+
+    private static final String KEYED_LAYOUTS_DIFFER = "and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed: both can have it open (HRLHLHPDFA07), which is not done here then";
+
+    private RunRecords.Description description() {
+        int kind;
+        if (isRelative) {
+            kind = 0;
+        } else if (!isVarying) {
+            kind = 1;
+        } else {
+            kind = ownLength == 4 ? 2 : 3;
+        }
+        long[] starts = new long[keys.size()], ends = new long[keys.size()];
+        boolean[] duplicates = new boolean[keys.size()];
+        for (int i = 0; i < keys.size(); i++) {
+            Key k = keys.get(i);
+            starts[i] = k.position() - 1;
+            ends[i] = k.position() - 1 + k.length();
+            duplicates[i] = k.hasDuplicates();
+        }
+        return new RunRecords.Description(kind, size, starts, ends, duplicates);
+    }
+
+    @Override
+    long layout() {
+        return description().number();
+    }
+
+    @Override
+    String layoutsDiffer() {
+        return ", " + KEYED_LAYOUTS_DIFFER;
+    }
+
+    @Override
+    String checkEntryHeader(RunRecords runs) throws IOException {
+        RunRecords.Header header = RunRecords.readHeader(runs.channel);
+        if (header != null && !header.desc.same(description())) {
+            return "not supported: OPEN " + CobolFile.shown(openedAs) + " of " + fileHere() + ": " + RunLock.beside(path, ".cobaltite-records")
+                    + " describes the records in another way, " + KEYED_LAYOUTS_DIFFER;
+        }
+        return null;
+    }
+
+    private String headerDiffers(Mode newMode) {
+        Path side = RunLock.beside(path, ".cobaltite-records");
+        return "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere() + ": " + side
+                + " describes the records in another way, " + KEYED_LAYOUTS_DIFFER;
+    }
+
+    private String differingState(Mode newMode, Path sidePath) {
+        return "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere()
+                + ": the data file does not have the length and checksum which it had when the changes in " + sidePath + " were written, so they cannot be applied";
+    }
+
+    private Ledger newLedger(RunRecords runs, FileChannel channel, Path sidePath, boolean isWritable, RunRecords.Description desc, long[] base) {
+        Ledger l = new Ledger(runs, channel, sidePath, isWritable, desc, base);
+        if (isRelative) {
+            for (String key : dataOrder) {
+                l.numbers.put(key, Long.parseLong(key));
+            }
+        } else {
+            for (int i = 0; i < dataOrder.size(); i++) {
+                String key = dataOrder.get(i);
+                l.ordinals.add(key);
+                l.numbers.put(key, (long) i);
+            }
+            l.next = dataOrder.size();
+        }
+        return l;
+    }
+
+    /** Before CLOSE of an open with a side file, or when this run alone has changes of a killed run: what the data file has, and the changes beside it. */
+    private boolean setupLedger(long[] base, Mode newMode) {
+        RunRecords.Description desc = description();
+        Path sidePath = RunLock.beside(realPath, ".cobaltite-records");
+        String show = CobolFile.shown(OpenMode.valueOf(newMode.name()));
+        if (member != null) {
+            RunRecords runs = member.runs;
+            RunRecords.Turn turn;
+            try {
+                turn = runs.turn(true);
+            } catch (IOException e) {
+                openRefusal = "not supported: OPEN " + show + " of " + fileHere() + ": the changes beside it cannot be locked at " + sidePath + ": " + e.getMessage();
+                return false;
+            }
+            try {
+                Ledger l = newLedger(runs, runs.channel, sidePath, true, desc, base);
+                // `joinRuns` looked at the header with the gate; what is not right here is an internal error.
+                RunRecords.Header header;
+                try {
+                    header = RunRecords.readHeader(runs.channel);
+                } catch (IOException e) {
+                    openRefusal = "internal error: OPEN " + show + " of " + fileHere() + ": the header of the changes in " + sidePath + " cannot be read";
+                    return false;
+                }
+                if (header != null) {
+                    if (!header.desc.same(l.desc)) {
+                        openRefusal = "internal error: OPEN " + show + " of " + fileHere() + ": another description in " + sidePath + " was accepted by joinRuns";
+                        return false;
+                    }
+                    if (!(header.b[0] == 0 && header.b[1] == 0) && Arrays.equals(base, header.b)) {
+                        RunRecords.writeHeader(runs.channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
+                        RunRecords.cut(runs.channel, l.entriesAt);
+                        l.base[0] = header.b[0];
+                        l.base[1] = header.b[1];
+                    } else if (!Arrays.equals(base, header.a)) {
+                        openRefusal = differingState(newMode, sidePath);
+                        return false;
+                    }
+                    l.hasHeader = true;
+                }
+                syncEntries(l, true);
+                if (l.channel.size() > l.at && l.isWritable) {
+                    RunRecords.cut(l.channel, l.at);
+                }
+                kept.ledger = l;
+                return true;
+            } catch (IOException e) {
+                openRefusal = "not supported: OPEN " + show + " of " + fileHere() + ": the changes in " + sidePath + " cannot be read: " + e.getMessage();
+                return false;
+            } finally {
+                turn.close();
+            }
+        }
+        // No other run: the runs which can have the data file open are kept out by the lock.
+        byte[] start = new byte[0];
+        try {
+            if (Files.isRegularFile(sidePath)) {
+                try (FileChannel ch = FileChannel.open(sidePath, StandardOpenOption.READ)) {
+                    start = RunRecords.readStart(ch);
+                }
+            }
+        } catch (IOException e) {
+            // As no file.
+        }
+        if (!Arrays.equals(start, RunRecords.HEADER)) {
+            if (start.length > 0 && newMode != Mode.INPUT) {
+                try {
+                    Files.deleteIfExists(sidePath);
+                } catch (IOException e) {
+                    // It stays.
+                }
+            }
+            return true;
+        }
+        FileChannel channel;
+        boolean isWritable;
+        try {
+            channel = FileChannel.open(sidePath, StandardOpenOption.READ, StandardOpenOption.WRITE);
+            isWritable = true;
+        } catch (IOException e) {
+            try {
+                channel = FileChannel.open(sidePath, StandardOpenOption.READ);
+                isWritable = false;
+            } catch (IOException e2) {
+                openRefusal = "not supported: OPEN " + show + " of " + fileHere() + ": the changes in " + sidePath + " cannot be read: " + e2.getMessage();
+                return false;
+            }
+        }
+        try {
+            RunRecords.Header header;
+            try {
+                header = RunRecords.readHeader(channel);
+            } catch (IOException e) {
+                channel.close();
+                openRefusal = "internal error: OPEN " + show + " of " + fileHere() + ": the header of the changes in " + sidePath + " cannot be read";
+                return false;
+            }
+            if (header == null) {
+                channel.close();
+                openRefusal = "internal error: OPEN " + show + " of " + fileHere() + ": the header of the changes in " + sidePath + " cannot be read";
+                return false;
+            }
+            Ledger l = newLedger(null, channel, sidePath, isWritable, desc, base);
+            if (!header.desc.same(l.desc)) {
+                channel.close();
+                openRefusal = headerDiffers(newMode);
+                return false;
+            }
+            boolean hasB = !(header.b[0] == 0 && header.b[1] == 0) && Arrays.equals(base, header.b);
+            if (!hasB && !Arrays.equals(base, header.a)) {
+                channel.close();
+                openRefusal = differingState(newMode, sidePath);
+                return false;
+            }
+            RunRecords.Entries entries = RunRecords.readEntries(channel, l.entriesAt, l.desc.largest);
+            if (entries.cut && isWritable) {
+                RunRecords.cut(channel, entries.end);
+            }
+            if (hasB) {
+                l.base[0] = header.b[0];
+                l.base[1] = header.b[1];
+                l.hasHeader = true;
+                if (isWritable) {
+                    RunRecords.writeHeader(channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
+                    RunRecords.cut(channel, l.entriesAt);
+                    l.at = l.entriesAt;
+                } else {
+                    l.at = entries.end;
+                }
+            } else {
+                for (RunRecords.Entry entry : entries.list) {
+                    applyEntry(entry, l);
+                }
+                l.hasHeader = true;
+                l.hadEntries = !entries.list.isEmpty();
+                l.at = entries.end;
+            }
+            kept.ledger = l;
+            return true;
+        } catch (IOException e) {
+            try {
+                channel.close();
+            } catch (IOException ignored) {
+                // It is not open.
+            }
+            openRefusal = "not supported: OPEN " + show + " of " + fileHere() + ": the changes in " + sidePath + " cannot be read: " + e.getMessage();
+            return false;
+        }
+    }
+
+    /** Applies the entries which are in the side file and which this run has not seen yet. */
+    private void syncEntries(Ledger l, boolean alone) throws IOException {
+        if (l == null || !l.isShared()) {
+            return;
+        }
+        if (!l.hasHeader) {
+            byte[] start = RunRecords.readStart(l.channel);
+            if (!Arrays.equals(start, RunRecords.HEADER)) {
+                return;
+            }
+            RunRecords.Header header = RunRecords.readHeader(l.channel);
+            if (header == null) {
+                return;
+            }
+            if (!header.desc.same(l.desc)) {
+                throw new IOException("the changes beside the file describe the records in another way");
+            }
+            boolean isB = !(header.b[0] == 0 && header.b[1] == 0) && Arrays.equals(l.base, header.b);
+            if (isB) {
+                RunRecords.Entries all = RunRecords.readEntries(l.channel, l.entriesAt, l.desc.largest);
+                if (all.cut && alone && l.isWritable) {
+                    RunRecords.cut(l.channel, all.end);
+                }
+                if (alone && l.isWritable) {
+                    RunRecords.writeHeader(l.channel, new RunRecords.Header(l.desc, header.b, new long[] {0, 0}));
+                }
+                l.base[0] = header.b[0];
+                l.base[1] = header.b[1];
+                l.hasHeader = true;
+                l.hadEntries = false;
+                l.at = alone && l.isWritable ? l.entriesAt : all.end;
+                return;
+            }
+            if (!Arrays.equals(l.base, header.a)) {
+                throw new IOException("the data file does not have the state the changes began with");
+            }
+            l.hasHeader = true;
+        }
+        RunRecords.Entries entries = RunRecords.readEntries(l.channel, l.at, l.desc.largest);
+        for (RunRecords.Entry entry : entries.list) {
+            applyEntry(entry, l);
+        }
+        if (!entries.list.isEmpty()) {
+            l.hadEntries = true;
+        }
+        l.at = entries.end;
+        if (entries.cut && alone && l.isWritable) {
+            RunRecords.cut(l.channel, l.at);
+        }
+    }
+
+    /** Applies an entry of another run or of a killed run to the records of the open file. */
+    private void applyEntry(RunRecords.Entry entry, Ledger l) {
+        String record = new String(entry.record, StandardCharsets.ISO_8859_1);
+        if (isRelative) {
+            String key = numberKey(entry.number);
+            switch (entry.kind) {
+                case RunRecords.WRITE -> {
+                    add(key, record);
+                    lengths.put(key, (int) entry.length);
+                    kept.slots = Math.max(kept.slots, entry.number);
+                    l.numbers.put(key, entry.number);
+                }
+                case RunRecords.REWRITE -> {
+                    add(key, record);
+                    lengths.put(key, (int) entry.length);
+                    l.numbers.put(key, entry.number);
+                }
+                case RunRecords.DELETE -> removeRecord(key);
+                default -> { }
+            }
+            return;
+        }
+        switch (entry.kind) {
+            case RunRecords.WRITE -> {
+                int at = keys.get(0).position() - 1;
+                int len = keys.get(0).length();
+                if (record.length() < at + len) {
+                    return;
+                }
+                String key = record.substring(at, at + len);
+                while (l.ordinals.size() <= entry.number) {
+                    l.ordinals.add(null);
+                }
+                l.ordinals.set((int) entry.number, key);
+                l.numbers.put(key, entry.number);
+                l.next = Math.max(l.next, entry.number + 1);
+                add(key, record);
+            }
+            case RunRecords.REWRITE -> {
+                String key = l.ordinals.size() > entry.number ? l.ordinals.get((int) entry.number) : null;
+                if (key != null) {
+                    add(key, record);
+                }
+            }
+            case RunRecords.DELETE -> {
+                String key = l.ordinals.size() > entry.number ? l.ordinals.get((int) entry.number) : null;
+                if (key != null) {
+                    removeRecord(key);
+                    l.ordinals.set((int) entry.number, null);
+                }
+            }
+            default -> { }
+        }
+    }
+
+    private void removeRecord(String first) {
+        String old = records.remove(first);
+        if (old == null) {
+            return;
+        }
+        lengths.remove(first);
+        for (int i = 0; i < orders.size(); i++) {
+            orders.get(i).remove(entry(i, valueOf(i, first, old), first));
+        }
+    }
+
+    /** Adds a change to the side file, if the open file has one, and remembers where the record is. */
+    private void recordChange(int kind, String key, long number, String record, long length) throws IOException {
+        Ledger l = kept.ledger;
+        if (l == null) {
+            return;
+        }
+        if (!l.isWritable) {
+            throw new IOException("the changes beside the file cannot be written");
+        }
+        long place;
+        if (kind == RunRecords.WRITE) {
+            place = isRelative ? number : l.next;
+        } else {
+            Long had = l.numbers.get(key);
+            if (had == null) {
+                throw new IOException("the record has no place in the changes beside the file");
+            }
+            place = had;
+        }
+        byte[] bytes = record == null ? new byte[0] : record.getBytes(StandardCharsets.ISO_8859_1);
+        RunRecords.Entry entry = new RunRecords.Entry(kind, place, length, bytes);
+        if (!l.hasHeader) {
+            RunRecords.writeHeader(l.channel, new RunRecords.Header(l.desc, l.base, new long[] {0, 0}));
+            RunRecords.writeVersion2(l.channel);
+            l.hasHeader = true;
+            l.at = l.entriesAt;
+        }
+        l.at = RunRecords.appendEntry(l.channel, l.at, entry);
+        l.hadEntries = true;
+        if (putsThrough()) {
+            RunRecords.syncData(l.channel);
+        }
+        if (kind == RunRecords.WRITE) {
+            if (isRelative) {
+                l.numbers.put(key, place);
+            } else {
+                while (l.ordinals.size() <= place) {
+                    l.ordinals.add(null);
+                }
+                l.ordinals.set((int) place, key);
+                l.numbers.put(key, place);
+                l.next = Math.max(l.next, place + 1);
+            }
+        } else if (kind == RunRecords.REWRITE) {
+            l.numbers.put(key, place);
+        }
+    }
+
+    /** The place under which the runs count the record of {@code key} for its lock. */
+    private Long lockNumber(Ledger l, String key) {
+        if (l == null) {
+            return null;
+        }
+        if (isRelative) {
+            try {
+                return Long.parseLong(key);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
+        return l.numbers.get(key);
+    }
+
+    /** Tells the other runs which locks this run has now on the records of the file. */
+    private void publishLocks(Ledger l) {
+        if (l == null || !l.isShared()) {
+            return;
+        }
+        Map<Long, Integer> want = new HashMap<>();
+        for (Map.Entry<String, List<Lock>> e : locks().entrySet()) {
+            Long number = lockNumber(l, e.getKey());
+            if (number == null) {
+                continue;
+            }
+            int sets = CobolFile.setsOf(e.getValue());
+            if (sets != 0) {
+                want.put(number, sets);
+            }
+        }
+        if (want.equals(l.told)) {
+            return;
+        }
+        RunRecords.Turn turn;
+        try {
+            turn = l.runs.turn(true);
+        } catch (IOException e) {
+            return;
+        }
+        try {
+            for (Map.Entry<Long, Integer> e : want.entrySet()) {
+                Integer had = l.told.get(e.getKey());
+                if (had == null || !had.equals(e.getValue())) {
+                    l.runs.publish(e.getKey(), e.getValue());
+                }
+            }
+            for (Map.Entry<Long, Integer> e : l.told.entrySet()) {
+                if (!want.containsKey(e.getKey())) {
+                    l.runs.publish(e.getKey(), 0);
+                }
+            }
+            l.told.clear();
+            l.told.putAll(want);
+        } catch (IOException e) {
+            // It stays as it was told.
+        } finally {
+            turn.close();
+        }
+    }
+
+    @Override
+    void publishFreed() {
+        publishLocks(kept.ledger);
+    }
+
+    /** COMMIT, ROLLBACK and UNLOCK: frees the locks of this file, and tells the other runs with the gate. */
+    @Override
+    void freeRecords(boolean byUnlock) {
+        Ledger l = kept.ledger;
+        if (l == null || !l.isShared() || !isOpen()) {
+            super.freeRecords(byUnlock);
+            return;
+        }
+        RunRecords.Turn turn;
+        try {
+            turn = l.runs.turn(true);
+        } catch (IOException e) {
+            super.freeRecords(byUnlock);
+            return;
+        }
+        try {
+            syncEntries(l, true);
+            freeAll();
+            if (byUnlock) {
+                doubt(Doubt.UNLOCKED, false);
+            }
+            publishLocks(l);
+        } catch (IOException e) {
+            freeAll();
+            if (byUnlock) {
+                doubt(Doubt.UNLOCKED, false);
+            }
+            publishLocks(l);
+        } finally {
+            turn.close();
+        }
+    }
+
+    /** Takes the gate of the other runs which share the file, applies what they changed since, runs {@code work}, and tells them the locks. */
+    private <T> T gated(String statement, java.util.function.Supplier<T> work, T failed) {
+        Ledger l = kept.ledger;
+        if (!isOpen() || l == null || !l.isShared()) {
+            return work.get();
+        }
+        RunRecords.Turn turn;
+        try {
+            turn = l.runs.turn(mode == Mode.BOTH);
+        } catch (IOException e) {
+            return failed;
+        }
+        try {
+            syncEntries(l, mode == Mode.BOTH);
+            T out = work.get();
+            publishLocks(l);
+            return out;
+        } catch (IOException e) {
+            throw new IllegalStateException("not supported: " + statement + " of a record of the file " + fileName()
+                    + ": the changes beside the data file cannot be read: " + e.getMessage());
+        } finally {
+            turn.close();
+        }
+    }
+
     private void open(Mode newMode) {
         if (isOpen()) {
             done("opening", "41");
@@ -430,6 +982,11 @@ final class KeyedFile extends CobolFile {
         String result;
         try {
             result = load(newMode);
+            if (openRefusal != null) {
+                String why = openRefusal;
+                openRefusal = null;
+                throw new IllegalStateException(why);
+            }
             if (result.equals("00") || result.equals("05")) {
                 mode = newMode;
                 OPEN.add(this);
@@ -437,6 +994,7 @@ final class KeyedFile extends CobolFile {
                 if (!isMissing && newMode != Mode.INPUT) {
                     warnUnlocked();
                 }
+                warnWithoutRecords();
             }
         } finally {
             // It is not open, or there is no file.
@@ -449,6 +1007,7 @@ final class KeyedFile extends CobolFile {
 
     private String load(Mode newMode) {
         String content = "";
+        dataOrder = new ArrayList<>();
         isInDirectory = false;
         isMissing = false;
         isUncreated = false;
@@ -511,6 +1070,15 @@ final class KeyedFile extends CobolFile {
         } catch (IOException | InvalidPathException e) {
             return "30";
         }
+        if (newMode == Mode.OUTPUT) {
+            // It empties the file: changes which were kept beside the old one have nothing to be applied to.
+            try {
+                Files.deleteIfExists(RunLock.beside(path, ".cobaltite-records"));
+            } catch (IOException e) {
+                // The file stays without the changes of the new one.
+            }
+        }
+        long[] dataState = {content.length(), RunRecords.sum(content.getBytes(StandardCharsets.ISO_8859_1))};
         if (isRelative && !isInDirectory && !isMissing) {
             // Another description which has the file open gives the records, whose slots may be of another size.
             other = sharer();
@@ -534,6 +1102,11 @@ final class KeyedFile extends CobolFile {
                 other.kept.slots = 0;
             }
             share(other.kept);
+        }
+        if (other == null && kept.ledger == null && microFocus && !isMissing && !isInDirectory) {
+            if (!setupLedger(dataState, newMode)) {
+                return "30";
+            }
         }
         // What was left there is replaced by CLOSE.
         isChanged = newMode == Mode.OUTPUT && unlocked != null;
@@ -626,13 +1199,58 @@ final class KeyedFile extends CobolFile {
 
     @Override
     boolean meetsLock(String first) {
-        if (!super.meetsLock(first)) {
+        RecordLocks locks = recordLocks();
+        isLockQueryFailed = false;
+        if (locks == null || !locks.looks(openedAs == OpenMode.BOTH, phrase)) {
             return false;
         }
-        if (relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
+        boolean here = isLockedByOther(first, "READ");
+        boolean run = false;
+        if (!here) {
+            Long number = lockNumber(kept.ledger, first);
+            if (number != null) {
+                run = isLockedByRunNumber(number, "READ");
+            }
+        }
+        if (!here && !run) {
+            return false;
+        }
+        if (!here && isLockQueryFailed) {
+            // As Rust: a lock which cannot be asked for counts as locked, and waiting for it is refused.
+            if (phrase == ReadLock.WAIT) {
+                throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
+                        + " for ever (HRLHLHPDFB03)");
+            }
+            if (locks.retries()) {
+                throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
+                        + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
+            }
+        }
+        if (here) {
+            if (phrase == ReadLock.WAIT) {
+                throw refusedRecord("READ", " WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait"
+                        + " for ever (HRLHLHPDFB03)");
+            }
+            if (locks.retries()) {
+                throw refusedRecord("READ", ": another file of the same run unit has locked it, and with RETRYLOCK, which RM sets too, the READ is repeated until it is"
+                        + " free, so for ever (HRCDRHCDIR5P); with NORETRYLOCK its status is 9/068");
+            }
+        } else {
+            isWaitingKeyed = phrase == ReadLock.WAIT || locks.retries();
+        }
+        if (!isWaitingKeyed && relativeKey != null && !isNumber(relativeKey, Long.parseLong(first))) {
             decideNumberOfLocked();
         }
         return true;
+    }
+
+    /** Whether another file, of this run or of another one, has locked the record of {@code first} for a REWRITE or a DELETE. */
+    private boolean isLockedForChange(String first, String statement) {
+        if (isLockedByOther(first, statement)) {
+            return true;
+        }
+        Long number = lockNumber(kept.ledger, first);
+        return number != null && isLockedByRunNumber(number, statement);
     }
 
     private static boolean isNumber(LongSupplier key, long wanted) {
@@ -704,6 +1322,7 @@ final class KeyedFile extends CobolFile {
             }
             if (length > 0) {
                 String first = numberKey(at / slot + 1);
+                dataOrder.add(first);
                 if (keepsArea()) {
                     add(first, Cobol.pad(content.substring(at + 8, Math.min(at + slot, content.length())), size));
                     lengths.put(first, (int) length);
@@ -753,6 +1372,7 @@ final class KeyedFile extends CobolFile {
                 }
             }
             String first = keys.get(0).in(record);
+            dataOrder.add(first);
             if (records.containsKey(first) || isTaken(first, record)) {
                 return false;
             }
@@ -782,17 +1402,19 @@ final class KeyedFile extends CobolFile {
         if (!isOpen()) {
             return "42";
         }
+        Mode was = mode;
         freeAll();
         mode = null;
         OPEN.remove(this);
         unsaved = null;
-        String result = isChanged ? save() : "00";
+        String result = closeWithLedger(was);
         if (unsaved != null) {
             warnUnsaved(unsaved, !isWritten(kept));
         }
         if (isChanged && result.equals("00") && kept.stamp != null) {
             kept.stamp = Stamp.of(realPath);
         }
+        publishLocks(kept.ledger);
         freeForRuns();
         return result;
     }
@@ -806,13 +1428,23 @@ final class KeyedFile extends CobolFile {
     private String unsaved;
 
     private String save() {
+        byte[] content;
+        try {
+            content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
+        } catch (IOException e) {
+            unsaved = e.toString();
+            return statusOf(e, realPath, 1);
+        }
+        return writeContent(content);
+    }
+
+    /** Writes {@code content} in the place of the data file, as CLOSE does. */
+    private String writeContent(byte[] content) {
         // Not that of a symbolic link to it, which stays one.
         Path real = realPath;
         Path next = real.resolveSibling(real.getFileName() + "." + ProcessHandle.current().pid() + ".new");
         Path written = next;
-        byte[] content = {};
         try {
-            content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
             try {
                 // All of it is written before it takes the place of the old one.
                 if (putsThrough()) {
@@ -834,6 +1466,108 @@ final class KeyedFile extends CobolFile {
             unsaved = e.toString();
             return result;
         }
+    }
+
+    /** CLOSE of a file with changes beside it: as `close_with_ledger` of cobaltite-runtime. */
+    private String closeWithLedger(Mode was) {
+        Ledger l = kept.ledger;
+        if (l == null) {
+            return isChanged ? save() : "00";
+        }
+        String result = "00";
+        if (l.isShared()) {
+            RunRecords.Turn turn;
+            try {
+                turn = l.runs.turn(true);
+            } catch (IOException e) {
+                unsaved = e.toString();
+                return statusOf(e, realPath, 0);
+            }
+            try {
+                syncEntries(l, true);
+                boolean isLast = OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept) && !l.runs.others(RunRecords.Area.OPEN);
+                if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries)) {
+                    String saved = saveWithStateB(l);
+                    if (saved.equals("00")) {
+                        Files.deleteIfExists(l.sidePath);
+                        RunRecords.markRemoved(l.runs.channel);
+                        l.hadEntries = false;
+                        l.told.clear();
+                        kept.stamp = Stamp.of(realPath);
+                    } else {
+                        result = saved;
+                    }
+                } else if (isLast && was != Mode.INPUT && l.hasHeader && !l.hadEntries) {
+                    Files.deleteIfExists(l.sidePath);
+                    RunRecords.markRemoved(l.runs.channel);
+                    l.hasHeader = false;
+                    l.told.clear();
+                }
+            } catch (IOException e) {
+                unsaved = e.toString();
+                result = statusOf(e, realPath, 0);
+            } finally {
+                turn.close();
+            }
+            return result;
+        }
+        boolean isLast = OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept);
+        if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries || l.hasHeader)) {
+            if (isChanged || l.hadEntries) {
+                String saved = saveWithStateB(l);
+                if (saved.equals("00")) {
+                    try {
+                        Files.deleteIfExists(l.sidePath);
+                    } catch (IOException e) {
+                        // It stays without the changes.
+                    }
+                    l.hadEntries = false;
+                    l.hasHeader = false;
+                    kept.stamp = Stamp.of(realPath);
+                } else {
+                    result = saved;
+                }
+            } else {
+                try {
+                    Files.deleteIfExists(l.sidePath);
+                } catch (IOException e) {
+                    // It stays.
+                }
+                l.hasHeader = false;
+            }
+        }
+        if (isLast) {
+            try {
+                l.channel.close();
+            } catch (IOException e) {
+                // It goes with the run.
+            }
+        }
+        return result;
+    }
+
+    /** Writes the data file with its content, and notes its state in the header before it takes the place of the old one. */
+    private String saveWithStateB(Ledger l) {
+        byte[] content;
+        try {
+            content = (isRelative ? numbered() : inOrder()).getBytes(StandardCharsets.ISO_8859_1);
+        } catch (IOException e) {
+            unsaved = e.toString();
+            return statusOf(e, realPath, 1);
+        }
+        if (l.hasHeader) {
+            long[] stateB = {content.length, RunRecords.sum(content)};
+            try {
+                RunRecords.writeHeader(l.channel, new RunRecords.Header(l.desc, l.base, stateB));
+                if (putsThrough()) {
+                    RunRecords.syncData(l.channel);
+                }
+            } catch (IOException e) {
+                unsaved = e.toString();
+                return statusOf(e, realPath, 0);
+            }
+        }
+        return writeContent(content);
     }
 
     /** How long {@link #replace} waits for others to close the file, in nanoseconds. */
@@ -1087,55 +1821,82 @@ final class KeyedFile extends CobolFile {
         return isGnuCobol && !isRelative;
     }
 
+    private record ReadOut(String record, String result) { }
+
     private String readOn(boolean isForward) {
-        lastRead = null;
-        lockedRecord = null;
         String record = null;
-        String result;
-        if (isReadable()) {
-            isNew = false;
-        }
-        if (!isReadable()) {
-            result = "47";
-        } else if (isInDirectory) {
-            result = "30";
-        } else if (state == Reading.LOST
-                || (isForward ? state == Reading.NOT_FOUND || state == Reading.ENDED_NEXT
-                        : state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
-            // [MF] After a READ which failed without being at the end nothing is read on, in either direction (HRLHLPDF613U908).
-            if (!knowsPosition()) {
-                state = Reading.LOST;
+        String result = "30";
+        long pause = 1;
+        while (true) {
+            isWaitingKeyed = false;
+            ReadOut out = readOnOnce(isForward);
+            record = out.record();
+            result = out.result();
+            if (isWaitingKeyed && RECORD_LOCKED.equals(result)) {
+                isWaitingKeyed = false;
+                RunLock.pause(pause);
+                pause = Math.min(2 * pause, 50);
+                continue;
             }
-            result = "46";
-        } else {
-            Entry found = isForward ? after() : before();
-            // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03).
-            if (found != null && isForward && !isGnuCobol && (state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
-                decideFirst(pointOfFirst);
-            }
-            if (found == null) {
-                boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
-                // [MF] After READ PREVIOUS found none, READ NEXT may follow (HRLHLHPDFB03).
-                state = !knowsPosition() && isForward ? Reading.LOST
-                        : isOpened && !isForward ? Reading.OPENED_ENDED
-                        : isForward ? Reading.ENDED_NEXT : Reading.ENDED_PREVIOUS;
-                result = "10";
-            } else if (isRelative && Long.parseLong(found.value()) > largestNumber) {
-                // Nothing goes on then, or it does not get any further.
-                if (!isGnuCobol) {
-                    state = Reading.LOST;
-                }
-                result = "14";
-            } else {
-                record = take(readBy, found);
-                Entry next = orders.get(readBy).higherKey(found);
-                result = record == null ? RECORD_LOCKED : isWrongRead() ? "04"
-                        : !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
-            }
+            break;
         }
         endPhrase();
-        done("reading", ended(result), true);
+        done("reading", result, true);
         return record;
+    }
+
+    private ReadOut readOnOnce(boolean isForward) {
+        return gated("READ", () -> {
+            lastRead = null;
+            lockedRecord = null;
+            String record = null;
+            String result;
+            if (isReadable()) {
+                isNew = false;
+            }
+            if (!isReadable()) {
+                result = "47";
+            } else if (isInDirectory) {
+                result = "30";
+            } else if (state == Reading.LOST
+                    || (isForward ? state == Reading.NOT_FOUND || state == Reading.ENDED_NEXT
+                            : state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+                // [MF] After a READ which failed without being at the end nothing is read on, in either direction (HRLHLPDF613U908).
+                if (!knowsPosition()) {
+                    state = Reading.LOST;
+                }
+                result = "46";
+            } else {
+                Entry found = isForward ? after() : before();
+                // [MF] The page has READ NEXT follow then, and does not tell which record it reads (HRLHLHPDFB03).
+                if (found != null && isForward && !isGnuCobol && (state == Reading.OPENED_ENDED || state == Reading.ENDED_PREVIOUS)) {
+                    decideFirst(pointOfFirst);
+                }
+                if (found == null) {
+                    boolean isOpened = state == Reading.OPENED || state == Reading.OPENED_ENDED;
+                    // [MF] After READ PREVIOUS found none, READ NEXT may follow (HRLHLHPDFB03).
+                    state = !knowsPosition() && isForward ? Reading.LOST
+                            : isOpened && !isForward ? Reading.OPENED_ENDED
+                            : isForward ? Reading.ENDED_NEXT : Reading.ENDED_PREVIOUS;
+                    result = "10";
+                } else if (isRelative && Long.parseLong(found.value()) > largestNumber) {
+                    // Nothing goes on then, or it does not get any further.
+                    if (!isGnuCobol) {
+                        state = Reading.LOST;
+                    }
+                    result = "14";
+                } else {
+                    record = take(readBy, found);
+                    Entry next = orders.get(readBy).higherKey(found);
+                    result = record == null ? RECORD_LOCKED : isWrongRead() ? "04"
+                            : !isGnuCobol && readBy > 0 && next != null && next.value().equals(found.value()) ? "02" : "00";
+                }
+            }
+            if (!(isWaitingKeyed && RECORD_LOCKED.equals(result))) {
+                ended(result);
+            }
+            return new ReadOut(record, result);
+        }, new ReadOut(null, "30"));
     }
 
     /** The record which READ NEXT gives, or null. */
@@ -1195,30 +1956,55 @@ final class KeyedFile extends CobolFile {
     /** The record which {@link #at} says, or null if there is none. Reading goes on after it. */
     String find() {
         String record = null;
-        String result = "47";
-        lastRead = null;
-        lockedRecord = null;
-        boolean wasNew = isNew && isReadable();
-        if (wasNew) {
-            isNew = false;
-        }
-        if (wasNew && isMissing && isGnuCobol) {
-            // GnuCOBOL tells the end, only the first time.
-            state = Reading.LOST;
-            result = "10";
-        } else if (isReadable()) {
-            Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
-            result = "23";
-            if (first != null && first.value().equals(wanted)) {
-                record = take(wantedKey, first);
-                result = record == null ? RECORD_LOCKED : isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
-            } else {
-                losePosition(wantedKey, wanted);
+        String result = "30";
+        long pause = 1;
+        while (true) {
+            isWaitingKeyed = false;
+            ReadOut out = findOnce();
+            record = out.record();
+            result = out.result();
+            if (isWaitingKeyed && RECORD_LOCKED.equals(result)) {
+                isWaitingKeyed = false;
+                RunLock.pause(pause);
+                pause = Math.min(2 * pause, 50);
+                continue;
             }
+            break;
         }
         endPhrase();
-        done("reading", ended(result), true);
+        done("reading", result, true);
         return record;
+    }
+
+    private ReadOut findOnce() {
+        return gated("READ", () -> {
+            String record = null;
+            String result = "47";
+            lastRead = null;
+            lockedRecord = null;
+            boolean wasNew = isNew && isReadable();
+            if (wasNew) {
+                isNew = false;
+            }
+            if (wasNew && isMissing && isGnuCobol) {
+                // GnuCOBOL tells the end, only the first time.
+                state = Reading.LOST;
+                result = "10";
+            } else if (isReadable()) {
+                Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
+                result = "23";
+                if (first != null && first.value().equals(wanted)) {
+                    record = take(wantedKey, first);
+                    result = record == null ? RECORD_LOCKED : isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+                } else {
+                    losePosition(wantedKey, wanted);
+                }
+            }
+            if (!(isWaitingKeyed && RECORD_LOCKED.equals(result))) {
+                ended(result);
+            }
+            return new ReadOut(record, result);
+        }, new ReadOut(null, "30"));
     }
 
     /** There is no record with this value of a key. */
@@ -1289,11 +2075,11 @@ final class KeyedFile extends CobolFile {
      * with the last one. That can be only the first characters of a key.
      */
     void start(String relation) {
-        done("starting", startAt(relation));
+        done("starting", gated("START", () -> startAt(relation), "30"));
     }
 
     boolean tryStart(String relation) {
-        return done("starting", startAt(relation), true);
+        return done("starting", gated("START", () -> startAt(relation), "30"), true);
     }
 
     private String startAt(String relation) {
@@ -1331,25 +2117,26 @@ final class KeyedFile extends CobolFile {
 
     @Override
     void write(String record) {
-        done("writing", ended(through(() -> put(full(record)))));
+        done("writing", gated("WRITE", () -> ended(through(() -> put(full(record)))), "30"));
     }
 
     boolean tryWrite(String record) {
-        return done("writing", ended(through(() -> put(full(record)))), true);
+        return done("writing", gated("WRITE", () -> ended(through(() -> put(full(record)))), "30"), true);
     }
 
     /** Writes one of several records for which nothing says their numbers. */
     @Override
     void write(long number, String record) {
-        done("writing", ended((isRelative ? at(number) : this).put(full(sorted(record)))));
+        done("writing", gated("WRITE", () -> ended((isRelative ? at(number) : this).put(full(sorted(record)))), "30"));
     }
 
     /**
      * [MF] A change which gives a status, as `KeyedFile::through` of cobaltite-runtime: with WRITETHROUGH the whole file is written, as CLOSE does
-     * it. If it cannot be, the statement has the status of that, and its change is not in the file.
+     * it. If it cannot be, the statement has the status of that, and its change is not in the file. With changes in the side file each change is
+     * there as soon as its statement has ended, and the data file is written at CLOSE.
      */
     private String through(java.util.function.Supplier<String> change) {
-        if (!isOpen() || !putsThrough()) {
+        if (!isOpen() || !putsThrough() || kept.ledger != null) {
             return change.get();
         }
         TreeMap<String, String> recordsBefore = new TreeMap<>(records);
@@ -1427,6 +2214,12 @@ final class KeyedFile extends CobolFile {
         if (records.containsKey(first) || isTaken(first, record)) {
             return "22";
         }
+        int entryLength = keepsArea() ? writtenLength : record.length();
+        try {
+            recordChange(RunRecords.WRITE, first, isRelative ? Long.parseLong(first) : 0, record, entryLength);
+        } catch (IOException e) {
+            return statusOf(e, realPath, 0);
+        }
         add(first, record);
         wrote(first);
         lengths.put(first, writtenLength);
@@ -1440,11 +2233,11 @@ final class KeyedFile extends CobolFile {
     /** Replaces the record with its key, or the one which was read last if the program only goes through them. */
     @Override
     void rewrite(String record) {
-        done("rewriting", ended(through(() -> replace(full(record)))));
+        done("rewriting", gated("REWRITE", () -> ended(through(() -> replace(full(record)))), "30"));
     }
 
     boolean tryRewrite(String record) {
-        return done("rewriting", ended(through(() -> replace(full(record)))), true);
+        return done("rewriting", gated("REWRITE", () -> ended(through(() -> replace(full(record)))), "30"), true);
     }
 
     private String replace(String record) {
@@ -1464,7 +2257,7 @@ final class KeyedFile extends CobolFile {
         }
         String first = isDirect ? own : lastRead;
         lastRead = null;
-        if (isLockedByOther(first, "REWRITE")) {
+        if (isLockedForChange(first, "REWRITE")) {
             return RECORD_LOCKED;
         }
         if (!isRelative && !first.equals(own)) {
@@ -1472,6 +2265,12 @@ final class KeyedFile extends CobolFile {
         }
         if (isTaken(first, record)) {
             return "22";
+        }
+        int entryLength = keepsArea() ? writtenLength : record.length();
+        try {
+            recordChange(RunRecords.REWRITE, first, 0, record, entryLength);
+        } catch (IOException e) {
+            return statusOf(e, realPath, 0);
         }
         add(first, record);
         wrote(first);
@@ -1517,11 +2316,11 @@ final class KeyedFile extends CobolFile {
 
     /** Deletes the record which {@link #at} says, or the one which was read last if the program only goes through them. */
     void delete() {
-        done("deleting from", ended(through(this::remove)));
+        done("deleting from", gated("DELETE", () -> ended(through(this::remove)), "30"));
     }
 
     boolean tryDelete() {
-        return done("deleting from", ended(through(this::remove)), true);
+        return done("deleting from", gated("DELETE", () -> ended(through(this::remove)), "30"), true);
     }
 
     private String remove() {
@@ -1532,8 +2331,13 @@ final class KeyedFile extends CobolFile {
         if (result.equals("00")) {
             String first = isDirect ? wanted : lastRead;
             lastRead = null;
-            if (isLockedByOther(first, "DELETE")) {
+            if (isLockedForChange(first, "DELETE")) {
                 return RECORD_LOCKED;
+            }
+            try {
+                recordChange(RunRecords.DELETE, first, 0, null, 0);
+            } catch (IOException e) {
+                return statusOf(e, realPath, 0);
             }
             String old = records.remove(first);
             lengths.remove(first);

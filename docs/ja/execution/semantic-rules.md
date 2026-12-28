@@ -140,7 +140,7 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 コンパイラのどのリリースを区別するかもデータです。[releases](../../../crates/cobaltite-rules/releases) にベンダーごとのファイルがあります。`--dialect MF:VC-2.3-U2` の名前はそこから取られ、文法の印も同じです。既にあるレベルのリリースなら、そこに数行を加えるだけです。次の二つには Rust の変更も要ります。
 
 - 新しい予約語の表は、`apps/cobaltite-lsp/src/words.rs` の一覧にも手で加えます。
-- Micro Focus の新しいレベルは `src/options/dump.rs` の一覧にも加えます。指令の働きがそのレベルで異なるときは、`src/options.rs` にも書きます。
+- Micro Focus の新しいレベルは `src/options/dump.rs` の一覧にも加えます。指令の働きがそのレベルで異なるときは、`directives/MF.toml` に（計算するものは `src/options/mf.rs` に）書きます。
 
 ```toml
 [release."VC-2.3-U2"]
@@ -165,7 +165,27 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 
 #### リリースごとの指令
 
-どのリリースにどの指令があり、そのどの値があるか、ソースのどこに書けるか、リリースによって異なる既定値は何かは、[directives](../../../crates/cobaltite-rules/directives) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。指令の働きは `src/options.rs` にあります。
+どのリリースにどの指令があり、そのどの値があるか、ソースのどこに書けるか、リリースによって異なる既定値は何かは、[directives](../../../crates/cobaltite-rules/directives) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。指令の形が何をするかも同じファイルにあり、計算するものは `code` で `src/options/mf.rs` の関数を指します。
+
+```toml
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+setting = { allows_empty_parts = false }
+
+[[CHECKDIV.form]]
+value = "ACOS"
+has = false
+why = "checkdiv-came-with-4.0"
+since."VC-4.0" = { has = true }
+rules = { "run.division-by-zero" = "dividend" }
+
+[[ANALYZE.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+```
 
 ```toml
 [COMP5-BYTE-ORDER]
@@ -199,7 +219,14 @@ since."VC-3.0" = { has = true }
 | `since."<リリース>"` | そのリリースと、そこから来るすべてのリリースについて、次の `since` まで |
 | `since."level 12"` | どの製品系列でも、そのレベル以上のすべてのリリースについて |
 | `why` | ないときに拒否する理由。`[why]` の文を指します。なければ `[missing]` のそのリリースの文です |
-| `[[<名前>.form]]` | すべてのリリースにはない形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`no = true`（NO の付いた形） |
+| `[[<名前>.form]]` | 指令の形：`value`（一つの値または一覧）、`other-than`（これら以外の値）、`plain = true`（引数なし）、`no-value = true`（引数なし、または二つ以上）、`any = true`（任意の引数）。`no = true` を付けると NO の付いた形（`no = true` だけなら値のない NO の形） |
+| `nothing = true` | その形は何も変えない |
+| `refused = "text"` | その形は拒否される。理由はこの文 |
+| `outside-only = "text"` | その形はソースの外からのみ使える。文は `$SET` に書けない理由 |
+| `unsettled` と `unsettled-why` | その形はあり、その働きを `unspecified/*.toml` のこの点が決める。`unsettled-why` はどのページも述べないことを説明する |
+| `rules = { "key" = value }` | 規則ファイルの規則。`open = true` なら証拠は `open`、なければ `manual` |
+| `setting = { key = value }` | `src/options/settings.rs` の `Settings` の一つの項目、または `src/options/mf.rs` に名前のある設定 |
+| `code = "name"` | 計算する形のための `src/options/mf.rs` の関数 |
 | `point` | 形の中で `has` の代わりに書きます。そのリリースにあるかどうかをどのページも述べておらず、`unspecified/*.toml` のこの点が決めます。`why` は何が分からないかを述べます |
 | `page` | 指令のページ |
 | `set` | `$SET` のどこに書けるか：`any` はどこでも、`initial` と `first-line` は最初のコード行より前だけ（ページの言葉による）、`before-program` は何かを変えるなら最初のプログラムより前だけ（書かなければこれ）、`never` は書けない |
@@ -208,10 +235,11 @@ since."VC-3.0" = { has = true }
 
 - 上のどれも述べる必要のない指令には項目が要りません。
 - `set`、`set-why`、`default` は `since` の中にも書けます。`since` が述べないものは前のままです。
+- 一つの形が持つ働きは一つまでで、働きは `since` にも書けて、リリースによって変えられます。複数の形が一致するときは、働きを述べる最初の形によります。
 - 調べるのは直接与えられたものだけで、別の指令が設定するものは調べません。
-- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`。
+- 次のものは行番号付きのエラーです（`tests/directive_files.rs`）：未知のキー、リリース、文、使われない文、リリースの順ではない `since`、レベルをリリースとして書いた `since`（`LEVEL-12` は Net Express 5.1 だけを指します）、指令や形の重複（`[NOA]` と `[A]` のような NO の付いたものも）、`why` のない欠けた形、大文字ではない値、必要なページや文のない `set`、その指令の形ではない `default`、一つの形に複数の働き、`unsettled-why` のない、または点ではない `unsettled`、型の違う働きの値、対応するキーのない `open` や `unsettled-why`、true ではない `plain`、`no-value`、`any`。
 
-リリースによって異なるものは、二つのテストが見張ります：
+`tests/directive_files.rs` は形の働きと選択を読み、`src/options/dump.rs` はファイルが名指す設定とコードがすべて既知であることを確かめます。リリースによって異なるものは、二つのテストが見張ります：
 
 - `src/options/dump.rs` は、各オプションが各リリースで行うことのハッシュ値を、以前の値と比べます。オプション、プラットフォーム、ポリシーのどの組み合わせを省いているかは、その冒頭にあります。
 - `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。

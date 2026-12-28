@@ -747,7 +747,8 @@ impl Executes for Run<'_> {
     /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
     fn sent(&self, a: &u32, at: usize, length: usize) -> Result<(), Problem> {
         let name = &self.meta.places[*a as usize].name;
-        self.ctx().undefined.check_read(at as *const u8, length, name).map_err(Problem::Text)
+        let ctx = self.ctx();
+        ctx.undefined.check_read(at as *const u8, length, name, &ctx.meta.programs[self.meta.program as usize].unspecified).map_err(Problem::Text)
     }
 
     fn bytes_mut(&mut self, at: usize, length: usize) -> &mut [u8] {

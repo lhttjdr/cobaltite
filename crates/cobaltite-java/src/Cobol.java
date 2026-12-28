@@ -157,6 +157,11 @@ final class Cobol {
         failed(cause);
     }
 
+    /** Ends the program with this text, as `Operation::Fail` of the interpreter does; a condition of `Condition::Fail` uses it. */
+    static boolean fail(String text) {
+        throw new IllegalStateException(text);
+    }
+
     /** The classes of the programs whose object for calls is made, which a program makes when it is first called. */
     private static final java.util.Set<String> LOADED = new java.util.HashSet<>();
 
@@ -3602,17 +3607,18 @@ final class Cobol {
      * undefined any more, all are forgotten at statements which change storage in ways which
      * are not followed, and a program which uses them ends.
      */
-    private record Undefined(char[] all, int from, int to, String file, String owner) {}
+    private record Undefined(char[] all, int from, int to, String file, String owner, String[] point) {}
 
     private static final List<Undefined> undefined = new ArrayList<>();
 
     /**
      * Forgets the undefined bytes of the storage of the program {@code owner}, which made them: a statement of
      * it which changes storage in ways which are not followed can change only those. The marks of other programs
-     * stay, as cobaltite_ir::undefined::own_watched tells.
+     * stay, as cobaltite_ir::undefined::own_watched tells. The marks of HOSTFD (nothing filled since OPEN, with
+     * a point) stay: what they say is not changed by a statement which is not followed, but by what it does not fill.
      */
     static void forget(String owner) {
-        undefined.removeIf(u -> owner.equals(u.owner));
+        undefined.removeIf(u -> owner.equals(u.owner) && u.point == null);
         taken.clear();
         unknown.clear();
     }
@@ -3901,8 +3907,84 @@ final class Cobol {
         defines(area);
         if (length < area.size) {
             int at = area.offset();
-            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner));
+            undefined.add(new Undefined(area.root(), at + length, at + area.size, file, owner, null));
         }
+    }
+
+    /**
+     * [MF] HOSTFD (HRCDRHCDIR8S): after a successful OPEN of `file`, nothing has filled its record area since. `point` is
+     * what is decided at UFI040: code, "accept" or "refuse", and the text.
+     */
+    static void opened(Area area, String file, String owner, String[] point) {
+        defines(area);
+        if (area.size > 0) {
+            int at = area.offset();
+            undefined.add(new Undefined(area.root(), at, at + area.size, file, owner, point));
+        }
+    }
+
+    /** [MF] HOSTFD: after CLOSE the record area is no longer there, and the marks of its characters are gone. */
+    static void closed(Area area) {
+        defines(area);
+    }
+
+    /**
+     * [MF] HOSTFD (HRCDRHCDIR8S): after INITIALIZE of `area`, whose pieces fill these offsets (from its start) of these
+     * lengths: FILLER bytes stay unfilled. Marks of READ and ACCEPT ... FROM ENVIRONMENT are forgotten in the whole area.
+     */
+    static void initialized(Area area, int[] pieces) {
+        char[] all = area.root();
+        int base = area.offset();
+        int end = base + area.size;
+        unknownKnows(all, base, end);
+        if (undefined.isEmpty()) {
+            return;
+        }
+        List<Undefined> rest = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (u.all != all || u.to <= base || end <= u.from) {
+                rest.add(u);
+                continue;
+            }
+            if (u.point == null) {
+                // READ or ACCEPT: the whole area is forgotten, as before.
+                if (u.from < Math.min(base, u.to)) {
+                    rest.add(new Undefined(all, u.from, Math.min(base, u.to), u.file, u.owner, u.point));
+                }
+                if (Math.max(end, u.from) < u.to) {
+                    rest.add(new Undefined(all, Math.max(end, u.from), u.to, u.file, u.owner, u.point));
+                }
+                continue;
+            }
+            // HOSTFD: only the pieces are filled; the mark is split around them.
+            List<int[]> parts = new ArrayList<>();
+            parts.add(new int[] {u.from, u.to});
+            for (int i = 0; i + 1 < pieces.length; i += 2) {
+                int a = base + pieces[i];
+                int b = a + pieces[i + 1];
+                List<int[]> next = new ArrayList<>();
+                for (int[] r : parts) {
+                    if (b <= r[0] || r[1] <= a) {
+                        next.add(r);
+                        continue;
+                    }
+                    if (r[0] < a) {
+                        next.add(new int[] {r[0], a});
+                    }
+                    if (b < r[1]) {
+                        next.add(new int[] {b, r[1]});
+                    }
+                }
+                parts = next;
+            }
+            for (int[] r : parts) {
+                if (r[0] < r[1]) {
+                    rest.add(new Undefined(all, r[0], r[1], u.file, u.owner, u.point));
+                }
+            }
+        }
+        undefined.clear();
+        undefined.addAll(rest);
     }
 
     /** After a READ of a file whose rest of the area is undefined but not followed: a record shorter than `size` ends the program. */
@@ -3929,10 +4011,10 @@ final class Cobol {
                 continue;
             }
             if (u.from < Math.min(from, u.to)) {
-                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.owner));
+                rest.add(new Undefined(all, u.from, Math.min(from, u.to), u.file, u.owner, u.point));
             }
             if (Math.max(to, u.from) < u.to) {
-                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.owner));
+                rest.add(new Undefined(all, Math.max(to, u.from), u.to, u.file, u.owner, u.point));
             }
         }
         undefined.clear();
@@ -3952,7 +4034,7 @@ final class Cobol {
         List<Undefined> marks = new ArrayList<>();
         for (Undefined u : undefined) {
             if (u.all == all && u.from < at + area.size && at < u.to) {
-                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, null));
+                marks.add(new Undefined(null, Math.max(u.from, at) - at, Math.min(u.to, at + area.size) - at, u.file, null, u.point));
             }
         }
         taken.add(new Taken(area.size, marks));
@@ -3972,7 +4054,7 @@ final class Cobol {
             int from = Math.max(u.from + shift, 0);
             int to = Math.min(u.to + shift, area.size);
             if (from < to) {
-                undefined.add(new Undefined(all, at + from, at + to, u.file, owner));
+                undefined.add(new Undefined(all, at + from, at + to, u.file, owner, u.point));
             }
         }
     }
@@ -4008,6 +4090,15 @@ final class Cobol {
     private static void usedPart(char[] all, int from, int to, String name) {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
+                if (u.point != null) {
+                    // [MF] HOSTFD (HRCDRHCDIR8S): nothing has filled these bytes since the file was opened: UFI040.
+                    if (u.point[1].equals("refuse")) {
+                        throw new IllegalStateException("not supported: " + name + " is used, but nothing has filled it since the file " + u.file
+                            + " was opened (HOSTFD, HRCDRHCDIR8S) (" + u.point[2] + ")");
+                    }
+                    noted(u.point[2]);
+                    continue;
+                }
                 throw new IllegalStateException(name + " is used, but READ left it undefined, as the record of " + u.file
                     + " was shorter (\"READ statement notes\" in the Language Reference of 6.4; no IBM manual from OS/VS COBOL of 1983 to Enterprise COBOL 6.4 tells what these bytes hold, see docs/evidence/README.md#ibm-rest-of-area)");
             }

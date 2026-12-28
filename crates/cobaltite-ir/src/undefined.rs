@@ -95,9 +95,15 @@ pub fn refused_short(rules: &Rules, file: &File) -> Option<String> {
     ))
 }
 
-/// Whether some file of the program [`tracks`], or it has items of [`accepted`].
+/// [MF] HOSTFD: whether the record area of the file can have marks of bytes which nothing has filled since OPEN: it
+/// is the program's own storage and there only while the file is open (`File::area_while_open`, HRCDRHCDIR8S).
+pub fn holds_marks(file: &File) -> bool {
+    file.area_while_open && file.outer.is_none() && file.record.area == Area::Own
+}
+
+/// Whether some file of the program [`tracks`] or [`holds_marks`], or it has items of [`accepted`].
 pub fn has_tracked(program: &Program) -> bool {
-    program.files.iter().any(|f| tracks(&program.rules, f)) || accepted(program).next().is_some()
+    program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some()
 }
 
 /// [MF] The items of ACCEPT ... FROM ENVIRONMENT, which are undefined when the variable is not there.
@@ -547,10 +553,25 @@ pub fn can_return(program: &Program) -> bool {
 /// are forgotten before it. ACCEPT puts an item into the whole of its own, as MOVE does; PAUSE, the
 /// counts of coverage and failures change nothing. STRING changes only the part of its item which
 /// it fills ("STRING statement", p. 461 of the Language Reference of 6.4), and INSPECT REPLACING
-/// and CONVERTING only some characters: what they change is not known, nor that of UNSTRING.
+/// and CONVERTING only some characters: those which they can change are forgotten, and the rest of
+/// the marks stay. UNSTRING, the items of INTO, the POINTER and the TALLYING counter. ACCEPT from the
+/// command line or the environment, the item it fills.
 pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
+        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
+        Operation::Unstring { into, pointer, tally, .. } => into
+            .iter()
+            .flat_map(|x| std::iter::once(&x.to).chain(x.delimiter.as_ref()).chain(x.count.as_ref()))
+            .chain(pointer)
+            .chain(tally)
+            .collect(),
+        Operation::Tally { item, phrases } => std::iter::once(item).chain(phrases.iter().map(|(_, c)| c)).collect(),
+        Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
+        Operation::Outside(o) => match o {
+            Outside::CountArguments(to) | Outside::NextArgument(to) | Outside::Line(to) | Outside::Value(to) | Outside::Variable { to, .. } => vec![to],
+            _ => Vec::new(),
+        },
         // SET of pointers, also those which CALL passes: it puts an address into its pointers.
         Operation::Point { to, .. } => to.iter().collect(),
         Operation::Pause { .. } | Operation::Count(_) | Operation::Fail(_) => Vec::new(),
@@ -632,7 +653,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
     if !has_tracked(program) {
         return Vec::new();
     }
-    let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
+    let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f) || holds_marks(f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
     out.extend(accepted(program).map(|a| (a.area, extent(a))));
     let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
         .filter_map(|(o, _)| match o {
@@ -692,11 +713,14 @@ pub fn condition_uses(condition: &Condition) -> Vec<&Place> {
     out
 }
 
-/// The places which the end of a block uses before it goes on.
+/// The places which the end of a block uses before it goes on: the expression of GO TO ... DEPENDING ON, and
+/// the item of GOBACK or EXIT PROGRAM GIVING of Micro Focus, whose bytes go into the system area.
 pub fn end_uses(end: &End) -> Vec<&Place> {
     let mut out = Vec::new();
-    if let End::Switch { on, .. } = end {
-        expression(on, &mut out);
+    match end {
+        End::Switch { on, .. } => expression(on, &mut out),
+        End::Leave { given: Some(p), .. } => out.push(p),
+        _ => {}
     }
     out
 }

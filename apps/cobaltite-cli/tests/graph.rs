@@ -3228,3 +3228,194 @@ fn overloads_by_group_size_follow_their_order_where_the_storage_rules_are_not_kn
     assert_eq!(ids("MF:VC-3.0", [&three, &four]), set(&["show(G?)/G1", "show(G?)~2/G2"]));
     assert_eq!(ids("MF:VC-3.0", [&four, &three]), set(&["show(G?)/G2", "show(G?)~2/G1"]));
 }
+
+/// A clean `Command` for `cobaltite` in `root`, with none of the variables of the compiler from this machine.
+fn clean_command(root: &Path, variables: &[(&str, &str)]) -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    for name in ["COBDIR", "COBOPT", "MFCROW_DISABLE", "MFCROW_CONFIG", "ORACLE_HOME"] {
+        c.env_remove(name);
+    }
+    c.current_dir(root).envs(variables.iter().copied());
+    c
+}
+
+/// Write a file and the folders above it in `root`.
+fn write_file(root: &Path, name: &str, text: &str) {
+    let path = root.join(name);
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(path, text).unwrap();
+}
+
+/// Analyze `root` with `analyze --project .` in `root`, the variables and other arguments given, and return
+/// its status and standard error.
+fn analyze_in(root: &Path, out: &Path, variables: &[(&str, &str)], extra: &[&str]) -> (Option<i32>, String) {
+    let run = clean_command(root, variables).args(["analyze", "--project", ".", "-o", out.to_str().unwrap(), "--compress", "none"]).args(extra).output().unwrap();
+    (run.status.code(), String::from_utf8(run.stderr).unwrap())
+}
+
+/// The problems of preprocessing which `check --json --project .` gives for `file`.
+fn check_problems(root: &Path, file: &str, variables: &[(&str, &str)]) -> Vec<serde_json::Value> {
+    let run = clean_command(root, variables).args(["check", "--json", "--project", ".", file]).output().unwrap();
+    let document: serde_json::Value = serde_json::from_slice(&run.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&run.stderr)));
+    document["diagnostics"].as_array().unwrap().iter().filter(|d| d["kind"] == "preprocessing").cloned().collect()
+}
+
+const UNIX_MF: &str = "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n";
+
+/// The graph of the indexer tells each problem of preprocessing as `check --json` does, with its code
+/// `check.preprocessing.problem`, its message, and the file, line and column of the statement it is about: a
+/// missing copybook (HRLHLHCOMP02) and a copybook which COPYEXT and two copybook folders leave open (the point
+/// UCB001 of docs/unspecified-inventory.tsv; HRCDRHCDIR27, HHBUCHCOMP0D), beside its `copybook:?NAME` vertex and
+/// at the place of its COPIES edge (docs/ai/graph-export/units.md). The problems are in the key of the unit:
+/// adding the missing copybook changes its key and takes its warning away; an upper layer without a change
+/// takes the warnings of the base manifest.
+#[test]
+fn copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-copybook-problems-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    write_file(&root, "unix.toml", UNIX_MF);
+    write_file(
+        &root,
+        "cobaltite.toml",
+        "[project]\nname = \"cp\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\ndirectives = ['COPYEXT\"cpy,cbl\"']\n\n[copybooks]\npaths = [\"copy\", \"other\"]\n",
+    );
+    write_file(
+        &root,
+        "src/MAIN.cbl",
+        "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nCOPY missing.\nCOPY \"two\".\nPROCEDURE DIVISION.\n    STOP RUN.\n",
+    );
+    write_file(&root, "copy/two.cbl", "       01 A PIC X.\n");
+    write_file(&root, "other/two.cpy", "       01 B PIC X.\n");
+    let base = outside(&root, "base");
+    let (code, messages) = analyze_in(&root, &base, &[], &[]);
+    assert_eq!(code, Some(0), "{messages}");
+    let manifest = manifest_of(&base);
+    let unit = &manifest["units"]["src/MAIN.cbl"];
+    let warnings = unit["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{unit}");
+    for w in warnings {
+        assert_eq!((&w["severity"], &w["kind"], &w["id"]), (&serde_json::json!("warning"), &serde_json::json!("preprocessing"), &serde_json::json!("check.preprocessing.problem")), "{w}");
+        assert_eq!((&w["position"]["file"], &w["position"]["copy"]), (&serde_json::json!("src/MAIN.cbl"), &serde_json::json!([])), "{w}");
+    }
+    let missing = &warnings[0];
+    assert_eq!((&missing["position"]["line"], &missing["position"]["column"]), (&serde_json::json!(5), &serde_json::json!(1)), "{missing}");
+    assert!(missing["text"].as_str().unwrap().contains("Missing copybook missing") && missing["text"].as_str().unwrap().contains("HRLHLHCOMP02"), "{missing}");
+    let refused = &warnings[1];
+    assert_eq!((&refused["position"]["line"], &refused["position"]["column"]), (&serde_json::json!(6), &serde_json::json!(1)), "{refused}");
+    let refused_text = refused["text"].as_str().unwrap();
+    assert!(refused_text.contains("are both candidates") && refused_text.contains("HRCDRHCDIR27") && refused_text.contains("HHBUCHCOMP0D"), "{refused}");
+    // The same code, texts and files as check --json gives them (check tells no line for preprocessing problems).
+    let told = check_problems(&root, "src/MAIN.cbl", &[]);
+    assert_eq!(told.len(), 2, "{told:?}");
+    for (d, w) in told.iter().zip(warnings) {
+        assert_eq!((&d["id"], &d["text"], &d["position"]["file"]), (&w["id"], &w["text"], &w["position"]["file"]), "{d} {w}");
+    }
+    assert!(messages.contains("src/MAIN.cbl:5:1: warning: Missing copybook missing") && messages.contains("src/MAIN.cbl:6:1: warning: "), "{messages}");
+    // Beside the copybook:?NAME vertex, at the place of its COPIES edge.
+    let graph = json_lines(&base.join("graph.ndjson"));
+    for (id, line) in [("copybook:?MISSING", 5), ("copybook:?TWO", 6)] {
+        assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == id && v["properties"]["found"] == false), "{id} not in the graph");
+        let edge = graph.iter().find(|v| v["label"] == "COPIES" && v["end"]["id"] == id).cloned().unwrap_or_else(|| panic!("no COPIES edge to {id}"));
+        assert_eq!((&edge["properties"]["file"], &edge["properties"]["line"], &edge["properties"]["column"]), (&serde_json::json!("src/MAIN.cbl"), &serde_json::json!(line), &serde_json::json!(1)), "{edge}");
+    }
+    // An upper layer without a change takes the warnings from the base manifest.
+    let manifest_file = base.join("manifest.json");
+    let base_manifest = manifest_file.to_str().unwrap();
+    let upper = outside(&root, "upper");
+    let (code, messages) = analyze_in(&root, &upper, &[], &["--base", base_manifest]);
+    assert_eq!(code, Some(0), "{messages}");
+    let reused = manifest_of(&upper);
+    assert_eq!(reused["analyzed"], serde_json::json!([]));
+    assert_eq!(reused["units"]["src/MAIN.cbl"]["warnings"], unit["warnings"]);
+    assert_eq!(reused["units"]["src/MAIN.cbl"]["key"], unit["key"]);
+    // Adding the missing copybook takes its warning away and gives the unit another key.
+    write_file(&root, "copy/MISSING.cpy", "       01 M PIC X.\n");
+    let upper2 = outside(&root, "upper2");
+    let (code, messages) = analyze_in(&root, &upper2, &[], &["--base", base_manifest]);
+    assert_eq!(code, Some(0), "{messages}");
+    let changed = manifest_of(&upper2);
+    assert_eq!(changed["analyzed"], serde_json::json!(["src/MAIN.cbl"]));
+    assert_ne!(changed["units"]["src/MAIN.cbl"]["key"], unit["key"]);
+    let left = changed["units"]["src/MAIN.cbl"]["warnings"].as_array().unwrap();
+    assert!(left.len() == 1 && left[0]["text"] == refused["text"] && left[0]["position"]["line"] == 6, "{left:?}");
+    for dir in [&root, &base, &upper, &upper2] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A preprocessing problem which no statement of the source tells, a warning from directives from outside the
+/// source (PANVALET with LIBRARIAN, HRCDRHCDIR93, COBCH1155), has the file only in `position`, as check --json
+/// gives it.
+#[test]
+fn preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-problem-no-place-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    write_file(&root, "unix.toml", UNIX_MF);
+    write_file(
+        &root,
+        "cobaltite.toml",
+        "[project]\nname = \"cp\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\ndirectives = ['LIBRARIAN\"2\"', 'PANVALET\"2\"']\n",
+    );
+    write_file(&root, "src/MAIN.cbl", "IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+    let out = outside(&root, "out");
+    let (code, messages) = analyze_in(&root, &out, &[], &[]);
+    assert_eq!(code, Some(0), "{messages}");
+    let manifest = manifest_of(&out);
+    let warnings = manifest["units"]["src/MAIN.cbl"]["warnings"].as_array().unwrap();
+    let expected = serde_json::json!({
+        "severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem",
+        "text": "PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)",
+        "position": { "file": "src/MAIN.cbl", "copy": [] },
+    });
+    assert_eq!(warnings, &vec![expected], "{manifest}");
+    let told = check_problems(&root, "src/MAIN.cbl", &[]);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!((&told[0]["id"], &told[0]["text"], &told[0]["position"]), (&warnings[0]["id"], &warnings[0]["text"], &warnings[0]["position"]), "{told:?}");
+    assert!(messages.contains("src/MAIN.cbl: warning: PANVALET and LIBRARIAN together"), "{messages}");
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// A directive which stops a COPY is a problem of preprocessing too: a line `set COBCPY=...` of COBOPT with a
+/// `$` makes the folders it names unknown (10.2.2.1.2 of cycobc, Server Express 4.0 SP2), so COPY CUSTREC stays
+/// unexpanded. The graph tells it at the COPY statement, with `copybook:?CUSTREC`, as check --json does.
+#[test]
+fn refused_directive_that_stops_a_copy_is_told_10_2_2_1_2() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-refused-directive-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    write_file(&root, "unix.toml", UNIX_MF);
+    write_file(
+        &root,
+        "cobaltite.toml",
+        "[project]\nname = \"cp\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nrules = [\"unix.toml\"]\n\n[copybooks]\ncobcpy = [\"c1\"]\n",
+    );
+    write_file(
+        &root,
+        "src/PROG.cbl",
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       COPY CUSTREC.\n       PROCEDURE DIVISION.\n           STOP RUN.\n",
+    );
+    write_file(&root, "c1/CUSTREC.cpy", "       01 CUST-ITEM PIC X(3).\n");
+    let variables = [("COBOPT", "set COBCPY=$HOME/c1")];
+    let out = outside(&root, "out");
+    let (code, messages) = analyze_in(&root, &out, &variables, &[]);
+    assert_eq!(code, Some(0), "{messages}");
+    let manifest = manifest_of(&out);
+    let warnings = manifest["units"]["src/PROG.cbl"]["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{manifest}");
+    let w = &warnings[0];
+    assert_eq!((&w["kind"], &w["id"]), (&serde_json::json!("preprocessing"), &serde_json::json!("check.preprocessing.problem")), "{w}");
+    assert_eq!((&w["position"]["file"], &w["position"]["line"], &w["position"]["column"]), (&serde_json::json!("src/PROG.cbl"), &serde_json::json!(5), &serde_json::json!(8)), "{w}");
+    let text = w["text"].as_str().unwrap();
+    assert!(text.contains("COPY CUSTREC: not supported: the environment variable COBOPT has the line `set COBCPY=$HOME/c1`") && text.contains("10.2.2.1.2 of cycobc, Server Express 4.0 SP2"), "{text}");
+    let told = check_problems(&root, "src/PROG.cbl", &variables);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert_eq!((&told[0]["id"], &told[0]["text"], &told[0]["position"]["file"]), (&w["id"], &w["text"], &w["position"]["file"]), "{told:?}");
+    let graph = json_lines(&out.join("graph.ndjson"));
+    assert!(graph.iter().any(|v| v["type"] == "node" && v["id"] == "copybook:?CUSTREC" && v["properties"]["found"] == false), "{graph:?}");
+    let edge = graph.iter().find(|v| v["label"] == "COPIES" && v["end"]["id"] == "copybook:?CUSTREC").cloned().expect("a COPIES edge to copybook:?CUSTREC");
+    assert_eq!((&edge["properties"]["line"], &edge["properties"]["column"]), (&serde_json::json!(5), &serde_json::json!(8)), "{edge}");
+    for dir in [&root, &out] {
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

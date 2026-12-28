@@ -78,7 +78,7 @@ Micro Focus の呼び出し規則 1024 では、`CALL` の `RETURNING` または
   - `CALL` の項目は任意の型と大きさにできます（sjz1742952238557）。
   - 呼んだプログラムの `RETURN-CODE` は、すべての `GIVING` と同じくそのままです（HRLHLHPDF804）。
   - どちらにも `RETURNING` がなければ、標準の規則と変わりません。
-- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ただし、規則が 1024 であるそのプログラムのプロトタイプ（`EXTERNAL` か `PROTOTYPE`）がソースにあれば、どの型でもかまいません。なければ、ほかの型は実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。`DIALECT"RM"` 自体も拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
+- 1024 では、見出しの項目は数字、ポインタ、オブジェクト参照のいずれかでなければなりません。ただし、規則が 1024 であるそのプログラムのプロトタイプ（`EXTERNAL` か `PROTOTYPE`）がソースにあれば、どの型でもかまいません。なければ、ほかの型は実行の前に拒否します："Procedure Division headers that specify a nonnumeric returning or giving data item are not permitted unless there is a prototype that specifies the RM call-convention (1024)"（sjz1742952238557、`DIALECT"RM"` のないプログラムについて）。`DIALECT"RM"` のあるプログラムは、この方言が変えるほかの動作をここで全部は実装していないため、実行の前に拒否します。標準の規則ではこのページに従わず（[理由](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）、項目はどの字類でもかまいません。言語リファレンスが字類を制限するのは `BY VALUE` の項目だけで（HRLHLHDPF602）、`RETURNING` の後の集団項目についての規則もあります（HRLHLHPDF620S007）。
 - 16 ビットのうち受け付けるのは 0 と 1024 だけです。ほかのビットは、単独でも 1024 と一緒でも、`CALL`、見出し、`DEFAULTCALLS` にある箇所で拒否します。Enterprise Developer と Visual COBOL 2.1 より前では 1024 を拒否します。
 - 版：
   - 2.1 から 2.3 の本は、ビット 10 を「RM(GIVING) を使用するとき」のこととして述べています。2.3 Update 1 からはこの条件がありません。このビットについてほかに何も書かれていないので、どの版も条件なしと読みます。
@@ -691,7 +691,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 `DIALECT"ACU"` でコンパイルすると、サブパスを含む名前も、含まない名前と同じく COBDATA の各場所で探します。「RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります」（Enterprise Developer と Visual COBOL 3.0 から 11.0 の HRENRHENVV01）。
 
 - そのため `COBDATA=/a:/b` のとき、`d/in.txt` は `/a/d/in.txt` と `/b/d/in.txt` のうち最初に読めるものです。
-- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` はコンパイル時に、`"0"` と `"8"` 以外の `IDXFORMAT` は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
+- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` のあるプログラムは実行の前に、`"0"` と `"8"` 以外の `IDXFORMAT`（`FILETYPE"21"` もこれを設定します）は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
 - 拒否するもの：ルートからの名前（`/` か `\` で始まるもの、Windows ではドライブ付きのもの）。場所の後に付けるかどうかをページが述べていないためです。
 - テスト：`cobaltite-runtime` の `cobdata`、`cobaltite-java` の `cobdata_subpaths`、`cobaltite-cli` のコンパイル テストの `cobdata-acu-mf`（インタープリターとネイティブ・コード）。
 
@@ -881,7 +881,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 ### Micro Focus のレコードのロック
 
-1 つの実行単位の 2 つの相対ファイル、索引ファイル、またはレコード順ファイルを 1 つのパスで同時に開いているとき、互いにレコードをロックします。`run`、Java、コンパイルしたプログラムのどれでも同じです。もう一方のファイルがロックしたレコードに対する `READ`、`REWRITE`、`DELETE` の状態は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012）。2 つの実行の間では、レコード順ファイルだけにレコードのロックがあります（[2 つの実行](#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)）。OpenTP1 のプロセスの間、`USING` のある `SORT` と `MERGE` にはレコードのロックがなく、それが必要な 2 つ目の `OPEN` を拒否します。
+1 つの実行単位の 2 つの相対ファイル、索引ファイル、またはレコード順ファイルを 1 つのパスで同時に開いているとき、互いにレコードをロックします。`run`、Java、コンパイルしたプログラムのどれでも同じです。もう一方のファイルがロックしたレコードに対する `READ`、`REWRITE`、`DELETE` の状態は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012）。2 つの実行の間でも、レコード順ファイル、相対ファイル、索引ファイルにレコードのロックがあります（[2 つの実行](#1-つの-micro-focus-相対ファイルまたは索引ファイルを使う-2-つの実行)）。OpenTP1 のプロセスの間、`USING` のある `SORT` と `MERGE` にはレコードのロックがなく、それが必要な 2 つ目の `OPEN` を拒否します。
 
 `I-O` で開いたファイルで、レコードをロックするのは次の文です。`INPUT` で開いたファイルは何もロックしません：
 
@@ -959,26 +959,26 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 
 - どの `OPEN` が失敗するかは、[1 つのパスで開いた 2 つの Micro Focus ファイル](#1-つのパスで開いた-2-つの-micro-focus-ファイル)の表で決まります。規則は、どこにあるかを問わず、すべてのファイル結合子に適用されます（HRLHLHCPRO01U019、BKFHFHSHAFS002、HRLHLHPDFA07、BKFHFHSHAFS012）。`USING` のある `SORT` も同じように失敗します。
 - どの版でも同じです。COBOL 3.2、Object COBOL 4.1、レベル 10 以前は、自分の実行単位のファイルは検査しませんが、ほかの実行単位のファイルは検査します（[evidence](../../evidence/README.md#mf-two-runs)）。
-- `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、レコードごとのロックを使って両方の実行がファイルを開けるはずです（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。レコード順ファイルでは実装しています。相対ファイルと索引ファイルではまだ実装していないので、2 つ目の `OPEN` をその場所で拒否し、実行を終えます。一方の実行だけがこれらを使う場合、状態は 9/065 です。`OUTPUT` の場合と、相対ファイルまたは索引ファイルの `EXTEND` の場合も同じですが、`SHARING WITH ALL OTHER` か `READ ONLY` があるときは `UFI025` になります。
+- `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、レコードごとのロックを使って両方の実行がファイルを開けます（HRCDRHCDIR1F、HRCDRHCDIR36、HRLHLHDMSO01U913、HRCDRHCDIR5R、HRLHLHPDF209）。レコード順ファイル、相対ファイル、索引ファイルのどれでも同じです。一方の実行だけがこれらを使う場合、状態は 9/065 です。`OUTPUT` の場合と、相対ファイルまたは索引ファイルの `EXTEND` の場合も同じですが、`SHARING WITH ALL OTHER` か `READ ONLY` があるときは `UFI025` になります。
 - `LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`、`OPEN ... WITH LOCK` では、`INPUT` でも実行がファイルを独占し、もう一方の `OPEN` は 9/065 になります。
-- 2 つ目の実行には、最初の実行がどの `SHARING` で開いているかがわかりません。そのため `SHARING` では、表によれば 9/065 になる場合を拒否することがあります。複数の実行がファイルを読んでいて、その一部だけに `SHARING WITH ALL OTHER` があるときの `I-O SHARING WITH READ ONLY` と、最初の実行が `SHARING WITH READ ONLY` で書いているときに、すべてと共有するファイルを開く場合です。逆に、すべてと共有する順ファイルに別の実行が追加しているとき、`SHARING WITH READ ONLY` で書く実行は 9/065 になります。
-- 順ファイルは相対ファイルと同じです。ただし、`EXTEND` と `I-O` では、複数の実行が 1 つのファイルに書けます。そのためには、どちらの実行にも `LOCK MODE IS MANUAL` か `AUTOMATIC`、`RM`、`AUTOLOCK`、`FILESHARE` のどれかが必要です。行順ファイルでは `AUTOLOCK` と `FILESHARE` だけが有効です（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
+- 書き込み側の `I-O` または `EXTEND` ファイルの `SHARING WITH READ ONLY` は読み手にだけ書かせ、読み手とだけ共有する読み手は読むだけです。これらは一緒に開けず、どちらもすべてと共有する書き手とは一緒に開けません。それぞれのグループはデータの横に印（`.cobaltite-writes`、`.cobaltite-reads`、`.cobaltite-for-readers`）を置き、一緒に開けないグループの印を見つけた 2 つ目の `OPEN` は 9/065 になります。すべてと共有する読み手は、すべてと共有するどの書き手とも開けます。表は両方を許すが一般規則は許さない場合（`SHARING` のある `OUTPUT`、または相対ファイルか索引ファイルの `EXTEND`）は `UFI025` です。
+- レコード順ファイル、相対ファイル、索引ファイルは複数の実行が一緒に開けます。レコード順ファイルでは `EXTEND` と `I-O`、相対ファイルと索引ファイルでは `I-O` と、それに並ぶ `INPUT` です。そのため両方の実行に `LOCK MODE IS MANUAL` か `AUTOMATIC`、`RM`、`AUTOLOCK`、`FILESHARE` が必要です。行順ファイルでは `AUTOLOCK` と `FILESHARE` だけが効きます（HRLHLHPDF209、HRLHLHPDF611、HRCDRHCDIR1F）。
   - 読むだけの実行も、これらのどれかがあれば同時に開けます。何もない読み手は 9/065 になります。
-  - 各レコードはすぐに、途切れずにファイルに書かれます。複数の実行のレコードの順序は決まっていません（HRLHLHPDFB03）。
-  - このような 2 つの実行の一方がレコード順ファイルを `I-O` で開くと、1 つの実行の中と同じ規則でレコードをロックします（[レコードのロック](#micro-focus-のレコードのロック)）。もう一方の実行がロックしたレコードの `READ` と `REWRITE` は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07）。`UFI033`、`UFI035`、`UFI036` は、そこに来た実行で決めます。
+  - レコード順ファイルでは、各レコードはすぐに、途切れずにファイルに書かれます。複数の実行のレコードの順序は決まっていません（HRLHLHPDFB03）。相対ファイルと索引ファイルでは、各変更は `<name>.cobaltite-records` の項目一覧に書かれ、最後に書ける実行が `CLOSE` でデータファイルに書き込みます。
+  - その一方が `I-O` で開いているとき、1 つの実行の中と同じ規則でレコードをロックします（[レコードのロック](#micro-focus-のレコードのロック)）。もう一方の実行がロックしたレコードの `READ`、`REWRITE`、`DELETE` は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07、HRLHLHPDF80B）。`UFI033`、`UFI035`、`UFI036`、`UFI028`、`UFI037` は、そこに来た実行で決めます。
   - `READ WITH WAIT`（HRLHLHPDFB03）と、`RETRYLOCK` があるときのすべての `READ`（HRCDRHCDIR5P）は、もう一方の実行がレコードを放すまで、期限なしで待ち（"until no lock is found"、HRFLRHEXFH1T）、そのときのレコードを渡します。複数の実行が待つとき次がどれになるかはマニュアルになく、決めていません。互いに待つ 2 つの実行は終わりません。
-  - `INPUT` の実行は、別の実行が後から置き換えた内容を読みます。先読みしたレコードでも同じです。別の実行が書いている途中のレコードの一部を読むことはありません。
-  - 次の場合は 2 つ目の `OPEN` を拒否します。レコードの記述が互いに違う場合、`USING` のある `SORT`、レコードのロックがない版（そこでは `REWRITE` にファイルの独占が必要です）、1 つの `EXTERNAL` ファイルを持つプログラムの間でロックするものが違う場合です。
-- ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。
+  - `INPUT` の実行は、別の実行が後から置き換えた内容を読みます。先読みしたレコードでも同じで、相対ファイルと索引ファイルでは項目の変更も読みます。別の実行が書いている途中のレコードの一部を読むことはありません。
+  - 次の場合は 2 つ目の `OPEN` を拒否します。レコードの記述が互いに違う場合（相対ファイルと索引ファイルでは、キー、レコード長、相対と索引の違い）、`USING` のある `SORT`、レコードのロックがない版（そこでは `REWRITE` にファイルの独占が必要です）、1 つの `EXTERNAL` ファイルを持つプログラムの間でロックするものが違う場合です。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` なしに `SHARING` だけを持つときは `UFI033` で、既定では拒否し、`unguaranteed` では何もロックしません。
+- ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
 
 実現の方法：
 
-- 相対ファイルと索引ファイルは、`OPEN` から、ファイルを書き出す `CLOSE` まで、実行のメモリーにあります。その間、実行はデータの隣の空のファイル `<name>.cobaltite-lock` に対して、オペレーティング システムのロックを保持します。別の実行もファイルを開ける可能性がある場合は `<name>.cobaltite-shared` もあります。順ファイルでは、`<name>.cobaltite-writes`（ほかと共有できる実行が書き込み中）と `<name>.cobaltite-reads`（読み手とだけ共有する実行が読み込み中）ができることもあり、`OPEN` の間だけ `<name>.cobaltite-gate` もできます。別の実行も書ける場合は、`<name>.cobaltite-records` にレコードのロックがあり、それぞれの実行がどのように開いているかも伝えます。失敗した `OPEN` がほかの実行を妨げることはありません。ファイルを開いている最後の実行がこれらを削除します。
+- 相対ファイルと索引ファイルは、`OPEN` から、ファイルを書き出す `CLOSE` まで、実行のメモリーにあります。その間、実行はデータの隣の空のファイル `<name>.cobaltite-lock` に対して、オペレーティング システムのロックを保持します。別の実行もファイルを開ける可能性がある場合は `<name>.cobaltite-shared` もあります。順ファイルでは、`<name>.cobaltite-writes`（ほかと共有できる実行が書き込み中）、`<name>.cobaltite-reads`（読み手とだけ共有する実行が読み込み中）、`<name>.cobaltite-for-readers`（読み手とだけ共有する書き手）、`OPEN` の間だけ `<name>.cobaltite-gate` もできます。別の実行も書ける場合は、`<name>.cobaltite-records` にレコードのロックがあり、それぞれの実行がどのように開いているかも伝えます。相対ファイルと索引ファイルでは、さらにヘッダと、`WRITE`、`REWRITE`、`DELETE` ごとに 1 つの項目があります（項目があるときのヘッダは `cobrec2` で始まります）。変更はどの実行が開いている間もデータファイルには書かれず、終了させられた実行は変更を残し、末尾の途中までの項目は切り取られ、最後に書ける実行が `CLOSE` でデータファイルに書き込んでこのファイルを削除します。読み手はデータファイルに書けないときは項目を残します。失敗した `OPEN` がほかの実行を妨げることはありません。ファイルを開いている最後の実行がこれらを削除しますが、項目がある `<name>.cobaltite-records` は削除しません。
 - シンボリック リンクやパスの別の書き方でも、ロックは同じです。`CLOSE` はリンクの先のファイルに書き、リンクはリンクのまま残ります。どの方言でも同じです。
 - 実行の中とは違い、ハード リンクはここではそれぞれ別の名前です。2 つの実行が別々のハード リンクで同じファイルを開くと、互いに気付きません。変更したファイルを `CLOSE` すると、その名前は新しいファイルになり、もう一方の名前には元の内容が残ります。
 - 実行が終わると、強制終了の場合も、システムがロックを解放します。そのとき空のファイルが残ることがあります。2 つの実行が読み込みを同時に終えたときも同じです。ほかの実行の妨げにはならず、次の実行が削除します。
 - `<name>.cobaltite-records` を使えない場合も、ファイルのロックは残ります。レコードの `I-O` はそのロックを独占し、別の実行がファイルを開いていれば拒否します。ほかのモードは一緒に続けます。どの場合も警告します。
-- 新しい版の `<name>.cobaltite-records` には、まだデータに書かれていない変更があるかもしれないので、削除も変更もしません。その横のファイルの `OPEN` は、どの方言でもすべて拒否します。
+- 新しい版の `<name>.cobaltite-records` には、まだデータに書かれていない変更があるかもしれないので、削除も変更もしません。その横のファイルの `OPEN` は、どの方言でもすべて拒否します。有効な版 2 の横のファイルに未反映の項目があるときは、Micro Focus の相対ファイルまたは索引ファイルのプログラムが適用します。適用できないプログラムは拒否し、データファイルの長さとチェックサムが項目の前後どちらとも合わないときは、どの方言でも拒否します。相対ファイルと索引ファイルの `OPEN OUTPUT` は、データファイルを空にするので、この版の横のファイルを捨てます。
 - 1 つのファイルを複数のハード リンクで開いている実行は、それらの名前すべてのロックを決まった順に取るので、そのような 2 つの実行が互いに永久に待つことはありません。システムが `READ` や `REWRITE` の途中で実行を止めると、ほかの実行は、それが続くか終わるまで待ちます。
 - ロックできない場合も、プログラムはそのまま続きます。`INPUT` 以外の `OPEN` は、ファイルごとに 1 回だけ警告します。警告はファイルの名前を示し、ほかの実行を締め出していないことを伝えます。実行がそのフォルダーにファイルを作れない場合、ファイル システムにロックがない場合、ロック用のファイルの名前が長すぎる場合、その名前を別のものが使っている場合、実行がそれを開けない場合がこれに当たります。
 - ロックがない `OPEN INPUT` は警告しません。ほかの実行が書いた内容を失わせることがないからです。ただし、ほかの実行を締め出しもしないので、別の実行が書いている間は、古いレコードが見えたり、レコードが見えなかったりすることがあります。
@@ -986,10 +986,10 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
 - `CLOSE` は新しいファイルを書き、それで古いファイルを置き換えます。実行がフォルダーにファイルを作れなくても、そのファイル自体に書けるなら、`CLOSE` はその場で書き込みます。どの方言でも同じです。この方法はアトミックではなく、途中で中断すると、ファイルに新旧両方の内容が混ざることがあります。ファイルにも書けない場合、`CLOSE` の状態は 30 で、ファイルは元のままです。
 - ほかのプログラムが開いているファイルを、Windows は置き換えさせません。たとえばウイルス対策ソフトです。Java のプログラムでは、別の実行が `OPEN` でファイルを調べている間も同じです。`CLOSE` は最長 5 秒間、繰り返し試します。それでもファイルが開いたままなら、`CLOSE` の状態は 30 で、ファイルは元のままです。
 - <a id="the-status-of-a-full-disk"></a>ディスクがいっぱいのときの状態は、Micro Focus では 9/007、つまり文字 `9` と数値 7 の 1 バイトです。すべての編成と、書き込みを行うすべての文に当てはまります（Visual COBOL 2.3 Update 2 から 11.0 の BKFHFHFSTAS008、12.0 の hfq1742952287070、[根拠](../../evidence/micro-focus.md#mf-full-disk)）。ページが例に挙げるのは `WRITE` です。`REWRITE`、`DELETE`、`OPEN`、`CLOSE` でも返ることは、その一般規則についてのここでの解釈です。ページは ANSI'74 の状態でも同じだと述べていますが、それを求める `NOANS85` はここでは拒否します。`INVALID KEY` はこれを受け取らず、`USE` 手続きは受け取ります。`FILE STATUS` がなければ実行は終わり、メッセージに `failed with the status 9/007` が出ます（エラー 007、HRERRHRERR09）。ほかの方言では 34 です。
-- `CLOSE` の状態が 30 のとき、またはディスクがいっぱいの状態のとき、実行が `OPEN` 以降にそのファイルへ行った書き込み、変更、削除はすべて失われます。各 `WRITE`、`REWRITE`、`DELETE` の状態が 00 であっても同じです。そのためプログラムは、`WRITE` の後だけでなく `CLOSE` の後にも `FILE STATUS` を確認する必要があります。
+- `CLOSE` の状態が 30 のとき、またはディスクがいっぱいの状態のとき、実行が `OPEN` 以降にそのファイルへ行った書き込み、変更、削除はすべて失われます。各 `WRITE`、`REWRITE`、`DELETE` の状態が 00 であっても同じです。そのためプログラムは、`WRITE` の後だけでなく `CLOSE` の後にも `FILE STATUS` を確認する必要があります。共有の相対ファイルと索引ファイルでは変更が横のファイルの項目に残り、次の実行が書き込みます。
 - 相対ファイルや索引ファイルを保存できなかったときは、標準エラーにも、1 回の実行でファイルごとに 1 回、警告が出ます。どの方言でも同じで、プログラムが閉じなかったファイルでも出ます：`warning: the file F (data) could not be saved, so the changes made to it since OPEN are lost: ...`。末尾にはシステムが示す理由が付きます。同じ実行の、書き込みのできる別のファイルが同じレコードを開いているときは、`lost unless another file of the run which has it open saves them at its CLOSE` となります。プログラムがファイルを閉じるときは、状態からも分かります。開いたままのファイルでは、実行の終わりや `CANCEL` の時点で知らせる状態がないので、実行は終了コード 3 と `F could not be written` で終わります。`run`、コンパイルしたプログラム、Java のどれも同じです。
 - <a id="writing-through"></a>Micro Focus では、指令 `WRITETHROUGH`（HRCDRHCDIR7D）とファイル ハンドラー構成ファイルの `WRITETHRU=ON`（HRFLRHEXFH26）により、各変更はその `OPEN`、`WRITE`、`REWRITE`、`DELETE` が終わる前にディスクに書かれます："Ensure that all modifications are flushed to disk before the completion of each operation that updates the file"（Server Express 2.0 の fhcnfg）。ディスクがいっぱいのとき 9/007 になるのは `CLOSE` ではなくその文で、その変更はファイルに残りません。こうして失敗した `WRITE` は `LINAGE-COUNTER` も動かしません。順ファイルの `REWRITE` がこうして失敗した後は、古いレコードと新しいレコードのどちらがあるかは分かりません。
-  - 相対ファイルと索引ファイルでは、変更のたびに `CLOSE` と同じくファイル全体を書きます。
+  - 相対ファイルと索引ファイルでは、変更のたびに `CLOSE` と同じくファイル全体を書きます。共有のファイルでは、横のファイルの項目が文の終わる前にディスク上にあり、`CLOSE` がデータファイルを書きます。
   - `SORT` と `MERGE` は 1 つの操作です。`GIVING` のファイルは `CLOSE` でディスクに書かれます。
   - `WRITETHRU=ON` はどのタグの下でも実行のすべてのファイルに効き、1 つのプログラムの `WRITETHROUGH` は、同じ `EXTERNAL` ファイルを持つすべてのプログラムで効きます。指定がなければ変更は後で（"at a later stage"、yza1742952086742）書かれるもので、すぐに書いてもそれに反しません。
 - <a id="a-full-disk-and-sequential-files"></a>順ファイルへの `WRITE` は、レコードをバッファーに残します。バッファーがディスクに書かれるのは、いっぱいになったときと `CLOSE` のときです。ほかの実行も追加できるファイルは別です。そのためディスクがいっぱいのとき、各 `WRITE` の状態が 00 で、`CLOSE` で初めてディスクがいっぱいの状態になることがあります。Micro Focus のマニュアルも、このようなバッファーについて述べています（`WRITETHRU`、HRFLRHEXFH26）。このとき、どのレコードがファイルにあるかは分かりません。どの方言でも、標準エラーに、1 回の実行でファイルごとに 1 回、警告が出ます：`warning: the end of the file F (data) could not be written, so records may be missing in it although their WRITE was successful: ...`。プログラムが閉じなかったファイルでは、実行は上と同じように終わります。
@@ -1131,6 +1131,10 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 | その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
 
 `IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
+
+`FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、直接指定した `IDXFORMAT"0"` と同じくファイル ハンドラー構成ファイルに優先し（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
+
+`FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じで、拒否は索引ファイルを開く文で起こります：`OPEN`、および `USING` か `GIVING` のある `SORT` か `MERGE`。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
 
 同じ EXTERNAL 索引ファイルを記述するプログラムで `IDXFORMAT` が異なる場合は拒否します。どのプログラムの指令で開かれるかを述べるページがないためです。インタープリターとネイティブ コードは一致します。
 

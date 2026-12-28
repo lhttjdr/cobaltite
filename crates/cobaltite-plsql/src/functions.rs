@@ -345,9 +345,26 @@ pub(super) fn is_function(m: &Machine, name: &[Name]) -> bool {
 /// The family of the result of a call, as far as the compiler knows it.
 pub(super) fn family(m: &Machine, name: &[Name], arguments: &[Expr]) -> Option<Family> {
     let (f, ..) = function(m, name)?;
+    // The character functions whose result is a LOB when their first argument is one ("The return
+    // value is the same data type as char", SQL Language Reference 19, ch. 7; REGEXP_REPLACE and
+    // REGEXP_SUBSTR: "returns CLOB if the first argument is a LOB").
+    let first_lob = arguments.first().map(|a| match_type_of_expr(m, argument_value(a))).and_then(|t| match t {
+        MatchType::Lob(k @ (LobType::Clob | LobType::Nclob)) => Some(k),
+        _ => None,
+    });
     match *f {
         "LENGTH" | "INSTR" | "ASCII" | "ABS" | "SIGN" | "CEIL" | "FLOOR" | "POWER" | "SQRT" | "EXP" | "LN" | "LOG" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "ATAN2" | "SINH" | "COSH" | "TANH" | "MONTHS_BETWEEN" | "REMAINDER" | "BITAND" | "LENGTHB" | "LENGTHC" | "LENGTH2" | "LENGTH4" | "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" | "REGEXP_COUNT" | "REGEXP_INSTR" | "NLS_CHARSET_ID" | "NLS_CHARSET_DECL_LEN" => Some(Family::Number),
-        "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT" | "NLS_CHARSET_NAME" => Some(Family::Text),
+        "UPPER" | "LOWER" | "TRIM" | "LTRIM" | "RTRIM" | "LPAD" | "RPAD" | "REPLACE" | "SUBSTR" | "SUBSTRB" | "NLS_UPPER" | "NLS_LOWER" | "REGEXP_REPLACE" | "REGEXP_SUBSTR" => {
+            Some(match first_lob {
+                Some(k) => Family::Lob(k),
+                None => Family::Text,
+            })
+        }
+        "CONCAT" => Some(match arguments.get(1).and_then(|b| concatenated_lob(m, argument_value(&arguments[0]), argument_value(b))) {
+            Some(k) => Family::Lob(k),
+            None => Family::Text,
+        }),
+        "NLS_INITCAP" | "NLSSORT" | "NLS_CHARSET_NAME" => Some(Family::Text),
         "REGEXP_LIKE" => Some(Family::Boolean),
         "NANVL" | "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE" => Some(Family::Number),
         "ADD_MONTHS" | "LAST_DAY" | "NEXT_DAY" | "FROM_TZ" | "SYS_EXTRACT_UTC" => Some(Family::Datetime),
@@ -490,14 +507,7 @@ impl Machine<'_> {
         let values = args.iter().map(|a| self.value(a)).collect::<Done<Vec<Value>>>()?;
         let v = &values;
         if v.iter().any(binary::is_binary) && !matches!(f, "TO_BINARY_FLOAT" | "TO_BINARY_DOUBLE") {
-            return match (f, v.as_slice()) {
-                ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "ROUND" | "TRUNC" | "SQRT", [x]) => binary::math(f, x),
-                // A NUMBER, which "may give a slightly different result" (SQL Language Reference 19, ch. 7, ROUND (number)).
-                ("ROUND" | "TRUNC", [_, _]) => Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE to a number of digits. Put it into a variable of NUMBER first"))),
-                // Not done yet. No page tells the last digits of EXP, LN, SIN and the like; those of REMAINDER, GREATEST, LEAST, NULLIF and POWER
-                // tell the type of the result, and that of REMAINDER its NaN and the sign of its zero (SQL Language Reference 19, ch. 7).
-                _ => Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE"))),
-            };
+            return self.binary_call(f, v, at);
         }
         if matches!(f, "EMPTY_CLOB" | "EMPTY_BLOB") {
             // An empty LOB, which is no temporary one ("initialized, but not populated with data", SQL Language Reference 19, ch. 7).
@@ -571,15 +581,17 @@ impl Machine<'_> {
             _ if v.iter().any(Value::is_null_like) && !matches!(f, "REPLACE" | "CONCAT" | "DECOMPOSE" | "NLS_UPPER" | "NLS_LOWER" | "NLS_INITCAP" | "NLSSORT") => Ok(Value::Null),
             "SOUNDEX" => {
                 let s = text(&v[0], at)?;
+                let national = is_national(&v[0]);
                 Ok(match soundex(&s) {
-                    Some(code) => if v[0].national() { Value::ntext(code) } else { Value::text(code) },
+                    Some(code) => if national { Value::ntext(code) } else { Value::text(code) },
                     None => Value::Null,
                 })
             }
             "COMPOSE" => {
                 let s = text(&v[0], at)?;
+                let national = is_national(&v[0]);
                 let out = compose(&s);
-                if v[0].national() {
+                if national {
                     national_text_result(out, at)
                 } else {
                     text_result(out, at)
@@ -604,7 +616,7 @@ impl Machine<'_> {
                     return Ok(Value::Null);
                 }
                 let s = text(&v[0], at)?;
-                let national = v[0].national();
+                let national = is_national(&v[0]);
                 let out = decompose(&s, compatibility, national);
                 if national {
                     Ok(Value::ntext(out))
@@ -641,15 +653,26 @@ impl Machine<'_> {
             "NEXT_DAY" => next_day(date(&v[0], at)?, &text(&v[1], at)?, v[1].national(), at),
             // By the case of Oracle's character sets (crate::case_map); the result is of the
             // character set of the argument (SQL Language Reference 23, UPPER, LOWER, INITCAP).
+            // UPPER and LOWER take a CLOB or an NCLOB and give one; INITCAP converts it to a
+            // VARCHAR2 ("does not support CLOB data directly ... through implicit data conversion").
             "UPPER" | "LOWER" | "INITCAP" => {
-                let s = text(&v[0], at)?;
-                let national = v[0].national();
+                let kind = char_lob_kind(&v[0]);
+                let lob_result_kind = kind.filter(|_| f != "INITCAP");
+                // INITCAP converts a CLOB or an NCLOB to a VARCHAR2 or an NVARCHAR2 first ("does
+                // not support CLOB data directly ... through implicit data conversion").
+                let s = match lob_result_kind {
+                    Some(_) => lob_or_text(&v[0], at)?,
+                    None => text(&v[0], at)?,
+                };
+                let national = is_national(&v[0]);
                 let out = match f {
                     "UPPER" => case_map::upper_text(&s, national),
                     "LOWER" => case_map::lower_text(&s, national),
                     _ => case_map::initcap(&s, national),
                 };
-                if national {
+                if let Some(kind) = lob_result_kind {
+                    lob_result(kind, out, at)
+                } else if national {
                     national_text_result(out, at)
                 } else {
                     text_result(out, at)
@@ -683,7 +706,12 @@ impl Machine<'_> {
                 if v[0].is_null_like() {
                     return Ok(Value::Null);
                 }
-                let s = text(&v[0], at)?;
+                let kind = char_lob_kind(&v[0]);
+                let lob_result_kind = kind.filter(|_| f != "NLS_INITCAP");
+                let s = match lob_result_kind {
+                    Some(_) => lob_or_text(&v[0], at)?,
+                    None => text(&v[0], at)?,
+                };
                 if let Some(p) = v.get(1).filter(|x| !x.is_null_like()) {
                     let _ = nls_sort_parameter(p, at)?;
                 }
@@ -692,7 +720,11 @@ impl Machine<'_> {
                     "NLS_LOWER" => nls_lower(&s),
                     _ => nls_initcap(&s),
                 };
-                text_result(out, at)
+                // NLS_UPPER and NLS_LOWER of a LOB give a LOB; NLS_INITCAP converts it to a VARCHAR2 (SQL Language Reference 19, ch. 7).
+                match lob_result_kind {
+                    Some(kind) => lob_result(kind, out, at),
+                    None => text_result(out, at),
+                }
             }
             "NLSSORT" => {
                 if v[0].is_null_like() {
@@ -753,6 +785,21 @@ impl Machine<'_> {
             }
             "LENGTH" => Ok(count(text(&v[0], at)?.chars().count())),
             "SUBSTR" => {
+                if let Some(kind) = char_lob_kind(&v[0]) {
+                    let s = lob_or_text(&v[0], at)?;
+                    // LENGTH and INSTR of a CLOB count a character beyond U+FFFF as two; where
+                    // SUBSTR takes a CLOB with one was not measured.
+                    if s.chars().any(|c| u32::from(c) > 0xFFFF) {
+                        return Err(not_yet("SUBSTR of a CLOB or an NCLOB with a character beyond U+FFFF, whose positions were not measured. Put it into a VARCHAR2 first"));
+                    }
+                    let chars: Vec<char> = s.chars().collect();
+                    let length = v.get(2).map(|x| integer(x, at)).transpose()?;
+                    let out = substr(&chars, integer(&v[1], at)?, length);
+                    if out.is_empty() {
+                        return Ok(Value::Null);
+                    }
+                    return lob_result(kind, out.into_iter().collect(), at);
+                }
                 let s: Vec<char> = text(&v[0], at)?.chars().collect();
                 let length = v.get(2).map(|x| integer(x, at)).transpose()?;
                 text_result(substr(&s, integer(&v[1], at)?, length).into_iter().collect(), at)
@@ -769,9 +816,13 @@ impl Machine<'_> {
                 Ok(count(instr(&s, &sub, from, nth as usize)))
             }
             "LTRIM" | "RTRIM" | "TRIM" => {
-                let s = text(&v[0], at)?;
+                let kind = char_lob_kind(&v[0]);
+                let s = match kind {
+                    Some(_) => lob_or_text(&v[0], at)?,
+                    None => text(&v[0], at)?,
+                };
                 let set: Vec<char> = match v.get(1) {
-                    Some(x) => text(x, at)?.chars().collect(),
+                    Some(x) => (if is_char_lob(x) { lob_or_text(x, at)? } else { text(x, at)? }).chars().collect(),
                     None => vec![' '],
                 };
                 let trimmed = match f {
@@ -779,21 +830,32 @@ impl Machine<'_> {
                     "RTRIM" => s.trim_end_matches(|c| set.contains(&c)),
                     _ => s.trim_matches(' '),
                 };
-                text_result(trimmed.to_string(), at)
+                match kind {
+                    Some(kind) => lob_result(kind, trimmed.to_string(), at),
+                    None => text_result(trimmed.to_string(), at),
+                }
             }
             "LPAD" | "RPAD" => {
-                let s: Vec<char> = text(&v[0], at)?.chars().collect();
+                let kind = char_lob_kind(&v[0]);
+                let s_text: String = match kind {
+                    Some(_) => lob_or_text(&v[0], at)?,
+                    None => text(&v[0], at)?,
+                };
+                let s: Vec<char> = s_text.chars().collect();
                 let n = integer(&v[1], at)?;
                 let pad: Vec<char> = match v.get(2) {
-                    Some(x) => text(x, at)?.chars().collect(),
+                    Some(x) => (if is_char_lob(x) { lob_or_text(x, at)? } else { text(x, at)? }).chars().collect(),
                     None => vec![' '],
                 };
                 if n < 1 {
                     return Ok(Value::Null);
                 }
                 let n = n as usize;
-                if n > LONGEST {
+                if kind.is_none() && n > LONGEST {
                     return Err(value_error(Some("character string buffer too small"), at));
+                }
+                if kind.is_some() && n > 1_000_000 {
+                    return Err(not_yet("LPAD or RPAD of a CLOB or an NCLOB to more than 1000000 characters, which was not measured. Use DBMS_LOB or a loop"));
                 }
                 // n is the display length of the result, which differs from the number of characters
                 // in some multibyte character sets (SQL Language Reference 23, ch. 7, LPAD, RPAD; the
@@ -825,23 +887,47 @@ impl Machine<'_> {
                     let s: String = s.iter().collect();
                     if f == "LPAD" { fill + &s } else { s + &fill }
                 };
-                text_result(padded, at)
+                match kind {
+                    Some(kind) => lob_result(kind, padded, at),
+                    None => text_result(padded, at),
+                }
             }
             "REPLACE" => {
                 if v[0].is_null_like() {
                     return Ok(Value::Null);
                 }
-                let s = text(&v[0], at)?;
+                let kind = char_lob_kind(&v[0]);
+                let s = match kind {
+                    Some(_) => lob_or_text(&v[0], at)?,
+                    None => text(&v[0], at)?,
+                };
+                let unchanged = |s: String| match kind {
+                    Some(kind) => lob_result(kind, s, at),
+                    None => text_result(s, at),
+                };
                 if v[1].is_null_like() {
-                    return text_result(s, at);
+                    return unchanged(s);
                 }
                 let with = match v.get(2) {
-                    Some(x) if !x.is_null_like() => text(x, at)?,
+                    Some(x) if !x.is_null_like() => if is_char_lob(x) { lob_or_text(x, at)? } else { text(x, at)? },
                     _ => String::new(),
                 };
-                text_result(s.replace(&text(&v[1], at)?, &with), at)
+                let search = if is_char_lob(&v[1]) { lob_or_text(&v[1], at)? } else { text(&v[1], at)? };
+                if search.is_empty() {
+                    return unchanged(s);
+                }
+                let out = s.replace(&search, &with);
+                match kind {
+                    Some(kind) => lob_result(kind, out, at),
+                    None => text_result(out, at),
+                }
             }
             "CONCAT" => {
+                // CONCAT is the concatenation operator || (SQL Language Reference 19, ch. 7,
+                // CONCAT: "equivalent to the concatenation operator").
+                if v.iter().any(|x| matches!(x, Value::Lob(_))) {
+                    return concatenated_clob(concatenated_lob(self, &args[0], &args[1]), [&v[0], &v[1]], at);
+                }
                 let a = if v[0].is_null_like() { String::new() } else { text(&v[0], at)? };
                 let b = if v[1].is_null_like() { String::new() } else { text(&v[1], at)? };
                 text_result(a + &b, at)
@@ -860,14 +946,15 @@ impl Machine<'_> {
             }
             "CHR" => chr(&number(&v[0], at)?, at),
             "ASCII" => {
-                let s = text(&v[0], at)?;
+                let s = lob_or_text(&v[0], at)?;
+                let national = is_national(&v[0]);
                 let code = match s.chars().next() {
                     // "the decimal representation in the database character set of the first
                     // character" (SQL Language Reference 23, ch. 7, ASCII): its bytes there (T0455).
-                    Some(c) if !v[0].national() && crate::charset::other().is_some() => {
+                    Some(c) if !national && crate::charset::other().is_some() => {
                         text_encoded(c.encode_utf8(&mut [0u8; 4]))?.iter().fold(0, |n, b| n << 8 | i64::from(*b))
                     }
-                    c => c.map_or(0, |c| ascii_code(c, v[0].national())),
+                    c => c.map_or(0, |c| ascii_code(c, national)),
                 };
                 Ok(Value::Number(Number::parse(&code.to_string()).expect("a whole number is a NUMBER")))
             }
@@ -888,7 +975,7 @@ impl Machine<'_> {
             }
             "ROUND" | "TRUNC" => {
                 let n = number(&v[0], at)?;
-                let scale = v.get(1).map(|x| integer(x, at)).transpose()?.unwrap_or(0) as i32;
+                let scale = v.get(1).map(|x| integer(x, at)).transpose()?.map_or(0, clamped_scale);
                 Ok(Value::Number(if f == "ROUND" { n.round_scale(scale) } else { truncated(&n, scale, at)? }))
             }
             "REMAINDER" => {
@@ -990,12 +1077,26 @@ impl Machine<'_> {
             "ASCIISTR" => Ok(Value::text(asciistr(&text(&v[0], at)?))),
             "UNISTR" => text_result(unistr(&text(&v[0], at)?)?, at),
             "LENGTHB" => {
+                if is_char_lob(&v[0]) {
+                    let _ = lob_or_text(&v[0], at)?;
+                    return Err(byte_lob_words("LENGTHB", at));
+                }
                 let s = text(&v[0], at)?;
                 Ok(count(if v[0].national() { s.encode_utf16().count() * 2 } else { text_bytes(&s)? }))
             }
-            "LENGTHC" | "LENGTH4" => Ok(count(text(&v[0], at)?.chars().count())),
-            "LENGTH2" => Ok(count(text(&v[0], at)?.encode_utf16().count())),
+            "LENGTHC" | "LENGTH4" => match char_lob_kind(&v[0]) {
+                Some(_) => Ok(count(lob_or_text(&v[0], at)?.chars().count())),
+                None => Ok(count(text(&v[0], at)?.chars().count())),
+            },
+            "LENGTH2" => match char_lob_kind(&v[0]) {
+                Some(_) => Ok(count(lob_or_text(&v[0], at)?.encode_utf16().count())),
+                None => Ok(count(text(&v[0], at)?.encode_utf16().count())),
+            },
             "SUBSTRB" | "SUBSTRC" | "SUBSTR2" | "SUBSTR4" => {
+                if char_lob_kind(&v[0]).is_some() {
+                    let _ = lob_or_text(&v[0], at)?;
+                    return Err(not_yet(&format!("{f} of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured. Use SUBSTR")));
+                }
                 let s = text(&v[0], at)?;
                 let position = integer(&v[1], at)?;
                 let length = v.get(2).map(|x| integer(x, at)).transpose()?;
@@ -1020,12 +1121,38 @@ impl Machine<'_> {
                 text_result(out, at)
             }
             "INSTRB" | "INSTRC" | "INSTR2" | "INSTR4" => {
-                let s = text(&v[0], at)?;
-                let sub = text(&v[1], at)?;
+                let lob = is_char_lob(&v[0]) || is_char_lob(&v[1]);
+                if f == "INSTRB" && lob {
+                    if is_char_lob(&v[0]) {
+                        let _ = lob_or_text(&v[0], at)?;
+                    }
+                    if is_char_lob(&v[1]) {
+                        let _ = lob_or_text(&v[1], at)?;
+                    }
+                    return Err(byte_lob_words("INSTRB", at));
+                }
+                if matches!(f, "INSTR2" | "INSTR4") && lob {
+                    if is_char_lob(&v[0]) {
+                        let _ = lob_or_text(&v[0], at)?;
+                    }
+                    if is_char_lob(&v[1]) {
+                        let _ = lob_or_text(&v[1], at)?;
+                    }
+                    return Err(not_yet(&format!("{f} of a CLOB or an NCLOB, which SQL Language Reference 19, ch. 7 does not list and which was not measured. Use INSTR or INSTRC")));
+                }
+                let s = if is_char_lob(&v[0]) { lob_or_text(&v[0], at)? } else { text(&v[0], at)? };
+                let sub = if is_char_lob(&v[1]) { lob_or_text(&v[1], at)? } else { text(&v[1], at)? };
                 let from = v.get(2).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
                 let nth = v.get(3).map(|x| integer(x, at)).transpose()?.unwrap_or(1);
                 if nth < 1 {
-                    return Err(value_error(None, at));
+                    return if lob {
+                        Err(raised(1428, &format!("ORA-01428: Argument {nth} is out of range."), at))
+                    } else {
+                        Err(value_error(None, at))
+                    };
+                }
+                if lob && (from == 0 || s.is_empty() || sub.is_empty()) {
+                    return Ok(count(0));
                 }
                 let at_pos = match f {
                     "INSTRB" => instr_units(s.as_bytes(), sub.as_bytes(), from, nth as usize),
@@ -1057,6 +1184,82 @@ impl Machine<'_> {
         }
     }
 
+    /// A function of SQL with an argument of BINARY_FLOAT or BINARY_DOUBLE (SQL Language Reference
+    /// 19, ch. 7; measured on Oracle Database Free 23.26.4, docs/evidence/plsql.md,
+    /// plsql-binary-float): the result is a BINARY_DOUBLE for the transcendental functions, LOG,
+    /// POWER and ATAN2; the type of the higher numeric precedence for REMAINDER, GREATEST, LEAST,
+    /// the one-argument functions and NULLIF (which gives its first argument back).
+    fn binary_call(&self, f: &str, v: &[Value], at: Pos) -> Done<Value> {
+        if f == "NULLIF" {
+            if v[0].is_null_like() {
+                return Ok(Value::Null);
+            }
+            return Ok(if compare(Binary::Equal, &v[0], &v[1], at)? == Value::Boolean(true) { Value::Null } else { v[0].clone() });
+        }
+        if f == "GREATEST" || f == "LEAST" {
+            return self.extreme(f == "GREATEST", v, at);
+        }
+        if v.iter().any(Value::is_null_like) {
+            return Ok(Value::Null);
+        }
+        match (f, v) {
+            ("ABS" | "SIGN" | "CEIL" | "FLOOR" | "ROUND" | "TRUNC" | "SQRT", [x]) => binary::math(f, x),
+            // With a number of digits ROUND and TRUNC give a NUMBER (SQL Language Reference 19,
+            // ch. 7, ROUND (number), TRUNC (number)), of the value the binary one has.
+            ("ROUND" | "TRUNC", [x, digits]) => {
+                let n = binary::to_number(x, at)?;
+                let raw = match digits {
+                    Value::Float(_) | Value::Double(_) => i64::from(binary::to_pls_integer(digits, at)?),
+                    d => integer(d, at)?,
+                };
+                let scale = clamped_scale(raw);
+                Ok(Value::Number(if f == "ROUND" { n.round_scale(scale) } else { truncated(&n, scale, at)? }))
+            }
+            // "If the argument is BINARY_FLOAT, then the function returns BINARY_DOUBLE. Otherwise
+            // the function returns the same numeric data type as the argument" (SQL Language
+            // Reference 19, ch. 7, EXP, LN, SIN and the like).
+            ("EXP" | "LN" | "SIN" | "COS" | "TAN" | "ASIN" | "ACOS" | "ATAN" | "SINH" | "COSH" | "TANH", [x]) => {
+                let a = binary::as_double(x, at)?;
+                let r = match f {
+                    "EXP" => a.exp(),
+                    "LN" => a.ln(),
+                    "SIN" => a.sin(),
+                    "COS" => a.cos(),
+                    "TAN" => a.tan(),
+                    "ASIN" => a.asin(),
+                    "ACOS" => a.acos(),
+                    "ATAN" => a.atan(),
+                    "SINH" => a.sinh(),
+                    "COSH" => a.cosh(),
+                    _ => a.tanh(),
+                };
+                Ok(Value::Double(r))
+            }
+            // "If any argument is BINARY_FLOAT or BINARY_DOUBLE, then the function returns
+            // BINARY_DOUBLE" (SQL Language Reference 19, ch. 7, POWER, LOG, ATAN2); the special
+            // values are IEEE's, as Oracle gives them (measured: POWER(0, -1) is Inf, LOG(0, 2) 0,
+            // ATAN2(0, 0) 0).
+            ("POWER", [x, y]) => Ok(Value::Double(binary::as_double(x, at)?.powf(binary::as_double(y, at)?))),
+            ("LOG", [base, n]) => {
+                let (b, x) = (binary::as_double(base, at)?, binary::as_double(n, at)?);
+                Ok(Value::Double(x.ln() / b.ln()))
+            }
+            ("ATAN2", [y, x]) => Ok(Value::Double(binary::as_double(y, at)?.atan2(binary::as_double(x, at)?))),
+            // "Oracle determines the argument with the highest numeric precedence, implicitly
+            // converts the remaining arguments to that data type, and returns that data type" (SQL
+            // Language Reference 19, ch. 7, REMAINDER); -0 keeps its sign.
+            ("REMAINDER", [x, y]) => {
+                let double = matches!(x, Value::Double(_)) || matches!(y, Value::Double(_));
+                let (a, b) = if double { (binary::as_double(x, at)?, binary::as_double(y, at)?) } else { (f64::from(binary::as_float(x, at)?), f64::from(binary::as_float(y, at)?)) };
+                let r = binary::remainder(a, b);
+                Ok(if double { Value::Double(r) } else { Value::Float(r as f32) })
+            }
+            // Other functions of the module with an argument of either type (LTRIM(1.5d),
+            // SUBSTR(1d, 1)) are refused as not done.
+            _ => Err(not_yet(&format!("{f} of a BINARY_FLOAT or a BINARY_DOUBLE"))),
+        }
+    }
+
     /// NVL of a NULL: the second argument as the type of the first, where the compiler knows it.
     fn like_first(&self, first: &Expr, second: Value, at: Pos) -> Done<Value> {
         if second.is_null_like() {
@@ -1065,29 +1268,71 @@ impl Machine<'_> {
         Ok(match family_of(self, first) {
             Some(Family::Number) => Value::Number(number(&second, at)?),
             Some(Family::Text) => Value::text(text(&second, at)?),
+            Some(Family::Lob(kind @ (LobType::Clob | LobType::Nclob))) => fitted(second, &Type::Lob(kind), false, at)?,
             _ => varchar2(second),
         })
     }
 
-    /// GREATEST and LEAST: the others as the type of the first; NULL if one is NULL (SQL Language
-    /// Reference 23, GREATEST, ch. 7; measured: GREATEST('10', 9) is 9, LEAST(2, '10') is 2).
+    /// GREATEST and LEAST: the arguments as the type of the first, or with a numeric first as the
+    /// one with the highest numeric precedence (SQL Language Reference 19, ch. 7, GREATEST and
+    /// LEAST); NULL if one is NULL; a character LOB first gives a LOB. Measured: GREATEST('10', 9)
+    /// is 9, LEAST(2, '10') is 2, GREATEST(1, 2d) is 2.0E+000, GREATEST(C, 'x') is CLOB.
     fn extreme(&self, greatest: bool, v: &[Value], at: Pos) -> Done<Value> {
+        use std::cmp::Ordering::{Greater, Less};
         if v.iter().any(Value::is_null_like) {
             return Ok(Value::Null);
         }
+        let first = &v[0];
+        if let Some(kind) = char_lob_kind(first) {
+            let mut best: Option<String> = None;
+            for x in v {
+                let t = match x {
+                    Value::Lob(l) if !l.valid => return Err(dbms_lob::freed_lob(at)),
+                    Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => dbms_lob::units_text(&l.units),
+                    x => lob_or_text(x, at)?,
+                };
+                if let Some(b) = &best {
+                    let o = text_order(&t, b, false, kind == LobType::Nclob || is_national(x))?;
+                    if (greatest && o == Greater) || (!greatest && o == Less) {
+                        best = Some(t);
+                    }
+                } else {
+                    best = Some(t);
+                }
+            }
+            return lob_result(kind, best.unwrap_or_default(), at);
+        }
+        if matches!(first, Value::Number(_) | Value::Integer(..) | Value::Float(_) | Value::Double(_)) {
+            let double = v.iter().any(|x| matches!(x, Value::Double(_)));
+            let float = v.iter().any(|x| matches!(x, Value::Float(_)));
+            if double || float {
+                let as_kind = |x: &Value| -> Done<Value> {
+                    Ok(if double { Value::Double(binary::as_double(x, at)?) } else { Value::Float(binary::as_float(x, at)?) })
+                };
+                let mut best = as_kind(first)?;
+                for x in &v[1..] {
+                    let x = as_kind(x)?;
+                    let o = order(&x, &best, at)?;
+                    if (greatest && o == Greater) || (!greatest && o == Less) {
+                        best = x;
+                    }
+                }
+                return Ok(best);
+            }
+        }
         let as_first = |x: &Value| -> Done<Value> {
-            Ok(match &v[0] {
+            Ok(match first {
                 Value::Number(_) | Value::Integer(..) => Value::Number(number(x, at)?),
                 Value::Text(_) | Value::Char(_) => Value::Text(text(x, at)?),
                 Value::NText(_) | Value::NChar(_) => Value::ntext(text(x, at)?),
                 _ => x.clone(),
             })
         };
-        let mut best = as_first(&v[0])?;
+        let mut best = as_first(first)?;
         for x in &v[1..] {
             let x = as_first(x)?;
             let o = order(&x, &best, at)?;
-            if (greatest && o == std::cmp::Ordering::Greater) || (!greatest && o == std::cmp::Ordering::Less) {
+            if (greatest && o == Greater) || (!greatest && o == Less) {
                 best = x;
             }
         }
@@ -1132,12 +1377,21 @@ impl Machine<'_> {
         if source.is_null_like() {
             return Ok(Value::Null);
         }
-        let s = text(source, at)?;
+        let source_kind = char_lob_kind(source);
+        let s = if source_kind.is_some() { lob_or_text(source, at)? } else { text(source, at)? };
+        // REGEXP_SUBSTR and REGEXP_REPLACE of a CLOB or an NCLOB give one (SQL Language Reference
+        // 19, ch. 7, REGEXP_SUBSTR, REGEXP_REPLACE: "returns CLOB if the first argument is a LOB").
+        let done = |t: String| -> Done<Value> {
+            match source_kind {
+                Some(kind) => lob_result(kind, t, at),
+                None => text_result(t, at),
+            }
+        };
         let pattern = &v[1];
         if pattern.is_null_like() {
-            return if f == "REGEXP_REPLACE" { Ok(Value::text(s)) } else { Ok(Value::Null) };
+            return if f == "REGEXP_REPLACE" { done(s) } else { Ok(Value::Null) };
         }
-        let pattern = text(pattern, at)?;
+        let pattern = if is_char_lob(pattern) { lob_or_text(pattern, at)? } else { text(pattern, at)? };
         let too_small = |n: i64| -> Done<()> {
             if n < 1 { Err(raised(1428, &format!("ORA-01428: Argument {n} is out of range."), at)) } else { Ok(()) }
         };
@@ -1248,13 +1502,13 @@ impl Machine<'_> {
                     found = c.get(subexpr).map(|m| m.as_str().to_string());
                 }
                 match found {
-                    Some(t) => text_result(t, at),
+                    Some(t) => if source_kind.is_some() && t.is_empty() { Ok(Value::Null) } else { done(t) },
                     None => Ok(Value::Null),
                 }
             }
             "REGEXP_REPLACE" => {
                 let replacement = match v.get(2) {
-                    Some(x) if !x.is_null_like() => text(x, at)?,
+                    Some(x) if !x.is_null_like() => if is_char_lob(x) { lob_or_text(x, at)? } else { text(x, at)? },
                     _ => String::new(),
                 };
                 let Some(position) = position(3)? else { return Ok(Value::Null) };
@@ -1265,7 +1519,7 @@ impl Machine<'_> {
                 };
                 let param = param(5)?;
                 let re = regex_of(&pattern, param.as_deref(), at)?;
-                let Some((byte_start, _)) = char_start(&s, position as usize) else { return text_result(s, at); };
+                let Some((byte_start, _)) = char_start(&s, position as usize) else { return done(s); };
                 let mut out = s[..byte_start].to_string();
                 let mut last = byte_start;
                 let mut count_matches = 0usize;
@@ -1307,7 +1561,7 @@ impl Machine<'_> {
                     }
                 }
                 out.push_str(&s[last..]);
-                text_result(out, at)
+                done(out)
             }
             _ => Err(not_yet(&format!("the function {f}"))),
         }
@@ -1672,9 +1926,83 @@ fn decompose(s: &str, compatibility: bool, national: bool) -> String {
     out
 }
 
-/// A value as text, as an argument of VARCHAR2 takes it.
+/// Whether a value is a CLOB or an NCLOB locator.
+pub(super) fn is_char_lob(v: &Value) -> bool {
+    matches!(v, Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob))
+}
+
+/// Whether a value is an NCLOB, which is of the national character set as an NVARCHAR2 is.
+fn is_nclob(v: &Value) -> bool {
+    matches!(v, Value::Lob(l) if l.kind == LobType::Nclob)
+}
+
+/// Whether a value is in the national character set: NVARCHAR2, NCHAR or an NCLOB.
+fn is_national(v: &Value) -> bool {
+    v.national() || is_nclob(v)
+}
+
+/// The kind of a CLOB or an NCLOB value.
+fn char_lob_kind(v: &Value) -> Option<LobType> {
+    match v {
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => Some(l.kind),
+        _ => None,
+    }
+}
+
+/// A character LOB value with `text` as its characters, as a new temporary LOB of `kind`. A result
+/// with no characters was not measured (Oracle's empty CLOB is not NULL): it is refused.
+fn lob_result(kind: LobType, text: String, _at: Pos) -> Done<Value> {
+    if text.is_empty() {
+        return Err(not_yet("a character function of a CLOB or an NCLOB whose result has no characters, which was not measured. Use a VARCHAR2, or DBMS_LOB on the LOB"));
+    }
+    Ok(Value::Lob(Lob { kind, units: text.chars().map(u32::from).collect(), open: None, temp: true, valid: true }))
+}
+
+/// A value as text in a function which takes a CLOB or an NCLOB too (the characters of any length,
+/// as SQL Language Reference 19, ch. 7 has them for the functions of character LOBs). The characters of
+/// a freed LOB are ORA-22275; another non-text value is refused as `as_text` refuses it.
+fn lob_or_text(v: &Value, at: Pos) -> Done<String> {
+    match v {
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => {
+            if !l.valid {
+                return Err(dbms_lob::freed_lob(at));
+            }
+            Ok(dbms_lob::units_text(&l.units))
+        }
+        v => as_text(v, at),
+    }
+}
+
+/// LENGTHB and INSTRB of a character LOB: ORA-22998 in AL32UTF8 and JA16SJIS (measured on Oracle
+/// Database Free 23.26.4); another database character set was not measured.
+fn byte_lob_words(what: &str, at: Pos) -> Stop {
+    match crate::charset::other() {
+        None => raised(22998, "ORA-22998: CLOB or NCLOB in multibyte character set not supported", at),
+        Some(name) if name == "JA16SJIS" => raised(22998, "ORA-22998: CLOB or NCLOB in multibyte character set not supported", at),
+        Some(name) => not_yet(&format!(
+            "{what} of a CLOB or an NCLOB in the database character set {name}, which was not measured. Put it into a VARCHAR2 first"
+        )),
+    }
+}
+
+/// A value as text, as an argument of VARCHAR2 (of a CLOB) or of NVARCHAR2 (of an NCLOB) takes it:
+/// at most 32767 bytes, a longer one ORA-06502 without a detail, as an assignment of it is.
+/// Functions whose result is a LOB convert their arguments with `lob_or_text` instead.
 fn text(v: &Value, at: Pos) -> Done<String> {
-    as_text(v, at)
+    match v {
+        Value::Lob(l) if matches!(l.kind, LobType::Clob | LobType::Nclob) => {
+            if !l.valid {
+                return Err(dbms_lob::freed_lob(at));
+            }
+            let t = dbms_lob::units_text(&l.units);
+            let too_long = if l.kind == LobType::Nclob { t.encode_utf16().count() * 2 > LONGEST } else { text_bytes(&t)? > LONGEST };
+            if too_long {
+                return Err(value_error(None, at));
+            }
+            Ok(t)
+        }
+        v => as_text(v, at),
+    }
 }
 
 /// ASCII of a character: the number of its bytes in the character set, the first the highest, as
@@ -1819,14 +2147,29 @@ fn charset_bound(f: &str, v: &[Value]) -> Done<()> {
         return Ok(());
     }
     let texts = || v.iter().filter(|x| !x.national()).filter_map(Value::text_of);
+    // A CLOB is in the database character set; an NCLOB is national, as NCHAR and NVARCHAR2 are.
+    let lob_texts = || {
+        v.iter().filter_map(|x| match x {
+            Value::Lob(l) if l.kind == LobType::Clob && l.valid => Some(dbms_lob::units_text(&l.units)),
+            _ => None,
+        })
+    };
+    let first = || -> Option<String> {
+        match &v[0] {
+            Value::Lob(l) if l.kind == LobType::Clob && l.valid => Some(dbms_lob::units_text(&l.units)),
+            x if !x.national() => x.text_of().map(str::to_string),
+            _ => None,
+        }
+    };
     let refused = match f {
-        "INSTRB" | "COMPOSE" | "DECOMPOSE" | "INITCAP" | "NLS_INITCAP" => texts().any(|t| !t.is_ascii()),
-        "UPPER" | "LOWER" | "NLS_UPPER" | "NLS_LOWER" => texts().take(1).any(|t| {
+        "INSTRB" => texts().any(|t| !t.is_ascii()),
+        "COMPOSE" | "DECOMPOSE" | "INITCAP" | "NLS_INITCAP" => texts().any(|t| !t.is_ascii()) || lob_texts().any(|t| !t.is_ascii()),
+        "UPPER" | "LOWER" | "NLS_UPPER" | "NLS_LOWER" => first().is_some_and(|t| {
             t.chars().any(|c| !c.is_ascii() && (case_map::upper(c, true) != c || case_map::lower(c, true) != c || simple_upper(c) != c || simple_lower(c) != c))
         }),
         "NLSSORT" => {
             let ci = v.get(1).and_then(Value::text_of).is_some_and(|p| p.to_ascii_uppercase().contains("BINARY_CI"));
-            ci && texts().take(1).any(|t| t.chars().any(|c| !c.is_ascii() && simple_lower(c) != c))
+            ci && first().is_some_and(|t| t.chars().any(|c| !c.is_ascii() && simple_lower(c) != c))
         }
         _ => false,
     };
@@ -1922,10 +2265,29 @@ fn instr(s: &[char], sub: &[char], from: i64, nth: usize) -> usize {
     0
 }
 
+/// A count of digits of ROUND or TRUNC in the range of an i32: a number beyond it behaves as
+/// that limit (all digits kept, or none).
+fn clamped_scale(i: i64) -> i32 {
+    i.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
+}
+
 /// TRUNC of a number to `scale` digits after the point: n - MOD(n, 10^-scale), whose sign is that of n
-/// (measured: TRUNC(-2.7) is -2, TRUNC(15.79, -1) is 10).
+/// (measured: TRUNC(-2.7) is -2, TRUNC(15.79, -1) is 10). A scale past the digits of the number
+/// keeps the number (a positive one) or makes it 0 (a negative one), without a power of 10 that
+/// would take a billion digits (`TRUNC(2.55d, 2000000000)` is 2.55).
 fn truncated(n: &Number, scale: i32, at: Pos) -> Done<Number> {
-    let unit = Number::parse(&format!("1e{}", -scale)).ok_or_else(|| not_yet("TRUNC to so many digits"))?;
+    if n.is_zero() {
+        return Ok(Number::ZERO);
+    }
+    let (d, point) = n.decimal();
+    let fraction = (d.len() as i64 - point).max(0);
+    if scale >= 0 && i64::from(scale) >= fraction {
+        return Ok(n.clone());
+    }
+    if scale < 0 && -i64::from(scale) >= point.max(0) {
+        return Ok(Number::ZERO);
+    }
+    let unit = Number::parse(&format!("1e{}", -i64::from(scale))).ok_or_else(|| not_yet("TRUNC to so many digits"))?;
     let rest = n.modulo(&unit).map_err(|_| value_error(None, at))?;
     n.sub(&rest).map_err(|_| raised(1426, "ORA-01426: numeric overflow", at))
 }

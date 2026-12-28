@@ -87,7 +87,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR34", "FCDREG", Whole, &["FCDREG"], &["NOFCDREG"]),
     ("HRCDRHCDIR35", "FDCLEAR", Partly, &[r#"FDCLEAR"2""#, r#"FDCLEAR"3""#], &["FDCLEAR", "NOFDCLEAR", r#"FDCLEAR"1""#]),
     ("HRCDRHCDIR36", "FILESHARE", Accepted, &[], &["FILESHARE", "NOFILESHARE"]),
-    ("HRCDRHCDIR37", "FILETYPE", Partly, &[r#"FILETYPE"1""#, r#"FILETYPE"3""#, r#"FILETYPE"4""#, r#"FILETYPE"5""#, r#"FILETYPE"6""#, r#"FILETYPE"8""#, r#"FILETYPE"9""#, r#"FILETYPE"10""#, r#"FILETYPE"11""#, r#"FILETYPE"12""#, r#"FILETYPE"13""#, r#"FILETYPE"14""#, r#"FILETYPE"15""#, r#"FILETYPE"16""#, r#"FILETYPE"17""#, r#"FILETYPE"18""#, r#"FILETYPE"19""#, r#"FILETYPE"20""#, r#"FILETYPE"21""#], &[r#"FILETYPE"0""#]),
+    ("HRCDRHCDIR37", "FILETYPE", Partly, &[r#"FILETYPE"1""#, r#"FILETYPE"3""#, r#"FILETYPE"4""#, r#"FILETYPE"5""#, r#"FILETYPE"6""#, r#"FILETYPE"8""#, r#"FILETYPE"9""#, r#"FILETYPE"10""#, r#"FILETYPE"11""#, r#"FILETYPE"12""#, r#"FILETYPE"13""#, r#"FILETYPE"14""#, r#"FILETYPE"15""#, r#"FILETYPE"16""#, r#"FILETYPE"17""#, r#"FILETYPE"18""#, r#"FILETYPE"19""#, r#"FILETYPE"20""#], &[r#"FILETYPE"0""#, r#"FILETYPE"21""#]),
     ("HRCDRHCDIR38", "FIXOPT", Accepted, &[], &["FIXOPT", "NOFIXOPT"]),
     ("HRCDRHCDIR39", "FLAG", Accepted, &[], &[r#"FLAG"ANS85""#, r#"FLAG"ANS74""#]),
     ("HRCDRHCDIR3A", "FLAGAS", Accepted, &[], &[r#"FLAGAS"S""#, r#"FLAGAS"E""#, r#"FLAGAS"W""#]),
@@ -224,7 +224,7 @@ const DIRECTIVES: &[(&str, &str, Verdict, &[&str], &[&str])] = &[
     ("HRCDRHCDIR8P", "FCD3", Partly, &["NOFCD3"], &["FCD3"]),
     ("HRCDRHCDIR8Q", "FLAGMIG", Accepted, &[], &["FLAGMIG", "NOFLAGMIG"]),
     ("HRCDRHCDIR8R", "FP-ROUNDING", Accepted, &[], &["NOFP-ROUNDING", r#"FP-ROUNDING"ENTCOBOL""#, r#"FP-ROUNDING"COBOL370""#]),
-    ("HRCDRHCDIR8S", "HOSTFD", Whole, &["HOSTFD"], &["NOHOSTFD"]),
+    ("HRCDRHCDIR8S", "HOSTFD", Accepted, &[], &["HOSTFD", "NOHOSTFD"]),
     ("HRCDRHCDIR8T", "HOST-NUMCOMPARE", Accepted, &[], &["HOST-NUMCOMPARE", "NOHOST-NUMCOMPARE", r#"HOST-NUMCOMPARE"1""#, r#"HOST-NUMCOMPARE"2""#]),
     ("HRCDRHCDIR8U", "HOST-NUMMOVE", Accepted, &[], &["HOST-NUMMOVE", "NOHOST-NUMMOVE", r#"HOST-NUMMOVE"1""#, r#"HOST-NUMMOVE"2""#]),
     ("HRCDRHCDIR8V", "JAPANESE", Partly, &[r#"JAPANESE"1""#], &["JAPANESE", r#"JAPANESE"2""#, "NOJAPANESE"]),
@@ -312,7 +312,7 @@ fn apply(form: &str) -> Vec<String> {
 fn each_directive_of_the_list() {
     assert_eq!(DIRECTIVES.len(), 277);
     let count = |v: Verdict| DIRECTIVES.iter().filter(|d| d.2 == v).count();
-    assert_eq!([count(Whole), count(Partly), count(Accepted)], [62, 35, 180]);
+    assert_eq!([count(Whole), count(Partly), count(Accepted)], [61, 35, 181]);
     for &(page, name, verdict, refused, accepted) in DIRECTIVES {
         assert!(page.starts_with("HRCDRHCDIR") || page.starts_with("GUID-"), "{name}: {page}");
         assert_eq!(verdict == Accepted, refused.is_empty(), "{name} ({page})");

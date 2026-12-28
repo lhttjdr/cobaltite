@@ -157,7 +157,7 @@ impl Translator<'_> {
                 all.sort_unstable();
                 self.fields.areas.filled.extend(&all);
                 self.add_area(first.expect("a file with records"), all, size);
-            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || ((tracks || self.has_longer_area(n)) && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
+            } else if records.len() > 1 || is_shared || records.iter().any(is_shorter) || ((tracks || file.area_while_open || self.has_longer_area(n)) && !records.is_empty()) || !with_numbers.is_empty() || (file.external.is_some() && !records.is_empty()) {
                 if read.contains(&n) || records.len() > 1 || is_shared || file.external.is_some() {
                     self.fields.areas.filled.extend(&records);
                 }

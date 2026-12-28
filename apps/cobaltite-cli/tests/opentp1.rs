@@ -7,6 +7,7 @@
 //! Focus, whose COMP has its most significant byte first: the calls take the byte order of the
 //! binary items which the program declares, as `PIC S9(9) COMP` of the pages.
 
+mod mcf;
 mod native;
 mod xopen;
 
@@ -544,14 +545,14 @@ fn user_journal_pcbl0063_pcbl0062() {
 const NEVER: &str = "format = 1\n[opentp1]\n[[opentp1.services]]\ngroup = \"SVGRP\"\nname = \"GREET\"\nstatus = \"00311\"\n";
 
 /// A CALL by a literal of a program of OpenTP1 of which nothing is executed ends the run before it
-/// starts, with its page: not yet, as CBLDCMCF (PCBL0074), or refused, as
-/// CBLDCADT (PCBL0036) and TPACALL (PCBL0166). The DISPLAY before it is not executed. A name which
-/// `[[calls]]` of the description answers is no program of OpenTP1.
+/// starts, with its page: refused, as CBLDCADT (PCBL0036) and TPACALL (PCBL0166). The DISPLAY
+/// before it is not executed. A name which `[[calls]]` of the description answers is no program of
+/// OpenTP1. CBLDCMCF is executed in part (PCBL0074, TCPI0068 to TCPI0086); its refused request
+/// codes and its other refusals are in the tests of `mcf`.
 #[test]
-fn refused_programs_stop_the_run_before_it_starts_pcbl0074_pcbl0036_pcbl0166() {
+fn refused_programs_stop_the_run_before_it_starts_pcbl0036_pcbl0166() {
     let p = Place::new("programs");
     for (name, page, text) in [
-        ("CBLDCMCF", "PCBL0074", "is not executed yet with [opentp1]"),
         ("CBLDCADT", "PCBL0036", "the audit log is not written by a run"),
         ("TPACALL", "PCBL0166", "asynchronous RPC is not executed"),
     ] {
@@ -600,15 +601,16 @@ fn returning_of_a_call_uca040_hrlhlhpdf804_p39() {
 
 /// Each refused request code of the programs executed in part stops the run at its call, with its
 /// page, before anything of the call is done: CBLDCADM COMMAND (PCBL0033) and STATUS (PCBL0035),
-/// CBLDCRPC CLTSEND (PCBL0116) to SVRETRY (PCBL0128) but CALL, CLOSE and OPEN, CBLDCTRN
-/// RMSELECT (PCBL0143), CBLDCDAM HOLD (PCBL0041) and RLES (PCBL0045), and CBLDCTAM GST (PCBL0135) and INFO
-/// (PCBL0136), whose code is in the second parameter.
+/// CBLDCMCF ADLTAP (PCBL0075) to TONLN (PCBL0105) but its executed codes, CBLDCRPC CLTSEND
+/// (PCBL0116) to SVRETRY (PCBL0128) but CALL, CLOSE and OPEN, CBLDCTRN RMSELECT (PCBL0143),
+/// CBLDCDAM HOLD (PCBL0041) and RLES (PCBL0045), and CBLDCTAM GST (PCBL0135) and INFO (PCBL0136),
+/// whose code is in the second parameter.
 #[test]
 fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143_pcbl0041_pcbl0045_pcbl0135_pcbl0136() {
     use cobaltite_description::opentp1::{Does, REQUESTS};
     let p = Place::new("requests");
     let refused: Vec<_> = REQUESTS.iter().filter(|r| matches!(r.does, Does::Refused(_))).collect();
-    assert_eq!(refused.len(), 19);
+    assert_eq!(refused.len(), 39);
     for r in refused {
         let (code, using) = match r.program {
             "CBLDCDAM" => ("DAM-CODE", "DAM-AREA DAM-REQ"),
@@ -623,21 +625,26 @@ fn refused_request_codes_pcbl0033_pcbl0035_pcbl0116_pcbl0128_pcbl0143_pcbl0041_p
 }
 
 /// What is refused where the call is made, after the DISPLAY before it: a program of which nothing
-/// is executed called by an identifier (CBLDCMCF, PCBL0074); a request code which is refused
-/// (POLLANYR, PCBL0125); asynchronous RPC (C = 2) and a group with a domain (256), and more than
-/// 1 MB (PCBL0114); a status of the description which RPC without an answer (C = 1) never gives
-/// (PCBL0114, (9)); a service which `services` does not answer; CBLDCTRN with a description which
-/// does not tell the transaction attribute (PCBL0139); the end of a transaction in a run with
-/// EXEC SQL; a text of the message log of more than 222 bytes (PCBL0073); no binary item where the
-/// page has PIC S9(9) COMP (PCBL0027).
+/// is executed called by an identifier (CBLDCMCF with EXECAP, PCBL0074, PCBL0080); a request
+/// code which is refused (POLLANYR, PCBL0125); asynchronous RPC (C = 2) and a group with a domain
+/// (256), and more than 1 MB (PCBL0114); a status of the description which RPC without an answer
+/// (C = 1) never gives (PCBL0114, (9)); a service which `services` does not answer; CBLDCTRN with
+/// a description which does not tell the transaction attribute (PCBL0139); the end of a
+/// transaction in a run with EXEC SQL; a text of the message log of more than 222 bytes
+/// (PCBL0073); no binary item where the page has PIC S9(9) COMP (PCBL0027).
 #[test]
-fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0074() {
+fn refused_at_the_call_pcbl0125_pcbl0114_pcbl0139_pcbl0073_pcbl0027_pcbl0080() {
     let p = Place::new("calls");
     let open = rpc1("OPEN", "OPEN");
     let begin = trn("BEGIN", "BEGIN");
     let service = "    MOVE 'GREET' TO RPC-SERVICE\n    MOVE 'SVGRP' TO RPC-GROUP\n";
     let cases: Vec<(&str, String, String, &str)> = vec![
-        (SERVICES, String::new(), "    MOVE 'CBLDCMCF' TO WS-NAME\n    CALL WS-NAME USING RPC-AREA\n".into(), "not supported: CALL 'CBLDCMCF' of OpenTP1 (3000-3-D55-A0 PCBL0074) is not executed yet"),
+        (
+            SERVICES,
+            open.clone(),
+            "    MOVE 'CBLDCMCF' TO WS-NAME\n    MOVE 'EXECAP' TO RPC-CODE\n    CALL WS-NAME USING RPC-AREA\n".into(),
+            "not supported: CALL 'CBLDCMCF' with the request code 'EXECAP' of OpenTP1 (3000-3-D55-A0 PCBL0080)",
+        ),
         (SERVICES, open.clone(), rpc("POLLANYR", "POLLANYR"), "not supported: CALL 'CBLDCRPC' with the request code 'POLLANYR' of OpenTP1 (3000-3-D55-A0 PCBL0125): asynchronous RPC is not executed"),
         (SERVICES, open.clone(), format!("{service}    MOVE 2 TO RPC-C\n{}", rpc("CALL", "C 2")), "with 2 in data name C, asynchronous RPC, which is not executed"),
         (SERVICES, open.clone(), format!("{service}    MOVE 256 TO RPC-C\n{}", rpc("CALL", "C 256")), "with 256 in data name C, a service group name with a domain, which is not executed"),

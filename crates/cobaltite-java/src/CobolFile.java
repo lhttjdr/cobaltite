@@ -20,8 +20,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -220,6 +222,8 @@ class CobolFile {
     private long replacedBefore;
     /** What it has with other runs while these can have a sequential file open too, or null. */
     private RunRecords.Member member;
+    /** Whether the lock of another run could not be asked for at the last READ. */
+    boolean isLockQueryFailed;
     /** What {@link RunRecords#changes} gave when no other run was there which can replace records, or -1: as long as it stays the buffer is not old. */
     private long quiet = -1;
     /** The READ found a record which another run has locked, and is tried again. */
@@ -801,6 +805,23 @@ class CobolFile {
         return true;
     }
 
+    /**
+     * [MF] HOSTFD (HRCDRHCDIR8S): `place` is an item of the record area of `file`, which is there only while the file is
+     * open, and the file is not open: UFI039. `point` is what is decided at it: code, "accept" or "refuse", and the text.
+     * True, for conditions.
+     */
+    static boolean hostfd(CobolFile file, String fileName, String place, String[] point) {
+        if (file.isOpen()) {
+            return true;
+        }
+        String text = "not supported: " + place + " is used, but the file " + fileName + " is not open (HOSTFD, HRCDRHCDIR8S)";
+        if (point[1].equals("refuse")) {
+            throw new IllegalStateException(text + " (" + point[2] + ")");
+        }
+        Cobol.noted(point[2]);
+        return true;
+    }
+
     /** The end of the run where a READ, REWRITE or DELETE of a record is not done; `rest` comes after the name of the file. */
     final IllegalStateException refusedRecord(String statement, String rest) {
         return new IllegalStateException("not supported: " + statement + " of a record of the file " + name + rest);
@@ -993,8 +1014,58 @@ class CobolFile {
         return false;
     }
 
+    /**
+     * The same for a relative or indexed file, which another run counts under `number`: its number for a relative file, its place in the data
+     * file and then of the entries for an indexed one (HRLHLHPDFB07, BKFHFHSHAFS012). Nothing of this run is published here.
+     */
+    boolean isLockedByRunNumber(long number, String statement) {
+        if (recordLocks() == null || member == null) {
+            return false;
+        }
+        int all;
+        try {
+            RunRecords.Turn turn = member.runs.turn(false);
+            try {
+                all = member.runs.locked(number);
+            } finally {
+                turn.close();
+            }
+        } catch (IOException e) {
+            // Cannot be found: as one which may be locked, as Rust does.
+            isLockQueryFailed = true;
+            return true;
+        }
+        if ((all & 1) != 0) {
+            return true;
+        }
+        String[] refused = null;
+        for (int set = 1; set < 8; set++) {
+            if ((all >> set & 1) != 0) {
+                String[] why = doubted(set);
+                refused = refused == null ? why : refused;
+            }
+        }
+        if (refused != null) {
+            throw refusedRecord(statement, ", as it is not known whether another run still has it locked (" + refused[2] + ")");
+        }
+        return false;
+    }
+
+    /** The sets of doubts of these locks as bits, the first set for a certain lock: what {@link RunRecords#publish} takes. */
+    static int setsOf(List<Lock> all) {
+        int sets = 0;
+        for (Lock lock : all) {
+            int set = 0;
+            for (Doubt doubt : lock.doubts) {
+                set |= 1 << doubt.ordinal();
+            }
+            sets |= 1 << set;
+        }
+        return sets;
+    }
+
     /** As `doubted` there: null if one of these doubts is accepted, so that the lock is not there. */
-    private String[] doubted(int set) {
+    String[] doubted(int set) {
         String[] why = null;
         for (Doubt doubt : Doubt.values()) {
             if ((set >> doubt.ordinal() & 1) != 0) {
@@ -1033,7 +1104,7 @@ class CobolFile {
     }
 
     /** The same for all, where it does not matter if it cannot be told: then the other runs find the records locked, as before. */
-    private void publishFreed() {
+    void publishFreed() {
         try {
             publish(-1);
         } catch (IOException e) {
@@ -1068,7 +1139,7 @@ class CobolFile {
     }
 
     /** The locks of this file, or those of the others, may be free from now on. */
-    private void doubt(Doubt doubt, boolean isOwn) {
+    void doubt(Doubt doubt, boolean isOwn) {
         for (java.util.List<Lock> all : locks().values()) {
             for (Lock l : all) {
                 if ((l.owner == this) == isOwn && !l.doubts.contains(doubt)) {
@@ -1402,13 +1473,19 @@ class CobolFile {
      * locks for its records where it needs them.
      */
     private boolean canWriteWithOthers() {
-        boolean isPossible = openedAs == OpenMode.EXTEND || openedAs == OpenMode.BOTH && (kind == Kind.LINES || !recordLocks.isEmpty());
-        return microFocus && !isKeyed() && isPossible && isForAll();
+        boolean isPossible = openedAs == OpenMode.EXTEND && !isKeyed() || openedAs == OpenMode.BOTH && (kind == Kind.LINES || !recordLocks.isEmpty());
+        return microFocus && isPossible && isForAll() && !(isKeyed() && openedAs == OpenMode.EXTEND);
     }
 
     /** Whether it is shared with all in each way in which it can be. */
     private boolean isForAll() {
         return shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER);
+    }
+
+    /** Whether an OPEN writes and shares only with readers (SHARING WITH READ ONLY of I-O, or of EXTEND of a sequential file). */
+    private boolean sharesForReadersOnly() {
+        boolean isWritten = (openedAs == OpenMode.BOTH || openedAs == OpenMode.EXTEND) && !(isKeyed() && openedAs == OpenMode.EXTEND);
+        return isWritten && shares.stream().allMatch(how -> written(how) == Sharing.READ_ONLY);
     }
 
     /**
@@ -1455,11 +1532,15 @@ class CobolFile {
     }
 
     /** At an OPEN, after {@link #isLockedAt}: the file and its path, for a message. */
-    private String fileHere() {
+    final String fileHere() {
         return "the file " + name + " (" + openedAt + ")";
     }
 
-    private static String shown(OpenMode mode) {
+    final String fileName() {
+        return name;
+    }
+
+    static String shown(OpenMode mode) {
         return mode == OpenMode.BOTH ? "I-O" : mode.name();
     }
 
@@ -3870,8 +3951,14 @@ class CobolFile {
     static final class RunRecords {
         private static final int TRIES = 100;
         private static final byte[] MAGIC = "cobrec1\n".getBytes(StandardCharsets.US_ASCII);
+        /** What it begins with when it has entries of a relative or indexed file: version 2 of this format. */
+        static final byte[] HEADER = "cobrec2\n".getBytes(StandardCharsets.US_ASCII);
         /** How all versions of it begin. */
         private static final byte[] FAMILY = "cobrec".getBytes(StandardCharsets.US_ASCII);
+        /** The kinds of an entry. */
+        static final int WRITE = 1;
+        static final int REWRITE = 2;
+        static final int DELETE = 3;
         private static final long BASE = 1L << 60;
         private static final long GATE = BASE;
         private static final long AREA = 1L << 20;
@@ -3896,7 +3983,7 @@ class CobolFile {
         private static final Map<Path, RunRecords> JOINED = new HashMap<>();
 
         private final Path path;
-        private final FileChannel channel;
+        final FileChannel channel;
         private int depth;
         private boolean isAlone;
         private FileLock gate;
@@ -3995,7 +4082,7 @@ class CobolFile {
                     try {
                         Turn turn = runs.turn(true);
                         byte[] start = runs.start();
-                        if (isOurs(start)) {
+                        if (isOurs(start) || isHeader(start) && readHeader(channel) != null) {
                             isJoined = true;
                             JOINED.put(path, runs);
                             return turn;
@@ -4032,6 +4119,313 @@ class CobolFile {
             return Arrays.equals(start, Arrays.copyOf(MAGIC, start.length));
         }
 
+        private static boolean isHeader(byte[] start) {
+            return Arrays.equals(start, HEADER);
+        }
+
+        /** How a relative or indexed file describes its records, as the header of a side file with entries keeps it. */
+        static final class Description {
+            final int kind;
+            final long largest;
+            final long[] starts, ends;
+            final boolean[] duplicates;
+
+            Description(int kind, long largest, long[] starts, long[] ends, boolean[] duplicates) {
+                this.kind = kind;
+                this.largest = largest;
+                this.starts = starts;
+                this.ends = ends;
+                this.duplicates = duplicates;
+            }
+
+            byte[] bytes() {
+                ByteBuffer out = ByteBuffer.allocate(13 + 17 * starts.length);
+                out.put((byte) kind).putLong(largest).putInt(starts.length);
+                for (int i = 0; i < starts.length; i++) {
+                    out.putLong(starts[i]).putLong(ends[i]).put((byte) (duplicates[i] ? 1 : 0));
+                }
+                return out.array();
+            }
+
+            long number() {
+                return sum(bytes()) & ((1L << 34) - 1);
+            }
+
+            boolean same(Description other) {
+                return other != null && Arrays.equals(bytes(), other.bytes());
+            }
+        }
+
+        /** A change of a relative or indexed file, in the side file. */
+        static final class Entry {
+            final int kind;
+            final long number, length;
+            final byte[] record;
+
+            Entry(int kind, long number, long length, byte[] record) {
+                this.kind = kind;
+                this.number = number;
+                this.length = length;
+                this.record = record;
+            }
+
+            byte[] bytes() {
+                ByteBuffer out = ByteBuffer.allocate(29 + record.length);
+                out.put((byte) kind).putLong(number).putLong(length).putInt(record.length).put(record);
+                byte[] first = out.array();
+                ByteBuffer all = ByteBuffer.allocate(first.length + 8);
+                all.put(first).putLong(sum(first));
+                return all.array();
+            }
+        }
+
+        /** The description, the state of the data file when the entries began, and its state after they were applied (0, 0 if not written yet). */
+        static final class Header {
+            final Description desc;
+            final long[] a, b;
+
+            Header(Description desc, long[] a, long[] b) {
+                this.desc = desc;
+                this.a = a;
+                this.b = b;
+            }
+        }
+
+        /** What {@link #readEntries} gives: the good entries, where they end, and whether a half entry at the end was cut off. */
+        static final class Entries {
+            final List<Entry> list = new ArrayList<>();
+            long end;
+            boolean cut;
+        }
+
+        /** What the side file of a relative or indexed file tells of the data beside it, which every dialect looks at before OPEN. */
+        enum SideState { CURRENT, PENDING, LATER, DIFFERS, BROKEN }
+
+        /** Checksum of bytes: FNV-1a with 64 bits; Rust has the same. */
+        static long sum(byte[] bytes) {
+            long h = 0xcbf29ce484222325L;
+            for (byte b : bytes) {
+                h ^= (b & 255);
+                h *= 0x00000100000001b3L;
+            }
+            return h;
+        }
+
+        static long entriesAt(Description desc) {
+            return 16 + 13 + 17L * desc.starts.length + 32;
+        }
+
+        private static byte[] readAt(FileChannel ch, long at, int count) throws IOException {
+            ByteBuffer buf = ByteBuffer.allocate(count);
+            long position = at;
+            while (buf.hasRemaining()) {
+                int read = ch.read(buf, position);
+                if (read <= 0) {
+                    break;
+                }
+                position += read;
+            }
+            return Arrays.copyOf(buf.array(), buf.position());
+        }
+
+        private static void writeAt(FileChannel ch, long at, byte[] bytes) throws IOException {
+            ByteBuffer buf = ByteBuffer.wrap(bytes);
+            long position = at;
+            while (buf.hasRemaining()) {
+                int written = ch.write(buf, position);
+                if (written <= 0) {
+                    throw new IOException("cannot write");
+                }
+                position += written;
+            }
+        }
+
+        static byte[] readStart(FileChannel ch) throws IOException {
+            return readAt(ch, 0, 8);
+        }
+
+        private static IOException notTheFormat() {
+            return new IOException("the changes beside the file are not one of these");
+        }
+
+        static Header readHeader(FileChannel ch) throws IOException {
+            if (!isHeader(readStart(ch))) {
+                return null;
+            }
+            byte[] first = readAt(ch, 16, 13);
+            if (first.length != 13) {
+                throw notTheFormat();
+            }
+            ByteBuffer buf = ByteBuffer.wrap(first);
+            int kind = buf.get();
+            long largest = buf.getLong();
+            int count = buf.getInt();
+            if (count < 0 || count > 1024) {
+                throw notTheFormat();
+            }
+            byte[] rest = readAt(ch, 29, 17 * count + 32);
+            if (rest.length != 17 * count + 32) {
+                throw notTheFormat();
+            }
+            ByteBuffer all = ByteBuffer.wrap(rest);
+            long[] starts = new long[count], ends = new long[count];
+            boolean[] duplicates = new boolean[count];
+            for (int i = 0; i < count; i++) {
+                starts[i] = all.getLong();
+                ends[i] = all.getLong();
+                duplicates[i] = all.get() != 0;
+            }
+            long[] a = {all.getLong(), all.getLong()};
+            long[] b = {all.getLong(), all.getLong()};
+            return new Header(new Description(kind, largest, starts, ends, duplicates), a, b);
+        }
+
+        static void writeHeader(FileChannel ch, Header header) throws IOException {
+            byte[] desc = header.desc.bytes();
+            ByteBuffer out = ByteBuffer.allocate(desc.length + 32);
+            out.put(desc).putLong(header.a[0]).putLong(header.a[1]).putLong(header.b[0]).putLong(header.b[1]);
+            writeAt(ch, 16, out.array());
+        }
+
+        static void writeVersion2(FileChannel ch) throws IOException {
+            writeAt(ch, 0, HEADER);
+        }
+
+        static Entries readEntries(FileChannel ch, long from, long largest) throws IOException {
+            long length = ch.size();
+            if (length < from) {
+                throw notTheFormat();
+            }
+            Entries out = new Entries();
+            long at = from;
+            while (at < length) {
+                long remaining = length - at;
+                if (remaining < 29) {
+                    out.end = at;
+                    out.cut = true;
+                    return out;
+                }
+                byte[] head = readAt(ch, at, 21);
+                if (head.length != 21) {
+                    out.end = at;
+                    out.cut = true;
+                    return out;
+                }
+                ByteBuffer buf = ByteBuffer.wrap(head);
+                int kind = buf.get();
+                long number = buf.getLong();
+                long entryLength = buf.getLong();
+                long size = buf.getInt() & 0xFFFFFFFFL;
+                if ((kind != WRITE && kind != REWRITE && kind != DELETE) || kind == DELETE && (size != 0 || entryLength != 0) || size > largest) {
+                    throw notTheFormat();
+                }
+                long total = 29 + size;
+                if (remaining < total) {
+                    out.end = at;
+                    out.cut = true;
+                    return out;
+                }
+                byte[] record = readAt(ch, at + 21, (int) size);
+                byte[] checkBytes = readAt(ch, at + 21 + size, 8);
+                long check = checkBytes.length == 8 ? ByteBuffer.wrap(checkBytes).getLong() : 0;
+                ByteBuffer hashed = ByteBuffer.allocate(21 + (int) size);
+                hashed.put(head).put(record);
+                if (checkBytes.length != 8 || sum(hashed.array()) != check) {
+                    // A full entry with a bad checksum is not a half one at the end.
+                    throw notTheFormat();
+                }
+                out.list.add(new Entry(kind, number, entryLength, record));
+                at += total;
+            }
+            out.end = at;
+            return out;
+        }
+
+        static long appendEntry(FileChannel ch, long at, Entry entry) throws IOException {
+            byte[] bytes = entry.bytes();
+            writeAt(ch, at, bytes);
+            long end = at + bytes.length;
+            ch.truncate(end);
+            return end;
+        }
+
+        static void cut(FileChannel ch, long at) throws IOException {
+            ch.truncate(at);
+        }
+
+        static void syncData(FileChannel ch) throws IOException {
+            ch.force(true);
+        }
+
+        static void markRemoved(FileChannel ch) throws IOException {
+            writeAt(ch, 0, new byte[] {'x'});
+        }
+
+        /** As `side_state` there: what the side file says of the data beside it. A joined file is read by its own channel, as a close of any other drops the locks of the process on it. */
+        static SideState sideState(Path side, Path data) {
+            try {
+                if (!Files.isRegularFile(side)) {
+                    return SideState.CURRENT;
+                }
+                RunRecords own = JOINED.get(side);
+                FileChannel open = own != null ? own.channel : null;
+                if (open != null) {
+                    return sideState(open, data);
+                }
+                try (FileChannel ch = FileChannel.open(side)) {
+                    return sideState(ch, data);
+                }
+            } catch (IOException e) {
+                return SideState.CURRENT;
+            }
+        }
+
+        private static SideState sideState(FileChannel ch, Path data) throws IOException {
+            byte[] start = readStart(ch);
+            if (start.length == 0 || isOurs(start) || !startsWith(start, FAMILY)) {
+                return SideState.CURRENT;
+            }
+            if (!isHeader(start)) {
+                return SideState.LATER;
+            }
+            Header header;
+            try {
+                header = readHeader(ch);
+            } catch (IOException e) {
+                return SideState.LATER;
+            }
+            if (header == null) {
+                return SideState.LATER;
+            }
+            long[] state = null;
+            try {
+                byte[] bytes = Files.readAllBytes(data);
+                state = new long[] {bytes.length, sum(bytes)};
+            } catch (IOException e) {
+                // The data file is not there.
+            }
+            if (!isZero(header.b) && Arrays.equals(state, header.b)) {
+                return SideState.CURRENT;
+            }
+            if (!Arrays.equals(state, header.a)) {
+                return SideState.DIFFERS;
+            }
+            try {
+                Entries entries = readEntries(ch, entriesAt(header.desc), header.desc.largest);
+                return entries.list.isEmpty() ? SideState.CURRENT : SideState.PENDING;
+            } catch (IOException e) {
+                return SideState.BROKEN;
+            }
+        }
+
+        private static boolean startsWith(byte[] start, byte[] prefix) {
+            return start.length >= prefix.length && Arrays.equals(Arrays.copyOf(start, prefix.length), prefix);
+        }
+
+        private static boolean isZero(long[] state) {
+            return state[0] == 0 && state[1] == 0;
+        }
+
         /**
          * As `is_of_later_version` there: whether the file is there and has what only a later version knows, so that the data beside it can be old. A file which
          * this run has joined is read by its own channel: on UNIX all locks of the process on a file go when any channel on it is closed.
@@ -4040,22 +4434,34 @@ class CobolFile {
             RunRecords own = JOINED.get(path);
             try {
                 if (own != null) {
-                    return isLater(own.start());
+                    return isLater(own.channel);
                 }
                 // A pipe would wait for one who writes.
                 if (!Files.isRegularFile(path)) {
                     return false;
                 }
                 try (FileChannel channel = FileChannel.open(path)) {
-                    return isLater(start(channel));
+                    return isLater(channel);
                 }
             } catch (IOException e) {
                 return false;
             }
         }
 
-        private static boolean isLater(byte[] start) {
-            return start.length >= FAMILY.length && Arrays.equals(Arrays.copyOf(start, FAMILY.length), FAMILY) && !isOurs(start);
+        /** A header of version 2 which can be read is ours; anything else which begins with the family is of a later version or not one of these. */
+        private static boolean isLater(FileChannel channel) throws IOException {
+            byte[] start = readStart(channel);
+            if (start.length == 0 || isOurs(start) || !startsWith(start, FAMILY)) {
+                return false;
+            }
+            if (isHeader(start)) {
+                try {
+                    return readHeader(channel) == null;
+                } catch (IOException e) {
+                    return true;
+                }
+            }
+            return true;
         }
 
         /**
@@ -4278,7 +4684,7 @@ class CobolFile {
     }
 
     /** As `warn_without_records` there. */
-    private void warnWithoutRecords() {
+    final void warnWithoutRecords() {
         if (unlocked != null && isWithoutRecords && WARNED.add(unlockedAt)) {
             String what = replacesRecords() ? "no other run can have " + fileHere() + " open until it is closed"
                     : fileHere() + " is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one";
@@ -4352,7 +4758,7 @@ class CobolFile {
                         throw new IllegalStateException(refused + WITHOUT_LOCKS);
                     }
                     if (runs.othersDiffer(layout)) {
-                        throw new IllegalStateException(refused + LAYOUTS_DIFFER);
+                        throw new IllegalStateException(refused + layoutsDiffer());
                     }
                     if (recordLocks.size() > 1 || runs.others(RunRecords.Area.DIFFERS)) {
                         throw new IllegalStateException(refused + ": " + programsDiffer(recordLocks.size() > 1 ? name : "of the other run"));
@@ -4361,6 +4767,10 @@ class CobolFile {
                         // Its value is that it locks nothing.
                         decided(pointOfLocks("UFI033"), refused);
                     }
+                }
+                String header = checkEntryHeader(runs);
+                if (header != null) {
+                    throw new IllegalStateException(header);
                 }
                 member = runs.member();
                 member.enter(RunRecords.Area.OPEN);
@@ -4419,8 +4829,18 @@ class CobolFile {
         }
     }
 
+    /** Why a relative or indexed file cannot open beside a header of another description; null for a sequential file, which has none. */
+    String checkEntryHeader(RunRecords runs) throws IOException {
+        return null;
+    }
+
+    /** Why two relative or indexed files of different records cannot be open together between runs. */
+    String layoutsDiffer() {
+        return LAYOUTS_DIFFER;
+    }
+
     /** As `number` of `Layout` there: the same for two which describe the records in the same way. */
-    private long layout() {
+    long layout() {
         return kind == Kind.FIXED ? size : (1L << 32) + switch (kind) {
             case FIXED -> 0;
             case VARYING -> 1;
@@ -4439,7 +4859,7 @@ class CobolFile {
             + " open (HRCDRHCDIR1F, HRCDRHCDIR36, HRLHLHDMSO01U913, HRCDRHCDIR5R, HRLHLHPDF209, HRLHLHCPRO01U019; HRLHLHPDFA07), with locks for each record, which are not done here; the file was"
             + " not opened";
 
-    private String refusedBesideARun() {
+    final String refusedBesideARun() {
         return "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ", which another run has open";
     }
 
@@ -4466,6 +4886,8 @@ class CobolFile {
      * on without one, see {@link #unlocked}.
      */
     final boolean isTakenFromRuns(Path path) {
+        // Before anything is taken or changed.
+        refuseLaterVersion(path);
         if (!isTaken(path)) {
             return false;
         }
@@ -4474,13 +4896,47 @@ class CobolFile {
         return true;
     }
 
-    /** As `refused_by_a_later_version` there, in every dialect. */
+    /** As `refused_by_side_file` there, in every dialect: a file of a later version or changes which this program cannot apply. */
     private void refuseLaterVersion(Path path) {
+        if (Files.isDirectory(path)) {
+            return;
+        }
         Path place = RunLock.beside(path, ".cobaltite-records");
-        if (RunRecords.isOfLaterVersion(place) && !Files.isDirectory(path)) {
+        if (isKeyed() && microFocus) {
+            // The program reads the header and the entries itself, with the data it reads at OPEN.
+            if (RunRecords.isOfLaterVersion(place)) {
+                freeForRuns();
+                throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                        + " is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it");
+            }
+            return;
+        }
+        RunRecords.SideState state = RunRecords.sideState(place, path);
+        String why = null;
+        switch (state) {
+            case CURRENT -> {
+                return;
+            }
+            case LATER -> why = "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                    + " is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it";
+            case DIFFERS -> {
+                if (!(isKeyed() && openedAs == OpenMode.OUTPUT)) {
+                    why = "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": the data file does not have the length and checksum"
+                            + " which it had when the changes in " + place + " were written, so they cannot be applied";
+                }
+            }
+            case PENDING -> {
+                if (!(isKeyed() && (openedAs == OpenMode.OUTPUT || microFocus))) {
+                    why = "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                            + " has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them";
+                }
+            }
+            case BROKEN -> why = "not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": the changes in " + place
+                    + " cannot be read: a full entry has a wrong checksum, or the bytes are not entries";
+        }
+        if (why != null) {
             freeForRuns();
-            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
-                    + " is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it");
+            throw new IllegalStateException(why);
         }
     }
 
@@ -4493,7 +4949,8 @@ class CobolFile {
         Path place = RunLock.beside(path, ".cobaltite-lock");
         Path placeOfShared = RunLock.beside(path, ".cobaltite-shared");
         boolean isAlone = shares.contains(Shares.NO_OTHER);
-        boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers();
+        boolean forReaders = sharesForReadersOnly();
+        boolean isExclusive = isAlone || openedAs != OpenMode.INPUT && !canWriteWithOthers() && !forReaders;
         // With UFI025 accepted the general rule counts, not the words of SHARING.
         boolean isShared = canBeShared(pointOfSharing != null && pointOfSharing[1].equals("accept"));
         // Those of this run were looked at before.
@@ -4513,8 +4970,12 @@ class CobolFile {
                 runLock = RunLock.take(place, isExclusive, UNAVAILABLE.contains(place) ? 1 : RunLock.TRIES);
                 isTaken = runLock != null;
             }
-            if (isTaken && (isKeyed() || isExclusive || isMarked(path))) {
-                if (!isKeyed() && !isExclusive && isForAll()) {
+            if (isTaken) {
+                if (!isExclusive && !isMarked(path)) {
+                    freeForRuns();
+                    return false;
+                }
+                if (!isExclusive && (isForAll() || forReaders)) {
                     joinRuns(path, own != null);
                 }
                 return true;
@@ -4530,22 +4991,13 @@ class CobolFile {
         if (openedAs == OpenMode.OUTPUT || !canBeShared(false)) {
             return false;
         }
-        // One who shares only with readers finds by the lock whether the others only read.
-        if (own == null && shares.stream().allMatch(how -> written(how) == Sharing.READ_ONLY)
-                && (isTakenAlone(place) || openedAs != OpenMode.INPUT && isWritten(path))) {
-            // Or by their mark that one of those who have it together writes.
-            return false;
-        }
         if (RunLock.ofThisRun(placeOfShared) == null && isFree(placeOfShared)) {
             return false;
         }
+        // The other one is alone by the general rule (OUTPUT, or EXTEND of a relative or indexed file) while the table lets both have it: UFI025.
         String refused = refusedBesideARun();
-        if (!canBeShared(true)) {
-            // Its only value is 9/065.
-            decided(pointOfSharing, refused);
-            return false;
-        }
-        throw new IllegalStateException(refused + WITHOUT_LOCKS);
+        decided(pointOfSharing != null ? pointOfSharing : pointOfLocks("UFI025"), refused);
+        return false;
     }
 
     /** Whether there is something which is no regular file. Looked at once: between two looks another run can put a new file there. */
@@ -4567,20 +5019,28 @@ class CobolFile {
     }
 
     /**
-     * As `marked` there: of two sequential files which have the lock together, one which writes and is shared with all and one for INPUT which is shared only
-     * with those who read do not go together. Each makes a mark for its own group and then looks for one of the other group in
-     * another run; if that is there it takes its own off again, and gives false. Only one run does that at a time, so that nobody finds the mark of one
-     * which fails. Where the gate stays busy it goes on without it: as the mark comes before the look, both never have the file then either.
+     * As `marked` there: files which are open together by the table but of groups which may not be beside each other make a mark for their group and
+     * look for the marks of the groups which they cannot be beside: those which write and are shared with all, those which only read and share only
+     * with readers, and those which write and share only with readers (alone). Only one run does that at a time, so that nobody finds the mark of
+     * one which fails. Where the gate stays busy it goes on without it: as the mark comes before the look, both never have the file then either.
      */
     private boolean isMarked(Path path) {
-        boolean isReader = openedAs == OpenMode.INPUT;
-        if (isReader && shares.stream().allMatch(how -> sharing(how) == Sharing.ALL_OTHER)) {
-            return true;
+        final String writes = ".cobaltite-writes";
+        final String reads = ".cobaltite-reads";
+        final String forReaders = ".cobaltite-for-readers";
+        if (sharesForReadersOnly()) {
+            return marked(path, forReaders, true, writes, reads);
         }
-        Path reads = RunLock.beside(path, ".cobaltite-reads");
-        Path writes = RunLock.beside(path, ".cobaltite-writes");
-        Path ours = isReader ? reads : writes;
-        Path theirs = isReader ? writes : reads;
+        if (openedAs != OpenMode.INPUT) {
+            return marked(path, writes, false, reads, forReaders);
+        }
+        if (!isForAll()) {
+            return marked(path, reads, false, writes, forReaders);
+        }
+        return true;
+    }
+
+    private boolean marked(Path path, String ours, boolean isAlone, String... theirs) {
         RunLock gate;
         try {
             // Null if a run which the system stopped keeps it: then this one goes on without it.
@@ -4590,17 +5050,25 @@ class CobolFile {
             gate = null;
         }
         try {
-            RunLock own = RunLock.ofThisRun(ours);
-            markLock = own != null ? own.another() : takenShared(ours);
-            if (!isMarkedBy(theirs, gate == null ? RunLock.TRIES : 1)) {
-                return true;
+            Path ourPlace = RunLock.beside(path, ours);
+            RunLock own = RunLock.ofThisRun(ourPlace);
+            markLock = own != null ? own.another() : takenLock(ourPlace, isAlone);
+            // Another of the same group has the mark, which is alone.
+            if (isAlone && markLock == null) {
+                return false;
             }
-            // Before the gate is given back.
-            if (markLock != null) {
-                markLock.free();
-                markLock = null;
+            for (String name : theirs) {
+                Path place = RunLock.beside(path, name);
+                if (Files.exists(place) && RunLock.ofThisRun(place) == null && !isMarkedBy(place, gate == null ? RunLock.TRIES : 1)) {
+                    // Before the gate is given back.
+                    if (markLock != null) {
+                        markLock.free();
+                        markLock = null;
+                    }
+                    return false;
+                }
             }
-            return false;
+            return true;
         } finally {
             if (gate != null) {
                 gate.free();
@@ -4608,15 +5076,20 @@ class CobolFile {
         }
     }
 
-    /** Whether another run has this mark. Those of this run were looked at before. Without the gate others who look can have the lock for a moment. */
+    /** Whether another run has this mark. Those of this run were looked at before. */
     private static boolean isMarkedBy(Path theirs, int tries) {
-        if (!Files.exists(theirs) || RunLock.ofThisRun(theirs) != null) {
-            return false;
-        }
         try {
             return !RunLock.isFree(theirs, tries);
         } catch (IOException e) {
             return false;
+        }
+    }
+
+    private static RunLock takenLock(Path place, boolean alone) {
+        try {
+            return RunLock.take(place, alone, RunLock.TRIES);
+        } catch (IOException e) {
+            return null;
         }
     }
 

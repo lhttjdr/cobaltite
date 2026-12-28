@@ -34,7 +34,7 @@ use std::time::Instant;
 use cobaltite_api::{
     ApiError, Backend, BackendInfo, BatchRow, CallEntry, CancelFlag, ClassSources, CopyEntry, DetectedDialect, ExecutedSql, FileIndex, FileStatus, GrammarText, IndexJob,
     IndexProgress, Message, Metrics, ParseId, ParseRequest, ParseResult, ParserSettings, Place,
-    ProgramEntry, QueryHit, QueryResult, ReadInputs, Semantics, Severity, SkippedEntry, TableEntry,
+    ProgramEntry, QueryHit, QueryResult, ReadInputs, Semantics, Severity, SkippedEntry, TableEntry, PREPROCESSING_PROBLEMS,
 };
 use cobaltite_parser::KeptParse;
 use cobaltite_rules::Rules;
@@ -287,7 +287,12 @@ impl CobaltiteBackend {
         let (id, own) = (result.parse_id, settings.clone());
         let found = self.main.call(move |w| {
             let (retained, model) = w.model(id, &own)?;
-            Ok((find(retained, model, &own)?, retained.read_for_classes.clone()))
+            let mut read = retained.read_for_classes.clone();
+            if let Some(hash) = problems_fingerprint(&retained.preprocessing) {
+                read.variables.push(format!("{PREPROCESSING_PROBLEMS}{hash}"));
+                read.variables.sort();
+            }
+            Ok((find(retained, model, &own)?, read))
         })?;
         let (found, read) = found;
         let (mut entry, units) = found.entry(result, settings);
@@ -345,8 +350,8 @@ impl CobaltiteBackend {
                     .into_iter()
                     .map(|e| cobaltite_graph::Warning {
                         file: e.file,
-                        line: e.line,
-                        column: e.column,
+                        line: Some(e.line),
+                        column: Some(e.column),
                         id: e.notice.as_ref().map_or(cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), |n| n.code.clone()),
                         kind: if e.notice.is_some() { "unspecified" } else { "source" }.to_string(),
                         name: e.notice.as_ref().map(|n| n.name.clone()),
@@ -361,8 +366,8 @@ impl CobaltiteBackend {
                     let at = semantics::place(&retained, &i.node);
                     cobaltite_graph::Warning {
                         file: at.resource.unwrap_or_else(|| job.file.clone()),
-                        line: at.line.unwrap_or(0),
-                        column: at.column.unwrap_or(0),
+                        line: Some(at.line.unwrap_or(0)),
+                        column: Some(at.column.unwrap_or(0)),
                         id: i.id.to_string(),
                         kind: if i.certainty == cobaltite_semantics::Certainty::Sure { "problem" } else { "uncertain" }.to_string(),
                         name: None,
@@ -372,6 +377,27 @@ impl CobaltiteBackend {
                         text: i.text.clone(),
                     }
                 }));
+                // The problems of preprocessing, such as a missing or refused copybook, at the place of the
+                // statement they are about, as `check --json` names them (`check.preprocessing.problem`).
+                graph.warnings.extend(retained.preprocessing.iter().map(|p| {
+                    let (file, line, column) = match &p.place {
+                        Some(at) => (at.file.clone(), Some(at.line), Some(at.column)),
+                        None => (job.file.clone(), None, None),
+                    };
+                    cobaltite_graph::Warning {
+                        file,
+                        line,
+                        column,
+                        id: cobaltite_semantics::ids::PREPROCESSING.to_string(),
+                        kind: "preprocessing".to_string(),
+                        name: None,
+                        class: None,
+                        level: None,
+                        source: None,
+                        text: p.text.clone(),
+                    }
+                }));
+                record_problems(&retained.preprocessing);
                 Ok(graph)
             });
             let shown = |paths: std::collections::BTreeSet<std::path::PathBuf>| paths.into_iter().map(|p| p.to_string_lossy().into_owned()).collect();
@@ -498,6 +524,43 @@ fn withhold_storage(why: String, definitions: &mut [cobaltite_api::DefinitionInf
     messages.push(Message { severity: Severity::Warning, text, line: None, column: None, start: None, end: None, token_text: None, resource: None });
 }
 
+/// Records the preprocessing problems of a file among the inputs read from it, as `PREPROCESSING-PROBLEMS=<hash>`
+/// in `read.variables` (no env variable; `key_of` of the index cache hashes it), so that the key of a unit changes
+/// when a problem does, in the manifest of the graph and in the index of `export` and `find` alike.
+fn record_problems(problems: &[cobaltite_parser::Problem]) {
+    if let Some(hash) = problems_fingerprint(problems) {
+        cobaltite_core::inputs::variable(&format!("{PREPROCESSING_PROBLEMS}{hash}"));
+    }
+}
+
+/// A short hash of the preprocessing problems of a unit (their texts, with the files, lines and columns
+/// they are at), which its key keeps in `read.variables`: another hash when a problem changes, none
+/// where the unit has no problem. 64 bits of FNV-1a, as `cobaltite_graph::edge_key`.
+fn problems_fingerprint(problems: &[cobaltite_parser::Problem]) -> Option<String> {
+    if problems.is_empty() {
+        return None;
+    }
+    fn fnv(h: &mut u64, bytes: &[u8]) {
+        for &b in bytes {
+            *h ^= u64::from(b);
+            *h = (*h).wrapping_mul(0x100000001b3);
+        }
+    }
+    let mut h: u64 = 0xcbf29ce484222325;
+    for p in problems {
+        fnv(&mut h, p.text.as_bytes());
+        fnv(&mut h, &[0x1f]);
+        if let Some(at) = &p.place {
+            fnv(&mut h, at.file.as_bytes());
+            fnv(&mut h, &[0u8]);
+            fnv(&mut h, &at.line.to_le_bytes());
+            fnv(&mut h, &at.column.to_le_bytes());
+        }
+        fnv(&mut h, &[0u8]);
+    }
+    Some(format!("{h:016x}"))
+}
+
 /// To be done before looking for copybooks. Parsing only does it when it
 /// expands them.
 fn set_copybook_extensions(settings: &ParserSettings) {
@@ -557,6 +620,7 @@ fn index_file(w: &mut Worker, job: &IndexJob) -> Result<(FileIndex, Vec<Unit<Pla
     let mut parsed = w.session.parse_file(&job.file, &job.settings)?;
     w.inherit(&mut parsed, &job.settings)?;
     let session::Parsed { result, retained, .. } = parsed;
+    record_problems(&retained.preprocessing);
     let model = semantics::model(&retained, session::rules(&job.settings)?);
     Ok(find(&retained, &model, &job.settings)?.entry(&result, &job.settings))
 }

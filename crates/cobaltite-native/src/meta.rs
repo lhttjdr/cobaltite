@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 35;
+pub const VERSION: u32 = 36;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -208,6 +208,9 @@ pub struct FileMeta {
     pub is_external: bool,
     /// It is the work file of SORT and MERGE.
     pub is_for_sort: bool,
+    /// [MF] HOSTFD (HRCDRHCDIR8S): its record area is there only while the file is open, and nothing has filled it since
+    /// a successful OPEN. See `File::area_while_open` in cobaltite-ir.
+    pub area_while_open: bool,
     /// RM-FILE-ERRORS of Micro Focus, see `Program::rm_file_errors` in cobaltite-ir.
     pub rm_file_errors: u8,
     /// See `File::mapping` in cobaltite-ir.

@@ -156,6 +156,21 @@ Web searches, 2026-12-27:
 - Google, DuckDuckGo and Bing: "OpenTP1 XATMI tpreturn TPSVCSTART betran server_type".
 - The hits are the pages above, their older editions as PDFs on tmphero.org, manualzz.com and scribd.com, and pages of other products (Tuxedo, Enduro/X, Fuxedo). None settles a point.
 
+<a id="hitachi-opentp1-mcf-points"></a>
+
+## Hitachi OpenTP1: CBLDCMCF on TP1/NET/TCP/IP
+
+**Not settled.** Some pages of `CBLDCMCF` on TCP/IP ask the program for data values and give no status code for others, and the order of `OPEN`, `MAINLOOP` and `CLOSE` has no code; `PCBL0030` and `PCBL0031` forbid some calls in service programs with no code for it. These are the points `UTP006`, `UTP007`, `UTP008`, `UTP030` and `UTP031` ([Registered points](../unspecified-behaviour.md#registered-points)).
+
+- The COBOL reference 3000-3-D55-A0 and -B0, PCBL0031, PCBL0077, PCBL0078, PCBL0081, PCBL0082, PCBL0096 and PCBL0097:
+  - `UTP030`: `CBLDCMCF('CLOSE   ')` is called once by the main program after `OPEN` (PCBL0077), `MAINLOOP` once (PCBL0081), and `OPEN` once (PCBL0082). No status code is given for another order or a second call.
+  - `UTP031`: data name C of `CLOSE` is 0 (PCBL0077) and of `COMMIT` LOW-VALUE (PCBL0078), and data name M7 of `TEMPGET` and `TEMPPUT` is `'1'` or `'2'` (PCBL0096, PCBL0097); the status tables of these pages name other data names and give no code for these. The other data names which RECEIVE, SEND, REPLY, TEMPGET and TEMPPUT ask to be spaces or 0 (TCPI0069, TCPI0071, TCPI0073), and G of TEMPPUT, are `UTP031` too.
+  - `PROG0112` (2): the service function of an MHP cannot call the functions of transaction control (CBLDCTRN); no status code is for breaking it, and it is `UTP007`.
+- `PCBL0031`: an MHP service program has no data areas and cannot call `CBLDCRPC` OPEN or CLOSE, `CBLDCADM` COMPLETE, `CBLDCRSV` MAINLOOP or `CBLDCMCF` OPEN, CLOSE or MAINLOOP (`UTP006`, `UTP007`, `UTP008`); no status code is for breaking it, and the page tells of no parameters.
+- TP1/NET/TCP/IP 3000-3-D70-50, TCPI0068 to TCPI0086: the forms of the calls, with their status codes; none is for the rules above.
+- Web searches, 2026-12-28:
+  - Yahoo! JAPAN: "OpenTP1 CBLDCMCF MAINLOOP 2回以上 エラー", "OpenTP1 CBLDCMCF CLOSE データ名C", "OpenTP1 CBLDCMCF TEMPGET M7". The results are the pages above on itpfdoc.hitachi.co.jp, which do not state another code; no other source answers.
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM and Micro Focus: numbers whose characters are not digits
@@ -1546,7 +1561,7 @@ Search (Playwright, headless Chromium, 2026-12-25):
 
 ## Micro Focus: DIALECT"RM" and DIALECT"BS2000" (T0592, 2026-12-26)
 
-The lists of both dialects and most of what they change were found, mostly in the local manuals. What is still open: the flags of the IBMCOMP subset of RM, the RM file formats of FILETYPE"21", and the BS2000 add-on. The findings are in [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000).
+The lists of both dialects and most of what they change were found, mostly in the local manuals. What is open: the BS2000 add-on. The IBMCOMP subset is done as the storage of RM/COBOL, the CALL flag by the call convention 1024, and the RM/COBOL file formats are in [the record below](#rm-cobol-file-formats). The findings are in [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000).
 
 Local (`reference/`, 2026-12-26):
 
@@ -2032,3 +2047,23 @@ Not settled. The ids of the graph take each phrase for its own parameter alone (
 - Holds on: "Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required" (the same page, on REFERENCE parameters, without telling which header).
 - The example of phrases which hold on is a procedure division header (the same page).
 - Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.
+
+<a id="rm-cobol-file-formats"></a>
+
+## RM/COBOL: the format of its data files
+
+Question: the byte layout of RM/COBOL sequential, line sequential, relative and indexed files in the RM/COBOL manuals of all versions, the Micro Focus and Rocket pages, knowledge bases, and open tools or descriptions by others. Result: the Micro Focus pages say that under `DIALECT"RM"` only indexed files are RM format unless `INTEROP=RM` is set in `extfh.cfg`; indexed versions 0 and 2 are described only by third parties (agreeing with the manual's arithmetic), versions 3 and 4 were not found; fixed binary and line sequential files are in the manual, variable sequential and relative only in part; no conversion tool of Micro Focus lists RM. wotsit.org and rm-decode are no basis for now.
+
+- `reference/rm-cobol/`: all user's guides 7.5 to 12, the 12.20 user's guide and CodeBridge guide, and the supplements: sizes and terms (Chapter 8; rmmapinx, recover1), no layout. User's Guide 12.20 (docs-be.rocketsoftware.com, October 2025): the same, and the interoperation with Visual COBOL; CodeBridge guide 12.20: searched by words only, no file format.
+- `reference/micro-focus/`, docs.rocketsoftware.com and amc.rocketsoftware.co.jp (ED 2.3 U1; VC 5.0, 8.0, 11.0): the pages above and the RM/COBOL pages of VC 5.0, 8.0 and 11.0 (`sources.tsv`), no layout. The folder `VC230U2` gave 404 for ten pages (its name is `VC23U2/Eclipse`; not tried again).
+- ACUCOBOL-GT 8.1.3 and extend 9.2.5 (web.archive.org; the pages of extend 9.2.5 on converting RM/COBOL files are in `reference/acucobol/acucobol-gt-9.2.5/rm-cobol/`): conversion, no layout. Fujitsu manuals in `reference/`: no `RMKF`. GnuCOBOL manual: `COB_VARSEQ_FORMAT` 0-3, none named RM.
+- wotsit.org (web.archive.org, 1999): `rm-cobol.zip`, the layout of indexed files; no licence, cited only and no basis.
+- liant.com (web.archive.org): FAQ datafiles and fileversions, Conversion Guide, guide 7.0 for Windows, rmcobv7.pdf, newsletters of 1996 and 1999 (searched by words): no layout; all rights reserved, cited only. rminfo.pdf and q498_news.pdf could not be fetched.
+- Tek-Tips (web.archive.org, as the live site has a browser check): 791856 and 898701 (Tom Morrison of Liant: 4-byte length before and after a variable record), 1829121 (header, dump); terms not known, cited only. 30395 and 630417 are not archived.
+- comp.lang.cobol: d71wioRLM_w, v9uGyYCMvvA, 8qAhy2lHaUk, 2jFZDjNuo_k: "proprietary" (Liant, 1996); `RMKF` is also of Fujitsu. Cited only.
+- janes.demon.co.uk, rm-decode (1998): GPL-2, source not read and not stored.
+- archive.org, titles only: a user's guide of RM/COBOL-85 5.24 and three books; not opened. bitsavers index: nothing of RM/COBOL.
+- WebSearch, about 19 queries in English and Japanese: the hits above. Yahoo! JAPAN, one query: GUID-54FA2946. Bing through a browser, 8 queries (one Chinese, one Japanese): nothing of use.
+- **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
+- GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
+- Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).

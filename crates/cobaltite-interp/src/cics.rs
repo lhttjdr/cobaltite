@@ -597,7 +597,7 @@ impl<'a> Executes for Machine<'a> {
 
     /// Exactly the bytes sent, which can go on past the item (FROM with FROMLENGTH).
     fn sent(&self, a: &Argument, at: usize, length: usize) -> Result1<()> {
-        self.undefined.check(at..at + length, &a.place.name).map_err(Problem::Text)?;
+        self.undefined.check(at..at + length, &a.place.name, &self.programs[self.current.program].unspecified).map_err(Problem::Text)?;
         self.check_known_at(&(at..at + length), &a.place.name)
     }
 

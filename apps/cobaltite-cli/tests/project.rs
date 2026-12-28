@@ -420,3 +420,35 @@ fn project_option_names_its_commands() {
     assert_eq!((out.as_str(), errors.trim_end(), code), ("", message, Some(2)));
     let _ = std::fs::remove_dir_all(&root);
 }
+
+/// The index of `export` and `find` has the preprocessing problems in the key of an entry, as the manifest
+/// of `analyze` has: a unit with a missing copybook has `PREPROCESSING-PROBLEMS=<hash>` in
+/// `entry.read.variables` and another key once the copybook is there, and a unit without a problem has none
+/// (docs/ai/graph-export/units.md, "Units, keys and the manifest").
+#[test]
+fn index_key_has_preprocessing_problems() {
+    let root = project("index-problems");
+    let out = root.parent().unwrap().join(format!("{}-out", root.file_name().unwrap().to_string_lossy()));
+    let entries = || -> std::collections::BTreeMap<String, serde_json::Value> {
+        let kept: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(root.join(".cobaltite/index.json")).unwrap()).unwrap();
+        kept["files"].as_object().unwrap().iter().map(|(f, e)| (Path::new(f).file_name().unwrap().to_string_lossy().into_owned(), e.clone())).collect()
+    };
+    let problems = |entry: &serde_json::Value| entry["entry"]["read"]["variables"].as_array().unwrap().iter().filter_map(|v| v.as_str()).filter(|v| v.starts_with("PREPROCESSING-PROBLEMS=")).map(str::to_string).collect::<Vec<_>>();
+    let (_, errors, code) = cobaltite(&root, &["export", "-o", out.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{errors}");
+    let first = entries();
+    let found = problems(&first["TOTALS.cbl"]);
+    assert_eq!(found.len(), 1, "{}", first["TOTALS.cbl"]);
+    assert!(problems(&first["MAIN.cbl"]).is_empty(), "{}", first["MAIN.cbl"]);
+    let changed = |entry: &serde_json::Value| entry["key"].as_str().map(str::to_string);
+    // The missing copybook is there: the hash is gone and the key is another.
+    std::fs::write(root.join("copy/GONE.cpy"), "01 GONE-REC PIC X.\n").unwrap();
+    let _ = std::fs::remove_dir_all(&out);
+    let (_, errors, code) = cobaltite(&root, &["export", "-o", out.to_str().unwrap()]);
+    assert_eq!(code, Some(0), "{errors}");
+    let second = entries();
+    assert!(problems(&second["TOTALS.cbl"]).is_empty(), "{}", second["TOTALS.cbl"]);
+    assert!(changed(&second["TOTALS.cbl"]) != changed(&first["TOTALS.cbl"]), "{}", second["TOTALS.cbl"]);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}

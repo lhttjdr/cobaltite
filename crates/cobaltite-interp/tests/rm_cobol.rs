@@ -252,6 +252,105 @@ fn pointers_and_indexes() {
     assert_eq!(size("01 N USAGE INDEX."), 4);
 }
 
+/// HRLHLHDRMF01U922 and RM/COBOL Language Reference 12, p. 424: STOP RUN with an integer data item or an integer literal
+/// sets RETURN-CODE from it and ends the run.
+#[test]
+fn stop_run_with_an_integer_hrlhlhdrmf01u922() {
+    let returns = |data: &str, procedure: &str| {
+        let programs = lowered(data, procedure).unwrap();
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        match run(&programs, &mut out, &mut err) {
+            Ok(code) => (code, String::from_utf8(out).unwrap()),
+            Err(f) => panic!("{f:?}"),
+        }
+    };
+    let data = "01 N PIC 9(3) VALUE 5.";
+    assert_eq!(returns(data, "    STOP RUN 7."), (7, String::new()));
+    assert_eq!(returns(data, "    STOP RUN N."), (5, String::new()));
+    assert_eq!(returns(data, "    STOP RUN N.\n    DISPLAY \"NO\"."), (5, String::new()));
+    let d = format!("{data}\n01 X PIC X(2) VALUE \"AB\".");
+    for procedure in ["    STOP RUN X.", "    STOP RUN \"AB\"."] {
+        let errors = lowered(&d, procedure).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("is not an integer data item or an integer literal") && e.contains("HRLHLHDRMF01U922")), "{procedure}: {errors:?}");
+    }
+    // RM/COBOL Language Reference 12, p. 424: the usage of identifier-1 must be DISPLAY.
+    let comp = format!("{data}\n01 B PIC S9(4) COMP VALUE 5.");
+    let errors = lowered(&comp, "    STOP RUN B.").map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("USAGE DISPLAY") && e.contains("p. 424")), "{errors:?}");
+}
+
+/// HRLHLHDRMF01U913: with RM the bounds of table subscripts are not checked (RM/COBOL Language Reference 12, p. 181, gives
+/// the result to the programmer). Cobaltite ends the program for a subscript out of range in any case.
+#[test]
+fn subscripts_out_of_range_hrlhlhdrmf01u913() {
+    let out = shown("01 T.\n    05 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J).");
+    let shown = String::from_utf8_lossy(&out);
+    assert!(shown.contains("a subscript of E is 4, and has to be from 1 to 3"), "{shown}");
+}
+
+/// HRLHLHDRMF01U920 and sjz1742952238557: a procedure-name may be the same as a data-name.
+#[test]
+fn procedure_name_same_as_data_name_hrlhlhdrmf01u920() {
+    let out = shown("01 X PIC X(3) VALUE \"abc\".", "    DISPLAY X\n    PERFORM X\nX.\n    DISPLAY \"P\".");
+    assert_eq!(String::from_utf8(out).unwrap(), "abc\nP\n");
+}
+
+/// RM/COBOL Language Reference 12, p. 120: a data-name after OCCURS ... DEPENDING ON which is not defined in the Data
+/// Division is assumed in the Working-Storage Section, as PIC 9(9) BINARY(4) (p. 69 and others; sjz1742952238557 for
+/// DIALECT"RM").
+#[test]
+fn implicit_data_name_occurs_depending_on_lrm_p120() {
+    let data = "01 TBL.\n    05 EL PIC X OCCURS 1 TO 3 TIMES DEPENDING ON K.";
+    let out = shown(data, "    MOVE 2 TO K\n    MOVE \"b\" TO EL(2)\n    DISPLAY EL(2).");
+    assert_eq!(String::from_utf8(out).unwrap(), "b\n");
+}
+
+/// RM/COBOL Language Reference 12, pp. 79, 80 and User's Guide p. 70: ASSIGN TO PRINTER without a name assigns the file
+/// to its SELECT name, DISC and PRINTER with a name ignore the device, PRINTER1 is a data-name (not a printer), a
+/// data-name after ASSIGN which is not declared is an item of PIC X(256), and a qualified data-name is an item too;
+/// "PRINTER?" is a file access name (a literal or data-name), not a device (User's Guide p. 342).
+#[test]
+fn assigned_devices_and_implicit_assign_name_lrm_p79_p80() {
+    let source = |select: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             {select}\nDATA DIVISION.\nFILE SECTION.\nFD P.\n01 RP PIC X.\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        )
+    };
+    let assigned = |select: &str| {
+        let programs = lowered_source(&source(select)).unwrap_or_else(|errors| panic!("{select}: {errors:?}"));
+        programs[0].files[0].assigned.clone()
+    };
+    let qualified = |assign: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT P {assign}\nDATA DIVISION.\nFILE SECTION.\nFD P.\n01 RP PIC X.\nWORKING-STORAGE SECTION.\n\
+             01 REC.\n    05 FILE-NAME PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        let programs = lowered_source(&source).unwrap_or_else(|errors| panic!("{assign}: {errors:?}"));
+        programs[0].files[0].assigned.clone()
+    };
+    let text = |operand: &cobaltite_ir::Operand| match operand {
+        cobaltite_ir::Operand::Text(t) => String::from_utf8(t.clone()).unwrap(),
+        other => panic!("not a text: {other:?}"),
+    };
+    let item = |operand: &cobaltite_ir::Operand| match operand {
+        cobaltite_ir::Operand::Item(p) => p.name.clone(),
+        other => panic!("not an item: {other:?}"),
+    };
+    let select = |assign: &str| format!("    SELECT P {assign}");
+    assert_eq!(text(&assigned(&select("ASSIGN TO PRINTER."))), "P");
+    assert_eq!(text(&assigned(&select("ASSIGN TO PRINTER \"out.txt\"."))), "out.txt");
+    assert_eq!(text(&assigned(&select("ASSIGN TO DISC \"disk.dat\"."))), "disk.dat");
+    assert_eq!(text(&assigned(&select("ASSIGN TO \"PRINTER?\"."))), "PRINTER?");
+    assert_eq!(item(&assigned(&select("ASSIGN TO PRINTER1."))), "PRINTER1");
+    assert_eq!(item(&assigned(&select("ASSIGN TO FILE-NAME."))), "FILE-NAME");
+    assert_eq!(item(&assigned(&select("ASSIGN TO DISC FILE-NAME."))), "FILE-NAME");
+    assert_eq!(item(&qualified("ASSIGN TO DISC FILE-NAME OF REC.")), "FILE-NAME");
+    assert_eq!(item(&qualified("ASSIGN TO FILE-NAME OF REC.")), "FILE-NAME");
+}
+
 /// LRM p. 199: a declarative for INPUT is for the files which are open in that mode or being opened
 /// in it; such programs are no longer refused for the lack of the rule.
 #[test]

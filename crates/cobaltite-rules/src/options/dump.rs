@@ -185,11 +185,11 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower
         clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero binary_literals_are_boolean perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
-        byte_mode_move length_from_catalog record_words native_floats converts_file_status traces ignores_exec source_encoding
+        byte_mode_move length_from_catalog record_words native_floats converts_file_status hostfd traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
         next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks writes_through
-        detects_locks retries_locks retries_unless_rm sees_record_locks index_format
+        detects_locks retries_locks retries_unless_rm sees_record_locks index_format file_type
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
@@ -492,8 +492,18 @@ fn options_do_what_they_did() {
 /// The words in quotes in a function of options.rs which can be an option or a value of one, but for the names of
 /// releases and the codes of points of the policy.
 fn words_of(function: &str) -> Vec<String> {
-    let code = include_str!("../options.rs").replace("\r\n", "\n");
-    let start = code.find(function).unwrap_or_else(|| panic!("options.rs has no `{function}`: name here what took its place"));
+    let code = [
+        include_str!("../options.rs"),
+        include_str!("reading.rs"),
+        include_str!("settings.rs"),
+        include_str!("mf.rs"),
+        include_str!("ibm.rs"),
+        include_str!("gnucobol.rs"),
+        include_str!("openesql.rs"),
+    ]
+    .join("\n")
+    .replace("\r\n", "\n");
+    let start = code.find(function).unwrap_or_else(|| panic!("options has no `{function}`: name here what took its place"));
     let end = start + code[start..].find("\n}\n").expect("the function ends");
     let mut words = Vec::new();
     for line in code[start..end].lines().filter(|l| !l.trim_start().starts_with("//")) {
@@ -512,8 +522,8 @@ fn words_of(function: &str) -> Vec<String> {
 
 /// The lists of options have each once, and
 /// - every option and value which the functions name that tell what an option does ([`words_of`]);
-/// - every option of the constants of those without effect, and of directives/MF.toml, alone, with NO and with a value, and each
-///   value, form with NO and default which that file names, so that none can leave them unseen;
+/// - every option of directives/MF.toml, alone, with NO and with a value, and each value, form with NO, plain form and default
+///   which that file names, so that none can leave them unseen;
 /// - what [`AFTER`] and [`DIALECTS`] name, whose own effect no other row tells.
 #[test]
 fn lists_of_options_are_whole() {
@@ -524,7 +534,6 @@ fn lists_of_options_are_whole() {
         assert_eq!(once.len(), options.len(), "{name}");
     }
     for (function, list, start) in [
-        ("fn micro_focus(", OF_MF, ""),
         ("fn open_esql(", OF_MF, "SQL("),
         ("fn cics_ecm(", OF_MF, "CICSECM("),
         ("fn ibm(", OF_IBM, ""),
@@ -545,21 +554,15 @@ fn lists_of_options_are_whole() {
     };
     let with_no = |name: &str| name.strip_prefix("NO").map_or_else(|| format!("NO{name}"), str::to_string);
     let of_mf: std::collections::BTreeSet<String> = lines_of(OF_MF).map(without_hyphens).collect();
-    let names = MF_WITHOUT_EFFECT
-        .iter()
-        .chain(MF_MANAGED)
-        .copied()
-        .chain(MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).map(|(name, _)| *name));
     let of_the_file = directive_files::micro_focus().names().map(|name| name.replace('-', ""));
     let mut wanted: Vec<String> = Vec::new();
-    for name in names.map(str::to_string).chain(of_the_file) {
+    for name in of_the_file {
         wanted.extend([name.clone(), with_no(&name)]);
         if !name.starts_with("NO") {
             wanted.push(format!("{name}\"1\""));
         }
     }
     wanted.extend(directive_files::micro_focus().forms_and_defaults());
-    wanted.extend(MF_DEFAULTS.iter().chain(MF_PAGE_DEFAULTS).filter(|(_, value)| !value.is_empty()).map(|(name, value)| format!("{name}\"{value}\"")));
     wanted.extend(MF_DIALECTS.iter().map(|(dialect, _)| *dialect).chain(DIALECTS.iter().copied()).map(|d| format!("DIALECT\"{d}\"")));
     wanted.extend(AFTER.iter().map(|a| a.to_string()));
     missing.extend(wanted.into_iter().filter(|w| !of_mf.contains(w)).map(|w| format!("mf.txt: {w}")));
@@ -574,6 +577,21 @@ fn lists_of_options_are_whole() {
     // A name of a release which there is not would be the last one, silently.
     for syntax in &MF[1..] {
         assert!(Rules::of(Dialect::MicroFocus).with_syntax(syntax).level_of_micro_focus().is_some(), "{syntax}");
+    }
+}
+
+/// Every setting and every code which a form of `directives/MF.toml` names is one which `options.rs` knows.
+#[test]
+fn settings_and_codes_of_the_file_are_known() {
+    let settings = directive_files::micro_focus().setting_keys();
+    assert!(!settings.is_empty());
+    for key in settings {
+        assert!(knows_setting(key), "{key}");
+    }
+    let codes = directive_files::micro_focus().codes();
+    assert!(!codes.is_empty());
+    for code in codes {
+        assert!(knows_code(code), "{code}");
     }
 }
 

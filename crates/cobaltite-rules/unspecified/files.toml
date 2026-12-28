@@ -250,3 +250,27 @@ values = ["first-record"]
 [UFI038.unguaranteed]
 value = "first-record"
 why = "the first record by the key of reference, as there was none before the position"
+
+[UFI039]
+name = "unspecified.files.hostfd-file-not-open"
+class = "unknown"
+scope = "MF"
+what = "the record area of a file compiled with HOSTFD used while the file is not open"
+searched = "docs/evidence/micro-focus.md#mf-entcobol-directives: HRCDRHCDIR8S of Visual COBOL 2.3 Update 2 tells that the record area of a file is allocated only at OPEN and that EXTERNAL and SORT files and those of SAME RECORD AREA are not affected, and that access before OPEN or after CLOSE may give COBRT203 or COBRT114 (HRERRHRERR4D, HRERRHRERR2B), which name a record area which is not there only among their possible causes; no page tells that the error always comes"
+values = ["as-nohostfd"]
+
+[UFI039.unguaranteed]
+value = "as-nohostfd"
+why = "the record area is used as without HOSTFD, with the bytes which its storage has at that time"
+
+[UFI040]
+name = "unspecified.files.hostfd-after-open"
+class = "unknown"
+scope = "MF"
+what = "what the record area of a file compiled with HOSTFD holds after OPEN until something fills it"
+searched = "docs/evidence/micro-focus.md#mf-entcobol-directives: HRCDRHCDIR8S of Visual COBOL 2.3 Update 2 tells that the record area of a file with HOSTFD is allocated at OPEN and that access before OPEN or after CLOSE may give COBRT203 or COBRT114 (HRERRHRERR4D, HRERRHRERR2B); no page tells what the area holds after OPEN before anything is moved or read into it"
+values = ["as-nohostfd"]
+
+[UFI040.unguaranteed]
+value = "as-nohostfd"
+why = "the record area is the storage as without HOSTFD, not cleared by OPEN: what was in it stays until something fills it"

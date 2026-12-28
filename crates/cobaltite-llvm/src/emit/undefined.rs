@@ -4,15 +4,17 @@
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
-use cobaltite_ir::{Condition, End, Operand, Operation, Place, Position, Program};
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program};
 
 use super::Gen;
 
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
-declare void @cbl_used(ptr, ptr, i64, i32)
+declare void @cbl_used(ptr, ptr, i64, i32, i32)
 declare void @cbl_defines(ptr, ptr, i64)
-declare void @cbl_writing(ptr, i32)
+declare void @cbl_forget_reads(ptr, ptr, i64)
+declare void @cbl_writing(ptr, i32, i32)
+declare void @cbl_hostfd(ptr, i32, i32, i32)
 declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
@@ -33,14 +35,40 @@ impl Gen<'_> {
     fn check_used(&mut self, places: &[&Place]) {
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
+        let which = self.program as u32;
         for p in watched {
             let a = self.place(p);
             let name = self.text(&p.name);
-            self.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+            self.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
         }
     }
 
+    /// [MF] HOSTFD (HRCDRHCDIR8S): the files whose record area is there only while they are open, and
+    /// which this operation, end or condition reaches, must be open: UFI039.
+    fn check_hostfd(&mut self, reached: Vec<(FileId, String)>) {
+        if reached.is_empty() {
+            return;
+        }
+        let which = self.program as u32;
+        for (file, place) in reached {
+            let Some(&index) = self.files.get(&(self.program, file)) else { continue };
+            let file_name = self.programs[self.program].files[file].name.clone();
+            let text = self.text(&cobaltite_ir::hostfd::not_open_text(&place, &file_name));
+            self.line(format!("call void @cbl_hostfd(ptr %ctx, i32 {which}, i32 {index}, i32 {text})"));
+        }
+    }
+
+    fn hostfd_operation(&self, operation: &Operation, position: &Position) -> Vec<(FileId, String)> {
+        let p = &self.programs[self.program];
+        if !cobaltite_ir::hostfd::any(p) {
+            return Vec::new();
+        }
+        cobaltite_ir::hostfd::operation_files(p, operation, position)
+    }
+
     pub(super) fn before_operation(&mut self, operation: &Operation, position: &Position, forgetting: Option<&HashSet<At>>) {
+        let reached = self.hostfd_operation(operation, position);
+        self.check_hostfd(reached);
         let Some(forgetting) = forgetting else { return };
         if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
             self.check_used(&undefined::forgetting_uses(operation));
@@ -52,7 +80,8 @@ impl Gen<'_> {
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);
-                self.line(format!("call void @cbl_writing(ptr %ctx, i32 {name})"));
+                let which = self.program as u32;
+                self.line(format!("call void @cbl_writing(ptr %ctx, i32 {which}, i32 {name})"));
             }
         }
     }
@@ -70,9 +99,23 @@ impl Gen<'_> {
             return;
         }
         match operation {
-            Operation::Fill { to, .. } => {
+            Operation::Fill { to, pieces } => {
                 let a = self.place(to);
-                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                let hostfd = cobaltite_ir::hostfd::any(&self.programs[self.program]);
+                if hostfd {
+                    // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
+                    self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                    for (offset, bytes) in pieces {
+                        if bytes.is_empty() {
+                            continue;
+                        }
+                        let at = self.value();
+                        self.line(format!("{at} = getelementptr i8, ptr {}, i64 {offset}", a.ptr));
+                        self.line(format!("call void @cbl_defines(ptr %ctx, ptr {at}, i64 {})", bytes.len()));
+                    }
+                } else {
+                    self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+                }
             }
             Operation::Read { file, .. } => {
                 let p = &self.programs[self.program];
@@ -85,6 +128,15 @@ impl Gen<'_> {
     }
 
     pub(super) fn before_end(&mut self, end: &End, tracks: bool) {
+        let reached = {
+            let p = &self.programs[self.program];
+            if cobaltite_ir::hostfd::any(p) {
+                cobaltite_ir::hostfd::end_files(p, end)
+            } else {
+                Vec::new()
+            }
+        };
+        self.check_hostfd(reached);
         if !tracks {
             return;
         }
@@ -100,6 +152,8 @@ impl Gen<'_> {
         } else if !undefined::end_is_followed(end) {
             let sent = undefined::end_sent(end);
             self.check_used(&sent.iter().map(|p| &**p).collect::<Vec<_>>());
+            // [MF] GOBACK or EXIT PROGRAM GIVING: its bytes go into the system area.
+            self.check_used(&undefined::end_uses(end));
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
                 Some(places) => {
@@ -116,12 +170,14 @@ impl Gen<'_> {
         }
     }
 
-    /// Where all marks are forgotten: those of the program's own storage, which only it marks
-    /// ([`undefined::own_watched`]); those of the programs which called it stay.
+    /// Where all marks of READ and ACCEPT are forgotten: those of the program's own storage, which
+    /// only it marks ([`undefined::own_watched`]); those of the programs which called it stay. The
+    /// marks of HOSTFD (nothing filled since OPEN) stay: what they say is not changed by a statement
+    /// which is not followed, but by what it does not fill.
     fn forget_own(&mut self) {
         for p in undefined::own_watched(&self.programs[self.program]) {
             let a = self.place(&p);
-            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+            self.line(format!("call void @cbl_forget_reads(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
         }
     }
 
@@ -139,6 +195,15 @@ impl Gen<'_> {
 
     /// Before a comparison or a class condition is evaluated.
     pub(super) fn before_condition(&mut self, c: &Condition) {
+        let reached = {
+            let p = &self.programs[self.program];
+            if cobaltite_ir::hostfd::any(p) {
+                cobaltite_ir::hostfd::condition_files(p, c)
+            } else {
+                Vec::new()
+            }
+        };
+        self.check_hostfd(reached);
         if self.program_tracks() {
             self.check_used(&undefined::condition_uses(c));
         }

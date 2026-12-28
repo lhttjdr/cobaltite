@@ -89,6 +89,9 @@ pub struct ParseOutcome {
     pub token_trees: Vec<(usize, Rc<Tree>)>,
     pub errors: Vec<(Option<TokenRef>, String)>,
     pub warnings: Vec<(Option<TokenRef>, String)>,
+    /// The problems of preprocessing with where each is ([`cobaltite_parser::ParseResults::preprocessing`]);
+    /// their texts are in `warnings` too.
+    pub preprocessing: Vec<cobaltite_parser::Problem>,
     pub loc: Loc,
     /// See [`cobaltite_parser::ParseResults::source_bytes`].
     pub source_bytes: cobaltite_core::sources::SourceBytes,
@@ -330,7 +333,7 @@ impl Parser for GrammarParser {
         if let Some(read) = &opts.read {
             source_bytes.add(Some(path), read.codes.clone());
         }
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, loc, source_bytes }
+        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing: Vec::new(), loc, source_bytes }
     }
 }
 
@@ -396,7 +399,8 @@ impl Parser for PreprocessingParser {
         };
         let mut warnings: Vec<(Option<TokenRef>, String)> =
             r.warnings.into_iter().map(|m| (m.token, m.text)).collect();
-        warnings.extend(r.preprocessing_problems.into_iter().map(|p| (None, p)));
+        let preprocessing = r.preprocessing;
+        warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
         ParseOutcome {
             accepted: r.valid,
             tree: r.tree,
@@ -404,6 +408,7 @@ impl Parser for PreprocessingParser {
             token_trees: r.token_trees,
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
             warnings,
+            preprocessing,
             loc: r
                 .line_counts
                 .map(|l| Loc {

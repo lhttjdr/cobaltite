@@ -49,14 +49,7 @@
   - 内部函数处理相同的 ASCII 字符并给出 EBCDIC 字符，例如 `UPPER-CASE`、`NUMVAL` 和 `CURRENT-DATE`；`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 取字节本身，按 EBCDIC 的顺序（`ORD("A")` 是 194），`HEX-OF` 和 `BIT-OF` 以及 `HEX-TO-CHAR` 和 `BIT-TO-CHAR` 的结果也是如此。`NUMVAL-C` 的货币符号是程序的货币符号，和字面量一样是 EBCDIC。
   - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），程序得到命令行时的 `COMMAND-LINE-LINKAGE`（没有手册说明命令行是否转换，见[证据](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`，读取输入描述或写到输出的 `EXEC CICS` 命令，`EXEC DLI`，XML 和 JSON，对象和调试。`EXEC CICS` 的其他命令连同 EIB 以 EBCDIC 运行（[CICS](../../execution/cics.md#charsetebcdic)）。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
   - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `FLAGAS"S"`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
-    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `INDD` 和 `OUTDD`，另外按版本还有（HRCDRHCDIRB3、B5、B9、BC）：
-
-      | 版本 | 另外 |
-      | --- | --- |
-      | 2.1 至 2.2 Update 1 | 不带值的 `STICKY-LINKAGE`，其页面没有这种形式（HRCDRHCDIR6S）；`"ENTCOBOL"` 和 `"OS390"` 除外 |
-      | 2.2 Update 2 和 2.3 | `"OS390"` 的 `HOSTFD` |
-      | 2.3 Update 1 和 2 | `"ENTCOBOL"` 和 `"OS390"` 的 `HOSTFD` |
-      | 3.0 及以后 | `HOSTFD` |
+    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `INDD` 和 `OUTDD`（HRCDRHCDIRB3、B5、B9、BC）。2.1 至 2.2 Update 1 还因不带值的 `STICKY-LINKAGE`，其页面没有这种形式（HRCDRHCDIR6S）；`"ENTCOBOL"` 和 `"OS390"` 除外。
 
     - 大型机方言的页面上有 `FCDCAT`（`"ENTCOBOL"` 从 2.3 Update 1 起，其余从 3.0 起），这里的列表省略了它：它只通过 Enterprise Server 的目录起作用（GUID-9803B53C），而这里没有该目录。单独给出时它被拒绝。
     - 页面上的两处笔误按相邻版本在同一位置的指令理解：`"ENTCOBOL"`（2.2 Update 2 和 2.3）的 `NONSYMBOL"NATIONAL"` 理解为 `NSYMBOL"NATIONAL"`，`"VSC23"` 和 `"VSC24"`（2.2 Update 2 至 2.3 Update 2）的 `COPYCOMMENT"7"` 理解为 `COPYLISTCOMMENT"7"`。
@@ -182,20 +175,29 @@
   - RM/COBOL 一章（Net Express 5.0 的 lhdrmf01，Visual COBOL 11.0 的 HRLHLHDRMF01）还讲了 `RM` 的其他行为：把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时，右对齐放入，左边补空格（HRLHLHDRMF01U917，Visual COBOL 8.0 的 BKCGCGRMCIS002F002）；移到其他数值项会被拒绝，因为这些页面只给出了 `DISPLAY`。
   - 有 `RM`（不是 `RM"ANSI"`）时，`EXIT PROGRAM` 返回调用它的程序时关闭本程序打开的文件（HRLHLHDRMF01U912）；在有 `EXTERNAL` 文件的程序中会被拒绝，因为该页面没有说是否关闭它们。
   - 下标不检查（HRLHLHDRMF01U913），这不改变什么，因为这里下标越界无论如何都会结束程序；数据部中的非数值字面量可以有 2047 个字符，不带 `RM` 时也接受。
-  - 两者下的 `FILE STATUS` 从级别 19（3.0）起保持原有的状态，到级别 18 为止被拒绝：Net Express 5.0 和 Enterprise Developer 2.1 在 `RM` 下把状态映射为 RM/COBOL 的状态（lhdrmf01、2.1 的 HRLHLHDRMF01U923），但其对照表（Server Express 1.0 和 2.0 的 fhscod）是为带 `rmstat` 的 `CONVERTSTATUS` 准备的，而它需要 `NOANS85`（fhcnfg）。3.0 到 11.0 的同一页面只在 `FILETYPE"21"`（由 `DIALECT"RM"` 设定）下给出这些状态，其他方言下只能通过 `COBFSTATCONV` 或 `CONVERTSTATUS` 得到（HRLHLHDRMF01U923、BKCGCGRMSCS003），所以单独的 `RM` 不改变状态；文件不存在时为 35。2.2 和 2.3（级别 17 和 18）的页面这里没有，网站也拒绝提供（2026-12-17）。
+  - 两者下的 `FILE STATUS` 从级别 19（3.0）起保持原有的状态，到级别 18 为止被拒绝：Net Express 5.0 和 Enterprise Developer 2.1 在 `RM` 下把状态映射为 RM/COBOL 的状态（lhdrmf01、2.1 的 HRLHLHDRMF01U923），但其对照表（Server Express 1.0 和 2.0 的 fhscod）是为带 `rmstat` 的 `CONVERTSTATUS` 准备的，而它需要 `NOANS85`（fhcnfg）。3.0 到 11.0 的同一页面只在 `FILETYPE"21"`（由 `DIALECT"RM"` 设定）下给出这些状态，其他方言下只能通过 `COBFSTATCONV` 或 `CONVERTSTATUS` 得到（HRLHLHDRMF01U923、BKCGCGRMSCS003），所以单独的 `RM` 不改变状态；文件不存在时为 35。使用 `FILETYPE"21"` 时，所有文件的状态都是 RM/COBOL 的状态，所以只要文件有 `FILE STATUS`，程序在任何级别都在运行前被拒绝（[execution.md](execution.md#micro-focus-的文件处理器配置)）。2.2 和 2.3（级别 17 和 18）的页面这里没有，网站也拒绝提供（2026-12-17）。
   - `RM"BEEP"` 会被拒绝，因为其页面没有说它是否也设定 `RM"ANSI"`。
-  - `DIALECT"RM"` 在所有版本都被拒绝，原因有两种之一（T0594）：
-    - Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
-    - 从 2.3 Update 1 起，它设定其页面的列表，并因列表中第一个被拒绝的指令而被拒绝，目前是 `FILETYPE"21"`（HRCDRHCDIR37）。列表中的 `DEFAULTCALLS"1024"` 自 T0595 起接受，`ASSIGN-PRINTER""` 自 T0604 起接受。`COMP"UNPACKED"` 自 T0603 起从 2.3 Update 2 开始接受；在 2.3 Update 1 中，其 `COMP` 的页面没有参数（HRCDRHCDIR1Z），该方言因它被拒绝。
+  - 带 `DIALECT"RM"` 的程序不运行。Enterprise Developer 和 Visual COBOL 2.3 Update 1 之前（因此 Server Express 和 Net Express 中也一样），它不是 `DIALECT` 的值：2.1 到 2.3 的列表中没有 RM（HRCDRHCDIR2P），其页面随 2.3 Update 1 出现（GUID-FFB75D4D）。
+    - 在 2.3 Update 1 中，其列表的 `COMP"UNPACKED"` 被拒绝：`COMP` 的页面在那里没有参数（HRCDRHCDIR1Z）。
+    - 从 2.3 Update 2 起，包括 `FILETYPE"21"`（HRCDRHCDIR37）在内的整个列表都被接受。此后程序在运行前被拒绝，因为该方言改变的其他行为这里没有全部实现（sjz1742952238557）：约 45 项行为，例如把由数字组成的字面量与无符号的 `USAGE DISPLAY` 数值项比较、RM/COBOL 的 `ACCEPT` 和 `DISPLAY` 以及它的屏幕语句。
   - 其列表在 2.3 Update 1 和 2 中为 26 个指令，含 `ALIGN"4"`，不含 `NOFASTINIT`（GUID-FFB75D4D）；3.0 到 12.0 为 27 个，含 `ALIGN"4 FIXED"` 和 `NOFASTINIT`（GUID-FFB75D4D、byc1742952256386）。列表中的 `RM"ANSI"` 只设定它自己，不带直接给出 `RM"ANSI"` 时所设的指令（HRCDRHCDIR5R）。
-  - 其页面在列表之外提到的内容中，存储方式自 T0596 起已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项自 T0595 起通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。一旦列表不再使该方言被拒绝，就会有测试失败。它还为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样，会在两个文件打开同一路径时起作用。
-  - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。该方言仍被拒绝，所以测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
+  - 其页面在列表之外提到的内容中，存储方式已实现（见下一项），`CALL` 的 `GIVING` 和 `RETURNING` 之后任意类型的数据项通过列表中的调用约定 1024 实现（[execution.md](execution.md#the-call-convention-1024)）。它为所有文件设定的 `LOCK MODE IS AUTOMATIC` 与 `RM` 一样已实现，会在两个文件打开同一路径时起作用。
+  - 需要 `DIALECT"RM"` 的更多行为也已实现（sjz1742952238557）；该方言仍不能运行，因为其余行为尚未完成：
+    - RM/COBOL 的设备类型 `SORT-WORK`、`CARD-PUNCH`、`CARD-READER`、`CASSETTE` 和 `DISC`，以及多一个字符的 `PRINTER` 设备类型（`PRINTER1`、`PRINTERA`、`PRINTER?`），后者按 `PRINTER` 处理。文件名之前的设备词与 `PRINTER` 一样被忽略；没有文件名时，文件使用其 `SELECT` 的名字（RM/COBOL Language Reference 12，第 79 页；`PRINTER?` 来自其 User's Guide 默认 `DEFINE-DEVICE` 表，第 342 页）；
+    - 索引文件的 `RECORD KEY`、`ALTERNATE RECORD KEY`、`READ ... KEY` 和 `START ... KEY` 中的键名，如果文件名不是其最后一个限定词，就隐式以文件名限定；键的下标中的名字与 `START` 的 `RELATIVE KEY` 不限定（rdi1742952335634、sxw1742952255288、xha1742952401834；RM/COBOL Language Reference 12，第 86、380、416 页）；`DIALECT"ACU"` 和 RM/COBOL 本身也如此；
+    - `CRT STATUS`、`CURSOR`、`RELATIVE KEY`、`FILE STATUS`、`PADDING CHARACTER`、`LINAGE`、`RECORD ... DEPENDING ON`、`OCCURS ... DEPENDING ON` 和 `VALUE OF LABEL` 中没有限定且在数据部中没有定义的数据名，按 RM/COBOL Language Reference（12，第 69、70、78、79、81、83、88、105、107、120 页）在工作存储节假设一个数据项，并给出警告 `NAM002`；`ASSIGN` 保留 Micro Focus 的数据项（`PIC X(255)`），RM/COBOL 的 `ASSIGN` 数据名也假设为 `PIC X(256)`（第 79、88 页）；
+    - 过程名可以与数据名相同（HRLHLHDRMF01U920）；没有从属数据项的组长度为 0，并给出警告 `DAT011`（COBCH0217、COBCH0256；sjz1742952238557），没有该方言时以及 RM/COBOL 中则是错误，因为 RM/COBOL 没有该页面（第 105 页只讲记录）；
+    - 带整数数据项或整数字面量的 `STOP RUN` 用它设置 `RETURN-CODE`（HRLHLHDRMF01U922；RM/COBOL Language Reference 12，第 424 页）；把字符 `MOVE` 到 `USAGE DISPLAY` 的数值项时右对齐放入（HRLHLHDRMF01U917）；指标数据项占 4 字节（HRLHLHDRMF01U914），而 `RM` 下为 2 字节；越界的下标无论如何都会结束程序（HRLHLHDRMF01U913）。
+    - 键的隐式限定、假设的数据名（`ASSIGN` 为 `PIC X(256)`）、设备类型 `SORT-WORK`、`CARD-PUNCH`、`CARD-READER`、`CASSETTE`、`DISC`、`PRINTER` 和 `PRINTER-1`（没有多一个字符的 `PRINTER`；文件访问名 `"PRINTER?"` 由默认的 `DEFINE-DEVICE` 表映射，User's Guide 第 342 页）、`ASSIGN` 的带限定数据名（第 80 页）以及带 `USAGE DISPLAY` 整数的 `STOP RUN`（第 424 页）也用于 RM/COBOL 本身（`--dialect RM`），但不给出警告。
+    - 测试：`dialect_rm_device_types_sjz1742952238557`、`dialect_rm_assign_device_words_are_no_data_names_sjz1742952238557`、`dialect_rm_keys_qualified_by_file_rdi1742952335634_sxw1742952255288_xha1742952401834`、`key_qualification_indexed_only_and_no_subscripts_rdi1742952335634_sxw1742952255288_xha1742952401834`、`dialect_rm_implicit_data_names_sjz1742952238557`、`rm_language_implicit_data_names_lrm_p120`、`dialect_rm_empty_group_sjz1742952238557`、`procedure_name_same_as_data_name_hrlhlhdrmf01u920`（cobaltite-semantics）、`stop_run_with_an_integer_hrlhlhdrmf01u922`（micro_focus 和 rm_cobol）、`assigned_devices_and_implicit_assign_name_lrm_p79_p80`、`subscripts_out_of_range_hrlhlhdrmf01u913`、`implicit_data_name_occurs_depending_on_lrm_p120`、`stop_run_integer_and_printer_device_hrlhlhdrmf01u922_lrm_p79`（cobaltite-java）。
+  - 其 `IBMCOMP` “only the subset of flags that cause word-storage mode for binary items in the same manner as RM/COBOL”（GUID-FFB75D4D、byc1742952256386），按 RM/COBOL 的存储方式实现。因为带该方言的程序不运行，测试从规则文件取得这种存储方式，并有测试把该文件与列表所设定的内容比较。
     - 二进制数据项 1 到 4 位占 2 字节，5 到 9 位占 4 字节，10 到 18 位占 8 字节，19 到 30 位占 16 字节（Language Reference 12 第 143 页）。`BINARY (n)` 保持 n 个字节（1 到 16），而单独的 `IBMCOMP` 会提高它（sjz1742952238557）。
     - 带 `SYNCHRONIZED` 的任何用法的数据项都从偶数字节开始。长度为奇数时，其后有一个 FILLER 字节，带 `RIGHT` 时则在其前；`INDEX` 不带该子句也是如此（sjz1742952238557；第 139–140、145 页）。重定义带 `RIGHT` 的数据项时从该字节开始（第 139 页）；Java 拒绝这种重定义。
     - 被拒绝的：组上的该子句（第 139 页）；没有页面说明 FILLER 字节位置的四种布局（[UDT050](../../unspecified-behaviour.md#已登记的点)）；长度为奇数且同时带 `SYNCHRONIZED` 和 `OCCURS` 的数据项，以及重定义长度为奇数且带 `RIGHT` 的记录，页面有说明而 Cobaltite 没有实现（`check` 把这两种报告为不确定，而不是问题）。
     - 在该方言之后给出的 `IBMCOMP` 或 `NOIBMCOMP` 设定各自的存储方式；在其后给出 `MFSYNC` 时，带 `SYNC` 的数据项不确定，因为没有页面说明两者如何共存。
     - 测试：`micro_focus_dialect_rm_binary_sizes_sjz1742952238557`、`micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`、`dialect_rm_storage_sjz1742952238557`（run 和 Java）、`dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`、`dialect_rm_sync_refused_sjz1742952238557`、`layout_of_dialect_rm_sjz1742952238557`（图），以及 `tests/compile` 中的 `dialect-rm-storage-mf`（原生）。
-  - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d`（cobaltite-java，在翻译之前拒绝）。
+  - 测试：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557`（cobaltite-interp）和 `dialect_rm_refused_guid_ffb75d4d_sjz1742952238557`（cobaltite-java，在翻译之前拒绝）。
+  - `FILETYPE"21"`（HRCDRHCDIR37）从 2.2 Update 2 起接受（[execution.md](execution.md#micro-focus-的文件处理器配置)）。测试：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456` 和 `filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java），以及 `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf` 和 `filetype-0-extfh-mf`（cobaltite-cli 编译测试）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（自 T0507 起 255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
   - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
@@ -217,7 +219,7 @@
 - Micro Focus 的 `ADV` "has no effect unless FILETYPE"11" is set"（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir），而 `FILETYPE"11"` 被拒绝，所以它按不起作用处理。
 - Micro Focus 的 `AREACHECK`（HRCDRHCDIR8F；Server Express 2.0 的 cyadir）：过程部中在 A 区开始一行的词，不论前面是什么，都被当作段落或节的名称。那里的其他词被拒绝；在没有句号的句子之后的这种名称也被拒绝，因为页面只说明消息的严重程度较低。不带它时，句子也可以从 A 区开始。
-- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 拒绝这样的传送和比较，不论字符是什么。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
+- Micro Focus 的 `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE`（HRCDRHCDIR8U、8T）：从 `USAGE DISPLAY` 的数字数据项进行的 `MOVE`，以及与这种数据项的比较，在其字符不是有效数字时使程序停止。页面只说明它们对这类传送和比较的"一部分"与大型机相同，并非"100%"，并且同时说它们避免运行时错误 163，又说在大型机出现 S0C7 之处给出该错误。有效数字的传送和比较与不带它们时相同。比较中算术表达式里的数据项也算在内，函数实参中的则不算。Java 与 `run` 相同：有效数字按不带它们时传送和比较，其他字符以相同的消息使程序停止。它们的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir；从 Server Express 4.0 SP2 起页面上没有值）：
   - `"2"` 按不带值的形式处理：cyadir 对它的说明与后来的页面对该形式的说明相同。
   - `"1"` 也同样处理。它只在字符不是有效数字时与 `"2"` 不同，而那时无论哪个值程序都会停止。
   - `HOST-NUMMOVE"1"`：对这样的字符不出现错误 163，结果也与大型机不同；没有手册说明结果是什么。在 Server Express 2.0、2.0.11 SP1 和 2.2 SP1 中，不带值的 `HOST-NUMMOVE` 就是 `"1"`。
@@ -246,12 +248,12 @@
   - 被其他程序调用的程序与没有该指令时相同，因为指令页面说它只对运行单元的顶层程序有效。
   - Java 不把有参数的程序作为第一个程序运行，所以翻译时拒绝。
   - 该页面只用示例展示这个参数：没有说文本中是否包含程序名，也没有说参数之间如何分隔，这些按 `ACCEPT ... FROM COMMAND-LINE` 处理。`command_line_linkage` 的页面（HRRTRHRTCF05，`reference/micro-focus/` 中 Visual COBOL 3.0 至 11.0 和 Enterprise Developer 5.0 至 11.0 的日文版）展示同样的结构，只说文本是传递的实际参数，对这两个问题同样没有回答。
-- Micro Focus 用于 .NET 和 JVM 代码的指令（Visual COBOL 11.0 的 HRCDRHCDIR01）不予处理，因为 Cobaltite 不生成这类代码。其余指令在这里都有规则，或者按 [options.rs](../../../../crates/cobaltite-rules/src/options.rs) 中的列表被接受、拒绝或不起作用。
+- Micro Focus 用于 .NET 和 JVM 代码的指令（Visual COBOL 11.0 的 HRCDRHCDIR01）不予处理，因为 Cobaltite 不生成这类代码。其余指令在这里都有规则，或者按 [directives/MF.toml](../../../../crates/cobaltite-rules/directives/MF.toml) 中的形式被接受、拒绝或不起作用。
 - Micro Focus 的 `DECLARE"1"`（GUID-7A717371；`DECLARE` 语句见 GUID-E7356F19）：`DECLARE` 的项位于局部存储节，从一次进入其节或段落到下一次都保留原来的内容，因此 `PERFORM` 不会把它们恢复为执行前的值。默认的 `DECLARE"2"` 在每次进入时重新分配这些项，没有值的项此时内容未定义。页面说带参数化节的程序不支持 `DECLARE"1"`，所以在这种程序中拒绝它；1、2 以外的值也被拒绝。
 - Micro Focus 的 `EOF-1A`（GUID-F58A04C3）：字符 x"1A" 结束源文件，其后的内容（该行的行尾除外）被舍弃；在副本中则在 `COPY` 之后继续读源程序。`NOEOF-1A` 把它当作普通字符。默认是哪个，按手册所说取决于平台：Windows 上是 `EOF-1A`，UNIX 上是 `NOEOF-1A`。平台由规则给出（`platform = "windows"` 或 `"unix"`），而不是读取源程序的计算机；平台未知时，含有会结束源程序的 x"1A" 的程序不执行，因为这时不知道源程序在哪里结束。x"00" x"1A" 是字符 x"1A"（`NULL-ESCAPE`），在文件末尾也是如此（Object COBOL 4.1 fhfile 的 30.2.1.1："except when preceded by a null character"），所以 Micro Focus 的源程序读取时保留末尾的 x"1A"；其他方言的源程序读取时不含它，x"1A" 单独成行时也一样。
 - Micro Focus 的 `NULL-ESCAPE`（GUID-4B78F3D5），默认开启：字符 x"00" 代表其后的控制字符，该字符按原样使用，因此即使有 `EOF-1A`，x"00" x"1A" 也是字符 x"1A"。页面只说它转义不可打印的字符，所以 x"00" 后面是可打印字符、制表符或行尾时不支持：含有它的程序不会被执行。`NONULL-ESCAPE` 时 x"00" 是普通字符，与其他方言相同。这两个指令（以及 `EOF-1A`）可以写在任何位置，也可以从源程序外部给出。
 - Micro Focus 的 `SEQUENTIAL"ADVANCING"`（HRCDRHCDIR5X）使组织为顺序的文件（无论是否写明）成为行进纸文件，与 `LINE ADVANCING FILE`（HRLHLHPDF209）相同，供打印机使用。其格式是 Net Express 3.1 的 fhorgs 中打印机顺序文件的格式：`OPEN` 写一个回车；`WRITE` 写去掉尾部空格的记录，其后跟一个回车；`AFTER` 时在记录之前、`BEFORE` 时在记录之后写换行（`PAGE` 时写换页）；没有 `ADVANCING` 时为 `AFTER ADVANCING 1 LINE`（HRLHLHPDF209）。`OPEN INPUT` 和 `I-O` 被拒绝，因为这种文件 "should not be opened for INPUT or I/O"；对这种文件的 `GIVING`、`LINAGE` 和 `REPORT` 也被拒绝，因为没有页面说明它们一起时的行为。`ADV` 和 `NOADV` 没有作用（HRCDRHCDIR7J）。`SEQUENTIAL"ANSI"` 被拒绝：Object COBOL 4.1、Server Express 1.0 至 4.0 SP2 和 Visual COBOL 11.0 的指令手册只称它为 "ANSI-conforming RECORD SEQUENTIAL"，这里的文件处理手册和网络（以该短语和 `SEQUENTIAL"ANSI"` 检索，2026-12-17）都没有更多说明。
-- Micro Focus 的 `PROGID-COMMENT`（HRCDRHCDIR94）使 `PROGRAM-ID` 采用格式 1（程序名之后可有注释项），而不是格式 2（带 `AS` 和属性）（Enterprise Developer 11.0 的 HRLHLHPDFX02）。因此在严格模式下，没有它时（默认）报告注释项，有它时报告 `AS` 和属性；`FLAG` 在任何情况下都报告注释项。`"0"` 以外的 `FILETYPE`（HRCDRHCDIR37）被拒绝，因为这里没有实现其他格式的文件。
+- Micro Focus 的 `PROGID-COMMENT`（HRCDRHCDIR94）使 `PROGRAM-ID` 采用格式 1（程序名之后可有注释项），而不是格式 2（带 `AS` 和属性）（Enterprise Developer 11.0 的 HRLHLHPDFX02）。因此在严格模式下，没有它时（默认）报告注释项，有它时报告 `AS` 和属性；`FLAG` 在任何情况下都报告注释项。`"0"` 和 `"21"` 以外的 `FILETYPE`（HRCDRHCDIR37）被拒绝，因为这里没有实现其他格式的文件；`"21"` 见 [execution.md](execution.md#micro-focus-的文件处理器配置)。
 - Micro Focus 的 `ASSIGN-PRINTER` 带空值时（HRCDRHCDIR1E；12.0 的 sej1742953123279），没有文件名的 `ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，自 T0604 起实现。`SELECT PRTOUT ASSIGN TO PRINTER` 写入 `PRTOUT`。
   - 写法：`ASSIGN-PRINTER()` 用于所有版本，`ASSIGN-PRINTER""` 从 2.3 Update 1 起可用；在此之前 `""` 被拒绝。
   - `PRINT-EXT"ext"`（HRCDRHCDIR58）只给这个名称加上 `.ext`，大小写照原样。`NOPRINT-EXT` 是默认值。
@@ -313,7 +315,17 @@
   - Java 只知道一起翻译的程序。单独翻译的、有该指令的程序在被调用时拒绝，在它自己的第一条语句之前；此前的程序所做的仍然保留。
   - 用默认的 `NOCOBFSTATCONV` 编译的程序无论该变量是什么都能运行，除非同一运行中的另一个程序有该指令。
   - 测试：options.rs 中的 `file_status_conversion_hrcdrhcdir1w`，cobaltite-interp 和 cobaltite-java 中的 `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`，cobaltite-java 中的 `file_status_conversion_without_main_hrcdrhcdir1w`，two_runs.rs 中的 `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v`，以及编译测试 `cobfstatconv-mf`、`cobfstatconv-variable-mf`、`cobfstatconv-described-mf`、`cobfstatconv-set-mf` 和 `extfh-convertstatus-mf`。
-- Micro Focus 拒绝：`HOSTFD`（HRCDRHCDIR8S），因为文件的记录区只在文件打开期间存在，在其他时候使用它“可能”出错，而这里不跟踪这一点；`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
+- <a id="hostfd"></a>Micro Focus 的 `HOSTFD`（HRCDRHCDIR8S）被接受。文件的记录区只在文件打开期间存在，EXTERNAL 文件、SORT 文件和 SAME RECORD AREA 的文件除外。没有页面说明的地方各是一个点，默认拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区（[做法](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)）：
+
+  | 点 | 没有页面说明的地方 | 做法 |
+  | --- | --- | --- |
+  | `UFI039` | 在文件未打开时使用记录区中的数据项：在 `OPEN` 之前或 `CLOSE` 之后访问“可能”出现 COBRT203 或 COBRT114（HRERRHRERR2B、4D），它们只把不存在的记录区列为可能的原因之一 | 在语句处拒绝；`unguaranteed` 使用记录区。对已关闭文件的 `READ`、`WRITE` 等保持状态 47、48 或 49 |
+  | `UFI040` | 使用记录区中自成功 `OPEN` 以来没有任何内容填入的字节：没有页面说明 `OPEN` 之后记录区里有什么 | 在语句处拒绝；`unguaranteed` 按字节的实际内容使用。`INITIALIZE` 不会填入 `FILLER` |
+
+  - 以不跟踪的方式访问记录区的语句在执行任何内容之前拒绝，除非两个点都是 `unguaranteed`：对其中数据项取 `ADDRESS OF`、`UNSTRING` 到其中数据项、按引用 `CALL` 其中数据项、带其中数据项的屏幕、EXEC CICS、EXEC DLI、INVOKE、XML 或 JSON 语句、包含程序中使用的外层程序的 GLOBAL 文件、SELECT 和 FD 子句在其中命名的数据项（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN 命名的数据项），以及其中的 DECLARE CURSOR 宿主变量。
+  - 因为没有可为 Micro Focus 测量的来源，`measured` 拒绝这两个点。
+  - 测试：options.rs 的 `record_areas_while_open_hrcdrhcdir8s`，cobaltite-interp 和 cobaltite-java 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`，以及编译测试 `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-unguaranteed-mf` 和 `hostfd-status-mf`。
+- Micro Focus 拒绝：`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
 - Micro Focus 的 `ARITHMETIC"OSVS"`：OS/VS COBOL 的中间结果（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “are documented in appendices of the IBM VS COBOL for OS/VS manual”，即 IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983）的附录 D “Intermediate Results”，第 419 至 421 页。附录没有说明的情况一律拒绝。cobaltite-interp 的 `micro_focus.rs` 中的测试 `os_vs_arithmetic` 固定了下面每一点。
   - 小数点前的位数：取中间结果可能的最大值的位数。数据项按其图像的值计（9V99 为 9.99），文字按其本身的值计，除数按其不为零的最小值计（第 420 页）。所以 `L PIC 9(18)` 时 `L * 1` 有 18 位，而 VS COBOL II 算作 19 位。
@@ -339,7 +351,7 @@
 - 2026-12-17 在网上搜索了这里因手册说明不足而拒绝的 Micro Focus 指令（`COBFSTATCONV`、`HOSTFD`、`INDD`、`OUTDD`、`BS2000`、`SWITCH-TYPE"3"`、`ARITHMETIC"OSVS"`、`PERFORM-TYPE"MVS"`、`RTNCODE-TYPE`、`DPC-IN-DATA`）；在哪里、用什么词搜索：查找记录见 [evidence.md](../../evidence/micro-focus.md#mf-refused-directives-web)。找到的有：
   - `RTNCODE-TYPE` 和 `DPC-IN-DATA` 的页面（Visual COBOL 11.0 的 GUID-A34A0AD2、GUID-CBAA6E54），现已支持。
   - 关于 `COBFSTATCONV`，状态只由环境变量 `COBFSTATCONV` 指定的程序（16 位系统，Object COBOL 4.1 §4.6.1）或文件处理程序的选项 `CONVERTSTATUS`（Enterprise Developer 11.0 的 BKFHFHFSTAS007、HRFLRHEXFH0V；REUZE Developer 6.0d）转换，后者用 `hoststat` 给出 IBM 的状态，但哪里都没有列出这些状态，所以使用其中任何一个的运行都[被拒绝](#cobfstatconv)。
-  - 关于 `HOSTFD`，COBRT114 和 COBRT203（HRERRHRERR2B、4D）只把不存在的记录区列为可能的原因之一，所以仍然拒绝。
+  - 关于 `HOSTFD`，COBRT114 和 COBRT203（HRERRHRERR2B、4D）只把不存在的记录区列为可能的原因之一，所以在 `OPEN` 之外访问记录区是点 `UFI039`。
   - 旧知识库中关于 `INDD` 的两篇文章（其中有 KB 3780）只说了其页面所说的内容。
   - 其他指令没有找到更多内容。
 - Micro Focus 的 `TRUNCCALLNAME"n"`（HRCDRHCDIR99）：`CALL` 所调用的程序名，无论是文字还是数据项中的，都截为 `n` 个字符。手册没有说明同一源程序中的程序名是否也截断：某个这样的程序的名字与另一个名字被截断后相同，或者名字在一个能容纳截断后名字的数据项中时，该调用会被拒绝。名字超过 `n` 个字符的 `CANCEL` 和 `ENTRY` 会被拒绝，因为该页面只讲了 `CALL` 所调用的名字。
@@ -364,7 +376,7 @@
   - 查过但对这个顺序没有说明的：HRLHLHINTR01U903、U904、U906、U907、U008 和 U999，HRLHLHCPRO01U065、U066、U070、U981 和 U989，`MFCOMMENT`，`SEQCHK`（HRCDRHCDIR5W），`RESEQ`（HRCDRHCDIR5O），`SOURCEFORMAT`（HRCDRHCDIR63），以及 Server Express 4.0 SP2 的兼容性指南。
 - Micro Focus 的 `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE` 和 `REMOVE` 从其所在位置起改变保留字，无论写在 `$SET` 中还是来自源程序之外（Visual COBOL 11.0 的 HRCDRHCDIR12、13、4C、50 和 5L，以及 Server Express 2.0 的 `cyadir.htm`）。`ADDRSV "w" ...` 保留一个或多个单词；`REMOVE "w" ...` 把它们从列表中去掉，使其可以作为名称。`ADDSYN "r" = "w"` 使一个非保留字代表保留字 `r`；`OVERRIDE` 对一对或多对单词这样做，并且此后 `r` 不再是保留字；`MAKESYN "r1" = "r2"` 使保留字 `r2` 代表 `r1`。`=` 两边必须有空格。不是保留字的单词不能被取别名，保留字也不能作为 `ADDSYN` 或 `OVERRIDE` 的新单词；这样的指令是错误。这些没有与编译器比较过。规则中的 `[names.words]` 对 Micro Focus 也适用。
 
-- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们列于 [options.rs](../../../../crates/cobaltite-rules/src/options.rs) 中。只有默认值与我们的做法一致的选项也列在那里，例如 Micro Focus 的 `NATIVE"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `CANCEL`，只要它不依赖别的设置。
+- **不起作用**的是那些用于列表、消息、速度或程序链接方式的选项，例如 `LIST`、`MAP` 和 `OPT`。它们是 [directives/MF.toml](../../../../crates/cobaltite-rules/directives/MF.toml) 中带 `nothing = true` 的形式。只有默认值与我们的做法一致的选项也在那里，例如 Micro Focus 的 `NATIVE"ASCII"`。对 Micro Focus 而言，这类选项就是 `DIALECT"MF"` 的设置（HRCDRHCDIRB7），以及 Visual COBOL 11.0 手册中其他每个指令页面上给出的默认值，例如 `TERMPAGE` 或 `CANCEL`，只要它不依赖别的设置。
 - **其他所有选项都会被** `run` 和 `java` **拒绝**，并给出其位置，无论是不受支持还是未知。`check` 对它们给出一条不确定的消息；但如果拒绝的是[手册未规定的行为](../../unspecified-behaviour.md)中登记的点，例如 2.3 的 CHECKREFMOD（`UDI008`，GUID-874F9C72），则是带其代码的 `unspecified` 类错误，`check` 以 1 退出。
 - 对 IBM，选项作用于文件中的下一个程序，再下一个程序重新开始。对 Micro Focus 和 GnuCOBOL，选项对其后的所有程序都保持有效。在文件中出现得太晚、无法对其应作用的内容生效的选项，例如两个程序之间的 `$SET NOTRUNC`，会被拒绝。
 - 一次运行中的各程序可以有不同的选项。每个程序按自己的选项行事。

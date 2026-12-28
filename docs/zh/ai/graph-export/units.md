@@ -20,6 +20,7 @@
 - 环境变量 COBDIR、COBOPT、MFCROW_DISABLE 和 MFCROW_CONFIG，以及 USE、DIRECTIVES 或 `directives.mf` 所用的变量；
 - [MF] 78 级常量使用 DATE-COMPILED 时（HRLHLHPDF40R），它给出的日期：此时 `read.variables` 含有 `SOURCE_DATE_EPOCH`（其值与其他变量一样计入）和 `DATE-COMPILED=<YYYYMMDD>`，即分析所用的日期，它不是变量；日期不是今天的单元没有键，所以会重新分析；
 - [MF] 类带有 WITH DATA 时（HRLHLHOOXT02），为找到那个类（以及它自己以 WITH DATA 取得数据的类）而解析的程序及其 copybook 的字节，以及项目中哪些程序含有类、各自的设置和类的名称：此时 `read.variables` 含有 `CLASS-SOURCES=<哈希>`，它不是变量。所以那个类被修改时，或者有类新增、删除或改名时，带 WITH DATA 的单元会重新分析；
+- 该单元预处理的问题（若有）：此时 `read.variables` 含有 `PREPROCESSING-PROBLEMS=<哈希>`，它不是变量。所以问题改变时键也随之改变。清单和 `export`、`find` 的索引保存相同的哈希；
 - cobaltite 的版本和其可执行文件的哈希；
 - 格式的版本；
 - 因另一单元有同一 id 的程序而 id 带 `@<unit>` 的那些程序的名字（[程序的名字](README.md#程序的名字)）；没有这种程序的单元，键与以前相同。
@@ -61,7 +62,7 @@
     "src/payroll.cbl": {
       "key": "<sha256>",
       "programs": ["program:PAYROLL"],
-      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
+      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}],
       "interface": "<sha256>",
       "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
@@ -85,12 +86,14 @@
 
 单元条目的 `bad_bytes` 列出源文件及其包含的文件中不是该编码字符的字节，每一处为 `{"file", "line", "column", "text", "in"}`（`in` 为 `comment` 或 `program`），位置是其 U+FFFD 所在处；图中那里是 U+FFFD（[input.md](../../using/input/README.md#源程序的编码)）。
 
-单元条目的 `warnings` 列出读取中图所不显示的警告，每条的形式与 `check --json` 给出的诊断相同（[json.md](../../using/json.md)）；`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
+单元条目的 `warnings` 列出读取中图所不显示的警告，每条采用 `check --json` 给出的诊断的形式（[json.md](../../using/json.md)）：`severity`、`kind`、`id`、`text` 和 `position`；预处理问题带其语句的 `line` 和 `column`，而 `check --json` 不给出。`analyze` 也把它所解析的单元的警告输出到标准错误（使用 `--base` 时，从基础层复用的单元在 manifest 中保留其警告，不再输出）：
 
 - 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
-- 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
-- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目；`copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。
+- 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`；
+- 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的 COPY 语句（缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。
+- `position` 为 `{"file", "line", "column", "copy"}`，文件相对于项目；`copy` 为空，与 check 相同，因为位置在所读的文件中，不论是不是 copybook。只知道文件时不含 `line` 和 `column`，例如源程序外指令的问题（`check --json` 对预处理问题不给行号）。
 - 被拒绝的文件没有警告：其单元在 `errors` 中有拒绝，没有程序（[input.md](../../using/input/README.md#line-endings)）。
+- 其键和 `read.variables` 不含 `PREPROCESSING-PROBLEMS` 的单元从底层原样复用，即使它有问题：其清单条目保留原有的警告。用 `analyze -o` 重新生成底层，得到所有单元的预处理警告。
 
 底层目录里有：
 

@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::sync::LazyLock;
 
-use toml_edit::{Document, Item, TableLike};
+use toml_edit::{Document, Item, TableLike, Value};
 
 use crate::releases::{self, Vendor};
 use crate::{check_format, line_at, Problem, RuleError};
@@ -80,20 +80,83 @@ impl<T> Since<T> {
     }
 }
 
+/// What a form of a directive does.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outcome {
+    /// Changes nothing.
+    Nothing,
+    /// Refused, with this text as the reason; empty for none.
+    Refused(&'static str),
+    /// Taken only from outside the source; the text is why not in it.
+    OutsideOnly(&'static str),
+    /// The form is there, and what it does is for a point of the registry of unspecified behaviour to decide: its code, and
+    /// the text of the place.
+    Point(&'static str, &'static str),
+    /// Rules of the rule files, as TOML text per key, and whether the evidence is open (`Open`), else from the manual.
+    Rules(Vec<(&'static str, &'static str)>, bool),
+    /// Fields of [`Settings`](crate::options::Settings), by their names in `options.rs`.
+    Setting(Vec<(&'static str, SettingValue)>),
+    /// A Rust function of `options.rs`, by its name, for what computes.
+    Code(&'static str),
+}
+
+/// A value of a setting of an outcome.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SettingValue {
+    Bool(bool),
+    Int(i64),
+    Text(&'static str),
+}
+
 /// Which form of a directive is meant.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Which {
+struct Which {
+    /// The form with NO before the name.
+    no: bool,
+    kind: Kind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Kind {
     Values(Vec<&'static str>),
     /// Any value but these.
     OtherThan(Vec<&'static str>),
-    /// The form with NO, without a value.
-    No,
+    /// No argument.
+    Plain,
+    /// Not one argument: none, or more than one.
+    NoValue,
+    /// Any arguments.
+    Any,
+}
+
+impl Which {
+    /// Whether a directive written with `name` and these arguments is this form; `is_no` tells whether `name` is the form
+    /// with NO of the directive.
+    fn matches(&self, is_no: bool, arguments: &[String]) -> bool {
+        if self.no != is_no {
+            return false;
+        }
+        let argument = match arguments {
+            [one] => Some(one.as_str()),
+            _ => None,
+        };
+        match &self.kind {
+            Kind::Values(values) => argument.is_some_and(|a| values.contains(&a)),
+            Kind::OtherThan(values) => argument.is_some_and(|a| !values.contains(&a)),
+            Kind::Plain => arguments.is_empty(),
+            Kind::NoValue => argument.is_none(),
+            Kind::Any => true,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct Form {
     which: Which,
     state: Since<State>,
+    /// What the form does, where the file says it; by release where that differs. `None`: the file does not say (the form
+    /// is there only to tell its presence).
+    outcome: Since<Option<Outcome>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -180,14 +243,58 @@ impl Directives {
         let mut all = Vec::new();
         for d in &self.directives {
             for form in &d.forms {
-                match &form.which {
-                    Which::Values(values) | Which::OtherThan(values) => all.extend(values.iter().map(|v| format!("{}\"{v}\"", d.bare))),
-                    Which::No => all.push(format!("NO{}", d.bare)),
+                match &form.which.kind {
+                    Kind::Values(values) | Kind::OtherThan(values) => all.extend(values.iter().map(|v| format!("{}\"{v}\"", d.bare))),
+                    Kind::Plain | Kind::NoValue | Kind::Any => {
+                        all.push(if form.which.no { format!("NO{}", d.bare) } else { d.bare.clone() });
+                    }
                 }
             }
             for default in std::iter::once(&d.default.first).chain(d.default.later.iter().map(|(_, form)| form)).flatten() {
                 let end = default.find('"').unwrap_or(default.len());
                 all.push(default[..end].replace('-', "") + &default[end..]);
+            }
+        }
+        all
+    }
+
+    /// What this directive, written with `name` and these arguments, does at `release`: the first form of the directive
+    /// which matches it and says what it does there; `None` where the file does not say.
+    pub fn outcome(&self, name: &str, arguments: &[String], release: &str) -> Option<&Outcome> {
+        let (directive, is_no) = self.find(name)?;
+        directive.forms.iter().find_map(|f| {
+            if !f.which.matches(is_no, arguments) {
+                return None;
+            }
+            f.outcome.at(self.vendor, release).as_ref()
+        })
+    }
+
+    /// The names of the settings which the forms set, as fields of `Settings` of `options.rs`.
+    pub fn setting_keys(&self) -> Vec<&'static str> {
+        let mut all = Vec::new();
+        for d in &self.directives {
+            for form in &d.forms {
+                for outcome in std::iter::once(&form.outcome.first).chain(form.outcome.later.iter().map(|(_, o)| o)).flatten() {
+                    if let Outcome::Setting(fields) = outcome {
+                        all.extend(fields.iter().map(|(key, _)| *key));
+                    }
+                }
+            }
+        }
+        all
+    }
+
+    /// The codes of the Rust functions which the forms name (`code`).
+    pub fn codes(&self) -> Vec<&'static str> {
+        let mut all = Vec::new();
+        for d in &self.directives {
+            for form in &d.forms {
+                for outcome in std::iter::once(&form.outcome.first).chain(form.outcome.later.iter().map(|(_, o)| o)).flatten() {
+                    if let Outcome::Code(code) = outcome {
+                        all.push(*code);
+                    }
+                }
             }
         }
         all
@@ -232,9 +339,9 @@ impl Directives {
         let (directive, is_no) = self.find(name)?;
         let find = |is: &dyn Fn(&Which) -> bool| directive.forms.iter().find(|f| is(&f.which));
         let form = match value {
-            None if is_no => find(&|w| *w == Which::No),
-            Some(value) if !is_no => find(&|w| matches!(w, Which::Values(all) if all.contains(&value)))
-                .or_else(|| find(&|w| matches!(w, Which::OtherThan(all) if !all.contains(&value)))),
+            None if is_no => find(&|w| w.no && matches!(&w.kind, Kind::NoValue | Kind::Plain)),
+            Some(value) if !is_no => find(&|w| !w.no && matches!(&w.kind, Kind::Values(all) if all.contains(&value)))
+                .or_else(|| find(&|w| !w.no && matches!(&w.kind, Kind::OtherThan(all) if !all.contains(&value)))),
             _ => None,
         };
         form.map(|f| *f.state.at(self.vendor, release))
@@ -340,10 +447,15 @@ fn directive(all: &Directives, used: &mut Vec<&'static str>, name: &str, item: &
             let of = format!("a form of {name}");
             let form = form(all, used, own, &of).map_err(|(message, span)| (message, span.or(own.span())))?;
             // One which two forms name would be that of the first, whatever the second says.
-            let twice = |a: &Which, b: &Which| match (a, b) {
-                (Which::Values(a), Which::Values(b)) => a.iter().any(|v| b.contains(v)),
-                (Which::OtherThan(_), Which::OtherThan(_)) | (Which::No, Which::No) => true,
-                _ => false,
+            let twice = |a: &Which, b: &Which| {
+                if a.no != b.no {
+                    return false;
+                }
+                match (&a.kind, &b.kind) {
+                    (Kind::Values(a), Kind::Values(b)) => a.iter().any(|v| b.contains(v)),
+                    (Kind::OtherThan(_), Kind::OtherThan(_)) | (Kind::Plain, Kind::Plain) | (Kind::Any, Kind::Any) => true,
+                    _ => false,
+                }
             };
             if forms.iter().any(|f| twice(&f.which, &form.which)) {
                 return Err((format!("{of} is there twice"), own.span()));
@@ -354,8 +466,15 @@ fn directive(all: &Directives, used: &mut Vec<&'static str>, name: &str, item: &
     Ok(Directive { name: kept(name), bare, page, state, in_source, default, forms })
 }
 
+/// The keys of an outcome of a form.
+const OUTCOME_KEYS: &[&str] = &["nothing", "refused", "outside-only", "unsettled", "rules", "setting", "code"];
+
 fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of: &str) -> Result<Form, Problem> {
-    known(own, of, &["value", "other-than", "no", "has", "point", "why", "since"])?;
+    let mut keys: Vec<&str> = vec!["value", "other-than", "no", "plain", "no-value", "any", "has", "point", "why", "since"];
+    keys.extend(OUTCOME_KEYS.iter().copied());
+    keys.push("open");
+    keys.push("unsettled-why");
+    known(own, of, &keys)?;
     let values = |key: &str, item: &Item| -> Result<Vec<&'static str>, Problem> {
         let list = match (item.as_str(), item.as_array()) {
             (Some(one), _) => Some(vec![kept(one)]),
@@ -369,25 +488,168 @@ fn form(all: &Directives, used: &mut Vec<&'static str>, own: &dyn TableLike, of:
         }
         Ok(list)
     };
-    let which = match (own.get("value"), own.get("other-than"), own.get("no")) {
-        (Some(item), None, None) => Which::Values(values("value", item)?),
-        (None, Some(item), None) => Which::OtherThan(values("other-than", item)?),
-        (None, None, Some(item)) if item.as_bool() == Some(true) => Which::No,
-        (None, None, Some(item)) => return Err((format!("no of {of} can only be true"), item.span())),
-        _ => return Err((format!("{of} must have one of value, other-than and no"), None)),
+    let no = match own.get("no") {
+        None => false,
+        Some(item) if item.as_bool() == Some(true) => true,
+        Some(item) => return Err((format!("no of {of} can only be true"), item.span())),
     };
+    let kind = match (own.get("value"), own.get("other-than"), own.get("plain"), own.get("no-value"), own.get("any")) {
+        (Some(item), None, None, None, None) => Kind::Values(values("value", item)?),
+        (None, Some(item), None, None, None) => Kind::OtherThan(values("other-than", item)?),
+        (None, None, Some(item), None, None) if item.as_bool() == Some(true) => Kind::Plain,
+        (None, None, None, Some(item), None) if item.as_bool() == Some(true) => Kind::NoValue,
+        (None, None, None, None, Some(item)) if item.as_bool() == Some(true) => Kind::Any,
+        (None, None, Some(item), None, None) | (None, None, None, Some(item), None) | (None, None, None, None, Some(item)) => {
+            return Err((format!("plain, no-value and any of {of} can only be true"), item.span()))
+        }
+        (None, None, None, None, None) if no => Kind::NoValue,
+        _ => return Err((format!("{of} must have one of value, other-than, plain, no-value and any"), None)),
+    };
+    let which = Which { no, kind };
     let first = state(all, used, own, of)?.unwrap_or(State::There);
-    let later = later(all.vendor, own, of, |item, of| {
+    let first_outcome = outcome_of(own, of)?;
+    let entries = later(all.vendor, own, of, |item, of| {
         let of = format!("since of {of}");
         let own = table(item, &of)?;
-        known(own, &of, &["has", "point", "why"])?;
-        state(all, used, own, &of)?.ok_or_else(|| (format!("{of} must say what it has"), item.span()))
+        let mut keys: Vec<&str> = vec!["has", "point", "why"];
+        keys.extend(OUTCOME_KEYS.iter().copied());
+        keys.push("open");
+        keys.push("unsettled-why");
+        known(own, &of, &keys)?;
+        let state = state(all, used, own, &of)?;
+        let outcome = outcome_of(own, &of)?;
+        match (state, outcome) {
+            (None, None) => Err((format!("{of} must say what it has"), item.span())),
+            (state, outcome) => Ok((state, outcome)),
+        }
     })?;
-    let state = Since { first, later };
+    let mut state_later = Vec::new();
+    let mut outcome_later = Vec::new();
+    for (start, (has, outcome)) in entries {
+        if let Some(s) = has {
+            state_later.push((start, s));
+        }
+        if let Some(o) = outcome {
+            outcome_later.push((start, Some(o)));
+        }
+    }
+    let state = Since { first, later: state_later };
     if std::iter::once(&state.first).chain(state.later.iter().map(|(_, s)| s)).any(|s| *s == State::Missing(None)) {
         return Err((format!("{of} must say why where it is missing"), None));
     }
-    Ok(Form { which, state })
+    Ok(Form { which, state, outcome: Since { first: first_outcome, later: outcome_later } })
+}
+
+/// What a form, or a `since` of one, says that it does: `None` where it has no outcome key.
+fn outcome_of(own: &dyn TableLike, of: &str) -> Result<Option<Outcome>, Problem> {
+    let given: Vec<&str> = OUTCOME_KEYS.iter().copied().filter(|k| own.get(k).is_some()).collect();
+    if given.is_empty() {
+        for key in ["open", "unsettled-why"] {
+            if let Some(item) = own.get(key) {
+                return Err((format!("{key} of {of} is only with {}", if key == "open" { "rules" } else { "unsettled" }), item.span()));
+            }
+        }
+        return Ok(None);
+    }
+    if let Some(twice) = given.get(1) {
+        let twice = *twice;
+        return Err((format!("{of} has more than one of {}: {twice}", OUTCOME_KEYS.join(", ")), own.get(twice).and_then(Item::span)));
+    }
+    let rule_text = |value: &Value| -> Option<String> {
+        match value {
+            Value::String(s) => {
+                let mut out = String::from("\"");
+                for c in s.value().chars() {
+                    match c {
+                        '"' => out.push_str("\\\""),
+                        '\\' => out.push_str("\\\\"),
+                        '\n' => out.push_str("\\n"),
+                        '\t' => out.push_str("\\t"),
+                        '\r' => out.push_str("\\r"),
+                        other => out.push(other),
+                    }
+                }
+                out.push('"');
+                Some(out)
+            }
+            Value::Integer(i) => Some(i.value().to_string()),
+            Value::Boolean(b) => Some(b.value().to_string()),
+            _ => None,
+        }
+    };
+    let outcome = match given[0] {
+        "nothing" => {
+            let item = own.get("nothing").expect("it is given");
+            if item.as_bool() != Some(true) {
+                return Err((format!("nothing of {of} can only be true"), item.span()));
+            }
+            Outcome::Nothing
+        }
+        "refused" => {
+            let item = own.get("refused").expect("it is given");
+            Outcome::Refused(kept(item.as_str().ok_or_else(|| (format!("refused of {of} must be a text"), item.span()))?))
+        }
+        "outside-only" => {
+            let item = own.get("outside-only").expect("it is given");
+            Outcome::OutsideOnly(kept(item.as_str().ok_or_else(|| (format!("outside-only of {of} must be a text"), item.span()))?))
+        }
+        "unsettled" => {
+            let item = own.get("unsettled").expect("it is given");
+            let code = item.as_str().ok_or_else(|| (format!("unsettled of {of} must be the code of a point of unspecified/*.toml"), item.span()))?;
+            let point = crate::unspecified::registry().point(code).filter(|p| p.code.as_str() == code);
+            if point.is_none() {
+                return Err((format!("unsettled of {of} must be the code of a point of unspecified/*.toml"), item.span()));
+            }
+            let why = own.get("unsettled-why").ok_or_else(|| (format!("unsettled of {of} must say with unsettled-why what no page tells"), item.span()))?;
+            let why = why.as_str().filter(|t| !t.is_empty()).ok_or_else(|| (format!("unsettled-why of {of} must be a text"), why.span()))?;
+            Outcome::Point(kept(code), kept(why))
+        }
+        "rules" => {
+            let item = own.get("rules").expect("it is given");
+            let table = item.as_table_like().ok_or_else(|| (format!("rules of {of} must be a table"), item.span()))?;
+            let mut changes = Vec::new();
+            for (key, value) in table.iter() {
+                let value = value.as_value().and_then(|value| rule_text(value))
+                    .ok_or_else(|| (format!("rules of {of} must be texts, numbers or true or false"), value.span()))?;
+                changes.push((kept(key), kept(&value)));
+            }
+            let open = match own.get("open") {
+                None => false,
+                Some(item) if item.as_bool() == Some(true) => true,
+                Some(item) => return Err((format!("open of {of} can only be true"), item.span())),
+            };
+            Outcome::Rules(changes, open)
+        }
+        "setting" => {
+            let item = own.get("setting").expect("it is given");
+            let table = item.as_table_like().ok_or_else(|| (format!("setting of {of} must be a table"), item.span()))?;
+            let mut fields = Vec::new();
+            for (key, value) in table.iter() {
+                let value = match value.as_value() {
+                    Some(Value::Boolean(b)) => SettingValue::Bool(*b.value()),
+                    Some(Value::Integer(i)) => SettingValue::Int(*i.value()),
+                    Some(Value::String(s)) => SettingValue::Text(kept(s.value())),
+                    Some(_) => return Err((format!("setting of {of} must be true or false, a number or a text"), value.span())),
+                    None => return Err((format!("setting of {of} must be true or false, a number or a text"), value.span())),
+                };
+                fields.push((kept(key), value));
+            }
+            Outcome::Setting(fields)
+        }
+        "code" => {
+            let item = own.get("code").expect("it is given");
+            let code = item.as_str().filter(|c| !c.is_empty()).ok_or_else(|| (format!("code of {of} must be a name"), item.span()))?;
+            Outcome::Code(kept(code))
+        }
+        _ => unreachable!("it is one of OUTCOME_KEYS"),
+    };
+    for key in ["open", "unsettled-why"] {
+        let only = if key == "open" { "rules" } else { "unsettled" };
+        if own.get(key).is_some() && given[0] != only {
+            return Err((format!("{key} of {of} is only with {only}"), own.get(key).and_then(Item::span)));
+        }
+    }
+    Ok(Some(outcome))
 }
 
 /// The text of `[why]` which `key` of a table names.

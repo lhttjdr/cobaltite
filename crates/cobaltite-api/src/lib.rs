@@ -16,6 +16,6 @@ mod backend;
 mod mock;
 mod types;
 
-pub use backend::{Backend, CancelFlag, ClassSources, CLASS_SOURCES};
+pub use backend::{Backend, CancelFlag, ClassSources, CLASS_SOURCES, PREPROCESSING_PROBLEMS};
 pub use mock::MockBackend;
 pub use types::*;

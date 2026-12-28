@@ -1345,7 +1345,7 @@ UNIX 版 Object COBOL 4.1（级别 10）的《语言参考》画的是最早规�
 
 ## Micro Focus：DIALECT"RM" 与 DIALECT"BS2000"（T0592，2026-12-26）
 
-两个方言都有完整的指令列表，其页面也说明了它们改变的大部分行为。两者目前仍被拒绝：各自的列表里都有 Cobaltite 拒绝的指令。RM 的大部分障碍可以凭手册消除（`FILETYPE"21"` 的文件格式除外，没有手册描述它）；BS2000 还取决于与其他方言共用的三项拒绝（`NOANS85`、`ISO2002`、`FLAG"BS2000"` 加 `FLAGAS"S"`），以及 BS2000 的运行时附加组件，而这里没有任何手册描述它。
+两个方言都有完整的指令列表，其页面也说明了它们改变的大部分行为。BS2000 被其列表中 Cobaltite 拒绝的指令挡住，还取决于与其他方言共用的三项拒绝（`NOANS85`、`ISO2002`、`FLAG"BS2000"` 加 `FLAGAS"S"`），以及 BS2000 的运行时附加组件，而这里没有任何手册描述它。RM 的列表从 2.3 Update 2 起接受，包括 `FILETYPE"21"`；带 `DIALECT"RM"` 的程序不运行，因为该方言在列表之外改变的行为没有全部实现（sjz1742952238557）；使用 `FILETYPE"21"` 时，打开索引文件或使用 `FILE STATUS` 会被拒绝（[RM/COBOL 文件的格式](README.md#rm-cobol-file-formats)）。
 
 - DIALECT"RM" 只存在于 Enterprise Developer 和 Visual COBOL 2.3 Update 1 及以后，之前没有。Server Express 和 Net Express 没有：它们的 DIALECT 列表里没有 RM。
 - DIALECT"BS2000" 和 "BS2000-OFFLOAD" 存在于所有有 DIALECT 的产品：从 Server Express 2.0（级别 11）到 Enterprise Developer 和 Visual COBOL 12.0。
@@ -1408,11 +1408,11 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 | 方言 | 被拒原因 | 手册能否解决 |
 | --- | --- | --- |
 | RM | 2.3 Update 1 之前，以及 Server Express 和 Net Express：`dialect-rm-came-with-2.3-u1`，因为在那里它不是 DIALECT 的值（HRCDRHCDIR2P；GUID-FFB75D4D 随 2.3 Update 1 出现） | 已解决：拒绝依据手册 |
-| RM | 从 2.3 Update 1 起：其列表中第一个被拒绝的指令 `FILETYPE"21"`，在 2.3 Update 1 中它之前还有 `COMP"UNPACKED"`（见下面各行）。列表之外的 IBMCOMP 子集已实现（T0596），CALL 的内部标志所做的也已通过调用约定 1024 实现（T0595）；一旦列表不再使该方言被拒绝，测试就会失败 | 列表见下面各行；其余大部分能：调用约定 1024（rmz1742952253454、sjz1742952238557）；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
+| RM | 该列表从 2.3 Update 2 起接受（包括 `FILETYPE"21"`；2.3 Update 1 中拒绝其列表里的 `COMP"UNPACKED"`），但带该方言的程序在运行前被拒绝：sjz1742952238557 在列表之外列出的约 45 项行为中，IBMCOMP 子集、通过调用约定 1024 的 CALL 标志和各文件的 `LOCK MODE` 已实现，其余没有 | 尚未实现的：sjz1742952238557 的约 45 项行为，例如把由数字组成的字面量与无符号的 `USAGE DISPLAY` 数值项比较、RM 的 ACCEPT 和 DISPLAY 格式以及屏幕语句；二进制大小与 SYNC（sjz，RM/COBOL User's Guide 12 第 315 页，Language Reference 12 第 139 页） |
 | RM | `ASSIGN-PRINTER""` | 已确定（T0597）并已实现（T0604），见[下面一节](#mf-comp-unpacked-assign-printer)：语法有 `""`，注释说 `ASSIGN-PRINTER()`“results in the same behavior as” `select filename-1 assign to printer filename-1`，即以内部文件名为输出文件（sej1742953123279）；注释写的是 `()`，语法写的是 `""` |
 | RM | `COMP"UNPACKED"` | 已解决（T0597），并从 2.3 Update 2 起实现（T0603）：采用 RM/COBOL 12 的字节，见[下面的章节](#mf-comp-unpacked-assign-printer)；UDI016 现在只针对读取其他数字字节或符号字节 |
 | RM | `DEFAULTCALLS"1024"` | 已确定，并从 2.1 起实现（T0595）：位 10 有定义（[检索记录](README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）；页面没有说明的部分是点 UCA018 到 UCA021。其他位被拒绝 |
-| RM | `FILETYPE"21"`，以及 `IDXFORMAT"21"` 文件的 OPEN | 状态码能（BKCGCGRMSCS003、uxs1742952241456）；RM 文件格式没有描述 |
+| RM | `FILETYPE"21"`：打开索引文件，以及对任何组织的文件使用 `FILE STATUS` | 只有索引文件采用 RM 格式：记录顺序、行顺序和相对文件仍采用文件处理器的格式（GUID-8F9ACEE9、GUID-D5474B13），所以打开格式 21 的索引文件被拒绝；使用 `FILETYPE"21"` 时状态是 RM/COBOL 的（BKCGCGRMSCS003、uxs1742952241456），所以不论级别、不论之后给出什么 `IDXFORMAT`，`FILE STATUS` 都被拒绝；RM 的文件格式没有任何 Micro Focus 页面描述（见[格式记录](README.md#rm-cobol-file-formats)） |
 | BS2000、BS2000-OFFLOAD | `BS2000`（该章把其余交给 Siemens 手册） | 上述各章页面，加上现已存入 `reference/fujitsu/` 的 COBOL85 V2.3 手册 |
 | BS2000、BS2000-OFFLOAD | `NOANS85`（ANS'74 文件状态）、`ISO2002` | 不能：共用的拒绝，见各自的记录 |
 | BS2000、BS2000-OFFLOAD | `FLAG"BS2000"` 加 `FLAGAS"S"`（UDI003，BS2000 缺什么） | 也许，凭 COBOL85 V2.3 手册 |
@@ -1422,6 +1422,7 @@ sjz1742952238557 列出约 45 项需要 DIALECT"RM" 的行为。除上述以外�
 
 - `reference/micro-focus/enterprise-developer-12.0-en/`：27 页，RM/COBOL 兼容性、方言页面与 BS2000 章。
 - `reference/micro-focus/visual-cobol-11.0-ja/`：7 页：HHMXCHMIXL19、GUID-DE0AF376、BKCGCGRMSCS002、BKCGCGRMDF、BKCGCGRMCI 和两页调用约定。
+- `reference/micro-focus/visual-cobol-5.0-ja/`、`visual-cobol-8.0-ja/` 和 `visual-cobol-11.0-ja/`：三个版本共有的十个 RM/COBOL 页面（GUID-8F9ACEE9 及其他九个），以及只在 11.0 中的 BKCGCGRMSCS003、GUID-D5474B13、文件转换和数据文件实用程序页面与 REBUILD 页面，见 `sources.tsv`；`reference/rm-cobol/rm-cobol-12.20-users-guide.pdf` 和 `rm-cobol-12.20-codebridge-users-guide.pdf`；`reference/acucobol/acucobol-gt-9.2.5/rm-cobol/`：extend 9.2.5 中关于转换 RM/COBOL 数据文件的页面，见 `sources.tsv`。
 - `reference/fujitsu/bs2000-cobol85-v2.3-reference-manual-1998-05.pdf` 和 `bs2000-cobol85-v2.3-user-guide-2014-07.pdf`：HRLHLHDSNI01 所指的手册，来自其所有者。
 
 未找到结果的搜索：见[搜索记录](README.md#mf-dialect-rm-bs2000-t0592)。

@@ -24,6 +24,7 @@
 //! TX in [`tx`].
 
 pub mod data;
+pub mod mcf;
 mod tx;
 pub mod xatmi;
 
@@ -34,6 +35,7 @@ use toml_edit::{Item, TableLike};
 
 use super::mq::Arguments;
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
+use cobaltite_runtime::functions::Now;
 
 use super::{choice, integer, tables, text, unknown, yes_or_no, Read};
 
@@ -58,6 +60,8 @@ pub struct OpenTp1 {
     /// `trn-expiration-time`: `trn_expiration_time` of the system definition, which TXINFORM gives until TXSETTIMEOUT
     /// sets another (PCBL0187); 0 where nothing says it, but XATMI needs another value (PROG0190).
     pub trn_expiration_time: Option<i32>,
+    /// MCF on TCP/IP: the applications, logical terminals and messages of the MHP.
+    pub mcf: mcf::Mcf,
 }
 
 /// `jnl_max_datasize` where nothing sets it: 〈符号なし整数〉((32000〜4000000))《32000》 (システムジャーナル
@@ -114,6 +118,8 @@ impl OpenTp1 {
         let mut out = OpenTp1::default();
         let mut requests = None;
         let mut xatmi_spans = Vec::new();
+        let mut mcf_span = None;
+        let mut mcf_message_spans = Vec::new();
         for (key, item) in table.iter() {
             match key {
                 "atomic-update" => out.atomic_update = Some(yes_or_no(key, item)?),
@@ -167,6 +173,34 @@ impl OpenTp1 {
                     }
                     out.trn_expiration_time = Some(n);
                 }
+                "mcf-applications" => {
+                    for (t, span) in tables(key, item)? {
+                        if mcf_span.is_none() {
+                            mcf_span = span.clone();
+                        }
+                        out.mcf.application(t, span)?;
+                    }
+                }
+                "mcf-terminals" => {
+                    for (t, span) in tables(key, item)? {
+                        if mcf_span.is_none() {
+                            mcf_span = span.clone();
+                        }
+                        out.mcf.terminal(t, span)?;
+                    }
+                }
+                "mcf-messages" => {
+                    let mut all = Vec::new();
+                    for (t, span) in tables(key, item)? {
+                        if mcf_span.is_none() {
+                            mcf_span = span.clone();
+                        }
+                        let m = out.mcf.message(t, span.clone())?;
+                        all.push((m, span));
+                    }
+                    out.mcf.messages = Some(all.iter().map(|(m, _)| m.clone()).collect());
+                    mcf_message_spans = all.into_iter().map(|(_, s)| s).collect();
+                }
                 _ if out.files.entry(key, item, folder)? => {}
                 _ => return Err(unknown(key, "opentp1", item)),
             }
@@ -206,6 +240,16 @@ impl OpenTp1 {
                     return Err((format!("atomic-update of [opentp1] and that of the services of the group {} differ, but with requests both are that of the SPP which runs", r.group), span.clone()));
                 }
             }
+        }
+        if let Err((i, text)) = out.mcf.check() {
+            let span = mcf_message_spans.get(i).cloned().flatten().or_else(|| mcf_span.clone());
+            return Err((text, span));
+        }
+        if requests.is_some() && out.mcf.messages.is_some() {
+            return Err(("requests and mcf-messages both: a run is an SPP or an MHP (PCBL0029, PCBL0081)".into(), mcf_span.clone()));
+        }
+        if (!out.mcf.applications.is_empty() || out.mcf.messages.is_some()) && out.atomic_update.is_none() {
+            return Err(("mcf-applications need atomic-update in [opentp1]: whether the MHP has the transaction attribute (PCBL0078, PCBL0087)".into(), mcf_span));
         }
         out.requests = requests.map(|all: Vec<_>| all.into_iter().map(|(r, _)| r).collect());
         Ok(out)
@@ -376,7 +420,7 @@ pub const PROGRAMS: [Program; 40] = [
     Program { name: "CBLDCJUP", page: "PCBL0064", does: Does::Refused("the journal files of OpenTP1 which it edits are not there in a run") },
     Program { name: "CBLDCLCK", page: "PCBL0068", does: Does::InPart },
     Program { name: "CBLDCLOG", page: "PCBL0072", does: Does::InPart },
-    Program { name: "CBLDCMCF", page: "PCBL0074", does: Does::NotYet },
+    Program { name: "CBLDCMCF", page: "PCBL0074", does: Does::InPart },
     Program { name: "CBLDCPRF", page: "PCBL0106", does: Does::Refused("the performance verification trace is not written by a run") },
     Program { name: "CBLDCRAP", page: "PCBL0109", does: Does::Refused("the remote API function is not executed") },
     Program { name: "CBLDCRPC", page: "PCBL0113", does: Does::InPart },
@@ -425,10 +469,12 @@ const fn r(program: &'static str, code: &'static str, page: &'static str, does: 
 const E: Does = Does::Executed;
 const SHUTDOWN: &str = "the shutdown of a logical file (論理閉塞) is not executed";
 const SYSTEM: Does = Does::Refused("it tells or sets what the OpenTP1 system around the process has, which a run does not have");
+const MCF_CONNECTION: &str = "the state and events of MCF connections and logical terminals are not executed";
+const MCF_TIMER: &str = "a timer to start an MHP is not executed";
 
 /// The request codes of the programs executed in part, with their pages (the table of contents
-/// of 3000-3-D55-A0, PCBL0032 to PCBL0145).
-pub const REQUESTS: [Request; 81] = [
+/// of 3000-3-D55-A0, PCBL0032 to PCBL0105).
+pub const REQUESTS: [Request; 112] = [
     r("CBLDCADM", "COMMAND", "PCBL0033", Does::Refused("it executes an operation command of OpenTP1, which a run does not have")),
     r("CBLDCADM", "COMPLETE", "PCBL0034", E),
     r("CBLDCADM", "STATUS", "PCBL0035", SYSTEM),
@@ -447,6 +493,37 @@ pub const REQUESTS: [Request; 81] = [
     r("CBLDCLCK", "RELALL", "PCBL0070", E),
     r("CBLDCLCK", "RELNAME", "PCBL0071", E),
     r("CBLDCLOG", "PRINT", "PCBL0073", E),
+    r("CBLDCMCF", "ADLTAP", "PCBL0075", Does::Refused(MCF_TIMER)),
+    r("CBLDCMCF", "APINFO", "PCBL0076", Does::Refused("the state of MCF applications, which a run does not have")),
+    r("CBLDCMCF", "CLOSE", "PCBL0077", E),
+    r("CBLDCMCF", "COMMIT", "PCBL0078", E),
+    r("CBLDCMCF", "CONTEND", "PCBL0079", E),
+    r("CBLDCMCF", "EXECAP", "PCBL0080", Does::Refused("starting an MHP from a UAP is not executed")),
+    r("CBLDCMCF", "MAINLOOP", "PCBL0081", E),
+    r("CBLDCMCF", "OPEN", "PCBL0082", E),
+    r("CBLDCMCF", "RECEIVE", "PCBL0083", E),
+    r("CBLDCMCF", "RECVSYNC", "PCBL0084", Does::Refused("synchronous message receive is not executed")),
+    r("CBLDCMCF", "REPLY", "PCBL0085", E),
+    r("CBLDCMCF", "RESEND", "PCBL0086", Does::Refused("resending a message is not executed")),
+    r("CBLDCMCF", "ROLLBACK", "PCBL0087", E),
+    r("CBLDCMCF", "SEND", "PCBL0088", E),
+    r("CBLDCMCF", "SENDRECV", "PCBL0089", Does::Refused("synchronous message send and receive is not executed")),
+    r("CBLDCMCF", "SENDSYNC", "PCBL0090", Does::Refused("synchronous message send is not executed")),
+    r("CBLDCMCF", "TACTCN", "PCBL0091", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TACTLE", "PCBL0092", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TDCTCN", "PCBL0093", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TDCTLE", "PCBL0094", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TDLQLE", "PCBL0095", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TEMPGET", "PCBL0096", E),
+    r("CBLDCMCF", "TEMPPUT", "PCBL0097", E),
+    r("CBLDCMCF", "TIMERCAN", "PCBL0098", Does::Refused(MCF_TIMER)),
+    r("CBLDCMCF", "TIMERSET", "PCBL0099", Does::Refused(MCF_TIMER)),
+    r("CBLDCMCF", "TLSCN", "PCBL0100", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TLSCOM", "PCBL0101", Does::Refused("the state of the MCF communication service, which a run does not have")),
+    r("CBLDCMCF", "TLSLE", "PCBL0102", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TLSLN", "PCBL0103", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TOFLN", "PCBL0104", Does::Refused(MCF_CONNECTION)),
+    r("CBLDCMCF", "TONLN", "PCBL0105", Does::Refused(MCF_CONNECTION)),
     r("CBLDCRPC", "CALL", "PCBL0114", E),
     r("CBLDCRPC", "CLOSE", "PCBL0115", E),
     r("CBLDCRPC", "CLTSEND", "PCBL0116", Does::Refused("sending to a client by the remote API function is not executed")),
@@ -521,6 +598,7 @@ fn wrong_code(program: &str) -> &'static str {
         "CBLDCJNL" => "01101", // PCBL0063
         "CBLDCLCK" => "00401", // PCBL0069
         "CBLDCLOG" => "01900", // PCBL0073
+        "CBLDCMCF" => "72028", // PCBL0082 and every page of CBLDCMCF
         "CBLDCRPC" => "00301", // PCBL0114
         "CBLDCRSV" => "00301", // PCBL0129
         // Of CBLDCDAM and CBLDCTAM: data::execute.
@@ -596,6 +674,8 @@ pub struct Session {
     xatmi: Option<xatmi::Serving>,
     /// What the service of XATMI gives which this process called.
     outcome: Option<xatmi::Outcome>,
+    /// MCF on TCP/IP: its OPEN, MAINLOOP, CLOSE, and the service of the message executed now.
+    pub mcf: mcf::McfSession,
 }
 
 /// The number of the next global transaction.
@@ -706,6 +786,9 @@ pub enum Next {
     /// CBLDCRSV('MAINLOOP'): the service programs of these requests have to be executed, one after the
     /// other; [`main_loop_ended`] ends the call.
     MainLoop(Vec<ServiceRequest>),
+    /// CBLDCMCF('MAINLOOP'): the service programs of these messages have to be executed, one after the
+    /// other; [`main_loop_ended`] ends the call.
+    McfMainLoop(Vec<mcf::McfMessage>),
 }
 
 /// A CALL of a service with a service program.
@@ -814,6 +897,8 @@ pub struct Around<'a> {
     pub log: &'a mut dyn Write,
     /// The user files, one for all processes of the run.
     pub files: &'a mut data::Files,
+    /// The date and time of the description, where a message does not give its own (TCPI0069).
+    pub now: Option<Now>,
 }
 
 fn stop<T>(text: String) -> Result<T, String> {
@@ -865,6 +950,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     let what = format!("CALL '{}' with the request code '{code}' ({})", p.name, request.page);
     let parameters = match (p.name, code.as_str()) {
         ("CBLDCRPC", "CALL") | ("CBLDCLOG", _) => 3,
+        ("CBLDCMCF", "RECEIVE" | "SEND" | "REPLY" | "TEMPGET" | "TEMPPUT") => 3,
         ("CBLDCLCK" | "CBLDCJNL", _) => 2,
         _ => 1,
     };
@@ -872,10 +958,15 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
     if args.count() != parameters || given != parameters {
         return stop(refusal(registry().decide("UTP004", policy), format!("{what} with {given} arguments, where its page has {parameters}")));
     }
-    // PCBL0030 names these as not to be called from a service program; the page of the C interface says that what the
-    // UAP does then is not guaranteed (PRGC0029 of 3000-3-D54-A0).
-    if session.serving && matches!((p.name, code.as_str()), ("CBLDCRPC", "OPEN" | "CLOSE") | ("CBLDCADM", "COMPLETE") | ("CBLDCRSV", "MAINLOOP")) {
-        return stop(refusal(registry().decide("UTP007", policy), format!("{what} from a service program, which cannot call it (PCBL0030)")));
+    // PCBL0030 and PCBL0031 name these as not to be called from a service program; the page of the C interface says
+    // that what the UAP does then is not guaranteed (PRGC0029 of 3000-3-D54-A0).
+    if session.serving && matches!((p.name, code.as_str()), ("CBLDCRPC", "OPEN" | "CLOSE") | ("CBLDCADM", "COMPLETE") | ("CBLDCRSV", "MAINLOOP") | ("CBLDCMCF", "OPEN" | "CLOSE" | "MAINLOOP")) {
+        let page = if session.mcf.is_serving() { "PCBL0031" } else { "PCBL0030" };
+        return stop(refusal(registry().decide("UTP007", policy), format!("{what} from a service program, which cannot call it ({page})")));
+    }
+    // PROG0112 (2): the service function of an MHP cannot use the functions of transaction control.
+    if session.mcf.is_serving() && p.name == "CBLDCTRN" {
+        return stop(refusal(registry().decide("UTP007", policy), format!("{what} from a service program, which cannot call it (PROG0112 of 3000-3-D51-A0)")));
     }
     // PCBL0124: OPEN comes before all other programs of OpenTP1. CALL, CBLDCLOG and CBLDCJNL have a status code
     // for an OPEN which was not called; one which failed was called, as for OPEN again and CLOSE.
@@ -912,6 +1003,7 @@ pub fn execute(name: &str, args: &mut dyn Arguments, session: &mut Session, arou
         ("CBLDCJNL", _) if !session.open_called => set_status(args, "01105"),
         // PCBL0129: 00302 is for an OPEN which was not called, and for MAINLOOP which was.
         ("CBLDCRSV", _) if !session.open_called => set_status(args, "00302"),
+        ("CBLDCMCF", _) => return mcf::execute(&what, &code, args, session, around),
         _ if session.state == State::NotOpened => stop(before_open(&what, policy)),
         ("CBLDCRPC", "CALL") => return rpc_call(args, &what, around, session, policy),
         ("CBLDCRSV", "MAINLOOP") => {

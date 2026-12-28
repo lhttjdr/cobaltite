@@ -73,6 +73,23 @@ public class RecordsProbe {
                     case "publish":
                         runs.publish(Long.parseLong(w[1]), Integer.parseInt(w[2]));
                         break;
+                    case "badchecksum":
+                        Path badPath = path.resolveSibling("bad-records");
+                        try (java.nio.channels.FileChannel ch = java.nio.channels.FileChannel.open(badPath, StandardOpenOption.READ, StandardOpenOption.WRITE, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                            CobolFile.RunRecords.Description d = new CobolFile.RunRecords.Description(0, 4, new long[0], new long[0], new boolean[0]);
+                            CobolFile.RunRecords.writeHeader(ch, new CobolFile.RunRecords.Header(d, new long[] {4, 0}, new long[] {0, 0}));
+                            CobolFile.RunRecords.writeVersion2(ch);
+                            CobolFile.RunRecords.Entry entry = new CobolFile.RunRecords.Entry(CobolFile.RunRecords.WRITE, 0, 4, new byte[] {'a', 'b', 'c', 'd'});
+                            CobolFile.RunRecords.appendEntry(ch, CobolFile.RunRecords.entriesAt(d), entry);
+                            byte[] all = Files.readAllBytes(badPath);
+                            all[all.length - 1] ^= 1;
+                            Files.write(badPath, all);
+                            CobolFile.RunRecords.readEntries(ch, CobolFile.RunRecords.entriesAt(d), 4);
+                            answer = "ok";
+                        } catch (IOException e) {
+                            answer = "error";
+                        }
+                        break;
                     case "count":
                         for (int i = 0; i < Integer.parseInt(w[1]); i++) {
                             try (CobolFile.RunRecords.Turn turn = runs.turn(true)) {
@@ -209,6 +226,8 @@ fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
     }
     assert_eq!((java.answer().as_str(), std::fs::read_to_string(folder.join("number")).unwrap().as_str()), ("ok", "600"));
 
+    // A full entry with a wrong checksum is refused in Java too.
+    assert_eq!(java.ask("badchecksum"), "error");
     // The locks of a run which is killed are free, and the one which is left removes the file.
     java.run.kill().unwrap();
     java.run.wait().unwrap();
@@ -231,9 +250,9 @@ fn a_run_in_java_and_another_one_see_the_same_locks_bkfhfhshafs012() {
     // What a later version keeps there is not removed or written over, also if it comes while the file is open; and a part of the beginning is as a new file.
     std::fs::write(&path, "cobr").unwrap();
     assert_eq!((java.ask("join OPEN REPLACES"), java.ask("changes")), ("ok".into(), "1".into()));
-    std::fs::write(&path, b"cobrec2\n\0\0\0\0\0\0\0\x04entries").unwrap();
+    std::fs::write(&path, b"cobrec3\n\0\0\0\0\0\0\0\x04entries").unwrap();
     assert_eq!(java.ask("leave"), "ok");
-    assert_eq!(std::fs::read(&path).unwrap(), b"cobrec2\n\0\0\0\0\0\0\0\x04entries");
+    assert_eq!(std::fs::read(&path).unwrap(), b"cobrec3\n\0\0\0\0\0\0\0\x04entries");
     drop(java.to);
     java.run.wait().unwrap();
     let _ = std::fs::remove_dir_all(&folder);

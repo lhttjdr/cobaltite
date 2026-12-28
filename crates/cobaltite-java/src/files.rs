@@ -27,6 +27,9 @@ use crate::{comments, Translator};
 const PIPES: &str = "POINTS_OF_PIPES";
 /// The one with what is decided at the points of locks for records.
 const LOCKS: &str = "POINTS_OF_LOCKS";
+/// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
+pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
+pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
 
 impl Translator<'_> {
     /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
@@ -169,9 +172,9 @@ impl Translator<'_> {
         // Those with a length of their own are written as they are in storage,
         // and so are those with an OCCURS DEPENDING ON.
         // Nor are those of files which can leave bytes undefined, whose records are areas, or
-        // whose area is longer than a record (`has_longer_area`).
+        // whose area is longer than a record (`has_longer_area`), nor those of HOSTFD.
         let files = p.files.iter().zip(&self.ir.files).enumerate();
-        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !self.has_longer_area(*i)).map(|(_, f)| f).collect::<Vec<_>>();
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !l.area_while_open && !self.has_longer_area(*i)).map(|(_, f)| f).collect::<Vec<_>>();
         for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
@@ -233,7 +236,7 @@ impl Translator<'_> {
     fn declare_points_of_locks(&self, out: &mut Vec<String>) {
         if (0..self.ir.files.len()).any(|id| self.ir.files[id].outer.is_none() && self.can_lock(id)) {
             let about = "What is decided where no manual tells whether a record is locked, or what a READ of a locked one does.";
-            self.declare_points(LOCKS, about, &["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"], out);
+            self.declare_points(LOCKS, about, &["UFI025", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037"], out);
         }
     }
 
@@ -246,6 +249,13 @@ impl Translator<'_> {
 
     pub fn declare_files(&mut self, out: &mut Vec<String>) {
         self.declarative_fields(out);
+        // [MF] HOSTFD (HRCDRHCDIR8S): before the fields of files, which are made anew in the statements of OPEN.
+        if self.ir.files.iter().any(|f| f.area_while_open) {
+            out.push("    /** [MF] HOSTFD: UFI039, for an item of the record area of a file used while the file is not open. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_NOT_OPEN, self.decided_point("UFI039")));
+            out.push("    /** [MF] HOSTFD: UFI040, for bytes of the record area which nothing has filled since OPEN. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_AFTER_OPEN, self.decided_point("UFI040")));
+        }
         self.declare_points_of_pipes(out);
         self.declare_points_of_locks(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
@@ -530,6 +540,21 @@ impl Translator<'_> {
             if self.declares(file) {
                 self.method.line(format!("{}.declare();", self.fields.files[file]));
             }
+            // [MF] HOSTFD (HRCDRHCDIR8S): with a successful OPEN, nothing has filled the record area since; after CLOSE it
+            // is no longer there.
+            if self.ir.files[file].area_while_open {
+                if let Some((area, _)) = self.record_area(file) {
+                    let field = self.fields.files[file].clone();
+                    let mark = if is_open {
+                        let name = crate::encoded::quoted_text(&self.ir.files[file].name);
+                        let owner = crate::encoded::quoted_text(&self.ir.name);
+                        format!("if ({field}.status().startsWith(\"0\")) Cobol.opened({area}, {name}, {owner}, {});", HOSTFD_AFTER_OPEN)
+                    } else {
+                        format!("if (!{field}.isOpen()) Cobol.closed({area});")
+                    };
+                    self.method.line(mark);
+                }
+            }
         }
         Ok(())
     }
@@ -763,7 +788,13 @@ impl Translator<'_> {
             let line = format!("{area}.set({text});");
             let marks = self.read_to(file, &area);
             self.method.line(line);
-            marks.into_iter().for_each(|m| self.method.line(m));
+            match marks {
+                Some(m) => self.method.line(m),
+                // [MF] HOSTFD (HRCDRHCDIR8S): READ fills the whole area (the rest is spaces for Micro Focus), and
+                // FDCLEAR fills it with its byte.
+                None if self.ir.files[file].area_while_open => self.method.line(format!("Cobol.defines({area});")),
+                None => {}
+            }
         } else if let Some(record) = self.fields.file_records[file] {
             let place = self.place_of_item(record);
             self.note_numbers(&place);

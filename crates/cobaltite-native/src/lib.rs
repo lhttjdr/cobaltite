@@ -1754,6 +1754,13 @@ fn opened(ctx: &mut Ctx, file: u32, areas: &Areas, mut status: Status, no_rewind
     ctx.done("opening", file, areas, status, false);
     let has_modes = ctx.meta.files[file as usize].closed_files_have_modes;
     ctx.files[file as usize].forget_mode(has_modes);
+    // [MF] HOSTFD (HRCDRHCDIR8S): with a successful OPEN, nothing has filled the record area since it was opened.
+    if status[0] == b'0' && ctx.meta.files[file as usize].area_while_open {
+        let size = ctx.meta.files[file as usize].shape.largest;
+        let name = ctx.meta.files[file as usize].name.clone();
+        let at = ctx.record(areas) as usize;
+        ctx.undefined.opened(file, at..at + size, &name);
+    }
 }
 
 /// What LINAGE has now, for the OPEN or WRITE which follows: numbers, and 0 for a footing which
@@ -1780,6 +1787,10 @@ pub unsafe extern "C" fn cbl_close(ctx: *mut Ctx, file: u32, areas: *const Areas
     ctx.done("closing", file, areas, status, false);
     let has_modes = ctx.meta.files[file as usize].closed_files_have_modes;
     ctx.files[file as usize].closed(how, has_modes);
+    // [MF] HOSTFD (HRCDRHCDIR8S): after CLOSE the record area is no longer there, and its marks are gone.
+    if ctx.meta.files[file as usize].area_while_open && !ctx.files[file as usize].opened.is_open() {
+        ctx.undefined.closed_file(file);
+    }
 }
 
 pub const NEXT: u32 = 0;
@@ -1873,6 +1884,7 @@ pub unsafe extern "C" fn cbl_write(ctx: *mut Ctx, file: u32, areas: *const Areas
     let has_control_byte = ctx.meta.files[file as usize].has_control_byte;
     ctx.pass_displayed(file);
     let wrote = ctx.files[file as usize].opened.write(bytes.as_deref(), has_control_byte, advance, page, &area, number);
+    refuse_change(ctx, file, "WRITE");
     if let Some(line) = wrote.line {
         ctx.set_line(file, areas, wrote.status, line);
     }
@@ -1928,6 +1940,7 @@ pub unsafe extern "C" fn cbl_start_key(ctx: *mut Ctx, file: u32, areas: *const A
     let relation = [Start::Less, Start::LessOrEqual, Start::Equal, Start::GreaterOrEqual, Start::Greater][relation as usize];
     let (area, number) = keyed_area(ctx, file, areas);
     let status = ctx.files[file as usize].opened.start(&area, key as usize, length as usize, relation, number);
+    refuse_change(ctx, file, "START");
     ctx.done("starting", file, areas, status, handled);
 }
 

@@ -511,10 +511,13 @@ impl<S> Connection<S> {
             let through = self.writes_through || crate::handler::writes_through();
             self.opened.put_through(through && self.one_path.is_some() && !by_sort);
         }
+        let is_keyed = matches!(self.opened, Opened::Keyed(_));
+        let can_apply = self.one_path.is_some();
+        // Before anything is taken or changed: no run which still has the file can be in the middle of one of its files.
+        if !self.opened.is_open() {
+            one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
+        }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else {
-            if !self.opened.is_open() {
-                one_path::refused_by_a_later_version(name, path, mode)?;
-            }
             return Ok(self.opened.open(path, mode));
         };
         if let Opened::Keyed(f) = &mut self.opened {
@@ -528,20 +531,20 @@ impl<S> Connection<S> {
             Opened::Sequential(f) => Some(f.layout()),
             _ => None,
         };
-        let is_keyed = keyed.is_some();
+        let keyed_layout = keyed.map(|f| f.keyed_layout());
         let joins = || keyed.and_then(|f| f.joins(path, mode));
         if one_path.is_locked(name, path, mode, locking, layout, by_sort, &joins)? {
             return Ok(files::FILE_LOCKED);
         }
         // Until CLOSE has written the file, or until here if it is not opened.
-        let (lease, unlocked, without_records) = match one_path.take(name, path, mode, locking, layout, by_sort)? {
+        let (lease, unlocked, without_records) = match one_path.take(name, path, mode, locking, layout, by_sort, keyed_layout.as_ref())? {
             Elsewhere::Free(lease) => (lease, None, None),
             Elsewhere::Unlocked(place, why) => (None, Some((place, why)), None),
             Elsewhere::WithoutRecords(lease, place, why) => (Some(lease), None, Some((place, why))),
             Elsewhere::Locked => return Ok(files::FILE_LOCKED),
         };
         // With the lock: no run which still has the file is in the middle of it.
-        one_path::refused_by_a_later_version(name, path, mode)?;
+        one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
         // Where the programs of an EXTERNAL file differ in it no other file is open with it, and nobody finds the locks.
         let locks = one_path.locks(locking).first().copied();
         match &mut self.opened {
@@ -552,12 +555,19 @@ impl<S> Connection<S> {
             Opened::Keyed(f) => {
                 f.without_lock(unlocked.is_some());
                 f.with_locks(locks);
+                f.with_runs(lease.as_ref().and_then(|l| l.runs()));
+                f.with_entries(can_apply);
             }
             Opened::Sort(_) => {}
         }
         let alone = one_path.alone_to_make(path, mode, locking, is_keyed);
         let status = self.opened.open(path, mode);
         drop(alone);
+        if let Opened::Keyed(f) = &mut self.opened {
+            if let Some(why) = f.take_open_refusal() {
+                return Err(why);
+            }
+        }
         if self.opened.is_open() && !self.opened.is_missing() {
             // One who only reads undoes nothing of what others write.
             if let Some((place, why)) = unlocked.filter(|_| mode != OpenMode::Input) {

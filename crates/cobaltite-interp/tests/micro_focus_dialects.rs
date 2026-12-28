@@ -216,7 +216,7 @@ fn dialect_cob370_names_hrcdrhcdirb3() {
     }
     for syntax in ["MF:VC-3.0", "MF:VC-5.0", "MF"] {
         refused(at(&program("COB370"), syntax), "not supported: the option DIALECT\"COB370\", which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3)");
-        refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", as it sets HOSTFD"));
+        refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", as it sets INDD"));
     }
 }
 
@@ -415,12 +415,11 @@ fn bit_items_before_level_14_are_refused_before_the_run_hrlhlhpdf40q() {
 
 /// GUID-FFB75D4D: DIALECT"RM" came with Enterprise Developer and Visual COBOL 2.3 Update 1; the list of DIALECT of 2.1 to 2.3
 /// has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express, so the program is refused there before it
-/// runs. From 2.3 Update 1 on (GUID-FFB75D4D of 2.3 Update 1 to 11.0, byc1742952256386 of 12.0) the dialect sets its list,
-/// and the program is refused by the first directive of the list which is refused, FILETYPE"21" (HRCDRHCDIR37), and in
-/// 2.3 Update 1 COMP"UNPACKED" (HRCDRHCDIR1Z), in $SET and from outside the source alike (T0594, T0604). DEFAULTCALLS"1024"
-/// of the list is taken since T0595 (HRCDRHCDIR2M; micro_focus_conventions.rs).
+/// runs. From 2.3 Update 1 on (GUID-FFB75D4D of 2.3 Update 1 to 11.0, byc1742952256386 of 12.0) the dialect sets its list.
+/// In 2.3 Update 1 the program is refused by COMP"UNPACKED" of the list (HRCDRHCDIR1Z), later as the dialect changes more than
+/// its list, which is not all done (sjz1742952238557); in $SET and from outside the source alike.
 #[test]
-fn dialect_rm_by_version_guid_ffb75d4d() {
+fn dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557() {
     let (data, procedure) = ("01 N PIC 9 VALUE 7.", "    DISPLAY N");
     let source = fixed("DIALECT\"RM\"", data, procedure);
     let before = "not supported: the option DIALECT\"RM\", which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express";
@@ -429,17 +428,18 @@ fn dialect_rm_by_version_guid_ffb75d4d() {
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), before);
     }
     let unpacked = "not supported: the option DIALECT\"RM\", as it sets COMP\"UNPACKED\": not supported: the option COMP\"UNPACKED\", which came with Visual COBOL and Enterprise Developer 2.3 Update 2";
-    let files = "not supported: the option DIALECT\"RM\", as it sets FILETYPE\"21\": not supported: the option FILETYPE\"21\", as files are not written in other formats than the default here (HRCDRHCDIR37)";
-    for (syntax, why) in [("MF:VC-2.3-U1", unpacked), ("MF:VC-2.3-U2", files), ("MF:LEVEL-18", files), ("MF:VC-3.0", files), ("MF:VC-5.0", files), ("MF:VC-11.0", files), ("MF:VC-12.0", files), ("MF", files)] {
+    let beyond = "not supported: running a program with DIALECT\"RM\", as what it changes besides setting the directives of its list is not all done here, such as the comparison of a literal of digits with an unsigned number of USAGE DISPLAY, and ACCEPT and DISPLAY (sjz1742952238557)";
+    for (syntax, why) in [("MF:VC-2.3-U1", unpacked), ("MF:VC-2.3-U2", beyond), ("MF:LEVEL-18", beyond), ("MF:VC-3.0", beyond), ("MF:VC-5.0", beyond), ("MF:VC-11.0", beyond), ("MF:VC-12.0", beyond), ("MF", beyond)] {
         refused(at(&source, syntax), why);
         refused(lowered(&fixed("", data, procedure), syntax, &["DIALECT\"RM\""]), why);
     }
-    // Without it the program runs.
+    // A later dialect takes its place (HRCDRHCDIRB7), and without it the program runs.
+    assert_eq!(shown(at(&fixed("DIALECT\"RM\" DIALECT\"MF\"", data, "    DISPLAY N UPON CONSOLE"), "MF")), "7\n");
     assert_eq!(shown(at(&fixed("", data, procedure), "MF")), "7\n");
 }
 
 /// The programs of `source` (fixed format) with the storage which DIALECT"RM" sets for IBMCOMP of its list, under `levels` of
-/// the policy. The dialect itself is refused by other directives of its list (`dialect_rm_by_version_guid_ffb75d4d`), so
+/// the policy. A program with the dialect itself does not run (`dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557`), so
 /// this is by the rule file which a test of options.rs compares with it.
 fn rm_storage(source: &str, levels: &[&str]) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");

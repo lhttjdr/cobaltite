@@ -31,6 +31,9 @@ The key of a unit is the SHA-256 of all of these:
   and those it gets data of itself, and of their copybooks; and which programs of the project have classes, with their settings
   and the names of the classes: `read.variables` then has `CLASS-SOURCES=<hash>`, which is no variable. So a change of the
   other class, and a class which is new, was removed or has another name, make the units with WITH DATA be analysed again;
+- the preprocessing problems of the unit, where it has any: `read.variables` then has
+  `PREPROCESSING-PROBLEMS=<hash>`, which is no variable, so a change of a problem changes the key. The manifest
+  and the index of `export` and `find` keep this hash alike;
 - the version of cobaltite and the hash of its executable;
 - the version of the format;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id
@@ -88,7 +91,7 @@ no other unit's links change.
     "src/payroll.cbl": {
       "key": "<sha256>",
       "programs": ["program:PAYROLL"],
-      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
+      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}],
       "interface": "<sha256>",
       "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
@@ -118,12 +121,14 @@ write a new base layer with `analyze -o`.
 
 `bad_bytes` of a unit entry lists the bytes of the source and of what it includes which are no character of the encoding, each as `{"file", "line", "column", "text", "in"}` at the place of its U+FFFD, `in` being `comment` or `program`; the graph has U+FFFD there ([input.md](../../using/input/README.md#the-encoding-of-the-source)).
 
-`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each as the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)), and `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
+`warnings` of a unit entry lists the warnings of what was read which the graph does not show, each with the shape of the diagnostic which `check --json` gives for it ([json.md](../../using/json.md)): `severity`, `kind`, `id`, `text` and `position`; a preprocessing problem has the `line` and `column` of its statement, which `check --json` leaves out. `analyze` tells them on standard error too, for the units it parses (with `--base`, a unit reused from the base keeps its warnings in the manifest and is not told again):
 
 - the point of behaviour no manual settles which was accepted for its line endings, `USR001` or `USR002`: `{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`;
-- a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`.
-- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project; `copy` is empty, as in check, as the place is in the file read, copybook or not.
+- a lone CR with text after it on its line: `{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`;
+- a problem of preprocessing, such as a missing copybook or a copybook refused: `{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`. `id` is the code which `check --json` gives it and `text` its message. For a COPY statement which brought no copybook in (a missing or a refused one, with `found: false` in the graph), `position` has the `file`, `line` and `column` of its `COPIES` edge, beside its `copybook:?<NAME>` vertex ([Vertices](README.md#vertices)).
+- `position` is `{"file", "line", "column", "copy"}`, the file relative to the project; `copy` is empty, as in check, as the place is in the file read, copybook or not. `line` and `column` are left out where only the file is known, as for a problem of directives from outside the source (`check --json` gives no line for preprocessing problems).
 - A refused file has none: its unit has the refusal in `errors` and no programs ([input.md](../../using/input/README.md#line-endings)).
+- A unit whose key and `read.variables` have no `PREPROCESSING-PROBLEMS` is reused from a base as it is, also where it has a problem: its manifest entry keeps the warnings it had. Write a new base layer with `analyze -o` to have the preprocessing warnings of every unit.
 
 The base folder:
 

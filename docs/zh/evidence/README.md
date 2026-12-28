@@ -156,6 +156,21 @@
 - Google、DuckDuckGo 和 Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
 - 命中的是上面这些页面、tmphero.org、manualzz.com 和 scribd.com 上旧版的 PDF，以及其他产品（Tuxedo、Enduro/X、Fuxedo）的页面。没有一个解决这些点。
 
+<a id="hitachi-opentp1-mcf-points"></a>
+
+## 日立 OpenTP1：TP1/NET/TCP/IP 上的 CBLDCMCF
+
+**未定论。** TP1/NET/TCP/IP 上的 `CBLDCMCF` 有些页面要求程序设置数据值，却没有为其他值给出状态码；`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序也没有状态码；`PCBL0030` 和 `PCBL0031` 禁止服务程序中的一些调用，也没有状态码。这些是点 `UTP006`、`UTP007`、`UTP008`、`UTP030` 和 `UTP031`（[已登记的点](../unspecified-behaviour.md#registered-points)）。
+
+- COBOL 语言编 3000-3-D55-A0 和 -B0，PCBL0031、PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096 和 PCBL0097：
+  - `UTP030`：`CBLDCMCF('CLOSE   ')` 由主程序在 `OPEN` 之后调用一次（PCBL0077），`MAINLOOP` 调用一次（PCBL0081），`OPEN` 调用一次（PCBL0082）。其他顺序或第二次调用没有状态码。
+  - `UTP031`：`CLOSE` 的数据名 C 为 0（PCBL0077），`COMMIT` 的数据名 C 为 LOW-VALUE（PCBL0078），`TEMPGET` 和 `TEMPPUT` 的数据名 M7 为 `'1'` 或 `'2'`（PCBL0096、PCBL0097）；这些页面的状态表只列出其他数据名，没有给出这些值对应的状态码。RECEIVE、SEND、REPLY、TEMPGET 和 TEMPPUT 页面要求为空格或 0 的其他数据名（TCPI0069、TCPI0071、TCPI0073），以及 TEMPPUT 不为 0 的 G，也属于 `UTP031`。
+  - `PROG0112`（2）：MHP 的服务函数不能调用事务控制函数（CBLDCTRN）；违反时没有状态码，归入 `UTP007`。
+- `PCBL0031`：MHP 的服务程序没有数据区，不能调用 `CBLDCRPC` 的 OPEN、CLOSE，`CBLDCADM` 的 COMPLETE，`CBLDCRSV` 的 MAINLOOP，或 `CBLDCMCF` 的 OPEN、CLOSE、MAINLOOP（`UTP006`、`UTP007`、`UTP008`）；违反时没有状态码，页面也没有规定任何参数。
+- プロトコル TP1/NET/TCP/IP編 3000-3-D70-50，TCPI0068 至 TCPI0086：调用的形式及其状态码；上述规则没有对应的状态码。
+- 网络搜索，2026-12-28：
+  - Yahoo! JAPAN："OpenTP1 CBLDCMCF MAINLOOP 2回以上 エラー"、"OpenTP1 CBLDCMCF CLOSE データ名C"、"OpenTP1 CBLDCMCF TEMPGET M7"。结果是 itpfdoc.hitachi.co.jp 上的上述页面，它们没有给出别的状态码；没有其他来源给出答案。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM 和 Micro Focus：字符不是数字的数
@@ -1546,7 +1561,7 @@ WebSearch：`"MODE=ANSI14" "CLOSE_ON_COMMIT"`（Micro Focus OpenESQL、SQL Serve
 
 ## Micro Focus：DIALECT"RM" 与 DIALECT"BS2000"（T0592，2026-12-26）
 
-两个方言的列表和它们改变的大部分行为都找到了，主要在本地手册中。仍未解决的是：RM 的 IBMCOMP 子集是哪些标志、FILETYPE"21" 的 RM 文件格式、BS2000 附加组件。结论见 [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000)。
+两个方言的列表和它们改变的大部分行为都找到了，主要在本地手册中。尚未解决的只有 BS2000 附加组件。RM 的 IBMCOMP 子集按 RM/COBOL 的存储方式实现，CALL 标志通过调用约定 1024 实现，RM/COBOL 文件的格式见[下面的记录](#rm-cobol-file-formats)。结论见 [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000)。
 
 本地（`reference/`，2026-12-26）：
 
@@ -2032,3 +2047,23 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - 一直有效："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同一页，讲 REFERENCE 参数，没有说是哪种头）。
 - 传递方式一直有效的例子是过程部头（同一页）。
 - 查过的地方：`reference/micro-focus` 的全部 HTML 页面。括号中 REFERENCE 或 OUTPUT 参数与其他参数并列的例子，`(x as binary-long, output y as binary-long)` 和 `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31），每次都写出传递方式。没有搜索网络。
+
+<a id="rm-cobol-file-formats"></a>
+
+## RM/COBOL：数据文件的格式
+
+问题：RM/COBOL 顺序文件、行顺序文件、相对文件和索引文件的字节布局，在 RM/COBOL 各版手册、Micro Focus 与 Rocket 页面、知识库以及他人的开放工具或描述中的情况。结果：Micro Focus 页面说，在 `DIALECT"RM"` 下只有索引文件采用 RM 格式，除非在 `extfh.cfg` 中设定 `INTEROP=RM`；索引文件版本 0 和 2 只有第三方描述（与手册的算式一致），版本 3 和 4 没有找到；固定二进制顺序文件和行顺序文件在手册中有描述，变长顺序文件和相对文件只有部分信息；Micro Focus 的页面中没有列出 RM 的转换工具。目前不以 wotsit.org 和 rm-decode 为依据。
+
+- `reference/rm-cobol/`：7.5 到 12 的各个用户指南、12.20 用户指南及其 CodeBridge 指南和补遗：大小和术语（第 8 章；rmmapinx、recover1），没有布局。12.20 用户指南（docs-be.rocketsoftware.com，2025 年 10 月）：相同内容，以及与 Visual COBOL 的互操作；12.20 CodeBridge 指南：只按词搜索过，没有文件格式。
+- `reference/micro-focus/`、docs.rocketsoftware.com 和 amc.rocketsoftware.co.jp（ED 2.3 U1；VC 5.0、8.0、11.0）：上述页面以及 VC 5.0、8.0、11.0 的 RM/COBOL 页面（`sources.tsv`），没有布局。`VC230U2` 文件夹的十个页面都是 404（其名称是 `VC23U2/Eclipse`，没有再试）。
+- ACUCOBOL-GT 8.1.3 和 extend 9.2.5（web.archive.org；extend 9.2.5 关于转换 RM/COBOL 文件的页面在 `reference/acucobol/acucobol-gt-9.2.5/rm-cobol/`）：转换，没有布局。`reference/` 中的 Fujitsu 手册：没有 `RMKF`。GnuCOBOL 手册：`COB_VARSEQ_FORMAT` 0-3，没有名为 RM 的。
+- wotsit.org（web.archive.org，1999）：`rm-cobol.zip`，索引文件的布局；没有许可，仅引用，不作为依据。
+- liant.com（web.archive.org）：FAQ datafiles 和 fileversions、Conversion Guide、guide 7.0 for Windows、rmcobv7.pdf、1996 年和 1999 年的通讯（按词搜索）：没有布局；保留所有权利，仅引用。rminfo.pdf 和 q498_news.pdf 取不到。
+- Tek-Tips（web.archive.org，因为在线的网站有人机检查）：791856 和 898701（Liant 的 Tom Morrison：变长记录前后各 4 字节长度）、1829121（文件头、转储）；条款未知，仅引用。30395 和 630417 没有存档。
+- comp.lang.cobol：d71wioRLM_w、v9uGyYCMvvA、8qAhy2lHaUk、2jFZDjNuo_k：称为“proprietary”（Liant，1996）；`RMKF` 也是 Fujitsu 的。仅引用。
+- janes.demon.co.uk，rm-decode（1998）：GPL-2，没有读源码，也没有保存。
+- archive.org，只有标题：RM/COBOL-85 5.24 的用户指南和三本书；没有打开。bitsavers 索引：没有 RM/COBOL。
+- WebSearch，约 19 次英文和日文查询：上述命中。Yahoo! JAPAN 一次查询：GUID-54FA2946。浏览器中的 Bing，8 次查询（一次中文、一次日文）：没有有用的内容。
+- **没有结果，因此没有搜索：** Google（429）、DuckDuckGo（8 次查询，没有显示结果，可能被拦截）、SourceForge（403）、grep.app 和 Reddit（人机验证）、narkive（503）、microfocus.com（444，Access Denied）、supportline（没有响应）、jrecord 页面（403）。
+- GitHub，10 次仓库搜索：没有看到 RM 文件的读取程序；没有查看全部命中。gchiesa/php-mfcobol 是 GPL-2，没有打开。
+- 没有查看：Experts-Exchange；Relativity、Open File Manager、Parkway、Easysoft、Data Junction、FlexGen、Veryant 的手册（只用一组常见词搜索了一次，没有命中）。

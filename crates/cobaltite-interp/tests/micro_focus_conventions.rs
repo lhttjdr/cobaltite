@@ -530,7 +530,7 @@ fn other_call_conventions_are_refused_hhmxchmixl19_hrlhlhpdf205() {
 /// sjz1742952238557 (GUID-DE0AF376): "Procedure Division headers that specify a nonnumeric returning or giving data item are
 /// not permitted unless there is a prototype that specifies the RM call-convention (1024)", without DIALECT"RM". Without one, or with one
 /// of the convention 0, it is refused before the run with 1024, by DEFAULTCALLS or by name; the item of the CALL can be of any type.
-/// With DIALECT"RM", which is refused itself by other directives of its list, the header would be taken.
+/// With DIALECT"RM" the header is not refused; the program is, as it has that dialect.
 #[test]
 fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1742952238557() {
     let names = "CALL-CONVENTION 1024 IS RMCALL";
@@ -563,7 +563,8 @@ fn nonnumeric_returning_in_a_header_with_1024_is_refused_without_dialect_rm_sjz1
     for p in &mut model.programs {
         std::sync::Arc::make_mut(&mut p.settings).mf_dialect = "RM";
     }
-    assert!(cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).is_ok());
+    let errors = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map(|_| ()).unwrap_err();
+    assert!(errors.len() == 1 && errors[0].text.starts_with("not supported: running a program with DIALECT\"RM\", "), "{errors:?}");
 }
 
 /// sjz1742952238557: with a prototype in the source which specifies the convention 1024, one with EXTERNAL or one with PROTOTYPE, by a

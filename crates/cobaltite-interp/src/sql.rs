@@ -73,7 +73,7 @@ impl Memory for Machine<'_> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
         // What SQL reads of storage, as an input host variable, must not be undefined (`undefined::forgotten`).
-        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range.clone(), &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
     }
 
@@ -84,7 +84,7 @@ impl Memory for Machine<'_> {
     fn bytes_part(&self, p: &Place, offset: usize, length: usize) -> Result<&[u8], Wrong> {
         let range = self.part_range(p, offset, length)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
-        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range.clone(), &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         Ok(&self.memory[range])
     }
 
@@ -102,7 +102,7 @@ impl Memory for Machine<'_> {
 
     fn text_bytes(&self, p: &Place) -> Result<(&[u8], Vec<Range<usize>>), Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
-        self.undefined.check(range.clone(), &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range.clone(), &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         let unknown = self.unknown.within(&range).into_iter().map(|(r, _)| r).collect();
         Ok((&self.memory[range], unknown))
     }
@@ -126,7 +126,7 @@ impl Memory for Machine<'_> {
     fn hexadecimal(&self, p: &Place) -> Result<Decimal, Wrong> {
         let range = self.range(p).map_err(to_wrong)?;
         self.unknown.check(range.clone(), &p.name).map_err(Wrong::Text)?;
-        self.undefined.check(range, &p.name).map_err(Wrong::Text)?;
+        self.undefined.check(range, &p.name, &self.programs[self.current.program].unspecified).map_err(Wrong::Text)?;
         self.evaluate(&Expression::Item(p.clone())).map_err(to_wrong)
     }
 

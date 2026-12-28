@@ -526,7 +526,7 @@ fn micro_focus_bits_of_an_item_hhpfchperf1k_hhptchptip05() {
 }
 
 /// SYNCHRONIZED of RM/COBOL, which DIALECT"RM" of Micro Focus has (sjz1742952238557), has no bit data items: where they are is not
-/// known. The dialect is refused for other directives of its list, so the rule is set here.
+/// known. Only the rule of the dialect is set here.
 #[test]
 fn micro_focus_bit_items_with_dialect_rm_sjz1742952238557() {
     let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
@@ -720,7 +720,7 @@ fn micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943() {
     assert_eq!(mf_after_one_byte("$SET IBMCOMP", "PIC 9(38) COMP-X"), "B 1+16");
 }
 
-/// Micro Focus with the storage of DIALECT"RM", which is itself refused by other directives of its list.
+/// Micro Focus with the storage of DIALECT"RM" alone.
 fn rm_model(source: &str) -> Model {
     let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/cobaltite-cli/tests/compile/rules/dialect-rm-storage-mf.toml");
     let rules = cobaltite_semantics::Rules::load(&[file.to_string()], std::path::Path::new("")).unwrap();

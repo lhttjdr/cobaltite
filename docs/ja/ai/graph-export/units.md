@@ -20,6 +20,7 @@
 - 環境変数 COBDIR、COBOPT、MFCROW_DISABLE、MFCROW_CONFIG、および USE、DIRECTIVES、`directives.mf` が使う変数
 - [MF] レベル 78 の定数が DATE-COMPILED を使うとき（HRLHLHPDF40R）、その日付：`read.variables` に `SOURCE_DATE_EPOCH`（その値は他の変数と同じく数える）と、解析が使った日付 `DATE-COMPILED=<YYYYMMDD>`（変数ではない）が入る。日付が今日でない単位にはキーがなく、解析し直す
 - [MF] クラスに WITH DATA があるとき（HRLHLHOOXT02）、そのクラス（およびそれ自身が WITH DATA でデータを受け取るクラス）を探すために解析したプログラムとその copybook のバイト列、およびプロジェクトのどのプログラムがクラスを持つか、その設定とクラスの名前：`read.variables` に `CLASS-SOURCES=<ハッシュ>`（変数ではない）が入る。そのため、そのクラスを変更したとき、またはクラスを追加・削除・改名したときは、WITH DATA のある単位を解析し直す
+- その単位の前処理の問題（あるとき）：`read.variables` に `PREPROCESSING-PROBLEMS=<ハッシュ>`（変数ではない）が入る。そのため問題が変わるとキーも変わる。マニフェストと `export`、`find` の索引は同じハッシュを保つ
 - cobaltite のバージョンと実行ファイルのハッシュ
 - 形式のバージョン
 - ほかの単位に同じ id のプログラムがあるため id に `@<unit>` が付くプログラムの名前（[プログラムの名前](README.md#プログラムの名前)）。それがない単位のキーは以前と同じ
@@ -61,7 +62,7 @@
     "src/payroll.cbl": {
       "key": "<sha256>",
       "programs": ["program:PAYROLL"],
-      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}, {"path": "copy/missing.cpy", "sha256": null}],
+      "inputs": [{"path": "src/payroll.cbl", "sha256": "..."}, {"path": "copy/emprec.cpy", "sha256": "..."}],
       "interface": "<sha256>",
       "file": "units/src/payroll.cbl.cgu.gz",
       "errors": [],
@@ -85,12 +86,14 @@
 
 単位の項目の `bad_bytes` は、ソースとそれが取り込むものの中で、エンコーディングの文字でないバイトを挙げる。それぞれ `{"file", "line", "column", "text", "in"}`（`in` は `comment` か `program`）で、位置はその U+FFFD のところである。グラフではそこが U+FFFD になる（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 
-単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断と同じ形で挙げる（[json.md](../../using/json.md)）。`analyze` は構文解析した単位の警告を標準エラーにも出す（`--base` では、基礎の層から再利用した単位は manifest に警告を保ち、改めて出さない）。
+単位の項目の `warnings` は、読んだものについての警告のうちグラフに現れないものを、それぞれ `check --json` が出す診断の形（[json.md](../../using/json.md)）で挙げる：`severity`、`kind`、`id`、`text`、`position`。前処理の問題は、`check --json` が省くその文の `line` と `column` を持つ。`analyze` は構文解析した単位の警告を標準エラーにも出す（`--base` では、基礎の層から再利用した単位は manifest に警告を保ち、改めて出さない）。
 
 - 行の終わりについて受け入れた、マニュアルが定めない振る舞いの点 `USR001` または `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`。
 - 行のその後にテキストがある単独の CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`。
-- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。`copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。
+- 前処理の問題（見つからない copybook や拒否された copybook など）：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` は `check --json` が与えるコード、`text` はそのメッセージである。copybook を持ち込まなかった COPY 文（見つからないか拒否されたもので、グラフでは `found: false`）では、`position` の `file`、`line`、`column` はその `COPIES` 辺の位置であり、その `copybook:?<NAME>` 頂点の隣にある（[頂点](README.md#頂点)）。
+- `position` は `{"file", "line", "column", "copy"}` で、ファイルはプロジェクトからの相対パス。`copy` は check と同じく空である。位置は、copybook であってもなくても、読んだファイルの中にあるからである。ファイルだけが分かるときは `line` と `column` を省く（ソース外の指令による問題など。`check --json` は前処理の問題に行情報を与えない）。
 - 拒否したファイルには警告がない。その単位は `errors` に拒否を持ち、プログラムを持たない（[input.md](../../using/input/README.md#line-endings)）。
+- キーと `read.variables` に `PREPROCESSING-PROBLEMS` がない単位は下層からそのまま再利用され、問題があっても manifest の項目は元の警告を保つ。すべての単位の前処理の警告を得るには `analyze -o` で下層を作り直す。
 
 下層のフォルダの中身：
 

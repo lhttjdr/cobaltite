@@ -127,6 +127,18 @@ impl<'a> Lowerer<'a> {
                 keyed: f.keyed.map(|k| Keyed { number: k.number.map(see), ..k }),
                 ..f
             });
+            // [MF] HOSTFD (HRCDRHCDIR8S): the record area of a GLOBAL file is that of the program around this one, and
+            // whether the file is open is tracked there; which this program does with it is not followed.
+            if let Some(f) = seen.as_ref().filter(|f| f.area_while_open && !crate::hostfd::accepted_as_without(&self.program.settings.rules.unspecified)) {
+                let text = format!(
+                    "not supported: the GLOBAL file {} of {}, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program {} inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed accepts it, as without HOSTFD",
+                    f.name, l.program.name, self.program.name
+                );
+                let e = Error { position: crate::syntax::position(&r.node), text };
+                if !self.errors.iter().any(|x| x.position == e.position && x.text == e.text) {
+                    self.errors.push(e);
+                }
+            }
             self.outer_files.push((t.program, file));
             self.files.push(seen);
         }

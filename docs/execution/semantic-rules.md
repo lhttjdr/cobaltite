@@ -197,7 +197,7 @@ A new release of a level which is there already needs only a few lines there. Tw
 
 - a new table of reserved words also goes into the list of `apps/cobaltite-lsp/src/words.rs`, by hand;
 - a new level of Micro Focus also goes into the lists of `src/options/dump.rs`, and what differs there in what a directive
-  does into `src/options.rs`.
+  does into `directives/MF.toml`, and, where it computes, `src/options/mf.rs`.
 
 ```toml
 [release."VC-2.3-U2"]
@@ -226,7 +226,27 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 
 Which release has which directives and which of their values, where in a source they can be, and the defaults which differ by
 release are in [directives](../../crates/cobaltite-rules/directives), one file for each vendor; Micro Focus is the only one so
-far. What a directive does is told in `src/options.rs`.
+far. What a form of a directive does is in the same file, except what computes, which names a function of `src/options/mf.rs` by `code`.
+
+```toml
+[[SSRANGE.form]]
+value = "2"
+point = "UDI073"
+why = "ssrange-2-untold"
+since."VC-3.0" = { has = true }
+setting = { allows_empty_parts = false }
+
+[[CHECKDIV.form]]
+value = "ACOS"
+has = false
+why = "checkdiv-came-with-4.0"
+since."VC-4.0" = { has = true }
+rules = { "run.division-by-zero" = "dividend" }
+
+[[ANALYZE.form]]
+any = true
+outside-only = "in the source, as its page does not let it be in $SET (cyadir of Object COBOL 4.1)"
+```
 
 ```toml
 [COMP5-BYTE-ORDER]
@@ -260,7 +280,14 @@ since."VC-3.0" = { has = true }
 | `since."<release>"` | the same from that release on, for all which come from it, up to the next `since` |
 | `since."level 12"` | the same for every release of that level or above, on every line of products |
 | `why` | the text of `[why]` which tells why it is refused where it is missing; without it that of `[missing]` for the release |
-| `[[<name>.form]]` | a form which not all releases have: `value` (one or a list), `other-than` (any value but these) or `no = true` (the form with NO) |
+| `[[<name>.form]]` | a form of a directive: `value` (one or a list), `other-than` (any value but these), `plain = true` (no argument), `no-value = true` (no argument, or more than one), `any = true` (any arguments); with `no = true` it is the form with NO (`no = true` alone is the form with NO without a value) |
+| `nothing = true` | the form changes nothing |
+| `refused = "text"` | the form is refused, with this reason |
+| `outside-only = "text"` | the form is taken only from outside the source; the text is why not in `$SET` |
+| `unsettled` and `unsettled-why` | the form is there, and this point of `unspecified/*.toml` decides what it does; `unsettled-why` tells what no page says |
+| `rules = { "key" = value }` | rules of the rule files; `open = true` gives evidence `open`, else `manual` |
+| `setting = { key = value }` | one field of `Settings` of `src/options/settings.rs`, or one of the settings which `src/options/mf.rs` names there |
+| `code = "name"` | a function of `src/options/mf.rs`, for what computes |
 | `point` | in a form, in place of `has`: no page tells whether the release has it, and this point of `unspecified/*.toml` decides; `why` tells what is not known |
 | `page` | the page of the directive |
 | `set` | where `$SET` can have it: `any`; `initial` or `first-line`, only before the first line of code, by the word of its page; `before-program`, before the first program where it changes something, which holds if nothing is said; `never` |
@@ -269,11 +296,15 @@ since."VC-3.0" = { has = true }
 
 - A directive of which none of this has to be said needs no entry.
 - `set`, `set-why` and `default` can be in a `since` too. What a `since` does not say stays as it was.
+- A form has at most one outcome, and an outcome can be in a `since` too, so that it changes by release. Where several forms match a directive, the first which says what it does counts.
 - Only what is given is checked, not what another directive sets.
 - These are errors, with their line (`tests/directive_files.rs`): an unknown key, release or text, a text which nothing uses, a
   `since` out of the order of the releases, one which names a level as a release (`LEVEL-12` is only Net Express 5.1), a
   directive or a form given twice, also with NO (`[NOA]` and `[A]`), a missing form without `why`, a value which is not in
-  capitals, a `set` without the page or text which it needs, and a `default` which is no form of the directive.
+  capitals, a `set` without the page or text which it needs, a `default` which is no form of the directive, more than one outcome of a form, `unsettled` without `unsettled-why` or a point which is not one, an outcome value of another type, `open` or `unsettled-why` without its key, and `plain`, `no-value` or `any` with another value than true.
+
+- `tests/directive_files.rs` reads outcomes and selectors of forms, and `src/options/dump.rs` checks that every setting and
+  code which the file names is known.
 
 Two tests watch over what differs by release:
 

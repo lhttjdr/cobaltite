@@ -41,6 +41,24 @@ fn shown_at(source: &str, level: Option<cobaltite_rules::unspecified::Level>) ->
     String::from_utf8(out).unwrap()
 }
 
+/// As [`shown`], with the rules of the platform this test runs on, which a line sequential file needs (BKFHFHORGSS005).
+fn shown_on_the_platform(source: &str) -> String {
+    let platform = if cfg!(windows) { cobaltite_rules::Platform::Windows } else { cobaltite_rules::Platform::Unix };
+    let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
+    let results = parser.parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(platform);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options { rules: std::sync::Arc::new(rules), ..Options::of(Dialect::MicroFocus) });
+    let programs = cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).unwrap_or_else(|e| panic!("{:?}", e.iter().map(|e| &e.text).collect::<Vec<_>>()));
+    let mut out = Vec::new();
+    match run(&programs, &mut out, &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
+        other => other.map(|_| ()).unwrap(),
+    }
+    String::from_utf8(out).unwrap()
+}
+
 /// Lines in fixed format, after a line with `$SET` if there are `options`.
 fn fixed(options: &str, text: &str) -> String {
     let set = if options.is_empty() { String::new() } else { format!("      $SET {options}\n") };
@@ -307,6 +325,145 @@ fn key_check_sort_using_hrcdrhcdir3z() {
     assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
 }
 
+/// What the refusal of opening an indexed file with IDXFORMAT"21" says, however it was set.
+const RM_FORMAT: &str = "an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL, which FILETYPE\"21\" sets too, as indexed files are kept here in a format of their own";
+
+/// A program which writes a record sequential, a line sequential and a relative file, S, L and N of `folder`, and reads them.
+fn three_files(set: &str, folder: &std::path::Path) -> String {
+    let at = folder.display();
+    fixed(
+        &format!("{VARIABLE} {set}"),
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT S ASSIGN TO\n    '{at}/S'.\nSELECT L ASSIGN TO\n    '{at}/L'\n    ORGANIZATION LINE SEQUENTIAL.\n\
+             SELECT N ASSIGN TO\n    '{at}/N'\n    ORGANIZATION RELATIVE ACCESS SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD S.\n01 RS PIC X(4).\nFD L.\n01 RL PIC X(4).\nFD N.\n01 RN PIC X(4).\nPROCEDURE DIVISION.\n\
+             \x20   OPEN OUTPUT S L N\n    MOVE 'SEQ' TO RS WRITE RS\n    MOVE 'LIN' TO RL WRITE RL\n    MOVE 'REL' TO RN WRITE RN\n    CLOSE S L N\n\
+             \x20   OPEN INPUT S L N\n    READ S READ L READ N\n    DISPLAY RS RL RN\n    CLOSE S L N\n    STOP RUN."
+        ),
+    )
+}
+
+/// FILETYPE"21", the files of RM/COBOL: "By default, the File Handler handles all sequential and relative data files, but if you
+/// want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option" (GUID-8F9ACEE9 of 2.3 Update 1
+/// to 11.0; INTEROP: GUID-D5474B13). So files which are not indexed are byte for byte those without the directive.
+/// sjz1742952238557 (GUID-DE0AF376), "You need to set the FILETYPE"21" directive for I/O with existing RM/COBOL format files", names
+/// no organization; the pages which do are followed, with CALLFH too, which the page of FILETYPE wants for files which are not
+/// indexed (HRCDRHCDIR37).
+#[test]
+fn filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13() {
+    let written = |set: &str| {
+        let folder = std::env::temp_dir().join(format!("cobaltite-filetype-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let out = shown_on_the_platform(&three_files(set, &folder));
+        let files = ["S", "L", "N"].map(|f| std::fs::read(folder.join(f)).unwrap_or_default());
+        let _ = std::fs::remove_dir_all(&folder);
+        (out, files)
+    };
+    let plain = written("");
+    assert_eq!((plain.0.as_str(), plain.1[0].as_slice()), ("SEQ LIN REL \n", &b"SEQ "[..]));
+    assert!(plain.1[1].starts_with(b"LIN") && !plain.1[2].is_empty(), "{plain:?}");
+    for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\"", "FILETYPE\"0\"", "CALLFH FILETYPE\"21\""] {
+        assert_eq!(written(set), plain, "{set}");
+    }
+}
+
+/// "$SET: 任意" of FILETYPE (HRCDRHCDIR37, nip1742952235334): in a program FILETYPE"0" changes nothing, as before FILETYPE set
+/// IDXFORMAT with it, so a program with it runs and opens its indexed files as without it; FILETYPE"21" there is refused as
+/// IDXFORMAT is, as the settings of a program are those before it here.
+#[test]
+fn filetype_in_a_program_hrcdrhcdir37() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-filetype-in-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let at = folder.display();
+    let base = fixed(
+        "",
+        &format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{at}/F'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\n\
+             PROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n    OPEN OUTPUT F\n    MOVE 'A' TO K\n    MOVE 'B' TO X\n    WRITE R\n    CLOSE F\n\
+             \x20   DISPLAY 'DONE'\n    STOP RUN."
+        ),
+    );
+    let with = |line: &str| base.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n      $SET {line}\n"));
+    assert_eq!(shown(&with("FILETYPE\"0\"")), "STARTED\nDONE\n");
+    let errors = lowered(&with("FILETYPE\"21\"")).unwrap_err();
+    assert!(errors.iter().any(|e| e == "not supported: the option FILETYPE\"21\", which is not before a program"), "{errors:?}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// "FILETYPE"integer" sets IDXFORMAT"integer" immediately" (nip1742952235334 of 12.0; HRCDRHCDIR37): with FILETYPE"21" opening an
+/// indexed file, by OPEN, SORT or MERGE, is refused before anything runs, and one which is only described is not. A later IDXFORMAT
+/// is the format of the file.
+#[test]
+fn filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37() {
+    let program = |set: &str, statements: &str| {
+        fixed(
+            &format!("{VARIABLE} {set}"),
+            &format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN TO 'FT21F'\n    ORGANIZATION INDEXED ACCESS DYNAMIC\n    RECORD KEY K.\n\
+                 SELECT Q ASSIGN TO 'FT21Q'.\nSELECT P ASSIGN TO 'FT21P'.\nSELECT W ASSIGN TO 'SORTWK'.\n\
+                 DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC X.\nFD Q.\n01 RQ PIC XXX.\nFD P.\n01 RP PIC XXX.\n\
+                 SD W.\n01 RW PIC XXX.\nPROCEDURE DIVISION.\n    DISPLAY 'STARTED'\n    {statements}\n    STOP RUN."
+            ),
+        )
+    };
+    for statement in [
+        "OPEN INPUT F",
+        "OPEN OUTPUT F",
+        "OPEN I-O F",
+        "SORT W ON ASCENDING KEY RW USING F GIVING Q",
+        "SORT W ON ASCENDING KEY RW USING Q GIVING F",
+        "MERGE W ON ASCENDING KEY RW USING Q F GIVING P",
+    ] {
+        for set in ["FILETYPE\"21\"", "IDXFORMAT\"0\" FILETYPE\"21\""] {
+            let errors = lowered(&program(set, statement)).expect_err(statement);
+            assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: opening F, {RM_FORMAT}"))), "{set} {statement}: {errors:?}");
+        }
+        for set in ["FILETYPE\"21\" IDXFORMAT\"0\"", "FILETYPE\"21\" FILETYPE\"0\""] {
+            assert!(lowered(&program(set, statement)).is_ok(), "{set} {statement}");
+        }
+    }
+    assert_eq!(shown(&program("FILETYPE\"21\"", "CONTINUE")), "STARTED\n");
+}
+
+/// "FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0;
+/// uxs1742952241456 of 12.0), for a file of any organization: FILE STATUS is refused before anything runs, as those statuses are not
+/// given. IDXFORMAT alone does not give them, so with "21" and a file which is not indexed the statuses are the usual ones.
+#[test]
+fn file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456() {
+    let program = |set: &str, organization: &str| {
+        fixed(
+            set,
+            &format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN TO 'FT21NONE'\n    {organization}\n    FILE STATUS ST.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R.\n    03 K PIC XX.\n    03 X PIC XX.\n\
+                 WORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    OPEN INPUT F\n    DISPLAY ST\n    STOP RUN."
+            ),
+        )
+    };
+    let refused = "not supported: FILE STATUS of F with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003), as they are not given here";
+    for organization in ["ORGANIZATION SEQUENTIAL", "ORGANIZATION LINE SEQUENTIAL", "ORGANIZATION RELATIVE"] {
+        for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\""] {
+            assert_eq!(lowered(&program(set, organization)).unwrap_err(), [refused], "{set} {organization}");
+        }
+        for set in ["", "IDXFORMAT\"21\"", "FILETYPE\"21\" FILETYPE\"0\""] {
+            assert_eq!(shown(&program(set, organization)), "35\n", "{set} {organization}");
+        }
+    }
+    let indexed = "ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K";
+    for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\""] {
+        assert_eq!(lowered(&program(set, indexed)).unwrap_err(), [refused], "{set} {indexed}");
+    }
+    for set in ["", "FILETYPE\"21\" FILETYPE\"0\""] {
+        assert!(lowered(&program(set, indexed)).is_ok(), "{set} {indexed}");
+    }
+    let errors = lowered(&program("IDXFORMAT\"21\"", indexed)).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: opening F, an indexed file, with IDXFORMAT\"21\"")), "{errors:?}");
+}
+
 /// IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2 to 11.0): "索引ファイルを作成または開く際に使用する形式". Indexed
 /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which "0" is the same
 /// as ("8 と同等"): with these a program runs as without the directive. Another format is taken too, as long as no
@@ -337,6 +494,9 @@ fn index_format_hrcdrhcdir3n() {
     // OPEN.
     refused(&two_keys("IDXFORMAT\"3\"", &path), "F1", "3");
     refused(&two_keys("IDXFORMAT\"17\"", &path), "F1", "17");
+    // "21" says too what it is and where it can come from.
+    let errors = lowered(&two_keys("IDXFORMAT\"21\"", &path)).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(RM_FORMAT)), "{errors:?}");
     // "16" is documentary from 6.0 on: the page does not tell the format which the file then has. Before, it is that of extended ESDS.
     let sixteen = |syntax: &str| lowered_at(&two_keys("IDXFORMAT\"16\"", &path), syntax).expect_err(syntax);
     let documentary = "not supported: opening F1, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page does \

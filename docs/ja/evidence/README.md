@@ -156,6 +156,21 @@
 - Google、DuckDuckGo、Bing："OpenTP1 XATMI tpreturn TPSVCSTART betran server_type"。
 - 見つかったのは上のページ、tmphero.org、manualzz.com、scribd.com にある古い版の PDF、ほかの製品（Tuxedo、Enduro/X、Fuxedo）のページ。どれも点を決着させない。
 
+<a id="hitachi-opentp1-mcf-points"></a>
+
+## 日立 OpenTP1：TP1/NET/TCP/IP の CBLDCMCF
+
+**定まっていないこと。** TP1/NET/TCP/IP の `CBLDCMCF` のページの一部は、プログラムにデータ値を定めながら、それ以外の値のステータスコードを示しません。`OPEN`、`MAINLOOP`、`CLOSE` の呼び出し順にもステータスコードがありません。`PCBL0030` と `PCBL0031` はサービスプログラムでの一部の呼び出しを禁じながら、そのステータスコードを示しません。これらが点 `UTP006`、`UTP007`、`UTP008`、`UTP030`、`UTP031` です（[登録済みの点](../unspecified-behaviour.md#registered-points)）。
+
+- COBOL 言語編 3000-3-D55-A0 と -B0、PCBL0031、PCBL0077、PCBL0078、PCBL0081、PCBL0082、PCBL0096、PCBL0097：
+  - `UTP030`：`CBLDCMCF('CLOSE   ')` はメインプログラムが `OPEN` のあとに 1 回（PCBL0077）、`MAINLOOP` は 1 回（PCBL0081）、`OPEN` は 1 回（PCBL0082）呼び出します。ほかの順序や 2 回目にはステータスコードがありません。
+  - `UTP031`：`CLOSE` のデータ名 C は 0（PCBL0077）、`COMMIT` のデータ名 C は LOW-VALUE（PCBL0078）、`TEMPGET` と `TEMPPUT` のデータ名 M7 は `'1'` か `'2'`（PCBL0096、PCBL0097）です。これらのページのステータス表は別のデータ名を挙げ、これらの値のコードを示しません。RECEIVE、SEND、REPLY、TEMPGET、TEMPPUT のページが空白か 0 を求めるほかのデータ名（TCPI0069、TCPI0071、TCPI0073）と、TEMPPUT の 0 でない G も `UTP031` です。
+  - `PROG0112`（2）：MHP のサービス関数はトランザクション制御の関数（CBLDCTRN）を呼び出せません。破ったときのステータスコードはなく、`UTP007` に入ります。
+- `PCBL0031`：MHP のサービスプログラムにはデータ領域がなく、`CBLDCRPC` の OPEN、CLOSE、`CBLDCADM` の COMPLETE、`CBLDCRSV` の MAINLOOP、`CBLDCMCF` の OPEN、CLOSE、MAINLOOP を呼び出せません（`UTP006`、`UTP007`、`UTP008`）。破ったときのステータスコードはなく、ページはパラメタがある形を述べていません。
+- プロトコル TP1/NET/TCP/IP編 3000-3-D70-50、TCPI0068 から TCPI0086：呼び出しの形式とそのステータスコード。上の規則のコードはありません。
+- ウェブ検索、2026-12-28：
+  - Yahoo! JAPAN：「OpenTP1 CBLDCMCF MAINLOOP 2回以上 エラー」「OpenTP1 CBLDCMCF CLOSE データ名C」「OpenTP1 CBLDCMCF TEMPGET M7」。結果は itpfdoc.hitachi.co.jp の上のページで、別のコードを示しません。ほかの出典も答えていません。
+
 <a id="invalid-zoned-search-terms"></a>
 
 ## IBM と Micro Focus：文字が数字でない数
@@ -1546,7 +1561,7 @@ EC2 ビルド マシンでの実測（`tools/oracle-db.sh` のコンテナ、Ora
 
 ## Micro Focus：DIALECT"RM" と DIALECT"BS2000"（T0592、2026-12-26）
 
-両方言の一覧と、変わる動作の大部分が見つかりました。ほとんどはローカルのマニュアルにありました。未解決なのは、RM の IBMCOMP サブセットのフラグ、FILETYPE"21" の RM ファイル形式、BS2000 アドオンです。結論は [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000) にあります。
+両方言の一覧と、変わる動作の大部分が見つかりました。ほとんどはローカルのマニュアルにありました。未解決なのは BS2000 アドオンだけです。RM の IBMCOMP サブセットは RM/COBOL の記憶形式として実装済みで、CALL のフラグは呼び出し規則 1024 で実装済みです。RM/COBOL ファイルの形式は[下の記録](#rm-cobol-file-formats)にあります。結論は [micro-focus.md](micro-focus.md#mf-dialect-rm-bs2000) にあります。
 
 ローカル（`reference/`、2026-12-26）：
 
@@ -2032,3 +2047,23 @@ Micro Focus には 2 種類あります。呼び出しプロトタイプ（`PROG
 - 次まで続く："Parameters are passed by reference by default, except where the previous parameter in the method signature is not a reference parameter. In this case, the keyword REFERENCE is required"（同じページの REFERENCE パラメーターの説明。どの見出しかは書いていない）。
 - 渡し方が続く例は手続き部の見出し（同じページ）。
 - 調べた場所：`reference/micro-focus` のすべての HTML ページ。括弧の中で REFERENCE または OUTPUT のパラメーターがほかと並ぶ例、`(x as binary-long, output y as binary-long)` と `(x as binary-long, reference y as binary-long, output z as binary-long)`（GUID-B48C9F31）は、毎回渡し方を書いている。ウェブは検索していない。
+
+<a id="rm-cobol-file-formats"></a>
+
+## RM/COBOL：データ ファイルの形式
+
+問い：RM/COBOL の順ファイル、行順ファイル、相対ファイル、索引ファイルのバイト配置を、RM/COBOL の各版のマニュアル、Micro Focus と Rocket のページ、ナレッジ ベース、他人の公開ツールや記述の中で探す。結果：Micro Focus のページでは、`DIALECT"RM"` のもので RM 形式なのは、`extfh.cfg` に `INTEROP=RM` を設定しない限り索引ファイルだけである。索引ファイルのバージョン 0 と 2 を説明するのは第三者のみで（マニュアルの計算と一致する）、バージョン 3 と 4 は見つからなかった。固定 2 進順ファイルと行順ファイルはマニュアルにあり、可変長順ファイルと相対ファイルは一部だけである。Micro Focus のページに RM を扱う変換ツールはない。現時点では wotsit.org と rm-decode を根拠にしない。
+
+- `reference/rm-cobol/`：7.5 から 12 までの各ユーザー ガイド、12.20 ユーザー ガイドと CodeBridge ガイド、および補遺：大きさと用語（第 8 章。rmmapinx、recover1）、配置はない。12.20 ユーザー ガイド（docs-be.rocketsoftware.com、2025 年 10 月）：同じ内容と Visual COBOL との相互運用。12.20 CodeBridge ガイド：語で検索しただけで、ファイル形式はない。
+- `reference/micro-focus/`、docs.rocketsoftware.com、amc.rocketsoftware.co.jp（ED 2.3 U1、VC 5.0、8.0、11.0）：上記のページと VC 5.0、8.0、11.0 の RM/COBOL のページ（`sources.tsv`）、配置はない。`VC230U2` のフォルダーは 10 ページとも 404 だった（名前は `VC23U2/Eclipse`。再試行していない）。
+- ACUCOBOL-GT 8.1.3 と extend 9.2.5（web.archive.org。extend 9.2.5 の RM/COBOL ファイル変換のページは `reference/acucobol/acucobol-gt-9.2.5/rm-cobol/`）：変換、配置はない。`reference/` の Fujitsu のマニュアル：`RMKF` はない。GnuCOBOL マニュアル：`COB_VARSEQ_FORMAT` 0-3、RM という名前はない。
+- wotsit.org（web.archive.org、1999）：`rm-cobol.zip`、索引ファイルの配置。ライセンスがなく、引用だけにして根拠にしない。
+- liant.com（web.archive.org）：FAQ datafiles と fileversions、Conversion Guide、guide 7.0 for Windows、rmcobv7.pdf、1996 年と 1999 年のニュースレター（語で検索）：配置はない。無断転載を禁じる表示があり、引用だけにする。rminfo.pdf と q498_news.pdf は取得できなかった。
+- Tek-Tips（web.archive.org。生きたサイトはブラウザー チェックがある）：791856 と 898701（Liant の Tom Morrison：可変長レコードの前後に 4 バイトの長さ）、1829121（ヘッダー、ダンプ）。利用条件が不明なので引用だけにする。30395 と 630417 はアーカイブにない。
+- comp.lang.cobol：d71wioRLM_w、v9uGyYCMvvA、8qAhy2lHaUk、2jFZDjNuo_k：「proprietary」（Liant、1996）。`RMKF` は Fujitsu のものでもある。引用だけにする。
+- janes.demon.co.uk、rm-decode（1998）：GPL-2。ソースは読まず、保存もしない。
+- archive.org、題名だけ：RM/COBOL-85 5.24 のユーザー ガイドと本 3 冊。開いていない。bitsavers の索引：RM/COBOL はない。
+- WebSearch、英語と日本語で約 19 回の検索：上記のヒット。Yahoo! JAPAN で 1 回：GUID-54FA2946。ブラウザーでの Bing、8 回（中国語 1 回、日本語 1 回）：役立つものはない。
+- **応答がなく、検索しなかったもの：** Google（429）、DuckDuckGo（8 回、結果を表示せず。おそらくブロック）、SourceForge（403）、grep.app と Reddit（人間の確認）、narkive（503）、microfocus.com（444、Access Denied）、supportline（応答なし）、jrecord のページ（403）。
+- GitHub、リポジトリ検索 10 回：RM ファイルを読むプログラムは見えなかった。すべてのヒットは見ていない。gchiesa/php-mfcobol は GPL-2 で、開いていない。
+- 見ていないもの：Experts-Exchange。Relativity、Open File Manager、Parkway、Easysoft、Data Junction、FlexGen、Veryant のマニュアル（よくある語でウェブ検索 1 回、ヒットなし）。

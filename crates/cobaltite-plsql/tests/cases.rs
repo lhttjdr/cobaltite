@@ -3,9 +3,10 @@
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use cobaltite_plsql::cases::{check, read};
-use cobaltite_plsql::{run, NoSql, Options, Session};
+use cobaltite_plsql::{run, Bind, BindKind, DatabaseCharset, Failed, NoSql, Options, Session};
 
 #[test]
 fn cases() {
@@ -31,4 +32,24 @@ fn cases() {
         }
     }
     assert!(wrong.is_empty(), "{} of {count} cases are wrong:\n{}", wrong.len(), wrong.join("\n\n"));
+}
+
+/// LENGTHB and INSTRB of a CLOB in a database character set other than AL32UTF8 and JA16SJIS
+/// (US7ASCII here) are refused as not measured; in those two they are ORA-22998.
+#[test]
+fn lengthb_and_instrb_of_a_clob_in_us7ascii_are_refused() {
+    let set = DatabaseCharset::new("US7ASCII", Arc::new(|s: &str| -> Result<Vec<u8>, char> { Ok(s.as_bytes().to_vec()) }));
+    let options = Options { charset: Some(set), ..Options::default() };
+    for block in [
+        "DECLARE C CLOB := 'ab'; BEGIN :1 := LENGTHB(C); END;",
+        "DECLARE C CLOB := 'ab'; BEGIN :1 := INSTRB(C, 'a'); END;",
+        "DECLARE C CLOB := 'ab'; BEGIN :1 := SUBSTRB(C, 1); END;",
+    ] {
+        let mut binds = vec![Bind { value: None, kind: BindKind::Text }];
+        let result = run(block, &mut binds, &mut NoSql, &mut Session::default(), &options);
+        match result {
+            Err(Failed::Refused(why)) => assert!(why.contains("which was not measured"), "{why}"),
+            other => panic!("{block}: {other:?}"),
+        }
+    }
 }

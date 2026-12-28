@@ -15,16 +15,21 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::fs::File;
+use std::io;
 use std::io::ErrorKind;
 use std::ops::{Bound, Range};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use crate::charset;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, RECORD_LOCKED, WAS_MISSING};
+use crate::one_path::{KeyedLayout, LockedBy};
 use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
+use crate::run_records::{self, Area, Entry, RunRecords};
+use cobaltite_rules::unspecified::Refusal;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
@@ -186,6 +191,8 @@ pub(crate) enum Stopped {
     Waits(bool),
     /// [MF] READ NEXT after READ PREVIOUS found no record before the first one: UFI038.
     First(cobaltite_rules::unspecified::Refusal),
+    /// The changes beside the data file cannot be read while the file is open.
+    Side(String),
 }
 
 impl Stopped {
@@ -197,6 +204,7 @@ impl Stopped {
             Stopped::Lock(r, true) => r.with(&format!("{of_record}, as it is not known whether another run still has it locked")),
             Stopped::Lock(r, false) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
             Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
+            Stopped::Side(why) => format!("not supported: {statement} of a record of the file {name}: {why}"),
             Stopped::Waits(true) => format!(
                 "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
             ),
@@ -259,6 +267,82 @@ struct Content {
     slots: u64,
 }
 
+/// A change of a relative or indexed file kept in the side file, or the side file itself for a run which has the data file alone.
+#[derive(Debug)]
+enum Side {
+    /// The file which this run joined as one which has the data file open with others; its gate is taken around each operation.
+    Shared(Rc<RunRecords>),
+    /// The file itself, for a run which has the data file alone and finds changes of a killed run in it.
+    Own { file: File, path: PathBuf },
+}
+
+impl Side {
+    fn file(&self) -> &File {
+        match self {
+            Side::Shared(runs) => runs.file(),
+            Side::Own { file, .. } => file,
+        }
+    }
+}
+
+/// What this run knows of the changes in the side file beside a relative or indexed file which it has open, see [`crate::run_records`].
+#[derive(Debug)]
+struct Ledger {
+    side: Side,
+    description: run_records::Description,
+    /// Where the entries begin.
+    entries_at: u64,
+    /// Where the next entry begins: after the last which this run applied or added.
+    at: u64,
+    /// For an indexed file the key of each record by its place in the data file and then of the entries; none if it was deleted.
+    ordinals: Vec<Option<Vec<u8>>>,
+    /// The place of each record by its key (the number for a relative file).
+    numbers: BTreeMap<Vec<u8>, u64>,
+    /// The place of the next record which is written to an indexed file.
+    next: u64,
+    /// The length and checksum of the data file which this run read.
+    base: (u64, u64),
+    has_header: bool,
+    /// Entries were in the file, or were added, which the data file does not have yet.
+    had_entries: bool,
+    /// What this run has told the other runs: the sets of doubts of the locks, by the place of the record.
+    told: BTreeMap<u64, BTreeSet<u8>>,
+    /// The side file can be written; one which is read only cannot.
+    is_writable: bool,
+}
+
+impl Ledger {
+    fn runs(&self) -> Option<Rc<RunRecords>> {
+        match &self.side {
+            Side::Shared(runs) => Some(runs.clone()),
+            Side::Own { .. } => None,
+        }
+    }
+
+    fn file(&self) -> &File {
+        self.side.file()
+    }
+
+    fn is_shared(&self) -> bool {
+        matches!(self.side, Side::Shared(_))
+    }
+}
+
+/// Whether another file, of this run or of another one, has locked the record.
+enum LockSeen {
+    Nobody,
+    /// Another file of this run.
+    File,
+    /// Another run.
+    Run,
+    /// Not known whether; and whether that is another run.
+    Unknown(Refusal, bool),
+}
+
+fn data_state(bytes: &[u8]) -> (u64, u64) {
+    (bytes.len() as u64, run_records::sum(bytes))
+}
+
 /// A file which is open, for all descriptions of the run which have it so: each sees what the others change.
 ///
 /// A relative file has one for its path in every dialect, as GnuCOBOL writes each change to the file at once. An indexed file has
@@ -281,6 +365,8 @@ struct Store {
     content: RefCell<Option<Content>>,
     /// [MF] What those have locked which lock records, also while only one has the file open.
     locks: RefCell<Table>,
+    /// [MF] The changes beside the data file which this run read and adds to, if it is shared or has changes of a killed run.
+    ledger: RefCell<Option<Ledger>>,
 }
 
 /// By which one sees that a file on the disk is another one now, or has other bytes: the device and the number of the file on UNIX, the
@@ -414,6 +500,7 @@ impl Drop for Open {
             if self.mode != OpenMode::Input {
                 store.writers.set(store.writers.get() - 1);
             }
+            KeyedFile::publish_remaining(&store);
         }
     }
 }
@@ -454,6 +541,14 @@ pub struct KeyedFile {
     unsaved: Option<String>,
     /// [MF] See [`KeyedFile::put_through`].
     puts_through: bool,
+    /// [MF] What it has with other runs which can have the data file open too, from [`crate::one_path::Take`].
+    runs: Option<Rc<RunRecords>>,
+    /// Why the last OPEN is refused, for changes beside the data file which cannot be read by this program.
+    open_refusal: Option<String>,
+    /// [MF] A READ found its record locked by another run with WITH WAIT or RETRYLOCK, and is tried again.
+    waiting: bool,
+    /// [MF] A relative or indexed program of Micro Focus reads and adds the changes beside the data file.
+    entries: bool,
 }
 
 /// Makes the file with this content, which is on the disk when this has ended if `through`.
@@ -505,7 +600,35 @@ impl KeyedFile {
             called: None,
             unsaved: None,
             puts_through: false,
+            runs: None,
+            open_refusal: None,
+            waiting: false,
+            entries: false,
         }
+    }
+
+    /// [MF] How it describes its records, for the runs which have the file open together and for the header of the changes beside it.
+    pub(crate) fn keyed_layout(&self) -> KeyedLayout {
+        KeyedLayout { is_relative: self.keys.is_empty(), organization: self.organization, largest: self.largest, keys: self.keys.clone() }
+    }
+
+    fn description(&self) -> run_records::Description {
+        self.keyed_layout().description()
+    }
+
+    /// [MF] Before OPEN: what it has with other runs which can have the data file open too.
+    pub(crate) fn with_runs(&mut self, runs: Option<Rc<RunRecords>>) {
+        self.runs = runs;
+    }
+
+    /// [MF] Before OPEN: whether this program of Micro Focus reads and adds the changes beside the data file.
+    pub(crate) fn with_entries(&mut self, entries: bool) {
+        self.entries = entries;
+    }
+
+    /// Why the last OPEN is refused, for the changes beside the data file; it is refused before anything else happens to the file.
+    pub(crate) fn take_open_refusal(&mut self) -> Option<String> {
+        self.open_refusal.take()
     }
 
     /// [MF] As `SequentialFile::put_through`: WRITE, REWRITE and DELETE write the whole file, as CLOSE does. One which cannot has the status,
@@ -516,6 +639,10 @@ impl KeyedFile {
 
     /// Does this change so. `status` finds the status in what it gives.
     fn through<T>(&mut self, work: impl FnOnce(&mut Self) -> T, status: impl Fn(&mut T) -> &mut Status) -> T {
+        // With the changes beside the data file in the side file, each change is there as soon as its statement has ended.
+        if self.puts_through && self.has_ledger() {
+            return work(self);
+        }
         let before = self.open.as_ref().filter(|_| self.puts_through).map(|o| {
             let content = Content { records: o.records.clone(), others: o.others.clone(), written: o.written, slots: o.slots };
             (content, o.last_written.clone(), o.changed)
@@ -748,9 +875,616 @@ impl KeyedFile {
             stamp: Cell::new(stamp),
             content: RefCell::new(None),
             locks: RefCell::default(),
+            ledger: RefCell::default(),
         });
         STORES.with_borrow_mut(|s| s.entry(path.into()).or_default().push(Rc::downgrade(&store)));
         store
+    }
+
+    // -- changes of two runs --------------------------------------------------
+
+    /// Whether the open file has a side file with changes which this run reads and adds to: shared with another run, or the changes of a killed
+    /// run.
+    /// Whether a READ may wait for another run: WITH WAIT, or RETRYLOCK.
+    fn waiting_possible(&self) -> bool {
+        self.phrase == ReadLock::Wait || self.locks.is_some_and(|l| l.retries)
+    }
+
+    fn has_ledger(&self) -> bool {
+        self.open.as_ref().and_then(|o| o.store.as_ref()).is_some_and(|s| s.ledger.borrow().is_some())
+    }
+
+    /// The side file which this run has joined with the others which have the data file open, and whether the next operation is for this run
+    /// alone (I-O) or together with others who only look (INPUT).
+    fn shared_ledger(&self) -> Option<(Rc<RunRecords>, bool)> {
+        let open = self.open.as_ref()?;
+        let store = open.store.as_ref()?;
+        let led = store.ledger.borrow();
+        let ledger = led.as_ref()?;
+        let runs = ledger.runs()?;
+        Some((runs, open.mode == OpenMode::Both))
+    }
+
+    fn new_ledger(&self, side: Side, description: &run_records::Description, base: (u64, u64), data_order: &[Vec<u8>], is_writable: bool) -> Ledger {
+        let entries_at = run_records::entries_at(description);
+        let mut ledger = Ledger {
+            side,
+            description: description.clone(),
+            entries_at,
+            at: entries_at,
+            ordinals: Vec::new(),
+            numbers: BTreeMap::new(),
+            next: 0,
+            base,
+            has_header: false,
+            had_entries: false,
+            told: BTreeMap::new(),
+            is_writable,
+        };
+        if self.keys.is_empty() {
+            for key in data_order {
+                ledger.numbers.insert(key.clone(), number_of(key));
+            }
+        } else {
+            for (i, key) in data_order.iter().enumerate() {
+                ledger.ordinals.push(Some(key.clone()));
+                ledger.numbers.insert(key.clone(), i as u64);
+            }
+            ledger.next = data_order.len() as u64;
+        }
+        ledger
+    }
+
+    /// Before CLOSE of an open with a side file, or when this run alone has changes of a killed run: what the data file has, and the changes
+    /// beside it. `Some(status)`: the OPEN is refused, and why is in `open_refusal`.
+    fn setup_ledger(&mut self, open: &mut Open, store: &Rc<Store>, base: (u64, u64), data_order: Vec<Vec<u8>>, mode: OpenMode) -> Option<Status> {
+        if !self.entries {
+            return None;
+        }
+        let description = self.description();
+        let entries_at = run_records::entries_at(&description);
+        let side_path = crate::run_lock::beside(&open.path, crate::one_path::RECORDS);
+        let (name, shown_path) = match &self.called {
+            Some((name, path)) => (name.clone(), path.clone()),
+            None => ("F".to_string(), open.path.clone()),
+        };
+        let show = crate::one_path::shown(mode);
+        let refused = |why: String| Some(why);
+        let mut refusal = None;
+        if let Some(runs) = self.runs.clone() {
+            let turn = match runs.turn(true) {
+                Ok(turn) => turn,
+                Err(e) => {
+                    self.open_refusal = refused(format!("not supported: OPEN {show} of the file {name} ({}): the changes beside it cannot be locked at {}: {e}", shown_path.display(), side_path.display()));
+                    return Some(FAILED);
+                }
+            };
+            let mut ledger = self.new_ledger(Side::Shared(runs.clone()), &description, base, &data_order, true);
+            // `joined` looked at the header with the gate; a header which cannot be read here is an internal error.
+            let header = match run_records::read_header(runs.file()) {
+                Ok(header) => header,
+                Err(_) => {
+                    self.open_refusal = Some(format!("internal error: OPEN {show} of the file {name}: the header of the changes in {} cannot be read after joined accepted it", side_path.display()));
+                    return Some(FAILED);
+                }
+            };
+            let result = match header {
+                Some((desc, a, b)) => {
+                    if desc != ledger.description {
+                        self.open_refusal = Some(format!("internal error: OPEN {show} of the file {name}: joined accepted another description in {}", side_path.display()));
+                        return Some(FAILED);
+                    } else if b != (0, 0) && ledger.base == b {
+                        // The data file has the changes already: begin again with it and no entries.
+                        let header = (ledger.description.clone(), b, (0, 0));
+                        match run_records::write_header(runs.file(), &header).and_then(|_| run_records::cut(runs.file(), entries_at)) {
+                            Ok(()) => {
+                                ledger.base = b;
+                                ledger.has_header = true;
+                                Ok(())
+                            }
+                            Err(e) => {
+                                refusal = Some(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be written: {e}", shown_path.display(), side_path.display()));
+                                Err(())
+                            }
+                        }
+                    } else if ledger.base == a {
+                        ledger.has_header = true;
+                        ledger.had_entries = !run_records::read_entries(runs.file(), entries_at, ledger.description.largest).map(|(e, ..)| e.is_empty()).unwrap_or(true);
+                        Ok(())
+                    } else {
+                        refusal = Some(crate::one_path::differing_state_text(&name, &shown_path, mode, &side_path));
+                        Err(())
+                    }
+                }
+                None => {
+                    // Only the count of changes: the entries begin here, when this run adds the first.
+                    Ok(())
+                }
+            };
+            if result.is_ok() {
+                if let Err(e) = self.sync_with(open, &mut ledger, true) {
+                    refusal = Some(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be read: {e}", shown_path.display(), side_path.display()));
+                } else {
+                    let len = ledger.file().metadata().map(|m| m.len()).unwrap_or(0);
+                    if len > ledger.at {
+                        if let Err(e) = run_records::cut(ledger.file(), ledger.at) {
+                            refusal = Some(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be cut: {e}", shown_path.display(), side_path.display()));
+                        }
+                    }
+                }
+            }
+            drop(turn);
+            if let Some(why) = refusal {
+                self.open_refusal = Some(why);
+                return Some(FAILED);
+            }
+            store.ledger.replace(Some(ledger));
+            return None;
+        }
+        // No other run: the runs which can have the data file open are kept out by the lock. What is there is the changes of a killed run, or a
+        // version 1 without entries.
+        let start: Vec<u8> = std::fs::metadata(&side_path)
+            .ok()
+            .filter(|m| m.is_file())
+            .and_then(|_| File::open(&side_path).ok())
+            .and_then(|f| run_records::read_start(&f).ok())
+            .unwrap_or_default();
+        if start.as_slice() != run_records::HEADER.as_slice() {
+            if !start.is_empty() && mode != OpenMode::Input {
+                let _ = std::fs::remove_file(&side_path);
+            }
+            return None;
+        }
+        let (file, is_writable) = match std::fs::OpenOptions::new().read(true).write(true).open(&side_path) {
+            Ok(file) => (file, true),
+            Err(_) => match File::open(&side_path) {
+                Ok(file) => (file, false),
+                Err(e) => {
+                    self.open_refusal = refused(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be read: {e}", shown_path.display(), side_path.display()));
+                    return Some(FAILED);
+                }
+            },
+        };
+        // A version 2 header which cannot be read was refused before as a later version; one which became so is an internal error.
+        let header = match run_records::read_header(&file) {
+            Ok(Some(header)) => header,
+            _ => {
+                self.open_refusal = Some(format!("internal error: OPEN {show} of the file {name}: the header of the changes in {} cannot be read", side_path.display()));
+                return Some(FAILED);
+            }
+        };
+        let (desc, a, b) = header;
+        let mut ledger = self.new_ledger(Side::Own { file, path: side_path.clone() }, &description, base, &data_order, is_writable);
+        if desc != ledger.description {
+            self.open_refusal = refused(crate::one_path::header_differs_text(&name, &shown_path, mode, &side_path));
+            return Some(FAILED);
+        }
+        let has_b = b != (0, 0) && ledger.base == b;
+        if !has_b && ledger.base != a {
+            self.open_refusal = refused(crate::one_path::differing_state_text(&name, &shown_path, mode, &side_path));
+            return Some(FAILED);
+        }
+        let read = { run_records::read_entries(ledger.file(), entries_at, ledger.description.largest) };
+        let (entries, end, cut) = match read {
+            Ok(all) => all,
+            Err(e) => {
+                self.open_refusal = refused(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be read: {e}", shown_path.display(), side_path.display()));
+                return Some(FAILED);
+            }
+        };
+        if cut && is_writable {
+            let _ = run_records::cut(ledger.file(), end);
+        }
+        if has_b {
+            ledger.has_header = true;
+            if is_writable {
+                let header = (ledger.description.clone(), b, (0, 0));
+                ledger.base = b;
+                if let Err(e) = run_records::write_header(ledger.file(), &header).and_then(|_| run_records::cut(ledger.file(), entries_at)) {
+                    self.open_refusal = refused(format!("not supported: OPEN {show} of the file {name} ({}): the changes in {} cannot be written: {e}", shown_path.display(), side_path.display()));
+                    return Some(FAILED);
+                }
+                ledger.at = entries_at;
+            } else {
+                ledger.at = end;
+            }
+        } else {
+            for entry in &entries {
+                self.apply_entry(open, entry, &mut ledger);
+            }
+            ledger.has_header = true;
+            ledger.had_entries = !entries.is_empty();
+            ledger.at = end;
+        }
+        store.ledger.replace(Some(ledger));
+        None
+    }
+
+    /// Before CLOSE: what this has, with the gate alone if it is shared.
+    fn close_with_ledger(&mut self, open: &mut Open) -> Status {
+        if !self.has_ledger() {
+            return self.save(open);
+        }
+        let Some(store) = open.store.clone() else { return self.save(open) };
+        let Some(mut ledger) = store.ledger.borrow_mut().take() else { return self.save(open) };
+        let mut result = OK;
+        let side_of = |open: &Open| crate::run_lock::beside(&open.path, crate::one_path::RECORDS);
+        if let Some(runs) = ledger.runs() {
+            // Shared: with the gate alone the last run which can write puts the changes into the data file and removes the side file.
+            match runs.turn(true) {
+                Ok(turn) => {
+                    if let Err(e) = self.sync_with(open, &mut ledger, true) {
+                        self.not_saved(open, &e.to_string());
+                        result = self.rules.status(Err(e));
+                    } else {
+                        let is_last = Rc::strong_count(&store) == 2 && !runs.others(Area::Open).unwrap_or(true);
+                        if is_last && open.mode != OpenMode::Input && (open.changed || ledger.had_entries) {
+                            match self.save_with_state_b(open, &mut ledger) {
+                                Ok(()) => {
+                                    let _ = std::fs::remove_file(side_of(open));
+                                    let _ = runs.mark_removed();
+                                    ledger.had_entries = false;
+                                    ledger.told = BTreeMap::new();
+                                }
+                                Err((failed, why)) => {
+                                    self.not_saved(open, &why);
+                                    result = failed;
+                                }
+                            }
+                        } else if is_last && open.mode != OpenMode::Input && ledger.has_header && !ledger.had_entries {
+                            // A header of version 2 without entries, as one which a run which stopped left: the data file is as it is.
+                            let _ = std::fs::remove_file(side_of(open));
+                            let _ = runs.mark_removed();
+                            ledger.has_header = false;
+                            ledger.told = BTreeMap::new();
+                        }
+                    }
+                    drop(turn);
+                }
+                Err(e) => {
+                    self.not_saved(open, &e.to_string());
+                    result = self.rules.status(Err(e));
+                }
+            }
+        } else {
+            // Alone, with the changes of a killed run in the side file.
+            let is_last = Rc::strong_count(&store) == 2;
+            if is_last && open.mode != OpenMode::Input && (open.changed || ledger.had_entries || ledger.has_header) {
+                if open.changed || ledger.had_entries {
+                    match self.save_with_state_b(open, &mut ledger) {
+                        Ok(()) => {
+                            if let Side::Own { path, .. } = &ledger.side {
+                                let _ = std::fs::remove_file(path);
+                            }
+                            ledger.had_entries = false;
+                            ledger.has_header = false;
+                        }
+                        Err((failed, why)) => {
+                            self.not_saved(open, &why);
+                            result = failed;
+                        }
+                    }
+                } else {
+                    if let Side::Own { path, .. } = &ledger.side {
+                        let _ = std::fs::remove_file(path);
+                    }
+                    ledger.has_header = false;
+                }
+            }
+        }
+        store.ledger.borrow_mut().replace(ledger);
+        result
+    }
+
+    /// Writes the data file with its content, and notes its state in the header of the side file before it takes the place of the old one: a run
+    /// which stops between the two is recognized.
+    fn save_with_state_b(&mut self, open: &Open, ledger: &mut Ledger) -> Result<(), (Status, String)> {
+        let Some(content) = self.content(open) else {
+            return Err((FAILED, "a record is too long for the length which is before it in the file".into()));
+        };
+        if ledger.has_header {
+            let header = (ledger.description.clone(), ledger.base, data_state(&content));
+            if let Err(e) = run_records::write_header(ledger.file(), &header) {
+                let why = e.to_string();
+                return Err((self.rules.status(Err(e)), why));
+            }
+            if self.puts_through {
+                let _ = run_records::sync_data(ledger.file());
+            }
+        }
+        self.write_content(open, &content)
+    }
+
+    /// Applies the entries which are in the side file and which this run has not seen yet.
+    fn sync_entries(&mut self, is_alone: bool) -> io::Result<()> {
+        let Some(mut open) = self.open.take() else { return Ok(()) };
+        let Some(store) = open.store.clone() else {
+            self.open = Some(open);
+            return Ok(());
+        };
+        let Some(mut ledger) = store.ledger.borrow_mut().take() else {
+            self.open = Some(open);
+            return Ok(());
+        };
+        let result = self.sync_with(&mut open, &mut ledger, is_alone);
+        store.ledger.borrow_mut().replace(ledger);
+        self.open = Some(open);
+        result
+    }
+
+    fn sync_with(&self, open: &mut Open, ledger: &mut Ledger, is_alone: bool) -> io::Result<()> {
+        if !ledger.is_shared() {
+            return Ok(());
+        }
+        if !ledger.has_header {
+            let start = { let file = ledger.file(); run_records::read_start(file) }?;
+            if start.as_slice() != run_records::HEADER.as_slice() {
+                return Ok(());
+            }
+            let header = { let file = ledger.file(); run_records::read_header(file) }?;
+            let Some((desc, a, b)) = header else { return Ok(()) };
+            if desc != ledger.description {
+                return Err(io::Error::other("the changes beside the file describe the records in another way"));
+            }
+            if b != (0, 0) && ledger.base == b {
+                let (_, end, cut) = {
+                    let file = ledger.file();
+                    let all = run_records::read_entries(file, ledger.entries_at, ledger.description.largest)?;
+                    if all.2 && is_alone && ledger.is_writable {
+                        let _ = run_records::cut(file, all.1);
+                    }
+                    all
+                };
+                let _ = cut;
+                if is_alone && ledger.is_writable {
+                    let header = (ledger.description.clone(), b, (0, 0));
+                    run_records::write_header(ledger.file(), &header)?;
+                }
+                ledger.base = b;
+                ledger.has_header = true;
+                ledger.had_entries = false;
+                ledger.at = if is_alone && ledger.is_writable { ledger.entries_at } else { end };
+                return Ok(());
+            }
+            if ledger.base != a {
+                return Err(io::Error::other("the data file does not have the state the changes began with"));
+            }
+            ledger.has_header = true;
+        }
+        let (entries, end, cut) = {
+            let file = ledger.file();
+            run_records::read_entries(file, ledger.at, ledger.description.largest)?
+        };
+        for entry in &entries {
+            self.apply_entry(open, entry, ledger);
+        }
+        if !entries.is_empty() {
+            ledger.had_entries = true;
+        }
+        ledger.at = end;
+        if cut && is_alone && ledger.is_writable {
+            let _ = run_records::cut(ledger.file(), end);
+        }
+        Ok(())
+    }
+
+    /// Applies an entry of another run or of a killed run to the records of the open file.
+    fn apply_entry(&self, open: &mut Open, entry: &Entry, ledger: &mut Ledger) {
+        let record = Record { bytes: entry.record.clone(), length: entry.length as usize };
+        if self.keys.is_empty() {
+            let key = number_key(entry.number);
+            match entry.kind {
+                run_records::WRITE => {
+                    open.records.insert(key.clone(), record);
+                    open.slots = open.slots.max(entry.number);
+                    ledger.numbers.insert(key, entry.number);
+                }
+                run_records::REWRITE => {
+                    open.records.insert(key.clone(), record);
+                    ledger.numbers.insert(key, entry.number);
+                }
+                run_records::DELETE => {
+                    open.records.remove(&key);
+                }
+                _ => {}
+            }
+            return;
+        }
+        match entry.kind {
+            run_records::WRITE => {
+                let Some(first) = record.bytes.get(self.keys[0].place.clone()) else { return };
+                let key = first.to_vec();
+                if ledger.ordinals.len() <= entry.number as usize {
+                    ledger.ordinals.resize(entry.number as usize + 1, None);
+                }
+                ledger.ordinals[entry.number as usize] = Some(key.clone());
+                ledger.numbers.insert(key.clone(), entry.number);
+                ledger.next = ledger.next.max(entry.number + 1);
+                self.add_others(open, &key, &record.bytes);
+                open.records.insert(key, record);
+            }
+            run_records::REWRITE => {
+                let Some(Some(key)) = ledger.ordinals.get(entry.number as usize).cloned() else { return };
+                if let Some(old) = open.records.insert(key.clone(), record.clone()) {
+                    self.remove_others(open, &key, &old.bytes, Some(&record.bytes));
+                    self.add_others(open, &key, &record.bytes);
+                } else {
+                    self.add_others(open, &key, &record.bytes);
+                }
+            }
+            run_records::DELETE => {
+                let Some(Some(key)) = ledger.ordinals.get(entry.number as usize).cloned() else { return };
+                if let Some(old) = open.records.remove(&key) {
+                    self.remove_others(open, &key, &old.bytes, None);
+                }
+                if let Some(slot) = ledger.ordinals.get_mut(entry.number as usize) {
+                    *slot = None;
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Adds a change to the side file, if the open file has one, and remembers where the record is.
+    fn record_change(&self, open: &Open, kind: u8, key: &[u8], number: u64, record: Option<&Record>) -> io::Result<()> {
+        let Some(store) = &open.store else { return Ok(()) };
+        let mut led = store.ledger.borrow_mut();
+        let Some(ledger) = led.as_mut() else { return Ok(()) };
+        if !ledger.is_writable {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the changes beside the file cannot be written"));
+        }
+        let place = match kind {
+            run_records::WRITE => {
+                if self.keys.is_empty() {
+                    number
+                } else {
+                    ledger.next
+                }
+            }
+            _ => match ledger.numbers.get(key) {
+                Some(place) => *place,
+                None => return Err(io::Error::other("the record has no place in the changes beside the file")),
+            },
+        };
+        let entry = Entry {
+            kind,
+            number: place,
+            length: record.map_or(0, |r| r.length as u64),
+            record: record.map(|r| r.bytes.clone()).unwrap_or_default(),
+        };
+        if !ledger.has_header {
+            let header = (ledger.description.clone(), ledger.base, (0, 0));
+            run_records::write_header(ledger.file(), &header)?;
+            run_records::write_version_2(ledger.file())?;
+            ledger.has_header = true;
+            ledger.at = ledger.entries_at;
+        }
+        let end = run_records::append_entry(ledger.file(), ledger.at, &entry)?;
+        ledger.at = end;
+        ledger.had_entries = true;
+        if self.puts_through {
+            run_records::sync_data(ledger.file())?;
+        }
+        match kind {
+            run_records::WRITE if !self.keys.is_empty() => {
+                if ledger.ordinals.len() <= place as usize {
+                    ledger.ordinals.resize(place as usize + 1, None);
+                }
+                ledger.ordinals[place as usize] = Some(key.to_vec());
+                ledger.numbers.insert(key.to_vec(), place);
+                ledger.next = ledger.next.max(place + 1);
+            }
+            run_records::WRITE | run_records::REWRITE => {
+                ledger.numbers.insert(key.to_vec(), place);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    /// The place under which the runs count the record of `key` for its lock.
+    fn lock_number(&self, ledger: &Ledger, key: &[u8]) -> Option<u64> {
+        if self.keys.is_empty() {
+            Some(number_of(key))
+        } else {
+            ledger.numbers.get(key).copied()
+        }
+    }
+
+    /// Tells the other runs which locks this run has now on the records of the file, with the gate held.
+    fn publish_locks(&self) -> io::Result<()> {
+        let Some(open) = self.open.as_ref() else { return Ok(()) };
+        let Some(store) = open.store.as_ref() else { return Ok(()) };
+        let mut led = store.ledger.borrow_mut();
+        let Some(ledger) = led.as_mut() else { return Ok(()) };
+        let Some(runs) = ledger.runs() else { return Ok(()) };
+        let mut want: BTreeMap<u64, BTreeSet<u8>> = BTreeMap::new();
+        {
+            let table = store.locks.borrow();
+            for key in table.keys() {
+                let Some(number) = self.lock_number(ledger, key) else { continue };
+                let sets = table.sets(key);
+                if !sets.is_empty() {
+                    want.insert(number, sets);
+                }
+            }
+        }
+        let old = ledger.told.clone();
+        for (number, sets) in &want {
+            if old.get(number) != Some(sets) {
+                runs.publish(*number, sets)?;
+            }
+        }
+        for (number, sets) in &old {
+            if !want.contains_key(number) && !sets.is_empty() {
+                runs.publish(*number, &BTreeSet::new())?;
+            }
+        }
+        ledger.told = want;
+        Ok(())
+    }
+
+    /// The same when a description of the file is gone: the locks which the others of this run still have stay.
+    fn publish_remaining(store: &Rc<Store>) {
+        let mut led = store.ledger.borrow_mut();
+        let Some(ledger) = led.as_mut() else { return };
+        let Some(runs) = ledger.runs() else { return };
+        let mut want: BTreeMap<u64, BTreeSet<u8>> = BTreeMap::new();
+        {
+            let table = store.locks.borrow();
+            for key in table.keys() {
+                let number = if store.is_relative { Some(number_of(key)) } else { ledger.numbers.get(key).copied() };
+                let Some(number) = number else { continue };
+                let sets = table.sets(key);
+                if !sets.is_empty() {
+                    want.insert(number, sets);
+                }
+            }
+        }
+        if want == ledger.told {
+            return;
+        }
+        let Ok(turn) = runs.turn(true) else { return };
+        let old = ledger.told.clone();
+        let mut is_done = true;
+        for (number, sets) in &want {
+            if old.get(number) != Some(sets) && runs.publish(*number, sets).is_err() {
+                is_done = false;
+                break;
+            }
+        }
+        if is_done {
+            for (number, sets) in &old {
+                if !want.contains_key(number) && !sets.is_empty() && runs.publish(*number, &BTreeSet::new()).is_err() {
+                    is_done = false;
+                    break;
+                }
+            }
+        }
+        if is_done {
+            ledger.told = want;
+        }
+        drop(turn);
+    }
+
+    /// Takes the gate of the other runs which share the file, applies what they changed since, runs `work`, and tells them the locks; `None`:
+    /// the gate is not to be had, or what is there cannot be read.
+    fn gated<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
+        let Some((runs, alone)) = self.shared_ledger() else { return Some(work(self)) };
+        let turn = runs.turn(alone).ok()?;
+        if let Err(e) = self.sync_entries(alone) {
+            if let Some(open) = self.open.as_mut() {
+                open.stopped = Some(Stopped::Side(format!("the changes beside the data file cannot be read: {e}")));
+            }
+            return None;
+        }
+        let out = work(self);
+        let published = self.publish_locks();
+        drop(turn);
+        if published.is_err() {
+            return None;
+        }
+        Some(out)
     }
 
     pub fn open(&mut self, path: &Path, mode: OpenMode) -> Status {
@@ -805,6 +1539,11 @@ impl KeyedFile {
             }
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
+        if mode == OpenMode::Output {
+            // It empties the file: changes which were kept beside the old one have nothing to be applied to.
+            let _ = std::fs::remove_file(crate::run_lock::beside(&real, crate::one_path::RECORDS));
+        }
+        let state_of_data = data_state(&content);
         let mut open = Open {
             id: LAST_ID.replace(LAST_ID.get() + 1),
             path: real,
@@ -838,6 +1577,7 @@ impl KeyedFile {
             self.keys_differ = orders;
             return DOES_NOT_FIT;
         };
+        let mut data_order: Vec<Vec<u8>> = Vec::with_capacity(records.len());
         for (i, (key, record)) in records.into_iter().enumerate() {
             if self.conflict(&open, &key, &record.bytes) {
                 self.keys_differ = true;
@@ -851,6 +1591,7 @@ impl KeyedFile {
             } else {
                 self.add_others(&mut open, &key, &record.bytes);
             }
+            data_order.push(key.clone());
             if open.records.insert(key, record).is_some() {
                 self.keys_differ = true;
                 return DOES_NOT_FIT;
@@ -861,15 +1602,22 @@ impl KeyedFile {
             self.keys_differ = true;
             return DOES_NOT_FIT;
         }
+        let mut new_store: Option<Rc<Store>> = None;
         match store {
             Some(store) => open.join(store),
             None if is_stored && !is_uncreated => {
                 let is_made = was_missing || mode == OpenMode::Output;
                 let now = if looks && is_made { stamp(&open.path) } else { before };
                 let store = self.new_store(&open.path, now);
-                open.enter(store);
+                open.enter(store.clone());
+                new_store = Some(store);
             }
             None => {}
+        }
+        if let Some(store) = new_store {
+            if let Some(status) = self.setup_ledger(&mut open, &store, state_of_data, data_order, mode) {
+                return status;
+            }
         }
         if mode == OpenMode::Extend && !self.rules.has_gnucobol_statuses {
             open.last_written = open.records.keys().next_back().cloned();
@@ -1042,42 +1790,94 @@ impl KeyedFile {
 
     /// See [`Self::write_here`].
     pub fn write(&mut self, area: &[u8], length: usize, number: Option<u64>) -> (Status, Option<u64>) {
-        let (status, number) = self.sharing(|f| f.through(|f| f.write_here(area, length, number), |out| &mut out.0));
-        self.ended(status);
-        (status, number.filter(|_| status[0] == b'0'))
+        let out = self.gated(|f| {
+            let out = f.sharing(|f| f.through(|f| f.write_here(area, length, number), |out| &mut out.0));
+            f.ended(out.0);
+            out
+        });
+        match out {
+            Some((status, number)) => (status, number.filter(|_| status[0] == b'0')),
+            None => (FAILED, None),
+        }
     }
 
     /// See [`Self::read_on_here`].
     pub fn read_on(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
-        let out = self.sharing(|f| f.read_on_here(area, direction));
-        self.ended(out.0);
-        out
+        let before = self.waiting_possible().then(|| self.shared_ledger().map(|_| area.to_vec())).flatten();
+        let mut pause = 1u64;
+        loop {
+            self.waiting = false;
+            let out = self.gated(|f| {
+                let out = f.sharing(|f| f.read_on_here(area, direction));
+                if !(f.waiting && out.0 == RECORD_LOCKED) {
+                    f.ended(out.0);
+                }
+                out
+            });
+            let out = out.unwrap_or((FAILED, 0, None));
+            if self.waiting && out.0 == RECORD_LOCKED {
+                self.waiting = false;
+                std::thread::sleep(Duration::from_millis(pause));
+                pause = (pause * 2).min(50);
+                if let Some(before) = &before {
+                    area.copy_from_slice(before);
+                }
+                continue;
+            }
+            return out;
+        }
     }
 
     /// See [`Self::read_key_here`].
     pub fn read_key(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
-        let out = self.sharing(|f| f.read_key_here(area, index, number));
-        self.ended(out.0);
-        out
+        let before = self.waiting_possible().then(|| self.shared_ledger().map(|_| area.to_vec())).flatten();
+        let mut pause = 1u64;
+        loop {
+            self.waiting = false;
+            let out = self.gated(|f| {
+                let out = f.sharing(|f| f.read_key_here(area, index, number));
+                if !(f.waiting && out.0 == RECORD_LOCKED) {
+                    f.ended(out.0);
+                }
+                out
+            });
+            let out = out.unwrap_or((FAILED, 0, None));
+            if self.waiting && out.0 == RECORD_LOCKED {
+                self.waiting = false;
+                std::thread::sleep(Duration::from_millis(pause));
+                pause = (pause * 2).min(50);
+                if let Some(before) = &before {
+                    area.copy_from_slice(before);
+                }
+                continue;
+            }
+            return out;
+        }
     }
 
     /// See [`Self::start_here`].
     pub fn start(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
-        self.sharing(|f| f.start_here(area, index, length, relation, number))
+        self.gated(|f| f.sharing(|f| f.start_here(area, index, length, relation, number))).unwrap_or(FAILED)
     }
 
     /// See [`Self::rewrite_here`].
     pub fn rewrite(&mut self, area: &[u8], length: usize, number: Option<u64>) -> Status {
-        let status = self.sharing(|f| f.through(|f| f.rewrite_here(area, length, number), |out| out));
-        self.ended(status);
-        status
+        self.gated(|f| {
+            let status = f.sharing(|f| f.through(|f| f.rewrite_here(area, length, number), |out| out));
+            f.ended(status);
+            status
+        })
+        .unwrap_or(FAILED)
     }
 
     /// See [`Self::delete_here`].
     pub fn delete(&mut self, area: &[u8], number: Option<u64>) -> Status {
-        let status = self.sharing(|f| f.through(|f| f.delete_here(area, number), |out| out));
-        self.ended(status);
-        status
+        self.gated(|f| {
+            let status = f.sharing(|f| f.through(|f| f.delete_here(area, number), |out| out));
+            f.ended(status);
+            status
+        })
+        .unwrap_or(FAILED)
     }
 
     // -- locks for records ---------------------------------------------------
@@ -1096,16 +1896,25 @@ impl KeyedFile {
 
     /// [MF] COMMIT and ROLLBACK: it has no record locked any more (HRLHLHPDF808, HRLHLHPDFB06).
     pub fn free_locks(&mut self) {
-        self.on_locks(|table, id| table.free_all(id));
+        if self.gated(|f| f.on_locks(|table, id| table.free_all(id))).is_none() {
+            self.on_locks(|table, id| table.free_all(id));
+            let _ = self.publish_locks();
+        }
     }
 
     /// [MF] UNLOCK: it frees "all record locks" which the run unit has on the file (HRLHLHPDFC0A). Whether those are meant which another file of
     /// the run unit has on the same path is the point UFI036.
     pub fn unlock(&mut self) {
-        self.on_locks(|table, id| {
-            table.free_all(id);
-            table.doubt_others(id, Doubt::Unlocked);
-        });
+        fn unlock(f: &mut KeyedFile) {
+            f.on_locks(|table, id| {
+                table.free_all(id);
+                table.doubt_others(id, Doubt::Unlocked);
+            });
+        }
+        if self.gated(unlock).is_none() {
+            unlock(self);
+            let _ = self.publish_locks();
+        }
     }
 
     fn on_locks(&mut self, work: impl FnOnce(&mut Table, u64)) {
@@ -1115,30 +1924,63 @@ impl KeyedFile {
         }
     }
 
-    /// Whether another file has locked the record. Where that is not known the statement is refused, and does nothing before.
-    fn is_locked(&self, open: &mut Open, key: &[u8]) -> bool {
-        let (Some(_), Some(store)) = (self.locks, &open.store) else { return false };
-        let found = store.locks.borrow_mut().is_locked(key, open.id, &self.policy);
-        found.unwrap_or_else(|r| {
-            open.stopped = Some(Stopped::Lock(r, false));
-            true
+    /// Whether another file, of this run or another one, has locked the record of `key`.
+    fn locked_by(&self, open: &mut Open, key: &[u8]) -> io::Result<LockSeen> {
+        if self.locks.is_none() {
+            return Ok(LockSeen::Nobody);
+        }
+        if let Some(store) = &open.store {
+            match store.locks.borrow_mut().is_locked(key, open.id, &self.policy) {
+                Ok(true) => return Ok(LockSeen::File),
+                Err(r) => return Ok(LockSeen::Unknown(r, false)),
+                Ok(false) => {}
+            }
+        }
+        let (Some(held), Some(store)) = (open.held.as_ref(), &open.store) else { return Ok(LockSeen::Nobody) };
+        if held.runs().is_none() {
+            return Ok(LockSeen::Nobody);
+        }
+        let number = {
+            let led = store.ledger.borrow();
+            match led.as_ref() {
+                None => None,
+                Some(ledger) => self.lock_number(ledger, key),
+            }
+        };
+        let Some(number) = number else { return Ok(LockSeen::Nobody) };
+        Ok(match held.locked_by_runs(number, &self.policy) {
+            Ok(LockedBy::Nobody | LockedBy::File) => LockSeen::Nobody,
+            Ok(LockedBy::Run) => LockSeen::Run,
+            Ok(LockedBy::Unknown(r, _)) => LockSeen::Unknown(r, true),
+            // Cannot be found: as one which may be locked, as Java does.
+            Err(_) => LockSeen::File,
         })
     }
 
-    /// Before a READ gives this record: whether it has the status 9/068 instead of its own.
-    fn meets_lock(&mut self, key: &[u8]) -> bool {
-        let Some(locks) = self.locks else { return false };
-        let mut open = self.open.take().expect("is open");
-        let is_locked = locks.looks(open.mode, self.phrase) && self.is_locked(&mut open, key);
-        if is_locked && open.stopped.is_none() {
-            open.stopped = match self.phrase {
-                ReadLock::Wait => Some(Stopped::Waits(true)),
-                _ if locks.retries => Some(Stopped::Waits(false)),
-                _ => None,
-            };
+    /// Whether another file has locked the record. Where that is not known the statement is refused, and does nothing before.
+    fn is_locked(&self, open: &mut Open, key: &[u8]) -> bool {
+        match self.locked_by(open, key) {
+            Ok(LockSeen::Nobody) => false,
+            Ok(LockSeen::File | LockSeen::Run) => true,
+            Ok(LockSeen::Unknown(r, is_run)) => {
+                open.stopped = Some(Stopped::Lock(r, is_run));
+                true
+            }
+            Err(_) => true,
         }
+    }
+
+    /// Before a READ gives this record: whether it has the status 9/068 instead of its own.
+    fn meets_lock(&mut self, key: &[u8]) -> io::Result<LockSeen> {
+        let Some(locks) = self.locks else { return Ok(LockSeen::Nobody) };
+        let mut open = self.open.take().expect("is open");
+        let seen = if locks.looks(open.mode, self.phrase) {
+            self.locked_by(&mut open, key)
+        } else {
+            Ok(LockSeen::Nobody)
+        };
         self.open = Some(open);
-        is_locked
+        seen
     }
 
     /// After a WRITE or REWRITE of the record: a file which locks one has none any more, and WRITELOCK locks it in one which locks several.
@@ -1154,7 +1996,7 @@ impl KeyedFile {
     pub fn close(&mut self) -> Status {
         let Some(mut open) = self.open.take() else { return *b"42" };
         open.fetch();
-        self.save(&open)
+        self.close_with_ledger(&mut open)
     }
 
     /// Writes the file if it was changed.
@@ -1176,13 +2018,18 @@ impl KeyedFile {
         let Some(content) = self.content(open) else {
             return Err((FAILED, "a record is too long for the length which is before it in the file".into()));
         };
+        self.write_content(open, &content)
+    }
+
+    /// Writes `content` in the place of the data file, as CLOSE does.
+    fn write_content(&self, open: &Open, content: &[u8]) -> Result<(), (Status, String)> {
         // All of it is written before it takes the place of the old one, which is not that of a symbolic link to it.
         let mut name = open.path.file_name().unwrap_or_default().to_os_string();
         name.push(format!(".{}.new", std::process::id()));
         let new = open.path.with_file_name(name);
-        let written = match write_new(&new, &content, self.puts_through) {
+        let written = match write_new(&new, content, self.puts_through) {
             // The folder is closed to this run, but the file need not be.
-            Err(e) if e.kind() == ErrorKind::PermissionDenied => write_in_place(&open.path, &content),
+            Err(e) if e.kind() == ErrorKind::PermissionDenied => write_in_place(&open.path, content),
             written => written.and_then(|_| crate::run_lock::replace(&new, &open.path)),
         };
         match written {
@@ -1291,6 +2138,11 @@ impl KeyedFile {
         }
         if open.records.contains_key(&key) || self.conflict(open, &key, record) {
             return (EXISTS, None);
+        }
+        let place = if self.keys.is_empty() { number_of(&key) } else { 0 };
+        if let Err(e) = self.record_change(open, run_records::WRITE, &key, place, Some(&whole)) {
+            let status = self.rules.status(Err(e));
+            return (status, None);
         }
         self.add_others(open, &key, record);
         let status = if self.has_duplicates(open, record) { DUPLICATE_FOLLOWS } else { OK };
@@ -1447,18 +2299,52 @@ impl KeyedFile {
     /// READ gives this record. Where another file has locked it the area has it too, and the position stays at it, so that READ NEXT comes to it again
     /// (BKFHFHSHAFS010, HRLHLHPDFB03).
     fn give(&mut self, key: Vec<u8>, area: &mut [u8], repeats: bool) -> (Status, usize, Option<u64>) {
-        let (is_locked, phrase) = (self.meets_lock(&key), self.phrase);
-        let open = self.open.as_mut().expect("is open");
-        let record = &open.records[&key];
-        let n = record.bytes.len().min(area.len());
-        area[..n].copy_from_slice(&record.bytes[..n]);
-        if !self.rules.keeps_rest_of_area {
-            area[n..].fill(charset::local(b' '));
-        }
-        if is_locked {
-            open.state = State::Found;
-            // Whether the RELATIVE KEY gets it is asked by who reads: UFI037.
-            return (RECORD_LOCKED, record.length, self.keys.is_empty().then(|| number_of(&key)));
+        let phrase = self.phrase;
+        let locks = self.locks;
+        let seen = match self.meets_lock(&key) {
+            Ok(seen) => seen,
+            Err(_) => return (FAILED, 0, None),
+        };
+        let mut open = self.open.take().expect("is open");
+        let (n, full, length, number) = {
+            let record = &open.records[&key];
+            let n = record.bytes.len().min(area.len());
+            area[..n].copy_from_slice(&record.bytes[..n]);
+            if !self.rules.keeps_rest_of_area {
+                area[n..].fill(charset::local(b' '));
+            }
+            (n, record.bytes.len(), record.length, self.keys.is_empty().then(|| number_of(&key)))
+        };
+        match seen {
+            LockSeen::Nobody => {}
+            LockSeen::File => {
+                open.state = State::Found;
+                let stopped = match phrase {
+                    ReadLock::Wait => Some(Stopped::Waits(true)),
+                    _ if locks.is_some_and(|l| l.retries) => Some(Stopped::Waits(false)),
+                    _ => None,
+                };
+                if open.stopped.is_none() {
+                    open.stopped = stopped;
+                }
+                self.open = Some(open);
+                // Whether the RELATIVE KEY gets it is asked by who reads: UFI037.
+                return (RECORD_LOCKED, length, number);
+            }
+            LockSeen::Run => {
+                open.state = State::Found;
+                if phrase == ReadLock::Wait || locks.is_some_and(|l| l.retries) {
+                    self.waiting = true;
+                }
+                self.open = Some(open);
+                return (RECORD_LOCKED, length, number);
+            }
+            LockSeen::Unknown(r, is_run) => {
+                open.stopped = Some(Stopped::Lock(r, is_run));
+                open.state = State::Found;
+                self.open = Some(open);
+                return (RECORD_LOCKED, length, number);
+            }
         }
         if let (Some(locks), Some(store)) = (self.locks, &open.store) {
             let mut table = store.locks.borrow_mut();
@@ -1470,15 +2356,15 @@ impl KeyedFile {
             }
         }
         let is_wrong = match self.fits {
-            Some((from, to)) => record.length < from || record.length > to,
+            Some((from, to)) => length < from || length > to,
             // Only a record which another description of the file wrote can be longer. cobc 3.2
             // gives the part which fits, with 00.
-            None => n < record.bytes.len() && !self.rules.has_gnucobol_statuses,
+            None => n < full && !self.rules.has_gnucobol_statuses,
         };
         let status = if is_wrong { WRONG_LENGTH } else if repeats { DUPLICATE_FOLLOWS } else { OK };
-        let out = (status, record.length, self.keys.is_empty().then(|| number_of(&key)));
         open.last_read = Some(key);
-        out
+        self.open = Some(open);
+        (status, length, number)
     }
 
     /// START: reading goes on with the first record of which the first `length`
@@ -1567,6 +2453,9 @@ impl KeyedFile {
         if self.conflict(open, &key, record) {
             return EXISTS;
         }
+        if let Err(e) = self.record_change(open, run_records::REWRITE, &key, 0, Some(&whole)) {
+            return self.rules.status(Err(e));
+        }
         let old = open.records.insert(key.clone(), whole.clone()).expect("the record exists");
         if self.keeps_area() {
             open.records.entry(key.clone()).and_modify(|r| r.length = old.length);
@@ -1584,6 +2473,11 @@ impl KeyedFile {
         let status = match self.current(&mut open, area, number) {
             Ok(key) if self.is_locked(&mut open, &key) => RECORD_LOCKED,
             Ok(key) => {
+                if let Err(e) = self.record_change(&open, run_records::DELETE, &key, 0, None) {
+                    let status = self.rules.status(Err(e));
+                    self.open = Some(open);
+                    return status;
+                }
                 let old = open.records.remove(&key).expect("the record exists");
                 self.remove_others(&mut open, &key, &old.bytes, None);
                 if let (Some(locks), Some(store)) = (self.locks, &open.store) {

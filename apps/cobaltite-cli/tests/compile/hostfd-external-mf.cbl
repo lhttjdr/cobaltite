@@ -1,0 +1,35 @@
+      $SET HOSTFD
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "ext.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F IS EXTERNAL.
+       01 FR.
+          05 FA PIC X(3).
+          05 FB PIC X(3).
+       PROCEDURE DIVISION.
+           MOVE "XYZ" TO FR
+           OPEN OUTPUT F
+           DISPLAY "[" FB "]"
+           CLOSE F
+           STOP RUN.
+       END PROGRAM T.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO "ext.dat" ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F IS EXTERNAL.
+       01 FR.
+          05 FA PIC X(3).
+          05 FB PIC X(3).
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM S.

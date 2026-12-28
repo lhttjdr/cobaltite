@@ -388,12 +388,12 @@ impl Translator<'_> {
             if by_value {
                 return Ok(None);
             }
-            let valid = self.is_valid(&n, p)?;
+            let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
             return Ok(Some(format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")))));
         }
         let text = match &*to.kind {
             Kind::Number(t) if !by_value => {
-                let valid = self.is_valid(&n, p)?;
+                let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
                 let mut code = format!("if (!{valid}) {}", throw(&java("whose characters are not all digits")));
                 // A negative zero stays negative, as with cobc 3.2 (-000 to S999 gives 00p); Java's value has no sign then.
                 if n.signed && t.signed {
@@ -406,8 +406,31 @@ impl Translator<'_> {
                 None => return Ok(None),
             },
         };
-        let valid = self.is_valid(&n, p)?;
+        let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
         Ok(Some(format!("if (!{valid}) {}", throw(&text))))
+    }
+
+    /// [MF] HOST-NUMMOVE (HRCDRHCDIR8U): a `MOVE` of a numeric item of `USAGE DISPLAY` whose characters are not a
+    /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
+    /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
+    /// here because a statement is translated from its syntax tree.
+    pub fn host_num_move_guard(&mut self, from: &Operand) -> Result<Option<String>> {
+        if !self.program.host_num_move {
+            return Ok(None);
+        }
+        let Operand::Item(p) = from else { return Ok(None) };
+        // A reference modification has characters of its own, which the guard of the IR does not check.
+        if p.part.is_some() {
+            return Ok(None);
+        }
+        // A MOVE to a group moves the characters of the source (`raw` of `move_to` of the IR), and keeps
+        // the item of the number there: its number is taken from the item.
+        let number = number_of(p).or_else(|| p.item.and_then(|i| crate::data::number_of_item(self.program, i)));
+        let Some(n) = number.filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
+        // An item without characters in Java (a plain field, kept as a number) can only be a valid number.
+        let Some(valid) = self.is_valid(&n, p)? else { return Ok(None) };
+        let text = format!("not supported: moving {} with HOST-NUMMOVE, as its characters are not a valid number", p.name);
+        Ok(Some(format!("if (!{valid}) Cobol.fail({});", crate::encoded::quoted_text(&text))))
     }
 
     /// The statement for `MOVE from TO to`.
@@ -863,6 +886,8 @@ impl Translator<'_> {
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
         checks.extend(self.given_condition(c));
+        // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
+        checks.extend(self.hostfd_condition_checks(c)?);
         if let Some(found) = self.condition_checks(c)? {
             checks.push(found);
         }
@@ -880,10 +905,16 @@ impl Translator<'_> {
     fn test_itself(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         if let Some(named) = self.named(c, negated)? {
             // Of several comparisons with one item; `test` has the check of a single one.
-            let check = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..)));
-            return Ok(match check {
-                Some(check) => Test { code: format!("{check} && {}", named.at(AND)), precedence: AND },
-                None => named,
+            let mut prefix: Vec<String> = Vec::new();
+            if let Some(check) = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..))) {
+                prefix.push(check);
+            }
+            if matches!(c, Condition::And(..) | Condition::Or(..)) {
+                prefix.extend(self.hostfd_named_checks(c));
+            }
+            return Ok(match prefix.is_empty() {
+                true => named,
+                false => Test { code: format!("{} && {}", prefix.join(" && "), named.at(AND)), precedence: AND },
             });
         }
         let relation = |r: &Relation| if negated { r.inverse() } else { *r };
@@ -953,7 +984,11 @@ impl Translator<'_> {
             }
             Condition::Class(p, class) => {
                 if let Some(n) = number_of(p) {
-                    return Ok(Test::simple(self.is_valid(&n, p)?, negated));
+                    return Ok(match self.is_valid(&n, p)? {
+                        Some(valid) => Test::simple(valid, negated),
+                        // A number which Java keeps as a number, without its characters, is only digits.
+                        None => Test { code: (!negated).to_string(), precedence: SIMPLE },
+                    });
                 }
                 let name = match class {
                     Class::Numeric => "isNumeric",
@@ -982,7 +1017,10 @@ impl Translator<'_> {
                 Test::relation(self.path(a)?, if negated { Relation::NotEqual } else { Relation::Equal }, &other)
             }
             Condition::Sql(outcome) => Test::simple(self.sql_ended(*outcome), negated),
-            Condition::Failed | Condition::Succeeded | Condition::Fail(_) => return self.no("this condition"),
+            // [MF] HOST-NUMCOMPARE (HRCDRHCDIR8T) and the other checks of the IR which stop the program where the
+            // characters of a numeric item of USAGE DISPLAY are not a valid number.
+            Condition::Fail(text) => Test::simple(format!("Cobol.fail({})", crate::encoded::quoted_text(text)), negated),
+            Condition::Failed | Condition::Succeeded => return self.no("this condition"),
             Condition::Like(..) => return self.no("the LIKE condition of RM/COBOL"),
             Condition::Omitted(_) => return self.no("the omitted-argument condition (HRLHLHPDF60L)"),
             Condition::InstanceOf { .. } => return self.no("the instance-of condition (HRLHLHPDF60M)"),

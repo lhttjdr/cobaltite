@@ -2770,6 +2770,32 @@ fn rm() {
     assert!(!out.is_empty(), "{out}");
 }
 
+/// HRLHLHDRMF01U922 and RM/COBOL Language Reference 12, p. 424: STOP RUN with an integer data item or an integer literal
+/// sets RETURN-CODE from it and ends the run. DIALECT"RM" sets RM"ANSI" (HRCDRHCDIR5R), and RM and RM"ANSI" take this the
+/// same way here; RM/COBOL itself has it in rm_cobol.rs.
+#[test]
+fn stop_run_with_an_integer_hrlhlhdrmf01u922() {
+    let returns = |set: &str, data: &str, procedure: &str| {
+        let programs = lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None).unwrap();
+        let mut out = Vec::new();
+        let mut err = Vec::new();
+        match run(&programs, &mut out, &mut err) {
+            Ok(code) => (code, String::from_utf8(out).unwrap()),
+            Err(f) => panic!("{f:?}"),
+        }
+    };
+    let data = "01 N PIC 9(3) VALUE 5.";
+    assert_eq!(returns("RM\"ANSI\"", data, "    STOP RUN 7."), (7, String::new()));
+    assert_eq!(returns("RM\"ANSI\"", data, "    STOP RUN N."), (5, String::new()));
+    assert_eq!(returns("RM\"ANSI\"", data, "    STOP RUN N\n    DISPLAY \"NO\"."), (5, String::new()));
+    assert_eq!(returns("RM", data, "    STOP RUN 4."), (4, String::new()));
+    for procedure in ["    STOP RUN \"AB\".", "    STOP RUN X."] {
+        let d = format!("{data}\n01 X PIC X(2) VALUE \"AB\".");
+        let errors = lowered_as(&fixed("RM\"ANSI\"", &d, procedure), SourceFormat::FIXED, None).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("is not an integer data item or an integer literal") && e.contains("HRLHLHDRMF01U922")), "{procedure}: {errors:?}");
+    }
+}
+
 /// EXITPROGRAM (GUID-4C982429): with "GOBACK" EXIT PROGRAM is as GOBACK, which ends the run in the
 /// main program; in a called program it goes back with both, as GOBACK does (HRLHLHPDF908).
 #[test]

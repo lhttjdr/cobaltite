@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use crate::assigned::Part;
 use crate::syntax::*;
 use crate::*;
 use crate::ids;
@@ -13,6 +14,41 @@ use crate::ids;
 pub(crate) fn qualifier_after(clause: &Rc<Tree>, name: &Rc<Tree>) -> Option<Rc<Tree>> {
     let next = clause.children().into_iter().skip(name.child_index() as usize + 1).find(|n| !n.is_token());
     next.filter(|n| n.is_node_named("qualifier"))
+}
+
+/// The operand of the KEY phrase of a READ or START statement: the first data-name, split-key-name or literal after its
+/// KEY word, not that of a WHILE KEY ... LIKE phrase.
+fn key_operand(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut prev = String::new();
+    let mut after_key = false;
+    for p in crate::assigned::parts(statement) {
+        match p {
+            Part::Word(w) => {
+                if w == "KEY" {
+                    after_key = prev != "WHILE";
+                }
+                prev = w;
+            }
+            Part::Node(n) if after_key => match n.name() {
+                Some("identifier" | "qualifiedDataName") => return Some(n),
+                Some("literal") => return None,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    None
+}
+
+/// [MF] Whether a SELECT statement declares an indexed file: ORGANIZATION IS INDEXED, or a RECORD KEY or ALTERNATE
+/// RECORD KEY clause (RM/COBOL Language Reference 12, pp. 86, 380, 416).
+fn select_is_indexed(select: &Rc<Tree>) -> bool {
+    select.children().iter().any(|n| n.is_node_named("recordKeyClause") || n.is_node_named("alternateRecordKeyClause"))
+        || select
+            .children()
+            .iter()
+            .filter(|n| n.is_node_named("organizationClause"))
+            .any(|n| text_of(n).to_uppercase().split_whitespace().any(|w| w == "INDEXED"))
 }
 
 /// Special registers and system names, which are not declared.
@@ -202,7 +238,15 @@ impl Resolver<'_> {
                 // ASSIGN TO name (HRLHLHPDF209: "external-file-reference, data-name-1 or literal-1").
                 "dataName" if is("diskClause") && self.is_word_after_device(node, &c) => continue,
                 "dataName" if is("recordKeyDefinition") || is("diskClause") => {
-                    self.data(&c, &qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default(), None);
+                    let mut qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
+                    if is("recordKeyDefinition") {
+                        if let Some(file) = self.implicit_key_file(&c) {
+                            if !qualifiers.last().is_some_and(|q| name_of(q).eq_ignore_ascii_case(&name_of(&file))) {
+                                qualifiers.push(file);
+                            }
+                        }
+                    }
+                    self.data(&c, &qualifiers, None);
                     continue;
                 }
                 "qualifier" if is("recordKeyDefinition") || is("diskClause") || is("assignToClause") => continue,
@@ -284,8 +328,13 @@ impl Resolver<'_> {
                 }
                 "qualifiedDataName" => {
                     if let Some(name) = c.child_named("dataName") {
-                        let qualifiers: Vec<Rc<Tree>> =
+                        let mut qualifiers: Vec<Rc<Tree>> =
                             c.child_named("qualifier").map(|q| crate::syntax::qualifier_names(&q)).unwrap_or_default();
+                        if let Some(file) = self.implicit_key_file(&name) {
+                            if !qualifiers.last().is_some_and(|q| name_of(q).eq_ignore_ascii_case(&name_of(&file))) {
+                                qualifiers.push(file);
+                            }
+                        }
                         if self.dereferences(&c, &name, &qualifiers) {
                         } else {
                             self.data(&name, &qualifiers, if is("keyIs") { place.item } else { None });
@@ -769,6 +818,81 @@ impl Resolver<'_> {
     fn is_documentary(&self, clause: &Rc<Tree>, name: &Rc<Tree>) -> bool {
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
             && clause.children().iter().take(name.child_index() as usize).any(|c| matches!(c.name(), Some("name" | "dataName" | "literal" | "nonstopFileName")) && c.is_node())
+    }
+
+    /// [MF] Whether key names of RECORD KEY, ALTERNATE RECORD KEY, READ and START are implicitly qualified by the
+    /// file-name: with DIALECT"RM" or DIALECT"ACU" (rdi1742952335634, sxw1742952255288, xha1742952401834) and in
+    /// RM/COBOL (Language Reference 12, pp. 86, 380, 416).
+    fn qualifies_keys_by_file(&self) -> bool {
+        matches!(self.program().settings.mf_dialect, "RM" | "ACU") || crate::is_rm_language(self.rules)
+    }
+
+    /// [MF] The node of the file-name which `node`, a data-name in a KEY phrase or in RECORD KEY or ALTERNATE RECORD KEY,
+    /// has implicitly as its last qualifier (rdi1742952335634, sxw1742952255288, xha1742952401834; RM/COBOL Language
+    /// Reference 12, pp. 86, 380, 416). `None` where no such clause is around it, or in a RELATIVE KEY clause.
+    fn implicit_key_file(&self, node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        if !self.qualifies_keys_by_file() {
+            return None;
+        }
+        let p = self.program();
+        // A split-key-name is an OtherName here, which no qualifier of Cobaltite names by a file.
+        if let Some(defs) = p.names.get(&name_of(node)) {
+            if defs.iter().any(|d| matches!(d, Definition::Other(i) if p.others[*i].kind == "record key")) {
+                return None;
+            }
+        }
+        let mut up = node.parent();
+        while let Some(n) = up {
+            match n.name() {
+                Some("recordKeyClause" | "alternateRecordKeyClause") => {
+                    // Only the key's own data-name is qualified, not a name in its subscript or reference modification.
+                    let parent = node.parent()?;
+                    let own = parent.is_node_named("recordKeyDefinition")
+                        || (parent.is_node_named("qualifiedDataName") && parent.parent().is_some_and(|q| q.is_node_named("recordKeyDefinition")));
+                    if !own {
+                        return None;
+                    }
+                    let mut sel = n.parent();
+                    while let Some(s) = sel {
+                        if s.is_node_named("selectStatement") {
+                            if !select_is_indexed(&s) {
+                                return None;
+                            }
+                            let p = self.program();
+                            let found = p.files.iter().find(|f| f.select.as_ref().is_some_and(|x| Rc::ptr_eq(x, &s)))?;
+                            return Some(found.name_node.clone());
+                        }
+                        sel = s.parent();
+                    }
+                    return None;
+                }
+                Some("relativeKeyClause") => return None,
+                Some("readStatement" | "startStatement") => {
+                    // Only the key operand itself is qualified, no name in a subscript or a reference modification of
+                    // it; and only for an indexed file (RM/COBOL Language Reference 12, pp. 380, 416).
+                    let operand = key_operand(&n)?;
+                    let key = match operand.name() {
+                        Some("qualifiedDataName") => operand,
+                        Some("identifier") => first_below(&operand, "qualifiedDataName")?,
+                        _ => return None,
+                    };
+                    if !node.parent().is_some_and(|parent| Rc::ptr_eq(&parent, &key)) {
+                        return None;
+                    }
+                    let file_node = n.child_named("fileName")?;
+                    let name = name_of(&file_node);
+                    let p = self.program();
+                    let found = p.files.iter().find(|f| f.name == name)?;
+                    if !found.select.as_ref().is_some_and(select_is_indexed) {
+                        return None;
+                    }
+                    return Some(found.name_node.clone());
+                }
+                _ => {}
+            }
+            up = n.parent();
+        }
+        None
     }
 
     /// `key_of`: the table, for names in its KEY phrase.
