@@ -2,7 +2,7 @@
 id: T0958
 title: Micro Focus - ORGANIZATION RECORD SEQUENTIAL is refused
 short: MF ORGANIZATION RECORD SEQUENTIAL
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0957-mf-small
 branch: t0957-mf-small
 depends: [T0709]
 claims: [file control entry of Cobol.kg]
-progress: 85
+progress: 93
 batch: 294
 ---
 
@@ -27,6 +27,19 @@ Found by T0709.
 
 ## Time
 
+- counted in T0957, both tasks together
+
 ## Result
 
+Uncommitted, with T0957; what is left is there.
+
+- ORGANIZATION [IS] RECORD SEQUENTIAL, also without ORGANIZATION, is SEQUENTIAL in every release (Compatibility Guide of COBOL for UNIX 5.0: from 1.2; fhform of Object COBOL 4.1; BKFHFHORGSS004). The directive SEQUENTIAL, which RM sets too, does not change it (fhdfed of Net Express 3.0). GnuCOBOL has it, and BINARY SEQUENTIAL, measured with cobc 3.2.
+- Cases FILES-336 to 343 pass in run, compiled and Java; FILES-343, BINARY SEQUENTIAL of Micro Focus, is `defect`: valid and refused, as HRLHLHDRMF01U904 makes it LINE SEQUENTIAL with RM"ANSI".
+- BKFHFHORGSS005 is in reference/ (VC 2.3 U2, 8.0, 11.0; ED 2.3 U1), SHA256SUMS, README and editions.tsv; IND-22 and OUT-22 cite it.
+
+Affected: none, main refuses the clause.
+
 ## Notes for others
+
+- The four new pages and sources.tsv are not in the S3 backup of reference/ yet.
+- RECORD DELIMITER IS LINE-SEQUENTIAL is ignored for MF. HRLHLHPDF209 (VC 11.0 ja) says it makes the file line sequential, GUID-C343BC7C that it counts only with DIALECT"RM": the pages disagree, and nothing is told now. Needs a task.

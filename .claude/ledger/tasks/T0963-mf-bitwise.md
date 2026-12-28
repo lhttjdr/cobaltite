@@ -91,3 +91,4 @@ BIT-030	Level 78 with B-AND, B-OR, B-XOR	done already: LVP-005 of design/cases/m
 ## Notes for others
 - The marks MF<12 in the expressions of `Cobol.kg` and the rows of `names_elsewhere.tsv` are what T0849 asks for; `micro_focus_bitwise_operators_by_version_hrlhlpdf603s002` has names at levels 9 and OC-4.1. Its other versions (2.3, 4.0 as programs that run) are not tried.
 - 2026-12-29 06:36 pm: blocked: written, not compiled; the pool has reached the money of 2026-12-29. Next: test and commit T0983 first, then T0963 (grammar: golden full too).
+- 2026-12-29 06:51 pm: T0916 (775de3eff) has UAR014 and UAR015 and the rows NUM-297 to 313. Yours become UAR016 to UAR018 and NUM-314 to 327: code, tests, tables, docs (en, zh, ja), Unspecified.java.

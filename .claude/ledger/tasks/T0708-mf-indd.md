@@ -2,7 +2,7 @@
 id: T0708
 title: Micro Focus - INDD: ACCEPT from the external file
 short: ACCEPT 读外部文件
-state: running
+state: review
 worktree: ../koopa-rs-t0708-indd-outdd
 branch: t0708-indd-outdd
 priority: high
@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.5
 actual_min: 113
-progress: 90
+progress: 95
 started: 2026-12-29 02:23
 updated: 2026-12-29 06:06
 depends: [T0710]

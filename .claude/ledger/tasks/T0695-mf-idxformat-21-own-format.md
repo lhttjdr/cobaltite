@@ -27,3 +27,6 @@ Evidence: tasks/T0687-rm-file-formats-research.md, Result. Tests name the page I
 ## Log
 
 - 2026-12-26 17:26 pm: created from the split of T0598.
+
+## Added (pm, 2026-12-29 06:51)
+KEYCHECK and NOKEYCHECK (MDR-353, 354; tasks/T0967 defects 4 and 25): READ or START by a key the file does not have gives 39, not 00. For this the file must know its keys. Decide it with the format: a header of its own, or a file beside it; existing files without it are read as now, and the guide says so.
