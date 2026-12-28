@@ -801,6 +801,82 @@ binds = [{ type = "text" }]
 refused = "a record or a collection beside a CLOB or a BOOLEAN in IN, BETWEEN and CASE was not measured"
 
 [[case]]
+name = "LIKE of a CLOB and a collection is refused, before the block runs"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := '1'; TYPE T IS TABLE OF NUMBER; X T := T(1); BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); :1 := CASE WHEN C LIKE X THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a record or a collection was not measured"
+
+[[case]]
+name = "LIKE of a CLOB and a null collection is refused"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := '1'; TYPE T IS TABLE OF NUMBER; X T; BEGIN :1 := CASE WHEN C LIKE X THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a record or a collection was not measured"
+
+[[case]]
+name = "LIKE of a record and a CLOB is refused, before the block runs"
+manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator"
+block = "DECLARE C CLOB := '1'; TYPE T IS RECORD (A NUMBER); X T; BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); :1 := CASE WHEN X LIKE C THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "LIKE of a record or a collection was not measured"
+
+[[case]]
+name = "the error of IN whose value has a qualified expression is refused, as its text was not measured"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator"
+block = "DECLARE TYPE T IS TABLE OF NUMBER INDEX BY PLS_INTEGER; FUNCTION W(P T) RETURN NUMBER IS BEGIN RETURN 1; END; BEGIN RAISE_APPLICATION_ERROR(-20001, 'ran'); :1 := CASE WHEN W(T(1 => 2)) IN (TRUE) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+refused = "whose text was not measured"
+
+[[case]]
+name = "a BOOLEAN in IN with a variable of PLS_INTEGER is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I PLS_INTEGER := 1; BEGIN :1 := CASE WHEN B IN (I) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 70:", "PLS-00383: type mismatch found at 'B' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a BOOLEAN in BETWEEN with a variable of PLS_INTEGER is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I PLS_INTEGER := 1; BEGIN :1 := CASE WHEN B BETWEEN I AND I THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 70:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a BOOLEAN in a CASE expression with a variable of PLS_INTEGER is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I PLS_INTEGER := 1; BEGIN :1 := CASE WHEN CASE B WHEN I THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 75:", "PLS-00615: type mismatch found at 'B' between CASE operand and WHEN operands", "..."]
+
+[[case]]
+name = "a BOOLEAN in IN with a variable of BINARY_DOUBLE is PLS-00383"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I BINARY_DOUBLE := 1; BEGIN :1 := CASE WHEN B IN (I) THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 72:", "PLS-00383: type mismatch found at 'B' inside an IN or NOT IN clause", "..."]
+
+[[case]]
+name = "a BOOLEAN in BETWEEN with a variable of BINARY_DOUBLE is PLS-00392"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I BINARY_DOUBLE := 1; BEGIN :1 := CASE WHEN B BETWEEN I AND I THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 72:", "PLS-00392: Type mismatch in arguments to BETWEEN", "..."]
+
+[[case]]
+name = "a BOOLEAN in a CASE expression with a variable of BINARY_DOUBLE is PLS-00615"
+manual = "PL/SQL Language Reference 19, ch. 3, IN Operator, BETWEEN Operator, CASE Expressions; measured"
+block = "DECLARE B BOOLEAN := TRUE; I BINARY_DOUBLE := 1; BEGIN :1 := CASE WHEN CASE B WHEN I THEN 1 ELSE 0 END = 1 THEN 'T' ELSE 'F' END; END;"
+binds = [{ type = "text" }]
+error = 6550
+message = ["ORA-06550: line 1, column 77:", "PLS-00615: type mismatch found at 'B' between CASE operand and WHEN operands", "..."]
+
+[[case]]
 name = "LIKE of a CLOB takes a RAW, a ROWID, a DATE, an INTERVAL and a BINARY_DOUBLE as its text"
 manual = "PL/SQL Language Reference 19, ch. 3, LIKE Operator; measured"
 block = "DECLARE C CLOB := '41'; P CLOB := '%'; I CLOB := 'AAAACPAABAAAAShAAA'; R RAW(1) := HEXTORAW('41'); W ROWID := 'AAAACPAABAAAAShAAA'; D DATE := SYSDATE; Y INTERVAL DAY TO SECOND := INTERVAL '1' DAY; F BINARY_DOUBLE := 1; O CLOB := '1'; BEGIN :1 := CASE WHEN C LIKE R AND R LIKE C THEN 'T' ELSE 'F' END; :2 := CASE WHEN I LIKE W AND W LIKE P THEN 'T' ELSE 'F' END; :3 := CASE WHEN D LIKE P AND NOT C LIKE D THEN 'T' ELSE 'F' END; :4 := CASE WHEN Y LIKE P AND NOT P LIKE Y THEN 'T' ELSE 'F' END; :5 := CASE WHEN O LIKE F THEN 'T' ELSE 'F' END; END;"

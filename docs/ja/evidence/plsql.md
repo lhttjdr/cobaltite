@@ -884,9 +884,9 @@ Pro*COBOL が埋め込むストアド PROCEDURE、FUNCTION、PACKAGE（Pro*COBOL
       - 比較演算子は RAW をその 16 進文字、ROWID をその文字として扱います（PL/SQL User's Guide 10.2 表 3-1）。CLOB `'41'` では `C = HEXTORAW('41')` は TRUE です。
       - 数値、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、カーソル変数、レコード、コレクションとの比較演算子は、演算子の位置の PLS-00306 です。
       - IN、BETWEEN、CASE で CLOB と並べられるのは、テキスト、CLOB、NCLOB だけです。どちらかの側がほかの型（RAW と ROWID も含む）なら、IN と NOT IN は PLS-00383、BETWEEN は PLS-00392、CASE 式と CASE 文は PLS-00615 です。位置はどれも最初の値またはセレクタの始まりで、メッセージにはそのテキストが入ります（`C`、`1`、`(C)`、`||(C, 1)`、`UPPER(C)`）。リストにそのような要素が 1 つあれば十分です：`C IN ('1', TRUE)`。
-      - 最初の値が数値かテキストで、相手が BOOLEAN の場合も同じエラーです：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。最初の値が BOOLEAN で相手が NUMBER か VARCHAR2 なら、Oracle は変換して比較します（`TRUE IN (1)` は TRUE）。この場合は拒否します。
+      - 最初の値が数値かテキストで、相手が BOOLEAN の場合も同じエラーです：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。最初の値が BOOLEAN で相手が NUMBER か VARCHAR2 なら、Oracle は変換して比較します（`TRUE IN (1)` は TRUE）。この場合は未実装のため拒否します。相手が PLS_INTEGER か BINARY_DOUBLE の変数なら、同じエラーです。
       - LIKE はどちらの側でも、数値、日付、INTERVAL、RAW、ROWID をそのテキストとして扱い、VARCHAR2 と並べたときも同じです。CLOB `'1'` では `C LIKE 1` は TRUE ですが、BINARY_DOUBLE とではそのテキストが 1.0E+000 なので FALSE です。BOOLEAN、BLOB、BFILE、カーソル変数は PLS-00306（call to 'LIKE'）です。
-      - 未計測で、ブロックを実行する前に拒否するのは、IN、BETWEEN、CASE で CLOB または BOOLEAN と並べたレコードとコレクションです。
+      - 未計測で、ブロックを実行する前に拒否するのは、IN、BETWEEN、CASE で CLOB または BOOLEAN と並べたレコードとコレクション、およびレコードとコレクションの LIKE です。
     - 文字関数は CLOB と NCLOB を受け付け、LOB を扱う関数は LOB を返します（SQL Language Reference 19 第 7 章）。実測：
       - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR、REGEXP_REPLACE は同じ種類の LOB を返します。CONCAT は `||` で、NCLOB か各国文字のテキストと連結すると NCLOB です。
       - 文字のない LOB の結果は空の LOB で、NULL ではありません：`UPPER(EMPTY_CLOB())`、空白の TRIM、`REPLACE(C, 'banana', '')`、末尾を過ぎた SUBSTR の長さは 0 です。SUBSTR の長さが 1 未満なら NULL、NULL の CLOB の関数も NULL です。

@@ -5187,10 +5187,11 @@ impl<'a> Checker<'_, '_, 'a> {
     /// The types in IN, BETWEEN or a CASE of a value and others, where one is a CLOB or a BOOLEAN. A CLOB fits only a text, a CLOB and
     /// an NCLOB, not a RAW or a ROWID, which `=` takes, and a BOOLEAN only a BOOLEAN; another type is `error` where the value begins,
     /// whose text the message names (measured of each type on either side). Oracle converts a NUMBER or a text beside a BOOLEAN as the
-    /// value (measured: TRUE IN (1) is TRUE), which is refused.
+    /// value (measured: TRUE IN (1) is TRUE), which is refused, but not a variable of PLS_INTEGER or BINARY_DOUBLE (measured).
     fn mismatch_beside(&mut self, value: &Expr, others: &[&Expr], then: &Then, error: impl Fn(&str) -> (u32, String)) {
         let clob = |f: Family| matches!(f, Family::Lob(LobType::Clob | LobType::Nclob));
         let hex = |x: &Expr| matches!(match_type_of_expr(self.m, x), MatchType::Raw | MatchType::Rowid);
+        let binary = |x: &Expr| matches!(&x.kind, ExprKind::Name(n) if self.m.find(n).is_some()) && matches!(match_type_of_expr(self.m, x), MatchType::PlsInteger | MatchType::BinaryDouble);
         let Some(f) = family_of(self.m, value) else { return };
         let (mut wrong, mut converted, mut composite) = (false, false, false);
         for x in others {
@@ -5199,7 +5200,7 @@ impl<'a> Checker<'_, '_, 'a> {
                 composite |= [f, g].iter().any(|h| clob(*h) || *h == Family::Boolean);
                 continue;
             }
-            if f == Family::Boolean && matches!(g, Family::Number | Family::Text) && !hex(x) {
+            if f == Family::Boolean && matches!(g, Family::Number | Family::Text) && !hex(x) && !binary(x) {
                 converted = true;
             } else if f == Family::Boolean || g == Family::Boolean {
                 wrong |= f != g;
@@ -5337,7 +5338,10 @@ impl<'a> Checker<'_, '_, 'a> {
             ExprKind::Like { value, pattern, escape, .. } => {
                 // Measured: LIKE takes every other type as its text.
                 let no_text = |x: &Expr| matches!(family_of(self.m, x), Some(Family::Boolean | Family::Cursor | Family::Lob(LobType::Blob | LobType::Bfile)));
-                if no_text(value) || no_text(pattern) {
+                let composite = |x: &Expr| matches!(family_of(self.m, x), Some(Family::Composite(_) | Family::Record { .. }));
+                if composite(value) || composite(pattern) {
+                    self.refuse(format!("LIKE of a record or a collection was not measured (line {}, column {})", value.at.line, value.at.column));
+                } else if no_text(value) || no_text(pattern) {
                     self.errors.push(Compiled { at: begins(value), pls: 306, message: "wrong number or types of arguments in call to 'LIKE'".into(), then: then.clone() });
                 }
                 self.op_types(value, then.clone());

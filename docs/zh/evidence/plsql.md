@@ -884,9 +884,9 @@ Oracle AI Database 26ai Free（23.26.4）有一些手册没写、或写得不同
       - 比较运算符把 RAW 当作其十六进制字符、把 ROWID 当作其字符（PL/SQL User's Guide 10.2 表 3-1）：对 CLOB `'41'`，`C = HEXTORAW('41')` 为 TRUE。
       - 与数字、BOOLEAN、BLOB、DATE、TIMESTAMP、INTERVAL、游标变量、记录或集合比较时，比较运算符在运算符处报 PLS-00306。
       - 在 IN、BETWEEN 和 CASE 中，CLOB 只能与文本、CLOB 或 NCLOB 一起。任一侧是其他类型（包括 RAW 和 ROWID）时，IN 和 NOT IN 是 PLS-00383，BETWEEN 是 PLS-00392，CASE 表达式和 CASE 语句是 PLS-00615，都在第一个值或选择器开始处，消息中有它的文本（`C`、`1`、`(C)`、`||(C, 1)`、`UPPER(C)`）。列表中有一个这样的元素就够了：`C IN ('1', TRUE)`。
-      - 第一个值是数字或文本、另一侧是 BOOLEAN 时，错误相同：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。BOOLEAN 是第一个值、另一侧是 NUMBER 或 VARCHAR2 时，Oracle 转换后比较（`TRUE IN (1)` 为 TRUE），这种情况被拒绝。
+      - 第一个值是数字或文本、另一侧是 BOOLEAN 时，错误相同：`1 IN (TRUE)`、`V BETWEEN TRUE AND '1'`。BOOLEAN 是第一个值、另一侧是 NUMBER 或 VARCHAR2 时，Oracle 转换后比较（`TRUE IN (1)` 为 TRUE），这种情况尚未实现，被拒绝；另一侧是 PLS_INTEGER 或 BINARY_DOUBLE 变量时，错误相同。
       - LIKE 的任一侧都把数字、日期、INTERVAL、RAW 和 ROWID 当作其文本，与 VARCHAR2 一起时也是如此：对 CLOB `'1'`，`C LIKE 1` 为 TRUE；与 BINARY_DOUBLE 则为 FALSE，因为其文本是 1.0E+000。BOOLEAN、BLOB、BFILE 和游标变量是 PLS-00306（call to 'LIKE'）。
-      - 没有实测、在块运行之前就拒绝的是：在 IN、BETWEEN 和 CASE 中，记录或集合与 CLOB 或 BOOLEAN 一起。
+      - 没有实测、在块运行之前就拒绝的是：在 IN、BETWEEN 和 CASE 中，记录或集合与 CLOB 或 BOOLEAN 一起；以及记录或集合的 LIKE。
     - 字符函数接受 CLOB 或 NCLOB，支持 LOB 的函数返回 LOB（SQL Language Reference 19 第 7 章）。实测：
       - UPPER、LOWER、NLS_UPPER、NLS_LOWER、SUBSTR、REPLACE、TRIM、LTRIM、RTRIM、LPAD、RPAD、CONCAT、REGEXP_SUBSTR 和 REGEXP_REPLACE 返回同种 LOB。CONCAT 就是 `||`，与 NCLOB 或国家字符集文本连接时返回 NCLOB。
       - 没有字符的 LOB 结果是空 LOB，不是 NULL：`UPPER(EMPTY_CLOB())`、对空格的 TRIM、`REPLACE(C, 'banana', '')` 和超出末尾的 SUBSTR 长度为 0。SUBSTR 的长度小于 1 时是 NULL，NULL CLOB 的函数也是 NULL。
