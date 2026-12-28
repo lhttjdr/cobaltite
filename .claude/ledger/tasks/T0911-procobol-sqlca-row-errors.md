@@ -8,7 +8,7 @@ owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
 branch: t0911-procobol-sqlca
 depends: [T0870]
-claims: []
+claims: [crates/cobaltite-description/src/sql/oracle.rs, crates/cobaltite-description/src/sql/to_database.rs, crates/cobaltite-description/src/sql.rs, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, vendor/oracle, design/cases/procobol-host-variables.tsv]
 size: M
 estimate_h: 5
 progress: 0
@@ -21,6 +21,7 @@ Every corrected row changes from `defect` to `ok` with its test at the database 
 ## Cases
 
 ## Time
+- 2026-12-29 02:03 → (open) procobol-engineer
 
 ## Log
 

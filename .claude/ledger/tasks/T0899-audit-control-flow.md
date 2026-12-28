@@ -27,6 +27,7 @@ Area: abbreviated conditions, class and sign conditions, 88 with THRU and SET, E
 
 ## Time
 - 2026-12-29 01:28 → 01:34 grammar-engineer (6 min; stopped for the return of T0867)
+- 2026-12-29 02:02 → (open) grammar-engineer
 
 ## Log
 - 2026-12-29 02:01 grammar-engineer: 138 rows with programs and expected output drafted from the pages (ED 2.1), nothing run: ~/.cobaltite/patches/batch291/t0899-draft/rows.py. Left: write control_cases.txt, control-flow.tsv and the test control_cases.rs (as call_cases.rs of T0869), run on i-062e733718aeab4a7, design page, defects. Nothing in the worktree yet.

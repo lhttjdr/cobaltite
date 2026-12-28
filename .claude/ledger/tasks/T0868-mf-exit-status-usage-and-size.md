@@ -2,7 +2,9 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: planned
+state: running
+worktree: ../koopa-rs-t0868-status-of-run
+branch: t0868-status-of-run
 priority: high
 owner: runtime-engineer
 size: S
@@ -31,3 +33,8 @@ Take care: point 1 may stop programs which run today; name them in the report an
 ## Result
 
 ## Notes for others
+
+## Added by the PM
+
+- design/giving.md is missing (only the case table exists): write it here, with the points of T0858 and T0866.
+- GIV018 (GOBACK of a whole item which is not COMP-5, first program) has no test.

@@ -61,7 +61,7 @@
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 14.5 h | 14.5 h | 14.5 h |  |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0 h | 1.5 h | 14.5 h | 16 h | 14.5 h | T0859, T0670 |
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 未开始 | 1 h | 0 h | 1 h | 15 h | 16 h | 15 h | T0859, T0670 |
-| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 未开始 | 0.8 h | 0 h | 0.8 h | 15.2 h | 16 h | 15.2 h | T0866 |
+| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.2 h | 16 h | 15.2 h | T0866 |
 | [T0894](tasks/T0894-audit-files.md) | 补查：文件 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.2 h | 16 h | 15.2 h | T0670（排队） |
 | [T0865](tasks/T0865-mf-level78-prec.md) | LEVEL78-PREC | 进行中 | 0.7 h | 0 h | 0.7 h | 15.3 h | 16 h | 15.3 h | T0853 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 进行中 | 0.5 h | 0 h | 0.5 h | 15.5 h | 16 h | 15.5 h | T0853 |
