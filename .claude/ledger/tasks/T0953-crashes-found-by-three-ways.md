@@ -89,3 +89,4 @@ T0887 review (one point open) and T0953 review.
 
 **Details:** /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0887-three-ways-compared.md and T0953-crashes-found-by-three-ways.md
 - 2026-12-29 06:41 pm: batch 293 at 21741df75 is red in three_ways (two stale lines, see scratchpad batch293/three-ways-red.log). T0953 merges that tip, runs three_ways in full, renews the lists; no full test of batch 293 before that is in.
+- 2026-12-29 07:00 pm: the tip to merge is now 7defa8cf0 (with T0927), not 21741df75.

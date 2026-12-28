@@ -28,9 +28,11 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
   - MDR-169 now has RM DISPLAY"CONSOLE": with RM alone DISPLAY needs a screen.
   - Next, with a machine: check --tests of the workspace; COBALTITE_WRITE_OPTIONS_DUMP=1 for tests/options_dump/hashes.tsv (new fields and the COMP-6 and missing-for-update rules) and read its diff; rules, parser, semantics, interp, java, native; cli directive_cases, file_cases, guide_directives, design_cases; manual_pages, docs_contents; golden full (Directives.kg); NIST sample; syntax_diagram_overview; precheck; commit.
 - 06:48 coordinator: defects 21 to 23 are T0993, defect 19 is T0994; the side of the null bytes of COMP-6"1" is searched on the web too. Waits for a machine.
+- 06:59 grammar-engineer: COMP-6"1" with the bytes of compatibility-guide-32 written (untested, uncommitted): up to 10 digits the number fills the bytes of RM/COBOL; from 11 digits a null byte before the item (`null_byte_before`, layout and start values). MDR-433 now a result, new MDR-443 (null byte) and 444. Refused, as the page does not have them: 11 digits or more with OCCURS or as the record of a file, and more than 18 digits. The evidence section is the one of 9e6393163; mine is taken out.
 
 ## Time
 - 2026-12-29 06:19 → 06:47 grammar-engineer (writing, 28 min, no machine)
+- 2026-12-29 06:55 → 06:58 grammar-engineer (writing, 3 min, no machine)
 
 ## Result
 

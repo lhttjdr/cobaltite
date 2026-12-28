@@ -59,5 +59,6 @@ A batch does not wait for one late task: it moves to the next.
 | 12 | T0965 literals | a7be1d6f5ce35482e | after T0974; golden full |
 | 13 | T0959, T0977, T0978 graph | afcc75c61f63a67ac | semantics, graph, lint, graph_cases, flow_trace |
 | 14 | T0708, T0709 INDD, OUTDD | a05fd136b4c0a43de | with row 8: one rule by release, then precheck |
+| 15 | T0914 argument way into a program | afcc75c61f63a67ac | after T0959: semantics, lint |
 
 Delete a row when its task is committed.

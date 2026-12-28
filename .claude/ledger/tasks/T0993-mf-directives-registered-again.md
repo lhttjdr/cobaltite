@@ -21,9 +21,11 @@ Defects 21 to 23 of T0896 (table there): FP-ROUNDING with floating items (UAR001
 
 ## Log
 - 06:55 research done, commit 9e6393163 (docs/evidence/micro-focus.md, seven sections from #mf-fp-rounding). Implementation not started; state back to planned for the owner.
+- 06:59 grammar-engineer: case table and design page written, uncommitted (design_cases not run): design/mf-directive-values.md, design/cases/mf-directive-values.tsv (MDV-001 to 040). An area of their own, as the branch lacks mf-directives.md, which T0967 and T0968 change. SC28-6483-2 pp. 169-172 read for the ODOOSVS rows. For the PM: the first example of FP-ROUNDING stores into COMP-1 (UAR001), see the page's last lines.
 
 ## Time
 - 2026-12-29 06:48 → 06:55 manual-researcher (research, worktree koopa-rs-t0993-mf-points)
+- 2026-12-29 06:58 → 06:59 grammar-engineer (table and page, no machine)
 
 ## Result
 
