@@ -25,4 +25,4 @@ RIF-023	CALL 'SUB' USING R RETURNING R	PASSES to both parameters; a read through
 RIF-024	SUB uses L by REDEFINES, a field of its group or L(1:2)	as L	HRLHLHDPF602	n/a	n/a	n/a	crates/cobaltite-semantics/tests/calls.rs item_after_returning_in_part_and_by_other_names_hrlhlhdpf602	ok
 RIF-025	ENTRY in a program whose header has RETURNING	what comes back is not known	no page	n/a	n/a	n/a	crates/cobaltite-semantics/tests/calls.rs unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804	ok
 RIF-026	two programs of one name, one with RETURNING	not known which is called: no remark; PASSES only to the one with RETURNING	-	n/a	n/a	n/a	crates/cobaltite-semantics/tests/calls.rs unsettled_items_after_returning_hhmxchmixl19_hrlhlhpdf804; apps/cobaltite-cli/tests/graph.rs passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804	ok
-RIF-027	INVOKE ... RETURNING	the same rule, not yet followed: only a write	HRLHLHDPF602	n/a	n/a	n/a	-	no-test
+RIF-027	INVOKE ... RETURNING	the item is passed, as for a CALL (not yet: it is taken as only written)	HRLHLHDPF602	n/a	n/a	n/a	-	defect
