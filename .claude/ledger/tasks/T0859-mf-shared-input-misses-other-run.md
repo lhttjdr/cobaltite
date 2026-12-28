@@ -2,18 +2,18 @@
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
 short: 索引文件第二个 SELECT
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.0
-actual_min: 193
+actual_min: 244
 started: 2026-12-29 00:01
 finished:
-commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3, 81e78d49b, 2bf5d8621]
-updated: 2026-12-29 03:44
+commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3, 81e78d49b, 2bf5d8621, 482c61eb9, 8064e9fcd]
+updated: 2026-12-29 04:39
 progress: 100
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
@@ -61,7 +61,7 @@ Does not apply:
 - 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
 - 2026-12-29 01:00 → 02:40 runtime-engineer (100 min, returns 1 and 2)
 - 2026-12-29 02:58 → 03:44 runtime-engineer (46 min, correction after review 2)
-- 2026-12-29 03:48 → (open) runtime-engineer (return 3)
+- 2026-12-29 03:48 → 04:39 runtime-engineer (51 min, return 3; T0794 ran beside it)
 
 ## Log
 
@@ -147,3 +147,31 @@ May follow:
 4. Rust and Java are mixed in one order only in the seed part, which can be 0 sequences on a slow machine and still pass (`two_runs_sequences.rs:681, 736`). Run `known()` with mixed ways, or fail at 0.
 
 Checked by reading, no other finding: review 2 points 1 to 3 are met; membership is taken before the data file is read, and saving and joining are both under the gate; header, entries and first-writer description agree in Rust and Java; the expected results come from an independent model; the guide row is in en, zh and ja.
+
+## Correction after review 3 (8064e9fcd)
+
+- 1: `is_saved` / `isSaved`: the side file which the run still holds open tells whether its changes are in the data file, by the `x` or by state B in its header. Then the run begins with the data file, also if that has the bytes of before. Without either the OPEN is refused as before (FBR-086).
+- 2: `Step::Back` (REWRITE with "old") in the orders by chance; two known orders (no change; change and reversal), FBR-098.
+- 3: `is_removed` / `wasRemoved` also compare the identity of the file, if the run is no user. Test with the mark taken away, as after a kill between removing and marking: FBR-099, FBR-100.
+- 4: known orders run in each way, and with run and Java mixed both ways round; at least 500 orders by the seed are always done, else the test fails.
+- 247fa695b is merged (482c61eb9).
+- precheck of 8064e9fcd against b0df4649a (main): ok; 373 passed, 0 failed. 40,000 more orders by the seed 860: 0 failed.
+- Red with the old code: both known orders in every way and mixed (refused OPEN), and FBR-099 (`00 old`).
+- Green: runtime, java, rules, interp without a failure; CLI two_runs 88, two_runs_sequences 2, compile 35, opentp1 101, unspecified 20; design_cases 4, manual_pages 3.
+
+## Review 3 (PASS)
+
+T0859 PASS at 8064e9fcd (tip unchanged at 04:32), provided precheck ends clean. By reading only; I ran nothing, and the counts are the author's.
+
+All four points of Review 3 are closed, in Rust and Java alike:
+1. False refusal: `is_saved` / `isSaved` asks the old side file for the `x`, or for state B equal to the present data. Both `Side::Own` and `Shared` are covered. The design text and code comments are corrected.
+2. Generator: `Back` steps, two known orders and FBR-098. The author reports both orders red on the old code.
+3. Crash window: `is_removed` / `wasRemoved` also compare file identity when the run is no user. FBR-099 and FBR-100 test it on UNIX.
+4. Known orders also run with run and Java mixed, both ways round. At least 500 seed orders are done, or the test fails.
+
+docs/using: no change needed. The false refusal came with this branch, and the "they are gone" row stays right in en, zh and ja for a side file deleted from outside.
+
+May follow (rare; neither happens in normal use):
+- New with this correction: a loss without a word after outside deletion. Run 1 REWRITEs through H, closes H, opens G INPUT, closes F; someone deletes the side file; run 3 opens F ALL and makes a new one; run 1 closes G. `keyed.rs:1173` and `KeyedFile.java:1598` now skip the save silently, where the change was saved before. Suggestion: on the identity branch skip silently only if `had_entries` is false or state B is set, else give the "not saved" warning.
+- Last user killed after replacing the data file and before removing the side file: a third run's OPEN then cuts the entries (`begin_again`). Run 1, still holding G, has `at` behind the end, so its next READ G stops with an error (`run_records.rs:553`, `CobolFile.java:4396`). It is loud and loses nothing, but a valid program stops. No case row has this order.
+- On Windows, Java has no file identity (`fileKey` is null), so there point 3 rests on the `x` alone. Known limits in `design/files-between-runs.md` could say so.

@@ -12,8 +12,9 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 0
-progress: 0
+actual_min: 161
+commits: [65fad9da7, 57189d60d]
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -25,7 +26,8 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 
 ## Time
 
-- 2026-12-29 01:56 → runtime-engineer (with T0698 in between)
+- 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
+- 2026-12-29 04:42 → runtime-engineer (Review 1)
 
 ## Cases
 
@@ -50,3 +52,39 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 
 - 2026-12-29 02:52 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted, on 631d65196; the first compile showed three findings, corrected and not compiled again. Waits for a place on machine C.
 - 2026-12-29 03:55 runtime-engineer: T0698 d32de38a3 merged in, uncommitted work on it; UNS-017 set to ok, case table in the new form. cargo check of the workspace runs on i-0cd464944c086fd77; the new tests (policy_of_file.rs, opentp1.rs, xopen/mod.rs) have not run yet. Next: those, the tests of interp, runtime, native and java which are touched, commit, precheck against d32de38a3.
+- 2026-12-29 04:06 runtime-engineer: first run of the new tests: all but one pass (353 passed, 2 failed: UCA040 in Java, where X"AF" and the unit test routines cannot be used, now with SQLPRC and not run again; a page of the case table, corrected). The tests of the touched crates run on i-08c0835d41f384824 (scratchpad d2.txt). Still uncommitted; to do: merge 3aca5b0c6, run, commit, precheck.
+- 2026-12-29 04:37 runtime-engineer: committed 65fad9da7 (policy) and 57189d60d (encoding warning) on 3aca5b0c6; precheck ok.
+
+## Result
+
+- 65fad9da7: a point decided while a program runs takes the policy of the source file of its statement, in run, compiled programs, Java and the service programs of OpenTP1. Design and cases: design/policy-at-run-time.md, design/cases/policy-at-run-time.tsv (PRT-001 to 012); UNS-017 is ok.
+- 57189d60d: `check.encoding.environment-disagrees` in the documents of check, lint, run and test, one for each file; standard error still has only the first. json.md in en, zh and ja, drill.py.
+- Who is affected: a run stops where only the first program's file accepted the point and the file of the statement refuses it; the other way round it now goes on with a warning.
+- Tests: touched crates (runtime, ir, llvm, native, java, interp) and cli opentp1, unit_test, compile, two_runs, unspecified: 3130 passed, 2 failed (110 binaries), before 3aca5b0c6 was taken in; both corrected and passing since. On 3aca5b0c6: cli copybooks, input, json, opentp1, user_rules, project_encoding, policy_of_file, cobaltite-rules (4 test files), cobaltite-semantics: 532 passed, 1 failed (UCA040 in Java, the format of the test), then policy_of_file 10 and project_encoding 10 passed, 0 failed.
+- Precheck of aec22e0ec against 3aca5b0c6: ok, all six steps, 625 s; 40, 131, 2, 4, 6, 2, 0, 211, 35 passed, 0 failed. 57189d60d is that tree without a compiled Python file which was committed by mistake.
+- Not run: whole workspace, golden, NIST. drill.py: syntax only.
+
+## Review 1 (RETURN)
+
+RETURN: T0877, 3aca5b0c6..57189d60d. Run and compiled code are right as far as I read them (tests not repeated). Java and the guide are not.
+
+**Must change**
+1. **Java: a statement on an EXTERNAL file takes the policy of the program that made the file object, not its own.** `CobolFile.external` (CobolFile.java:89) keeps the first object. `cobaltite-java/src/files.rs:380` puts `.pipes(PIPES)` inside it, with the levels of the program being translated.
+   - Tried with the main checkout's binary; this branch changes only calls.rs in Java. A.cbl does OPEN OUTPUT of EXTERNAL F, assigned to `">cat; exit 3"`; sub/B.cbl does CLOSE.
+   - UFI020 `refuse` for A, `unguaranteed` for sub: Java ends with exit 3 at sub/B.cbl:15. Levels swapped: Java prints `AFTER 00`, warns, exit 0. By the new rule both are the wrong way round, and `run` on this branch must differ (running.rs `decide`).
+   - By reading only: `.onOnePath` (UFI024) is inside the object too. `.locksRecords` (UFI025, UFI033 to UFI037) is set again by each program made, so the last one counts.
+   - Three places claim otherwise: docs/unspecified-behaviour.md:151 (en, zh, ja) names EXTERNAL files with no exception for Java; PRT-008 and PRT-009 say Java `n/a`; UNS-017 says Java `yes`/`ok`. Take the level at the statement, or refuse differing levels before the run, with a Java test in both orders.
+2. **The guide does not tell who is affected.** In docs/using only json.md changed. Missing in en, zh and ja: a run now stops where only the first program's file accepted the point, the message, and the `[[override]]` to set, with an example that a test runs. The three new lines in unspecified-behaviour.md give only the rule.
+3. **Changed places without a two-file test:**
+   - UFI015, promised in row 9 of the task's table: native lib.rs:1444 now asks the running program. It is absent from policy_of_file.rs and the PRT table.
+   - Pipes UFI020 to UFI022 (pipes.rs:90). An EXTERNAL file with OPEN in A and CLOSE in B shows the change, and also covers finding 1.
+   - UCA021 at `"invoke"` of an entryCallback (interp objects.rs:1800, llvm emit.rs:3694).
+   - PRT-002 compiled is only `read`: `the_caller_again_after_a_call_uca001` never compiles, so the return in `cbl_performs_end` has no test of its own.
+
+**May follow (older than this patch)**
+- A pipe left open at the end of a run loses UFI020 without a word. With STOP RUN in B, the main checkout's `run` gives exit 0 and no message at `refuse` and at `unguaranteed`; `close_all` (interp files.rs:843) never takes the refusal. Needs its own task.
+
+**Your other questions**
+- Q1: apart from Java, I found no place that wrongly asks the first program: nested, copybook, CALL back, OpenTP1 and `start` (resets per run) are right. CICS points ignore the policy, but no level accepts them (cics/exec.rs:150).
+- Q4: told. UCA001 in compatibility/execution.md:225, UCA018 in unspecified-behaviour.md:646, and in both compiler messages.
+- Q5: nothing wrong. The JSON entry is documented in three languages and tested for check, lint, run and test, with one line on standard error.

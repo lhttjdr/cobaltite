@@ -2,7 +2,7 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: review
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0906-create-procedure
@@ -11,9 +11,9 @@ depends: [T0659]
 claims: [static DDL and session statements of Pro*COBOL in cobaltite-description, -runtime, -java]
 size: S
 estimate_h: 2
-actual_min: 80
+actual_min: 100
 progress: 100
-updated: 2026-12-29 03:50
+updated: 2026-12-29 04:40
 ---
 
 ## Brief
@@ -23,6 +23,7 @@ Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9
 ## Time
 - 2026-12-29 01:51 → 2026-12-29 03:06 procobol-engineer (75 min in all; 30 of these went to the return of T0570)
 - 2026-12-29 03:10 → 03:50 procobol-engineer, Review 1 (T0907 beside the test runs)
+- 2026-12-29 04:03 → 04:35 procobol-engineer, after Review 2 (T0907 beside the test runs; about 20 min)
 
 ## Cases
 
@@ -114,3 +115,27 @@ T0906 at e80d17e0a (3c882c427): **RETURN**, on three small corrections. I read t
 - Doubt: Java takes any ORA-17110 of a DDL as SQLWARN5 (`compilationWarning`), Rust only ORA-24344. CREATE TABLE AS SELECT with an aggregate over NULLs (ORA-24347) could differ; measure it.
 
 **No fault found:** run/compiled/Java parity of the static and dynamic units, `:NEW` in dynamic triggers, REPLACE inside EXEC SQL (`--preprocess`), the message naming the database, and en/zh/ja of the changed paragraphs.
+
+## Review 2 (PASS)
+
+T0906, second review of 4059587d9 (tip ad8e4fa2f): **PASS**. I read the code and ran nothing. All points of review 1 are closed in Rust, Java and en/zh/ja; the merge changed nothing by hand in crates, apps, docs or design.
+
+**May follow**
+1. Doubt, `CobolDatabase.java:2166-2168`: the comment says CREATE TABLE AS SELECT is the only one of these statements which executes a query, but CREATE MATERIALIZED VIEW does too. If `CREATE MATERIALIZED VIEW M AS SELECT SUM(X) ...` over NULLs gives ORA-24347, Java takes ORA-17110 for a compile warning and stops with USQ120, while Rust goes on. Measure it on Oracle Free, then exclude it or correct the comment.
+2. `docs/evidence/sql.md:824`: the web search for USQ120 was made "without a browser"; `evidence.md` asks for a real browser. The guides themselves were searched fully.
+3. The ORA-24347 / ORA-17110 measurement is only in PSU-028 and the Java comment, not in `docs/evidence/sql.md`.
+4. The author's open point (UPDATE or DELETE without WHERE sets SQLWARN(5), ch. 5) needs a task. Counted from 1, SQLWARN(5) is SQLWARN4, which the 8-9 table calls "no longer in use". It is older than this change.
+
+**T0889's form.** `plsql-binds.tsv`: nothing to do. 247fa695b, already in batch292, has it converted, and this branch has not touched it since 589ab591d; keep the batch's version in the merge.
+`procobol-stored-units.tsv`: ids and `file::name` are right. To convert (`design_cases` fails on the first three):
+- ` (ignored)` behind each `apps/cobaltite-cli/tests/oracle.rs::...` test. No way is `yes` in PSU-004 (all `read`) and in the refused PSU-007, 020, 022, 023, 025, 027 (all `no`): put `yes` where the named test runs it, else `read`.
+- PSU-027: the edition behind the ID, `iaf1742952518103 (ED 12.0 en)`.
+- By the README, not the test: PSU-023 and PSU-024 rest on a point, so `unsettled`, as PLB-014 has it; PSU-028 needs `measured: docs/evidence/sql.md, ...` once point 3 is written.
+
+## After Review 2
+
+**For batch 292: cedafcb7f** (tip of t0906-create-procedure; e068e13ba, then the merge of 247fa695b, whose plsql-binds.tsv is unchanged).
+- CREATE MATERIALIZED VIEW with NULLs in SUM, BUILD DEFERRED too, gives no warning in AL32UTF8 and JA16SJIS (JDBC, Oracle Free 23.26.4), so CobolDatabase.java stays and its comment is corrected; PSU-029, in the program of `the_units_of_plsql_which_a_program_makes_6_15_8_9`.
+- procobol-stored-units.tsv in the form of T0889; ORA-24347 / ORA-17110 in docs/evidence/sql.md.
+- Checks: that Oracle test 1/1 (run, compiled, Java; both sets); design_cases 4, docs_contents 3, manual_pages 3; precheck against 247fa695b ok.
+- Not done: point 2, the web search of USQ120 with a browser (Playwright does not start in this session).

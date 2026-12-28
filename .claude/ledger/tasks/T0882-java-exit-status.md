@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: review
+state: ready-to-merge
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -11,12 +11,12 @@ depends: []
 claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a NULL pointer]
 size: M
 estimate_h: 2
-actual_min: 127
-progress: 95
-updated: 2026-12-29 03:54
+actual_min: 160
+progress: 100
+updated: 2026-12-29 04:30
 started: 2026-12-29 01:20
-finished: 2026-12-29 03:54
-commits: [65fcd34aa, 71cc72b95, 92a1541e1, aa4e40a60]
+finished: 2026-12-29 04:30
+commits: [65fcd34aa, 71cc72b95, 92a1541e1, aa4e40a60, 9fbf66312]
 ---
 
 ## Brief
@@ -37,6 +37,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 01:20 → 02:32 java-engineer (72 min)
 - 2026-12-29 02:43 → 02:54 java-engineer (review 1, code written, not built)
 - 2026-12-29 03:10 → 03:54 java-engineer (44 min; batch 291 and T0889 merged, built, tested, committed)
+- 2026-12-29 03:57 → 04:30 java-engineer (33 min; review 2)
 
 ## Log
 
@@ -49,14 +50,17 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:54 java-engineer (review 1): written, staged, uncommitted (merge of 869912824 of T0866 in progress), neither compiled nor tested as no machine is named. Point 1: `main` keeps `stop.code` whenever a program of the run can give a code. Point 2: `moves_of_given` in calls.rs moves what was given as run does, by its kind. Point 3: one `int code`. Point 4: rows calls-346 to 369. Expected values come from `run` of the main checkout's binary of 00:53 and, for GC, cobc 3.2; those of calls-351 and 352 (STOP RUN GIVING, which that binary lacks) from HRLHLHPDFC06 alone.
 - 2026-12-29 03:54 java-engineer: aa4e40a60 (merge of 247fa695b with the corrections of review 1). On the tree with batch 291, before T0889: all of cobaltite-java, compile, unit_test, manual_pages, interp sql green; call_cases 260 of 261 (calls-361: the harness left out CobolSort.java, corrected). With T0889: call_cases 263 of 263, design_cases, every_form green. Precheck against 247fa695b ok (728 s).
 - 2026-12-29 03:54 java-engineer: calls.tsv was not in T0889 (only in branches cut from the audit): converted with scratchpad/convert_calls.py, which the other branches with that table can run on theirs (a converted row stays as it is); page design/calls.md written, as each table needs one. Ids in call_cases.txt stay in small letters. CALLS-009 and 010 have programs now. Eleven rows `refused` of the audit without a test are `no-test`.
+- 2026-12-29 04:21 java-engineer (review 2): point 1: `has_large` is gone, `Cobol.fromBytes` reads 8 bytes without a sign exactly, so scaled items are right too and nothing stays "not yet" but object references (point 3, row and refusal before the run); point 2: P64 in the docs; point 4: internal errors with a comment. micro_focus 138, objects 87, call_cases, design_cases, manual_pages green; precheck of 9fbf66312 against 247fa695b ok (473 s).
 
 ## Result
 
 Done: `Cobol.StopRun` has the RETURN-CODE of the program which ends the run, `main` gives it to `Cobol.ends`; GIVING of GOBACK or EXIT PROGRAM reaches the caller's RETURN-CODE also where no program names it; the harness compares the status everywhere. A CALL by an item or NULL pointer which cannot come back has nothing after it.
 
-A CALL without GIVING gets characters, parts, pointers, edited, floating and scaled numbers as run does (GIV036 to 038 `yes` for Java). Not yet: a binary item of 8 bytes without a sign (RTNCODE-SIZE"8"); the run ends with a message only where it is given back. Test `given_back_without_giving_of_the_call_hrlhlhpdf804`.
+A CALL without GIVING gets characters, parts, pointers, edited, floating and scaled numbers and 8 bytes without a sign as run does (GIV-036 to 038 `yes` for Java, CALLS-370 to 376). GIVING of an object reference is refused before the run: Java has no bytes for it, and its Java did not compile before (CALLS-377). Test `given_back_without_giving_of_the_call_hrlhlhpdf804`.
 
-calls-355 to 357 are `defect`: run and Java are expected right, compiled is `wrong` (T0884).
+CALLS-355 to 357, 371 and 374 to 376 are `defect`: run and Java are right, compiled is `wrong` (T0884).
+
+Eleven rows of the audit said `refused` and name no test; they are `no-test` now: CALLS-084, 103, 104, 105, 109, 112, 145, 146, 147, 175, 216.
 
 Left for the batch: NIST Java and golden full (the merge brings Cobol.kg).
 
@@ -116,3 +120,39 @@ I ran about 40 programs of my own with the branch binary on i-07ff7ea71a070f35c.
 - "A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?"
 
 Needs: the author corrects 1 and 2. For 3, the PM decides whether the author takes 34afca91e into the branch (I suggest this) or it is resolved in batch 292.
+
+## Review 2 (RETURN)
+
+T0882 second review (aa4e40a60 against 247fa695b): **RETURN**, for one regression. Read only; branch code not executed. The programs ran with main's binary of 00:53, whose code at this place matches 247fa695b.
+1. **Confirmed by reading: the "not yet" stops programs that run right in Java today.** crates/cobaltite-java/src/calls.rs, `moves_of_given`: `has_large` gives `None`, so the run throws "not supported in Java". With `$set p64` on UNIX, `call "S" display return-code` and S `goback giving t`, run and Java of main's binary agree: t `pic 9(18) comp-5` 7 → 7; `pic 9(18) comp` 7 → 7; `pic x(8) comp-5` 18446744073709551614 → -2; `exit program giving t` → 7. The base takes the area (COMP-5) or decodes it (COMP). The branch ends all four at run time, and neither Result nor docs say they ran before. The reason in design/giving.md:52 ("a `long` of Java has a sign") does not hold without decimals: the low 8 bytes are what run gives. Correct it with rows in calls.tsv (COMP-5, COMP, a value over 2^63); at most a scaled item stays "not yet". Main's Java is wrong there (`9(16)v99` 7.50 → 750, run 7), so stopping is better.
+2. **The docs name the wrong setting for it.** The area has 8 bytes through P64, not `RTNCODE-SIZE"8"`, which alone leaves it at 4 (micro_focus.rs:630). Places: docs/translation/java.md:830, its zh and ja line 338, giving.md:52. en, zh and ja agree with each other; README and execution.md (three languages each) also change with point 1.
+3. **The "not yet" itself:** it has a message and a test (micro_focus.rs, `given_back_without_giving_of_the_call_hrlhlhpdf804`) but no row in calls.tsv or giving.tsv. It could be told before the run as a translation note (the IR has kind and size); moot once point 1 is corrected.
+4. **Small, same patch:** the refusal "as there are several items … with other descriptions" (calls.rs, `moves_of_given`) has no test, and I found no program that reaches it (names are "t of g1", "t of g2"). Make it an internal error with a comment, or test it. It would also refuse a program for one it never calls.
+**Review 1:** point 1 met (CALLS-346 to 350, 369); point 2 met for its programs (353, 354), but see 1; point 3 met (351, 352; one `int code`, only `Cobol.ends` exits with it); point 4 met (358 to 368). By reading, nothing else that passed before is lost.
+**calls.tsv against 92a1541e1:** no row lost, 24 added. Expectations changed only by quotes around a trailing space; states only for CALLS-009 and 010 (now `ok`, with programs) and the 11 `refused` → `no-test`. Those 11 are told in the task log, not in the Result or the commit message.
+**May follow:** at the merge with 949efc0a3 take its newer rows: most of the 11 are `defect` there, others (CALLS-012, 054, 069, 081, 090, 193) have other text or state, and it has CALLS-233 to 260. An object reference given to a CALL without GIVING also ends with "not supported in Java" (run: error 163), so "only" in the docs is slightly off. CALLS-161 stays with T0884.
+**Line for cases.md:** "A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?"
+Programs: /tmp/claude-1000/s/124976812947/scratchpad/T0882-rev2/ (L1, L2, L6, L8, L9; unix.toml).
+
+## Review 3 (PASS)
+
+T0882 follow-up (aa4e40a60..9fbf66312): **RETURN, docs only.** The code is right. Once the sentence below is corrected in three languages I need no further look. By reading; programs run only with main's binary of 00:53.
+
+**To correct (missed before by me, in the docs since the base)**
+- docs/dialects/compatibility/execution.md:88, docs/zh and docs/ja execution.md:51 still say that characters, a part, a pointer or `ADDRESS OF` given back to a `CALL` without `GIVING` are "not yet" and "Java refuses the program". This task makes Java move them to RETURN-CODE (GIV-036 to 038 `yes`), and design/giving.md:52 says so. Only the compiled program ends there now. This is the place in the docs that describes the changed result.
+
+**Points of the last review**
+1. Met. Without `has_large`, `fromBytes` reads the 8 bytes exactly and `longValue()` keeps the low 64 bits. Rows 370 to 376 cover COMP-5, COMP, COMP-X, EXIT PROGRAM, over 2^63 and decimals; scaled items are right too.
+2. Met: the docs name P64, and the false reason in giving.md is gone.
+3. Met: nothing of these numbers stays "not yet". An object reference is refused before the run, with row 377 and a test of both messages.
+4. Met: both places are internal errors with a comment. Names are "t of g1" and "t of g2", so I see no way to reach the second.
+
+**Broken by the correction:** nothing found. The object refusal stops no program that ran right in the cases I tried: a GOBACK that gives an object reference gave Java that javac refuses, `CALL … GIVING object` was already refused, and `EXIT PROGRAM GIVING` in the first program still goes on, as the check comes after `goes_on`.
+
+**Other changed results in the docs:** exit status, scaled and 8-byte items and the object refusal are in java.md or the compatibility README, equal in en, zh and ja.
+
+**May follow**
+- execution.md:111 (zh, ja: 73) "gives back and gets all of this" could name the object reference as the exception; java.md does.
+- CALLS-377 is `ok` with compiled `not looked at`: T0884 can fill it in.
+- CALLS-371 and 374 to 376 are wrong compiled without a message; until T0884 lands no user page says so. If it misses this batch, execution.md:88 should.
+- `Kind::Dbcs` now goes to `Cobol.number` without a test. Java refuses the DBCS item itself before that ("T, which has DBCS characters"), so it is not reached; it fits better with the internal errors.

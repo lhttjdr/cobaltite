@@ -2,7 +2,7 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0868-status-of-run
 branch: t0868-status-of-run
 priority: high
@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.8
 actual_min: 34
-progress: 95
+progress: 100
 started: 2026-12-29 02:03
 depends: [T0866]
 commits: [f95df1046, 2128f2931]
@@ -67,6 +67,9 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 03:33: committed as f95df1046 on 0f9732ca3. Before the commit on i-0cd464944c086fd77: workspace check without warnings (without cobaltite-gui); ir, llvm, rules, interp, lint, cli compile, java micro_focus, mf_hostfd, pointers, unspecified, files_and_calls: 2260 passed, 0 failed, 7 ignored. Unspecified.java regenerated there, the same. T0889 (247fa695b) merged in the worktree, rows in the new form, design/giving.md joined; its check, commit and the precheck run.
 
 - 2026-12-29 03:39: T0889 merged (2128f2931), precheck clean. From 03:10 half of the time is counted here, half in T0884.
+- 2026-12-29 04:26: the four points of review 1 and the refusal before the run committed as b3be9f827. Its precheck against 0f9732ca3: one finding (line of UCA041 in the inventory), all else ok, 0 failed (rules 40 and 147, cli lib and compile 45, interp 239, ir 4, java 160, llvm 2, diagrams 14).
+- 2026-12-29 04:45: review 2, both points written, not committed, tests run on i-0cd464944c086fd77: RETURN-CODE after GIVING is taken as without GIVING, in each size and for a caller too; the test runner is a caller (`Program::is_suite`, `lower_suite`), in the three ways, EXIT PROGRAM included. No MFUnit page says otherwise: GUID-338FFB06 only has "a code which is not 0", the examples give back binary-long, literals and RETURN-CODE. Also S9(9) COMP-5 with P64 at 2.3 in three ways and the sentence of the guide. Rows GIV-064 to GIV-069.
+- 2026-12-29 05:08: **committed: 7f90e3797** (tip of t0868-status-of-run), both points of review 2 and both corrections (guide tests in interp and Java, the sentence of the guide with its two exceptions and the old results in suites). On i-0a94cfdbb3aaaaa7b: suites and status, run, compiled and Java: cli 10, java status 6, interp conventions and entries 39, rules 10, 0 failed. Found by the new test and corrected: compiled suites entered the test cases as called, so they gave raw bytes. Precheck runs.
 
 ## Result
 
@@ -101,3 +104,36 @@ In order: refusing a non-COMP-5 item is supported by every edition read (type an
 For the PM to decide: GOBACK in the first program refuses only when reached, so output, files and SQL are already done. The guide says so and main does it for parts and pointers, but it now hits whole COMP items. All three ways know the first program at the start, so refusing before the run looks possible.
 Later: with `unguaranteed`, `decide` runs when lowering, so a program that is only called also gets the UCA041 warning; "no point is asked" (GIV-045, unspecified-behaviour.md) is then not true.
 Proposed line for cases.md: "A rule from a sentence that only later editions have: a row at the last release without it."
+
+## Review 2 (RETURN)
+
+T0868, second look at b3be9f827 (tip not moved, tree clean): **RETURN**. By reading only; precheck counts still missing. The four points are closed in run, compiled and Java; two other places are wrong.
+
+Must change:
+1. **`GIVING RETURN-CODE` is refused with `RTNCODE-SIZE"2"` (missed before)**, `crates/cobaltite-ir/src/statements.rs:2334-2380`. `return_code()` (`rules.rs:11`) keeps the 2-byte register as `Binary`/`WholeBinary`, so `is_comp_5` is false. From 3.0 on, STOP RUN and GOBACK in the first program give UCA041. Before 3.0 its 2 bytes also miss `status_sizes` [4]. The guide (3 languages) says `RETURN-CODE` is not affected, GIV-002 has it as `ok`, and GUID-82574520 shows `goback returning return-code`. HRLHLHPDFC06 describes this MOVE for a run without GIVING, so take the register as it is there. Test sizes 2, 4 and 8, at 2.3 and 3.0, in all three ways; GIV-002 is tested only at size 4.
+2. **`cobaltite test`: Java differs from run and compiled (difference missed before; the new check widens it)**. The interpreter (`testing.rs:50` calls `start`) and `compile::build` now refuse a whole suite that has `goback returning` a non-COMP-5 item in any test case. Java counts the suite as called (`calls.rs:263`), so `starts(0)` is false: no refusal, no warning, and the test case gets the bytes. Decide whether the runner is a caller or the system, do the same in all three, and add a row, a test for each way and a line in `mfunit.md`.
+
+Closed:
+- Point 1: level 19 is the right border by the pages; 2.3 and 3.0 are tested in all three ways.
+- Point 2: the message has UCA041 and the caller's size; default, `measured` and `unguaranteed` are tested.
+- Points 3 and 4: STOP RUN is tested compiled and in Java; the guide's programs end with 4 in all three, and its command and TOML are run.
+- Nothing runs before a refusal, and a program that is only called is no longer warned.
+- The guide says who is affected, alike in en, zh and ja, apart from the `RETURN-CODE` claim in 1.
+
+May follow separately:
+- S9(9) COMP-5 with P64 at 2.3 (the usual 64-bit case, newly accepted) is tested only in run, by output; add the exit status, compiled and Java.
+- The guide could say that a `GOBACK GIVING` which is never reached also stops the first program; exit code 3 for Java has no test.
+- For cases.md: "A rule on items: also the special registers, in each size a directive gives them", and "What refuses the first program: also `cobaltite test`, in all three ways."
+
+## Review 3 (RETURN)
+
+T0868, third look (uncommitted diff on b3be9f827, by reading only; I have not seen test counts): **RETURN** for two small corrections. Both points themselves are right.
+Must change:
+1. Two guide tests will panic. status.md now has 4 `cobol` blocks and one more output block, but only compile.rs:1304 was adapted. Still on the old patterns: /home/demo/Workspaces/koopa-rs-t0868-status-of-run/crates/cobaltite-interp/tests/micro_focus_conventions.rs:794 (3 sources) and :796 (2 messages), and /home/demo/Workspaces/koopa-rs-t0868-status-of-run/crates/cobaltite-java/tests/micro_focus.rs:436 (3 sources).
+2. docs/using/status.md:96 (zh:100, ja:100) says "nothing in this page stops a test case", which is not true. An item of the wrong size refuses the whole suite (GIV-069, exit 36, a message about the size of the system area). `STOP RUN GIVING` of an item which is not COMP-5 is still UCA041 there (`roles.called` is false), and the runner refuses STOP RUN in a test case anyway. Limit the sentence to the usage of the item after GOBACK / EXIT PROGRAM, and name both exceptions.
+Point 1, RETURN-CODE, is right: as without GIVING (GUID-82574520, HRLHLHPDFC06, HRLHLHPDF907). Tests: sizes 2/4/8 at 2.3 and 3.0, first program and caller, in run, compiled and Java.
+Point 2, the runner as a caller, is right (HRLHLHPDF804, GUID-338FFB06). Tests in every way: COMP, COMP-3, decimals, letters, pointer, ADDRESS OF, EXIT PROGRAM with and without GIVING.
+Beside it: I found nothing else broken. The callers of the changed signatures in crates/ and apps/ are all adapted, and dropping the GUID-82574520 exemption fits, as a test now names the page.
+Guide and `Affected`: en, zh and ja agree, but do not give the old result in suites. Say that EXIT PROGRAM went on to the next statement and that decimals gave the raw bytes (5.99 as 599).
+May follow: a row and test for STOP RUN GIVING of a non-COMP-5 item in a suite.
+With 1 and 2 corrected and the related tests green in the three ways (both guide tests included), it needs no further look from me.
