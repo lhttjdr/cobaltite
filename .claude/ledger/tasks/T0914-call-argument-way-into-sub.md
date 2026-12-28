@@ -2,7 +2,7 @@
 id: T0914
 title: Data flow - the way of an argument into a program that sets it on one path and then adds to it; DAT002 lost with RETURN-CODE
 short: CALL 参数数据流遗漏
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0914-call-dataflow

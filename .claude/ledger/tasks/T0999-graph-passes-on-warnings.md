@@ -2,7 +2,7 @@
 id: T0999
 title: Graph - the warnings which check gives about reading the source are missing in manifest.json
 short: 图：清单里缺少读取源码的警告
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

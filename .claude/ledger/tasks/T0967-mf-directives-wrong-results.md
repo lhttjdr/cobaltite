@@ -2,7 +2,7 @@
 id: T0967
 title: Micro Focus directives - wrong results without a message: RETURN-CODE by reference, INIT-BY-TYPE, CASE, KEYCHECK
 short: MF 指令：悄悄出错的结果
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 6

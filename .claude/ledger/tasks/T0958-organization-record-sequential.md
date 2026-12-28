@@ -2,7 +2,7 @@
 id: T0958
 title: Micro Focus - ORGANIZATION RECORD SEQUENTIAL is refused
 short: MF ORGANIZATION RECORD SEQUENTIAL
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1.5
