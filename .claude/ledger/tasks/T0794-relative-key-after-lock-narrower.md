@@ -55,3 +55,10 @@ Design, by reading the code on 6f3b5353c; no code written. Case table: design/ca
 - Tests that change: mf_record_locks/cases.rs:622, compile.rs:761, two_runs.rs `unsettled_locks_of_another_run_keyed…`; docs: unspecified-behaviour.md, compatibility/execution.md, using/input/README.md.
 
 - pm 2026-12-29: three points left by the last review of T0859 are done here, first of all 1 (a change lost without a word): Review 3 of tasks/T0859-*.md, "May follow".
+
+## State 2026-12-29 04:39
+
+- e0f37c5c4 (the task) and the merge of T0859 8064e9fcd on it are committed. Before the merge: CLI two_runs 88, two_runs_sequences 1, compile 36, opentp1 101, unspecified 20, all green; the libraries without a failure but in two tests of mine, corrected and green since.
+- Precheck of the merge: two line numbers of the inventory were wrong (UFI038, UFI039), corrected in the worktree, not committed; the rest of it was still running.
+- Left: merge batch292; the three points "May follow" of review 4 of T0859, the warning first; precheck; review.
+- Plan for the first: on the identity branch of `is_removed`, if this is the last file of the run with the records, it could write, `had_entries`, state B is 0 and no other run has the old file open: "not saved" warning and status 30. For the second: entries which were cut (length < `at`) are in the data file; test with a hard link to the side file, which is put back after the CLOSE.

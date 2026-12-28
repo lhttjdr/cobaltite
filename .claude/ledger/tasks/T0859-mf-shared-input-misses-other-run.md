@@ -2,18 +2,18 @@
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
 short: 索引文件第二个 SELECT
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.0
-actual_min: 193
+actual_min: 244
 started: 2026-12-29 00:01
 finished:
-commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3, 81e78d49b, 2bf5d8621]
-updated: 2026-12-29 03:44
+commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3, 81e78d49b, 2bf5d8621, 482c61eb9, 8064e9fcd]
+updated: 2026-12-29 04:39
 progress: 100
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
@@ -61,7 +61,7 @@ Does not apply:
 - 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
 - 2026-12-29 01:00 → 02:40 runtime-engineer (100 min, returns 1 and 2)
 - 2026-12-29 02:58 → 03:44 runtime-engineer (46 min, correction after review 2)
-- 2026-12-29 03:48 → (open) runtime-engineer (return 3)
+- 2026-12-29 03:48 → 04:39 runtime-engineer (51 min, return 3; T0794 ran beside it)
 
 ## Log
 
@@ -155,6 +155,7 @@ Checked by reading, no other finding: review 2 points 1 to 3 are met; membership
 - 3: `is_removed` / `wasRemoved` also compare the identity of the file, if the run is no user. Test with the mark taken away, as after a kill between removing and marking: FBR-099, FBR-100.
 - 4: known orders run in each way, and with run and Java mixed both ways round; at least 500 orders by the seed are always done, else the test fails.
 - 247fa695b is merged (482c61eb9).
+- precheck of 8064e9fcd against b0df4649a (main): ok; 373 passed, 0 failed. 40,000 more orders by the seed 860: 0 failed.
 - Red with the old code: both known orders in every way and mixed (refused OPEN), and FBR-099 (`00 old`).
 - Green: runtime, java, rules, interp without a failure; CLI two_runs 88, two_runs_sequences 2, compile 35, opentp1 101, unspecified 20; design_cases 4, manual_pages 3.
 
