@@ -198,7 +198,7 @@ impl Resolver<'_> {
                 | "execTextDataStatement" | "cicsValue" | "unknown" | "water" => continue,
 
                 "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
-                    for n in embedded::names(&c, self.pro_cobol) {
+                    for n in embedded::names(&c, self.pro_cobol, false) {
                         // Pro*COBOL puts the action of WHENEVER at each SQL statement in its scope,
                         // also in the program units after it, so its paragraph is one of the program
                         // of that statement (G 8-15, 8-17): cobaltite_ir looks for it there. Without

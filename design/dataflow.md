@@ -39,6 +39,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
 - SORT and MERGE perform the USE procedures for their own files at the place where they use them (HRLHLHPDFC04, HRLHLHPDFA01): `with_uses_of_sort` puts these `Perform` steps into a copy of the flow which only the graph has. The way in leads to the USE statement, the first of the section. The modes of USING and GIVING count for the SORT or MERGE alone, the modes of OPEN for the other statements.
+- An argument of a stored procedure and a bind `IN OUT` are `Any` with `Use::in_out`: the graph gives `update` and `REACHES`; `check` takes neither a missing value before it nor a missing use after it as a fault (DFL-041 to 046, 332 to 346).
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
 - The edges of a case are compared for the statements and items which its lines name. Others in its program are not looked at; the whole output is pinned by the fixtures in `apps/cobaltite-cli/tests/graph/*/expected.jsonl`.
@@ -54,6 +55,6 @@ Not yet, with the rows (`defect`) which show each:
 - PERFORM: the FROM value is taken as read again in each round (DFL-011), and the first test as reached by what the item had before FROM (DFL-300): FROM and the test are one node.
 - Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
-- PL/SQL blocks and CALL of SQL, FINAL TABLE of Db2 (DFL-040 to 047, 082).
+- FINAL TABLE of Db2 (DFL-047, 082).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
 - Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).

@@ -40,6 +40,9 @@ pub struct Use {
     pub may_keep: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
+    /// For [`Access::Any`]: a statement of SQL gets its value and may give it another one, as a stored
+    /// procedure does, but does not keep its address.
+    pub in_out: bool,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -565,7 +568,8 @@ impl<'a> Finder<'a> {
             Some(cursor) => self.opened.get(&cursor).into_iter().flatten().map(|&s| Some(s)).collect(),
             None => vec![place.step],
         };
-        for n in embedded::names(exec, self.options.pro_cobol).iter().filter(|n| !n.is_procedure) {
+        let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
+        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter().filter(|n| !n.is_procedure) {
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
                 Some(Outcome::Resolved(t)) => vec![*t],
                 Some(Outcome::Ambiguous(all)) => all.clone(),
@@ -573,7 +577,9 @@ impl<'a> Finder<'a> {
             };
             for &t in &targets {
                 for &step in &steps {
+                    let from = self.found[t.program].len();
                     self.add(t, if targets.len() == 1 { n.access } else { Access::Any }, &n.node, step);
+                    self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = n.in_out && targets.len() == 1);
                 }
             }
         }
@@ -613,7 +619,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false });
     }
 }
 
@@ -1293,7 +1299,7 @@ impl<'a> Judge<'a> {
                 }
             }
         }
-        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none() && !u.in_out);
         (effect, is_tested)
     }
 
@@ -1967,7 +1973,7 @@ mod tests {
                     }
                 }
             }
-            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
+            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none() && !u.in_out);
             (effect, is_tested)
         }
     }

@@ -98,15 +98,15 @@ ok	DFL038	uses 1=u:I r:A r:B r:C
 ok	DFL038	reach 2:I<1
 ok	DFL039	uses 1=u:I r:A r:B r:C
 ok	DFL039	reach 1:B<P1.1
-defect	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
+ok	DFL040	uses 1=w:HV-SAL r:HV-ENO w:HN r:HI
 ok	DFL040	rw 1=R:EMP R:EMP.SAL R:EMP.EMPNO
-defect	DFL041	uses 1=u:HV-ENO u:HV-NAME
-defect	DFL042	uses 1=u:HV-ENO u:HV-NAME u:HI
-defect	DFL043	reach 3:HV-SAL<1,2
-defect	DFL044	reach 2:HV-ENO<1
-defect	DFL045	reach 2:HV-ENO<1
+ok	DFL041	uses 1=u:HV-ENO u:HV-NAME
+ok	DFL042	uses 1=u:HV-ENO u:HV-NAME u:HI
+ok	DFL043	reach 3:HV-SAL<1,2
+ok	DFL044	reach 2:HV-ENO<1
+ok	DFL045	reach 2:HV-ENO<1
 ok	DFL046	reach 2:HN<1
-defect	DFL046	reach 3:HN<1,2
+ok	DFL046	reach 3:HN<1,2
 defect	DFL047	uses 1=w:HV-ENO r:HV-NAME
 defect	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
@@ -628,3 +628,19 @@ ok	DFL329	reach D1.1:B<M1.1
 ok	DFL330	unknown 1:file
 ok	DFL330	rw 1=
 ok	DFL331	reach 2:I<1,3
+ok	DFL332	uses 1=r:HV-ENO
+ok	DFL333	uses 1=w:AENO r:HI r:HN
+ok	DFL334	uses 1=w:HV-NAME
+ok	DFL335	uses 1=r:HV-SAL r:HV-ENO w:HV-NAME
+ok	DFL336	uses 1=r:X r:HV-ENO r:HI w:HN u:HV-SAL
+ok	DFL337	uses 1=w:HN u:HV-ENO
+ok	DFL338	uses 1=u:HV-ENO r:HI
+ok	DFL339	uses 1=r:HV-ENO u:HV-NAME w:HN w:HI
+ok	DFL340	reach 3:HN<1,2
+ok	DFL341	uses 1=u:CV
+ok	DFL342	uses 1=r:A w:B u:C r:D w:E r:I
+ok	DFL343	uses 1=w:N r:A
+ok	DFL344	uses 1=w:N r:A w:B
+ok	DFL345	reach 3:B<1,2
+ok	DFL346	uses 1=u:A r:B
+ok	DFL346	reach 2:A<1

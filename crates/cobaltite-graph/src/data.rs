@@ -341,8 +341,8 @@ fn access(u: &Use) -> &'static str {
         Access::Read => "read",
         Access::Write => "write",
         Access::Update | Access::ReadWrite => "update",
-        // Passed by reference: the called program may read and write it.
-        Access::Any if u.argument.is_some() => "update",
+        // Passed by reference, or to a stored procedure: what is called may read and write it.
+        Access::Any if u.argument.is_some() || u.in_out => "update",
         Access::Any => "any",
         Access::Length => "length",
     }
@@ -549,7 +549,7 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             Some((_, crate::mq::Direction::Input)) => (Access::Read, false),
             Some((_, crate::mq::Direction::Output)) => (Access::Write, false),
             Some((_, crate::mq::Direction::InputOutput)) => (Access::Update, false),
-            None => (u.access, u.access == Access::Any && u.argument.is_some()),
+            None => (u.access, u.access == Access::Any && (u.argument.is_some() || u.in_out)),
         };
         let p = &model.programs[*owner];
         if matches!(access, Access::Write | Access::Update | Access::ReadWrite) || by_reference {

@@ -214,7 +214,7 @@ fn check(folder: &str) -> Vec<String> {
     wrong
 }
 
-const FOLDERS: [&str; 5] = ["mf", "ibm", "ora", "db2", "gc"];
+const FOLDERS: [&str; 6] = ["mf", "ibm", "ora", "oes", "db2", "gc"];
 
 #[test]
 fn cases_of_the_table() {

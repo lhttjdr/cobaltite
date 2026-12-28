@@ -1,0 +1,7 @@
+[project]
+name="oes"
+sources=["src"]
+[source]
+format="free"
+dialect="mf"
+sql="openesql"

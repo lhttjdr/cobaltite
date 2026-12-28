@@ -849,6 +849,7 @@ pub(crate) fn hosts(p: &Program, step: usize, step_is_sql: bool, data_ids: &[Str
             cobaltite_semantics::Access::Read => (true, false),
             cobaltite_semantics::Access::Write => (false, true),
             cobaltite_semantics::Access::Update | cobaltite_semantics::Access::ReadWrite => (true, true),
+            cobaltite_semantics::Access::Any if u.in_out => (true, true),
             _ => continue,
         };
         if let Some(id) = data_ids.get(u.item) {

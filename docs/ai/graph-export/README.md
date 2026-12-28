@@ -430,6 +430,16 @@ How the edges are made:
   - the item after RETURNING or GIVING of a CALL is `write`; of Micro Focus it is `update`, as the item in the
     header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
     convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
+  - the host variables of EXEC SQL are `read` or `write` as their place in the statement says. In a block of
+    PL/SQL and in CALL of a stored procedure:
+    - the target of INTO and of `:=`, the result of a function and a bind `OUT` are `write`; a bind of USING without a
+      word is `IN`, `read`;
+    - an argument which is a host variable alone, with its indicator, is `update`, as only the procedure knows its
+      direction; so are a bind `IN OUT` and a cursor variable;
+    - an argument which is an expression, as in `P(:A + 1)`, and the index of a host table are `read`;
+    - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
+      output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
+    - none of these ends an earlier write: the statement may fail, or not get to the assignment;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
   - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the

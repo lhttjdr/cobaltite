@@ -450,7 +450,7 @@ impl Builder<'_> {
     fn labels(&mut self, exec: &Rc<Tree>) -> Vec<usize> {
         let mut out = Vec::new();
         // A name without a colon is never a label.
-        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
+        for n in embedded::names(exec, false, false).into_iter().filter(|n| n.is_procedure) {
             let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
             self.flow.complete &= found.is_some();
             out.extend(found.unwrap_or_default());
@@ -834,7 +834,7 @@ impl Builder<'_> {
     fn cics_labels(&mut self, exec: &Rc<Tree>, step: StepId) {
         let text = text_of(exec).to_uppercase();
         // A name without a colon is never a label.
-        for n in embedded::names(exec, false).into_iter().filter(|n| n.is_procedure) {
+        for n in embedded::names(exec, false, false).into_iter().filter(|n| n.is_procedure) {
             let found = self.names.get(&Rc::as_ptr(&n.node)).cloned();
             self.flow.complete &= found.is_some();
             let conditions = cics_conditions(&text, text_of(&n.node).trim().to_uppercase().as_str());

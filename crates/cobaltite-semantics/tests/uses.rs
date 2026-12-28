@@ -449,3 +449,25 @@ fn defect_item_after_returning_of_invoke_hrlhlhdpf602() {
     assert_eq!(of_invoke, [Access::Write]);
     assert!(p.issues.iter().any(|i| i.text == "R is given a value, but it is never used"), "{:?}", p.issues);
 }
+
+/// What a block of PL/SQL and a CALL do with their host variables: INTO, `:=` and a bind OUT give a value, an argument may be both,
+/// so an earlier value is no condition for it, and what is only read needs one (Pro*COBOL Programmer's Guide 10.2, 6-3 to 6-9 and
+/// 6-16; PL/SQL Language Reference 19, chapter 13, p. 78).
+#[test]
+fn host_variables_of_plsql_and_call() {
+    let data = "01 A PIC S9(4) COMP.\n01 B PIC S9(4) COMP.";
+    let remarks = |statement: &str| {
+        let procedure = format!("EXEC SQL {statement} END-EXEC. STOP RUN.");
+        let m = analyzed(data, &procedure, Options { pro_cobol: true, ..Options::default() });
+        m.programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!(remarks("EXECUTE BEGIN P1(:A); END;"), none);
+    assert_eq!(remarks("CALL P1(:A)"), none);
+    assert_eq!(remarks("CALL P1(:A + 1)"), ["A is used, but never given a value"]);
+    assert_eq!(remarks("EXECUTE BEGIN P1(:A + 1); END;"), ["A is used, but never given a value"]);
+    assert_eq!(remarks("EXECUTE BEGIN EXECUTE IMMEDIATE 'X' USING IN :A; END;"), ["A is used, but never given a value"]);
+    assert_eq!(remarks("EXECUTE BEGIN EXECUTE IMMEDIATE 'X' USING IN OUT :A; END;"), none);
+    assert_eq!(remarks("EXECUTE BEGIN :A := 1; END;"), ["A is given a value, but it is never used"]);
+    assert_eq!(remarks("EXECUTE BEGIN SELECT X INTO :A FROM T; P1(:A); END;"), none);
+}
