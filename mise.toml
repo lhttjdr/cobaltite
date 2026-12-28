@@ -1,0 +1,26 @@
+# Versions this project is tested with (mise, user layer: https://mise.jdx.dev).
+# The reference is the CI (.github/workflows/test.yml): Rust 1.100.1, Node 20,
+# Java 17 (builds and runs the programs translated to Java). The crates declare
+# rust-version = "1.91", the oldest Rust they compile with.
+# GnuCOBOL 3.2 is used only by tests that compare against cobc (COBALTITE_COBC);
+# it comes from the nix backend, installed into mise's private store (no system Nix).
+
+[tools]
+rust = "1.100.1"
+node = "20"
+java = "temurin-17"
+"nix:gnucobol" = "3.2"
+sccache = "0.23.0"
+"cargo:cargo-sweep" = "0.8.0"
+
+[settings]
+experimental = true
+
+[env]
+# Compile every crate once for all worktrees and branches: sccache keys on the content
+# of the inputs, so a copied build dir (make-target --reflink, btrfs) or another worktree
+# gets the same object back without rustc running.
+RUSTC_WRAPPER = "sccache"
+SCCACHE_DIR = "/home/demo/Workspaces/.sccache"
+# GnuCOBOL for the tests that need cobc (crates/cobaltite-java, golden, runtime).
+COBALTITE_COBC = "cobc"

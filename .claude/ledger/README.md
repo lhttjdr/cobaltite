@@ -1,7 +1,7 @@
 # Work ledger
 
 Shared by the PM and every agent so that they work in step. Absolute path, reachable from every worktree:
-`C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/`. It is in git; who commits it: see "The ledger in git".
+`/home/demo/Workspaces/koopa-rs/.claude/ledger/`. It is in git; who commits it: see "The ledger in git".
 
 | File | Who writes | What |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ progress: 40            # percent of the task done, by the owner, with its basis
 started: 2026-12-21 22:10
 finished:
 state: running          # planned | running | review | ready-to-merge | merged | blocked | dropped
-worktree: C:/Users/lhttjdr/Workspace/koopa-rs-mf-pointers
+worktree: /home/demo/Workspaces/koopa-rs-mf-pointers
 branch: mf-pointers
 depends: [T0006]
 claims:                 # paths this task may change; others stay out of them
@@ -86,7 +86,7 @@ updated: 2026-12-21 22:10
 Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.local.json` and `worktrees/`.
 
 - (a) Agents write the ledger only at its absolute path in the main checkout,
-  `C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger`, and never commit `.claude/` in a task branch.
+  `/home/demo/Workspaces/koopa-rs/.claude/ledger`, and never commit `.claude/` in a task branch.
 - (b) merge-tester drops changes to `.claude/ledger` that come from task branches.
 - (c) The PM who owns the board commits `.claude/ledger` on main with each batch merge (`git add .claude/ledger`);
   other PM sessions do not commit ledger files.

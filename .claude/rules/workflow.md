@@ -3,7 +3,7 @@
 - **Do independent items in parallel**, and batch fixes before testing; do not waste time on test runs.
 - **Progress reports (进度)** in Chinese, with percentages, actual time without downtime, and an expected finish: skill `progress`. Retrospectives compare estimate with actual so that estimates improve (`.claude/ledger/estimates.md`).
 - **Every message to the user** is in Chinese and in plain words.
-- **Coordination** goes through the PM agent and the work ledger `C:/Users/lhttjdr/Workspace/koopa-rs/.claude/ledger/` (see its README).
+- **Coordination** goes through the PM agent and the work ledger `/home/demo/Workspaces/koopa-rs/.claude/ledger/` (see its README).
 - **The project is called Cobaltite**, never "Cobalt". The folder stays `koopa-rs`: do not suggest renaming it. Before publishing, remind the user to check the EU (TMview) and Japan (J-PlatPat) trademark registers.
 
 ## This machine

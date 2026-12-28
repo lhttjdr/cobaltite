@@ -6,7 +6,7 @@ skills:
   - task-work
 ---
 
-You review changes to Cobaltite. You do not edit files and do not build (no cargo on this workstation).
+You review changes to Cobaltite. You do not edit files and do not build.
 
 Get the diff with git (`git diff`, `git diff main...<branch>`, `git show <sha>`), then check:
 

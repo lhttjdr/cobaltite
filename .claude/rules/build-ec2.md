@@ -1,8 +1,14 @@
-# Building on EC2
+# Building: development machine and EC2
 
-- Every cargo build, check, test, clippy and run happens on the EC2 box. Locally only edit files, run cobc, and run Windows test programs that EC2 built (user, 2026-12-26: run only, never compile). Local builds filled drive C twice. A hook refuses local cargo (`.claude/hooks/guard.mjs`).
-- How to run something there: skill `ec2`. How a round is planned, started and closed: skill `ec2-round`.
+- On the development machine (Gentoo, btrfs, 4 cores) cargo builds, checks and tests run locally (user, 2026-12-28: "本地可编译"). Tool versions come from `mise.toml` (rust 1.100.1, node 20, java temurin-17, nix:gnucobol 3.2, sccache, cargo-sweep): run commands through `mise exec -- cargo …` or with the mise shell active.
+- Speed and disk (user, 2026-12-28: CoW, sccache, sweep):
+  - sccache is always on (`RUSTC_WRAPPER=sccache`, cache in `~/Workspaces/.sccache`): a crate compiled in one worktree or branch is a cache hit in every other one, and the cache survives `cargo clean`.
+  - A new worktree's `target/` is seeded by a CoW copy (reflink on btrfs), not compiled from nothing: `tools/dev/seed-target.sh <worktree>` copies `~/Workspaces/koopa-rs/target` with `cp -a --reflink=auto` (shared extents, no extra disk) and then `cargo check` only rebuilds what differs.
+  - `cargo sweep --time 7 target` removes build artifacts older than 7 days (incremental and old dependency rlibs); it keeps the newest build. Run it when `/home` is over 60 % full, or after a big branch switch.
+  - Two worktrees never share a `CARGO_TARGET_DIR`: cargo links stale builds across them. Each worktree has its own `target` (CoW copy or its own build); the shared cache is sccache.
+  - `CARGO_INCREMENTAL=1` is set in `mise.toml` (4 cores, small deltas).
+- The EC2 box (Spot, 128 cores, ~$1.4/h) is used for what the dev machine cannot do well: the full merge test (golden full, NIST Java and compiled, Oracle, MQ, Windows via win.sh), Oracle and MQ tests, Windows runs. How to run something there: skill `ec2`. How a round is planned, started and closed: skill `ec2-round`.
 - One Spot box for everything, sessions and merge tests alike. Only the PM starts, stops or destroys it.
-- Starting it costs money: ask the user first, each time, with the expected hours and cost. This also applies when it stopped at its time limit or Spot reclaimed it. (12-15 to 12-21 cost about $960, mostly idle boxes on demand.)
-- Start it only when a round of tests is due; stop it as soon as the batch is done. It stops itself after about 8 idle minutes and at most 3 hours after each start. Stopped it costs only its 100 GB disk, about $9.6 a month.
+- Starting it costs money: ask the user first, each time, with the expected hours and cost. This also applies when it stopped at its time limit or Spot reclaimed it.
+- Start it only when a round of tests is due; stop it as soon as the batch is done. It stops itself after about 7 idle minutes and at most 3 hours after each start.
 - Bill: `aws ce get-cost-and-usage`, when asked.

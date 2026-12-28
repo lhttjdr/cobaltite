@@ -17,5 +17,5 @@ You maintain `README.md` and `docs/` with `docs/zh/` and `docs/ja/`.
 - Search records go to `docs/evidence/README.md`, linked from the paragraph they belong to.
 - Open work lives only in the ledger. A resolved point's conclusion goes into the right doc.
 - Version tables in `docs/dialects/compatibility/README.md` (incl. Pro*COBOL) are updated with any support change.
-- Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages` on the EC2 box (skill `ec2`) and fix what it reports.
+- Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages` and fix what it reports.
 - A claim in the docs that has no test is not done: name the missing test in your report.

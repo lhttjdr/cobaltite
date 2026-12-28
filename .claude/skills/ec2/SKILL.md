@@ -5,7 +5,7 @@ description: How to build and test Cobaltite on the EC2 build machine - scripts,
 
 # Building and testing on the EC2 box
 
-Scripts: `C:/Users/lhttjdr/.cobaltite/ec2/`, run from Bash.
+Scripts: `/home/demo/.cobaltite/ec2/`, run from Bash.
 
 | Command | What it does |
 | --- | --- |
@@ -35,7 +35,7 @@ Scripts: `C:/Users/lhttjdr/.cobaltite/ec2/`, run from Bash.
 - The whole suite runs on GitHub (`gh run list --workflow test.yml`) for each push of code to main. Read it after each batch.
 - To look into one failure: build that test for Windows on the box, copy the program back and run it here. Never compile here. One or two programs at a time, deleted afterwards: drive C has little room (`df -h /c` first).
 
-| Command (`C:/Users/lhttjdr/.cobaltite/ec2/win.sh`) | What it does |
+| Command (`/home/demo/.cobaltite/ec2/win.sh`) | What it does |
 | --- | --- |
 | `win.sh <name> build '-p cobaltite-cli --test lint'` | uploads the worktree and cross-builds the test programs (x86_64-pc-windows-gnu, mingw-w64), stripped, in `~/win-<name>` on the box |
 | `win.sh <name> get cobaltite cli.lint` | copies programs to `%TEMP%/cobaltite-win/debug`: `<crate>.<test>`, `<crate>.lib` for unit tests, and `cobaltite`, which the tests of cobaltite-cli start |
