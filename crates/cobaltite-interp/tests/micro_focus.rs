@@ -1062,6 +1062,10 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE 'abcde'", one, by_one, "GOBACK.", "'abcde' cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE T", "01 L PIC X(5).", by_one, "GOBACK.", "the parameter L is BY VALUE, and so has to have at most 4 bytes");
     refused("CALL 'SUB' USING BY VALUE 1", one, by_one, "GOBACK GIVING E.", "E after GIVING has to have the 4 bytes of the system area");
+    // Reference modification is an identifier as well (HRLHLHPDF907), but not executed after GIVING yet.
+    for statement in ["GOBACK", "EXIT PROGRAM"] {
+        refused("CALL 'SUB' USING BY VALUE 1", one, by_one, &format!("{statement} GIVING E(1:4)."), "not supported: E(1:4) after GIVING");
+    }
     let gives = "01 L PIC S9(9) COMP-5.\n01 R2 PIC S9(9) COMP-5.";
     refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
 

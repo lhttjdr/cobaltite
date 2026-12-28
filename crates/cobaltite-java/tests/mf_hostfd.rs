@@ -53,7 +53,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     rules.syntax = Some("MF:VC-2.3-U2".to_string());
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-hostfd-giving-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB")].into_iter().enumerate() {
+    for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB"), ("EXIT PROGRAM GIVING", "FB OF FR")].into_iter().enumerate() {
         for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F ", "UFI040")] {
             let source = format!(
                 "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\

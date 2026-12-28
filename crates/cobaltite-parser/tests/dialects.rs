@@ -1082,6 +1082,40 @@ fn a_decimal_after_goback() {
     }
 }
 
+/// GIVING or RETURNING of EXIT PROGRAM takes one operand, as that of GOBACK does:
+/// - [MF] an identifier, with its qualifiers, subscripts and reference modification, ADDRESS OF an
+///   identifier or an integer (EXIT, format 4, HRLHLHPDF907 and its picture HRLHLHPDF911IMG), and no other literal;
+/// - [ACU] a numeric literal or item, also without GIVING (ACUCOBOL-GT 8.1.3 Reference Manual, EXIT PROGRAM, p. 6-227);
+/// - [GnuCOBOL] cobc 3.2 takes the same identifiers (measured 2026-12-29).
+#[test]
+fn exit_program_gives_one_operand_hrlhlhpdf907() {
+    let data = "01 I PIC 9. 01 G. 05 A PIC S9(9) COMP-5. 05 T PIC S9(9) COMP-5 OCCURS 3.";
+    let exit = |rest: &str| program(data, &format!("EXIT PROGRAM {rest}."));
+    let identifiers = ["A", "A OF G", "A IN G", "T(2)", "T(I)", "T OF G(I + 1)", "G(1:4)", "A OF G(1:2)"];
+    for phrase in ["GIVING", "RETURNING"] {
+        for operand in identifiers.into_iter().chain(["1", "-1"]) {
+            let source = exit(&format!("{phrase} {operand}"));
+            for dialect in ["MF", "MF:VC-2.3-U2", "ACU", "GC"] {
+                assert!(!complains(&source, dialect), "{dialect}: {phrase} {operand}");
+            }
+            // An identifier is one in the tree, and no integer of the name of a constant.
+            let xml = parse(&source, "MF").to_xml(false);
+            let given = xml.split("<returningPhrase>").nth(1).and_then(|x| x.split("</returningPhrase>").next()).unwrap();
+            assert_eq!(given.contains("<identifier>"), identifiers.contains(&operand), "{phrase} {operand}: {given}");
+            assert!(!given.contains("<integerConstant>"), "{phrase} {operand}: {given}");
+        }
+        for operand in ["ADDRESS OF A", "ADDRESS OF A OF G", "ADDRESS OF T(2)"] {
+            assert!(!complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+        for operand in ["\"1\"", "1.5", "A + 1"] {
+            assert!(complains(&exit(&format!("{phrase} {operand}")), "MF"), "MF: {phrase} {operand}");
+        }
+    }
+    for operand in identifiers {
+        assert!(!complains(&exit(operand), "ACU"), "ACU: {operand}");
+    }
+}
+
 /// GIVING or RETURNING of GOBACK takes one operand, not an arithmetic expression, in each dialect
 /// whose manual or compiler says what it takes:
 /// - [MF] an integer, an identifier or ADDRESS OF (GOBACK, HRLHLHPDF908);

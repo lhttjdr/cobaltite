@@ -158,6 +158,27 @@ fn giving() {
     check_groups_by("mf-giving", &[group], &[], Dialect::MicroFocus);
 }
 
+/// GIVING of EXIT PROGRAM takes an identifier with its qualifiers and subscripts, as that of
+/// GOBACK (EXIT, format 4, HRLHLHPDF907; GOBACK, HRLHLHPDF908). G and H have items of the same names, so the
+/// qualifier decides which one is given.
+#[test]
+fn exit_program_gives_a_qualified_item_hrlhlhpdf907() {
+    let data = "01 E PIC -9(10).";
+    let items = "01 I PIC 9 VALUE 3.\n\
+                 01 G.\n   05 A PIC S9(9) COMP-5 VALUE 11.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 12.\n\
+                 01 H.\n   05 A PIC S9(9) COMP-5 VALUE -21.\n   05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 22.";
+    let operands = ["A OF G", "A IN H", "T OF H(2)", "T OF G(I)"];
+    let numbers = [11, -21, 22, 33];
+    let calls: String = (0..operands.len()).map(|n| format!("CALL 'XQ{n}' MOVE RETURN-CODE TO E DISPLAY E ")).collect();
+    let mut group = vec![program("XQM", data, "", "", &format!("{calls}MOVE 0 TO RETURN-CODE STOP RUN."))];
+    for (n, operand) in operands.iter().enumerate() {
+        group.push(program(&format!("XQ{n}"), items, "", "", &format!("MOVE 33 TO T OF G(3) EXIT PROGRAM GIVING {operand}.")));
+    }
+    let expected: String = numbers.iter().map(|n: &i32| format!("{}{:010}\n", if *n < 0 { '-' } else { ' ' }, n.abs())).collect();
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), expected);
+    check_groups_by("mf-exit-giving-qualified", &[group], &[], Dialect::MicroFocus);
+}
+
 /// GIVING of other items puts their bytes into the system area (HRLHLHPDF804): the item after
 /// GIVING of the CALL gets them if it has the same type and usage, else the program ends, and
 /// RETURN-CODE gets them as a MOVE of what was given. An item which is not a number is one of them (HRLHLHPDF907).
