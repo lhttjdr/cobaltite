@@ -2,7 +2,7 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: review
+state: running
 worktree: ../koopa-rs-t0883-java-call-back
 branch: t0883-java-call-back
 priority: high
@@ -219,3 +219,7 @@ I did not build the branch. "Run" below means `run` and Java of the older main b
 **Lines for cases.md**
 - a new analysis of "what can run during a CALL": list every older set that answers the same question (called again, active for CANCEL, frame of a recursive program) and try each
 - a register that exists once per file (LINAGE-COUNTER): two files, one passed and the other written
+
+## Review 4 (RETURN)
+
+First part of the last review in tasks/T1011-*.md: one point left, calls out of the class library (entryCallback) into a running program.

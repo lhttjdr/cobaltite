@@ -12,9 +12,9 @@ depends: [T0873, T0670]
 claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL, crates/cobaltite-native, crates/cobaltite-llvm, unknown.rs and undefined.rs and hostfd.rs of crates/cobaltite-ir, crates/cobaltite-runtime/src/undefined.rs, crates/cobaltite-rules/unspecified/files.toml: UFI041]
 size: M
 estimate_h: 4
-actual_min: 277
+actual_min: 284
 progress: 100
-updated: 2026-12-29 07:41
+updated: 2026-12-29 07:48
 ---
 
 ## Brief
@@ -113,6 +113,7 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 
 ## Result
 
+- Also stops now: a handler of NO_DATA_FOUND which reads the INTO target whose subscript raised it (UPL002; interpreters.md, second example). Only a SELECT INTO without a row keeps its variables.
 - Another result than on main, which goes on: FETCH and SELECT INTO of host tables put the rows before an error into the tables and SQLERRD(3); ORA-01405 no longer stops at the statement but at the look; SQLERRD(3) is 0 after definition statements, LOCK TABLE and SET TRANSACTION.
 
 - After review 1: SELECT INTO without a row leaves its variable (Example 12-3), no point; FETCH and SELECT INTO of host tables give the rows before an error; ORA-01405 (USQ032) ends at the look; MOVE of SQLERRD(3) carries the mark; CREATE TABLE ... AS SELECT is no longer USQ119: `row-count` of the answer gives the rows, with a database not known, and no level accepts it.
@@ -252,3 +253,7 @@ T0909 follow-up (uncommitted diff on 99ca27a8b), by reading only. I compiled and
 ### PM, 2026-12-29
 
 PCR-091 and ORA-00942: the difference is stated (no row processed there, so 0 is known). Releases before 8.1.5: the docs say that the field is given for all releases. With the guide corrected no further review is needed.
+
+### Points of review 3 (docs-writer, 2026-12-29 07:41 → 07:48, 7 min)
+
+Written, nothing compiled: guide and tested example (guide_sqlerrd.rs), closed cursor and every release in sql.md, PCR-091 with a case ORA-00942 in the Oracle test, `has_rows_before` of a cursor variable (cursor_variables_of_pro_cobol). Patch of the whole on 99ca27a8b: /tmp/claude-1000/s/124976812947/scratchpad/t0909/t0909-review3.patch. To run besides the list of review 3: cli `guide_sqlerrd`, interp and java `sql`.

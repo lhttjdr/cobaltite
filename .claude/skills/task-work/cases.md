@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- "What is running": also what the class library (callback, entryCallback) and the test runner start.
+- A panic with an index: compute the reported number from the source before correcting, and give the contained program enough items that it would not panic.
 - An example of the guide that claims which ran before: run it with the old binary first.
 - An item after RETURNING has two forms in Micro Focus: value from the system area, and storage shared through RETURNING in the header of the called program. Try each statement of the docs and each row on both.
 - A refusal shared by two causes: read its message once for each cause.

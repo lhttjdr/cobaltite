@@ -132,3 +132,5 @@ batch	task	first review	cause of each return
 293	T0909	return	third look, by reading: code right; one new effect (UPL002 after NO_DATA_FOUND from a subscript) not in the guide
 294	T0989	return	code, by reading: right, but the guide shows a program that never ran; lower limit not tested compiled; two refusals and JOD-014 without test or point; no search record; Affected missing
 294	T0988	return	WITH DETAIL by reading: a doc comment torn off, two default stops not tested compiled
+294	T1011	return	the cause of the panic (nest.rs, item numbers of a GLOBAL based record) is not touched; with enough items another item is taken
+293	T0883	return	fourth look: calls out of the class library into a running program

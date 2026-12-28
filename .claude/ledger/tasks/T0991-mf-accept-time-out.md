@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0991-accept-time-out
+branch: t0991-accept-time-out
 depends: []
 claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
-progress: 0
+progress: 25
 batch: 294
 ---
 

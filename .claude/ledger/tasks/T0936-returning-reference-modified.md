@@ -45,3 +45,5 @@ To run when a machine is up: as T0884, and pcw library refusals (unchanged by re
 ## Review 1 (PASS)
 
 By reading, together with T0884 (last review there, points 5 to 8 are minor). Not compiled yet: related tests and precheck before the merge.
+
+Points 5 to 7 done with review 2 of T0884 (07:49): GIV-084 and 088 have a Java test, GIV-094 is new, "not yet" for INVOKE is in execution.md and design/giving.md.

@@ -2,7 +2,7 @@
 id: T1011
 title: Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS
 short: Java：GLOBAL 连接项与 SET ADDRESS 出错
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -37,3 +37,56 @@ Finding 5 of the second review of T0883: glob.cbl, ptr2.cbl, ptr2s.cbl make coba
 ## Notes for others
 
 - Inside one program (no CALL), a record at the address of another item, older defects: IBM `STRING x(4:3) x(1:3) INTO b` with b at x: run `defdef`, Java `defabc`; MF `MOVE x(1:4) TO b(3:4)`: run stops (BYTE-MODE-MOVE), Java goes on. Refusing all which could overlap would refuse right programs: needs a check at run time.
+
+## Review 1 (RETURN)
+
+**T0883: RETURN (one point left). T1011: RETURN (its panic is not corrected).**
+By reading; nothing compiled. "Run" means `run` and Java of the older main binary. Programs: /tmp/claude-1000/s/124976812947/scratchpad/r883/.
+
+T0883
+**Your corrections**
+- Declaratives and methods that call or cancel a running program: met (`Running`, CALLS-464 to 467, 470 to 472).
+- LINAGE-COUNTER per file (468) and changed by the callee (469): met. No program that ran is refused by 469, as its Java never compiled.
+- JSON-STATUS and XML-CODE: met (473, 474).
+
+**Sets that do not use the pieces**
+- `World::reached`: right. What it leaves out is now found when it happens.
+- `by_item`: right. Which programs it leaves out is still decided by CALL alone, and those end the run with a message.
+- `Running` itself leaves out the class library: wrong, see 1.
+
+**Must fix**
+1. **The class library calls back into a running program: silent difference** (missed before). `sharing.rs` calls `find_running` before `next` gets what the library can call (`calls_back`). The library's own calls also do not go through `call_one`, so neither `checkNotRunning` nor `enters` is there. MF:
+   - `ecb.cbl`: P invokes an entryCallback on "P". `run` stops: "P is called again before it came back". Java shows `again / p / after`.
+   - `ecb2.cbl`: the entryCallback calls Q, which does `CALL "P"`. `run` shows `q` and stops. Java shows `q / again / p / after`.
+   - `ecb3.cbl`: the same with `CANCEL "P"`. `run` shows `q` and stops: "P is cancelled before it came back". Java shows `q / p / after`.
+   - Remedy: give `find_running` the sets with the call-backs, and check and count where the library starts a program. Add the three rows. Until then the header of `executed.rs` and `design/calls.md` claim too much.
+
+**Minor**
+2. The message "gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it" is not in the table of the guide (en, zh, ja).
+3. Doubt: under `cobaltite test` the runner starts the first program without `enters`. A declarative or method that calls or cancels it would not be noticed. Not tried.
+
+T1011
+**Must fix**
+1. **The cause of the panic is in `nest.rs:235-238`, which the patch does not touch.** `for_each_place` moves item numbers by those of the owner, but its match has only `Outer` and `OuterParameter`. An `OuterBased` item is therefore moved by the numbers of the contained program.
+   - `glob.cbl`: B is item 3; 3 + 4 = 7, which is the "len is 4 but the index is 7" of the panic. `ptr2.cbl`: 2 + 3 = 5, also as reported.
+   - The new arm in `owner` does not change the number, so `record_of` still fails. CALLS-475 to 484 should still panic.
+   - **It is worse where the contained program has items enough: another item is taken, without a panic.** `nogl.cbl` (B GLOBAL, five PIC X(3) items in SUBP, `ADD 1 TO B`): `run` shows `after 0002`; Java adds to a text item and javac refuses it. With items of the same type, the wrong one would be changed in silence (by reading).
+   - Remedy: add `OuterBased` there and list the other areas by name, without `_`. Add `nogl.cbl` as a row, with numeric items in the contained program.
+
+**Doubts, to settle when it compiles**
+2. CALLS-484 (`ADDRESS OF` a GLOBAL based record in a contained program): I see no explicit refusal. `based_records()` has only the program's own records, so `pointer_value` can fall through to `Cobol.address(...)`, which would give B an address of its own. Refuse `OuterBased` by name there, with words the test checks. Check the words for CALLS-483 too.
+3. CALLS-481 where T also uses the address of its parameter: `tell_addresses` asks `based_records()` of the caller, which does not know a GLOBAL one. Add a row.
+
+**Your questions**
+- **A right program refused now?** None found. The new pairs are not kept as aliases, so MOVE and STRING do not refuse more. `has_aliases` only makes a loop or subscript more careful. Sharing refuses a short argument just as copying did.
+- **Anything silent left?** Between arguments and pointed records I found nothing apart from 1 to 3. What a pointer holds is not followed, so pointers as arguments, in tables, in EXTERNAL data or redefined all count. ADDRESS OF a parameter reaches its arguments through `held_by`; SQLADR is in `addressed_places`; storage of ALLOCATE counts as two pointed records.
+- Object references are left out of `by_pointer`. `objp.cbl` (MF, STICKY-LINKAGE"2") is right on main.
+
+**Minor**
+4. No row for a pointer in a table, in EXTERNAL data, redefined, from ALLOCATE or SQLADR, or for ADDRESS OF a parameter passed on. One each would hold the claim.
+5. `statements.rs:651-654` (INITIALIZE with REPLACING) has the same `_` arm: a GLOBAL based item in a table is looked up in the wrong program and, by reading, refused with a misleading reason.
+6. The guide does not say that SET ADDRESS OF and ADDRESS OF a GLOBAL record are refused in a contained program; only `java.md` does.
+
+**For cases.md**
+- a panic with an index: compute the reported number from the source before correcting, and give the contained program enough items that it would not panic
+- "what is running": also what the class library (callback, entryCallback) and the test runner start

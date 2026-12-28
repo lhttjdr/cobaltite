@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1025-part-after-returning
+branch: t1025-part-after-returning
 depends: [T0936]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 ## Log
 
 ## Time
+
+- 2026-12-29 07:41 → grammar-engineer
 
 ## Result
 
