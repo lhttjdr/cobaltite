@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use cobaltite_rules::{built_in, Boundaries, Dialect, Evidence, GivenBytes, ItemKind, Platform, Rules, Sizes, Shown, Word};
+use cobaltite_rules::{built_in, AssignDevices, Boundaries, Dialect, Evidence, GivenBytes, ImplicitItems, ItemKind, Platform, Rules, Sizes, Shown, Word};
 
 struct Folder(PathBuf);
 
@@ -131,6 +131,52 @@ fn given_bytes_and_boundaries_hrlhlhpdf40q() {
         assert_eq!(load("sync.boundaries", value).unwrap().sync.boundaries, expected, "{value}");
     }
     assert!(load("sync.boundaries", "'odd'").unwrap_err().contains("\"by-usage\", \"even\""));
+}
+
+/// The rules for what RM/COBOL and DIALECT"RM" have of their own: `names.assign-devices` (Language Reference 12, p. 79;
+/// sjz1742952238557), `names.implicit-items` (p. 120), `names.keys-qualified-by-file` (p. 86; rdi1742952335634),
+/// `storage.empty-groups` (sjz1742952238557) and `types.stop-run-number` (p. 424). No other built-in rules have them.
+#[test]
+fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
+    let f = Folder::new("rm-own");
+    let load = |section: &str, key: &str, value: &str| {
+        f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[{section}]\n{key} = {value}\n"));
+        f.load(&["x.toml"])
+    };
+    for (value, expected) in [("'none'", Some(AssignDevices::None)), ("'rm'", Some(AssignDevices::Rm)), ("'rm-and-printers'", Some(AssignDevices::RmAndPrinters)), ("'unknown'", None)] {
+        assert_eq!(load("names", "assign-devices", value).unwrap().assign_devices, expected, "{value}");
+    }
+    for (value, expected) in [
+        ("'none'", Some(ImplicitItems::None)),
+        ("'assumed'", Some(ImplicitItems::Assumed)),
+        ("'assumed-with-message'", Some(ImplicitItems::AssumedWithMessage)),
+        ("'unknown'", None),
+    ] {
+        assert_eq!(load("names", "implicit-items", value).unwrap().implicit_items, expected, "{value}");
+    }
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("names", "keys-qualified-by-file", value).unwrap().keys_qualified_by_file, expected, "{value}");
+        assert_eq!(load("types", "stop-run-number", value).unwrap().stop_run_number, expected, "{value}");
+    }
+    for (value, expected) in [("'zero-length'", Some(true)), ("'error'", Some(false)), ("'unknown'", None)] {
+        assert_eq!(load("storage", "empty-groups", value).unwrap().storage.empty_groups, expected, "{value}");
+    }
+    assert!(load("names", "assign-devices", "'acu'").unwrap_err().contains("\"none\", \"rm\", \"rm-and-printers\""));
+    assert!(load("names", "implicit-items", "true").unwrap_err().contains("\"none\", \"assumed\", \"assumed-with-message\""));
+    assert!(load("storage", "empty-groups", "'none'").unwrap_err().contains("\"error\", \"zero-length\""));
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        // Those of parts, such as common and RM-run, are not for programs.
+        if r.syntax.is_none() {
+            continue;
+        }
+        let found = (r.assign_devices, r.implicit_items, r.keys_qualified_by_file, r.stop_run_number, r.storage.empty_groups);
+        let expected = match name {
+            "RM" => (Some(AssignDevices::Rm), Some(ImplicitItems::Assumed), Some(true), Some(true), Some(false)),
+            _ => (Some(AssignDevices::None), Some(ImplicitItems::None), Some(false), Some(false), Some(false)),
+        };
+        assert_eq!(found, expected, "{name}");
+    }
 }
 
 #[test]

@@ -128,7 +128,7 @@ impl Layouter<'_> {
         // [MF] A group without subordinate items has length zero: COBCH0217 or COBCH0256 is a warning with DIALECT"RM"
         // (sjz1742952238557), and a severe error without it, which the missing picture gives below. RM/COBOL has no page
         // for such a group (Language Reference 12, p. 105 speaks only of records), so it stays an error there.
-        if is_empty_group(item) && self.p.settings.mf_dialect == "RM" {
+        if is_empty_group(item) && self.rules.storage.empty_groups == Some(true) {
             let text = format!("the group {name} has no subordinate items, so it has length zero (COBCH0217, COBCH0256; sjz1742952238557)");
             self.p.issue(Certainty::Remark, crate::remarks::EMPTY_GROUP, &node, text);
             return Some(0);
@@ -761,10 +761,11 @@ impl Layouter<'_> {
 }
 
 /// Whether the entry of `item` is a group without subordinate items, which has no clause: a level number and its name.
+/// The grammar ends such an entry with an `unknown` which has no text.
 fn is_empty_group(item: &DataItem) -> bool {
     item.children.is_empty()
         && item.picture.is_none()
         && item.type_of.is_none()
         && item.value.is_none()
-        && item.node.children().iter().filter(|c| c.is_node()).all(|c| matches!(c.name(), Some("levelNumber" | "entryName" | "omittedDataName")))
+        && item.node.children().iter().filter(|c| c.is_node()).all(|c| matches!(c.name(), Some("levelNumber" | "entryName" | "omittedDataName")) || c.is_node_named("unknown") && !has_text(c))
 }

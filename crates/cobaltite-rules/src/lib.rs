@@ -50,6 +50,13 @@ pub struct Rules {
     /// A name in ASSIGN TO or VALUE OF FILE-ID which is not declared is made an
     /// item.
     pub assign_defines_items: Option<bool>,
+    /// The device words of RM/COBOL in ASSIGN, see [`AssignDevices`].
+    pub assign_devices: Option<AssignDevices>,
+    /// The data-names of some clauses which the compiler assumes, see [`ImplicitItems`].
+    pub implicit_items: Option<ImplicitItems>,
+    /// The key names of RECORD KEY, ALTERNATE RECORD KEY, READ and START have the file-name as their last qualifier
+    /// where the program does not write it.
+    pub keys_qualified_by_file: Option<bool>,
     /// RENAMES can have the name of the whole record.
     pub rename_records: Option<bool>,
     /// How words are reserved where it differs from what the syntax has, as the options
@@ -93,6 +100,9 @@ pub struct Rules {
     /// `%377` is an octal literal of HP COBOL, the number 255, as with the option
     /// `-fhp-octal-literals` of cobc.
     pub hp_octal_literals: Option<bool>,
+    /// STOP RUN takes an integer literal or an integer item of USAGE DISPLAY, which it stores in RETURN-CODE. RM and
+    /// RM"ANSI" of Micro Focus, which take an integer item of any usage, are in [`Settings`](crate::options::Settings).
+    pub stop_run_number: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -211,6 +221,8 @@ pub struct Storage {
     /// Usages which have no entry of their own above.
     pub usages: BTreeMap<String, Option<UsageSize>>,
     pub sync: Sync,
+    /// A group without subordinate items has length zero. Otherwise its entry lacks a PICTURE.
+    pub empty_groups: Option<bool>,
 }
 
 /// How many bytes `BINARY (n)` and the like take.
@@ -414,6 +426,31 @@ pub enum NumericArguments {
     /// Reference, syntax rule 8, of V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2,
     /// p. 262, and V10.5, p. 264).
     Fujitsu,
+}
+
+/// Which words in ASSIGN are the device types of RM/COBOL (`names.assign-devices`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AssignDevices {
+    /// None of them.
+    None,
+    /// Those of RM/COBOL: SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE and DISC, and PRINTER and PRINTER-1, which are
+    /// documentary (Language Reference Manual, second edition, p. 79).
+    Rm,
+    /// [MF] The first five, and PRINTER with one character more, as DIALECT"RM" has them (sjz1742952238557).
+    RmAndPrinters,
+}
+
+/// Whether a data-name which is not defined in the Data Division gets an item in some clauses, such as FILE STATUS and
+/// OCCURS DEPENDING ON (`names.implicit-items`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImplicitItems {
+    /// It is not defined.
+    None,
+    /// RM/COBOL assumes one, in ASSIGN too (Language Reference Manual, second edition, pp. 69, 70, 78, 79, 81, 83, 88,
+    /// 105, 107, 120).
+    Assumed,
+    /// [MF] DIALECT"RM" assumes the same with a message (sjz1742952238557); ASSIGN has the rules of Micro Focus.
+    AssumedWithMessage,
 }
 
 /// What CALL does with the figurative constant NULL as an argument

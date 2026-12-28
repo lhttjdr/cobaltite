@@ -214,9 +214,14 @@ fn codes_asked_in(text: &str) -> Vec<String> {
 /// The codes which a file of directives (`directives/*.toml` of cobaltite-rules) names for `decide`: `point = "CODE"` of a
 /// form which no page tells, or `unsettled = "CODE"` of what it does, by itself or in a `since`, outside comments.
 fn codes_named_in(text: &str) -> Vec<String> {
+    codes_of_keys_in(text, &["point = \"", "unsettled = \""])
+}
+
+/// Those which `keys` name there.
+fn codes_of_keys_in(text: &str, keys: &[&str]) -> Vec<String> {
     let mut codes = Vec::new();
     for l in text.lines().filter(|l| !l.trim_start().starts_with('#')) {
-        for key in ["point = \"", "unsettled = \""] {
+        for key in keys {
             for rest in l.split(key).skip(1) {
                 if let Some(code) = rest.split('"').next() {
                     if is_code(code) {
@@ -610,14 +615,7 @@ fn points_without_values_are_refused_at_every_level() {
         let path = entry.path();
         if path.extension().is_some_and(|e| e == "toml") {
             let text = std::fs::read_to_string(&path).unwrap();
-            let text = without_comments(&text);
-            for (i, _) in text.match_indices("unsettled = \"") {
-                let start = i + "unsettled = \"".len();
-                let code = text.get(start..start + 6).unwrap_or("");
-                if is_code(code) && text[start + 6..].starts_with('"') {
-                    codes.insert(code.to_string());
-                }
-            }
+            codes.extend(codes_of_keys_in(&text, &["unsettled = \""]));
         }
     }
     for (place, calls) in places {
@@ -629,8 +627,8 @@ fn points_without_values_are_refused_at_every_level() {
         };
         for file in files {
             let text = std::fs::read_to_string(&file).unwrap();
-            // The tests module of options.rs asks with the code of each case (`point`), which is not a place.
-            let text = text.split("#[cfg(test)]").next().unwrap();
+            // Items for tests alone are no places, and more of the file can come after them.
+            let text = without_test_items(&text);
             for line in text.lines().filter(|l| calls.iter().any(|c| l.contains(c)) && !l.trim_start().starts_with("fn ") && !l.trim_start().starts_with("pub(crate) fn ")) {
                 if line.contains("Effect::Unsettled(unsettled_why(decision") {
                     continue;
@@ -641,7 +639,12 @@ fn points_without_values_are_refused_at_every_level() {
             }
         }
     }
-    assert!(codes.len() >= 44 && codes.contains("UDI001") && codes.contains("UAR012") && codes.contains("UDI059") && codes.contains("URR053") && codes.contains("URR055"), "{codes:?}");
+    // One of each place: options (its modules and the files of directives), cobaltite-ir, the command line, the run-time
+    // configuration and the indexed files. A place whose codes are not found would be left unchecked.
+    for code in ["UDI009", "UDI013", "UDI015", "UDI059", "UDI063", "UDI065", "UDI014", "UDI068", "UAR012", "UDI001", "URR053", "URR055"] {
+        assert!(codes.contains(code), "{code} is not found: {codes:?}");
+    }
+    assert!(codes.len() >= 71, "{}: {codes:?}", codes.len());
     for code in &codes {
         let point = registry().point(code).unwrap_or_else(|| panic!("{code} is not registered"));
         assert!(point.values.is_empty() && point.measured.is_empty() && point.unguaranteed.is_none(), "{code} has a value");

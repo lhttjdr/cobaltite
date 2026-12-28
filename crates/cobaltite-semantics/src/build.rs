@@ -5,6 +5,8 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 
+use cobaltite_rules::ImplicitItems;
+
 use crate::assigned::Part;
 use crate::options::OptionsSoFar;
 use crate::syntax::*;
@@ -640,18 +642,18 @@ impl Program {
 /// 88, 105, 107, 120): where a data-name in one of these clauses is not qualified and not defined in the Data Division,
 /// the compiler assumes an item of the Working-Storage Section. DIALECT"RM" assumes them too, and a remark `NAM002` is
 /// given for each; RM/COBOL itself assumes its `ASSIGN` data-name too (p. 79).
-pub(crate) fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
-    if !crate::is_rm(&p.settings) {
-        return;
-    }
-    let rm_dialect = p.settings.mf_dialect == "RM";
-    let rm_language = crate::is_rm_language(&p.settings.rules);
+fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
+    let (with_message, in_assign) = match p.settings.rules.implicit_items {
+        Some(ImplicitItems::AssumedWithMessage) => (true, false),
+        Some(ImplicitItems::Assumed) => (false, true),
+        Some(ImplicitItems::None) | None => return,
+    };
     let mut found: Vec<(Rc<Tree>, &'static str, bool)> = Vec::new();
     if let Some(env) = part(&p.node, "environmentDivision") {
-        collect_rm_implicit(&env, rm_language, &mut found);
+        collect_rm_implicit(&env, in_assign, &mut found);
     }
     if let Some(data) = part(&p.node, "dataDivision") {
-        collect_rm_implicit(&data, rm_language, &mut found);
+        collect_rm_implicit(&data, in_assign, &mut found);
     }
     for (node, picture, binary) in found {
         let name = name_of(&node);
@@ -694,7 +696,7 @@ pub(crate) fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
         };
         let id = p.items.len();
         p.define(&name, Definition::Item(id));
-        if rm_dialect {
+        if with_message {
             let desc = if binary { format!("PIC {picture} BINARY(4)") } else { format!("PIC {picture}") };
             let text = format!("{name} is not defined in the Data Division, so the compiler assumes {desc} in the Working-Storage Section (RM/COBOL Language Reference Manual, second edition; sjz1742952238557)");
             p.issue(Certainty::Remark, remarks::IMPLICIT_DATA_NAME, &node, text);
@@ -703,8 +705,9 @@ pub(crate) fn add_rm_implicit_items(p: &mut Program, before: &[Program]) {
     }
 }
 
-/// The data-names of the clauses of [`add_rm_implicit_items`], with their pictures and whether USAGE is BINARY (4).
-fn collect_rm_implicit(node: &Rc<Tree>, rm_language: bool, out: &mut Vec<(Rc<Tree>, &'static str, bool)>) {
+/// The data-names of the clauses of [`add_rm_implicit_items`], those of ASSIGN if `in_assign`, with their pictures and
+/// whether USAGE is BINARY (4).
+fn collect_rm_implicit(node: &Rc<Tree>, in_assign: bool, out: &mut Vec<(Rc<Tree>, &'static str, bool)>) {
     for c in node.children() {
         if is_unit(&c) {
             continue;
@@ -767,12 +770,12 @@ fn collect_rm_implicit(node: &Rc<Tree>, rm_language: bool, out: &mut Vec<(Rc<Tre
                     out.push((n, "X(256)", false));
                 }
             }
-            "assignClause" if rm_language => {
+            "assignClause" if in_assign => {
                 if let Some(n) = unqualified_assign_data_name(&c) {
                     out.push((n, "X(256)", false));
                 }
             }
-            _ => collect_rm_implicit(&c, rm_language, out),
+            _ => collect_rm_implicit(&c, in_assign, out),
         }
     }
 }

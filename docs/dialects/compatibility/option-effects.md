@@ -585,6 +585,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       character; the file access name `"PRINTER?"` is mapped by the default `DEFINE-DEVICE` table, User's Guide p. 342), a
       qualified data-name of `ASSIGN` (p. 80) and `STOP RUN` with an integer of `USAGE DISPLAY` (p. 424) are also done for
       RM/COBOL itself (`--dialect RM`), without the warnings.
+    - Each of these is a rule, which a rule file can set: `names.assign-devices`, `names.implicit-items`,
+      `names.keys-qualified-by-file`, `storage.empty-groups` and `types.stop-run-number`. `DIALECT"RM"` sets the first
+      four and `DIALECT"ACU"` the third; another `DIALECT` after it sets them back.
+      Test: `what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634` (cobaltite-rules).
     - Tests: `dialect_rm_device_types_sjz1742952238557`,
       `dialect_rm_assign_device_words_are_no_data_names_sjz1742952238557`,
       `dialect_rm_keys_qualified_by_file_rdi1742952335634_sxw1742952255288_xha1742952401834`,

@@ -1492,6 +1492,11 @@ impl Settings {
                 if let Effect::Dialect(dialect, _) = effect {
                     // DIALECT"MF" sets the defaults again, so it is as none.
                     self.mf_dialect = if dialect == "MF" { "" } else { dialect };
+                    // Those of a dialect given before are gone, as is the dialect.
+                    if !dialect_rules(before.mf_dialect).is_empty() {
+                        self.change(&WITHOUT_DIALECT_RULES, Evidence::Manual, &s.text);
+                    }
+                    self.change(dialect_rules(dialect), Evidence::Manual, &s.text);
                     if eight_byte_procedure_pointers(dialect, self.rules.mf_level()) {
                         let eight = rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
                         if let Err(why) = self.take(s, eight, family, Place::BeforeAll) {

@@ -3,7 +3,7 @@
 //! stays unknown, and the comments of rules/RM-run.toml and rules/RM.toml say why.
 
 use cobaltite_rules::{
-    AdvancingNames, Boundaries, ByValue, Comp, Comp1, Dialect, DivisionByZero, EmbeddedSign, Evidence, FirstValue, InvalidZoned, MissingForUpdate, Objects,
+    AdvancingNames, AssignDevices, Boundaries, ByValue, Comp, Comp1, Dialect, DivisionByZero, EmbeddedSign, Evidence, FirstValue, ImplicitItems, InvalidZoned, MissingForUpdate, Objects,
     Recursion, ReturnCode, Rules, SameArea, Screens, Surroundings, UsageSize, ZonedMoves,
 };
 
@@ -31,6 +31,18 @@ fn storage() {
     assert_eq!(s.sync.boundaries, Some(Boundaries::Even));
     let missing = rm().missing();
     assert!(!missing.iter().any(|k| k.starts_with("storage.sync.") || *k == "storage.placing"), "{missing:?}");
+}
+
+/// The device names of ASSIGN (LRM p. 79), the data-names which are assumed (LRM pp. 69, 70, 78, 79, 81, 83, 88, 105, 107,
+/// 120), the key names qualified by the file (LRM pp. 86, 380, 416) and STOP RUN with a number (LRM p. 424).
+#[test]
+fn names_and_types() {
+    let r = rm();
+    assert_eq!((r.assign_devices, r.implicit_items), (Some(AssignDevices::Rm), Some(ImplicitItems::Assumed)));
+    assert_eq!((r.keys_qualified_by_file, r.stop_run_number), (Some(true), Some(true)));
+    for key in ["names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "types.stop-run-number"] {
+        assert_eq!(r.known.get(key).and_then(|k| k.evidence), Some(Evidence::Manual), "{key}");
+    }
 }
 
 /// The rules for executing programs which the manuals tell.

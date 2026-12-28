@@ -209,17 +209,17 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
 fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
     write_parts!(
         out, "rules.", Rules, before, after;
-        name platform name_length assign_to_items assign_defines_items rename_records reserved_words
+        name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited
-        string_computational constant_logic hp_octal_literals unspecified
+        string_computational constant_logic hp_octal_literals stop_run_number unspecified
         ; without syntax storage words provided run known
     );
     write_parts!(
         out, "rules.storage.", Storage, before.map(|b| &b.storage), &after.storage;
         placing after_variable_table picture_from_value address index procedure_pointer bit comp_1 comp_2 comp
         signed_binary unsigned_binary given_binary_bytes embedded_sign ebcdic default_sign signed_native
-        unsigned_native native_characters comp_x_digits comp_x_characters
+        unsigned_native native_characters comp_x_digits comp_x_characters empty_groups
         ; without usages sync
     );
     write_map(out, "rules.storage.usages.", before.map(|b| &b.storage.usages), &after.storage.usages);

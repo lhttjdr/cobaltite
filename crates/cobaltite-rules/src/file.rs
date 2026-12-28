@@ -209,15 +209,15 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 56] = [
+const KEYS: [&str; 61] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
-    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters",
-    "names.length", "names.assign-to-items", "names.assign-defines-items", "names.rename-records", "names.registers", "names.file-registers",
+    "storage.sync.index", "storage.sync.procedure-pointer", "storage.sync.float", "storage.sync.double", "storage.sync.other", "storage.sync.characters", "storage.empty-groups",
+    "names.length", "names.assign-to-items", "names.assign-defines-items", "names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
-    "types.constant-logic", "types.hp-octal-literals", "calls.numeric-literals", "calls.null-arguments",
+    "types.constant-logic", "types.hp-octal-literals", "types.stop-run-number", "calls.numeric-literals", "calls.null-arguments",
 ];
 
 /// All keys which are the same in all files: those of usages are not here.
@@ -349,9 +349,19 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "storage.sync.double" => put!(s.sync.double, alignment),
         "storage.sync.other" => put!(s.sync.other, alignment),
         "storage.sync.characters" => put!(s.sync.characters, alignment),
+        "storage.empty-groups" => put!(s.empty_groups, |v| choice(v, &[("error", false), ("zero-length", true)])),
         "names.length" => put!(rules.name_length, characters),
         "names.assign-to-items" => put!(rules.assign_to_items, yes_or_no),
         "names.assign-defines-items" => put!(rules.assign_defines_items, yes_or_no),
+        "names.assign-devices" => put!(rules.assign_devices, |v| choice(
+            v,
+            &[("none", AssignDevices::None), ("rm", AssignDevices::Rm), ("rm-and-printers", AssignDevices::RmAndPrinters)]
+        )),
+        "names.implicit-items" => put!(rules.implicit_items, |v| choice(
+            v,
+            &[("none", ImplicitItems::None), ("assumed", ImplicitItems::Assumed), ("assumed-with-message", ImplicitItems::AssumedWithMessage)]
+        )),
+        "names.keys-qualified-by-file" => put!(rules.keys_qualified_by_file, yes_or_no),
         "names.rename-records" => put!(rules.rename_records, yes_or_no),
         "names.registers" => rules.provided.registers = words(v)?,
         "names.file-registers" => rules.provided.file_registers = words(v)?,
@@ -370,6 +380,7 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.string-computational" => put!(rules.string_computational, yes_or_no),
         "types.constant-logic" => put!(rules.constant_logic, |v| choice(v, &[("bits", ConstantLogic::Bits), ("truth", ConstantLogic::Truth)])),
         "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
+        "types.stop-run-number" => put!(rules.stop_run_number, yes_or_no),
         "calls.null-arguments" => {
             put!(rules.null_arguments, |v| choice(v, &[("null-address", NullArguments::NullAddress), ("refused", NullArguments::Refused), ("pointer-by-content", NullArguments::PointerByContent), ("pointer-by-value", NullArguments::PointerByValue)]))
         }

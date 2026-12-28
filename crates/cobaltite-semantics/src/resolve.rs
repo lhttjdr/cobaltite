@@ -824,7 +824,7 @@ impl Resolver<'_> {
     /// file-name: with DIALECT"RM" or DIALECT"ACU" (rdi1742952335634, sxw1742952255288, xha1742952401834) and in
     /// RM/COBOL (Language Reference 12, pp. 86, 380, 416).
     fn qualifies_keys_by_file(&self) -> bool {
-        matches!(self.program().settings.mf_dialect, "RM" | "ACU") || crate::is_rm_language(self.rules)
+        self.program().settings.rules.keys_qualified_by_file == Some(true)
     }
 
     /// [MF] The node of the file-name which `node`, a data-name in a KEY phrase or in RECORD KEY or ALTERNATE RECORD KEY,

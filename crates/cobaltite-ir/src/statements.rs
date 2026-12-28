@@ -582,11 +582,12 @@ impl Lowerer<'_> {
             "stopStatement" if self.stop_run_sets_return_code() && rm_stop_run_operand(&s).is_some() => {
                 let operand = rm_stop_run_operand(&s).expect("the guard found it");
                 let value = self.value(&operand)?;
-                let is_rm_language = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM");
+                // That of RM/COBOL itself has to be of USAGE DISPLAY.
+                let only_display = self.program.settings.rules.stop_run_number == Some(true);
                 let from = match value {
                     Value::Operand(Operand::Number(n, digits)) if n.scale <= 0 => Operand::Number(n, digits),
                     Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Number(n) if n.scale <= 0) => {
-                        if is_rm_language && !crate::conditions::is_zoned(&p) {
+                        if only_display && !crate::conditions::is_zoned(&p) {
                             return error(
                                 &operand,
                                 format!("{} in STOP RUN is not an integer data item of USAGE DISPLAY (RM/COBOL Language Reference Manual, second edition, p. 424)", text_of(&operand)),
@@ -648,7 +649,7 @@ impl Lowerer<'_> {
     /// RM/COBOL Language Reference Manual, second edition, p. 424): with RM or RM"ANSI" (DIALECT"RM" sets RM"ANSI"), and
     /// in RM/COBOL.
     fn stop_run_sets_return_code(&self) -> bool {
-        self.program.settings.rm.is_some() || self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM")
+        self.program.settings.rm.is_some() || self.program.settings.rules.stop_run_number == Some(true)
     }
 
     // -- MOVE, SET and DISPLAY -----------------------------------------------

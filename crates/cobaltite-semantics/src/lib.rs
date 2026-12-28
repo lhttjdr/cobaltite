@@ -642,16 +642,6 @@ pub mod remarks {
     ];
 }
 
-/// Whether the rules are those of RM/COBOL 12 (`--dialect RM`).
-pub(crate) fn is_rm_language(rules: &Rules) -> bool {
-    rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("RM"))
-}
-
-/// [MF] Whether DIALECT"RM" or RM/COBOL itself is in effect.
-pub(crate) fn is_rm(settings: &Settings) -> bool {
-    settings.mf_dialect == "RM" || is_rm_language(&settings.rules)
-}
-
 #[derive(Clone, Debug)]
 pub struct Issue {
     /// See [`ids`]; for a remark, one of [`remarks::ALL`].

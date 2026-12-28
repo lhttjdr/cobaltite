@@ -32,7 +32,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ACU_SETS, ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, CYADIR_DIALECTS, DIALECT_WITHOUT_BOOK_NE_3, DOSVS_WITHOUT_PAGE, DialectBook, MF_11_WITHOUT_BOOK_NE_3, MF_DIALECTS, MF_DIALECT_CHANGES, MF_OLD_DIALECTS, MS_SETS, NORM, OOCTRL_MINUS_F, OOCTRL_PLUS_G, OldDialectBook, RETURN_CODE_8_BEFORE_16, RM_ANSI_SETS, RM_SETS, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, cob370_of_2x, copy_path_without_effect, default_form, dialect_book, dialect_changes, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_book, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ACU_SETS, ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, CYADIR_DIALECTS, DIALECT_WITHOUT_BOOK_NE_3, DOSVS_WITHOUT_PAGE, DialectBook, MF_11_WITHOUT_BOOK_NE_3, MF_DIALECTS, MF_DIALECT_CHANGES, MF_OLD_DIALECTS, MS_SETS, NORM, OOCTRL_MINUS_F, OOCTRL_PLUS_G, OldDialectBook, RETURN_CODE_8_BEFORE_16, RM_ANSI_SETS, RM_SETS, SYMBSTART_ABOVE_255, WITHOUT_DIALECT_RULES, binary_sizes, by_code, byte_text, checkrefmod_refused, cob370_of_2x, copy_path_without_effect, default_form, dialect_book, dialect_changes, dialect_rules, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_book, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -2914,6 +2914,17 @@ mod tests {
             assert_eq!(words(&s.rules.storage), words(&tested), "{syntax}");
             assert_eq!((tested.given_binary_bytes, tested.sync.boundaries), (Some(crate::GivenBytes::Exact), Some(crate::Boundaries::Even)));
             assert_eq!([4, 5, 9, 10, 18, 19, 30, 31].map(|n| tested.signed_binary.as_ref().unwrap().get(n)), [Some(2), Some(4), Some(4), Some(8), Some(8), Some(16), Some(16), None]);
+            // What only the dialect does beside its list is in rules (sjz1742952238557; rdi1742952335634, sxw1742952255288,
+            // xha1742952401834), and another dialect takes them back; DIALECT"ACU" has the one for keys.
+            let of_dialect = |s: &Settings| (s.rules.assign_devices, s.rules.implicit_items, s.rules.keys_qualified_by_file, s.rules.storage.empty_groups);
+            let none = (Some(crate::AssignDevices::None), Some(crate::ImplicitItems::None), Some(false), Some(false));
+            assert_eq!(of_dialect(&plain), none, "{syntax}");
+            assert_eq!(of_dialect(&s), (Some(crate::AssignDevices::RmAndPrinters), Some(crate::ImplicitItems::AssumedWithMessage), Some(true), Some(true)), "{syntax}");
+            for (after, expected) in [("DIALECT\"MF\"", none), ("DIALECT\"ACU\"", (none.0, none.1, Some(true), none.3))] {
+                let mut s = s.clone();
+                assert_eq!(s.apply(&Line::Set(after.into()), Place::BeforeAll), [""; 0], "{syntax} {after}");
+                assert_eq!(of_dialect(&s), expected, "{syntax} {after}");
+            }
             // IBMCOMP and NOIBMCOMP given afterwards are those of any other program (HRCDRHCDIR3M, HRLHLHPDF40Q), and how
             // MFSYNC goes with the even bytes no page tells (HRCDRHCDIR83).
             for (after, expected) in [

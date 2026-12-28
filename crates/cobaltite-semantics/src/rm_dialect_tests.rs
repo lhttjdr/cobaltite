@@ -10,6 +10,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::directives::Directives;
 use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 
 use crate::assigned::{AssignedTo, Device, RmDevice};
@@ -26,32 +27,26 @@ fn parse(source: &str) -> Rc<Tree> {
 
 /// The semantic model after the first pass, before layout and names are worked out.
 fn built(source: &str, dialect: Dialect) -> (Model, Options) {
-    let tree = parse(source);
-    let options = Options::of(dialect);
-    let mut model = Model::default();
-    crate::build::programs(&tree, &mut model, &options.rules, &options.directives, None, None);
+    built_with(source, Options::of(dialect))
+}
+
+/// The same for Micro Focus with DIALECT"RM" or DIALECT"ACU" given outside the source.
+fn built_with_dialect(source: &str, dialect: &str) -> (Model, Options) {
+    let mut options = Options::of(Dialect::MicroFocus);
+    options.directives = Arc::new(Directives { outside: vec![format!("DIALECT\"{dialect}\"")], ..Default::default() });
+    let (model, options) = built_with(source, options);
+    for p in &model.programs {
+        assert_eq!(p.settings.mf_dialect, dialect);
+        assert!(p.refused.is_empty(), "{:?}", p.refused);
+    }
     (model, options)
 }
 
-fn as_dialect(model: &mut Model, dialect: &'static str) {
-    for p in &mut model.programs {
-        let s = Arc::make_mut(&mut p.settings);
-        s.mf_dialect = dialect;
-        if dialect == "RM" {
-            s.rm = Some(true);
-        }
-    }
-}
-
-fn as_dialect_rm(model: &mut Model) {
-    as_dialect(model, "RM");
-}
-
-fn add_implicit(model: &mut Model) {
-    for i in 0..model.programs.len() {
-        let (before, rest) = model.programs.split_at_mut(i);
-        crate::build::add_rm_implicit_items(&mut rest[0], before);
-    }
+fn built_with(source: &str, options: Options) -> (Model, Options) {
+    let tree = parse(source);
+    let mut model = Model::default();
+    crate::build::programs(&tree, &mut model, &options.rules, &options.directives, None, None);
+    (model, options)
 }
 
 fn lay_and_resolve(model: &mut Model, options: &Options) {
@@ -102,8 +97,7 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
     STOP RUN.
 ";
-    let (mut model, _) = built(source, Dialect::MicroFocus);
-    as_dialect_rm(&mut model);
+    let (model, _) = built_with_dialect(source, "RM");
     let p = &model.programs[0];
     let a = assigns(p);
     let device = |i: usize| p.device(&a[i]).map(|(d, _)| d);
@@ -195,18 +189,11 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
     STOP RUN.
 ";
-    let (mut model, options) = built(source, Dialect::MicroFocus);
-    as_dialect_rm(&mut model);
-    for i in 0..model.programs.len() {
-        model.programs[i].items.clear();
-        model.programs[i].names.clear();
-        let (before, rest) = model.programs.split_at_mut(i);
-        rest[0].names_of_files(before);
-    }
+    let (mut model, options) = built_with_dialect(source, "RM");
     lay_and_resolve(&mut model, &options);
     let p = &model.programs[0];
     let named: Vec<&str> = p.items.iter().filter_map(|i| i.name.as_deref()).collect();
-    assert_eq!(named, ["FILE-NAME"], "{:?}", p.issues);
+    assert_eq!(named, ["W", "FILE-NAME"], "{:?}", p.issues);
     assert_eq!(item(p, "FILE-NAME").layout.map(|l| l.size), Some(255));
     let a = assigns(p);
     assert!(matches!(p.assigned_to(&a[0]), AssignedTo::Named(_)));
@@ -257,8 +244,7 @@ PROCEDURE DIVISION.
     lay_and_resolve(&mut mf, &options);
     assert!(ambiguous(&mf) > 0, "K is ambiguous without DIALECT\"RM\": {:?}", mf.programs[0].issues);
 
-    let (mut rm, options) = built(source, Dialect::MicroFocus);
-    as_dialect_rm(&mut rm);
+    let (mut rm, options) = built_with_dialect(source, "RM");
     lay_and_resolve(&mut rm, &options);
     let p = &rm.programs[0];
     assert_eq!(ambiguous(&rm), 0, "{:?}", p.issues);
@@ -334,11 +320,9 @@ PROCEDURE DIVISION.
             assert!(seen > 0, "{name} is not referenced");
         }
     };
-    let (mut rm, options) = built(source, Dialect::MicroFocus);
-    as_dialect(&mut rm, "RM");
+    let (rm, options) = built_with_dialect(source, "RM");
     check(rm, &options);
-    let (mut acu, options) = built(source, Dialect::MicroFocus);
-    as_dialect(&mut acu, "ACU");
+    let (acu, options) = built_with_dialect(source, "ACU");
     check(acu, &options);
     let (lang, options) = built(source, Dialect::Rm);
     check(lang, &options);
@@ -364,9 +348,7 @@ PROCEDURE DIVISION.
     STOP RUN.
 ";
     let check = |source: &str, expected: &[(&str, u64)]| {
-        let (mut model, options) = built(source, Dialect::MicroFocus);
-        as_dialect_rm(&mut model);
-        add_implicit(&mut model);
+        let (mut model, options) = built_with_dialect(source, "RM");
         lay_and_resolve(&mut model, &options);
         let p = &model.programs[0];
         assert_eq!(p.issues.iter().filter(|i| i.id == remarks::IMPLICIT_DATA_NAME && i.certainty == Certainty::Remark).count(), expected.len(), "{:?}", p.issues);
@@ -479,8 +461,7 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
     STOP RUN.
 ";
-    let (mut model, options) = built(source, Dialect::MicroFocus);
-    as_dialect_rm(&mut model);
+    let (mut model, options) = built_with_dialect(source, "RM");
     lay_and_resolve(&mut model, &options);
     let p = &model.programs[0];
     for name in ["G", "H"] {
@@ -520,8 +501,7 @@ MAIN.
 X.
     DISPLAY \"P\".
 ";
-    let (mut model, options) = built(source, Dialect::MicroFocus);
-    as_dialect_rm(&mut model);
+    let (mut model, options) = built_with_dialect(source, "RM");
     lay_and_resolve(&mut model, &options);
     let p = &model.programs[0];
     assert!(p.procedures.iter().any(|pr| pr.name == "X"));

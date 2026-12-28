@@ -977,6 +977,32 @@ pub const RM_WORD_STORAGE: [(&str, &str); 6] = [
     ("storage.sync.boundaries", "\"even\""),
 ];
 
+/// [MF] The rules which only a dialect sets, beside the directives of its list; any other dialect sets them back to
+/// [`WITHOUT_DIALECT_RULES`], which is what `common.toml` has.
+/// - RM: the device types, the data-names which the compiler assumes, and the group without subordinate items
+///   (sjz1742952238557; GUID-DE0AF376).
+/// - RM and ACU: key names which the file qualifies (rdi1742952335634, sxw1742952255288, xha1742952401834).
+pub(crate) fn dialect_rules(dialect: &str) -> &'static [(&'static str, &'static str)] {
+    match dialect {
+        "RM" => &[
+            ("names.assign-devices", "\"rm-and-printers\""),
+            ("names.implicit-items", "\"assumed-with-message\""),
+            ("names.keys-qualified-by-file", "true"),
+            ("storage.empty-groups", "\"zero-length\""),
+        ],
+        "ACU" => &[("names.keys-qualified-by-file", "true")],
+        _ => &[],
+    }
+}
+
+/// [MF] What the rules of [`dialect_rules`] are without DIALECT"RM" and DIALECT"ACU".
+pub(crate) const WITHOUT_DIALECT_RULES: [(&str, &str); 4] = [
+    ("names.assign-devices", "\"none\""),
+    ("names.implicit-items", "\"none\""),
+    ("names.keys-qualified-by-file", "false"),
+    ("storage.empty-groups", "\"error\""),
+];
+
 /// What ACU sets (GUID-338E190E, Visual COBOL 8.0): its other effects are those of `Settings::acu`.
 pub(crate) const ACU_SETS: &str = r#"ACUSYNC ACUCOMMENT ACUUNDERSCORE LOCALSOURCEFORMAT MFSYNC"8" ALIGN"8 OPT" COMP5"1" COMP6"3" DISPLAY"CRT"
     IDENTIFIERLEN"62" NOMFCOMMENT NORESEQ SIGN"ACU" TRUNC"ACU""#;
