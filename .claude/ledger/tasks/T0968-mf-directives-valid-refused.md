@@ -2,7 +2,7 @@
 id: T0968
 title: Micro Focus directives - valid code refused, and three wrong messages
 short: MF 指令：有效代码被拒绝
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4

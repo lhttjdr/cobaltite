@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- words of an EXEC statement are taken from its text without comment lines (text_of), never from all_text
+- a search for where control can go lists every jump: GO TO, ALTER, EXIT SECTION, EXEC, declaratives, falling through
+- a correction which refuses more is tried on what worked before: programs which never reach the statement, and programs which use the class library for something else
 - an address or storage which a statement outside the analysis sets (CICS, INVOKE, another file) is told at the reader too, not only at the caller
 - a case row does not show storage whose contents the page calls unpredictable
 - RETURN-CODE is changed also by a plain CALL, not only where the program names it

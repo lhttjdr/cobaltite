@@ -1680,3 +1680,62 @@ Searched without result:
 - The rules of `MOVE` (HRLHLHPDFA02), of the comparison (HRLHLHPDF60C), of the usages (HRLHLHPDF40Q), of the size of binary items (HRLHLHCLANU935, 939, 940, 943) and the directive `TRUNC` (HRCDRHCDIR73) tell what the item holds, not what `MOVE` to characters does with a value beyond its digits.
 - All HTML pages of the 20 folders of `reference/micro-focus` from COBOL for UNIX 5.0 to Visual COBOL 12.0, by regular expressions for these words.
 - The web in English, Japanese and Chinese: Yahoo! JAPAN gave the thread; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.
+
+<a id="mf-p64-default"></a>
+## Micro Focus: P64 as the default on 64-bit UNIX
+
+On UNIX `P64` is the default in 64-bit mode, and 64-bit is the mode of Visual COBOL and Enterprise Developer where nothing sets another. `NOP64` is the default with `cob32` or `COBMODE=32`, on Windows where the build is not set to 64-bit, and in Server Express where nothing sets the mode. With `P64` addresses and `RETURN-CODE` have 8 bytes.
+
+What sets the default:
+
+| Version | Default of P64 (HRCDRHCDIR92) | Mode of `cob` where neither `COBMODE` nor `cobmode -s` sets it |
+| --- | --- | --- |
+| Server Express 2.0 to 5.1 (cyadir) | `NOP64` "on 32-bit systems", `P64` "if compiling with the cob64 command, or if working mode is set to 64" | 32-bit (cy3264 of 4.0 SP2) |
+| Visual COBOL up to R4 | no page here | 32-bit ("In Server Express and in versions of Visual COBOL R4 and earlier, the default working mode set by the COBMODE environment variable was 32-bit", hex1742951384637_1 of 12.0) |
+| 2.1 to 2.3 Update 2; Enterprise Developer 3.0 and 4.0, UNIX edition | `NOP64`; `P64` with `cob64` or in 64-bit mode | 64-bit, by the same sentence: only R4 and earlier have 32-bit. No page of these versions with the default is here |
+| Visual COBOL 3.0 and 4.0, both 5.0 to 11.0, UNIX | `NOP64` "compiling with the cob32 command, or if COBMODE is set to 32", `P64` "compiling with the cob64 command or if COBMODE is set to 64" | 64-bit, read from 7.0 on: "if none of these is set, the default (64-bit)" (BKCYCYCOBCUICC of 7.0 and 8.0), "effective working mode defaults to 64-bit" (GUID-77FA9A24) |
+| 12.0, UNIX | the same (jgl1742953118159_1) | 64-bit (sfv1742952353399, vfm1742953092320) |
+| 3.0 to 12.0, Windows | `NOP64` "on 32-bit systems", `P64` "if the 64-bit check box in the Build Settings dialog box is set" | none; "the default output platform is 32-bit" (Upgrading to Visual COBOL for Visual Studio 10.0) |
+
+- "With the current release of Visual COBOL and Enterprise Developer, it is 64-bit": the page on compatibility with older products of Visual COBOL 7.0 (GUID-8AD22EC0), 10.0 (mru1743377441726_1) and 12.0.
+- A 64-bit-only system has no `cobmode`: "If you are running on a 64-bit-only system, the cobmode utility is unavailable" (vfm1742953092320).
+- Compiling for 64-bit "is effectively setting a Compiler directive (P64)", and `$if P64 set` tells the two apart (fzw1742952462213).
+- `P64` "is not intended for your use, and its setting should not be changed", from 3.0 on (the UNIX edition of Enterprise Developer from 5.0 on). So sources and lists of directives of a 64-bit program do not name it.
+
+What changes with `P64`:
+
+| Subject | `NOP64` | `P64` | Page |
+| --- | --- | --- | --- |
+| `POINTER`, `ADDRESS OF` | 4 bytes | 8 | "the pointer size increases from 4 bytes to 8 bytes in a 64-bit environment" (wxl1742952461947 of 12.0, GUID-8A3FBCAA of 7.0 and 8.0); HHCLCHCALL12 of 2.3 Update 2 |
+| `PROCEDURE-POINTER`, `PROGRAM-POINTER` | 4, 8 with `COBOL370` | 8 | HRLHLHCLANU945 from 8.0 on; 2.1 to 7.0 name only `COBOL370` and "at least four bytes" |
+| `RETURN-CODE` | `RTNCODE-SIZE"4"` | `RTNCODE-SIZE"8"`, `PIC S9(18) COMP` | HRCDRHCDIR92, HRCDRHCDIR5S (from 5.0 on for UNIX alone) |
+| `BY VALUE` items and numeric literals | up to 4 bytes | up to 8 | HRLHLHPDF804 from 6.0 on; 4.0 passes numeric literals as 32-bit `COMP-X` and tells nothing of 64-bit |
+| `COMP`, `COMP-5` and `COMP-X` in 2.1 to 2.2 Update 1 | 18 digits (`INTLEVEL"2"`) | 38 digits (`INTLEVEL"5"`) | HRCDRHCDIR92, HRCDRHCDIR3T, HRLHLHCLANU943 |
+| FCD in 2.1 to 2.2 Update 1 | `NOFCD3` | `FCD3` | HRCDRHCDIR8P; later `FCD3` in both |
+| `INDEX`, `OBJECT REFERENCE` | 4 | 4 | HRLHLHPDF40Q; `INDEX` has 8 only with `AMODE"64"` |
+
+- `P64` sets `RTNCODE-SIZE` "immediately", and as a default it stands before the directives which are given. So a given `RTNCODE-SIZE`, or `XOPEN`, which sets `RTNCODE-SIZE"4"`, wins over it.
+- One page does not go with this: Programs Using Pointers (GUID-8A3FBCAA, wxl1742952461947) says to set `RTNCODE-SIZE"8"` "for your 64-bit programs, as the default is RTNCODE-SIZE"4"". It is the same text in the editions for Windows and for UNIX. The pages of both directives give the rule for UNIX, so they count.
+
+Programs with another result on 64-bit UNIX than with `NOP64`:
+
+- a group with a pointer in it: its length, the offsets after the pointer, records and `REDEFINES` of it;
+- a pointer in `PIC X(4)` or `S9(9) COMP-5`, or passed to such a parameter: in the example of HHCLCHCALL12 `SET myhandle TO NULL` in the called program destroys the item after a `PIC X(4)`;
+- `LENGTH OF` a pointer or of `RETURN-CODE`;
+- a `RETURN-CODE` beyond 4 bytes: 5000000000 stays, where 4 bytes hold 705032704;
+- `BY VALUE` with an item of 5 to 8 bytes, which `NOP64` does not take;
+- `$IF P64 SET`, as in the SQLDA of fnw1742952544182, which gets a `FILLER` of 4 bytes, and in the `DESCRIBE` example elf1742952514882;
+- groups given to library routines whose fields depend on the mode, as `cblte-gpi-size` of `CBL_GET_PROGRAM_INFO` (wxl1742952461947);
+- in 2.1 to 2.2 Update 1, binary items of 19 to 38 digits, which `NOP64` does not take.
+
+The pages name no difference for a program which has none of these.
+
+How it is said to Cobaltite: `platform = "unix"` in a [rule file](../using/copybooks.md#set-the-platform) and `P64` or `NOP64` in the `directives` of the project. `platform` alone does not set `P64`: not yet, as the executor takes `NOP64` wherever `P64` is not given.
+
+Searched without result:
+
+- The default mode in a page of 2.1 to 6.0 itself. In `reference/micro-focus` GUID-F0C24B4E of 2.3 Update 2 and omy1763463770907 of 12.0 give only the values 32 and 64 of `COBMODE`, "Default: None", for starting a server. HODD00COMP of 2.3 Update 2 is an older text about Net Express, without the mode.
+- A sample makefile or a list of settings of a 64-bit compilation which shows `P64` and `RTNCODE-SIZE`: all HTML pages and the PDF files of release notes, upgrading and cumulative changes in `reference/micro-focus`.
+- docs-be.rocketsoftware.com: the pages above of Visual COBOL 7.0 to 12.0 and Enterprise Developer 7.0 to 12.0. It was not searched for books before 7.0.
+- The web in English, Japanese and Chinese, searched with WebSearch/WebFetch, no browser: the results name pages of microfocus.com for 2.3 to 7.0 (HODD00COMP, GUID-77FA9A24, BKCYCYCOBCUICC, BKPRPR3264S001), which answers 403. The summary of the search has "the default (64-bit)" for BKCYCYCOBCUICC of 4.0; the page itself was not read.
+- community.rocketsoftware.com, thread 11990 (Visual COBOL): use `cob`, which takes `cob32` or `cob64` by the mode; `cobmode` shows it. It does not tell the default.

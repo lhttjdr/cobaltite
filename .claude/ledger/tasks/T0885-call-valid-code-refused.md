@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -106,3 +106,20 @@ T0885 RETURN: 4 points must change. I read all code hunks of the 7 commits, not 
 
 **In order**: the pages (2.1 en) support parameters outside the LINKAGE SECTION, COMMON scope, ADDRESS OF, OMITTED and SET TO ENTRY as built. LOCAL-STORAGE, level 05, STICKY-LINKAGE"2", MAPNAME and contained AS are refused with their message in a row. Java refuses every OMITTED, and the docs say so. The compatibility notes agree in en, zh and ja, except that I did not compare the zh and ja text on AS.
 **Note**: the worktree has a merge in progress (staged, uncommitted); I read 0f5ed5b1a only.
+
+## Review 2 (RETURN)
+
+T0885 review (batch 293); T0886 evidence only, no code yet
+Commit: 6408a0c6c in t0885-call-refused. It has batch292 up to 94d0b1adb; batch292 has moved on since (f7cdd7a45). My eight rows are CALLS-378 to 385. Corrections are in 1115d9c97.
+1. Java CANCEL: cb.cbl and cb2.cbl now give S1 S2 S1 as `run` does. cb3.cbl is refused in the translation. Same root, also corrected: a method that cancels the program which sent it the message. Rows CALLS-386 to 389.
+2. New page docs/using/program-names.md (en, zh, ja) covers all your cases: who is affected, earlier and new result, what to do. The earlier results come from the binary of main. Its examples and table rows are tested in guide_program_names.rs.
+3. A literal that names several programs or entry points is refused before the run, in CALL, CANCEL and SET TO ENTRY. A name in an item still stops the run at that statement. CALLS-289 has its DISPLAY; new rows CALLS-390 to 393.
+4. The CICS refusal has row CALLS-394 and a test in cics.rs.
+Small points: all three done. The message for AS in a contained program names no page now. Contained self-call measured again with cobc 3.2.
+Also changed: a rule file without `run.finding-programs` is now refused only for sources with AS or a contained program (in the guide).
+Tests: precheck of 6408a0c6c against 94d0b1adb ok (all six steps). On the merged tree also green: CLI compile, calls, graph, check_for; Java objects, nested_and_shared, files_and_calls, unspecified. Before the last merge: all of interp, llvm, native, graph, ir. All of Java then failed only in `unspecified` (stale Unspecified.java from batch292, green after the merge). Not run: golden, NIST.
+Docs: also the compatibility README, translation/java.md, semantic-rules.md (71 run rules) and design/calls.md.
+Time: 92 min this session, progress 100 %.
+Open: Java refuses two programs that share a name through AS even if nothing calls that name (CALLS-393); `run` accepts them.
+T0886: its worktree is at 6408a0c6c. The pages allow a name twice in the header and a parameter with REDEFINES, but do not say which argument a repeated name gets. PDF books and the web are still to be searched. Notes are in the task file.
+Needs: review of T0885, then start me on T0886.

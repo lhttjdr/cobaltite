@@ -89,3 +89,8 @@ batch	task	first review	cause of each return
 293	T0893	return	expected results against the page: MERGE repeats a file, contents beyond a lowered count, INITIALIZE before 7.0, wrong page ids, ODO default rule undecided
 293	T0877	return	EXTERNAL file with keys shared by an MF and a GnuCOBOL program ends in an internal error in Java; UTP018 missing in the guide
 293	T0879	return	missing edges without a word: EXTERNAL between files, pointer set by CICS or by a redefinition, STICKY-LINKAGE, INITIAL with EXTERNAL; FORMAT 22; Affected missing
+293	T0885	return	Java refuses valid CANCEL after any INVOKE of a collection; same PROGRAM-ID in two files stops runs which worked; message without a test
+293	T0927	return	EXIT SECTION missing in the search for left PERFORMs (wrong count); check refuses arithmetic with BLANK WHEN ZERO, not told; totals in the docs
+293	T0877	pass	both points and the test in both orders
+293	T0973	pass	equal output over 5270 commands, counts tested
+293	T0959	return	comment lines read as options of EXEC CICS, facts lost at program checks, XCTL missing, unresolved label without a word

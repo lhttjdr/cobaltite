@@ -2,7 +2,7 @@
 id: T0953
 title: Crashes found by comparing the three ways - Java translation, stack overflow, compiled CALL with ON EXCEPTION
 short: 三种方式对比发现的崩溃
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0953-crashes
@@ -11,7 +11,7 @@ depends: [T0887]
 claims: [crates/cobaltite-java/src/areas.rs, crates/cobaltite-java/src/sharing.rs]
 size: S
 estimate_h: 2
-progress: 0
+progress: 95
 ---
 
 ## Brief
@@ -36,6 +36,10 @@ design/cases/tables-and-linkage.tsv of the branch (TLK-001 to 009), page design/
 
 ## Time
 - 2026-12-29 04:44 → 2026-12-29 04:47 runtime-engineer
-- 2026-12-29 05:07 → (open) runtime-engineer
+- 2026-12-29 05:07 → 2026-12-29 06:14 runtime-engineer
 
 ## Result
+c95a9c49c on f2fc62968 (T0887). Precheck against f2fc62968 ok; suites of ir, interp and java 0 failed; compile.rs 36/36.
+- 28: right in compiled code. 38: refused at the description in run, compile and java. 36: ACCEPT FROM ENVIRONMENT refused by Java in words; the first program with RETURNING no longer panics, but Java still runs it where run refuses (T0941, defect 2; 5 lines in differences.tsv).
+- 37: a contained program uses the item in Java; SET of its address there is refused by Java.
+Open: `cobaltite check` passes a program with a circular table, as it does not lower; an object of DEPENDING ON which is a group of fixed length or no integer is refused only where a statement uses the table (cobc refuses it always).

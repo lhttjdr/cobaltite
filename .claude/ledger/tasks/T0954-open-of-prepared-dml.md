@@ -30,6 +30,6 @@ Found by T0951 in Oracle's examples; row `NEW-OPEN-DML` of `~/.cobaltite/patches
 
 ## Time
 
-- 2026-12-29 05:22 start
+- in the time of T0933 (one worktree): from 2026-12-29 05:22
 
 ## Result

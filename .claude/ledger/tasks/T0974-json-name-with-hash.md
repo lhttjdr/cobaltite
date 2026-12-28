@@ -2,13 +2,13 @@
 id: T0974
 title: Micro Focus JSON and XML: a data name with # is written and read with the #, silently
 short: JSON/XML：带 # 的数据名结果错
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0974-json-name-hash
+branch: t0974-json-name-hash
 depends: []
 claims: [crates/cobaltite-runtime (JSON, XML), crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,7 @@ Silent wrong result. For the data name #pid, JSON PARSE fills it from "pid", and
 ## Log
 
 ## Time
+- 2026-12-29 06:12 → (open) runtime-engineer
 
 ## Result
 

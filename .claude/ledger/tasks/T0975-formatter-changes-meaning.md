@@ -2,7 +2,7 @@
 id: T0975
 title: Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept
 short: 格式化工具改变程序含义的 4 处
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0903-audit-format-lint
 branch: t0903-audit-format-lint
 depends: [T0903]
 claims: [crates/cobaltite-format, design/cases/format-lint.tsv]
-progress: 70
+progress: 95
 batch: 294
 ---
 
@@ -39,11 +39,15 @@ Existing check: `shape` of the tree before and after. Its gaps: spaces are left 
 ## Log
 
 - 2026-12-29 05:49 Code, tests, docs (en, zh, ja), table and page are written; nothing is built, tested or committed, as no machine is up. Changed: apps/cobaltite-cli/src/format.rs, crates/cobaltite-parser (parse_as_written), crates/cobaltite-cobol/src/sources/source_characters.rs, one field in crates/cobaltite-grammars/src/dialects.rs. A file with x"00" before a tab is now refused; it was written without the x"00" before. Progress 70 %: build, tests, format_corpus, precheck are left.
+- 2026-12-29 06:15 Main (3f53c385f) merged as a7705ad2c. Built and tested alone: format 48, format_corpus, format_encoding, parser micro_focus 23, cobol, grammars, design_cases, manual_pages, docs_contents: all passed. Commit 2a079697e.
 
 ## Time
 
 - 2026-12-29 05:43 → 05:49 runtime-engineer (written, not built)
+- 2026-12-29 06:02 → 06:15 runtime-engineer
 
 ## Result
+
+Commit 2a079697e in t0903-audit-format-lint, on main 3f53c385f.
 
 ## Notes for others

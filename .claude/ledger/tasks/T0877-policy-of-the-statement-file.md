@@ -2,7 +2,7 @@
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
 short: 设置按文件生效
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0877-policy-of-file
@@ -12,8 +12,8 @@ started: 2026-12-29 01:56
 claims: [the policy of a point at run time: cobaltite-interp, -llvm, -native, -java]
 size: S
 estimate_h: 2
-actual_min: 217
-commits: [65fad9da7, 57189d60d, 880b205da]
+actual_min: 249
+commits: [65fad9da7, 57189d60d, 880b205da, b50c11bb0]
 progress: 100
 updated: 2026-12-29
 ---
@@ -28,6 +28,7 @@ Places: `programs[0].unspecified` in cobaltite-interp (lib.rs, objects.rs, opent
 
 - 2026-12-29 01:56 → 04:37 runtime-engineer (161 min of clock, with T0698 in between; T0877 alone is less)
 - 2026-12-29 04:42 → 05:38 runtime-engineer (Review 1; T0893 beside it while tests ran)
+- 2026-12-29 05:41 → 06:13 runtime-engineer (Review 2; T0893 and T0979 beside it while tests ran)
 
 ## Cases
 
@@ -144,3 +145,61 @@ Needs: review, and tasks for the defects, the three silent ones first.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0893-audit-tables-sort.md
 
 My folders are removed from both machines.
+
+## Answer to review 2
+
+1. `POINTS_OF_OBJECTS` in crates/cobaltite-java/src/files.rs: a program has every point which the object of an EXTERNAL file can ask for, whatever its own dialect and organization. A unit test compares the list with the codes in CobolFile.java and KeyedFile.java. Test `external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015` in both orders, run and Java. Compiled programs refuse the mix, as they did before: "EXTERNAL files in programs with different rules for the case of their names".
+2. UTP018 in the guide (en, zh, ja), PRT-017, test `order_of_a_hash_table_takes_the_policy_of_its_file_utp018_pcbl0134`. The guide test runs both TOML blocks in Java too, and compares the message up to `(UFI038 `.
+
+Found beside it: `run` refuses a CALL from a Micro Focus to a GnuCOBOL program without RETURNING ("the size of the system area of P is not known"), and Java executes it. It was so before.
+
+## Review 3 (PASS)
+
+T0877 is ready for the third review. T0893 needs a run of table_cases. T0979 is written but not compiled. T0893 and T0979 need a machine.
+
+**T0877 review**
+Done: both points and the two smaller ones.
+Commits: b50c11bb0 in t0877-policy-of-file (base 3aca5b0c6)
+
+Changed places:
+- `crates/cobaltite-java/src/files.rs`: `POINTS_OF_OBJECTS`, `points_of`, `is_shared` in `find_files`. A program decides every point the object of an EXTERNAL file can ask for, whatever its own dialect and organization. A unit test compares the list with the codes in CobolFile.java and KeyedFile.java.
+- `crates/cobaltite-java/src/keyed.rs`: `points_of_keys`, `reads_backwards` (EXTERNAL branches dropped).
+- `apps/cobaltite-cli/tests/policy_of_file.rs`: new `external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015`, in both orders. The guide test runs both TOML blocks in Java too and compares the message with its `(UFI038 ` bracket.
+- `apps/cobaltite-cli/tests/opentp1.rs`: new `order_of_a_hash_table_takes_the_policy_of_its_file_utp018_pcbl0134`.
+- `docs/using/input/README.md` (en, zh, ja): UTP018 in the list; the quoted message.
+- `design/policy-at-run-time.md`; rows PRT-017 to PRT-019.
+
+Tests: Java and rules suites 949 passed, 0 failed. The new test first failed because it expected compiled programs to run this mix. They refuse it, as before ("EXTERNAL files in programs with different rules for the case of their names"). The test now asserts that refusal and passes. Workspace, golden and NIST not run.
+Precheck of b50c11bb0 against 3aca5b0c6: ok (338 s); commit, text, check, clippy, rules, tests ok.
+Affected: beyond the last report, only CBLDCTAM on a hash table (UTP018), which now takes the level of the CALL's file. It is in the guide list.
+Time: 32 min by the clock, T0893 beside it; progress 100%
+Open: `run` refuses a CALL from a Micro Focus to a GnuCOBOL program without RETURNING ("the size of the system area of P is not known"), but Java executes it. It was so before.
+Needs: third review. My folder on i-02ce7c4a7bf3fb690 is removed.
+
+**T0893: all points answered, table_cases not run**
+Commit: 4a93463f3 in t0893-audit-tables-sort. 246 rows, 23 of them new. I tried the cases with the older program of the main checkout only (`run`; `check` and Java for the new and some changed ones). The changed driver is not compiled.
+- Point 0: the NOODOSLIDE sentence covers only groups with an item behind the table, so TABLE-035, 036, 038 to 041 and 050 to 052 stay.
+  - In every edition it is the exception to the syntax rule on items behind the table.
+  - The general rules on length have no such exception.
+  - Micro Focus's own programs with the default rely on the count.
+  - The decision is in `design/tables-sort.md`, the search in `docs/evidence/micro-focus.md`.
+- Point 3, where I differ from you: for 6.0 I made the rows `unsettled` (TABLE-225, 227), not refused. A general rule of the same page says how many occurrences are set. The notes on 7.0 say that such programs with ODOSLIDE were compiled before. Refusing would stop 2.3 U2 programs which run today.
+- New defects: BOUNDOPT (229), MERGE with one file twice (233), USE for GIVING and for MERGE (235 to 237), SORT-RETURN in USE (240), SORT accepted in declaratives and in SORT procedures (241 to 243).
+
+**T0979: code, tests and docs written, 70%**
+Uncommitted in the same worktree, because nothing is compiled. Review T0893 by its commit, not by the worktree.
+- Java: the jump analysis looks at every phrase of a statement, not at a fixed list which lacked WHEN of SEARCH.
+- INITIALIZE for Micro Focus 7.0 and later, and for `MF` without a version: it sets the maximum number of occurrences, and is refused under ODOSLIDE. It asks for the release in code, not through a rule file as the brief says. 6.0 and 7.0 have the same level, and a rule key would need a claim for every other dialect.
+- Affected: such programs show zeros behind the count where the old content stayed (`00345` becomes `00000`), or stop before the run under ODOSLIDE. The new page `docs/using/initialize-depending.md` (en, zh, ja) says who, old and new, and what to do. Its test is written, not run.
+
+T0980 is not started.
+
+**Needs**
+1. A machine for the worktree koopa-rs-t0893-audit-tables-sort. One run covers T0893 and T0979:
+   - cobaltite-cli `table_cases` and `file_cases`
+   - cobaltite-rules `releases`, `design_cases`, `docs_contents`, `manual_pages`
+   - cobaltite-interp and cobaltite-java
+2. Your decision on TABLE-225 and 227 (6.0: unsettled or refused).
+3. A new task, high: `VALUE OF FILE-ID` of an ordinary file with a literal in ASSIGN is ignored silently, and the file named in ASSIGN is written. HRLHLHPDF40S says FILE-ID counts. Seen with the older program in `run`.
+
+Details: the three task files in /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/ (T0877, T0893, T0979). The generator of the case table is in /home/demo/.cobaltite/logs/t0893/g.
