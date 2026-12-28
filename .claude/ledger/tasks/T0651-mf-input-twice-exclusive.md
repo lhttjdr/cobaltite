@@ -2,7 +2,7 @@
 id: T0651
 title: Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE
 state: planned
-priority: medium
+priority: high
 owner: manual-researcher
 size: S
 estimate_h: 0.5

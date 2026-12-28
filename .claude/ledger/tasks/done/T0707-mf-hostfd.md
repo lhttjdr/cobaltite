@@ -1,7 +1,7 @@
 ---
 id: T0707
 title: Micro Focus - HOSTFD: record areas of files that are not open
-state: review
+state: merged
 priority: high
 owner: runtime-engineer
 size: L

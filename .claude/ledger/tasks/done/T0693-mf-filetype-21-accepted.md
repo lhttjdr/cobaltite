@@ -1,13 +1,13 @@
 ---
 id: T0693
 title: Micro Focus - FILETYPE"21" accepted; only indexed files of RM format are refused, at OPEN (split a)
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
 actual_min: 202
-progress: 95
+progress: 100
 depends: [T0690]
 claims: [crates/cobaltite-rules FILETYPE and IDXFORMAT arms and their MF.toml records, crates/cobaltite-ir/src/files.rs, crates/cobaltite-ir/src/lower.rs, docs (en, zh, ja), reference pages of T0687]
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0693-mf-filetype21

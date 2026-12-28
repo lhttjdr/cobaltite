@@ -2,7 +2,7 @@
 id: T0849
 title: Micro Focus - B-AND, B-OR, B-XOR, B-EXOR, B-NOT as data names before level 12
 state: planned
-priority: medium
+priority: high
 owner: grammar-engineer
 size: XS
 estimate_h: 0.2
