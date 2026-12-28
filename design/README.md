@@ -26,10 +26,12 @@ Tab-separated, with this header:
 
 `id	situation	expected	source	run	compiled	java	test	state`
 
-- `id`: the area's prefix and a number, never used again.
-- `source`: page ID of the manual, or `measured:` and the file of the measurement.
+- `id`: the area's prefix in capitals, a hyphen and a number (`FBR-012`), never used again.
+- `source`: page ID of the manual, or `measured:` and the file of the measurement (its path in the repository). A choice of our own, which no page asks for, says `ours:` and why.
 - `run`, `compiled`, `java`: `yes`, `no` (refused there as not yet), `n/a`.
-- `test`: file and name of the test that fails when the result is wrong.
+- `test`: the test that fails when the result is wrong, as `path/of/the/file.rs::name_of_the_function`; several with `; ` between them. Empty for `no-test`, and allowed to be empty for `defect` and `unsettled`.
 - `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
+
+The test `design_cases` of `cobaltite-rules` checks the tables: header, ids, words of the fixed columns, a source in each row, and that the named test is there.
 
 Rows are written from the manual before the code. The list of cases that were missed before is `.claude/skills/task-work/cases.md`.
