@@ -1105,6 +1105,45 @@ environment = { COBFSTATCONV = false }
 
 これはすべての方言に当てはまります。1 つの実行の 2 つの相対ファイルが同じパスを `I-O` で開いている場合、`READ` の後にもう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` または `DELETE` は、終了コード 3 で実行を終わらせます。メッセージは `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile` です。この場合の状態を述べたマニュアルはありません。続けるには `--unspecified UFI028=unguaranteed`（23、変更なし）を、GnuCOBOL では `--unspecified UFI030=measured`（00、変更なし）を付けます。
 
+<a id="a-point-accepted-for-some-files-only"></a>
+## 一部のファイルだけで受け入れる点
+
+`[[override]]` は、自分のファイルにある文についてだけ点を受け入れます。`batch/` のプログラムが `lib/` のプログラムを呼び出すとき、`lib/` の文が出会う点には `lib/` のレベルが必要です。どのプログラムが実行を始めたか、ファイルを開いたかは関係ありません。
+
+対象は、`cobaltite.toml` でソースファイルごとにレベルが違う、複数のプログラムの実行です。
+
+- 最初のプログラムのファイルだけで点を受け入れる場合：もう一方のファイルの文で、終了コード 3 で実行が止まります。
+- その文のファイルだけで点を受け入れる場合：警告を出して実行を続けます。
+- 対象の点は、呼び出しの点（`UCA001`、`UCA002`、`UCA018`、`UCA040`）と、複数のプログラムが `EXTERNAL` ファイルを共用するときのファイルの点です。`[unspecified]` や `--unspecified` のレベルはすべてのファイルに効くので、変更は要りません。
+
+この例では、`batch/MAIN.cbl` が `EXTERNAL` ファイル `CUSTOMERS` を開き、次の文を持つ `lib/EDGES.cbl` を呼び出します。
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   DISPLAY 'NONE BEFORE'
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+`batch/` のレベルだけでは実行が止まり、メッセージは `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one (UFI038` です。
+
+```toml
+[[override]]
+files = "batch/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+続けるには、メッセージが示すファイルのレベルを加えます。
+
+```toml
+[[override]]
+files = "lib/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+このとき `READ NEXT` は最初のレコードを読み、警告を出します。すべてのファイルに対しては `--unspecified UFI038=unguaranteed` を使います。規則は[設定](../../unspecified-behaviour.md#configuration)にあります。
+
 ## 呼び出し
 
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。

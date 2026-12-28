@@ -1105,6 +1105,45 @@ environment = { COBFSTATCONV = false }
 
 这适用于所有方言。一个运行中的两个相对文件以 `I-O` 打开同一路径时：如果另一个文件在 `READ` 之后删除了记录，对该记录进行顺序存取的 `REWRITE` 或 `DELETE` 会以退出码 3 结束运行，消息是 `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`。没有手册说明此时的状态。要继续运行，请加上 `--unspecified UFI028=unguaranteed`（23，不作改动）；GnuCOBOL 则加上 `--unspecified UFI030=measured`（00，不作改动）。
 
+<a id="a-point-accepted-for-some-files-only"></a>
+## 只对部分文件接受的点
+
+`[[override]]` 只对它自己的文件中的语句接受一个点。`batch/` 的程序调用 `lib/` 的程序时，`lib/` 的语句遇到的点需要给 `lib/` 设置级别，与哪个程序启动运行或打开文件无关。
+
+受影响的是由多个程序组成、而它们的源文件在 `cobaltite.toml` 中级别不同的运行：
+
+- 级别只对第一个程序的文件接受该点：运行在另一个文件的语句处停止，退出码为 3。
+- 级别只对该语句所在的文件接受该点：运行继续，并给出警告。
+- 涉及的是调用的点（`UCA001`、`UCA002`、`UCA018`、`UCA040`），以及多个程序共用 `EXTERNAL` 文件时的文件的点。`[unspecified]` 或 `--unspecified` 中的级别对所有文件有效，无需改动。
+
+在这个例子中，`batch/MAIN.cbl` 打开 `EXTERNAL` 文件 `CUSTOMERS` 并调用 `lib/EDGES.cbl`，后者有这些语句：
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   DISPLAY 'NONE BEFORE'
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+只给 `batch/` 设置级别时，运行停止，消息是 `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one (UFI038`：
+
+```toml
+[[override]]
+files = "batch/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+要继续运行，请给消息中指出的文件加上级别：
+
+```toml
+[[override]]
+files = "lib/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+这时 `READ NEXT` 读取第一条记录，并给出警告。对所有文件：`--unspecified UFI038=unguaranteed`。规则见[配置](../../unspecified-behaviour.md#configuration)。
+
 ## 调用
 
 给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。

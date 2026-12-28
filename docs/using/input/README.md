@@ -1154,6 +1154,45 @@ The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effe
 
 This holds for every dialect. When two relative files of one run are open `I-O` on one path, `REWRITE` or `DELETE` with sequential access of a record which the other file deleted after the `READ` ends the run with exit code 3 and `not supported: REWRITE of the record of the file F which was read last, as another file deleted it meanwhile`. No manual tells the status. To go on, add `--unspecified UFI028=unguaranteed` (23, nothing changed), or with GnuCOBOL `--unspecified UFI030=measured` (00, nothing changed).
 
+<a id="a-point-accepted-for-some-files-only"></a>
+## A point accepted for some files only
+
+An `[[override]]` accepts a point only for the statements in its own files. When a program of `batch/` calls one of `lib/`, a point which a statement of `lib/` reaches needs the level for `lib/`, whichever program started the run or opened the file.
+
+This concerns a run of several programs whose files have different levels in `cobaltite.toml`:
+
+- The level accepts the point only for the file of the first program: the run stops at the statement of the other file, with exit code 3.
+- The level accepts the point only for the file of the statement: the run goes on with a warning.
+- The points are those of calls (`UCA001`, `UCA002`, `UCA018`, `UCA040`) and those of files, where several programs share an `EXTERNAL` file. A level under `[unspecified]` or in `--unspecified` holds for all files, so nothing is to be done there.
+
+In this example `batch/MAIN.cbl` opens the `EXTERNAL` file `CUSTOMERS` and calls `lib/EDGES.cbl`, which has these statements:
+
+```cobol
+           READ CUSTOMERS PREVIOUS
+               AT END
+                   DISPLAY 'NONE BEFORE'
+           END-READ
+           READ CUSTOMERS NEXT
+```
+
+With the level for `batch/` only, the run stops with `lib/EDGES.cbl:18:12: not supported: READ NEXT of the file CUSTOMERS after READ PREVIOUS found no record before the first one (UFI038`:
+
+```toml
+[[override]]
+files = "batch/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+To go on, add the level for the file which the message names:
+
+```toml
+[[override]]
+files = "lib/**"
+unspecified = { rules = { UFI038 = "unguaranteed" } }
+```
+
+`READ NEXT` then reads the first record, with a warning. For all files: `--unspecified UFI038=unguaranteed`. The rules are in [Configuration](../../unspecified-behaviour.md#configuration).
+
 ## Calls
 
 Programs which are among the given sources are executed. Each entry for another one is for one

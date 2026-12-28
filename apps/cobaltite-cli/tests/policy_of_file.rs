@@ -133,6 +133,30 @@ fn decided_below(name: &str, dialect: &str, code: &str, level: &str, is_accepted
     }
 }
 
+/// The same in Java: the translated programs show what `run` shows, and end with the same refusal or tell the same warning.
+#[track_caller]
+fn decided_below_in_java(name: &str, dialect: &str, code: &str, level: &str, is_accepted: bool, files: &[(&str, &str)]) {
+    let f = Folder::new(&format!("{name}-java"), files);
+    let sources: Vec<&str> = files.iter().map(|(path, _)| *path).filter(|p| p.ends_with(".cbl")).collect();
+    for (first, below) in [("refuse", level), (level, "refuse")] {
+        f.levels(dialect, code, first, below);
+        let at = format!("{name} in Java, {first} and {below} below");
+        let ran = f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat());
+        let java = f.0.join("java");
+        let _ = std::fs::remove_dir_all(&java);
+        let o = f.cobaltite(&[&["java", "--project", ".", "-o", "java"], &sources[..]].concat());
+        assert!(o.status.success(), "{at}: {}", shown(&o));
+        let classes: Vec<PathBuf> = std::fs::read_dir(&java).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
+        let made = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "java"]).args(classes).current_dir(&f.0).output().expect("javac has to be on the PATH");
+        assert!(made.status.success(), "{at}: {}", shown(&made));
+        let o = f.output(Command::new("java").args(["-XX:-UsePerfData", "-cp", "java", "M"]));
+        let (accepts, errors) = (is_accepted && below == level, text(&o.stderr));
+        assert_eq!((o.status.success(), text(&o.stdout)), (accepts, text(&ran.stdout)), "{at}: {}\n{}", shown(&ran), shown(&o));
+        assert_eq!((errors.contains(&format!("({code} unspecified.")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{at}: {}", shown(&o));
+        assert_eq!(errors.contains("was asked"), !is_accepted && below == level, "{at}: {}", shown(&o));
+    }
+}
+
 const S: &str = "IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 X PIC X.\n01 Y PIC X.\nPROCEDURE DIVISION USING X Y.\n    DISPLAY 'S'\n    GOBACK.\n";
 
 /// UCA001, an omitted parameter passed on: the CALL in a called program, in a program which it contains, in a copybook, which
@@ -253,6 +277,81 @@ fn bytes_of_comp_unpacked_udi016_zms1742952256573() {
     decided_below("udi016", "mf", "UDI016", "unguaranteed", false, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", &format!("$SET COMP\"UNPACKED\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. P.\n{UNPACKED}"))]);
 }
 
+/// The first program after one of `sub` came back, in `run` and compiled: UDI016 in A.cbl has the policy of A.cbl again.
+#[test]
+fn the_caller_again_after_a_call_udi016_zms1742952256573() {
+    let main = format!("$SET COMP\"UNPACKED\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\n{}", UNPACKED.replace("DISPLAY 'P'", "CALL 'P'"));
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
+    let f = Folder::new("back-udi016", &[("A.cbl", &main), ("sub/B.cbl", below)]);
+    for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("mf", "UDI016", first, other);
+        let mut all = vec![f.cobaltite(&["run", "--project", ".", "A.cbl", "sub/B.cbl"])];
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "A.cbl", "sub/B.cbl", "-o", "program"][..], &options[..]].concat());
+                assert!(o.status.success(), "{first}: {}", shown(&o));
+                all.push(f.output(&mut Command::new(f.0.join("program"))));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        for o in all {
+            let errors = text(&o.stderr);
+            assert!(!o.status.success() && text(&o.stdout) == "P\n" && errors.contains("(UDI016 "), "{first}: {}", shown(&o));
+            assert_eq!(errors.contains("unguaranteed was asked"), first == "unguaranteed", "{first}: {}", shown(&o));
+        }
+    }
+}
+
+/// UCA021: "invoke" of an entryCallback in `sub` (clentr08) calls a program with RETURNING and the convention 1024
+/// (HHMXCHMIXL19), whose file is in the root.
+#[test]
+fn entry_callback_with_1024_uca021_clentr08() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    entryCallback IS CLASS \"entrycll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E OBJECT REFERENCE.\n01 G OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE entryCallback \"new\" USING \"show\" RETURNING E\n    DISPLAY 'P'\n    INVOKE E \"invoke\" USING G\n    GOBACK.\n";
+    let show = "$SET DEFAULTCALLS\"1024\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. show.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L OBJECT REFERENCE.\nPROCEDURE DIVISION RETURNING L.\n    DISPLAY 'show'\n    GOBACK.\n";
+    decided_below("uca021-callback", "mf", "UCA021", "unguaranteed", false, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", below), ("SHOW.cbl", show)]);
+}
+
+/// UNIX as the platform, whatever machine runs the test.
+const UNIX: (&str, &str) = ("unix.toml", "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n");
+
+/// The points of pipes (BKFHFHNAMES013, BKFHFHNAMES015) of an EXTERNAL file which A.cbl opened: UFI020 at CLOSE, UFI021 at WRITE of
+/// the end marker and UFI022 at REWRITE, each in the program of `sub`, in `run`, compiled and in Java.
+#[cfg(unix)]
+#[test]
+fn pipes_of_an_external_file_ufi020_ufi021_ufi022_bkfhfhnames013_bkfhfhnames015() {
+    let program = |name: &str, command: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"{command}\" LINE SEQUENTIAL FILE STATUS ST.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F IS EXTERNAL.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    {procedure}\n    GOBACK.\n"
+        )
+    };
+    let cases = [
+        ("UFI020", true, ">cat; exit 3", "OPEN OUTPUT F WRITE R FROM 'PIPED' CALL 'P'", "CLOSE F DISPLAY 'CLOSED ' ST"),
+        ("UFI021", true, "| sort", "OPEN I-O F WRITE R FROM 'Zeb' WRITE R FROM 'Abc' CALL 'P' READ F DISPLAY R CLOSE F", "WRITE R FROM X'1A' DISPLAY 'ENDED ' ST"),
+        ("UFI022", false, "| cat", "OPEN I-O F WRITE R FROM 'Abc' READ F DISPLAY R CALL 'P'", "REWRITE R DISPLAY 'NOT HERE'"),
+    ];
+    for (code, is_accepted, command, first, below) in cases {
+        let (first, below) = (program("M", command, first), program("P", command, below));
+        let files = [("A.cbl", first.as_str()), ("sub/B.cbl", below.as_str()), UNIX];
+        let (name, dialect) = (format!("{}-external", code.to_lowercase()), "mf\"\nrules = [\"unix.toml\"]\nencoding = \"UTF-8");
+        decided_below(&name, dialect, code, "unguaranteed", is_accepted, Compiled::Same, &files);
+        decided_below_in_java(&name, dialect, code, "unguaranteed", is_accepted, &files);
+    }
+}
+
+/// UFI015: the name of a file in ISO-2022-JP with the byte X'2F' in a kanji (BKFHFHNAMEU002), mapped at OPEN in `sub`; 渥 is ESC $ B 0/
+/// ESC ( B (WHATWG Encoding Standard 12.2.1).
+#[cfg(unix)]
+#[test]
+fn file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002() {
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
+    let below = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"\u{1b}$B0/\u{1b}(B.dat\" LINE SEQUENTIAL FILE STATUS ST.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 ST PIC XX.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    OPEN OUTPUT F\n    DISPLAY 'NOT HERE'\n    GOBACK.\n";
+    let dialect = "mf\"\nrules = [\"unix.toml\"]\nencoding = \"ISO-2022-JP";
+    decided_below("ufi015", dialect, "UFI015", "unguaranteed", false, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", below), UNIX]);
+}
+
 /// The points of the class library (the NilObject: UOO060), in a program and in a method of `sub`.
 #[test]
 fn class_library_in_a_program_and_a_method_uoo060() {
@@ -267,7 +366,7 @@ fn class_library_in_a_program_and_a_method_uoo060() {
 }
 
 /// The points of files (HRLHLHPDFB03, HRLHLHPDFB07): UFI033 at OPEN, UFI037 and UFI038 at READ, of files of the program in
-/// `sub`; and UFI038 of an EXTERNAL file, which A.cbl opened, read by the program in `sub`.
+/// `sub`; and UFI033 and UFI038 of EXTERNAL files, which A.cbl opened, in the program of `sub`. In Java too.
 #[test]
 fn files_ufi033_ufi037_ufi038_hrlhlhpdfb03() {
     let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
@@ -289,11 +388,71 @@ fn files_ufi033_ufi037_ufi038_hrlhlhpdfb03() {
         ("UFI038", "INDEXED", locks, format!("{made} OPEN I-O F OPEN I-O G {before_first}")),
     ];
     for (code, organization, clauses, procedure) in cases {
-        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &[("A.cbl", main), ("sub/B.cbl", &program("P", organization, clauses, "", &procedure))]);
+        let below = program("P", organization, clauses, "", &procedure);
+        let files = [("A.cbl", main), ("sub/B.cbl", below.as_str())];
+        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&code.to_lowercase(), "mf", code, "unguaranteed", true, &files);
     }
-    let first = program("M", "INDEXED", locks, " IS EXTERNAL", &format!("{made} OPEN I-O F OPEN I-O G DISPLAY 'START' CALL 'P' CLOSE F G"));
-    let below = program("P", "INDEXED", locks, " IS EXTERNAL", before_first);
-    decided_below("ufi038-external", "mf", "UFI038", "unguaranteed", true, Compiled::Same, &[("A.cbl", &first), ("sub/B.cbl", &below)]);
+    let external = [
+        ("UFI033", ["SHARING WITH READ ONLY", "SHARING WITH ALL OTHER"], "OPEN I-O F", "OPEN INPUT G DISPLAY ST"),
+        ("UFI038", locks, "OPEN I-O F OPEN I-O G", before_first),
+    ];
+    for (code, clauses, opened, procedure) in external {
+        let first = program("M", "INDEXED", clauses, " IS EXTERNAL", &format!("{made} {opened} DISPLAY 'START' CALL 'P' CLOSE F G"));
+        let below = program("P", "INDEXED", clauses, " IS EXTERNAL", procedure);
+        let (name, files) = (format!("{}-external", code.to_lowercase()), [("A.cbl", first.as_str()), ("sub/B.cbl", below.as_str())]);
+        decided_below(&name, "mf", code, "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&name, "mf", code, "unguaranteed", true, &files);
+    }
+}
+
+/// The section of the user guide on a point accepted for some files only (docs/using/input/README.md, the same examples in the
+/// three languages; UFI038, HRLHLHPDFB03): with its first level the run stops with the message it quotes, with the second one too
+/// it goes on, in `run`, compiled and in Java.
+#[test]
+fn examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03() {
+    let pages = [include_str!("../../../docs/using/input/README.md"), include_str!("../../../docs/zh/using/input/README.md"), include_str!("../../../docs/ja/using/input/README.md")].map(|page| {
+        let page = page.replace('\r', "");
+        let part = page.split_once("<a id=\"a-point-accepted-for-some-files-only\"></a>\n## ").expect("the section").1;
+        let part = part.split("\n## ").next().unwrap();
+        let blocks: Vec<String> = part.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect();
+        let message = part.split('`').find(|t| t.contains(": not supported: ")).expect("the message").to_string();
+        (blocks, message)
+    });
+    assert_eq!((&pages[0], &pages[0]), (&pages[1], &pages[2]));
+    let (blocks, message) = &pages[0];
+    let [statements, first, second] = &blocks[..] else { panic!("{blocks:?}") };
+    let program = |name: &str, procedure: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT CUSTOMERS ASSIGN TO \"path.dat\" ORGANIZATION INDEXED\n        ACCESS DYNAMIC RECORD KEY CUSTOMER-ID.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD CUSTOMERS IS EXTERNAL.\n01 CUSTOMER.\n  05 CUSTOMER-ID PIC X(3).\nPROCEDURE DIVISION.\n{procedure}    GOBACK.\n"
+        )
+    };
+    let main = program("MAIN", "    OPEN OUTPUT CUSTOMERS\n    MOVE 'C01' TO CUSTOMER\n    WRITE CUSTOMER\n    CLOSE CUSTOMERS\n    OPEN INPUT CUSTOMERS\n    CALL 'EDGES'\n    CLOSE CUSTOMERS\n");
+    // The statements begin in line 14; the file ends with what READ NEXT read.
+    let below = program("EDGES", &format!("{statements}    DISPLAY CUSTOMER-ID\n"));
+    let f = Folder::new("guide", &[("batch/MAIN.cbl", &main), ("lib/EDGES.cbl", &below)]);
+    let project = "[project]\nsources = [\".\"]\n[source]\nformat = \"free\"\ndialect = \"mf\"\n";
+    let sources = ["batch/MAIN.cbl", "lib/EDGES.cbl"];
+    for (levels, goes_on) in [(first.clone(), false), (format!("{first}{second}"), true)] {
+        f.write("cobaltite.toml", &format!("{project}{levels}"));
+        let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat())];
+        match compile_options() {
+            Ok(options) => {
+                let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+                assert!(o.status.success(), "{}", shown(&o));
+                all.push(f.output(&mut Command::new(f.0.join("program"))));
+            }
+            Err(why) => eprintln!("Skipped: {why}."),
+        }
+        for o in all {
+            let expected = if goes_on { (Some(0), "NONE BEFORE\nC01\n") } else { (Some(3), "NONE BEFORE\n") };
+            assert_eq!((o.status.code(), text(&o.stdout).as_str()), expected, "{}", shown(&o));
+            assert_eq!((text(&o.stderr).contains(message.as_str()), text(&o.stderr).contains("warning: UFI038 ")), (!goes_on, goes_on), "{}", shown(&o));
+        }
+    }
+    let files = [("batch/MAIN.cbl", main.replace("PROGRAM-ID. MAIN.", "PROGRAM-ID. M.")), ("sub/EDGES.cbl", below)];
+    decided_below_in_java("guide", "mf", "UFI038", "unguaranteed", true, &files.each_ref().map(|(p, t)| (*p, t.as_str())));
 }
 
 /// The run-time configuration file has no statement: its points take the policy of the first program (URR047, HRRTRHRTCF1T),

@@ -106,19 +106,30 @@ impl<'a> Translator<'a> {
         }
         if self.is_direct(file) {
             more += ".direct()";
-        } else if k.keys.is_empty() || matches!(self.ir.files[file].mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-            // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus.
-            let code = if self.ir.rules.has_gnucobol_statuses { "UFI030" } else { "UFI028" };
-            more += &format!(".whenDeleted({})", self.decided_point(code));
-        }
-        // [MF] What READ NEXT does after READ PREVIOUS was at the start of the file (HRLHLHPDFB03).
-        if !self.ir.rules.has_gnucobol_statuses && self.reads_backwards(file) {
-            more += &format!(".beforeFirst({})", self.decided_point("UFI038"));
         }
         if let Some(n) = k.number.as_ref().and_then(number_of).filter(|n| n.digits < 8) {
             more += &format!(".numbersUpTo({})", power(n.digits) - 1);
         }
         (if k.keys.is_empty() { "relative" } else { "indexed" }, more)
+    }
+
+    /// The points of files with keys which its statements can reach.
+    pub fn points_of_keys(&self, file: FileId) -> Vec<&'static str> {
+        let (f, is_gnucobol) = (&self.ir.files[file], self.ir.rules.has_gnucobol_statuses);
+        let Some(k) = &f.keyed else { return Vec::new() };
+        // Another program can read an EXTERNAL one in another way.
+        let is_external = cobaltite_ir::externals::external_name(f).is_some();
+        // Others can have the records of this one too: those of a relative file always, of an indexed one in Micro Focus.
+        let is_others = k.keys.is_empty() || matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
+        let mut codes = Vec::new();
+        if is_external || !self.is_direct(file) && is_others {
+            codes.push(if is_gnucobol { "UFI030" } else { "UFI028" });
+        }
+        // [MF] What READ NEXT does after READ PREVIOUS was at the start of the file (HRLHLHPDFB03).
+        if !is_gnucobol && self.reads_backwards(file) {
+            codes.push("UFI038");
+        }
+        codes
     }
 
     /// Whether some program has a READ PREVIOUS of the file. The first program which has an EXTERNAL file makes it for all of them.

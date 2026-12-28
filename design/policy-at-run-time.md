@@ -17,11 +17,13 @@ Which policy counts for a point of [docs/unspecified-behaviour.md](../docs/unspe
 | `cobaltite-llvm`: `emit.rs` | the program which is compiled |
 | `cobaltite-native`: `Ctx::policy` | the last of the PERFORM stacks, one for each program which is active |
 | `cobaltite-java`: `calls.rs` | the program which is translated |
+| `cobaltite-java`: `files.rs`, `CobolFile.java` | `POINTS_OF_FILES` of the program: what its policy decides for each point its files can reach |
 
 ## Data and states
 
 - The running program changes with each block in the interpreter (`run_at`), and when a program is entered or comes back in a compiled one (`cbl_performs`, `cbl_performs_end`). What executes programs within a statement names the earlier one again (`RunningAgain`).
 - A file keeps the policy of the program which describes it. It counts only where no run gave the policies, as in the tests of the runtime.
+- In Java a file has the decided points of one program (`decidedBy`). An EXTERNAL file is one object for all programs, so each program reaches it only through a method of its own, which gives it the points of that program before each statement. Programs translated separately need nothing else.
 
 ## Decisions
 
@@ -37,3 +39,4 @@ The text of a refusal is that of the point. With a level that no value supports 
 ## Known limits
 
 - Compiled programs do not follow UCA001 and UCA018 where a level accepts them, whichever file has it.
+- A pipe which no CLOSE ended: at CANCEL and at the end of the run nothing stops for UFI020, whatever the level.
