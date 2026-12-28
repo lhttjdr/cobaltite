@@ -683,13 +683,17 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 类型或长度错误的数据项和常量 | `check` | ✔ |
 | 控制流 | `flow`，以文本形式 | ✔ 以图的形式 |
 | 数据项在哪里被赋值和使用 | `uses` | ◐ 引用，但不区分是哪一种 |
-| 流向文件、表、屏幕和程序的数据流 | ✘ | ✔ 以图的形式 |
+| 流向文件、表、屏幕和程序的数据流 | `analyze`，写成供图数据库使用的 JSON lines（[graph-export](../../ai/graph-export/README.md)） | ✔ 以图的形式 |
 | 定义、引用、在项目中搜索 | ◐ `find`，参见[下文](#导出项目以及在其中查找) | ✔ |
 | 执行程序 | `run`、`ir` | ✔ 在终端中，带输入描述（`--input`）或参数；不含 `--switches`、`--mcs` 和 `--debugging` |
 | 通过执行程序找出程序拼接的 SQL | `sql` | ✔ 在数据图中 |
 | 同时运行的程序之间的消息，参见 [communication.md](../../execution/communication.md) | `mcs`，以及 `run` 的 `--mcs` | ✘ |
 | Micro Focus Unit Testing Framework 的单元测试，参见 [mfunit.md](../../execution/mfunit.md) | `test` | ✘ |
 | 翻译为 Java | ◐ `java` | ◐ 同左 |
+| 编译为本机程序，参见[下文](#编译程序) | ◐ `compile` | ✘ |
+| 合法但可疑的代码，参见 [lint.md](../../using/lint.md) | `lint` | ✘ |
+| 整理源程序的版面，参见 [formatter.md](../../using/formatter.md) | `format` | ✘ |
+| 运行的覆盖率，参见 [coverage.md](../../execution/coverage.md) | `run --coverage`、`coverage` | ✘ |
 | 编辑源程序 | – | ✘ |
 | 将调用、外部程序和拷贝簿导出为 CSV，参见[下文](#导出项目以及在其中查找) | `export` | ◐ 概览，导出为 CSV |
 

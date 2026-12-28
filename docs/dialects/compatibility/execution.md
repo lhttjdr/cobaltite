@@ -17,7 +17,7 @@ other dialects.
 - `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
   their manuals ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
   [FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
-  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, which is not executed. The other rules are not
+  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed ([input.md](../../using/input/README.md#opentp1)), not these statements. The other rules are not
   known yet, so their programs are still refused, with the names of these rules.
 
 Where IBM and GnuCOBOL differ is listed in

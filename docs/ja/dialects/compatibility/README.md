@@ -683,13 +683,17 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | 型や長さが誤っている項目と定数 | `check` | ✔ |
 | 制御の流れ | `flow`、テキストで | ✔ 図で |
 | 項目が設定される場所と使用される場所 | `uses` | ◐ 参照。どちらかは区別しない |
-| ファイル、テーブル、画面、プログラムへのデータの流れ | ✘ | ✔ 図で |
+| ファイル、テーブル、画面、プログラムへのデータの流れ | `analyze`。グラフデータベース用の JSON lines に（[graph-export](../../ai/graph-export/README.md)） | ✔ 図で |
 | 定義、参照、プロジェクト内の検索 | ◐ `find`、[後述](#プロジェクトの書き出しとその中での検索)を参照 | ✔ |
 | プログラムの実行 | `run`、`ir` | ✔ 端末内で、記述（`--input`）または引数を付けて；`--switches`、`--mcs`、`--debugging` はなし |
 | プログラムが組み立てる SQL を、実行によって見つける | `sql` | ✔ データの図の中で |
 | 同時に動くプログラム間のメッセージ。[communication.md](../../execution/communication.md) を参照 | `mcs`、および `run` の `--mcs` | ✘ |
 | Micro Focus Unit Testing Framework の単体テスト。[mfunit.md](../../execution/mfunit.md) を参照 | `test` | ✘ |
 | Java への変換 | ◐ `java` | ◐ 同じ |
+| ネイティブプログラムへのコンパイル。[後述](#プログラムのコンパイル)を参照 | ◐ `compile` | ✘ |
+| 正しくても疑わしいコード。[lint.md](../../using/lint.md) を参照 | `lint` | ✘ |
+| ソースの体裁を整える。[formatter.md](../../using/formatter.md) を参照 | `format` | ✘ |
+| 実行のカバレッジ。[coverage.md](../../execution/coverage.md) を参照 | `run --coverage`、`coverage` | ✘ |
 | ソースの編集 | – | ✘ |
 | 呼び出し、外部プログラム、登録集の CSV への書き出し。[後述](#プロジェクトの書き出しとその中での検索)を参照 | `export` | ◐ 概要、CSV への書き出し |
 
