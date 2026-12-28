@@ -1,7 +1,9 @@
 ---
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
-state: planned
+state: running
+worktree: ../koopa-rs-t0698-rules-overlays
+branch: t0698-rules-overlays
 priority: high
 owner: runtime-engineer
 size: S

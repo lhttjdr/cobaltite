@@ -1,7 +1,9 @@
 ---
 id: T0854
 title: Micro Focus - COPYDIR (new in 11.0)
-state: planned
+state: running
+worktree: ../koopa-rs-t0854-copydir-level78
+branch: t0854-copydir-level78
 priority: high
 owner: grammar-engineer
 size: S
