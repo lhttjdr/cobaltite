@@ -46,3 +46,4 @@ batch	task	first review	cause of each return
 292	T0906	return	private temporary tables, OpenESQL text changed by an Oracle rule, sqlwarn 5 for OpenESQL
 292	T0897	pass	second look
 292	T0875	pass	first review
+292	T0889	pass	third look passed

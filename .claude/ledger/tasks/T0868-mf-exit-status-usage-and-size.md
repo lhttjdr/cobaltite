@@ -63,6 +63,7 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 02:43 grammar-engineer: written, not committed, in the worktree on top of 869912824: lowering with two roles (area of a caller, status), UCA041 with its search, Java, tests (interp, Java, 7 compiled programs, the examples of the guide), docs in en/zh/ja, docs/using/status.md, design/giving.md, GIV016 to GIV020 changed and GIV040 to GIV046 new; also the compiled tests of GIV031 and GIV032 which review 1 of T0866 asked for.
   Run on the pool before the merge of 869912824: interp micro_focus 194 and micro_focus_conventions 28 ok; mf_hostfd one test failed on its own source, corrected since. Java: 5 tests in micro_focus and 2 in mf_hostfd failed, as the blocks of EXIT PROGRAM itself were left out; corrected since, not run. Compiled programs not run yet. Waits for a machine.
 - 2026-12-29 03:11: machine i-0cd464944c086fd77; base is 0f9732ca3 (batch 291). Tests run after those of T0884 A.
+- 2026-12-29 03:33: committed as f95df1046 on 0f9732ca3. Before the commit on i-0cd464944c086fd77: workspace check without warnings (without cobaltite-gui); ir, llvm, rules, interp, lint, cli compile, java micro_focus, mf_hostfd, pointers, unspecified, files_and_calls: 2260 passed, 0 failed, 7 ignored. Unspecified.java regenerated there, the same. T0889 (247fa695b) merged in the worktree, rows in the new form, design/giving.md joined; its check, commit and the precheck run.
 
 ## Result
 

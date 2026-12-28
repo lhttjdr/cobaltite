@@ -72,7 +72,10 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 - 2026-12-29 02:53 → 2026-12-29 03:03 docs-writer: 10 min (no machine)
 - 2026-12-29 03:04 → 2026-12-29 03:19 docs-writer: 15 min (no machine)
 
+- 2026-12-29 03:31 → (open) docs-writer
+
 ## Log
+- 2026-12-29 03:31 docs-writer: decision on the rest without HOSTFD written (guide in three languages, design, UKC-053, tests in cases.rs and compile/rest-of-area-mf). Not compiled. Next: merge t0889-every-form (247fa695b), then the pool.
 - 2026-12-29 03:19 docs-writer: decisions 1, 2 and 5 written, NOT compiled, NOT committed. Compiled programs follow SQLERRD(3) and host variables of a block (`cbl_some_not_known`, `can_arise`); UFI041; web search noted as to be done in docs/evidence. With the tests of the list below: interp and java `mf_hostfd`, cli `compile`, `guide_sqlerrd`, `two_runs record_areas`; Unspecified.java for UPL002 and UFI041.
 - Open for the PM: compiled programs still stop at the statement for SQLSTATE, SQLWARN, SQLERRD(5), SQLERRM and ORACA if they look at them anywhere, the same flaw as SQLERRD(3) had. Without HOSTFD the rest of a shorter record is still spaces without a word (run.files.rest-of-area, evidence open).
 - With T0911 the merge will meet in `tell`, `execute` and the comment on SQLERRD(3) of crates/cobaltite-description/src/sql.rs.
