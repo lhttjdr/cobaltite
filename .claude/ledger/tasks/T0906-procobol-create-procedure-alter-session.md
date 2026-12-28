@@ -28,3 +28,7 @@ Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9
 ## Log
 
 ## Result
+
+## Added by the PM
+From the audit T0870 (its "## Defects", rows in design/cases/procobol-host-variables.tsv of branch t0870-audit-hostvars): S1 is defect 9 above (CREATE TYPE BODY and PACKAGE BODY too); L1: noise on stderr at CREATE OR REPLACE.
+

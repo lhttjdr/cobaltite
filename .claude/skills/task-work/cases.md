@@ -36,6 +36,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.
+- What the database writes into an item (FETCH, RETURNING, OUT) is not a MOVE: NULL, JUSTIFIED, STRING, floating point, extra decimals; and rows before a failed row of a host table are kept.
 - A size limit in the bytes of the database set as well as of NLS_LANG (half-width katakana: 1 byte in Shift_JIS, 3 in UTF-8).
 - A refusal or point for a scalar bind: is the host table of the same type under it too?
 - Both character sets of the database; optimizer levels when a conversion is concerned.
@@ -45,11 +47,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- What is told of a value (evidence, warning, origin) belongs to the file and release that gave it: ask at a release before the user's `since`, and after a second file that extends a built-in one.
 - `X` and `NOX`; without a value, with `()`, with `""`; as `$SET`, on the command line and in a directive file.
 - A rule file is read by the program before the review: a file that does not parse is no work done.
 - Which other rules use the grammar rule, and who reads the changed node: names, uses, flow, IR, Java, native, graph, lint, strict mode.
 
 ## Tools and tests
 
+- A list given by the user (suites, parts): empty, only blanks, other separators. A run that selects nothing fails.
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.

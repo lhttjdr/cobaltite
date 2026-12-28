@@ -2,7 +2,7 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: review
+state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
@@ -63,6 +63,7 @@ Design, as far as the code of today decides it:
 - 2026-12-26 17:27 pm: created from the design; the user agreed to it.
 - 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
 - 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
+- 2026-12-29 01:59 rules-reviewer: RETURN (9089ead09, b32cc5c6f, fed083380; read, not run). Before the merge: names.words under since is taken for the wrong release on the command line; own_release and the patch warning stay when a later file extends a built-in one; evidence of the built-in value is lost below a since of the user; --why says of values "has it" or "does not have it" where the file or the pages do not. 9089ead09 is right. Details in the report to the PM.
 
 ## Result
 
@@ -71,4 +72,19 @@ Design, as far as the code of today decides it:
 - options_dump: 48 rows changed, all only in the value text of `rules.known` at older releases (compared with the text of 9089ead09 for P64, INTLEVEL, IBMCOMP, DIALECT).
 - Other than the design: a user's release is its built-in ancestor for the code, without level or words of its own; of a known directive a file says only which releases have it.
 - Not covered: rule file which is not UTF-8 has no test; the language server does not show the patch warning; --why not with --project; no whole workspace test run.
+
+## Review 1 (RETURN, fed083380)
+
+Before the merge:
+1. main.rs:939, :943: `o.syntax.with_rules(&o.rules)` takes the words before `with_syntax` chooses the release; a project chooses first (`rules_of`). `[since."VC-2.3-U2-OURS".names.words] TRACE-ITEM = "reserved"` counts with `--project` and not with `--dialect`; words under `since."VC-3.0"` count with `--dialect MF:VC-2.3-U2`. Choose the release first; tests both ways.
+2. rules file.rs:175: `syntax` of a built-in file goes through `put`: `own_release` and the patch warning of an earlier file stay (`a.toml` syntax OURS or HF07, `b.toml` extends MF): grammar of the latest, rules of OURS. Reset both.
+3. layers.rs:129, :273: evidence is kept by rule, not by file and release: a value of the built-in file shows `-` or the user's "measured", and the warning on uncertain rules is lost. `origins_of_values` does not check evidence.
+4. directive_files.rs:276-289 `values`: `--why` ignores `says_state` ("ACOS": "this release has it" though refused) and prints `State::Untold` as "does not have it" (COMP-6"3" before VC-2.2-U2, UDI074); JSON `missing` the same. States of their own, tests, json.md in three languages.
+Same branch, second commit (may follow the merge):
+5. The warning for an unlisted patch is not in the JSON of check and run, nor in the language server: PM: put it into the JSON (AI loop) and json.md; COBCPY's too.
+6. main.rs:900-914: one unlisted `--dialect` given twice warns twice.
+7. mf.rs:1010: `[directive.FLAGCD] has = true` is refused with the built-in reason while `--why` says the release has it: refuse the file, or say the limit in the guide.
+8. file.rs:527-538: one rule spelled in two ways under two `since` loses the first without a message.
+9. Guide: a second file with `extends = ["MF"]` puts the built-in values over those of the file before.
+10. Tests missing: a file that is not UTF-8; a user's directive in a directive file; lint, graph, format, language server.
 

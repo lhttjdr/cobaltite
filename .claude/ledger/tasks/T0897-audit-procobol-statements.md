@@ -2,18 +2,19 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0897-audit-procobol
+branch: t0897-audit-procobol
 depends: []
 claims: [design/cases/procobol-statements.tsv]
 size: M
 estimate_h: 2
 actual_min: 0
 progress: 0
-updated: 2026-12-29
+started: 2026-12-29 01:59
+updated: 2026-12-29 01:59
 ---
 
 ## Brief
@@ -24,7 +25,13 @@ Area: cursors, WHENEVER with its scope, SQLCA and SQLSTATE, precompiler options 
 
 ## Cases
 
+## Time
+
+- 2026-12-29 01:59 → (open) procobol-engineer
+
 ## Log
+
+- 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
 
 ## Result
 
