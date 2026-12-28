@@ -23,7 +23,7 @@ pub struct Case {
     pub state: String,
 }
 
-/// The rows of the table, all of them, or those whose id starts with COBALTITE_STATEMENTS.
+/// The rows of the table, all of them, or those whose id, without its hyphen, starts with COBALTITE_STATEMENTS.
 pub fn cases() -> Vec<Case> {
     let text = fs::read_to_string(TABLE).unwrap();
     let mut lines = text.lines();
@@ -38,7 +38,12 @@ pub fn cases() -> Vec<Case> {
                 "no" => false,
                 other => panic!("{}: {other} is neither yes nor no", f[0]),
             };
-            Case { id: f[0].into(), situation: f[1].into(), expected: f[2].into(), source: f[3].into(), ways: [way(4), way(5), way(6)], test: f[7].into(), state: f[8].into() }
+            // The files and programs have the id without its hyphen. A refused row which ends at the database has `.err`: it is
+            // refused in all three ways, and `yes` tells that the test runs them.
+            let id = f[0].replace('-', "");
+            let refused = f[8] == "refused" && file(&id, "err").is_some();
+            let way = |i: usize| way(i) && !refused;
+            Case { id, situation: f[1].into(), expected: f[2].into(), source: f[3].into(), ways: [way(4), way(5), way(6)], test: f[7].into(), state: f[8].into() }
         })
         .filter(|c| c.id.starts_with(&only))
         .collect()

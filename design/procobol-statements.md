@@ -43,7 +43,7 @@ A row marked `defect` which holds in all ways fails its test, so a correction ha
 
 ## 5. Decisions
 
-- `.args` names a release where the releases differ, as for held cursors (PST071 to PST073); the last `--sql` counts. The other rows name none.
+- `.args` names a release where the releases differ, as for held cursors (PST-071 to PST-073); the last `--sql` counts. The other rows name none.
 - Each program makes its own table `CBL_PS<number>`, so that all rows run at the same time.
 - The expected result is of the guide. Where two editions disagree the later one counts: ORA-01400 has SQLSTATE 23000 (19, Table 8-4), not 72000 (10.2, 8-26).
 - What the precompiler has to refuse (a cursor declared twice, one used before its declaration, `THRU` in `WHENEVER`) is expected before the run, as there would be no program to run.
@@ -52,16 +52,16 @@ A row marked `defect` which holds in all ways fails its test, so a correction ha
 
 | What | Row |
 | --- | --- |
-| `EXECUTE ... USING` with fewer or more host variables than place-holders: an error, but no page says which ([search](../docs/evidence/README.md#procobol-another-number-of-host-variables)) | PST084, PST096 |
-| DESCRIBE OUTPUT with TYPE_CODE=ANSI at a database (search in [databases.md](../docs/using/input/databases.md)) | PST106 |
-| A text of a block longer than its CHARF host variable | PST174 |
-| FETCH of a cursor WITH HOLD which ROLLBACK closed, from 11.2 on (point USQ077) | PST072 |
+| `EXECUTE ... USING` with fewer or more host variables than place-holders: an error, but no page says which ([search](../docs/evidence/README.md#procobol-another-number-of-host-variables)) | PST-084, PST-096 |
+| DESCRIBE OUTPUT with TYPE_CODE=ANSI at a database (search in [databases.md](../docs/using/input/databases.md)) | PST-106 |
+| A text of a block longer than its CHARF host variable | PST-174 |
+| FETCH of a cursor WITH HOLD which ROLLBACK closed, from 11.2 on (point USQ077) | PST-072 |
 
 ## 7. Known limits
 
 Not settled:
 
-- Whether PREPARE already executes a data definition statement (PST090), and what SQLCODE an unhandled NO_DATA_FOUND of a block gives (PST171). The rows hold that the three ways do the same.
+- Whether PREPARE already executes a data definition statement (PST-090), and what SQLCODE an unhandled NO_DATA_FOUND of a block gives (PST-171). The rows hold that the three ways do the same.
 - The SQLSTATE of SQL-02145 to SQL-02149, which Table 8-4 does not have. The rows show the SQLCODE only.
 - GET DESCRIPTOR with a VALUE above MAX: "no data found", as above COUNT (10.2, 10-11), or SQL-02147 (Database Error Messages 19, 154-7). No row.
 

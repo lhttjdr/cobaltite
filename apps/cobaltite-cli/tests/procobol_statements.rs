@@ -60,7 +60,7 @@ fn every_row_has_its_program_and_expectation() {
                 continue;
             }
         };
-        let (_, test) = c.test.split_once(": ").unwrap_or_default();
+        let (_, test) = c.test.trim_end_matches(" (ignored)").split_once("::").unwrap_or_default();
         let of = if file(&c.id, "why").is_some() { "programs_which_are_refused" } else { "statements_of_pro_cobol" };
         if test != of {
             wrong.push(format!("{} is tested by {of}, not by {test}", c.id));
