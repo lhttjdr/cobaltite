@@ -1,18 +1,19 @@
 ---
 id: T0855
 title: Graph JSON tells why a copybook was not found or was refused
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 74
-progress: 90
+actual_min: 124
+progress: 100
 depends: [T0850]
-updated: 2026-12-28 09:43
+updated: 2026-12-28 11:15
 claims: [graph JSON export (crates/cobaltite-graph, preprocessing problems into it), docs of the graph JSON (en, zh, ja)]
 branch: t0855-graph-copybooks
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
+commits: [094c8870b]
 ---
 
 ## Brief
@@ -24,6 +25,7 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
 - 2026-12-28 01:25 → 02:22 runtime-engineer (57 min)
 - 2026-12-28 03:10 → 03:20 runtime-engineer (10 min)
 - 2026-12-28 05:45 → 05:52 runtime-engineer (7 min)
+- 2026-12-28 08:55 → 09:45 runtime-engineer (50 min)
 
 ## Log
 
@@ -47,9 +49,18 @@ worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0855-graph-copybooks
   4. Old base (format 20) without PREPROCESSING-PROBLEMS: docs add a conclusion that such a unit is reused as it is and keeps its warnings; `analyze -o` writes them all.
   Extra EC2 command: `-p cobaltite-cli --test project index_key_has_preprocessing_problems` (and `--test project`).
 
+- 2026-12-28 09:45 runtime-engineer: EC2 (box up 08:50): `cargo check --locked --workspace --tests` 0 warnings; `-p cobaltite-parser` ok; `-p cobaltite-backend` ok; `-p cobaltite-semantics -p cobaltite-interp` ok; `-p cobaltite-rules --test manual_pages` 3/3; `-p cobaltite-lsp` ok; `-p cobaltite-cli --bin cobaltite preprocessing_problems_count_in_the_key` 1/1; `-p cobaltite-cli --test graph` 69/69 (2 ignored); `--test project` 12/12; `--test copybooks --test line_endings --test guide_directives --test with_data --test bad_bytes --test scan` all ok; `COBALTITE_GOLDEN=full cargo test --release --locked --no-fail-fast -p cobaltite-cli --test golden` 3/3. Committed 094c8870b (trailer `Co-Authored-By: Claude Code <noreply@anthropic.com>`); worktree clean; ec2.md line removed; T0855 target/tmp and target/release cleaned on the box.
+
 - 2026-12-28 09:43 pm: paused by the user; box stopped; patches as last renewed in C:/Users/lhttjdr/.cobaltite/patches/.
 
 ## Result
+
+- crates/cobaltite-parser: `Problem`/`ProblemPlace` (text, file, line, column or None); `preprocessing_problems` texts and order unchanged; parser, copybooks, SQL INCLUDE, REPLACE and BASIS problems carry their place.
+- crates/cobaltite-backend: `graph_shared` puts them in `Unit.warnings` (kind `preprocessing`, id `check.preprocessing.problem`, text, position file/line/column) and records `PREPROCESSING-PROBLEMS=<hash>` via `inputs::variable` (index_file, index_parsed, graph_shared), so the manifest and export/find index keys change with a problem; `ParseOutcome.preprocessing` and `Retained.preprocessing` carry them.
+- cobaltite-graph: `Warning.line/column` are Option; analyze manifest warnings and stderr tell the problems; graph lines unchanged.
+- Tests (new): parser `preprocessing_problems_have_places_hrlhlhcomp02_hrcdrhcdir93`; index_cache `preprocessing_problems_count_in_the_key`; graph `copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d`, `preprocessing_problem_without_a_place_has_the_file_only_hrcdrhcdir93`, `refused_directive_that_stops_a_copy_is_told_10_2_2_1_2`; project `index_key_has_preprocessing_problems`.
+- Docs: docs/ai/graph-export/{README,units}.md en, zh, ja.
+- EC2: check --workspace --tests 0 warnings; parser, backend, semantics/interp, rules manual_pages, lsp, cli index_cache unit, graph 69/69 (2 ignored), project 12/12, copybooks/line_endings/guide_directives/with_data/bad_bytes/scan all green, golden full 3/3. Commit 094c8870b in t0855-graph-copybooks.
 
 ## Review
 
