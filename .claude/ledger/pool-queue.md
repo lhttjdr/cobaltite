@@ -45,7 +45,7 @@ A batch does not wait for one late task: it moves to the next.
 
 | Order | Task | Agent | Needs |
 | --- | --- | --- | --- |
-| 1 | T0953 is merged into batch293, three_ways in full is green: now golden full and the full test of batch 293; then T0960 (20 min) | merge-tester a0189c6a992de3b58; T0960: a4fa61e1dd340653e | up to 3 machines, about 22 min |
+| 1 | batch293 is complete at 6392beb6e, docs check done: golden full, docs_contents, manual_pages, json, check_for, then the full test and the push; then T0960 (20 min) | merge-tester a0189c6a992de3b58; T0960: a4fa61e1dd340653e | up to 3 machines, about 22 min |
 | 1a | T1010, T0981, T1019, T1026 (patches t1010-staged, t0981, t1019, t1026 in patches/batch294/t1019, in this order on ccad0fab3); T1019 corrects a silent wrong result of WITH DATA in run and compile | aee1f359a2476d442 | commands in the task files; before row 13 (T0959), whose rows from DFL-401 move up; both edit uses.rs |
 | 2 | T0907 PL/SQL with connect | ab7f3299d1a48192a | Oracle; five red tests alone first |
 | 3 | T0903, T0975, T0976 formatter and lint | a116c33b83e7541e0 | lint, format, precheck |

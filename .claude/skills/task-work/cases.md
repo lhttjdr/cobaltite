@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- Where the table says 'told in the guide', it names the page and its tested example; if there is no such page yet, it is part of the task.
 - A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
 - A check added to a length: list each statement that needs only the address or the maximum length (CALL BY REFERENCE, ADDRESS OF, every INTO and FROM), with a wrong value before it that the statement itself or the called program corrects.
 - An argument without BY: what does the page say is the default, and does the header of the called method decide it?
@@ -106,6 +107,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A status that only one vendor has is not given to programs of other dialects which read the same file.
+- A flag set before a statement is cleared on each early return, and the next statement is tested after a failed one.
+- An INVOKE is executed again after a class is initialized and after each method the class library asks: what counts before the INVOKE is tested with a hash or equal in COBOL that changes it, in run, compiled and Java.
 - A register that exists once per file (LINAGE-COUNTER): two files, one passed and the other written.
 - A new file header: a file cut inside it, and what the older version does with it in each organization.
 - A program that copies a file to a new format: duplicates of two alternate keys, written in another order than the record key.
@@ -136,6 +140,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- An error that moves to an earlier statement: a test with the program that does not test SQLCODE there.
+- Rows held by the client: a row for COMMIT, ROLLBACK and CLOSE while some are left.
 - A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`.
 - A state that makes one statement refused (stale cursor): go through every other statement that reads the same state (FETCH, CLOSE, CURRENT OF, DESCRIBE).
 - A message with one text for a database and one for answers: each needs a test.

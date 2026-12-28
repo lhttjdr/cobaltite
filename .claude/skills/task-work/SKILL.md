@@ -20,7 +20,7 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 - Change only paths in your `claims`. A path another running task claims: do not edit it; write the need under "Notes for others" and set `state: blocked`.
 - Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
-- Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents.
+- Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents. It lies in memory (/tmp, 7.7 GB for everybody): what is larger than about 50 MB (browsers, unpacked manuals, page images, Java classes of many runs) goes to `~/.cobaltite/scratch-moved/<task>`, and old runs are deleted by their author.
 
 ## Case table before the code
 
