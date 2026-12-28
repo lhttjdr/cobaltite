@@ -2,11 +2,11 @@
 id: T0883
 title: Java - arguments are copied in and out instead of sharing storage
 short: Java 参数共用内存
-state: planned
+state: running
+worktree: ../koopa-rs-t0883-java-call-back
+branch: t0883-java-call-back
 priority: high
 owner: java-engineer
-worktree: 
-branch: 
 depends: [T0882]
 claims: []
 size: L
@@ -31,3 +31,7 @@ design/cases/calls.tsv; new rows there.
 ## Log
 
 ## Result
+
+## Added by the PM
+
+From T0882 ("Notes for others" in its file: places in calls.rs for defects 4, 5, 7). Two small ones with it: a method that never uses its RETURNING item gives Java that does not compile (`return this.;`); the test helper `model_with` (crates/cobaltite-interp/tests/sql/cases.rs) drops the tree, so WHENEVER has no effect in the second of two programs in one source.

@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: running
+state: review
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -11,10 +11,12 @@ depends: []
 claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a NULL pointer]
 size: M
 estimate_h: 2
-actual_min: 0
-progress: 90
-updated: 2026-12-29 01:20
+actual_min: 72
+progress: 100
+updated: 2026-12-29 02:32
 started: 2026-12-29 01:20
+finished: 2026-12-29 02:32
+commits: [65fcd34aa, 71cc72b95, 92a1541e1]
 ---
 
 ## Brief
@@ -32,7 +34,7 @@ design/cases/calls.tsv; new rows there.
 
 ## Time
 
-- 2026-12-29 01:20 → (open) java-engineer
+- 2026-12-29 01:20 → 02:32 java-engineer (72 min)
 
 ## Log
 
@@ -41,6 +43,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 01:30 java-engineer: harness: the code of the run comes after what is displayed (`with_code`), so all comparisons of tests/common compare it; sql.rs and markup.rs did so already. First run with it: no other program of the tests differs; `cobdata_subpaths` used the exit of the JVM, corrected in `java_run_with`.
 - 2026-12-29 01:30 java-engineer: code and docs written, second run under way (progress by steps: cases, code, docs done; tests, precheck, commits left).
 - 2026-12-29 02:15 java-engineer: committed 65fcd34aa (defect 1), 71cc72b95 (defect 17), merge of main 92a1541e1. Before the commits: cobaltite-java all green but for two errors of my new tests, corrected and run again; call_cases green with all new rows in run, compiled and Java; unit_test 15/15. The first precheck stopped in its tests as the disk of the machine was full (os error 28), started again.
+- 2026-12-29 02:32 java-engineer: precheck of 92a1541e1 against 99f474689 ok (837 s): rules 31, call_cases and compile 35, interp sql 331, java lib/files_and_calls/micro_focus/objects 248, 0 failed. Not run: NIST Java, golden (batch); the other test files of cobaltite-java after the merge of main (green before it).
 
 ## Result
 

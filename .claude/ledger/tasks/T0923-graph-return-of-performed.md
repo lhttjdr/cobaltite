@@ -8,10 +8,11 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0923-perform-return
 branch: t0923-perform-return
 depends: [T0888, T0878]
-claims: []
+claims: [crates/cobaltite-graph/src/returns.rs (new), edges_of in crates/cobaltite-graph/src/control.rs, DFL-301 to 320 of design/cases/dataflow.tsv]
 size: M
 estimate_h: 3
-progress: 0
+progress: 10
+updated: 2026-12-29
 ---
 
 ## Brief
@@ -20,8 +21,35 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 
 ## Cases
 
+Design: each performed range (first, last) is a frame: the steps that its execution can reach, going on after a PERFORM in it only if that comes back. What follows a PERFORM is reached from the exits of its range; the exits are the nodes at the end of the range and the exits of what is performed at its very end (a fixpoint over the frames, so recursion ends). The I/O statement with a USE procedure is such a PERFORM too.
+
+Rule: HRLHLHPDFB01 (control goes back when the last statement of the range has been executed; nested and recursive PERFORMs are allowed; the innermost exit is recognised, PERFORM-TYPE changes that; the range contains what CALL, GO TO, PERFORM and declaratives in it execute). Rows DFL-301 on, each a program of tests/graph/cases/mf with `flow` and `reach` lines.
+
+| Case | Expected |
+| --- | --- |
+| Performed paragraph ends with a PERFORM | the end of the inner one returns to what follows both |
+| Three levels | the same through all |
+| PERFORM A THRU B, B ends with a PERFORM | return to what follows; not from the PERFORM at the end of A |
+| Section whose last paragraph ends with a PERFORM | return to what follows PERFORM of the section |
+| PERFORM ... TIMES / UNTIL / VARYING, WITH TEST AFTER, of such a paragraph | the return goes to the test |
+| Inner PERFORM is a loop at the end | out of the loop, then back |
+| PERFORM at the end of a branch of IF, EVALUATE | from each branch |
+| Recursion (A ends with PERFORM A in an IF) | ends, returns to the first caller |
+| GO TO out of the range to the EXIT paragraph of the outer range | return to the outer caller (with PERFORM-TYPE other than MF; "may") |
+| SORT with INPUT and OUTPUT PROCEDURE ending with PERFORM | input procedure -> output procedure -> after the SORT |
+| USE procedure ending with PERFORM; I/O statement at the end of a performed paragraph | back to what follows the PERFORM |
+| EXIT PARAGRAPH, EXIT SECTION, EXIT PERFORM after the inner PERFORM | through the end of the paragraph, section, loop |
+| WHENEVER ... DO PERFORM, XML PARSE PROCESSING PROCEDURE at the end | as PERFORM |
+| No false way: the inner range never comes back (GOBACK) | no return to the outer caller |
+| No false way: the PERFORM at the end is never reached (after STOP RUN) | no return through it |
+| No false way: the paragraph is performed only in the middle of the other one | return to the middle only |
+| No false way: a paragraph which nothing performs ends with PERFORM B | the end of B goes to its fall-through only |
+| check, lint, run, compiled, Java | do not apply: they do not read this graph (`Flow::reach` follows the frames already) |
+
 ## Time
+- 2026-12-29 02:29 → (open) runtime-engineer
 
 ## Log
+- 2026-12-29 02:29 runtime-engineer: started; the defect is still there on 774d3ec6e (`ends` after a return is dropped in `edges_of`)
 
 ## Result

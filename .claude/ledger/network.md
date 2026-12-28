@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:32）
+# AOV 和 AOE（2026-12-29 02:33）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Java 文件读写错误结果（3.6 h） → MF 文件声明部分与写入（5 h） → MF 被拒绝的文件写法（7 h），共 **15.6 h**。
-- 未完成 92 个，剩余估计 171.3 h；有先后关系的 61 个，独立的 31 个。
+- 未完成 92 个，剩余估计 170.8 h；有先后关系的 61 个，独立的 31 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -37,8 +37,8 @@
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0.2 h | 2.2 h | 1.6 h | 3.6 h | 1.4 h | T0859, T0670 |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 4.6 h | 4.6 h | 4.6 h |  |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 4.6 h | 4.6 h | 4.6 h | T0658 |
-| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 3 h | 4 h | 7 h | 8.6 h | 11.6 h | 4.6 h | T0888, T0878 |
-| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 7 h | 11 h | 11.6 h | 15.6 h | 4.6 h | T0923, T0878 |
+| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 2.7 h | 4 h | 6.7 h | 8.9 h | 11.6 h | 4.9 h | T0888, T0878 |
+| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 6.7 h | 10.7 h | 11.6 h | 15.6 h | 4.9 h | T0923, T0878 |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 6.6 h | 6.6 h | 6.6 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 5 h | 0 h | 5 h | 6.6 h | 11.6 h | 6.6 h | T0891 |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 5 h | 9 h | 11.6 h | 15.6 h | 6.6 h | T0915 |
@@ -47,8 +47,8 @@
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 8.6 h | 10.6 h | 8.6 h |  |
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 8.6 h | 8.6 h | 8.6 h |  |
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 4 h | 0 h | 4 h | 8.6 h | 12.6 h | 8.6 h | T0869 |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 审查或修改 | 0 h | 0 h | 0 h | 8.6 h | 8.6 h | 8.6 h |  |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 4 h | 7 h | 12.6 h | 15.6 h | 8.6 h | T0885 |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 审查或修改 | 0 h | 0 h | 0 h | 8.9 h | 8.9 h | 8.9 h |  |
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 审查或修改 | 0 h | 0 h | 0 h | 9.6 h | 9.6 h | 9.6 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 9.6 h | 11.6 h | 9.6 h | T0659 |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 11.6 h | 15.6 h | 9.6 h | T0659, T0906 |
@@ -58,8 +58,8 @@
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 11.1 h | 12.6 h | 11 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 12.6 h | 15.6 h | 11 h | T0708 |
-| [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.2 h | 4.2 h | 11.6 h | 15.6 h | 11.4 h | T0882 |
-| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.2 h | 0 h | 0.2 h | 11.4 h | 11.6 h | 11.4 h |  |
+| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 审查或修改 | 0 h | 0 h | 0 h | 11.6 h | 11.6 h | 11.6 h |  |
+| [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 进行中 | 4 h | 0 h | 4 h | 11.6 h | 15.6 h | 11.6 h | T0882 |
 | [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 进行中 | 1.5 h | 0 h | 1.5 h | 11.6 h | 13.1 h | 11.6 h |  |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 11.6 h | 15.6 h | 11.6 h | T0873, T0670 |
 | [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 未开始 | 2.5 h | 1.5 h | 4 h | 13.1 h | 15.6 h | 11.6 h | T0905 |
