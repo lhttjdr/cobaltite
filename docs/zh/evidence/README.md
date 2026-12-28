@@ -1997,7 +1997,17 @@ Micro Focus 有两种原型。调用原型（`PROGRAM-ID. X IS EXTERNAL.`）检�
 - `ASSIGN` 到没有声明的字："the Compiler creates one for you, with a picture of PIC X(255). Before the OPEN statement for the file is executed, the program must give a value to the data item"（Dynamic Filename Assignment，9.0 的 eci1743705375553）。没有说明该数据项没有值时会怎样。
 - OpenESQL 把数字取到 `PIC X`：没有定论。数据类型映射（11.0 和 12.0 的 uie1742952528511，9.0 的 awq1743705314014）对数字只给出数字宿主变量。COBSQ0135（bqn1742951931192）把 `PIC X(n)` 对 SMALLINT 称为不匹配，但它属于 SQL Option for XDB；允许 `PIC X(nn)` 的 “Data Type Mapping”（btr1742952556449）属于 Db2 的 Database Connectors。
 - `lixmlrpl.cpy`：Google 只有提到它的文件列表，没有正文。
-- Visual COBOL 和 Enterprise Developer 13.0 已在 docs.rocketsoftware.com 上（2026-10-31 至 2026-11-10 发布）。这里有其中五个页面。
+- Visual COBOL 和 Enterprise Developer 13.0 已在 docs.rocketsoftware.com 上（2026-10-31 至 2026-11-10 发布），但不向匿名的自动读取开放。这里有其中五个页面，都没有显示 COBOL 语言或指令的变化：
+  - What's New in 13.0（`whats_new_in_13.0`）只列出一个领域 "Enterprise Server"。12.0 的同一页（xjg1762251187972）还列出 "COBOL Language" 和 "Compiler Directives" 等。
+  - Significant Changes（yxh1768308603529）中 13.0 只有一条：对带有附属文件的索引文件（`IDXFORMAT` 4 和 12），`rebuild` 会检查可用空间。12.0 的页面也有这一条，标为由 Patch Update 1 添加（chr1742951235560）。
+  - "Compiler Directives"（zxd1742951247629）把 `DISPLAY-PICU` 列为新增，并提到 `AMODE"64"`。它在 11.0、12.0 和 13.0 中文字相同，所以其中的 "in this release" 不是指 13.0。
+  - 副本的查找顺序（ppe1742952220123）和文件控制项（rdi1742952335634，消息手册）与 12.0 相同。前者在 12.0 和 13.0 中都没有提到 `COPYDIR`。
+  - 没有读到、因此不清楚的：13.0 的保留字表、指令列表和各指令页、`LANGLEVEL`、语言参考以及 Cumulative Changes。
+  - 2026-12-29 查询：`docs.rocketsoftware.com/r/<book>/en-us` 对抓取工具返回 401（`visualcoboldevhub_ug_130`、`visualcoboleclwin_ug_130`、`visualcobolvs_ug_130`、`enterprisedevelopereclwin_ug_130`、`vcedmessages_rg_130`、`cobolserverux_ug_130`），而 `visualcoboleclwin_ug_120` 给出正文；curl 只得到阅读器的外壳。该网站的 robots.txt 禁止访问正文所在的 `/api/khub/maps`。它的站点地图没有列出 13.0 的手册。
+  - `docs-be.rocketsoftware.com/api/bundle/<book>/toc`：九个以 130 结尾的名称均为 404；PDF `visualcobol_rn12_130_pdf` 和 `enterprisedeveloper_rn8_130_pdf`：404。
+  - www.amc.rocketsoftware.co.jp（`VC130`、`ED130`）：无法连接，`VC110` 也一样。Wayback Machine：Development Hub、Visual Studio 和消息手册没有存档；查询其他手册时它处于离线状态。
+  - 用英语和日语进行 WebSearch（"Visual COBOL 13.0"、"Cumulative Changes" 13.0、"13.0J 新機能"）：没有关于 13.0 的内容。当时没有可用的浏览器，所以没有查询 Google、Bing 和 Yahoo! JAPAN。
+- `COPYDIR`（nge1742953117033，11.0 和 12.0 文字相同；10.0 的目录中没有）：每条指令给出一个目录，多条会累加，"with the list of COPYDIR directories being searched first"，即先于 `COPYPATH`；`$SET`：任意位置；默认为 `NOCOPYDIR`，即空列表。
 
 **Enterprise COBOL 6.5 英文语言参考新增的内容**（SC27-8713-04，2026 年 10 月 5 日；与 6.4 逐句比较）：
 
