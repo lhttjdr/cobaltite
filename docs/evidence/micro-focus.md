@@ -1995,7 +1995,8 @@ By default it is not checked, and the result is "undefined". Where the item stan
   | `BOUND`, `NOBOUND` (HRCDRHCDIR1H) | not named: subscripts and indexes only |
   | `CHECK`, `NOCHECK` (HRCDRHCDIR8E) | through `BOUND` only; `SSRANGE` is not in its list |
 
-- **The run-time error:** COBRT232, "Reference modification out of bounds" (GUID-D4088589). Seen in a web search only: it is reported only with `SSRANGE"2"`.
+- **The run-time error:** COBRT232, "Reference modification out of bounds": "This error is only reported if you are using the Compiler directive setting SSRANGE"2"" (mwi1742951708388 of the Messages 12.0).
+- **The compiler:** COBCH1111, "Boundary violation. Processed as written": code is made for the access beyond the end, "but the result of this is undefined" (jvq1742953222662 of the Messages 12.0; its text is on tables). A moderator of the Rocket community (6988, on Visual COBOL 5.0) explains it as a warning for `(1:7)` of a `PIC X` in LINKAGE, which is valid where the address is set or the parameter is longer.
 - **Examples which go beyond an item of `PIC X` in LINKAGE:**
   - `call-area(1:call-size)` with 64 and `link-area(1:link-size)`: HRLHLHEXAM04 and the other pages of [`CBL_ALLOC_MEM`](#mf-alloc-mem), in every version;
   - `link-data(1:ws-size)`: GUID-82574520 of 9.0 to 11.0, the contents of a file at a pointer;
@@ -2003,7 +2004,7 @@ By default it is not checked, and the result is "undefined". Where the item stan
   - `lnkRealString(1:ws-real-len)`, `objectRecord(1:moveLength)` and others: the class library of Personal COBOL 1.1.
   - None sets a directive for it.
 - **What follows:** without `SSRANGE"2"` or `"3"`, a part which goes beyond the item but stays in the memory at its address has the bytes of that memory: this is what the examples need. A part which leaves that memory, or an item of WORKING-STORAGE, stays undefined.
-- **Not told:** whether the compiler reports a literal length which is too long without `SSRANGE`. The examples have a data item as the length. A post in the Rocket community (787, on Enterprise Developer) says that the compiler flags some of them with `SSRANGE(2)`.
+- **Not told:** what stands behind a level 01. A post in the Rocket community (787, on Enterprise Developer) says that the compiler flags some parts with `SSRANGE(2)`; it has no item of LINKAGE.
 
 <a id="mf-alloc-mem-searched"></a>
 

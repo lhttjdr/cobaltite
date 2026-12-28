@@ -1,0 +1,41 @@
+id	situation	expected	source	run	compiled	java	test	state	forms	check	graph
+LKP-001	the vendor's program: `call-area PIC X`, `call-area(1:call-size)` with 64, memory of CBL_ALLOC_MEM	shown: Contents of new area: Hello! and spaces, once `sub2` moves by `link-size` (it names `call-size`, which it does not declare)	HRLHLHEXAM04 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-002	parameter `L PIC X`, argument a level 01 of 10 bytes: `DISPLAY L(1:N)` with N = 10	all ten bytes; today refused	HRLHLHEXAM04 (ED 2.1 en); HRLHLHCLANU045F005 (ED 2.1 en) does not check it	yes	no	no		defect		n/a	n/a
+LKP-003	the same as a receiver: `MOVE "zz" TO L(3:2)` with the numbers in items	bytes 3 and 4 of the argument change, the caller sees it, the others stay	HRLHLHEXAM04 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-004	`L(N:M)` which begins behind the item: N = 5, M = 2	bytes 5 and 6 of the memory	ours: as a part which only ends behind it; HRLHLHCLANU045F005 (ED 2.1 en) has one rule for both	no	no	no		defect		n/a	n/a
+LKP-005	`L(N:)` without a length, N = 1, and N = 2 for `PIC X`	N = 1: the one byte. N = 2: stopped, as it runs to the end of the item and none is left	HRLHLHCLANU045F005 (ED 2.1 en), rule on a length which is left out	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-006	argument is `B`, the second item of a level 01 of 10 bytes, `L(1:N)` with N = 9	the nine bytes from B to the end of the level 01; today refused	ours: the memory of an argument is that of its whole level 01	yes	no	no		defect		n/a	n/a
+LKP-007	the same, N = 10: one byte behind the level 01	stopped before anything is read or written, with the item, the part and the bytes there are	ours: undefined by HRLHLHCLANU045F005 (ED 2.1 en)	read	not looked at	not looked at		no-test		n/a	n/a
+LKP-008	argument a level 01 `W PIC X`, `L(1:N)` with N = 2, another level 01 behind it	stopped: the next level 01 is other memory	ours: no page tells what stands behind a level 01	read	not looked at	not looked at		no-test		n/a	n/a
+LKP-009	argument a level 77	as a level 01 of its own	ours: as above	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-010	argument an occurrence `T(3)` of a table of 5 by 2 bytes	up to the end of the level 01 of the table: 6 bytes from there	ours: as above	no	no	no		defect		n/a	n/a
+LKP-011	argument a part, `X(4:2)` of `PIC X(10)`	up to the end of the level 01: 7 bytes from there	ours: as above	no	no	no		defect		n/a	n/a
+LKP-012	argument a record of a file; an EXTERNAL item; an item of LOCAL-STORAGE	up to the end of its level 01, in the longest record of the file	ours: as above	no	no	no		defect		n/a	n/a
+LKP-013	argument BY CONTENT or a literal, `L(1:N)` longer than it	up to the end of the copy, which is as long as the argument; stopped behind it	HRLHLHDPF602 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-014	argument BY VALUE `PIC X(4)`, `L(1:N)` with N = 4	the four bytes: the copy is as long as the argument	HRLHLHDPF602 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-015	the parameter is passed on whole to a third program, which takes `L(1:N)` with N = 10	the ten bytes: the memory of the first argument	ours: BY REFERENCE is the same storage, HRLHLHDPF602 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-016	`SET ADDRESS OF L TO P`, P the address of an item of 10 bytes: `L(1:N)`	the bytes to the end of its level 01; today refused	HRLHLHEXAM04 (ED 2.1 en)	yes	no	no		defect		n/a	n/a
+LKP-017	P moved on by `SET P UP BY 3`	3 bytes fewer	ours: as above	no	no	no		defect		n/a	n/a
+LKP-018	P from CBL_ALLOC_MEM of 64 bytes, `L(1:N)` with N = 64, then 65	64: all. 65: stopped	HRLHLHEXAM04 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-019	the memory was freed by CBL_FREE_MEM	stopped, as every use of the item is today	ours: the address is of no memory any more	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-020	L has no address, `L(1:N)`	stopped with the message on the address, not the one on the part	ours: as every use today	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-021	the item is a group, or `PIC 9(4)` DISPLAY, in LINKAGE	as `PIC X`: a part is of its characters	HRLHLHCLANU045F005 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-022	a subordinate item `03 B PIC X` of a LINKAGE group: `B(1:N)`	the bytes from B on, inside the memory of the parameter	ours: the examples have only level 01; same storage	no	no	no		defect		n/a	n/a
+LKP-023	an occurrence `T(I)` of a LINKAGE table: `T(I)(1:N)` over its end	as above; the subscript itself stays checked	ours: as above	no	no	no		defect		n/a	n/a
+LKP-024	`PIC N` in LINKAGE: `L(1:N)`	counted in characters of two bytes; the last one has to be whole	HRLHLHCLANU045F005 (ED 2.1 en)	no	no	no		defect		n/a	n/a
+LKP-025	a literal length: `L(1:10)` of `PIC X`	runs, with the warning of the check: the compiler of the vendor warns with COBCH1111 and goes on; today refused before the run	COBCH1111 (Rocket Messages 12.0): "Processed as written"; post 6988 of community.rocketsoftware.com, on `(1:7)` of a `PIC X` in LINKAGE	yes	no	no		defect		not looked at	n/a
+LKP-026	a literal length over the item in WORKING-STORAGE: `A(1:3)` of `PIC X`	refused before the run, as today	ours: undefined by HRLHLHCLANU045F005 (ED 2.1 en)	no	not looked at	not looked at		no-test		not looked at	n/a
+LKP-027	start 0 or below, length 0 or below, NOSSRANGE	stopped, as today	HRLHLHCLANU045F005 (ED 2.1 en): has to be positive, not checked, undefined	no	not looked at	not looked at		no-test		not looked at	n/a
+LKP-028	`SSRANGE"1"`: `L(1:N)` over the item, inside the memory	runs: only zero and negative values are checked	HRCDRHCDIR6Q (ED 11.0 ja)	no	no	no		defect		not looked at	n/a
+LKP-029	`SSRANGE"2"` or `SSRANGE`: the same	stopped with today's message, also inside the memory	HRCDRHCDIR6Q (ED 11.0 ja); COBRT232 (Rocket Messages 12.0)	read	not looked at	not looked at		no-test		not looked at	n/a
+LKP-030	`SSRANGE"3"`: the same, and a length of 0 from an item	stopped; the length 0 is allowed	HRCDRHCDIR6Q (ED 11.0 ja)	no	not looked at	not looked at		no-test		not looked at	n/a
+LKP-031	`SSRANGE"2"` in the program called only, or in the caller only	that of the program which has the part counts	HRCDRHCDIR6Q (ED 11.0 ja): a directive of one source	no	not looked at	not looked at		no-test		not looked at	n/a
+LKP-032	BOUND, NOBOUND, CHECK	change nothing here	HRCDRHCDIR1H, HRCDRHCDIR8E (ED 11.0 ja)	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-033	an item of WORKING-STORAGE, LOCAL-STORAGE or FILE SECTION: `X(1:N)` over its end, inside its level 01	stopped, as today	ours: decided: only LINKAGE; HRLHLHCLANU045F005 (ED 2.1 en) has it undefined	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-034	the result of a function: `FUNCTION TRIM(X)(1:N)` over its end	stopped, as today	HRLHLHCLANU045F005 (ED 2.1 en)	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-035	the dialects ibm and gc	as today	ours: the pages are of Micro Focus	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-036	both operands: `MOVE L(1:N) TO L(2:M)` in the same memory, overlapping	undefined for overlapping operands as today; the part changes nothing in it	ours: no new rule	no	not looked at	not looked at		no-test		n/a	n/a
+LKP-037	other uses: IF, STRING, UNSTRING, INSPECT, INITIALIZE, ACCEPT, an argument `L(1:N)` of CALL, a host variable	each takes the bytes of the memory	ours: one place finds the part for all	no	no	no		defect		n/a	n/a
+LKP-038	data flow of `L(1:N)`, N in an item	L and what stands behind it in the memory: `unknown` for the bytes, not L alone	ours: the length is not known before the run	n/a	n/a	n/a		no-test		n/a	no
+LKP-039	data flow of `MOVE "zz" TO L(3:2)`, L `PIC X`, in the caller	the CALL writes the argument, also the bytes behind an item of it	ours: as above	n/a	n/a	n/a		no-test		n/a	no
+LKP-040	run, compiled and Java	the same output and message	ours: one behaviour in the three	no	not looked at	not looked at		no-test		n/a	n/a
