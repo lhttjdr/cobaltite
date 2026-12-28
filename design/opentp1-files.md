@@ -1,6 +1,6 @@
 # Files of a run with OpenTP1
 
-How `cobaltite run` keeps the files of an OpenTP1 run right between its processes and beside other runs. What a user sees is in [the guide](../docs/using/input/README.md#opentp1); the cases are in [opentp1-files-between-runs.tsv](cases/opentp1-files-between-runs.tsv) and [mf-record-locks-between-processes.tsv](cases/mf-record-locks-between-processes.tsv).
+How `cobaltite run` keeps the files of an OpenTP1 run right between its processes and beside other runs. What a user sees is in [the guide](../docs/using/input/README.md#opentp1); the cases are in [opentp1-files-between-runs.tsv](cases/opentp1-files-between-runs.tsv), [mf-record-locks-between-processes.tsv](cases/mf-record-locks-between-processes.tsv) and, for the lock itself, [mf-run-locks.tsv](cases/mf-run-locks.tsv).
 
 ## Purpose and limits
 
@@ -14,6 +14,7 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 | `crates/cobaltite-description/src/opentp1/data.rs` | `Files`: tables, changes and locks of one run; `Call::has_file`: other runs; `Change`: a commit |
 | `crates/cobaltite-runtime/src/one_path.rs` | `Apart`: the lock on a file which is not opened by COBOL; `Holder::unit`: which process opened a file |
 | `crates/cobaltite-runtime/src/record_locks.rs` | `enter_run_unit`, and the run unit of each lock |
+| `crates/cobaltite-runtime/src/run_lock.rs` | `RunLock`: the lock of the operating system on an empty file beside the data, for files of COBOL too |
 | `crates/cobaltite-interp/src/opentp1.rs`, `files.rs` | changes the run unit around a service program; `not_open_elsewhere` before an OPEN |
 
 ## Data and states
@@ -33,6 +34,7 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 
 - **Refuse, and give no status code**: 01602 and 01736 tell of a lock inside one OpenTP1 system; no page has two systems with one file. The lock is for the whole file, so a status would come where OpenTP1 gives none.
 - **No waiting** but for about 0.2 s, in which others look at the lock: so two runs which take two files in opposite orders cannot hang.
+- **A lock is given back by a call**, not by closing its file alone. On Linux it belongs to the open file, and a process which another thread of the program starts has that file too until its own program is loaded: the lock would last as long, and the last CLOSE would leave its mark behind.
 - **Until the end of the run**, not of the transaction: the table in memory stays right without reading it at each transaction.
 - **A copy of the old table on the disk**, made before anything is changed: a full disk cannot keep it from being put back. A hard link would change with the table if the run were killed and a later commit wrote in place.
 - **Each process is a run unit** (PCBL0114, (9)). UNLOCK, COMMIT and ROLLBACK are told for the locks of the run unit (HRLHLHPDFC0A, HRLHLHPDF808, HRLHLHPDFB06), so they leave those of other processes.
