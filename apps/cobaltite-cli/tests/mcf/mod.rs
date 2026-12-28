@@ -1352,6 +1352,123 @@ LAST-PARAGRAPH.
     assert_eq!((code, out), (0, expected), "{messages}");
 }
 
+/// A service program of type "cont" for the tests of rollback: it shows the temporary memory, and the message tells what it
+/// does then: PUT updates and replies; ROLL does too, then calls COMMIT and ROLLBACK 'RTN '; CEND calls CONTEND, replies and
+/// rolls back; FAIL updates, replies and calls the service S, whose status 00311 lets the transaction only roll back.
+fn temp_rollback_service() -> String {
+    let temp_put = "    MOVE SPACES TO MF-C4 MF-H
+    MOVE SPACES TO M2-O M2-P M2-Q M2-R
+    MOVE 0 TO MF-G
+    MOVE 'TEMPPUT ' TO MF-CODE
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-TPUT
+    DISPLAY 'PUT ' MF-STATUS";
+    format!(
+        "    MOVE 'FRST' TO MF-C4
+    MOVE 1024 TO MF-G
+    MOVE SPACES TO MF-H
+    MOVE SPACES TO M2-O M2-P M2-Q M2-R
+{RECV}    MOVE M3-W(1:4) TO SHORT
+    DISPLAY M2-P(1:5) ' ' SHORT ' ' MF-STATUS
+    MOVE SPACES TO MF-C4 M2-P
+    MOVE 'TEMPGET ' TO MF-CODE
+    MOVE 18 TO MF-G
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-TGET
+    MOVE TG-T TO SHOW-LEN
+    IF TG-V(1:10) = LOW-VALUE
+        DISPLAY 'GET ' MF-STATUS ' ' SHOW-LEN ' ZEROS'
+    ELSE
+        DISPLAY 'GET ' MF-STATUS ' ' SHOW-LEN ' ' TG-V(1:3)
+    END-IF
+    MOVE 3 TO TP-T
+    MOVE 'NEW' TO TP-V
+    EVALUATE SHORT
+        WHEN 'PUT '
+            MOVE 'OLD' TO TP-V
+            PERFORM UPDATE-IT
+            PERFORM REPLY-IT
+        WHEN 'ROLL'
+            PERFORM UPDATE-IT
+            PERFORM REPLY-IT
+            MOVE 'COMMIT  ' TO ON-CODE
+            CALL 'CBLDCMCF' USING MCF-ONE
+            DISPLAY 'COMMIT ' ON-STATUS
+            PERFORM ROLL-BACK
+        WHEN 'CEND'
+            MOVE 'CONTEND ' TO ON-CODE
+            CALL 'CBLDCMCF' USING MCF-ONE
+            DISPLAY 'CONTEND ' ON-STATUS
+            PERFORM REPLY-IT
+            PERFORM ROLL-BACK
+        WHEN 'FAIL'
+            PERFORM UPDATE-IT
+            PERFORM REPLY-IT
+            MOVE 'CALL' TO RPC-CODE
+            MOVE 'S' TO RPC-SERVICE
+            MOVE 'G' TO RPC-GROUP
+            MOVE 0 TO RPC-C
+            MOVE 10 TO OUT-LEN
+            CALL 'CBLDCRPC' USING RPC-AREA RPC-IN RPC-OUT
+            DISPLAY 'RPC ' RPC-STATUS
+    END-EVALUATE
+    EXIT PROGRAM.
+UPDATE-IT.
+{temp_put}.
+REPLY-IT.
+{REPLY_SETUP}    MOVE 2 TO M3-U
+    MOVE 'OK' TO M3-W
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3
+    DISPLAY 'REPLY ' MF-STATUS.
+ROLL-BACK.
+    CALL 'CBLDCMCF' USING MCF-ROLLBACK
+    DISPLAY 'ROLLBACK ' RB-STATUS.
+LAST-PARAGRAPH.
+"
+    )
+}
+
+/// Runs messages of the terminal and data given with [`temp_rollback_service`].
+fn temp_rollback(name: &str, messages: &[(&str, &str)]) -> (i32, String, String) {
+    let p = Place::new(name);
+    let messages: String = messages.iter().map(|(t, data)| msg("KEEP", t, data, "")).collect();
+    let terminals = term("TERM1", "reply = true\n") + &term("TERM2", "reply = true\n");
+    let service = "[[opentp1.services]]\ngroup = \"G\"\nname = \"S\"\nstatus = \"00311\"\n";
+    let description = desc_with("now = 2026-12-28T03:04:05+09:00\n", &format!("{terminals}{}{messages}{service}", app("KEEP", "SVKEEP", "cont", "tempsize = 10\n")));
+    run_with(&p, &[], &description, &main_round(false), &[("SVKEEP", &temp_rollback_service())])
+}
+
+/// ROLLBACK 'RTN ' cancels what the MHP did since it started (PCBL0087), TEMPPUT too: the temporary memory is again what
+/// TEMPGET gave (2.3.5 (4)(d), pp. 94 and 95 of 3000-3-D70-60), or in its initial state if there was none. CONTEND is cancelled as
+/// well. No ERREVT3 comes of it (3.7.1 (3) of 3000-3-D51-A0), so the response goes on. COMMIT before it gives 72000 in an
+/// application of type "cont" and commits nothing (PCBL0078).
+#[test]
+fn rollback_cancels_tempput_pcbl0078_pcbl0087_pcbl0097_3000_3_d70_60_2_3_5() {
+    let (code, out, messages) = temp_rollback(
+        "mcf-temp-rollback",
+        &[("TERM1", "PUT "), ("TERM1", "ROLL"), ("TERM1", "CEND"), ("TERM1", "SHOW"), ("TERM2", "ROLL"), ("TERM2", "SHOW")],
+    );
+    let expected = "TERM1 PUT  00000\nGET 00000 0010 ZEROS\nPUT 00000\nREPLY 00000\n\
+                    TERM1 ROLL 00000\nGET 00000 0003 OLD\nPUT 00000\nREPLY 00000\nCOMMIT 72000\nROLLBACK 00000\n\
+                    TERM1 CEND 00000\nGET 00000 0003 OLD\nCONTEND 00000\nREPLY 00000\nROLLBACK 00000\n\
+                    TERM1 SHOW 00000\nGET 00000 0003 OLD\n\
+                    TERM2 ROLL 00000\nGET 00000 0010 ZEROS\nPUT 00000\nREPLY 00000\nCOMMIT 72000\nROLLBACK 00000\n\
+                    TERM2 SHOW 00000\nGET 00000 0010 ZEROS\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    assert_eq!(messages.matches("OpenTP1: MCF REPLY").count(), 1, "{messages}");
+}
+
+/// A transaction which rolls back at the end of the MHP cancels TEMPPUT (2.3.5 (4)(d) of 3000-3-D70-60) and gives ERREVT3 (3.7.1 (3)(a)
+/// of 3000-3-D51-A0); without an MHP for it the continuation query response ends (3.6.6 (4) there; 2.3.5 (6)(b), p. 96 of
+/// 3000-3-D70-60) and the temporary memory is deleted (3.6.6 (3)): the next MHP gets zeros, neither the new nor the old data.
+#[test]
+fn rollback_at_the_end_ends_the_response_3000_3_d51_a0_3_6_6_3000_3_d70_60_2_3_5() {
+    let (code, out, messages) = temp_rollback("mcf-temp-fail", &[("TERM1", "PUT "), ("TERM1", "FAIL"), ("TERM1", "SHOW")]);
+    let expected = "TERM1 PUT  00000\nGET 00000 0010 ZEROS\nPUT 00000\nREPLY 00000\n\
+                    TERM1 FAIL 00000\nGET 00000 0003 OLD\nPUT 00000\nREPLY 00000\nRPC 00311\n\
+                    TERM1 SHOW 00000\nGET 00000 0010 ZEROS\n";
+    assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+    assert_eq!(messages.matches("OpenTP1: MCF REPLY").count(), 1, "{messages}");
+}
+
 fn spp_service(name: &str, procedure: &str) -> String {
     fixed(&format!(
         "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{MCF_AREAS}LINKAGE SECTION.\n01 L-IN PIC X(20).\n01 L-LEN PIC S9(9) COMP.\n01 L-OUT PIC X(20).\n01 L-ROOM PIC S9(9) COMP.\nPROCEDURE DIVISION USING L-IN L-LEN L-OUT L-ROOM.\n{procedure}    MOVE 'OK' TO L-OUT(1:2)\n    MOVE 2 TO L-ROOM\n    EXIT PROGRAM.\n"

@@ -261,7 +261,12 @@ pub struct McfSession {
     /// CBLDCMCF('OPEN    ') was called, also if it failed ("すでに呼び出しています", PCBL0082).
     open_called: bool,
     service: Option<Serving>,
-    /// Temporary memory of continuation query responses, by logical terminal (PCBL0096, PCBL0097).
+    /// Temporary memory of continuation query responses, by logical terminal (PCBL0096, PCBL0097). It is deleted when the
+    /// response ends (3.6.6 (3) of 3000-3-D51-A0): by CONTEND, or by an abnormal end of the MHP, which is one without
+    /// REPLY, or one whose transaction rolls back at its end, as there is no MHP for ERREVT3 which could go on with the
+    /// response (3.6.6 (4); 2.3.5 (6)(b) of 3000-3-D70-60). ROLLBACK('RTN ') cancels what the MHP did since its start
+    /// (PCBL0087) and brings no ERREVT3 (3.7.1 (3)): the response goes on, with the data as it was before the MHP
+    /// updated it (2.3.5 (4)(d) of 3000-3-D70-60).
     temps: Vec<(String, Vec<u8>)>,
     /// Messages sent by SEND and REPLY, which go out when the transaction commits or the MHP ends
     /// without rollback (3.6.4, PROG0107).
@@ -288,6 +293,8 @@ struct Serving {
     contended: bool,
     /// TEMPGET was called in this service program, which TEMPPUT asks for (PCBL0097, 72105).
     temp_got: bool,
+    /// The temporary memory of the terminal when the service program started, if there was any: ROLLBACK('RTN ') brings it back.
+    temp_before: Option<Vec<u8>>,
 }
 
 impl McfSession {
@@ -311,7 +318,8 @@ pub fn serve_mhp(session: &mut Session, joins: bool) {
 /// A service program of an MHP starts for a message: after [`serve_mhp`].
 pub fn start_service(session: &mut Session, app: McfApplication, message: McfMessage, transaction: bool) {
     session.mcf.outgoing.clear();
-    session.mcf.service = Some(Serving { app, message, transaction, received: false, at_end: false, committed: false, replied: false, replied_next: None, contended: false, temp_got: false });
+    let temp_before = session.mcf.temps.iter().find(|(t, _)| t == &message.terminal).map(|(_, data)| data.clone());
+    session.mcf.service = Some(Serving { temp_before, app, message, transaction, received: false, at_end: false, committed: false, replied: false, replied_next: None, contended: false, temp_got: false });
 }
 
 /// After the service program of an MHP came back: its transaction ends, its messages go out only
@@ -326,9 +334,12 @@ pub fn end_service(session: &mut Session, o: &OpenTp1, files: &mut super::data::
         AppType::NoAns => true,
         AppType::Ans | AppType::Cont => svc.replied,
     };
-    // "継続問い合わせ応答処理をした MHP で，dc_mcf_reply 関数を呼び出さないで終了しても，異常終了します": the continuation
-    // query response ends then, and its temporary memory is deleted (3.6.6 (3), p. 206 of 3000-3-D51-A0).
-    if svc.app.kind == AppType::Cont && !svc.replied {
+    // An abnormal end of the MHP ends a continuation query response, and its temporary memory is deleted (3.6.6 (3), p. 206 of
+    // 3000-3-D51-A0): "継続問い合わせ応答処理をした MHP で，dc_mcf_reply 関数を呼び出さないで終了しても，異常終了します"; and a
+    // transaction which rolls back at the end of the MHP gives ERREVT3 (3.7.1 (3)(a) and table of 3.10), without whose MHP the
+    // response ends (3.6.6 (4); 2.3.5 (6)(b), p. 96 of 3000-3-D70-60).
+    let rolls_back = svc.transaction && session.rollback_only;
+    if svc.app.kind == AppType::Cont && (!svc.replied || rolls_back) {
         session.mcf.temps.retain(|(t, _)| t != &svc.message.terminal);
     }
     if svc.transaction {
@@ -941,6 +952,10 @@ fn rollback(what: &str, args: &mut dyn Arguments, session: &mut Session, around:
     if let Some(svc) = session.mcf.service.as_mut() {
         svc.committed = true;
         svc.received = false;
+        let (terminal, before) = (svc.message.terminal.clone(), svc.temp_before.take());
+        // "一時記憶データの更新要求が取り消され" (2.3.5 (4)(d), pp. 94 and 95 of 3000-3-D70-60).
+        session.mcf.temps.retain(|(t, _)| t != &terminal);
+        session.mcf.temps.extend(before.map(|data| (terminal, data)));
     }
     done(args, "00000")
 }
