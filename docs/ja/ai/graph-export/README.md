@@ -283,11 +283,17 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 文のない WHEN は次の WHEN の文を共有する。WHEN ごとに 1 本の辺があり、`when:1` と `when:2` のようになる。末尾の文のない WHEN、文のない WHEN OTHER、WHEN OTHER がない場合は、EVALUATE の後へ進む。
 - ある句とその NOT 句（ON SIZE ERROR と NOT ON SIZE ERROR など）を両方持つ文には `next` の辺がない。どちらかが必ず実行される。
 - PERFORM：PERFORM から手続きへ入る辺は `perform`。最後の手続き（THRU）の終わりに達する各ブロックから PERFORM の後へ戻る辺は `return`。TIMES、UNTIL、VARYING があるときは判定へ戻り、`loop` で手続きへ再び入り、`loop-exit` で出る。判定が先のときは、PERFORM 自身にも `loop-exit` の辺がある。最後の手続き自体が PERFORM で終わるときは、内側の手続きの終わりのブロックから外側の PERFORM の後へも `return` がある。
+  - 実行される手続きの終わりにあるのが、手続きを実行する他の文であっても同じである：SORT と MERGE（INPUT、OUTPUT PROCEDURE）、XML PARSE、WHENEVER ... DO PERFORM のある EXEC SQL、USE 手続きのある入出力文。
+  - 内側の範囲から GO TO で外側の範囲の終わりに達すると、どの方言でも外側の戻りと数える。PERFORM-TYPE"MF" では最も内側の範囲だけが戻る（HRCDRHCDIR53）ので、グラフには、実行では通らない `return` と、それを通って読み取りに届く書き込みがありうる。
+  - これらの戻りを持たない実行ファイルが書いたグラフは、`FLOWS_TO` と `REACHES` の辺が少ない。新しい実行ファイルではすべての単位を書き出し直す。キーがそのハッシュを含むためである（[単位](units.md)）。形式は変わらない。
 - ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
 - EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
 - `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
+- 次の 2 つの経路にもまだ辺がなく、その上の書き込みは後の読み取りに届かない：
+  - XML PARSE：処理手続きの終わりから、次のイベントのためにその始めへ戻る経路。
+  - HANDLE CONDITION、AID、ABEND：CICS が実際に飛ぶコマンドからラベルへの経路。HANDLE とそのコマンドの間の書き込みはラベルに届かない。
 
 ## データフロー
 

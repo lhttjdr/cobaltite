@@ -396,6 +396,15 @@ How the edges are made:
   return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
   also goes out with `loop-exit` when the test comes first. Where the last procedure itself ends with a
   PERFORM, the blocks at the end of the inner one have a `return` to what follows the outer one.
+  - The same holds at the end of a performed procedure for whatever else executes one: SORT and MERGE
+    (INPUT and OUTPUT PROCEDURE), XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM, and an I/O statement
+    with a USE procedure.
+  - A GO TO out of an inner range to the end of an outer one counts as the return of the outer one, in
+    every dialect. With PERFORM-TYPE"MF" only the innermost range returns (HRCDRHCDIR53), so there the
+    graph may have a `return`, and writes that reach a read through it, which no run takes.
+  - A graph written by an executable without these returns has fewer `FLOWS_TO` and `REACHES` edges.
+    Each unit is exported again with the new executable, as its hash is part of the key
+    ([units](units.md)); the format is the same.
 - An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
@@ -408,6 +417,10 @@ How the edges are made:
   a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
   the section goes back to what follows the statement, `return`. Declaratives of an outer program
   (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges yet.
+- Two more ways have no edges yet, so writes on them do not reach the reads behind them:
+  - XML PARSE: from the end of the processing procedure back to its start, for the next event;
+  - HANDLE CONDITION, AID and ABEND: from the command at which CICS goes to the label. A write between
+    the HANDLE and that command does not reach the label.
 
 ## Data flow
 

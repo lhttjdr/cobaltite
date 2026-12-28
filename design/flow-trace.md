@@ -68,6 +68,7 @@ Some lines of `known.tsv` cover more than their cause, so that a new defect of t
 - `sql-locators`: the read of any host variable which the graph has as written only.
 - `declarative-status`: any FILE STATUS of an I/O statement whose way to a read is ended wrongly.
 - `reports`: any item in the programs which it names.
+- `debugging`: in the programs which it names, any item of WORKING-STORAGE which is read where the graph has no way from the write, in and out of the debugging procedures.
 
 The causes of `known.tsv`, each not yet right in the graph:
 

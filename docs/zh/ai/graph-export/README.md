@@ -283,11 +283,17 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 没有语句的 WHEN 共用下一个 WHEN 的语句：每个 WHEN 一条边，如 `when:1` 和 `when:2`。末尾没有语句的 WHEN，以及没有语句或不存在的 WHEN OTHER，走到 EVALUATE 之后。
 - 同时有某个短语和它的 NOT 短语（如 ON SIZE ERROR 和 NOT ON SIZE ERROR）的语句没有 `next` 边：两者必执行其一。
 - PERFORM：从 PERFORM 进入过程是 `perform`；从每个到达最后一个过程（THRU）末尾的块回到 PERFORM 之后是 `return`。有 TIMES、UNTIL 或 VARYING 时，返回到判断：`loop` 回到过程里，`loop-exit` 出循环。先判断时，PERFORM 本身也有一条 `loop-exit` 出边。最后一个过程本身以 PERFORM 结尾时，内层过程末尾的块也有一条 `return` 回到外层 PERFORM 之后。
+  - 被执行的过程末尾是其他会执行过程的语句时也一样：SORT 和 MERGE（INPUT、OUTPUT PROCEDURE）、XML PARSE、带 WHENEVER ... DO PERFORM 的 EXEC SQL，以及有 USE 过程的 I/O 语句。
+  - 从内层范围用 GO TO 到达外层范围的末尾，在每种方言下都算作外层的返回。PERFORM-TYPE"MF" 时只有最内层的范围返回（HRCDRHCDIR53），所以这时图里可能有实际运行不会走的 `return`，以及经它到达读的写。
+  - 没有这些返回的可执行文件写出的图，`FLOWS_TO` 和 `REACHES` 边较少。换用新的可执行文件后，每个单元都会重新导出，因为键里含有它的哈希（[单元](units.md)）；格式不变。
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
 - EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
+- 还有两种路径暂时没有边，因此其上的写到达不了后面的读：
+  - XML PARSE：从处理过程的末尾回到其开头，处理下一个事件；
+  - HANDLE CONDITION、AID 和 ABEND：从 CICS 实际跳转的那个命令到标签。HANDLE 与该命令之间的写到达不了标签。
 
 ## 数据流
 
