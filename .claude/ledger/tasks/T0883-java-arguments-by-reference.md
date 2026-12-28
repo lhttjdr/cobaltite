@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 224
+actual_min: 230
 progress: 95
-updated: 2026-12-29 07:28
+updated: 2026-12-29 07:44
 started: 2026-12-29 02:33
 ---
 
@@ -37,6 +37,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 05:37 → 05:41 java-engineer (4 min, return of the review; code written, not built)
 - 2026-12-29 05:42 → 07:08 java-engineer (86 min, tests of the return, waiting for the machine included)
 - 2026-12-29 07:14 → 07:28 java-engineer (second return, written without a machine)
+- 2026-12-29 07:33 → 07:39 java-engineer (third return, written without a machine)
 
 ## Log
 
@@ -78,6 +79,7 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 07:08 java-engineer: 1a1e5556a (REF DATA). precheck of it against 9fbf66312 ok (499 s). e9e832c92, 932edf44d and f02da110d alone: call_cases, java files_and_calls, micro_focus, objects and design_cases passed, the first also interp sql 337. All of cobaltite-java with call_cases passed on 4cbda9c1c: 950, 0 failed.
 - 2026-12-29 07:28 Review 2, points 1, 2, 3, 4, 6, 7 written, not compiled, not committed (worktree dirty on 1a1e5556a). Pieces of execution in the new `executed.rs`; used by executed, reached, can_move, tells_register. Found besides: LINAGE-COUNTER as argument (run 4, Java 1) and as subscript (run Z2345, Java 123Z5), corrected in the same place. Point 7 not narrowed: needs the order of the statements; told in the guide. Rows CALLS-448 to 463, 437 split. `run` of the new cases checked with the old binary: all as expected; old Java wrong in 448 to 453, 457 to 461, right in 454 and 456.
+- 2026-12-29 07:44 Review 3 written, not compiled, not committed: `executed::Running` (called, cancelled, counted) from the pieces; Java counts such programs (`Cobol.enters`, `leaves`, `checkNotRunning`) and ends the run with the interpreter's words; RECURSIVE gets its frame. The same defect through INVOKE (a method calls the program which invoked it) is corrected with it. LINAGE-COUNTER by address; changed by the parameter: refused. Rows CALLS-464 to 474; `run` of all checked with the old binary. Patch: ~/.cobaltite/patches/batch294/t0883-return3.patch (whole uncommitted diff on 1a1e5556a, with executed.rs).
 
 ## Result
 
