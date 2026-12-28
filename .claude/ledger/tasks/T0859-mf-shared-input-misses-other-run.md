@@ -14,7 +14,7 @@ started: 2026-12-29 00:01
 finished: 2026-12-29 00:48
 commits: [6f3b5353c]
 updated: 2026-12-29 00:48
-progress: 100
+progress: 85
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---
@@ -91,3 +91,16 @@ Commits 6f3b5353c, f57ae3fc8 and the merge of main 0a6ccfad7 on t0859-keyed-seco
 - Not run: golden, NIST, Windows, cobaltite-gui, speed.
 
 For design/files-between-runs.md: a run can read a relative file by several record lengths; the ledger takes the description of the header it finds, if one of the open descriptions has it. In Java a side file which is only held (no member) is looked at again before it is joined: gone, marked 'x' or another file key means a new join.
+
+## Review 2 (RETURN, 0a6ccfad7, code f57ae3fc8)
+
+Orders and random search: ~/.cobaltite/patches/batch291/t0859-review2/ (drv.py beside a `cobaltite` binary: `drv.py stale-desc stale-desc-kill gone-by-run`; fuzz.py). F, G, H have 3-character data, L has 7; H LOCK MODE AUTOMATIC; ALL = INPUT SHARING WITH ALL OTHER. Relative files.
+Before the merge:
+1. runtime/src/keyed.rs:1588, :1683: run writes the wrong record length into the header of the side file: the ledger's description is corrected only if `store.largest` differs from the writer's length; Java sets it at every OPEN that is not INPUT (KeyedFile.java:1175-1178). Run 1: OPEN INPUT F, L ALL, G ALL, CLOSE F, CLOSE L, OPEN I-O H, REWRITE H. Run 2: OPEN I-O H -> exit 3 "describes the records in another way"; Java 00. A kill after the REWRITE leaves the change stuck.
+2. keyed.rs:947-949, KeyedFile.java:718-720: a valid OPEN is refused with "they are gone, as something else removed the file". A reader without a clause is no member, so the last CLOSE of another run saves the changes and removes the side file. Run 2: OPEN F ALL, OPEN I-O H, REWRITE, CLOSE H. Run 1: OPEN INPUT G. Run 2: CLOSE F. Run 1: OPEN F ALL -> exit 3. Suggestion: if the data file is no longer in the old state of the ledger, begin anew from it; refuse only if it still is.
+3. two_runs_sequences.rs:477, :600: the generator makes neither order (one kind for each description, runs 2 and 3 have one description). Both into `known()`; a description can change its kind; two descriptions for the second run. Guide row in three languages if its meaning changes.
+May follow:
+4. KSS-013 to 019 say compiled `yes`; their test runs only run and Java. `known()` compiled too.
+5. two_runs_sequences.rs:633-643: the test stops after 50 s and passes when not all orders of 3 turns were done: fail or say so.
+6. Result: "LONGRUN" placeholder; no counts for 0a6ccfad7.
+Points of the first review: met. With e44882aa6: no conflicts, fits by reading.

@@ -27,6 +27,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A reader without a clause is not counted among the users of a file: what does the last CLOSE of another run do beside it? A description that changes its kind (INPUT, then I-O), and several record lengths in one run.
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.

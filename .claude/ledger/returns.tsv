@@ -22,3 +22,4 @@ batch	task	first review	cause of each return
 291	T0867	pass	second review
 291	T0858	pass	third review
 291	T0866	return	case missed (CALL without GIVING; H"nn"), page cited does not say it
+291	T0859	return	second review: correction brought a regression; generator too narrow

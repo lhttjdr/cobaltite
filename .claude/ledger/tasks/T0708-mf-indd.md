@@ -11,6 +11,8 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
+started: 2026-12-29 02:23
+updated: 2026-12-29 02:23
 depends: [T0710]
 ---
 
@@ -19,6 +21,8 @@ depends: [T0710]
 Row e of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (work, tests, page IDs; evidence in sections 1 to 3). UDI030 is split into the end of INDD and the R record of OUTDD.
 
 ## Time
+
+- 2026-12-29 02:23 → (open) runtime-engineer
 
 ## Log
 

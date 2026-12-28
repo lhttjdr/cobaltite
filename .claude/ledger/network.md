@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:23）
+# AOV 和 AOE（2026-12-29 02:25）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 85 个，剩余估计 142.6 h；有先后关系的 52 个，独立的 33 个。
+- 未完成 85 个，剩余估计 142.7 h；有先后关系的 52 个，独立的 33 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -54,18 +54,18 @@
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 12 h | 15 h | 12 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 14 h | 15 h | 12 h | T0659, T0906 |
+| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0.2 h | 0 h | 0.2 h | 12.9 h | 13 h | 12.9 h |  |
+| [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0.2 h | 2.2 h | 13 h | 15 h | 12.9 h | T0859, T0670 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.9 h | 15 h | 12.9 h | T0853 |
 | [T0675](tasks/T0675-opentp1-processes-record-locks.md) | OpenTP1 多进程记录锁 | 待合并 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
 | [T0698](tasks/T0698-rules-as-data-user-overlays.md) | 用户规则文件 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | EXIT PROGRAM GIVING | 审查或修改 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
-| [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h |  |
 | [T0866](tasks/T0866-mf-giving-reference-modified.md) | GIVING 部分引用 | 进行中 | 0 h | 0 h | 0 h | 13 h | 13 h | 13 h | T0858 |
-| [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0859, T0670 |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0698 |
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0866 |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0670, T0675 |
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 1.7 h | 0 h | 1.7 h | 13.3 h | 15 h | 13.3 h | T0867（排队） |
-| [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.5 h | 15 h | 13.5 h | T0859, T0670 |
+| [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0.2 h | 1.7 h | 13.5 h | 15 h | 13.4 h | T0859, T0670 |
 | [T0894](tasks/T0894-audit-files.md) | 补查：文件 | 进行中 | 0.8 h | 0 h | 0.8 h | 14.2 h | 15 h | 14.2 h | T0670（排队） |
 | [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.8 h | 0 h | 0.8 h | 14.2 h | 15 h | 14.2 h | T0866 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 审查或修改 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h | T0853 |
