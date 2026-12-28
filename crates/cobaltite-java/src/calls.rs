@@ -644,6 +644,9 @@ impl<'a> Translator<'a> {
         if self.goes_on(s) {
             return Ok(Reach::Yes);
         }
+        if matches!(&*given.kind, Kind::Object) {
+            return self.no(format!("GIVING of {}, an object reference, which has no bytes in Java", given.name));
+        }
         // [MF] The records at the addresses in the pointers which the operand dereferences.
         for o in self.operations(s) {
             if let Operation::Point { to, at } = o {
@@ -1408,7 +1411,7 @@ impl<'a> Translator<'a> {
 
     /// [MF] What a `switch` has to tell apart where RETURN-CODE gets what a program gave back, as a MOVE of it (HRLHLHPDF804),
     /// and its cases: all but a number which the area has as its value already. `None` if there are only those. A CALL of a name
-    /// in an item can be for any program, so what Java does not move ends the run only where it is given back.
+    /// in an item can be for any program, so what is no number ends the run only where it is given back.
     fn moves_of_given(&self, id: usize, comp_5: &str, object: &str, bytes: &str) -> Result<Option<(String, Vec<String>)>> {
         let (little, name) = (self.ir.rules.is_little_endian, self.world.names[id].clone());
         let mut given: Vec<(String, &Place)> = Vec::new();
@@ -1419,7 +1422,6 @@ impl<'a> Translator<'a> {
                 given.push((kind, g));
             }
         }
-        let is_binary = |n: &cobaltite_runtime::Number| cobaltite_runtime::is_little(n).is_some();
         let is_value = |kind: &str, g: &Place| kind == comp_5 && number_of(g).is_some_and(|n| n.scale == 0 && n.signed);
         if given.iter().all(|(kind, g)| is_value(kind, g)) {
             return Ok(None);
@@ -1432,10 +1434,8 @@ impl<'a> Translator<'a> {
             if is_value(kind, g) {
                 continue;
             }
-            let has_large = matches!(&*g.kind, Kind::Number(n) if g.size == 8 && !n.signed && is_binary(n));
-            // As a MOVE has it, without what is after the point.
+            // As a MOVE has it, without what is after the point. Of 8 bytes without a sign the low 64 bits, as RETURN-CODE keeps them.
             let value = match &*g.kind {
-                Kind::Number(_) if has_large => None,
                 Kind::Number(n) => {
                     // Of one which has room for more than its PICTURE all its bits, and of one with P the digits.
                     let repr = if n.repr == Repr::WholeBinary { Repr::Native { is_little: false } } else { n.repr };
@@ -1446,15 +1446,20 @@ impl<'a> Translator<'a> {
                 Kind::Floating(_) => Format::of(g).and_then(|f| f.decoded(g.size, bytes)).filter(|code| code.starts_with("Cobol.")).map(|code| format!("Cobol.exact({code})")),
                 Kind::Edited(e) if e.is_numeric => Some(format!("Cobol.deEdit({bytes}, {}, {})", crate::texts::quoted(e.symbol_codes().as_bytes()), e.scale())),
                 // Characters are an unsigned integer, and the bytes of an address are taken as characters.
-                Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) => Some(format!("Cobol.number({bytes})")),
-                Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Dbcs(..) | Kind::Bits(_) | Kind::Object => None,
+                Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) | Kind::Dbcs(..) => Some(format!("Cobol.number({bytes})")),
+                Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Bits(_) | Kind::Object => None,
             };
-            let value = value.map(|code| format!("{code}.longValue()"));
-            let text = format!("not supported in Java: RETURN-CODE from what {name} gives back, {}, which has another type or usage", g.name);
-            let code = value.unwrap_or_else(|| format!("throw new IllegalStateException({})", crate::encoded::quoted_text(&text)));
+            // `give_back` refuses an object reference, and only that program is told of. The IR refuses national items, bits and
+            // hexadecimal floating point for Micro Focus, the only one with a system area.
+            if matches!(&*g.kind, Kind::Object) {
+                continue;
+            }
+            let Some(value) = value else { return self.no(format!("internal error: no MOVE to RETURN-CODE of {}, which {name} gives back", g.name)) };
+            let code = format!("{value}.longValue()");
             let label = if by_name { format!("\"{kind} \" + {}", crate::encoded::quoted_text(&g.name)) } else { format!("\"{kind}\"") };
             match cases.iter().find(|c| c.0 == label) {
-                Some(c) if c.1 != code => return self.no(format!("RETURN-CODE from what {name} gives back, as there are several items {} with other descriptions", g.name)),
+                // The name of an item has those of its groups where it is there twice, so it has one description.
+                Some(c) if c.1 != code => return self.no(format!("internal error: two descriptions of {}, which {name} gives back", g.name)),
                 Some(_) => {}
                 None => cases.push((label, code)),
             }

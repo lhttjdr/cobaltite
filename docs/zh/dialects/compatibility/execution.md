@@ -70,7 +70,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 使用 `UCA040=unguaranteed` 时，数据项保持不变，运行结束时给出警告：`run`、`cobaltite test`、编译后的程序和 Java 都是如此。如果描述的 `calls` 回答了 DL/I、OpenTP1 或 MQI 的某个 `CALL`，数据项得到描述所写的值。
 - <a id="objects-after-returning"></a>在 Micro Focus 中，`CALL` 或 `INVOKE` 的 `RETURNING` 返回到某个类的对象引用中的对象，必须属于该类或继承自它的类，与 `SET` 相同（HRLHLHPDF620S008）。否则运行在那里结束。检查的是 `CALL` 或 `INVOKE` 放入对象的位置，即使程序或方法改变了该数据项的下标。使用调用约定 1024 时，该位置就是第一个参数（HHMXCHMIXL19）。如果引用的类不在源程序之中（例如类库的类），或者引用带 `FACTORY` 或 `ACTIVE-CLASS`，则不检查。
 - `CALL ... GIVING ADDRESS OF` 将 `LINKAGE SECTION` 中某记录的地址设为系统区中的内容，该内容必须是地址。
-- Java 翻译通过系统区给出和接收以上全部内容。只有把 8 字节的无符号二进制数据项返回给不带 `GIVING` 的 `CALL` 时尚未翻译，运行在那里结束。
+- Java 翻译通过系统区给出和接收以上全部内容。
 
 <a id="the-call-convention-1024"></a>
 ### 调用约定 1024

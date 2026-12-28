@@ -5435,3 +5435,136 @@ procedure division.
 if a = 1 move 4 to return-code stop run end-if goback giving 5.
 end program S.
 --- out
+=== calls-370 sg-p64-comp-5: A CALL without GIVING gets COMP-5 of 8 bytes without a sign (P64) (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic 9(18) comp-5 value 7.
+procedure division.
+goback giving t.
+end program S.
+--- out
++000000000000000007
+=== calls-371 sg-p64-comp: A CALL without GIVING gets COMP of 8 bytes without a sign (P64) (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic 9(18) comp value 7.
+procedure division.
+goback giving t.
+end program S.
+--- out
++000000000000000007
+=== calls-372 sg-p64-exit: A CALL without GIVING gets COMP-5 of 8 bytes without a sign from EXIT PROGRAM GIVING (P64) (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic 9(18) comp-5 value 7.
+procedure division.
+exit program giving t.
+end program S.
+--- out
++000000000000000007
+=== calls-373 sg-p64-minus: A CALL without GIVING gets 8 bytes of COMP-5 with the first bit set (P64): the same bits with a sign (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic x(8) comp-5.
+procedure division.
+compute t = 18446744073709551614 goback giving t.
+end program S.
+--- out
+-000000000000000002
+=== calls-374 sg-p64-over: A CALL without GIVING gets 8 bytes of COMP-X over 2 ** 63 (P64): the low bits (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic x(8) comp-x.
+procedure division.
+compute t = 9223372036854775813 goback giving t.
+end program S.
+--- out
+-223372036854775803
+=== calls-375 sg-p64-scaled-comp-5: A CALL without GIVING gets COMP-5 of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic 9(16)v99 comp-5.
+procedure division.
+compute t = 100000000000000000.75 goback giving t.
+end program S.
+--- out
++100000000000000000
+=== calls-376 sg-p64-scaled-comp: A CALL without GIVING gets COMP of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
+--- status 0 dialect MF compiled wrong java yes
+$set p64
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic 9(16)v99 comp.
+procedure division.
+compute t = 1234567890123456.75 goback giving t.
+end program S.
+--- out
++001234567890123456

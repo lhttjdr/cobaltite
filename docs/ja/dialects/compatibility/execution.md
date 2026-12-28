@@ -70,7 +70,7 @@ Micro Focus については、その Language Reference によります：
   - `UCA040=unguaranteed` では、項目はそのままで、実行の終わりに警告を出します。`run`、`cobaltite test`、コンパイルしたプログラム、Java のどれでも同じです。DL/I、OpenTP1、MQI の `CALL` に記述の `calls` が答えるときは、項目はそこに書かれた値になります。
 - <a id="objects-after-returning"></a>Micro Focus の `CALL` または `INVOKE` の `RETURNING` で、あるクラスのオブジェクト参照に返るオブジェクトは、`SET` と同じく、そのクラスか、それを継承するクラスのものでなければなりません（HRLHLHPDF620S008）。そうでなければ実行はそこで終わります。検査するのは `CALL` または `INVOKE` がオブジェクトを入れた場所で、プログラムやメソッドが項目の添字を変えていても同じです。呼出し規約 1024 では、その場所は最初の引数です（HHMXCHMIXL19）。クラス ライブラリのクラスのようにソースの中にないクラスの参照と、`FACTORY` または `ACTIVE-CLASS` の付いた参照は検査しません。
 - `CALL ... GIVING ADDRESS OF` は、`LINKAGE SECTION` のレコードのアドレスを、システム領域にあるものに設定します。それはアドレスでなければなりません。
-- Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。符号のない 8 バイトの 2 進項目を `GIVING` のない `CALL` に返す場合だけはまだ変換できず、実行はそこで終わります。
+- Java への変換は、システム領域を通してこれらすべてを与え、受け取ります。
 
 <a id="the-call-convention-1024"></a>
 ### 呼び出し規則 1024

@@ -824,11 +824,11 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   - `givenKind` tells the type and usage of what was given, as the interpreter tells them
     apart: the item after `GIVING` of the `CALL` has to have the same, or the program ends,
     and gets the bytes (`area_kind` in `calls.rs`).
-  - An object reference after `RETURNING` of a `CALL` is refused, with a header too.
+  - An object reference after `RETURNING` of a `CALL` is refused, with a header too, and so is one after `GIVING` of `GOBACK`
+    or `EXIT PROGRAM`.
   - With `RETURNING` in the header the item is the storage of the one of the `CALL` or `INVOKE` (HRLHLHDPF602). Java copies it into the field or area of the program before the call and back after it (`give_returning` and `take_back` in `calls.rs`), and leaves out the first copy where the program sets the item first. The subscripts are kept in local variables before the call. Where the program can see the item by another name, both are one `Cobol.Area`, as for parameters (`sharing.rs`). Object references are always copied: the same one after `USING` and `RETURNING` of an `INVOKE` is refused if the method can use the parameter after it set what it returns.
   - RETURN-CODE gets them as a `MOVE` of what was given, also of characters and edited numbers. A
-    binary item of 8 bytes without a sign (`RTNCODE-SIZE"8"`) ends the run where it is given back, not yet
-    translated.
+    binary item of 8 bytes without a sign (`P64`) gives its low 64 bits.
   - The call convention 1024, by which the item of `RETURNING` is the first parameter (HHMXCHMIXL19), is refused: Micro
     Focus has `DEFAULTCALLS` for native COBOL only (HRCDRHCDIR2M).
   - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`) are not translated, and a `CALL` takes `BY VALUE` or `BY REFERENCE` and the size of a literal from its prototype, as in the interpreter ([Call prototypes of Micro Focus](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)). The copies for `DELIMITED` and for a binary item of another size, `BY VALUE` or after `RETURNING`, are refused.

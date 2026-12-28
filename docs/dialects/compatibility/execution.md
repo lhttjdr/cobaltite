@@ -108,8 +108,7 @@ For Micro Focus, from its Language Reference:
 - <a id="objects-after-returning"></a>An object which comes back into an object reference of a class, after `RETURNING` of a `CALL` or `INVOKE` of Micro Focus, has to be of that class or of one which inherits from it, as with `SET` (HRLHLHPDF620S008). Else the run ends there. The object is checked where the `CALL` or `INVOKE` put it, also if the program or method changed a subscript of the item. With the call convention 1024 that is the first argument (HHMXCHMIXL19). A reference for a class which is not among the sources, as one of the class library, or with `FACTORY` or `ACTIVE-CLASS` is not checked.
 - `CALL ... GIVING ADDRESS OF` sets the address of a record of the `LINKAGE SECTION` to what is in the
   system area, which has to be an address.
-- The Java translation gives back and gets all of this through the system area. Only a binary item of 8 bytes
-  without a sign, given back to a `CALL` without `GIVING`, ends the run there, not yet translated.
+- The Java translation gives back and gets all of this through the system area.
 
 ### The call convention 1024
 

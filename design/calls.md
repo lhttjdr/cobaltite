@@ -44,7 +44,7 @@ In Java, `StopRun` carries the status through the programs which are still activ
 
 ## Decisions
 
-- **A CALL by a name in an item is not refused in Java for a program it may never reach.** What a program gives back is moved by its kind when it has come back; one which Java cannot move ends the run there and not before it.
+- **A CALL by a name in an item is not refused in Java for a program it may never reach.** What a program gives back is moved by its kind when it has come back; one which is no number ends the run there and not before it.
 - **Nothing is written in Java behind a CALL which cannot come back**, as `javac` refuses statements which are never reached.
 
 ## Refusals

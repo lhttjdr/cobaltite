@@ -418,14 +418,12 @@ fn given_back_without_giving_of_the_call_hrlhlhpdf804() {
     check_groups_by("mf-given-two", &group, &[], Dialect::MicroFocus);
     let shown = common::java_shown("mf-given-two", &group, Dialect::MicroFocus).remove(0);
     assert!(shown.contains("+000001234\n-000000012\n") && shown.trim_end().ends_with("ENDED WITH -12"), "{shown}");
-    // What Java does not move there yet ends the run only where it is given back.
-    let large = format!("$SET P64\n{}", program("NOMSL", "01 T PIC 9(18) COMP-5 VALUE 7.\n01 K PIC 9 VALUE 0.", "", "", "ADD 1 TO K IF K = 1 GOBACK GIVING 3 ELSE GOBACK GIVING T END-IF."));
-    let calls = |id: &str, more: &str| format!("$SET P64\n{}", program(id, "", "", "", &format!("CALL 'NOMSL' DISPLAY RETURN-CODE {more} STOP RUN.")));
-    let once = vec![calls("NOMML", ""), large.clone()];
-    on_unix(|| check_groups_by("mf-given-large-not", &[once], &[], Dialect::MicroFocus));
-    let twice = [vec![calls("NOMMLL", "CALL 'NOMSL' DISPLAY 'no'"), large]];
-    let failures = on_unix(|| common::java_failures("mf-given-large", &twice, Dialect::MicroFocus));
-    assert!(failures.contains("not supported in Java: RETURN-CODE from what NOMSL gives back, T, which has another type or usage"), "{failures}");
+    // An object reference is no number either: run stops where it comes back, and Java, which has no bytes for it, refuses it before.
+    let object = [main("NOMMOBJ", "NOMSOBJ"), program("NOMSOBJ", "01 T OBJECT REFERENCE.", "", "", "GOBACK GIVING T.")].map(|p| format!("$SET OOCTRL(+P)\n{p}"));
+    let failure = common::interpreted_failure(&object, Dialect::MicroFocus);
+    assert!(failure.contains("T does not have a valid number in it"), "{failure}");
+    let errors = translated_together(&object, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert_eq!(errors, ["not supported in Java: GIVING of T, an object reference, which has no bytes in Java"]);
 }
 
 /// An item which is not a number after RETURNING of the CALL gets the one of the header, of the same description
