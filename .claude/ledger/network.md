@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 01:56）
+# AOV 和 AOE（2026-12-29 01:59）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 77 个，剩余估计 122.8 h；有先后关系的 41 个，独立的 36 个。
+- 未完成 77 个，剩余估计 122.6 h；有先后关系的 41 个，独立的 36 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -77,7 +77,7 @@
 | [T0893](tasks/T0893-audit-tables-sort.md) | 补查：表和排序 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0895](tasks/T0895-audit-copy-replace.md) | 补查：COPY、REPLACE | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0896](tasks/T0896-audit-mf-directives.md) | 补查：MF 指令 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
-| [T0897](tasks/T0897-audit-procobol-statements.md) | 补查：Pro*COBOL 语句 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
+| [T0897](tasks/T0897-audit-procobol-statements.md) | 补查：Pro*COBOL 语句 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0901](tasks/T0901-audit-opentp1-openesql.md) | 补查：OpenTP1、OpenESQL | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0903](tasks/T0903-audit-format-lint.md) | 补查：格式化和 lint | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.5 h | 15 h | 13.5 h |  |
@@ -88,10 +88,10 @@
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 14.2 h | 15 h | 14.2 h |  |
 | [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 14.2 h | 15 h | 14.2 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 14.4 h | 15 h | 14.4 h |  |
-| [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle 每套件独立库 | 进行中 | 0.6 h | 0 h | 0.6 h | 14.4 h | 15 h | 14.4 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 14.5 h | 15 h | 14.5 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 14.5 h | 15 h | 14.5 h |  |
 | [T0758](tasks/T0758-java-long-sql-literals.md) | 超长 SQL 的 Java 翻译 | 未开始 | 0.5 h | 0 h | 0.5 h | 14.5 h | 15 h | 14.5 h |  |
+| [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle 每套件独立库 | 审查或修改 | 0.5 h | 0 h | 0.5 h | 14.6 h | 15 h | 14.6 h |  |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | SQL 里的密码遮盖 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.6 h | 15 h | 14.6 h |  |
 | [T0669](tasks/T0669-binary-sizes-follow-up.md) | 二进制大小 | 未开始 | 0.4 h | 0 h | 0.4 h | 14.6 h | 15 h | 14.6 h |  |
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 14.7 h | 15 h | 14.7 h |  |

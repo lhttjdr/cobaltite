@@ -63,7 +63,7 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 
 - Client and service groups have a file open together where one run unit could, with record locks; each process is a run unit of its own (`enter_run_unit`), so UNLOCK, COMMIT and ROLLBACK leave the locks of others and UFI036 is not asked between them.
 - Refused: a READ which would wait for another process; SORT USING; versions without locks inside a run unit.
-- Cases: design/cases/mf-record-locks-between-processes.tsv (21), each with a test.
+- Cases: design/cases/mf-record-locks-between-processes.tsv (30), each with a test.
 - keyed.rs (T0859) not touched: its texts name "another file of the same run unit", which `refuse_change` of the interpreter replaces. Once T0859 is merged the text can come from keyed.rs itself.
 
 ## Review 1 (RETURN, a0798ed80)
@@ -73,3 +73,11 @@ compile and Java refuse `[opentp1]`: does not apply. No program of today stops.
 3. Refused on main, run now, without a case: AUTOLOCK with EXTEND and EXTEND, EXTEND and INPUT of a sequential file; line sequential I-O and I-O; UFI028 (client reads without a lock, SPP deletes, client REWRITEs); EXTEND of a keyed file; one side without the clause (9/065).
 4. Comments out of date: opentp1.rs:939 (test), connection.rs:478.
 Run the tests once against the code before the fix and log it.
+
+### Answers (e44882aa6)
+
+1. The message of UFI037 names the other process (`told_of_lock` in files.rs, used by `refuse_change` too). Test: the_number_of_a_record_locked_by_another_process_ufi037, at the default and at `unguaranteed`; it fails on 8b4722a43. The point is in design/opentp1-files.md.
+2. Guide (en, zh, ja) and RLP006 corrected. Test: how_long_a_process_keeps_its_locks (LOCK ON MULTIPLE RECORDS with COMMIT, UNLOCK and CLOSE; WRITELOCK; START). ROLLBACK is in record_locks_between_processes (RLP007).
+3. Tests: which_files_processes_have_together, a_record_deleted_by_another_process_ufi028.
+4. Both comments corrected.
+Against the code before the fix (385ff539e): all tests of the locks between processes fail there (9 of the 12 selected; the 3 others do not test this fix).

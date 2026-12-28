@@ -95,11 +95,11 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 ## Result
 
 - A run takes `<name>.cobaltite-lock` of T0844 at its first use of the data of a DAM file or TAM table, shared to read, alone to update, until its end. Refused at the call otherwise. The table is read again when the lock is had.
-- A commit gives a table which it replaces a second name, `.old`, before any file is changed; if it cannot be put back it stays and is named.
-- Design: design/opentp1-files.md; cases: design/cases/opentp1-files-between-runs.tsv (29).
+- A commit copies a table which it replaces to `.old` before any file is changed (a copy, no hard link); if it cannot be put back it stays and is named. A DAM file's blocks are counted again once the lock is had.
+- Design: design/opentp1-files.md; cases: design/cases/opentp1-files-between-runs.tsv (34), each with a test.
 - 9 of the 11 tests with two runs fail with the lock taken out; the other two (a failed or killed run, the commit at the end) hold without it.
 - Stops programs of today: two runs at once on one file of which one updates. In the guide.
-- Not tested: a kill during the commit itself (the test makes the state it leaves); two rows without a test, other dialects and hard links, are limits told in the guide.
+- Not tested: a kill during the commit itself (the test makes the state it leaves).
 
 ## Review 1 (RETURN, 8b4722a43)
 
@@ -109,3 +109,11 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 4. OFR016, OFR029 are reachable and claimed in the guide: tests.
 5. Doubt: `.old` after a kill between `second_name` and the rename is a hard link to the live table; a later in-place commit changes both, so it is no longer the table before the commit. Correct it or the guide.
 Not here: pending changes of an MF run (`<name>.cobaltite-records`) which OpenTP1 does not look at: T0876.
+
+### Answers (e44882aa6)
+
+1. Corrected: `dam_blocks` takes the lock first and then checks the count; READ for update and stores check again when the lock becomes one for updates; STAT counts afresh before the first use. TAM was right. Tests: blocks_are_counted_again_at_the_first_use (DAM, shorter and longer file); it fails on 8b4722a43.
+2. Test: a_file_damaged_after_the_start_is_told_at_its_first_use.
+3. Test: a_run_beside_one_which_locks_for_updates (READ 'M', FCHU, OPEN 'F' as the first run); STR added to the reading test.
+4. Test: what_the_lock_between_runs_does_not_see (OFR016, OFR029).
+5. Corrected in the code: `.old` is a copy, written as `.new` and renamed. Unit test extended.
