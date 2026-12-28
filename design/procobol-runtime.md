@@ -6,7 +6,7 @@ What a statement of EXEC SQL does when it runs: who answers it, the connection a
 
 - The Pro*COBOL Programmer's Guides 8.0.3 to 23 and the Developer's Guide 26 are the specification, with the SQL Language Reference and the Database Error Messages. Oracle Database Free shows what the server does; it cannot show SQLLIB.
 - The same code executes the embedded SQL of Db2 and of OpenESQL. OpenESQL through ODBC has its own path (`to_odbc.rs`, `odbc.rs`) and is not described here.
-- How a host variable is sent and received has a page and table of its own: `design/cases/procobol-host-variables.tsv`. Blocks of PL/SQL by our interpreter: [plsql-interpreter.md](plsql-interpreter.md).
+- How a host variable is sent and received is not here yet. Blocks of PL/SQL by our interpreter: [plsql-interpreter.md](plsql-interpreter.md).
 - Users read [EXEC SQL](../docs/using/input/sql.md) and [databases](../docs/using/input/databases.md).
 - Cases: [cases/procobol-runtime.tsv](cases/procobol-runtime.tsv).
 
@@ -115,6 +115,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 - A static CREATE PROCEDURE or CREATE FUNCTION loses its last `;` at a database and is made invalid: a row of state `defect`.
 - A value of the database that is too long is refused with a message about the description of the input: a row of state `defect`.
 - ALTER SESSION and ALTER SYSTEM count as definition statements (`DEFINITIONS`) and end cursors, though they do not commit: a row of state `defect`.
+- SQLERRD(3) keeps its value after a statement that failed, though the page calls it undefined (Programmer's Guide 10.2, 8-9): a row of state `defect`.
 - Java: OpenESQL through ODBC, GEN-SQLCA, INIT and the interpreter of PL/SQL are not yet there.
 - Not yet with a database: a block given an open cursor variable, tables of dates or locators in a block, descriptors with a block.
 

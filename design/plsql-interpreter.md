@@ -117,6 +117,8 @@ CREATE compiles the subprogram and keeps it in the session; nothing goes to the 
 
 - Formats of dates and numbers are those of the territory AMERICA, whatever NLS_LANG or ALTER SESSION says: a row of state `defect`.
 - CREATE and DROP of a stored subprogram do not commit: a row of state `defect`.
+- The targets of SELECT INTO after NO_DATA_FOUND and TOO_MANY_ROWS are those Oracle Database Free gives. The manual calls them undefined (LR 23, 7-2), and the user is not told.
+- An unhandled exception does not undo the changes of the block, nor those of a FORALL before its missing element: rows of state `defect`.
 - A dynamic block without time zones takes them away from the block around it: a row of state `defect`.
 - Not yet: `q'...'`, NOCOPY, AUTHID, locators and cursor variables of the program as binds, an exception raised in a handler inside another handler.
 

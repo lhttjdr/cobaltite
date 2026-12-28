@@ -6,8 +6,7 @@ How the flow of control and the uses of data are found in a program, how `cobalt
 
 - The reader is a tool which indexes a project for an AI: it asks which statement may run after which, and which write may give the value of which read. So the graph says "may": an edge stands for at least one path, and what is not known is said in `unknown`, not guessed.
 - The format, the ids and each edge: [graph export](../docs/ai/graph-export/README.md). Units and layers: [units](../docs/ai/graph-export/units.md). This page has how it is made.
-- What each statement reads and writes, statement by statement, and which writes reach which reads have a table of their own: `design/cases/dataflow.tsv`.
-- Cases of the flow, the export and the incremental run: [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv).
+- Cases of the flow, the export and the incremental run (not yet of each statement's reads and writes): [cases/graph-and-dataflow.tsv](cases/graph-and-dataflow.tsv).
 
 ## Parts
 
@@ -155,7 +154,7 @@ A unit of an incremental run is in one of these states:
 
 ## To change something
 
-- A new statement: its branches in `Builder::statement` (flow.rs) with a `Case`, its accesses in the grammar or in `uses::access`, and in `always_stores` (data.rs) if it always stores. Each needs a row in `dataflow.tsv`.
+- A new statement: its branches in `Builder::statement` (flow.rs) with a `Case`, its accesses in the grammar or in `uses::access`, and in `always_stores` (data.rs) if it always stores. Each needs a row in the table.
 - What a unit's lines hold: raise `FORMAT` in `cobaltite-graph`, so that old bases are refused, and add the old number to `old_base_format_is_refused`.
 - Something new which the analysis reads: record it (`cobaltite_core::inputs`), or the key will not see its change.
 - Something new which the links need goes into `summary`, not into the unit file.

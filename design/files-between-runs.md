@@ -162,7 +162,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 ## Known limits
 
 - A second SELECT of a relative or indexed file joins the store of the first one. If that store has no ledger, or one whose side file has been removed since, the changes of another run are not seen. A row of the case table has it as a defect.
-- Hard links are two files between runs: neither keeps the other away, and CLOSE gives the changed name a new file.
+- Two hard links to one relative or indexed file are two files between runs: neither keeps the other away, CLOSE gives the changed name a new file, and each name lacks the changes made by the other. The table of OPEN (HRLHLHPDFA07) is of the file, so this is a defect.
 - More than 128 runs with the same doubt on one record: the statement fails with status 30.
 - Two runs that wait for each other's records hang, as the manual says of RETRYLOCK.
 - Programs that are not ours read the state before the last CLOSE while a relative or indexed file is shared.

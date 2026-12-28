@@ -134,4 +134,4 @@ As early as possible is better: before the run nothing has happened yet. A point
 - URR035 and UMQ001 are registered and asked for nowhere.
 - A point reached while running takes the policy of the first program of the run at most places (CALL, class library, OpenTP1, messages of the runtime), and that of its own program only for files and SQL.
 - `test --java` and `test --compiled` do not list accepted points in their JSON.
-- UCA001 cannot be accepted in a compiled program, as it cannot give the warning.
+- UCA001 accepted: the program is not compiled (`argument` in `crates/cobaltite-llvm/src/emit.rs`). Its message gives as the reason that a compiled program cannot give the warning, but `exit` in `crates/cobaltite-native/src/described.rs` tells the notices of accepted points; what is missing is that `argument` takes the decision over.
