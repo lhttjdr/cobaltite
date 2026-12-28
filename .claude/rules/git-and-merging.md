@@ -13,6 +13,15 @@
 - After resolving a conflict, compare the result with both sides line by line. In a test file, compare the sorted lists of `fn` names (`comm`): the result must have the union. A marker-stripping script that keeps one side loses tests.
 - Check the batch: no list of open work was added to the docs (it lives only in the ledger), the compatibility version tables reflect the changes, trailers are right.
 
+## Docs of the whole, before every push (user, 2026-12-29)
+
+After the last merge of a batch and before its push, the README files and all docs are checked as one, on the merged tree; no push without it. Outdated content is removed, missing content is added, wrong content is corrected; a finding is not only listed. What needs a larger rewrite gets a task at once.
+
+- README (each language), `docs/` index pages and `AGENTS.md`: what the batch adds, changes or refuses is there; commands, options, folders and links exist.
+- One statement everywhere: guide, compatibility tables, option and rule tables, unspecified points, `design/` and messages of the program do not contradict each other, also between two tasks of the batch.
+- en, zh and ja say the same; only conclusions, no task ids or history.
+- Corrections are committed before the full test. After it, a change of docs only needs the docs tests (`docs_contents`, `manual_pages`) and precheck, not a second full test.
+
 ## Pushing
 
 - A batch whose full suite passed: fast-forward main and push to GitHub without asking.

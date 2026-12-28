@@ -70,12 +70,12 @@ pub struct Finding {
     pub edge: &'static str,
     /// The access which the graph has instead, such as `any`; `-` for none. For `reaches`: `later-call` if a
     /// later call of the program reads it, `no-path` if the control flow of the graph has no way there, `ended` if each way
-    /// goes through a statement which the graph has as writing it.
+    /// goes through a statement which the graph has as writing it. `no-statement` if the graph has no statement there.
     pub has: String,
-    /// The verb of the statement, and of the one which wrote what it read (`-` for USES).
+    /// The verb of the statement (`-` if the graph has none there), and of the one which wrote what it read (`-` for USES).
     pub verb: String,
     pub writer: String,
-    /// What it is: the section of the item, `count` if a table depends on it, or `index`, `address` or `register` for
+    /// What it is: the section of the item, `count` if it was read only for the number of occurrences of a table, or `index`, `address` or `register` for
     /// what is no item. With `below:` before it
     /// if a program which the statement called used it.
     pub kind: String,
@@ -84,7 +84,7 @@ pub struct Finding {
 }
 
 /// What was compared.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Counts {
     pub uses: usize,
     pub reaches: usize,
@@ -92,7 +92,22 @@ pub struct Counts {
     pub told: usize,
     /// Edges of the graph which the run did not show.
     pub more: usize,
+    /// What the run did and nothing was compared with, by why, access and verb: each statement once.
+    pub skipped: BTreeMap<String, usize>,
 }
+
+/// Why there is nothing to compare.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unusable {
+    /// The run left no record.
+    Missing,
+    /// No statement of it read or wrote anything.
+    Empty,
+    /// It was too long to be recorded to its end.
+    Cut,
+}
+
+pub type Outcome = Result<(Vec<Finding>, Counts), Unusable>;
 
 impl Counts {
     pub fn add(&mut self, other: &Counts) {
@@ -100,6 +115,9 @@ impl Counts {
         self.reaches += other.reaches;
         self.told += other.told;
         self.more += other.more;
+        for (what, n) in &other.skipped {
+            *self.skipped.entry(what.clone()).or_default() += n;
+        }
     }
 }
 
@@ -254,8 +272,6 @@ struct Compared<'a> {
     extents: HashMap<String, Extent>,
     /// Of each program.
     index_names: Vec<HashSet<String>>,
-    /// The names of the items on which the number of occurrences of a table depends.
-    counts: HashSet<String>,
     run: &'a Value,
 }
 
@@ -287,10 +303,11 @@ impl Compared<'_> {
         self.g.uses.get(statement).into_iter().flatten().filter(|(item, _)| self.covers(item, b)).map(|(_, access)| access.as_str()).collect()
     }
 
-    fn kind(&self, b: &Bytes, below: bool) -> Option<String> {
+    /// `is_count`: it was read only for the number of occurrences of a table.
+    fn kind(&self, b: &Bytes, is_count: bool, below: bool) -> Option<String> {
         let item = b.item.clone().or_else(|| self.extents.keys().filter(|i| self.covers(i, b)).min().cloned());
         let kind = match item {
-            Some(_) if self.counts.contains(&b.name) => "count".to_string(),
+            _ if is_count => "count".to_string(),
             Some(item) => self.g.sections.get(&item).cloned().unwrap_or_default(),
             None if b.name.starts_with("ADDRESS OF ") => "address".to_string(),
             None if self.index_names[b.program].contains(&b.name) => "index".to_string(),
@@ -302,12 +319,18 @@ impl Compared<'_> {
     }
 }
 
-/// Compares a file which `COBALTITE_FLOW_TRACE` of `cobaltite run` made. `None` if the program did not run.
-pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
-    let all = std::fs::read_to_string(file).ok()?;
+/// Compares a file which `COBALTITE_FLOW_TRACE` of `cobaltite run` made.
+pub fn compare(file: &Path) -> Outcome {
+    let all = std::fs::read_to_string(file).map_err(|_| Unusable::Missing)?;
     let mut lines: Vec<Value> = all.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
-    let run = lines.pop()?;
+    let run = lines.pop().ok_or(Unusable::Missing)?;
     assert_eq!(run["type"], "run", "{}: it does not end with the record of the run", file.display());
+    if run["cut"] != false {
+        return Err(Unusable::Cut);
+    }
+    if run["uses"].as_array().unwrap().is_empty() {
+        return Err(Unusable::Empty);
+    }
     let (mut extents, mut index_names) = (HashMap::new(), Vec::new());
     for (i, p) in run["programs"].as_array().unwrap().iter().enumerate() {
         for item in p["items"].as_array().unwrap() {
@@ -316,7 +339,7 @@ pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
         }
         index_names.push(list(&p["index_names"]).into_iter().collect());
     }
-    let c = Compared { g: graph(&lines), extents, index_names, counts: list(&run["counts"]).into_iter().collect(), run: &run };
+    let c = Compared { g: graph(&lines), extents, index_names, run: &run };
     // What a method gives back is written while the one which called it goes on, and that has no name for it.
     let is_foreign = |site: &Value, b: &Bytes| {
         let of = |program: usize| run["programs"][program]["id"].as_str().unwrap();
@@ -325,15 +348,14 @@ pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
     };
     let mut counts = Counts { more: c.g.pairs, ..Default::default() };
     let mut found: BTreeSet<Finding> = BTreeSet::new();
-    let sites: Vec<Option<(&Statement, String)>> = c.run["sites"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|s| {
-            let at = place(s, list(&s["copy"]));
-            c.g.statements.get(&at).map(|x| (x, format!("{}:{}", s["line"], s["column"])))
-        })
-        .collect();
+    let sites: Vec<(Option<&Statement>, String)> =
+        c.run["sites"].as_array().unwrap().iter().map(|s| (c.g.statements.get(&place(s, list(&s["copy"]))), format!("{}:{}", s["line"], s["column"]))).collect();
+    let site = |v: &Value| v.as_u64().unwrap() as usize;
+    // Each statement once for each reason.
+    let mut skipped: BTreeSet<(&str, bool, usize)> = BTreeSet::new();
+    for w in c.run["without_place"].as_array().unwrap() {
+        skipped.insert(("no place", w["writes"] == true, site(&w["site"])));
+    }
     let has = |s: &Statement, b: &Bytes, writes: bool| {
         let all = c.accesses(&s.id, b);
         let is_there = all.iter().any(|a| *a == "update" || *a == if writes { "write" } else { "read" });
@@ -345,13 +367,28 @@ pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
             || b.item.as_ref().is_some_and(|i| c.g.without_layout.contains(i))
     };
     for u in c.run["uses"].as_array().unwrap() {
-        let Some((s, at)) = &sites[u["site"].as_u64().unwrap() as usize] else { continue };
+        let (s, at) = &sites[site(&u["site"])];
         let (b, writes) = (bytes(&u["of"]), u["writes"] == true);
         if is_foreign(&u["site"], &b) {
+            skipped.insert(("of the caller", writes, site(&u["site"])));
             continue;
         }
-        let Some(kind) = c.kind(&b, u["below"] == true) else { continue };
+        let Some(kind) = c.kind(&b, u["count"] == true, u["below"] == true) else {
+            skipped.insert(("no item", writes, site(&u["site"])));
+            continue;
+        };
         counts.uses += 1;
+        let edge = if writes { "write" } else { "read" };
+        let example = format!("{} at {at}", b.name);
+        let Some(s) = s else {
+            match c.g.not_analysed.contains(run["sites"][site(&u["site"])]["program"].as_str().unwrap()) {
+                true => counts.told += 1,
+                false => {
+                    found.insert(Finding { edge, has: "no-statement".into(), verb: "-".into(), writer: "-".into(), kind, example });
+                }
+            }
+            continue;
+        };
         let (is_there, instead) = has(s, &b, writes);
         if is_there {
             continue;
@@ -361,14 +398,16 @@ pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
             continue;
         }
         let has = if instead.is_empty() { "-".into() } else { instead };
-        found.insert(Finding { edge: if writes { "write" } else { "read" }, has, verb: s.verb.clone(), writer: "-".into(), kind, example: format!("{} at {at}", b.name) });
+        found.insert(Finding { edge, has, verb: s.verb.clone(), writer: "-".into(), kind, example });
     }
     let mut shown: HashSet<(String, String, String)> = HashSet::new();
     for r in c.run["reaches"].as_array().unwrap() {
-        let of = |k: &str| sites[r[k].as_u64().unwrap() as usize].as_ref();
-        let (Some((reader, at)), Some((writer, from))) = (of("reader"), of("writer")) else { continue };
+        let of = |k: &str| &sites[site(&r[k])];
+        // Without a statement its USES is a finding already.
+        let ((Some(reader), at), (Some(writer), from)) = (of("reader"), of("writer")) else { continue };
         let b = bytes(&r["of"]);
-        let Some(kind) = c.kind(&b, false) else { continue };
+        // What is no item is counted with the USES.
+        let Some(kind) = c.kind(&b, false, false) else { continue };
         counts.reaches += 1;
         let edges: Vec<&(String, String)> = c.g.reaches.get(&reader.id).into_iter().flatten().filter(|(item, w)| *w == writer.id && c.covers(item, &b)).collect();
         if !edges.is_empty() {
@@ -393,6 +432,9 @@ pub fn compare(file: &Path) -> Option<(Vec<Finding>, Counts)> {
         found.insert(Finding { edge: "reaches", has, verb: reader.verb.clone(), writer: writer.verb.clone(), kind, example: format!("{} from {from} to {at}", b.name) });
     }
     counts.more -= shown.len();
-    assert_eq!(run["cut"], false, "{}: the run is too long to be recorded", file.display());
-    Some((found.into_iter().collect(), counts))
+    for (why, writes, site) in skipped {
+        let verb = sites[site].0.map_or("-", |s| s.verb.as_str());
+        *counts.skipped.entry(format!("{why}: {verb} {}", if writes { "writes" } else { "reads" })).or_default() += 1;
+    }
+    Ok((found.into_iter().collect(), counts))
 }

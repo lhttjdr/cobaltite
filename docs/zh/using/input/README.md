@@ -298,7 +298,7 @@ Cobaltite 把字符写成源文件编码的字节时，只用解码后能回到�
 | `USR009` | COBCH0019 之后编译器如何处理该文件（页面没有给出其严重级别） | 无：任何级别都拒绝 |
 | `USR010` | 用 `PREPROCESS(BASIS)` 编译、首行不是 BASIS 语句的源程序 | 按原样编译 |
 
-- 检索记录：[evidence](../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
+- 检索记录：[evidence](../../../evidence/README.md#micro-focus-the-basis-mechanism-t0483-2026-12-25)。
 - 5.0 之前的级别：3.0 和 4.0 是 `MFLEVEL` 19，5.0 是 20（crates/cobaltite-rules 的 `releases/MF.toml`）。
 - 测试：crates/cobaltite-parser/tests/basis.rs（每个语句和每个点，在默认级别和另一级别下）；`micro_focus_basis_and_insert_in_fixed_format_hrlhlhcomp0d` 和 `micro_focus_library_includes`（crates/cobaltite-parser/tests/dialects.rs）；crates/cobaltite-rules/src/options.rs 中 `PREPROCESS(BASIS)` 的用例；`basis_points_follow_the_policy_of_the_settings_usr007`（crates/cobaltite-backend/tests/backend.rs）。
 
@@ -441,8 +441,14 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **它们是什么。**DAM 文件是一个主机文件，块一个接一个；TAM 表是一个主机文件，记录一条接一条，中间没有别的内容。表 `[[opentp1.dam]]` 和 `[[opentp1.tam]]` 有 `damfile`、`tamtable`（DEFI0107、DEFI0109）以及命令 `damload` 和 `tamcre`（3000-3-D53-C0 的 OPER0423、OPER0586）的操作数。文件必须在运行之前存在；那时检查它们的长度和键，有错则什么都不执行。没有这些文件的系统在 `[opentp1]` 中写 `dam = []` 或 `tam = []`。
 - **何时写入。**事务的改动在提交时写入文件。回滚或失败的运行使文件保持原样。运行正常结束时仍未结束的事务会提交，与 OpenTP1 相同（PROG0060）。`recoverable = false` 的 DAM 文件的块立即写入。
   - 提交要么写入事务的所有文件，要么一个也不写。改动第一个文件之前，先以写方式打开所有文件；后面的文件失败时，把已改动的恢复原样，然后运行失败。
-  - 运行没有 OpenTP1 用来恢复的日志。如果在提交期间被强行终止，可能有些块和记录是新的，有些是旧的，TAM 表旁也可能留下文件 `<名称>.<进程号>.new`。删除了记录的表是整体替换的，所以不是旧表就是新表。
-  - 分别启动的两个运行使用相同的 DAM 或 TAM 文件时，互不隔离：每个运行只有自己的锁，一个的提交可能覆盖另一个写入的内容（T0670）。
+  - 运行没有 OpenTP1 用来恢复的日志。如果在提交期间被强行终止，可能有些块和记录是新的，有些是旧的，TAM 表旁也可能留下文件：`<名称>.<进程号>.old` 是提交之前的表的副本，`<名称>.<进程号>.new` 可能不完整。它们不妨碍以后的运行。删除了记录的表是整体替换的，所以不是旧表就是新表。
+  - 如果提交失败，而已替换的表又无法恢复，旧表会留在旁边的 `<名称>.<进程号>.old` 中，消息会给出这个文件名。就地改动的块和记录没有这样的副本，消息会说明这一点。
+- **分别启动的两个运行**只有在双方都只读取时，才能同时使用同一个 DAM 文件或 TAM 表。
+  - 一个运行更新某个文件，或为更新而锁定它时，另一个运行对该文件数据的任何使用都在调用处被拒绝，消息中有 `which another run has: separate runs can have it together only as long as all of them read it`。更新另一个运行正在读取的文件也同样被拒绝。该调用什么都不做。被拒绝的运行失败：它尚未提交的内容不会进入文件，已写入 `recoverable = false` 的 DAM 文件的块则保留。
+  - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
+  - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
+  - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
+  - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
   - 可恢复的文件只能在事务中改动；事务之外只能不加锁地参照 READ，其他都得 01600（PROG0143）。
   - 调用顺序按表 4-1 和 4-3（PROG0143、PROG0147），以对该块的上一次调用为准：上一次不是为更新的 READ 时，REWT 得 01605；是时，对可恢复的块 WRIT 得 01605。先为更新、再为参照 READ 之后，REWT 得 01605，而 WRIT 可以执行。
@@ -470,7 +476,11 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
 - **无应答的 RPC**（C = 1）也执行它，就在 CALL 处执行，所以它显示的内容总在同一位置。它没有应答区，也没有长度。
 - **一个服务组是一个单独的进程**（PCBL0114，(9)）：其程序有自己的存储、EXTERNAL 记录和文件。存储从一次服务保留到下一次，INITIAL 程序除外（PCBL0030）。它的文件在运行结束时关闭。
 - **它的主程序不执行**，也不必在源文件之中。PCBL0029 允许主程序在 CBLDCRSV('MAINLOOP') 之前初始化进程；这不会发生，进程启动时运行的消息会说明：`OpenTP1: the process of the service group SVGRP starts without its main program: …`
-- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 且需要对每条记录加锁时，以及在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+- **一个进程打开着的文件**又被另一个进程打开时（包括 SORT 的 USING 与 GIVING）：双方都只读时共享。否则，Micro Focus 自 Net Express 3.0 和 Server Express 1.0 起，第二个 OPEN 的状态是 9/065，与一个运行单元之内相同（见 [execution.md](../../dialects/compatibility/execution.md)）。在其他版本和方言中，运行在那里被拒绝。已关闭的文件对所有进程可用。
+  - 使用 `AUTOLOCK`、`FILESHARE`、`MS`、`LOCK MODE` 或 `SHARING` 时，凡是一个运行单元之内可以同时打开的情况，各进程也可以同时打开该文件，并相互锁定记录：一个进程锁定的记录，另一个进程得 9/068（见 [execution.md](../../dialects/compatibility/execution.md)）。
+  - 服务程序返回后，锁仍然保留。该进程自己对该文件的下一次 I/O（`START` 除外）会释放它；如果文件一次锁定多条记录（`LOCK ON MULTIPLE RECORDS`），则只有该进程自己的 `UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` 会释放它（HRLHLHPDF209）。其他进程的操作不释放任何锁。
+  - 对另一个进程已锁定的记录执行 `READ WITH WAIT`，或在 `RETRYLOCK` 下执行 `READ`，会被拒绝：那个进程要等这个进程交还控制才能继续，所以会永远等待。不使用它们时，状态为 9/068。
+  - 在这些设置下，对另一个进程以写方式打开的文件执行带 `USING` 的 `SORT` 会被拒绝。
 - **失败的服务程序**使运行结束，并给出其位置。OpenTP1 则会结束该进程并继续：客户端得 00307，其 `watch_time` 为无限时得 00314，带操作数 `rpc_extend_function` 时得 00378（PCBL0114，(3) 和 (7)），C = 1 时什么也得不到。在描述中给服务写 `status`，可以让客户端得到这样的状态码。
 - **事务。**作为客户端事务的一部分被调用时，它是该事务的一个分支：INFO 得 00001，BEGIN 和其他结束事务的请求得 00905，U-ROLL 得 00000，之后该事务只能回滚（PCBL0139 至 PCBL0145）。否则它在事务之外，可以有自己的事务。
 - **在已经只能回滚的事务中的 CALL** 与其他 CALL 一样执行服务并得 00000。这是我们的读法：PCBL0114 没有为此给出别的状态码。
@@ -487,6 +497,13 @@ CBLDCRSV('MAINLOOP')（PCBL0129），用于自身是 SPP 的运行（PCBL0029）
 
 - **执行的调用。**`OPEN`、`CLOSE`、`MAINLOOP`、`RECEIVE`、`SEND`、`REPLY`、`COMMIT`、带 `'RTN '` 的 `ROLLBACK`、`CONTEND`、`TEMPGET` 和 `TEMPPUT`（PCBL0077、PCBL0078、PCBL0079、PCBL0081、PCBL0082、PCBL0083、PCBL0085、PCBL0087、PCBL0088、PCBL0096、PCBL0097；TCPI0068、TCPI0069、TCPI0071、TCPI0073）。其他请求码都带着页面拒绝（PCBL0075 至 PCBL0105），TCP/IP 以外的协议在读描述时拒绝。
 - **描述。**`[[opentp1.mcf-applications]]` 有 `name`（1 至 8 个 ASCII 字母和数字，即应用名；PROG0106）、`program`（其 MHP 服务程序的 PROGRAM-ID；PCBL0031）、`type`（`"noans"`、`"ans"` 或 `"cont"`，即应用类型；PROG0104），以及 `"cont"` 的 `tempsize`（临时存储的字节数，1 至 32000；未说明时为 4096；PCBL0096）。`[[opentp1.mcf-terminals]]` 有 `name`（1 至 8 个 ASCII 字符，逻辑终端；TCPI0069）、`protocol`（只执行 `"tcp/ip"`，也是默认值；TCPI0068 至 TCPI0086）和 `reply`（连接有 `replymsg` 时为 `true`，REPLY 需要它；默认 `false`；TCPI0071）。`[[opentp1.mcf-messages]]` 有 `application`、`terminal`（输入逻辑终端，数据名 P）、`data` 或 `data-hex`（一个段，最多 1 MB；TCPI0069），以及可选的 `date`（YYYYMMDD）和 `time`（HHMMSS00）；省略时，RECEIVE 的数据名 E 和 F 取描述中的 `now`。`mcf-messages = []` 表示没有消息。有这些表时，`[opentp1]` 需要 `atomic-update`。
+- **不执行 MCF 事件的 MHP。**它们由 MCF 自己启动，收到的内容中有描述没有给出的值，例如连接名、服务组和事务分支的标识（3000-3-D70-60 的 5.2.4，表 5-4 和表 5-5）。
+  - **何时产生事件。**`"ans"` 或 `"cont"` 的 MHP 没有 REPLY 就结束，或任何类型（包括 `"noans"`）的 MHP 的事务在其结束时回滚，都会产生 `ERREVT3`；如果还没有用 RECEIVE 收到第一个段，则是 `ERREVT2`（3000-3-D51-A0 的 3.7.1 (3) 和 3.10）。该事件的 MHP 可以发送消息，也可以让继续查询响应继续（3000-3-D70-60 的 2.3.5 (6)(a)）。
+  - **系统没有任何事件的 MHP：**在 `[opentp1]` 中写 `mcf-events = []`。运行继续处理下一条消息，继续查询响应在此结束（2.3.5 (6)(b)）。这也表示系统不会重新调度该 MHP（`reschedulecnt` 为 0，即默认值；3000-3-D52-E0），并检查 `"ans"` 的 MHP 是否 REPLY（`mcfaalcap` 的 `replychk=yes`，即默认值；3000-3-D70-60）。
+  - **系统有这种 MHP，或您不确定：**不要写 `mcf-events`。运行会在出现这种结束的地方停止（`… ended without REPLY, which gives the MCF event ERREVT3 …`），不执行之后发生的事。
+  - **以事件命名的应用**需要 `kind`，与 `mcfaalcap` 的 `kind` 相同（3000-3-D52-E0）：`kind = "user"` 是您自己的应用，照常执行。`kind = "mcf"` 是事件的 MHP，在执行任何内容之前拒绝；要运行其他应用，请把它去掉。这些名称是 `ERREVT1` 至 `ERREVT4`、`ERREVTA`、`SERREVT`、`SCMPEVT`、`CERREVT`、`VERREVT`、`COPNEVT`、`VOPNEVT`、`CCLSEVT`、`VCLSEVT`（3000-3-D51-A0 的 3.10），以及 `RHLDEVT` 和 `MDELEVT`（3000-3-D70-60 的 5.2.1）。
+  - **要求 `SCMPEVT` 的 SEND**（消息发送完成的事件）会使运行在发出消息之前停止，除非写了 `mcf-events = []`，此时该位无效。数据名 V 用一个字节的 `X"10"` 位提出要求（3000-3-D70-60 第 238 和 239 页）：在 AIX 和 HP-UX 上是格式 1 的第 8 字节和格式 2 的第 2 字节，在 Linux 和 Windows 上是第 5 字节和第 1 字节。描述不说明平台，所以两个字节都算。LOW-VALUE 和空格不提出要求。
+  - **其他事件**，例如连接建立时的 `COPNEVT`，不会使运行停止：运行不显示它们的 MHP 所做的事。
 - **RECEIVE**（TCPI0069）：`'FRST'` 把段放入 W，长度放入 U（格式 2 为长度加 4），终端放入 P，日期和时间放入 E 和 F。数据名 G 是段的区域长度：格式 1 的数据为 G-8 字节（W 从第 12 字节开始，在 U 和 V 之后），第三个参数需要 4+G 字节；格式 2 的数据为 G-4 字节（最多 32763），第三个参数需要 G 字节。更长的段被截断并得 72013；G 小于 9（格式 1）或 5（格式 2）得 72036；C 不是这两个值得 72025；D、N、T 或 M7 错得 72016；O 错得 72024。第二次 `'FRST'` 得 71000；单段消息之后 `'SEG '` 得 71001，其后任何调用得 72000，在 `'FRST'` 之前也一样。页面要求为空格或 0 的数据名 H 至 M3、R 以及 M4 至 M6，不是该值时作为 UTP031 拒绝。
 - **SEND**（TCPI0073）和 **REPLY**（TCPI0071）：格式 1 的 U 为 9(9) COMP，V 为 X(8)，W 在第 12 字节；格式 2（`M7 = '2'`）的 U 为 9(4) COMP，V 为 X(2)，W 在第 4 字节，U 为长度加 4。段在事务提交或 MHP 正常结束时写到运行的消息：`OpenTP1: MCF SEND to TERM1, 5 bytes: HELLO` 或 `OpenTP1: MCF REPLY to TERM1, 5 bytes: HELLO`；不是可打印 ASCII 的字节写作 `X"00FF"`。SEND 需要 `mcf-terminals` 中的终端，并需要先 RECEIVE；REPLY 需要 `reply = true` 的终端、不是 `"noans"` 的应用，并需要先 RECEIVE（72000、72001）。M4 = 16 把上限提高到 1048576 字节（格式 2 时 72016，超过上限时 71002）；U 为 0 或负数（格式 2 为 0 至 4）得 72041；H 得 72026，I 得 72020，SEND 的 J、M1、M4、M7、N 或 T 得 72016，K 得 72017，M6 得 72019，SEND 的 O 得 72024。页面要求为空格或 0 的数据名 C、D、G、L、M2、M3 和 M5（以及 REPLY 的 J、M1、O、P、Q 和 SEND 的 Q、R），不是该值时作为 UTP031 拒绝。REPLY 的数据名 R 是次启动应用：不是 `"cont"` 类型的应用设置它得 72011，它指定的应用是其他类型得 72045，与第一次的名称不同得 72046，不在 `mcf-applications` 中得 72047，CONTEND 之后得 72044。
 - **COMMIT**（PCBL0078）只用于 `atomic-update = true` 的 `"noans"` 应用，且在 RECEIVE 之后：提交并开始下一个事务，得 00000；事务只能回滚时得 70906，并且那时不发出 SEND 和 REPLY 已放出的段（PROG0107）；其他调用得 72000。**ROLLBACK**（PCBL0087）使用 `'RTN '` 时回滚，以新事务返回 00000；`'RTRY'` 和 `'NRTN'` 作为未执行而拒绝，因为 MHP 进程会结束或重新调度；C 错得 72027，D 错得 72016，RECEIVE 之前或没有事务属性得 72000。

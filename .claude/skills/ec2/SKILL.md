@@ -22,7 +22,7 @@ tools/dev/pool-run.sh <machine> <worktree> '<command>'           # send the work
 ## Oracle, MQ, ODBC
 
 - First `until [ -e /run/oracle-ready ]; do sleep 2; done` (about 4 minutes after the start of a machine).
-- `tools/oracle-test.sh` takes its own lock: one Oracle run at a time on a machine. Run the tests without a database first, the Oracle suites once the code is settled.
+- `tools/oracle-test.sh <one test name>`: each run gets databases of its own, so several runs share the containers. Its first run on a machine restarts both databases once (PROCESSES 400): other Oracle tests of that minute fail and are run again. Run the tests without a database first, the Oracle suites once the code is settled.
 - `COBALTITE_MQ_LICENSE=accept bash tools/mq-test.sh`. `tools/odbc-test.sh` needs unixODBC, which the image lacks.
 
 ## Windows

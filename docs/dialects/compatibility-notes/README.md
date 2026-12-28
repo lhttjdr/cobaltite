@@ -318,7 +318,7 @@ For `GC`, a sign with digits right after a name starts a literal, so `E(C+1)` ha
 
 | Dialect | What it takes | Source |
 | --- | --- | --- |
-| `MF` | an integer, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908 |
+| `MF` | an integer, `ZERO`, an identifier, `ADDRESS OF` | GOBACK, HRLHLHPDF908; `H"nn"` as a numeric literal, HRLHLHCLANU014F002; `ZERO` for one, HRLHLHCLANU014F004; 0 in an example, GUID-3F646409 |
 | `ACU` | a numeric literal or a data item, with or without `RETURNING` or `GIVING`; no `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual, p. 6-229, syntax rule 2 |
 | `GC` | a literal of any class, a figurative constant, an identifier; `RAISING` | cobc 3.2, measured 2026-12-23 |
 | `RM` | no phrase, and no `RAISING` | RM/COBOL 12 Language Reference Manual, p. 328 |
@@ -335,3 +335,9 @@ What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
 | `GOBACK 1` (no keyword) | refused, under `-std=acu` too |
 
 Without a dialect the parser still takes an expression there, as Koopa did, and now also an alphanumeric literal or a figurative constant (`GOBACK GIVING "foo"`), as GnuCOBOL does; Hitachi has no mark, so no literal is reported for it. That NetCOBOL has no `GOBACK` at all is not reported yet. Test: `goback_gives_one_operand` in `crates/cobaltite-parser/tests/dialects.rs`.
+
+For `MF` and `GC`, `EXIT PROGRAM` and `STOP RUN` take the same operands after `GIVING` and `RETURNING`:
+
+- `MF`: HRLHLHPDF907 and HRLHLHPDFC06. The pictures have `ADDRESS OF` with `OF` underlined at every level (HRLHLHPDF911IMG, HRLHLHPDFC20IMG), so strict mode reports `ADDRESS` without it. `STOP RUN` also has `SIZE` after an integer.
+- `GC`: cobc 3.2 takes a literal of any class and `ZERO` after all three statements, and no `SIZE`.
+- Tests: `exit_program_gives_one_operand_hrlhlhpdf907` and `stop_run_gives_one_operand_hrlhlhpdfc06` in the same file.

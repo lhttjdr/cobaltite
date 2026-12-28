@@ -1,6 +1,7 @@
 ---
 id: T0710
 title: Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390)
+short: 大型机方言
 state: running
 worktree: ../koopa-rs-t0710-entcobol-dialects
 branch: t0710-entcobol-dialects
@@ -8,10 +9,10 @@ priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.2
-actual_min: 0
-progress: 15
+actual_min: 100
+progress: 95
 started: 2026-12-29 00:41
-updated: 2026-12-29 00:41
+updated: 2026-12-29 02:21
 depends: [T0704, T0705, T0706, T0707, T0853]
 ---
 
@@ -53,12 +54,65 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
+- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1
 
 ## Log
 
 - 2026-12-26 17:59 pm: created from the split of T0692.
 
 - 2026-12-29 00:45 runtime-engineer: case table written. Two effects of the dialects which were left out as 'does not arise' arise now: PRESERVECASE of ENTCOBOL up to 2.3, and DISPSIGN from 3.0 (signs of DISPLAY). No tool to message the PM here, so the table is told by this line.
+- 2026-12-29 02:21 runtime-engineer: to review, b8516e89f (code in 8986e23f7). precheck against f00c13e53 ok. The final case table is design/cases/mf-mainframe-dialects.tsv (row 16 above is wrong: DISPSIGN came with 4.0, not 3.0). two_runs failed once because its tmp folder was deleted during the run; it passed when run again.
+- 2026-12-29 02:49 runtime-engineer: return, points 1 to 8 written, NOT committed (worktree). Tested on the pool before it went down: interp micro_focus_dialects, java micro_focus 131/131 and unspecified, rules without the options dump. Still to do on a machine: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options_do` (new setting shown_before_dialect; fetch tests/options_dump/hashes.tsv), guide_directives (one case corrected since), compile, precheck; then commit, merge main, merge into t0708-indd-outdd.
+- Point 2: `run.program-names = "lower-case"` of a rule file was set back by any directive in the same way; corrected with it. No other rule is set outside the effect of its own directive.
+- Point 1 in Java: SIGN"EBCDIC" is refused there, so with these dialects Java shows no signed number unless its sign is SEPARATE. In the guide with the remedy (an edited item).
+- Point 8: plain `NOMF` and no directive at all give the same `not understood: SCREEN TIMEOUT CRT` on main: not of this task.
 
 ## Result
+
+The seven dialects run from 2.1 on, in run and compiled programs. INDD and OUTDD are taken; DISPLAY and ACCEPT which would use their files are refused before anything runs (UDI030). DISPSIGN"COMPAT" and "SEP" from 4.0 on. New points UDI075 (STICKY-LINKAGE without a value), UDI076, UDI077 (DISPSIGN), refused at every level. Java refuses the dialects as they stand (EBCDIC, MAPNAME, PERFORM-TYPE, NOTRUNC, arithmetic of 31 digits) and translates with the directives which the guide names. Design: design/mf-mainframe-dialects.md.
+
+Programs which ran on main and stop now: only DISPSIGN with a value which it does not have, or before 4.0.
+
+## Notes for others
+
+- The dialects set FDCLEAR with DEFAULTBYTE"00" (the record area is LOW-VALUES after WRITE), and HOSTFD where the page has it: a program which uses the record area after WRITE or CLOSE, or passes an item of it BY REFERENCE, is refused or sees LOW-VALUES.
+- Not yet: the files of INDD and OUTDD (T0708, T0709); the dialects at levels 11 to 15; the Java limits above.
+
+## Review 1 (RETURN)
+
+T0710 RETURN (first review, tip b8516e89f). Two defects give a wrong result. The rest is small. Do not hold 291 for it.
+
+**Before the merge** (1 and 2 confirmed by running)
+1. **`DISPSIGN"COMPAT"` with ASCII signs is refused only for zoned items; COMP, COMP-3 and COMP-5 are shown without a word.**
+   - Place: `crates/cobaltite-ir/src/statements.rs`, the UDI076 check (`included && …`, about line 1246).
+   - Program: `$SET DIALECT"ENTCOBOL" NOOUTDD CHARSET"ASCII"`, `B PIC S9(4) COMP VALUE -1234`, K COMP-3 -45, N COMP-5 -7. `DISPLAY B " " K " " N` shows `0123M 04N 000P`.
+   - `MOVE B TO Z` (`PIC S9(4)`) and `DISPLAY Z(1:4)` shows `123t`. These items are converted to USAGE DISPLAY first (HRLHLHPDF80D), so byte or letter is the same open question as in UDI076.
+   - Refuse them too at every level, or name the page that settles the letter.
+   - The Java test expects the letters with `CHARSET"ASCII"` (`crates/cobaltite-java/tests/micro_focus.rs`, `123M … 04N 01N`), so it changes too. The guide (`docs/using/directives.md:403`) already says a signed number is refused there, which is untrue for these items.
+2. **Any directive discards `run.display-numbers` of a user's rule file.**
+   - Place: `show_signs`, `crates/cobaltite-rules/src/options/settings.rs:1016`. It runs after every directive and sets the value back to `micro-focus`.
+   - Program: a rule file with `extends = ["MF"]` and `display-numbers = "micro-focus-sep"`, and `DISPLAY A` (`PIC S9(3)`, -12). Without `$SET` it shows `-012`; with `$SET TRUNC` it shows `012-`.
+   - `docs/execution/semantic-rules.md` offers both new values. Set the rule only when DIALECT or DISPSIGN changes it, with a test.
+3. **Java's refusal of NOTRUNC has no test.** MFD24 lists it, but `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` asserts only CHARSET, MAPNAME, PERFORM-TYPE and the arithmetic. I found no other Java test for it. It does refuse: `B by the rule run.binary = "bytes"`.
+4. **The case table lacks EXHIBIT and READY TRACE with OUTDD** (row 14 of the task file; HRCDRHCDIR4Z names both). Run: EXHIBIT is refused before anything runs; READY TRACE with NOTRACE does nothing. Add the rows and a test.
+5. **Docs:**
+   - `docs/evidence/micro-focus.md:998` still says of ENTCOBOL, VSC23 and VSC24 "those dialects are refused in any case". That is now false, and the reading of `NONSYMBOL` as `NSYMBOL"NATIONAL"` now takes effect.
+   - The guide does not name the programs that stop now: DISPSIGN before 4.0, without a value, or with another one. Add it in en, zh and ja, with the remedy.
+
+**May follow**
+6. `INDD"F 80 L"` is accepted at 2.1 to 2.2 Update 1 (run at 2.1). HRCDRHCDIR3O there has only the name, and the dialect lists have INDD without a value. The comment on `file_of_statement` in `options/mf.rs` is wrong for these releases. No effect on results today.
+7. Java's messages do not name the remedy: `run.arithmetic = "limited-31"` and `run.binary = "bytes"` name no directive. The guide has it only in prose. All of it in one `$SET` line passes column 72, and the cut line gives "not supported: the option ARITHMETIC". An example on two `$SET` lines works (run) and should be in the guide test.
+8. With ENTCOBOL, `DISPLAY SCREEN TIMEOUT CRT` of data items with these names is "not understood", although `check --strict` says they are not reserved there. It is refused, not wrong. I did not check whether plain `NOMF` does the same on main.
+
+**Checked and right**
+- Lists: B3 and B5 of 11.0 and B3 of 2.1 read against `MF.toml`. For 2.2 Update 1 to 3.0 only INDD, STICKY-LINKAGE and TRUNCCALLNAME of B3, B5, B9 and BC.
+- Order: `NOOUTDD` in cobol.dir before `$SET DIALECT` is set again; after it, it holds.
+- A called program in its own file, with the DISPLAY behind an IF, is refused before the caller shows anything.
+- ENTCOBOL: SORT of a file and of a table, and SEARCH ALL, in EBCDIC order; file name by MAPNAME (`AS-GFILE` to `GFILE`); overlapping PERFORM ranges; 31 digits.
+- UDI030, UDI075, UDI076 and UDI077 are tested where they happen, at all levels.
+
+Tests I ran on i-07ff7ea71a070f35c, 0 failures: cobaltite-rules whole (`manual_pages` included); interp `micro_focus_dialects` and `micro_focus_defaults` 42/42; java `micro_focus` 131/131; cli `guide_directives` 9/9.
+Not checked: the wording of zh and ja (only that they changed with en); the compile tests; the pages of 4.0 to 10.0 item by item.
+Nothing changed in the worktree.
+Needs: back to runtime-engineer for 1 to 5.

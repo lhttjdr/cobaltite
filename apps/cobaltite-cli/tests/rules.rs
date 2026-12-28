@@ -168,7 +168,7 @@ fn showing_rules() {
 }
 
 /// `--dialect MF:VC-2.3-U2` without --rules, and `dialect = "MF:VC-2.3-U2"` in cobaltite.toml (T0415): a version has the
-/// storage rules of its dialect where they are known to hold there (cobaltite_rules::STORAGE_CHECKED): the
+/// storage rules of its dialect where they are known to hold there (cobaltite_rules::storage_checked): the
 /// storage pages of Micro Focus 2.1 to 2.3 Update 2 say what MF.toml says (HRCDRHCDIR61, HRCDRHCDIR1T,
 /// HRCDRHCDIR83, HRLHLHPDF40N, HRLHLHPDF40Q, HRLHLHCLANU935, HRLHLHCLANU933, HRCDRHCDIR4N, HRLHLHEDBC0O);
 /// IBM.toml is of 6.4. layout,

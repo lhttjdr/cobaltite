@@ -9,9 +9,11 @@
 pub mod cobsql;
 mod common_directives;
 pub mod directive_files;
+pub mod directive_sets;
 pub mod directives;
 mod file;
 mod kinds;
+mod layers;
 pub mod options;
 pub mod oracle;
 pub mod oracle_config;
@@ -27,6 +29,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use file::{check_format, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
+pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
 pub use run::{point_of, Decided, FILE_RULES, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
 
 /// How a compiler behaves.
@@ -35,6 +38,11 @@ pub struct Rules {
     pub name: String,
     /// The dialect whose syntax it has, as the grammars name them: `MF:LEVEL-12`.
     pub syntax: Option<String>,
+    /// The release which a rule file of a user adds (`[release]`), as `VC-2.3-U2-OURS`, where these rules are for one: `syntax`
+    /// then names the release of `releases/*.toml` from which it comes.
+    pub own_release: Option<String>,
+    /// What the rule files say by release, from which the values here were made.
+    pub layers: Arc<Layers>,
     /// The operating system the programs were compiled and executed on, where a compiler has other
     /// defaults for each, as Micro Focus has for DBCS (HRCDRHCDIR2I) and EOF-1A (GUID-F58A04C3).
     /// `None`: not known, and what depends on it is refused. No rules here tell it: it is the
@@ -489,16 +497,6 @@ pub enum Sizes {
 }
 
 impl Sizes {
-    /// The same sizes, but none for more than `most` digits or characters.
-    fn cut_to(&mut self, most: u64) {
-        let largest = self.get(most);
-        if let Sizes::Table(steps, more) = self {
-            steps.retain(|&(n, _)| n < most);
-            steps.extend(largest.map(|bytes| (most, bytes)));
-            *more = None;
-        }
-    }
-
     /// `None` if there are no items with so many.
     pub fn get(&self, n: u64) -> Option<u64> {
         match self {
@@ -599,25 +597,12 @@ pub fn built_in() -> impl Iterator<Item = (&'static str, &'static str)> {
     BUILT_IN.iter().copied()
 }
 
-/// The versions at which the built-in storage rules of their dialect are known to hold, by full name (T0415,
-/// docs/dialects/dialect-versions.md): those whose manuals the rule files cite (IBM.toml: the Language Reference
-/// of 6.4; MF.toml: Visual COBOL 11.0, whose storage pages 12.0 has unchanged, docs/dialects/compatibility-notes
-/// note 6), and those whose storage pages were read and say the same. For Micro Focus
-/// 2.1 to 2.3 Update 2, the Japanese Enterprise Developer books (and Visual COBOL 2.3 Update 2): SIGN"ASCII"
-/// (HRCDRHCDIR61; SIGN"TRAILING" there from 2.3 Update 1, before that the trailing digit of HRLHLHCLANU933),
-/// CHARSET"ASCII" (HRCDRHCDIR1T), NOMFSYNC (HRCDRHCDIR83), SYNCHRONIZED documentary under NOIBMCOMP
-/// (HRLHLHPDF40N), an object reference of 4 bytes and COMP-X of 1 to 8 bytes for 2, 4, 7, 9, 12, 14, 16, 18
-/// digits (HRLHLHPDF40Q), and the byte-storage sizes of COMP (HRLHLHCLANU935). Other versions are not known:
-/// no one read the pages of the others. What needs INTLEVEL"4" up to level 17 is in [`Rules::with_syntax`]. FUJITSU.toml is
-/// the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
-/// boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
-pub const STORAGE_CHECKED: &[&str] = &["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "IBM:6.4", "FUJITSU:10.2"];
-
 /// Whether the built-in storage rules of a dialect hold at the syntax `syntax`, a full name as `MF:VC-2.3-U2` (that of
-/// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where
-/// it is in [`STORAGE_CHECKED`].
+/// cobaltite_grammars, so a level is the product of the level): without a version they do, with one only where its pages on
+/// storage were read, which `checked` of `releases/*.toml` says (docs/dialects/dialect-versions.md).
 pub fn storage_checked(syntax: &str) -> bool {
-    !syntax.contains(':') || STORAGE_CHECKED.iter().any(|s| s.eq_ignore_ascii_case(syntax))
+    let Some((dialect, version)) = syntax.split_once(':') else { return true };
+    releases::vendor(dialect).and_then(|v| v.find(version)).is_some_and(|r| r.storage_checked.is_some())
 }
 
 /// Why the storage rules of the syntax `title` (`syntax` by its full name) are not known, and what gives them:
@@ -628,8 +613,10 @@ pub fn storage_unknown(title: &str, syntax: &str, setting: &str) -> String {
          (IBM, MF, FUJITSU, FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM)."
     );
     let name = syntax.split(':').next().unwrap_or_default().to_ascii_uppercase();
-    if syntax.contains(':') && matches!(name.as_str(), "MF" | "IBM" | "FUJITSU") {
-        text += &format!(" The built-in ones are known to hold only at {}, whose storage pages were read.", STORAGE_CHECKED.join(", "));
+    let vendors = ["MF", "IBM", "FUJITSU"];
+    if syntax.contains(':') && vendors.contains(&name.as_str()) {
+        let checked: Vec<String> = vendors.iter().filter_map(|v| releases::vendor(v)).flat_map(|v| v.storage_checked()).collect();
+        text += &format!(" The built-in ones are known to hold only at {}, whose storage pages were read.", checked.join(", "));
     }
     text
 }
@@ -639,10 +626,6 @@ pub fn storage_unknown(title: &str, syntax: &str, setting: &str) -> String {
 pub fn storage_unchecked(why: &str) -> String {
     format!("{why} check uses the built-in ones of the dialect, which may lay out data otherwise at this version.")
 }
-
-/// [MF] The products whose manuals give the bytes which fit for a size error of a NOTRUNC item without ON SIZE
-/// ERROR: see [`Rules::with_syntax`].
-const NET_EXPRESS_BYTES: [&str; 3] = ["NE-3.0", "NE-3.1", "NE-4.0"];
 
 /// The level of `MFLEVEL` (`LANGLEVEL`) which a version of Micro Focus is: a level by its number, as `12` and as the
 /// marks of the grammars name it, or that of a product, as `NE-4.0` (`releases/MF.toml`).
@@ -774,47 +757,23 @@ impl Rules {
 
     /// These rules with the version of `syntax`, as `--dialect MF:LEVEL-12` tells it, if they are for
     /// the syntax of that dialect: the options in the source and the intrinsic functions depend
-    /// on it. Otherwise, or without a version, they are left as they are.
+    /// on it, and the rules which the built-in files have by release (`since`), where they are those of the release before:
+    /// what an option gave is left as it is, and what a rule file gives without `since` holds at every release. Otherwise, or without a version, they are left as they are.
     pub fn with_syntax(self: &Arc<Rules>, syntax: &str) -> Arc<Rules> {
-        let name = |s: &str| s.split(':').next().unwrap_or_default().to_string();
+        let name = |s: &str| s.split(':').next().unwrap_or_default().to_ascii_uppercase();
         let own = self.syntax.as_deref().unwrap_or_default();
-        if !syntax.contains(':') || name(syntax) != name(own) || own == syntax {
+        if !syntax.contains(':') || name(syntax) != name(own) {
             return self.clone();
         }
-        let mut rules = Rules { syntax: Some(syntax.to_string()), ..(**self).clone() };
-        // [MF] The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions)
-        // gives 7 for NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has
-        // "undefined results" (docs/evidence/micro-focus.md#mf-size-error-without-phrase), which `run.size-error-bytes` of MF says.
-        let is_old = syntax.strip_prefix("MF:").is_some_and(|v| NET_EXPRESS_BYTES.iter().any(|n| n.eq_ignore_ascii_case(v)));
-        if is_old && rules.run.bytes_size_errors == Some(SizeErrors::Undefined) {
-            rules.run.bytes_size_errors = Some(SizeErrors::NotruncCut);
+        let (syntax, own_release) = match self.named_release(syntax) {
+            Some(named) => (named.syntax, named.own),
+            None => (syntax.to_string(), None),
+        };
+        if own == syntax && own_release == self.own_release {
+            return self.clone();
         }
-        // [MF] COMP, COMP-5 and COMP-X have at most 18 digits or 8 characters, and 38 or 16 with INTLEVEL"4" (HRLHLHCLANU943 of
-        // Enterprise Developer 2.1 to 3.0, lrclan and lhclan of Net Express and Server Express). INTLEVEL is "2" by default up to
-        // 2.2 Update 1; from 2.2 Update 2 (level 18) on it is always "7" (HRCDRHCDIR3T), and 38 digits need nothing
-        // (HRLHLHPDF40G). Sizes which a rule file gives are left as they are.
-        if rules.mf_level().is_some_and(|level| level < 18) {
-            let built_in = &Rules::of(Dialect::MicroFocus).storage;
-            let s = &mut rules.storage;
-            for (sizes, own, most) in [
-                (&mut s.signed_binary, &built_in.signed_binary, 18),
-                (&mut s.unsigned_binary, &built_in.unsigned_binary, 18),
-                (&mut s.signed_native, &built_in.signed_native, 18),
-                (&mut s.unsigned_native, &built_in.unsigned_native, 18),
-                (&mut s.comp_x_digits, &built_in.comp_x_digits, 18),
-                (&mut s.native_characters, &built_in.native_characters, 8),
-                (&mut s.comp_x_characters, &built_in.comp_x_characters, 8),
-            ] {
-                if let Some(sizes) = sizes.as_mut().filter(|s| Some(&**s) == own.as_ref()) {
-                    sizes.cut_to(most);
-                }
-            }
-        }
-        // [MF] USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
-        let has_built_in_bits = rules.storage.bit == Rules::of(Dialect::MicroFocus).storage.bit;
-        if rules.mf_level().is_some_and(|level| level < 14) && has_built_in_bits {
-            rules.storage.bit = None;
-        }
+        let mut rules = Rules { syntax: Some(syntax), own_release, ..(**self).clone() };
+        layers::for_release(&mut rules, self.release_in_layers());
         Arc::new(rules)
     }
 

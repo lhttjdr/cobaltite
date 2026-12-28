@@ -18,7 +18,7 @@ global-across-call	read	-	CALL	-	below:working-storage|below:linkage|below:file	
 global-across-call	write	-	CALL	-	below:working-storage|below:linkage|below:file	*	global-call
 depending-on	read	-	*	-	count|below:count	*	depending-on
 depending-on	read	write	EXEC SQL	-	count	*	sql-places-ibm
-depending-on	reaches	ended	DISPLAY	MOVE	working-storage	depending-on|odo	depending-on
+depending-on	reaches	ended	DISPLAY|SEARCH	MOVE	working-storage	depending-on|odo	depending-on
 after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	file-places-ibm|odo	odo
 initialize	reaches	ended	DISPLAY	MOVE	working-storage|file	initialize|hostfd-initialize-mf	initialize
 initialize	reaches	ended	IF	SET	working-storage	langlevel-14-pointers-mf	langlevel-14-pointers-mf
@@ -46,7 +46,12 @@ allocate	read	any	FREE	-	working-storage|file|linkage	*	pointers
 allocate	write	any	ALLOCATE|FREE	-	working-storage|file|linkage	*	pointers
 invoke	read	any|any+write|write	INVOKE	-	*	*	oo-callbacks-mf
 invoke	write	any|any+read|read	INVOKE	-	*	*	oo-arguments-mf
-returning	read	write	CALL	-	working-storage|below:working-storage|below:local-storage	*	returning-storage-mf
+returning	read	write	CALL	-	below:working-storage	giving-rm	giving-rm
 section-parameters	read	-|any|write	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 section-parameters	write	-|any|read	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc
+depending-on	read	-	SEARCH	-	working-storage|linkage	*	depending-on
+depending-on	read	-	MOVE	-	working-storage	registers-rm	registers-rm
+reports	read|write	no-statement	-	-	*	report|report-mf|rwhardpage-hardpg1-mf|rwhardpage-hardpg2-mf|RW101A|RW102A|RW103A|RW104A	report-mf
+debugging	read|write	no-statement	-	-	register	arguments|debugging|described|DB101A|DB102A|DB104A|DB105A|DB201A|DB204A	debugging
+registers	read	no-statement	-	-	register	segments	segments

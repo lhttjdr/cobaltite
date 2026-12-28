@@ -189,13 +189,13 @@ impl<'a> Translator<'a> {
                     }
                     self.call((first, last))
                 }
-                End::Stop if is_own => None,
+                End::Stop { .. } if is_own => None,
                 _ => return self.no("WHENEVER ... GO TO a block which is not a paragraph"),
             };
             self.method.open(&format!("if ({ended})"));
             match code {
                 Some(c) => self.method.line(c),
-                None if matches!(action.end, End::Stop) => {
+                None if matches!(action.end, End::Stop { .. }) => {
                     self.end_run();
                 }
                 None => self.method.line("// It performs nothing."),

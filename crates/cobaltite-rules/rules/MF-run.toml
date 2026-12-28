@@ -39,6 +39,8 @@
 # - display-numbers: not for all items, see below.
 format = 1
 name = "MF-run"
+# See `since` at the end.
+vendor = "MF"
 
 [run]
 # ARITHMETIC"MF" (HRCDRHCDIR1A, HRLHLPDF603S005). Operators of the same kind go from left to
@@ -99,7 +101,7 @@ comp-5-moves = "as-others"
 # keep the whole result while it fits their bytes (e_tGrNvvqQi1SuyfwFUsHw: 163; gor1gbCfj_mv7KpGDb7mTQ,
 # HRLHLHCLANU943), and "ADD 250" beyond them gives "undefined results" (e_tGrNvvqQi1SuyfwFUsHw, from Net
 # Express 5.0 on; Net Express 3.0 to 4.0 showed 7, which MF:NE-3.0 to MF:NE-4.0 keep for NOTRUNC
-# binary items only, "notrunc-cut", see Rules::with_syntax; COMP-5 and COMP-X have no page there).
+# binary items only, "notrunc-cut", see `since`; COMP-5 and COMP-X have no page there).
 # docs/evidence/README.md has the search.
 size-error-decimal = "undefined"
 size-error-binary = "undefined"
@@ -355,6 +357,15 @@ file-status = "set"
 return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
+
+# The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions) gives 7 for
+# NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has "undefined results"
+# (docs/evidence/micro-focus.md#mf-size-error-without-phrase).
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+
+[since."NE-5.0".run]
+size-error-bytes = "undefined"
 
 [evidence]
 "run.arithmetic" = "manual"
