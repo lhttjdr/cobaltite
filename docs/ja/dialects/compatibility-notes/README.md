@@ -294,7 +294,7 @@ COPY 文の定数の小数点は、DECIMAL-POINT IS COMMA があっても終止�
 
 | 方言 | 書けるもの | 根拠 |
 | --- | --- | --- |
-| `MF` | 整数、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908 |
+| `MF` | 整数、`ZERO`、一意名、`ADDRESS OF` | GOBACK、HRLHLHPDF908。`H"nn"` は数字定数、HRLHLHCLANU014F002。`ZERO` は数字定数の代わり、HRLHLHCLANU014F004。0 は例にあります、GUID-3F646409 |
 | `ACU` | 数字定数またはデータ項目。`RETURNING`、`GIVING` はあってもなくてもよい。`RAISING` はない | ACUCOBOL-GT 8.1.3 Reference Manual、p. 6-229、構文規則 2 |
 | `GC` | 任意の字類の定数、表意定数、一意名。`RAISING` | cobc 3.2、2026-12-23 実測 |
 | `RM` | 指定はなく、`RAISING` もない | RM/COBOL 12 Language Reference Manual、p. 328 |
@@ -311,3 +311,9 @@ cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
 | `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |
 
 方言を指定しないと、構文解析器は Koopa と同じくここで式を受け付け、さらに GnuCOBOL と同じく英数字定数や表意定数（`GOBACK GIVING "foo"`）も受け付けるようになった。Hitachi には印がないので、どの定数も報告しない。NetCOBOL に `GOBACK` がまったくないことはまだ報告しない。テスト：`crates/cobaltite-parser/tests/dialects.rs` の `goback_gives_one_operand`。
+
+`MF` と `GC` では、`EXIT PROGRAM` と `STOP RUN` も `GIVING` と `RETURNING` の後に同じオペランドを取る：
+
+- `MF`：HRLHLHPDF907 と HRLHLHPDFC06。構文図はどのレベルでも `ADDRESS OF` の `OF` に下線を引いている（HRLHLHPDF911IMG、HRLHLHPDFC20IMG）ので、厳格モードは `OF` のない `ADDRESS` を報告する。`STOP RUN` では整数の後に `SIZE` も書ける。
+- `GC`：cobc 3.2 は三つの文のどれでも、任意の字類の定数と `ZERO` を受け付け、`SIZE` は受け付けない。
+- テスト：同じファイルの `exit_program_gives_one_operand_hrlhlhpdf907` と `stop_run_gives_one_operand_hrlhlhpdfc06`。

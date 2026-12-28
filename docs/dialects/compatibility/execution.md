@@ -72,16 +72,20 @@ For Micro Focus, from its Language Reference:
   rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264), so it is refused there. COBOL2002 passes a numeric constant
   as 4 bytes in binary `BY VALUE` and `BY CONTENT` and takes none `BY REFERENCE` (25.4.5 of the 拡張仕様編, 17.1.3 of
   the 使用の手引 手引編); `BY CONTENT` it is compared with the parameter ([below](README.md#constants-as-arguments-of-call-in-cobol2002)).
-- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
-  system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
-  as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
-  there. A smaller item is refused: EXIT and STOP (HRLHLHPDF907, HRLHLHPDFC06) want an item with the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0; that the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has.
+- `GOBACK`, `EXIT PROGRAM` and `STOP RUN` can have `GIVING` or `RETURNING`, which are equivalent. The value goes to the system area, and the program's own `RETURN-CODE` stays as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it there.
+  - What can follow (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06): an integer, `ZERO`, which stands for a numeric literal (HRLHLHCLANU014F004), a level 78, `LENGTH OF` an item, or an item, also qualified, subscripted or with reference modification. `GOBACK` and `EXIT PROGRAM` also take `ADDRESS OF` an item and an item of `USAGE POINTER`. Another literal or figurative constant is refused.
+  - An item needs the size of the system area: EXIT and STOP want the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0. That the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has. Where the length of a part is computed, as in `E(1:N)`, the program ends at the statement if it is another one.
+  - `STOP RUN` ends the run with the value, also in a called program and in one with `RETURNING` in its header. `GOBACK` in the program which runs first does the same (HRLHLHPDF908). Both take the value before the files are closed, so with `HOSTFD` the item can be in the record area of an open file.
+  - `EXIT PROGRAM` in the program which runs first goes on with the next statement and evaluates nothing of the operand (HRLHLHPDF907): no subscript is checked, and no parameter has to be there, unless `EXITPROGRAM"GOBACK"` makes it a `GOBACK`.
+  - As the status of the run, HRLHLHPDFC06 wants the type and usage which the operating system expects, and does not tell what it gets of others. `STOP RUN` therefore takes only a `COMP-5` item, and `GOBACK` in the program which runs first refuses a part of an item and a pointer when it is reached.
+  - `SIZE` after the integer of `STOP RUN` is refused: only the picture has it (HRLHLHPDFC20IMG).
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
   gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
+  - Not yet: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` moves them to `RETURN-CODE`; a compiled program ends there with a message, and Java refuses the program.
 - The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions (T0661):
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.

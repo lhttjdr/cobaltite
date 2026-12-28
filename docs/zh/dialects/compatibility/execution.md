@@ -40,8 +40,15 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 - 浮点数据项、更大的数据项以及数据项的一部分会被拒绝。
 - 以 `BY REFERENCE` 或 `BY CONTENT` 传递的数值字面量是去掉小数点的 32 位整数：不为负时为 `COMP-X`，为负时为 `COMP`。形参必须具有相同的描述。地址为 8 字节时也是如此：Visual COBOL 和 Enterprise Developer 4.0 至 11.0 的 HRLHLHPDF804 中这句话没有条件，而旁边关于 `BY VALUE` 的那句区分了 32 位和 64 位。Visual COBOL 和 Enterprise Developer 3.0、Net Express 3.0 至 4.0、Server Express 2.0 和 Object COBOL 4.1 在这里根本不允许数值字面量。
 - NetCOBOL 的 `CALL` 参数中没有数值字面量（其 Language Reference 的 6.4.6，语法规则 8，V11.0 到 V12.2；V10.2 的 COBOL文法書 第 262 页和 V10.5 的第 264 页也是同样的规则）。因此 NetCOBOL 在那里会被拒绝。COBOL2002 以 `BY VALUE` 和 `BY CONTENT` 把数值常量作为 4 字节的二进制数传递，`BY REFERENCE` 不接受常量（拡張仕様編 的 25.4.5，使用の手引 手引編 的 17.1.3）；`BY CONTENT` 时与形参比较（[见下](README.md#constants-as-arguments-of-call-in-cobol2002)）。
-- `GOBACK` 和 `EXIT PROGRAM` 可以带 `GIVING` 或 `RETURNING`，后接整数、大小与系统区相同的数据项，或某数据项的 `ADDRESS OF`。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。更小的数据项会被拒绝：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP（HRLHLHPDF907、HRLHLHPDFC06）都要求数据项具有系统区所需的字符位置数；返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。
+- `GOBACK`、`EXIT PROGRAM` 和 `STOP RUN` 可以带 `GIVING` 或 `RETURNING`，两者等价。其值放入系统区，程序自身的 `RETURN-CODE` 保持不变。没有该短语时，系统区得到 `RETURN-CODE`，与 `MOVE` 到该大小的 `COMP-5` 所放入的相同。
+  - 其后可以写（HRLHLHPDF907、HRLHLHPDF908、HRLHLHPDFC06）：整数、代替数字常量的 `ZERO`（HRLHLHCLANU014F004）、层号 78 的常量、数据项的 `LENGTH OF`，或数据项，数据项也可以带限定、下标或引用修改。`GOBACK` 和 `EXIT PROGRAM` 还接受数据项的 `ADDRESS OF` 和 `USAGE POINTER` 的数据项。其他常量或表意常量会被拒绝。
+  - 数据项的大小必须与系统区相同：在 Visual COBOL 和 Enterprise Developer 3.0 至 11.0 以及 Net Express 3.0 至 4.0 和 Server Express 2.0 中，EXIT 和 STOP 都要求数据项具有系统区所需的字符位置数。返回值可以小于系统区（HRLHLHPDF804）并没有说明此时系统区其余部分是什么。部分的长度由计算得出时（如 `E(1:N)`），如果长度不同，程序在该语句处结束。
+  - `STOP RUN` 以该值结束运行，在被调用的程序中和在首部有 `RETURNING` 的程序中也是如此。最先运行的程序中的 `GOBACK` 与它相同（HRLHLHPDF908）。两者都在关闭文件之前取值，所以带 `HOSTFD` 时，该数据项可以在打开的文件的记录区中。
+  - 最先运行的程序中的 `EXIT PROGRAM` 继续执行下一条语句，对操作数不作任何求值（HRLHLHPDF907）：不检查下标，形参也不必存在，除非 `EXITPROGRAM"GOBACK"` 使它成为 `GOBACK`。
+  - 作为运行的状态，HRLHLHPDFC06 要求操作系统所期望的类型和用法，没有说明其他类型和用法时系统得到什么。因此 `STOP RUN` 只接受 `COMP-5` 的数据项，最先运行的程序中的 `GOBACK` 在执行到时拒绝数据项的一部分和指针。
+  - `STOP RUN` 的整数之后的 `SIZE` 会被拒绝：只有语法图中有它（HRLHLHPDFC20IMG）。
 - 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
+  - 尚未实现：字符、数据项的一部分、`USAGE POINTER` 的数据项或 `ADDRESS OF` 返回给没有 `GIVING` 的 `CALL`。`run` 把它们送入 `RETURN-CODE`；编译后的程序在该处以消息结束，Java 拒绝该程序。
 - 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样（T0661）：
   - 被调用程序看到该数据项原有的值，第二次调用和递归调用时也是如此。如果它不设置该数据项，值保持不变。
   - 它放入的内容立即生效，用别的名称也能看到：例如同时在 `USING` 之后的同一数据项，或方法使用的对象数据。

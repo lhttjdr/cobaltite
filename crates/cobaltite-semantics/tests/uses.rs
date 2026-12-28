@@ -47,6 +47,12 @@ fn values_never_used() {
     // Others can see these.
     check("MOVE 1 TO LK. MOVE 'X' TO F-REC.", &[]);
     check("MOVE 1 TO A. CALL 'X' USING A.", &[]);
+    // GIVING of these statements uses the item (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06).
+    for statement in ["STOP RUN GIVING", "GOBACK GIVING", "EXIT PROGRAM GIVING", "STOP RUN RETURNING"] {
+        check(&format!("MOVE 1 TO A. {statement} A."), &[]);
+        check(&format!("{statement} A."), &[NEVER]);
+        check(&format!("{statement} V(1:A)."), &[NEVER]);
+    }
 }
 
 #[test]
