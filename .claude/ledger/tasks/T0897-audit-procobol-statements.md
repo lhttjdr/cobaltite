@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -97,3 +97,34 @@ Not tested: a second Oracle version, other editions of the guide than 10.2 and 1
 ## Note
 
 Also: host variables that are parameters, SQLCA and the connection across programs, CANCEL with an open cursor; and the situations of T0871 "Review 1", E.
+
+## Review 1 (RETURN)
+
+T0897 (3583ca8c4): RETURN. This was read only, nothing was run. Three of the five late `refused` rows go against pages we already hold. The 13 defects hold on their pages. "EM" = Database Error Messages, "G" = Pro*COBOL guide 10.2.
+
+**Before the merge**
+1. PST102 and PST108 (and design page §6): "no page says which" is wrong. EM 10.2 p. 58-6 and EM 19 p. 154-7 give SQL-02146 "Attempt to allocate an existing descriptor" and SQL-02145 "Invalid dynamic descriptor" (unallocated, or deallocated before). EM 8.1.5 to 9.0 have both too. Expect SQLCODE -2146 and -2145, state `defect`. Leave SQLSTATE open: Table 8-4 does not map them. `docs/using/input/sql.md` already cites EM 19 for SQL-02114 and SQL-02117, so the search was not enough.
+2. PST105: the reason is wrong. G 10-17 says "The INTO clause implements the RETURNING clause", and E-32 calls INTO "An ANSI output descriptor". So the RETURNING items belong to the INTO descriptor: valid code refused, `defect`. The program must change too: G 10-14 requires the REF form of SET DESCRIPTOR for DML returning, but it sets no REF DATA and uses GET.
+3. PST084: refused without a search. EM 19 has ORA-01008 "not all variables bound", and Table 8-4 has 07001 without an error number. What SQLLIB gives stays open. Do the search, measure the database side, then set the state. The program also tests more variables than place-holders (ORA-01006 is a candidate), which the row does not name and the run never reaches: split it.
+4. PST106: `refused` is right for now. The search is in `docs/using/input/databases.md` (G 10.2 to 26, Pro*C 19); point the row to it.
+5. Sources that do not carry the row (the results look right):
+   - PST150, 151, 160: G 12-9 shows only an SQL-CONTEXT in the Linkage Section. G 3-5 ("pass it to each subprogram") is nearer; add the COBOL page for BY REFERENCE.
+   - PST033: 2-20 says nothing of an SQLCA in the Linkage Section.
+   - PST035: Table 2-1 is on 2-3, not 2-2.
+   - PST124: "measured: OCI" names no file.
+
+**Defects**
+- None of the 13 has to be split. PST103/109 are one, as are PST150/160/161. With items 1 and 2 there are 3 more: ALLOCATE twice, use of an unallocated descriptor, INTO DESCRIPTOR.
+- No. 3 (PST088) touches PST090: G 9-4 says DDL is "executed once the PREPARE is completed". One task should settle both.
+
+**May follow**
+- No row in this table (T0870 has host tables, FOR and SQLWARN; I did not check the older tests for each):
+  - Descriptors: VALUE or COUNT above MAX (SQL-02147, SQL-02148), more columns than MAX (SQL-02149), DEALLOCATE of one not allocated (10-11), FOR with ALLOCATE/SET/GET/FETCH (10-7). SQL-02147/02148 also bear on USQ037 and the "not told" list in `sql.md`.
+  - Method 4: OPEN or EXECUTE USING an SQLDA with bind values (11-25).
+  - MODE=ANSI: OPEN of an open cursor, CLOSE of a closed one (SQL-02117, SQL-02114).
+  - WITH HOLD and ROLLBACK by version: open in 10.2 (3-11), closed by default in 19 (CWH_SQL99, E.14).
+  - CONNECT: ALTER AUTHORIZATION, SYSDBA/SYSOPER, AUTO_CONNECT (3-7, 3-8).
+  - Others: cursor variables, CONTEXT/THREADS, COMMIT COMMENT/FORCE, ORASTXTF 2 and 3 and the ORACA counters (8-19, 8-20), WHENEVER PERFORM with TIMES/UNTIL/VARYING (8-12), ASSUME_SQLCODE (8-28).
+  - The list `design/open-forms/procobol-statements.txt` (T0889, 446 lines) is not tied to these rows yet.
+- `.why` texts C1, DB7, RELEASE, MODE and MAX (PST062, 063, 123, 142, 044, 048) would match any message with that word; name words only the right refusal has.
+- Doubt: PST008 uses E1 as a data name and as a paragraph. Rename the paragraph so that the Java refusal is tested alone.

@@ -49,6 +49,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
 - Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.
 - Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.
 - What the database writes into an item (FETCH, RETURNING, OUT) is not a MOVE: NULL, JUSTIFIED, STRING, floating point, extra decimals; and rows before a failed row of a host table are kept.
