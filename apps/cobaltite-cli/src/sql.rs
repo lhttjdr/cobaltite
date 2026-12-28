@@ -42,6 +42,14 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         }
     }
     let all = lowered(o)?;
+    if let Some(file) = &o.output {
+        // Before anything is executed.
+        let read: Vec<_> = all.sources.iter().chain(&o.inputs).cloned().collect();
+        crate::targets::not_a_source(file, &read).map_err(|e| {
+            complain(&e);
+            ExitCode::from(2)
+        })?;
+    }
     let parser = parser_with(o, ParserConfig { format: SourceFormat::FREE, ..Default::default() }).map_err(|e| {
         eprintln!("{e}");
         ExitCode::from(2)
