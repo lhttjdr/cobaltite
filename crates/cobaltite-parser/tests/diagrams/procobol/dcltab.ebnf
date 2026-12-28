@@ -1,0 +1,6 @@
+id: dcltab
+page: GUID-099016DA-F3D0-44C5-B3D4-6B2E808E2304 DECLARE TABLE
+versions: 12.2-26
+---
+EXEC SQL DECLARE table TABLE
+  "(" column datatype [ NOT NULL ] [ "," column datatype [ NOT NULL ] ] ... ")" END-EXEC

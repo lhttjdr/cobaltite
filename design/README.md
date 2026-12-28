@@ -6,6 +6,7 @@ How each area works inside, and every case it has to handle. People and agents r
 | --- | --- |
 | `design/<area>.md` | The design of an area: parts and files, data and states, steps and their order, decisions with their reason, what is refused and where |
 | `design/cases/<area>.tsv` | The cases of the area, one per line, each with its expected result, its source and the test that holds it |
+| `design/open-forms/<area>.txt` | The forms of the syntax diagrams which no case names yet |
 | `docs/` | What a user sees. Not repeated here: link to it |
 
 English only, as `docs/unspecified-inventory.tsv`. Conclusions only: no history, no ids of ledger tasks.
@@ -36,10 +37,35 @@ Tab-separated, with this header:
   - A test that runs only where something is there has a mark behind it: ` (ignored)` for `#[ignore]`, as those with a database, ` (windows)` for one only on Windows.
 - `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
 
-A table can have three more columns behind these, `forms	check	graph`. `check` (check and lint) and `graph` (`analyze`, and `sql`) have the words of `run`, for areas which are about them. `forms` is for the forms of the syntax diagrams and can be empty.
+A table can have three more columns behind these, `forms	check	graph`. `check` (check and lint) and `graph` (`analyze`, and `sql`) have the words of `run`, for areas which are about them. `forms` names forms of the syntax diagrams (below) and can be empty.
 
 The expected result is what the page says, and not what the code does. Where the page says "undefined" or nothing, a value of ours is not `ok`: it is a refusal, a point of [unspecified behaviour](../docs/unspecified-behaviour.md), a `measured:` source or a `defect`. The situation has only what the named tests run; the rest is a row of its own with `no-test`.
 
 The test `design_cases` of `cobaltite-rules` checks the tables: header, ids, words of the fixed columns, a source in each row, that each page ID is in the edition named, and that the named test, file and case are there. Of the pages it checks that the files, links and page IDs they name exist, that each links its table, and that each table has a page. The editions are in `crates/cobaltite-rules/tests/pages/editions.tsv`; after new manuals in `reference/` write it with `tools/dev/editions.py`.
 
 Rows are written from the manual before the code. The list of cases that were missed before is `.claude/skills/task-work/cases.md`.
+
+## Forms
+
+Each form of a syntax diagram of Micro Focus, OpenESQL and Pro*COBOL is named by a row, or stands on a list of open forms. The test `every_form` of `cobaltite-rules` takes them from the transcribed diagrams (`crates/cobaltite-parser/tests/diagrams`, folders `mf`, `openesql` and `procobol`) and fails for a form which is on neither. What the shortest text of a diagram has is one form; each of these is one more:
+
+- each other alternative: `mf/HRLHLHPDF90AIMG:ELSE statement-2`;
+- each optional part, when it is there; that it is absent is in the shortest text. A word which changes nothing but the parse (`[ IS ]`, `[ END-READ ]`) is none;
+- a repetition, more than once: `… ...`;
+- each class of an operand: `identifier-1 (qualified)`, `(subscripted)`, `(reference-modified)`; in SQL `:host_variable (group)`, `(table)`, `expr (host variable with an indicator)`.
+
+Combinations of these are not asked for: a row for one which matters is written by whoever knows why it does. Not in the forms at all are types and usages of the operands, sizes and values, the rules in the text of a page, directives, and the statements of SQL and PL/SQL themselves, whose diagrams are in the books of Oracle Database.
+
+A key is the diagram (`mf/HRLHLHPDF90AIMG`), and behind a colon the shortest text of the part. A part which begins with a name has the keyword before it (`COLOR integer-3`); the same text a second time ends with `~2`. Keys are copied from the lists, where the first line of each diagram has its shortest text behind a tab.
+
+The column `forms` has the keys which a row answers, with `; ` between them, always together with `check` and `graph`. A form is answered when rows which name it say for each of `run`, `compiled`, `java`, `check` and `graph` how it goes there. `not looked at` and a row `no-test` answer nothing; `defect` and `refused` are answers. A row names a form only when its test has that form in a program.
+
+An answered form has to leave its list. The lists are written by the test, on a pool machine:
+
+```
+tools/dev/pool-run.sh <machine> . 'COBALTITE_WRITE_FORMS=<area> cargo test --locked -p cobaltite-rules --test every_form 1>&2; tar -cf - design/open-forms' | tar -xf -
+```
+
+It takes answered and vanished forms from all lists and keeps the others where they are; forms on no list, as those of a new diagram, go to the list of `<area>`. A conflict in a list when branches are merged is settled in the same way: take either side of the lines, then write the lists.
+
+The lists only get shorter: `tools/dev/precheck.sh` refuses a form which is open now and was not before, but for the new names of a diagram which was drawn anew. So a new diagram comes with its rows.

@@ -10,6 +10,27 @@ sys.dont_write_bytecode = True
 import precheck as p  # noqa: E402
 
 
+class OpenForms(unittest.TestCase):
+    def test_a_list_only_gets_shorter(self):
+        before = ["mf/A", "mf/A:X", "mf/A:Y", "mf/B:Z"]
+        self.assertEqual(p.reopened(before, ["mf/A", "mf/B:Z"], {}), [])
+        self.assertEqual(p.reopened(before, before, {}), [])
+        # The first commit with lists has nothing to be compared with.
+        self.assertEqual(p.reopened([], before, {}), [])
+        # One taken away does not pay for another.
+        found = p.reopened(before, ["mf/A", "mf/A:X", "mf/A:W", "mf/B:Z"], {})
+        self.assertEqual(len(found), 1)
+        self.assertIn("mf/A:W is open now", found[0])
+
+    def test_a_diagram_drawn_anew(self):
+        before = ["mf/A", "mf/A:X"]
+        spec = {f"{p.DIAGRAMS}/mf/A@3.0-4.0.ebnf": None}
+        self.assertEqual(p.reopened(before, ["mf/A", "mf/A:W"], spec), [])
+        self.assertEqual(len(p.reopened(before, ["mf/A", "mf/A:X", "mf/A:W"], spec)), 1)
+        self.assertEqual(len(p.reopened(before, ["mf/A", "mf/A:W"], {f"{p.DIAGRAMS}/mf/AB.ebnf": None})), 1)
+        self.assertEqual(len(p.reopened(before, [*before, "mf/C"], {f"{p.DIAGRAMS}/mf/C.ebnf": None})), 1)
+
+
 class Docs(unittest.TestCase):
     def text(self, path, old, new):
         return p.docs_text(path, old, new, {n for n, line in enumerate(new.splitlines(), 1) if line not in old.splitlines()})

@@ -257,8 +257,9 @@ fn faults_of_design_page(name: &str, text: &str, repository: &Repository) -> Vec
             out.push(format!("{name}: the link {link} goes nowhere"));
         }
     }
+    // `…IMG` is a diagram, a key of the test `every_form`.
     let known = |id: &String| repository.editions.values().any(|has| has.contains(id));
-    out.extend(pages::ids(text).iter().filter(|id| of_micro_focus(id) && !known(id)).map(|id| format!("{name}: {id} is no page of an edition")));
+    out.extend(pages::ids(text).iter().filter(|id| of_micro_focus(id) && !id.ends_with("IMG") && !known(id)).map(|id| format!("{name}: {id} is no page of an edition")));
     out
 }
 

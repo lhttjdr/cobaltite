@@ -1,0 +1,7 @@
+id: opena
+page: GUID-D350AC4F-5777-4893-8043-AC488AC82865 OPEN DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] OPEN cursor
+  [ USING [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } ]
+  [ INTO [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } ] END-EXEC

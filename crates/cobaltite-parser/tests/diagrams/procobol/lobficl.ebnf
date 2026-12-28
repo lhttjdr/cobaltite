@@ -1,0 +1,5 @@
+id: lobficl
+page: GUID-CB573522-7140-4226-8604-CD98B156041C LOB FILE CLOSE ALL
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB FILE CLOSE ALL END-EXEC

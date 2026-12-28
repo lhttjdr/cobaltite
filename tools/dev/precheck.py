@@ -304,8 +304,36 @@ def contents(commit, paths):
 # ---- all of the text ----
 
 
+OPEN_FORMS = "design/open-forms"
+DIAGRAMS = "crates/cobaltite-parser/tests/diagrams"
+
+
+def reopened(before, now, changed):
+    """The forms (`book/diagram:part`) which are open now and were not before: a list of open forms only gets shorter
+    (design/README.md, "Forms"). A diagram whose drawing changed may name its forms anew, if no more of them are open."""
+    def by_diagram(keys):
+        return Counter(k.split(":")[0] for k in keys)
+    if not before:
+        return []
+    old, new = by_diagram(before), by_diagram(now)
+    out = []
+    for key in sorted(set(now) - set(before)):
+        diagram = key.split(":")[0]
+        drawn = any(re.fullmatch(re.escape(f"{DIAGRAMS}/{diagram}") + r"(@.*)?\.ebnf", p) for p in changed)
+        if not drawn or new[diagram] > old[diagram]:
+            out.append(f"{OPEN_FORMS}: {key} is open now and was not before: write its row in design/cases")
+    return out
+
+
+def open_forms(commit):
+    names = [p for p in git("ls-tree", "-r", "--name-only", commit, OPEN_FORMS).splitlines() if p.endswith(".txt")]
+    return [line.split("\t")[0] for _, text in contents(commit, names) for line in text.splitlines()[1:]] if names else []
+
+
 def text_checks(change):
     out = languages(change)
+    if any(p.startswith(OPEN_FORMS) for p in change.files):
+        out += reopened(open_forms(change.base), open_forms(change.head), change.files)
     for path in change.files:
         if path.startswith("docs/") and path.endswith(".md"):
             out += docs_text(path, change.old(path), change.new(path), change.added.get(path, set()))

@@ -1,0 +1,7 @@
+id: var
+page: GUID-3615F350-B474-4E22-932C-124DB99209C8 VAR
+versions: 12.2-26
+---
+EXEC SQL VAR host_variable
+  { IS dtyp [ "(" { length | precision "," scale } ")" ] [ CONVBUFSZ [ IS ] "(" size ")" ]
+  | CONVBUFSZ [ IS ] "(" size ")" } END-EXEC

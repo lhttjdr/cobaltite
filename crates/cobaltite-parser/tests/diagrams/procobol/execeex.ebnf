@@ -1,0 +1,6 @@
+id: execeex
+page: GUID-441A1FE7-D7D9-45FE-A183-55D7AF73F104 EXECUTE ... END-EXEC
+versions: 12.2-26
+note: the name is `pl/sql_block` in the picture; END-EXEC is drawn here only, the other pages leave it out
+---
+EXEC SQL [ AT { db_name | :host_variable } ] EXECUTE plsql_block END-EXEC
