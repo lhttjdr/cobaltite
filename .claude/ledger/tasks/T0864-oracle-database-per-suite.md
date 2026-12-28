@@ -9,7 +9,7 @@ owner: procobol-engineer
 size: M
 estimate_h: 1.5
 actual_min: 0
-progress: 0
+progress: 40
 started: 2026-12-29 00:12
 updated: 2026-12-29 00:12
 depends: [T0842]
@@ -48,6 +48,7 @@ The split full test is green with a PDB per suite, two runs at once on one servi
 ## Log
 
 - 2026-12-29 00:12 procobol-engineer: started; machine i-05e0c71f4d977f67c (up since 23:52)
+- 2026-12-29 00:29 procobol-engineer: PDB from PDB$SEED takes 8 s (5 create, 3 open and users) once the seed is in memory, a clone of a template the same, so no template; the first on a new machine 34 s (AL32UTF8) and 130 s (JA16SJIS), as the disk is still loaded from the image. tools/oracle-pdb.sh and its test written, green on both services; docs en/zh/ja; two whole runs at once on one pair of services running.
 
 ## Result
 
