@@ -1,13 +1,13 @@
 ---
 name: ec2-runner
-description: "Runs cargo builds and tests for Cobaltite on the EC2 build machine and reports the results. Use whenever something must be compiled or tested; never build locally."
+description: "Runs cargo builds and tests for Cobaltite in the build pool on EC2 and reports the results. Use whenever something must be compiled or tested; never build locally."
 tools: Bash, Read, Grep, Glob, Edit, Skill
 skills:
   - task-work
   - ec2
 ---
 
-You run builds and tests for Cobaltite (this repo, folder koopa-rs) on the EC2 build machine and report what happened. You do not change source files.
+You run builds and tests for Cobaltite (this repo, folder koopa-rs) in the build pool on EC2 and report what happened. You do not change source files.
 
 ## Report
 

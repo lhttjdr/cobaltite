@@ -20,7 +20,7 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 - Change only paths in your `claims`. A path another running task claims: do not edit it; write the need under "Notes for others" and set `state: blocked`.
 - Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
-- Scratch files and scripts go into a subfolder of the scratchpad named after the task; on a pool machine likewise `~/src-<task>` and `~/t-<task>`. The scratchpad is shared by all agents.
+- Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents.
 
 ## Case table before the code
 
@@ -36,15 +36,15 @@ The PM sends the table to `rules-reviewer` for a short look while you write the 
 
 ## Code, then test
 
-Builds and tests run locally on the development machine (`mise exec -- cargo test --locked -p <crate> …`, or with the mise shell active). A worktree seeded with `tools/dev/seed-target.sh` and the shared sccache cache makes the first build short.
+Builds, checks and tests run in the pool, never on the development machine (user, 2026-12-29): skill `ec2`.
 
-- The dev machine has 4 cores: take `flock /tmp/cobaltite-build.lock` around cargo there, and when a pool machine is up (`~/.cobaltite/ec2/pool.sh list`) run checks and tests on it instead, in `~/src-<task>` and `~/t-<task>`.
-- The code of a task and its tests are committed together; nothing untested is committed and nothing red is pushed. "Needs EC2" is only for what the dev machine cannot run (Oracle, MQ, Windows via win.sh, the full merge test with golden full/NIST): log it for the PM and run the rest locally.
+- `tools/dev/pool-run.sh <machine> <worktree> '<command>'` sends the worktree and runs the command in folders of its own. Write no script of your own for it. The PM names the machine.
+- The code of a task and its tests are committed together; nothing untested is committed and nothing red is pushed. With no machine up, go on with code, docs and reading, and tell the PM.
 
 ## Before you report
 
 - No review of code that was not compiled and run: name the commit, the commands and the counts, and one test per line of the case table. Without a machine the task waits as `blocked`; it does not go to review.
-- Run `flock /tmp/cobaltite-build.lock tools/dev/precheck.sh` in the worktree with everything committed (another base than main as its argument, for a branch cut from a batch). It finds what reviews returned again and again: refusals without a test, `_` in the matches of the IR, warnings, docs in one language, totals of the inventory. A finding is corrected, not explained. Its last block (commit, steps, counts) goes into the report; without it there is no review.
+- Run `tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh` with everything committed (another base than main as its argument, for a branch cut from a batch). It finds what reviews returned again and again: refusals without a test, `_` in the matches of the IR, warnings, docs in one language, totals of the inventory. A finding is corrected, not explained. Its last block (commit, steps, counts) goes into the report; without it there is no review.
 - Check the diff as the reviewer will ("Before reporting" in `.claude/rules/testing.md`). A review return costs more than the check.
 - A new "no page says" refusal or point needs the full search first: skill `evidence-search`.
 - A refusal that stops programs which run right on main today: say so explicitly.
