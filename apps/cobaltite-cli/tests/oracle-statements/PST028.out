@@ -1,0 +1,5 @@
+[DELETE FROM CBL_PS028 WHERE K = 9       ]
+length       33
+code        9
+[INSERT INTO CBL_PS028 VALUES (:A, :B)   ]
+code        3

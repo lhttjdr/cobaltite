@@ -8,7 +8,7 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
 
 ## 从消息到办法
 
@@ -42,6 +42,10 @@ Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少�
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` 是一个路径，而该文件不存在 | [更正 `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` 或 `COBOPT` 为 COBCPY 设置的文件夹与 `--cobcpy` 或 `cobaltite.toml` 的不同，以该行为准 | [去掉两者之一](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | 只有用于 UNIX、并且从 10.0 起，冒号才分隔 `COPYPATH` 的文件夹 | [在文件夹之间写 `;`](../dialects/compatibility/sources.md#cobcpy-与-copypath)，或[设置平台](copybooks.md#设置平台) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` 等大型机方言会设置 `OUTDD`：`DISPLAY` 因此写到文件，而不是终端 | [在 `DIALECT` 后面写 `NOOUTDD`](#大型机方言) |
+| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | 同上，对应 `ACCEPT` 和 `INDD` | [在 `DIALECT` 后面写 `NOINDD`](#大型机方言) |
+| `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 到 2.2 Update 1 中，部分大型机方言设置的 `STICKY-LINKAGE` 没有值 | [在 `DIALECT` 后面写 `STICKY-LINKAGE"1"` 或 `"2"`](#大型机方言) |
+| `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | 使用 `LEVEL78-PREC` 时，没有页面说明 `AND` 和 `+` 哪个先算 | [用括号括住先算的部分](#使用-level78-prec-时-78-级的运算符) |
 
 ## ODOSLIDE 与布尔数据项
 
@@ -358,6 +362,59 @@ directives = ['DBCS"3"']
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
 ```
 
+## 大型机方言
+
+**使用 `DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` 到 `"COBOL372"`、`"VSC23"` 或 `"VSC24"` 时，如果 `DISPLAY` 和 `ACCEPT` 要用终端，请在 `DIALECT` 后面写 `NOINDD NOOUTDD`。** 这些方言会设置 `INDD` 和 `OUTDD`，使这两种语句改用文件，而 Cobaltite 还不支持这种做法。下面的程序会被拒绝：
+
+```cobol
+      $SET DIALECT"ENTCOBOL"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BALANCE.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC S9(5) VALUE -120.
+       PROCEDURE DIVISION.
+           DISPLAY "AMOUNT " AMOUNT
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BALANCE.cbl
+```
+
+- **解决办法：** 按这个顺序写指令，因为 `DIALECT` 写在后面时会重新设置这两项：
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD
+```
+
+```
+AMOUNT 0012}
+```
+
+- **无需改动的情况：** 程序只有 `DISPLAY … UPON CONSOLE`，以及 `ACCEPT … FROM CONSOLE`、`DATE` 等。它们不使用这些文件。
+- **符号在最后一位数字里：** 从 4.0 起，这些方言的 `DISPLAY` 这样显示负数：`}` 是带负号的 0，`J` 到 `R` 是 1 到 9。要把符号显示在前面，请加上 `DISPSIGN"SEP"`：
+
+```
+      $SET DIALECT"ENTCOBOL" NOINDD NOOUTDD DISPSIGN"SEP"
+```
+
+```
+AMOUNT -00120
+```
+
+- **`DISPSIGN` 本身在两种情况下被拒绝。** 4.0 之前没有这个指令：请删掉它，`DISPLAY` 会单独显示符号。从 4.0 起它必须带值 `"COMPAT"` 或 `"SEP"`：请写其中一个。
+- **数据是 EBCDIC，** 程序写出的文件也是。要用 ASCII 数据，请在 `DIALECT` 后面写 `CHARSET"ASCII"`。这时 `DISPLAY` 带符号的数（包括 `COMP`、`COMP-3` 和 `COMP-5`）还需要 `SIGN"EBCDIC"` 或 `DISPSIGN"SEP"`，否则会被拒绝（`UDI076`）。
+- **2.1 到 2.2 Update 1：** `COBOL370` 到 `COBOL372`、`VSC23` 和 `VSC24` 设置的 `STICKY-LINKAGE` 缺少必需的值。带参数的程序会被拒绝，直到在 `DIALECT` 后面写上 `STICKY-LINKAGE"1"` 或 `"2"`。两者的区别在于调用方省略的参数。
+- **`cobaltite java`** 不支持这些方言设定的全部内容。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` 时可以翻译，但程序的行为会改变：数据是 ASCII，`COMP` 按 PICTURE 截断，`PERFORM` 的结束方式同 `DIALECT"MF"`。用 `"ENTCOBOL"` 和 `"OS390"` 时还要写 `ARITHMETIC"VSC2"`：数字和中间结果的限制随之为 18 位，而不是 31 位。那里拒绝 `DISPLAY` 带符号的数（符号为 `SEPARATE` 时除外），因为 `SIGN"EBCDIC"` 和 `DISPSIGN"SEP"` 都不翻译：请先把它 `MOVE` 到 `PIC -(5)9` 这样的项，再显示该项。固定格式的 `$SET` 行到第 72 列为止，所以请分成两行：
+
+```
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
+```
+
+- **还不能运行：** `OSVS`、`DOSVS`、`VSC21`、`VSC22` 和 `MVS`，以及 2.1 之前的所有这些方言。见[各版本的差异](../dialects/dialect-versions.md)。
+
 ## 使用 DIALECT"ACU" 时的 COMP-1 组
 
 **如果程序有 `DIALECT"ACU"` 或 `COMP1"BINARY"`，并且有带 `COMP-1` 的组，组中的数据项带有 `PICTURE`，就会受影响。程序不会被拒绝：这些数据项无论图形如何，都是两个字节并带符号。** 自身带有 `USAGE` 的数据项保持自己的用法。`DIALECT"ACU"` 会设定 `COMP1"BINARY"`。`DIALECT"RM"` 也会设定，但带有它的程序尚不能运行，只能分析。下面的程序显示其记录的长度，是 4。没有该指令时是 8，因为每个数据项都是四个字节的浮点数：
@@ -391,4 +448,46 @@ cobaltite run --dialect MF COUNTS.cbl
        01 TOTALS.
           05 SOLD PIC 9(8) VALUE 1234.
           05 RETURNED PIC 9(8) COMP-1 VALUE 7.
+```
+
+## 使用 LEVEL78-PREC 时 78 级的运算符
+
+**程序使用 `LEVEL78-PREC`（11.0 起），并且某个 78 级的值中 `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与 `+` 等另一种运算符并列时，会受影响。** 该指令让算术按通常的次序进行：先 `**`，再 `*` 和 `/`，再 `+` 和 `-`，然后是 `B-AND`、`B-XOR`、`B-OR`。因此 `6 + 5 * 12` 是 66，而不是 132。没有页面说明另外四个排在哪里。下面的程序被拒绝：
+
+```cobol
+      $SET LEVEL78-PREC
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MASKS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 PAGE-LINES VALUE 6 + 5 * 12.
+       78 FLAG-MASK  VALUE 6 AND 3 + 1.
+       PROCEDURE DIVISION.
+           DISPLAY PAGE-LINES ' ' FLAG-MASK
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF:VC-11.0 MASKS.cbl
+```
+
+```
+not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC, and no page tells which of them comes first (chq1747658133654): put parentheses around the part which comes first, and around NOT with the operator before it, as in (a AND NOT b) AND c
+```
+
+- **解决办法：** 用括号括住要先算的部分。程序随后显示：
+
+```cobol
+       78 FLAG-MASK  VALUE (6 AND 3) + 1.
+```
+
+```
+66 3
+```
+
+- **`NOT` 的操作数后面还有运算符时**也会被拒绝，如 `6 AND NOT 3 AND 5`：`NOT` 可以只作用于 `3`，也可以作用于 `3 AND 5`。请写成 `(6 AND NOT 3) AND 5`。
+- **不使用该指令时**（默认），所有运算符从左到右计算，程序会被接受，`PAGE-LINES` 则为 132。要让某一行之后的常量这样计算，请写
+
+```
+      $SET NOLEVEL78-PREC
 ```

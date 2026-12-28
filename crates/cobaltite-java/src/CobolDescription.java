@@ -433,12 +433,12 @@ final class CobolDescription {
                     offset = n;
                 }
                 case "sqlwarn" -> {
-                    String wrong = "sqlwarn must be a list of the numbers 2, 3 and 4 of SQLWARN2 to SQLWARN4: [2]";
+                    String wrong = "sqlwarn must be a list of the numbers 2 to 5 of SQLWARN2 to SQLWARN5: [2]";
                     if (!(item instanceof TomlArray all) || all.ofTables) {
                         throw problem(wrong, item);
                     }
                     for (Object n : all.items) {
-                        if (n instanceof TomlInteger i && i.value.compareTo(BigInteger.TWO) >= 0 && i.value.compareTo(BigInteger.valueOf(4)) <= 0
+                        if (n instanceof TomlInteger i && i.value.compareTo(BigInteger.TWO) >= 0 && i.value.compareTo(BigInteger.valueOf(5)) <= 0
                                 && !warnings.contains(i.value.intValue())) {
                             warnings.add(i.value.intValue());
                         } else {

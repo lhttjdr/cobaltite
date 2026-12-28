@@ -1,0 +1,91 @@
+---
+id: T0962
+title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
+short: MF JSON NULL
+state: planned
+priority: high
+size: S
+estimate_h: 4
+owner: runtime-engineer
+worktree:
+branch:
+depends: [T0889]
+claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
+progress: 0
+batch: 294
+---
+
+## Brief
+
+The grammar takes INDICATING / JSON NULL from level 24, but markup.rs:660 refuses. The vendor shows the results: JdHdBvKlJsXwZL1TP2SDCw, 2MMdzBA9ZEfmKR0qZPvdww (VC 11.0): `{"GRP1":{"DATA-1":"not null","DATA-2":null,"DATA-3":null}}`, `ITEMA-IS-NULL: Y`, ITEMA `0000`. The first output of JdHd… has misprinted braces: do not pin it. Also JSON `b1(all)` and WITH DETAIL (ap9ZLBEBQgJvQ8RYDXbucA). run, compiled, Java. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
+
+## Evidence
+
+Read, no program of Micro Focus was run. State `defect` = the page gives the result and we refuse today; checked with the build of the main checkout. `no-test` = we do it today and no test was looked for.
+
+**Conclusion**
+- **Release**: INDICATING, IGNORING, CONVERTING ... NULL and anonymous arrays came with 11.0, level 24 (cr3SCeRhPDPy3KgIJ8~e8Q). The grammar has this already. `WITH DETAIL` is as old as JSON PARSE (5.0, level 20). The pages of 12.0 say the same as those of 11.0.
+- **The work is small**: the same phrases run for IBM 6.4 today (`indicating`, `converting`, `ignoring` in `crates/cobaltite-ir/src/markup.rs`, and the run time in `crates/cobaltite-description/src/markup.rs`). With `--dialect ibm` programs like the ones of the pages gave null, `Y`/`N`, spaces and zeros as they should. For Micro Focus the refusal "is not in the statements for JSON of Micro Focus" in `phrases_for` is what stops them; its comment is right up to 10.0 only.
+- `docs/dialects/compatibility/execution.md`, "JSON of Micro Focus", says that these phrases do not exist: wrong from 11.0 on.
+- **WITH DETAIL** does not change data, JSON-CODE or JSON-STATUS. What it writes is known in its words only.
+- **UXJ002** can be settled for JSON: two pages against one, see the row.
+
+**Cases** (form of `design/README.md`; ids and columns to be fitted to the area's table)
+
+```tsv
+id	situation	expected	source	run	compiled	java	test	state
+JSN-001	GENERATE ... INDICATING ELEM1 IS JSON NULL USING 88NULL ALSO ELEM2 IS JSON NULL USING 88NULL2; the parents are 'T' and 'F', both conditions VALUE 'T'	{"GRP1":{"GRPA":{"ELEM1":null,"ELEM2":"hello2"},"GRPB":{"ELEM3":"hello3","ELEM4":"hello4"}}}: the two indicator items are not in the text	JdHdBvKlJsXwZL1TP2SDCw (VC 11.0), nqVuEKIi8iZSS8FeVJIMEA (VC 12.0): example, output given	no	no	no		defect
+JSN-002	GENERATE ... INDICATING DATA-1 IS JSON NULL USING "Y" IN NULL-INDICATOR ALSO DATA-2 ... USING "Z" IN NULL-INDICATOR, indicator "Y", DATA-2 spaces	DATA-1 null, DATA-2 " " and no NULL-INDICATOR. As valid JSON: {"GRP1":{"DATA-1":null,"DATA-2":" "}}	JdHdBvKlJsXwZL1TP2SDCw (VC 11.0), nqVuEKIi8iZSS8FeVJIMEA (VC 12.0): the printed text has misplaced braces, {"GRP1":{"DATA-1":null},{"DATA-2":" "}}, so the braces are by the rules of the statement and not by the example	no	no	no		defect
+JSN-003	GENERATE ... CONVERTING DATA-2 TO JSON NULL USING SPACES ALSO DATA-3 TO JSON NULL USING ZEROES; DATA-1 'not null', DATA-2 spaces, DATA-3 PIC 9(4) 0	{"GRP1":{"DATA-1":"not null","DATA-2":null,"DATA-3":null}}	JdHdBvKlJsXwZL1TP2SDCw (VC 11.0), nqVuEKIi8iZSS8FeVJIMEA (VC 12.0): example, output given	no	no	no		defect
+JSN-004	GENERATE ... CONVERTING with a value which does not match	the item as normal	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): "otherwise ... generated as normal"	no	no	no		defect
+JSN-005	GENERATE: condition-name with several values or a range (88 X VALUE 'A' 'C' THRU 'E')	null for each of these values	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): "can be specified with multiple values or value ranges"	no	no	no		defect
+JSN-006	GENERATE: CONVERTING of one item to BOOLEAN and to NULL	true, false or null by its value	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): "Tip: identifier-7 ... and identifier-8 ... may reference the same data item"	no	no	no		defect
+JSN-007	GENERATE: an indicator which is not PIC X, or not subordinate to identifier-2; a literal of two characters	an error before the program runs	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): syntax rules	no	no	no		defect
+JSN-008	GENERATE: the item and its indicator in one table (GRP OCCURS 2), or each a table of 2 in one group	null by the indicator of the same occurrence	form not on the pages for GENERATE; IBM 6.4 Language Reference, p. 374-375, examples 2 and 3, with output. VC 11.0 names the phrases as "IBM Enterprise COBOL v6.4 emulation" (cr3SCeRhPDPy3KgIJ8~e8Q)	no	no	no		defect
+JSN-009	PARSE {"group1":{"itema":null}} INDICATING ITEMA IS JSON NULL USING 'Y' AND 'N' IN ITEMA-IS-NULL	ITEMA-IS-NULL: Y	2MMdzBA9ZEfmKR0qZPvdww (VC 11.0), fyd7IHEiSY4mxejhHDXdiQ (VC 12.0): example, output given	no	no	no		defect
+JSN-010	The same with a value which is not null	ITEMA-IS-NULL is 'N' and ITEMA has the value	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): "if no null value is found literal-3 is used"	no	no	no		defect
+JSN-011	PARSE INDICATING ... USING cond-1 (VALUE 'T' WHEN SET TO FALSE 'F'); USING cond-2 AND cond-3; several VALUE literals	null: the first VALUE of cond-1 or cond-2; else the FALSE value of cond-1 or the first VALUE of cond-3	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-012	PARSE INDICATING ... USING cond-1 without WHEN SET TO FALSE; cond-2 and cond-3 of different items; item and indicator in different dimensions	an error before the program runs	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): syntax rules	no	no	no		defect
+JSN-013	PARSE INDICATING ... USING 'Y' AND 'N' without IN, or cond-1 with IN	the picture allows both; the rule has identifier-10 only with literals and gives no indicator without it: an error	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-014	PARSE {"grp1":{"itema":null,"itemb":null}} CONVERTING ITEMA FROM NULL USING ZEROS ALSO ITEMB FROM NULL USING SPACE; both filled with "A" before	ITEMA: 0000 and ITEMB all spaces	2MMdzBA9ZEfmKR0qZPvdww (VC 11.0), fyd7IHEiSY4mxejhHDXdiQ (VC 12.0): example, output given; the quoted spaces of ITEMB are cut by the page, the item has 10	no	no	no		defect
+JSN-015	CONVERTING ... NULL USING a literal or an item, in GENERATE and PARSE	an error: only SPACE, ZERO, LOW-VALUE and HIGH-VALUE in their forms. The grammar takes more	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0); rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): fig-constant-1	no	no	no		defect
+JSN-016	PARSE with null and none of the phrases	the item is unmodified, JSON-STATUS 32, JSON-CODE 0	XFDxownIyb4srCaYz71Jpw (VC 11.0), MJXa1O4yo7HArDX8IWBBiQ (VC 12.0); rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): Note	yes	not looked at	not looked at		no-test
+JSN-017	PARSE {"mt":{"myTable":[null, null, 21, null,66]}}	only occurrences 3 and 5 are set, JSON-STATUS 64	Te7r39ko5rMv~XQbY~dwAg (VC 11.0): example; XFDxownIyb4srCaYz71Jpw (VC 11.0), MJXa1O4yo7HArDX8IWBBiQ (VC 12.0)	yes	not looked at	not looked at		no-test
+JSN-018	PARSE IGNORING JSON NULL FOR ALL	null leaves the item unmodified and JSON-STATUS does not get 32	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): IGNORING against the default in the Note	no	no	no		defect
+JSN-019	PARSE IGNORING JSON NULL FOR A ALSO NULL FOR B	the same for these two; another null gives 32: "effects ... are cumulative"	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-020	PARSE IGNORING ... ALL with CONVERTING or INDICATING of an item	the item is converted or indicated all the same	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-021	PARSE IGNORING NULL FOR A with INDICATING or CONVERTING of A	an error before the program runs	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): "must not be subject to the INDICATING or CONVERTING phrases"	no	no	no		defect
+JSN-022	PARSE with INDICATING or CONVERTING and null: JSON-STATUS, and the item itself with INDICATING	JSON-STATUS without 32 and the item unmodified is what the path of IBM does here; no page of either vendor says it	searched, see below	no	no	no		unsettled
+JSN-023	PARSE with INDICATING, and no name for the item in the text	the sentence "if no null value is found literal-3 is used" can be read so, but is about a value which was found; refused today by UXJ024	rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		unsettled
+JSN-024	GENERATE T FROM B1 NAME B1 OMITTED, B1 OCCURS 2 with C1 PIC 9, ACT = '12'	an anonymous array. The text is not printed; by the rules of names and arrays [{"C1":1},{"C1":2}], which we write today	ap9ZLBEBQgJvQ8RYDXbucA (VC 11.0), 6OTW637OUO54w6FTY0FqHQ (VC 12.0): form; c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): "an anonymous array is generated with all occurrences"	yes	not looked at	not looked at		no-test
+JSN-025	GENERATE T FROM B1(ALL) NAME B1 OMITTED	the same as without (ALL). Today: "the subscript ALL is only for arguments of functions"	ap9ZLBEBQgJvQ8RYDXbucA (VC 11.0), 6OTW637OUO54w6FTY0FqHQ (VC 12.0), c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0)	no	no	no		defect
+JSN-026	PARSE T INTO B1(ALL) NAME B1 OMITTED	all occurrences, as without (ALL)	ap9ZLBEBQgJvQ8RYDXbucA (VC 11.0), 6OTW637OUO54w6FTY0FqHQ (VC 12.0), rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-027	A table in a table: FROM C(2) and FROM C(2 ALL)	all occurrences of the last dimension: "only the last subscript can be omitted or replaced with ALL"	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0), rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0)	no	no	no		defect
+JSN-028	FROM C(ALL 2), B1(ALL) of an item which is no table, (ALL) without OMITTED	the first two: an error. The third is not told: the sentence stands with NAME ... OMITTED	c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0)	no	no	no		unsettled
+JSN-029	PARSE ... WITH DETAIL, {"msg":{"SND":9,"pid":1289,"txt":"Hello World!"}} INTO msg, everything matches	as without it, no message: PID is 1289, Message text is 'Hello World!'	ap9ZLBEBQgJvQ8RYDXbucA (VC 11.0), 6OTW637OUO54w6FTY0FqHQ (VC 12.0): example; rO5PKRtYxXpyRfrc_2cbqw (VC 11.0), 5REaL_eZtlBY1RU2381z3w (VC 12.0): messages only for conditions	no	no	no		defect
+JSN-030	PARSE ... WITH DETAIL SUPPRESS pid, pid 1300 before	pid stays 1300, JSON-STATUS 2 and a message	f9Gu28s2yme4ufQn9E818A (VC 11.0): example	no	no	no		defect
+JSN-031	PARSE ... WITH DETAIL where no name matches (COBOL-STRUCTURE into basic-person-info)	JSON-CODE 106 and JSON-STATUS 3, target unmodified, no NOT ON EXCEPTION; messages. Without WITH DETAIL we give 106 and 3 today	tutorial Parsing a JSON Text String, tQIgrqufnvI7FyVRPfw_~g and d~fBcy40Hk8iH1ApC6vUmw (VC 12.0): "The '106' is a fatal conversion error and the 3 is the reason"	no	no	no		defect
+JSN-032	The messages of WITH DETAIL	one for each condition, the text as in the lists of codes: "JSON PARSE on line <line-num>, no JSON name matched <name>." Not told: number or prefix, the device, the order, and how the line is counted	XFDxownIyb4srCaYz71Jpw (VC 11.0), MJXa1O4yo7HArDX8IWBBiQ (VC 12.0); fuBtLnZ~pzGPW_x~V7aQ5g (VC 11.0) for the exceptions	no	no	no		unsettled
+JSN-033	GENERATE of a table with OCCURS DEPENDING ON 0 (UXJ002, refused today)	"children":{"child":[]}: an empty array, also where it is all that its group has	4_OGR3xoaOTVBwD4L7iZpw (VC 12.0), the text for the tutorial, whose program tf_JU~bAo9Uo5bbSaDV87Q moves 0 to NUM-OF-CHILDREN; c5hUvFM3~REdTprn24lLIg (VC 11.0), bo4qNheOXKz7ZQdSPlaI1g (VC 12.0): "always retained ... {"table-name":[]}". Against it G6sqzoISZJbb2qBNAcOiyQ (Appendix B): the group is null	no	no	no		defect
+JSN-034	The phrases below level 24, and ALL as a subscript here	refused by the version: "They now also have NULL support", "anonymous arrays" are new in 11.0	cr3SCeRhPDPy3KgIJ8~e8Q (VC 11.0), Cumulative Changes 12.0	yes	not looked at	not looked at		no-test
+```
+
+**For the PM**: WITH DETAIL needs a registered point for the form and the device of its messages; where nothing is to be reported it can run at once. UXJ002 can be a task of its own.
+
+**Searched**
+- `reference/micro-focus`: all 16 pages with JSON of Visual COBOL 11.0 and the 18 of 12.0. The Japanese pages of 5.0 to 11.0 have none of the null phrases.
+- New, from docs.rocketsoftware.com (12.0 for Eclipse on Windows): the tutorials on JSON GENERATE and JSON PARSE with their programs and data. They show the output of the first run as a picture (Justin, Case, 0024, TOWN OF POSTALADDRESS OF COBOL-STRUCTURE = Westminster), and only speak of the messages of WITH DETAIL. The page for Visual Studio (urd1742952287901) has the same one picture. Copies: `/home/demo/.cobaltite/patches/batch294/reference/visual-cobol-12.0-en/`, to go into `reference/` with a row in its README and SHA256SUMS.
+- Titles of the messages (`vcedmessages-12.0-en/toc.json`): no run-time message of JSON PARSE; COBCH1892 and COBCH2375 only.
+- IBM 6.4 Language Reference, p. 373-390, for the null phrases: it does not say what JSON-STATUS is with INDICATING or CONVERTING either; its chapter "Handling JSON null values" is in the Programming Guide of 6.4, which is not in `reference/`.
+- WebSearch, English, no browser: pages of the same manuals and messages of IBM (IGZ0321I, IGZ0322I), nothing on those of Micro Focus. microfocus.com answers 403.
+
+Also: a registered point for the texts of WITH DETAIL (number, prefix, device, order); UXJ002: the statement page and the tutorial give `[]` for a table with 0 occurrences, one appendix `null` for its group: weigh them. Take the 8 pages of `~/.cobaltite/patches/batch294/reference/visual-cobol-12.0-en/` into `reference/` with their checksums and editions.
+
+## Log
+- 2026-12-29 05:27 manual-researcher: section Evidence written (pages, cases, what no page tells); no code, state unchanged.
+
+## Time
+
+## Result
+
+## Notes for others

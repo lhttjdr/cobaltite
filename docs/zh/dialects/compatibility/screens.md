@@ -34,7 +34,7 @@
 
 这些拒绝，以及下面窗口语法和 Adis 缓冲区的拒绝，都是“手册未确定的行为”登记表中的点，`USC003` 到 `USC046`（[unspecified-behaviour.md](../../unspecified-behaviour.md)）。消息保留原来的文字，并加上代码和查找过的地方。`[unspecified]` 或 `--unspecified` 的任何级别都不接受它们，因为都没有来源，也没有记录的选择（测试见 `crates/cobaltite-interp/tests/unspecified_screens.rs` 和 `crates/cobaltite-rules/tests/unspecified_screens.rs`）。
 
-这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。2026-12-17 用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
+这两处分歧都出现在同一版本之内，而不是版本之间。Object COBOL 4.1 和 Server Express 4.0 SP2 各自的 Language Reference（lrpdf2）和 Adis 一书（uiadis）之间就有这两处分歧，Visual COBOL 8.0 和 11.0（HRLHLHPDF205 与 BKCICIADISS018、032）也是如此。Visual COBOL 和 Enterprise Developer 3.0 至 11.0、Net Express 3.0 至 4.0、Server Express 2.0 和 2.2 SP1 的 Language Reference 写法相同。microfocus.com 上 Visual COBOL 2.3 至 5.0 的英文页面与这些一致。用 "Micro Focus "CRT STATUS" "auto-skip" last field key-code-1 value 1" 和 "Micro Focus "CURSOR IS" ACCEPT position "does not correspond" input field "next such field" Adis "first field"" 做了搜索，没有找到能确定任何一处的页面。
 
 "Adis" 一书（Visual COBOL 11.0，BKCICIADISS001 至 067）还说明：`CURSOR` 的位置落在数字编辑字段中不能键入的字符上时，移到其后可以键入的下一个字符，否则移到第一个字段（BKCICIADISS018）。书中以固定格式键入数字的示例是运行库的测试。
 
@@ -43,7 +43,7 @@
 - `SCREEN SECTION` 的项目有工作区。只有 `DISPLAY` 从数据填入它，只有 `ACCEPT` 把它转记回数据，工作区保留其内容，所以两次 `ACCEPT` 之间没有 `DISPLAY` 时，第二次从第一次留下的内容开始（BKCICIADISS017）。
 - 组中每个基本项目各是一个字段，`FILLER` 只占位置：屏幕上那里原有的内容保持不变（BKCICIADISS013、015）。
 - `AT` 的位置在屏幕之外时，屏幕上移一行；组中超出屏幕的行丢失（BKCICIADISS021）。
-- 项目在屏幕上占的列数等于其字节数（EUC 等 DBCS 编码中存储大小与显示大小不同的字符除外），二进制项目按存储的字节显示，`9(4) COMP` 占两列；带 `COMP"UNPACKED"` 的 `COMP` 数据项在屏幕上 `DISPLAY` 时被拒绝（HRLHLHPDF80D，T0603）。只有 ANSI 的 `DISPLAY` 先把数字转换为 `USAGE DISPLAY`（BKCICIADISS008、009）。
+- 项目在屏幕上占的列数等于其字节数（EUC 等 DBCS 编码中存储大小与显示大小不同的字符除外），二进制项目按存储的字节显示，`9(4) COMP` 占两列；带 `COMP"UNPACKED"` 的 `COMP` 数据项在屏幕上 `DISPLAY` 时被拒绝（HRLHLHPDF80D）。只有 ANSI 的 `DISPLAY` 先把数字转换为 `USAGE DISPLAY`（BKCICIADISS008、009）。
 
 Backspace 和 Delete 按页面所述使用 Adis 的恢复缓冲区和溢出缓冲区，后进先出（Server Express 4.0 SP2 的 `uikeyc` 中 Standard Adis Key Functions 的 Backspace Character、Delete Character、Insert Single Character 和各清除功能；Visual COBOL 11.0 BKCICIADISS043 的功能 14）。每条规则都有测试固定（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 
@@ -128,7 +128,7 @@ cobc 在以下情况中的做法，我们也照做：
 | 数字中的 Backspace 和 Delete | 其余部分左移，末尾补 0 |
 | 第一个字段开头的 Left、最后一个字段末尾的 Right | 到最后一个字段的末尾，或第一个字段的开头 |
 
-最后七行于 2026-12-24 为[没有手册规定的行为](../../unspecified-behaviour.md)清单中 GnuCOBOL 的行实测（用例 `u01a` 到 `u28e`）。
+最后七行为[没有手册规定的行为](../../unspecified-behaviour.md)清单中 GnuCOBOL 的行实测（用例 `u01a` 到 `u28e`）。
 
 以下内容会被拒绝，消息中都附有原因：
 

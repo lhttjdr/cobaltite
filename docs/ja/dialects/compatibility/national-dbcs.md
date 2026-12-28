@@ -60,7 +60,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
 - `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
-- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます（T0228 から）。`MF:VC-2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
+- `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。`MF:VC-2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
   - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
   - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
   - ページはほかの比較を挙げていません：大小（`<`、`>`、`THRU`）、定数、レベル 88、`SEARCH`、ほかの表意定数です。これらは一般の規則のまま実行します。ページの規則では等しく、一般の規則では等しくなく、そのため関係の結果が等しい場合と変わるところだけ、HRCDRHCDIR2J を示すメッセージでプログラムを止めます。
@@ -109,7 +109,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
   - Java は DBCS 項目を拒否し、定数は `unguaranteed` のときに畳み込まれた数としてだけ受け取ります。テスト `dbcs_length_unc020_hrlhlhpdf70o`（cobaltite-java）。
 - ほかの関数は DBCS 定数を受け付けません。文字を 1 バイトずつ取るか 2 バイトずつ取るかをそのページが示さず、`REVERSE` や `UPPER-CASE` にはそれが必要なためです（テストは `micro_focus_dbcs.rs`）。
 
-指令 `NCHAR"2"`（値のない `NCHAR` と `JAPANESE` も）は 2026-12-22 から受け付けます。英数字項目から NCHAR 項目への `MOVE` も実行し、空白以外の 1 バイト文字に出会ったときだけプログラムを止めます。どの版のマニュアルにも「対応する 2 バイト文字」の表がないからです（[evidence.md](../../evidence/README.md)）。
+指令 `NCHAR"2"`（値のない `NCHAR` と `JAPANESE` も）は受け付けます。英数字項目から NCHAR 項目への `MOVE` も実行し、空白以外の 1 バイト文字に出会ったときだけプログラムを止めます。どの版のマニュアルにも「対応する 2 バイト文字」の表がないからです（[evidence.md](../../evidence/README.md)）。
 
 - `N` の PICTURE（`B`、`/`、`0` を含む NCHAR-EDITED も。`USAGE` なし）、およびそうした PICTURE を持つ `USAGE NCHAR` または `JAPANESE` は NCHAR 字類の項目で、1 文字 2 バイト、ソースのコードページ（シフト JIS か EUC）です。`SYNCHRONIZED` は無視し、`BLANK WHEN ZERO` は拒否します（HRCDRHCDIR4J、HRCDRHCDIR8V、HRLHLHEDBC0O）。指令がないときの `USAGE NCHAR` は、これらの拡張をその指令が有効にするので拒否します（HRLHLHEDBC01）。
 - 「NCHAR と DBCS は互いに排他的な指令です」（HRCDRHCDIR4J）：`NCHAR` と一緒に指定した `DBCS` は順序にかかわらず拒否し（`NODBCS` は数えません）、`PIC G` と G 定数も拒否します。デフォルトの `LANGLEVEL"24"` が同時に設定する `DBCS"3"`（HRCDRHCDIR4E）はプログラムが指定した `DBCS` ではないので、`NCHAR"2"` だけなら Windows でも実行します。
@@ -233,11 +233,11 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 
 ほかの方言も同じく、そのマニュアルにある関数だけを認めます（`crates/cobaltite-ir/src/functions.rs` の `functions_of`）。`syntax` の方言名により、ISO ではそのバージョンにもよります。ほかの名前は拒否されます：方言に利用者関数があるもの（2002 以降の ISO、GnuCOBOL）では利用者関数として、そうでなければその方言にない関数として拒否します。
 
-COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COBOL 2002 の最終委員会原案の 76（`iso/iso-iec-fcd-1989-2001.pdf` の 15.6 から 15.81）から、その附属書 D の項目 77 が新しいとする 34 を除いたものです。COBOL 85 そのものには関数はありません（FIPS PUB 21-2）。方言ごとには次のとおりです（2026-12-17 に調査）：
+COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COBOL 2002 の最終委員会原案の 76（`iso/iso-iec-fcd-1989-2001.pdf` の 15.6 から 15.81）から、その附属書 D の項目 77 が新しいとする 34 を除いたものです。COBOL 85 そのものには関数はありません（FIPS PUB 21-2）。方言ごとには次のとおりです：
 
 | 方言 | 関数 | 出典 |
 | --- | --- | --- |
-| `ISO:1985` | この 42 | 追補。文法はこれを COBOL 85 の一部とする：ANSI X3.23a-1989 を収めた FIPS PUB 21-3（`iso/fips-21-3-ansi-x3.23a-1989.pdf`、2026-12-25 から）の 2.5 から 2.46 節（表 1、A-30 から A-32 ページ）。2001 年の Final Committee Draft の Annex D から得られる 42 と同じ。拒否のメッセージは FIPS PUB 21-3 を挙げる。テスト：`iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
+| `ISO:1985` | この 42 | 追補。文法はこれを COBOL 85 の一部とする：ANSI X3.23a-1989 を収めた FIPS PUB 21-3（`iso/fips-21-3-ansi-x3.23a-1989.pdf`）の 2.5 から 2.46 節（表 1、A-30 から A-32 ページ）。2001 年の Final Committee Draft の Annex D から得られる 42 と同じ。拒否のメッセージは FIPS PUB 21-3 を挙げる。テスト：`iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3` |
 | `ISO:2002` | 76：この 42 と附属書 D 項目 77 の 34 | 2001 年の最終委員会原案、15 章 |
 | `ISO:2014` | 87：それらと、`TRIM` を含む 11 | 2009 年の委員会原案 1.2、15 章と附属書 D.2 項目 4（855 ページ）。2010 年の最終委員会原案 1.0（SC22 N4561）の 15 章も同じ 87（15.7 から 15.93）で、拒否のメッセージはこれを挙げる。テスト：`iso_2014_functions_are_the_87_of_n4561_clause_15` |
 | `ISO:2023`、`ISO` | 2014 年の 87。ほかの名前はわからない | ISO/IEC 1989:2023 は目次しか手元になく、それは 15 章より前で終わる |
@@ -319,7 +319,7 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 - IBM の根拠：6.4 の Language Reference の "READ statement notes" と "Processing files with variable-length records or multiple record descriptions"、および 6.4 の Programming Guide の "VLR" によります。これは順ファイル、相対ファイル、索引ファイルについて言えます。
 - 例外は行順ファイルで、そこでは残りは空白です（6.4 の Programming Guide の "Reading records from line-sequential files"）。これはここでのすべてのコンパイラについて同じです。
 - これらのバイトの内容を述べる IBM のマニュアルはありません：1983 年の OS/VS COBOL から Enterprise COBOL 6.4 まで、触れているものはすべて未定義としています。調査の記録は [evidence.md](../../evidence/README.md#ibm-rest-of-area) にあり、エラーメッセージもこの調査を示します。
-- これらのバイトを使うプログラムは引き続き拒否します：2026-12-22 にユーザーがそう決めました（ANSI X3.23-1985 READ の一般規則 13；ISO/IEC FCD 1989:2001 B.2 の 39；CD 2009 A.2 の 42）。対象の 14 本の NIST プログラムは、どれもこれらのバイトで PASS か FAIL を決めていません。12 本は引き続き拒否され、RL207A と RL209A は下の `MOVE` の規則によって実行されます（表は [evidence.md](../../evidence/README.md#ibm-rest-of-area)）。
+- これらのバイトを使うプログラムは引き続き拒否します：ユーザーがそう決めました（ANSI X3.23-1985 READ の一般規則 13；ISO/IEC FCD 1989:2001 B.2 の 39；CD 2009 A.2 の 42）。対象の 14 本の NIST プログラムは、どれもこれらのバイトで PASS か FAIL を決めていません。12 本は引き続き拒否され、RL207A と RL209A は下の `MOVE` の規則によって実行されます（表は [evidence.md](../../evidence/README.md#ibm-rest-of-area)）。
 
 これは規則 `rest-of-area = "undefined"` です（`crates/cobaltite-ir/src/undefined.rs` にこれらの規則があります）：
 

@@ -1,0 +1,26 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST088.
+      * PST088: PREPARE of a text with an error. Expected: the error
+      * comes at PREPARE, which parses (G 10.2, 9-14, 9-4).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL PREPARE S1 FROM 'SELECT NOCOL FROM DUAL' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           EXEC SQL PREPARE S1 FROM 'DELETE CBL_PS_NONE' END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "prepare" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

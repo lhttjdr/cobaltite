@@ -243,13 +243,17 @@ impl Rules {
             Some(OfDirective { name: of, file: d.file().to_string(), line, page: d.page(&name), has, values })
         };
         let built_in = crate::directive_files::of(vendor.name);
-        let is_known = built_in.is_some_and(|d| d.written(&name).is_some());
-        let said = |missing: Option<Option<&'static str>>| match missing {
-            Some(why) => why.map_or(Has::Yes, Has::No),
-            None if is_known => Has::NotSaid,
-            None => Has::Yes,
-        };
-        let of_users = self.layers.directives().filter_map(|d| of(d, own, said(d.says_missing(&name, own)), is_known));
+        // Where a file under it, of a user or built in, has the directive too, a file which does not say whether the release has
+        // it leaves that to the one under it.
+        let of_users = self.layers.directives().enumerate().filter_map(|(at, d)| {
+            let is_under = self.layers.directives().skip(at + 1).chain(built_in).any(|d| d.written(&name).is_some());
+            let has = match d.says_missing(&name, own) {
+                Some(why) => why.map_or(Has::Yes, Has::No),
+                None if is_under => Has::NotSaid,
+                None => Has::Yes,
+            };
+            of(d, own, has, is_under)
+        });
         let release = vendor.built_in(own).map_or(own, |r| r.name);
         let has = |d: &Directives| if d.has(&name, release) == Some(false) { Has::No(d.missing(&name, release).unwrap_or_default()) } else { Has::Yes };
         let built_in = built_in.and_then(|d| of(d, release, has(d), false));

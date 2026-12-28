@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use crate::json::Sink;
-use crate::run::{lowered, report_assumed, Lowered};
+use crate::run::{lowered, report_assumed, warn_as_first, Lowered};
+use crate::targets::{self, Made};
 use crate::terminal::complain;
 use crate::Options;
 
@@ -28,6 +29,7 @@ fn compile(o: &Options) -> Result<ExitCode, ExitCode> {
         return Err(wrong("--input and --mcs are for run; compiled programs do not have them.".into()));
     }
     let all = lowered(o)?;
+    warn_as_first(&all, &mut Sink::Text);
     report_assumed(&all, &mut Sink::Text);
     build(o, &all, output).map(|()| ExitCode::SUCCESS)
 }
@@ -70,10 +72,10 @@ pub fn build(o: &Options, all: &Lowered, output: &Path) -> Result<(), ExitCode> 
     };
     if o.emit_llvm {
         let ll_file = output.with_extension("ll");
-        crate::targets::not_a_source(&ll_file, &all.sources).map_err(wrong)?;
+        targets::checked(&[(ll_file.clone(), Made::Shape("; Compiled by cobaltite from COBOL.".into(), ""))], &all.sources).map_err(wrong)?;
         return write(&ll_file, &ll);
     }
-    crate::targets::not_a_source(output, &all.sources).map_err(wrong)?;
+    targets::checked(&[(output.to_path_buf(), Made::Program)], &all.sources).map_err(wrong)?;
     let clang = clang(o).map_err(wrong)?;
     let native = native_lib(o).map_err(wrong)?;
     // A name of its own, as `<program>.ll` can be a file of the user, or that of an earlier --emit-llvm.

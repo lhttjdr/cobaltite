@@ -13,7 +13,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - Java 代码是给人阅读和维护的。它不是运行 COBOL 的手段：那是 `cobaltite run` 的用途。
 - 段落成为方法，组项成为类，88 级成为方法 `isXxx()`，注释被保留。COBOL 使代码难看的地方，只有那一处难看。
 - 程序决不会默默地做出不同的行为。能加注释的地方就加一条注释；不支持的内容以错误拒绝，决不粗略地翻译。
-- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`（T0461）。
+- 运行时尽可能少：`Cobol.java`，以及程序所需的 `CobolFile.java`、`KeyedFile.java`（索引文件和相对文件）、`CobolSort.java`、`HexFloat.java`（IBM 的浮点）、`Functions.java`（`SQRT`、`RANDOM` 等）和 `CobolMarkup.java`（JSON 和 XML）。`main` 在每次运行时读取输入描述，所以带 `main` 的程序还需要 `CobolDescription.java` 及其用到的 `CobolSql.java`、`CobolDatabase.java`、`Unspecified.java`、`HexFloat.java` 和 `Functions.java`。
 
 ## 各部分从哪里来
 
@@ -47,8 +47,8 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 没有 `other-files = "environment"` 时，打开 `files` 未放置的文件会以 `run` 的消息结束运行，此前程序已做的照常保留；
   - 有它时，这样的文件按其名字查找，与没有描述时相同。
   - 只要给出了描述，`main` 就在程序开始之前读取它（`CobolDescription.describe`），Java 拒绝的内容在执行任何东西之前就被拒绝。不经过翻译程序的 `main` 运行的程序（例如单独翻译、由 Java 代码启动的程序）在第一条语句之前读取描述（`run` 开头的 `Cobol.describe`）。
-  - 有描述时，日期和时间与 `run` 一样是它的 `now`（`Cobol.time`）：停在某一时刻，或 `"computer"`；没有 `now` 时，请求日期或时间的程序（`ACCEPT FROM DATE` 等、`CURRENT-DATE`、`WHEN-COMPILED`、`SECONDS-PAST-MIDNIGHT`）在那里以解释器的消息结束。让停住的时间前进的 `tick` 被拒绝（测试 `description_without_sql_files_or_stop_docs_using_input`，T0461）。
-  - 测试：`files_which_the_description_places_docs_using_input`（`crates/cobaltite-java/tests/files_and_calls.rs`），在解释器和 Java 中运行相同的程序（T0479）。
+  - 有描述时，日期和时间与 `run` 一样是它的 `now`（`Cobol.time`）：停在某一时刻，或 `"computer"`；没有 `now` 时，请求日期或时间的程序（`ACCEPT FROM DATE` 等、`CURRENT-DATE`、`WHEN-COMPILED`、`SECONDS-PAST-MIDNIGHT`）在那里以解释器的消息结束。让停住的时间前进的 `tick` 被拒绝（测试 `description_without_sql_files_or_stop_docs_using_input`）。
+  - 测试：`files_which_the_description_places_docs_using_input`（`crates/cobaltite-java/tests/files_and_calls.rs`），在解释器和 Java 中运行相同的程序。
 - 每条语句是由 IR 生成的 `CobolSql.Statement` 常量。执行时，生成的代码把每个宿主变量的 `Cobol.Area` 交给 `CobolSql`，`CobolSql` 像程序那样读写这些字节。
 - 值未知的字节（如 `UNSAFE_NULL=YES` 或 ORACA 的统计值）在被读取处结束程序，与解释器相同。
 - 非 ASCII 的字符数据：数据项的每个字节是一个 Java `char`（X'00' 至 X'FF'），`DISPLAY` 按原样写出这些字节（`Cobol.outPrint`、`Cobol.errPrint`），所以字节与解释器相同。字面量、 figurative 常量和初值可以是任意字节。
@@ -56,8 +56,8 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 - national 项（`PIC N`，UTF-16，首字节在前）和 Oracle 客户端的字符集：`PIC N` 项保存其 UTF-16 字节；向它 `MOVE` 和与它比较时，转换与解释器相同（`Cobol.nationalOf`、`Cobol.nationalPad`、`Cobol.compareNational`：非 national 文本为 UTF-8，较短的一方在后面补 national 空格 X'0020'）。`NLS_LANG` 和 `NLS_NCHAR` 的字符集与 `sql/nls.rs` 相同（Pro\*COBOL Programmer's Guide 12.2，4.33、4.34）：US7ASCII、AL32UTF8、UTF8、JA16SJIS、JA16SJISTILDE、JA16EUC、JA16EUCTILDE 和 AL16UTF16。日文字符集采用 Oracle AI Database 26ai Free 23.26.4.0.0 的映射：JDK 字符集 `windows-31j` 和 `EUC-JP` 的映射，加上 `nls.rs` 所述的 TILDE 字符集对波浪线等字符的映射、`ONE_WAY_SJIS` 和 `ONE_WAY_EUC` 的单向代码、Shift_JIS 的用户定义字符 X'F040' 至 X'F9FC'，以及对 X'EAA5' 至 X'EAFC' 和不成字符的字节的拒绝。测试：带数据库的程序 nls，以及 varsend 和 descvals；`cases.rs` 的 `literals_in_the_encoding_of_the_source`、`host_text_in_the_character_set_of_the_client`、`var_and_arraylen_of_pro_cobol`、`ansi_types_of_bytes`、`warnings_of_pro_cobol` 和 `oracle_method_4`。
 - 第一个程序的参数（描述中的 `parm` 和 `parameters`，按 `given.rs` 的方式填充）：
   - `main` 把参数区域交给 `CobolSql.parameters`，它用描述中的值填充每个参数，其余部分按 `rest` 填空格、低值、初始值或未知字节；
-  - `parm` 和 `parameters` 的文本按其字符在源程序编码中的字节放入，与 T0295 以来的解释器和本机代码相同（`given::text_bytes`、`give_in`；GUID-12D27CD2）：在该编码中没有代码或有多个代码的字符（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）以相同的消息拒绝（`CobolSql.textBytes`，它由 `Cobol.nameOf` 建立 Shift_JIS 和 EUC-JP 的代码）。`parm` 的长度在程序开始时按这些字节计算，读描述时按字符计算。national 项得到 UTF-16。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII 以外的编码拒绝非 ASCII 的文本：Java 以 `not supported in Java` 消息拒绝，而解释器会写入它们。Shift_JIS 的外字（U+E000 至 U+E757）写回 X'F040' 至 X'F9FC'，与 T0311 以来的 cobaltite-core 相同；¥、‾ 和 − 没有能解码回来的代码，与 T0313 以来的 cobaltite-core 一样被拒绝。消息按描述中的写法给出数据项名，并像 Rust 的 `{:?}` 那样写出文本（`CobolSql.printable`：Rust 转义的码位表，由测试 `debug_escapes_what_rust_escapes` 与构建它的 Rust 对照）。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_texts_*`，与解释器对照，含 ソ（X'835C'）和 表（X'955C'）；
-  - 数据项与解释器相同，即 IR 数据的 `given::Item`，带有其种类、表和 BASED 记录，所以值按 `given::give_in` 的方式放入（T0317）：
+  - `parm` 和 `parameters` 的文本按其字符在源程序编码中的字节放入，与解释器和本机代码相同（`given::text_bytes`、`give_in`；GUID-12D27CD2）：在该编码中没有代码或有多个代码的字符（∪ 在 Shift_JIS 中是 X'81BE' 和 X'879B'）以相同的消息拒绝（`CobolSql.textBytes`，它由 `Cobol.nameOf` 建立 Shift_JIS 和 EUC-JP 的代码）。`parm` 的长度在程序开始时按这些字节计算，读描述时按字符计算。national 项得到 UTF-16。UTF-8、Shift_JIS、EUC-JP、ISO-8859-1 和 US-ASCII 以外的编码拒绝非 ASCII 的文本：Java 以 `not supported in Java` 消息拒绝，而解释器会写入它们。Shift_JIS 的外字（U+E000 至 U+E757）写回 X'F040' 至 X'F9FC'，与 cobaltite-core 相同；¥、‾ 和 − 没有能解码回来的代码，与 cobaltite-core 一样被拒绝。消息按描述中的写法给出数据项名，并像 Rust 的 `{:?}` 那样写出文本（`CobolSql.printable`：Rust 转义的码位表，由测试 `debug_escapes_what_rust_escapes` 与构建它的 Rust 对照）。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_texts_*`，与解释器对照，含 ソ（X'835C'）和 表（X'955C'）；
+  - 数据项与解释器相同，即 IR 数据的 `given::Item`，带有其种类、表和 BASED 记录，所以值按 `given::give_in` 的方式放入：
     - 数字放入数字项，浮点项只接受数字；
     - JUSTIFIED RIGHT 项把文本放在右端；
     - 指针和对象引用只接受其字节，在 `rest = "spaces"` 和 `"initialized"` 下为 NULL；
@@ -65,13 +65,13 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 名字是程序中的字符，消息中也是如此；
     - 其他区域的名字，或正在填充的参数之后的参数中的名字，以解释器的措辞拒绝。
     测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parameters_*`，与解释器对照；
-  - 程序只以描述给出的内容被调用（T0317）：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
+  - 程序只以描述给出的内容被调用：有 `parm` 时是长度的 2 个字节和文本的字节，有 `parameters` 时是每个记录的字节（其后更长的 REDEFINES 会超出这些字节），末尾省略的参数则不传。每条语句之前，`Cobol.reach` 像解释器的 `range_at` 一样检查该语句读或写的参数中的每个位置，措辞也相同：`C goes up to byte 102, but the program was called with something of 6 bytes`、`Q is used, but the program was called without it`。测试：`crates/cobaltite-java/tests/sql.rs` 的 `description_parm_shorter_than_the_parameter` 和 `description_parameters_shorter_than_their_area`；
   - 未知字节是私用区的字符（从 `\uE000` 起），每种原因一个，所以 MOVE、STRING、UNSTRING 和 INSPECT 像搬运其他字符一样搬运它；
   - 解释器检查的地方（解释器的 `unknown.rs` 和 `strings.rs`），Java 也检查：在读数据项的语句之前（`Cobol.known`）、在条件中，以及 STRING、UNSTRING、INSPECT 和 TRIM 比较或分界之处；消息与解释器一样给出数据项的名字；
   - SQL 一侧把这些字符当作未知范围，用于带 PART 的部分文本；
   - 只有带参数的第一个程序有这些检查，其他程序的翻译不变。
   测试：`cases.rs` 中的 `text_known_in_part`。
-- Java 目前继续拒绝 `plsql = "interpreter"`（用户 2026-12-25 的决定，T0007）：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
+- Java 目前继续拒绝 `plsql = "interpreter"`：数据库和描述中的应答（`"database"` 和 `"mock"`）在 Java 中同样执行 PL/SQL 块，而 PL/SQL 解释器是可选的，排在第二位。
 
 ### JSON 和 XML
 
@@ -100,7 +100,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 有 `[database]` 及其 `connect` 时（[input.md](../using/input/databases.md#procobol-的数据库)），Java 运行时通过 Oracle JDBC 驱动执行 Pro\*COBOL 的语句（`CobolDatabase.java`）。它发送的文本和绑定变量、以及顺序，与 `run` 通过 ODPI-C 发送的相同。驱动做不到 OCI 所做的事时，程序被拒绝并说明原因，不拿别的东西代替。
 
 - **驱动**不属于 Cobaltite。把 `ojdbc11.jar`（JDK 17 及以上）放到 class path 上；没有它时，带 `[database]` 的 `connect` 的程序在第一条交给数据库的语句处结束并说明原因。测试用的是 Maven Central 的 ojdbc11 23.26.4.0.0（`https://repo1.maven.org/maven2/com/oracle/database/jdbc/ojdbc11/23.26.4.0.0/ojdbc11-23.26.4.0.0.jar`，SHA-1 `109dbf464e05f2f1770ea05df582170f069c2d29`，Oracle Free Use Terms and Conditions 许可），对 Oracle Database Free 23.26.4。
-- **`plsql`** 与 Rust 相同：`"database"`（有 `connect` 时的默认值）由数据库执行 PL/SQL 块；`"mock"`（没有 `connect` 时的默认值）由描述中的应答代替它们。`"interpreter"` 被拒绝：PL/SQL 解释器不在 Java 运行时中（T0007）。
+- **`plsql`** 与 Rust 相同：`"database"`（有 `connect` 时的默认值）由数据库执行 PL/SQL 块；`"mock"`（没有 `connect` 时的默认值）由描述中的应答代替它们。`"interpreter"` 被拒绝：PL/SQL 解释器不在 Java 运行时中。
 - **`kind = "oracle:V"`**：CONNECT 与 `run` 一样核对服务器的主版本；Java 从驱动的 `DatabaseMetaData` 读取它。
 - **测试**是 `apps/cobaltite-cli/tests/oracle.rs` 的 `in_java_with_the_database`（`tools/oracle-test.sh`）：
   - `apps/cobaltite-cli/tests/oracle` 的每个程序被翻译、用 `javac` 编译，并连数据库运行；
@@ -108,23 +108,23 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 两个运行时都把发送的内容写进日志：`run` 用 `COBALTITE_DATABASE_LOG`，Java 用系统属性 `cobaltite.database.log`。两份日志必须相同，其中每个 ROWID 记作 `ROWID`，因为每次重建表时它都不同；
   - Java 拒绝的内容在 `REFUSED_IN_JAVA` 中，附原因。
 - **语句文本的码位**（`CobolSql.Codes`，`Sql::codes`）：Java 与 `run` 一样，保留源程序或动态 SQL 宿主变量给某个字符的码位，该字符在 NLS_LANG 的字符集中有多个码位，例如 ≒ 的 X'8790'（Pro\*COBOL Programmer's Guide 12.2，4-33）。JDBC 以字符接收文本。字符集不同的数据库把该码位转换为其字符，所以 Java 与 `run` 一样执行该文本。字符集与 NLS_LANG 相同的数据库会保留码位（GUID-372A5104），所以 Java 在那里拒绝这样的文本（`codesKept`）。驱动只以 `java.lang.String` 接收语句文本（`prepareStatement`、`prepareCall`），并从 UCS2 转换（JDBC Developer's Guide 19 和 23，4.4.3，GUID-CFA6BCB6）；`oracle.sql.CHAR` 只在作为绑定值时保留字节（见[证据](../evidence/sql.md#jdbc-bytes)）。
-- **宿主变量的字节**（`Bind.sent`，T0292）：字节不是 ASCII 的绑定变量文本保留其宿主变量的字节。字符集与 NLS_LANG 相同、且为 AL32UTF8（实测驱动保留字节，`CobolDatabase.DRIVER_KEEPS`）的数据库以其字符集的 `oracle.sql.CHAR` 接收这些字节，驱动按原样发送，所以不是该字符集字符的字节（AL32UTF8 的 X'FF'；`sentChars`，T0323，`tests/oracle/samecharset-bytes.cbl`，以及 Method 4 的绑定变量，`samecharset-bnddv.cbl`）在那里不被拒绝；PL/SQL 块中的除外，仍被拒绝；写入 CLOB 的 LOB WRITE 缓冲区也被拒绝，因为驱动只按字符接收 CLOB（`Clob.setString`；`samecharset-lobwrite.cbl`）。日志与 `run` 一样写出这些字节和带码位的语句文本；`dynamic_text_with_other_codes_in_java_guid_372a5104` 比较两份日志。得不到连接字符集的 Oracle ID 时，语句被拒绝，绝不改为按字符发送。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
-- **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**（T0323）：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（T0293，见[证据](../evidence/sql.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），但字符保不住其字节的文本按原样发送：
-  - 码位不能从其字符还原（X'8790'、X'ED40'）或不是字符（单独的 X'82'、X'4182'，T0328）的宿主变量文本，作为其字节的 RAW 放进 `NVL(UTL_RAW.CAST_TO_VARCHAR2(:n), :En)` 发送，其中 `:En` 是空文本，它的绑定使该表达式与 run 的绑定一样最多可达 32767 字节（T0623）（PL/SQL Packages and Types Reference，UTL_RAW），数据库按原样得到这些字节，与 NLS_LANG 为数据库字符集时的 OCI 相同（GUID-372A5104）。`CobolDatabase.asBytes` 在文本中每个这样的绑定变量外面加上这个函数，它与 `bound` 用同一方式读引号（`quoteEnd`），所以两者看到相同的标记，注释中的也一样；日志中写的是 `run` 发送的文本（T0350，`invalid-*`）。
+- **宿主变量的字节**（`Bind.sent`）：字节不是 ASCII 的绑定变量文本保留其宿主变量的字节。字符集与 NLS_LANG 相同、且为 AL32UTF8（实测驱动保留字节，`CobolDatabase.DRIVER_KEEPS`）的数据库以其字符集的 `oracle.sql.CHAR` 接收这些字节，驱动按原样发送，所以不是该字符集字符的字节（AL32UTF8 的 X'FF'；`sentChars`，`tests/oracle/samecharset-bytes.cbl`，以及 Method 4 的绑定变量，`samecharset-bnddv.cbl`）在那里不被拒绝；PL/SQL 块中的除外，仍被拒绝；写入 CLOB 的 LOB WRITE 缓冲区也被拒绝，因为驱动只按字符接收 CLOB（`Clob.setString`；`samecharset-lobwrite.cbl`）。日志与 `run` 一样写出这些字节和带码位的语句文本；`dynamic_text_with_other_codes_in_java_guid_372a5104` 比较两份日志。得不到连接字符集的 Oracle ID 时，语句被拒绝，绝不改为按字符发送。测试：`cases.rs` 的 `dynamic_text_with_its_codes_guid_372a5104` 和 `tests/oracle.rs` 的 `dynamic_text_with_other_codes_in_java_guid_372a5104`。
+- **驱动会转换字节的、字符集与 NLS_LANG 相同的数据库**：在 JA16SJIS 数据库上，驱动经由字符保存 `oracle.sql.CHAR` 的字节，X'8790' 存为 X'81E0'，并以 UTF-8 给出列（见[证据](../evidence/sql.md#jdbc-bytes)）；其他字符集未实测，所以只有 AL32UTF8 算作保留字节。在那里运行时按字符发送文本（`setString`，不需要 orai18n.jar），但字符保不住其字节的文本按原样发送：
+  - 码位不能从其字符还原（X'8790'、X'ED40'）或不是字符（单独的 X'82'、X'4182'）的宿主变量文本，作为其字节的 RAW 放进 `NVL(UTL_RAW.CAST_TO_VARCHAR2(:n), :En)` 发送，其中 `:En` 是空文本，它的绑定使该表达式与 run 的绑定一样最多可达 32767 字节（PL/SQL Packages and Types Reference，UTL_RAW），数据库按原样得到这些字节，与 NLS_LANG 为数据库字符集时的 OCI 相同（GUID-372A5104）。`CobolDatabase.asBytes` 在文本中每个这样的绑定变量外面加上这个函数，它与 `bound` 用同一方式读引号（`quoteEnd`），所以两者看到相同的标记，注释中的也一样；日志中写的是 `run` 发送的文本（`invalid-*`）。
   - 宿主表的各行：某一行的文本这样发送时，该列所有行的文本都这样发送（`bytesSent`）；其中字节未知的文本按 NLS_LANG 字符集中的字符的字节发送（`rawBytes`），X'8790' 旁边的 X'82A0' 按其字节发送（`table-82a0`）。
   - 拒绝：超过 RAW 的 2000 字节的这种文本（`long-8790`、`table-long`），该字符集没有的字符，以及 PL/SQL 块或 CALL 中字符保不住其字节的文本，因为其绑定变量可能返回值（`call-8790`）；字符能保住字节的文本按字符送入块中（`block-82a0`）。块的宿主表的元素不被拒绝：它们按字节送入（`blocktable-8790`，见下）。
-  - 没有 orai18n.jar 时，以 ORA-17056 失败的连接被拒绝并说明原因：在 JVM 中已有一次成功登录之后，ojdbc11 23.26.4 在同一 JVM 中对 JA16SJIS 数据库的第二次登录失败，例如 AT 数据库（“ORA-17056: Non supported character set”，T0337 实测）；第一次登录时，消息说明这是第一次。有 orai18n.jar 时两个都能连接；测试对每个程序都分别在有和没有它的情况下运行（`second-logon.without-orai18n.out`，T0350）。
+  - 没有 orai18n.jar 时，以 ORA-17056 失败的连接被拒绝并说明原因：在 JVM 中已有一次成功登录之后，ojdbc11 23.26.4 在同一 JVM 中对 JA16SJIS 数据库的第二次登录失败，例如 AT 数据库（“ORA-17056: Non supported character set”，实测）；第一次登录时，消息说明这是第一次。有 orai18n.jar 时两个都能连接；测试对每个程序都分别在有和没有它的情况下运行（`second-logon.without-orai18n.out`）。
 
-  - 查询（游标、SELECT INTO、动态 SQL）的 CHAR 和 VARCHAR2 列按数据库所存的字节取得，由服务器给出，因为驱动没有任何办法给出它们（T0334，T0337，[证据](../evidence/sql.md#jdbc-stored-bytes-ja16sjis)）。查询被包装成 `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`，每个这样的列为 `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246），可能超过 RAW 的 2000 字节时为每 1000 字节一个 `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）。for_update_clause 放在外层查询之后，在那里 OF 只能指定 WITH 的列（ORA-00904）。OF 只决定哪些表的行被锁定（GUID-CFA006CA）：所以单表查询时省去 OF（`CobolDatabase.forUpdate`）。注释留在文本中，读取单词时不看注释。日志中写的是查询本身的文本（`CobolDatabase.raw`）。
-  - RETURNING 把每个送入字符宿主变量的文本按数据库所存的字节取得（T0353，`returning-4182`、`returning-8790`）。returning_clause 中每个这样的表达式 `e` 以 33 个 `DUMP(TO_CHAR(e), 16, start, 1000)` 返回，对应 MAX_STRING_SIZE = EXTENDED 时 VARCHAR2 的 32767 字节（`CobolDatabase.returnedRaw`，GUID-A05793C9）：
+  - 查询（游标、SELECT INTO、动态 SQL）的 CHAR 和 VARCHAR2 列按数据库所存的字节取得，由服务器给出，因为驱动没有任何办法给出它们（[证据](../evidence/sql.md#jdbc-stored-bytes-ja16sjis)）。查询被包装成 `WITH COBALTITE_RAW (C1, ..., Cn) AS (query) SELECT ... FROM COBALTITE_RAW`，每个这样的列为 `UTL_RAW.CAST_TO_RAW(Ci)`（GUID-E837A246），可能超过 RAW 的 2000 字节时为每 1000 字节一个 `DUMP(Ci, 16, start, 1000)`（GUID-A05793C9）。for_update_clause 放在外层查询之后，在那里 OF 只能指定 WITH 的列（ORA-00904）。OF 只决定哪些表的行被锁定（GUID-CFA006CA）：所以单表查询时省去 OF（`CobolDatabase.forUpdate`）。注释留在文本中，读取单词时不看注释。日志中写的是查询本身的文本（`CobolDatabase.raw`）。
+  - RETURNING 把每个送入字符宿主变量的文本按数据库所存的字节取得（`returning-4182`、`returning-8790`）。returning_clause 中每个这样的表达式 `e` 以 33 个 `DUMP(TO_CHAR(e), 16, start, 1000)` 返回，对应 MAX_STRING_SIZE = EXTENDED 时 VARCHAR2 的 32767 字节（`CobolDatabase.returnedRaw`，GUID-A05793C9）：
     - TO_CHAR 把任何值变成数据库字符集的文本，与 Oracle 为字符宿主变量所做的转换相同：CHAR 数据保持原样，NUMBER 或 DATE 使用会话的 NLS 格式；
     - TO_CHAR 给出的文本不会更长，所以语句执行后不再拒绝任何东西；运行时读出的表达式个数与 INTO 不同的 returning_clause 在执行前被拒绝；
     - 日志中写的是程序的文本。
   - 块把每个文本以其包装中变量的 `UTL_RAW.CAST_TO_RAW(Qk)` 返回，即 PL/SQL 所持有的字节（GUID-E837A246；`block-4182`）。
-  - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（T0358；`blocktable-4182`、`blocktable-8790`）：
+  - 块中 VARCHAR2 的宿主表（Programmer's Guide 10.2，6-10 至 6-13）是块的包装中的局部表 `Qk`，所以其元素按字节送入和返回（`blocktable-4182`、`blocktable-8790`）：
     - 块执行前，元素由一个绑定的表取得，该表存放其字节的十六进制字符，驱动按原样发送，经 `UTL_RAW.CAST_TO_VARCHAR2(HEXTORAW(..))`（UTL_RAW，GUID-E972F35F）转换；块执行后经 `RAWTOHEX(UTL_RAW.CAST_TO_RAW(..))`（GUID-E837A246）放回另一个绑定的表，下标不变；
-    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（T0569，`blocktable-long`）；
-    - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32766 字节，与 `run` 的绑定相同（T0569）；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
+    - 元素的字节就是其宿主变量的字节，X'8790' 和 X'ED40' 也一样；元素可能超过 16383 字节时，其十六进制字符放不进 PL/SQL 的 VARCHAR2，超出的字节经 `UTL_RAW.CONCAT`（GUID-D193E419）和 `UTL_RAW.SUBSTR`（GUID-B10F57A2）用第二个表送入和返回（`blocktable-long`）；
+    - 局部表的元素为 8000 个双字节字符的字节数，即 16000 字节，需要更多时为 32766 字节，与 `run` 的绑定相同；该表可以在块中出现多次；不按元素 `:k(i)` 或方法 `:k.COUNT` 而整体使用它的块在执行前被拒绝，因为局部表是自己的类型，不是参数的类型（`blocktable-whole.java.out`）。
   - 块中的 CHARF 宿主变量（PICX 的默认值）在任何数据库上都是包装中的变量 `CHAR(n BYTE)`，CHARF 的宿主表是由这种元素组成的局部表，大小为数据项的字节数，与 `run` 的绑定相同（Programmer's Guide 19c，4.1.2.2 GUID-C6E97CC3，6.6 GUID-F737A34F；`block-4182`、`blocktable-charf`、`raw_route_host_tables_of_blocks_t0358`）：
     - 驱动不能绑定 CHAR 的表：元素经由 VARCHAR2 的表送入和返回，在 JA16SJIS 的数据库上则作为十六进制字符；
     - 块赋的值比数据项长时属于 `USQ051`，与 `run` 相同（`a_longer_value_for_a_charf_table_in_a_block_usq051`）；
@@ -134,7 +134,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
   - 驱动能够绑定的文本或数字的宿主表，在块读取其元素或在多处使用其元素时，也是局部表，驱动按原样送入和取回其元素（`host_tables_of_limit_and_bulk_collect_t0686`，`a_host_table_which_a_block_only_gives_values_t0656`）。只被读取的表驱动无法取回：会失败，或返回与表中不同的字符；而且一个占位符它只能绑定一次（ORA-17041）。
     - 块只读取的表完全不返回：宿主变量保持原样。
     - 唯一的使用处得到值时，以及块整体使用该表（需要参数的类型）时，由驱动绑定表本身。只作为 INTO 的目标整体使用（如 `FETCH ... BULK COLLECT INTO`）、又在别处被读取的表是局部表。
-  - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都是 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（T0656；[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
+  - 块中 RAW、VARRAW 或 LONG VARRAW 的宿主表在任何数据库上都是 `RAW(32767)` 的局部表，其元素的十六进制字符放在三个绑定的表中（第三个用于第 32767 个字节），因为驱动只绑定数字和文本的 PL/SQL 表（[证据](../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)）。整体使用它的块在执行之前被拒绝，`run` 则执行（`a_host_table_of_raw_in_a_block_t0656`）。
   - 块只给元素赋值时，不向这样的局部表（文本或 RAW）送入任何内容：此时 Oracle 把表作为 OUT，最后一个得到值的元素之前的元素返回 NULL，与 `run` 相同（`a_host_table_which_a_block_only_gives_values_t0656`）。
     - 对元素来说过长的值，在块的异常处理程序继续执行时，会在局部表中留下 NULL，而 `run` 中宿主变量保持原样。因此，带异常处理程序的块执行后，元素为 NULL 时，无论由什么造成，Java 都在块执行后拒绝，数字的表和由驱动绑定的表除外。只声明异常的块没有处理程序（`an_element_which_is_null_after_a_block_with_a_handler_in_java`、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`）。
   - 对于调用的参数，Java 查明形参的模式，`run` 则不需要（`the_mode_of_a_parameter_by_the_data_dictionary_guid_1f535054`；[证据](../evidence/sql.md#jdbc-parameter-modes)）：
@@ -146,27 +146,27 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
     - 块执行之后：局部表中原样返回、且位于块中最大下标之前的元素；其后有值的元素在两种情况下都保持不变。
     - `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP` 这样的循环与数字下标一样写明了其元素，这些元素都不会被拒绝，因为每个元素的值就是其调用留下的。循环的边界须是数字或块只读取的宿主变量，并且循环和其中的调用肯定执行：它们不在 `IF`、`CASE`、其他循环或子程序中，块没有异常处理器，也没有 `EXIT`、`CONTINUE`、`GOTO` 或 `RETURN` 能离开它们。
     - 下标是其他写法 `P(:V(I))` 时，最大下标不可知，每个原样返回的元素都会被拒绝。
-  - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（T0357；`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
+  - LONG 列（SQL 的任何函数都不接受它）和游标变量（其查询在打开它的块中）通过 DBMS_SQL 读取，每个文本按 PL/SQL 所持有的字节取得（`longcolumn-4182`、`curvar-4182`、`dbms-4182`；PL/SQL Packages and Types Reference 19，DBMS_SQL）：
     - 带 LONG 列的查询在块中作为 REF CURSOR 打开，游标变量是其块的包装中的局部 REF CURSOR；之后由 TO_CURSOR_NUMBER 把它变成 DBMS_SQL 的游标（GUID-C105E213）；
-    - DESCRIBE_COLUMNS2（GUID-D78D23FA）给出其类型（列名超过 32 字节时，例如表达式的列名，DESCRIBE_COLUMNS（GUID-E7924792）报 ORA-06502，T0623）；有 CHAR、VARCHAR2 或 LONG 列、其余只有 NUMBER 列时，在那里定义每一列（DEFINE_COLUMN，GUID-7D8E4D94），每个文本（LONG 也一样）定义为 32767 字节的 VARCHAR2；否则由 TO_REFCURSOR（GUID-6006977D）把它变回 REF CURSOR；
+    - DESCRIBE_COLUMNS2（GUID-D78D23FA）给出其类型（列名超过 32 字节时，例如表达式的列名，DESCRIBE_COLUMNS（GUID-E7924792）报 ORA-06502）；有 CHAR、VARCHAR2 或 LONG 列、其余只有 NUMBER 列时，在那里定义每一列（DEFINE_COLUMN，GUID-7D8E4D94），每个文本（LONG 也一样）定义为 32767 字节的 VARCHAR2；否则由 TO_REFCURSOR（GUID-6006977D）把它变回 REF CURSOR；
     - 每次 FETCH 是一个带 FETCH_ROWS 的块，把每个文本以 `UTL_RAW.CAST_TO_RAW`（GUID-E837A246）返回，送入 PIC N 时用 TO_NCHAR；超过 32767 字节的 LONG（COLUMN_VALUE 以其“截断之前”的 actual_length 或 column_error 中的 ORA-01406 表明，GUID-4BD2A96C）在取得任何字节之前被拒绝（`longbig-4182`：40000 字节的 LONG 给出 ORA-01406，actual_length 为 32767，用 Oracle Free 23.26.4 实测，所以消息说“超过 32767 字节”）；LONG 送入 PIC N 只在有行时被拒绝，与 `run` 相同（`picn-long-4182`）；
     - 这些块中的错误去掉 SYS.DBMS_SQL 和块本身的 ORA-06512 行，因为 OCI 直接执行查询，SQLERRMC 中没有这些行；查询调用的函数的行保留，与 `run` 相同（`dbms-error-4182`）；TO_CURSOR_NUMBER 之后的错误在抛出前先关闭该游标；
-    - 这些行从最内层的调用向外排列，所以只去掉最后的行：末尾没有单元名的行（运行时的块），然后是 SYS.DBMS_SQL 的行；它们之前没有单元名的行（程序的块用动态 SQL 打开的查询的 WITH 中函数的行）保留（T0358，`curvar-with-4182`）。带这种函数的游标查询不在运行时自己的块中打开，因为那里的行无法与函数的行区分：它与其他查询一样处理（`raw`，有 CHAR 数据时在那里被拒绝，`raw-withfunction`）；
+    - 这些行从最内层的调用向外排列，所以只去掉最后的行：末尾没有单元名的行（运行时的块），然后是 SYS.DBMS_SQL 的行；它们之前没有单元名的行（程序的块用动态 SQL 打开的查询的 WITH 中函数的行）保留（`curvar-with-4182`）。带这种函数的游标查询不在运行时自己的块中打开，因为那里的行无法与函数的行区分：它与其他查询一样处理（`raw`，有 CHAR 数据时在那里被拒绝，`raw-withfunction`）；
     - LONG 不用 DEFINE_COLUMN_LONG 和 COLUMN_VALUE_LONG 读取：FETCH_ROWS 与定义不在同一次调用中时（每次 FETCH 都是如此），对于第二行 LONG 为 NULL 的两行，它们没有给出第一行的任何字节（用 Oracle Free 23.26.4 实测）；
     - NOT FOUND 之后不再发送 FETCH_ROWS，因为 DBMS_SQL 此时会引发 ORA-01002（用 Oracle Free 23.26.4 实测）；CLOSE 发送 CLOSE_CURSOR；
-    - 关闭的游标变量（`curvar-shared`），或在 COMMIT WORK（它在数据库中保留游标打开）之后被块再次打开的游标变量（`curvar-commit`，T0358），丢掉其行；打开它的块的语句，其 REF CURSOR 可能仍被其他游标变量读取，只在没有游标变量再读取时才关闭。
-  - 拒绝（T0353，T0357）：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
+    - 关闭的游标变量（`curvar-shared`），或在 COMMIT WORK（它在数据库中保留游标打开）之后被块再次打开的游标变量（`curvar-commit`），丢掉其行；打开它的块的语句，其 REF CURSOR 可能仍被其他游标变量读取，只在没有游标变量再读取时才关闭。
+  - 拒绝：驱动只按字符给出下列文本，运行时的包装也够不到它们。这种文本末尾的 JA16SJIS 首字节会无声无息地丢失，因为服务器为驱动转换成 UTF-8 时会丢掉它（GUID-B53EF51C）。NULL 不被拒绝。
     - 可滚动游标的 LONG 列、WITH 中带函数的查询的 LONG 列，或与定位符或 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG 列（`longscroll-4182`、`longwith-4182`、`longdate-4182`）；对于可滚动游标，`run` 在 FETCH FIRST 时得到 SQLCODE -24390（`longscroll-4182.out`），Java 则拒绝该 FETCH；
     - 与这种其他类型的列并列的游标变量的 CHAR 数据列（`dbms-4182.java.out`）；
     - 带文本绑定变量的 CALL，它按原样绑定例程的变量，所以无法在其外面加函数：静态的、动态的（PREPARE 和 EXECUTE USING）以及与游标变量并列的（`call-82a0`、`call-dynamic-82a0`、`call-curvar-82a0`，`.java.out`）。
   - 拒绝：多表查询的 FOR UPDATE，因为不知道连接的 WITH 的 FOR UPDATE 锁定的行是否就是查询本身锁定的行（`raw-forupdate.java.out`）；以及 WITH 中带有函数的查询，Oracle 不在另一个 WITH 内接受它（`raw-withfunction`）。
   - 数据库按字符保存的值（CLOB、NCHAR、NVARCHAR2 或 Oracle 生成的文本），Oracle 给出每个字符唯一的码位，U+2252 为 X'81E0'，Java 也一样（`Value.held`；`held-8790.cbl`）。
   - 测试：`tests/oracle-sjis` 的 68 个程序（`tests/oracle_sjis.rs` 的 `two_codes_of_one_character_in_ja16sjis`），每个在 Java 中与 `run` 相同或被拒绝（`<name>.java.out`）。
-- **消息和列名**（T0323）：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`），只看 SQLERRMC 或 MSG-TEXT 存入的部分；由 `tests/oracle-sjis` 的 `glm-8790.cbl`、`glm-long.cbl`（在 SQLERRMC 的 70 字节之后，不拒绝）和 `name-8790.cbl` 测试。
-- **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`，T0314）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](../evidence/sql.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
+- **消息和列名**：驱动在任何数据库上都以字符给出错误消息（SQLERRMC、`CALL "SQLGLM"`）和 DESCRIBE 的列名，而 Pro*COBOL 取得字符集与 NLS_LANG 相同的数据库所存的字节（GUID-372A5104）。在那里 Java 拒绝含有多个码位的字符或 U+FFFD 的消息和列名（`charactersOfTheDatabase`），只看 SQLERRMC 或 MSG-TEXT 存入的部分；由 `tests/oracle-sjis` 的 `glm-8790.cbl`、`glm-long.cbl`（在 SQLERRMC 的 70 字节之后，不拒绝）和 `name-8790.cbl` 测试。
+- **来自数据库的文本的字节**（`Value.chars`，即 Rust 的 `Value::Chars`）：在字符集与 NLS_LANG 相同的 AL32UTF8 数据库上（`Database.carriesBytes`），运行时用 `getBytes` 取得数据库所存的字节（见[证据](../evidence/sql.md#jdbc-bytes)）：CHAR、VARCHAR2 和 LONG 列，RETURNING 的文本，以及块或 CALL 在绑定变量中返回的值。它们走与 `run` 相同的路径：
   - 按原样放入 PIC X、VARCHAR 以及字符的外部数据类型（已测试 CHARF 和 STRING），在字符之前截断，指示符计字节数（Pro\*COBOL Programmer's Guide 10.2，4-19）；Method 4 和 ANSI 描述符也一样，WHERE CURRENT OF 的 ROWID 是 ASCII，也照样可用。
   - 放入数值以及 EXEC SQL VAR 的 NUMBER、VARNUM 和 DATE 时严格按字符读取：不是该字符集字符的字节，或不是其字符唯一码位的码位，被拒绝（12.2，4-33，4-34；已测试数值）。放入 PIC N 的列则按国家字符集定义（使用国家字符 form of use 的 `defineColumnType`、`getNString`），与 `run` 相同（14.8.5；[字符集](../using/input/sqlca.md#字符集)）。
-  - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。测试：`tests/oracle/samecharset-table.cbl`，其中的 X'FF' 在 `run` 和编译后的程序中按字节取得，Java 拒绝（T0327）。
+  - 不按字节：NCHAR 和 NVARCHAR2（两个运行时中都是国家字符数据）；DATE 和 RAW（由数据库做成文本）；CLOB，驱动只按字符给出（`getString` 以及 LOB READ），字节未知时被拒绝（`Value.charData`）；块返回的宿主表元素，驱动按字符给出（`getPlsqlIndexTable`），字节未知时由 `tableTexts` 拒绝。测试：`tests/oracle/samecharset-table.cbl`，其中的 X'FF' 在 `run` 和编译后的程序中按字节取得，Java 拒绝。
   - 测试（在 AL32UTF8 下使用不是 UTF-8 的 X'E38182FF'）：
     - `tests/oracle/samecharset-bytes.cbl`：SELECT、FETCH、RETURNING、块、VARCHAR 和截断，`run`、编译后和 Java 结果相同；
     - `tests/oracle/samecharset-paths.cbl`：UPDATE 和 DELETE WHERE CURRENT OF，EXEC SQL VAR 的 CHARF 和 STRING，Method 4，以 SELECT 和 LOB READ 取得字符组成的 CLOB；
@@ -181,7 +181,7 @@ COBOL 如何翻译为 Java，面向修改 `crates/cobaltite-java` 的人。
 DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 Qk> :o1 := Q1; :o2 := Q2; END;
 ```
 
-- 前缀放在块的第一行。所以错误的行号就是程序中块的行号，运行时给出的列号与 `run` 相同。错误在 SQL 语句中时，那是 PL/SQL 由该语句生成的文本中的列号，其中每个绑定变量写作 `:B1 `（在 Oracle Database Free 23.26.4 上实测，T0626，`the_column_of_an_error_in_sql_of_a_block_t0626`）。
+- 前缀放在块的第一行。所以错误的行号就是程序中块的行号，运行时给出的列号与 `run` 相同。错误在 SQL 语句中时，那是 PL/SQL 由该语句生成的文本中的列号，其中每个绑定变量写作 `:B1 `（在 Oracle Database Free 23.26.4 上实测，`the_column_of_an_error_in_sql_of_a_block_t0626`）。
 - 自身带有 RETURN 语句的块作为局部过程的主体：`PROCEDURE COBALTITE_RB IS BEGIN <块> END; BEGIN COBALTITE_RB; :o1 := Q1; END;`，因为 RETURN "exits its own block and all enclosing blocks"（PL/SQL Language Reference 19，8），否则值不会返回（`a_block_which_ends_by_return_gives_its_values_back`）。因 CHARF 以不完整字符结尾而带有 `IN CHAR` 参数的块也是如此。错误中去掉该调用的 ORA-06512 行；这种块中的 `DBMS_UTILITY.FORMAT_CALL_STACK` 比 `run` 多一行，其他块中的行与 `run` 相同（`a_block_without_return_has_the_call_stack_of_run`）。
 - `Q` 是块中没有任何名字以它加数字构成的字母；所有字母都被这样用到的块被拒绝。
 - 块设置的值只在块无错结束时取回，与 ODPI-C 相同（它只在 execute 成功后读取绑定变量）。块设置 `:N` 后出错时，`N` 保持原值（`tests/oracle/plsql.cbl` 的最后一个用例）。
@@ -197,18 +197,18 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 - DATE 按会话的 NLS 格式（Pro\*COBOL Programmer's Guide 23，4.12），RAW 和 LONG RAW 为十六进制字符（4.13.5），BINARY_FLOAT 1.5 为 `1.5E+000`，而不是 `Float.toString` 的结果。
 - 游标：由驱动的 `defineColumnType` 把 DATE 和 RAW 定义为文本，LONG RAW 作为 LONG。驱动会忽略 BINARY_FLOAT 和 BINARY_DOUBLE 的定义（`getString` 给出 `1.5`，用 ojdbc11 23.26.4 实测），所以它们与下面的游标变量一样转换。
-- 块打开的游标变量：驱动不会再次定义其列（ORA-17028，用 ojdbc11 23.26.4 实测），因此 `CobolDatabase.convertedCell` 把 DATE、BINARY_FLOAT 或 BINARY_DOUBLE 原样（`getOracleObject`）送回 `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`，放入 `PIC N` 时用 `NVARCHAR2`；RAW 和 LONG RAW 由 Java 自己写成十六进制字符。这个查询不写入数据库日志，因为 `run` 不发出这样的请求（T0344；`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
-- 放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 宿主变量的 RAW 或 LONG RAW 列不加定义，以 `getBytes` 取得其字节，与 `run` 相同，游标变量也一样；与同一游标或游标变量的另一个 FETCH 以不同方式放入某列的 FETCH 与 `run` 一样被拒绝；RETURNING ... INTO 为这种宿主变量注册 RAW（`Types.VARBINARY`）并取得其字节，与 `run` 相同（T0516）；在 PL/SQL 块中它是包装块的局部变量 `RAW(32767)`，在 CALL 中注册为 RAW，其字节与 `run` 一样返回，但超过 32767 字节的在块发送之前被 Java 拒绝（T0526）；VARRAW 或 LONG VARRAW 的组与 `run` 一样取得字节及其个数（T0517），但收到的字节少于其数据区时 Java 拒绝该语句（USQ078，T0541；这是 Java 与编译程序的限制，`run` 只把其余部分标记为未知，拒绝读取它的程序）：Java 运行时按整个字段记录未知标记，精确的标记（T0326）是解决办法；TYPE 为 15、23、24 或 95 的 ANSI 描述符项与 `run` 一样，取得 OPEN 时定义为文本的十六进制字符所表示的字节（T0519），没有 DATA、由 GET DESCRIPTOR 读取的这种 TYPE 的项以及这种 SELDVTYP 的 SQLDA 缓冲区也一样（T0525；T0501，[sql.md](../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
-- PL/SQL 之外超过 32766 个字符的 CHARF 绑定变量（例如用于 LONG 列）在 Java 中于语句发出前被拒绝（“not supported in Java yet”）：Java 用 setFixedCHAR 绑定 CHARF，Oracle JDBC 驱动在超过 32766 个字符时失败（ORA-17157），而绑定其他文本所用的 setString 和 setCHAR 能接受 40000 个字符（以 ojdbc11 在 Oracle Database Free 上实测，`the_text_binds_of_the_jdbc_driver_ora_17157`，T0551）。`run` 和编译程序通过 ODPI-C 绑定它，使用应答时 Java 与 `run` 相同（T0544，`tests/oracle/indminus2-long.cbl`）。
-- Java 在语句发出前拒绝的其他长文本（“not supported in Java yet”，T0551、T0605；[interpreters.md](../using/input/interpreters.md)）：
+- 块打开的游标变量：驱动不会再次定义其列（ORA-17028，用 ojdbc11 23.26.4 实测），因此 `CobolDatabase.convertedCell` 把 DATE、BINARY_FLOAT 或 BINARY_DOUBLE 原样（`getOracleObject`）送回 `SELECT CAST(:1 AS VARCHAR2(4000)) FROM DUAL`，放入 `PIC N` 时用 `NVARCHAR2`；RAW 和 LONG RAW 由 Java 自己写成十六进制字符。这个查询不写入数据库日志，因为 `run` 不发出这样的请求（`tests/oracle/curvar-text.cbl`、`picn-curvar-*.cbl`）。
+- 放入 `EXEC SQL VAR ... IS RAW`、`VARRAW`、`LONG RAW` 或 `LONG VARRAW` 宿主变量的 RAW 或 LONG RAW 列不加定义，以 `getBytes` 取得其字节，与 `run` 相同，游标变量也一样；与同一游标或游标变量的另一个 FETCH 以不同方式放入某列的 FETCH 与 `run` 一样被拒绝；RETURNING ... INTO 为这种宿主变量注册 RAW（`Types.VARBINARY`）并取得其字节，与 `run` 相同；在 PL/SQL 块中它是包装块的局部变量 `RAW(32767)`，在 CALL 中注册为 RAW，其字节与 `run` 一样返回，但超过 32767 字节的在块发送之前被 Java 拒绝；VARRAW 或 LONG VARRAW 的组与 `run` 一样取得字节及其个数，但收到的字节少于其数据区时 Java 拒绝该语句（USQ078；这是 Java 与编译程序的限制，`run` 只把其余部分标记为未知，拒绝读取它的程序）：Java 运行时按整个字段记录未知标记，精确的标记是解决办法；TYPE 为 15、23、24 或 95 的 ANSI 描述符项与 `run` 一样，取得 OPEN 时定义为文本的十六进制字符所表示的字节，没有 DATA、由 GET DESCRIPTOR 读取的这种 TYPE 的项以及这种 SELDVTYP 的 SQLDA 缓冲区也一样（[sql.md](../using/input/sql.md#procobol-的-exec-sql-var-与-arraylen)）。
+- PL/SQL 之外超过 32766 个字符的 CHARF 绑定变量（例如用于 LONG 列）在 Java 中于语句发出前被拒绝（“not supported in Java yet”）：Java 用 setFixedCHAR 绑定 CHARF，Oracle JDBC 驱动在超过 32766 个字符时失败（ORA-17157），而绑定其他文本所用的 setString 和 setCHAR 能接受 40000 个字符（以 ojdbc11 在 Oracle Database Free 上实测，`the_text_binds_of_the_jdbc_driver_ora_17157`）。`run` 和编译程序通过 ODPI-C 绑定它，使用应答时 Java 与 `run` 相同（`tests/oracle/indminus2-long.cbl`）。
+- Java 在语句发出前拒绝的其他长文本（“not supported in Java yet”；[interpreters.md](../using/input/interpreters.md)）：
   - 块或 CALL 中超过 32767 字节的文本或 CHARF；
   - 超过 16383 个字符，或超过 32764 字节 UTF-8 的 PIC N；
   - run 以至多 32767 字节绑定、但在数据库字符集中超过 32767 字节的文本。
-- 在 SQL 语句中，Java 把文本绑定的大小告诉驱动，使含有它的表达式能与 `run` 中一样长（T0623，`the_declared_size_of_a_text_bind_t0623`），在 PL/SQL 块内也是如此（T0626，`a_text_bind_in_sql_of_a_block_t0626`；被拒绝的内容见 [interpreters.md](../using/input/interpreters.md)）。
+- 在 SQL 语句中，Java 把文本绑定的大小告诉驱动，使含有它的表达式能与 `run` 中一样长（`the_declared_size_of_a_text_bind_t0623`），在 PL/SQL 块内也是如此（`a_text_bind_in_sql_of_a_block_t0626`；被拒绝的内容见 [interpreters.md](../using/input/interpreters.md)）。
 - 在 JA16SJIS 数据库上，块中超过 16383 个字符的文本需要 orai18n.jar（没有它时驱动报 ORA-17056；`a_text_in_the_set_of_the_database_t0605`）。
 - `n` 为 0 或负数的 `FETCH ABSOLUTE n` 为 NOT FOUND，与 OCI 相同；JDBC 会把负的 `n` 从末尾数起。
 
-**绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN`，国家字符文本为 `NVARCHAR2(16383)`，文本为经由 OCI 时 PL/SQL 所有字节数的 VARCHAR2：NLS_LANG 与数据库字符集同为 AL32UTF8 时为 `VARCHAR2(32764 BYTE)`，同为 JA16SJIS 时为 `VARCHAR2(16382 BYTE)`，字符集不同时为 `text_bind` 的字节数（T0455、T0506、T0534、T0535），未实测字符集的数据库为 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
+**绑定变量的类型。** 绑定变量按数据库接收的类型发送，与通过 OCI 相同（`BindKind`）：`Text` 作为 VARCHAR2，`Number` 作为 NUMBER，`EXEC SQL VAR ... IS DATE` 或 `... IS BOOLEAN` 的宿主变量（Pro\*COBOL Programmer's Guide 10.2，4-4，4-34；23，4.1.2.24）作为 DATE（`java.sql.Timestamp`）或 BOOLEAN。公元 1 年之前的 DATE 被拒绝，因为 `java.sql.Timestamp` 没有公元前年份。在块的包装（`CobolDatabase.wrapped`）中，绑定变量的局部变量按其类型的类型声明：`NUMBER`、`DATE`、`BOOLEAN`，国家字符文本为 `NVARCHAR2(16383)`，文本为经由 OCI 时 PL/SQL 所有字节数的 VARCHAR2：NLS_LANG 与数据库字符集同为 AL32UTF8 时为 `VARCHAR2(32764 BYTE)`，同为 JA16SJIS 时为 `VARCHAR2(16382 BYTE)`，字符集不同时为 `text_bind` 的字节数，未实测字符集的数据库为 `VARCHAR2(8191 CHAR)`。数据库日志按名字写类型：`["5","Number"]`。块中的 DATE 或 BOOLEAN 宿主表被拒绝，与 Rust 相同。
 
 **最后一行的 ROWID（`SQLROWIDGET`）。** OCI 把 `INSERT`、`UPDATE` 或 `DELETE` 最后修改的那一行的 ROWID 保存在 `OCI_ATTR_ROWID` 中（Pro\*COBOL Programmer's Guide 10.2，4-27）。JDBC 没有这个属性；驱动通过 DML returning 取得 ROWID（Oracle JDBC Developer's Guide 19c，"Retrieval of Auto-Generated Keys"，3-4 到 3-6；23，"DML Returning"，4.6）：
 
@@ -286,12 +286,19 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 段号从 50 起的段的每个段落，在控制从另一个段进来时（通过 `PERFORM`、`GO TO` 或从前一个段的末尾）更新它的 `GO TO`，并把自己的段号放进去；其他段落放 0。
   - 从被执行的内容返回的控制回到原来的段，不更新它，与解释器相同。
 - 被调用程序中的 **STOP RUN** 是异常 `StopRun`。`GOBACK` 是 `return`，如果它在被 PERFORM 的段落中，则是异常 `GoBack`。
-- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`，T0461）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
+- 翻译后程序的**退出码**与 `cobaltite run` 的相同：
+  - `StopRun` 带有结束运行的那个程序的 RETURN-CODE，与运行从哪个程序开始无关（HRLHLHPDFC06）。`main` 取这个值，或者取第一个程序运行到末尾时交回的值，然后关闭文件并调用 `Cobol.ends`。
+  - Micro Focus 的类库也能结束运行（系统异常处理程序）。它不知道 RETURN-CODE，所以由调用类库的程序或方法的 `run` 把自己的 RETURN-CODE 交给 `StopRun`（`StopRun.in`）。
+  - 运行时错误以 3 结束，不管 RETURN-CODE 是什么。
+  - `GOBACK` 的 `GIVING` 之后的数据项不能作为状态时（`UCA041`），如果该程序最先运行，`main` 在第一条语句之前以它的消息结束（[应该改写成什么](../using/status.md)）。
+  - 在 UNIX 上系统只保留低 8 位：300 变成 44。
+  - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
+- **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
 - **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
 
 ### 程序和调用
 
-- **设置不同的源文件**（T0372）：一起翻译的文件可以有不同的方言、规则和编码，如项目的 `[[override]]` 所给。每个程序按它文件的规则分析；`translate` 降级每个源文件时把线程的源编码设为它自己的编码（`Options::encodings`），与 `cobaltite run` 读入每个文件后立即降级相同，所以各自的字面量具有各自编码中的字节。有两条规则对整个运行有效，解释器取自运行的第一个程序（`cobaltite_interp::run_in`）：`run.invalid-zoned` 和 `run.zoned-moves`（`run_unit.rs`）。
+- **设置不同的源文件**：一起翻译的文件可以有不同的方言、规则和编码，如项目的 `[[override]]` 所给。每个程序按它文件的规则分析；`translate` 降级每个源文件时把线程的源编码设为它自己的编码（`Options::encodings`），与 `cobaltite run` 读入每个文件后立即降级相同，所以各自的字面量具有各自编码中的字节。有两条规则对整个运行有效，解释器取自运行的第一个程序（`cobaltite_interp::run_in`）：`run.invalid-zoned` 和 `run.zoned-moves`（`run_unit.rs`）。
   - `main` 按它自己的程序（即开始运行的程序）的规则设置 `Cobol.readsLowBits` 和 `Cobol.stopsWith163`；
   - 被调用的程序按开始那些能到达它的运行的程序的规则翻译：哪些存储是区域（`areas.rs`）以及区位数 MOVE 之前的检查（`zoned_move_guard`）都遵循这些规则；
   - 这些程序中有两个在这些规则上不同时，被调用的程序会被拒绝，因为它的 Java 代码无法知道运行从哪里开始。
@@ -309,7 +316,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 如果使用了会调用程序的类库类（如 Callback），也拒绝该 CALL；以少于方法所用的实参 INVOKE 方法，同样拒绝。
   - 测试：`crates/cobaltite-java/tests/micro_focus.rs` 的 `fewer_arguments_*`。
 - **对数据项中名字的 CALL** 是一个 `switch`，包含所有参数相符、且不可能已处于活动状态的给定程序。一条注释列出它们。对 IBM，数据项按程序自己的名字找到本程序中的程序，按模块名找到不在其他程序中的程序，通过 `Cobol.calledName`。如果两者相同，`Cobol.calledApart` 在模块名前加 `/`，`switch` 中不在其他程序内的那些程序的 `case` 标签也是如此。
-- **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。程序带输入描述运行时（Java 中输入描述不能描述调用，`calls` 被拒绝），与解释器相同，即使有 `ON EXCEPTION` 也在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。项中的名字不是任何给出的程序时，`CALL` 也是如此（T0461；测试 `description_without_sql_files_or_stop_docs_using_input`）。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
+- **不在给出的程序中的字面量名字的 CALL**：与没有描述该程序的输入描述时 `cobaltite run` 的做法相同（`calls.rs` 的 `not_given`）：有 `ON EXCEPTION` 或 `ON OVERFLOW` 时执行它，否则运行以 "there is no program" 结束。在此之前，与解释器的 `check_known` 相同，若传递的项含有未知的字节（输入描述只给出一部分的参数，或 EXEC SQL 留下的字节），就结束运行。程序带输入描述运行时（Java 中输入描述不能描述调用，`calls` 被拒绝），与解释器相同，即使有 `ON EXCEPTION` 也在那里以 "there is no program …, and nothing about it in the description of the input" 结束运行。项中的名字不是任何给出的程序时，`CALL` 也是如此（测试 `description_without_sql_files_or_stop_docs_using_input`）。翻译会给出注释，因为输入描述可能描述该程序。IMS（`CBLTDLI`、`AIBTDLI`）和 IBM MQ（`MQ...`）的调用被拒绝。
 - IBM 的**带字面量和 NODYNAM 的 CALL**：程序的类在 `calledDynamically` 中保存它是如何被调用的，只要程序还在。既这样调用又被动态调用的程序会存在两份，发生这种情况时被拒绝（报错）。
 - 对一起给出的程序的 `CALL`，其 **ON EXCEPTION** 被省略，并带一条注释：这些程序都在。
 - **CANCEL** 生成一个新对象。在此之前用 `closeFiles()` 关闭程序的文件。如果名字在数据项中，它是一个 `switch`，与 `CALL` 相同。
@@ -321,15 +328,15 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 其中的程序各有一个对象，因为解释器对它们只有一份存储。
   - 调用使用指针或带有节的 `BY REFERENCE` 参数的此类程序会被拒绝，因为解释器不给这种框架地址。
 - Micro Focus 的**带参数的节**与其他节一样是方法。它的参数、RETURNING 数据项和 DECLARE 的数据项是字段。PERFORM（包括把节当作函数使用）先把实参算到局部变量里，再把节的字段保存到另一些局部变量里，设置参数，调用方法，然后把字段恢复原值，所以节可以执行它自己（`sections.rs`）。`BY REFERENCE` 的参数是一个与实参（同样是区域）共享存储的 `Cobol.Area`，直到其框架被恢复为止，所以节按实参名称修改的内容它也能看到；`BY CONTENT` 复制进去。控制落入这样的节时抛出 `IllegalStateException`。
-- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
+- **RETURN-CODE** 对一个程序及其中包含的程序是一个字段。否则，如果任何程序使用它，或者不带 `GIVING` 的 `CALL` 可能调用在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序（Micro Focus），就在每次调用之后传递它。按 GnuCOBOL 的规则，如果被调用的程序头部没有 `RETURNING`，`CALL ... RETURNING` 把它的这个字段移到该数据项，调用者自己的不变。
 - **Micro Focus 的系统区：** 头部没有 `RETURNING`、并在 `GOBACK` 或 `EXIT PROGRAM` 后带 `GIVING` 的程序，把给出的数保存在 `givenArea` 中，`systemArea()` 给出它，否则给出该程序的 RETURN-CODE。
-  - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `System.exit`。
-  - `STOP RUN GIVING` 抛出 `Cobol.StopRun`，其 `given` 中是该数；关闭文件之后，它代替 RETURN-CODE 交给 `System.exit`。
+  - 调用之后，`GIVING` 或 `RETURNING` 后的数据项得到它，否则由调用者的 RETURN-CODE 得到；最先运行的程序把它交给 `Cobol.ends`。
+  - `STOP RUN GIVING` 抛出带有该数的 `Cobol.StopRun`，与不带它的 `STOP RUN` 带着 RETURN-CODE 抛出一样。
   - `COMP-5` 的整数按其值给出；其他数据项按其字节给出，`givenArea` 像该区大小的 `COMP-5` 那样保存这些字节；`GIVING ADDRESS OF` 给出地址。
   - `givenKind` 按解释器的区分方式说明所给内容的类型和用法：`CALL` 的 `GIVING` 后的数据项必须与之相同，否则程序结束，相同时得到这些字节（`calls.rs` 中的 `area_kind`）。
-  - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此。
+  - `CALL` 的 `RETURNING` 之后的数据项是对象引用时拒绝，首部有 `RETURNING` 时也是如此；`GOBACK` 或 `EXIT PROGRAM` 的 `GIVING` 之后是对象引用时同样拒绝。
   - 首部有 `RETURNING` 时，其数据项就是 `CALL` 或 `INVOKE` 的数据项的存储（HRLHLHDPF602）。Java 在调用之前把它复制到程序的字段或区域，调用之后再复制回来（`calls.rs` 中的 `give_returning` 和 `take_back`）；程序先设置该数据项时，省去第一次复制。下标在调用之前保存到局部变量。程序能以别的名称看到该数据项时，两者是同一个 `Cobol.Area`，与形参一样（`sharing.rs`）。对象引用总是复制：同一对象引用同时在 `INVOKE` 的 `USING` 和 `RETURNING` 之后，并且方法在设置返回值之后还可能使用该形参时，拒绝。
-  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，所给的不是整数时被拒绝。
+  - RETURN-CODE 按对所给内容的 `MOVE` 得到它们，字符和编辑数字也是如此。8 字节的无符号二进制数据项（`P64`）给出其低 64 位。
   - 调用约定 1024 把 `RETURNING` 的数据项作为第一个参数（HHMXCHMIXL19），这里拒绝它：Micro Focus 的 `DEFAULTCALLS` 只用于本机 COBOL（HRCDRHCDIR2M）。
   - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`）不翻译；与解释器一样，`CALL` 从其原型取得 `BY VALUE` 或 `BY REFERENCE` 以及字面量的大小（[Micro Focus 的调用原型](../dialects/compatibility/execution.md#call-prototypes-of-micro-focus)）。`DELIMITED` 的副本，以及 `BY VALUE` 或 `RETURNING` 之后大小不同的二进制数据项的副本被拒绝。
 - **开关**是 `CobolSwitches.on`，所有程序共用，与解释器中一次运行的所有程序相同。它是单独的类，有程序用到开关时才生成，初值由 `cobaltite java --switches` 给出，就像原生代码取 `compile --switches` 的值一样。`SET` 改变它们。
@@ -444,13 +451,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 出现不超过 64 个的表，在下标都是数字的地方，每个出现单独跟踪。
   - 对于位于更大的表中、带 `REDEFINES`、`GLOBAL` 或 `EXTERNAL`、传给 `CALL`、被读入一行的 `ACCEPT`、`STRING`、`UNSTRING`、`INSPECT REPLACING`、文件，或对其所在组项或其一部分的、不是把数存入整个数字项的写入改变的数字项，以及有指针或 `ALTER` 的程序中的数字项，这是无法确定的。
   - `BINARY`、`COMP-5` 和浮点数的任何字节都是数字，仍是字段。
-- **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同（T0650）。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
+- **超出 `PICTURE` 的 `BINARY`** 取其全部字节表示的数，与解释器相同。Micro Focus 的 `TRUNC`（HRCDRHCDIR73）和 IBM 的 `TRUNC(STD)` 在存入时截断数字，读取时不截断。
   - 只有可能被“存入数字”以外的方式设置的数据项，才按其字节决定类型和范围（`filled.rs`，`Program::filled`）：此时 `9(9) COMP` 是 `long`，`9(18) COMP` 是 `BigDecimal`。其他数据项仍按 `PICTURE`。
   - 这些数据项是：带 `REDEFINES` 或 `RENAMES` 的、所在组会得到字符的、所在记录会被读入的、`EXTERNAL` 的、指针可能指向的、`LINKAGE SECTION` 中的、`BY REFERENCE` 传递的、`RETURNING` 之后的，以及没有 `VALUE` 且可能在设置之前被使用的。
   - 按 IBM 的规则，中间结果的位数由各 `PICTURE` 决定。超出即为长度错误：有 `ON SIZE ERROR` 时事先检查（`size_tests`），没有时运行结束（`HexFloat.limited`）。对这种数据项使用 `ABS`、`MAX`、`MIN` 等函数时也是如此，`SUM` 和 `RANGE` 的每一步也一样（`limited_steps`）。
   - 在 Micro Focus 的 `ARITHMETIC"OSVS"` 和 `"VSC2"`（HRCDRHCDIR1A）下，此时不存入任何内容，运行继续。若同时还有以数据项为除数的除法，则用 `try` 保持先后顺序：只有先发生的除以零才会结束运行。在那里，`SUM` 和 `RANGE` 的某一步可能位数过多且没有 `ON SIZE ERROR` 时，拒绝翻译。
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
-  - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；T0660；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
+  - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
   - `TALLYING` 的计数器装不下时运行结束（`counting_range`）：`COMP` 和 Micro Focus 的 `COMP-5`（HRLHLHCLANU943）以 `PICTURE` 为限，IBM 和 GnuCOBOL 的 `COMP-5` 以字节为限。
   - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Math.toIntExact`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
   - `CALL` 的 `RETURNING` 得到的数与解释器一样按 `MOVE` 存放，因此更大的数按 `PICTURE` 截断（`calls.rs` 中的 `take_returned`，测试 `filled_in_other_ways_hrcdrhcdir73`）。
@@ -476,17 +483,17 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 文件和报表
 
-- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录没有字段。
+- **文件：** `read()` 在结束时返回 null。对 Micro Focus 的 `FDCLEAR`，每次 `write` 之后（失败的也一样），记录区都得到 `DEFAULTBYTE` 的字节；有键的文件在 `INVALID KEY`、`NOT INVALID KEY` 和说明性过程之前（`clear_record`）。只被 `WRITE ... FROM` 和 `READ ... INTO` 使用的记录，如果是组项或普通文本，就没有字段，因为 `MOVE` 不改变其字符。数字、编辑项和 `JUSTIFIED` 的记录有自己的字段，按 `MOVE` 的规则传送。
 - **RECORD VARYING ... DEPENDING ON：** `length()` 给出读取内容的长度，`withLength(n)` 在 `write` 之前。写出的是记录区的开头部分，与 COBOL 中相同，所以有多种长度的记录是 `Cobol.Area`。
 - **带键的文件**是 `KeyedFile`（`keyed.rs`），先告诉它键，再告诉它做什么：`c.at(id).find()`。带 `try` 的方法在 COBOL 有 `INVALID KEY` 的地方返回 false；不带的方法结束程序，或只设置 `FILE STATUS`。`READ PREVIOUS`（`readPrevious()`）从当前读取位置继续，与解释器相同，`KeyedFile.Reading` 复制了解释器的状态。对 Micro Focus，`locksRecords(...)` 按 `LOCK MODE` 和指令说明文件怎样锁定记录，`reading(...)` 给出 `READ` 的锁短语。`UNLOCK`（`unlock(...)`）释放这些锁，`COMMIT` 和 `ROLLBACK` 释放所有文件的锁（`CobolFile.freeAllRecords()`）。对 GnuCOBOL 没有锁，`UNLOCK` 只设置 `FILE STATUS`。
-- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
+- **文件的规则**各自独立遵循，与解释器相同：`asGnuCobol()` 表示 GnuCOBOL 的状态码（`files.status`），`counted()`、`varying()` 或 `headed(...)` 表示记录前的长度（`files.length-of-record`），带键的文件也一样：用 `headed()` 的索引文件与 `run` 写出的字节相同，`ofMicroFocus()` 表示行（`files.line-sequential`），`over(...)` 以及相对文件的 `keepsRest()` 表示记录区的其余部分（`files.rest-of-area`）。所以标准可以有 IBM 的状态码，同时有 GnuCOBOL 的长度和记录区。
 - 带 `LOCK`、`NO REWIND`、`REEL` 或 `UNIT` 的 **`CLOSE`** 是 `closeWithLock()`、`closeNoRewind()` 或 `closeReel()`，`OPEN … NO REWIND` 是 `noRewind()`。它们给出与解释器相同的状态码：用 `LOCK` 关闭的文件再打开时得到 38，不是磁带的文件得到 07。
 - **名字在数据项中的文件**在每次打开之前被告知名字：`f.named(path).openInput()`。
 - **OPTIONAL 文件**被这样告知（`optional()`）。不存在的这种文件对输入没有记录，对其余方式则会被创建，与解释器相同；此时 `OPEN` 的状态为 "05"，对 `OUTPUT` 仅限 GnuCOBOL 的行顺序文件。与 cobc 相同，目录不存在的 GnuCOBOL 的 I-O 文件（顺序文件或相对文件），以及以 I-O 打开的行顺序文件，不会被创建：它们没有记录，`REWRITE` 给出 "43"，对相对文件的 `WRITE` 给出 "24"。对 GnuCOBOL，按键对不存在的这种文件的第一次 `READ` 报告结束。
 - **记录区的其余部分**在读取较短记录时按 GnuCOBOL 的规则保留。所以在 `read()` 之前由 `over(area.text())` 说明那里有什么。`READ ... INTO` 只得到读取的内容，`whole(text)`。在相对文件中，整个记录区连同记录的长度都被保留。
 - 文件末尾**不完整的定长记录**按 GnuCOBOL 的规则结束程序（`onlyWhole`）：记录区的其余部分会保持原样，为此每个 `READ` 都得检查它。
 - 对 IBM，**READ 留下的未定义字节**在较短记录之后，在解释器结束程序的地方结束程序，按 `cobaltite_ir::undefined` 的规则（`undefined.rs`）。这种文件的记录是一个区域，`Cobol` 保存区域的未定义字节：`READ` 之后的 `Cobol.readTo`，语句所用内容的 `Cobol.used`（在语句开始时检查），条件中的 `Cobol.defined`，`WRITE` 和 `REWRITE` 之前的 `checking`，以及在解释器不跟踪的语句（例如 `ACCEPT`）开始时的 `Cobol.forget`。放入区域的内容不再是未定义的；向这种数据项的一部分 `MOVE` 只放入那一部分。
-- **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
+- **`SAME RECORD AREA`**：共用它的文件，其记录在同一个 `Cobol.Area` 中，大小取最大的记录；较小的记录是它的一部分。即使程序只用到其中另一个文件的记录名，`READ` 也会填充这个区。`SORT` 文件的记录也是如此。不论 `SELECT` 的顺序如何，这个区都在最先描述的记录之前声明。
 - **字符数多于记录的 `RECORD CONTAINS`**（`has_longer_area`）：记录是一个与该子句一样长的 `Cobol.Area`，与解释器的存储相同；第一条记录之后的字节开始时与解释器中的相同。所有记录都是该子句的长度时（IBM，以及带 `RECMODE"F"` 的 Micro Focus），较短记录的 `WRITE` 和 `REWRITE` 把整个区交给文件。带它的 `SORT` 文件仍被拒绝。
 - **`EXTERNAL`** 记录是区域，其存储由 `Cobol.external(record, name, size, program, canBeShorter)` 给出：第一个程序创建它，字节都为 0，其他程序在长度允许时得到同一个存储。把它描述得更长的程序（或在规则不允许时更短的程序）在第一次被调用时结束运行，什么都不执行，消息与解释器相同（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）：它的对象此时在类的初始化中创建，`main` 报告 `ExceptionInInitializerError` 里的失败（`Cobol.failed`）。对尚未调用的程序的 `CANCEL` 与解释器一样什么都不做，也不触及它的类（`Cobol.isLoaded`）。`EXTERNAL` 文件是同一个 `CobolFile`，由 `CobolFile.external(name, () -> ...)` 为第一个程序创建；每个程序仍设置自己的 `FILE STATUS`，并有自己的说明性过程。
 - **`LINAGE`**：每次 `OPEN` 和 `WRITE` 之前，文件取得该子句此时的值 `f.paged(lines, footing, top, bottom)`，并像运行时的 `write_on_page` 那样自己记住页面和 `LINAGE-COUNTER`（`f.linageCounter()`）。带 `END-OF-PAGE` 的 `WRITE` 之后询问 `f.isAtEndOfPage()`；`WRITE` 没有出错且没有到达页尾时执行 `NOT END-OF-PAGE`。
@@ -502,4 +509,4 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 它们需要 JDK（17 或更新）。将 `COBALTITE_COBC` 设为 `cobc` 的路径时，带注释 `AGAIN` 的程序会与 GnuCOBOL 比较；没有它时，这些程序被略过。
 
-`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。带输入描述的程序通过 `COBALTITE_INPUT` 得到描述；NC214M 的描述让日期和时间停住（`now`），所以显示它们的报告也整体比较（T0461）。
+`COBALTITE_NIST_JAVA=1` 使 `apps/cobaltite-cli/tests/nist.rs` 也翻译 COBOL 85 测试套件的程序，并将其报告与 `cobaltite run` 的报告比较；见该文件开头。带输入描述的程序通过 `COBALTITE_INPUT` 得到描述；NC214M 的描述让日期和时间停住（`now`），所以显示它们的报告也整体比较。

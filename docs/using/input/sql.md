@@ -162,7 +162,7 @@ A variable may have the name of one of the keywords of Pro*COBOL (G appendix B o
 - The manual's own programs and examples declare variables with these names and use them in SQL: `CONTEXT` (`EXEC SQL CONTEXT ALLOCATE :CONTEXT`) in the Sample Program ORACON (chapter 12 of 10.1, 10.2, 11.2 and 26), `PRECISION` and `SCALE` in Sample Program 10 (11-33), `FILENAME` and `DIRECTORY` (13-6, 13-19), `DATA` (10-15), and `HOUR` and `MINUTE` (4-17).
 - "An error may result if they are used as the name of a database object such as a column" (B-1) is the database, which is not here.
 
-All versions say the same (checked 2026-12-18):
+All versions say the same:
 
 - The rule is in appendix C of the Programmer's Guide 8.1.5 to 9.2 ("should not be used" in 8.1.5 and 8.1.6, "cannot" from 9.0) and appendix B of 10.1 to 26, whose lists all have HOUR, PRECISION, SCALE and CONTEXT.
 - The guides of 8.0.5 to 26 have the host variables HOUR, PRECISION and SCALE in their examples, from 8.1.6 on `:CONTEXT` too.
@@ -215,7 +215,7 @@ MAXLITERAL in the program counts once, before the first EXEC SQL statement: "Oth
 
 ## Numbers in binary host variables of Pro*COBOL
 
-A number goes into a COMP-5 host variable if its bytes hold it, whatever its PICTURE is: `PIC S9(4) COMP-5` takes -32768 to 32767, `S9(9)` what 4 bytes hold and `S9(18)` what 8 bytes hold, with the rules of Micro Focus as with those of IBM (T0647).
+A number goes into a COMP-5 host variable if its bytes hold it, whatever its PICTURE is: `PIC S9(4) COMP-5` takes -32768 to 32767, `S9(9)` what 4 bytes hold and `S9(18)` what 8 bytes hold, with the rules of Micro Focus as with those of IBM.
 
 | Host variable | Limit |
 | --- | --- |
@@ -262,18 +262,18 @@ The length field of `VARCHAR`, `VARRAW`, `LONG VARCHAR` and `LONG VARRAW` is rea
 With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of their bytes and get a RAW or LONG RAW column as its bytes, with no conversion; any other host variable gets such a column as hexadecimal characters.
 
 - Table 4-9 on 4-31 of the Programmer's Guide 10.2 has RAW and VARRAW I/O with the internal RAW; its note 3 has the hexadecimal format for the character types. "RAW data is like CHAR data, except that Oracle assumes nothing about the meaning of RAW data and does no character set conversions" (23, 4.1.2.15; VARRAW 4.1.2.22).
-- So Cobaltite defines a RAW or LONG RAW column as it is where SELECT INTO, a FETCH of the cursor, or the first FETCH of a cursor variable puts it into such a host variable, and binds such a host variable of RETURNING ... INTO as a RAW, whose bytes it gets (T0516), in the interpreter, compiled programs and Java alike. Before T0501 they went as hexadecimal characters (DUMP gave type 1, not 23) and came as hexadecimal characters too.
+- So Cobaltite defines a RAW or LONG RAW column as it is where SELECT INTO, a FETCH of the cursor, or the first FETCH of a cursor variable puts it into such a host variable, and binds such a host variable of RETURNING ... INTO as a RAW, whose bytes it gets, in the interpreter, compiled programs and Java alike.
 - A column is defined once for a cursor, at OPEN, as for `PIC N`. Refused, before anything is fetched: a FETCH which puts a column into another kind of host variable than another FETCH of the same cursor, or than the first FETCH of the same cursor variable, either way; and a FETCH into an ANSI descriptor or an SQLDA from a cursor which another FETCH puts into such a host variable.
-- In a block of PL/SQL, static or dynamic, and in CALL, also INTO, such a host variable goes as a RAW and gets the bytes of the value which the block gives it (T0526). Before, a block was refused, and CALL gave the hexadecimal characters.
+- In a block of PL/SQL, static or dynamic, and in CALL, also INTO, such a host variable goes as a RAW and gets the bytes of the value which the block gives it.
   - What it does not hold as it is, is refused after the block, before any host variable gets a value: more bytes than it has, as the guide tells only of a text that a block cuts it (26, 6.1.3.2, 6.5.2); fewer than a fixed `RAW` has (`USQ070`); more than the length field of a `VARRAW` was before the block (`USQ096`). Fewer than the data of a `VARRAW` are `USQ078`, below.
   - A host variable which the block only reads gets nothing, so the data of a `VARRAW` after its length stay as they were.
     - The text of the block tells it, also for an argument of a function of SQL or of `UTL_RAW`.
     - For an argument of another procedure or function Cobaltite asks the database before the block runs, where the length field is less than the data: `DBMS_SQL.PARSE` compiles the block, without executing it, with an expression in the place of the host variable, which only an `IN` parameter takes (PL/SQL Packages and Types Reference 19, GUID-9723D6EA).
-    - Not told so: `OUT` and `IN OUT` parameters, a block with a host table or a cursor variable, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument of a call with a message of its own, not `USQ078`, as the driver gives `NULL` for it (T0662).
+    - Not told so: `OUT` and `IN OUT` parameters, a block with a host table or a cursor variable, and the interpreter of PL/SQL. There such a `VARRAW` is `USQ078` after the block, unless the block gives it as many bytes as its data have. In a block with a host table Java refuses one of length 0 which is an argument of a call with a message of its own, not `USQ078`, as the driver gives `NULL` for it.
     - Java refuses an `IN` argument of `CALL` after the call, as for every kind of host variable, because the driver gives `NULL` for it.
   - Within the block, a value which is longer than the host variable is read back whole, without ORA-06502, and a shorter one which the block gives it later is what the host variable gets. Cobaltite binds a RAW with 32767 bytes and a text with at least 8191 characters, not with the size of the item ([evidence](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)).
   - A `LONG RAW` of more than 32767 bytes goes there as a LONG RAW, which PL/SQL does not take as a RAW (ORA-06502, measured on Oracle Database Free 23.26.4). Java refuses it before the block is sent.
-  - A host table of `RAW`, `VARRAW` or `LONG VARRAW` in a block is a PL/SQL table of RAW, as Table 6-1 (10.2, 6-11) has it, with `ARRAYLEN` too (T0656). Each element gets its bytes, and is refused or kept as above.
+  - A host table of `RAW`, `VARRAW` or `LONG VARRAW` in a block is a PL/SQL table of RAW, as Table 6-1 (10.2, 6-11) has it, with `ARRAYLEN` too. Each element gets its bytes, and is refused or kept as above.
     - Whether a block only reads is told for the table as a whole. A block which reads an element and gives one a value gives back all of them: another `VARRAW` element with fewer bytes than its data is `USQ078`, and one with a length of 0 is NULL, so ORA-01405 without an indicator, both after the block ran.
     - With a database, a block which only gives elements values and reads none has the table as OUT, a host table of texts or numbers too: each element before the last one which gets a value and gets none itself comes back NULL, and those after it stay ([measured](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)).
     - Java alone refuses, after the block ran, a table of `RAW` (at a database in JA16SJIS one of texts too) whose elements are only arguments of a call with an `OUT` or `IN OUT` parameter, if an element before the largest subscript comes back as it was, and no call surely had it. A loop whose index surely runs from one number to another names its elements, as `FOR J IN 1 .. 3 LOOP P(:V(J)); END LOOP`; with any other subscript that is any element ([Java](../../translation/java.md)).
@@ -281,22 +281,22 @@ With a database, `RAW`, `VARRAW`, `LONG RAW` and `LONG VARRAW` go as a RAW of th
     - Java alone refuses one which the block has as a whole, such as an argument of a procedure, not by its elements: the values of a PL/SQL table which the JDBC driver binds "can be only numeric or string" ([evidence](../../evidence/sql.md#jdbc-plsql-tables-of-raw-t0656)).
     - Tests: `tests/oracle/rawtable.cbl` and `a_host_table_of_raw_in_a_block_t0656` and `a_host_table_which_a_block_only_gives_values_t0656` of `tests/oracle.rs`; for `LONG RAW`, `raw-table-block` of `tests/oracle-refused`.
   - Tests: `tests/oracle/rawblock.cbl` (run, compiled, Java, the interpreter of PL/SQL and the answers), `a_raw_in_a_block_or_call_t0526` of `tests/oracle.rs`, `a_raw_bind_of_a_block_t0526` of `sql/oracle.rs`, and `raw-block`, `raw-block-longer`, `raw-block-shorter` and `raw-block-rest` of `tests/oracle-refused`.
-- An item of an ANSI descriptor whose DATA is of TYPE VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95) gets a RAW column as its bytes too (Oracle codes, TYPE_CODE=ORACLE, 10.2, Table 10-3 on 10-9). The TYPE is known only at the FETCH, after OPEN defined the column as a text, so the hexadecimal characters which it comes as are made its bytes again, which they are exactly (note 3); a later FETCH of the same cursor into character items or into host variables of PIC X gets the hexadecimal characters (T0519; `tests/oracle/ansiraw.cbl`, run, compiled, Java and with the answers). Before T0519 those items got the hexadecimal characters.
-- An item of an ANSI descriptor without DATA, read by GET DESCRIPTOR, keeps a RAW column as its bytes when its TYPE is one of those four, or its negative with TYPE_CODE=ANSI, as the TYPE is "the external type of your host variable" (10.2, 10-12). Before T0525 such items kept the hexadecimal characters.
+- An item of an ANSI descriptor whose DATA is of TYPE VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95) gets a RAW column as its bytes too (Oracle codes, TYPE_CODE=ORACLE, 10.2, Table 10-3 on 10-9). The TYPE is known only at the FETCH, after OPEN defined the column as a text, so the hexadecimal characters which it comes as are made its bytes again, which they are exactly (note 3); a later FETCH of the same cursor into character items or into host variables of PIC X gets the hexadecimal characters (`tests/oracle/ansiraw.cbl`, run, compiled, Java and with the answers).
+- An item of an ANSI descriptor without DATA, read by GET DESCRIPTOR, keeps a RAW column as its bytes when its TYPE is one of those four, or its negative with TYPE_CODE=ANSI, as the TYPE is "the external type of your host variable" (10.2, 10-12).
   - Its LENGTH counts bytes: a longer RAW is cut, with the INDICATOR its length and SQLWARN1.
   - GET DESCRIPTOR DATA gives the bytes to a host variable of `EXEC SQL VAR ... IS RAW` and the like. From such an item into another kind of host variable, or from an item of another TYPE into one of those, it is refused: point `USQ071` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
   - Tests: `tests/oracle/ansiraw-get.cbl` and, with TYPE_CODE=ANSI, `ansiraw-get-ansi.cbl` (run, compiled, Java and with the answers), `tests/oracle-sjis/raw-descriptor-long.cbl` (beside a LONG at a database in JA16SJIS), `ansi_raw_items_without_data_10_12_4_31` (interpreter and Java).
-- A buffer of an SQLDA of Method 4 whose SELDVTYP is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95) gets a RAW column as its bytes, in the formats of EXEC SQL VAR, as "These codes determine how Oracle data is converted when stored in the data buffers" (10.2, 11-7; Table 11-2 on 11-12). A later FETCH with SELDVTYP 1 gets the hexadecimal characters (T0525; `tests/oracle/sqldaraw.cbl`, run, compiled, Java and with the answers). Before T0525 those buffers got the hexadecimal characters.
-- A group under `VARRAW` or `LONG VARRAW`, a length item and the data (10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes and their number in its length item, with the database and with `{ hex = ... }` of the answers, as a `PIC X(n)` host variable does (T0517; `varraw_groups_get_bytes_table_4_9_4_1_2_22` of `crates/cobaltite-interp/tests/sql/cases.rs`, run and Java, and `varmf.cbl`).
+- A buffer of an SQLDA of Method 4 whose SELDVTYP is VARRAW (15), RAW (23), LONG RAW (24) or LONG VARRAW (95) gets a RAW column as its bytes, in the formats of EXEC SQL VAR, as "These codes determine how Oracle data is converted when stored in the data buffers" (10.2, 11-7; Table 11-2 on 11-12). A later FETCH with SELDVTYP 1 gets the hexadecimal characters (`tests/oracle/sqldaraw.cbl`, run, compiled, Java and with the answers).
+- A group under `VARRAW` or `LONG VARRAW`, a length item and the data (10.2, 4-6, 4-8; 23, 4.1.2.22), gets the bytes and their number in its length item, with the database and with `{ hex = ... }` of the answers, as a `PIC X(n)` host variable does (`varraw_groups_get_bytes_table_4_9_4_1_2_22` of `crates/cobaltite-interp/tests/sql/cases.rs`, run and Java, and `varmf.cbl`).
 - Tests: `apps/cobaltite-cli/tests/oracle/varmf.cbl` (SELECT INTO, a cursor, a cursor variable, RETURNING ... INTO, LONG RAW into LONG VARRAW, DUMP of a VARRAW), `raw-fetch-mixed`, `raw-variable-mixed`, `raw-variable-later` and `raw-descriptor-mixed` of `tests/oracle-refused` (run, compiled and Java), and `raw_columns_into_raw_host_variables_are_bytes_table_4_9` of `sql/oracle.rs`.
-- A RAW longer than its host variable (the data of a `VARRAW` or `LONG VARRAW`, a fixed `RAW` or `LONG RAW`) is cut to the bytes which fit, with no error: SQLWARN0 and SQLWARN1 are 'W', SQLSTATE is 01004, and the indicator gets the length of the column value (10.2, 4-18, 4-19; with DBMS=V7 or V8, 7-4), as for a text (T0518).
+- A RAW longer than its host variable (the data of a `VARRAW` or `LONG VARRAW`, a fixed `RAW` or `LONG RAW`) is cut to the bytes which fit, with no error: SQLWARN0 and SQLWARN1 are 'W', SQLSTATE is 01004, and the indicator gets the length of the column value (10.2, 4-18, 4-19; with DBMS=V7 or V8, 7-4), as for a text.
   - Refused as for a text: no indicator with MODE=ORACLE (4-20 against 5-5), and a host table without an indicator table with DBMS=V7 or V8 (7-4 against 10-6 of 8.0.5).
   - Refused also: a block which gives such bytes. The guide tells that a block cuts [a text](#texts-which-a-block-gives), not that it cuts a RAW (26, 6.1.3.2, 6.5.2).
   - Tests: `raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4` of `crates/cobaltite-interp/tests/sql/cases.rs` (run and Java), `rawcut.cbl` of `tests/oracle` (the database and the answers: run, compiled and Java).
 - A RAW, or a text such as a VARCHAR2 column gives, of fewer bytes than a fixed `RAW` or `LONG RAW` host variable is the point `USQ070`, refused at every level, as no page tells what the rest of the host variable gets ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql); tests `raw_shorter_than_a_fixed_raw_usq070`, `raw-shorter` and `raw-shorter-text` of `tests/oracle-refused`).
-- A `VARRAW` or `LONG VARRAW` (a `PIC X(n)` or a group) that gets fewer bytes than its data holds gets them and their number in its length field (4-8), but no page tells what the rest of the data gets: the point `USQ078` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). `run` leaves those bytes not known, so a program that uses them ends there; the bytes it got, and the host variable as an input host variable, are known. Compiled programs and Java refuse the statement, as they keep no such marks of parts of fields (T0541; tests `varraw_rest_is_not_known_usq078_4_8`, `varraw-rest` of `tests/oracle-refused`).
-- A value cut for its host variable whose length is too large for the indicator, a 2-byte integer, sets the indicator to -2 (10.2, 4-19, 5-3), a text and a RAW alike; a length that a 2-byte integer holds but the PICTURE of the indicator does not is refused before the host variable gets anything, for COMP as the point `USQ097`, which `unguaranteed` accepts (T0544, T0648; test `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`, run and Java; with Oracle Database Free `tests/oracle/indminus2.cbl`, a LONG RAW, and `indminus2-long.cbl`, a LONG, a CHARF which Java refuses with the database as its JDBC driver binds no fixed CHAR of more than 32766 characters, see [java.md](../../translation/java.md)).
-- A group of `VARRAW` whose length field is 0 is bound in a block with no byte, in Java as in `run` (6-8; T0542; test `an_empty_varraw_group_bound_in_a_block_4_8_6_8`).
+- A `VARRAW` or `LONG VARRAW` (a `PIC X(n)` or a group) that gets fewer bytes than its data holds gets them and their number in its length field (4-8), but no page tells what the rest of the data gets: the point `USQ078` ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)). `run` leaves those bytes not known, so a program that uses them ends there; the bytes it got, and the host variable as an input host variable, are known. Compiled programs and Java refuse the statement, as they keep no such marks of parts of fields (tests `varraw_rest_is_not_known_usq078_4_8`, `varraw-rest` of `tests/oracle-refused`).
+- A value cut for its host variable whose length is too large for the indicator, a 2-byte integer, sets the indicator to -2 (10.2, 4-19, 5-3), a text and a RAW alike; a length that a 2-byte integer holds but the PICTURE of the indicator does not is refused before the host variable gets anything, for COMP as the point `USQ097`, which `unguaranteed` accepts (test `indicator_minus_2_where_the_length_is_too_large_4_19_5_3`, run and Java; with Oracle Database Free `tests/oracle/indminus2.cbl`, a LONG RAW, and `indminus2-long.cbl`, a LONG, a CHARF which Java refuses with the database as its JDBC driver binds no fixed CHAR of more than 32766 characters, see [java.md](../../translation/java.md)).
+- A group of `VARRAW` whose length field is 0 is bound in a block with no byte, in Java as in `run` (6-8; test `an_empty_varraw_group_bound_in_a_block_4_8_6_8`).
 
 `EXEC SQL ARRAYLEN` names the host variable which holds the dimension of a host table (G 6-12, 6-13): a statement uses that many elements, or fewer if the table is shorter.
 
@@ -325,10 +325,10 @@ The indicator of a host group can be a group (of which there can be fewer than t
 
 - `CALL "SQLGLM"` gives the full message of the last answer with `message` (`SQLERRMC` holds its first 70 bytes and `SQLERRML` their length), cut to MAX-SIZE and at most 512 bytes, blank-padded in MSG-TEXT, with its length in MSG-LENGTH. The Programmer's Guide of 8.0.5 to 26 gives no format of the message beyond that of SQLERRMC; the message is what `message` of the description has.
 - `CALL "SQLGLS"` gives the text of the most recently parsed SQL statement — of a prepared statement after PREPARE, or the dynamic statement of EXECUTE IMMEDIATE and EXECUTE — blank-padded in SQLSTM, its length in STMLEN (0 if there is none or the buffer is invalid), and its SQL function code of Table 8-8 in SQLFC (0 for CONNECT, COMMIT, FETCH, ROLLBACK and RELEASE).
-  - SQLSTM gets the bytes which Pro\*COBOL has for the text, in the interpreter, compiled programs and Java alike (T0300). These are the bytes of the source or of the host variable of dynamic SQL, in the character set of NLS_LANG (12.2, 4-33; GUID-50BE1BB8), cut before a character; STMLEN counts bytes.
+  - SQLSTM gets the bytes which Pro\*COBOL has for the text, in the interpreter, compiled programs and Java alike. These are the bytes of the source or of the host variable of dynamic SQL, in the character set of NLS_LANG (12.2, 4-33; GUID-50BE1BB8), cut before a character; STMLEN counts bytes.
   - A character which the encoding has at two codes keeps the code of the source (GUID-372A5104): X'8790' of Shift_JIS for ≒ comes back as X'8790', not as X'81E0', the code of JA16SJIS.
   - Refused where those bytes are not known, two codes of one character in the text or a text not read from a file, but only when such a character lies within the bytes given (STMLEN); the bytes before it are given. A prepared statement keeps its codes until EXECUTE and OPEN.
-  - Also refused: a text with characters other than ASCII when the description does not tell NLS_LANG, and a character which the set of NLS_LANG does not have (US7ASCII when NLS_LANG is not set). A static text meets this only with a host variable whose name is not ASCII: the name is in the text which Pro\*COBOL has, but not in the one which goes to the database (T0301). Test: `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22` (also in Java).
+  - Also refused: a text with characters other than ASCII when the description does not tell NLS_LANG, and a character which the set of NLS_LANG does not have (US7ASCII when NLS_LANG is not set). A static text meets this only with a host variable whose name is not ASCII: the name is in the text which Pro\*COBOL has, but not in the one which goes to the database. Test: `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22` (also in Java).
   - Tests: `sqlgls_gives_the_codes_of_the_source_8_16` (cobaltite-interp tests/sql/cases.rs, also in Java); tests/compile/sql-oracle-sqlgls-sjis.cbl (cobaltite-cli, compiled as with `run`).
 
 `CALL "SQLROWIDGET" USING context rowid` puts the ROWID of the last row inserted, updated or selected in that runtime context into the universal ROWID `rowid` (G 10.2, 4-27). It works in the interpreter, in compiled programs and in Java:
@@ -345,7 +345,7 @@ The default runtime context of `SQLROWIDGET` is a null address or 0 `BY VALUE`, 
 - `CALL "SQLROWIDGET" USING BY VALUE NULL-CONTEXT BY REFERENCE rowid` with `01 NULL-CONTEXT PIC S9(9) COMP VALUE ZERO`, in every dialect which has `BY VALUE`. Another value `BY VALUE` is refused, as the guide passes only 0 so.
 - `CALL "SQLROWIDGET" USING OMITTED rowid`, as `OMITTED` passes the null address that `NULL` stands for: "equivalent to passing a null address" (Micro Focus, HRLHLHPDF804); the program which is called finds the address of the parameter NULL (IBM, "Testing for OMITTED arguments", Enterprise COBOL 6.4 Programming Guide, p. 567; RM/COBOL Language Reference Manual, second edition, p. 281; cobc 3.2, measured).
 - An item of `SQL-CONTEXT` which holds 0 (after `CONTEXT FREE`, E-15) passed `BY REFERENCE` is still a context which is not allocated, not the default one: the routine gets its address, not a null one.
-- An item of `SQL-ROWID` or another handle without a `VALUE` starts null where pointers do, as with GnuCOBOL, whose items without a `VALUE` get a first value. Before T0023 that first value was refused for the handles, which made every GnuCOBOL program with `SQL-ROWID` fail to run.
+- An item of `SQL-ROWID` or another handle without a `VALUE` starts null where pointers do, as with GnuCOBOL, whose items without a `VALUE` get a first value.
 - Java refuses the translation of a call with the context `BY VALUE`, and of any `CALL` with `OMITTED` or `NULL`, as `CobolSql.sqllib` is not told how an argument is passed yet.
 - Tests: `sqlrowidget_in_the_default_context_of_pro_cobol` in crates/cobaltite-interp/tests/sql/cases.rs (GnuCOBOL with `NULL`, IBM and Micro Focus with `OMITTED` and 0 `BY VALUE`); apps/cobaltite-cli/tests/compile/sql-oracle-rowid-null-gc (GnuCOBOL, `NULL`) and sql-oracle-rowid-default (Micro Focus, 0 `BY VALUE` and `OMITTED`), each with a `.shows`; with Oracle Database Free tests/oracle/rowidget-default (IBM, 0 `BY VALUE`).
 
@@ -516,7 +516,7 @@ is also its default (13-7, 13-8):
     unopened file or LOB". With another language in NLS_LANG the statement is refused, as the text is not known.
   - Tests: `lob_errors_of_dbms_lob` and `lob_amount_zero` (interpreter and Java) and `lob_points_measured_usq006_usq007_usq008`
     (tests/oracle.rs: the database, the answers and Java alike).
-- Errors which the Database Error Messages give with their cause, the same with the answers as with the database (T0523, T0524):
+- Errors which the Database Error Messages give with their cause, the same with the answers as with the database:
   - `OPEN ... READ WRITE` of a LOB of a table whose row the statement which got it did not lock gives ORA-22292 when no
     transaction was started (Database Error Messages 19, 84-11; 10.2, 14-43).
   - Measured on Oracle Database Free 23.26.4, such a transaction is one which changed or locked a row: OPEN READ WRITE worked
@@ -648,7 +648,7 @@ not fit. The guide says to set the outputs "before doing a FETCH", and "After th
 use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
 does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
-The numbers of a descriptor (COUNT, the number of a `VALUE`, TYPE, LENGTH and the others) are in `PIC S9(9)` or `PIC S9(4)`, the indicator and RETURNED_LENGTH in `PIC S9(4)`, each COMP or COMP-5 (T0643):
+The numbers of a descriptor (COUNT, the number of a `VALUE`, TYPE, LENGTH and the others) are in `PIC S9(9)` or `PIC S9(4)`, the indicator and RETURNED_LENGTH in `PIC S9(4)`, each COMP or COMP-5:
 
 - the guide says COMP (10-4, 10-5); COMP-5 is a "byte-swapped integer" beside it in Table 4-6 (4-12), and what COMP becomes with COMP-5=yes (Getting Started for Windows 10.2, 2-2) or MAKESYN "COMP-5" = "COMP" (19c, F.1.2, GUID-5EBBE48C);
 - an item without a sign is refused, as "Only signed numbers (PIC S...) are allowed" (4-13, note 4), and so is another usage or size; the readme which takes such items speaks of host variables with data, not of the numbers of a descriptor, whose declarations the guide gives with a sign (10-4, 10-5);
@@ -662,7 +662,7 @@ The indicator of an item follows the rules of an indicator variable (10-12; its 
 - RETURNED_OCTET_LENGTH of an item with NATIONAL_CHARACTER 2 and no DATA is refused (point `USQ093`), as the guide does not tell in which character set its bytes count;
 - a length that a 2-byte integer holds but the PICTURE of the `REF INDICATOR` does not is refused before the host variable gets anything;
 - `REF DATA` with `REF INDICATOR` is a host variable with its indicator, so a cut value is no error with MODE=ORACLE either;
-- tests `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` and `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (run and Java); for Oracle Database, `tests/oracle/indminus2-ansi.cbl` and `tests/oracle/ansinchar.cbl`, and in JA16SJIS `tests/oracle-sjis/indminus2-ansi-82a0.cbl` and `ansinchar-82a0.cbl` (T0644).
+- tests `indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3` and `ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7` (run and Java); for Oracle Database, `tests/oracle/indminus2-ansi.cbl` and `tests/oracle/ansinchar.cbl`, and in JA16SJIS `tests/oracle-sjis/indminus2-ansi-82a0.cbl` and `ansinchar-82a0.cbl`.
 
 What is refused, as the manuals do not tell it:
 
@@ -734,12 +734,12 @@ More of Method 4, as it is here:
   NULL, 0, or the length when a text is cut (11-8 has "a positive integer"; what it is, see below). A NUMBER of the rows of the description goes into a
   character buffer as the description writes it, as the rows do not tell the scale of the column: 482.50 in
   a NUMBER(7,2) column is 482.5 there.
-- A FETCH which cuts a text sets SQLWARN0 and SQLWARN1 and the SQLSTATE 01004, as a FETCH into host variables does, and WHENEVER SQLWARNING acts (T0645).
+- A FETCH which cuts a text sets SQLWARN0 and SQLWARN1 and the SQLSTATE 01004, as a FETCH into host variables does, and WHENEVER SQLWARNING acts.
   - "This flag is set if a truncated column value was assigned to an output host variable" (10.2, 8-9; Table 8-4 on 8-23).
   - Where SELDI has no address, the rules of a host variable without an indicator hold: with MODE=ORACLE it is refused, as 4-20 has an error and 5-5 none; with DBMS=V7 or V8 it is cut with the warning (7-4), but refused with `FOR :n` (8.0.5, 10-6).
   - A NUMBER is not cut for its buffer of characters. "If the host variable is too short for the number, scientific notation is used" (12.2, 4-8), so 123456789 in 6 bytes is 1.2E08; where the guides do not show the form, the FETCH is refused.
   - Tests: `oracle_method_4_cut_text_warns_8_8_8_9_4_20` (run and Java); with a database `tests/oracle/method4ind.cbl`, and in JA16SJIS `tests/oracle-sjis/method4ind-82a0.cbl`.
-- The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE (T0632; before it 4 bytes were read and written, so that a cut length was 0 and a NULL bind variable could go as not NULL).
+- The indicators at the addresses in SELDI/BNDDI are 2-byte integers, `PIC S9(4) COMP`, or COMP-5 on a byte-swapped platform, for FETCH, OPEN and EXECUTE.
   - They are "data buffers that store indicator-variable values" (10.2, 11-8; 26, GUID-50504330), and "an indicator variable must be declared as a 2-byte integer" (5-3). Figure 11-1 (11-4), the host tables of 11-29 and Sample Program 10 (11-32, 11-33; 26, GUID-C057FFDB) declare them so.
   - The positive integer of a cut text is its length, and -2 above 32767. Both are inferred: 5-3 says them of an indicator variable, and chapter 11 names only -1, 0 and a positive integer.
   - The length is in bytes, inferred too. 5-3 has it "in characters, instead of bytes, for multibyte Globalization Support host variables", which are PIC N and PIC G (4-23), and dynamic SQL does not take those ("No Dynamic SQL", 4-29). So nothing here differs from 5-3: a `PIC X` buffer with double-byte text gets bytes, as a `PIC X` host variable of a static FETCH does.
@@ -762,7 +762,6 @@ More of Method 4, as it is here:
   - EXEC SQL VAR has its length field in the same order; there a COMP length field with little-endian rules is the point `USQ053` (see "EXEC SQL VAR and ARRAYLEN of Pro*COBOL").
 - A buffer of FLOAT (4) is COMP-1 or COMP-2 of the program (Table 11-2 on 11-12): hexadecimal with the rules of IBM, binary with those of Micro Focus (`run.floating-point`).
   - "set SELDVTYP(J) to 4 and SELDVLN(J) to the length of COMP-1 numbers on your system" (10.2, 11-14).
-  - Before 2026-12-22 it was read as binary floating point under every rule set.
 - Both are pinned by `oracle_method_4_length_fields` and `oracle_method_4_float` in `crates/cobaltite-interp/tests/sql/cases.rs`, and host variables of COMP-1 and COMP-2 outside Method 4 by `comp_1_and_comp_2_host_variables`. The Java runtime runs all three and gives the same bytes.
 - Open: the fields of the SQLDA itself (SQLDNUM, SELDV, SELDVLN and the others) are read by their USAGE, so a COMP SQLDA also works with little-endian rules, although the same note of 11-3 asks for COMP5 there. Real SQLLIB on such a platform would probably misread it; no page says what it does, so here it is more forgiving than SQLLIB.
 - OPEN or EXECUTE when the number of placeholders is not SQLDNUM is refused, as the manual does not tell
@@ -788,7 +787,7 @@ A `DO PERFORM` or `GOTO` whose paragraph the program does not have stays refused
 
 - Pro\*COBOL generates a plain PERFORM there, to which "the usual rules for PERFORMing a paragraph or section apply" (Programmer's Guide 26, GUID-CA276F71; 19c 8.3.9.1, 8-15); `GOTO` "branches to the specified paragraph or section" (GUID-3BA38460; 19c 8.3.8.9, 8-14).
 - The COBOL compiler refuses an undeclared procedure name as COBCH0348 (Visual COBOL 12.0 Messages, ovb1742952362934; SE 4.0 SP2 emsynt 0348). A serious error is one for which "the compiler will not generate code unless corrected" (SE 4.0 SP2 emsynt), and CHANGE-MESSAGE cannot lower a serious error unless a directive raised it to serious (Object COBOL Developer Suite 4.2 and SE 4.0 SP2, cyadir.htm, CHANGE-MESSAGE).
-- A deferred refusal for test doubles was considered and rejected (user, 2026-12-22): it is not what the compiler accepts, and no manual grounds it.
+- A deferred refusal for test doubles was considered and rejected (user): it is not what the compiler accepts, and no manual grounds it.
 - `cobaltite check` reports it before any run, as an error with the ID `check.names.no-procedure` and the same text, at the label of the WHENEVER (a warning, with a note, when text of the program was not understood). The interpreter, Java and native code share the refusal: it comes from the lowering they all use. Tests: `whenever_of_pro_cobol`, `check_a_whenever_of_pro_cobol_without_its_paragraph`. Search record: [evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever).
 
 ## A subquery as the table of Pro*COBOL
@@ -817,7 +816,7 @@ A subquery with a `FOR UPDATE` or `FOR READ ONLY` clause, or with what is not pa
 
 ## What statements and directives of Pro*COBOL do here
 
-These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more (2026-12-16), and each has a test.
+These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's Guide ("G") says. Each was checked against the 10.2 and 10.1 Guides, the Pro\*COBOL 1.8 Supplement and the Precompilers 1.8 Programmer's Guide where they say more, and each has a test.
 
 | Statement or directive | What it does here | Pages | Tests |
 | --- | --- | --- | --- |
@@ -830,7 +829,8 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `COMMIT ... RELEASE`, `ROLLBACK ... RELEASE`, then `CONNECT` | Free the cursors open at that database (AT) in that runtime context, and the statements prepared at it. Until OPEN or PREPARE again, FETCH and CLOSE of such a cursor, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it are refused before they are sent, at every level, with the answers as with the database: no page says what they give. Before CONNECT they are the point `USQ067` | G 3-11, 3-12, 9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | `CLOSE` of a closed cursor | A cursor which CLOSE, COMMIT or ROLLBACK closed: 0 with MODE=ORACLE or ANSI13, SQL-02114 (SQLCODE -2114, SQLSTATE 24000) with MODE=ANSI or ANSI14, without the answers or the database; after COMMIT or ROLLBACK it closes the statement at the database too, and the cursor then counts as closed by CLOSE. CLOSE of a cursor never opened, or whose OPEN failed, is the point `USQ077` (below); with MODE=ANSI or ANSI14 it is refused at every level | G 14-22, Table 8-4 on 8-24; Error Messages 19, 154-2 (SQL-02114); Precompilers 1.8, Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | `FETCH` of a cursor which is not open | Never opened, its OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as above: refused before anything goes to the answers or the database, the point `USQ077`, as a program cannot fetch from a closed cursor but no page says what the FETCH gives. With `USQ077=unguaranteed` it goes on as before: with the database it ends with ORA-01001 "invalid cursor", which Cobaltite gives; with the answers their answer is taken. Not the point: a cursor FOR UPDATE ended by COMMIT (G 3-16), and one which REQUEST BEGIN or END may have ended | G 5-11, E-10, 3-16; Error Messages 19, 72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077` |
-| ALTER, ANALYZE, AUDIT, COMMENT, CREATE, DROP, GRANT, NOAUDIT, RENAME, REVOKE, TRUNCATE | End cursors as COMMIT does, also when they fail. Table 2-1 is not a complete list of data definition statements, and does not tell ALTER SESSION apart | G 3-11, E-57, Table 2-1; SQL Language Reference 23, chapter 10 | `defaults_of_pro_cobol` |
+| ALTER, ANALYZE, ASSOCIATE and DISASSOCIATE STATISTICS, AUDIT, COMMENT, CREATE, DROP, FLASHBACK, GRANT, NOAUDIT, PURGE, RENAME, REVOKE, TRUNCATE, also by EXECUTE IMMEDIATE | End cursors as COMMIT does, also when they fail | G 3-11, E-57, Table 2-1; SQL Language Reference 19 and 23, chapter 10 | `the_statements_which_commit_by_themselves_2_1_3_11`, `defaults_of_pro_cobol` |
+| ALTER SESSION, ALTER SYSTEM, SET ROLE, EXPLAIN PLAN; CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION; DROP TABLE and TRUNCATE TABLE of a private temporary table | Do not commit: cursors and LOB locators stay as they are. For DROP and TRUNCATE a private temporary table is one whose name begins with `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX. With another prefix the two count as statements which commit: a FETCH of a cursor FOR UPDATE after them is refused, and so are they themselves while a LOB is open | G Table 2-1, "To control sessions"; SQL Language Reference 19, chapter 10, CREATE TABLE, DROP TABLE and TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | `OPEN` of an open cursor | Opens it again with MODE=ORACLE. With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 (SQLCODE -2117, SQLSTATE 24000), without the answers or the database, and the cursor stays open where it was. With these modes an OPEN of a cursor which REQUEST BEGIN or END may have closed is refused at every level, as no page says whether it is still open, unless a COMMIT or ROLLBACK after it closed the cursor as the options have it | G 14-22, 5-11, Table 8-4 on 8-24; Error Messages 19, 154-3 (SQL-02117); Precompilers 1.8, Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`, `defaults_of_pro_cobol`, `precompiler_options`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
 | `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
@@ -858,7 +858,7 @@ Pro\*COBOL 10.2 Programmer's Guide.
   same sentence and example (8.0.5 has no DO CALL); the Japanese guides of 11.1 and 26 have the same
   ("二重引用符で囲むことが必要な場合があります"); the Release Notes of 12.1 to 23, the Getting Started
   guides and the Pro\*COBOL 1.8 Supplement do not mention it, and in the Precompilers 1.8 Programmer's
-  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL
+  Guide DO CALL is for FORTRAN. Checked again on docs.oracle.com: the Pro\*COBOL
   Programmer's Guide of 26ai, 21c, 19c, 12c, 11.2 and 9.2 has the same sentence (Error Handling and
   Diagnostics; 26ai, Embedded SQL Statements and Precompiler Directives: "The subprogram to be
   executed. It may have to be inside quotes"); the Pro\*FORTRAN Supplement 21c has `EXEC SQL WHENEVER
@@ -869,7 +869,7 @@ Pro\*COBOL 10.2 Programmer's Guide.
   the chapter on host tables (G 7-12; also the Japanese guide of 26), or the tables of ANSI dynamic
   SQL, whose `INTO DESCRIPTOR` of EXECUTE implements RETURNING ("Using Tables for Bulk Operations",
   26). The SQL Language Reference of 19, 23 and 26 says only that with several rows the values go "in
-  bind arrays". Checked again on docs.oracle.com on 2026-12-21: the Pro\*COBOL Programmer's Guide 26ai
+  bind arrays". Checked again on docs.oracle.com: the Pro\*COBOL Programmer's Guide 26ai
   has the same words for the DML Returning Clause (Embedded SQL), and its chapter Host Tables lists
   host tables only as "input variables in the INSERT, UPDATE, and DELETE statements and as output
   variables in the INTO clause of SELECT and FETCH statements", not mixed with scalars "in the VALUES,
@@ -1086,7 +1086,7 @@ flashback clause (`AS OF`, `VERSIONS BETWEEN`) and the partition of a join after
 taken for an alias; `PRIOR` of `CONNECT BY`, `ALL` of `INSERT ALL` and `GROUP BY ALL`, and the `FROM` or
 `USING` of a join of `UPDATE` and `DELETE` are not names, so not reported as reserved words of PL/SQL.
 
-The rest of what was listed here as not checked was decided on 2026-12-19 by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
+The other forms are decided by the SQL Reference of each release (test `oracle_sql_of_pro_cobol`).
 
 Reported, as no name has this syntax:
 
@@ -1101,7 +1101,7 @@ Not reported, as they may be names, which the precompiler takes and the database
 - `CONNECT_BY_ISCYCLE` and `CONNECT_BY_ISLEAF` (10.1), and `TRUE` and `FALSE` as values (23). None is in the reserved words of the releases before (Appendix C, C-1 to C-4 of 9.2), so each can be a column or a function without parameters (Name Precedence, 6-224 of 9.2).
 - From 23 on, a call of any function as a condition, as a function can then give a `BOOLEAN`.
 
-The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (2026-12-19; same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
+The other functions of chapter 7 of the SQL Language Reference 26 with clauses of their own are reported in the same way, by the first release whose SQL Reference has each with its clauses (same test, pages in `forms.rs`). A call with only expressions is not reported, as above.
 
 | Function or clause | First release |
 | --- | --- |
@@ -1126,7 +1126,29 @@ The SQL macros (19) are declared by `SQL_MACRO`, which "can appear in the follow
 - `SQL_MACRO (SCALAR)` and `SQL_MACRO (TABLE)`, with or without `TYPE =>`, before 21 (14-166 of the PL/SQL Language Reference 21c);
 - the call of a macro is not reported, as it is that of any function, in `FROM` (a table macro) or, from 21, where other functions can be (a scalar macro).
 
-Pro*COBOL embeds `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]` (Pro\*COBOL Programmer's Guide 23, "Creating Stored Subprograms", 6-16, the CALL Example, 6-18, and SQLWARN5, 8-10; PL/SQL Language Reference 23, "CREATE PACKAGE Statement", 15-35 to 15-39, and "CREATE PACKAGE BODY Statement", 15-39 to 15-41). The grammar takes the package with the rules of PL/SQL, so `:=` is an assignment and not a host variable, and a host variable is bound by its name as in a block of PL/SQL. The database gets the text with the semicolon after its last `END`, which the grammar leaves outside the statement as it does for a block. Tests: `create_package_and_body_of_pro_cobol` (parser), `create_package_body_of_pro_cobol` (interpreter and Java), and tests/oracle/packagebody.
+Pro*COBOL embeds the statements which create a unit of PL/SQL, with or without `OR REPLACE` and `EDITIONABLE` or `NONEDITIONABLE` (Pro\*COBOL Programmer's Guide 10.2, "Creating Stored Subprograms", 6-15, 6-16; PL/SQL Language Reference 23, chapter 15):
+
+| Unit | In the program | The text which the database gets |
+| --- | --- | --- |
+| `PROCEDURE`, `FUNCTION`, `PACKAGE`, `PACKAGE BODY`, `TYPE BODY`, a `TRIGGER` with a block | Static | With the semicolon after its last `END` |
+| `TYPE`, a `TRIGGER` with `CALL` | Static | Without a semicolon at the end |
+| Any | The text of `EXECUTE IMMEDIATE` or `PREPARE` | As the program has it: a unit which ends with `END` needs its semicolon there, or the database makes it invalid; a trigger with `CALL` must have none |
+
+- The grammar takes a package with the rules of PL/SQL, so `:=` is an assignment and not a host variable.
+- `:NEW` and `:OLD` of a trigger are possible by `EXECUTE IMMEDIATE`, or `PREPARE` and `EXECUTE`, only. In a static statement a name after a colon is a host variable, and `:NEW.A` is refused as not defined.
+- A unit which does not compile is no error: "The failure generates a warning, not an error" (6-16). The database keeps it as invalid. After a static `CREATE` of a procedure, function, package or package body SQLCODE is 0, SQLSTATE 01000, and SQLWARN0 and SQLWARN5 are "W" (8-9), which `WHENEVER SQLWARNING` and an ORACA with ORASTXTF 2 see.
+- The guide does not tell what these have after any other statement which the database ends with the same warning, ORA-24344: `CREATE` of a type, type body or trigger, `CREATE FORCE VIEW`, `ALTER ... COMPILE`, and every text of `EXECUTE IMMEDIATE` or `PREPARE`. It is the point `USQ120`: the program stops there by default, after the database has executed the statement. `--unspecified USQ120=measured` sets the same flags, with a warning ([unspecified behaviour](../../unspecified-behaviour.md#points-of-exec-sql)).
+- With the answers of a description, `sqlwarn = [5]` sets the two flags. SQLSTATE stays 00000 without `sqlstate = "01000"`:
+
+  ```toml
+  [[sql]]
+  statement = "CREATE PROCEDURE P1 ..."
+  sqlcode = 0
+  sqlstate = "01000"
+  sqlwarn = [5]
+  ```
+
+Tests: `the_units_of_plsql_which_a_program_makes_6_15_8_9` and tests/oracle/packagebody (the database; run, compiled and Java), `create_package_body_of_pro_cobol`, `sqlwarn5_by_an_answer_8_9`, `replace_in_exec_sql_is_no_replace_statement`.
 
 Not reported either, by decision:
 

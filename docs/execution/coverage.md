@@ -91,6 +91,9 @@ executed is shown as not taken (`-` in LCOV). Functions are the sections and par
 copybook are reported under the copybook. Tests: `agent_sessions_merge_and_reports` in
 apps/cobaltite-cli/tests/coverage.rs.
 
+A file which is not from coverage is never written over by any of these, nor by `run` or a compiled program:
+[files written over](../using/written-files.md).
+
 ## Compiled programs
 
 `cobaltite compile --coverage` puts the counts of statements, procedures and branches into the compiled

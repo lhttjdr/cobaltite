@@ -13,10 +13,10 @@
 | 可变格式程序文本的结尾 | ◐ 第 250 列，按字节计数。GC ✔：其后的文本被忽略（cobc 3.2，实测）；MF ◐：其后的文本被拒绝，因为其页面只给出上限 "250 single-byte or 125 double-byte characters"（HRLHLHINTR01U999，`OBGYGeKWSP4ZyaeXvNcpBQ`）；IBM：拒绝，因为不支持其扩展源格式（B 区到第 252 列，SC28-3117-01，第 45 页），`PROCESS` 或 `CBL` 语句中的 `SRCFORMAT` 也被拒绝（SC28-3118-01，第 284 页）；其他方言拒绝。跨第 250 列的字符不执行（[input.md](../../using/input/README.md#源程序的编码)） |
 | 含多字节字符的字面量的续写 | IBM ✔ 拒绝，DBCS 字面量也拒绝（SC28-3117-01，第 48 页；DBCS 字符见 SC27-8713-03，第 58 页）；MF ✔ 续写混合字面量（HRLHLHDBCS01S015，"This restriction has been removed"），拒绝 N 或 G 字面量（HRLHLHDBCS01S012、HRLHLHDBCS01S013）；GC 全部续写（[input.md](../../using/input/README.md#源程序的编码)） |
 | 字面量给出的名字（每字符多于一个字节的编码） | ◐ 降级为该字面量在 `--encoding` 中的字符，与程序名相同：ENTRY（HRLHLHPDF902）、EXTERNAL、METHOD-ID（HRLHLHOOXT07）、类的文件、MAP、国家字面量的 CALL 名、MAPNAME（HRCDRHCDIR8X；含 ASCII 以外字符且超过 8 字节的名字被拒绝，因为没有页面说明按字符还是按字节计数）；入口点名字的 127 字节按该编码计数（HRPGRHPROG03）；不是字符的字节被拒绝。`cobaltite run` 在运行时按该编码读取 CALL、CANCEL、INVOKE、ASSIGN 和环境变量的名字，拒绝不是字符的字节（BKFHFHNAMEU002）；在 UNIX 上文件名以及环境变量的名字和值按程序的字节交给系统，在 Windows 上按字符。EXEC CICS 命令的名字（如 `LINK PROGRAM`、`FILE`、`QUEUE` 和 `MAPSET`）也一样（[cics.md](../../execution/cics.md#值与字符)），CICS 放入数据的内容也一样：描述中 `cics` 的文本，以及 `ASSIGN PROGRAM`、`RETRIEVE` 和 EIB 给出的名字，都是该编码的字节，在其中没有唯一代码的字符被拒绝。描述中的这些文本也一样（[input.md](../../using/input/README.md#texts-of-the-description)）：`ACCEPT` 的值（HRLHLHPDF801）、`parm`、`parameters`、`calls` 通过 CALL（HRLHLHPDF902）和 `LINK` 设置的内容、`environment`（HRLHLHPDF80D）、`arguments`、`communication` 的消息、`WEB EXTRACT` 给出的 `cics.web` 的请求（HRRHCAPISE0I）、`ims` 的文本（段和消息），以及在屏幕上为 `ACCEPT` 输入的 `keys`；Java 也以该编码放入 `parm` 和 `parameters`，以相同的消息拒绝相同的字符；DL/I 的名字按 ASCII 字节比较，其他字节不指向任何东西（[dli.md](../../execution/dli.md#工作原理)）。编译后的程序也一样；两者对 CD 区域中的名字也如此（atcomm），在该编码下 12 个字节容纳不下的名字被拒绝。Java 也一样，包括类库从数据中取得的名字和程序设置的环境变量，但在 UNIX 上，若 JVM 会给出别的字节，则拒绝文件名映射之后原样交给文件系统的、超出 ASCII 的文件名部分，并在需要字节时拒绝含有多个编码的字符的名字（见[翻译为 Java](README.md#翻译为-java)）。Java 拒绝每个带 CD 的程序并指出该 CD，因此不会以任何编码读取 CD 中的名字（atcomm；cobaltite-java 的 `tests/communication.rs`）。`--started-by` 和 `COBALTITE_STARTED_BY` 按 12 个字符计数，填入区域时再按该编码的字节计数（[communication.md](../../execution/communication.md#运行一个程序)）。◐，因为 Java 对 CD 中的名字只是拒绝而没有实现（[input.md](../../using/input/README.md#源程序的编码)） |
-| 字面量中编码有两种码位的字符（Shift_JIS 的 ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ 解释器、编译后的程序和 Java 在字母数字字面量中保持源程序的码位（VALUE、88、MOVE、比较、DISPLAY、WRITE、`ALL`、78 常量），跨续行、COPY 和 REPLACING；两个码位是两个字符（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` 的图中这样的语句带 `bytes`（[graph-export.md](../../ai/graph-export/README.md#有两种码位的字符)）。拒绝：不是从文件读取的文本、无法得知的码位、含这种字符的国家字面量（HRLHLHCLANU014F003）。仅 EXEC SQL 文本为 ◐：解释器和编译后的程序把源程序的码位发给 Oracle（T0279），而 Java 发送字符（字符集不同的数据库也会把该码位转换为这个字符），在字符集与 NLS_LANG 相同的数据库上拒绝这样的语句；在 JA16SJIS 数据库上由 tests/oracle-sjis 测试（static-8790、dynamic-8790；[input.md](../../using/input/sqlca.md#与数据库相同的字符集)）；`CALL "SQLGLS"` 在解释器、编译后的程序和 Java 中都给出源程序的码位（T0300，Pro\*COBOL Programmer's Guide 10.2, 8-16），ORACA 的 ORASTXTC 也一样（T0315，19, 8.4.5.8）；ORASFNMC 是文件名在源程序编码中的字节，文件名含这种字符时无法得知（T0319，19, 8.4.5.9） |
+| 字面量中编码有两种码位的字符（Shift_JIS 的 ≒ X'8790'/X'81E0'、纊 X'ED40'/X'FA5C'） | ✔ 解释器、编译后的程序和 Java 在字母数字字面量中保持源程序的码位（VALUE、88、MOVE、比较、DISPLAY、WRITE、`ALL`、78 常量），跨续行、COPY 和 REPLACING；两个码位是两个字符（GUID-8D8BB85B、HRLHLHDBCS0ZU902）。`analyze` 的图中这样的语句带 `bytes`（[graph-export.md](../../ai/graph-export/README.md#有两种码位的字符)）。拒绝：不是从文件读取的文本、无法得知的码位、含这种字符的国家字面量（HRLHLHCLANU014F003）。仅 EXEC SQL 文本为 ◐：解释器和编译后的程序把源程序的码位发给 Oracle，而 Java 发送字符（字符集不同的数据库也会把该码位转换为这个字符），在字符集与 NLS_LANG 相同的数据库上拒绝这样的语句；在 JA16SJIS 数据库上由 tests/oracle-sjis 测试（static-8790、dynamic-8790；[input.md](../../using/input/sqlca.md#与数据库相同的字符集)）；`CALL "SQLGLS"` 在解释器、编译后的程序和 Java 中都给出源程序的码位（Pro\*COBOL Programmer's Guide 10.2, 8-16），ORACA 的 ORASTXTC 也一样（19, 8.4.5.8）；ORASFNMC 是文件名在源程序编码中的字节，文件名含这种字符时无法得知（19, 8.4.5.9） |
 | 其他格式，例如 GnuCOBOL 的 COBOLX | ✘ |
 | 条件编译：`>>IF`、`>>EVALUATE`、`$IF` | ✔ |
-| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` 行的 `$` | MF ✔ 固定格式和可变格式为第 7 列，自由格式为第 1 列；其他位置被拒绝，包括制表符之后和副本中（Visual COBOL 11.0 的 HHBUCHCOMP08；Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：在固定格式和可变格式中也接受更靠右的位置 ✔（cobc 3.2，实测）；自由格式中缩进的行在 `EXEC SQL` 块之外被拒绝，尽管 cobc 3.2 会把它当作指令执行：要读入它，指令解析需要知道这些块（T0457）。MF 和不指定方言时这样的行也被拒绝。见 [input.md](../../using/input/README.md#micro-focus-的指令) |
+| `$SET`、`$IF`、`$ELSE`、`$END`、`$DISPLAY` 行的 `$` | MF ✔ 固定格式和可变格式为第 7 列，自由格式为第 1 列；其他位置被拒绝，包括制表符之后和副本中（Visual COBOL 11.0 的 HHBUCHCOMP08；Enterprise Developer 2.1 的 HRLHLHCOMP0J；Visual COBOL 12.0 的 qEqyn_rdUHZxTI1S~ofKyA）。GC ◐：在固定格式和可变格式中也接受更靠右的位置 ✔（cobc 3.2，实测）；自由格式中缩进的行在 `EXEC SQL` 块之外被拒绝，尽管 cobc 3.2 会把它当作指令执行：要读入它，指令解析需要知道这些块。MF 和不指定方言时这样的行也被拒绝。见 [input.md](../../using/input/README.md#micro-focus-的指令) |
 | 带 `PREFIXING`、`SUFFIXING` 和 `JOINING` 的 `COPY` | ◐ 依据 Micro Focus 的手册（Visual COBOL 11.0 的 HRLHLHCOMP02），没有与编译器比较过 ²³ |
 | Pro\*COBOL 的条件预编译：`EXEC ORACLE DEFINE`、`IFDEF`、`IFNDEF`、`ELSE`、`ENDIF` | ◐ 每条独占一行时作为指令处理 ²⁴ |
 | 使用 Pro\*COBOL 时，`EXEC SQL` ... `END-EXEC` 中第 1 列为 `$` 的行，例如 PL/SQL 的 `$IF` | ✔ 属于该块，不是 Micro Focus 的指令，因为 Pro\*COBOL 在编译器读入程序之前就处理了该块（Pro\*COBOL Programmer's Guide 10.2 第 1-1 页）。在块外，以及使用 OpenESQL 或不使用预编译器时，它们照旧是指令；OpenESQL 的页面没有说块内的情况（测试 `dollar_lines_in_blocks_of_pro_cobol`） |
@@ -89,7 +89,7 @@
 
 用 `check`（以及 `layout`、`flow`、`uses`）扫描整个代码库时，文件在多个线程上处理：线程数等于 CPU 数，或由 `--jobs` 指定。无论线程数多少，输出都相同，并按文件的顺序给出。
 
-2026-12-20 在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
+在测试用的机器（128 个 CPU）上测量，使用一个虚构的代码库：1,000 个面向 Micro Focus 的 Pro\*COBOL 程序，每个 3,000 行（`parse_speed write-corpus DIR 1000 3000`）：
 
 - 104 个共用的 copybook（100 个记录，4 个段落），用 `REPLACING` 复制；
 - 共 3,004,090 行，103 MB；
@@ -102,13 +102,13 @@
 | `--jobs 32` | 16 s | 2,939% | 1.3 GB |
 | `--jobs 128`（该机器上的默认值） | 7.6 s | 9,475% | 4.1 GB |
 
-2026-12-21 用同一语料在[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之后重新测量：`--jobs 32` 924 MB，`--jobs 128` 2.9 GB（14.4 s 和 8.1 s，机器上有其他测试在跑）；输出相同。单个 3,000 行的文件：`scan_mem` 测得峰值 30.4 MB，原为 39.0 MB。
+用同一语料在[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之后重新测量：`--jobs 32` 924 MB，`--jobs 128` 2.9 GB（14.4 s 和 8.1 s，机器上有其他测试在跑）；输出相同。单个 3,000 行的文件：`scan_mem` 测得峰值 30.4 MB，原为 39.0 MB。
 
 - 单线程处理一个文件要 0.48 s，约每行 160 µs。其中解析（含预处理和 COPY）占 0.39 s（读文件不到 1 ms），语义模型占 0.074 s，检查以及调用的单元占 0.0004 s（100 个文件，`check --jobs 1`）。解析的 0.39 s 中，从源读取记号（预处理、COPY 与 REPLACING、记号化）占 0.054 s，语法匹配和建树占 0.33 s。
 - 语义模型在 Micro Focus 下只做一遍，0.074 s：只是假定或开放的规则都是运行时行为的规则，没有一条会改变分析（`run.pointers` 只在它是 GnuCOBOL 的值时影响分析）。去掉这些规则再分析一遍、用来标出依赖它们的结果的第二遍，只在其中有规则能改变分析时才做（例如 COBOL 85 标准留下开放的规则），再做一遍需 0.074 s。一遍中：建立模型 0.020 s，解析引用 0.017 s，数据项的使用 0.015 s，流程 0.008 s，类型 0.004 s，其余各步均不到 0.003 s。
 - 语法只构建一次（0.4 s，约 80 MB），由所有线程共用。每个解析对自己复制进树的名称和标记使用自己的 `Rc`，各线程不共享引用计数：若在那里用 `Arc`，32 个线程要 52 s 而不是 16 s。
 - 128 个线程时 CPU 时间为 615 s，32 个线程时是 460 s：这 128 个 CPU 是 64 个核，每核两个线程。
-- 每个线程持有正在解析的文件的树，3,000 行约 20 MB（2026-12-21 [内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)之前为 30 MB），所以内存峰值随线程数增长。
+- 每个线程持有正在解析的文件的树，3,000 行约 20 MB（[内存步骤](../../execution/performance.md#整个仓库扫描的内存2026-12-21)），所以内存峰值随线程数增长。
 - `analyze`（图导出，docs/ai/graph-export/README.md）对其中 100 个程序（每个 3,000 行）：
 
   | | 时间 | CPU | 内存峰值 | 写出 |
@@ -142,13 +142,12 @@
 
 **使用默认方言 IBM 或使用 GnuCOBOL 时，只有从程序所在的文件夹运行 Cobaltite，或者该文件夹是副本路径之一，才能找到程序旁边的副本。**
 
-- 这是一项变更：以前所有方言都先查程序的文件夹。
 - 如果找不到某个副本，或者取了同名的内置副本，而程序旁边有同名文件，消息会列出查找过的文件夹，并说明为什么没有取那个文件。
 - 消息还会说明如何取到它：从那个文件夹运行 Cobaltite，把该文件夹加入副本路径（`-I`），或者选择一个查找程序文件夹的方言（`--dialect`）。
 
 **GnuCOBOL：先查的文件夹。** Cobaltite 按 cobc 3.2 的实际行为，与其指南不同；与执行程序时一样，GnuCOBOL 以此为准。
 
-- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
+- cobc 3.2.0，Linux 和 Windows：在 `main` 的上一级文件夹中运行 `cobc -E -I lib main/T.cbl`，没有找到 `T.cbl` 旁边的副本，但找到了当前文件夹中的副本。
 - 指南说 "the folder in which the program being compiled resides"：OpenCOBOL 1.1 Programmers Guide 的 7.1.8；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 
 ### COBCPY 与 COPYPATH
@@ -196,9 +195,27 @@
 - 从 2.3 Update 2 起拒绝并注明其页：含其他环境变量的文件夹，因为 "環境変数はこの指令のパラメーターとして指定できません"；列表中的空文件夹，该页没有解释；以及没有列表的 `COPYPATH`，其语法不允许。
 - NOCOPYPATH：该页没有说明编译器此时是重新查找 COBCPY 还是不查任何文件夹。两种理解找到不同文件的副本会被拒绝。
 
+**从 11.0 起（以及不带版本时），COPYDIR 给出的文件夹先于 COPYPATH 的文件夹查找**（nge1742953117033）：每条 `COPYDIR"folder"` 按给出的顺序向列表添加一个文件夹，NOCOPYDIR 清空列表。
+
+- 列表之后仍查找 COPYPATH 的文件夹；没有 COPYPATH 时查找 COBCPY 的（"in addition to those specified by the COPYPATH directive, with the list of COPYDIR directories being searched first"；mtq1742953117195）。
+- `$SET COPYDIR"folder"` 可以写在源程序的任何位置，对其后的 `COPY` 语句有效（"$SET: Any"）。也可以像其他指令一样在源程序之外给出。
+- 相对文件夹相对于编译器的当前文件夹，与 COPYPATH 相同。含空格的文件夹写在指令的引号中，`COPYDIR"/u/my copy"`。不存在的文件夹会被跳过。
+- 带文件夹的名字不在其中查找，与其他列表的文件夹相同（HHBUCHCOMP0D）。
+- OpenESQL 的 `EXEC SQL INCLUDE` 与 `COPY` 一样查找它们（HRDBRHESQL0J）；Pro\*COBOL 的不查找。
+
+没有任何一页说明 COPYDIR 与其他文件夹的先后（[检索记录](../../../evidence/micro-focus.md#mf-copydir)）。答案会影响结果的 `COPY` 会被拒绝，消息列出两个文件：
+
+| 未说明的地方 | 接受 | 拒绝 |
+| --- | --- | --- |
+| 列表先于程序所在的文件夹和副本路径，还是只先于 COPYPATH 和 COBCPY | 只有其中一处有该副本，或两处是同一个文件 | 两处的文件不同 |
+| `COPY X OF LIB` 的库是否是 COPYDIR 各文件夹下的子文件夹 | COPYDIR 的文件夹中既没有 `X` 也没有 `LIB/X`，或两种情况下是同一个文件 | 其中有，而两种情况下不是同一个文件 |
+| 只查当前文件夹的 `COPYSEARCH"RM"` 是否查找它们 | COPYDIR 的文件夹中没有该副本，或是同一个文件 | 其中有该副本，而当前文件夹中没有或是另一个文件 |
+
+在指令处拒绝的有：文件夹中含 `$`，因为其页没有说明那里能否写环境变量；多个文件夹（`COPYDIR"a;b"`），因为它 "Specifies a single directory"；没有文件夹（`COPYDIR""`）；以及 11.0 之前的 COPYDIR 和 NOCOPYDIR，那些版本没有它们。
+
 **GnuCOBOL：当前文件夹，按顺序的 `-I`，再按顺序的 COBCPY**，一个文件夹的所有扩展名都试完再到下一个。有库时，库也是 COBCPY 各文件夹下的子文件夹。
 
-- cobc 3.2.0，2026-12-25，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。
+- cobc 3.2.0，Windows（COBCPY 用 `;` 分隔）和 Linux（用 `:`）：`COBCPY=cpy cobc -E -I inc main/T.cbl` 取了 `inc/X.cpy` 而不是 `cpy/X.cpy`；`COBCPY=cpy2;cpy` 取了 `cpy2/X.cpy`；`COBCPY=cpy` 时 `COPY X OF L` 取了 `cpy/L/X.cpy`。
 
 **扩展名。** 对于没有扩展名的名字，各方言按以下顺序尝试：
 
@@ -211,7 +228,7 @@
 
 GnuCOBOL 的顺序与指南不同之处，按 cobc 3.2 的实际行为：
 
-- cobc 3.2.0，2026-12-19，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
+- cobc 3.2.0，Linux 和 Windows：在 `T.cbl` 所在的文件夹中运行 `cobc -E [-ext inc] -I ../lib T.cbl`，副本放在该文件夹和 `../lib` 中。
 - 指南给出相同的扩展名和相同的顺序，但把名字本身放在最后：OpenCOBOL 1.1 Programmers Guide 的 7.1.8 "Locating Copybooks at Compilation Time"；GnuCOBOL Programmer's Guide 3.1 的 10.1.4 "Locating Copybooks"。
 - 对 `-ext` 只说 "Add default file extension"（GnuCOBOL 3.2 手册的 2.1.8）。
 - 在 Linux 上，cobc 3.2.0 也与指南一样先试 `.CPY` 再试 `.cpy`。
@@ -229,7 +246,7 @@ IBM 在 z/OS UNIX shell 中自己也这样说："Because UNIX is case sensitive,
 
 GnuCOBOL 的依据：
 
-- cobc 3.2.0，Linux，2026-12-19，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
+- cobc 3.2.0，Linux，在含有 `X.cpy`、`y.cpy`、`Z.CPY` 和 `z.cpy` 的文件夹中运行 `cobc -E T.cbl`：`COPY x` 和 `COPY Y` 找不到，`COPY z` 取了 `z.cpy`。
 
 Micro Focus 的依据：
 

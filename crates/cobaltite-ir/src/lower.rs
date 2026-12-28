@@ -118,6 +118,10 @@ pub(crate) struct Lowerer<'a> {
     /// The warnings of the other points of the registry which the policy accepted while the program was lowered
     /// (docs/unspecified-behaviour.md), as UDT042 and UDT043.
     pub(crate) notices: std::cell::RefCell<Vec<cobaltite_rules::unspecified::Notice>>,
+    /// See [`crate::Program::as_first`].
+    pub(crate) as_first: std::cell::RefCell<AsFirst>,
+    /// See [`crate::Program::is_suite`].
+    pub(crate) is_suite: bool,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -268,6 +272,15 @@ pub fn lower(model: &sem::Model, options: Options) -> std::result::Result<Vec<Pr
 /// if the debugging switch is never on when the program runs: they are comments, and nothing
 /// is done for them after the statements.
 pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as(model, options, debugs, false)
+}
+
+/// As [`lower_debugging`], of a source whose first program is a test suite of Micro Focus, see [`Program::is_suite`].
+pub fn lower_suite(model: &sem::Model, options: Options, debugs: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
+    lower_as(model, options, debugs, true)
+}
+
+fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool) -> std::result::Result<Vec<Program>, Vec<Error>> {
     let whole = |text: &str| vec![Error { position: Position::default(), text: text.into() }];
     let addressed = crate::pointers::addressed(model);
     let known = |settings: &cobaltite_rules::options::Settings| {
@@ -327,7 +340,7 @@ pub fn lower_debugging(model: &sem::Model, options: Options, debugs: bool) -> st
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && places.iter().flatten().count() == 1, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
         let node = &model.programs[id].node;
         let lowered = match lowered {
             // NATIVE"EBCDIC" alone would compare ASCII data in the order of EBCDIC (HRCDRHCDIR4I).
@@ -386,6 +399,7 @@ fn program<'a>(
     utf8: bool,
     coverage: bool,
     debugs: bool,
+    is_suite: bool,
     (rules, unknown): (Rules, &'a Unknown),
     outer: Outer<'a>,
     whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
@@ -467,6 +481,8 @@ fn program<'a>(
         mixed_defined: Cell::new(false),
         dbcs_notice: std::cell::RefCell::new(None),
         notices: Default::default(),
+        as_first: Default::default(),
+        is_suite,
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -659,6 +675,16 @@ fn program<'a>(
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
     crate::hostfd::refuse_select_items(l);
+    // [MF] STICKY-LINKAGE without a value, as DIALECT sets it from 2.1 to 2.2 Update 1.
+    if l.program.settings.links_untold && !l.parameters.is_empty() {
+        let place = format!(
+            "not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT\"{}\" of this release sets: its page has only \
+             \"1\" and \"2\", which differ in a parameter which the caller leaves out (HRCDRHCDIR6S); give STICKY-LINKAGE\"1\" or \"2\" after DIALECT",
+            l.program.settings.mf_dialect
+        );
+        let text = crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI075", &l.program.settings.rules.unspecified), &place);
+        l.fail(Error { position: position(&p.node), text });
+    }
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
     let flags = l.program.settings.flags;
@@ -797,6 +823,8 @@ fn program<'a>(
         global_storage: Vec::new(),
         addresses_linkage: false,
         unspecified_notices: l.unspecified_notices(),
+        as_first: l.as_first.take(),
+        is_suite,
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -968,10 +996,22 @@ impl<'a> Lowerer<'a> {
     /// Asks the registry at the point `code` (docs/unspecified-behaviour.md) with the policy of the program: the value
     /// it accepts, whose warning is kept for the program, or `place` with what the registry adds to a refusal.
     pub(crate) fn decide(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        self.decide_telling(code, place, &mut self.notices.borrow_mut())
+    }
+
+    /// As [`decide`](Self::decide), of a point which only a run that starts with this program reaches: its warning is one of
+    /// [`Program::as_first`], but with CICS, where EXEC CICS LINK and XCTL start a program too, it is one of every run.
+    pub(crate) fn decide_as_first(&self, code: &str, place: &str) -> std::result::Result<&'static str, String> {
+        match self.cics_area.is_some() {
+            true => self.decide(code, place),
+            false => self.decide_telling(code, place, &mut self.as_first.borrow_mut().notices),
+        }
+    }
+
+    fn decide_telling(&self, code: &str, place: &str, notices: &mut Vec<cobaltite_rules::unspecified::Notice>) -> std::result::Result<&'static str, String> {
         use cobaltite_rules::unspecified::{registry, Decision};
         match registry().decide(code, &self.program.settings.rules.unspecified) {
             Decision::Accept { value, notice } => {
-                let mut notices = self.notices.borrow_mut();
                 if !notices.iter().any(|n| n.code == notice.code) {
                     notices.push(notice);
                 }
@@ -2352,7 +2392,7 @@ impl<'a> Lowerer<'a> {
     /// the end. Those of `SIGN` count for COMP-2 with COMP2"DECIMAL" too: they are the options
     /// `-Dca` to `-Dcv` of ACUCOBOL-GT (GUID-B64330E4 and HRCDRHCDIR61, Visual COBOL 8.0, have the
     /// same words for them), which set its signs (5-70 of its Reference Manual of 8.1.3).
-    fn signs(&self, repr: Repr) -> Signs {
+    pub(crate) fn signs(&self, repr: Repr) -> Signs {
         use cobaltite_rules::EmbeddedSign as E;
         if !matches!(repr, Repr::Zoned(_) | Repr::Packed | Repr::Decimal) {
             return Signs::Ascii;

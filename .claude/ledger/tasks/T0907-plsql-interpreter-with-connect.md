@@ -12,7 +12,7 @@ claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src
 size: M
 estimate_h: 4
 actual_min: 0
-progress: 0
+progress: 85
 updated: 2026-12-29
 ---
 
@@ -22,6 +22,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 
 ## Time
 - 2026-12-29 03:06 → 03:18 procobol-engineer
+- 2026-12-29 03:28 → (open) procobol-engineer (T0906 beside it until 03:50)
 
 ## Cases
 
@@ -65,6 +66,9 @@ Java: the interpreter is not there; does not apply.
 ## Log
 - 2026-12-29 03:16 Measured on Oracle Database Free 23.26.4 by JDBC (scratch `t0907/P.java`, `j.log`): a failed block or CALL undoes what it did since its start or its last COMMIT/ROLLBACK, also a block of EXECUTE IMMEDIATE which the outer block handles; a local subprogram and the rows before the missing element of a handled FORALL stay; SAVEPOINT and a block without DML do not begin a transaction (SET TRANSACTION after them runs). CREATE and DROP commit, also with ORA-00955, ORA-04043 and errors of compilation, but not ORA-04050 (no name). Invalid unit: CALL ORA-06575, block PLS-00905, invalid package body ORA-04063. DBMS_SQL.PARSE of `BEGIN name; END;`: PLS-00201 only for a name which is not there. Territory: formats, numeric characters, currency and D differ (JAPAN RR-MM-DD, GERMANY DD.MM.RR and `,.`). No code yet.
 - 2026-12-29 03:18 Paused: the review of T0906 first.
+- 2026-12-29 05:25 Code, tests, tables and docs written, not committed. Run k5 on i-0df59ad9d056aa3b5 (Oracle, both sets): cobaltite-plsql, interp `--test sql` (339) and cobaltite-rules ok; description lib with Oracle 118 of 119, the one (ORA-06512 line of a CALL) corrected after it, not run again; cli Oracle suite: failures to be looked at, other suites ran in the same database.
+- 2026-12-29 05:25 A CALL which NO_DATA_FOUND ends: no error by ODPI-C and JDBC. The guides (Pro*COBOL 19, 6.8.2.2) do not say which SQLCODE Pro*COBOL gives; open.
+- 2026-12-29 05:31 Run k5 stopped at the end of the machine's slot, the cli Oracle suite not finished (log: scratch `t0907/k5-saved.log`). Failed so far, without details: `in_java_with_the_database`, `with_the_database_and_with_the_answers` (probably the expected file of the new `plsqltran`, corrected since), `a_host_table_which_a_block_only_gives_values_t0656`, `a_host_table_of_raw_in_a_block_t0656`, `an_element_of_a_host_table_sized_to_it_t0569` (perhaps the packages CBL_T0656K and CBL_T0569K, which another suite made in the same database at the time; not shown). Next: `k6.sh` on the next Oracle machine, those five on their own first. Nothing committed until it is green.
 
 ## Result
 

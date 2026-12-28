@@ -82,8 +82,6 @@ stop-run-number = true
 # NULL is allowed "in the USING phrase of the CALL statement" (LRM p. 26), as a literal passed
 # BY CONTENT without a phrase (LRM p. 282): a pointer of 24 bytes (LRM p. 145).
 null-arguments = "pointer-by-content"
-# The item after GIVING is passed by reference and is "functionally the same as any of the USING arguments" (LRM p. 283).
-giving-by-reference = true
 
 [evidence]
 "names.assign-devices" = "manual"
@@ -91,7 +89,6 @@ giving-by-reference = true
 "names.keys-qualified-by-file" = "manual"
 "types.stop-run-number" = "manual"
 "calls.null-arguments" = "manual"
-"calls.giving-by-reference" = "manual"
 "storage.sync.boundaries" = "manual"
 "storage.address" = "manual"
 "storage.index" = "manual"

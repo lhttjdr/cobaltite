@@ -326,7 +326,7 @@ impl<'a> Finder<'a> {
     /// use in the called program is looked at ([`Use::argument`]):
     /// - an argument of INVOKE BY REFERENCE, "both a sending and receiving operand" (HRLHLHPDF90D);
     /// - [MF] the item after RETURNING or GIVING of INVOKE, which the item of the header has the storage of (HRLHLHDPF602);
-    /// - the item after GIVING of CALL with the rule `calls.giving-by-reference`, as in RM/COBOL: "functionally the same as any
+    /// - the item after GIVING of CALL with the rule `run.by-value = "giving-by-reference"`, as in RM/COBOL: "functionally the same as any
     ///   of the USING arguments" (Language Reference 12, p. 283).
     fn is_passed(&self, node: &Rc<Tree>) -> bool {
         let settings = &self.model.programs[self.id].settings;
@@ -339,7 +339,7 @@ impl<'a> Finder<'a> {
                 _ => false,
             };
         }
-        settings.rules.giving_by_reference == Some(true) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
+        settings.rules.run.by_value == Some(cobaltite_rules::ByValue::GivingByReference) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
     }
 
     fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Place) {

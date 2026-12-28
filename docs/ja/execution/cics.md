@@ -537,7 +537,7 @@ Cobaltite のコマンドにとっての意味：
   - そのときコマンドはこのシステムに対するものです：「in which case the resource to be accessed is assumed to be on the local system」（ASSIGN、dfhp4_assign）、「unless the SYSID option names the local system」（function shipping、dfht124）、`LINK` では「CICS ignores the name」（dfhp4_link）。
   - ほかのシステムは `SYSIDERR` です。ただし `cics.systems` が記述するシステムには、ファイルとキューのコマンドがシップされます。[機能シップ](#function-shipping)を参照してください。`cics.conditions` はそのようなコマンドにほかの条件を持たせることができます。
 - ページには `DEQ` の `UOW`、`GET CONTAINER` の `BYTEOFFSET`、`READNEXT`、`READPREV`、`REWRITE` の `NOSUSPEND`、`GETMAIN` の `EXECUTABLE` がありません。IBM では Cobaltite はこれらを CICS の API リファレンスのとおりに扱い、Micro Focus では拒否します（[CICSECM の FUNCTION と OPTION](#cicsecm-の-function-と-option) を参照）。
-- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。これは T0467 と T0136 です。
+- Enterprise Developer は、ここで拒否される多くのオプションとコマンドをサポートしています。ページがサポートされているとするコマンドは約 220 あり、ここで実行されるのはそのうち 79 の形です。
   - オプション：たとえば記述されたリモートシステムへの `LINK` と `CANCEL` の `SYSID`、`SEND MAP` の `SET`、コンテナのデータの変換、`ADDRESS ACEE`、画面についての `ASSIGN` のオプションです。最初の三つで CICS が何をするかは[下](#five-options-of-enterprise-developer)にあります。
   - コマンド：リソースの `INQUIRE` と `SET` などです。
 - 文法は `FEPI`、`GDS`、`TRACE` をコマンドとして受け付けます。Enterprise Developer のページにあるためで、実行時には拒否されます。
@@ -617,7 +617,7 @@ API リファレンスは CICS TS 5.3 の PDF（SC34-7402-00）で読み、引�
 - できること：`SET` のあと、そのページを `SEND TEXT MAPPED`（Enterprise Developer はサポート、HRRHCAPIAS09）で送る往復。ただしインタープリターが、ページのバイトを読むプログラムを拒否できる場合です。
 
 <a id="conversion-of-containers"></a>
-コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換します。リージョンの CCSID は記述の `cics` の `ccsid` です（2026-12-22 決定）。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
+コンテナの変換。コードページ、`CONVERTST(NOCONVERT)`、CCSID が変わらないデータは実行されます。CCSID が変わるデータは拒否されます。それにはどのページも示さない変換表が要るからです。ただし UTF-16 の CCSID 1200、1201、1202 の間は変換します。リージョンの CCSID は記述の `cics` の `ccsid` です。それが要るのに設定されていないコマンドは、その設定を挙げるメッセージで拒否されます。
 
 - コードページ：`FROMCODEPAGE` と `INTOCODEPAGE` は「an IANA-registered alphanumeric charset name or a Coded Character Set Identifier (CCSID)」を取り、「CICS converts the IANA name into a CCSID」です（PUT CONTAINER dfhp4_putcontainerchannel、GET CONTAINER dfhp4_getcontainerchannel）。
   - 名前は「CICS-supported conversions」（dfht8kn、Intercommunication Guide 5.3、SC34-7415-00、第 35 章、表 33 から 69）の「IANA character set name」の列のものです。たとえば 37 は `ibm037`、819 は `iso-8859-1` と `iso_8859-1`、1200 は `utf-16`、1208 は `utf-8` で、1047 にはありません。

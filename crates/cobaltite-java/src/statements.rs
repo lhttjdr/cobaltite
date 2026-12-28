@@ -1712,8 +1712,29 @@ impl<'a> Translator<'a> {
     /// The end of the run.
     pub(crate) fn end_run(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last && !self.is_called();
-        self.method.line(if is_last { "return;" } else { "throw new Cobol.StopRun();" });
+        match is_last {
+            true => self.method.line("return;"),
+            false => {
+                let code = self.code_at_stop();
+                self.method.line(format!("throw new Cobol.StopRun({code});"));
+            }
+        }
         Reach::No
+    }
+
+    /// What `Cobol.StopRun` gets for the system where this program ends the run: its RETURN-CODE, whichever program the
+    /// run started with (HRLHLHPDFC06). Nothing if no program uses it, so that it is 0.
+    pub(crate) fn code_at_stop(&mut self) -> String {
+        if !self.world.uses_return_code {
+            return String::new();
+        }
+        self.uses_return_code = true;
+        format!("{}returnCode", self.cast_of_code())
+    }
+
+    /// The system gets the low 4 bytes of a RETURN-CODE which is a long, with RTNCODE-SIZE"8", as `cobaltite run` gives them.
+    pub(crate) fn cast_of_code(&self) -> &'static str {
+        if self.ir.return_code.size == 8 { "(int) " } else { "" }
     }
 
     /// RM of Micro Focus: EXIT PROGRAM closes the files of the program, see `Program::exit_closes_files`

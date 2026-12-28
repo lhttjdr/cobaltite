@@ -43,7 +43,7 @@
 - `SCREEN SECTION` の項目には作業領域があります。データからそこへ転記するのは `DISPLAY` だけ、そこから転記するのは `ACCEPT` だけなので、間に `DISPLAY` のない 2 回目の `ACCEPT` は、1 回目が残した内容から始まります（BKCICIADISS017）。
 - グループの各基本項目はそれぞれ 1 つのフィールドで、`FILLER` は位置を占めるだけです。画面のその位置にある内容は変わりません（BKCICIADISS013、015）。
 - `AT` の位置が画面の外にあると、画面は 1 行上にスクロールします。グループのうち画面を超える行は失われます（BKCICIADISS021）。
-- 項目は画面上でバイト数と同じ桁数を占め（EUC などの DBCS エンコーディングで、記憶域と表示のサイズが異なる文字を除く）、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。`COMP"UNPACKED"` を指定した `COMP` 項目の画面への `DISPLAY` は拒否します（HRLHLHPDF80D、T0603）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
+- 項目は画面上でバイト数と同じ桁数を占め（EUC などの DBCS エンコーディングで、記憶域と表示のサイズが異なる文字を除く）、2 進項目は格納されたバイトのまま表示されます（`9(4) COMP` は 2 桁）。`COMP"UNPACKED"` を指定した `COMP` 項目の画面への `DISPLAY` は拒否します（HRLHLHPDF80D）。数字を先に `USAGE DISPLAY` に変換するのは ANSI の `DISPLAY` だけです（BKCICIADISS008、009）。
 
 Backspace と Delete は、ページの記述どおり Adis の復元バッファーとオーバーフロー バッファーを後入れ先出しで使います（Server Express 4.0 SP2 の `uikeyc` の Standard Adis Key Functions にある Backspace Character、Delete Character、Insert Single Character と各クリア機能、Visual COBOL 11.0 BKCICIADISS043 の機能 14）。各規則はテストで固定しています（`crates/cobaltite-runtime/src/screen.rs`、`crates/cobaltite-interp/tests/screens.rs`）。
 
@@ -128,7 +128,7 @@ cobc がそこで行い、こちらでも同じようにしていること：
 | 数値の中での Backspace と Delete | 残りが左へ詰まり、末尾に 0 が入る |
 | 最初のフィールドの先頭での Left、最後のフィールドの末尾での Right | 最後のフィールドの末尾へ、または最初のフィールドの先頭へ |
 
-最後の 7 行は、[どのマニュアルも定めない動作](../../unspecified-behaviour.md)の一覧にある GnuCOBOL の行のために 2026-12-24 に測りました（ケース `u01a` から `u28e`）。
+最後の 7 行は、[どのマニュアルも定めない動作](../../unspecified-behaviour.md)の一覧にある GnuCOBOL の行のために測りました（ケース `u01a` から `u28e`）。
 
 次のものは拒否され、それぞれメッセージに理由が示されます：
 

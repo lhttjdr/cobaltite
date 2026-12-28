@@ -33,6 +33,10 @@ pub struct Replace {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<Problem>,
+    /// The last word was EXEC or EXECUTE.
+    after_exec: bool,
+    /// Between EXEC SQL and END-EXEC, where REPLACE is a word of SQL: CREATE OR REPLACE, or the function.
+    in_sql: bool,
 }
 
 impl Replace {
@@ -51,6 +55,8 @@ impl Replace {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
+            after_exec: false,
+            in_sql: false,
         }
     }
 
@@ -111,10 +117,14 @@ impl Replace {
         let mut can_start_replace_here = true;
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
-                if can_start_replace_here && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
+                if can_start_replace_here && !self.in_sql && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
                 can_start_replace_here = statement::is_blank_text(t.text());
+                if !can_start_replace_here && !t.has_tag(Tag::COMMENT) && t.has_tag(Tag::PROGRAM_TEXT_AREA) {
+                    self.in_sql = if self.in_sql { !eq_ignore_case(t.text(), "end-exec") } else { self.after_exec && eq_ignore_case(t.text(), "sql") };
+                    self.after_exec = eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute");
+                }
             }
             let d = line.pop_front().unwrap();
             self.pending.push_back(d);

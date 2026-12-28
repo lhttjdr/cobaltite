@@ -18,4 +18,4 @@ Manuals are the specification. Behaviour that no document states is refused, but
 
 ## When a manual is silent or unclear
 
-Search first, with the skill `evidence-search`: other manuals and versions of the vendor, then the web with a real browser, in English, Japanese and Chinese. Record every place searched in `docs/evidence/README.md`. Only then refuse, with a message that says what was looked up. Do not ask the user to choose between refusing and accepting before the search is done.
+Search first, with the skill `evidence-search`: the examples and sample programs of the vendor, other manuals and versions of the vendor, then the web with a real browser, in English, Japanese and Chinese. Record every place searched in `docs/evidence/README.md`. Only then refuse, with a message that says what was looked up. Do not ask the user to choose between refusing and accepting before the search is done.

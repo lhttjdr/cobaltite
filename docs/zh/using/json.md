@@ -40,13 +40,13 @@
   - 新字段可以不升版本就加入，所以读取方应忽略不认识的字段。
 - `command`：`check`（lint 为 `lint`，见[lint 的文档](#lint-的文档)）。
 - `files`：检查过的文件，写法同位置的 `file`。
-- `diagnostics`：按文件顺序排列。
+- `diagnostics`：先是关于设置的，它们不属于任何文件；然后按文件顺序排列。
   - 每个文件里先是解析器的，再是检查的。
   - 然后是 `--for` 的拒绝，最后是文件之间调用的。
 - `for`：只在有 `--for` 时出现，见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)。
 - `summary`：各严重程度的诊断各有几条。
 - `exit`：退出码，也就是进程的退出码。
-- 文档写在一行里，标准输出上没有别的内容。标准错误只在还没有文档就结束时才有内容（退出码 2 和 3）。
+- 文档写在一行里，标准输出上没有别的内容。标准错误上只有关于设置的警告（`check.dialect.patch-unlisted`、`check.dialect.cobcpy-replaced`，文档里也有），以及还没有文档就结束时的原因（退出码 2 和 3）。
 
 ## 诊断
 
@@ -59,7 +59,7 @@
 | `group` | 只用于提示和 `lint` 的结果：规则的组，如 `flow` |
 | `source` | 只用于提示和 `lint` 的结果：规则的来源：`ISO`、`MF`、`IBM`、`CICS`、`Oracle`、`check`、`style` 或 `lint` |
 | `text` | 消息，与文本输出相同 |
-| `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy` |
+| `position` | 位置（见下）；在文件里没有具体位置时只有 `file` 和 `copy`；关于设置的消息不属于任何文件，这里是 `null` |
 | `refused_by` | 只在有 `--for` 时：拒绝它的命令，如 `["run", "compile"]`（见 [run、compile 和 java 拒绝的内容](#runcompile-和-java-拒绝的内容)） |
 
 种类与严重程度的对应：
@@ -106,6 +106,8 @@
 | `check.source.lone-cr` | 不结束行的 CR，其后同一行还有文字 |
 | `check.dialect.strict` | 方言没有的语法（--strict） |
 | `check.dialect.storage-unchecked` | 该方言版本下其存储规则未经核实是否成立；check 仍按这些规则继续 |
+| `check.dialect.patch-unlisted` | 未列出的方言补丁，按它之前的发行版处理（[规则文件](rule-files.md#未列出的补丁)）；不属于任何文件 |
+| `check.dialect.cobcpy-replaced` | 源程序之外的指令中的 COBCPY，它代替了给出的文件夹；不属于任何文件 |
 | `check.names.undefined` | 没有定义的名字 |
 | `check.names.no-procedure` | 不存在的节或段落 |
 | `check.names.ambiguous` | 有多个定义的名字 |
@@ -298,7 +300,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 
 各文件作为一个整体处理，与这些命令相同。除源文件之外还取决于其他条件的内容，只有命令自己会报告：
 
-- 从哪个程序开始运行：必须由其他程序调用的程序可以单独检查；
+- 从哪个程序开始运行：必须由其他程序调用的程序可以单独检查，最先运行的程序中 [`GOBACK GIVING` 给出的状态](status.md)也不会报告；
 - 输入的描述（`--input`），没有它就不执行 EXEC SQL、EXEC CICS 和 EXEC DLI；
 - 消息控制系统（`--mcs`），没有它就不执行带 COMMUNICATION SECTION 的程序；
 - 运行时配置。
@@ -333,7 +335,7 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 
 `cobaltite lint --json` 给出与 check 相同的文档，`"command": "lint"`（[lint.md](lint.md) 的“输出”一节）：
 
-- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法与 check 相同，`id` 为 null），加上规则的结果：`kind` 为 `lint`，`id` 是规则的代码（另有 `name`、`group` 和 `source`），`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
+- `diagnostics` 是 check 的诊断（`problem`、`uncertain`、`syntax`、`dialect`、`preprocessing`，写法和 ID 与 check 相同），加上规则的结果：`kind` 为 `lint`，`id` 是规则的代码（另有 `name`、`group` 和 `source`），`severity` 是它在设置下的严重度（`error`、`warning` 或 `info`；设为 `off` 的规则不出现）。check 的 remark 是规则的结果，不是 `remark` 种类的诊断。
 - `files` 和 `summary` 与 check 相同。`exit`：找到错误，或有 error、warning 严重度的结果时为 1；info 不计入。
 - 顺序：每个文件内先是解析器的诊断，然后是错误和 uncertain 的结果，然后是规则的结果。所有文件之后是文件之间（调用）的结果，最后是每个文件中没有关闭任何东西的抑制注释（`MET001`、`MET002`）。
 

@@ -274,7 +274,21 @@ pub struct Later {
     /// Why it is not told which these folders are, for COBCPY of Micro Focus: refused where a copybook is in none of the folders before
     /// them. `folders` is empty then.
     pub untold: Option<String>,
+    /// The folders of COPYDIR of Micro Focus, in their order: "searched in addition to those specified by the COPYPATH directive,
+    /// with the list of COPYDIR directories being searched first" (nge1742953117033 of Visual COBOL 11.0). Their place against the
+    /// folder of the program and the copybook paths, and whether the library is a folder under them, no page tells: see
+    /// [`readings_with_copy_dirs`].
+    pub copy_dirs: Vec<PathBuf>,
 }
+
+/// Before each folder of COPYDIR in which a copybook was looked for, among the variables of [`cobaltite_core::inputs`] (no variable
+/// has `=`). A $SET in the source can name it, which the settings do not show, and the key of the index cache asks for it, as a
+/// copybook there can have the extension of programs (cobaltite-cli index_cache.rs).
+pub const COPY_DIR_USED: &str = "COPYDIR=";
+
+/// Why COPYDIR has more than one reading ([`readings_with_copy_dirs`]).
+const COPYDIR_PLACE: &str = "no page tells whether the folders of COPYDIR come before the folder of the program and the copybook paths, or only before those of COPYPATH and COBCPY (nge1742953117033, HHBUCHCOMP0D)";
+const COPYDIR_LIBRARY: &str = "no page tells whether the library of COPY is a folder under those of COPYDIR (nge1742953117033, HHBUCHCOMP0D)";
 
 impl Later {
     /// What was found, unless it depends on folders which are not told: there is none, or only a built-in one, which comes after them,
@@ -291,6 +305,9 @@ impl Later {
     }
 }
 
+/// The stops of one reading of the order, and why it is unsure (none for the first).
+pub(crate) type Reading = (Vec<Stop>, Option<&'static str>);
+
 /// The stops of each reading of the order, in their order, each with why it is unsure (none for
 /// the first): the first folder `start` and the copybook paths, both under the library, then the
 /// later folders, as `later` says.
@@ -302,7 +319,7 @@ pub(crate) fn arranged(
     copybook_paths: &[PathBuf],
     later: &Later,
     working: Option<&Path>,
-) -> Vec<(Vec<Stop>, Option<&'static str>)> {
+) -> Vec<Reading> {
     let text_name = unquote(text_name);
     let library_name = library_name.map(unquote);
     let library = library_name.map_or(0, |l| parts_of(Path::new(l)));
@@ -322,20 +339,30 @@ pub(crate) fn arranged(
         .into_iter()
         .map(|folder| Stop { folder, first: false, library: if later.under_library { library } else { 0 } })
         .collect();
+    let copy_dirs: Vec<PathBuf> = later.copy_dirs.iter().map(current).collect();
     let joined = |parts: [&[Stop]; 3]| -> Vec<Stop> { parts.concat().into_iter().chain(built_in.iter().cloned()).collect() };
-    let orders = |later_stops: &[Stop]| -> Vec<(Vec<Stop>, Option<&'static str>)> {
+    // Each with the index of the first later folder, or where it would be. Not found by the folders themselves: one of them can be a
+    // copybook path too.
+    let last = first.len() + paths.len();
+    let orders = |later_stops: &[Stop]| -> Vec<(Reading, usize)> {
         match later.order {
-            PathsOrder::AfterFirst => vec![(joined([&first, &paths, later_stops]), None)],
-            PathsOrder::BeforeFirst => vec![(joined([&paths, &first, later_stops]), None)],
-            PathsOrder::NotKnown(why) => vec![(joined([&first, &paths, later_stops]), None), (joined([&first, later_stops, &paths]), Some(why))],
+            PathsOrder::AfterFirst => vec![((joined([&first, &paths, later_stops]), None), last)],
+            PathsOrder::BeforeFirst => vec![((joined([&paths, &first, later_stops]), None), last)],
+            PathsOrder::NotKnown(why) => {
+                vec![((joined([&first, &paths, later_stops]), None), last), ((joined([&first, later_stops, &paths]), Some(why)), first.len())]
+            }
         }
     };
     let mut readings = orders(&later_stops);
     if let Some(why) = later.or_none {
-        readings.extend(orders(&[]).into_iter().map(|(stops, _)| (stops, Some(why))));
+        readings.extend(orders(&[]).into_iter().map(|((stops, _), at)| ((stops, Some(why)), at)));
     }
+    let readings = match copy_dirs.is_empty() {
+        true => readings.into_iter().map(|(reading, _)| reading).collect(),
+        false => readings_with_copy_dirs(&readings, &copy_dirs, library_name),
+    };
     // The same stops are one reading.
-    let mut distinct: Vec<(Vec<Stop>, Option<&'static str>)> = Vec::new();
+    let mut distinct: Vec<Reading> = Vec::new();
     for reading in readings {
         if !distinct.iter().any(|d| d.0 == reading.0) {
             distinct.push(reading);
@@ -344,14 +371,37 @@ pub(crate) fn arranged(
     distinct
 }
 
+/// The readings, each given with the index of its later folders, with the folders of COPYDIR: right before those, or before all; as
+/// they are, as those of COBCPY (table 6-1 of the Compiler chapter of Server Express 4.0 SP2), or with the library as a folder under
+/// them. A place in between gives what one of these two gives.
+fn readings_with_copy_dirs(readings: &[(Reading, usize)], copy_dirs: &[PathBuf], library_name: Option<&str>) -> Vec<Reading> {
+    let library = library_name.map_or(0, |l| parts_of(Path::new(l)));
+    let stops = |folders: Vec<PathBuf>, library: usize| -> Vec<Stop> { folders.into_iter().map(|folder| Stop { folder, first: false, library }).collect() };
+    let mut dirs = vec![(stops(copy_dirs.to_vec(), 0), None)];
+    if library_name.is_some() {
+        dirs.push((stops(util::offset_paths(library_name, copy_dirs), library), Some(COPYDIR_LIBRARY)));
+    }
+    for stop in dirs.iter().flat_map(|(stops, _)| stops) {
+        cobaltite_core::inputs::variable(&format!("{COPY_DIR_USED}{}", stop.folder.display()));
+    }
+    let mut out = Vec::new();
+    for ((stops, why), at) in readings {
+        for (dirs, of_library) in &dirs {
+            out.push(([&stops[..*at], dirs, &stops[*at..]].concat(), why.or(*of_library)));
+            out.push(([dirs, &stops[..]].concat(), why.or(*of_library).or(Some(COPYDIR_PLACE))));
+        }
+    }
+    out
+}
+
 /// What each reading finds, if they agree; else why the copybook is not taken.
-pub(crate) fn agreed(readings: Vec<(Vec<Stop>, Option<&'static str>)>, find: impl Fn(&[Stop]) -> Result<Option<PathBuf>, String>) -> Result<Option<PathBuf>, String> {
+pub(crate) fn agreed(readings: Vec<Reading>, find: impl Fn(&[Stop]) -> Result<Option<PathBuf>, String>) -> Result<Option<PathBuf>, String> {
     let mut readings = readings.into_iter();
     let Some((stops, _)) = readings.next() else { return Ok(None) };
     let found = find(&stops)?;
     for (stops, why) in readings {
         let other = find(&stops)?;
-        if other != found {
+        if !is_same_file(&other, &found) {
             return Err(format!("not supported: it is {} by one reading and {} by the other, as {}", shown(&found), shown(&other), why.unwrap_or("the order is not known")));
         }
     }
@@ -486,6 +536,14 @@ pub(crate) fn in_each_folder(folders: &dyn Fn(NameCase) -> Vec<PathBuf>, in_libr
     }
 }
 
+/// Whether both are one file, whose path may be written in two ways, as `d/X.cpy` and `./d/X.cpy`.
+fn is_same_file(a: &Option<PathBuf>, b: &Option<PathBuf>) -> bool {
+    match (a, b) {
+        (Some(a), Some(b)) => a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b)),
+        (a, b) => a == b,
+    }
+}
+
 fn shown(found: &Option<PathBuf>) -> String {
     found.as_ref().map_or("none".to_string(), |f| f.display().to_string())
 }
@@ -548,7 +606,7 @@ pub fn locate_in_order(
     match first {
         FirstFolder::OfSource => from(source_file.and_then(Path::parent), copybook_paths, later),
         FirstFolder::Working => from(working, copybook_paths, later),
-        FirstFolder::OnlyWorking => match from(working, &[], &Later::default())? {
+        FirstFolder::OnlyWorking => match not_only_in_copy_dirs(from(working, &[], &Later::default())?, later, &|dirs| from(None, &[], dirs))? {
             Some(found) => Ok(Some(found)),
             None => match from(working, copybook_paths, &Later::default())? {
                 Some(found) => Err(only_in_copybook_paths(working, &found)),
@@ -597,9 +655,8 @@ fn in_its_folder(
         FirstFolder::Working | FirstFolder::OnlyWorking => None,
     };
     let of_working = under(working)?;
-    let same = |a: &Path, b: &Path| a == b || std::fs::canonicalize(a).is_ok_and(|a| std::fs::canonicalize(b).is_ok_and(|b| a == b));
     match (of_source, of_working) {
-        (Some(a), Some(b)) if !same(&a, &b) => Err(format!(
+        (Some(a), Some(b)) if !is_same_file(&Some(a.clone()), &Some(b.clone())) => Err(format!(
             "not supported: {} and {} are both candidates, as a name with a folder is relative to the current folder of the compiler, and a COPY without a library looks in the folder of the main source program (6.6 of the Compiler chapter of Server Express 4.0 SP2)",
             b.display(),
             a.display()
@@ -688,6 +745,23 @@ pub fn next_to_the_program(found: &Path, first: FirstFolder, working: Option<&Pa
         "; looked in {searched}. {} is next to the program, but is not taken, as {why}. To take it, run Cobaltite from {folder}, add {folder} to the copybook paths, or choose a dialect which looks in the folder of the program",
         found.display()
     )
+}
+
+/// With COPYSEARCH"RM": what the current folder has, unless the folders of COPYDIR have another file of the name. `find` looks in them
+/// alone.
+pub(crate) fn not_only_in_copy_dirs(found: Option<PathBuf>, later: &Later, find: &dyn Fn(&Later) -> Result<Option<PathBuf>, String>) -> Result<Option<PathBuf>, String> {
+    let there = match later.copy_dirs.is_empty() {
+        true => None,
+        false => find(&Later { copy_dirs: later.copy_dirs.clone(), ..Later::default() })?.filter(|f| !is_built_in(f)),
+    };
+    if there.is_none() || is_same_file(&there, &found) {
+        return Ok(found);
+    }
+    Err(format!(
+        "not supported: with COPYSEARCH\"RM\" the current folder has {}, and a folder of COPYDIR {}, and no page tells whether \"RM\", which looks in the current folder, looks in those of COPYDIR too (GUID-FBE3DF53, nge1742953117033)",
+        shown(&found),
+        shown(&there)
+    ))
 }
 
 /// Why a copybook which only the copybook paths have is not taken with COPYSEARCH"RM".

@@ -2662,3 +2662,25 @@ fn preprocessing_problems_have_places_hrlhlhcomp02_hrcdrhcdir93() {
     assert!(r.preprocessing.iter().any(|p| p.text.contains("PANVALET and LIBRARIAN together") && p.text.contains("HRCDRHCDIR93") && p.place.is_none()), "{:?}", r.preprocessing);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// In EXEC SQL a REPLACE is a word of SQL, of CREATE OR REPLACE (PL/SQL Language Reference 19, ch. 15) or the function REPLACE, and
+/// none of the statement: nothing is said of it. After END-EXEC it is the statement again, applied, and reported where it is wrong.
+#[test]
+fn replace_in_exec_sql_is_no_replace_statement() {
+    let parse = |rest: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(9).\nPROCEDURE DIVISION.\n{rest}\n    STOP RUN.\n");
+        let config = ParserConfig { format: SourceFormat::FREE, preprocessing: true, ..Default::default() };
+        CobolParser::new(config).unwrap().parse_string(&source)
+    };
+    let sql = "EXEC SQL CREATE OR REPLACE PROCEDURE Q IS BEGIN NULL; END; END-EXEC.
+        EXEC SQL SELECT REPLACE (NAME, 'A', 'B') INTO :A FROM T END-EXEC.
+        EXECUTE
+        SQL CREATE OR
+        REPLACE VIEW V AS SELECT 1 X FROM DUAL END-EXEC.";
+    assert_eq!(parse(sql).preprocessing_problems, Vec::<String>::new());
+    let applied = parse(&format!("{sql}\nREPLACE ==OLD-WORD== BY ==A==.\nDISPLAY OLD-WORD.\nREPLACE OFF."));
+    assert_eq!(applied.preprocessing_problems, Vec::<String>::new());
+    let wrong = parse(&format!("{sql}\nREPLACE NOTHING.\nDISPLAY A."));
+    assert_eq!(wrong.preprocessing_problems.len(), 1, "{:?}", wrong.preprocessing_problems);
+    assert!(wrong.preprocessing_problems[0].contains("Could not parse REPLACE NOTHING"), "{:?}", wrong.preprocessing_problems);
+}

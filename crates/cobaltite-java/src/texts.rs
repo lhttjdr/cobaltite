@@ -127,6 +127,9 @@ impl Test {
     }
 }
 
+/// [MF] The constant with what is decided for a binary item which has more digits than its picture (UAR013).
+pub(crate) const POINT_BEYOND_PICTURE: &str = "POINT_OF_DIGITS_BEYOND_PICTURE";
+
 impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
@@ -261,11 +264,20 @@ impl Translator<'_> {
             let all = Place { part: None, size: whole, ..p.clone() };
             let digits = match self.tested_text(&all, &path).filter(|_| is_plain) {
                 Some(text) => text,
-                None => Text::known(format!("Cobol.digits({path}, {})", n.digits), n.digits as usize),
+                None => {
+                    // [MF] PIC X(2) COMP-X as an integer item of 4 digits (HRLHLHPDF40Q), as `Number::characters`.
+                    let digits = n.digits_shown(whole);
+                    let is_mf = self.ir.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus;
+                    let code = match is_mf && n.is_beyond_a_point(whole) {
+                        true => format!("Cobol.digitsOfPicture({path}, {digits}, {POINT_BEYOND_PICTURE})"),
+                        false => format!("Cobol.digits({path}, {digits})"),
+                    };
+                    Text::known(code, digits as usize)
+                }
             };
             match zeros {
                 0 => digits,
-                _ => Text::known(format!("{} + \"{}\"", digits.full, "0".repeat(zeros)), digits.size + zeros),
+                _ => Text::known(format!("({} + \"{}\")", digits.full, "0".repeat(zeros)), digits.size + zeros),
             }
         } else {
             Text::of(path, whole)
@@ -469,24 +481,9 @@ impl Translator<'_> {
             let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
             return self.put_bytes(&number, &format!("Cobol.right({}, {})", text.full, to.size));
         }
-        if let Some(n) = self.number_as_bytes(to) {
+        if self.number_as_bytes(to).is_some() {
             let text = self.text(from, to.size)?;
-            let is_digits = matches!(n, Format::Fixed(n, _) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
-            // A number which can have any characters gets them as they are, as from a group ("Group
-            // moves", p. 405 of the Language Reference of 6.4), not their value.
-            let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
-            let is_plain = is_digits && text.size == to.size && !is_tested;
-            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
-            if is_plain {
-                return self.moved_text(text, &number);
-            }
-            let size = to.size;
-            let code = match text.size.cmp(&size) {
-                std::cmp::Ordering::Equal if !text.varies => text.full,
-                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
-                _ => format!("Cobol.pad({}, {size})", text.code),
-            };
-            return self.put_bytes(&number, &code);
+            return self.moved_text(text, to);
         }
         let target = self.path(to)?;
         if floating_of(to).is_some() {
@@ -629,6 +626,24 @@ impl Translator<'_> {
             }
             return Ok(self.set_text(&all, &target, &format!("Cobol.replaceStart({old}, {length}, {})", text.code)));
         }
+        if let Some(n) = self.number_as_bytes(to) {
+            let is_digits = matches!(n, Format::Fixed(n, _) if n.scale == 0 && !n.signed && matches!(n.repr, Repr::Zoned(_)));
+            // A number which can have any characters gets them as they are, as from a group ("Group
+            // moves", p. 405 of the Language Reference of 6.4), not their value.
+            let is_tested = to.item.is_some_and(|i| self.fields.areas.tested.contains(&i));
+            let is_plain = is_digits && text.size == to.size && !is_tested;
+            let number = Place { kind: std::rc::Rc::new(n.kind()), ..to.clone() };
+            if is_plain {
+                return self.moved_text(text, &number);
+            }
+            let size = to.size;
+            let code = match text.size.cmp(&size) {
+                std::cmp::Ordering::Equal if !text.varies => text.full,
+                std::cmp::Ordering::Greater => format!("Cobol.pad(Cobol.left({}, {size}), {size})", text.full),
+                _ => format!("Cobol.pad({}, {size})", text.code),
+            };
+            return self.put_bytes(&number, &code);
+        }
         let target = self.path(to)?;
         if number_of(to).is_some() {
             let value = self.number_in(&text);
@@ -726,7 +741,7 @@ impl Translator<'_> {
     }
 
     /// What is moved to a number.
-    fn numeric(&mut self, from: &Operand) -> Result<Num> {
+    pub(crate) fn numeric(&mut self, from: &Operand) -> Result<Num> {
         match from {
             Operand::Number(n, _) => Ok(Num::literal(*n)),
             Operand::Figurative(Figurative::Zero) => Ok(Num::literal(Decimal::ZERO)),
@@ -753,12 +768,16 @@ impl Translator<'_> {
     fn shown_as_stored(&mut self, n: &Number, p: &Place) -> Result<String> {
         let unsupported = match style(&self.ir.rules) {
             Style::DigitsAndSign => Some("digits-and-sign"),
-            Style::MicroFocus if matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            s if s.follows_micro_focus() && matches!(n.repr, Repr::National(_)) => Some("micro-focus"),
+            // DISPSIGN"SEP" (GUID-D16C5A95).
+            Style::MicroFocusSep if n.signed => Some("micro-focus-sep"),
             // [MF] It is converted to USAGE DISPLAY, of the size after the conversion (HRLHLHPDF80D),
             // and P is no character of it (HRLHLHPDF40G): of a number with P only the digits which its
             // field holds, without the zeros which P stands for and without a point, as `display_as`
             // in moves.rs of cobaltite-runtime shows them.
-            Style::MicroFocus => return self.shown_by_micro_focus(&storage(*n), p),
+            // DISPSIGN"COMPAT" (GUID-D16C5A95): a zoned number is shown as for IBM.
+            Style::MicroFocusCompat if n.signed && matches!(n.repr, Repr::Zoned(_)) => None,
+            s if s.follows_micro_focus() => return self.shown_by_micro_focus(&storage(*n), p),
             Style::SignInFront if n.signed => Some("sign-in-front"),
             _ => None,
         };
@@ -826,6 +845,10 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
+        // DISPSIGN"COMPAT": the sign is in the last digit, and only if it is less than zero.
+        if style(&self.ir.rules) == Style::MicroFocusCompat && n.signed {
+            return Ok(format!("Cobol.displayBinary({}, {})", self.path(p)?, picture.replacen('+', "S", 1)));
+        }
         Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
     }
 
@@ -835,8 +858,8 @@ impl Translator<'_> {
             Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok(quoted(t)),
             Operand::Figurative(f) => Ok(quoted(&figurative_bytes(f, 1))),
             Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_)) => self.shown_pointer(p),
-            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
-            Operand::Item(p) if p.is_float() && style(&self.ir.rules) == Style::MicroFocus => {
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules).follows_micro_focus() && floating_of(p).is_some_and(|k| !k.is_hexadecimal()) => Ok(format!("Cobol.showWithExponent({})", self.path(p)?)),
+            Operand::Item(p) if p.is_float() && style(&self.ir.rules).follows_micro_focus() => {
                 self.no(by_rule(&format!("DISPLAY of {}", p.name), "display-numbers", "micro-focus"))
             }
             Operand::Item(p) if p.is_float() => {
@@ -862,7 +885,7 @@ impl Translator<'_> {
                     }
                     Ok(format!("Cobol.show({}.movePointRight({}), \"{}\")", self.path(p)?, described.scale, shown(&n, p.size)))
                 }
-                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || matches!(style(&self.ir.rules), Style::DigitsAndSign | Style::MicroFocus)) => {
+                Some(n) if style(&self.ir.rules) != Style::Readable && (n.signed || n.scale != 0 || (style(&self.ir.rules) == Style::DigitsAndSign || style(&self.ir.rules).follows_micro_focus())) => {
                     self.shown_as_stored(&n, p)
                 }
                 Some(n) if self.shown_field(&n, p)?.is_some() => Ok(self.shown_field(&n, p)?.expect("is there")),

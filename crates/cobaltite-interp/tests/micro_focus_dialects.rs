@@ -204,20 +204,230 @@ fn dialect_dosvs_without_page_in_2_1_and_2_2_guid_890698bf() {
 }
 
 /// HRCDRHCDIRB3: in 2.1 to 2.3 Update 2 the page of the dialects of COBOL/370 names them COB370, COB371 and COB372, the list
-/// of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) COBOL370; both names give the list, which sets INDD and is refused
-/// by it. From 3.0 on the page names them COBOL370 to COBOL372, and COB370 is refused for its name.
+/// of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) COBOL370; both names give the list. From 3.0 on the page names them
+/// COBOL370 to COBOL372, and COB370 is refused for its name.
 #[test]
 fn dialect_cob370_names_hrcdrhcdirb3() {
-    let program = |dialect: &str| fixed(&format!("DIALECT\"{dialect}\""), "01 N PIC 9 VALUE 7.", "    DISPLAY N");
+    let program = |dialect: &str| fixed(&format!("DIALECT\"{dialect}\""), "01 N PIC 9 VALUE 7.", "    DISPLAY N UPON CONSOLE");
     for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
         for dialect in ["COB370", "COB371", "COB372", "COBOL370", "COBOL371", "COBOL372"] {
-            refused(at(&program(dialect), syntax), &format!("not supported: the option DIALECT\"{dialect}\", as it sets INDD"));
+            assert_eq!(shown(at(&program(dialect), syntax)), "7\n", "{syntax} {dialect}");
         }
     }
     for syntax in ["MF:VC-3.0", "MF:VC-5.0", "MF"] {
         refused(at(&program("COB370"), syntax), "not supported: the option DIALECT\"COB370\", which is the name of the dialect on its page in Enterprise Developer 2.1 to 2.3 Update 2 only (HRCDRHCDIRB3)");
-        refused(at(&program("COBOL370"), syntax), &format!("not supported: the option DIALECT\"COBOL370\", as it sets INDD"));
+        assert_eq!(shown(at(&program("COBOL370"), syntax)), "7\n", "{syntax}");
     }
+}
+
+const TAKEN: [&str; 7] = ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"];
+const LEVELS: [&str; 5] = ["refuse", "measured", "unguaranteed", "UDI=measured", "UDI=unguaranteed"];
+
+/// The dialects of the mainframe from VS COBOL II release 3 on run at each product which has their page (HRCDRHCDIRB3, B5, B9,
+/// BC), as $SET and from outside: with DISPLAY upon the console, and with one without UPON after NOOUTDD.
+#[test]
+fn mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc() {
+    let data = "01 T PIC X(3) VALUE 'abc'.\n01 N PIC 9(3) COMP-3 VALUE 41.";
+    let run_it = "    ADD 1 TO N\n    IF T < '123' AND N = 42 MOVE 'EBC' TO T END-IF\n    DISPLAY T N";
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:VC-5.0", "MF:VC-6.0", "MF:VC-11.0", "MF:VC-12.0", "MF"] {
+        for dialect in TAKEN {
+            // Letters are less than digits in EBCDIC, which each sets (CHARSET"EBCDIC", HRCDRHCDIR1Q).
+            let set = format!("DIALECT\"{dialect}\"");
+            let console = format!("{run_it} UPON CONSOLE");
+            assert_eq!(shown(at(&fixed(&set, data, &console), syntax)), "EBC042\n", "{syntax} {dialect}");
+            assert_eq!(shown(lowered(&fixed("", data, &console), syntax, &[&set])), "EBC042\n", "{syntax} {dialect}");
+            assert_eq!(shown(at(&fixed(&format!("{set} NOOUTDD"), data, run_it), syntax)), "EBC042\n", "{syntax} {dialect}");
+            assert_eq!(shown(lowered(&fixed("", data, run_it), syntax, &[&set, "NOOUTDD"])), "EBC042\n", "{syntax} {dialect}");
+            assert_eq!(shown(lowered(&fixed("NOOUTDD", data, run_it), syntax, &[&set])), "EBC042\n", "{syntax} {dialect}");
+            assert_eq!(shown(at(&fixed(&format!("{set} DIALECT\"MF\""), data, run_it), syntax)), "abc042\n", "{syntax} {dialect}");
+            refused(at(&fixed(&format!("NOOUTDD {set}"), data, run_it), syntax), "not supported: DISPLAY without UPON with OUTDD");
+        }
+    }
+    // Before 2.1 they are refused.
+    for syntax in ["MF:LEVEL-11", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
+        for dialect in TAKEN {
+            refused(at(&fixed(&format!("DIALECT\"{dialect}\""), data, "    DISPLAY T UPON CONSOLE"), syntax), "as only the lists of 2.1 and later (HRCDRHCDIR2P) are carried out here");
+        }
+    }
+}
+
+/// "Limited to 31 digits with ENTCOBOL, to 38 with MF" (ARITH, GUID-6BDF1E81): a longer item is refused.
+#[test]
+fn digits_with_entcobol_guid_6bdf1e81() {
+    let program = |set: &str, digits: u8| fixed(set, &format!("01 N PIC 9({digits}) COMP-3 VALUE 7."), "    ADD 1 TO N\n    IF N = 8 DISPLAY 'EIGHT' UPON CONSOLE END-IF");
+    assert_eq!(shown(at(&program("DIALECT\"ENTCOBOL\"", 31), "MF")), "EIGHT\n");
+    assert!(at(&program("DIALECT\"ENTCOBOL\"", 32), "MF").is_err());
+    assert_eq!(shown(at(&program("", 38), "MF")), "EIGHT\n");
+}
+
+/// HRCDRHCDIR4Z: with OUTDD a DISPLAY without UPON or upon SYSOUT writes to a file, which is refused before anything runs, also
+/// where the statement is not reached and in a nested program, at every level of the policy (UDI030); one upon another device
+/// does what it does without OUTDD.
+#[test]
+fn display_with_outdd_hrcdrhcdir4z() {
+    let named = |set: &str| fixed(set, "01 N PIC 9 VALUE 7.", "    DISPLAY N UPON OUT").replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           SYSOUT IS OUT.\n       DATA DIVISION.");
+    let nested = |set: &str| format!("{}\n", fixed(set, "01 N PIC 9 VALUE 7.", "    DISPLAY N UPON CONSOLE")) + "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. U.\n       PROCEDURE DIVISION.\n           DISPLAY 'X'.\n       END PROGRAM U.\n       END PROGRAM T.\n";
+    let after = "\"SYSOUT 121 R\", with which it writes to a file (HRCDRHCDIR4Z); with NOOUTDD after DIALECT\"ENTCOBOL\" it uses the terminal";
+    let not_reached = "    DISPLAY 'NOT HERE' UPON CONSOLE\n    STOP RUN\n    DISPLAY 'X'";
+    for level in LEVELS {
+        let set = "DIALECT\"ENTCOBOL\"";
+        for (source, what) in [
+            (fixed(set, "01 N PIC 9.", "    DISPLAY 'X'"), "DISPLAY without UPON"),
+            (fixed(set, "01 N PIC 9.", "    DISPLAY 'X' WITH NO ADVANCING"), "DISPLAY without UPON"),
+            (fixed(set, "01 N PIC 9.", "    DISPLAY 'X' UPON SYSOUT"), "DISPLAY UPON SYSOUT"),
+            (fixed(set, "01 N PIC 9.", not_reached), "DISPLAY without UPON"),
+            (named(set), "DISPLAY UPON SYSOUT"),
+            (nested(set), "DISPLAY without UPON"),
+        ] {
+            let errors = accepting(&source, "MF", level).map(|_| ()).unwrap_err();
+            assert!(errors[0].starts_with(&format!("not supported: {what} with OUTDD{after} (UDI030 ")) && errors[0].ends_with("; no level accepts it)"), "{level}: {errors:?}");
+        }
+        // Without a dialect.
+        let errors = accepting(&fixed("OUTDD", "01 N PIC 9.", "    DISPLAY 'X'"), "MF", level).map(|_| ()).unwrap_err();
+        assert!(errors[0].starts_with("not supported: DISPLAY without UPON with OUTDD, with which it writes to a file (HRCDRHCDIR4Z); with NOOUTDD it uses the terminal (UDI030 "), "{errors:?}");
+    }
+    for set in ["DIALECT\"ENTCOBOL\"", "OUTDD\"F 80 L\""] {
+        for device in ["CONSOLE", "SYSLIST", "SYSLST", "SYSERR"] {
+            assert_eq!(at(&fixed(set, "01 N PIC 9.", &format!("    DISPLAY 'X' UPON {device}")), "MF").map(|_| ()), Ok(()), "{set} {device}");
+        }
+        for source in [named(&format!("{set} NOOUTDD")), nested(&format!("{set} NOOUTDD"))] {
+            assert_eq!(shown(at(&source, "MF")), "7\n", "{set}");
+        }
+    }
+}
+
+/// HRCDRHCDIR4Z names EXHIBIT and TRACE besides DISPLAY: EXHIBIT is refused before anything runs, with OUTDD as without it, and READY
+/// TRACE does nothing with NOTRACE, the default (HRCDRHCDIR71), and is refused with TRACE.
+#[test]
+fn exhibit_and_trace_with_outdd_hrcdrhcdir4z_hrcdrhcdir71() {
+    for set in ["DIALECT\"ENTCOBOL\"", "OUTDD", "DIALECT\"ENTCOBOL\" NOOUTDD"] {
+        let program = |more: &str, statement: &str| fixed(&format!("{set}{more}"), "01 N PIC 9 VALUE 7.", &format!("    DISPLAY 'A' UPON CONSOLE\n    {statement}\n    DISPLAY 'B' UPON CONSOLE"));
+        for level in LEVELS {
+            for (more, statement) in [("", "EXHIBIT NAMED N"), ("", "EXHIBIT N"), (" TRACE", "READY TRACE")] {
+                let errors = accepting(&program(more, statement), "MF", level).map(|_| ()).unwrap_err();
+                assert!(errors.iter().any(|e| e.starts_with("not supported")), "{set}{more} {statement}: {errors:?}");
+            }
+        }
+        for statement in ["READY TRACE", "RESET TRACE"] {
+            assert_eq!(shown(at(&program("", statement), "MF")), "A\nB\n", "{set} {statement}");
+        }
+    }
+}
+
+/// HRCDRHCDIR3O: with INDD an ACCEPT without FROM or from SYSIN reads a file, refused as DISPLAY with OUTDD; one from the
+/// console or of the date does what it does without INDD.
+#[test]
+fn accept_with_indd_hrcdrhcdir3o() {
+    let after = "\"SYSIN 80 R\", with which it reads from a file (HRCDRHCDIR3O); with NOINDD after DIALECT\"OS390\" it uses the terminal";
+    let named = |set: &str| fixed(set, "01 N PIC 9.", "    ACCEPT N FROM INN").replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           SYSIN IS INN.\n       DATA DIVISION.");
+    for level in LEVELS {
+        for (source, what) in [
+            (fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N"), "ACCEPT without FROM"),
+            (fixed("DIALECT\"OS390\"", "01 N PIC 9.", "    ACCEPT N FROM SYSIN"), "ACCEPT FROM SYSIN"),
+            (named("DIALECT\"OS390\""), "ACCEPT FROM SYSIN"),
+        ] {
+            let errors = accepting(&source, "MF", level).map(|_| ()).unwrap_err();
+            assert!(errors[0].starts_with(&format!("not supported: {what} with INDD{after} (UDI030 ")), "{level}: {errors:?}");
+        }
+    }
+    for set in ["DIALECT\"OS390\"", "INDD"] {
+        for from in ["CONSOLE", "SYSIPT", "DATE", "TIME", "DAY-OF-WEEK"] {
+            assert_eq!(at(&fixed(set, "01 N PIC 9(8).", &format!("    ACCEPT N FROM {from}")), "MF").map(|_| ()), Ok(()), "{set} {from}");
+        }
+        assert_eq!(at(&named(&format!("{set} NOINDD")), "MF").map(|_| ()), Ok(()), "{set}");
+        assert_eq!(at(&fixed(&format!("{set} NOINDD"), "01 N PIC 9.", "    ACCEPT N"), "MF").map(|_| ()), Ok(()), "{set}");
+    }
+}
+
+/// HRCDRHCDIR6S: up to 2.2 Update 1 the lists of VSC23, VSC24 and COBOL370 to 372 (HRCDRHCDIRB3, BC) have STICKY-LINKAGE
+/// without a value, which its page does not have: a program with parameters is refused at every level of the policy (UDI075),
+/// also in a nested program, unless a value is given after it. ENTCOBOL and OS390 (HRCDRHCDIRB5, B9) have "2".
+#[test]
+fn sticky_linkage_without_a_value_hrcdrhcdir6s() {
+    let with_parameters = |set: &str| {
+        format!("      $SET {set}\n")
+            + "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC 9 VALUE 6.\n       PROCEDURE DIVISION.\n           CALL 'U' USING N\n           DISPLAY N UPON CONSOLE\n           STOP RUN.\n       END PROGRAM T.\n"
+            + "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. U.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 P PIC 9.\n       PROCEDURE DIVISION USING P.\n           ADD 1 TO P\n           GOBACK.\n       END PROGRAM U.\n"
+    };
+    for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-3.0", "MF"] {
+        for dialect in TAKEN {
+            let set = format!("DIALECT\"{dialect}\"");
+            let untold = syntax.starts_with("MF:VC-2.") && syntax != "MF:VC-2.2-U2" && !matches!(dialect, "ENTCOBOL" | "OS390");
+            if untold {
+                for level in LEVELS {
+                    let errors = accepting(&with_parameters(&set), syntax, level).map(|_| ()).unwrap_err();
+                    let place = format!("not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT\"{dialect}\" of this release sets");
+                    assert!(errors[0].starts_with(&place) && errors[0].contains("(UDI075 ") && errors[0].ends_with("; no level accepts it)"), "{errors:?}");
+                }
+            } else {
+                assert_eq!(shown(at(&with_parameters(&set), syntax)), "7\n", "{syntax} {dialect}");
+            }
+            for value in ["STICKY-LINKAGE\"1\"", "STICKY-LINKAGE\"2\"", "NOSTICKY-LINKAGE"] {
+                assert_eq!(shown(at(&with_parameters(&format!("{set} {value}")), syntax)), "7\n", "{syntax} {dialect} {value}");
+            }
+        }
+    }
+}
+
+const SIGNED: &str = "01 Z PIC S9(3) VALUE -12.\n01 F PIC S9(3) SIGN LEADING VALUE -12.\n01 L PIC S9(3) SIGN LEADING SEPARATE VALUE -7.\n\
+01 B PIC S9(4) COMP VALUE -1234.\n01 K PIC S9(3) COMP-3 VALUE -45.\n01 Q PIC S9(3) COMP-3 VALUE 45.\n01 U PIC 9(3) VALUE 8.\n01 V PIC S9(2)V9 VALUE 1.5.";
+
+/// DISPSIGN (GUID-D16C5A95) with the dialects of the IBM mainframe: with COMPAT, the default, the sign is shown unformatted as on
+/// the mainframe, as a letter for the last digit; with SEP always in front. Before 4.0, which has no DISPSIGN, and without such
+/// a dialect the sign is separate (HRLHLHPDF80D).
+#[test]
+fn signs_with_dispsign_guid_d16c5a95() {
+    let program = |set: &str, items: &str| fixed(set, SIGNED, &items.split(' ').map(|i| format!("    DISPLAY {i} UPON CONSOLE")).collect::<Vec<_>>().join("\n"));
+    let all = "Z F L B K Q U V";
+    // The dialects set NOTRUNC, with which COMP has a digit more than its picture.
+    let compat = "01K\n}12\n-007\n0123M\n04N\n045\n008\n01E\n";
+    let sep = "-012\n-012\n-007\n-01234\n-045\n+045\n008\n+015\n";
+    for syntax in ["MF:VC-4.0", "MF:VC-5.0", "MF:VC-12.0", "MF"] {
+        for dialect in TAKEN {
+            for (more, wanted) in [("", compat), (" DISPSIGN\"COMPAT\"", compat), (" DISPSIGN\"SEP\"", sep), (" DISPSIGN\"SEP\" DISPSIGN\"COMPAT\"", compat)] {
+                assert_eq!(shown(at(&program(&format!("DIALECT\"{dialect}\"{more}"), all), syntax)), wanted, "{syntax} {dialect}{more}");
+            }
+            assert_eq!(shown(at(&program(&format!("DISPSIGN\"SEP\" DIALECT\"{dialect}\""), all), syntax)), sep, "{syntax} {dialect}");
+        }
+    }
+    for (syntax, set, binary) in [("MF:VC-2.2", "DIALECT\"ENTCOBOL\"", "-01234"), ("MF:VC-3.0", "DIALECT\"ENTCOBOL\"", "-01234"), ("MF", "DISPSIGN\"SEP\"", "-1234"), ("MF", "DIALECT\"ENTCOBOL\" DIALECT\"MF\"", "-1234")] {
+        assert_eq!(shown(at(&program(set, "Z L B U V"), syntax)), format!("012-\n-007\n{binary}\n008\n015+\n"), "{syntax} {set}");
+        refused(at(&program(set, "K"), syntax), "not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign");
+    }
+}
+
+/// What the page of DISPSIGN (GUID-D16C5A95) leaves open is refused at every level of the policy: COMPAT of a sign included in a
+/// digit as with SIGN"ASCII" (UDI076), which is another byte than on the mainframe, also where the number is converted to USAGE
+/// DISPLAY first (HRLHLHPDF80D), and SEP of SIGN TRAILING SEPARATE (UDI077).
+#[test]
+fn dispsign_of_ascii_and_trailing_signs_guid_d16c5a95() {
+    let program = |set: &str, sign: &str| fixed(&format!("DIALECT\"ENTCOBOL\" {set}"), &format!("01 Z PIC S9(3){sign} VALUE -12."), "    DISPLAY Z UPON CONSOLE");
+    for level in LEVELS {
+        for (set, sign, place, code) in [
+            ("CHARSET\"ASCII\"", "", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " SIGN LEADING", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP-3", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("CHARSET\"ASCII\"", " COMP-5", "not supported: DISPLAY of Z with DISPSIGN\"COMPAT\" and SIGN\"ASCII\"", "(UDI076 "),
+            ("DISPSIGN\"SEP\"", " SIGN TRAILING SEPARATE", "not supported: DISPLAY of Z, which has SIGN TRAILING SEPARATE, with DISPSIGN\"SEP\"", "(UDI077 "),
+        ] {
+            let errors = accepting(&program(set, sign), "MF", level).map(|_| ()).unwrap_err();
+            assert!(errors[0].starts_with(place) && errors[0].contains(code) && errors[0].ends_with("; no level accepts it)"), "{level} {set}: {errors:?}");
+        }
+    }
+    for (set, sign, wanted) in [
+        ("CHARSET\"ASCII\" SIGN\"EBCDIC\"", "", "01K\n"),
+        ("CHARSET\"ASCII\" DISPSIGN\"SEP\"", "", "-012\n"),
+        ("CHARSET\"ASCII\"", " SIGN TRAILING SEPARATE", "012-\n"),
+        ("", " SIGN TRAILING SEPARATE", "012-\n"),
+        ("CHARSET\"ASCII\" SIGN\"EBCDIC\"", " COMP-3", "01K\n"),
+        ("CHARSET\"ASCII\" DISPSIGN\"SEP\"", " COMP-3", "-012\n"),
+    ] {
+        assert_eq!(shown(at(&program(set, sign), "MF")), wanted, "{set}{sign}");
+    }
+    // Without a sign there is nothing to tell.
+    let unsigned = fixed("DIALECT\"ENTCOBOL\" CHARSET\"ASCII\"", "01 B PIC 9(4) COMP VALUE 12.\n01 K PIC 9(3) COMP-3 VALUE 12.", "    DISPLAY B ' ' K UPON CONSOLE");
+    assert_eq!(shown(at(&unsigned, "MF")), "00012 012\n");
 }
 
 /// HRCDRHCDIR5H: RECMODE"COB370" of 2.1 to 2.3, COBOL370 from 2.3 Update 1: a file is of fixed length if all its records

@@ -144,6 +144,25 @@ fn system_handler() {
     check_groups_with("oo-system-handler", &[vec![fixture("oo-system-handler-mf")]], &[], Dialect::MicroFocus, "\n");
 }
 
+/// The status of a run which ends in a method is the RETURN-CODE there (HRLHLHPDFC06), not that of the first program: by STOP RUN,
+/// and by the system exception handler, which "terminates the application" (20.2.2) for the method or program which called
+/// the class library. calls-331 to calls-333 and calls-350 of design/cases/calls.tsv.
+#[test]
+fn status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06() {
+    let in_method = fixture("oo-system-handler-status-mf");
+    let stop = in_method.replace("INVOKE SELF \"raiseException\" USING Num RETURNING R", "SET R TO SELF STOP RUN");
+    // The first program names no RETURN-CODE.
+    let unnamed = stop.replacen("MOVE 9 TO RETURN-CODE", "", 1);
+    assert_ne!(unnamed, stop);
+    let in_program = in_method.replace("INVOKE G \"fail\"", "INVOKE G \"raiseException\"");
+    for (what, program, code) in [("oo-status-stop", stop, 5), ("oo-status-unnamed", unnamed, 5), ("oo-status-handler", in_method, 5), ("oo-status-program", in_program, 9)] {
+        let group = vec![vec![program]];
+        check_groups_with(what, &group, &[], Dialect::MicroFocus, "\n");
+        let shown = common::java_shown(what, &group, Dialect::MicroFocus).remove(0);
+        assert!(shown.ends_with(&format!("ENDED WITH {code}")) && !shown.contains("not here"), "{what}: {shown}");
+    }
+}
+
 /// The collections of the class library: Dictionary and IdentityDictionary (cldict0u, clidic00),
 /// Association and a clone of it (7.3), Bag (clbagg0a, clbagg0b), ValueSet and IdentitySet
 /// (clvalu00, cliset00, clvalu05, clvalu0a), Array (clseqn0t) and OrderedCollection "ofValues" of

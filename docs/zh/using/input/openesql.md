@@ -43,7 +43,7 @@
 ## 被拒绝的选项
 
 - `DBMAN=JDBC`，因为它用于 JVM COBOL。
-- `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，2026-12-17 的搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
+- `NIST`，因为其页面只说它遵循 NIST 对 ANSI 92 入门级的解释（HRDBRHSQLO0R；Server Express 4.0 SP2 也一样，搜索在 Visual COBOL 2.3 到 5.0 的页面中也没有找到更多内容）。
 - `TARGETDB=MSSQLSERVER`，因为那时在默认的 `BEHAVIOR=OPTIMIZED` 下 `AUTOFETCH` 开启，而其页面一处说 `OPEN` 的错误推迟到下一个 `FETCH` 只适用于 UNIX，另一处却没有这个限定（HRDBRHSQLO07）。
 - 之前没有 `DB2`、`ORACLE` 或 `MSSQLSERVER` 的 `TARGETDB` 的 `BEHAVIOR`，这是错误（COBES0201，GUID-34A47026）。
 - `UPD_CURSOR=DYNAMIC` 与 `TARGETDB=ORACLE` 一起，不论先后顺序，这是错误（COBES0208，GUID-BE5DA735）。
@@ -189,7 +189,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 单独声明的 `MFSQLMESSAGETEXT`（`PIC X(n)`）在 SQLCODE 不为 0 时得到答案的整个 `message`，也包括超出 `SQLERRMC` 70 字节的部分；SQLCODE 为 0 时保持不变（BKDBDBESQLS015）。
 - `SQLERRD(1)` 和 `SQLERRD(2)` 是服务器错误的编号和严重程度。查看它们的程序会被拒绝，因为描述不提供它们；通过其存储区的其他名称（如重定义 SQLCA 的项）查看时也一样。整体移动或传递 SQLCA 的程序不会被拒绝，但会得到警告：这时这两个字段是程序自己放入的内容，而不是错误的编号和严重程度（[整个 SQLCA](sql.md#整个-sqlca)）。
 - OpenESQL 自身的错误（如 -19701）没有 SQLSTATE（hqm1742952528237）。它使查看 SQLSTATE 的程序停止，但不使只整体移动或传递 SQLCA 的程序停止。
-- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`，与 Pro*COBOL 相同。
+- `sqlwarn` 可以设置 `SQLWARN2` 到 `SQLWARN4`。5 会被拒绝：在 OpenESQL 的 SQLCA 中 `SQLWARN5` 是保留的（iaf1742952518103）。
 
 仍然拒绝的内容见 [compatibility.md](../../dialects/compatibility/README.md#预编译器)。
 
@@ -287,8 +287,8 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `SQL_CHAR(n)` 和 `SQL_VARCHAR(n)`：`PIC X(n)`；`SQL_NCHAR(n)` 和 `SQL_NVARCHAR(n)`：`PIC X(n)` 或 `PIC N(n)`。
   - `SQL_LONGVARCHAR`：`PIC X(max)` 或 `SQL TYPE LONG-VARCHAR(max)`；`SQL_NTEXT`：`PIC X(max)` 或 `PIC N(max)`。
   - `SQL_DECIMAL(p,s)` 和 `SQL_NUMERIC(p,s)`：`PIC S9(p-s)V9(s) COMP-3`。无符号压缩十进制被拒绝："OpenESQL doesn't support using unsigned packed decimal host variables"。
-  - `SQL_SMALLINT`、`SQL_BIT` 和 `SQL_TINYINT`：`PIC S9(4) COMP-5`；`SQL_INTEGER`：`PIC S9(9) COMP-5`；`SQL_BIGINT`：`PIC S9(18) COMP-3`。Micro Focus 的规则下 COMP-5 接受其字节放得下的数字，`PIC S9(4)` 为 -32768 到 32767（HRLHLHCLANU943；T0647）。
-  - 超过 8 字节的二进制项（19 位及以上、`X(9)` 到 `X(16)`）作为宿主变量时被拒绝：最大的整数 `BIGINT` 为 8 字节，即 `PIC S9(18) COMP-5`、`PIC X(8) COMP-5` 或 `PIC X(8) COMP-X`（BKDBDBDTYPS008；T0660；测试 `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
+  - `SQL_SMALLINT`、`SQL_BIT` 和 `SQL_TINYINT`：`PIC S9(4) COMP-5`；`SQL_INTEGER`：`PIC S9(9) COMP-5`；`SQL_BIGINT`：`PIC S9(18) COMP-3`。Micro Focus 的规则下 COMP-5 接受其字节放得下的数字，`PIC S9(4)` 为 -32768 到 32767（HRLHLHCLANU943）。
+  - 超过 8 字节的二进制项（19 位及以上、`X(9)` 到 `X(16)`）作为宿主变量时被拒绝：最大的整数 `BIGINT` 为 8 字节，即 `PIC S9(18) COMP-5`、`PIC X(8) COMP-5` 或 `PIC X(8) COMP-X`（BKDBDBDTYPS008；测试 `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
   - `SQL_REAL`：`COMP-1`；`SQL_FLOAT` 和 `SQL_DOUBLE`：`COMP-2`。
   - `SQL_BINARY(n)`、`SQL_VARBINARY(n)` 和 `SQL_LONGVARBINARY`：`SQL TYPE BINARY(n)`、`VARBINARY(n)` 和 `LONG-VARBINARY(max)`。
   - `SQL_DATE` 和 `SQL_TYPE_DATE`：`PIC X(10)` 或 `SQL TYPE DATE`，yyyy-mm-dd。
@@ -310,7 +310,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - PostgreSQL，配 psqlODBC 和 unixODBC：开源，可以在构建机上运行；最先做。PostgreSQL 和 MySQL 需要的 `WHERECURRENT` 在 Linux 上也成立。
   - 它的页面在 Visual COBOL 12.0 的 Linux/UNIX 手册中（`visualcoboleclux_ug_120` 的 hff1742952527287），没有关于平台的说明。
   - “本トピックは Windows 環境にのみ該当します”（本主题只适用于 Windows）这条说明在 Visual COBOL 和 Enterprise Developer 4.0 的日文页面（GUID-DC52546D）上是显示的。从 5.0 到 11.0 它在 HTML 注释里，不显示；9.0 的日文页面和 5.0 至 12.0 的英文页面都没有它。以较新的手册为准。
-- SQL Server、MySQL 和 Db2 不与数据库核对（2026-12-22 的决定）：它们的 kind 保持 ◐，“未与数据库核对”。
+- SQL Server、MySQL 和 Db2 不与数据库核对：它们的 kind 保持 ◐，“未与数据库核对”。
 - Java 翻译与 Pro\*COBOL 一样使用各数据库的 JDBC 驱动，交叉检验测试让它与 Rust 一侧保持一致。OpenESQL 自己的 JVM 路径 `DBMAN=JDBC` 仍然被拒绝。
 
 ### 通过 ODBC 运行的内容

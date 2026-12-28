@@ -101,6 +101,7 @@ refusal ends with status 3, a message which says what is there, and every file a
   first. A folder with `analyze.unfinished` or without `manifest.json` is no whole layer: the run was stopped or
   ended with an error. Run it again with the same `-o`. Put no file into its `units/`: one with the name of a
   unit file, such as `units/src/payroll.cbl.cgu.gz`, counts as written by that run and is removed.
+  So does one with the name of an output file which the run was writing or removing when it was stopped, such as `links.jsonl`.
 - Of two runs into one folder at the same time, the second is refused.
 - To use a folder which was refused, empty it yourself or give another one:
 
@@ -394,7 +395,17 @@ How the edges are made:
 - PERFORM: `perform` from the PERFORM into the procedure; `return` from each block that reaches the
   end of the last procedure (THRU) to what follows the PERFORM. With TIMES, UNTIL or VARYING, the
   return goes to the test: `loop` back into the procedure, `loop-exit` out. The PERFORM itself
-  also goes out with `loop-exit` when the test comes first.
+  also goes out with `loop-exit` when the test comes first. Where the last procedure itself ends with a
+  PERFORM, the blocks at the end of the inner one have a `return` to what follows the outer one.
+  - The same holds at the end of a performed procedure for whatever else executes one: SORT and MERGE
+    (INPUT and OUTPUT PROCEDURE), XML PARSE, EXEC SQL with WHENEVER ... DO PERFORM, and an I/O statement
+    with a USE procedure.
+  - A GO TO out of an inner range to the end of an outer one counts as the return of the outer one, in
+    every dialect. With PERFORM-TYPE"MF" only the innermost range returns (HRCDRHCDIR53), so there the
+    graph may have a `return`, and writes that reach a read through it, which no run takes.
+  - A graph written by an executable without these returns has fewer `FLOWS_TO` and `REACHES` edges.
+    Each unit is exported again with the new executable, as its hash is part of the key
+    ([units](units.md)); the format is the same.
 - An inline PERFORM with a loop goes into its statements with `loop` and out with `loop-exit`; its
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
@@ -417,6 +428,10 @@ How the edges are made:
   - GIVING: `declarative` from the end of the input procedure, or from the statement if there is none.
   - The end of the section also goes to its start, and from USING to a section for GIVING, `declarative`: more than one of
     these operations can fail.
+- Two more ways have no edges yet, so writes on them do not reach the reads behind them:
+  - XML PARSE: from the end of the processing procedure back to its start, for the next event;
+  - HANDLE CONDITION, AID and ABEND: from the command at which CICS goes to the label. A write between
+    the HANDLE and that command does not reach the label.
 
 ## Data flow
 

@@ -11,7 +11,7 @@ When work passes between agents (PM → specialist, specialist → PM, session �
 
 ## Report back
 
-The final message of an agent is a summary in this shape, at most about 15 lines:
+The final message of an agent is a summary in this shape, at most about 16 lines:
 
 ```
 T0007 <state: review | blocked | handed back>
@@ -19,12 +19,14 @@ Done: <what changed, 1–3 lines>
 Commits: <sha …> in <branch>
 Tests: <command scope> → <passed>/<total>, <failures if any>
 Docs: <files, or none>
+Affected: <programs which ran before and now stop or give another result, and the page of docs/using which says who, old and new, and what to do | none, and why>
 Time: <minutes this session>, progress <n>%
 Open: <what is left or blocked, and why>
 Needs: <decision or help from the PM/user, or none>
 Details: tasks/T0007-….md (log, Result)
 ```
 
+- `Affected` is never left out for a change of code: a report without it, or with an effect that docs/using (en, zh, ja) does not tell with a tested example, goes back without a review.
 - Details belong in the ledger task file (Log, Result), written as you go; the message points there.
 - Test output: the counts and the failing test names with the one or two lines that matter, never the whole log.
 - Research: the conclusion and the page IDs; the search record goes to `docs/evidence/README.md`.

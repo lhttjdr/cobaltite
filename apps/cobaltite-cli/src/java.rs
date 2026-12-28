@@ -7,6 +7,7 @@ use cobaltite_rules::unspecified::Notice;
 
 use crate::json::Sink;
 use crate::run::{from_here, Reader};
+use crate::targets::{self, Made};
 use crate::terminal::complain;
 use crate::{inputs, Options};
 
@@ -20,7 +21,7 @@ fn java(o: &Options) -> Result<ExitCode, ExitCode> {
         classes.iter().for_each(|c| print!("{}", c.source));
         return Ok(ExitCode::SUCCESS);
     };
-    write(&classes, folder)?;
+    write(&classes, folder, o.classes)?;
     if o.classes {
         // javac compiles them, and each class gets the lines of COBOL in it (SMAP of JSR-45).
         let mut files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
@@ -69,7 +70,7 @@ pub fn translated_into(o: &Options, unit_test: bool, sink: &mut Sink) -> Result<
     if code != 0 {
         return Err((ExitCode::from(code), false));
     }
-    let sources = sources.into_iter().zip(&files).map(|(s, file)| Analysed::new(s, file)).collect();
+    let sources = sources.into_iter().zip(&files).enumerate().map(|(k, (s, file))| Analysed::new(s, file, unit_test && k == 0)).collect();
     translated_from(o, unit_test, &files, sources, sink)
 }
 
@@ -91,10 +92,11 @@ pub struct Analysed {
 
 impl Analysed {
     /// By its own settings of the project, as `run` reads it: its dialect, rules and encoding.
-    pub fn new(s: crate::run::Source, file: &Path) -> Analysed {
+    /// With `has_suite` its first program is a test suite.
+    pub fn new(s: crate::run::Source, file: &Path, has_suite: bool) -> Analysed {
         let model = cobaltite_semantics::analyze(&s.tree, cobaltite_semantics::Options { rules: s.rules.clone(), hirdb: s.hirdb, pro_cobol: s.pro_cobol, open_esql: s.open_esql, oracle: s.oracle, directives: s.directives.clone(), source_bytes: s.source_bytes.clone(), encoding: Some(s.encoding.clone()), ..Default::default() });
         let noticed = cobaltite_rules::unspecified::take_reached().into_iter().map(|(n, _)| n).collect();
-        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()));
+        let lowered = cobaltite_java::lowered(&model, s.utf8, Some(&encoding_of(&s)), Some(&file.display().to_string()), has_suite);
         // The programs have those which lowering accepted.
         cobaltite_rules::unspecified::take_reached();
         Analysed { source: s, model, noticed, lowered }
@@ -166,14 +168,34 @@ fn warn(sink: &mut Sink, file: &Path, notice: &Notice) {
     sink.made(&line, false, |p| cobaltite_cli::unspecified::noticed(notice, p.file(file)));
 }
 
-/// Writes the classes, and the runtime which they need, to `folder`.
-pub fn write(classes: &[cobaltite_java::Class], folder: &Path) -> Result<(), ExitCode> {
-    let mut written = std::fs::create_dir_all(folder);
+/// An error if javac would write over a class file which is not from an earlier run: one without its Java source beside
+/// it, which was found to be from cobaltite if it is there. `X$1.class` belongs to `X.java`.
+fn classes_checked<S>(all: &[(std::path::PathBuf, S)], folder: &Path) -> Result<(), String> {
+    for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(class) = name.strip_suffix(".class") else { continue };
+        let source = format!("{}.java", class.split('$').next().unwrap_or(class));
+        let is_written = all.iter().filter_map(|(path, _)| path.file_name()).any(|n| if cfg!(any(windows, target_os = "macos")) { n.eq_ignore_ascii_case(&source) } else { *n == *source });
+        let has_source = std::fs::metadata(folder.join(&source)).is_ok_and(|m| m.len() > 0);
+        if is_written && !has_source {
+            return Err(format!("{}: there is no {source} of cobaltite beside this class, so it is not known as from cobaltite. Nothing was written; move it away, or give another place", entry.path().display()));
+        }
+    }
+    Ok(())
+}
+
+/// Writes the classes, and the runtime which they need, to `folder`; javac compiles them there next if `compiled`.
+pub fn write(classes: &[cobaltite_java::Class], folder: &Path, compiled: bool) -> Result<(), ExitCode> {
     let runtime = cobaltite_java::runtime(classes);
     let all = classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(runtime);
-    for (name, source) in all {
-        written = written.and_then(|()| std::fs::write(folder.join(format!("{name}.java")), source));
-    }
+    // People go on with the Java code, so what they changed is not written over.
+    let all: Vec<_> = all.map(|(name, source)| (folder.join(format!("{name}.java")), source)).collect();
+    let known: Vec<_> = all.iter().map(|(path, source)| (path.clone(), Made::Marked(source.to_string()))).collect();
+    targets::checked(&known, &[]).and_then(|()| if compiled { classes_checked(&all, folder) } else { Ok(()) }).map_err(|e| {
+        complain(&e);
+        ExitCode::from(2)
+    })?;
+    let written = std::fs::create_dir_all(folder).and_then(|()| all.iter().try_for_each(|(path, source)| targets::write(path, targets::marked(source, "// ").as_bytes())));
     if let Err(e) = written {
         complain(&format!("{}: {e}", folder.display()));
         return Err(ExitCode::from(3));

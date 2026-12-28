@@ -12,7 +12,8 @@ use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
 use cobaltite_runtime::functions::Now;
 use cobaltite_semantics::Dialect;
 
-/// Calls the `main` of each class, with a line before its output.
+/// Calls the `main` of each class, with a line before its output, and after it the code which the system gets, if it is not 0,
+/// as [`with_code`] writes it.
 const RUNNER: &str = r#"
 import java.io.*;
 
@@ -28,6 +29,7 @@ public class Runner {
             System.setOut(new PrintStream(bytes, true, "ISO-8859-1"));
             String failure = "";
             System.setIn(new ByteArrayInputStream("@INPUT".getBytes("ISO-8859-1")));
+            Cobol.ended = 0;
             Cobol.Addresses.startAgain();
             Cobol.Environment.startAgain();
             Cobol.Objects.encoding = new String[0];
@@ -35,6 +37,7 @@ public class Runner {
                     java.time.Instant.parse("2024-02-29T06:34:05.060Z"), java.time.ZoneOffset.ofHoursMinutes(-3, -30));
             try {
                 Class.forName(name).getMethod("main", String[].class).invoke(null, (Object) new String[0]);
+                failure = Cobol.ended == 0 ? "" : "ENDED WITH " + Cobol.ended;
             } catch (java.lang.reflect.InvocationTargetException e) {
                 failure = "FAILED";
                 System.err.println(name + ": " + e.getCause());
@@ -327,11 +330,18 @@ fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
 
 /// What the interpreter displays of these programs, run from the first, and "FAILED" if it fails.
 fn interpreted_programs(programs: &[cobaltite_ir::Program], input: &str) -> String {
-    let (mut text, code) = interpreted_to_the_end(programs, input);
-    if code.is_none() {
-        text.push_str("FAILED");
+    let (text, code) = interpreted_to_the_end(programs, input);
+    with_code(text, code)
+}
+
+/// What a program displayed, and after it how it ended: "FAILED", or the code which the system gets if it is not 0, so that
+/// every comparison of what is displayed compares that too. The [`RUNNER`] writes the same.
+pub fn with_code(text: String, code: Option<i32>) -> String {
+    match code {
+        None => text + "FAILED",
+        Some(0) => text,
+        Some(code) => format!("{text}ENDED WITH {code}"),
     }
-    text
 }
 
 /// What the interpreter displays of these programs, run from the first, and the code which the system gets; none if it fails.
@@ -683,10 +693,10 @@ pub fn java_failures(what: &str, groups: &[Vec<String>], dialect: Dialect) -> St
 }
 
 /// Runs the programs of the groups in Java with the environment variables `env` besides those of the test: whether
-/// java ended with 0, and what it wrote to standard error.
+/// all ended with the code 0, and what java wrote to standard error.
 #[allow(dead_code, reason = "Not all tests need it.")]
 pub fn java_run_with(what: &str, groups: &[Vec<String>], dialect: Dialect, env: &[(&str, &str)]) -> (bool, String) {
     let ran = run_in_java(what, groups, &[], dialect, INPUT, env);
     let _ = std::fs::remove_dir_all(&ran.folder);
-    (ran.ended, ran.failures)
+    (ran.ended && !ran.out.contains("ENDED WITH "), ran.failures)
 }

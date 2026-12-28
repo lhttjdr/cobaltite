@@ -73,9 +73,24 @@ What `side_state` makes of it, for programs that cannot apply changes:
 | `Broken` | An entry with a wrong checksum that is not a half one at the end | refused |
 | `Later` | Another version, or a header that cannot be read | refused |
 
+### Who uses the side file, and whose description it has
+
+Two rules, which every step below follows:
+
+1. **A user of the side file is a run with a file open that others can change beside it**: one for which `OnePath::take` gives a `Member`, with a byte in `Area::Open`. INPUT that shares with readers only (`.cobaltite-reads`) and a file which is open alone are no users, also where they have read the changes and hold the side file open.
+   - The last user puts the changes into the data file and removes the side file, whatever others have read of it. Before it writes the data file it tells the new state in the header (state B), and it marks the removed file with `x`.
+   - What a run knows of the side file (its `Ledger`) counts only while it is a user. An OPEN that makes it one again (`Joins::Moves`) asks whether the last user has put the changes into the data file. It has, if the data file has another state than the ledger began with, or if the old side file, which this run still holds open, has the `x` or the present state as its state B (`is_saved`). The state alone does not tell it: a REWRITE of the same record, or a change and its reversal, leave the data file as it was. Then the run begins with the data file. Else it reads on from where it was. If the side file with its changes is gone then, something else removed it, and the OPEN is refused.
+   - The records in memory are right in all of this: while a file that shares with readers only is open, nobody can write.
+   - A run that is no user any more and closes its last file finds the `x`, or another file with the name, and does nothing. The second is for a last user which was killed between removing the file and marking it. The file that has the name now is that of other runs.
+2. **The side file has the description of the file that writes its first entry**, and not of the one that joined first. By the same record length the data file is written at the last CLOSE, also if that is the CLOSE of a file with another one.
+   - Files of one run which only read a relative file can have several record lengths, each reads by its own. As soon as one of them can write, another length is 39.
+   - Before a file opens I-O by another length than that by which the records were read, the data file has to fit its own length, else 39.
+   - A run that finds a header takes over its description, if one of its open files has it (`Store::lengths`). An OPEN that makes a run a user must describe the records as the header does.
+
 ### In memory
 
 - A relative or indexed file is read whole at OPEN. The SELECTs of a run that have it open share one `Store`; a statement takes its content out (`fetch`) and gives it back (`lend`).
+- A file of the run that makes it a user joins the records which are there (`Joins`): `Begins` if they have no ledger, `Moves` if their ledger is of a side file which this run has read alone or has left, else `AsItIs`.
 - The `Ledger` belongs to the store. `at` is where the next entry begins, `base` the state of the data file that was read, `ordinals` and `numbers` lead between keys and places. `Side::Shared` is a file joined with other runs, `Side::Own` one with the changes of a killed run that this run has alone.
 
 ## Steps
@@ -115,7 +130,7 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 
 ### CLOSE of a shared relative or indexed file (`close_with_ledger`)
 
-1. With the gate alone, apply what others changed.
+1. With the gate alone, apply what others changed. If the last user has removed the side file, nothing is left to do.
 2. If no other run has the file open, and a file of this run could write it: write state B into the header, write the new data file beside the old one, put it in its place, remove the side file.
 3. Otherwise the entries stay for the others. A run that only reads leaves them too.
 
@@ -157,11 +172,11 @@ READ WITH WAIT and RETRYLOCK give the gate back, pause (1 ms, doubled up to 50 m
 | The record was deleted by another file after the READ | REWRITE, DELETE | UFI028 |
 | Two runs that describe the records differently, SORT USING or GIVING beside I-O, EXTERNAL programs that differ | OPEN, or the CALL that brings the differing program | none (not yet) |
 | Changes beside the file: of a later version, for a program that cannot apply them, of another description, not matching the data file, damaged | OPEN; if they get damaged while the file is open, the next statement | none |
+| The side file with changes that are not in the data file was removed by something else, and the run becomes a user again | OPEN | none |
 | I-O beside another run when the record locks cannot be had | OPEN | none |
 
 ## Known limits
 
-- A second SELECT of a relative or indexed file joins the store of the first one. If that store has no ledger, or one whose side file has been removed since, the changes of another run are not seen. A row of the case table has it as a defect.
 - Two hard links to one relative or indexed file are two files between runs: neither keeps the other away, CLOSE gives the changed name a new file, and each name lacks the changes made by the other. The table of OPEN (HRLHLHPDFA07) is of the file, so this is a defect.
 - More than 128 runs with the same doubt on one record: the statement fails with status 30.
 - Two runs that wait for each other's records hang, as the manual says of RETRYLOCK.

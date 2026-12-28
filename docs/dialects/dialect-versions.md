@@ -36,19 +36,19 @@ For those who work on it. What can be chosen is in the [README](../../README.md#
 - `crates/cobaltite-grammars/words/*.txt`: reserved words. `WORD 6.1` is reserved since that version, `WORD 12 21` from 12 to before 21, `WORD` in all. ISO has a file for each standard.
 - `crates/cobaltite-parser/tests/dialects.rs`: tests, such as `versions_of_compilers`.
 - Projects: `dialect` chooses the record layouts, and `syntax` the dialect of strict mode if it is another one.
-- Storage rules of a version (T0415): a version takes the built-in storage rules of its dialect only where they are known to hold there (`checked` in `releases/*.toml`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
+- Storage rules of a version: a version takes the built-in storage rules of its dialect only where they are known to hold there (`checked` in `releases/*.toml`). `layout`, `run` and `rules` refuse any other version, on the command line and through a project (`dialect` with `syntax`) alike, with a message that names `--rules` or `rules`; `check` goes on with the rules of the dialect.
   - Known: `MF:VC-11.0` and `IBM:6.4`, whose manuals MF.toml and IBM.toml cite; `MF:VC-12.0`, whose storage pages are those of 11.0 ([note 6](compatibility-notes/README.md#note-6)); `FUJITSU:10.2`, as FUJITSU.toml rests on the COBOL文法書 of V10.2 (B1WD-1361-03Z0: 1.3.5, 5.4.12, 5.4.15; BINARY of 2, 4, 8 bytes, INDEX and POINTER 4, SYNCHRONIZED on 2 and 4 bytes); `MF:VC-2.1`, `MF:VC-2.2`, `MF:VC-2.2-U1`, `MF:VC-2.2-U2`, `MF:VC-2.3`, `MF:VC-2.3-U1`, `MF:VC-2.3-U2` (and the levels 16 to 18, which stand for them), whose storage pages say what MF.toml says (table below).
   - Not known: the other levels of Micro Focus (before 2.1, 3.0 to 10.0), IBM before 6.4, Fujitsu after V10.2. From 4.0 on USAGE BINARY takes a number of bytes (HRLHLHPDF40Q), which shows that the layouts of a dialect can change between versions.
   - `dialect = "MF:VC-2.3-U2"` in `cobaltite.toml` is `dialect = "mf"` with `syntax = "MF:VC-2.3-U2"`; `ibm:` and `fujitsu:` likewise.
   - What differs at a known version is in `since` of `rules/MF.toml` and `rules/MF-run.toml`, as the Net Express truncation table, and that binary items have at most 18 digits up to 2.2 Update 1 without `INTLEVEL"4"` ([evidence](../evidence/micro-focus.md#mf-long-binaries)).
   - `check` at such a version warns once a file (`check.dialect.storage-unchecked`, kind `uncertain`) and goes on with the rules of the dialect. `layout` does not take `--project`.
-  - The language server and the desktop application show no offsets or lengths at such a version (T0425). The names, clauses and rows of the records stay; one warning for the file says why.
+  - The language server and the desktop application show no offsets or lengths at such a version. The names, clauses and rows of the records stay; one warning for the file says why.
     - Hover on a data item says "Offset and length not shown" with the reason.
     - The inspector and the table of layouts in the desktop application show the reason instead of the bytes.
     - Tests: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` (backend), `hover_withholds_layouts_where_the_storage_rules_are_not_known_hrlhlhpdf40q` (language server), each at `MF:VC-3.0` and `MF:VC-11.0`.
-  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known), T0436). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0` and `MF:VC-11.0`.
+  - The graph export of `analyze`, which indexers read, has no offsets, lengths or group sizes at such a version either; each `Program` has the reason as `storage_unknown` and each `DataItem` `unknown: ["storage-rules"]` ([graph export](../ai/graph-export/README.md#storage-rules-not-known)). Test: `storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q` in `apps/cobaltite-cli/tests/graph.rs`, at `MF:VC-3.0` and `MF:VC-11.0`.
 
-The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2), read for T0415. Each says the same in all seven, and what MF.toml has:
+The storage pages of Micro Focus 2.1 to 2.3 Update 2 (Japanese Enterprise Developer books of each, and Visual COBOL 2.3 Update 2). Each says the same in all seven, and what MF.toml has:
 
 | Page | What it says | Rule |
 | --- | --- | --- |
@@ -139,7 +139,7 @@ Dialects without versions, and what `reference/` has for them (2026-12):
 
   The release notes of 10.1.1 and 10.2.1 are copies of the Wayback Machine; Appendix C of the documentation of 10.5.1 and 11.0 on docs.rocketsoftware.com lists the same changes ([evidence](../evidence/README.md#versions-and-iso-t0015)).
 - RM/COBOL: the Language Reference of 12 and the supplement of 12.14, whose compiler entries from 12.01 to 12.14 are fixes and change no syntax: 12 is one version here.
-  - Since 2026-12-18 `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary and User's Guide of 7.5 and 8.0, those of the first edition for 9, the readme of 10.01 for 10, Supplement A for 11, the User's Guide of 12 and the supplements of 12.07 to 12.13.
+  - `reference/` also has the manuals of earlier versions: the Language Reference, Syntax Summary and User's Guide of 7.5 and 8.0, those of the first edition for 9, the readme of 10.01 for 10, Supplement A for 11, the User's Guide of 12 and the supplements of 12.07 to 12.13.
   - The diagrams are not marked by version yet.
 - Hitachi COBOL2002 is one version here, 04-70, so it has what every edition before added. Its change histories tie each change to a platform as well as a version, so there are no versions by edition; tests pin that the functions and formats listed below are in 04-70, all but the `STRING` rule of 04-70, which has no format: `hitachi_functions_by_edition_gd450576_gd450588` and `hitachi_syntax_by_edition_gd450576_gd450588`.
   - Sources: the 拡張仕様編 3021-3-605-40, -50 and -60 (04-00 to 04-70) and 3020-3-D45-Q0 (01-00 to 03-05), with their change histories in Japanese as HTML from itpfdoc.hitachi.co.jp: "変更内容" of each edition, 付録D of -60 (3021-3-605 to -50) and 付録C of D45-Q0 (A0 to P0). The PDFs need poppler-data for the Japanese text; the HTML does not ([evidence](../evidence/README.md#versions-and-iso-t0015)).
@@ -249,13 +249,13 @@ So 12.0 is a version here with the level of 11.0, 24, and the table of 11.0, as 
 
 #### Reserved words of each version of Micro Focus
 
-Each version of Micro Focus takes the table of reserved words of its own product (`words/mf`, checked 2026-12-17), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the level "enables the reserved words" of that level). The tables are:
+Each version of Micro Focus takes the table of reserved words of its own product (`words/mf`), and `MF"n"` in the source chooses the words of that table up to that level (HRCDRHCDIR4E: the level "enables the reserved words" of that level). The tables are:
 
 - Appendix D of the Language Reference of COBOL 3.2 (HP's reprint for MPE/iX 5.0), as `changes.1` corrects it, for COBOL 3.2 (level 10, `MF:COBOL-3.2`);
 - `lrares` of Object COBOL 4.1 (level 10), Net Express 3.0 and 3.1 and Server Express 2.0 and 2.2 SP1 (11) and Net Express 4.0 (12);
 - `lhares01` of Net Express 5.0 and 5.1 WrapPack 1 and Server Express 4.0 SP1, SP2 and 5.0 (12);
 - HRLHLHARES01U005 with HRLHLHARES04 of Enterprise Developer 2.1 and Visual COBOL and Enterprise Developer 2.2, 2.2 Update 1 and 2 and 2.3, and of 3.0 to 9.0;
-- and the Reserved Words Tables of 10.0 to 12.0 (docs.rocketsoftware.com, 2026-12-18).
+- and the Reserved Words Tables of 10.0 to 12.0 (docs.rocketsoftware.com).
 
 Levels and versions:
 
@@ -273,7 +273,7 @@ How the tables differ:
   - Server Express 4.0 SP1 is Net Express 4.0 with `NESTED`, and has the words of object orientation at level 11.
   - Server Express 4.0 SP2 and Net Express 5.0 reserve all those but `FORMAT`, and differ in `INTRINSIC`, which only Net Express 5.0 and 5.1 WrapPack 1 reserve.
   - Server Express 5.0 has the table of Net Express 5.0 (`lhares01.htm` of `sx50` on supportline, by the Wayback Machine); the Japanese `lhares01.htm` of `SE50` and `SE51` on the amc mirror ("V1.3.12 060827") are the table of Net Express 4.0, without the `NESTED` of 4.0 SP1, so not brought up to date.
-  - Server Express 4.0 without a service pack and 5.1 have no table here: the Wayback Machine has none of `sx40`, `sx40sp1`, `sx51` and `sx51ws02` (2026-12-17).
+  - Server Express 4.0 without a service pack and 5.1 have no table here: the Wayback Machine has none of `sx40`, `sx40sp1`, `sx51` and `sx51ws02`.
 - Levels 16 to 18: 2.1, 2.2 and 2.2 Update 1 have the same tables; 2.2 Update 2 and 2.3 have the same main table, and their table of context-sensitive words has `ELEMENT`, `NAME` and `NONNUMERIC` in place of `ATTRIBUTE`, so that `NAME` is no longer reserved. Their levels stop at `MF15`, which adds `OBJECT-REFERENCE`.
 - 2.3 Update 1 and 2: their main table (HRLHLHARES01U005 of `ED23U1` and `VC23U2`, the same) is that of 3.0 without `ALLOCATE`, `FREE`, `JSON` and `END-JSON`, which 3.0 reserves at 19, and their table of context-sensitive words is that of 2.3; so up to 18 they take the table of 3.0. Unlike 2.3 they reserve `JOINING` at 13, `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, `DATE-AND-TIME` at 17 and `ATTRIBUTE` at 18, and not `TRANSACTION`.
 - 2.3 Update 1 and 2 differ from 2.3 in their directives too (pages of `ED23`, `ED23U1` and `VC23U2` on amc; `ED23U2/html/` answers 404, as that edition has a folder per IDE):
@@ -284,17 +284,17 @@ How the tables differ:
   - From 2.3 Update 1 on, a directive of `cobol.dir` which the compiler rejects stops compilation, as from 3.0 on (HHBUCHCOMP09); 2.3 and before go on without it.
   - The page of `DBCS` gives `DBCS"3"` for Net Express 5.1 and REUZE Developer 6.0d (Windows) and `NODBCS` for Server Express (UNIX) (rhcdir2i); that of 2.1 to 4.0 gives `NODBCS` on every platform; from 5.0 on `DBCS"3"` on Windows and `NODBCS` on UNIX (HRCDRHCDIR2I). On UNIX, and with 2.1 to 4.0 on every platform, this is against `DIALECT"MF"`: the point `UDI007` of unspecified-behaviour.md.
   - Before level 12: `NODBCS` at level 11 on UNIX, as `DIALECT"ANS85"`, the default there, has it too; `UDI007` at level 11 on Windows and at levels 8 to 10 on every platform, as the default of `MF` sets `DBCS"3"` (cyadir; System Reference Volume 2, B2433-90046; mcdire of Net Express 3.0 and 3.1); refused up to level 7.
-- The defaults of 2.1 to 2.3 Update 2 follow their own pages (T0399; tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
-  - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); the `PRESERVECASE` of `DIALECT"ENTCOBOL"` does not arise, as that dialect is refused here;
+- The defaults of 2.1 to 2.3 Update 2 follow their own pages (tests in `options.rs` and `micro_focus_defaults.rs` of cobaltite-interp):
+  - `NOPRESERVECASE` up to 2.3, `PRESERVECASE` from 2.3 Update 1 (HRCDRHCDIRC9); with `DIALECT"ENTCOBOL"` it is `PRESERVECASE` in every version, unless `NOPRESERVECASE` is given;
   - `NOFASTINIT` up to 2.3 Update 2, `FASTINIT` from 3.0 (GUID-4ADDAE29); before level 16 as `NOFASTINIT` (no `FASTINIT` in cyadir up to level 12, levels 13 to 15 as 12 and 16; evidence/micro-focus.md);
   - `SOURCE-ENCODING"OEM"` up to 2.3 Update 1, `"ANSI"` from 2.3 Update 2 (GUID-8D8BB85B);
   - `ARITHMETIC` in no `$SET` in 2.2 and 2.2 Update 1 ("$SET: 不可", HRCDRHCDIR1A).
-- What `DIALECT` sets follows the pages of each product from 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0 (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS; T0401, tests `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` in `options.rs` and `micro_focus_dialects.rs` of cobaltite-interp):
+- What `DIALECT` sets follows the pages of each product from 2.1 to 5.0; those of 6.0 to 10.0 are those of 11.0 (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS, tests `micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc` in `options.rs` and `micro_focus_dialects.rs` of cobaltite-interp):
   - `DIALECT"MF"` sets `FASTINIT` only from 3.0 on (HRCDRHCDIRB7), so in 2.1 to 2.3 Update 2 a `FASTINIT` or `NOFASTINIT` before it stays; in 2.1 to 2.2 Update 1 it also sets `COMP5-BYTE-ORDER"NATIVE"`, the default, which changes nothing (HRCDRHCDIRCD);
   - `DIALECT"ANS85"` sets `COMS85` up to 4.0 (HRCDRHCDIRB0) and is taken in every version; from level 13 on a program with the communication module is refused with it as without it (COBCH1895);
   - `DIALECT"DOSVS"` is refused in 2.1 and 2.2: their DIALECT page links HRCDRHCDIRB4, which is not there, and they have no GUID-890698BF;
-  - the mainframe dialects differ in more items (`HOSTNUMMOVE"2"`, `COMS85`, `RECMODE"COB370"` and others) but stay refused at every level, as they set `INDD`; `BS2000` is refused for the directive `BS2000` it also sets (HRCDRHCDIR1K);
-  - the dialects of COBOL/370 are `COBOL370` in the list of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) and `COB370`, `COB371` and `COB372` on their own page in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3): both names are taken there, and the dialect is refused by either, as it sets `INDD` and `OUTDD`; at the other levels `COB370` is refused for its name;
+  - the mainframe dialects differ in more items (`HOSTNUMMOVE"2"`, `COMS85`, `RECMODE"COB370"` and others). Those of VS COBOL II release 3 and later but `MVS` run with the list of each version ([what is done](compatibility/option-effects.md#dialects-of-the-mainframe-which-run)): `DISPSIGN`, by which `DISPLAY` shows their signs, is there from 4.0 on, and `STICKY-LINKAGE` has no value in the lists of `VSC23`, `VSC24` and `COBOL370` to `COBOL372` up to 2.2 Update 1; `BS2000` is refused for the directive `BS2000` it also sets (HRCDRHCDIR1K);
+  - the dialects of COBOL/370 are `COBOL370` in the list of the DIALECT page of 2.1 to 2.3 (HRCDRHCDIR2P) and `COB370`, `COB371` and `COB372` on their own page in 2.1 to 2.3 Update 2 (HRCDRHCDIRB3): both names are taken there; at the other levels `COB370` is refused for its name;
   - `RECMODE"COB370"` is taken in 2.1 to 2.3 and `COBOL370` from 2.3 Update 1 on (HRCDRHCDIR5H); `PERFORM-TYPE"COB370"` in 2.1 to 4.0, `COBOL370` and `OS390` from 5.0 on (HRCDRHCDIR53); each is refused at the other levels.
   - `SSRANGE"3"` is taken from 3.0 on, which brought it (Cumulative Changes of 12.0). Whether `SSRANGE"2"` is there before 3.0 is the point `UDI073`: the page lists only `"1"` up to 2.3 Update 2 (HRCDRHCDIR6Q), but the list of changes of 3.0 names only `"3"` as new;
   - `COMP-6"3"` is taken from 2.2 Update 2 on, whose list of `ACU` is the first to name it (GUID-338E190E); the page of COMP-6 has it from 5.0 on (HRCDRHCDIR21). Whether it is there before is the point `UDI074`. Both points are refused by default, and `unguaranteed` takes the value with a warning ([evidence](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6));
@@ -302,13 +302,13 @@ How the tables differ:
   - `PROTECT-LINKAGE` is refused at every level; from 5.0 on, for UNIX, because it is not supported there (HRCDRHCDIR5A);
   - `IDXFORMAT"16"` is documentary from 6.0 on, without the format which the file then has (HRCDRHCDIR3N): opening an indexed file with it is refused at every level.
   - Test: `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a` in `options.rs`, `index_format_hrcdrhcdir3n` in `mf_run_time_directives.rs`.
-- Before level 16, `DIALECT"MF"` and `DIALECT"ANS85"` set the lists of the books of their products (T0420; tests `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` in `options.rs` and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` in `micro_focus_dialects.rs` of cobaltite-interp; [evidence](../evidence/micro-focus.md#mf-dialect-before-16)); the other dialects stay refused there for what they set:
+- Before level 16, `DIALECT"MF"` and `DIALECT"ANS85"` set the lists of the books of their products (tests `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` in `options.rs` and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` in `micro_focus_dialects.rs` of cobaltite-interp; [evidence](../evidence/micro-focus.md#mf-dialect-before-16)); those of the mainframe are refused there:
   - levels 13 to 15, level 12 alone and Net Express 5.1: the online help of Server Express 5.1, 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and REUZE Developer 6.0d, word for word the lists of 2.1 (HRCDRHCDIRB7, B0). `DIALECT"MF"` sets the defaults again and no `FASTINIT`; `DIALECT"ANS85"` is taken at each of these levels;
   - Server Express 4.0, 4.0 SP1, 4.0 SP2 and 5.0, Net Express 4.0 and 5.0: the online help of Server Express 4.0, 4.0 SP2 and 5.0 and of Net Express 5.0, the same lists with `NOAMODE` and without `COMP5-BYTE-ORDER"NATIVE"` and `DPC-IN-SUBSCRIPT`; both dialects are taken;
   - level 11 (Server Express 2.0 and 2.2): the table of cyadir. With `DIALECT"MF"` a program does the same as without it: its `NOAPOST` is the `QUOTE` which the table has too, and by itself `NOAPOST` is refused, as the page of `APOST` has no `NO` form (test `quote_with_dialect_mf_of_level_11_cyadir`). Its `MF"11"` is not the default (`MF"10"`) but changes nothing, as these products are read with the words of level 11 with or without it ([evidence](../evidence/micro-focus.md#mf-dialect-before-16)). `DIALECT"ANS85"` is refused, as it sets `CURRENT-DATE"MMDDYYYY"`. Net Express 3.0 and 3.1, of which no book of the directives is here, are refused;
   - up to level 10 there is no `DIALECT` (cyadir of Object COBOL 4.1): every `DIALECT` is refused;
   - the cyadir of Server Express 4.0 SP2, 5.0 and 5.1 repeats the table of 2.2 SP1 (with `MF"11"` and `SEG`), but its page of `MF` there still ends at level 11, while the online help of the same products has level 12: it is not followed.
-- `RECMODE"COB370"` and `PERFORM-TYPE"COB370"`, and the other values of the mainframe dialects (`ENTCOBOL`, `VSC2`; `MVS`, `OS390`, `VSC21`, `VSC22`, `VSC24`), came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0 to 5.1, REUZE Developer 6.0d): they are taken at levels 12 to 15 and refused up to level 11 (T0420; tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h` and `perform_type_cob370_up_to_4_0_hrcdrhcdir53` in `micro_focus_dialects.rs`):
+- `RECMODE"COB370"` and `PERFORM-TYPE"COB370"`, and the other values of the mainframe dialects (`ENTCOBOL`, `VSC2`; `MVS`, `OS390`, `VSC21`, `VSC22`, `VSC24`), came with level 12 (rhcdir5h and rhcdir53 of Server Express 4.0 to 5.1, REUZE Developer 6.0d): they are taken at levels 12 to 15 and refused up to level 11 (tests `recmode_cob370_up_to_2_3_hrcdrhcdir5h` and `perform_type_cob370_up_to_4_0_hrcdrhcdir53` in `micro_focus_dialects.rs`):
   - the RECMODE page of cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1) gives `F`, `V` and `OSVS` as parameters and describes `VSC23` under Comments, with the rule of rhcdir5h: `RECMODE"VSC23"` is taken there;
   - its PERFORM-TYPE page describes only `MF`, `OSVS` and `RM`; the DIALECT tables of the same books set `PERFORM-TYPE"VSC2"` and `"COB370"`, which none of their pages describes, so they stay refused when given.
   - with `OSVS` the end of a section is the same place as that of its last paragraph up to level 11 and in Net Express 4.0 and Server Express 4.0 SP1, and a separate one from Server Express 4.0 SP2 on ([evidence](../evidence/micro-focus.md#mf-perform-type-section-ends); test `perform_type_ends_of_sections_hrcdrhcdir53`).
@@ -316,7 +316,7 @@ How the tables differ:
   - `NATIVE`, its default, is taken and changes nothing;
   - `PORTABLE`, COMP-5 big-endian whatever the machine, is refused, as COMP-5 items are kept in the order of the bytes of the machine;
   - from 2.3 on, and at level 18 alone, which stands for 2.3 Update 2, the directive is refused: its page is gone (`tools/mf-manuals/ja-editions-directives.tsv`); the other levels do not have it either.
-- Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (T0400; tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
+- Values and forms which came after 2.3 are refused at the products before them and at the lower levels, from outside the source too (tests in `options.rs` and in `micro_focus_values.rs` of cobaltite-interp):
   - from 2.3 Update 1: `NO-SOURCETABSTOP` (HRCDRHCDIRCE), the dialect and mode values of `SIGN` (HRCDRHCDIR61; 2.3 has only `ASCII` and `EBCDIC`), `RECMODE"RMCOBOL"` (HRCDRHCDIR5H), `DIALECT"ACU"` (HRCDRHCDIR2P) and `NOPRINT-EXT` (HRCDRHCDIR58);
   - from 2.3 Update 2: `COMP"opt"` (HRCDRHCDIR1Z);
   - from 4.0: `CHECKDIV"ACOS"` and `"ISO2002"` (HRCDRHCDIR1U);
@@ -335,7 +335,7 @@ How the tables differ:
 
 #### The Japanese manuals of Micro Focus
 
-The Japanese books of Visual COBOL and Enterprise Developer 2.1 to 11.0 come from one index, `https://www.amc.rocketsoftware.co.jp/support/manuals.asp` (used since 2026-12-24). It is the only place that has 2.3 Update 1 and 2. Search record and coverage of each edition: [evidence](../evidence/micro-focus.md#mf-amc-ja-editions).
+The Japanese books of Visual COBOL and Enterprise Developer 2.1 to 11.0 come from one index, `https://www.amc.rocketsoftware.co.jp/support/manuals.asp`. It is the only place that has 2.3 Update 1 and 2. Search record and coverage of each edition: [evidence](../evidence/micro-focus.md#mf-amc-ja-editions).
 
 - A page has the same ID in every edition, so a page of 11.0 can be looked up in 2.3 or its Updates by the same name.
 - Three layouts: one `html/` folder a book for 2.1 to 2.3 Update 1 (2.3 and 2.3 Update 1 add `html2/`, the Visual Studio book); a folder per IDE from 2.3 Update 2 on (`Eclipse/`, `VS2012/` …, `VS2022/`).
@@ -408,13 +408,13 @@ Levels 13 to 15: the guides "Upgrading to Visual COBOL" of 2.0 and 10.0 (pp. 5 a
 
 13 to 15 take the table of Net Express 5.0 with the first five (`NX6.0WP2` in the files), and the tables of 2.1 to 2.3, which have no column above MF15 and list five of the last seven with no mark, have these seven at 16.
 
-The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com, 2026-12-17), whose levels go up to 14, "Net Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its words has 13 or 14; the tables of 3.0 on have `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, as the guides.
+The table of REUZE Developer 6.0d (`lhares01.htm` on microfocus.com), whose levels go up to 14, "Net Express 6.0 and Server Express 6.0", is that of Net Express 5.0 but for a second row of `BINARY`, and none of its words has 13 or 14; the tables of 3.0 on have `BIT`, `BOOLEAN` and `GROUP-USAGE` at 14, as the guides.
 
-No other table was found of Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Express 5.1 WrapPacks and 6.0, Studio Enterprise Edition 6.0, Visual COBOL R1 to R4 or Enterprise Developer 2.0 (2026-12-17):
+No other table was found of Net Express 5.1 WrapPack 2 to 6.0 SP1, Server Express 5.1 WrapPacks and 6.0, Studio Enterprise Edition 6.0, Visual COBOL R1 to R4 or Enterprise Developer 2.0:
 
 - Wayback Machine, `supportline.microfocus.com/documentation/books/` with `nx51ws02` to `nx51ws06`, `nx60`, `nx60sp1`, `nx60sp2`, `sx51ws02`, `sx51ws05`, `sx60`, `sx60sp1`, `se60`, `see60`, `studio60`, `vcr1` to `vcr3`, `vc20` to `vc22`, `ed20`, `ed21`, `mx31` to `mx40` and the pages `lhares01.htm` and `HRLHLHARES01.html`;
 - the infocenter `com.microfocus.eclipse.infocenter.studee60ux`, which has other pages of Studio Enterprise Edition 6.0;
-- amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only, `ED24`, `VC20` to `VC22`, `VCR3`, `NX60` and `SX60` are not there. The index `manuals.asp` (2026-12-24) adds only the Updates of 2.3 (`ED23U1`, `ED23U2`, `VC23U2`), which are level 18.
+- amc: `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` only, `ED24`, `VC20` to `VC22`, `VCR3`, `NX60` and `SX60` are not there. The index `manuals.asp` adds only the Updates of 2.3 (`ED23U1`, `ED23U2`, `VC23U2`), which are level 18.
 
 Tests: `micro_focus_versions_of_reserved_words`, `micro_focus_levels_within_a_version`, `micro_focus_object_orientation_directive`, `micro_focus_3_2_changes_1_and_mpe_appendix_d` and `levels_of_micro_focus` in `crates/cobaltite-parser/tests/dialects.rs`.
 

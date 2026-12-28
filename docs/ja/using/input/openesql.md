@@ -43,7 +43,7 @@
 ## 拒否するオプション
 
 - `DBMAN=JDBC`。JVM COBOL 用だからです。
-- `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、2026-12-17 の検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
+- `NIST`。ページが ANSI 92 エントリ レベルの NIST 解釈に従うことしか述べていないからです（HRDBRHSQLO0R。Server Express 4.0 SP2 も同じで、検索でも Visual COBOL 2.3 から 5.0 のページにそれ以上の記述はありませんでした）。
 - `TARGETDB=MSSQLSERVER`。そのとき既定の `BEHAVIOR=OPTIMIZED` で `AUTOFETCH` が有効になり、そのページは `OPEN` のエラーが次の `FETCH` まで延期されることを、一か所では UNIX だけとし、もう一か所ではそう限っていないからです（HRDBRHSQLO07）。
 - 前に `DB2`、`ORACLE` または `MSSQLSERVER` の `TARGETDB` がない `BEHAVIOR`。エラーです（COBES0201、GUID-34A47026）。
 - `TARGETDB=ORACLE` と `UPD_CURSOR=DYNAMIC` の組み合わせ（順序は問いません）。エラーです（COBES0208、GUID-BE5DA735）。
@@ -189,7 +189,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 - 単独で宣言した `MFSQLMESSAGETEXT`（`PIC X(n)`）は、SQLCODE が 0 でないとき答えの `message` 全体を受け取ります。`SQLERRMC` の 70 バイトを超える部分もです。SQLCODE が 0 ならそのままです（BKDBDBESQLS015）。
 - `SQLERRD(1)` と `SQLERRD(2)` はサーバーのエラーの番号と重大度です。記述はそれを与えないため、それを見るプログラムは拒否されます。SQLCA を再定義する項目など、その記憶域の別の名前で見る場合も同じです。SQLCA 全体を転記するプログラムや渡すプログラムは拒否されませんが、警告が出ます。そのときの二つの値はプログラム自身が入れたもので、エラーの番号と重大度ではありません（[SQLCA 全体](sql.md#sqlca-全体)）。
 - -19701 など OpenESQL 自身のエラーには SQLSTATE がありません（hqm1742952528237）。SQLSTATE を参照するプログラムはそこで止まりますが、SQLCA 全体を転記するか渡すだけのプログラムは止まりません。
-- `sqlwarn` は Pro*COBOL と同じく `SQLWARN2` から `SQLWARN4` を設定できます。
+- `sqlwarn` は `SQLWARN2` から `SQLWARN4` を設定できます。5 は拒否します。OpenESQL の SQLCA では `SQLWARN5` は予約されています（iaf1742952518103）。
 
 まだ拒否するものは [compatibility.md](../../dialects/compatibility/README.md#プリコンパイラ) にあります。
 
@@ -287,8 +287,8 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
   - `SQL_CHAR(n)` と `SQL_VARCHAR(n)` は `PIC X(n)`、`SQL_NCHAR(n)` と `SQL_NVARCHAR(n)` は `PIC X(n)` か `PIC N(n)`。
   - `SQL_LONGVARCHAR` は `PIC X(max)` か `SQL TYPE LONG-VARCHAR(max)`、`SQL_NTEXT` は `PIC X(max)` か `PIC N(max)`。
   - `SQL_DECIMAL(p,s)` と `SQL_NUMERIC(p,s)` は `PIC S9(p-s)V9(s) COMP-3`。符号なしパック 10 進は拒否します：「OpenESQL では、符号なしパック 10 進ホスト変数の使用はサポートされません」。
-  - `SQL_SMALLINT`、`SQL_BIT`、`SQL_TINYINT` は `PIC S9(4) COMP-5`、`SQL_INTEGER` は `PIC S9(9) COMP-5`、`SQL_BIGINT` は `PIC S9(18) COMP-3`。Micro Focus の規則では COMP-5 はバイトに収まる数値を受け取り、`PIC S9(4)` なら -32768 から 32767 です（HRLHLHCLANU943。T0647）。
-  - 8 バイトを超える 2 進項目（19 桁以上、`X(9)` から `X(16)`）は、ホスト変数としては拒否します。最大の整数 `BIGINT` は 8 バイトで、`PIC S9(18) COMP-5`、`PIC X(8) COMP-5`、`PIC X(8) COMP-X` です（BKDBDBDTYPS008。T0660。テスト `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
+  - `SQL_SMALLINT`、`SQL_BIT`、`SQL_TINYINT` は `PIC S9(4) COMP-5`、`SQL_INTEGER` は `PIC S9(9) COMP-5`、`SQL_BIGINT` は `PIC S9(18) COMP-3`。Micro Focus の規則では COMP-5 はバイトに収まる数値を受け取り、`PIC S9(4)` なら -32768 から 32767 です（HRLHLHCLANU943）。
+  - 8 バイトを超える 2 進項目（19 桁以上、`X(9)` から `X(16)`）は、ホスト変数としては拒否します。最大の整数 `BIGINT` は 8 バイトで、`PIC S9(18) COMP-5`、`PIC X(8) COMP-5`、`PIC X(8) COMP-X` です（BKDBDBDTYPS008。テスト `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008`）。
   - `SQL_REAL` は `COMP-1`、`SQL_FLOAT` と `SQL_DOUBLE` は `COMP-2`。
   - `SQL_BINARY(n)`、`SQL_VARBINARY(n)`、`SQL_LONGVARBINARY` は `SQL TYPE BINARY(n)`、`VARBINARY(n)`、`LONG-VARBINARY(max)`。
   - `SQL_DATE` と `SQL_TYPE_DATE` は `PIC X(10)` か `SQL TYPE DATE`、yyyy-mm-dd。
@@ -310,7 +310,7 @@ SQLCODE と SQLSTATE はドライバーの診断情報から来ます：
 - PostgreSQL と psqlODBC、unixODBC：オープンなのでビルド マシンで動かせます。最初です。PostgreSQL と MySQL に要る `WHERECURRENT` は Linux でも成り立ちます。
   - そのページは Visual COBOL 12.0 の Linux/UNIX 版のマニュアルにあり（`visualcoboleclux_ug_120` の hff1742952527287）、プラットフォームの注記はありません。
   - 「本トピックは Windows 環境にのみ該当します」という注記は、Visual COBOL と Enterprise Developer 4.0 の日本語のページ（GUID-DC52546D）では表示されます。5.0 から 11.0 では HTML のコメントの中にあって表示されず、9.0 の日本語のページと 5.0 から 12.0 の英語のページにはありません。新しいマニュアルに従います。
-- SQL Server、MySQL、Db2 はデータベースと照合しません（2026-12-22 の決定）。これらの kind は ◐「データベースと未照合」のままです。
+- SQL Server、MySQL、Db2 はデータベースと照合しません。これらの kind は ◐「データベースと未照合」のままです。
 - Java への翻訳は Pro\*COBOL と同じく各データベースの JDBC ドライバーを使い、クロスチェックのテストで Rust 側と同じに保ちます。OpenESQL 自身の JVM の経路 `DBMAN=JDBC` は拒否のままです。
 
 ### ODBC を通して動くもの

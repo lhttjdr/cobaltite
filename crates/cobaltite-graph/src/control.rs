@@ -4,7 +4,7 @@
 //! The steps of the flow which are no statements are gone through: the start and end of a
 //! procedure, a `Perform` (into its procedure, `perform`), a `Round` (the test of a loop, `loop`
 //! and `loop-exit`). The end of the procedure that a PERFORM performs goes back to what follows
-//! the PERFORM, `return`. A paragraph with no statement is a block of its own, `#0`.
+//! the PERFORM, `return` ([`super::returns`]). A paragraph with no statement is a block of its own, `#0`.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::rc::Rc;
@@ -14,6 +14,7 @@ use cobaltite_semantics::flow::{Case, Flow, Step, StepId, StepKind};
 use cobaltite_semantics::Program;
 use serde_json::json;
 
+use super::returns::{Call, Frames};
 use super::{Graph, Places};
 
 /// A statement, or a procedure with no statement; for the data, also what a PERFORM does after each round.
@@ -103,25 +104,21 @@ impl Walk<'_> {
         }
     }
 
-    /// The nodes which control comes to first from the start of a step, the procedures whose end it goes through on the
-    /// way, and whether it comes to the end of the procedure division.
-    fn from(&self, step: StepId) -> (Vec<Node>, Vec<usize>, bool) {
+    /// The nodes which control comes to first from the start of a step.
+    fn from(&self, step: StepId) -> Vec<Node> {
         let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         self.follow(step, Case::Next, &mut seen, &mut out, &mut ends);
-        let finishes = seen.iter().any(|(s, _)| matches!(self.flow.steps[*s].kind, StepKind::Finish));
-        (out.into_iter().map(|(n, _)| n).collect(), ends, finishes)
+        out.into_iter().map(|(n, _)| n).collect()
     }
 
-    /// The same for what follows a step.
-    fn all_from(&self, step: StepId) -> (Vec<Node>, Vec<usize>, bool) {
-        let mut all = (Vec::new(), Vec::new(), false);
-        for (t, _) in &self.flow.steps[step].cases {
-            let (nodes, ends, finishes) = self.from(*t);
-            all.0.extend(nodes);
-            all.1.extend(ends);
-            all.2 |= finishes;
+    /// The procedures whose end is on the way from some steps to the next nodes, and whether the end of the procedure division
+    /// is.
+    fn ends_from(&self, steps: &[(StepId, Case)]) -> (Vec<usize>, bool) {
+        let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, _) in steps {
+            self.follow(*t, Case::Next, &mut seen, &mut out, &mut ends);
         }
-        all
+        (ends, seen.iter().any(|(s, _)| matches!(self.flow.steps[*s].kind, StepKind::Finish)))
     }
 
     /// What follows a node, with the procedures whose end it goes through.
@@ -139,47 +136,42 @@ impl Walk<'_> {
 }
 
 /// The edges between nodes, with their cases.
-fn edges_of(walk: &Walk, p: &Program, index: usize, nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
+fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], nodes: &[Node]) -> BTreeMap<(Node, Node), BTreeSet<String>> {
     let mut edges: BTreeMap<(Node, Node), BTreeSet<String>> = BTreeMap::new();
-    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
+    let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
     for &n in nodes {
         let (next, ends) = walk.successors(n);
         for (to, case) in next {
             edges.entry((n, to)).or_default().insert(case.name());
         }
         for q in ends {
-            exits.entry(q).or_default().push(n);
+            direct.entry(q).or_default().push(n);
         }
     }
-    // Back from the end of what is performed.
-    for s in &walk.flow.steps {
-        let StepKind::Perform { last, .. } = s.kind else { continue };
-        let Some(from) = exits.get(&last) else { continue };
-        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
-        for (t, c) in &s.cases {
-            walk.follow(*t, c.clone(), &mut seen, &mut next, &mut ends);
-        }
-        for &x in from {
-            for (to, case) in &next {
-                edges.entry((x, *to)).or_default().insert(case.name());
-            }
-        }
-    }
-
-    // The USE procedures for errors of files: from an I/O statement into the section, and back
-    // from its end to what follows the statement.
-    for (statement_step, section) in declaratives(p, index, &walk.flow.steps) {
+    // The USE procedures for errors of files: from an I/O statement into the section.
+    for &(statement, section) in declaratives {
         let (mut into, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         walk.follow(walk.flow.procedures[section].0, Case::Event("declarative"), &mut seen, &mut into, &mut ends);
-        let (mut back, mut seen) = (Vec::new(), HashSet::new());
-        if let Some(after) = walk.flow.steps[statement_step].after {
-            walk.follow(after, Case::Return, &mut seen, &mut back, &mut ends);
-        }
         for (to, case) in into {
-            edges.entry((Node::Statement(statement_step), to)).or_default().insert(case.name());
+            edges.entry((Node::Statement(statement), to)).or_default().insert(case.name());
         }
-        for &x in exits.get(&section).map(Vec::as_slice).unwrap_or_default() {
-            for (to, case) in &back {
+    }
+    // Back from the end of what is performed, by a PERFORM or for an I/O statement.
+    let after = |c: &Call| {
+        let (mut next, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, case) in &c.then {
+            walk.follow(*t, case.clone(), &mut seen, &mut next, &mut ends);
+        }
+        (next, ends)
+    };
+    let (next, ends): (Vec<_>, Vec<_>) = frames.calls.iter().map(after).unzip();
+    let step_of = |n: Node| match n {
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
+        Node::Empty(p) => walk.flow.procedures[p].0,
+    };
+    for (next, from) in next.iter().zip(frames.exits(&direct, &ends, step_of)) {
+        for (to, case) in next {
+            for &x in &from {
                 edges.entry((x, *to)).or_default().insert(case.name());
             }
         }
@@ -246,7 +238,9 @@ pub(crate) fn control(
     };
     nodes.sort_by_key(|&n| order(n));
 
-    let edges = edges_of(&walk, p, index, &nodes);
+    let declaratives = declaratives(p, index, &flow.steps);
+    let frames = Frames::new(flow, &declaratives);
+    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
 
     // Blocks: a node starts one unless it has one node before it, of the same procedure, which
     // goes on to it alone and for `next`.
@@ -371,7 +365,7 @@ pub(crate) fn control(
         n => (order(n), 0),
     });
     let walk = Walk { rounds: true, ..walk };
-    let edges = edges_of(&walk, p, index, &nodes);
+    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
     let varies = |s: StepId| match &flow.steps[s].kind {
         StepKind::Statement(t) => t.child_named("performStatement").is_some_and(|t| t.has_child("varying")),
         _ => false,
@@ -388,8 +382,8 @@ pub(crate) fn control(
     let mut edges: Vec<(Node, Node)> = edges.into_keys().map(split).collect();
     edges.extend(tests.iter().map(|&s| (Node::Statement(s), Node::Test(s))));
     edges.sort();
-    let entries = flow.entries.iter().map(|&e| (e, walk.from(e).0)).collect();
-    let leaves = leaves_of(&walk, p, index, &nodes).into_iter().map(last).collect();
+    let entries = flow.entries.iter().map(|&e| (e, walk.from(e))).collect();
+    let leaves = leaves_of(&walk, &frames, &nodes).into_iter().map(last).collect();
     nodes.extend(tests.iter().map(|&s| Node::Test(s)));
     nodes.sort_by_key(|&n| match n {
         Node::Test(s) => (order(Node::Statement(s)), 1),
@@ -400,31 +394,29 @@ pub(crate) fn control(
 }
 
 /// The nodes after which the program goes back to its caller: GOBACK and the like, and those from which it comes to
-/// the end of the procedure division, also from the end of what a PERFORM or a USE procedure performs.
-fn leaves_of(walk: &Walk, p: &Program, index: usize, nodes: &[Node]) -> Vec<Node> {
-    let steps = &walk.flow.steps;
+/// the end of the procedure division, also from the end of what a PERFORM or a USE procedure performs. What is only performed
+/// goes back to its PERFORM, also where nothing comes after it in the text.
+fn leaves_of(walk: &Walk, frames: &Frames, nodes: &[Node]) -> Vec<Node> {
     let mut out: BTreeSet<Node> = BTreeSet::new();
-    let mut exits: HashMap<usize, Vec<Node>> = HashMap::new();
+    let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
+    let contexts = frames.contexts(&walk.flow.entries);
+    let finishes = |step: StepId, ends: &[usize]| contexts.iter().any(|c| c.has(step) && c.last.is_none_or(|last| !ends.contains(&last)));
+    let step_of = |n: Node| match n {
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
+        Node::Empty(q) => walk.flow.procedures[q].0,
+    };
     for &n in nodes {
-        let step = match n {
-            Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
-            Node::Empty(q) => walk.flow.procedures[q].0,
-        };
-        let (_, ends, finishes) = walk.all_from(step);
-        ends.into_iter().for_each(|q| exits.entry(q).or_default().push(n));
-        if finishes || cobaltite_semantics::flow::gives_back(&steps[step].kind) {
+        let step = step_of(n);
+        let (ends, is_last) = walk.ends_from(&walk.flow.steps[step].cases);
+        if is_last && finishes(step, &ends) || cobaltite_semantics::flow::gives_back(&walk.flow.steps[step].kind) {
             out.insert(n);
         }
+        ends.into_iter().for_each(|q| direct.entry(q).or_default().push(n));
     }
-    for s in steps {
-        let StepKind::Perform { last, .. } = s.kind else { continue };
-        if s.cases.iter().any(|&(t, _)| walk.from(t).2) {
-            out.extend(exits.get(&last).into_iter().flatten());
-        }
-    }
-    for (statement, section) in declaratives(p, index, steps) {
-        if steps[statement].after.is_some_and(|t| walk.from(t).2) {
-            out.extend(exits.get(&section).into_iter().flatten());
+    let (ends, is_last): (Vec<_>, Vec<_>) = frames.calls.iter().map(|c| walk.ends_from(&c.then)).unzip();
+    for (i, from) in frames.exits(&direct, &ends, step_of).into_iter().enumerate() {
+        if is_last[i] && finishes(frames.calls[i].at, &ends[i]) {
+            out.extend(from);
         }
     }
     out.into_iter().collect()

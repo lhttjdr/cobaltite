@@ -2,17 +2,17 @@
 id: T0710
 title: Micro Focus - DIALECT ENTCOBOL and the other mainframe dialects run (VSC23, VSC24, COBOL370 to 372, OS390)
 short: 大型机方言
-state: running
+state: ready-to-merge
 worktree: ../koopa-rs-t0710-entcobol-dialects
 branch: t0710-entcobol-dialects
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.2
-actual_min: 100
-progress: 95
+actual_min: 159
+progress: 100
 started: 2026-12-29 00:41
-updated: 2026-12-29 02:21
+updated: 2026-12-29 03:54
 depends: [T0704, T0705, T0706, T0707, T0853]
 ---
 
@@ -55,7 +55,8 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
-- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1
+- 2026-12-29 02:36 → 02:49 runtime-engineer, return of review 1 (13 min)
+- 2026-12-29 03:08 → 03:54 runtime-engineer, the same: tests, merge of batch 291 (46 min)
 
 ## Log
 
@@ -67,6 +68,8 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 - Point 2: `run.program-names = "lower-case"` of a rule file was set back by any directive in the same way; corrected with it. No other rule is set outside the effect of its own directive.
 - Point 1 in Java: SIGN"EBCDIC" is refused there, so with these dialects Java shows no signed number unless its sign is SEPARATE. In the guide with the remedy (an edited item).
 - Point 8: plain `NOMF` and no directive at all give the same `not understood: SCREEN TIMEOUT CRT` on main: not of this task.
+
+- 2026-12-29 03:54 runtime-engineer: review again, tip 5163a7bdb: ef501e79c (points 1 to 8 of review 1), 358c7ab64 (merge of 0f9732ca3), 5163a7bdb (two line numbers of the inventory). precheck of 358c7ab64 with all tests: everything ok but these two line numbers; of 5163a7bdb with --no-tests against 0f9732ca3: ok. rustc crashed once with SIGSEGV on the test micro_focus of cobaltite-java (machine at load 77), and built it the next time.
 
 ## Result
 
@@ -116,3 +119,22 @@ Tests I ran on i-07ff7ea71a070f35c, 0 failures: cobaltite-rules whole (`manual_p
 Not checked: the wording of zh and ja (only that they changed with en); the compile tests; the pages of 4.0 to 10.0 item by item.
 Nothing changed in the worktree.
 Needs: back to runtime-engineer for 1 to 5.
+
+## Review 2 (PASS)
+
+T0710 second review (tip 5163a7bdb): **PASS**. No defect with a wrong result found. By reading only: I ran no tests, and the counts are the author's precheck of 358c7ab64.
+1. **Points 1-3 met.** UDI076 now covers signed COMP, COMP-3 and COMP-5 at all levels (`cobaltite-ir/src/statements.rs:1264-1278`), with tests in interp and Java. SEPARATE, unsigned, SIGN"EBCDIC" and DISPSIGN"SEP" still run; COMP-1 is not touched, NATIONAL is refused earlier for MF. `show_signs` changes the rule only when DIALECT or DISPSIGN does. NOTRUNC in Java is tested for ENTCOBOL and OS390.
+2. **Points 4-7 met:** rows MFD28 to MFD31 with tests; evidence line and guide corrected, the two-line `$SET` is in the guide test; INDD with a size is refused from level 14 to 2.2 Update 1. Point 8: the author reports the same on main; not checked, not of this task.
+3. **Newly refused:** only programs with the dialects or INDD, which main refuses anyway, and DISPSIGN before 4.0 or with a wrong value (now in the guide). en, zh and ja say the same in the changed paragraphs.
+4. **Merge clean:** no markers; the only lines of main that are gone are four which the branch replaces on purpose. The removed test `what_keeps_mainframe_dialects_refused_by_product_…` is unchanged on main and obsolete.
+
+**May follow**
+- a. Ways without a test of their own: UDI076 and UDI077 compiled (`compile.rs:1095` has only UDI030 and UDI075), UDI077 in Java (missed before), MFD28 to MFD30 compiled and in Java. They share lowering and settings, so I expect no difference. MFD30 is tested on a `Rules` value, not on a real rule file.
+- b. `settings.rs:1043`: after `DIALECT"ENTCOBOL" DIALECT"MF"` the user's value returns, but as "assumed" and by `DIALECT"MF"`, not by his file. Wrong origin, right output.
+- c. `settings.rs:1620`: FOLD-CALL-NAME"LOWER" then "UPPER" gives any-case, not the file's `lower-case`. The test asserts this, but its comment (`options.rs`, `rules_of_a_file_hold_…`) and MFD30 say that the file's value holds again. Correct the words or the rule.
+- d. `cobaltite-java/src/texts.rs:834`: the COMPAT branch for signed non-zoned numbers looks unreachable now (UDI076, and Java refuses SIGN"EBCDIC"). Remove it, or keep it with a comment for the day Java has EBCDIC signs.
+- e. The refusal of INDD with a size (MFD31) is in `design/` only, not in `option-effects.md` (en, zh, ja).
+
+## After review 2
+
+- 2026-12-29 04:00 runtime-engineer: **1fe893d96** in t0710-entcobol-dialects merges 247fa695b into 5163a7bdb, with mf-mainframe-dialects.tsv in the new form (MFD-01 to MFD-31). `design_cases`, `every_form`, `manual_pages` on i-08c0835d41f384824: 12/12; nothing else was run on that tree. The hand-back tool refused a second report, so the id stands here. T0708 goes on.

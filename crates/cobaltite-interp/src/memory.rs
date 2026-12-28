@@ -1,0 +1,481 @@
+//! The storage of a run, and the recorder of what its statements read and write ([`Flow`]), against
+//! which tests check the data flow graph (design/flow-trace.md).
+//!
+//! Each `memory[range]` is a read, and each mutable one a write. One for which the statement found no
+//! place is told as such ([`Flow::without_place`]). Without a recorder it is only a look whether there is one.
+
+use std::cell::RefCell;
+use std::collections::{HashMap, HashSet};
+use std::ops::{Deref, DerefMut, Index, IndexMut, Range};
+
+use cobaltite_ir::{Area, Place, Position, Program};
+
+/// After so many executions of statements which write, or so many different accesses, the recorder stops.
+const MOST: usize = 20_000_000;
+
+/// The data of all programs.
+#[derive(Default)]
+pub(crate) struct Memory {
+    bytes: Vec<u8>,
+    recorder: Option<Box<RefCell<Recorder>>>,
+}
+
+/// What the statements of a run read and wrote, each once.
+#[derive(Clone, Debug, Default)]
+pub struct Flow {
+    /// The statements, which the others name by their index: the program and the position.
+    pub sites: Vec<(usize, Position)>,
+    pub uses: Vec<Used>,
+    pub reaches: Vec<Reached>,
+    /// The statements which read (`false`) or wrote (`true`) bytes for which they found no place, so that no item is known.
+    pub without_place: Vec<(usize, bool)>,
+    /// The run was too long to be recorded to its end.
+    pub is_cut: bool,
+}
+
+/// The bytes of an item, as the statement of a program names them.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Named {
+    /// The program which describes the item, and which of its items it is. `None` where the program does not name
+    /// one: an index, or the record area of a file.
+    pub program: usize,
+    pub item: Option<usize>,
+    pub name: String,
+    /// Where they are, in the storage of that program.
+    pub area: Area,
+    pub at: Range<usize>,
+}
+
+/// A statement read or wrote these bytes.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Used {
+    pub site: usize,
+    pub named: Named,
+    pub writes: bool,
+    /// Only for how many occurrences a table has (OCCURS DEPENDING ON), which the statement need not name.
+    pub is_count: bool,
+    /// Not by itself, but by a program which it called.
+    pub is_below: bool,
+    /// By its GLOBAL name in the program which was called: the statement does not pass it.
+    pub is_global: bool,
+}
+
+/// A statement read what the other one was the last to write.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Reached {
+    pub writer: usize,
+    pub reader: usize,
+    pub named: Named,
+    /// The program was called again since: what one call left for the next.
+    pub is_later_call: bool,
+}
+
+/// The execution of a statement which wrote something.
+#[derive(Clone, Copy)]
+struct Node {
+    activation: u32,
+    site: u32,
+    execution: u32,
+    /// That of the statement which called the program.
+    above: u32,
+}
+
+/// No statement wrote it: it has its first value.
+const NONE: u32 = u32::MAX;
+
+/// A place which the statement has found.
+struct Found {
+    at: Range<usize>,
+    program: usize,
+    item: Option<usize>,
+    name: String,
+    area: Area,
+    /// Where the area starts.
+    base: usize,
+}
+
+/// A program which has not come back.
+struct Level {
+    activation: u32,
+    program: usize,
+    site: u32,
+    execution: u32,
+    /// Its [`Node`], once it wrote something.
+    node: u32,
+    found: Vec<Found>,
+}
+
+#[derive(Default)]
+struct Recorder {
+    /// Of each program, where its statements start and end.
+    statements: Vec<Vec<(Position, Position)>>,
+    sites: Vec<(usize, Position)>,
+    by_position: HashMap<(usize, i32, i32, String), u32>,
+    levels: Vec<Level>,
+    activations: u32,
+    executions: u32,
+    nodes: Vec<Node>,
+    /// For each byte, its last [`Node`].
+    writers: Vec<u32>,
+    uses: HashSet<Used>,
+    reaches: HashSet<Reached>,
+    without_place: HashSet<(usize, bool)>,
+    /// While the number of occurrences of a table is looked up.
+    is_counting: bool,
+    is_cut: bool,
+}
+
+fn same(a: &Position, b: &Position) -> bool {
+    (a.line, a.column) == (b.line, b.column) && same_text(a, b)
+}
+
+/// Whether two positions are in the same text, brought in by the same COPY.
+fn same_text(a: &Position, b: &Position) -> bool {
+    a.file == b.file
+        && match (&a.copied_at, &b.copied_at) {
+            (None, None) => true,
+            (Some(a), Some(b)) => same(a, b),
+            _ => false,
+        }
+}
+
+/// Where the innermost statement around a position starts: an operation can be of a phrase of its statement.
+fn statement_at<'a>(statements: &'a [(Position, Position)], position: &'a Position) -> &'a Position {
+    let is_in = |(start, end): &&(Position, Position)| {
+        same_text(start, position)
+            && (start.line, start.column) <= (position.line, position.column)
+            && (!same_text(end, position) || (position.line, position.column) <= (end.line, end.column))
+    };
+    statements.iter().filter(is_in).map(|(start, _)| start).max_by_key(|p| (p.line, p.column)).unwrap_or(position)
+}
+
+impl Recorder {
+    fn site(&mut self, program: usize, position: &Position) -> u32 {
+        // Two texts of one copybook are two places.
+        let mut around = position.file.as_deref().unwrap_or_default().to_string();
+        let mut up = position.copied_at.as_deref();
+        while let Some(p) = up {
+            around += &format!("|{}:{}:{}", p.file.as_deref().unwrap_or_default(), p.line, p.column);
+            up = p.copied_at.as_deref();
+        }
+        let key = (program, position.line, position.column, around);
+        if let Some(&site) = self.by_position.get(&key) {
+            return site;
+        }
+        let of = statement_at(&self.statements[program], position);
+        let site = if same(of, position) {
+            self.sites.push((program, position.clone()));
+            self.sites.len() as u32 - 1
+        } else {
+            self.site(program, &of.clone())
+        };
+        self.by_position.insert(key, site);
+        site
+    }
+
+    /// The statement which is executed next, in a program which so many others wait for.
+    fn at(&mut self, program: usize, depth: usize, position: &Position) {
+        let site = self.site(program, position);
+        self.levels.truncate(depth + 1);
+        // XCTL and the like put another program into the place of one.
+        if self.levels.get(depth).is_some_and(|l| l.program != program) {
+            self.levels.truncate(depth);
+        }
+        self.executions += 1;
+        while self.levels.len() <= depth {
+            self.activations += 1;
+            self.levels.push(Level { activation: self.activations, program, site, execution: self.executions, node: NONE, found: Vec::new() });
+        }
+        let level = &mut self.levels[depth];
+        level.found.clear();
+        // The operations of one statement come one after another.
+        if level.site != site {
+            (level.site, level.execution, level.node) = (site, self.executions, NONE);
+        }
+    }
+
+    /// The node of what is executed now.
+    fn node(&mut self) -> u32 {
+        let mut above = NONE;
+        for l in &mut self.levels {
+            if l.node == NONE {
+                self.nodes.push(Node { activation: l.activation, site: l.site, execution: l.execution, above });
+                l.node = self.nodes.len() as u32 - 1;
+            }
+            above = l.node;
+        }
+        above
+    }
+
+    fn named(&self, level: usize, at: &Range<usize>) -> Option<Named> {
+        let found = self.levels[level].found.iter().rev().find(|f| f.at.start <= at.start && at.end <= f.at.end)?;
+        Some(Named { program: found.program, item: found.item, name: found.name.clone(), area: found.area, at: at.start - found.base..at.end - found.base })
+    }
+
+    /// The bytes as the program of a level can name them: as the statement of this level has them, or (`true`) as
+    /// a statement below it which uses data of this program (GLOBAL).
+    fn named_from(&self, level: usize, at: &Range<usize>) -> Option<(Named, bool)> {
+        let top = self.levels.len() - 1;
+        if let Some(named) = self.named(level, at) {
+            return Some((named, false));
+        }
+        let is_of_this = |n: &Named| n.program == self.levels[level].program && self.levels[top].program != n.program;
+        self.named(top, at).filter(is_of_this).map(|n| (n, true))
+    }
+
+    /// Whether to go on.
+    fn is_on(&mut self) -> bool {
+        self.is_cut |= self.nodes.len() + self.uses.len() + self.reaches.len() > MOST;
+        !self.is_cut && !self.levels.is_empty()
+    }
+
+    fn wrote(&mut self, at: Range<usize>, size: usize) {
+        if at.is_empty() || !self.is_on() {
+            return;
+        }
+        let node = self.node();
+        self.writers.resize(size, NONE);
+        self.writers[at.clone()].fill(node);
+        for level in 0..self.levels.len() {
+            let is_below = level + 1 < self.levels.len();
+            let site = self.levels[level].site as usize;
+            match self.named_from(level, &at) {
+                Some((named, is_global)) => {
+                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below, is_global });
+                }
+                None if !is_below => {
+                    self.without_place.insert((site, true));
+                }
+                // The data of the called program is no business of this one.
+                None => {}
+            }
+        }
+    }
+
+    fn read(&mut self, at: Range<usize>, size: usize) {
+        if at.is_empty() || !self.is_on() {
+            return;
+        }
+        self.writers.resize(size, NONE);
+        let mut start = at.start;
+        while start < at.end {
+            let writer = self.writers[start];
+            let end = (start..at.end).find(|&i| self.writers[i] != writer).unwrap_or(at.end);
+            self.read_of(writer, start..end);
+            start = end;
+        }
+    }
+
+    /// Bytes which have one last writer.
+    fn read_of(&mut self, writer: u32, at: Range<usize>) {
+        for level in (0..self.levels.len()).rev() {
+            let l = &self.levels[level];
+            let (activation, program, reader, execution) = (l.activation, l.program, l.site as usize, l.execution);
+            let is_below = level + 1 < self.levels.len();
+            let mut of_this = None;
+            let mut of_earlier = None;
+            let mut up = writer;
+            while up != NONE {
+                let n = self.nodes[up as usize];
+                if n.activation == activation {
+                    of_this = Some(n);
+                    break;
+                }
+                if of_earlier.is_none() && self.sites[n.site as usize].0 == program {
+                    of_earlier = Some(n);
+                }
+                up = n.above;
+            }
+            // The statement wrote it itself, or a program which it called: nothing comes to it from outside.
+            if of_this.is_some_and(|n| n.execution == execution) {
+                return;
+            }
+            let Some((named, is_global)) = self.named_from(level, &at) else {
+                if !is_below {
+                    self.without_place.insert((reader, false));
+                }
+                continue;
+            };
+            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below, is_global });
+            // What the program got from the one which called it is a flow there.
+            let is_active = |n: &Node| self.levels.iter().any(|l| l.activation == n.activation);
+            let from = of_this.map(|n| (n, false)).or(of_earlier.filter(|n| !is_active(n)).map(|n| (n, true)));
+            if let Some((n, is_later_call)) = from {
+                self.reaches.insert(Reached { writer: n.site as usize, reader, named, is_later_call });
+            }
+        }
+    }
+}
+
+impl Memory {
+    pub(crate) fn record(&mut self, programs: &[Program]) {
+        let statements = programs.iter().map(|p| p.statements.iter().map(|s| (s.position.clone(), s.end.clone())).collect()).collect();
+        self.recorder = Some(Box::new(RefCell::new(Recorder { statements, ..Default::default() })));
+    }
+
+    pub(crate) fn recorded(&mut self) -> Flow {
+        let Some(r) = self.recorder.take() else { return Flow::default() };
+        let r = r.into_inner();
+        Flow { sites: r.sites, uses: joined(r.uses, |u| &mut u.named.at), reaches: joined(r.reaches, |f| &mut f.named.at), without_place: r.without_place.into_iter().collect(), is_cut: r.is_cut }
+    }
+
+    /// Before each operation, and before the end of each block.
+    #[inline]
+    pub(crate) fn at(&self, program: usize, depth: usize, position: &Position) {
+        if let Some(r) = &self.recorder {
+            r.borrow_mut().at(program, depth, position);
+        }
+    }
+
+    /// Where a statement of the program at this depth has found a place, which is an item of the program `owner` says: of
+    /// the one which called, when a program gives something back.
+    #[inline]
+    pub(crate) fn found(&self, depth: usize, place: &Place, base: usize, at: &Range<usize>, owner: impl FnOnce() -> usize) {
+        if let Some(r) = &self.recorder {
+            if let Some(level) = r.borrow_mut().levels.get_mut(depth) {
+                level.found.push(Found { at: at.clone(), program: owner(), item: place.item, name: place.name.clone(), area: own(place.area), base });
+            }
+        }
+    }
+
+    /// The bytes, for what the interpreter has to know and the statement does not use.
+    pub(crate) fn peek(&self, at: Range<usize>) -> &[u8] {
+        &self.bytes[at]
+    }
+
+    /// The bytes to change, by a statement which then tells with [`Memory::wrote`] what it wrote.
+    pub(crate) fn part(&mut self, at: Range<usize>) -> &mut [u8] {
+        &mut self.bytes[at]
+    }
+
+    /// The statement uses the bytes, which it got with [`Memory::peek`].
+    pub(crate) fn read(&self, at: Range<usize>) {
+        if let Some(r) = &self.recorder {
+            r.borrow_mut().read(at, self.bytes.len());
+        }
+    }
+
+    pub(crate) fn wrote(&self, at: Range<usize>) {
+        if let Some(r) = &self.recorder {
+            r.borrow_mut().wrote(at, self.bytes.len());
+        }
+    }
+
+    /// The bytes to change to what no statement has written, as when a program starts anew.
+    pub(crate) fn renewed(&mut self, at: Range<usize>) -> &mut [u8] {
+        if let Some(r) = &self.recorder {
+            let writers = &mut r.borrow_mut().writers;
+            let end = at.end.min(writers.len());
+            if at.start < end {
+                writers[at.start..end].fill(NONE);
+            }
+        }
+        &mut self.bytes[at]
+    }
+
+    /// Looks up how many occurrences a table has: what is read meanwhile is read for that.
+    pub(crate) fn counting<T>(&self, look: impl FnOnce() -> T) -> T {
+        let Some(r) = &self.recorder else { return look() };
+        let before = std::mem::replace(&mut r.borrow_mut().is_counting, true);
+        let found = look();
+        r.borrow_mut().is_counting = before;
+        found
+    }
+
+    /// Who wrote the bytes last, for [`Memory::put_back`]. Nothing without a recorder.
+    pub(crate) fn writers(&self, at: Range<usize>) -> Vec<u32> {
+        let Some(r) = &self.recorder else { return Vec::new() };
+        let writers = &r.borrow().writers;
+        at.map(|i| writers.get(i).copied().unwrap_or(NONE)).collect()
+    }
+
+    /// The bytes to change to what they were before, when `writers` wrote them.
+    pub(crate) fn put_back(&mut self, at: Range<usize>, writers: &[u32]) -> &mut [u8] {
+        if let Some(r) = &self.recorder {
+            let of = &mut r.borrow_mut().writers;
+            of.resize(self.bytes.len(), NONE);
+            of[at.clone()].copy_from_slice(writers);
+        }
+        &mut self.bytes[at]
+    }
+
+    pub(crate) fn truncate(&mut self, size: usize) {
+        self.bytes.truncate(size);
+        if let Some(r) = &self.recorder {
+            r.borrow_mut().writers.truncate(size);
+        }
+    }
+}
+
+impl Index<Range<usize>> for Memory {
+    type Output = [u8];
+
+    #[inline]
+    fn index(&self, at: Range<usize>) -> &[u8] {
+        self.read(at.clone());
+        &self.bytes[at]
+    }
+}
+
+impl IndexMut<Range<usize>> for Memory {
+    #[inline]
+    fn index_mut(&mut self, at: Range<usize>) -> &mut [u8] {
+        self.wrote(at.clone());
+        &mut self.bytes[at]
+    }
+}
+
+impl Deref for Memory {
+    type Target = Vec<u8>;
+
+    fn deref(&self) -> &Vec<u8> {
+        &self.bytes
+    }
+}
+
+impl DerefMut for Memory {
+    fn deref_mut(&mut self) -> &mut Vec<u8> {
+        &mut self.bytes
+    }
+}
+
+/// Those which differ only in their bytes, as the elements of a table, as one with all bytes from the first to the last.
+fn joined<T: Eq + std::hash::Hash>(all: HashSet<T>, at: fn(&mut T) -> &mut Range<usize>) -> Vec<T> {
+    let mut found: HashMap<T, Range<usize>> = HashMap::new();
+    for mut one in all {
+        let bytes = std::mem::take(at(&mut one));
+        found.entry(one).and_modify(|b| *b = b.start.min(bytes.start)..b.end.max(bytes.end)).or_insert(bytes);
+    }
+    let put = |(mut one, bytes): (T, Range<usize>)| {
+        *at(&mut one) = bytes;
+        one
+    };
+    found.into_iter().map(put).collect()
+}
+
+/// The area as the program names it which has it.
+fn own(area: Area) -> Area {
+    match area {
+        Area::Outer(_) => Area::Own,
+        Area::OuterParameter(_, n) => Area::Parameter(n),
+        Area::OuterBased(_, n) => Area::Based(n),
+        area => area,
+    }
+}
+
+/// The program which has the items of the area of a place, for a place of the program `of`.
+pub(crate) fn owner(programs: &[Program], of: usize, place: &Place) -> usize {
+    // Those of the program which contains it are first.
+    if let Area::External(n) = place.area {
+        let mut at = of;
+        while let Some(up) = programs[at].parent.filter(|&up| n < programs[up].externals.len()) {
+            at = up;
+        }
+        return at;
+    }
+    let up = match place.area {
+        Area::Outer(up) | Area::OuterParameter(up, _) | Area::OuterBased(up, _) => up,
+        _ => 0,
+    };
+    (0..up).fold(of, |i, _| programs[i].parent.expect("there are as many"))
+}

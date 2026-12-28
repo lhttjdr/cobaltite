@@ -1,0 +1,84 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST095.
+      * PST095: method 4 with a bind descriptor: EXECUTE USING
+      * DESCRIPTOR of an INSERT, its second value NULL by the indicator.
+      * Expected: one row, with that NULL (G 10.2, 11-24, E-32).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       01 SEL.
+             05 SQLDNUM PIC S9(9) COMP.
+             05 SQLDFND PIC S9(9) COMP.
+             05 SELDVAR OCCURS 2 TIMES.
+                10 SELDV PIC S9(9) COMP.
+                10 SELDFMT PIC S9(9) COMP.
+                10 SELDVLN PIC S9(9) COMP.
+                10 SELDFMTL PIC S9(4) COMP.
+                10 SELDVTYP PIC S9(4) COMP.
+                10 SELDI PIC S9(9) COMP.
+                10 SELDH-VNAME PIC S9(9) COMP.
+                10 SELDH-MAX-VNAMEL PIC S9(4) COMP.
+                10 SELDH-CUR-VNAMEL PIC S9(4) COMP.
+                10 SELDI-VNAME PIC S9(9) COMP.
+                10 SELDI-MAX-VNAMEL PIC S9(4) COMP.
+                10 SELDI-CUR-VNAMEL PIC S9(4) COMP.
+                10 SELDFCLP PIC S9(9) COMP.
+                10 SELDFCRCP PIC S9(9) COMP.
+       01 HNAMES.
+             05 HNAME PIC X(10) OCCURS 2 TIMES.
+       01 INAMES.
+             05 INAME PIC X(10) OCCURS 2 TIMES.
+       01 J PIC S9(4) COMP.
+       01 VAL PIC X(1) VALUE "7".
+       01 TXT PIC X(3) VALUE "abc".
+       01 IND1 PIC S9(4) COMP VALUE 0.
+       01 IND2 PIC S9(4) COMP VALUE -1.
+       01 N PIC S9(4) COMP VALUE 0.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS095'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           PERFORM VARYING J FROM 1 BY 1 UNTIL J > 2
+             MOVE SPACES TO HNAME(J) INAME(J)
+             MOVE 10 TO SELDH-MAX-VNAMEL(J) SELDI-MAX-VNAMEL(J)
+             MOVE 0 TO SELDFMTL(J)
+             CALL "SQLADR" USING HNAME(J) SELDH-VNAME(J)
+             CALL "SQLADR" USING INAME(J) SELDI-VNAME(J)
+           END-PERFORM.
+           EXEC SQL CREATE TABLE CBL_PS095 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL PREPARE S1 FROM
+             'INSERT INTO CBL_PS095 VALUES (:A, :B)' END-EXEC.
+           MOVE 2 TO SQLDNUM IN SEL.
+           EXEC SQL DESCRIBE BIND VARIABLES FOR S1 INTO SEL END-EXEC.
+           MOVE SQLDFND IN SEL TO E1.
+           DISPLAY "binds" E1.
+           MOVE 1 TO SELDVTYP(1) SELDVTYP(2).
+           MOVE 1 TO SELDVLN(1).
+           MOVE 3 TO SELDVLN(2).
+           CALL "SQLADR" USING VAL SELDV(1).
+           CALL "SQLADR" USING IND1 SELDI(1).
+           CALL "SQLADR" USING TXT SELDV(2).
+           CALL "SQLADR" USING IND2 SELDI(2).
+           EXEC SQL EXECUTE S1 USING DESCRIPTOR SEL END-EXEC.
+           MOVE SQLCODE TO E1.
+           MOVE SQLERRD(3) TO E2.
+           DISPLAY "execute" E1 E2.
+           EXEC SQL SELECT K INTO :N FROM CBL_PS095 WHERE V IS NULL
+             END-EXEC.
+           MOVE N TO E1.
+           DISPLAY "k" E1.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS095 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

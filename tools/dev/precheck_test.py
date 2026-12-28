@@ -185,6 +185,29 @@ class Refusals(unittest.TestCase):
                 os.chdir(before)
 
 
+class Guide(unittest.TestCase):
+    def test_new_points_which_the_guide_does_not_name(self):
+        points = "crates/cobaltite-rules/unspecified/a.toml"
+        with tempfile.TemporaryDirectory() as folder:
+            before = os.getcwd()
+            os.chdir(folder)
+            try:
+                def commit(files):
+                    for path, text in files.items():
+                        os.makedirs(os.path.dirname(path), exist_ok=True)
+                        with open(path, "w") as f:
+                            f.write(text)
+                    p.git("add", "-A")
+                    p.git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "c")
+
+                p.git("init", "-q")
+                commit({points: "[UAA001]\n", "docs/using/a.md": "x\n"})
+                commit({points: "[UAA001]\n[UAA002]\n[UAA003]\n", "docs/using/a.md": "Set `UAA003`.\n"})
+                self.assertEqual([n.split()[0] for n in p.not_in_guide(p.Change("HEAD^"))], ["UAA002"])
+            finally:
+                os.chdir(before)
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")

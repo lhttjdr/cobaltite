@@ -726,27 +726,32 @@ fn reaches(g: &mut Graph, places: &Places, model: &Model, q: usize, cfg: &Cfg, l
             bits
         })
         .collect();
-    let mut todo: std::collections::BinaryHeap<std::cmp::Reverse<usize>> = (0..n).map(std::cmp::Reverse).collect();
     let mut queued = vec![true; n];
     let mut scratch = vec![0u64; words];
-    while let Some(std::cmp::Reverse(r)) = todo.pop() {
-        let x = order[r];
-        queued[x] = false;
-        scratch.iter_mut().for_each(|w| *w = 0);
-        for &p in &preds[x] {
-            for (w, v) in scratch.iter_mut().zip(&out[p]) {
-                *w |= v;
+    // Whole passes in this order, until nothing changes. A node behind waits for the next pass:
+    // the end of a paragraph which thousands of statements perform is computed once in a pass,
+    // not once for each of them.
+    let mut again = true;
+    while std::mem::take(&mut again) {
+        for (r, &x) in order.iter().enumerate() {
+            if !std::mem::take(&mut queued[x]) {
+                continue;
             }
-        }
-        for &(from, to) in &kill[x] {
-            clear_bits(&mut scratch, from, to);
-        }
-        gen[x].iter().for_each(|&d| set(&mut scratch, d));
-        if scratch != out[x] {
-            std::mem::swap(&mut out[x], &mut scratch);
-            for &s in &succs[x] {
-                if !std::mem::replace(&mut queued[s], true) {
-                    todo.push(std::cmp::Reverse(rank[s]));
+            scratch.iter_mut().for_each(|w| *w = 0);
+            for &p in &preds[x] {
+                for (w, v) in scratch.iter_mut().zip(&out[p]) {
+                    *w |= v;
+                }
+            }
+            for &(from, to) in &kill[x] {
+                clear_bits(&mut scratch, from, to);
+            }
+            gen[x].iter().for_each(|&d| set(&mut scratch, d));
+            if scratch != out[x] {
+                std::mem::swap(&mut out[x], &mut scratch);
+                for &s in &succs[x] {
+                    queued[s] = true;
+                    again |= rank[s] <= r;
                 }
             }
         }

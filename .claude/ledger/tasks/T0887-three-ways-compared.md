@@ -2,7 +2,7 @@
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
 short: 三种方式自动对比
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0887-three-ways
@@ -11,10 +11,10 @@ depends: []
 claims: [a new test file of cobaltite-cli and its list of exceptions]
 size: L
 estimate_h: 5
-actual_min: 88
+actual_min: 157
 started: 2026-12-29 01:24
-progress: 75
-updated: 2026-12-29 02:51
+progress: 95
+updated: 2026-12-29 04:43
 ---
 
 ## Brief
@@ -30,6 +30,8 @@ T0882 changes the harness of the cobaltite-java tests (exit status): do not edit
 
 ## Time
 - 2026-12-29 01:24 → 2026-12-29 02:52 runtime-engineer (88 min)
+- 2026-12-29 03:34 → 2026-12-29 04:43 runtime-engineer (69 min)
+- 2026-12-29 04:46 → 2026-12-29 05:06 runtime-engineer (after review 1)
 
 ## Design
 - **Programs**: `three_ways/corpus.rs` reads every `tests/*.rs` of all crates with `syn` and follows each `#[test]` with the values known from the text (literals, `format!`, helper functions of the file and its modules, closures, loops over lists). A text with a PROGRAM-ID which reaches something outside of the file is a program; lists of them run together; the dialects are those named on the way. Nothing is registered. Programs in files (`tests/**/*.cbl`, `*_cases.txt`) come next to them. NIST has its own comparison of `run` and Java reports (nist.rs) and stays there.
@@ -50,7 +52,7 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 4. **National items**: `MOVE ZERO TO N IF N = ZERO AND N NOT = SPACE`: Y, Java N (#84a510c9); `N IS ALPHABETIC`, `ALPHABETIC-LOWER`, `NUMERIC`: Y, Java N (#8529b950, #756b7c9e, #c9db33af, 3 generated); `INSPECT N TALLYING K FOR LEADING SPACES` of ' ab': 01, Java 00 (#7c4fa50b); `N(4:2)` of N(4) is not refused (#f9249a2f); MOVE ZERO to N(2:2), and its comparison (2 generated).
 5. **COMPUTE N = A * A / A / A ON SIZE ERROR**, A = 18 nines, IBM: run SE and 0, Java 1.00 (#2436e671). To decide by the page which is right: the number of digits on the way.
 6. **DIVIDE SV BY 7 GIVING TV REMAINDER R**, TV PIC 9(3)PP, SV 1234.50, GC: run +534 (the quotient as it is stored, 100), Java +2. cobc tells which. `generated::GC divide-remainder display-scaled`
-7. **EXITPROGRAM directive** in the first program: Java goes on after EXIT PROGRAM / GOBACK, or ends with 0 for 3 (#0a6cb0e0, #42479043).
+7. EXITPROGRAM directive: right with 247fa695b (seen by the tool, its lines are gone).
 8. **INIT-BY-TYPE**: the first value of an index-name is another one (#e5098721, #7aa365ca).
 9. **A record too short by its OCCURS DEPENDING ON, the file not open**: status 48 for 44 (#0fe002ab, #89c8f8d1).
 10. **COMP-5 with SYNCHRONIZED without VALUE**, GC: 0000 where run has other bytes (#3699ece0).
@@ -59,6 +61,11 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 13. **BY VALUE to a parameter which is described without it**: run refuses at the CALL, Java 0 (#854e5c6b, #2bc2f585).
 14. **USE FOR DEBUGGING**: 14 programs which run refuses at the start (several for one name, together with ALL PROCEDURES, a data item for IBM, an item in it which is not supported): Java translates them without a word (#24ea6686, #66a94252).
 15. **GOBACK GIVING of an item with spaces**: run 163, compiled ends with 32, Java with 0 (#de2ad4d4). The compiled side is T0884's area.
+
+### Crashes (found by the second session)
+36. **`cobaltite java` panics**, crates/cobaltite-java/src/areas.rs:720 "it is in a group of the area": an elementary item of level 01 whose area is needed. Smallest: `01 X PIC X(8) VALUE "old". ACCEPT X FROM ENVIRONMENT NM ON EXCEPTION .. DISPLAY W X.` (#eb1c0554, 10 of these, and tests/compile/environment-undefined-mf.cbl), and `PROCEDURE DIVISION USING Q RETURNING P` with P 9(4) (#ce012400, #ada961f0, #488e67b4; 9). 20 programs, all MF.
+37. **`cobaltite java` panics**, crates/cobaltite-java/src/sharing.rs:94 index out of bounds: `01 L GLOBAL PIC X(4).` in the LINKAGE SECTION, `SET ADDRESS OF L` in a contained program (#d7bb4b76).
+38. **run, compile and java overflow their stack**: `01 A. 02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.` (#c6b5ad3a, #e53ee0b3): the size of A depends on A.
 
 ### Java stops or does not compile, where run goes on
 16. **An item with P in its PICTURE compared with a text or in EVALUATE**: `IF TV = SPACES`, TV 9(3)PP: `Cobol.digits(tv, 3) + "00".isEmpty()`, parentheses missing (#69c925a9, #7d82df4d, 16 generated).
@@ -82,9 +89,19 @@ From 26695 programs of the tests and 7711 generated ones (all of them in the wor
 32. **EXEC CICS or DL/I without a description of the input**: run refuses at the start, the compiled program runs to the first EXEC (seen in about 600 programs before those with EXEC were left out; with a COMMAREA only: #b9964560).
 33. A program which calls itself without its parameter: another message, as the program is looked at first (#2b00b6f0).
 
+39. **GOBACK GIVING of characters, called without GIVING** (`GOBACK GIVING E(1:4)`): run goes on, compiled "not supported in a compiled program yet" when it is reached, after output (#5fdf5b69 and 4 more; tests hold it): has to be refused at the start, or done.
+40. **Java: a numeric item as argument for a PIC X(2) parameter** which moves "ZZ" to it: "'ZZ' is not a number" (tests/compile/calls.cbl); T0883's area.
+
 ### Messages only (reasons in messages.tsv)
 34. Java names no item in the run-time errors (about 500 pairs), has the position of the statement or none, shows texts of its library ("Index 3 out of bounds for length 3", "/ by zero", "Rounding necessary", "Overflow"), and leaves out the code of an unspecified point (UOO001 ..). Bad for the AI loop: it reads these messages.
 35. `cobaltite java` does not tell the rules which are only assumed when it translates; run and compile do.
+
+### Positions in messages (found after review 1, seen before as "(position)")
+41. **Java names the CALL, not the GOBACK GIVING**, where what is given back does not fit the item after RETURNING: run `m1.cbl:5:5`, Java `m0.cbl:9:5` (about 25 programs, all MF, #387d77ce, #4f6372ac: another file).
+42. **Java names the statement, not the file or operand in it** (OPEN, SORT USING, MERGE, OPEN of several files; about 45 programs, #aac13e4b, #8657d62d).
+43. **run names the wrong statement**: after a method which the class library called (`Dictionary "atPut"`, `detect`), an error has the position of the END of that method; Java has the INVOKE (#aa56a9f7 oo-dictkeys-mf, #34d19b54 oo-iterators-mf). A defect of run.
+44. **CALL RETURNING an edited item**, IBM (PIC XXBXX, the called program gives back 'ab cd'): run and compiled edit it once more, `ab  c`, Java keeps the bytes, `ab cd`. To decide by the page. 3 generated programs, `generated::IBM call-returning edited-text ..`; found by point 4 of the review: Java refused the whole source, so none of its snippets had been compared.
+45. Java has the path of a file in a message as it was given, run the whole path (#fc8db24f; line in messages.tsv).
 
 Not defects: `$IF` for code of the JVM or native (3), two programs with a pipe whose order nobody decides.
 
@@ -97,6 +114,38 @@ design/cases/three-ways.tsv of the branch
 
 - 2026-12-29 02:46 runtime-engineer: machine given back. Run there before: all programs in the workers (f2), the 236 different ones of the tests and 61 generated ones with the real commands. After that, not built yet: the tables (not_yet 118 lines, messages, differences 284 lines in 48 causes), `.cbl` files as a source, (position) and (code) in messages.tsv, design/three-ways.md and its cases.
 - 2026-12-29 02:51 runtime-engineer: findings sorted; nothing committed, as the last changes are not compiled. Needs a machine: a build, a full run (about 15 min on a loaded machine), corrections of the tables, precheck.
+- 2026-12-29 03:50 runtime-engineer: 247fa695b taken in; full run on i-0a94cfdbb3aaaaa7b: 35354 programs, 90 lines missing (new programs, crashes of the translator which the workers hid). Defects 36 to 40.
+- 2026-12-29 04:05 runtime-engineer: tables complete; each worker is kept on one processor with all it starts; sample and unit tests pass; last full run started.
+- 2026-12-29 04:27 runtime-engineer: folders cobol/ and java/ made for each program (files in them are compared too); 16 programs at once in all (COBALTITE_TEST_JOBS); ps: 19 cobaltite in all on the machine during a run of 162 programs. At load 181, 113 of 145 cobaltite processes were of two_runs of another task, 31 of three_ways. Last full run started.
+- 2026-12-29 04:43 runtime-engineer: full run: 35354 programs, 12 min 25 s with 16 at once on a shared machine, one line of messages.tsv not needed any more, removed; after it the sample and precheck pass. Committed 158cce47d.
+- 2026-12-29 05:06 runtime-engineer: points 1 to 8 and the small ones done in the worktree, not committed: made-up results for 1 to 6 (all told), sample green in 45 s. The limit of steps cut 33 tests; it is higher now for tests with programs, which gives 732 more programs (28375). Waits for the full run on a machine named by the coordinator; the lines and the counts in not_yet.tsv follow from it.
+- 2026-12-29 05:18 runtime-engineer: full run on i-0cd464944c086fd77: 36086 programs in 10 min 16 s, 42 findings: 25 programs without an end, 10 which show the time or their folder, 2 panics of run (defect 38), 3 of defect 44, 3 lines of messages.tsv not needed any more. Tables corrected.
+- 2026-12-29 05:29 runtime-engineer: f2fc62968 committed; the 42 run again and pass; sample 11 passed, 1 ignored; precheck against 158cce47d ok. Open: the numbers for the wide patterns of not_yet.tsv, which need a full run.
 
 ## Result
-Runner, tables and design page are in the worktree, not committed. Findings: "## Defects". Left: build, full run, corrections of the tables, precheck; then two commits (programs of the tests, generated programs).
+After review 1: f2fc62968 (points 1 to 8; made-up results in ways.rs::tests and differences_need_a_line).
+Commit 158cce47d on 247fa695b. One commit, not two: a second state would have needed one more full run. Precheck against 247fa695b: ok.
+The full run failed only for one line of messages.tsv that no program needed; the line is out and the full run was not repeated.
+Not done: `*_cases.txt` files are not read (the case tests compare the three ways themselves); programs with EXEC SQL, CICS or DL/I; 4042 programs in versions whose storage rules are not known; 2 minutes for all programs (108 min of CPU: about 3.5 min on 32 free cores). A difference of a program with a pipe fails nothing.
+
+## Review 1 (RETURN)
+
+T0887 RETURN (158cce47d). Read from the code only: nothing built or run. Paths are under /home/demo/Workspaces/koopa-rs-t0887-three-ways/apps/cobaltite-cli/tests/.
+
+**Must change: green while a difference exists**
+1. **A panic in `run` is left out.** `Found::compare` (three_ways/ways.rs) runs `run` again and compares stderr. std writes `thread 'x' (<os id>) panicked at`, and the id is new each time. So where `run` panics and compiled or Java go on, the result is "run is not the same twice", `left_out`, green. The same holds for a stack overflow while the program runs.
+2. **`left_out` never fails and names no program.** Only a count per reason is printed. `compile did not end in time` and `java did not end in time` are left out although `run` ended, so a translator that hangs is green. A 20 s time-out of `run` in a worker is final (`o.left_out.is_none()` in `compared`), but TWC-015 says the real commands decide. Only unknown versions and EXEC should be left out freely; the rest needs a line or fails.
+3. **A refusal by the real commands is dropped.** `compared` keeps the worker's `refused` and discards `real.refused`. If the worker takes a program and the real `compile` or `java` ends with 1, `differs` is empty: green. That is what TWC-016 is for. Also, `refuses()` keeps only lines with "not supported", so after a worker crash any other error with status 1 is lost.
+4. **A refused group of 20 is not compared.** `generated()` checks `differs` and `is_at_the_end` of a group, not `refused`. If Java or compiled refuses the joined source though each snippet was taken alone, that way runs for none of the 20, and the summary still counts them as run.
+5. **`(position)` in messages.tsv is wider than its reason.** The reason is "position of the statement, or none"; `known_message` strips both positions, so a wrong line or file in Java passes. The test covers only the missing position.
+6. **Unneeded lines fail only in the full run** (`if is_full` in `judged`). In the sample, a `differences.tsv` program that ran and now does the same passes. It can fail there too, as that program did run. In the full run the message gives the whole line, which is enough to correct it.
+7. **Endless programs can stay behind.** Each program gets its own process group (`process_group(0)`, `setpgid`), and its 20 s limit lives in the worker. Ctrl-C or a kill of the worker leaves a looping program without a limit; there is no parent-death signal.
+8. **Losses are not told.** A test that yields no program, or is cut at `STEPS` (three_ways/corpus.rs), is not counted, and pipe programs are not in the output. All counts are `println!`, so a passing run shows them only with `--nocapture`; design/three-ways.md does not say so.
+
+**May follow**
+- not_yet.tsv: `COMPUTE `, `DIVIDE `, `CALL of `, `SORT ` match by statement, wider than their reasons. A program Java newly refuses there passes; `refused.tsv` would show it but is deleted on success. Keep counts.
+- A `java` line in differences.tsv covers every later symptom of that program, a panic too.
+- `COBALTITE_GOLDEN=full` with `COBALTITE_THREE_WAYS` reports nearly all lines as unneeded. stderr is compared by lines, so CR and the last newline are lost, not "byte for byte".
+- `each` always takes the first 16 processors, so two runs on one machine share them. `three-ways-<pid>` stays after a failure or an interruption, and nothing removes it later.
+
+**Your questions 3 to 5:** Each cause in differences.tsv is in "## Defects", some only by hash with their older task; none is called "accepted" (`$IF` and pipes: "not a defect"). Not there: the compiled message without the item name (`environment variable`, messages.tsv:34). EXEC, unknown versions and pipes are in the design; `*_cases.txt` is not, and the branch tracks no file of that name. Sample: 1 in 100, at most 16 programs at once; its duration is recorded nowhere, please add it.

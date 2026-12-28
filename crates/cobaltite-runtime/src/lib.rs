@@ -76,7 +76,7 @@ pub use formatted::{DateForm, DateTimeFormat, Moment, TimeForm, Zone};
 pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
-pub use number::{is_little, set_invalid_zoned, set_spaces_zero, set_unspecified, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use number::{beyond_picture_text, is_little, set_beyond_picture_is_point, set_invalid_zoned, set_spaces_zero, set_unspecified, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;
@@ -243,6 +243,9 @@ pub enum Fault {
     /// [MF] A COMP item with COMP"UNPACKED" is read which has this byte, a digit byte above 09h or a sign byte other than
     /// 0Ch and 0Dh, of which the pages tell nothing (UDI016): see [`number::unpacked_text`].
     Unpacked(u8),
+    /// [MF] The characters are asked for of a binary item whose value has more digits than its picture, of which the pages
+    /// tell nothing (UAR013): see [`number::beyond_picture_text`].
+    BeyondPicture { value: u128, digits: u32 },
     /// A binary item of 16 bytes without a sign has a number of 2 ** 127 or more, for which [`Decimal`] has no room; the
     /// text is [`HIGHEST_BIT`].
     HighestBit,
@@ -323,6 +326,7 @@ impl fmt::Display for Fault {
             Fault::MixedSpaces => write!(f, "{MIXED_SPACES}"),
             Fault::ZonedMove(what) => write!(f, "{}", zoned_move_text(what)),
             Fault::Unpacked(byte) => write!(f, "{}", number::unpacked_text(*byte)),
+            Fault::BeyondPicture { value, digits } => write!(f, "{}", number::beyond_picture_text(*value, *digits)),
             Fault::HighestBit => write!(f, "{HIGHEST_BIT}"),
             Fault::SpacesWithSpzero(how) => write!(
                 f,

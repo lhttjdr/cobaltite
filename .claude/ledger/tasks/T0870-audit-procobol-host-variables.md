@@ -2,7 +2,7 @@
 id: T0870
 title: Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL
 short: 补查：宿主变量
-state: running
+state: review
 worktree: ../koopa-rs-t0870-audit-hostvars
 branch: t0870-audit-hostvars
 priority: high
@@ -10,7 +10,7 @@ owner: procobol-engineer
 size: M
 estimate_h: 2.0
 actual_min: 71
-progress: 85
+progress: 95
 depends: []
 claims: [design/cases/procobol-host-variables.tsv, apps/cobaltite-cli/tests/oracle/host*.cbl, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/input.rs]
 commits: [fbb54e27a, ab2f0d1a5]
@@ -167,6 +167,7 @@ Output: exit 3, "not supported in a compiled program: V would not be known", alt
 
 - 2026-12-29 01:09 procobol-engineer: 113 programs with expected results written from the guide (numbers, characters, indicators, host tables, cursors, SQLCA, dynamic SQL), runner and an OCI probe ready; none run at the database yet. i-05e0c71f4d977f67c does not answer since 00:57 (load 958, 2 GB free at 00:59, a merge test in ~/t and ~/t-release)
 - 2026-12-29 02:02 procobol-engineer: moved to i-066288a22ad88002b; all rows run (run, compiled, Java at the database), defects listed, tests and table committed; user T0870 dropped in both databases, folders on the machine deleted
+- 2026-12-29 04:09 procobol-engineer: points 1 to 23 of Review 1 corrected on t0911-procobol-sqlca (20344cbcb); merges with T0911, time counted there
 
 ## Result
 

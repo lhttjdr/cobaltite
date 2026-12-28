@@ -98,7 +98,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - レベル 12 からは同じ版のページどうしが一致しない（Server Express 4.0 SP2 の optrbl と cyadir、Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U と HRLHLHOOXT01）ので、そこではオブジェクトやクラスオブジェクトの WORKING-STORAGE に OOCTRL(+W) か (-W) が必要です。
 - メソッドの WORKING-STORAGE は -W では値を保ち（HRLHLHOOXT07）、+W では "Working-Storage to mean Local-Storage in methods" です（Server Express 1.0、2.0、2.2 SP1、4.0 SP2 の cyadir。Visual COBOL のものは述べていません）。そのため呼び出しのたびにその VALUE から始まります（`oo-local-data-mf` をコンパイルしたものと Java で）。レベル 12 からは OOCTRL W がなければ拒否します。
 - +W のときは "a Local-Storage Section or Object-Storage Section, respectively, must not be specified"（Server Express 2.0 の cyadir、HRCDRHCDIR4U も同じ）なので、それと並ぶ OBJECT-STORAGE SECTION は誤りです。
-- 節の見出しのないメソッドのデータは、前に `LOCAL-STORAGE SECTION` があるのと同じく、そのメソッドの局所記憶域です。OOCTRL がなくてもそうです（`micro_focus_method_data_without_section_header_opmeth`、T0505）：
+- 節の見出しのないメソッドのデータは、前に `LOCAL-STORAGE SECTION` があるのと同じく、そのメソッドの局所記憶域です。OOCTRL がなくてもそうです（`micro_focus_method_data_without_section_header_opmeth`）：
   - "A method can also have data of its own; you can declare the following types of storage section in a method: Local storage .. Linkage"（Server Express 4.0 SP2 の opmeth）。
   - opclap（Server Express 4.0 SP2）のメソッド "add" と chararry.cbl（Personal COBOL 1.1 のクラスライブラリ、1996 年）の setValue は、`METHOD-ID` の直後、`LINKAGE SECTION` の前に記述項を書いています。
   - マネージ COBOL では method-specification の local-data-item です（GUID-2D5E9319、ページ GUID-09EFFEEC、2.1 から。その例がこの書き方をしています）。
@@ -455,7 +455,7 @@ Server Express 4.0 SP2 の写しにだけあり chararry.cbl にないメソッ�
 - `fromResource`、`ToOEM`、`ToOEMInLine`。システムのリソースと OEM 文字セットに関わります（clchar1u、clchar1w、clchar1x）。
 - `initializeClassExtension`。そのページにはほかのメソッドの文章があります（clchar1v）。
 
-これらのメソッドの Server Express 2.0 と 4.0 SP2 のページは 2026-12-17 に読み直しましたが、それ以上のことは述べていません。ここにはこれらを使うほかの本もありません。Personal COBOL for Windows 1.1 には CharacterArray のソースがありますが、ByteArray、Filename、DBCSCharacterArray のものはありません（後者はコンパイル済みの DBCSARRY.GNT だけです）。
+これらのメソッドの Server Express 2.0 と 4.0 SP2 のページは読み直しましたが、それ以上のことは述べていません。ここにはこれらを使うほかの本もありません。Personal COBOL for Windows 1.1 には CharacterArray のソースがありますが、ByteArray、Filename、DBCSCharacterArray のものはありません（後者はコンパイル済みの DBCSARRY.GNT だけです）。
 
 ## DBCSCharacterArray
 
@@ -766,7 +766,7 @@ SortedCollection（`sortedcollection is class "srtdclln"`、Server Express 4.0 S
 - これらのメソッドは INVOKE から入り、戻ると INVOKE が続きます。クラスの初期化の後と同じです。
 - "ofValues" の要素はテンプレートの "lessThanOrEqualByLengthValue" で比べます。COBOLComp5 と cobolcompx は符号なしの 2 進数として（clintr0g）、SignedCobolComp5 は符号付きで（clscm506）、cobolpicx は COBOL が文字を比べるとおりに（picx.cbl）比べます。
 
-どの要素をどの順に比べるか、等しい要素をどこに置くかはページにありません（2026-12-17 にローカルのマニュアルとウェブで調べました。Object COBOL 4.1、Server Express 2.0、REUZE 6.0d の opfwcl は "duplicates allowed" としか言っていません）。Personal COBOL for Windows 1.1（1996）の srtdclln.cbl に従います：
+どの要素をどの順に比べるか、等しい要素をどこに置くかはページにありません（ローカルのマニュアルとウェブで調べました。Object COBOL 4.1、Server Express 2.0、REUZE 6.0d の opfwcl は "duplicates allowed" としか言っていません）。Personal COBOL for Windows 1.1（1996）の srtdclln.cbl に従います：
 
 - `add` は二分法で位置を探し、ソートメソッドがその要素より前に置く要素の後に置きます（"indexForInserting"）。したがって "lessThanOrEqual" では等しい要素の後になります。
 - `addAll` は要素を末尾に加え、`reSort` と `setSortMethod` は要素をそのままにして、どれもそのクイックソート（"sort"）で全体を並べます。そのため `setSortMethod` はすでにある要素も並べ直します。
@@ -1114,4 +1114,4 @@ ExceptionManager（`Exceptionmanager is class "exptnmgr"`、clexpt00）：
 
 - 最も多く呼ばれるのは `oopsindexeddataoffset`、`oopsnewindexedinstance`、`oopsallocmemory`、`oopsnewinstance`。ほかに `oopsgrow`、`oopsbecomes`、`oopsshallowcopy` など（ソースは `reference/micro-focus/personal-cobol-1.1`）。
 - GUI のクラスには PANELS2 も必要です。
-- 探した範囲：`reference/micro-focus` のすべての製品、すべてのバージョンのページで `oops` を検索（2026-12-21）。これらのルーチンを挙げるページはなく、クラスライブラリのリファレンスはメソッドしか記載していません。
+- 探した範囲：`reference/micro-focus` のすべての製品、すべてのバージョンのページで `oops` を検索。これらのルーチンを挙げるページはなく、クラスライブラリのリファレンスはメソッドしか記載していません。

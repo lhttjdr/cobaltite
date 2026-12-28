@@ -118,10 +118,10 @@ plsql = "interpreter"
 - NCHAR と NVARCHAR2 の変数（国家文字セット AL16UTF16、長さは文字数）と、式の中の SOUNDEX、COMPOSE、DECOMPOSE、NCHR、CAST（SQL Language Reference 23 第 7 章、表 7-1、61 ページ）。CAST は `CAST(expr AS type)` で、PL/SQL では型に長さ、精度、スケールを書けません。INTEGER、SMALLINT、DECIMAL、NUMERIC への数の CAST は整数に丸めます。既定の PLSQL_OPTIMIZE_LEVEL である 2 の Oracle と同じく（0 と 1 では Oracle は丸めます）、テキストの CAST だけを、または `+ 0` のように値を変えないリテラルと一緒に、数値のホスト変数に直接入れるとき、関数の値やコンストラクターの引数にするときは丸めません。`:HV := CAST('12.5' AS INTEGER)` は 12.5 になります。13 にするには、ブロックに `N NUMBER` を宣言し、`N := CAST('12.5' AS INTEGER); :HV := N;` と書いてください。ループの中や GOTO のあるブロックにあるとき、または同じテキストになり得るこの CAST がほかにもあるときは、ブロックは終わります（`…: Oracle computes it once …`）。Oracle は最初のものに 12.5、残りに 13 を返すためです。Oracle が一部の場合だけ丸める場所（パラメーターや外側のサブプログラムの変数に入れるとき、OTHERS に使うとき、`+`、`-`、`*`、`/` のもう一方のオペランドがリテラルでないとき、NVL、NVL2、TO_NUMBER の中）では、ブロックが終了します：`not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC with digits after the point, or more than 38 before it, which goes straight into a NUMBER …: Oracle does not always round it there. Put it into a variable of the block first`。N が NULL でなく、T が長すぎるか、数でないか、プログラムの関数である `RETURN NVL(N, CAST(T AS INTEGER))` でも、ブロックが終了します。パラメーターや外側のサブプログラムの変数に入れるとき、NVL を NVL2 か TO_NUMBER の中で使うとき、コンストラクターで演算子と一緒に、または NVL の中で使うときも同じです：`not supported yet in PL/SQL: a CAST of a text to INTEGER, SMALLINT, DECIMAL or NUMERIC in the second argument of NVL whose first is not NULL … with some settings Oracle converts it although it is not needed. Put it into a variable of the block first`。受け付ける変換、結果の文字セット、エラーは [evidence.md](../../evidence/plsql.md#plsql-national-functions) にあります。
 - NLS_UPPER、NLS_LOWER、NLS_INITCAP、NLSSORT（BINARY と BINARY_CI）、NLS_CHARSET_NAME、NLS_CHARSET_ID、NLS_CHARSET_DECL_LEN、日時と間隔の EXTRACT（SQL Language Reference 23 第 7 章）。Oracle にない NLS_SORT は ORA-06502、NLSSORT の言語のソートは拒否します（[evidence.md](../../evidence/plsql.md#plsql-nls-functions)）。
 - 関数の ASCII 以外の文字：UPPER、LOWER、INITCAP は Oracle の大小の表を使います（コードポイントごと、AL32UTF8 と AL16UTF16 別。データベースの文字セットは文字が長くなる変換を行いません）。ASCII はバイト数か UTF-16 単位の数、127 を超える CHR はその数のバイトを AL32UTF8 で並べたもの（文字の途中で終わるときは ORA-29275）、文字の途中で切れる SUBSTRB はそのバイトに空白を入れ（NCHAR や NVARCHAR2 では 2 バイトの単位を丸ごと取り）、NEXT_DAY は曜日を LOWER の大小で読み、ASCII 以外の文字を含む日付の ROUND・TRUNC の書式は ORA-01821 です（[evidence.md](../../evidence/plsql.md#plsql-other-characters)）。
-- ASCII 以外の文字が数えられる LPAD と RPAD（テキストの中、または使われる埋め文字の中）は、どの文字セットでも、NCHAR と NVARCHAR2 でも拒否し（T0497）、メッセージはテキストと埋め文字のどちらかを示します（T0568）。n は結果を端末に表示したときの長さで、一部のマルチバイト文字セットでは文字数と異なり（SQL Language Reference 19c、23ai、26ai の第 7 章 LPAD、RPAD）、文字の表示長はどのマニュアルにもありません。
+- ASCII 以外の文字が数えられる LPAD と RPAD（テキストの中、または使われる埋め文字の中）は、どの文字セットでも、NCHAR と NVARCHAR2 でも拒否し、メッセージはテキストと埋め文字のどちらかを示します。n は結果を端末に表示したときの長さで、一部のマルチバイト文字セットでは文字数と異なり（SQL Language Reference 19c、23ai、26ai の第 7 章 LPAD、RPAD）、文字の表示長はどのマニュアルにもありません。
   - ASCII の文字は制御文字も 1 桁ずつで、Oracle Database Free 23.26.4 の AL32UTF8 と JA16SJIS での結果と同じです。
   - Oracle は 日 と ア をどちらの文字セットでも 2 桁、Α と Ж を文字セットにより 1 桁か 2 桁とし、切られた全角文字は空白になります（`RPAD('日本', 3, '*')` は `日 `）。表は [evidence.md](../../evidence/plsql.md#plsql-other-characters) にあります。
-- データベース文字セット（T0455）：PL/SQL は CHAR と VARCHAR2 の値をこの文字セットで持ちます（PL/SQL Language Reference 23、3-1）。そのためインタプリタはそのバイト数を `connect` のデータベースの文字セットで、`connect` がなければ AL32UTF8 で数えます。対応するのは AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC とその TILDE 形式で、日本語の文字セットは Oracle Database Free の対応表を使います。ほかの文字セットのデータベースはブロックの実行前に拒否します。
+- データベース文字セット：PL/SQL は CHAR と VARCHAR2 の値をこの文字セットで持ちます（PL/SQL Language Reference 23、3-1）。そのためインタプリタはそのバイト数を `connect` のデータベースの文字セットで、`connect` がなければ AL32UTF8 で数えます。対応するのは AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC とその TILDE 形式で、日本語の文字セットは Oracle Database Free の対応表を使います。ほかの文字セットのデータベースはブロックの実行前に拒否します。
   - その文字セットで数えるもの：`CHAR(n)` と `VARCHAR2(n)` の大きさと CHAR の空白埋め、どれも最大 32,767 バイトであること（`CHAR(n CHAR)` と `VARCHAR2(n CHAR)` も。大きさは文字数で、CHAR は n 文字まで空白で埋めます。4-22 から 4-24、JA16SJIS を挙げる "Declaring Variables for Multibyte Characters"）、LENGTHB、文字単位の SUBSTRB、ASCII、NLSSORT、UTL_RAW.CAST_TO_RAW、比較の順序、連想配列のキーの順序と大きさ、DBMS_OUTPUT のバッファ、NLS_CHARSET_ID('CHAR_CS')。
   - AL32UTF8 以外の文字セットでは拒否するもの（AL32UTF8 でしか実測していないため）：ASCII 以外の文字の INSTRB、COMPOSE、DECOMPOSE、INITCAP、NLS_INITCAP、大文字小文字のある文字の UPPER、LOWER、NLS_UPPER、NLS_LOWER と BINARY_CI の NLSSORT、127 を超える CHR、文字を切る SUBSTRB、ASCII 以外のバイトの UTL_RAW.CAST_TO_VARCHAR2、ASCII 以外の文字をテキストへ読む DBMS_LOB.READ。
   - その文字セットがそのままでは持たない文字（JA16SJIS の é と ¥。Oracle ではそこで別の文字になります）は拒否します。ブロックとブロックに渡す値では実行前に、バイト数を数えるところでも拒否します。
@@ -146,25 +146,25 @@ plsql = "interpreter"
 
     - NLS_LANG がデータベース文字セットでないとき、Oracle はクライアントのバインドより長い値をエラーなしに切ります。インタプリタも同じように切り、点 `USQ056` が既定ではブロックの後で拒否します（[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
     - ほかの文字セットのデータベースでは、テキストのバインド変数やホスト表の要素に値を与えうるブロックを実行前に拒否します。
-    - データベースを使うとき（`plsql = "database"` と SQL 文）、テキストのバインドはその値に合わせた大きさにします。OCI のガイドはバインドの大きさをプログラムに任せているからです（T0551）。そのため 8191 文字より長いホスト変数の値もデータベースに送り、残るのは Oracle 自身の制限だけです：
+    - データベースを使うとき（`plsql = "database"` と SQL 文）、テキストのバインドはその値に合わせた大きさにします。OCI のガイドはバインドの大きさをプログラムに任せているからです。そのため 8191 文字より長いホスト変数の値もデータベースに送り、残るのは Oracle 自身の制限だけです：
       - そのバイト数が NLS_LANG の 8191 文字に収まるなら 8191 文字：上のバインドで、その大きさと切り方は実測済みです。
       - そうでなければ 32767 バイトに収まる最大の文字数（US7ASCII で 32767、JA16SJIS で 16383、UTF8 で 10922）。ブロックはこれを VARCHAR2 として受け取ります。
       - それも超えればそのバイト数に必要な文字数で、データベースは LONG として受け取ります：ブロックは受け取り、SQL は LONG か CLOB の列に入れる場合を除き ORA-01461 で拒否します。
       - PIC N の値も同じで、UTF-8 で数えます：最大 4 バイトの 8191 文字、超えれば LONG です。
-      - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。run が以前拒否していた ODPI-C の DPI-1019（T0533）にはもう達しません。
-      - ブロックの VARCHAR2 のホスト表（6-10 から 6-13）の要素は、いちばん長い要素と宣言の長さに合わせた大きさにします（T0569、`an_element_of_a_host_table_sized_to_it_t0569`）：
+      - ブロック、SQL 文、OPEN、RETURNING、INSERT・UPDATE・DELETE のホスト表に当てはまり、ホスト表の行はいちばん長い値の大きさになります。ODPI-C の DPI-1019 には達しません。
+      - ブロックの VARCHAR2 のホスト表（6-10 から 6-13）の要素は、いちばん長い要素と宣言の長さに合わせた大きさにします（`an_element_of_a_host_table_sized_to_it_t0569`）：
         - 収まるなら NLS_LANG の 8000 文字（EXEC SQL VAR STRING のように CHAR として送る表は 2000 文字）、そうでなければ 32767 バイトに収まる最大の文字数です。32767 バイトは PL/SQL の VARCHAR2 の上限です（PL/SQL Language Reference 19、"VARCHAR2 Data Type"）。
-        - その文字数のバイト数（AL32UTF8 で 32764、JA16SJIS と UTF8 で 32766、US7ASCII で 32767）を超える要素は、run でも Java でもブロックの前に拒否します。32767 バイトを超える CHARF も同じです。ODPI-C には表のための動的なバッファがないからです。以前は、8000 文字を超える要素で run が DPI-1019 で終わっていました。
+        - その文字数のバイト数（AL32UTF8 で 32764、JA16SJIS と UTF8 で 32766、US7ASCII で 32767）を超える要素は、run でも Java でもブロックの前に拒否します。32767 バイトを超える CHARF も同じです。ODPI-C には表のための動的なバッファがないからです。
         - Java は、ちょうど 32767 バイトの要素（NLS_LANG が US7ASCII）も未対応として拒否します。
       - Java も同じですが、JDBC が run と同じように送れない値は除きます：ブロックか CALL の 32767 バイトを超えるテキスト（Java はブロックのローカルの VARCHAR2 に入れます）と、UTF-8 で 32764 バイトを超える PIC N（JDBC は NCLOB として送ります）は、何も送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。
-      - run の結果は、前に別のバインドの長さで実行した同じ文のテキストのカーソルを Oracle が共有するかどうかに左右されません（T0605）。Oracle Database Free 23.26.4 での実測：動的 SQL を一度 PREPARE し、長さを昇順、降順、毎回新しいテキストで実行しました。CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N、静的 SQL の VARCHAR で、NLS_LANG は US7ASCII、AL32UTF8、JA16SJIS、長さは 2000、4000、8191、16383、32767 バイトの前後です。NLS_LANG が US7ASCII のとき、静的なブロック（8191 から 32767 バイト）と INSERT（9000 から 40000 バイト。CLOB への挿入、ホスト表、RETURNING 付きも含む）でも同じです。Java の結果は run と同じです。
+      - run の結果は、前に別のバインドの長さで実行した同じ文のテキストのカーソルを Oracle が共有するかどうかに左右されません。Oracle Database Free 23.26.4 での実測：動的 SQL を一度 PREPARE し、長さを昇順、降順、毎回新しいテキストで実行しました。CHAR（PICX=CHARF）、VARCHAR2（PICX=VARCHAR2）、PIC N、静的 SQL の VARCHAR で、NLS_LANG は US7ASCII、AL32UTF8、JA16SJIS、長さは 2000、4000、8191、16383、32767 バイトの前後です。NLS_LANG が US7ASCII のとき、静的なブロック（8191 から 32767 バイト）と INSERT（9000 から 40000 バイト。CLOB への挿入、ホスト表、RETURNING 付きも含む）でも同じです。Java の結果は run と同じです。
       - 16383 文字を超える（AL16UTF16 で 32767 バイトを超える）PIC N は、その文を送る前に Java では未対応として拒否します。既定のレベルでも `unguaranteed` でも同じです。run はそれを NVARCHAR2 として送り、Oracle が拒否します（ORA-01460、ORA-01461）。JDBC ドライバは LONG として送ります：LONG 列への INSERT は、新しいカーソルでは 1 行になり、短い値と共有したカーソルでは ORA-01401 でした。
-      - ブロックの標準のバインドより多いバイトの CHARF には、Java は PL/SQL がそれに持つバイト数（最大 32767）を与えます。run はそれをそのバイト数の CHAR としてバインドするためです（T0605）。
-      - Java は次の値も、文を送る前に Java では未対応として拒否します（T0605）：
+      - ブロックの標準のバインドより多いバイトの CHARF には、Java は PL/SQL がそれに持つバイト数（最大 32767）を与えます。run はそれをそのバイト数の CHAR としてバインドするためです。
+      - Java は次の値も、文を送る前に Java では未対応として拒否します：
         - ブロックか CALL の 32767 バイトを超える CHARF。run は LONG として送ります：PL/SQL はその LENGTH を返し、LENGTHB は ORA-22998 です。
         - run が 32767 バイト以下でバインドし、データベースの文字集合では 32767 バイトを超えるテキスト。例：AL32UTF8 のデータベースでの JA16SJIS の半角カタカナ 10923 文字。Oracle は run ではこれを拒否しますが（ORA-01460、ORA-01461）、JDBC ドライバからは LONG 列や CLOB 列に受け付けます。
       - JA16SJIS のデータベースでは、ブロックの 16383 文字を超えるテキストに orai18n.jar が必要で、ないと JDBC ドライバが ORA-17056 で失敗します。あれば Java の結果は run と同じです。
-      - ブロックか CALL では、PICX=VARCHAR2 の `PIC X` の宣言の長さが値より長いとき、宣言の長さでバインドします（T0571、最大 32767 バイト。NLS_LANG が JA16SJIS か UTF8 なら 32766、AL32UTF8 なら 32764）。Oracle は出力ホスト変数に宣言の長さまでの値を与え（Programmer's Guide 10.2、VARCHAR2、4-7 と 4-8）、入力では末尾の空白を送らないためです（4-23）。
+      - ブロックか CALL では、PICX=VARCHAR2 の `PIC X` の宣言の長さが値より長いとき、宣言の長さでバインドします（最大 32767 バイト。NLS_LANG が JA16SJIS か UTF8 なら 32766、AL32UTF8 なら 32764）。Oracle は出力ホスト変数に宣言の長さまでの値を与え（Programmer's Guide 10.2、VARCHAR2、4-7 と 4-8）、入力では末尾の空白を送らないためです（4-23）。
         - EXEC SQL VAR で長さフィールドのないテキスト（VARCHAR2、STRING）にした `PIC X` も、PICX にかかわらず同じです。
         - VARCHAR は長さフィールドにある長さでバインドします。プログラムはブロックの前にそれを宣言の長さにしなければなりません（6-1、6-2、6-8）。
         - CALL ... INTO がホスト変数に与えるのは最大 4000 バイトです（VARCHAR でも）。関数がそれより長い値を返すと、バインドの大きさにかかわらず ORA-06502 です（Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。MAX_STRING_SIZE=EXTENDED では実測していません。
@@ -175,14 +175,14 @@ plsql = "interpreter"
       - ブロックか CALL では、さらに：
         - PIC N は今も値でバインドし、PL/SQL インタプリタは今も 8191 文字です。
         - テスト：`a_text_bind_of_a_block_has_the_declared_length_t0571`（tests/oracle.rs、run と Java）と `a_text_bind_of_a_block_has_the_declared_length_4_8`（cobaltite-description）。
-      - SQL でバインドを含む式がどこまで長くなれるかは、値ではなくバインドの大きさで決まります（T0623、Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。データベース文字セットで 4000 バイトを超えるバインドなら、`:1 || x` は最大 32767 バイトになります。それより小さいと、`||` は 4000 バイトを超えると ORA-01489 になり、RPAD は結果をエラーなしに 4000 バイトに切ります。
+      - SQL でバインドを含む式がどこまで長くなれるかは、値ではなくバインドの大きさで決まります（Oracle Database Free 23.26.4、MAX_STRING_SIZE=STANDARD で実測）。データベース文字セットで 4000 バイトを超えるバインドなら、`:1 || x` は最大 32767 バイトになります。それより小さいと、`||` は 4000 バイトを超えると ORA-01489 になり、RPAD は結果をエラーなしに 4000 バイトに切ります。
         - run はテキストと PIC N を（NULL も）4000 バイトを超えるバインドにし、CHARF をホスト変数の大きさの CHAR にします。n バイトは NLS_LANG のいちばん広い文字 n 個として数え、NLS_LANG がデータベース文字セットと違えば、AL32UTF8 のデータベースではさらに 3 倍、JA16SJIS では 2 倍です。
         - Java は問い合わせ、INSERT、ホスト表、RETURNING で、また ANSI 記述子や SQLDA の項目（NULL も）で、同じ大きさにバインドします。
-        - PL/SQL ブロックの中の SQL 文では、Java はテキストをブロックの変数に入れ、PL/SQL はその変数を値の大きさでバインドします。文に `||` や、RPAD、REPLACE などの関数があるとき、Java は 32764 バイトのバインドの空のテキストとともに NVL に入れ、文が同じ上限を持つようにします（T0626）。
-        - ブロックの中の動的な文も、`EXECUTE IMMEDIATE` や `OPEN` の `USING` でバインドの大きさを受け取ります。Java はそこではホスト変数そのものをバインドします（T0626）。
+        - PL/SQL ブロックの中の SQL 文では、Java はテキストをブロックの変数に入れ、PL/SQL はその変数を値の大きさでバインドします。文に `||` や、RPAD、REPLACE などの関数があるとき、Java は 32764 バイトのバインドの空のテキストとともに NVL に入れ、文が同じ上限を持つようにします。
+        - ブロックの中の動的な文も、`EXECUTE IMMEDIATE` や `OPEN` の `USING` でバインドの大きさを受け取ります。Java はそこではホスト変数そのものをバインドします。
         - CHARF はどちらでも CHAR のままで、CHAR とは空白を補って比較されます（SQL Language Reference 23、"Blank-Padded and Nonpadded Comparison Semantics"）。NVL は VARCHAR2 を返すため、Java が NVL に入れるのは長いテキストの演算対象であるときだけで、それ自体が比較されるときは入れません。
         - NLS_LANG とデータベースがどちらも AL32UTF8 のとき、ブロックの外の SQL でも、正しい UTF-8 でない 1001 から 2000 バイトの CHARF（Java は CHAR への CAST に入れて送ります）を同じようにします。
-        - Java ではまだで、何も実行する前に拒否する点（T0626）：ブロックの外では、そのような CHARF が、長いテキストを作る式の中の別の関数や CASE の中にあるとき、または下の一覧にない形にあるとき。ブロックでは、`GROUP BY`（または `DISTINCT` のある `ORDER BY`）のテキストが、長いテキストを作る文のほかの場所にもあるとき。また、長いテキストを作りうる動的な文の `USING` のテキストに、ブロックが値を与えうるとき。
+        - Java ではまだで、何も実行する前に拒否する点：ブロックの外では、そのような CHARF が、長いテキストを作る式の中の別の関数や CASE の中にあるとき、または下の一覧にない形にあるとき。ブロックでは、`GROUP BY`（または `DISTINCT` のある `ORDER BY`）のテキストが、長いテキストを作る文のほかの場所にもあるとき。また、長いテキストを作りうる動的な文の `USING` のテキストに、ブロックが値を与えうるとき。
         - Java がブロックの前に拒否するもの：`PICX=CHARF` で、run が 4000 バイトを超えるバインドにするホスト変数が、`||` や RPAD、UPPER などの関数を持つブロックの中の SQL 文にあり、その形が下の一覧にないとき。そこで Java が run と同じ結果になるとは分かっていません。
           - 影響を受けるプログラム：4000 バイトを超える `PIC X`。NLS_LANG がデータベースと違う文字セットなら、run の数え方（上記）で 4000 バイトを超えるものも含みます。例えば US7ASCII と AL32UTF8 のデータベースでは 1334 バイトからです。それより短いものは影響を受けません。
           - メッセージ："not supported in Java yet: the CHARF of the bind variable 1, which run binds as one of more than 4000 bytes, in a statement of SQL of a block of PL/SQL which has || or a function such as RPAD or UPPER, here in …"。最後に形の名前と回避方法が付きます。
@@ -201,7 +201,7 @@ plsql = "interpreter"
         - テスト：`the_declared_size_of_a_text_bind_t0623` と `a_text_bind_in_sql_of_a_block_t0626`（tests/oracle.rs）、`a_text_bind_in_sql_of_a_block_in_java_t0626`（cobaltite-java）。比較については `a_charf_in_a_block_which_makes_a_longer_text_is_compared_blank_padded` と `a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared`。
       - テスト：`a_shared_cursor_with_binds_of_other_lengths_t0605` と `a_text_in_the_set_of_the_database_t0605`（tests/oracle.rs。後者は AL32UTF8 と JA16SJIS のデータベースで 1、2、3 バイトの文字を使います）。
       - テスト：`a_text_bind_sized_to_its_value_guid_2a4c92cd`（tests/oracle.rs、Oracle Database Free 23.26.4 で NLS_LANG を US7ASCII にして実測）。`a_text_bind_is_sized_to_its_value_guid_2a4c92cd`（cobaltite-description）と Java のプローブが大きさを確かめます。
-    - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、T0533、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。
+    - プロシージャが PL/SQL の持つバイト数より長い値を返す CALL は、値が戻る前に未対応として拒否します（DPI-1037 と ORA-01406）。run と Java で同じです。ポリシーの点ではありません（既定のレベルと `unguaranteed` でテスト、テスト `a_text_bind_cut_usq056_with_the_database_t0506`、tests/oracle.rs）。
     - テスト：`the_bytes_of_a_text_bind_guid_2a4c92cd`（cobaltite-description）、`the_size_of_a_text_bind_in_each_character_set_t0455`（Oracle とインタプリタ、sql/oracle.rs）。
   - テスト：`cobaltite-plsql/tests/cases-ja16sjis` のケースを、インタプリタ（`cases_in_ja16sjis`）と JA16SJIS の Oracle Database Free（`cases_of_plsql_in_ja16sjis_by_oracle`）で実行します。`the_database_character_sets_of_the_interpreter_t0455`（cobaltite-description）。
 - 静的 SQL は INTERVAL YEAR TO MONTH と DAY TO SECOND、NCHAR と NVARCHAR2、UROWID、CLOB と NCLOB の列と変数、および文の中のレコードのフィールド `r.f` とコレクションの要素 `c(i)` を受け付けます（[evidence.md](../../evidence/plsql.md#plsql-static-sql)、`tests/cases/static_types.toml`）：
@@ -252,6 +252,8 @@ plsql = "interpreter"
 - NaN と無限大を含む IEEE の算術と比較、IS [NOT] NAN と IS [NOT] INFINITE。
 - NUMBER、PLS_INTEGER、テキストとの Oracle のテキスト形式（`1.5E+000`）での変換、TO_BINARY_FLOAT、TO_BINARY_DOUBLE、NANVL、TO_CHAR、TO_NUMBER、DATE に日数を足すこと。
 - 一つの値の ABS、CEIL、FLOOR、ROUND、TRUNC、SQRT、SIGN、桁数を指定した ROUND と TRUNC（NUMBER）、EXP、LN、LOG、POWER、ATAN2、SIN、COS、TAN、ASIN、ACOS、ATAN、SINH、COSH、TANH、REMAINDER、GREATEST、LEAST、NULLIF。
+- EXP、LN、LOG、POWER、ATAN2 と三角関数、双曲線関数の最後の桁は、システムの C ライブラリーによるものではありません。Linux（x86-64）での 42000 個の値の測定では、11 個の最後の桁が Oracle と異なりました：EXP が 8 個、SIN が 2 個、COSH が 1 個です（[証拠](../../../evidence/plsql.md#plsql-binary-float)）。
+- Oracle が IEEE 754 と異なる点では、Oracle の値になります：1 または -1 の POWER と `**` は、指数が無限大のとき NaN です。`POWER(-Inf, Inf)` は -Inf です。`/`、MOD、単項のマイナスによるゼロには符号がないため、`1 / -0d` は Inf です（[証拠](../../../evidence/plsql.md#plsql-binary-float)）。
 - 静的 SQL でのこの二つの型の変数と列。
 - 拒否するもの：無限大か 1.0E+126 以上の値を NUMBER に入れること（Oracle は `~` と表示される NUMBER にする）、この二つの型のほかの SQL 関数、テキストや BOOLEAN への CAST、その列の BULK COLLECT（[evidence.md](../../evidence/plsql.md#plsql-binary-float)）。
 - テスト：crates/cobaltite-plsql/tests/cases/binary_float.toml（Oracle Database Free 23.26.4 と照合）。
@@ -278,21 +280,21 @@ PROXY_USER = false        # false は NULL
 - データベースがないとき、理由付きで拒否するもの：SYS_GUID（データベースだけが生成します）、USERENV 以外の名前空間、ファイルにない値。
 - `[database.session]` を `connect` と一緒に書くと、ファイルを読む時点でエラーです（そのときはデータベースが答えます）。`plsql = "interpreter"` がない場合も同じです。
 - データベースの有無にかかわらずインタープリター自身が行うこと：パラメータでない名前の ORA-02003、長さの変換（ORA-01722 と Oracle の詳細行）、NULL の引数や 1 から 4096 の外の長さで NULL、長さが残すバイト数、コンパイルエラー（PLS-00306、PLS-00221、PLS-00321、PLS-00382）（[evidence.md](../../evidence/plsql.md#plsql-session-functions)）。
-- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません（T0007）。
+- Java のランタイムは同じキーで `[database.session]` を読み、同じものを同じメッセージで拒否します。PL/SQL インタープリターはまだありません。
 - テスト：crates/cobaltite-plsql/tests/cases/session.toml（Oracle Database Free 23.26.4 と照合。`database = true` のケースはデータベースにつないだインタープリターでも実行）、`session_functions_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`session_values_of_the_description`（crates/cobaltite-description）、`database_and_its_session_read_the_same_in_rust_and_java`（crates/cobaltite-java/tests/descriptions.rs）。
 
 ブロックに渡すホスト表（Pro\*COBOL Programmer's Guide 10.2、6-10 から 6-13）は `INDEX BY BINARY_INTEGER` の PL/SQL 表です：ホスト表の 1 から n 番目の要素がその PL/SQL 表の 1 から n 番目の要素で、ブロックは実行後の PL/SQL 表と同じ数の要素を返します。
 
 - ブロックが要素に値を与えるだけの表は、データベースと同じく OUT です。ブロックの開始時に要素はなく、値を得た最後の要素より前の要素は NULL で戻り、それより後の要素はプログラムの中でそのままです。ブロックが読むだけの表は、空のテキストも含めてそのままです（Oracle Database Free 23.26.4 で実測。テストは cobaltite-plsql の `a_host_table_which_a_block_only_gives_values_6_10` と `a_host_table_which_a_block_only_gives_values_t0656`）。
 - ブロックは `:T(i)` を要素として読み書きし、ブロック内の SQL 文でも（値として、または `SELECT ... INTO` の対象として）使えます。`:T` だけなら表全体です（Pro\*COBOL はサブプログラムの表にバインドします）。インタープリターはブロックの `:T(i)` を受け付け、文法（SQL.kg：`plsqlHostParameter`、`comparand` と SELECT の INTO の対象）も受け付けます。
-- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F、T0387、T0391）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。それより長い要素では、データベースの経路のより大きい大きさと同じです（[上記](#plsql-インタープリター)）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
+- 要素の型はデータベースがバインドするものと同じです（Pro\*COBOL Programmer's Guide 10.2、6-11、Table 6-1）：数値のホスト表は NUMBER、PIC X のホスト表（CHARF）は要素のバイト数の CHAR（19c、4.1.2.2 GUID-C6E97CC3、6.6 GUID-F737A34F）、CHAR として送るほかのテキスト（EXEC SQL VAR の STRING など）は CHAR(2000)、PICX=VARCHAR2 または EXEC SQL VAR VARCHAR2 は VARCHAR2(8000) です。それより長い要素では、データベースの経路のより大きい大きさと同じです（[上記](#plsql-インタープリター)）。表の外の CHARF ホスト変数も、ブロックではそのバイト数の CHAR です。
   - CHARF の要素や変数の値は渡されたままで、データ項目の末尾の空白を持ちます。ブロックが与えた値はバイト数まで空白で埋め、比較は空白埋めの意味規則で行います（実測：PIC X(4) で "AB  " の `LENGTH(:T(1))` は 4、`:T(2) := 'ZZ'` と `:C := 'Q'` の後も 4）。
   - それより長い値は VALUE_ERROR で、ブロックの例外ハンドラが捕捉します。ブロックを終わらせたものは、データベースと同じく `USQ051` です（[未規定の動作](../../unspecified-behaviour.md#exec-sql-の点)）。
-  - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（下記）。そのため NLS_LANG がデータベースの文字セットと同じとき（どちらも JA16SJIS：PIC X(4) の U+30A2 は X'8341' と空白 2 つ、T0455）、そのような変数や要素に値を与えるブロックも実行します。異なるときは、値を与えうるブロックを実行前に拒否します。既定のレベルでは `USQ051` が、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きい CHAR はどのマニュアルにもないからです。読むだけのブロックは実行します。テスト：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
+  - インタプリタは CHAR のバイト数をデータベース文字セットで数えます（下記）。そのため NLS_LANG がデータベースの文字セットと同じとき（どちらも JA16SJIS：PIC X(4) の U+30A2 は X'8341' と空白 2 つ）、そのような変数や要素に値を与えるブロックも実行します。異なるときは、値を与えうるブロックを実行前に拒否します。既定のレベルでは `USQ051` が、`measured` ではインタプリタが拒否します。そのとき Oracle が PL/SQL に与える大きい CHAR はどのマニュアルにもないからです。読むだけのブロックは実行します。テスト：`a_charf_given_a_value_with_the_interpreter_at_this_database_t0391`（tests/oracle_sjis.rs）、`a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455`（cobaltite-description）。
   - CHAR(2000) の要素は OCI が渡した値の長さ、および同じ表の別の要素からコピーした長さを保ちます。それ以外の値を代入すると 2000 文字に空白で埋めます（実測：長さ 1 の "C" に `LENGTH(:T(3))` は 1、`:T(2) := 'ZZ'` は 2000 文字）。
   - テスト：`charf_host_variables_by_the_interpreter_guid_c6e97cc3`（cobaltite-interp）、`a_charf_bind_is_a_char_of_its_bytes_guid_c6e97cc3` と `a_charf_host_table_is_a_table_of_char_of_its_bytes_guid_f737a34f`（cobaltite-plsql）、`the_interpreter_binds_a_charf_as_the_database_does_guid_c6e97cc3`（tests/oracle.rs、データベースあり）。
   - 1 から n の範囲外の要素を読むと NO_DATA_FOUND です。書くと、ブロックがホスト表を返すときに ORA-06513 になり、そのときはどのバインド変数も返しません（実測）。
-  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)、T0008 で未決）。
+  - データベースの経路（OCI）では、先頭以外の要素が 2000 文字に埋められ先頭がそうでないとき ORA-01405 にもなります。マニュアルに書かれていない動きで、インタープリターは PL/SQL の意味のままにします（[evidence.md](../../evidence/plsql.md#plsql-host-tables)）。
 - ブロックの外のホスト表の文（SELECT INTO、FETCH、INSERT、UPDATE、DELETE、MERGE）は前と同じです：`connect` があればデータベース、なければ入力の記述の答えです。`connect` があれば、インタープリターがブロックを、データベースがこれらの文を実行します。
 - テスト：`host_tables_in_blocks_by_the_interpreter`（crates/cobaltite-interp/tests/sql）、`host_tables_in_blocks`（crates/cobaltite-parser/tests/plsql.rs、文法）、apps/cobaltite-cli/tests/oracle/hosttab（答え、データベース、データベースとインタープリターで実行）。
 
@@ -311,7 +313,7 @@ PROXY_USER = false        # false は NULL
 
 ## T-SQL インタープリター
 
-調査済みで、今は実装を予定していません。ユーザーが 2026-12-22 に実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](../../evidence/sql.md#tsql) にあります。
+調査済みで、今は実装を予定していません。ユーザーが実装を見送り、下の設計は着手するときのために残しています。OpenESQL のプログラムが `CALL` か `EXECSP` で呼ぶ SQL Server のストアド プロシージャのための T-SQL インタープリターです（iaq1742951816041、gmc1742952483983）。PL/SQL インタープリターを手本に、独自の crate に置く想定です。調査、範囲、版、テスト、拒否するものは [evidence.md](../../evidence/sql.md#tsql) にあります。
 
 - `[database] tsql = "database" | "interpreter" | "mock"`（名前は提案）。Pro\*COBOL の `plsql` と同じです。`"interpreter"` には `kind = "sqlserver:2017"`、`"sqlserver:2019"`、`"sqlserver:2022"`、`"sqlserver:2025"` のどれかが要ります。Microsoft Learn の Transact-SQL リファレンスの版であり、Visual COBOL 12.0 の OpenESQL がテストされた版です（txg1742951277566）。
 - インタープリターはプロシージャの本体を実行します。変数、IF と WHILE、RETURN、他のプロシージャの EXECUTE、TRY...CATCH、RAISERROR、THROW、PRINT、その版の組み込み関数です。本体の SQL 文は、一時テーブルも含めて、`connect` があればデータベースに、なければ回答に渡します。自前の SQL エンジンはありません。

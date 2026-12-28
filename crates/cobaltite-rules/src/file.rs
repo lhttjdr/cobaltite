@@ -169,16 +169,23 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     }
     let by_release = by_release(&document, (!is_built_in).then_some(rules.layers.vendor()).flatten(), is_built_in).map_err(in_file)?;
     let mut steps: Vec<Step> = Vec::new();
+    // The rules as the file spells them, by their keys: one rule can be spelled in two ways, see `by_release`.
+    let mut spelled: Vec<(String, String)> = Vec::new();
     let of_layers = |key: &str| ["vendor", "since"].contains(&key) || !is_built_in && ["release", "directive", "why"].contains(&key);
     for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_layers(k)) {
         values(key, item, &mut |key, value| {
             if key == "syntax" {
                 return layers::set_syntax(rules, value);
             }
+            let known = known_key(key);
+            if let Some((_, other)) = spelled.iter().find(|(k, _)| *k == known) {
+                return Err(twice(key, other, value));
+            }
             put(rules, &id, key, value)?;
             if !["name", "syntax", "platform"].contains(&key) {
-                steps.push(Step::new(known_key(key), &id, Some(Said::new(&text, value))));
+                steps.push(Step::new(known.clone(), &id, Some(Said::new(&text, value))));
             }
+            spelled.push((known, key.to_string()));
             Ok(())
         })
         .map_err(in_file)?;
@@ -248,8 +255,7 @@ const KEYS: [&str; 62] = [
     "names.length", "names.assign-to-items", "names.assign-defines-items", "names.assign-devices", "names.implicit-items", "names.keys-qualified-by-file", "names.rename-records", "names.registers", "names.file-registers",
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.string-computational",
-    "types.constant-logic", "types.hp-octal-literals", "types.stop-run-number", "calls.numeric-literals", "calls.null-arguments",
-    "calls.giving-by-reference",
+    "types.constant-logic", "types.constant-powers-and-bits", "types.hp-octal-literals", "types.stop-run-number", "calls.numeric-literals", "calls.null-arguments",
 ];
 
 /// All keys which are the same in all files: those of usages are not here.
@@ -319,6 +325,11 @@ fn put(rules: &mut Rules, file: &str, key: &str, value: &Value) -> Result<(), Pr
     Ok(())
 }
 
+/// Why one rule cannot be there in two spellings.
+fn twice(key: &str, other: &str, value: &Value) -> Problem {
+    (format!("{key} is there twice, also as {other}"), value.span())
+}
+
 /// A rule of a file which is not the same at all releases of its vendor.
 struct ByRelease {
     vendor: &'static Vendor,
@@ -358,14 +369,20 @@ fn by_release(document: &Document<&str>, own: Option<&'static Vendor>, is_built_
     })?;
     let mut rules: Vec<ByRelease> = Vec::new();
     for (start, (key, value)) in entries.into_iter().flat_map(|(start, all)| all.into_iter().map(move |one| (start, one))) {
-        if let Some(rule) = rules.iter_mut().find(|r| r.key == key) {
+        // One rule can be spelled in two ways, as COMP-6 and COMPUTATIONAL-6, or the two kinds of `compare` in either order.
+        if let Some(rule) = rules.iter_mut().find(|r| known_key(&r.key) == known_key(&key)) {
+            if rule.value.later.last().is_some_and(|(at, _)| *at == start) {
+                return Err(twice(&key, &rule.key, &value));
+            }
             rule.value.later.push((start, Some(value)));
             continue;
         }
         let mut first = None;
         for (top, item) in document.iter().filter(|(top, _)| key == *top || key.strip_prefix(top).is_some_and(|rest| rest.starts_with('.'))) {
             values(top, item, &mut |k, value| {
-                first = first.take().or_else(|| (k == key).then(|| value.clone()));
+                if known_key(k) == known_key(&key) {
+                    first = Some(value.clone());
+                }
                 Ok(())
             })?;
         }
@@ -473,9 +490,9 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.numbers-for-edited" => put!(rules.numbers_for_edited, yes_or_no),
         "types.string-computational" => put!(rules.string_computational, yes_or_no),
         "types.constant-logic" => put!(rules.constant_logic, |v| choice(v, &[("bits", ConstantLogic::Bits), ("truth", ConstantLogic::Truth)])),
+        "types.constant-powers-and-bits" => put!(rules.constant_powers_and_bits, yes_or_no),
         "types.hp-octal-literals" => put!(rules.hp_octal_literals, yes_or_no),
         "types.stop-run-number" => put!(rules.stop_run_number, yes_or_no),
-        "calls.giving-by-reference" => put!(rules.giving_by_reference, yes_or_no),
         "calls.null-arguments" => {
             put!(rules.null_arguments, |v| choice(v, &[("null-address", NullArguments::NullAddress), ("refused", NullArguments::Refused), ("pointer-by-content", NullArguments::PointerByContent), ("pointer-by-value", NullArguments::PointerByValue)]))
         }

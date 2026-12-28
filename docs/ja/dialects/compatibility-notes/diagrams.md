@@ -17,12 +17,12 @@ Micro Focus では、文法はここにある言語リファレンス（最後�
 3.0 より前の言語リファレンス。どの版でも構文図は GIF 画像、スキャン、または PDF 内の図で、3.0 以降のようなテキストではなく、2.1 から 2.3 Update 2 の図は書き写してあります（各ファミリーがそれを挙げるか、専用の仕様を持つか、`before:` を持ちます。下記）。ほかで書き写したのはレベル 12 の九つの図だけです（[下記](#レベル-12-の図)）：
 
 - `MF:LEVEL-1`：LEVEL II COBOL、言語リファレンスのスキャン 2 冊（`level-ii-cobol/`：1984 年 2 月、1985 年 5 月）。図の OCR テキストは崩れています。
-- `MF:LEVEL-2` から `MF:LEVEL-9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
+- `MF:LEVEL-2` から `MF:LEVEL-9`：言語リファレンスはここにも、調べたアーカイブにもありません（`reference/` の README を参照）。ブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。あるのはレベル 1 から 10 の予約語だけで、HP MPE/iX 5.0 向けに再版された COBOL for UNIX の言語リファレンス（`cobol-for-unix-hp-mpeix-5.0/`、数ページ）によります。
 - `MF:OC-4.1`（レベル 10）：`object-cobol-4.1/` に言語リファレンスの各章（37 ページ）と、520 枚の図のうち 210 枚；`object-cobol-developer-suite-4.1.40/` 27 ページ、521 枚のうち 134 枚；`object-cobol-4.1.20-unix/` 18 ページ、315 枚のうち 1 枚；`object-cobol-developer-suite-4.2/` 7 ページ。
-- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（レベル 11）：`net-express-3.0/` 27 ページ、525 枚の図はどれもなし；`net-express-3.1/` 28 ページ、389 枚のうち 50 枚；`server-express-2.0/` 28 ページ、390 枚のうち 68 枚；`server-express-2.2-sp1/` 27 ページ、389 枚はどれもなし；`server-express-2.2-ja/` 言語リファレンス全体（118 ページ、544 枚の図）；`net-express-3.0-ja/` 日本語の Net Express 3.0 J の言語リファレンスと追加トピックの全体（678 ページと 171 ページの PDF、構文図はその中に描かれている。テキストに Unicode の対応表がないため、ページとして読む）、まだ書き写していない（T0438）。amc にある Server Express 2.0 J の言語リファレンスは `server-express-2.2-ja/` とバイトが同じなので、新しい図はありません（[証拠](../../evidence/README.md#browser-search-t0435)）。
-- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（レベル 12）：`net-express-4.0/` 26 ページ、378 枚の図のうち 3 枚；`net-express-4.0-ja/bklr.pdf` 日本語の Net Express 4.0 J の言語リファレンス全体（741 ページ、2003 年 5 月、構文図を含む。テキストは 3.0 J と同様）、まだ書き写していない（T0438）；`net-express-5.0/` 418 ページ、図はなし；`net-express-5.0-ja/lrpubb.pdf`（日本語、222 ページ）；`net-express-5.1-wp1/` 言語リファレンス全体（832 ページ、図は Rocket のサイトへのリンク）；`server-express-4.0-sp1/` 言語リファレンス全体（395 ページ）、ページが参照する構文図はすべてあり；`server-express-4.0-sp1-ja/` 日本語の全体（119 ページ、432 枚の図、うち 9 枚なし）；`server-express-4.0-sp2/` 英語と日本語（`classic/lr…`）；`server-express-5.0/` 406 ページ、454 枚の図のうち 3 枚；`server-express-5.0-ja/` と `server-express-5.1-ja/` は日本語の全体（各 287 ページ、512 枚の図）；`server-express-5.1-wp2/` 言語リファレンス全体（832 ページ、図はリンク）。
+- `MF:NE-3.0`、`MF:NE-3.1`、`MF:SX-2.0`、`MF:SX-2.2`（レベル 11）：`net-express-3.0/` 27 ページ、525 枚の図はどれもなし；`net-express-3.1/` 28 ページ、389 枚のうち 50 枚；`server-express-2.0/` 28 ページ、390 枚のうち 68 枚；`server-express-2.2-sp1/` 27 ページ、389 枚はどれもなし；`server-express-2.2-ja/` 言語リファレンス全体（118 ページ、544 枚の図）；`net-express-3.0-ja/` 日本語の Net Express 3.0 J の言語リファレンスと追加トピックの全体（678 ページと 171 ページの PDF、構文図はその中に描かれている。テキストに Unicode の対応表がないため、ページとして読む）、まだ書き写していない。amc にある Server Express 2.0 J の言語リファレンスは `server-express-2.2-ja/` とバイトが同じなので、新しい図はありません（[証拠](../../evidence/README.md#browser-search-t0435)）。
+- `MF:NE-4.0`、`MF:NE-5.0`、`MF:NE-5.1`、`MF:SX-4.0-SP1`、`MF:SX-4.0-SP2`、`MF:SX-5.0`（レベル 12）：`net-express-4.0/` 26 ページ、378 枚の図のうち 3 枚；`net-express-4.0-ja/bklr.pdf` 日本語の Net Express 4.0 J の言語リファレンス全体（741 ページ、2003 年 5 月、構文図を含む。テキストは 3.0 J と同様）、まだ書き写していない；`net-express-5.0/` 418 ページ、図はなし；`net-express-5.0-ja/lrpubb.pdf`（日本語、222 ページ）；`net-express-5.1-wp1/` 言語リファレンス全体（832 ページ、図は Rocket のサイトへのリンク）；`server-express-4.0-sp1/` 言語リファレンス全体（395 ページ）、ページが参照する構文図はすべてあり；`server-express-4.0-sp1-ja/` 日本語の全体（119 ページ、432 枚の図、うち 9 枚なし）；`server-express-4.0-sp2/` 英語と日本語（`classic/lr…`）；`server-express-5.0/` 406 ページ、454 枚の図のうち 3 枚；`server-express-5.0-ja/` と `server-express-5.1-ja/` は日本語の全体（各 287 ページ、512 枚の図）；`server-express-5.1-wp2/` 言語リファレンス全体（832 ページ、図はリンク）。
 - `MF:SX-1.0`（そのレベルを述べた資料はここにありません）：`server-express-1.0/` に言語リファレンス 22 ページ、340 枚の図はどれもなし。Server Express 2.0.11 SP1：27 ページ、389 枚のうち 112 枚。
-- `MF:LEVEL-13` から `MF:LEVEL-15`：言語リファレンスはここにも、調べたアーカイブにもありません。T0435 のブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。
+- `MF:LEVEL-13` から `MF:LEVEL-15`：言語リファレンスはここにも、調べたアーカイブにもありません。ブラウザーによる検索でも見つかりませんでした（[証拠](../../evidence/README.md#browser-search-t0435)）。
 - `MF:VC-2.1`、`MF:VC-2.2`、`MF:VC-2.2-U1`、`MF:VC-2.2-U2`、`MF:VC-2.3`（レベル 16 から 18）：日本語の言語リファレンス全体（436、436、428、425、425 ページ）と、英語の Enterprise Developer 2.1（886 ファイル）。3.0 の図の仕様 592 個のうち、267 個は五つの版すべてで 3.0 と同じ画像のバイト列、16 個は別の画像、残りは 2.x にないページか、2.x のページが参照するのにない画像です。
 - `MF:VC-2.3-U1`、`MF:VC-2.3-U2`（レベル 18。`MF:LEVEL-18` は VC-2.3-U2 を表します）：Enterprise Developer 2.3 Update 1 と 2、Visual COBOL 2.3 Update 2 の日本語の言語リファレンス（456、457、464 ページ。`enterprise-developer-2.3-u1-ja`、`enterprise-developer-2.3-u2-ja`、`visual-cobol-2.3-u2-ja`、[根拠](../../evidence/micro-focus.md)）。ほとんどのページは 2.3 の図を、一部は 3.0 の図を示し、3.0 の仕様がそれを記します。文法で区別が要るところでは、その印が製品を名指しします（`MF<VC-2.3-U1` など、[strict-mode.md](strict-mode.md#micro-focus-2x)）。
 
@@ -197,7 +197,7 @@ Enterprise Developer 11.0 の構文図（544。第五陣で見つかった JVM C
 変えなかったもの：
 
 - 報告集団の `BLANK WHEN` の `ZEROS` には `OSVS` と `MF` があって `VSC2` はありませんが、`VSC2` のある FLAG の方言に報告書作成機能はありません。
-- RM/COBOL と BS2000 の形式は `DIALECT"RM"` と `DIALECT"BS2000"` のもので、これらは拒否します。両者が版ごとに設定し有効にするものと、拒否させているもの：[根拠](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)（T0592）。
+- RM/COBOL と BS2000 の形式は `DIALECT"RM"` と `DIALECT"BS2000"` のもので、これらは拒否します。両者が版ごとに設定し有効にするものと、拒否させているもの：[根拠](../../evidence/micro-focus.md#mf-dialect-rm-bs2000)。
 - `FUNCTION` のない名前は `REPOSITORY` 段落が名付けて初めて関数なので、それがなければデータ名のままです（HRLHLHCLAN30IMG）。
 
 ### ほかの見出しの下の画像
@@ -282,7 +282,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 - `GIVING` の前に `TO` のない `ADD`：3.0 と 4.0 の `lrpdf807` は「...TO」を ANS85 OSVS で囲むので、書かないのは 1974 年の規格の形で、どの版の規則も `GIVING` の前の作用対象を合計します。
 - `CALL [...AS] NESTED` と `CALL ...AS` プロトタイプ（3.0 の `lrpdf829`、ISO2002 MF）。
 - `SHARING WITH READ ONLY`（3.0 の `lrpdf206` から `209`。4.0 以降にはない）。
-- `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しもないときは、見出し部か環境部の後でだけ受け付けます（2026-12-25、T0485）。記述項の前に見出しが一つもないプログラムは、どの誤った記述項からでも始まってしまうからです。
+- `DATA DIVISION` の後で最初に来るときの作業場所節の見出しの省略、レベル 20 と 21 だけ（5.0 から 7.0 の GUID-CDE1F36E は、`DATA DIVISION` や `FILE SECTION` と同じくその括弧を MF で囲みます）。部の見出しもないときは、見出し部か環境部の後でだけ受け付けます（2026-12-25）。記述項の前に見出しが一つもないプログラムは、どの誤った記述項からでも始まってしまうからです。
 - メソッドで両方の見出しを省略し、記述項が `METHOD-ID` の直後に、その後に `LOCAL-STORAGE SECTION` が来るもの：レベル 10（Object COBOL 4.1）、20 と 21。レベル 10 の根拠は Personal COBOL 1.1 のクラスライブラリ（guibase.cbl のメソッド "ConvertErrorCode"）です。Object COBOL 4.1 の lrcpro03 は見出しを囲みません。後に `LOCAL-STORAGE SECTION` がなければ、その記述項はマネージド COBOL の局所データ項目です。見出しを省略したとき、定数（78）が最初の記述項になれます。
 
 取らないもの：
@@ -306,7 +306,7 @@ Enterprise Developer と Visual COBOL 3.0 から 10.0 にしかない図（第�
 レベル 20 より前：
 
 - `SYMBOLIC CHARACTERS` だけ、`NUMERIC SIGN` に `LEADING` も `CHARACTER` もなく、`XML-SCHEMA` もありません（`lrpdf204`、3.0 の HRLHLHPDF205）。
-- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は、その `KEY` のリテラルと同じくレベル 16 から書けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げ、2.3 からの JVM COBOL リファレンスが描くからです。2.1 から 2.2 Update 2 の図は描きません（T0531、T0536）。
+- `RELEASE` とレコードの `REWRITE` の `FROM` の後に定数は書けません（lrpdfb11、lrpdfc40、lrpdfc02、lrpdfc03）。コレクションの `REWRITE` は、その `KEY` のリテラルと同じくレベル 16 から書けます。GUID-54161CCB の例が 2.1 から書き、2.2 から 2.2 Update 2 の COBCH1644（GUID-CE0C473B）が正しい書き方として挙げ、2.3 からの JVM COBOL リファレンスが描くからです。2.1 から 2.2 Update 2 の図は描きません。
 - `METHOD-ID` に `SYNC`、`STATIC`、`EXTENSION`、属性句、`USING` はなく、アクセス修飾子、`FINAL`、`ABSTRACT` は `IS` の後だけです（lrpdf109）。
 
 3.0 と 4.0 の lrpdfx03 にはありませんが、レベル 19 でも残すもの：
@@ -518,7 +518,7 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4、
 
 書き写したもの：300 のうち 298（99.3%、2026-12-18）、テストの出力どおり。
 
-3.1 から 3.4、4.1、5.1.1 の言語解説書も `reference/ibm/` にあります（3.1、3.3、5.1.1 は T0435 から）が、構文図はまだ書き写していないため、バージョン表の 3.x、4.1、5.1 の行はこれらに拠っていません（T0439）。
+3.1 から 3.4、4.1、5.1.1 の言語解説書も `reference/ibm/` にありますが、構文図はまだ書き写していないため、バージョン表の 3.x、4.1、5.1 の行はこれらに拠っていません。
 
 ### 構文図の見つけ方
 
@@ -699,15 +699,15 @@ ACUCOBOL-GT 8.1.3 リファレンスマニュアル（`reference/acucobol/acucob
 
 `lists/acucobol/` のリストは章ごとに一つ（6 章は三つ）で、275 行すべて `syntax` です。下線のある語は必須、ほかの大文字の語は省略可能です。PDF のテキストには線がないので、これはページの画像から読みます。
 
-版：形式はマニュアルの一つの版から書き写したもので、方言 `ACU` にはバージョンがないので、バージョンごとの報告はありません。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルも `reference/acucobol/` にあります（T0435 から）が、これらの形式とはまだ照合していません（T0439）。それまでは、下のリリースノートにより各行が 8.1.3 から 10.2 を表します：
+版：形式はマニュアルの一つの版から書き写したもので、方言 `ACU` にはバージョンがないので、バージョンごとの報告はありません。9.2.5、10.0、10.0.1、10.2 のリファレンスマニュアルも `reference/acucobol/` にありますが、これらの形式とはまだ照合していません。それまでは、下のリリースノートにより各行が 8.1.3 から 10.2 を表します：
 
 - extend 9.0 から 10.2 のリリースノートはその形式をどれも変えないので、各行は 8.1.3 から 10.2 のものです。
-- リリースノートは、マニュアルに形式のない構文を加えます：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0、ECN-3984）、`FUNCTION` の代わりの `$`（10.2、ECN-4489）、関数 `TRIM`、`COUNT-LEADING`、`COUNT-TRAILING`（10.2、ECN-4490）。文法の `ACU` には前のものはありますが、後のものはまだありません（T0019）。
+- リリースノートは、マニュアルに形式のない構文を加えます：`DISPLAY ... UPON ENVIRONMENT-VALUE`（9.0、ECN-3984）、`FUNCTION` の代わりの `$`（10.2、ECN-4489）、関数 `TRIM`、`COUNT-LEADING`、`COUNT-TRAILING`（10.2、ECN-4490）。文法の `ACU` には前のものはありますが、後のものはまだありません。
 - 11.0 のリリースノートはここになく、その付録 F だけです。
 
 ### spec が受け付けるもの
 
-210 の spec はすべて通ります。4250 の文のうち 2777 が受け付けられ（65.3%）、残りの 1473 はそれぞれ `known:` の行で、文法に足りないものとそのページを書いています。その大部分はグラフィカルな文と句です（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`、`DISPLAY` と `ACCEPT` のウィンドウとコントロール、画面節のコントロール、`USAGE HANDLE OF`）。小さい不足は次のとおりです（T0019）：
+210 の spec はすべて通ります。4250 の文のうち 2777 が受け付けられ（65.3%）、残りの 1473 はそれぞれ `known:` の行で、文法に足りないものとそのページを書いています。その大部分はグラフィカルな文と句です（`MODIFY`、`INQUIRE`、`DESTROY`、`CREATE`、`DISPLAY` と `ACCEPT` のウィンドウとコントロール、画面節のコントロール、`USAGE HANDLE OF`）。小さい不足は次のとおりです：
 
 - `RECORD-POSITION OF`（5-19 ページ）と `IS SPECIAL-NAMES`（5-45 ページ）。
 - 画面記述項の `PROCEDURE` 句と `POSITION`（5-115、5-117 ページ）。

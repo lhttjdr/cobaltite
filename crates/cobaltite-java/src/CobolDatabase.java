@@ -358,6 +358,14 @@ final class CobolDatabase {
 
         long execute(String text, List<Bind> binds) throws Failed;
 
+        /**
+         * `Database::compiled_with_errors`: whether the last statement of `execute` made a unit of PL/SQL which does not compile, which the
+         * database keeps as invalid with a warning, ORA-24344 of OCI (Database Error Messages 19). Taken.
+         */
+        default boolean compiledWithErrors() {
+            return false;
+        }
+
         long executeBlock(String text, List<Bound> binds) throws Failed;
 
         /** The rows which it processed, and the error which stopped it, null if none. */
@@ -599,7 +607,27 @@ final class CobolDatabase {
 
     /** `bound`: the text of a statement for the database, and the names of the host variables of its bind variables. */
     static CobolDescription.Pair<String, List<String>> bound(String text) {
-        boolean block = CobolSql.isPlsqlBlock(text) || isCreatePackage(text);
+        return boundText(text, CobolSql.isPlsqlBlock(text) || endsWithSemicolon(text));
+    }
+
+    /**
+     * `bound_dynamic`: as `bound` for the text of dynamic SQL, which goes as the program has it: that of a stored unit keeps its end, and
+     * the names after the colons of a trigger, `:NEW.A` or `:OLD.A`, are no bind variables but its rows (PL/SQL Language Reference 19,
+     * ch. 10, "Correlation Names and Pseudorecords").
+     */
+    static CobolDescription.Pair<String, List<String>> boundDynamic(String text) {
+        if (makesTrigger(text)) {
+            return new CobolDescription.Pair<>(text, new ArrayList<>());
+        }
+        return boundText(text, CobolSql.isPlsqlBlock(text));
+    }
+
+    /** `makes_trigger`: whether the text of a dynamic statement creates a trigger, whose `:NEW` and `:OLD` are no bind variables. */
+    static boolean makesTrigger(String text) {
+        return "Trigger".equals(storedUnit(CobolDescription.words(text)));
+    }
+
+    private static CobolDescription.Pair<String, List<String>> boundText(String text, boolean block) {
         int[] chars = text.codePoints().toArray();
         StringBuilder out = new StringBuilder(text.length());
         int i = 0;
@@ -747,14 +775,12 @@ final class CobolDatabase {
     }
 
     /**
-     * `is_create_package`: `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE] PACKAGE [BODY]`, which Pro*COBOL embeds as
-     * PL/SQL (Pro*COBOL Programmer's Guide 23, 6.8.1, 6-16): bound by name, and its text gets the semicolon which the grammar
-     * leaves outside the statement.
+     * `stored_unit`: the unit of PL/SQL which `CREATE [OR REPLACE] [EDITIONABLE | NONEDITIONABLE]` makes: "Subprogram" for a PROCEDURE,
+     * FUNCTION, PACKAGE or PACKAGE BODY, "Trigger", "Type" or "TypeBody"; null for any other text.
      */
-    static boolean isCreatePackage(String text) {
-        List<String> w = CobolDescription.words(text);
+    private static String storedUnit(List<String> w) {
         if (w.isEmpty() || !w.get(0).equals("CREATE")) {
-            return false;
+            return null;
         }
         int i = 1;
         if (w.size() > i + 1 && w.get(i).equals("OR") && w.get(i + 1).equals("REPLACE")) {
@@ -763,7 +789,53 @@ final class CobolDatabase {
         if (w.size() > i && (w.get(i).equals("EDITIONABLE") || w.get(i).equals("NONEDITIONABLE"))) {
             i += 1;
         }
-        return w.size() > i && w.get(i).equals("PACKAGE");
+        if (w.size() <= i) {
+            return null;
+        }
+        return switch (w.get(i)) {
+            case "PROCEDURE", "FUNCTION", "PACKAGE" -> "Subprogram";
+            case "TRIGGER" -> "Trigger";
+            case "TYPE" -> w.size() > i + 1 && w.get(i + 1).equals("BODY") ? "TypeBody" : "Type";
+            default -> null;
+        };
+    }
+
+    /**
+     * `ends_with_semicolon`: whether the text of a static statement creates a unit of PL/SQL which ends with the semicolon of its last
+     * END (Pro*COBOL Programmer's Guide 10.2, 6-15, 6-16), which the grammar leaves outside the statement. Without it Oracle Database Free
+     * 23.26.4 makes an invalid unit, but not of a TYPE, and it takes a trigger whose body is CALL only without it.
+     */
+    static boolean endsWithSemicolon(String text) {
+        List<String> w = CobolDescription.words(text);
+        String unit = storedUnit(w);
+        if (unit == null || unit.equals("Type")) {
+            return false;
+        }
+        if (unit.equals("Trigger")) {
+            // `trigger_block`: a block or a compound trigger, not CALL, by the words after the ON of its event, outside of parentheses.
+            int depth = 0;
+            boolean on = false;
+            for (int k = 0; k < w.size(); k++) {
+                String one = w.get(k);
+                if (one.equals("(")) {
+                    depth++;
+                } else if (one.equals(")")) {
+                    depth = Math.max(depth - 1, 0);
+                } else if (depth == 0 && one.equals("ON")) {
+                    on = true;
+                } else if (depth == 0 && on && (one.equals("BEGIN") || one.equals("DECLARE")
+                        || one.equals("COMPOUND") && k + 1 < w.size() && w.get(k + 1).equals("TRIGGER"))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return true;
+    }
+
+    /** `makes_subprogram`: whether `text` creates a procedure, function, package or package body, which SQLWARN5 is for (10.2, 8-9). */
+    static boolean makesSubprogram(String text) {
+        return "Subprogram".equals(storedUnit(CobolDescription.words(text)));
     }
 
     /** `is_word` */
@@ -2088,8 +2160,36 @@ final class CobolDatabase {
             }
         }
 
+        /**
+         * Whether `statement` of `text` ended with the warning of a compilation. The driver has one for all, ORA-17110 "Execution completed with
+         * warning": for ORA-24344 of OCI, and for ORA-24347, NULLs in an aggregate function, of CREATE TABLE ... AS SELECT (Database
+         * Error Messages 19). CREATE MATERIALIZED VIEW, whose query is executed too, ends without a warning for such NULLs (measured on
+         * Oracle Database Free 23.26.4: docs/evidence/sql.md, procobol-units-of-plsql).
+         */
+        private static boolean compilationWarning(Statement statement, String text) throws SQLException {
+            List<String> w0 = CobolDescription.words(text);
+            boolean table = !w0.isEmpty() && w0.get(0).equals("CREATE") && w0.subList(0, Math.min(4, w0.size())).contains("TABLE");
+            for (java.sql.SQLWarning w = statement.getWarnings(); w != null; w = w.getNextWarning()) {
+                if (w.getErrorCode() == 17110 && !table || w.getErrorCode() == 24344) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** Whether the last statement of `execute` ended with a warning of the compilation (`compiledWithErrors`). */
+        private boolean compiledWithErrors;
+
+        @Override
+        public boolean compiledWithErrors() {
+            boolean with = compiledWithErrors;
+            compiledWithErrors = false;
+            return with;
+        }
+
         @Override
         public long execute(String text, List<Bind> binds) throws Failed {
+            compiledWithErrors = false;
             maybeCut = null;
             sendable(binds, isBlock(text) || isPlsql(text));
             sized = sizes(binds);
@@ -2113,6 +2213,19 @@ final class CobolDatabase {
             // After the refusals of the RAW route, which come first as before.
             if (plsql) {
                 refuseCharfGiven(text, binds.stream().map(b -> b.kind).toList());
+            }
+            if (!plsql && binds.isEmpty() && storedUnit(CobolDescription.words(text)) != null) {
+                // As a statement which is not prepared, in which the driver looks for no bind variables, such as `:NEW` of a trigger, nor for
+                // its escapes in braces.
+                try (Statement statement = c.createStatement()) {
+                    statement.setEscapeProcessing(false);
+                    statement.execute(text);
+                    compiledWithErrors = compilationWarning(statement, text);
+                    rowid = null;
+                    return 0;
+                } catch (SQLException e) {
+                    throw failed(e).in(text);
+                }
             }
             boolean keys = rowidUsed && !plsql && wantsGeneratedKeys(text);
             // In a block or CALL, whose parameters may give values back, the texts go as characters: CobolSql sends none there as a
@@ -2146,6 +2259,8 @@ final class CobolDatabase {
                     // As OCI's last_row_id: after INSERT or UPDATE the ROWID of the last row, after anything else none.
                     rowid = keys ? lastGeneratedKey(statement) : null;
                 }
+                // ALTER ... COMPILE.
+                compiledWithErrors = !plsql && compilationWarning(statement, text);
                 return Math.max(statement.getUpdateCount(), 0);
             } catch (SQLException e) {
                 throw sent.equals(text) ? failed(e).in(text) : failed(e).rewritten("its bind variables went as bytes (Jdbc.sent)");
@@ -7632,6 +7747,11 @@ final class CobolDatabase {
         public void connect(String user, String password, String using) throws Failed {
             log("connect", user, using == null ? NULL : using);
             inner.connect(user, password, using);
+        }
+
+        @Override
+        public boolean compiledWithErrors() {
+            return inner.compiledWithErrors();
         }
 
         @Override

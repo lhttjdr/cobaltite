@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
+use cobaltite_rules::{FirstValue, IntoWithVarying, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
@@ -1284,6 +1284,8 @@ impl Lowerer<'_> {
     pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
         if let Some((to, node)) = into {
             let (program, description) = self.described(file);
+            let has_lines = matches!(&self.files[file], Some(f) if matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing));
+            let is_as_described = has_lines && self.rules.into_with_varying == IntoWithVarying::GroupExceptLines;
             let from = match (description.records.as_slice(), &self.files[file]) {
                 // Only what was read.
                 (_, Some(File { record, length_read: Some(length), .. })) => {
@@ -1299,7 +1301,7 @@ impl Lowerer<'_> {
                     Place { kind, cut: Some(Box::new(Cut { count, max, min: 0, stride: 1, is_inside: false, within: Vec::new() })), ..record.clone() }
                 }
                 // What was read can be more than is described.
-                (&[one], Some(f)) if self.around(program).is_some_and(|(_, l)| {
+                (&[one], Some(f)) if !is_as_described && self.around(program).is_some_and(|(_, l)| {
                     l.program.items[one].layout.is_some_and(|l| (l.total() as usize) < f.record.size)
                 }) => f.record.clone(),
                 (&[one], _) => self.place_in(Some(Target { program, definition: Definition::Item(one) }), &node, Vec::new())?,
@@ -1307,8 +1309,17 @@ impl Lowerer<'_> {
                 // That is an error already.
                 (_, None) => return Ok(()),
             };
+            let clause = self.described(file).1.description.as_ref().and_then(|d| d.child_named("recordClause"));
+            let says_varying = match clause.filter(|c| upper(c).contains("VARYING")) {
+                Some(clause) => {
+                    self.needs("run.files.into-with-varying", &clause)?;
+                    !is_as_described && self.rules.into_with_varying != IntoWithVarying::Move
+                }
+                None => false,
+            };
             // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
-            let (from, to) = match !self.program.settings.flags.io_conv && !self.described(file).1.is_sort_file {
+            let is_converted = self.program.settings.flags.io_conv || self.described(file).1.is_sort_file;
+            let (from, to) = match says_varying || !is_converted {
                 true => (as_group(from), as_group(to)),
                 false => (from, to),
             };

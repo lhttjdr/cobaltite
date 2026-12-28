@@ -175,5 +175,12 @@ values = ["subclass"]
 value = "subclass"
 why = "the method is found by its name from the class of the object on, as any other method, so that of the subclass is executed; no page of Micro Focus tells whether a PRIVATE one is"
 
+[UDT059]
+name = "unspecified.data.constant-logical-order-mf"
+class = "unknown"
+scope = "MF"
+what = "with LEVEL78-PREC, which operator of the VALUE of a level 78 comes first where AND, OR, EXCLUSIVE OR or NOT is beside another one, and how far NOT reaches where an operator follows its operand"
+searched = "the page of LEVEL78-PREC (chq1747658133654 of Visual COBOL 11.0 and 12.0) and the VALUE clause (x8Z6XLzodKj7q_Fs5M9XZQ of 11.0, t62PrCl8FDmbM3_1MLt2iA of 12.0) name \"normal arithmetic rules (BODMAS)\"; the order of arithmetic expressions (3vJulV6IiNNG6rwOOvyK~w of 11.0, HRLHLPDF603U007) has B-NOT, **, * and /, + and -, B-AND, B-XOR and B-OR, not these four; the picture of a constant-expression (GUID-B76959B4, in HRLHLHPDF40R of 11.0) shows that NOT stands before an operand, not how far it reaches; docs/evidence/micro-focus.md#mf-level78-prec"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

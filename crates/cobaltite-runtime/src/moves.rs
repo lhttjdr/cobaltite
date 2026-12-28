@@ -648,6 +648,16 @@ pub enum Style {
     AsStored,
     SignInFront,
     MicroFocus,
+    /// Micro Focus with DISPSIGN of the dialects of the IBM mainframe (GUID-D16C5A95).
+    MicroFocusCompat,
+    MicroFocusSep,
+}
+
+impl Style {
+    /// By the rules of Micro Focus, whatever is done with the sign.
+    pub fn follows_micro_focus(self) -> bool {
+        matches!(self, Style::MicroFocus | Style::MicroFocusCompat | Style::MicroFocusSep)
+    }
 }
 
 /// How many digits GnuCOBOL shows for a binary number with this many bytes.
@@ -676,14 +686,14 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         Kind::Number(n) => n,
         Kind::Pointer(p) if p.is_little => return Ok(format!("0x{:016x}", p.get(bytes)).into_bytes()),
         Kind::Pointer(p) => return Ok(format!("{:010}", p.get(bytes)).into_bytes()),
-        Kind::Floating(f) if style == Style::MicroFocus => return f.display_with_exponent(bytes).map(String::into_bytes),
+        Kind::Floating(f) if style.follows_micro_focus() => return f.display_with_exponent(bytes).map(String::into_bytes),
         _ => return display(kind, bytes),
     };
     // As it is stored, as all national characters.
     if matches!(n.repr, Repr::National(_)) {
         return Ok(bytes.to_vec());
     }
-    if style == Style::Readable || matches!(n.repr, Repr::Integer { .. }) && style != Style::MicroFocus {
+    if style == Style::Readable || matches!(n.repr, Repr::Integer { .. }) && !style.follows_micro_focus() {
         return display(kind, bytes);
     }
     let zoned = matches!(n.repr, Repr::Zoned(_));
@@ -698,7 +708,7 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
         let value = n.get(bytes)?.value.unsigned_abs();
         match style {
             // Those which are not cut to their picture have one digit more, whatever fits.
-            Style::MicroFocus if is_binary => {
+            _ if is_binary && style.follows_micro_focus() => {
                 let is_cut = matches!(n.repr, Repr::Binary | Repr::Integer { .. });
                 let width = n.digits_shown(bytes.len()) as usize + !is_cut as usize;
                 let digits = format!("{value:0width$}");
@@ -711,7 +721,8 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
     if !n.signed {
         return Ok(digits);
     }
-    if zoned && style == Style::AsStored {
+    let as_stored = matches!(style, Style::AsStored | Style::MicroFocusCompat);
+    if zoned && as_stored {
         // With its own sign it is all characters already.
         let at = match n.repr {
             Repr::Zoned(SignPlace::First) => 0,
@@ -725,14 +736,14 @@ pub fn display_as(style: Style, kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fa
     let negative = n.get(bytes)?.is_negative();
     let sign = if negative { b'-' } else { b'+' };
     match n.repr {
-        _ if style == Style::AsStored => {
+        _ if as_stored => {
             let last = digits.len() - 1;
             if negative {
                 digits[last] = b"}JKLMNOPQR"[(digits[last] - b'0') as usize];
             }
         }
         Repr::Zoned(SignPlace::Trailing) => digits.push(sign),
-        Repr::Zoned(SignPlace::Last) if style != Style::SignInFront => digits.push(sign),
+        Repr::Zoned(SignPlace::Last) if !matches!(style, Style::SignInFront | Style::MicroFocusSep) => digits.push(sign),
         _ => digits.insert(0, sign),
     }
     Ok(digits)
@@ -796,7 +807,7 @@ fn display(kind: &Kind, bytes: &[u8]) -> Result<Vec<u8>, Fault> {
             let value = n.get(bytes)?.value;
             // Only those of the picture are shown, even if it has more.
             if n.repr == Repr::WholeBinary {
-                (n.characters(bytes)?, value < 0)
+                (n.last_digits(bytes)?, value < 0)
             } else {
                 let width = n.all_digits(bytes.len()) as usize;
                 (format!("{:0width$}", value.unsigned_abs()).into_bytes(), value < 0)
@@ -920,6 +931,18 @@ mod tests {
         assert_eq!([sep(Packed, true, &[0x22, 0x2C]), sep(Packed, true, &[0x22, 0x2D])], ["+222", "-222"]);
         assert_eq!([sep(Zoned(Last), false, b"333"), sep(Zoned(Last), true, b"333"), sep(Zoned(Last), true, b"33s")], ["333", "+333", "-333"]);
         assert_eq!([sep(Zoned(First), true, b"333"), sep(Zoned(First), true, b"s33"), sep(Zoned(Trailing), true, b"123-")], ["+333", "-333", "123-"]);
+        // [MF] DISPSIGN of the dialects of the IBM mainframe (GUID-D16C5A95): COMPAT as DISPSIGN(COMPAT), SEP with the sign in
+        // front; without a sign, and the digits of binary items, as Micro Focus without it.
+        let of_mf = |repr, signed, bytes: &[u8]| [show(MicroFocus, repr, signed, bytes), show(MicroFocusCompat, repr, signed, bytes), show(MicroFocusSep, repr, signed, bytes)];
+        assert_eq!(of_mf(Zoned(Last), false, b"123"), ["123", "123", "123"]);
+        assert_eq!(of_mf(Zoned(Last), true, b"123"), ["123+", "12C", "+123"]);
+        assert_eq!(of_mf(Zoned(Last), true, b"12s"), ["123-", "12L", "-123"]);
+        assert_eq!(of_mf(Zoned(First), true, b"q23"), ["-123", "J23", "-123"]);
+        assert_eq!(of_mf(Zoned(Leading), true, b"-123"), ["-123", "-123", "-123"]);
+        assert_eq!(of_mf(Packed, true, &[0x12, 0x3C]), ["+123", "123", "+123"]);
+        assert_eq!(of_mf(Packed, true, &[0x12, 0x3D]), ["-123", "12L", "-123"]);
+        assert_eq!(of_mf(Binary, true, &[0xFF, 0xFE]), ["-002", "00K", "-002"]);
+        assert_eq!(of_mf(Binary, true, &[0, 2]), ["+002", "002", "+002"]);
     }
 
     /// DBSPACE"MIXED" (HRCDRHCDIR2J): PIC G or N is equal to SPACE if each pair of bytes is a DBCS space or two spaces

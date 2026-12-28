@@ -3364,3 +3364,340 @@ fn unlock_of_another_select_between_runs_keyed_ufi036_hrlhlhpdfc0a() {
         assert_eq!(names(&folder), ["data"], "{way:?}");
     });
 }
+
+/// F and G of one program, both the file at `data` with this organization, G without a clause.
+fn with_both(org: &str, clause: &str, procedure: &str) -> String {
+    let g = if org == RELATIVE { "RELATIVE ACCESS SEQUENTIAL" } else { "INDEXED ACCESS SEQUENTIAL RECORD KEY KG" };
+    with_g(&source("", &format!("{org} {clause}"), procedure)).replace("ORGANIZATION RELATIVE ACCESS SEQUENTIAL FILE STATUS", &format!("ORGANIZATION {g} FILE STATUS"))
+}
+
+const F_FOR_ALL: &str = "OPEN INPUT SHARING WITH ALL OTHER F PERFORM TELL";
+const G_FOR_READERS: &str = "OPEN INPUT G PERFORM TELL";
+/// The run has G open, which lets nobody write, and F, which lets all, and closes G: F was opened after G, or closed and opened again while G was open.
+const F_BESIDE_G: [(&str, &[&str]); 2] =
+    [("after", &[G_FOR_READERS, F_FOR_ALL, "CLOSE G PERFORM TELL"]), ("again", &[F_FOR_ALL, G_FOR_READERS, "CLOSE F PERFORM TELL", F_FOR_ALL, "CLOSE G PERFORM TELL"])];
+
+/// SHARING WITH ALL OTHER "allows concurrent access to a file through other file connectors specifying input, I-O, or extend mode", also of "different run
+/// units" (Sharing Mode, HRLHLHCPRO01U019; table of OPEN, HRLHLHPDFA07): F reads what another run has changed since, also where it has its records together with G,
+/// which no other run could change the file beside. Every way beside every way; with the changes of a killed run beside the data file each beside itself.
+#[test]
+fn a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-reads");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let left = orgs.map(|org| {
+        let folder = place.data(&format!("left-{}", &org[..3]), Some(&there[usize::from(org == RELATIVE)]));
+        let writes = opening("$SET AUTOLOCK", org, "I-O", "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+        Program::new("left", &writes, "MF", Way::Run).having(&folder).kill();
+        fs::read(folder.join("data.cobaltite-records")).unwrap()
+    });
+    let mut cases = Vec::new();
+    for org in orgs {
+        for (kind, opens) in F_BESIDE_G {
+            cases.extend(pairs().into_iter().map(|(one, two)| (org, kind, opens, one, two, false)));
+            cases.extend(ways().into_iter().map(|way| (org, kind, opens, way, way, true)));
+        }
+    }
+    parallel::each(&cases, || (), |_, &(org, kind, opens, one, two, has_left)| {
+        let what = format!("{}-{kind}-{one:?}-{two:?}{}", &org[..3], if has_left { "-left" } else { "" });
+        let which = usize::from(org == RELATIVE);
+        let folder = place.data(&what, Some(&there[which]));
+        if has_left {
+            fs::write(folder.join("data.cobaltite-records"), &left[which]).unwrap();
+        }
+        let third = if has_left { "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R" } else { "" };
+        let reads = format!("{} DISPLAY 'has' ACCEPT W MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL DISPLAY R {third} CLOSE F PERFORM TELL", opens.join(" "));
+        let reads = Program::new(&what, &with_both(org, "", &reads), "MF", one);
+        let changes = opening("", &format!("{org} LOCK MODE IS AUTOMATIC"), "I-O", &changing(1, "new"));
+        let changes = Program::new(&what, &changes, "MF", two);
+        let next = Program::new(&what, &opening("", org, "I-O", "CONTINUE"), "MF", two);
+
+        let holding = reads.having(&folder);
+        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        assert_eq!(holding.end(), if has_left { "00\n001new\n00\n003new\n00\n" } else { "00\n001new\n00\n" }, "{what}");
+        // The changes stay beside the data file until one closes it which can write.
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there[which], "{what}");
+        assert_eq!(next.shown(&folder), "00\n00\n", "{what}");
+        let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+        assert!(data.contains("001new") && data.contains("002old") && data.contains("003new") == has_left, "{what}: {data}");
+    });
+}
+
+/// Something else than a run removes the file beside the data, while G has records of which a part is only there: F, which is opened again and would read on in it,
+/// is refused, and does not go on without the changes (HRLHLHCPRO01U019, HRLHLHPDFA07). The guide has the message.
+#[cfg(unix)]
+#[test]
+fn a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    const MESSAGE: &str = "they are gone, as something else removed the file";
+    for language in ["", "zh/", "ja/"] {
+        assert!(guide(language).contains(&format!("| `{MESSAGE}` |")), "{language}");
+    }
+    let place = Place::new("keyed-second-gone");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).collect();
+    parallel::each(&cases, || (), |_, &(way, org)| {
+        let what = format!("{}-{way:?}", &org[..3]);
+        let folder = place.data(&what, Some(&there[usize::from(org == RELATIVE)]));
+        let steps = format!(
+            "{F_FOR_ALL} DISPLAY 'has' ACCEPT W MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL DISPLAY R {G_FOR_READERS} CLOSE F PERFORM TELL DISPLAY 'closed' ACCEPT W {F_FOR_ALL}"
+        );
+        let first = Program::new(&what, &with_both(org, "", &steps), "MF", way);
+        let writes = Program::new(&what, &opening("", &format!("{org} LOCK MODE IS AUTOMATIC"), "I-O", &changing(1, "new")), "MF", way);
+        let mut holding = first.holding_with(&folder, Stdio::piped());
+        holding.waits_for("has");
+        assert_eq!(writes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        holding.go_on();
+        holding.waits_for("001new");
+        holding.waits_for("closed");
+        fs::remove_file(folder.join("data.cobaltite-records")).unwrap();
+        let (code, out, errors) = holding.refused();
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains("not supported: OPEN INPUT of the file F (data): the changes in ") && errors.contains(&format!(" cannot be read: {MESSAGE}")), "{what}: {errors}");
+    });
+}
+
+/// As long as G is open, whose INPUT without a clause shares with readers only, another run cannot write (HRLHLHCPRO01U019, HRLHLHPDFA07), whatever F does meanwhile:
+/// also when F was closed, opened again and closed before G. Nothing stays beside the data file, also where the run ends with both open.
+#[test]
+fn a_second_select_leaves_nothing_beside_the_file_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-ends");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let steps = |all: &[&str]| all.join(" ");
+    let kinds = [
+        ("stops", steps(&[F_FOR_ALL, G_FOR_READERS, "DISPLAY 'has' ACCEPT W"]), ""),
+        ("stops-other", steps(&[G_FOR_READERS, F_FOR_ALL, "DISPLAY 'has' ACCEPT W"]), ""),
+        (
+            "before",
+            steps(&[F_FOR_ALL, G_FOR_READERS, "CLOSE F PERFORM TELL", F_FOR_ALL, "CLOSE F PERFORM TELL DISPLAY 'has' ACCEPT W READ G PERFORM TELL DISPLAY RG CLOSE G PERFORM TELL"]),
+            "00\n001old\n00\n",
+        ),
+    ];
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).flat_map(|(way, org)| kinds.iter().map(move |kind| (way, org, kind))).collect();
+    parallel::each(&cases, || (), |_, (way, org, (kind, procedure, rest))| {
+        let what = format!("{}-{kind}-{way:?}", &org[..3]);
+        let folder = place.data(&what, Some(&there[usize::from(*org == RELATIVE)]));
+        let first = Program::new(&what, &with_both(org, "", procedure), "MF", *way);
+        let writes = Program::new(&what, &opening("", &format!("{org} LOCK MODE IS AUTOMATIC"), "I-O", &changing(1, "new")), "MF", *way);
+        let holding = first.having(&folder);
+        assert_eq!(writes.shown(&folder), "9/065\n", "{what}");
+        assert_eq!(holding.end(), *rest, "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+        assert_eq!(writes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+    });
+}
+
+/// EXTEND of a relative file with SHARING WITH ALL OTHER beside two other runs, one for INPUT which shares with all and one without a clause, which shares with
+/// readers only: that one keeps it out, so by the table it is 9/065 (HRLHLHPDFA07) and not the point UFI025, whichever of the two was first.
+#[test]
+fn extend_beside_two_readers_of_which_one_shares_with_readers_hrlhlhpdfa07() {
+    let place = Place::new("three-runs");
+    let there = made(&place, RELATIVE, "MF");
+    let text = |open: &str, then: &str| source("", RELATIVE_IN_ORDER, &format!("OPEN {open} PERFORM TELL IF S1 = '0' {then} CLOSE F PERFORM TELL END-IF"));
+    let ways = ways();
+    parallel::each(&[0, 1], || (), |_, &i| {
+        let folder = place.data(&format!("data-{i}"), Some(&there));
+        let mut opens = ["INPUT F", "INPUT SHARING WITH ALL OTHER F"];
+        opens.rotate_left(i);
+        let readers = opens.map(|open| Program::new("reader", &text(open, "ACCEPT W"), "MF", ways[i % ways.len()]));
+        let extend = source("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC"), "OPEN EXTEND SHARING WITH ALL OTHER F PERFORM TELL");
+        let extends: Vec<Program> = ways.iter().map(|way| Program::new("extends", &extend, "MF", *way)).collect();
+        let holding = readers.each_ref().map(|r| r.holding(&folder));
+        for extends in &extends {
+            let (code, out, errors) = extends.ran(&folder);
+            assert_eq!((code, out.as_str()), (Some(0), "9/065\n"), "{i} {:?}: {errors}", extends.way);
+        }
+        for reader in holding {
+            assert_eq!(reader.end(), "00\n", "{i}");
+        }
+        assert_eq!(names(&folder), ["data"], "{i}");
+    });
+}
+
+/// A third file H of the program at `data`, with this clause.
+fn with_h(org: &str, clause: &str, source: &str) -> String {
+    let h = if org == RELATIVE { RELATIVE } else { "INDEXED ACCESS DYNAMIC RECORD KEY KH" };
+    source
+        .replace("DATA DIVISION.", &format!("    SELECT H ASSIGN TO \"data\" ORGANIZATION {h} {clause} FILE STATUS S.\nDATA DIVISION."))
+        .replace("WORKING-STORAGE", "FD H.\n01 RH.\n 02 KH PIC X(3).\n 02 VH PIC X(3).\nWORKING-STORAGE")
+}
+
+const LOCK_MODE: &str = "LOCK MODE IS AUTOMATIC";
+const H_FOR_ALL: &str = "OPEN INPUT SHARING WITH ALL OTHER H PERFORM TELL";
+const CLOSE_F: &str = "CLOSE F PERFORM TELL";
+const CLOSE_G: &str = "CLOSE G PERFORM TELL";
+const READ_F: &str = "MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL DISPLAY R";
+const READ_H: &str = "MOVE '001' TO KH MOVE 1 TO N READ H PERFORM TELL DISPLAY RH";
+
+/// Up to three files of a run have one relative or indexed file, opened and closed in several orders, by SHARING of the OPEN or of the SELECT, or by LOCK MODE, with COMMIT,
+/// ROLLBACK and UNLOCK between, and with STOP RUN or CANCEL in the place of CLOSE (HRLHLHPDF808, HRLHLHPDFB06, HRLHLHPDFC0A, HRLHLHPDF805): the one which shares with all
+/// always reads what another run has changed, also if that one was killed after it, and nothing of either run is lost (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn files_of_one_run_in_every_order_read_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07_hrlhlhpdf805() {
+    let place = Place::new("keyed-orders");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    const PLAIN_F: &str = "OPEN INPUT F PERFORM TELL";
+    const FREES: &str = "COMMIT ROLLBACK UNLOCK F";
+    const H_WRITES: &str = "OPEN I-O H PERFORM TELL MOVE '002' TO KH MOVE 2 TO N READ H PERFORM TELL MOVE 'two' TO VH REWRITE RH PERFORM TELL";
+    const READ_F_2: &str = "MOVE '002' TO K MOVE 2 TO N READ F PERFORM TELL DISPLAY R";
+    let new = "00\n001new\n00\n";
+    // The clause of F, what the run does before the other one changes a record, what after that, and what it displays then.
+    let cases: Vec<(&str, &str, Vec<&str>, Vec<&str>, &str)> = vec![
+        ("three", "", vec![G_FOR_READERS, F_FOR_ALL, H_FOR_ALL, CLOSE_G, CLOSE_F], vec![READ_H, "CLOSE H PERFORM TELL"], new),
+        ("three-g-last", "", vec![F_FOR_ALL, G_FOR_READERS, H_FOR_ALL, CLOSE_F, CLOSE_G], vec![READ_H, "CLOSE H PERFORM TELL"], new),
+        ("three-later", "", vec![F_FOR_ALL, G_FOR_READERS, CLOSE_F, H_FOR_ALL, CLOSE_G], vec![READ_H, "CLOSE H PERFORM TELL"], new),
+        ("g-twice", "", vec![G_FOR_READERS, F_FOR_ALL, CLOSE_G, G_FOR_READERS, CLOSE_F, F_FOR_ALL, CLOSE_G], vec![READ_F, CLOSE_F], new),
+        ("select", "SHARING WITH ALL OTHER", vec![G_FOR_READERS, PLAIN_F, CLOSE_G], vec![READ_F, CLOSE_F], new),
+        ("lock-mode", LOCK_MODE, vec![F_FOR_ALL, G_FOR_READERS, CLOSE_F, PLAIN_F, CLOSE_G], vec![READ_F, CLOSE_F], new),
+        ("frees", LOCK_MODE, vec![G_FOR_READERS, PLAIN_F, CLOSE_G, FREES], vec![FREES, READ_F, CLOSE_F], new),
+        ("stop", "", vec![G_FOR_READERS, F_FOR_ALL, CLOSE_G], vec![READ_F], "00\n001new\n"),
+        ("killed", "", vec![F_FOR_ALL, G_FOR_READERS, CLOSE_F, F_FOR_ALL, CLOSE_G], vec![READ_F, CLOSE_F], new),
+        ("cancel", "", vec!["CALL 'SUB'", F_FOR_ALL, "CANCEL 'SUB'"], vec![READ_F, CLOSE_F], new),
+        ("writes", "", vec![G_FOR_READERS, F_FOR_ALL, CLOSE_G, H_WRITES], vec![READ_F, READ_F_2, "CLOSE H PERFORM TELL", CLOSE_F], "00\n001new\n00\n002two\n00\n00\n"),
+        ("writes-again", "", vec![F_FOR_ALL, G_FOR_READERS, CLOSE_F, F_FOR_ALL, CLOSE_G, H_WRITES], vec![READ_F, READ_F_2, CLOSE_F], "00\n001new\n00\n002two\n00\n"),
+    ];
+    let all: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).flat_map(|(way, org)| cases.iter().map(move |case| (way, org, case))).collect();
+    parallel::each(&all, || (), |_, &(way, org, (kind, clause, before, after, shown))| {
+        let what = format!("{}-{kind}-{way:?}", &org[..3]);
+        let which = usize::from(org == RELATIVE);
+        let folder = place.data(&what, Some(&there[which]));
+        let procedure = format!("{} DISPLAY 'has' ACCEPT W {}", before.join(" "), after.join(" "));
+        let mut reads = with_h(org, LOCK_MODE, &with_both(org, clause, &procedure));
+        if *kind == "cancel" {
+            let sub = source("", org, "OPEN INPUT F PERFORM TELL").replace("PROGRAM-ID. T.", "PROGRAM-ID. SUB.").replace("STOP RUN", "GOBACK");
+            reads = format!("{reads}END PROGRAM T.\n{}\nEND PROGRAM SUB.\n", sub.trim());
+        }
+        let reads = Program::new(&what, &reads, "MF", way);
+        let then = if *kind == "killed" { "DISPLAY 'has' ACCEPT W" } else { "" };
+        let changes = Program::new(&what, &opening("", &format!("{org} {LOCK_MODE}"), "I-O", &format!("{} {then}", changing(1, "new"))), "MF", way);
+        let next = Program::new(&what, &opening("", org, "I-O", "CONTINUE"), "MF", way);
+
+        let holding = reads.having(&folder);
+        match *kind {
+            "killed" => changes.having(&folder).kill(),
+            _ => assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}"),
+        }
+        assert_eq!(holding.end(), *shown, "{what}");
+        let is_written = kind.starts_with("writes");
+        if is_written {
+            // The last file which is closed only reads, or the run ends with the one which writes.
+            assert_eq!(names(&folder), ["data"], "{what}");
+        } else {
+            assert_eq!(fs::read(folder.join("data")).unwrap(), there[which], "{what}");
+            assert_eq!(next.shown(&folder), "00\n00\n", "{what}");
+        }
+        let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+        assert!(data.contains("001new") && data.contains(if is_written { "002two" } else { "002old" }), "{what}: {data}");
+    });
+}
+
+/// A third file of the run is open I-O, after one for INPUT which joined or left the records of another one: the record which it locks is locked for another run too (BKFHFHSHAFS010),
+/// until COMMIT (HRLHLHPDF808), ROLLBACK (HRLHLHPDFB06), UNLOCK (HRLHLHPDFC0A), CLOSE (BKFHFHSHAFS008) or the end of the run.
+#[test]
+fn a_record_locked_by_a_third_file_is_locked_for_another_run_bkfhfhshafs010_hrlhlhpdf808_hrlhlhpdfb06_hrlhlhpdfc0a_bkfhfhshafs008() {
+    let place = Place::new("keyed-third-locks");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    const FREES: [&str; 5] = ["COMMIT", "ROLLBACK", "UNLOCK H", "CLOSE H", "STOP RUN"];
+    let mut cases = Vec::new();
+    for way in ways() {
+        for org in orgs {
+            cases.extend(F_BESIDE_G.iter().flat_map(|(kind, opens)| FREES.map(|frees| (way, org, *kind, *opens, frees))));
+        }
+    }
+    parallel::each(&cases, || (), |_, &(way, org, kind, opens, frees)| {
+        let what = format!("{}-{kind}-{}-{way:?}", &org[..3], frees.replace(' ', "-"));
+        let folder = place.data(&what, Some(&there[usize::from(org == RELATIVE)]));
+        let procedure = format!(
+            "{} OPEN I-O H PERFORM TELL MOVE '001' TO KH MOVE 1 TO N READ H PERFORM TELL DISPLAY 'has' ACCEPT W {frees} DISPLAY 'free' ACCEPT W {READ_F}",
+            opens.join(" ")
+        );
+        let locks = Program::new(&what, &with_h(org, LOCK_MODE, &with_both(org, "", &procedure)), "MF", way);
+        let changes = opening("", &format!("{org} {LOCK_MODE}"), "I-O", "MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL IF S1 = '0' MOVE 'new' TO V REWRITE R PERFORM TELL END-IF");
+        let changes = Program::new(&what, &changes, "MF", way);
+        let mut holding = locks.having(&folder);
+        assert_eq!(changes.shown(&folder), "00\n9/068\n00\n", "{what}");
+        if frees == "STOP RUN" {
+            assert_eq!(holding.end(), "", "{what}");
+            assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        } else {
+            holding.go_on();
+            holding.waits_for("free");
+            assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+            assert_eq!(holding.end(), "00\n001new\n", "{what}");
+        }
+        let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+        assert!(data.contains("001new") && data.contains("002old"), "{what}: {data}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+    });
+}
+
+/// The same with records whose length varies, and with an alternate key which has duplicates: F reads by it in the order which the change of the other run gives, both when it joins the records
+/// of G and when it does so again (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn a_second_select_reads_varying_records_and_alternate_keys_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-forms");
+    let varying = |text: String| ["F", "G"].iter().fold(text, |text, f| text.replace(&format!("FD {f}."), &format!("FD {f} RECORD IS VARYING IN SIZE FROM 4 TO 6 CHARACTERS.")));
+    let alternate = |text: String| text.replace("RECORD KEY KG", "RECORD KEY KG ALTERNATE RECORD KEY VG WITH DUPLICATES").replace("RECORD KEY K ", "RECORD KEY K ALTERNATE RECORD KEY V WITH DUPLICATES ");
+    type Form<'a> = &'a (dyn Fn(String) -> String + Sync);
+    const BY_V: &str = "MOVE 'old' TO V READ F KEY IS V PERFORM TELL DISPLAY R READ F NEXT PERFORM TELL";
+    let forms: [(&str, &str, Form, &str, &str); 3] = [
+        ("varying", INDEXED, &varying, READ_F, "00\n001new\n00\n"),
+        ("varying", RELATIVE, &varying, READ_F, "00\n001new\n00\n"),
+        ("alternate", INDEXED, &alternate, BY_V, "00\n002old\n10\n00\n"),
+    ];
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| forms.iter().flat_map(move |form| F_BESIDE_G.map(|order| (way, form, order)))).collect();
+    parallel::each(&cases, || (), |_, &(way, (form, org, change, reads, shown), (kind, opens))| {
+        let what = format!("{form}-{}-{kind}-{way:?}", &org[..3]);
+        let folder = place.data(&what, None);
+        let makes = "OPEN OUTPUT F MOVE '001old' TO R MOVE 1 TO N WRITE R MOVE '002old' TO R MOVE 2 TO N WRITE R CLOSE F PERFORM TELL";
+        let makes = Program::new(&what, &change(source("", org, makes)), "MF", way);
+        let reads = format!("{} DISPLAY 'has' ACCEPT W {reads} CLOSE F PERFORM TELL", opens.join(" "));
+        let reads = Program::new(&what, &change(with_both(org, "", &reads)), "MF", way);
+        let changes = Program::new(&what, &change(opening("", &format!("{org} {LOCK_MODE}"), "I-O", &changing(1, "new"))), "MF", way);
+        assert_eq!(makes.shown(&folder), "00\n", "{what}");
+        let holding = reads.having(&folder);
+        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        assert_eq!(holding.end(), *shown, "{what}");
+    });
+}
+
+/// The other run has the file open I-O first: G, which shares with readers only, has 9/065 beside F, and F still reads what is changed after that. Where what the runs tell each other cannot
+/// be kept, here as a folder has its name, F goes on, and nobody can change the file beside it: the other run is refused (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-first");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).collect();
+    parallel::each(&cases, || (), |_, &(way, org)| {
+        let what = format!("{}-{way:?}", &org[..3]);
+        let which = usize::from(org == RELATIVE);
+        let program = |text: &str| Program::new(&what, text, "MF", way);
+        let clause = format!("{org} {LOCK_MODE}");
+        let waits = program(&opening("", &clause, "I-O", &format!("ACCEPT W {}", changing(1, "new"))));
+        let changes = program(&opening("", &clause, "I-O", &changing(1, "new")));
+        let beside = program(&with_both(org, "", &format!("{F_FOR_ALL} {G_FOR_READERS} DISPLAY 'has' ACCEPT W {READ_F} {CLOSE_F}")));
+        let after = program(&with_both(org, "", &format!("{G_FOR_READERS} {F_FOR_ALL} {CLOSE_G} DISPLAY 'has' ACCEPT W {READ_F} {CLOSE_F}")));
+
+        let folder = place.data(&what, Some(&there[which]));
+        let first = waits.holding(&folder);
+        let mut second = beside.holding(&folder);
+        second.waits_for("9/065");
+        second.waits_for("has");
+        assert_eq!(first.end(), "00\n00\n00\n", "{what}");
+        assert_eq!(second.end(), "00\n001new\n00\n", "{what}");
+
+        let folder = place.data(&format!("{what}-without"), Some(&there[which]));
+        fs::create_dir(folder.join("data.cobaltite-records")).unwrap();
+        let holding = after.having(&folder);
+        let (code, out, errors) = changes.ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains("which another run has open, and no locks for records can be had at "), "{what}: {errors}");
+        assert_eq!(holding.end(), "00\n001old\n00\n", "{what}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there[which], "{what}");
+    });
+}

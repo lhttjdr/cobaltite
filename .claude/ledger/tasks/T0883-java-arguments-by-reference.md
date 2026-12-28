@@ -11,9 +11,9 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 24
-progress: 60
-updated: 2026-12-29 03:07
+actual_min: 124
+progress: 90
+updated: 2026-12-29 05:42
 started: 2026-12-29 02:33
 ---
 
@@ -33,6 +33,9 @@ design/cases/calls.tsv; new rows there.
 
 - 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
 - 2026-12-29 02:53 → 03:07 java-engineer (14 min; code written, not built)
+- 2026-12-29 03:54 → 05:30 java-engineer (96 min, waiting for the pool included)
+- 2026-12-29 05:37 → 05:41 java-engineer (4 min, return of the review; code written, not built)
+- 2026-12-29 05:42 → (open) java-engineer (tests on i-09c7ef44f9d7fe63e)
 
 ## Log
 
@@ -51,8 +54,26 @@ design/cases/calls.tsv; new rows there.
   - Endless loops: `go_on` and `constant` in statements.rs. Unused RETURNING item: objects.rs. `model_with` keeps the trees.
   - Rows calls-401 to 437; 401 to 429 with the output of `run` of the main checkout's binary of 00:53. That compiled programs give the same is assumed, not seen.
   - To look at once it builds: EXTERNAL E(1:4) moved to a parameter which is E at another place (scratchpad T0883/p/extmove.cbl): run stops there with "not supported"; Java must not go on in silence.
+- 2026-12-29 03:54 java-engineer: worktree is on the merge of aa4e40a60 (T0882), open and uncommitted; the tables merged by row without a clash. Not built. Next: check, tests, commits. The state before the merge: scratchpad T0883/before-merge/t0883.patch.
+
+- 2026-12-29 05:24 java-engineer: on 9fbf66312 (T0882). Found: a called program which reads an EXTERNAL file without naming its record left the caller's record as it was, a silent wrong result in Java; corrected in data.rs (calls-438, 439; calls-211). Guide page docs/using/java-calls.md (en, zh, ja) with tested examples. extmove.cbl is refused before the run (BYTE-MODE-MOVE), not silent.
+- 2026-12-29 05:24 java-engineer: whole diff tested on i-0a94cfdbb3aaaaa7b: call_cases and compile 36, cobaltite-java and cobaltite-rules all, interp sql 337. `external_files_shared_in_two_ways` failed once before that; it is the lock of T0875. Split into seven commits (e39e24387 the last); each is tested by itself, precheck to follow.
+
+- 2026-12-29 05:30 java-engineer: i-0a94cfdbb3aaaaa7b closed the connection in step 4 and is gone. Steps 1 to 3 passed each by itself (call_cases, java objects/micro_focus/files_and_calls, design_cases); 4 to 6 were not tested alone, only as part of the whole. design/calls.md and the move of `sets_returning` to the sixth commit came after the tests. Blocked: no machine named. Left: precheck, commits 4 to 6 alone.
+
+- 2026-12-29 05:37 java-engineer: review returned six points (tells_return_code, RETURN-CODE twice, INVOKE in find_shared, guide, CALLS-437 compiled, constant); no machine yet, code first.
+
+- 2026-12-29 05:41 java-engineer: the six points and the extra SQL cases are written in the worktree on e39e24387, uncommitted, neither compiled nor tested. rcnest, rcnest2, rc2, obj, vary2 give with the interpreter what the reviewer says; `tally` is no case (TALLY is refused by run too).
+  - 1, 2: `tells_register` (calls.rs) instead of `tells_return_code`: also a CALL without RETURNING/GIVING, STOP RUN, and the end of a further contained program; every register without an item; twice refused. INVOKE ends the run there (`no_call`).
+  - 3: `Sharing::reached` follows INVOKE by name, without what the class library calls back.
+  - 6: `constant_number`; what it does not compute goes through `Cobol.holds`.
+  - Rows CALLS-440 to 447; CALLS-437 has a compiled test (compile.rs) and more SQL statements.
+  - Timing: scratchpad T0883/time (gen.py, time.sh): 300 programs, 6,000 calls of one utility; the binary of main of 00:53 takes 9.3 s on the devbox.
+  - Next on a machine: check, call_cases, compile, cobaltite-java, interp sql, cobaltite-rules; commit; time 9fbf66312 against the tip; precheck on 9fbf66312; e9e832c92, 932edf44d, f02da110d alone.
 
 ## Result
+
+Commits 56a2ab650 (shared storage), 440a93f04 (subscripts), dd52be82e (order, RETURN-CODE), e9e832c92 (EXEC SQL), 932edf44d (EXTERNAL file), f02da110d (constant loops, RETURNING never set), e39e24387 (guide) on 9fbf66312. Affected programs: docs/using/java-calls.md.
 
 Refused now, translated before (Java): a CALL which gives one object reference twice, or beside a name the program has for it, if one of them is changed; for INVOKE the run stops there. RETURN-CODE given to a contained program, if that names it and one of the two is changed. Such programs could show a wrong value before.
 
@@ -67,3 +88,18 @@ From T0882 ("Notes for others" in its file: places in calls.rs for defects 4, 5,
 ## From the audit T0897
 
 PST150, PST160 and PST161 (branch t0897-audit-procobol) are the same defect: a parameter which only SQL changes does not come back to the caller in Java. Not tried there: FETCH, blocks, CALL ... INTO, GET DESCRIPTOR, CICS INTO.
+
+## Review 1 (RETURN)
+
+T0883 blocked: code finished and committed, but my pool machine is gone before precheck. Please do not batch the branch until precheck has run.
+Done: Java now brings back from a CALL or INVOKE what `cobaltite run` does. That covers storage seen under a second name (EXTERNAL, SAME RECORD AREA, object data, recursive WORKING-STORAGE), subscripts the callee changes, GIVING and RETURN-CODE after the arguments, and parameters set only by EXEC SQL. Found on the way and corrected: a callee that READs an EXTERNAL file without naming its record left the caller's record old, without a message. Loops such as `UNTIL 1 = 2` and methods that never use their RETURNING item now give Java that compiles.
+Commits: 56a2ab650, 440a93f04, dd52be82e, e9e832c92, 932edf44d, f02da110d, e39e24387 (guide) in t0883-java-call-back, on 9fbf66312 (T0882).
+Tests, whole diff: call_cases + compile, all of cobaltite-java and cobaltite-rules, interp sql → 1644/1645. The one failure was the example of the new guide page; corrected, then files_and_calls and cobaltite-rules → 348/348.
+Tests, single commits: 1 to 3 pass alone (call_cases, java objects, micro_focus and files_and_calls, design_cases). 4 to 6 were not tested alone: i-0a94cfdbb3aaaaa7b closed the connection during the fourth.
+Not run: precheck, NIST Java, golden full. Changed after the tests: text in design/calls.md, and one unused function moved from commit 1 to commit 6 (same final code).
+Docs: docs/using/java-calls.md (new), docs/translation/java.md and docs/README.md, each in en, zh and ja; design/calls.md; design/cases/calls.tsv, new rows CALLS-401 to 439.
+Affected: programs translated to Java again can give another result, now that of `run`. Refused now: one object reference given twice, or also known to the callee by a name, if one of the two is changed (an INVOKE stops at run time), and RETURN-CODE BY REFERENCE to a contained program that uses it. docs/using/java-calls.md says who, old and new, and what to do, with tested examples.
+Time: 120 min so far, pool waits included; progress 90%.
+Open: CALLS-161 stays `defect` until T0884 is merged. That merge has one conflict in calls.rs; how to resolve it is in the Result of the task file. `external_files_shared_in_two_ways` failed once in an earlier run and passed in the last one; its symptom fits the lock race of T0875, which this branch does not contain.
+Needs: a machine for T0883, for precheck with base 9fbf66312 and commits 4 to 6 alone. I did not take i-08c0835d41f384824, the only one up at 05:30, as it is not assigned to me. Then the last commit of T0884.
+Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0883-java-arguments-by-reference.md

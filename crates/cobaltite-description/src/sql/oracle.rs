@@ -38,6 +38,8 @@ pub struct Oracle {
     /// The character set of NLS_LANG, in which it connects, with its name, see [`Codec`].
     client: Option<String>,
     codec: Codec,
+    /// Whether the last statement of `execute` ended with ORA-24344, for [`Database::compiled_with_errors`].
+    compiled_with_errors: bool,
     /// What [`Oracle::cut_given`] found after the last block, for [`Database::text_maybe_cut`].
     maybe_cut: Option<(usize, u32)>,
     /// What [`Oracle::national_given`] found after the last block, for [`Database::national_maybe_cut`].
@@ -75,6 +77,7 @@ impl Oracle {
             charsets: HashMap::new(),
             client: None,
             codec: Codec(None),
+            compiled_with_errors: false,
             maybe_cut: None,
             national_cut: None,
         }
@@ -750,7 +753,12 @@ impl Database for Oracle {
         Ok(())
     }
 
+    fn compiled_with_errors(&mut self) -> bool {
+        std::mem::take(&mut self.compiled_with_errors)
+    }
+
     fn execute(&mut self, text: &Chars, binds: &mut [Bind]) -> Answered<u64> {
+        self.compiled_with_errors = false;
         self.maybe_cut = None;
         self.national_cut = None;
         // Only a block or CALL looks at them.
@@ -759,7 +767,7 @@ impl Database for Oracle {
         let sql = text.0.clone();
         let c = self.connection()?;
         let mut statement = c.statement_bytes(&sql).build().map_err(fail)?;
-        let plsql = statement.is_plsql();
+        let (plsql, ddl) = (statement.is_plsql(), statement.is_ddl());
         for (i, b) in binds.iter().enumerate() {
             self.bind_one(&mut statement, i + 1, b, plsql)?;
         }
@@ -777,6 +785,9 @@ impl Database for Oracle {
         let rowid = statement.last_row_id().map_err(fail)?;
         drop(statement);
         self.rowid = rowid;
+        // Success with information of OCI (Database Error Messages 19, ORA-24344).
+        let warning = if ddl { self.connection()?.last_warning() } else { None };
+        self.compiled_with_errors = warning.and_then(|w| w.db_error().map(|e| e.code())) == Some(24344);
         if plsql {
             self.cut_given(text, binds.iter().map(Some), &sizes);
             self.national_given(text, binds.iter().map(Some), &sizes);

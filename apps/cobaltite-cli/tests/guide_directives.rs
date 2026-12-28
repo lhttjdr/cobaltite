@@ -136,6 +136,27 @@ fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
     f.shows(&command, "000000010");
 }
 
+/// LEVEL78-PREC with AND beside another operator (chq1747658133654, the point UDT059): the message, the parentheses, and the
+/// default, from left to right.
+#[test]
+fn level78_prec_with_logical_operators_chq1747658133654() {
+    let f = Folder::new("level-78");
+    let (program, command) = (starting("      $SET LEVEL78-PREC"), starting("cobaltite run --dialect MF:VC-11.0 MASKS.cbl"));
+    f.write("MASKS.cbl", &program);
+    f.tells(&command, starting("not supported: FLAG-MASK").trim());
+    f.tells(&command, &quoted().into_iter().find(|m| m.contains("LEVEL78-PREC")).unwrap());
+    let mixed = "       78 FLAG-MASK  VALUE 6 AND 3 + 1.\n";
+    f.write("MASKS.cbl", &changed(&program, mixed, &starting("       78 FLAG-MASK  VALUE (6 AND 3) + 1.\n")));
+    f.shows(&command, starting("66 3").trim());
+    // NOT with an operator after its operand, and the form which the message names.
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE 6 AND NOT 3 AND 5.\n"));
+    f.tells(&command, "and around NOT with the operator before it, as in (a AND NOT b) AND c");
+    f.write("MASKS.cbl", &changed(&program, mixed, "       78 FLAG-MASK  VALUE (6 AND NOT 3) AND 5.\n"));
+    f.shows(&command, "66 4");
+    f.write("MASKS.cbl", &changed(&program, "      $SET LEVEL78-PREC\n", &starting("      $SET NOLEVEL78-PREC\n")));
+    f.shows(&command, "132 3");
+}
+
 /// ODOSLIDE with a boolean data item after a variable-length table (GUID-653C3E8B, HRCDRHCDIR4N): the message, a record of its own,
 /// the item before the table up to 4.0, and NOODOSLIDE. The other two messages of the table with the same program changed.
 #[test]
@@ -280,7 +301,7 @@ fn cobdir_with_several_folders_hhbuchcomp09_guid_bc811861() {
 fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
     let f = Folder::new("places");
     let rows = quoted();
-    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, _, _, _, value, read_by_then, no_file, warning, colon] = &rows[15..] else { panic!("{rows:?}") };
+    let [no_version, no_page, of_2_3, cobopt_no_version, cobopt_no_page, _, _, _, value, read_by_then, no_file, warning, colon] = &rows[15..28] else { panic!("{rows:?}") };
     f.write("HELLO.cbl", &starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO."));
     f.write("unix.toml", &starting("format = 1\n"));
     let project = |dialect: &str| f.write("cobaltite.toml", &format!("[project]\nsources = [\".\"]\n\n[source]\ndialect = \"{dialect}\"\nrules = [\"MF\"]\n"));
@@ -708,5 +729,84 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
                 std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
             }
         }
+    }
+}
+
+/// The dialects of the mainframe (HRCDRHCDIRB3, B5, B9, BC): DISPLAY and ACCEPT with OUTDD and INDD (HRCDRHCDIR4Z, 3O, the point
+/// UDI030), NOINDD and NOOUTDD after DIALECT and before it, the signs of DISPSIGN (GUID-D16C5A95), ASCII data, and STICKY-LINKAGE
+/// without a value (HRCDRHCDIR6S, the point UDI075).
+#[test]
+fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95() {
+    let f = Folder::new("mainframe");
+    let rows = quoted();
+    let [display, accept, parameters] = &rows[28..31] else { panic!("{rows:?}") };
+    let (program, command) = (starting("      $SET DIALECT\"ENTCOBOL\"\n       IDENTIFICATION"), starting("cobaltite run --dialect MF BALANCE.cbl"));
+    let (terminal, in_front) = (starting("      $SET DIALECT\"ENTCOBOL\" NOINDD NOOUTDD\n"), starting("      $SET DIALECT\"ENTCOBOL\" NOINDD NOOUTDD DISPSIGN\"SEP\"\n"));
+    let set = "      $SET DIALECT\"ENTCOBOL\"\n";
+    let (letter, sign) = (starting("AMOUNT 0"), starting("AMOUNT -"));
+    f.write("BALANCE.cbl", &program);
+    for command in [command.clone(), changed(&command, "run ", "run --unspecified unguaranteed ")] {
+        f.tells(&command, display);
+    }
+    let (code, out, errors) = f.command(&changed(&command, "run ", "check --json --for run "));
+    assert!(code == Some(1) && out.contains("DISPLAY without UPON with OUTDD") && out.contains("UDI030"), "{code:?} {out} {errors}");
+    f.write("BALANCE.cbl", &changed(&program, "DISPLAY \"AMOUNT \" AMOUNT", "ACCEPT AMOUNT"));
+    f.tells(&command, accept);
+    f.write("BALANCE.cbl", &changed(&program, "\" AMOUNT\n", "\" AMOUNT UPON CONSOLE\n"));
+    f.shows(&command, letter.trim());
+    f.write("BALANCE.cbl", &changed(&program, set, &terminal));
+    f.shows(&command, letter.trim());
+    f.write("BALANCE.cbl", &changed(&program, set, "      $SET NOINDD NOOUTDD DIALECT\"ENTCOBOL\"\n"));
+    f.tells(&command, display);
+    f.write("BALANCE.cbl", &changed(&program, set, &in_front));
+    f.shows(&command, sign.trim());
+    // From a file of directives and the command line.
+    f.write("BALANCE.cbl", &changed(&program, set, ""));
+    f.shows(&changed(&command, "BALANCE", "--directives DIALECT\"ENTCOBOL\" --directives NOOUTDD BALANCE"), letter.trim());
+    f.write("cobol.dir", "DIALECT\"ENTCOBOL\"\nNOOUTDD\n");
+    f.shows(&command, letter.trim());
+    f.write("cobol.dir", "DIALECT\"ENTCOBOL\"\n");
+    f.tells(&command, display);
+    std::fs::remove_file(f.0.join("cobol.dir")).unwrap();
+
+    f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", "NOOUTDD CHARSET\"ASCII\"")));
+    f.tells(&command, "UDI076");
+    for more in ["SIGN\"EBCDIC\"", "DISPSIGN\"SEP\""] {
+        f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD CHARSET\"ASCII\" {more}"))));
+        f.shows(&command, if more.starts_with("SIGN") { letter.trim() } else { sign.trim() });
+    }
+
+    // For Java: the lines of the guide, and what it says of the ones which are missing.
+    let of_java = starting("      $SET DIALECT\"ENTCOBOL\" CHARSET\"ASCII\"");
+    let translate = "cobaltite java --dialect MF -o java BALANCE.cbl";
+    let edited = changed(&changed(&program, "S9(5) VALUE -120.", "S9(5) VALUE -120.\n       01 SHOWN PIC -(5)9."), "           DISPLAY \"AMOUNT \" AMOUNT", "           MOVE AMOUNT TO SHOWN\n           DISPLAY \"AMOUNT \" SHOWN");
+    f.write("BALANCE.cbl", &changed(&edited, set, &of_java));
+    let (code, out, errors) = f.command(translate);
+    assert_eq!(code, Some(0), "{out} {errors}");
+    f.shows(&command, "AMOUNT   -120");
+    for (program, gone, why) in [(&edited, " ARITHMETIC\"VSC2\"", "with ARITHMETIC\"VSC2\" it is translated"), (&program, "", "UDI076")] {
+        f.write("BALANCE.cbl", &changed(program, set, &if gone.is_empty() { of_java.clone() } else { changed(&of_java, gone, "") }));
+        let (code, _, errors) = f.command(translate);
+        assert!(code != Some(0) && errors.contains(why), "{gone}: {code:?} {errors}");
+    }
+    // DISPSIGN before 4.0, without a value and with another one.
+    for (more, dialect) in [("DISPSIGN\"SEP\"", "MF:VC-2.2"), ("DISPSIGN", "MF"), ("DISPSIGN\"ALL\"", "MF")] {
+        f.write("BALANCE.cbl", &changed(&program, set, &changed(&terminal, "NOOUTDD", &format!("NOOUTDD {more}"))));
+        let (code, _, errors) = f.command(&changed(&command, "--dialect MF ", &format!("--dialect {dialect} ")));
+        assert!(code == Some(1) && errors.contains("DISPSIGN"), "{more} {dialect}: {code:?} {errors}");
+    }
+
+    let with_parameters = |more: &str| {
+        let program = changed(&changed(&program, "\"ENTCOBOL\"", &format!("\"COBOL370\" NOOUTDD {more}")), "WORKING-STORAGE", "LINKAGE");
+        changed(&changed(&program, "PROCEDURE DIVISION.", "PROCEDURE DIVISION USING AMOUNT."), " VALUE -120", "")
+    };
+    let old = changed(&command, "--dialect MF ", "--dialect MF:VC-2.2 ");
+    let checked = changed(&old, "run ", "check --json --for run ");
+    f.write("BALANCE.cbl", &with_parameters(""));
+    f.tells(&old, parameters);
+    for value in ["1", "2"] {
+        f.write("BALANCE.cbl", &with_parameters(&format!("STICKY-LINKAGE\"{value}\"")));
+        let (code, out, errors) = f.command(&checked);
+        assert!(!out.contains("not supported") && !errors.contains("not supported"), "{value}: {code:?} {out} {errors}");
     }
 }

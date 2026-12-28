@@ -45,16 +45,6 @@ fn names_and_types() {
     }
 }
 
-/// The item after GIVING of a CALL is as an argument of USING (LRM p. 283). No other dialect has the rule.
-#[test]
-fn giving_of_call() {
-    assert_eq!(rm().giving_by_reference, Some(true));
-    assert_eq!(rm().known.get("calls.giving-by-reference").and_then(|k| k.evidence), Some(Evidence::Manual));
-    for dialect in [Dialect::MicroFocus, Dialect::Ibm, Dialect::GnuCobol, Dialect::Fujitsu, Dialect::Hitachi] {
-        assert_eq!(Rules::of(dialect).giving_by_reference, None, "{dialect:?}");
-    }
-}
-
 /// The rules for executing programs which the manuals tell.
 #[test]
 fn run_rules_from_the_manuals() {
@@ -132,6 +122,7 @@ fn run_rules_not_told() {
         "run.files.line-sequential",
         "run.files.status",
         "run.files.record-contains",
+        "run.files.into-with-varying",
         "run.reports",
         "run.sort.sort-return",
         "run.sort.tables",

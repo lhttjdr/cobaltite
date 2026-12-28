@@ -74,7 +74,7 @@ final class CobolUnit {
             results.println("done");
         } catch (Cobol.StopRun stop) {
             tellSaid(results, calls);
-            results.println("stopped " + (stop.given != null ? stop.given : code.getAsInt()));
+            results.println("stopped " + stop.code);
             try {
                 end.run();
                 System.out.flush();
