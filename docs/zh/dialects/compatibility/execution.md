@@ -968,7 +968,7 @@ Java 和编译后的程序行为相同。测试：`crates/cobaltite-interp/tests
   - 其中一个以 `I-O` 打开时，记录按与一个运行内相同的规则锁定（[记录锁](#micro-focus-的记录锁)）：对另一个运行已锁定的记录执行 `READ`、`REWRITE` 或 `DELETE`，状态为 9/068（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07、HRLHLHPDF80B）；`UFI033`、`UFI035`、`UFI036`、`UFI028` 和 `UFI037` 在到达该处的运行中决定。
   - `READ WITH WAIT`（HRLHLHPDFB03），以及使用 `RETRYLOCK` 时的每个 `READ`（HRCDRHCDIR5P），一直等到另一个运行释放记录，没有时限（"until no lock is found"，HRFLRHEXFH1T），并给出那时的记录。几个运行等待时下一个轮到谁，手册没有说明，这里不作保证。互相等待的两个运行永远不会结束。
   - 以 `INPUT` 打开的运行能读到另一个运行后来替换的内容，已经预读的记录也是如此；对相对文件和索引文件，也读到条目中的修改。任何运行都不会读到另一个运行正在写入的记录的一部分。
-  - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。如果那个 `SELECT` 先打开，并且给相对文件规定了另一个记录长度，则这种修改之后的 `READ` 会被拒绝。
+  - 与同一运行中另一个 `SELECT` 共用记录的文件也是如此，即使那个 `SELECT` 是不带子句的 `INPUT`，在它 `CLOSE` 之前不让任何运行写入（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 以下情况拒绝第二个 `OPEN`：双方对记录的描述不同（相对文件和索引文件是键、记录长度、相对还是索引）；带 `USING` 的 `SORT`；没有记录锁的版本（那里 `REWRITE` 需要独占文件）；使用同一个 `EXTERNAL` 文件的程序锁定的内容不同。在另一个运行旁边以 `I-O` 打开、没有 `LOCK MODE` 只有 `SHARING` 的文件是 `UFI033`：默认拒绝，`unguaranteed` 不锁定任何记录。
 - 其他方言的程序不加锁，也不检查锁，与以前相同。每个方言的每个 `OPEN` 都查看一次 `<name>.cobaltite-records`：不能应用未写入数据的条目时，程序以消息 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` 拒绝。
 

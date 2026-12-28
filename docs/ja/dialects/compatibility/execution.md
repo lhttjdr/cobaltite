@@ -968,7 +968,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
   - その一方が `I-O` で開いているとき、1 つの実行の中と同じ規則でレコードをロックします（[レコードのロック](#micro-focus-のレコードのロック)）。もう一方の実行がロックしたレコードの `READ`、`REWRITE`、`DELETE` は 9/068 です（BKFHFHSHAFS010、BKFHFHSHAFS012、HRLHLHPDFB07、HRLHLHPDF80B）。`UFI033`、`UFI035`、`UFI036`、`UFI028`、`UFI037` は、そこに来た実行で決めます。
   - `READ WITH WAIT`（HRLHLHPDFB03）と、`RETRYLOCK` があるときのすべての `READ`（HRCDRHCDIR5P）は、もう一方の実行がレコードを放すまで、期限なしで待ち（"until no lock is found"、HRFLRHEXFH1T）、そのときのレコードを渡します。複数の実行が待つとき次がどれになるかはマニュアルになく、決めていません。互いに待つ 2 つの実行は終わりません。
   - `INPUT` の実行は、別の実行が後から置き換えた内容を読みます。先読みしたレコードでも同じで、相対ファイルと索引ファイルでは項目の変更も読みます。別の実行が書いている途中のレコードの一部を読むことはありません。
-  - 同じ実行の別の `SELECT` とレコードを共有するファイルも同じです。その `SELECT` が句のない `INPUT` で、`CLOSE` までどの実行にも書かせなかった場合も含みます（HRLHLHCPRO01U019、HRLHLHPDFA07）。その `SELECT` が先に開いていて、相対ファイルに別のレコード長を指定している場合、このような変更の後の `READ` は拒否します。
+  - 同じ実行の別の `SELECT` とレコードを共有するファイルも同じです。その `SELECT` が句のない `INPUT` で、`CLOSE` までどの実行にも書かせなかった場合も含みます（HRLHLHCPRO01U019、HRLHLHPDFA07）。
   - 次の場合は 2 つ目の `OPEN` を拒否します。レコードの記述が互いに違う場合（相対ファイルと索引ファイルでは、キー、レコード長、相対と索引の違い）、`USING` のある `SORT`、レコードのロックがない版（そこでは `REWRITE` にファイルの独占が必要です）、1 つの `EXTERNAL` ファイルを持つプログラムの間でロックするものが違う場合です。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` なしに `SHARING` だけを持つときは `UFI033` で、既定では拒否し、`unguaranteed` では何もロックしません。
 - ほかの方言のプログラムは、これまでどおりロックを作らず、調べもしません。どの方言のどの `OPEN` も `<name>.cobaltite-records` を 1 度調べます。未反映の項目を適用できないプログラムは、`has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` で拒否します。
 

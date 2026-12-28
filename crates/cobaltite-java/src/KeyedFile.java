@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.LongSupplier;
+import java.util.stream.Stream;
 
 /**
  * An indexed or relative file of a program which was made from COBOL.
@@ -118,7 +119,7 @@ final class KeyedFile extends CobolFile {
         long slots;
         /** The file on the disk as it was read, or written by one of them. Null for a relative file. */
         Stamp stamp;
-        /** The length of the longest record for who opened the file first. */
+        /** By which record length the data file is read and written. Descriptions of a relative file which only read can have others. */
         int size;
         /** [MF] The locks on the records, by the first key or the number, as `Table` in `record_locks` of cobaltite-runtime. */
         final Map<String, List<Lock>> locks = new HashMap<>();
@@ -438,7 +439,7 @@ final class KeyedFile extends CobolFile {
         final FileChannel channel;
         final Path sidePath;
         final boolean isWritable;
-        final RunRecords.Description desc;
+        RunRecords.Description desc;
         final long entriesAt;
         long at;
         final List<String> ordinals = new ArrayList<>();
@@ -550,8 +551,7 @@ final class KeyedFile extends CobolFile {
 
     /** Before CLOSE of an open with a side file, or when this run alone has changes of a killed run: what the data file has, and the changes beside it. */
     private boolean setupLedger(long[] base, Mode newMode) {
-        // That of the records which it joins: another record length is possible there where all only read a relative file.
-        RunRecords.Description desc = description(kept.size);
+        RunRecords.Description desc = description();
         Path sidePath = RunLock.beside(realPath, ".cobaltite-records");
         String show = CobolFile.shown(OpenMode.valueOf(newMode.name()));
         if (member != null) {
@@ -716,14 +716,14 @@ final class KeyedFile extends CobolFile {
             Ledger l = new Ledger(old, turn.runs);
             syncEntries(l, true);
             if (l.hadEntries && !l.hasHeader) {
-                throw new IOException("they are gone");
+                // No run removes the file while another one has changes of it to read.
+                throw new IOException("they are gone, as something else removed the file");
             }
             l.runs.hold();
             kept.ledger = l;
         } catch (IOException e) {
-            // The OPEN has looked at the side file before, and no run could change it since.
-            openRefusal = "internal error: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere() + ": the changes in " + old.sidePath
-                    + " cannot be read on: " + e.getMessage();
+            openRefusal = "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere() + ": the changes in " + old.sidePath
+                    + " cannot be read: " + e.getMessage();
             return false;
         }
         if (old.isShared()) {
@@ -749,7 +749,14 @@ final class KeyedFile extends CobolFile {
                 return;
             }
             if (!header.desc.same(l.desc)) {
-                throw new IOException("the changes beside the file describe the records in another way");
+                // Descriptions which only read a relative file can have several record lengths. The run which wrote these has looked whether the data file is as it
+                // describes it.
+                int length = isRelative ? lengthsOf(kept).filter(n -> description(n).same(header.desc)).findFirst().orElse(-1) : -1;
+                if (length < 0) {
+                    throw new IOException("the changes beside the file describe the records in another way");
+                }
+                kept.size = length;
+                l.desc = header.desc;
             }
             boolean isB = !(header.b[0] == 0 && header.b[1] == 0) && Arrays.equals(l.base, header.b);
             if (isB) {
@@ -1068,6 +1075,7 @@ final class KeyedFile extends CobolFile {
         boolean wasMissing = false;
         boolean hasOneStore = !isRelative && looksAtOnePath();
         KeyedFile other = null;
+        boolean isByAnother = false;
         lockedRecord = null;
         Stamp now = null;
         try {
@@ -1091,6 +1099,9 @@ final class KeyedFile extends CobolFile {
                     return "39";
                 }
                 other = isRelative ? null : found.file();
+                // One which can change a relative file writes it by its own record length. The records were read by another one, for a file which is closed since:
+                // the data file has to fit this one too, as if it were alone.
+                isByAnother = isRelative && (newMode == Mode.BOTH || newMode == Mode.EXTEND) && found.file() != null && found.file().kept.size != size;
             }
             if (isInDirectory || isMissing) {
                 // GnuCOBOL opens a directory for input as a relative file without records, and fails to read on.
@@ -1146,6 +1157,9 @@ final class KeyedFile extends CobolFile {
             orders.add(new TreeMap<>());
         }
         kept.slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
+        if (isByAnother && !takeNumbered(content)) {
+            return "39";
+        }
         // An indexed file which begins with the changes needs the order of the data file for that.
         if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins == Joins.BEGINS && !isRelative && !takeRecords(content)) {
             return "39";
@@ -1158,11 +1172,17 @@ final class KeyedFile extends CobolFile {
                 other.kept.slots = 0;
             }
             share(other.kept);
+            if (newMode != Mode.INPUT) {
+                kept.size = size;
+                if (kept.ledger != null && !kept.ledger.hasHeader) {
+                    kept.ledger.desc = description();
+                }
+            }
             if (joins == Joins.MOVES && !moveLedger(newMode)) {
                 return "30";
             }
             if (joins == Joins.BEGINS && isRelative) {
-                dataOrder.addAll(records.keySet());
+                dataOrder = new ArrayList<>(records.keySet());
             }
         }
         if ((other == null || joins == Joins.BEGINS) && kept.ledger == null && microFocus && !isMissing && !isInDirectory) {
@@ -1210,7 +1230,7 @@ final class KeyedFile extends CobolFile {
     private Found found(Stamp now, Mode newMode) {
         if (isRelative) {
             KeyedFile other = sharer();
-            boolean differs = other != null && other.kept.size != size && (newMode != Mode.INPUT || isWritten(other.kept));
+            boolean differs = other != null && lengthsOf(other.kept).anyMatch(n -> n != size) && (newMode != Mode.INPUT || isWritten(other.kept));
             return new Found(differs ? null : other, differs);
         }
         // Nobody else has a file which is opened OUTPUT (HRLHLHPDFA07).
@@ -1343,6 +1363,11 @@ final class KeyedFile extends CobolFile {
             }
         }
         return all;
+    }
+
+    /** The record length of each description which has these records, and of this one, which is opened or closed. */
+    private Stream<Integer> lengthsOf(Content content) {
+        return Stream.concat(Stream.of(size), OPEN.stream().filter(file -> file instanceof KeyedFile other && other.kept == content).map(file -> file.size));
     }
 
     /** Whether one of those who have these records can change them. */
@@ -1684,7 +1709,8 @@ final class KeyedFile extends CobolFile {
 
     private String numbered() {
         StringBuilder out = new StringBuilder();
-        int slot = 8 + size;
+        // The last CLOSE can be that of a description which only reads, with another record length.
+        int slot = 8 + (looksAtOnePath() ? kept.size : size);
         for (Map.Entry<String, String> r : records.entrySet()) {
             int at = (Integer.parseInt(r.getKey()) - 1) * slot;
             out.append("\0".repeat(at - out.length()));

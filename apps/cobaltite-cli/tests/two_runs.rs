@@ -3423,39 +3423,37 @@ fn a_second_select_reads_the_changes_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa0
     });
 }
 
-/// The same where G, which was open first, describes the relative file with longer records, as two for INPUT can: what another run wrote with the length of F is
-/// not in the records which both have together. The READ is refused then and gives no old record (HRLHLHCPRO01U019, HRLHLHPDFA07). The guide has the message, and what it tells
-/// to do about it helps: the same length for both.
+/// Something else than a run removes the file beside the data, while G has records of which a part is only there: F, which is opened again and would read on in it,
+/// is refused, and does not go on without the changes (HRLHLHCPRO01U019, HRLHLHPDFA07). The guide has the message.
+#[cfg(unix)]
 #[test]
-fn a_second_select_beside_one_with_longer_records_is_refused_after_a_change_hrlhlhcpro01u019_hrlhlhpdfa07() {
-    const MESSAGE: &str = "the changes beside the file describe the records in another way";
+fn a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    const MESSAGE: &str = "they are gone, as something else removed the file";
     for language in ["", "zh/", "ja/"] {
         assert!(guide(language).contains(&format!("| `{MESSAGE}` |")), "{language}");
     }
-    let place = Place::new("keyed-second-longer");
-    let makes = source("", RELATIVE, "OPEN OUTPUT F MOVE '001old' TO R MOVE 1 TO N WRITE R CLOSE F PERFORM TELL");
-    let makes = Program::new("makes", &makes, "MF", Way::Run);
-    parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("{way:?}"), None);
-        assert_eq!(makes.shown(&folder), "00\n");
-        let reads = format!("{G_FOR_READERS} {F_FOR_ALL} CLOSE G PERFORM TELL MOVE 1 TO N READ F PERFORM TELL DISPLAY R DISPLAY 'has' ACCEPT W READ F PERFORM TELL DISPLAY R");
-        let same = with_both(RELATIVE, "", &reads);
-        let reads = Program::new("reads", &same.replace("02 VG PIC X(3).", "02 VG PIC X(7)."), "MF", way);
-        let same = Program::new("same", &same, "MF", way);
-        let changes = Program::new("changes", &opening("", &format!("{RELATIVE} LOCK MODE IS AUTOMATIC"), "I-O", &changing(1, "new")), "MF", way);
-        let mut holding = reads.holding_with(&folder, Stdio::piped());
-        holding.waits_for("001old");
+    let place = Place::new("keyed-second-gone");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).collect();
+    parallel::each(&cases, || (), |_, &(way, org)| {
+        let what = format!("{}-{way:?}", &org[..3]);
+        let folder = place.data(&what, Some(&there[usize::from(org == RELATIVE)]));
+        let steps = format!(
+            "{F_FOR_ALL} DISPLAY 'has' ACCEPT W MOVE '001' TO K MOVE 1 TO N READ F PERFORM TELL DISPLAY R {G_FOR_READERS} CLOSE F PERFORM TELL DISPLAY 'closed' ACCEPT W {F_FOR_ALL}"
+        );
+        let first = Program::new(&what, &with_both(org, "", &steps), "MF", way);
+        let writes = Program::new(&what, &opening("", &format!("{org} LOCK MODE IS AUTOMATIC"), "I-O", &changing(1, "new")), "MF", way);
+        let mut holding = first.holding_with(&folder, Stdio::piped());
         holding.waits_for("has");
-        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{way:?}");
+        assert_eq!(writes.shown(&folder), "00\n00\n00\n00\n", "{what}");
+        holding.go_on();
+        holding.waits_for("001new");
+        holding.waits_for("closed");
+        fs::remove_file(folder.join("data.cobaltite-records")).unwrap();
         let (code, out, errors) = holding.refused();
-        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
-        assert!(errors.contains(&format!("the changes beside the data file cannot be read: {MESSAGE}")), "{way:?}: {errors}");
-
-        let folder = place.data(&format!("{way:?}-same"), None);
-        assert_eq!(makes.shown(&folder), "00\n");
-        let holding = same.having(&folder);
-        assert_eq!(changes.shown(&folder), "00\n00\n00\n00\n", "{way:?}");
-        assert_eq!(holding.end(), "00\n001new\n", "{way:?}");
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains("not supported: OPEN INPUT of the file F (data): the changes in ") && errors.contains(&format!(" cannot be read: {MESSAGE}")), "{what}: {errors}");
     });
 }
 
