@@ -42,7 +42,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 
 - **Status codes** are those of the manual (HRLHLPDF613U903 to HRLHLPDF613U908), and 9/nnn where the run-time error has no other code (fhscod of Server Express 2.0).
 - **`RELATIVE KEY` is not read in sequential access**: only `READ` and `WRITE` set it (HRLHLHPDFC0E, HRLHLHPDFB02).
-- **`INTO` and `FROM` are a `MOVE`** by the kinds of the record and the item (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB05), with these exceptions, which move as groups are moved:
+- **`INTO` and `FROM` are a `MOVE`** by the kinds of the record and the item (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB05; X3.23-1985 VII-45), for Micro Focus and ISO. `READ INTO` of IBM and GnuCOBOL takes the record as characters: wrong for IBM (see Known limits). Exceptions, which move as groups are moved:
   - `READ INTO` and `RETURN INTO` if the file has `RECORD VARYING` (HRLHLHPDFB04; X3.23-1985 VII-45, general rule 8b, for `READ`). Not for line sequential files, where the clause has no effect (HRLHLHPDF40I). `WRITE`, `REWRITE` and `RELEASE FROM` have no such exception. The rule `files.into-with-varying` decides: also a group move for IBM (Enterprise COBOL 6.5, READ and RETURN) and ISO, for GnuCOBOL as from a file without the clause (measured).
   - `READ INTO` and `WRITE FROM` with `NOIOCONV` (HRCDRHCDIR3U). The page does not name `RETURN`.
 - **`REWRITE` to another length** within `RECORD VARYING` is done for indexed and relative files: HRLHLHPDFB05 asks for the same length only for sequential ones, and X3.23-1985 IX, `REWRITE` general rule 12, for a length within the clause. HRLHLPDF613U908 has 45 "(all files)" for it.
@@ -69,4 +69,5 @@ Not yet, though the manual describes it; each is a row marked `defect`:
 - A part record at the end of a file gives 04, not 9/018 (emrunt), and `OPEN` in a folder which is not there 30, not 9/009.
 - `ADVANCING` for a line sequential file; `USE` for a mode; split keys; `SUPPRESS`; `START WITH SIZE`; `DELETE FILE`; `REVERSED`; `ASSIGN TO DISK` and `TO LINE ADVANCING FILE`.
 - Java refuses a `SORT` file whose `RECORD` clause has more characters than its records.
+- IBM: `READ INTO` of a numeric record without `RECORD VARYING` is to follow the rules of `MOVE` (Enterprise COBOL 4.2 and 6.5, READ). Here the record is taken as characters: `PIC 9(3)V9` with 12.3 is 123.00 in an edited item, and a `COMP-3` record ends the run as no valid number.
 - GnuCOBOL: `READ INTO` and `RETURN INTO` take the record of every file as characters (measured with cobc 3.2: `PIC 9(3)V9` with 12.3 is 123 in a number). Here a numeric record without `RECORD VARYING` keeps its decimals.

@@ -8904,3 +8904,321 @@ close f.
 stop run.
 --- out
 123.00.
+=== files-313 into-varying-short-ibm: IBM: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-314 into-varying-x-ibm: IBM: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-315 into-varying-short-iso-1985: ISO:1985: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-316 into-varying-x-iso-1985: ISO:1985: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-317 into-varying-short-mf: MF: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-318 into-varying-x-mf: MF: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234    .
+=== files-319 into-varying-short-gc: GC: READ INTO, the RECORD VARYING clause is no longer than the record: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic 9(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+00001234.
+=== files-320 into-varying-x-gc: GC: READ INTO of a PIC X record into a number with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 4.
+01 r pic x(4).
+working-storage section.
+01 x pic 9(8).
+01 x-x redefines x pic x(8).
+procedure division.
+p1.
+open output f.
+move "1234" to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+00001234.
+=== files-321 into-fixed-ibm: IBM: READ INTO of a numeric record with decimals, no RECORD clause: MOVE rules (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic 9(3)v9.
+working-storage section.
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+ 12.30.
+=== files-322 into-fixed-packed-ibm: IBM: the same, COMP-3 (Enterprise COBOL 6.5 READ)
+--- status 0 dialect IBM run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic s9(3)v9 comp-3.
+working-storage section.
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+ 12.30.
+=== files-323 rel-varying-older-java: relative file with RECORD VARYING whose records all have the longest length, as older versions of the Java runtime wrote them: READ gives that length; REWRITE gives the record another (HRLHLHPDF40I fhfile HRLHLHPDFB05)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat \0\0\0\0\0\0\0ab    
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6 depending on l.
+01 r pic x(6).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+01 l pic 9.
+procedure division.
+move 1 to n open i-o f read f display l r "." move 2 to l rewrite r display s close f open input f move 0 to l read f display l r(1:2) "."
+goback.
+--- out
+6ab    .
+00
+2ab.

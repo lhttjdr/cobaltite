@@ -265,41 +265,166 @@ fn every_row_has_its_program() {
     assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
 }
 
+/// The program `name` with `source` in the ways which run it, each in a folder of its own below `work` with `files`: what it
+/// said, and what is left of files. `args` are those of `cobaltite`.
+fn in_the_ways(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&str, &[u8])]) -> Vec<(Output, BTreeMap<String, Vec<u8>>)> {
+    let _ = fs::remove_dir_all(work);
+    let folder = |way: &str| {
+        let folder = work.join(way);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(work.join(name), source).unwrap();
+        files.iter().for_each(|(n, content)| fs::write(folder.join(n), content).unwrap());
+        folder
+    };
+    let cobaltite = |command: &str, folder: &Path| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.arg(command).args(args).arg(Path::new("..").join(name)).current_dir(folder).stdin(Stdio::null());
+        c
+    };
+    let run = folder("r");
+    let mut all = vec![(cobaltite("run", &run).output().unwrap(), left(&run))];
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => {
+            let compiled = folder("c");
+            let made = cobaltite("compile", &compiled).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{}", shown(&made));
+            all.push((Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap(), left(&compiled)));
+        }
+    }
+    let java = folder("j");
+    let made = cobaltite("java", &java).args(["-o", "."]).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let sources: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+    let made = javac(&java, None, &sources);
+    assert!(made.status.success(), "{}", shown(&made));
+    let stem = name.strip_suffix(".cbl").unwrap();
+    let class = stem[..1].to_uppercase() + &stem[1..];
+    all.push((Command::new("java").args(["-cp", ".", &class]).current_dir(&java).stdin(Stdio::null()).output().unwrap(), left(&java)));
+    all
+}
+
+/// The page `name` of `docs/using` in the three languages, and the block of `kind` in it, which is the same in all.
+fn guide(name: &str, kind: &str) -> ([String; 3], String) {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(docs.join(l).join("using").join(name)).unwrap().replace("\r\n", "\n"));
+    let blocks = pages.each_ref().map(|p| p.split_once(&format!("```{kind}\n")).unwrap().1.split_once("```").unwrap().0.to_string());
+    assert!(blocks.iter().all(|b| *b == blocks[0]), "{name}: {kind}");
+    let [block, ..] = blocks;
+    (pages, block)
+}
+
 /// `docs/using/java-files.md`: an indexed file in the older format of the Java runtime, records of the longest length without a
-/// header, gives the status 39 with the message there (HRLHLPDF613U907), and the program there makes one of it which is read.
+/// header, gives the status 39 with the message there (HRLHLPDF613U907), and the program there makes one of it which is read:
+/// with an alternate key, also where the file starts with the order of the records with the same value, and without one.
 #[test]
 fn older_indexed_files_of_java() {
-    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
-    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(docs.join(l).join("using/java-files.md")).unwrap().replace("\r\n", "\n"));
-    let programs = pages.each_ref().map(|p| p.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
-    assert!(programs.iter().all(|p| *p == programs[0]));
+    let (pages, convert) = guide("java-files.md", "cobol");
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-files-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
-    let run = |program: &str| {
-        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--rules"]).arg(&rules).arg(program).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    let alternate = "\n               alternate record key old-name with duplicates";
+    let program = |alternate: &str, clause: &str, procedure: &str| {
+        format!(
+            "       identification division.\n       program-id. uses.\n       environment division.\n       input-output section.\n       file-control.\n\
+             \x20          select f assign to \"f.dat\" organization indexed\n               access dynamic record key k{alternate}.\n       data division.\n\
+             \x20      file section.\n       fd f{clause}.\n       01 r.\n          03 k pic x(2).\n          03 a.\n             05 filler pic x.\n             05 b pic x.\n          03 filler pic x(2).\n\
+             \x20      working-storage section.\n       01 n pic 9(4).\n       procedure division.\n{procedure}           close f\n           goback.\n"
+        )
     };
-    let reads = "       identification division.\n       program-id. reads.\n       environment division.\n       input-output section.\n       file-control.\n\
-                 \x20          select f assign to \"f.dat\" organization indexed\n               access sequential record key k.\n       data division.\n\
-                 \x20      file section.\n       fd f record varying from 2 to 6 depending on n.\n       01 r.\n          03 k pic x(2).\n          03 filler pic x(4).\n\
-                 \x20      working-storage section.\n       01 n pic 9(4).\n       procedure division.\n           open input f\n           perform 2 times\n\
-                 \x20              read f display n \" \" r(1:n)\n           end-perform\n           close f\n           goback.\n";
-    fs::write(work.join("reads.cbl"), reads).unwrap();
-    fs::write(work.join("convert.cbl"), programs[0]).unwrap();
-    for name in ["f.dat", "old.dat"] {
-        fs::write(work.join(name), "aa1   bb2222").unwrap();
+    let by_name = "\n               alternate record key a with duplicates";
+    let varying = " record varying from 4 to 6 depending on n";
+    let read = "               read f next display n \" \" r(1:n)\n           end-perform\n";
+    let reads_by_name = program(by_name, varying, &format!("           open input f move low-values to a\n           start f key >= a\n           perform 3 times\n{read}"));
+    let reads = program("", varying, &format!("           open input f\n           perform 3 times\n{read}"));
+    let two_keys = "\n               alternate record key a with duplicates\n               alternate record key b with duplicates";
+    let reads_with_two = program(two_keys, varying, &format!("           open input f move low-values to a\n           start f key >= a\n           perform 3 times\n{read}"));
+    // Records of one length have the bytes which the older Java runtime wrote for others too.
+    let written = |name: &str, keys: &str, change: &str| {
+        let writes = "           open output f\n           move \"ccxx\" to r write r\n           move \"aaxx1\" to r write r\n           move \"bbww22\" to r write r\n";
+        let all = in_the_ways(&work.join(name), "uses.cbl", &program(keys, "", &format!("{writes}{change}")), &args, &[]);
+        assert!(all.iter().all(|w| w.0.status.success() && w.1 == all[0].1), "{}", all.iter().map(|w| shown(&w.0)).collect::<String>());
+        all[0].1["f.dat"].clone()
+    };
+    let plain = written("w1", by_name, "");
+    assert_eq!(plain.len(), 18, "only the records");
+    let no_other_key = written("w0", "", "");
+    assert_eq!(no_other_key, b"aaxx1 bbww22ccxx  ");
+    // A name which is changed and changed back comes last for that key, not for the other: the file then has both orders in front.
+    let change = "           close f open i-o f\n           move \"ccvx\" to r rewrite r\n           move \"ccxx\" to r rewrite r\n";
+    let with_orders = written("w2", two_keys, change);
+    assert!(with_orders.starts_with(b"cobaltite indexed file 1\n"), "{}", with_orders.escape_ascii());
+
+    let message = "opening F (f.dat) failed with the status 39";
+    // Without the alternate key, as the page has it.
+    let start = "           move low-values to old-name\n           start old-file key >= old-name\n               invalid key move \"y\" to at-end\n           end-start\n";
+    let test = "           if at-end = \"n\"\n               read old-file next at end move \"y\" to at-end end-read\n           end-if\n";
+    let mut without = convert.clone();
+    for (old, new) in [(alternate, ""), ("\n               alternate record key new-name with duplicates", ""), (start, ""), (test, "           read old-file next at end move \"y\" to at-end end-read\n")] {
+        assert_eq!(without.matches(old).count(), 1, "{old}");
+        without = without.replace(old, new);
     }
-    let refused = run("reads.cbl");
-    let told = String::from_utf8_lossy(&refused.stderr).into_owned();
-    let (warning, message) = (told.lines().find(|l| l.contains("docs/using/java-files.md")).expect("a warning"), "opening F (f.dat) failed with the status 39");
-    assert!(!refused.status.success() && refused.stdout.is_empty() && told.contains(message), "{}", shown(&refused));
-    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`")) && p.contains(&format!("```text\n{warning}\n```"))), "{warning}");
-    let converted = run("convert.cbl");
-    assert!(converted.status.success(), "{}", shown(&converted));
-    fs::rename(work.join("new.dat"), work.join("f.dat")).unwrap();
-    let read = run("reads.cbl");
-    assert!(read.status.success() && String::from_utf8_lossy(&read.stdout).replace("\r\n", "\n") == "0003 aa1\n0006 bb2222\n", "{}", shown(&read));
+    // With a second one, the last letter of the name.
+    let mut with_two = convert.clone();
+    for name in ["old", "new"] {
+        let (key, item) = (format!("alternate record key {name}-name with duplicates"), format!("          03 {name}-name     pic x(2).\n"));
+        assert!(with_two.contains(&key) && with_two.contains(&item));
+        with_two = with_two.replace(&key, &format!("{key}\n               alternate record key {name}-last with duplicates"));
+        with_two = with_two.replace(&item, &format!("          03 {name}-name.\n             05 filler    pic x.\n             05 {name}-last  pic x.\n"));
+    }
+    let cases = [
+        (0, &plain, &convert, &reads_by_name, "0006 bbww22\n0004 ccxx\n0005 aaxx1\n"),
+        (1, &with_orders, &with_two, &reads_with_two, "0006 bbww22\n0005 aaxx1\n0004 ccxx\n"),
+        (2, &no_other_key, &without, &reads, "0005 aaxx1\n0006 bbww22\n0004 ccxx\n"),
+    ];
+    parallel::each(&cases, || (), |_, (i, old, convert, reads, expected)| {
+        let here = work.join(i.to_string());
+        for (refused, _) in in_the_ways(&here, "uses.cbl", reads, &args, &[("f.dat", old.as_slice())]) {
+            let told = String::from_utf8_lossy(&refused.stderr).into_owned();
+            let warning = told.lines().find(|l| l.contains("docs/using/java-files.md")).expect("a warning");
+            assert!(!refused.status.success() && refused.stdout.is_empty() && told.contains(message), "{}", shown(&refused));
+            assert!(pages.iter().all(|p| p.contains(&format!("`{message}`")) && p.contains(&format!("```text\n{warning}\n```"))), "{warning}");
+        }
+        let converted = in_the_ways(&here, "convert.cbl", convert, &args, &[("old.dat", old.as_slice())]);
+        assert!(converted.iter().all(|c| c.0.status.success() && c.1 == converted[0].1), "{}", converted.iter().map(|c| shown(&c.0)).collect::<String>());
+        for (o, _) in in_the_ways(&here, "uses.cbl", reads, &args, &[("f.dat", &converted[0].1["new.dat"])]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == **expected, "{}", shown(&o));
+        }
+    });
+    // A key which is left out: 39 for the old file, and nothing is converted.
+    for (o, _) in in_the_ways(&work.join("lacks"), "convert.cbl", &without, &args, &[("old.dat", &with_orders)]) {
+        assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains("opening OLD-FILE (old.dat) failed with the status 39"), "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/read-into.md`: the results of its program with RECORD VARYING, now and with the rule file there, for each dialect
+/// it names (Enterprise COBOL 6.5 READ; X3.23-1985 VII-45; HRLHLHPDFB04).
+#[test]
+fn read_into_as_the_guide_tells() {
+    let (pages, source) = guide("read-into.md", "cobol");
+    let (_, toml) = guide("read-into.md", "toml");
+    let (_, command) = guide("read-into.md", "sh");
+    assert_eq!(command, "cobaltite run --rules into.toml --dialect IBM shows.cbl\n");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("read-into-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    parallel::each(&[("IBM", "IBM"), ("ISO:1985", "ISO1985"), ("MF", "MF")], || (), |_, &(dialect, set)| {
+        let work = work.join(set);
+        fs::create_dir_all(&work).unwrap();
+        let rules = work.join("into.toml");
+        assert!(toml.contains("extends = [\"IBM\"]") && pages.iter().all(|p| p.contains(&format!("`{dialect}`")) && p.contains(&format!("`{set}`"))), "{dialect}");
+        fs::write(&rules, toml.replace("\"IBM\"", &format!("\"{set}\""))).unwrap();
+        let [now, before] = [vec!["--dialect", dialect], vec!["--rules", rules.to_str().unwrap(), "--dialect", dialect]].map(|args| in_the_ways(&work.join("p"), "shows.cbl", &source, &args, &[]));
+        for (all, line) in [(now, "1234    ."), (before, "00001234.")] {
+            assert!(pages.iter().all(|p| p.contains(&format!("| `{line}` |"))), "{line}");
+            for (o, _) in all {
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{dialect}: {line}: {}", shown(&o));
+            }
+        }
+    });
     fs::remove_dir_all(&work).unwrap();
 }

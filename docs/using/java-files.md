@@ -23,7 +23,7 @@ Without a `FILE STATUS` item the run ends then with this message:
 ## Convert the file
 
 1. Translate the programs again, so that all have the same `KeyedFile.java`.
-2. Copy the file with a program as this one. It describes the old file with records of one length, the longest, and the new one as your programs do.
+2. Copy the file with a program as this one. It describes the old file with records of one length, the longest, and the new one as your programs do. **Both need all the keys of your programs, the alternate ones too**: without one of them `OPEN` of the old file gives 39.
 3. Put the new file in the place of the old one.
 
 ```cobol
@@ -33,36 +33,50 @@ Without a `FILE STATUS` item the run ends then with this message:
        input-output section.
        file-control.
            select old-file assign to "old.dat"
-               organization indexed access sequential
-               record key old-key.
+               organization indexed access dynamic
+               record key old-key
+               alternate record key old-name with duplicates.
            select new-file assign to "new.dat"
-               organization indexed access sequential
-               record key new-key.
+               organization indexed access dynamic
+               record key new-key
+               alternate record key new-name with duplicates.
        data division.
        file section.
        fd old-file.
        01 old-record.
           03 old-key      pic x(2).
-          03 filler       pic x(4).
-       fd new-file record varying from 2 to 6 depending on n.
+          03 old-name     pic x(2).
+          03 filler       pic x(2).
+       fd new-file record varying from 4 to 6 depending on n.
        01 new-record.
           03 new-key      pic x(2).
-          03 filler       pic x(4).
+          03 new-name     pic x(2).
+          03 filler       pic x(2).
        working-storage section.
        01 n               pic 9(4).
        01 at-end          pic x value "n".
        procedure division.
            open input old-file output new-file
-           read old-file at end move "y" to at-end end-read
+           move low-values to old-name
+           start old-file key >= old-name
+               invalid key move "y" to at-end
+           end-start
+           if at-end = "n"
+               read old-file next at end move "y" to at-end end-read
+           end-if
            perform until at-end = "y"
                perform varying n from 6 by -1
-                   until n = 2 or old-record(n:1) not = space
+                   until n = 4 or old-record(n:1) not = space
                end-perform
                write new-record from old-record
-               read old-file at end move "y" to at-end end-read
+               read old-file next at end move "y" to at-end end-read
            end-perform
            close old-file new-file
            goback.
 ```
+
+- **No alternate keys**: leave out the two `alternate record key` phrases, the `start` and the `if` around the first `read`.
+- **Alternate keys with `DUPLICATES`**: records with the same value stay in the order in which they were written only if the old file is read by that key, as `old-name` here. With several such keys, read by the one whose order matters; for the others the records with the same value get the order in which they are copied.
+
 
 The older format does not hold the length of a record. The example takes the spaces at the end off; if spaces at the end belong to your records, set `n` from the data, as the type of the record.

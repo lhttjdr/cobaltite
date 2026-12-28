@@ -23,7 +23,7 @@ warning: f.dat is an indexed file whose records all have 6 characters, not one w
 ## 转换文件
 
 1. 重新转换各个程序，使它们都带有相同的 `KeyedFile.java`。
-2. 用下面这样的程序复制文件。它把旧文件描述为记录长度相同（最长的长度），新文件的描述则与您的程序相同。
+2. 用下面这样的程序复制文件。它把旧文件描述为记录长度相同（最长的长度），新文件的描述则与您的程序相同。**两者都要写出您的程序的全部键，包括副键**：缺少其中一个时，旧文件的 `OPEN` 得到 39。
 3. 用新文件替换旧文件。
 
 ```cobol
@@ -33,36 +33,50 @@ warning: f.dat is an indexed file whose records all have 6 characters, not one w
        input-output section.
        file-control.
            select old-file assign to "old.dat"
-               organization indexed access sequential
-               record key old-key.
+               organization indexed access dynamic
+               record key old-key
+               alternate record key old-name with duplicates.
            select new-file assign to "new.dat"
-               organization indexed access sequential
-               record key new-key.
+               organization indexed access dynamic
+               record key new-key
+               alternate record key new-name with duplicates.
        data division.
        file section.
        fd old-file.
        01 old-record.
           03 old-key      pic x(2).
-          03 filler       pic x(4).
-       fd new-file record varying from 2 to 6 depending on n.
+          03 old-name     pic x(2).
+          03 filler       pic x(2).
+       fd new-file record varying from 4 to 6 depending on n.
        01 new-record.
           03 new-key      pic x(2).
-          03 filler       pic x(4).
+          03 new-name     pic x(2).
+          03 filler       pic x(2).
        working-storage section.
        01 n               pic 9(4).
        01 at-end          pic x value "n".
        procedure division.
            open input old-file output new-file
-           read old-file at end move "y" to at-end end-read
+           move low-values to old-name
+           start old-file key >= old-name
+               invalid key move "y" to at-end
+           end-start
+           if at-end = "n"
+               read old-file next at end move "y" to at-end end-read
+           end-if
            perform until at-end = "y"
                perform varying n from 6 by -1
-                   until n = 2 or old-record(n:1) not = space
+                   until n = 4 or old-record(n:1) not = space
                end-perform
                write new-record from old-record
-               read old-file at end move "y" to at-end end-read
+               read old-file next at end move "y" to at-end end-read
            end-perform
            close old-file new-file
            goback.
 ```
+
+- **没有副键**：去掉两处 `alternate record key`、`start` 语句，以及第一个 `read` 外面的 `if`。
+- **带 `DUPLICATES` 的副键**：只有按该键（这里是 `old-name`）读取旧文件，键值相同的记录才保持当初写入的顺序。有多个这样的键时，请按顺序重要的那个键读取；对其他键，键值相同的记录按复制的顺序排列。
+
 
 旧格式不保存记录的长度。示例去掉了末尾的空格；如果末尾的空格属于您的记录，请根据数据（例如记录的类型）设置 `n`。

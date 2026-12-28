@@ -23,7 +23,7 @@ warning: f.dat is an indexed file whose records all have 6 characters, not one w
 ## ファイルを変換する
 
 1. すべてが同じ `KeyedFile.java` を持つように、プログラムを変換し直します。
-2. 次のようなプログラムでファイルを複写します。古いファイルは同じ長さ（最長の長さ）のレコードとして、新しいファイルはお使いのプログラムと同じように記述します。
+2. 次のようなプログラムでファイルを複写します。古いファイルは同じ長さ（最長の長さ）のレコードとして、新しいファイルはお使いのプログラムと同じように記述します。**どちらにも、副キーを含めてプログラムのすべてのキーを書きます**。一つでも欠けると、古いファイルの `OPEN` は 39 になります。
 3. 古いファイルを新しいファイルに置き換えます。
 
 ```cobol
@@ -33,36 +33,50 @@ warning: f.dat is an indexed file whose records all have 6 characters, not one w
        input-output section.
        file-control.
            select old-file assign to "old.dat"
-               organization indexed access sequential
-               record key old-key.
+               organization indexed access dynamic
+               record key old-key
+               alternate record key old-name with duplicates.
            select new-file assign to "new.dat"
-               organization indexed access sequential
-               record key new-key.
+               organization indexed access dynamic
+               record key new-key
+               alternate record key new-name with duplicates.
        data division.
        file section.
        fd old-file.
        01 old-record.
           03 old-key      pic x(2).
-          03 filler       pic x(4).
-       fd new-file record varying from 2 to 6 depending on n.
+          03 old-name     pic x(2).
+          03 filler       pic x(2).
+       fd new-file record varying from 4 to 6 depending on n.
        01 new-record.
           03 new-key      pic x(2).
-          03 filler       pic x(4).
+          03 new-name     pic x(2).
+          03 filler       pic x(2).
        working-storage section.
        01 n               pic 9(4).
        01 at-end          pic x value "n".
        procedure division.
            open input old-file output new-file
-           read old-file at end move "y" to at-end end-read
+           move low-values to old-name
+           start old-file key >= old-name
+               invalid key move "y" to at-end
+           end-start
+           if at-end = "n"
+               read old-file next at end move "y" to at-end end-read
+           end-if
            perform until at-end = "y"
                perform varying n from 6 by -1
-                   until n = 2 or old-record(n:1) not = space
+                   until n = 4 or old-record(n:1) not = space
                end-perform
                write new-record from old-record
-               read old-file at end move "y" to at-end end-read
+               read old-file next at end move "y" to at-end end-read
            end-perform
            close old-file new-file
            goback.
 ```
+
+- **副キーがない場合**：二つの `alternate record key`、`start` 文、最初の `read` を囲む `if` を取り除きます。
+- **`DUPLICATES` 付きの副キー**：同じ値のレコードが書かれた順のまま残るのは、古いファイルをそのキー（ここでは `old-name`）で読んだときだけです。そのようなキーが複数あるときは、順序が大切なキーで読んでください。ほかのキーでは、同じ値のレコードは複写した順になります。
+
 
 古い形式はレコードの長さを持ちません。例では末尾の空白を取り除いています。末尾の空白がレコードの一部であるなら、レコードの種類などのデータから `n` を設定してください。
