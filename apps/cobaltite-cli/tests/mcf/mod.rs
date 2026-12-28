@@ -83,6 +83,9 @@ const MCF_AREAS: &str = "\
    02 M3F-U PIC 9(4) COMP VALUE ZERO.
    02 M3F-V PIC X(2) VALUE LOW-VALUE.
    02 M3F-W PIC X(1020) VALUE SPACES.
+01 MCF-ID3-F2-RAW REDEFINES MCF-ID3-F2.
+   02 M3F-U-RAW PIC X(2).
+   02 FILLER PIC X(1022).
 01 MCF-BIG.
    02 MB-U PIC 9(9) COMP VALUE ZERO.
    02 MB-V PIC X(8) VALUE LOW-VALUE.
@@ -294,7 +297,8 @@ fn receive_of_tcp_ip_pcbl0083_tcpi0069() {
         ),
     );
     let cut = format!(
-        "    MOVE 'XXXX' TO MF-C4
+        "    MOVE 'RECEIVE ' TO MF-CODE
+    MOVE 'XXXX' TO MF-C4
     CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3
     DISPLAY 'C ' MF-STATUS
     MOVE 'FRST' TO MF-C4
@@ -338,7 +342,8 @@ fn receive_of_tcp_ip_pcbl0083_tcpi0069() {
 "
     );
     let ans = format!(
-        "    MOVE 'SEG ' TO MF-C4
+        "    MOVE 'RECEIVE ' TO MF-CODE
+    MOVE 'SEG ' TO MF-C4
     CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3
     DISPLAY 'SEG FIRST ' MF-STATUS
     MOVE 'FRST' TO MF-C4
@@ -350,7 +355,8 @@ fn receive_of_tcp_ip_pcbl0083_tcpi0069() {
 "
     );
     let f2 = format!(
-        "    MOVE '2' TO MF-M7
+        "    MOVE 'RECEIVE ' TO MF-CODE
+    MOVE '2' TO MF-M7
     MOVE 1024 TO MF-G
     CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3-F2
     MOVE M3F-U TO SHOW-LEN
@@ -359,7 +365,8 @@ fn receive_of_tcp_ip_pcbl0083_tcpi0069() {
 "
     );
     let f2cut = format!(
-        "    MOVE '2' TO MF-M7
+        "    MOVE 'RECEIVE ' TO MF-CODE
+    MOVE '2' TO MF-M7
     MOVE 8 TO MF-G
     CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3-F2
     MOVE M3F-U TO SHOW-LEN
@@ -425,7 +432,8 @@ fn send_of_tcp_ip_pcbl0088_tcpi0073() {
     drop(add);
     s += &format!("    MOVE 9 TO M3F-U\n    MOVE 'FMT2X' TO M3F-W\n{}", f2("F2 OK"));
     s += &format!("    MOVE 4 TO M3F-U\n{}", f2("F2 U4"));
-    s += &format!("    MOVE 32005 TO M3F-U\n{}", f2("F2 BIG"));
+    // PIC 9(4) COMP is cut to its picture (2005), so the two bytes of U are set directly: 32005 is X"7D05".
+    s += &format!("    MOVE X'7D05' TO M3F-U-RAW\n{}", f2("F2 BIG"));
     s += "    MOVE '1' TO MF-M7\n";
     s += &format!("    MOVE 16 TO MF-M4\n    MOVE 32001 TO MB-U\n    MOVE ALL 'A' TO MB-W\n{}", big("BIG"));
     let (code, out, messages) = run_with(&p, &[], &description, &main_round(true), &[("SVNOANS", &s)]);
@@ -864,7 +872,7 @@ fn points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_u
     let utp001 = format!("CALL 'CBLDCMCF' with the request code 'CLOSE' (PCBL0077) without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)");
     check_point(&p, "UTP001", &desc(""), &format!("{before}{code_close}"), &[], &utp001, "BEFORE\n");
     let utp001_open = "CALL 'CBLDCMCF' with the request code 'OPEN' (PCBL0082) without a successful CBLDCRPC('OPEN    ') before it (PCBL0124)";
-    check_point(&p, "UTP001", &desc(""), &format!("    MOVE 1 TO RPC-C\n    CALL 'CBLDCRPC' USING RPC-AREA\n{before}    MOVE 'OPEN    ' TO OC-CODE\n    CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE\n"), &[], utp001_open, "BEFORE\n");
+    check_point(&p, "UTP001", &desc(""), &format!("    MOVE 'OPEN    ' TO RPC-CODE\n    MOVE 1 TO RPC-C\n    CALL 'CBLDCRPC' USING RPC-AREA\n{before}    MOVE 'OPEN    ' TO OC-CODE\n    CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE\n"), &[], utp001_open, "BEFORE\n");
     let utp004 = "CALL 'CBLDCMCF' with the request code 'OPEN' (PCBL0082) with 2 arguments, where its page has 1";
     check_point(&p, "UTP004", &desc(""), &format!("{rpc_open}{before}    MOVE 'OPEN    ' TO OC-CODE\n    CALL 'CBLDCMCF' USING MCF-OPEN-CLOSE MCF-ONE\n"), &[], utp004, "BEFORE\n");
     let utp005 = "SHORT16 has 16 bytes, but the data names of CBLDCMCF('CLOSE   ') (PCBL0077) needs 32";
@@ -1286,6 +1294,62 @@ fn temporary_memory_format2_pcbl0096_pcbl0097() {
     let (code, out, messages) = run_with(&p, &[], &description, &main_round(true), &[("SVTEMP", &proc), ("SVDEF", &def)]);
     let expected = "MCF OPEN 00000\nGET2 00000 0011\nPUT2 00000\nGET2B 00000 0011\nDATA2 [HELLO]\nG6 72036\nPUT2 6 72035\nPUT2 12 72035\nDEF GET 72013 4096\nDEF PUT 00000\nMCF LOOP 00000\nMCF CLOSE 00000\nRPC CLOSE 00000\n";
     assert_eq!((code, out.as_str()), (0, expected), "{messages}");
+}
+
+/// The end of a continuation query response deletes its temporary memory, and an MHP which ends without REPLY ends it, as an
+/// abnormal end ("継続問い合わせ応答の終了", 3.6.6 (3), p. 206 of 3000-3-D51-A0): the next MHP of that logical terminal
+/// gets the zeros of the initial state (3.6.6 (2)(a), p. 205). REPLY keeps it, and so does the end at another terminal.
+#[test]
+fn temporary_memory_ends_without_reply_3000_3_d51_a0_3_6_6() {
+    let p = Place::new("mcf-temp-end");
+    let messages: String = [("TERM1", "PUT"), ("TERM2", "PUT"), ("TERM1", "END"), ("TERM1", "END"), ("TERM2", "END")].iter().map(|(t, data)| msg("KEEP", t, data, "")).collect();
+    let description = desc_with(
+        "now = 2026-12-28T03:04:05+09:00\n",
+        &format!("{}{}{}{messages}", term("TERM1", "reply = true\n"), term("TERM2", "reply = true\n"), app("KEEP", "SVKEEP", "cont", "tempsize = 10\n")),
+    );
+    let keep = format!(
+        "    MOVE 'FRST' TO MF-C4
+    MOVE 1024 TO MF-G
+    MOVE SPACES TO MF-H
+    MOVE SPACES TO M2-O M2-P M2-Q M2-R
+{RECV}    MOVE SPACES TO MF-C4
+    DISPLAY M2-P(1:5) ' ' M3-W(1:3) ' ' MF-STATUS
+    MOVE SPACES TO M2-P
+    MOVE 'TEMPGET ' TO MF-CODE
+    MOVE 18 TO MF-G
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-TGET
+    MOVE TG-T TO SHOW-LEN
+    IF TG-V(1:10) = LOW-VALUE
+        DISPLAY 'GET ' MF-STATUS ' ' SHOW-LEN ' ZEROS'
+    ELSE
+        DISPLAY 'GET ' MF-STATUS ' ' SHOW-LEN ' ' TG-V(1:5)
+    END-IF
+    IF M3-W(1:3) = 'PUT'
+        PERFORM PUT-AND-REPLY
+    END-IF
+    EXIT PROGRAM.
+PUT-AND-REPLY.
+    MOVE 0 TO MF-G
+    MOVE 'TEMPPUT ' TO MF-CODE
+    MOVE 5 TO TP-T
+    MOVE 'FIRST' TO TP-V
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-TPUT
+    DISPLAY 'PUT ' MF-STATUS
+{REPLY_SETUP}    MOVE 2 TO M3-U
+    MOVE 'OK' TO M3-W
+    CALL 'CBLDCMCF' USING MCF-AREA MCF-ID2 MCF-ID3
+    DISPLAY 'REPLY ' MF-STATUS.
+LAST-PARAGRAPH.
+"
+    );
+    let (code, out, messages) = run_with(&p, &[], &description, &main_round(false), &[("SVKEEP", &keep)]);
+    let put = |t: &str| format!("{t} PUT 00000\nGET 00000 0010 ZEROS\nPUT 00000\nREPLY 00000\n");
+    let expected = format!(
+        "{}{}TERM1 END 00000\nGET 00000 0005 FIRST\nTERM1 END 00000\nGET 00000 0010 ZEROS\nTERM2 END 00000\nGET 00000 0005 FIRST\n",
+        put("TERM1"),
+        put("TERM2")
+    );
+    assert_eq!((code, out), (0, expected), "{messages}");
 }
 
 fn spp_service(name: &str, procedure: &str) -> String {

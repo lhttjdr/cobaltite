@@ -326,6 +326,11 @@ pub fn end_service(session: &mut Session, o: &OpenTp1, files: &mut super::data::
         AppType::NoAns => true,
         AppType::Ans | AppType::Cont => svc.replied,
     };
+    // "継続問い合わせ応答処理をした MHP で，dc_mcf_reply 関数を呼び出さないで終了しても，異常終了します": the continuation
+    // query response ends then, and its temporary memory is deleted (3.6.6 (3), p. 206 of 3000-3-D51-A0).
+    if svc.app.kind == AppType::Cont && !svc.replied {
+        session.mcf.temps.retain(|(t, _)| t != &svc.message.terminal);
+    }
     if svc.transaction {
         if let Some(t) = session.own_transaction() {
             let commits = complete && !session.rollback_only;
