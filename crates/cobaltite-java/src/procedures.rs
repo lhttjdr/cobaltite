@@ -642,7 +642,18 @@ impl Translator<'_> {
             Err(e) => self.fail(e),
         }
         if self.follows_jumps {
-            self.following_jumps(&mut out);
+            // Control which goes on after the last paragraph.
+            let code = if self.is_called() { String::new() } else { self.code_at_stop() };
+            self.following_jumps(&mut out, &code);
+        }
+        // [MF] The system exception handler of the class library ends the run in the program which called the library.
+        if self.world.calls_back && self.world.uses_return_code && self.invokes() {
+            let code = self.code_at_stop();
+            let after = ["        } catch (Cobol.StopRun stop) {".to_string(), format!("            throw stop.in({code});"), "        }".into()];
+            if let Some(entered) = out.iter().position(|l| l == "    void enterAt(int entry) {") {
+                surround(&mut out, entered, after.clone());
+            }
+            surround(&mut out, 0, after);
         }
         if self.is_called() {
             catch_go_back(&mut out);
@@ -758,7 +769,7 @@ impl Translator<'_> {
     }
 
     /// The paragraphs as constants, and methods which go from one to another.
-    fn following_jumps(&self, out: &mut Vec<String>) {
+    fn following_jumps(&self, out: &mut Vec<String>, code: &str) {
         let units: Vec<&Unit> = self.units.iter().enumerate().filter(|(i, u)| *i > 0 || u.jumps).map(|(_, u)| u).collect();
         out.push(String::new());
         out.push("    /** Where control can jump to, in the order in which it goes on from one to the next. */".into());
@@ -790,7 +801,10 @@ impl Translator<'_> {
     /** Executes one paragraph, and tells where it jumps to: null if control comes to its end. */
     private Paragraph execute(Paragraph paragraph) {
         switch (paragraph) {"#;
-        let text = if self.is_called() { text.replace("Cobol.StopRun", "Cobol.GoBack") } else { text.to_string() };
+        let text = match self.is_called() {
+            true => text.replace("Cobol.StopRun", "Cobol.GoBack"),
+            false => text.replace("Cobol.StopRun()", &format!("Cobol.StopRun({code})")),
+        };
         // Control does not go on into a parameterized section.
         let mut checks = String::new();
         for (i, u) in self.units.iter().enumerate() {
@@ -991,12 +1005,28 @@ impl Translator<'_> {
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
         }
+        // The system gets the system area as a number, or RETURN-CODE.
+        let code = match gives {
+            true => Some("(int) program.systemArea()".to_string()),
+            false => self.uses_return_code.then(|| format!("{}program.returnCode", self.cast_of_code())),
+        };
+        // Of STOP RUN that of the program which has it.
+        let is_kept = stops && code.is_some();
+        if is_kept {
+            out.push("        int code;".into());
+        }
         if stops || has_files {
             out.push("        try {".into());
             out.push("            program.run();".into());
+            if let Some(code) = code.as_ref().filter(|_| is_kept) {
+                out.push(format!("            code = {code};"));
+            }
             if stops {
                 out.push("        } catch (Cobol.StopRun stop) {".into());
                 out.push("            // This is how the program ends.".into());
+            }
+            if is_kept {
+                out.push("            code = stop.code;".into());
             }
             if has_files {
                 out.push("        } catch (RuntimeException | Error e) {".into());
@@ -1010,18 +1040,8 @@ impl Translator<'_> {
         } else {
             out.push("        program.run();".into());
         }
-        if gives {
-            // The system gets the system area as a number.
-            out.push("        int code = (int) program.systemArea();".into());
-            out.push("        if (code != 0) {".into());
-            out.push("            System.exit(code);".into());
-            out.push("        }".into());
-        } else if self.uses_return_code {
-            out.push("        if (program.returnCode != 0) {".into());
-            // A long with RTNCODE-SIZE"8": the system gets its low 4 bytes, as `cobaltite run` gives them.
-            let cast = if self.ir.return_code.size == 8 { "(int) " } else { "" };
-            out.push(format!("            System.exit({cast}program.returnCode);"));
-            out.push("        }".into());
+        if let Some(code) = code {
+            out.push(format!("        Cobol.ends({});", if is_kept { "code" } else { &code }));
         }
         catch_failure(out, start);
     }
@@ -1073,11 +1093,16 @@ fn catch_go_back(out: &mut Vec<String>) {
     if !out.iter().any(|l| l.contains("new Cobol.GoBack()")) {
         return;
     }
-    let end = out.iter().position(|l| l == "    }").expect("the end of the first method");
-    out[1..end].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
     let after = ["        } catch (Cobol.GoBack back) {", "            // This is how it returns from its other methods.", "        }"];
-    out.splice(end..end, after.map(String::from));
-    out.insert(1, "        try {".into());
+    surround(out, 0, after.map(String::from));
+}
+
+/// Puts what is in the method which starts at `start` into a `try` with `after` at its end. The first one is `run`.
+fn surround(out: &mut Vec<String>, start: usize, after: [String; 3]) {
+    let end = start + out[start..].iter().position(|l| l == "    }").expect("the end of the method");
+    out[start + 1..end].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+    out.splice(end..end, after);
+    out.insert(start + 1, "        try {".into());
 }
 
 /// Where control can go from some statements.

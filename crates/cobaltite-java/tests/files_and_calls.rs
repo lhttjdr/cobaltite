@@ -211,6 +211,25 @@ fn global_declaratives() {
     check_groups("global-declaratives", &[vec![program.to_string()]], &[]);
 }
 
+/// STOP RUN in a called program closes the files which are open in the run unit, those of the caller too, so that they have
+/// what was written (HRLHLHPDFC06), and the run ends with the RETURN-CODE of the program which has it. calls-311, calls-312 and
+/// calls-334 of design/cases/calls.tsv.
+#[test]
+fn stop_run_with_open_files_of_the_caller_hrlhlhpdfc06() {
+    let select = |to: &str| format!("SELECT F ASSIGN TO '@/{to}.txt' ORGANIZATION LINE SEQUENTIAL.");
+    let caller = |name: &str, called: &str| {
+        let statements = format!("MOVE 9 TO RETURN-CODE. OPEN OUTPUT F. MOVE 'one' TO R. WRITE R. CALL '{called}'. DISPLAY 'no'. GOBACK.");
+        with_files(name, &select(name), "FD F.\n01 R PIC X(5).", "", &statements)
+    };
+    let plain = subprogram("STOPPLAIN", "", "", "", "DISPLAY 'S'. MOVE 4 TO RETURN-CODE. STOP RUN.");
+    let with_file = with_files("STOPFILE", &select("called"), "FD F.\n01 R PIC X(5).", "", "OPEN OUTPUT F. MOVE 'two' TO R. WRITE R. MOVE 4 TO RETURN-CODE. STOP RUN.");
+    let groups = [vec![caller("OPENA", "STOPPLAIN"), plain], vec![caller("OPENB", "STOPFILE"), with_file]];
+    // The files of both, too.
+    for dialect in [Dialect::MicroFocus, Dialect::GnuCobol, Dialect::Ibm] {
+        check_groups_by("stop-open-files", &groups, &[], dialect);
+    }
+}
+
 /// EXTERNAL data and files, which two programs share: the data described in
 /// another way, the file with its record.
 #[test]

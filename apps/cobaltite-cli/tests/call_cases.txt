@@ -132,7 +132,7 @@ end program S.
 --- out
 -000000001
 === calls-007 rc-stop-run-callee: STOP RUN in a called program: the run ends with its RETURN-CODE (HRLHLHPDFC06)
---- status 4 dialect MF compiled yes java wrong
+--- status 4 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -153,7 +153,7 @@ end program S.
 --- out
 S
 === calls-008 rc-stop-run-callee-zero: STOP RUN in a called program which sets no RETURN-CODE; the caller had 9 (HRLHLHPDFC06 HRLHLHCLANU020)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1958,7 +1958,7 @@ end program S.
 --- out
 P1E1
 === calls-106 en-giving: ENTRY and GOBACK GIVING (HRLHLHPDF902)
---- status 1 dialect MF compiled yes java wrong
+--- status 1 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2994,7 +2994,7 @@ end program S.
 --- out
 +0000000007
 === calls-164 ja-stop-deep: STOP RUN two calls down with a RETURN-CODE (HRLHLHPDFC06)
---- status 3 dialect MF compiled yes java wrong
+--- status 3 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3032,7 +3032,7 @@ end program M.
 --- out
 
 === calls-166 ja-stop-caller-zero: STOP RUN in a called program with a RETURN-CODE, the caller has none (HRLHLHPDFC06)
---- status 3 dialect MF compiled yes java wrong
+--- status 3 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3048,7 +3048,7 @@ end program S.
 --- out
 
 === calls-167 ja-status-after-giving: First CALL sets RETURN-CODE, the second has GIVING: the status is of the first (HRLHLHPDF804)
---- status 1 dialect MF compiled yes java wrong
+--- status 1 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3072,7 +3072,7 @@ end program T.
 --- out
 
 === calls-168 ja-status-after-call: The status of the run after a CALL without GIVING (HRLHLHPDF804)
---- status 6 dialect MF compiled yes java wrong
+--- status 6 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3088,7 +3088,7 @@ end program S.
 --- out
 
 === calls-169 ja-status-stop-after-call: STOP RUN in the caller after a CALL: the status is what the callee gave (HRLHLHPDF804)
---- status 6 dialect MF compiled yes java wrong
+--- status 6 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3104,7 +3104,7 @@ end program S.
 --- out
 
 === calls-170 cc-status-comp: GOBACK GIVING a COMP item in a called program, the caller ends the run (HRLHLHPDF907)
---- status 3 dialect MF compiled wrong java wrong
+--- status 3 dialect MF compiled wrong java yes
 identification division.
 program-id. M.
 data division.
@@ -4198,7 +4198,7 @@ end program S.
 --- out
 
 === calls-226 di-stop-ibm: STOP RUN in a called program with a RETURN-CODE, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 485)
---- status 6 dialect IBM compiled yes java wrong
+--- status 6 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4288,7 +4288,7 @@ end program S.
 --- out
 
 === calls-230 di-stop-gc: STOP RUN in a called program with a RETURN-CODE, GC (measured)
---- status 6 dialect GC compiled yes java wrong
+--- status 6 dialect GC compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4359,3 +4359,497 @@ goback.
 end program S.
 --- out
 1Z3 3
+=== calls-301 xs-stop-none: STOP RUN of the first program, no RETURN-CODE anywhere (HRLHLHPDFC06)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+display "a" stop run.
+end program M.
+--- out
+a
+=== calls-302 xs-stop-main: STOP RUN of the first program with a RETURN-CODE, in a paragraph which is not the last (HRLHLHPDFC06)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+a.
+move 7 to return-code perform b.
+c.
+display "no".
+b.
+stop run.
+end program M.
+--- out
+
+=== calls-303 xs-end-main: The end of the first program without a statement, with a RETURN-CODE (HRLHLHPDF908)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 7 to return-code.
+end program M.
+--- out
+
+=== calls-304 xs-end-jumps: The same after a GO TO past the last paragraph with statements (HRLHLHPDF908)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+a.
+move 7 to return-code go to c.
+b.
+display "no".
+c.
+exit.
+end program M.
+--- out
+
+=== calls-305 xs-exit-program-main: EXIT PROGRAM of the first program does nothing: the status is of its end (HRLHLHPDF907)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 7 to return-code exit program. display "on".
+end program M.
+--- out
+on
+=== calls-306 xs-goback-giving-main: GOBACK GIVING of the first program in a performed paragraph, RETURN-CODE has another value (HRLHLHPDF908)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+a.
+move 3 to return-code perform b.
+c.
+display "no".
+b.
+goback giving 7.
+end program M.
+--- out
+
+=== calls-307 xs-over-255: STOP RUN with RETURN-CODE 300: the system keeps the low 8 bits (HRLHLHPDFC06 POSIX exit())
+--- status 44 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 300 to return-code stop run.
+end program M.
+--- out
+
+=== calls-308 xs-256-callee: STOP RUN in a called program with RETURN-CODE 256: the low 8 bits are 0 (HRLHLHPDFC06 POSIX exit())
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 256 to return-code stop run.
+end program S.
+--- out
+
+=== calls-309 xs-300-giving: GOBACK GIVING 300 in a called program, the caller ends the run (HRLHLHPDF804 POSIX exit())
+--- status 44 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 300.
+end program S.
+--- out
+
+=== calls-310 xs-negative-callee: STOP RUN in a called program with RETURN-CODE -1 (HRLHLHPDFC06 POSIX exit())
+--- status 255 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move -1 to return-code stop run.
+end program S.
+--- out
+
+=== calls-311 xs-stop-files-open: STOP RUN in a called program while a file of the caller is open for output (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+procedure division.
+open output f move "one" to fr write fr call "S" display "no" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program S.
+--- out
+
+=== calls-312 xs-stop-both-open: STOP RUN in a called program while files of both programs are open; the caller has another RETURN-CODE (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+procedure division.
+move 9 to return-code open output f move "one" to fr write fr call "S" display "no" goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "g.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+procedure division.
+open output f move "two" to fr write fr move 4 to return-code stop run.
+end program S.
+--- out
+
+=== calls-313 xs-goback-files-open: GOBACK of the caller with an open file after a CALL which gave 6 (HRLHLHPDF908 HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+procedure division.
+open output f move "one" to fr write fr call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
+
+=== calls-314 xs-error-callee: A run-time error in a called program after RETURN-CODE was set: the status of a run-time error, not RETURN-CODE (docs/using/json.md)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 5 to return-code call "NONE" display "no" goback.
+end program S.
+--- out
+
+=== calls-315 xs-item-name: CALL of a name in an item: the status is what the called program gave (HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic x(8).
+procedure division.
+move "S" to n call n goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
+
+=== calls-316 xs-stop-after-call: STOP RUN in a called program which names no RETURN-CODE, after a CALL which gave 6; the first program has 9 (HRLHLHPDFC06 HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "T" stop run.
+end program S.
+identification division.
+program-id. T.
+data division.
+procedure division.
+goback giving 6.
+end program T.
+--- out
+
+=== calls-317 xs-stop-callee-main-gives: STOP RUN in a called program of a first program which would end with GOBACK GIVING 9 (HRLHLHPDFC06)
+--- status 4 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback giving 9.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program S.
+--- out
+
+=== calls-318 xs-main-gives-after-call: GOBACK GIVING 0 of the first program after a CALL which gave 6 (HRLHLHPDF908)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback giving 0.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
+
+=== calls-319 xs-giving-kept-out: CALL GIVING an item: the status is not what the called program gave (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5.
+procedure division.
+call "S" giving x display x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+goback giving 6.
+end program S.
+--- out
++0000000006
+=== calls-320 xs-nested-giving: GOBACK GIVING in a contained program, the caller ends the run (HRLHLHPDF804)
+--- status 6 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+identification division.
+program-id. S.
+procedure division.
+goback giving 6.
+end program S.
+end program M.
+--- out
+
+=== calls-321 xs-stop-jumps: STOP RUN in a called program after GO TO between its paragraphs (HRLHLHPDFC06)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+a.
+move 5 to return-code go to c.
+b.
+stop run.
+c.
+go to b.
+end program S.
+--- out
+
+=== calls-322 xs-exit-callee: EXIT PROGRAM of a called program with a RETURN-CODE, the caller comes to its end (HRLHLHPDF907)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S".
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 5 to return-code exit program.
+end program S.
+--- out
+
+=== calls-323 xs-end-callee: The end of a called program without a statement, with a RETURN-CODE (HRLHLHPDF907)
+--- status 5 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 5 to return-code.
+end program S.
+--- out
+
+=== calls-324 xs-stop-main-ibm: STOP RUN of the first program with a RETURN-CODE, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 485)
+--- status 4 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 4 to return-code stop run.
+end program M.
+--- out
+
+=== calls-325 xs-stop-after-call-ibm: STOP RUN in a called program after a CALL which gave 6, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 485)
+--- status 6 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "T" stop run.
+end program S.
+identification division.
+program-id. T.
+data division.
+procedure division.
+move 6 to return-code goback.
+end program T.
+--- out
+
+=== calls-326 xs-over-255-gc: STOP RUN in a called program with RETURN-CODE 300, GC (measured)
+--- status 44 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move 300 to return-code stop run.
+end program S.
+--- out
+
+=== calls-327 xs-stop-none-gc: STOP RUN in a called program which sets no RETURN-CODE; the caller had 9, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+stop run.
+end program S.
+--- out
+
+=== calls-328 xs-stop-after-call-gc: STOP RUN in a called program after a CALL which gave 6, GC (measured)
+--- status 6 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 9 to return-code call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "T" stop run.
+end program S.
+identification division.
+program-id. T.
+data division.
+procedure division.
+move 6 to return-code goback.
+end program T.
+--- out
+
+=== calls-329 xs-exit-program-main-gc: EXIT PROGRAM of the first program does nothing: the status is of its end, GC (measured)
+--- status 7 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 7 to return-code exit program. display "on".
+end program M.
+--- out
+on
+=== calls-330 xs-negative-gc: STOP RUN in a called program with RETURN-CODE -1, GC (measured)
+--- status 255 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "S" goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+procedure division.
+move -1 to return-code stop run.
+end program S.
+--- out

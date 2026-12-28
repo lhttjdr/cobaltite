@@ -1,7 +1,6 @@
 //! CALL, parameters, return values, state, ENTRY, EXTERNAL, scope and recursion of Micro Focus: the rows of `design/cases/calls.tsv`
 //! which are right, each a program in `call_cases.txt` with the page it rests on. `run`, the compiled program and Java have to
-//! show the same, end with the same status, and tell the same where the run stops. The status of the process is compared too,
-//! which the tests of cobaltite-java do not do.
+//! show the same, end with the same status of the process, and tell the same where the run stops.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program which ended
 //! well), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet) or `wrong` (a known defect,

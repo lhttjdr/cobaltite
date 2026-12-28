@@ -205,6 +205,18 @@ fn giving_other_items() {
     assert!(errors.iter().any(|e| e.contains("RETURN-CODE from what GGIVM3T gives back, T, which is not an integer")), "{errors:?}");
 }
 
+/// A CALL without GIVING gives RETURN-CODE what the program gave back, which is the status of the run, also where no program
+/// names RETURN-CODE (HRLHLHPDF804, HRLHLHPDFC06). So what Java cannot MOVE there is refused, and not left out; with GIVING of
+/// the CALL it runs.
+#[test]
+fn given_back_without_giving_of_the_call_hrlhlhpdf804() {
+    let sub = program("NOMENS", "01 T PIC X(4) VALUE 'wxyz'.", "", "", "GOBACK GIVING T.");
+    let main = |call: &str| vec![program("NOMENM", "01 R PIC X(4).", "", "", &format!("{call} DISPLAY 'on' STOP RUN.")), sub.clone()];
+    let errors = translated_together(&main("CALL 'NOMENS'"), Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("RETURN-CODE from what NOMENS gives back, T, which is not an integer")), "{errors:?}");
+    check_groups_by("mf-given-back-item", &[main("CALL 'NOMENS' GIVING R")], &[], Dialect::MicroFocus);
+}
+
 /// An item which is not a number after RETURNING of the CALL gets the one of the header, of the same description
 /// (HRLHLHPDF804, HRLHLHPDF620S007, HRLHLHPDF620S008), with its bytes. Refused before the run: other descriptions, national
 /// characters, object references, and more than the system area has (UCA022, HRLHLHDPF602), at each level.

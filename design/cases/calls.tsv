@@ -5,8 +5,8 @@ calls-003	CALL GIVING item: RETURN-CODE of the caller is not changed	status 0, s
 calls-004	CALL GIVING item of a program which only sets RETURN-CODE	status 0, shown: +12+3	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-004	ok
 calls-005	GOBACK GIVING 7 after MOVE 2 TO RETURN-CODE	status 0, shown: +7	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-005	ok
 calls-006	EXIT PROGRAM GIVING -1, and the status of the run	status 255, shown: -1	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-006	ok
-calls-007	STOP RUN in a called program: the run ends with its RETURN-CODE	status 4, shown: S (wrong in: java)	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-007	defect
-calls-008	STOP RUN in a called program which sets no RETURN-CODE; the caller had 9	status 0, shown: S (wrong in: java)	HRLHLHPDFC06 HRLHLHCLANU020	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-008	defect
+calls-007	STOP RUN in a called program: the run ends with its RETURN-CODE	status 4, shown: S	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-007	ok
+calls-008	STOP RUN in a called program which sets no RETURN-CODE; the caller had 9	status 0, shown: S	HRLHLHPDFC06 HRLHLHCLANU020	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-008	ok
 calls-009	STOP RUN GIVING 3 after MOVE 5 TO RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06	no	no	no	-	refused
 calls-010	STOP RUN RETURNING item in a called program	status 6, nothing shown	HRLHLHPDFC06	no	no	no	-	refused
 calls-011	GOBACK GIVING 70000: RETURN-CODE has 4 bytes	status 0, shown: +70000	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-011	ok
@@ -104,7 +104,7 @@ calls-102	ENTRY after the program was called: starts there, data is kept	status 
 calls-103	ENTRY with another order of the parameters than the header	status 0, shown: ab ba	HRLHLHPDF902	no	no	no	-	refused
 calls-104	Running into an ENTRY statement goes on	status 0, shown: 123	HRLHLHPDF902	no	no	no	-	refused
 calls-105	ENTRY USING BY VALUE	status 0, shown: +7+8	HRLHLHPDF902	no	no	no	-	refused
-calls-106	ENTRY and GOBACK GIVING	status 1, shown: +4 (wrong in: java)	HRLHLHPDF902	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-106	defect
+calls-106	ENTRY and GOBACK GIVING	status 1, shown: +4	HRLHLHPDF902	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-106	ok
 calls-107	A parameter of the header is not usable in an ENTRY which does not name it	the run stops, shown: a	HRLHLHPDF902	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-107	ok
 calls-108	STICKY-LINKAGE: the parameter of the call before is usable in the ENTRY	status 0, shown: a1	HRLHLHPDF902	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-108	ok
 calls-109	ENTRY USING an item of WORKING-STORAGE: a copy	status 0, shown: abc abc	HRLHLHPDF902	no	no	no	-	refused
@@ -162,13 +162,13 @@ calls-160	I T(I) where the callee raises I beyond the table	status 0, shown: 1Z3
 calls-161	GIVING T(I) where the callee changes I: the occurrence of the time of the CALL	status 0, shown: 1 7 3 (wrong in: run, compiled)	HRLHLHPDF804	yes	yes	yes	-	defect
 calls-162	GIVING an item which is in a group that is an argument	status 0, shown: +7 (wrong in: java)	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-162	defect
 calls-163	RETURNING in the header with the same item as argument	status 0, shown: +7	HRLHLHDPF602	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-163	ok
-calls-164	STOP RUN two calls down with a RETURN-CODE	status 3, nothing shown (wrong in: java)	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-164	defect
+calls-164	STOP RUN two calls down with a RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-164	ok
 calls-165	STOP RUN in a contained program with a RETURN-CODE	status 3, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-165	ok
-calls-166	STOP RUN in a called program with a RETURN-CODE, the caller has none	status 3, nothing shown (wrong in: java)	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-166	defect
-calls-167	First CALL sets RETURN-CODE, the second has GIVING: the status is of the first	status 1, nothing shown (wrong in: java)	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-167	defect
-calls-168	The status of the run after a CALL without GIVING	status 6, nothing shown (wrong in: java)	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-168	defect
-calls-169	STOP RUN in the caller after a CALL: the status is what the callee gave	status 6, nothing shown (wrong in: java)	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-169	defect
-calls-170	GOBACK GIVING a COMP item in a called program, the caller ends the run	status 3, nothing shown (wrong in: compiled, java)	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-170	defect
+calls-166	STOP RUN in a called program with a RETURN-CODE, the caller has none	status 3, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-166	ok
+calls-167	First CALL sets RETURN-CODE, the second has GIVING: the status is of the first	status 1, nothing shown	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-167	ok
+calls-168	The status of the run after a CALL without GIVING	status 6, nothing shown	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-168	ok
+calls-169	STOP RUN in the caller after a CALL: the status is what the callee gave	status 6, nothing shown	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-169	ok
+calls-170	GOBACK GIVING a COMP item in a called program, the caller ends the run	status 3, nothing shown (wrong in: compiled)	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-170	defect
 calls-171	EXIT PROGRAM GIVING a COMP item: RETURN-CODE	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-171	defect
 calls-172	GOBACK GIVING an X(4) COMP-X item: RETURN-CODE	status 0, shown: +300 (wrong in: compiled)	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-172	defect
 calls-173	GOBACK GIVING RETURN-CODE	status 0, shown: +5	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-173	ok
@@ -224,10 +224,45 @@ calls-222	The same storage passed through two levels: S passes A twice to T	stat
 calls-223	M passes X twice, S passes its two parameters on, T changes one	status 0, shown: Z	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-223	ok
 calls-224	One COMP-5 number twice as argument	status 0, shown: +7+7	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-224	ok
 calls-225	The status of the run after a CALL without a mention of RETURN-CODE in the caller, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 52	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-225	ok
-calls-226	STOP RUN in a called program with a RETURN-CODE, IBM	status 6, nothing shown (wrong in: java)	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-226	defect
+calls-226	STOP RUN in a called program with a RETURN-CODE, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-226	ok
 calls-227	An EXTERNAL item as argument which the callee changes by name, IBM	status 0, shown: ZZ (wrong in: java)	Enterprise COBOL 6.4 Language Reference, PDF p. 348	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-227	defect
 calls-228	USING I T(I), IBM	status 0, shown: 1Z3 3 (wrong in: java)	Enterprise COBOL 6.4 Language Reference, PDF p. 95	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-228	defect
 calls-229	The status of the run after a CALL without a mention of RETURN-CODE in the caller, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-229	ok
-calls-230	STOP RUN in a called program with a RETURN-CODE, GC	status 6, nothing shown (wrong in: java)	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-230	defect
+calls-230	STOP RUN in a called program with a RETURN-CODE, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-230	ok
 calls-231	An EXTERNAL item as argument which the callee changes by name, GC	status 0, shown: ZZ (wrong in: java)	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-231	defect
 calls-232	USING I T(I), GC	status 0, shown: 1Z3 3 (wrong in: java)	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-232	defect
+calls-301	STOP RUN of the first program, no RETURN-CODE anywhere	status 0, shown: a	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-301	ok
+calls-302	STOP RUN of the first program with a RETURN-CODE, in a paragraph which is not the last	status 7, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-302	ok
+calls-303	The end of the first program without a statement, with a RETURN-CODE	status 7, nothing shown	HRLHLHPDF908	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-303	ok
+calls-304	The same after a GO TO past the last paragraph with statements	status 7, nothing shown	HRLHLHPDF908	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-304	ok
+calls-305	EXIT PROGRAM of the first program does nothing: the status is of its end	status 7, shown: on	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-305	ok
+calls-306	GOBACK GIVING of the first program in a performed paragraph, RETURN-CODE has another value	status 7, nothing shown	HRLHLHPDF908	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-306	ok
+calls-307	STOP RUN with RETURN-CODE 300: the system keeps the low 8 bits	status 44, nothing shown	HRLHLHPDFC06 POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-307	ok
+calls-308	STOP RUN in a called program with RETURN-CODE 256: the low 8 bits are 0	status 0, nothing shown	HRLHLHPDFC06 POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-308	ok
+calls-309	GOBACK GIVING 300 in a called program, the caller ends the run	status 44, nothing shown	HRLHLHPDF804 POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-309	ok
+calls-310	STOP RUN in a called program with RETURN-CODE -1	status 255, nothing shown	HRLHLHPDFC06 POSIX exit()	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-310	ok
+calls-311	STOP RUN in a called program while a file of the caller is open for output	status 4, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-311	ok
+calls-312	STOP RUN in a called program while files of both programs are open; the caller has another RETURN-CODE	status 4, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-312	ok
+calls-313	GOBACK of the caller with an open file after a CALL which gave 6	status 6, nothing shown	HRLHLHPDF908 HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-313	ok
+calls-314	A run-time error in a called program after RETURN-CODE was set: the status of a run-time error, not RETURN-CODE	status 3, nothing shown	docs/using/json.md	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-314	ok
+calls-315	CALL of a name in an item: the status is what the called program gave	status 6, nothing shown	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-315	ok
+calls-316	STOP RUN in a called program which names no RETURN-CODE, after a CALL which gave 6; the first program has 9	status 6, nothing shown	HRLHLHPDFC06 HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-316	ok
+calls-317	STOP RUN in a called program of a first program which would end with GOBACK GIVING 9	status 4, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-317	ok
+calls-318	GOBACK GIVING 0 of the first program after a CALL which gave 6	status 0, nothing shown	HRLHLHPDF908	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-318	ok
+calls-319	CALL GIVING an item: the status is not what the called program gave	status 0, shown: +0000000006	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-319	ok
+calls-320	GOBACK GIVING in a contained program, the caller ends the run	status 6, nothing shown	HRLHLHPDF804	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-320	ok
+calls-321	STOP RUN in a called program after GO TO between its paragraphs	status 5, nothing shown	HRLHLHPDFC06	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-321	ok
+calls-322	EXIT PROGRAM of a called program with a RETURN-CODE, the caller comes to its end	status 5, nothing shown	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-322	ok
+calls-323	The end of a called program without a statement, with a RETURN-CODE	status 5, nothing shown	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-323	ok
+calls-324	STOP RUN of the first program with a RETURN-CODE, IBM	status 4, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-324	ok
+calls-325	STOP RUN in a called program after a CALL which gave 6, IBM	status 6, nothing shown	Enterprise COBOL 6.4 Language Reference, PDF p. 485	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-325	ok
+calls-326	STOP RUN in a called program with RETURN-CODE 300, GC	status 44, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-326	ok
+calls-327	STOP RUN in a called program which sets no RETURN-CODE; the caller had 9, GC	status 0, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-327	ok
+calls-328	STOP RUN in a called program after a CALL which gave 6, GC	status 6, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-328	ok
+calls-329	EXIT PROGRAM of the first program does nothing: the status is of its end, GC	status 7, shown: on	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-329	ok
+calls-330	STOP RUN in a called program with RETURN-CODE -1, GC	status 255, nothing shown	measured: apps/cobaltite-cli/tests/call_cases.txt (cobc 3.2)	yes	yes	yes	apps/cobaltite-cli/tests/call_cases.rs call_cases calls-330	ok
+calls-331	STOP RUN in a method: the status is the RETURN-CODE of its class	status 5, nothing shown	HRLHLHPDFC06	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
+calls-332	The system exception handler ends the run in a method: the RETURN-CODE of its class, the first program has 9	status 5, the exception is shown	20.2.2 HRLHLHPDFC06	yes	yes	yes	crates/cobaltite-java/tests/objects.rs status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06; apps/cobaltite-cli/tests/compile/oo-system-handler-status-mf.cbl	ok
+calls-333	The same for an INVOKE of the first program: its RETURN-CODE	status 9, the exception is shown	20.2.2 HRLHLHPDFC06	yes	n/a	yes	crates/cobaltite-java/tests/objects.rs status_of_a_run_which_ends_in_a_method_hrlhlhpdfc06	ok
+calls-334	STOP RUN in a called program: the open files of the caller and its own are closed with what was written, MF, GC, IBM	status 4, both files have their record	HRLHLHPDFC06	yes	n/a	yes	crates/cobaltite-java/tests/files_and_calls.rs stop_run_with_open_files_of_the_caller_hrlhlhpdfc06	ok
+calls-335	WHENEVER SQLERROR STOP of Pro*COBOL in a called program with a RETURN-CODE, the caller has 9	status 4, nothing shown	Pro*COBOL Programmer's Guide 12.2, 8-14	yes	n/a	yes	crates/cobaltite-interp/tests/sql/cases.rs whenever_stop_in_a_called_program_8_14	ok

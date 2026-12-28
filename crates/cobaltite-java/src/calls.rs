@@ -200,6 +200,14 @@ impl<'a> World<'a> {
         direct.iter_mut().zip(&by_item).for_each(|(d, more)| d.extend(more));
         out.by_item = by_item;
         out.called = direct.iter().flatten().copied().collect();
+        // [MF] GIVING of GOBACK or EXIT PROGRAM sets the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804), and
+        // so what the system gets, also where no program names it.
+        let gets_area = |i: usize| {
+            let is_plain = |b: &ir::Block| matches!(b.end, End::Call { returning: None, .. });
+            out.all[i].1.blocks.iter().any(is_plain) && direct[i].iter().any(|&j| gives(out.all[j].1))
+        };
+        let is_given = (0..out.all.len()).any(gets_area);
+        out.uses_return_code |= is_given;
         for (i, (_, lowered)) in out.all.iter().enumerate().filter(|(_, (_, l))| l.calls_statically) {
             let literals = lowered.blocks.iter().filter_map(|b| match &b.end {
                 End::Call { program: Operand::Text(name), .. } => out.find(i, &crate::encoded::literal_name(lowered, name).ok()?, false),
@@ -690,6 +698,10 @@ impl<'a> Translator<'a> {
                 self.close_on_exit();
             }
             return Ok(self.go_back());
+        }
+        if !self.units[self.method.unit].is_last {
+            self.method.line("throw new Cobol.StopRun((int) systemArea());");
+            return Ok(Reach::No);
         }
         Ok(self.end_run())
     }
