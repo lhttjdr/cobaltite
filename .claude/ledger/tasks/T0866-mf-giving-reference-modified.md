@@ -10,6 +10,7 @@ size: S
 estimate_h: 0.7
 actual_min: 0
 progress: 0
+started: 2026-12-29 00:25
 depends: [T0858]
 claims: [lowering of GIVING of GOBACK, EXIT PROGRAM and STOP RUN in cobaltite-ir, its Java and native parts and tests]
 ---
@@ -23,6 +24,8 @@ Case table first (skill task-work). Its rows include: GOBACK, EXIT PROGRAM, STOP
 ## Cases
 
 ## Time
+
+- 2026-12-29 00:25 → (open) grammar-engineer
 
 ## Log
 

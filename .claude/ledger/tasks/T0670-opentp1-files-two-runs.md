@@ -1,7 +1,9 @@
 ---
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
-state: planned
+state: running
+worktree: ../koopa-rs-t0670-opentp1-two-runs
+branch: t0670-opentp1-two-runs
 priority: high
 owner: runtime-engineer
 size: S
