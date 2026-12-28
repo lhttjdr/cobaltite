@@ -37,15 +37,6 @@ pub struct Use {
     pub implicit: bool,
     /// For [`Access::Any`]: it is passed by reference to another program.
     pub argument: Option<ArgumentId>,
-    /// The same of the item after RETURNING of a CALL, which is none of its arguments: [`calls::Call::returning_is_first`].
-    pub returned: bool,
-}
-
-impl Use {
-    /// Whether it is passed by reference to another program, which can read it and give it another value.
-    pub fn is_passed(&self) -> bool {
-        self.argument.is_some() || self.returned
-    }
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -59,6 +50,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     for (p, uses) in model.programs.iter_mut().zip(found) {
         p.uses = uses;
     }
+    let first: Vec<Option<bool>> = (0..model.programs.len()).map(|id| crate::prototypes::header_is_first(model, id)).collect();
     for id in 0..model.programs.len() {
         let names = calls::names_in_items(model, id, options);
         let (takes, changes) = calls::parcels(model, id);
@@ -88,7 +80,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
-        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
         for e in entries.iter_mut().filter(|e| e.by_cics) {
             (e.takes, e.changes) = (takes.clone(), changes.clone());
         }
@@ -146,8 +138,6 @@ struct Finder<'a> {
     /// Where SQL cursors are opened.
     opened: HashMap<String, Vec<StepId>>,
     arguments: HashMap<*const Tree, ArgumentId>,
-    /// The `callStatement` of each CALL whose item after RETURNING is its first parameter.
-    returning_first: HashSet<*const Tree>,
 }
 
 /// Where we are.
@@ -187,13 +177,9 @@ impl<'a> Finder<'a> {
             for (a, argument) in call.arguments.iter().flatten().enumerate() {
                 arguments.extend(argument.name.as_ref().map(|n| (Rc::as_ptr(n), (c, a))));
             }
+            arguments.extend(call.returned.as_ref().map(|n| (Rc::as_ptr(n), (c, calls::RETURNED))));
         }
-        let statement = |call: &calls::Call| match &p.flow.steps[call.step].kind {
-            StepKind::Statement(s) => s.child_named("callStatement").map(|c| Rc::as_ptr(&c)),
-            _ => None,
-        };
-        let returning_first = p.calls.iter().filter(|c| c.returning_is_first).filter_map(statement).collect();
-        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments, returning_first }
+        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
     }
 
     fn run(&mut self) {
@@ -302,8 +288,8 @@ impl<'a> Finder<'a> {
                             self.add(Target { program: t.program, definition: Definition::Item(item) }, access, node, place.step);
                         }
                     }
-                    // The called program can read the item too.
-                    _ if self.is_returned(node) => self.add(t, Access::Any, node, place.step),
+                    // What is done with it is up to the program which is called.
+                    _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
                     _ => self.add(t, if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any }, node, place.step),
                 }
                 continue;
@@ -390,16 +376,6 @@ impl<'a> Finder<'a> {
             return if let Outcome::Resolved(t) = outcome { Some(*t) } else { None };
         }
         node.children().into_iter().filter(|c| c.is_node()).find_map(|c| self.first_reference(&c))
-    }
-
-    /// Whether a name is that of the item after RETURNING of a CALL which passes it as the first parameter.
-    fn is_returned(&self, node: &Rc<Tree>) -> bool {
-        if self.returning_first.is_empty() {
-            return false;
-        }
-        let path = path(node);
-        let [call, phrase, ..] = path.as_slice() else { return false };
-        phrase.is_node_named("giving") && self.returning_first.contains(&Rc::as_ptr(call)) && access(node) == Access::Write
     }
 
     /// Whether a name is an argument of a function of the user, which gets it by
@@ -496,8 +472,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        let returned = access == Access::Any && !implicit && self.is_returned(node);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, argument, returned });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, argument });
     }
 }
 
@@ -1080,7 +1055,7 @@ impl<'a> Judge<'a> {
     fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
         let p = self.p;
         let declared = |n: &Rc<Tree>| {
-            headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
         };
         let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
         let depends = |wanted: &[Access]| Depends {
@@ -1149,7 +1124,7 @@ impl<'a> Judge<'a> {
                 }
             }
         }
-        let is_tested = uses.iter().any(|u| u.access == Access::Any && !u.is_passed());
+        let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
         (effect, is_tested)
     }
 
@@ -1761,7 +1736,7 @@ mod tests {
         fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
             let p = self.p;
             let declared = |n: &Rc<Tree>| {
-                headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
             };
             let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
             let depends = |wanted: &[Access]| Depends {
@@ -1807,7 +1782,7 @@ mod tests {
                     }
                 }
             }
-            let is_tested = uses.iter().any(|u| u.access == Access::Any && !u.is_passed());
+            let is_tested = uses.iter().any(|u| u.access == Access::Any && u.argument.is_none());
             (effect, is_tested)
         }
     }
