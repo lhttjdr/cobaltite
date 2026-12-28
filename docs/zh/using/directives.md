@@ -4,6 +4,8 @@
 
 Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
+本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)。
+
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
 **程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
@@ -354,4 +356,39 @@ directives = ['DBCS"3"']
 
 ```
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```
+
+## 使用 DIALECT"ACU" 时的 COMP-1 组
+
+**如果程序有 `DIALECT"ACU"` 或 `COMP1"BINARY"`，并且有带 `COMP-1` 的组，组中的数据项带有 `PICTURE`，就会受影响。程序不会被拒绝：这些数据项无论图形如何，都是两个字节并带符号。** 自身带有 `USAGE` 的数据项保持自己的用法。`DIALECT"ACU"` 会设定 `COMP1"BINARY"`。`DIALECT"RM"` 也会设定，但带有它的程序尚不能运行，只能分析。下面的程序显示其记录的长度，是 4 而不是 16：
+
+```cobol
+      $SET DIALECT"ACU" DISPLAY"CONSOLE"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS COMP-1.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY LENGTH OF TOTALS
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF COUNTS.cbl
+```
+
+```
+000000004
+```
+
+- **要检查什么：** 如果记录会写入文件或传给另一个程序，请检查记录的长度。数据项与 `S9(4) COMP` 一样，容纳 -9999 到 9999 的数，因此图形中的八位数字放不下。
+- **如果要让图形起作用，** 从组中去掉 `COMP-1`，把它写在需要它的数据项上。记录就有 10 个字节：
+
+```cobol
+       01 TOTALS.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) COMP-1 VALUE 7.
 ```

@@ -116,6 +116,24 @@ impl Drop for Folder {
     }
 }
 
+/// Items with a PICTURE in a COMP-1 group with DIALECT"ACU" have two bytes (GUID-04C1CFF2, GUID-45C29E5B), and with COMP-1 on the item
+/// itself the picture of the other one counts.
+#[test]
+fn comp_1_groups_with_dialect_acu_guid_45c29e5b() {
+    let f = Folder::new("comp-1");
+    let (program, command) = (starting("      $SET DIALECT\"ACU\""), starting("cobaltite run --dialect MF COUNTS.cbl"));
+    for directives in ["DIALECT\"ACU\"", "COMP1\"BINARY\""] {
+        f.write("COUNTS.cbl", &changed(&program, "DIALECT\"ACU\"", directives));
+        f.shows(&command, starting("000000004").trim());
+    }
+    f.write("COUNTS.cbl", &changed(&program, "DIALECT\"ACU\"", "DIALECT\"RM\""));
+    f.tells(&command, "not supported: running a program with DIALECT\"RM\"");
+    let (head, rest) = program.split_once("       01 TOTALS COMP-1.\n").unwrap();
+    let (_, procedure) = rest.split_once("       PROCEDURE DIVISION.\n").unwrap();
+    f.write("COUNTS.cbl", &format!("{head}{}       PROCEDURE DIVISION.\n{procedure}", starting("       01 TOTALS.\n")));
+    f.shows(&command, "000000010");
+}
+
 /// ODOSLIDE with a boolean data item after a variable-length table (GUID-653C3E8B, HRCDRHCDIR4N): the message, a record of its own,
 /// the item before the table up to 4.0, and NOODOSLIDE. The other two messages of the table with the same program changed.
 #[test]

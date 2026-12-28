@@ -1889,6 +1889,12 @@ impl DataBuilder<'_> {
         let is_comp_1 = matches!(operand.as_deref().or(of_group.as_deref()), Some("COMP-1" | "COMPUTATIONAL-1"));
         match self.p.settings.rules.storage.comp_1 {
             Some(cobaltite_rules::Comp1::BinaryShort) if is_comp_1 => {
+                // cobc 3.2 takes the picture of an item which is COMP-1 itself, but not of one in a COMP-1 group (measured with
+                // -std=default, acu, acu-strict, rm, rm-strict and mf).
+                if let Some(c) = clause("pictureClause").filter(|_| operand.is_none()) {
+                    let name = name_node.as_ref().map_or_else(|| "FILLER".to_string(), |n| text_of(n));
+                    self.p.issue(Certainty::Sure, ids::DATA_PICTURE, &c, format!("{name} cannot have a PICTURE clause, as its group is COMP-1 (cobc 3.2, measured)"));
+                }
                 own_usage = Some(Usage::Other("BINARY-SHORT SIGNED".into()));
                 picture = None;
             }

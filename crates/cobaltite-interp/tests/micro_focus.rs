@@ -1939,6 +1939,18 @@ fn comp_1_as_binary() {
     assert_eq!(execute("COMP1\"BINARY\" NOTRUNC"), "-00123\n000000002\n-07616\n");
 }
 
+/// Items in a COMP-1 group with DIALECT"ACU", which sets COMP1"BINARY" (GUID-04C1CFF2, GUID-45C29E5B): S9(4) COMP of two bytes,
+/// with or without a PICTURE, as the usage of a group is that of its items (RM/COBOL Language Reference 12, p. 141).
+#[test]
+fn comp_1_group_with_dialect_acu_guid_45c29e5b() {
+    let data = "01 G COMP-1.\n   05 A PIC 9(8) VALUE 1234.\n   05 B VALUE 7.\n01 X REDEFINES G PIC X(4).\n01 E PIC -9(5).";
+    let procedure = "    DISPLAY LENGTH OF G\n    IF X = X\"04D20007\" DISPLAY 'BYTES' END-IF\n    \
+                     MOVE -5 TO A SUBTRACT 10 FROM B\n    MOVE A TO E DISPLAY E\n    MOVE B TO E DISPLAY E\n    \
+                     IF X = X\"FFFBFFFD\" DISPLAY 'SIGNED' END-IF";
+    let set = "DIALECT\"ACU\" DISPLAY\"CONSOLE\"";
+    assert_eq!(shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None)), "000000004\nBYTES\n-00005\n-00003\nSIGNED\n");
+}
+
 /// COMP2"DECIMAL": a digit in each byte, and a byte for the sign after them, D if negative, and
 /// if positive C, or B with SIGN"ACU" (GUID-01D331BD, and 5-70 of the Reference Manual of
 /// ACUCOBOL-GT 8.1.3). With COMP2"FLOAT", the default, it is a floating-point item.

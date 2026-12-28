@@ -2,6 +2,8 @@
 
 What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
+Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu).
+
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
 **The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
@@ -352,4 +354,39 @@ directives = ['DBCS"3"']
 
 ```
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```
+
+## COMP-1 groups with DIALECT"ACU"
+
+**A program is affected if it has `DIALECT"ACU"` or `COMP1"BINARY"`, and a group with `COMP-1` whose items have a `PICTURE`. It is not refused: each of these items has two bytes and a sign, whatever its picture.** An item with a `USAGE` of its own keeps that. `DIALECT"ACU"` sets `COMP1"BINARY"`. `DIALECT"RM"` does so too, but a program with it is not run yet, only analysed. This program shows the length of its record, 4 and not 16:
+
+```cobol
+      $SET DIALECT"ACU" DISPLAY"CONSOLE"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS COMP-1.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY LENGTH OF TOTALS
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF COUNTS.cbl
+```
+
+```
+000000004
+```
+
+- **What to check:** the length of the record, if it is written to a file or passed to another program. An item holds numbers from -9999 to 9999 as `S9(4) COMP` does, so the eight digits of the picture do not fit.
+- **If the pictures are to count,** take `COMP-1` away from the group, and give it to the items which need it. The record then has 10 bytes:
+
+```cobol
+       01 TOTALS.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) COMP-1 VALUE 7.
 ```

@@ -4,6 +4,8 @@
 
 指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
+指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。
+
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
 **プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
@@ -354,4 +356,39 @@ directives = ['DBCS"3"']
 
 ```
 cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified UDI007=unguaranteed NAMES.cbl
+```
+
+## DIALECT"ACU" での COMP-1 の集団項目
+
+**プログラムに `DIALECT"ACU"` または `COMP1"BINARY"` があり、`COMP-1` の集団項目の中の項目に `PICTURE` があれば、影響を受けます。拒否はされません。これらの項目は、ピクチャにかかわらず 2 バイトの符号付きになります。** 自分の `USAGE` を持つ項目は、その用途のままです。`DIALECT"ACU"` は `COMP1"BINARY"` を設定します。`DIALECT"RM"` も設定しますが、それを持つプログラムはまだ実行できず、解析だけができます。次のプログラムはレコードの長さを表示し、16 ではなく 4 になります：
+
+```cobol
+      $SET DIALECT"ACU" DISPLAY"CONSOLE"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COUNTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS COMP-1.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY LENGTH OF TOTALS
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF COUNTS.cbl
+```
+
+```
+000000004
+```
+
+- **確認すること：** レコードをファイルに書く場合や別のプログラムに渡す場合は、その長さを確認してください。項目は `S9(4) COMP` と同じく -9999 から 9999 までの数を持つので、ピクチャの 8 桁は入りません。
+- **ピクチャを有効にしたいときは、** 集団項目から `COMP-1` を外し、必要な項目に書きます。レコードは 10 バイトになります：
+
+```cobol
+       01 TOTALS.
+          05 SOLD PIC 9(8) VALUE 1234.
+          05 RETURNED PIC 9(8) COMP-1 VALUE 7.
 ```

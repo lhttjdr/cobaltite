@@ -2652,6 +2652,18 @@ fn pipes_refused_ufi019_ufi020_ufi021_ufi022_bkfhfhnames012_bkfhfhnames015() {
     cobaltite_interp::reached();
 }
 
+/// Items in a COMP-1 group with DIALECT"ACU", which sets COMP1"BINARY" (GUID-04C1CFF2, GUID-45C29E5B): S9(4) COMP of two bytes,
+/// as with the interpreter, with or without a PICTURE, as the usage of a group is that of its items (RM/COBOL Language Reference 12, p. 141).
+#[test]
+fn comp_1_group_with_dialect_acu_guid_45c29e5b() {
+    let data = "01 G COMP-1.\n   05 A PIC 9(8) VALUE 1234.\n   05 B VALUE 7.\n01 X REDEFINES G PIC X(4).\n01 E PIC -9(5).";
+    let procedure = "    DISPLAY LENGTH OF G\n    IF X = X\"04D20007\" DISPLAY 'BYTES' END-IF\n    \
+                     MOVE -5 TO A SUBTRACT 10 FROM B\n    MOVE A TO E DISPLAY E\n    MOVE B TO E DISPLAY E\n    \
+                     IF X = X\"FFFBFFFD\" DISPLAY 'SIGNED' END-IF";
+    let program = format!("$SET DIALECT\"ACU\" DISPLAY\"CONSOLE\" SIGN\"ASCII\"\n{}", source("ACUCOMP1", data, &format!("{procedure}\n    STOP RUN.")));
+    check_groups_by("mf-acu-comp-1-group", &[vec![program]], &[], Dialect::MicroFocus);
+}
+
 /// The storage of DIALECT"RM" (binary items of 2, 4 and 8 bytes, BINARY (n) of n bytes, SYNCHRONIZED on even bytes; GUID-FFB75D4D,
 /// sjz1742952238557; RM/COBOL Language Reference 12, pp. 139-140, 143) and BINARY (n) raised to a word by IBMCOMP
 /// (HRLHLHPDF40Q) in Java: as with the interpreter. The point UDT050 is refused when it is translated.

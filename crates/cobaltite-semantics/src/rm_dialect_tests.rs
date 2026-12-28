@@ -541,6 +541,17 @@ fn comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142() {
         let (mut model, options) = built_with(&source(""), Options { rules: Arc::new(rules), ..Options::of(Dialect::GnuCobol) });
         lay_and_resolve(&mut model, &options);
         assert_eq!(sizes(&model.programs[0]), [Some(2), Some(2), Some(4)], "{with}: {:?}", model.programs[0].issues);
+        // cobc 3.2: "'A' cannot have PICTURE clause" with -std=acu and -std=rm; that of an item which is COMP-1 itself does not count.
+        let rules = cobaltite_rules::Rules::load(&["GC".to_string(), with.to_string()], std::path::Path::new("")).unwrap();
+        let options = Options { rules: Arc::new(rules), ..Options::of(Dialect::GnuCobol) };
+        let (model, _) = built_with(&source(" PIC 9(8)"), options.clone());
+        let errors: Vec<&str> = model.programs[0].issues.iter().filter(|i| i.id == ids::DATA_PICTURE && i.certainty == Certainty::Sure).map(|i| i.text.as_str()).collect();
+        assert_eq!(errors, ["A", "B"].map(|n| format!("{n} cannot have a PICTURE clause, as its group is COMP-1 (cobc 3.2, measured)")), "{with}");
+        let own = source(" PIC 9(8) COMP-1").replace("G COMP-1.", "G.");
+        let (mut model, options) = built_with(&own, options);
+        lay_and_resolve(&mut model, &options);
+        assert_eq!(sizes(&model.programs[0]), [Some(2), Some(2), Some(4)], "{with}");
+        assert!(model.programs[0].issues.is_empty(), "{with}: {:?}", model.programs[0].issues);
     }
     let (mut model, options) = built(&source(" PIC 9(4)"), Dialect::Rm);
     lay_and_resolve(&mut model, &options);

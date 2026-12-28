@@ -266,6 +266,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     to such an item and to another in its record is refused, as the item gets its number after the others.
 - Of what `DIALECT"ACU"` sets (GUID-04C1CFF2), `COMP1"BINARY"` makes a `COMP-1` item `S9(4) COMP`, whatever its
   picture, "the behaviour of ACUCOBOL-GT and RM/COBOL" (GUID-45C29E5B; the rule `storage.comp-1 = "s9(4)-comp"`);
+  an item with a `PICTURE` in a `COMP-1` group is so too, two bytes and signed, which sets the layout of its record
+  ([what to check](../../using/directives.md#comp-1-groups-with-dialectacu); test `comp_1_group_with_dialect_acu_guid_45c29e5b`);
   `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
   `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
   lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
@@ -1164,7 +1166,8 @@ provided EXTFH interface module"). `CALLFH` alone and `CALLFH"EXTFH"` are accept
 them (measured with `-C`). `REMOVE` is refused, as cobc 3.2 aborts with any `REMOVE` (status 127 on Windows, a floating point
 exception on Linux); see [evidence.md](../../evidence/README.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove). `ADDRSV`, `ADDSYN`, `MAKESYN` and `OVERRIDE` change the reserved words from where they
 stand, also in copybooks and for the programs which follow. `COMP1"BINARY"` makes `COMP-1` an item as
-`BINARY-SHORT SIGNED`, whose picture does not count; the last `COMP1` in a file counts for all of it, wherever it is
+`BINARY-SHORT SIGNED`, whose picture does not count; an item with a `PICTURE` in a `COMP-1` group is an error then, as with
+cobc 3.2 (measured; also with `GC+ACU` and `GC+RM`; test `comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142`); the last `COMP1` in a file counts for all of it, wherever it is
 (the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
 names in the `ASSIGN` clauses after them, also in the same program, even between `ASSIGN` and the name, and for the
 programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item where it is not declared.
