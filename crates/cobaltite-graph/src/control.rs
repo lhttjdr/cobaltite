@@ -23,6 +23,8 @@ pub(crate) enum Node {
     Statement(StepId),
     Empty(usize),
     Round(StepId),
+    /// The conditions which a PERFORM VARYING tests before a round: [`Cfg::tests`].
+    Test(StepId),
 }
 
 /// The control flow of a program between statements, as the blocks are made of it.
@@ -35,12 +37,27 @@ pub(crate) struct Cfg {
     pub edges: Vec<(Node, Node)>,
     /// The PERFORM of each step that is a round of it.
     pub rounds: HashMap<StepId, StepId>,
+    /// The PERFORM VARYING statements whose conditions are a node of their own, [`Node::Test`]: the item gets its FROM value
+    /// once, before that, and a round comes back to the conditions only.
+    pub tests: HashSet<StepId>,
+    /// The nodes with which each entry of the program ([`Flow::entries`]) begins.
+    pub entries: HashMap<StepId, Vec<Node>>,
+    /// The nodes after which the program goes back to the one that called it.
+    pub leaves: Vec<Node>,
 }
 
 impl Cfg {
     /// The id of the statement which a step is of: a round is of its PERFORM.
     pub fn statement(&self, step: StepId) -> Option<&String> {
         self.statements.get(self.rounds.get(&step).unwrap_or(&step))
+    }
+
+    /// The id of the statement which a node is of.
+    pub fn of_node(&self, node: Node) -> Option<&String> {
+        match node {
+            Node::Statement(s) | Node::Round(s) | Node::Test(s) => self.statement(s),
+            Node::Empty(_) => None,
+        }
     }
 }
 
@@ -87,11 +104,28 @@ impl Walk<'_> {
         }
     }
 
+    /// The nodes which control comes to first from the start of a step.
+    fn from(&self, step: StepId) -> Vec<Node> {
+        let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        self.follow(step, Case::Next, &mut seen, &mut out, &mut ends);
+        out.into_iter().map(|(n, _)| n).collect()
+    }
+
+    /// The procedures whose end is on the way from some steps to the next nodes, and whether the end of the procedure division
+    /// is.
+    fn ends_from(&self, steps: &[(StepId, Case)]) -> (Vec<usize>, bool) {
+        let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+        for (t, _) in steps {
+            self.follow(*t, Case::Next, &mut seen, &mut out, &mut ends);
+        }
+        (ends, seen.iter().any(|(s, _)| matches!(self.flow.steps[*s].kind, StepKind::Finish)))
+    }
+
     /// What follows a node, with the procedures whose end it goes through.
     fn successors(&self, node: Node) -> (Vec<(Node, Case)>, Vec<usize>) {
         let (mut out, mut ends, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
         let step = match node {
-            Node::Statement(s) | Node::Round(s) => s,
+            Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
             Node::Empty(p) => self.flow.procedures[p].0,
         };
         for (t, c) in &self.flow.steps[step].cases {
@@ -132,7 +166,7 @@ fn edges_of(walk: &Walk, frames: &Frames, declaratives: &[(StepId, usize)], node
     };
     let (next, ends): (Vec<_>, Vec<_>) = frames.calls.iter().map(after).unzip();
     let step_of = |n: Node| match n {
-        Node::Statement(s) | Node::Round(s) => s,
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
         Node::Empty(p) => walk.flow.procedures[p].0,
     };
     for (next, from) in next.iter().zip(frames.exits(&direct, &ends, step_of)) {
@@ -181,7 +215,7 @@ pub(crate) fn control(
     let id_of = |n: Node| -> String {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.0.trim_start_matches("statement:").to_string()).unwrap_or_default(),
-            Node::Round(_) => String::new(),
+            Node::Round(_) | Node::Test(_) => String::new(),
             Node::Empty(i) if p.procedures[i].is_section => format!("{}/#0", procedure_ids[i].1.trim_start_matches("section:")),
             Node::Empty(i) => format!("{}#0", procedure_ids[i].1.trim_start_matches("paragraph:")),
         }
@@ -189,7 +223,7 @@ pub(crate) fn control(
     let container = |n: Node| -> (&str, String) {
         match n {
             Node::Statement(s) => statement(s).map(|x| x.1.clone()).unwrap_or(("Program", program_id.to_string())),
-            Node::Round(_) => ("Program", program_id.to_string()),
+            Node::Round(_) | Node::Test(_) => ("Program", program_id.to_string()),
             Node::Empty(i) => procedure_ids[i].clone(),
         }
     };
@@ -199,7 +233,7 @@ pub(crate) fn control(
             StepKind::Statement(t) => (places.order(t), 1),
             _ => (usize::MAX, 1),
         },
-        Node::Round(_) => (usize::MAX, 1),
+        Node::Round(_) | Node::Test(_) => (usize::MAX, 1),
         Node::Empty(i) => (places.order(&p.procedures[i].node), 0),
     };
     nodes.sort_by_key(|&n| order(n));
@@ -217,7 +251,7 @@ pub(crate) fn control(
         after.entry(a).or_default().push(b);
     }
     let procedure = |n: Node| match n {
-        Node::Statement(s) | Node::Round(s) => flow.steps[s].procedure,
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => flow.steps[s].procedure,
         Node::Empty(i) => Some(i),
     };
     let entries: HashSet<StepId> = flow.entries.iter().copied().collect();
@@ -312,7 +346,7 @@ pub(crate) fn control(
         .iter()
         .filter_map(|n| match n {
             Node::Statement(s) => statement(*s).map(|x| (*s, x.0.clone())),
-            Node::Empty(_) | Node::Round(_) => None,
+            Node::Empty(_) | Node::Round(_) | Node::Test(_) => None,
         })
         .collect();
     // What a PERFORM reads and sets after each round happens there, not where it starts.
@@ -330,8 +364,62 @@ pub(crate) fn control(
         Node::Round(s) => (order(Node::Statement(rounds[&s])), 1),
         n => (order(n), 0),
     });
-    let edges = edges_of(&Walk { rounds: true, ..walk }, &frames, &declaratives, &nodes);
-    Cfg { statements, edges: edges.into_keys().collect(), nodes, rounds }
+    let walk = Walk { rounds: true, ..walk };
+    let edges = edges_of(&walk, &frames, &declaratives, &nodes);
+    let varies = |s: StepId| match &flow.steps[s].kind {
+        StepKind::Statement(t) => t.child_named("performStatement").is_some_and(|t| t.has_child("varying")),
+        _ => false,
+    };
+    let tests: HashSet<StepId> = rounds.values().copied().filter(|&s| varies(s)).collect();
+    let last = |n: Node| match n {
+        Node::Statement(s) if tests.contains(&s) => Node::Test(s),
+        n => n,
+    };
+    let split = |(a, b): (Node, Node)| match (a, b) {
+        (Node::Round(r), Node::Statement(s)) if rounds.get(&r) == Some(&s) => (a, last(b)),
+        _ => (last(a), b),
+    };
+    let mut edges: Vec<(Node, Node)> = edges.into_keys().map(split).collect();
+    edges.extend(tests.iter().map(|&s| (Node::Statement(s), Node::Test(s))));
+    edges.sort();
+    let entries = flow.entries.iter().map(|&e| (e, walk.from(e))).collect();
+    let leaves = leaves_of(&walk, &frames, &nodes).into_iter().map(last).collect();
+    nodes.extend(tests.iter().map(|&s| Node::Test(s)));
+    nodes.sort_by_key(|&n| match n {
+        Node::Test(s) => (order(Node::Statement(s)), 1),
+        Node::Round(s) => (order(Node::Statement(rounds[&s])), 2),
+        n => (order(n), 0),
+    });
+    Cfg { statements, edges, nodes, rounds, tests, entries, leaves }
+}
+
+/// The nodes after which the program goes back to its caller: GOBACK and the like, and those from which it comes to
+/// the end of the procedure division, also from the end of what a PERFORM or a USE procedure performs. What is only performed
+/// goes back to its PERFORM, also where nothing comes after it in the text.
+fn leaves_of(walk: &Walk, frames: &Frames, nodes: &[Node]) -> Vec<Node> {
+    let mut out: BTreeSet<Node> = BTreeSet::new();
+    let mut direct: HashMap<usize, Vec<Node>> = HashMap::new();
+    let contexts = frames.contexts(&walk.flow.entries);
+    let finishes = |step: StepId, ends: &[usize]| contexts.iter().any(|c| c.has(step) && c.last.is_none_or(|last| !ends.contains(&last)));
+    let step_of = |n: Node| match n {
+        Node::Statement(s) | Node::Round(s) | Node::Test(s) => s,
+        Node::Empty(q) => walk.flow.procedures[q].0,
+    };
+    for &n in nodes {
+        let step = step_of(n);
+        let (ends, is_last) = walk.ends_from(&walk.flow.steps[step].cases);
+        if is_last && finishes(step, &ends) || cobaltite_semantics::flow::gives_back(&walk.flow.steps[step].kind) {
+            out.insert(n);
+        }
+        ends.into_iter().for_each(|q| direct.entry(q).or_default().push(n));
+    }
+    let (ends, is_last): (Vec<_>, Vec<_>) = frames.calls.iter().map(|c| walk.ends_from(&c.then)).unzip();
+    for (i, from) in frames.exits(&direct, &ends, step_of).into_iter().enumerate() {
+        if is_last[i] && finishes(frames.calls[i].at, &ends[i]) {
+            out.extend(from);
+        }
+    }
+    out.into_iter().collect()
 }
 
 /// The statements for which a USE procedure can be executed when they are. SORT and MERGE have it in the flow:

@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 21）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 22）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 21。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 22。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -22,6 +22,7 @@
 - [記憶域規則が分からないとき](#記憶域規則が分からないとき)
 - [ほかのクラスのデータ](#ほかのクラスのデータ)
 - [不明](#不明)
+- [古い版が書いたグラフ](#古い版が書いたグラフ)
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)
 - [制御レベル](units.md#制御レベル)
@@ -303,8 +304,14 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 ## データフロー
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
-  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
-  - CALL の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。
+  - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL と INVOKE の BY REFERENCE の実引数（`update`：呼ばれたプログラムやメソッドが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - CALL または INVOKE の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムやメソッドの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。RM/COBOL の CALL でも `update`：USING の実引数と同じである（Language Reference 12、283 ページ）。
+  - EXEC SQL のホスト変数は、文の中の位置によって `read` か `write` になる。PL/SQL ブロックとストアドプロシージャの CALL では次のとおり。
+    - INTO と `:=` の対象、関数の結果、`OUT` のバインドは `write`。USING のバインドは方向を書かなければ `IN` で、`read`。
+    - ホスト変数だけの実引数（標識変数も含む）は `update`。方向を知っているのはプロシージャだけだからである。`IN OUT` のバインドとカーソル変数も同じ。
+    - 式である実引数（`P(:A + 1)` など）とホスト表の添字は `read`。
+    - OpenESQL では、CALL のパラメーターは書かれた方向に従い、書かれていなければ入力である。EXECSP のパラメーターは OUT または OUTPUT があるときだけ出力である（Visual COBOL 11.0、HRDBRHESQL04、HRDBRHESQL0F）。
+    - どれも前の書き込みを終わらせない。文が失敗することも、代入まで進まないこともある。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - READ と RETURN は、記憶域を共有するファイルの 01 レコードをすべて書く（HRLHLHPDFB02）。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルの句がその項目を指すが、文がそれを読むか書くかは分からない。
@@ -334,7 +341,25 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - 書き込みが読み取りに届くとは、ある項目を書く文が、制御フローのある経路上で、その項目を読む文の前の最後の書き込みでありうることをいう。名前ではなく記憶域で数える：集団項目の書き込みは、その中の項目を読む文に届く。ある項目の書き込みは、それを REDEFINES する項目や重なる項目（66 レベルの RENAMES を含む）を読む文に届く。「ありうる」を表し、少なくとも 1 つの経路で成り立つ。
   - 経路は `FLOWS_TO` のもので、PERFORM、その戻り、宣言部分を含む。
   - PERFORM は各回の後にも働く：変化させる項目に BY の値を加え、WITH TEST AFTER では条件を判定する（HRLHLHPDFB01）。ループの中の書き込みはこの読み取りに届き、ループの前の書き込みは 1 回の後にも残っているときだけ届く。`USES` と `REACHES` ではこれらは PERFORM 文のものである。変化させる項目は読まれ、書かれる。
-  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。PERFORM VARYING は、変化させる項目への書き込みを FROM と各回の後に終わらせる。AFTER があれば、毎回変わる項目への書き込みだけを、各回の後にだけ終わらせる。AFTER がないとき、PERFORM 文自身の判定には FROM より前の書き込みがまだ届くが、ループの本体とその後の文には届かない。このような辺は余分なもので、その値が実際に読まれることを意味しない。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+  - 前の書き込みを終わらせるのは、その記憶域全体に必ず値を与える書き込みだけである：MOVE、INITIALIZE、SET、ON SIZE ERROR のない算術文で、前の項目と同じかそれを含む項目を書き、表の要素でも部分参照の一部でもないもの。PERFORM VARYING は、変化させる項目への書き込みを、最初の判定の前に FROM で、また各回の後に終わらせる。AFTER があれば、各回の後に終わらせるのは毎回変わる項目への書き込みだけである。`EXEC SQL` 文も、暗黙に書く項目（SQLCODE と SQLCA）の前の書き込みを終わらせる。READ INTO と ACCEPT は失敗して項目を変えないことがある。STRING と UNSTRING は全体に届かないことがある。CALL は書かないかもしれない。成功しなかった READ や RETURN の後のレコード領域は不定なので（HRLHLHPDFB02）、その前の内容もありうる出所として残る。
+- SET ADDRESS OF（HRLHLHPDFC03）の後、連絡節の項目は、そのアドレスを持つ項目を表す：一方の名前による書き込みは、もう一方の名前による読み取りに、共有するバイトについて届く。
+  - アドレスはポインターを通してもたどる：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。ポインターについては文の順序を数えない：ファイルが与えるすべてのアドレスを持つとする。UP BY や DOWN BY の後は、そのレコードの中のどこかである。
+  - 一方の名前による書き込みは、もう一方の名前による書き込みを終わらせない。
+  - アドレスがわからないとき（呼び出し元や呼ばれるプログラムが設定するポインターなど）、SET 文は `unknown` に `address` を持つ。項目の ADDRESS OF を BY REFERENCE で渡す CALL や INVOKE も同じである。
+- プログラムの 1 回の呼び出しが残したものは、次の呼び出しでもそこにある（HRLHLHPDF804）：プログラムが戻るときに残っている書き込みは、プログラムの始めと各 ENTRY 文から先の読み取りに届く。
+  - LOCAL-STORAGE は除く。INITIAL のプログラムと、その中に含まれるプログラムも除くが、その EXTERNAL のレコードは残る（HRLHLHPDF409）。
+  - SET ADDRESS OF で結び付けた連絡節のレコードは、STICKY-LINKAGE（HRCDRHCDIR6S）があるときだけ、次の呼び出しでも結び付いている：`"1"` では呼び出される入口のパラメータでないレコード、`"2"` ではすべてのレコード。
+  - プログラムがパラメータに残したものは、呼び出し元が渡した項目にある：CALL 文がそれを持ち、次の CALL がそれを読む。
+  - ソースから再び呼び出されると分かる場合に、これらの辺がある：ENTRY 文、RETURNING、または CICS のもの（DFHEIBLK、DFHCOMMAREA）以外のパラメータがあるか、同じファイルのプログラムが、複数の場所から、ループの中で、または再び呼び出されるプログラムから呼び出す場合である。
+  - ソースからそれが分からず、残したものが読み取りに届くはずのときは、`Program` が `unknown` に `next-call` を持つ。
+- 直接、または同じファイルの他のプログラムを通して自身を呼び出すプログラムは、すべての呼び出しで 1 つの WORKING-STORAGE を使う：`REACHES` は、これらの CALL をプログラム間の CALL と同じようにたどる。ファイルにないプログラムを呼び出している間に呼び出されることがありうるとき（LOCAL-STORAGE（HRLHLHPDF306）または RECURSIVE があるとき）、`Program` は `unknown` に `next-call` を持つ。
+- 1 つのソースファイルのプログラムの間では、共有する記憶域について `REACHES` が CALL をたどる：GLOBAL の項目（HRLHLHPDF40A）、外部名が同じ EXTERNAL のレコード（HRLHLHPDF409）、これらの句を持つファイルのレコード。
+  - CALL の時点にある書き込みは、呼ばれるプログラムの読み取りに届く。戻る時点（GOBACK、EXIT PROGRAM、手続き部の終わり）にある書き込みは、CALL の後の読み取りに届く。ある CALL が残した値は次の CALL のときにもある。ある呼び出し元が書いた値が、別の呼び出し元に戻ることはない。
+  - 呼ばれるプログラムで必ず実行される書き込みは、前の書き込みを終わらせる。CALL に ON EXCEPTION や ON OVERFLOW があるとき、またはファイルにないプログラムを呼ぶことがあるときは、前の書き込みも残る。
+  - 集合は、読むプログラムの項目のものである。その書き込みは、ファイルのどのプログラムの文でもありうる。
+  - 1 つの EXTERNAL レコードの 2 つの記述は、バイトで比べる。
+  - ファイルの間はたどらない：EXTERNAL の項目のレコード、または EXTERNAL のファイルのレコードは、その `DataItem` の `unknown` に `external` を持つ。メソッドの中でも同じである。別のファイルのプログラムがそれを読み書きできる。
+  - そのような項目を、自分の名前でもそれを使うプログラム（またはそのようなプログラムを呼ぶプログラム）に参照で渡す CALL は、`unknown` に `alias` を持つ：一方の名前による読み書きは、もう一方の名前については示さない。
 - 形式 12 からは、読み取りに届く書き込みはその集合である `Definitions` 頂点を通る：`書き込み -DEFINES_INTO-> Definitions -REACHES-> 読み取り`。同じ項目を同じ書き込みが届く読み取りはこの頂点を共有するので、グラフは書き込みと読み取りの組ごとの辺の代わりに、各集合を一度だけ持つ。
   - ある書き込みがある項目についてある読み取りに届くのは、`item` がその項目で、その読み取りへ `REACHES` を持つ `Definitions` 頂点へ、その書き込みが `DEFINES_INTO` を持つときであり、そのときに限る。失われるものはない：2 つの辺を結ぶと、形式 11 の `REACHES` の辺が得られ、違うのは後の形式が正した三つ組だけである（どのテストプロジェクト、NIST の NC のプログラム、[圧縮と速度](speed.md#圧縮と速度)の生成プログラムでもテストした）。
   - `item` は頂点にある：読まれる項目である。読み取りは、読む項目のうち書き込みが届くものごとに、その項目の集合から `REACHES` を 1 本持つ。形式 11 は 1 つの書き込みが 1 つの読み取りに複数の項目で届くとき `REACHES[<項目の ID>]` を書いたが、形式 12 では項目ごとに集合がある。
@@ -399,6 +424,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `INSERT ALL` と `INSERT FIRST` の各 INTO は、その表と並べた列を書く。VALUES と WHEN の名前は問い合わせの列であり、問い合わせの側で読むとする。
   - PL/SQL ブロックのレコードによる `INSERT ... VALUES` と `UPDATE ... SET ROW` は表を書くとし、列は出さない。
   - UPDATE と DELETE の FROM または USING の表は読むとする。`UPDATE E SET A = 1 FROM T1 AS E` のように、変更する表をそこでの別名で指すとき、辺は `E` ではなく表 `T1` のものとする。
+  - Db2 の `FINAL TABLE` と `OLD TABLE`（SQL Reference SC27-8859-02、1055 ページ）：その中の文は自分の表に書き、外側の問い合わせはその表と列を読む。
   - 限定名は、いちばん近い問い合わせまたは文が表に付けた名前とする（MERGE の USING も同じ）。FROM、WITH、USING の問い合わせが選択リストで名付ける列に辺はなく、その問い合わせの中の列にはある。`*` を通る列はそこの表の列とする（`SELECT S.A FROM (SELECT * FROM T1) S` の `T1.A` など）。`*` が複数の表にわたるときや UNION の中のときは辺がなく、`sql-name` を持つ。
   - SQL Server の表ヒント（`WITH (NOLOCK)` など）は結果を変えない。
   - 一つの文が読み書きする列（`SET A = A + 1` など）は両方の辺を持つ。
@@ -515,12 +541,33 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
+  - `address`：わからないアドレスへの SET ADDRESS OF、または項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
+  - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL。一方の名前で書き、もう一方の名前で読むことは `REACHES` にない（[データフロー](#データフロー)）
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
   作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
 - レコード内の位置が分からない `DataItem` は `unknown: ["layout"]` を持ち、`offset` と `length` を持たない。
+- レベル 01 または 77 の `DataItem` は、EXTERNAL であるか、EXTERNAL のファイルのレコードであるとき、`unknown: ["external"]` を持つ：別のソースファイルのプログラムがそれを読み書きでき、`REACHES` にはそれがない（[データフロー](#データフロー)）。
+- `Program` は、1 回の呼び出しが残したものが次の呼び出しの読み取りに届くはずで、次の呼び出しがあるかどうかがソースから分からないとき、`unknown: ["next-call"]` を持つ（[データフロー](#データフロー)）。
+
+## 古い版が書いたグラフ
+
+**古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` の事例でテストする）。
+
+| ソースにあるもの | 形式 21 のグラフ | 形式 22 のグラフ |
+| --- | --- | --- |
+| `EXEC SQL CALL` や PL/SQL ブロックの `:A` | どれも `any` の `USES` | `read`、`write` または `update` で、`REACHES` もある |
+| Db2 の `SELECT ... FROM FINAL TABLE (...)` | 内側の文のホスト変数がない | ホスト変数を読み、表を書く |
+| INVOKE の BY REFERENCE の引数、INVOKE の RETURNING の後の項目（Micro Focus）、CALL の GIVING の後の項目（RM/COBOL） | `any`、または書き込みだけ | `update`：前の値がその文に届く |
+| GLOBAL と EXTERNAL の項目、ファイル内の CALL | CALL を越える `REACHES` がない | プログラム間に `REACHES` がある。呼ばれるプログラムが必ず書くとき、CALL の前の書き込みは終わる |
+| EXTERNAL | 何も示さない | レコードの `unknown` に `external` |
+| SET ADDRESS OF、ポインター | 連絡節の項目だけ | 2 つの名前の間に `REACHES`。`unknown` に `address` |
+| 再び呼び出されるプログラム、自身を呼び出すプログラム | 終わりから始めへの `REACHES` がない | `REACHES` がある。または `Program` の `unknown` に `next-call` |
+| PERFORM VARYING | ループの前の書き込みが BY と後の回の条件に届く | FROM と各回がそれを終わらせる |
+
+形式 21 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある：見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

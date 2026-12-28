@@ -1037,7 +1037,21 @@ fn statement_tables(s: &Rc<Tree>) -> Vec<(String, String)> {
     };
     // The node of INSERT is the one with the table which it changes.
     let around = s.parent().unwrap_or_else(|| s.clone());
-    tables(&around).into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect()
+    let mut found = Vec::new();
+    collect_tables(&around, false, &mut found);
+    let mut out: Vec<(String, String)> =
+        found.into_iter().map(|(name, way)| (name.to_uppercase(), if matches!(way, Way::In) { "SELECT".to_string() } else { verb.clone() })).collect();
+    // The statement in FINAL TABLE of Db2 has a verb of its own.
+    let changes = all_below(s, "dataChangeTable");
+    out.extend(changes.iter().filter_map(|c| c.children().into_iter().find(|n| n.is_node())).flat_map(|inner| statement_tables(&inner)));
+    out
+}
+
+/// Db2: the table which the statement in FINAL TABLE or OLD TABLE (a `dataChangeTable`) changes, whose rows the query around
+/// it gets (data-change-table-reference, Db2 12 for z/OS SQL Reference, SC27-8859-02, p. 1055).
+pub fn changed_by(reference: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let statement = reference.children().into_iter().find(|c| c.is_node())?;
+    statement.child_named("tableName").or_else(|| statement.child_named("targetTable")?.child_named("tableName"))
 }
 
 /// The table which UPDATE or DELETE changes, where the statement names it by the correlation name which its FROM gives
@@ -1113,12 +1127,20 @@ pub fn own_select(node: &Rc<Tree>) -> Option<Rc<Tree>> {
 /// The tables in an SQL statement. Those which WITH defines are not any.
 fn tables(exec: &Rc<Tree>) -> Vec<(String, Way)> {
     let mut out = Vec::new();
-    collect_tables(exec, &mut out);
+    collect_tables(exec, true, &mut out);
     out
 }
 
-fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
+/// `changes`: also those of the statement in FINAL TABLE of Db2.
+fn collect_tables(node: &Rc<Tree>, changes: bool, out: &mut Vec<(String, Way)>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
+        // Db2: the table which the statement in FINAL TABLE changes is also read here.
+        if c.is_node_named("dataChangeTable") {
+            out.extend(changed_by(&c).filter(|name| query_of_with(name).is_none()).map(|name| (joined(&name), Way::In)));
+            if !changes {
+                continue;
+            }
+        }
         let way = match c.name().unwrap_or_default() {
             "tableReference" | "containersTable" | "mergeSourceTable" => Some(Way::In),
             // The table which the statement changes is named by its correlation name in FROM.
@@ -1145,6 +1167,6 @@ fn collect_tables(node: &Rc<Tree>, out: &mut Vec<(String, Way)>) {
                 }
             }
         }
-        collect_tables(&c, out);
+        collect_tables(&c, changes, out);
     }
 }

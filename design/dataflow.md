@@ -31,8 +31,11 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 1. Names are resolved (`resolve.rs`), the flow is built (`flow.rs`).
 2. `uses.rs` walks the program. The environment and data divisions come first, and give what each file and SPECIAL-NAMES use behind the statements (`OfFile`, `Behind`). Then each name in a statement gives a use, by the place of the name in its statement (`access`).
 3. `returns.rs` walks each performed range on its own, from its first procedure to the end of its last one, and goes on after a PERFORM in it only if that comes back. A range is left at its own end, and at the end of a range around it which a GO TO reaches. What follows a PERFORM is reached from the end of its range, and from the end of each range which is performed at its very end, however deep. An I/O statement with a USE procedure is such a PERFORM.
-4. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body.
+4. `control.rs` leaves out the steps which are no statements and joins what is before and after them. For the data (`Cfg::nodes`) each `Round` stays: what a PERFORM adds and tests there comes after its body. The conditions of a PERFORM VARYING are a node after its statement (`Cfg::tests`): FROM comes once before them, and a round comes back to them only.
 5. `data.rs` runs the reaching definitions over that graph: a write goes on until a statement surely gives all of its storage another value. The writes of one storage are a range of bits, ordered by the place in the record.
+   - `address.rs` tells for each node which items a record of the linkage section stands for after SET ADDRESS OF. A write by its name is put into the storage of these too, and a read by its name looks there as well.
+   - `again.rs` tells which programs of the file are called again. For these, one more node leads from where the program goes back to its entries; it lets only through what stays from one call to the next. `shared.rs` does so for a program that other files call. Where the source does not tell it, the flow is run a second time as if it were so, and `next-call` is told if that adds an edge.
+   - `shared.rs` does the same for GLOBAL and EXTERNAL storage over all programs of the file. Each entry of a program has an effect: the writes it leaves, and which earlier ones it keeps. They are found from nothing upwards, so programs may call each other in a round. The storage of a program which can call itself is taken in this way too. A CALL applies the effect of the entries it can go to; the writes there at a CALL go into the entry only for the reads of the called program.
 6. The set of the writes which reach a read becomes one `Definitions` vertex, shared by the reads with the same set.
 
 ## Decisions
@@ -41,6 +44,7 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
 - SORT and MERGE perform the USE procedures for their own files at the place where they use them (HRLHLHPDFC04, HRLHLHPDFA01): `with_uses_of_sort` puts these `Perform` steps into a copy of the flow which only the graph has. The way in leads to the USE statement, the first of the section. The modes of USING and GIVING count for the SORT or MERGE alone, the modes of OPEN for the other statements.
+- An argument of a stored procedure and a bind `IN OUT` are `Any` with `Use::in_out`: the graph gives `update` and `REACHES`; `check` takes neither a missing value before it nor a missing use after it as a fault (DFL-041 to 046, 332 to 346).
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
 - The edges of a case are compared for the statements and items which its lines name. Others in its program are not looked at; the whole output is pinned by the fixtures in `apps/cobaltite-cli/tests/graph/*/expected.jsonl`.
@@ -56,9 +60,8 @@ None: a program that cannot be analysed has `analysed: false` and the reason in 
 
 Not yet, with the rows (`defect`) which show each:
 
-- PERFORM: the FROM value is taken as read again in each round (DFL-011), and the first test as reached by what the item had before FROM (DFL-300): FROM and the test are one node.
-- Between programs: GLOBAL and EXTERNAL items and files, USE GLOBAL (DFL-015, 261, 288, 289).
+- Whether a program is called again by a program of another file, or while it calls one: told as `next-call` where it matters (DFL-379, 385, 399, 401).
+- Between programs: USE GLOBAL (DFL-289); EXTERNAL storage between source files, told as `external` (DFL-357, 386, 387); a program that is passed a GLOBAL item and uses it by its own name, told as `alias` (DFL-402).
 - Index-names, screens, the Report Writer, OCCURS DEPENDING ON (DFL-002 to 008, 035, 064, 075, 204, 213).
-- PL/SQL blocks and CALL of SQL, FINAL TABLE of Db2 (DFL-040 to 047, 082).
 - Options of CICS whose direction is not known, HANDLE CONDITION (DFL-048 to 062, 101).
 - Places in the storage: writes are ended by item, not by bytes (DFL-009, 010, 012, 013, 065 to 069, 071, 074, 169).

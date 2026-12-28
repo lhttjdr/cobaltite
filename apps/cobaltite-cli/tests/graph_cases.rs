@@ -18,6 +18,8 @@ struct Found {
     /// `r:X` and `w:X` for each host variable on the READS and WRITES of a statement.
     hosts: Sets,
     unknown: Vec<String>,
+    /// `unknown` of the items and of the programs, by the name.
+    told: Sets,
 }
 
 fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
@@ -39,6 +41,11 @@ fn graph_of(root: &Path, name: &str) -> Vec<serde_json::Value> {
 fn program(id: &str) -> &str {
     let name = id.split_once(':').unwrap().1;
     name.split('/').next().unwrap()
+}
+
+/// The case which a program is of: DFL261S in the file of DFL261 is called by it.
+fn case(id: &str) -> String {
+    program(id).chars().take(6).collect()
 }
 
 /// `A.1` for `statement:P/S/A#1`, `1` where the paragraph has no name.
@@ -79,11 +86,18 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
             item_of.insert(id, text(&v["properties"]["item"]));
         } else if let (true, Some(why)) = (id.starts_with("statement:"), v["properties"]["unknown"].as_array()) {
             let why: Vec<String> = why.iter().map(text).collect();
-            out.entry(program(&id).to_string()).or_default().unknown.push(format!("{}:{}", statement(&id), why.join(",")));
+            out.entry(case(&id)).or_default().unknown.push(format!("{}:{}", statement(&id), why.join(",")));
+        }
+    }
+    for v in graph.iter().filter(|v| v["type"] == "node") {
+        let id = text(&v["id"]);
+        if let (Some((kind @ ("data" | "program"), name)), Some(why)) = (id.split_once(':'), v["properties"]["unknown"].as_array()) {
+            let name = if kind == "data" { item(&id, &names) } else { name.to_string() };
+            out.entry(case(&id)).or_default().told.entry(name).or_default().extend(why.iter().map(text));
         }
     }
     for (id, list) in &blocks {
-        let flow = &mut out.entry(program(id).to_string()).or_default().flow;
+        let flow = &mut out.entry(case(id)).or_default().flow;
         for pair in list.windows(2) {
             flow.entry(statement(&pair[0])).or_default().insert(format!("{}[next]", statement(&pair[1])));
         }
@@ -91,7 +105,7 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
     let mut writes: Sets = BTreeMap::new();
     let edges: Vec<_> = graph.iter().filter(|v| v["type"] == "relationship").map(|v| (text(&v["label"]), text(&v["start"]["id"]), text(&v["end"]["id"]), &v["properties"])).collect();
     for (label, from, to, properties) in &edges {
-        let of = out.entry(program(from).to_string()).or_default();
+        let of = out.entry(case(from)).or_default();
         match label.as_str() {
             "USES" => {
                 let implicit = if properties["implicit"] == true { "i" } else { "" };
@@ -128,7 +142,7 @@ fn found(graph: &[serde_json::Value]) -> BTreeMap<String, Found> {
     for (label, from, to, _) in &edges {
         if label == "REACHES" {
             let read = format!("{}:{}", statement(to), item(&item_of[from], &names));
-            out.entry(program(to).to_string()).or_default().reach.entry(read).or_default().extend(writes[from].iter().cloned());
+            out.entry(case(to)).or_default().reach.entry(read).or_default().extend(writes[from].iter().cloned());
         }
     }
     for f in out.values_mut() {
@@ -168,6 +182,7 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
         "reach" => (&f.reach, '<'),
         "flow" => (&f.flow, '>'),
         "rw" => (&f.rw, '='),
+        "told" => (&f.told, '='),
         _ => panic!("{expectation}"),
     };
     let (of, list) = rest.split_once(by).unwrap();
@@ -214,7 +229,7 @@ fn check(folder: &str) -> Vec<String> {
     wrong
 }
 
-const FOLDERS: [&str; 5] = ["mf", "ibm", "ora", "db2", "gc"];
+const FOLDERS: [&str; 6] = ["mf", "ibm", "ora", "oes", "db2", "gc"];
 
 #[test]
 fn cases_of_the_table() {

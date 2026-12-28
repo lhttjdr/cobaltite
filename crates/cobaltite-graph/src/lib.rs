@@ -14,10 +14,13 @@ use cobaltite_semantics::flow::StepKind;
 use cobaltite_semantics::Model;
 use serde_json::{json, Map, Value};
 
+mod address;
+mod again;
 mod calls;
 mod cics;
 mod control;
 mod data;
+mod shared;
 pub mod mq;
 mod returns;
 mod ids;
@@ -28,7 +31,7 @@ use control::{control, Cfg};
 
 /// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
 /// corrected: the key has the hash of the executable too.
-pub const FORMAT: u32 = 21;
+pub const FORMAT: u32 = 22;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";
@@ -75,6 +78,17 @@ impl Graph {
 
     fn node(&mut self, label: &str, id: &str, properties: Map<String, Value>) {
         self.nodes.push(format!("{{\"type\":\"node\",\"id\":{},\"labels\":{},\"properties\":{}}}", json!(id), json!([label]), Value::Object(without_empty(properties))));
+    }
+
+    /// A reason in `unknown` of a vertex which is there already.
+    fn tell(&mut self, id: &str, reason: &str) {
+        let start = format!("{{\"type\":\"node\",\"id\":{},", json!(id));
+        let Some(line) = self.nodes.iter_mut().find(|l| l.starts_with(&start)) else { return };
+        let at = line.find("\"properties\":").expect("a vertex has properties") + 13;
+        let mut properties: Map<String, Value> = serde_json::from_str(&line[at..line.len() - 1]).expect("it was written here");
+        let all = properties.entry("unknown").or_insert_with(|| json!([]));
+        all.as_array_mut().expect("a list").push(json!(reason));
+        line.replace_range(at.., &format!("{}}}", Value::Object(properties)));
     }
 
     fn edge(&mut self, label: &str, from: (&str, &str), to: (&str, &str), properties: Map<String, Value>) {
@@ -199,10 +213,13 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
     let mut nested: HashMap<usize, usize> = HashMap::new();
     let mut cfgs = Vec::new();
     let data_ids = data::item_ids_all(model, &ids);
+    let calls = cobaltite_semantics::calls::within(model);
+    let shared = shared::Shared::new(model, &calls);
+    let addresses = address::Addresses::new(model, &shared);
     for (i, p) in model.programs.iter().enumerate() {
         // The COPY statements of a program are not those of the programs in it.
         let inner: HashSet<*const Tree> = model.programs.iter().filter(|q| q.parent == Some(i)).map(|q| Rc::as_ptr(&q.node)).collect();
-        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i]), source, &data_ids, &inner));
+        cfgs.push(program(&mut g, &places, model, i, (&ids[i], &owns[i]), source, &data_ids, &inner, (&calls, &shared, &addresses)));
         if let Some(parent) = p.parent {
             let mut props = places.unit();
             let n = nested.entry(parent).or_insert(0);
@@ -211,7 +228,10 @@ pub fn build_with(tree: &Rc<Tree>, model: &Model, source: &Source, with_reaches:
             g.edge("CONTAINS", ("Program", &format!("program:{}", ids[parent])), ("Program", &format!("program:{}", ids[i])), props);
         }
     }
-    data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches, sizes);
+    let left = data::build(&mut g, &places, model, &ids, &cfgs, &data_ids, source.parse_sql, with_reaches, sizes, (&calls, &shared, &addresses));
+    for q in left {
+        g.tell(&format!("program:{}", ids[q]), "next-call");
+    }
     g
 }
 
@@ -326,7 +346,7 @@ fn copybook_of(places: &Places, copy: &Rc<Tree>) -> (String, Map<String, Value>)
 }
 
 #[allow(clippy::too_many_arguments)]
-fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>) -> Cfg {
+fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, own): (&str, &str), source: &Source, data_ids: &[Vec<String>], inner: &HashSet<*const Tree>, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &shared::Shared, &address::Addresses)) -> Cfg {
     let p = &model.programs[index];
     let id = format!("program:{prog}");
     let mut program_props = places.of(&p.node);
@@ -338,7 +358,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
         program_props.insert("storage_unknown".into(), json!(why));
     }
     let mut unknown = calls::unknowns(p);
-    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)) {
+    for (node, reasons) in cics::unknowns(p).into_iter().chain(sql::unknowns(p, source.parse_sql)).chain(mq::unknowns(p)).chain(data::files_unknown(&model.programs, index)).chain(shared.aliases(model, calls, index)).chain(addresses.unknowns(model, index)) {
         let all = unknown.entry(node).or_default();
         for reason in reasons {
             if !all.contains(&reason) {
