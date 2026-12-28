@@ -2,7 +2,7 @@
 id: T0905
 title: analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base
 short: analyze -o 误删目录
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0905-analyze-output
@@ -11,8 +11,9 @@ depends: []
 claims: [apps/cobaltite-cli/src/analyze.rs, docs/ai/graph-export: -o and --base]
 size: S
 estimate_h: 1.5
-actual_min: 0
-progress: 0
+actual_min: 56
+progress: 100
+commits: [0fa0e30f7, c29b730e1, 41bc7d610]
 updated: 2026-12-29
 ---
 
@@ -28,15 +29,34 @@ Defects 13 and 14 of T0873 (task file, by number: how they were shown). Loss of 
 - docs in three languages; the interactive use by the indexer (repeated runs into one folder) goes on without a change.
 
 ## Time
-- 2026-12-29 01:45 → (open) runtime-engineer
+- 2026-12-29 01:45 → 2026-12-29 02:41 runtime-engineer (56 min)
 
 ## Cases
 
 In the repository: design/cases/analyze-output.tsv (AOF-001 to AOF-021), design/analyze-output.md.
 
 ## Log
+- 2026-12-29 01:51 runtime-engineer: case table, analyze_output.rs, tests and docs written; first run on the pool.
+- 2026-12-29 02:06 runtime-engineer: 18 of 18 new tests pass; with the old sources 14 of them fail (temporary folders only).
+- 2026-12-29 02:08 runtime-engineer: commit 0fa0e30f7; precheck ok 02:12.
+- 2026-12-29 02:16 runtime-engineer: line_endings failed (it used an upper layer as a base), corrected in c29b730e1. settings and with_data failed as the disk of i-039d74b59e1fcab2b was full; they passed at 02:20.
+- 2026-12-29 02:41 runtime-engineer: precheck of c29b730e1 found a race of two runs in the first look (a wrong message, no file lost); corrected, two_runs repeated 10 times without a failure. Review 1, points 1 and 2 and the sentence of 3: 41bc7d610; analyze_output 20 of 20, precheck --no-tests ok (commit, text, check, clippy, rules 31 passed). Points 4 to 6 are T0926.
 
 ## Result
+
+Commits 0fa0e30f7, c29b730e1, 41bc7d610. How it works: design/analyze-output.md; cases design/cases/analyze-output.tsv; users: docs/ai/graph-export/README.md (en, zh, ja), "The output folder".
+
+Decisions: files of others beside an earlier output stay; in `units/` or under a name of analyze they are refused. An output which was not finished (analyze.unfinished) is written anew. The second of two runs at once is refused. An upper layer as --base is refused.
+
+Changed outside the claims: compile.rs, sql.rs, coverage_report.rs, main.rs (parse), new targets.rs: -o is refused when it is a program, input or coverage file which the command is given (copybooks not yet); compile no longer writes over and removes `<program>.ll`. Cargo.toml and Cargo.lock: same-file, which was in the lock already.
+
+Tests at 41bc7d610: analyze_output 20 and precheck --no-tests. graph 69 (2 ignored, ArcadeDB) with the race corrected, before the journal of Review 1. Before both: analyze_sources 13, bad_bytes 4, compile 34, copybooks, coverage, guide_strict, project 12+9+4+12, line_endings 15, settings 8, with_data 13, lint, format, json and the unit tests of the binary: all pass. Windows not run.
+
+Other commands which write where the user says, read in the code, not changed:
+- java -o, export -o, probe -o, test (reports), coverage report --format html: write over files of the same names in the folder (`<PROGRAM>.java`, calls.csv, `<probe>.cbl`, TEST-*.xml, index.html); they remove nothing.
+- run --coverage and coverage jacoco: a JSON file which is no coverage file is taken as one and written over; compiled programs with COBALTITE_COVERAGE replace any file which is no coverage file, `run` stops for one which is no JSON.
+- parse -o <folder>: two sources of one name in different folders write one XML file.
+- format writes the sources in place, as it is meant to; the desktop application writes the file of its save dialog and cobaltite.toml; the language server writes no files.
 
 ## Review 1 (RETURN)
 

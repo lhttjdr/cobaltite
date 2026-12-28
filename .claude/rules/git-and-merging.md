@@ -15,7 +15,7 @@
 
 ## Docs of the whole, before every push (user, 2026-12-29)
 
-After the last merge of a batch and before its push, the README files and all docs are checked as one, on the merged tree; no push without it:
+After the last merge of a batch and before its push, the README files and all docs are checked as one, on the merged tree; no push without it. Outdated content is removed, missing content is added, wrong content is corrected; a finding is not only listed. What needs a larger rewrite gets a task at once.
 
 - README (each language), `docs/` index pages and `AGENTS.md`: what the batch adds, changes or refuses is there; commands, options, folders and links exist.
 - One statement everywhere: guide, compatibility tables, option and rule tables, unspecified points, `design/` and messages of the program do not contradict each other, also between two tasks of the batch.

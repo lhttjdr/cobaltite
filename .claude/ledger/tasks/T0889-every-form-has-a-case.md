@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: running
+state: review
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
@@ -11,10 +11,10 @@ depends: [T0873]
 claims: [design/open-forms, design/README.md, crates/cobaltite-rules/tests/every_form.rs and design_cases.rs, crates/cobaltite-parser/tests/diagrams.rs, common/diagram.rs, diagrams/procobol, tools/dev/precheck.py]
 size: M
 estimate_h: 3
-actual_min: 20
+actual_min: 32
 progress: 100
-updated: 2026-12-29 02:22
-commits: [ea62e4c7d]
+updated: 2026-12-29 02:42
+commits: [ea62e4c7d, 123b6d372]
 ---
 
 ## Brief
@@ -30,41 +30,52 @@ Cases were missed because the author lists them from memory. The forms are in th
 
 - **Key**: `<book>/<diagram>:<shortest text of the part>`, in a column `forms` of a table (with `check` and `graph`), several with `; `.
 - **One form**: the shortest text of the diagram; each other alternative; each optional part present (absent is in the shortest text); a repetition; each class of an operand (qualified, subscripted, reference-modified; in SQL host variable, with indicator, group, table). No products of these. Noise words are none. Types, sizes, rules in the text of a page and directives are not in the diagrams and not in the forms.
-- **Answered**: rows which name it say for all of run, compiled, Java, check, graph how it goes; `not looked at` and `no-test` answer nothing, `defect` and `refused` do.
-- **Lists**: design/open-forms/<area>.txt, `open: N` and the keys. The test fails for a form on neither, for an answered one still listed, and for a wrong count. That a list does not grow is checked by precheck.sh against main (a test cannot see main).
+- **Answered**: rows which name it say for all of run, compiled, Java, check, graph how it goes; `not looked at` and a row without a test answer nothing; a `defect` with a `yes` needs no test.
+- **Lists**: design/open-forms/<area>.txt, the keys. The test fails for a form on neither and for an answered one still listed. That a list does not grow is checked by precheck.sh against main (a test cannot see main).
 - **Pro*COBOL**: no diagram specs so far. Its forms are the 60 diagrams of appendix E of the guide (12.2 to 26, CONNECT in three versions), transcribed into diagrams/procobol. The statements of SQL and PL/SQL themselves are in the books of Oracle Database: T0898.
-- **Size**: 7134 forms: Micro Focus 6339, Pro*COBOL 431, OpenESQL 364.
+- **Size**: 7714 forms.
 
 ## Time
 - 2026-12-29 01:45 → 2026-12-29 01:54 docs-writer: 9 min (then T0873, return)
 - 2026-12-29 02:12 → 2026-12-29 02:22 docs-writer: 11 min
+- 2026-12-29 02:29 → 2026-12-29 02:41 docs-writer: 12 min (return of review 1)
 
 ## Cases
 
 In the unit tests of every_form.rs and precheck_test.py.
 
 ## Log
+- 2026-12-29 docs-writer: 123b6d372 answers review 1; precheck.sh on i-07ff7ea71a070f35c ok (249 s).
 - 2026-12-29 docs-writer: ea62e4c7d on top of T0873 (01434891b). Pool i-039d74b59e1fcab2b was full (96 GB) at 02:15; removed the build folder of T0873 there. every_form, design_cases, manual_pages, docs_contents, diagrams: 0 failed; precheck.sh ok (195 s).
 
 ## Result
 
 | List | Open | List | Open |
 | --- | --- | --- | --- |
-| calls | 336 | control-flow | 521 |
-| copy-replace | 88 | data-description | 311 |
-| files | 710 | jvm-cobol | 1135 |
-| move-arithmetic | 431 | objects | 394 |
-| openesql | 364 | other-dialects | 315 |
-| procobol-statements | 431 | program-structure | 335 |
-| reports | 227 | screens | 410 |
-| strings-functions | 436 | tables-sort | 238 |
-| threads | 74 | xml-json | 378 |
+| calls | 339 | control-flow | 566 |
+| copy-replace | 94 | data-description | 331 |
+| files | 786 | jvm-cobol | 1187 |
+| move-arithmetic | 449 | objects | 412 |
+| openesql | 416 | other-dialects | 407 |
+| procobol-statements | 446 | program-structure | 353 |
+| reports | 256 | screens | 470 |
+| strings-functions | 436 | tables-sort | 267 |
+| threads | 74 | xml-json | 425 |
 
 No row names a form yet: every audit fills the column for its area and takes the forms from its list (design/README.md, "Forms").
 
 - The lists were split by the titles of the pages; a form in the wrong list can be moved by hand.
 - No audit task has data-description, program-structure, threads, xml-json and jvm-cobol.
 - The specs of Pro*COBOL are read for the forms only: the grammar is not checked with them yet. SYSBACKUP in CONNECT (from 21 on) was not looked at in the product.
+
+### Answer to review 1 (123b6d372)
+
+- 1: all named diagrams, and wider, as the lists may not grow later: record, pointer and procedure names, data names of clauses, conditions, `:host_variable (qualified)`, `:ret_var`, `select_list`, `select_options`, `parm_list`. design/README.md has the table of classes and what has none, with the reason. 582 keys more, 2 less (`condition` of GET DIAGNOSTICS is a number).
+- 2: a row without a test answers nothing, but a `defect` with a `yes`.
+- 3: precheck names the rows whose diagram has another drawing or place, under "look at again"; no failure.
+- 4a: precheck refuses a form which has its rows in a parent of a merge and is open in the merge and at HEAD. Tried with a real merge which lost a row. 4c: both tests are in the step `rules` of every precheck, as a renamed test breaks a table too.
+- 5: the forms of a renamed diagram count as those of its old name. 6: the write command and precheck name forms which vanish without a row. 7: in the README. 8: no count line.
+- Not done: T0873 a and b (IDs of Oracle, IBM, … and `…IMG` are not checked to exist).
 
 ## Review 1 (RETURN)
 
