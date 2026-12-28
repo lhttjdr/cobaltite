@@ -8,10 +8,10 @@ owner: runtime-engineer
 worktree: ../koopa-rs-t0916-mf-edited-values
 branch: t0916-mf-edited-values
 depends: [T0915]
-claims: []
+claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml]
 size: M
 estimate_h: 4
-progress: 0
+progress: 35
 ---
 
 ## Brief
@@ -19,6 +19,11 @@ Defects of the audit T0891, by number in its task file ("Defects", with pages an
 Every corrected row changes from `defect` to `ok`, in run, compiled programs and Java, with neighbour rows. Other dialects share the code: Micro Focus only, unless their manuals say the same.
 
 ## Cases
+Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
+- to correct (`defect` to `ok`): NUM-034, 040, 063, 098, 202, 203, 204, 233, 278, 279, 287, 288
+- settled by the change: NUM-283 (refused, HRLHLHPDF40R: only a signed numeric item may have a VALUE with a sign), NUM-285 (9(3)V99 ALL "1" is 111.00, as the text is an unsigned integer of the five positions); NUM-284 gets another message
+- neighbours to add, from NUM-297 on: VALUE of an edited item with BLANK WHEN ZERO, with more digits than the picture, in a table, a report, of a level 88, with INITIALIZE TO VALUE; ALL with a SEPARATE sign, to ZZ9.99, in INITIALIZE REPLACING, to a national number; "-5" and " 12" to a number (refused, no page tells); a 38-digit text to 9(38)
+- the message of defect 7: a test of its own in run, compiled, Java, check and JSON, as a case cannot hold a message where the program goes on
 
 ## Time
 - 2026-12-29 03:40 → (open) runtime-engineer

@@ -2,13 +2,13 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0912-procobol-values
+branch: t0912-procobol-values
 depends: [T0870, T0911]
-claims: []
+claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
 progress: 0
@@ -21,6 +21,7 @@ Every corrected row changes from `defect` to `ok` with its test at the database 
 ## Cases
 
 ## Time
+- 2026-12-29 04:10 → (open) procobol-engineer
 
 ## Log
 

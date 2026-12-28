@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A remedy in a message: write it in the most literal way for each refused form, and run it.
 - A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?
 - A help text or list of commands: check each name of it against the program, both ways.
 - A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?
@@ -54,6 +55,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A measurement that depends on an option names the option's default.
+- A release limit is tested with the numbers release_of gives, on both sides.
 - A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
 - Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
 - Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.

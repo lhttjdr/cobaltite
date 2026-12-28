@@ -12,7 +12,8 @@ claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.j
 size: M
 estimate_h: 5
 progress: 95
-commits: [20344cbcb, dcd85443f]
+actual_min: 126
+commits: [20344cbcb, dcd85443f, debdb8dad]
 ---
 
 ## Brief
@@ -50,7 +51,7 @@ Also answers without a database
 - C22 rows and an error in the answers: rows before are given with SQLERRD(3); `sqlwarn` 2 gives SQLSTATE 01003 | 7-6, 8-22
 
 ## Time
-- 2026-12-29 02:03 → @END@ procobol-engineer
+- 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
@@ -58,6 +59,7 @@ Also answers without a database
 - 2026-12-29 03:15 All-blank PIC N is stored as NULL, not as one blank (4-30): PHV186 is a defect, for T0912. Other findings of the database run corrected in the test programs; whole run again
 - 2026-12-29 03:35 All related suites green, committed 20344cbcb (one commit: the test of the defects ties code, programs and table together, so D and E are in it)
 - 2026-12-29 03:52 main (batch 291) merged, all of it run again and green, dcd85443f. Database user T0911 dropped, probe folders removed
+- 2026-12-29 04:09 Precheck of debdb8dad ok (counts of the inventory corrected); new tests shown to fail on main
 
 ## Result
 
@@ -67,7 +69,7 @@ New points: USQ115 (flags in doubt), USQ116 (more host variables than columns), 
 
 **Programs which ran and stop now** (by default, named in the user guide): a program which reads SQLWARN or has WHENEVER SQLWARNING and runs UPDATE or DELETE without WHERE, or a group function in INSERT, UPDATE, DELETE, MERGE (USQ115; `--unspecified USQ115=unguaranteed` runs it with blank flags). A compiled program stops there whichever flag it reads, also SQLWARN1 only; run and Java where it looks.
 
-Not shown: that the new tests fail without the fix. The new tests were not run against the old code. The outputs of the old code are those under "## Defects" of T0870.
+The new tests fail on the code of main 38415aaab: 9 of `--test sql`, the programs sqlrows, sqlwarn and sqlstate, and the 6 new refused programs, each run, compiled and in Java.
 
 New defects found, for T0912/T0913, each with a program in tests/oracle-defects:
 - PHV186, silent: PIC N of blanks only is stored as NULL, 4-30 has one blank.
@@ -79,3 +81,18 @@ Not searched on the web (no browser connected): USQ115 to 117, FOR 0, P in a pic
 ## Notes for others
 - T0906: when it merges, `defects_with_the_database` fails for PHV122, 145, 166 and 169 on purpose: move these programs to tests/oracle and set the rows to ok. It conflicts with this branch in lib.rs, sql.rs, sql/oracle.rs, CobolDatabase.java, CobolSql.java and sqlca.md (three languages); both change the warning ORA-24344.
 - main merges without a conflict since dcd85443f.
+
+## Review 1 (RETURN)
+
+T0911 at debdb8dad: **RETURN**. By reading only, nothing run. sql.rs = crates/cobaltite-description/src/sql.rs, CobolSql = crates/cobaltite-java/src/CobolSql.java. Points 1-8 are confirmed in code or pages; 9 is partly doubt.
+1. **Silent wrong flag in 8.1.** `release < 810` (sql.rs:2730, 6405; CobolSql:6252, 10734) also covers 8.1.5-8.1.7, because `release_of` gives 801 for them. They get SQLWARN4 = W, but the 8.1.5 guide (8-25) says it is no longer in use. The test uses 805, which is no real release (cases.rs:7398); test 800 and 801. 8.1.5 (8-20 against 8-25) also contradicts itself on SQLWARN2/5, which docs/evidence/sql.md gives only for 8.0.
+2. **Too much is stopped (your question).** Refusing by default is right for the flags in doubt, as the pages disagree. But sql.rs:6530ff marks the whole SQLWARN, so `run` and Java also stop at SQLWARN1 after UPDATE without WHERE, where it is known to be blank. Mark only 0, 4, 5 (group function: 0, 2); `not_known_part` exists. Compiled: T0939.
+3. **Group functions, sql.rs:6461.** `INSERT ... SELECT COUNT(*)` is refused, though 8-9 exempts COUNT(*); analytic `SUM() OVER` too, though measured without a flag. Others (MEDIAN, STDDEV_POP, ...) pass silently, as does EXECUTE of a prepared `INSERT ... SELECT SUM`, while EXECUTE IMMEDIATE is refused.
+4. **USQ115=unguaranteed with 8.0:** after a database warning the flags stay W (`flags_in_doubt` returns None), but registry and docs say blank. No test at that level. PREPARE of an UPDATE without WHERE sets and tells nothing in 8.0, though 8.0.5 (ch. 11, method 2) says to check SQLWARN there. PREPARE has no test in any release.
+5. **PHV152, PHV180 `ok` (missed before, in my T0870 review):** PREFETCH defaults to 1 (10.2, 5-13, 14-26), and oci-3.txt has the error at the execution with prefetch 1. "At FETCH" is measured only for 0. Java now moves to that, and databases.md does not name the default. Make it unsettled or follow PREFETCH; oracle.rs:233 needs the same correction.
+6. **Java refusal without test, code or level:** rows through DBMS_SQL (CobolSql:10731). With a JA16SJIS database, a LONG query in a program that reads SQLWARN now stops. Not in the user guide or the report. Such a query can hardly have a group function: narrow it.
+7. **User guide:** sqlca.md:49 and unspecified-behaviour.md:1205 say the program stops "at the statement"; run and Java stop at the look. Missing: that compiled programs stop for SQLWARN1 alone, the message, and a tested example to copy (task-work rule). Valid tests had to be changed to keep running (datetime.cbl, rawcut.cbl). `#warnings-and-cut-texts` (sql.md:140, compatibility README:470) is a dead anchor: the heading is "Warnings and cut text".
+8. **Table:** T0870 point 19 is not met (PHV158 is `ok` with Java `no`); the other 22 are. C10 (-1 into 9(4) COMP, noted as measured -1455) is refused in code, has no row, and the Result does not say so. cases.rs:768 says no page tells FOR 0, against PHV060.
+9. **PHV184:** 8-9 names only PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY for SQLWARN5, and says to rely only on SQLCODE and SQLERRM after a block. TRIGGER, VIEW, ALTER and "in a block" rest on OCI alone: say so in row and docs, or add them to USQ115.
+No fault found: rows before an error and the running total, ORA-01455/01457 with low-order bytes, SQLWARN2/3 on queries, USQ116/117 with their tests, Cargo.lock, vendor patch. en, zh and ja agree.
+**Later:** web search for USQ115-117, merge with T0906, T0939. Proposed lines for cases.md: "a release limit is tested with the numbers `release_of` gives, on both sides"; "a measurement that depends on an option names the option's default".

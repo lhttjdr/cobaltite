@@ -2,7 +2,7 @@
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
 short: LEVEL78-PREC
-state: review
+state: running
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
 priority: high
@@ -79,3 +79,15 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 ## Review 1 (RETURN)
 
 Point 1 (and 7) of "Review 1" in the T0854 file.
+
+## Review 2 (PASS)
+
+T0854 **PASS**, T0865 **PASS**, both at 0e7e128d8. I read only, no builds. The author's `t0854/pre4.log` in the scratchpad has the precheck of 0e7e128d8: all steps ok, 727 passed, 0 failed, 7 ignored. The task files lack this block; please have it added.
+**Points 1 to 6:** all met, each with a row and a test at its place: 1 LVP-017; 2 CDR-026 (five spellings; the place comes from how the list is built, `copybooks.rs:344-363`); 3 CDR-010, 011, 027 and the docs in three languages; 4 CDR-029; 5 CDR-030 (compiled) and 031 (Java); 6 CDR-028. The log does not show whether the compile test ran or skipped for lack of clang.
+**`6 AND NOT 3 AND 5`:** no page settles it, so the refusal is right. 3vJulV6IiNNG6rwOOvyK~w ranks B-NOT, not NOT. The picture GUID-B76959B4 draws `[operator [NOT] operand]…`, which shows where NOT stands, not how far it reaches under BODMAS.
+**Programs which ran before:** none hit. The main checkout's binary refuses LEVEL78-PREC itself, with `MF` and `MF:VC-11.0`. Without the directive the values stay 18, 22 and 4 (tested).
+**Message:** only partly says what to write. "Put parentheses around the part which comes first" (`constant_expressions.rs:434`) suggests `20 + (NOT 3) + 2`, but the MF grammar has no NOT first in parentheses (`Cobol.kg:3457`, RM only), nor has the picture. The main binary gives "Incomplete parse" for it, and the branch does not change that part. `(6 AND NOT 3) AND 5` works, and the guide says so.
+**Docs:** the guide, option and folder tables and UDT059 say the same in en, zh and ja, and match the program.
+**Copybook from another folder without a word:** none found. Without COPYDIR the order of folders is unchanged; with it, differing files are refused and both are named.
+**May follow:** (a) the UDT059 message names the form for NOT, `(a AND NOT b) AND c`, with a test and the quotes in the three guides. I would do this first, as the remedy misleads. (b) `docs/evidence/micro-focus.md#mf-level78-prec` and `searched` of UDT059 (`data.toml:183`) name the picture and why it does not settle NOT. (c) LVP-017 holds two results (refused with the directive, 18 and 4 without); split it, with HRLHLHPDF40R for the second.
+**Proposed line for `cases.md`, Common:** "A remedy in a message: write it in the most literal way for each refused form, and run it."
