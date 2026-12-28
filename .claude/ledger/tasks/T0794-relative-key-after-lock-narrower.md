@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: running
+state: planned
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high
@@ -21,11 +21,13 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 ## Time
 
-- 2026-12-29 00:49 → (open) runtime-engineer
+- 2026-12-29 00:49 → 01:25 runtime-engineer (design only, beside T0859)
 
 ## Log
 
 - 2026-12-27 03:47 pm: created from the second review of T0672.
+
+- 2026-12-29 02:40 runtime-engineer: design in Notes, case table in the worktree; no code; goes on after T0859.
 
 ## Result
 

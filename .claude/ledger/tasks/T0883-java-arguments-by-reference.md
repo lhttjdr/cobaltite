@@ -36,6 +36,7 @@ design/cases/calls.tsv; new rows there.
 ## Log
 
 - 2026-12-29 02:33 java-engineer: started; build folder of T0882 on the pool machine reused under the new name.
+- 2026-12-29 02:37 java-engineer: PM: no build until a machine is named (that of T0882 ends at 02:48); rows and code are written without building, nothing committed before it is tested.
 
 ## Result
 
