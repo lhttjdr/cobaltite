@@ -3110,6 +3110,8 @@ fn close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshaf
         // Left open: the end of the run closes it.
         format!("{made} {changed}"),
         format!("{made} {changed} OPEN I-O G PERFORM TELL CLOSE F PERFORM TELL READ G NEXT RECORD DISPLAY RG CLOSE G PERFORM TELL {read}"),
+        // The other order: G changes the file too and is closed first.
+        format!("{made} {changed} OPEN I-O G PERFORM TELL READ G NEXT RECORD MOVE 'aGGGG' TO RG REWRITE RG PERFORM TELL CLOSE G PERFORM TELL CLOSE F PERFORM TELL {read}"),
         // Nothing is changed: nothing stays beside it.
         format!("{made} OPEN I-O F READ F NEXT RECORD CLOSE F PERFORM TELL"),
         // G has no SHARING, so it is closed as one which no other run can have open with it, before and after F, which is opened again between.
@@ -3139,8 +3141,8 @@ fn close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshaf
         if i + 1 == groups.len() {
             assert_eq!(shown.lines().collect::<Vec<_>>()[1..], ["00", "35"], "{shown}");
         }
-        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name()).filter(|n| n.to_string_lossy().contains("records")).collect();
-        assert!(left.is_empty(), "{left:?}\n{}", group[0]);
+        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name()).collect();
+        assert_eq!(left, ["there"], "{}", group[0]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
