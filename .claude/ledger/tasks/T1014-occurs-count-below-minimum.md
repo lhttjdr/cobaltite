@@ -2,7 +2,7 @@
 id: T1014
 title: OCCURS DEPENDING ON: a count below the minimum runs without a word
 short: 变长表：计数低于下限未提示
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -21,7 +21,7 @@ OCCURS 2 TO 9 DEPENDING ON N with N = 1 or 0: MOVE of the group and the JSON sta
 
 ## Cases
 
-TABLE-266 to 311 of design/cases/tables-sort.tsv (programs in apps/cobaltite-cli/tests/table_cases.txt), written before the code. JSON and XML: JOD-008, 036, 064 of T0989.
+TABLE-266 to 349 of design/cases/tables-sort.tsv (programs in apps/cobaltite-cli/tests/table_cases.txt), written before the code. JSON and XML: JOD-008, 036, 064 of T0989.
 
 | Situation | Expected |
 | --- | --- |
@@ -56,7 +56,7 @@ Rows of the second patch, default level in the rows above.
 ## Time
 
 - 2026-12-29 07:35 → 07:54 runtime-engineer (pages, measurement, rows, code, tests, docs; nothing compiled)
-- 2026-12-29 07:54 → (open) runtime-engineer (the registered point, no machine)
+- 2026-12-29 07:54 → 08:13 runtime-engineer (URR060 and the answers to review 1, no machine)
 
 ## Result
 
@@ -73,7 +73,7 @@ Written, **nothing compiled or tested**. Uncommitted in the worktree together wi
 ## Notes for others
 
 - T0989: its `min` in cobaltite-ir/src/markup.rs has the same limits for MF, by its own code. At the merge it should come from `rules.occurs_count.least(..)`; for the others it has 0 so far. Where the table is the last item of the group, the check of the group comes first: "in G is 1, and has to be from 2 to 4" in place of "of T is 1 …". Its test has an item behind the table and is not touched. Both change CobolMarkup.java and markup.rs of cobaltite-java.
-- IBM calls the behaviour outside the range undefined. It is a plain stop with a rule file as the way out, not a registered point.
+- A count from 0 to below integer-1 is the point URR060 for MF, IBM and ISO 1985; RM (error 102), a negative count and one above integer-2 stay plain stops.
 
 ### Decisions (PM, 2026-12-29)
 
@@ -150,3 +150,18 @@ Lines for .claude/skills/task-work/cases.md
 
 - The older loss of bytes in WRITE, REWRITE and RELEASE FROM (point 2) is corrected here.
 - An item inside the table used while the count is outside its limits (IBM LR p. 210) is not refused: filling E(I) before the count is raised is common. The guide states it as a known limit, with an IBM row.
+
+## Answer to review 1
+
+Worktree /home/demo/Workspaces/koopa-rs-t1014-point, on the snapshot 91538ed70 which was reviewed; nothing compiled or tested. Patches: ~/.cobaltite/logs/t0893/t1014-review-and-urr060-on-91538ed70.patch (only the new part), all-on-a632f396f.patch (all three tasks).
+
+- Point 1: `passed_whole` (operands.rs): no count at CALL and INVOKE BY REFERENCE, nor BY REFERENCE to a section, where nothing follows the group. Micro Focus: HRLHLHPDF804, the called program has the same storage area. Storage of a LINKAGE SECTION can be shorter than all occurrences, so there the group counts with none; a program like that runs today and would have stopped (TABLE-335). TABLE-329 to 335.
+- Point 2: `received` for the record of WRITE, REWRITE and RELEASE FROM (HRLHLHPDFC0E, FB05, FB03). TABLE-340 to 349, with READ and RETURN INTO, STRING and UNSTRING INTO. The older program shows the loss in 340, 342, 344 and 349.
+- Point 3: `without_counts` in `address_of`; Java drops the count too, so it should now take ADDRESS OF such a group. TABLE-336, 337: if Java still refuses them on the machine, name it in the README row and in JAVA_NO of the generator.
+- Point 4: the bytes are set after lowering (255, 262), or a(3) is not shown (256, 258).
+- Point 5: ◐ with the comparison with a figurative constant, STRING INTO and ACCEPT with the count outside, CALL with a part.
+- Point 6: guide with all named statements, a second example with CALL and one with FROM, both in its test; an occurrence used with a wrong count is a known limit there, TABLE-338 for IBM.
+- Minor: the JSON sentence in the design and the guide; one state for the stops; TABLE-339 (NOODOSLIDE, item behind, low count) is a defect until T0980. `"run.occurs-count" = "manual"` stays in IBM-run.toml, as the limits are of the manual; its comment names URR060.
+- URR060: `run.occurs-count` has the new value `in-range-or-ends` for RM; the rest in design/tables-sort.md.
+
+**Affected, in addition:** WRITE, REWRITE and RELEASE FROM write all of the FROM item; before, the record was cut at its earlier count. CALL BY REFERENCE and ADDRESS OF no longer stop with a count above integer-2.

@@ -6,7 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 3
-owner: procobol-engineer
+owner: docs-writer
 worktree: ../koopa-rs-t1024-execute-other-connection
 branch: t1024-execute-other-connection
 depends: [T0933]
@@ -22,6 +22,7 @@ It runs at the other connection today, without a word; no page supports it, and 
 ## Log
 
 ## Time
+- 2026-12-29 08:08 → (open) docs-writer
 
 ## Result
 

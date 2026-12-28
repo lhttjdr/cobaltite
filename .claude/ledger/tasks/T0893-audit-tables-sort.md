@@ -130,3 +130,7 @@ Answered with T0979 ("Answer to review 1" there, points 8 and 10 to 12). 267 row
 ## Review 3 (RETURN)
 
 By reading, with T1014: point 4: four rows expect contents above a lowered count. Text: last review in tasks/T1014-*.md.
+
+## Answer to review 3
+
+TABLE-255 and 262 set the bytes after lowering the count, 256 and 258 do not show the third number. In the patch of T1014 (its task file, "Answer to review 1"). Not tested.

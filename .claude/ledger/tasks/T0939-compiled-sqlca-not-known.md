@@ -2,7 +2,7 @@
 id: T0939
 title: Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known
 short: 编译版 SQLCA 其余字段
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -111,3 +111,24 @@ T0939, uncommitted diff on 99ca27a8b, by reading only. I compiled and ran nothin
 
 **Before a commit**: `cargo check --workspace --tests`, then the list in the Result, with the output searched for `Skipped`: the compile tests pass without native options.
 **For cases.md**: "A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`."
+
+## Review 2 (RETURN)
+
+T0939 (second review) and T1028 (first review), by reading only. I compiled and ran nothing.
+
+**T0939: RETURN, one point, only docs (en, zh, ja).**
+1. docs/using/input/sql.md:153 (and zh, ja) says that the change is then committed, but gives no remedy that avoids it; "What to do" has none for OpenESQL either. It also does not name the statement concerned: a dynamic one that returns rows, SQLCODE +1, as `EXECUTE IMMEDIATE` of `INSERT ... RETURNING`. Say: after a dynamic statement look at SQLCODE first, and not at SQLSTATE where it is +1. If the program must stop before the change, use `TESTSQLSTATE` (refused before the driver executes); without AUTOCOMMIT the change is rolled back when the run fails. Give a short example with a test: `IF SQLCODE = 1` before the look at SQLSTATE goes on.
+
+Checked and right:
+- The three points and four minor ones are done. Java still ends at STRING, UNSTRING, INSPECT and the functions; that is told in the guide and has a test.
+- The decision on 1916 is sound: only with TESTSQLSTATE does the statement itself go by SQLSTATE. Both ways have tests, and the rows left in the table are counted.
+- `knows` is in `write_integer`, which every inlined store passes. The ON SIZE ERROR branch without a store goes to `cbl_store`, which keeps the mark; `run` does the same.
+- In Java the store stands inside the test whether the value fits, so the mark should stay. The new case in cases.rs has to show it.
+
+**T1028: PASS by reading.**
+- The page (10.2, 7-13, 5-12) supports the last row returned. Rust and Java are the same, after a full, a partly filled and a stopped FETCH, and after one of no row.
+- PCR-101 to 103 agree with the test, which runs all three ways.
+- Minor 1: 5-12 tells of SQL-02118 only where "no fetch has been done" or the cursor is not open. For PCR-103 (a FETCH which found no row) add "ours: not positioned on a row", or measure it.
+- Minor 2, doubt, not from this patch: 7-13 calls `FOR :n UPDATE ... WHERE CURRENT OF` invalid. With scalar host variables to_database.rs seems to drop the FOR and execute once (`without_for`). I did not check whether it is refused earlier. For the PM: a row, or a task.
+
+**Before the commits**: neither patch is tested. T0939 needs the list in its Result, with the ODBC tests (COBALTITE_ODBC) and the output searched for `Skipped`. T1028 needs its Oracle test, which is `#[ignore]`.

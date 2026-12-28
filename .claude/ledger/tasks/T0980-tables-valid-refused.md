@@ -25,7 +25,7 @@ The other defect rows of design/cases/tables-sort.tsv: first TABLE-047 (item beh
 
 ## Time
 
-- 2026-12-29 07:11 → (open) runtime-engineer (no machine)
+- 2026-12-29 07:11 → 07:35 runtime-engineer (reading and measuring, no machine; end approximate, then T1014)
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T1028
 title: Pro*COBOL: FETCH of two or more rows with a cursor used by CURRENT OF
 short: Pro*COBOL：CURRENT OF 批量取数出错
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -48,3 +48,7 @@ G = Pro*COBOL Programmer's Guide 10.2. For run, compiled and Java alike.
 
 ## Notes for others
 - T0933 clears `current_rows` in `open_failed`/`openFailed` and marks cursors stale: other lines, same map.
+
+## Review 1 (2026-12-29, pass by reading)
+
+Text: last review of T0939. Minor: PCR-103 rests on "ours: not positioned on a row", 5-12 speaks only of no fetch done or a cursor not open. Not tested yet.
