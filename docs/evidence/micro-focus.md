@@ -1680,3 +1680,110 @@ Searched without result:
 - The rules of `MOVE` (HRLHLHPDFA02), of the comparison (HRLHLHPDF60C), of the usages (HRLHLHPDF40Q), of the size of binary items (HRLHLHCLANU935, 939, 940, 943) and the directive `TRUNC` (HRCDRHCDIR73) tell what the item holds, not what `MOVE` to characters does with a value beyond its digits.
 - All HTML pages of the 20 folders of `reference/micro-focus` from COBOL for UNIX 5.0 to Visual COBOL 12.0, by regular expressions for these words.
 - The web in English, Japanese and Chinese: Yahoo! JAPAN gave the thread; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.
+
+<a id="mf-fp-rounding"></a>
+
+## Micro Focus: which receivers FP-ROUNDING rounds
+
+Which receivers are rounded is settled for every value. The digits which a COMP-1 or COMP-2 item brings into the register, and how a result is stored back, are not ([`UAR001`](#mf-floating-items)).
+
+| Value | A sending item is in floating point | Only a receiver is in floating point |
+| --- | --- | --- |
+| `NOFP-ROUNDING` (default), `"ISO2002"` | fixed-point receivers are cut without `ROUNDED` | cut without `ROUNDED` |
+| `"OSVS"` | all receivers are rounded | cut without `ROUNDED` |
+| `"VSC2"`, `"COBOL370"` (`"COB370"` in 2.1 to 4.0), `"MVS"`, `"OS390"`, `"ENTCOBOL"` | all receivers are rounded | all receivers are rounded |
+
+- **Pages:** HRCDRHCDIR8R (2.1 to 11.0, the same rules), `9SbL0rrI0ubF8l1x3Pqclg` (Visual COBOL 12.0), cyadir of Server Express 4.0 SP2 (`"VSC2"` and `"OSVS"` only), System Reference volume 2 of COBOL for UNIX on HP MPE/iX 5.0.
+- **Examples of the page:** `numeric-field pic 999`, `floating-field comp-1`.
+  - `compute numeric-field floating-field = 7.7 + 1`: `numeric-field` is 9 with `"VSC2"` and `"COBOL370"`, 8 with `NOFP-ROUNDING`, `"ISO2002"` and `"OSVS"`.
+  - `compute numeric-field = +7.6E0`: 8 with `"VSC2"`, `"COBOL370"` and `"OSVS"`, 7 with `NOFP-ROUNDING` and `"ISO2002"`.
+- **Versions:** `"ISO2002"` is not on the pages of 2.1 to 2.2 Update 1. 12.0 has `"ROCKET"` too, without a described effect. Before COBOL 3.0, `NOFP-ROUNDING` did what `"OSVS"` does (`changes.html` of Object COBOL 4.1 and COBOL 3.2).
+- **Not told:** a result near a half, or from an item whose binary value is not exact. Both examples have only literals as senders.
+
+<a id="mf-de-edit"></a>
+
+## Micro Focus: DE-EDIT"1"
+
+Only a sending item whose contents are all digits is settled: `DE-EDIT"1"` reads them as they stand, without the decimal point of the picture. All other contents stay open (`UDI033`).
+
+- **Pages:** HRCDRHCDIR2K (all versions), `tcTAJtj~W0Hy9S19wWrMyQ` (Visual COBOL 12.0), cyadir of Server Express 4.0 SP2, HP MPE/iX 5.0. `"1"`: "Behavior as in earlier versions of this Compiler. Ignores the PICTURE clause of the sending field". `"2"`: de-edits according to the picture.
+- **The only example:** `a pic 909V99 value "30456"`, `b pic 9(5)`, `move a to b`: `b` is 30456 with `"1"` and 00034 with `"2"`.
+- **Not told for `"1"`:** a sign, `CR` and `DB`, a decimal point character, a comma, a currency symbol, `*`, spaces, `BLANK WHEN ZERO`, a receiver with decimals, an edited receiver. The page of `MOVE` (HRLHLHPDFA02) says only that the directive "controls whether the value of numeric-edited sending fields is determined by their PICTURE clause or not".
+- **Searched without more:**
+  - the compatibility guide of HP MPE/iX 5.0 ("Changes the behavior of edited to numeric moves") and the change lists of COBOL 3.2 to Object COBOL 4.1.10;
+  - simotime.com (`dirpil01.htm`), which names the directive without a result;
+  - a thread of comp.lang.cobol (comp.lang.cobol.narkive.com, `F4SxtvMX`), which according to the search engine tells that `"1"` ignores the picture: the page answered 503;
+  - tek-tips.com and srinimf.com: 403.
+
+<a id="mf-odoosvs"></a>
+
+## Micro Focus: the length of a group with ODOOSVS
+
+With `ODOOSVS` the length of a variable-length group, and the address of what follows its table, are computed when the object of `DEPENDING ON` changes, not when the group is used. When it counts as changed is told by the OS/VS COBOL guide of IBM, as the Micro Focus page gives the directive as the processing compatible with that compiler.
+
+- **Micro Focus:** HRCDRHCDIR8Z, `35CqeDjPXbCSokmLExm1GA` (Visual COBOL 12.0) and HP MPE/iX 5.0: "the length of variable-length groups and the address of items following variable-length tables is evaluated at the time when the OCCURS DEPENDING ON item is modified, rather than at the time when the variable-length group or sliding data item is referenced". The directive sets `ODOSLIDE` at the end. HRLHLHPDF40F calls it "OS/VS COBOL compatible processing".
+- **IBM:** OS/VS COBOL Compiler and Library Programmer's Guide, SC28-6483-2 (June 1984), pages 169 to 172 and 305.
+  - The length is computed when a file is read and the object is in the record, and when the object is changed "as a result of a move to it or to a group that contains it".
+  - `MOVE 5 TO CONTROL-1` computes the length of `SALARY-HISTORY`; `MOVE SALARY (5) TO WORKAREA-1` does not.
+  - A `READ` computes the length of every level 01 of the file, and of the tables of working-storage which depend on an object in it. It does not when the object does not fit its picture.
+  - A group `MOVE` which also brings a new object uses the length computed before; the new one holds after the move.
+  - `ADD 1 TO CONTROL-1` is shown as a change.
+- **Not a change:**
+  - a move to an item which redefines or renames the object (page 169); the length then "cannot be determined" (page 305);
+  - a change from outside the program: the object in the linkage section needs `MOVE REC-AMT-CNT TO REC-AMT-CNT` (COBOL for OS/390 & VM 2.2 Migration Guide, SC28-1939-02, page 167).
+- **Senders and receivers alike** take the current length, not the maximum for a receiver (Migration Guide, page 139).
+- **Undefined by the guide:** the length before the first change: "The length of REC-1 may never have been calculated at all. In this case, the result of the move will be unpredictable".
+- **Not told:** whether `ACCEPT`, `STRING`, `INSPECT`, `INITIALIZE`, a `VALUE` or the parameter of a `CALL` counts as a change for Micro Focus.
+
+<a id="mf-native-ebcdic-alone"></a>
+
+## Micro Focus: NATIVE"EBCDIC" with ASCII data
+
+`NATIVE"EBCDIC"` without `CHARSET"EBCDIC"` changes only the order of comparisons and sort keys. The data stay ASCII.
+
+- **The directive:** HRCDRHCDIR4I and `MxJL7DDfTx8o7~MGLkkH7A` (Visual COBOL 12.0): "Specifies the default collating sequence for comparisons"; the keys of indexed files are always in the order of ASCII. `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once, so `NATIVE"EBCDIC"` has to follow it.
+- **Where it applies:** without `PROGRAM COLLATING SEQUENCE` the native sequence is used, for nonnumeric comparisons and for the keys of `SORT` and `MERGE` without `COLLATING SEQUENCE` (HRLHLHPDF204). `ALPHABET ... IS NATIVE` is ASCII or EBCDIC as the directive says (HRLHLHPDF205).
+- **Where it does not:** comparisons of DBCS and national items (HRLHLHDBCS0ZU902, HRLHLHEDBC0T), and indexed files.
+- **The order:** the table of HRLHLHACHA01; from 2.3 Update 2 `EBC-COL-SEQ"1"`, the default, is this fixed order (GUID-AFB39961). So `"1" > "A"` and `"A" > "a"` are true.
+- **A sort of ASCII data:** a post on the Rocket community forum by a "Rocketeer" (`sort-collating-sequence-of-ebcdic-with-dialect-entcobol-charset-ascii-18060`) puts `NATIVE(EBCDIC)` after `CHARSET(ASCII)` and gets spaces, special characters, small letters, capital letters, digits.
+- **Not told:** the place of bytes outside ASCII, such as those of Shift_JIS.
+
+<a id="mf-identifierlen-short"></a>
+
+## Micro Focus: names longer than IDENTIFIERLEN
+
+A name longer than `IDENTIFIERLEN` is valid; only its first characters count. Names which differ only after them are the same name.
+
+- **Page:** GUID-E0DE015B (2.3 to 11.0) and `WtViNMIXbc2Dj1YdsIgxtQ` (Visual COBOL 12.0): "Specifies the portion of an identifier name that the compiler will consider to be significant". `"30"` and `"31"` are characters, `"62"` and `"128"` bytes. The default is `"128"`.
+- **Two items** whose names have the same first 30 characters therefore have the same name with `"30"`, with the rules for names defined twice.
+- **Not found:** an example with a result.
+
+<a id="mf-comp-6-binary"></a>
+
+## Micro Focus: the bytes of COMP-6"1" and COMP-6"2"
+
+With `COMP-6"1"` an item of n digits has n/2 bytes, rounded up. It is a binary number, and the bytes it does not need are null bytes on its left.
+
+- **Page:** COBOL Compatibility Guide of COBOL for UNIX on HP MPE/iX 5.0 (`compatibility-guide-32`): "pads the space with a byte containing a zero"; the bytes are "required to precede COMP". "The padding byte precedes the converted field and is therefore included in any redefinition of group fields"; it "would not be included if you redefined only the converted field". So `REDEFINES` of the item alone begins after the null byte (11 digits and more). The page has a row `9(1)` twice; the second is read as `9(2)`.
+
+| Digits | Null bytes on the left | Bytes of the number |
+| --- | --- | --- |
+| 1 to 10 | none | 1 to 5 |
+| 11, 12 | 1 | 5 |
+| 13, 14 | 1 | 6 |
+| 15, 16 | 1 | 7 |
+| 17, 18 | 1 | 8 |
+
+- **Examples** (`compatibility-guide-37`): 1234 in `PIC 9(5)` is `00 04 D2`; 123456 in `PIC S9(6)` is `01 E2 40`. So 1 in `PIC 9(7)` is `00 00 00 01`.
+- **Unsigned packed** (`COMP-6"2"`): an odd number of digits gets a zero on the left, "桁数が奇数の場合、パックする前に数値の左端にゼロを追加する"; 123 is `01 23` (BKRTRFDATAS043 of 11.0, Japanese). With a sign in the picture, `"2"` is COMP-3 (HRCDRHCDIR21).
+
+<a id="mf-directive-values-searched"></a>
+
+## Micro Focus: searches for FP-ROUNDING, DE-EDIT, ODOOSVS, NATIVE, IDENTIFIERLEN and COMP-6
+
+These places were searched for the six sections above.
+
+- **Local:** every HTML page of `reference/micro-focus/` for the names of the directives and for de-edit, 逆編集 and 編集解除; the COBOL for OS/390 & VM 2.2 Migration Guide in `reference/ibm/` for `DEPENDING ON`.
+- **Mirrors:** the pages of Visual COBOL 12.0 (docs.rocketsoftware.com); the books of HP MPE/iX 5.0 (3kranger.com).
+- **Internet Archive, full texts:** SC28-6483-2 (`bitsavers_ibm370OSVSOBOLCompilerandLibraryProgrammersGuideJu_44783726`) and VS COBOL for OS/VS, GC26-3857-3 (`bitsavers_ibm370OSVSCOBOLforOSVSRel2.4Aug83_25369822`). bitsavers.org answered 403 for the file.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser. The support pages of microfocus.com answered 403.
