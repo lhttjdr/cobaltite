@@ -18,6 +18,8 @@
 
 format = 1
 vendor = "MF"
+# Wrap packs, hot fixes and patch updates: a name which ends so and is not listed is the release before it, with a warning.
+patches = ["WP", "HF", "PU"]
 latest = "VC-12.0"
 
 # Levels 1 to 9 have no product here. They take the table of Appendix D of the Language Reference of Micro Focus COBOL

@@ -468,6 +468,9 @@ pub struct Settings {
     /// convention which the header of the program names. Other conventions are refused, see
     /// [`call_convention_of_micro_focus`].
     pub default_returning_first: Option<bool>,
+    /// The item of RETURNING in a PROCEDURE DIVISION header has the storage of that after RETURNING or GIVING of the CALL, so
+    /// the program can read it or leave it as it was: Micro Focus (HRLHLHDPF602). Otherwise the CALL only gives it a value.
+    pub passes_returning: bool,
     /// PROTOTYPE of Micro Focus.
     pub prototype: PrototypeCheck,
     /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
@@ -918,6 +921,7 @@ impl Settings {
             command_line_linkage: false,
             checks_parameter_count: true,
             default_returning_first: Some(false),
+            passes_returning: is_micro_focus,
             prototype: PrototypeCheck::default(),
             preserves_case,
             cics_linkage: true,
@@ -1649,7 +1653,7 @@ impl Settings {
         // Those which can only be before the first line of COBOL code are refused there also where they change no setting, which
         // `does_same` below would let pass: DIALECT sets the format too, which the reader would take (that meaning of Initial is
         // in cyadir of Object COBOL 4.1), and TRUNCINC is taken by the reader of ++INCLUDE.
-        if let Some(why) = can_be.filter(|_| is_late).and_then(|can_be| late_initial(&s.name, can_be)) {
+        if let Some(why) = can_be.filter(|_| is_late).and_then(|can_be| late_initial(&s.name, can_be, &before.rules)) {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), &why));
         }

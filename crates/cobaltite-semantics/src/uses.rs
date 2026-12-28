@@ -50,6 +50,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
     for (p, uses) in model.programs.iter_mut().zip(found) {
         p.uses = uses;
     }
+    let first: Vec<Option<bool>> = (0..model.programs.len()).map(|id| crate::prototypes::header_is_first(model, id)).collect();
     for id in 0..model.programs.len() {
         let names = calls::names_in_items(model, id, options);
         let (takes, changes) = calls::parcels(model, id);
@@ -79,7 +80,7 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         let headers = calls::headers(p);
         let judge = Judge::new(p, id, all_complete, options);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
-        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, &of)).collect();
+        let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
         for e in entries.iter_mut().filter(|e| e.by_cics) {
             (e.takes, e.changes) = (takes.clone(), changes.clone());
         }
@@ -176,6 +177,7 @@ impl<'a> Finder<'a> {
             for (a, argument) in call.arguments.iter().flatten().enumerate() {
                 arguments.extend(argument.name.as_ref().map(|n| (Rc::as_ptr(n), (c, a))));
             }
+            arguments.extend(call.returned.as_ref().map(|n| (Rc::as_ptr(n), (c, calls::RETURNED))));
         }
         Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
     }
@@ -286,6 +288,8 @@ impl<'a> Finder<'a> {
                             self.add(Target { program: t.program, definition: Definition::Item(item) }, access, node, place.step);
                         }
                     }
+                    // What is done with it is up to the program which is called.
+                    _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
                     _ => self.add(t, if known { crate::prototypes::access(&self.model.programs[self.id], node, access(node)) } else { Access::Any }, node, place.step),
                 }
                 continue;
@@ -1002,6 +1006,7 @@ impl<'a> Judge<'a> {
                         if_none_reads: unread,
                         if_none_writes: unwritten,
                         if_needed: needed,
+                        if_set: u.argument.filter(|_| is_unused),
                     });
                 }
                 is_certain
@@ -1009,8 +1014,16 @@ impl<'a> Judge<'a> {
             let arguments = |of: &[&Use]| of.iter().filter_map(|u| u.argument).collect::<Vec<_>>();
             let mut sets = self.own(item, &[Access::Write, Access::Update]);
             if f.all_written {
-                if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                    say(u, "it is never used", true, arguments(passed), Vec::new());
+                match sets.next() {
+                    _ if unused.iter().any(|&i| self.contains(i, item)) => {}
+                    Some((u, _)) => {
+                        say(u, "it is never used", true, arguments(passed), Vec::new());
+                    }
+                    None => {
+                        for u in passed.iter().filter(|u| self.is_returned(u, item)) {
+                            say(u, "it is never used", true, arguments(passed), Vec::new());
+                        }
+                    }
                 }
                 if passed.is_empty() {
                     unused.push(item);
@@ -1046,12 +1059,17 @@ impl<'a> Judge<'a> {
         (out, pending)
     }
 
+    /// [MF] Whether a CALL has the item itself after RETURNING, so that the program it calls may give it a value.
+    fn is_returned(&self, u: &Use, item: ItemId) -> bool {
+        u.item == item && u.step.is_some() && u.argument.is_some_and(|(_, a)| a == calls::RETURNED)
+    }
+
     /// What is done with a parameter by the program, when it is entered at a
     /// step; and whether it looks at the address.
     fn effect(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
         let p = self.p;
         let declared = |n: &Rc<Tree>| {
-            headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+            headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
         };
         let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
         let depends = |wanted: &[Access]| Depends {
@@ -1419,6 +1437,12 @@ pub(crate) fn of_storage(p: &Program, item: ItemId) -> impl Iterator<Item = &Use
     p.uses.iter().filter(move |u| first_there(p, p.record_of(u.item)) == root && overlap(p, u.item, item))
 }
 
+/// Whether two items have a part of their storage in common.
+pub(crate) fn share(p: &Program, a: ItemId, b: ItemId) -> bool {
+    let root = |i: ItemId| first_there(p, p.record_of(i));
+    root(a) == root(b) && overlap(p, a, b)
+}
+
 /// For two items with the same root.
 fn overlap(p: &Program, a: ItemId, b: ItemId) -> bool {
     if p.items[a].level == 66 || p.items[b].level == 66 {
@@ -1666,6 +1690,7 @@ mod tests {
                             if_none_reads: unread,
                             if_none_writes: unwritten,
                             if_needed: needed,
+                            if_set: u.argument.filter(|_| is_unused),
                         });
                     }
                     is_certain
@@ -1680,8 +1705,16 @@ mod tests {
                 };
                 let mut sets = own(&[Access::Write, Access::Update]);
                 if others.iter().all(|o| matches!(o.access, Access::Write | Access::Update | Access::Length)) {
-                    if let (Some((u, _)), false) = (sets.next(), unused.iter().any(|&i| self.contains(i, item))) {
-                        say(u, "it is never used", true, arguments(&passed), Vec::new());
+                    match sets.next() {
+                        _ if unused.iter().any(|&i| self.contains(i, item)) => {}
+                        Some((u, _)) => {
+                            say(u, "it is never used", true, arguments(&passed), Vec::new());
+                        }
+                        None => {
+                            for u in passed.iter().filter(|u| self.is_returned(u, item)) {
+                                say(u, "it is never used", true, arguments(&passed), Vec::new());
+                            }
+                        }
                     }
                     if passed.is_empty() {
                         unused.push(item);
@@ -1732,7 +1765,7 @@ mod tests {
         fn effect_by_walks(&self, item: ItemId, entry: StepId, by_value: bool, headers: &[calls::Header]) -> (Effect, bool) {
             let p = self.p;
             let declared = |n: &Rc<Tree>| {
-                headers.iter().flat_map(|h| h.parameters.iter().flatten()).any(|d| Rc::ptr_eq(&d.node, n))
+                headers.iter().flat_map(|h| h.parameters.iter().flatten().chain(&h.returned)).any(|d| Rc::ptr_eq(&d.node, n))
             };
             let uses: Vec<&Use> = self.sharing(item).into_iter().filter(|u| u.access != Access::Length && !declared(&u.node)).collect();
             let depends = |wanted: &[Access]| Depends {

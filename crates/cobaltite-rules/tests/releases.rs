@@ -117,6 +117,8 @@ fn mistakes_in_a_file_of_releases() {
         ("format = 2\n".to_string(), "this file has format 2, for which a newer version of Cobaltite is needed", Some(1)),
         ("format = 1\nvendor = 'X'\n".to_string(), "a file of releases must have latest", None),
         (head.to_string(), "a file of releases must have releases", None),
+        (body("patches = 'HF'\n[release.'1']\n"), "patches must be a list of letters, as [\"WP\"]", Some(4)),
+        (body("patches = ['H1']\n[release.'1']\n"), "patches must be a list of letters, as [\"WP\"]", Some(4)),
         (body("parts = ['U']\n[release.'1']\n"), "a file of releases has no parts", Some(4)),
         (body("[release.'1']\nlevl = 1\n"), "a release has no levl", Some(5)),
         (body("[release.'1']\nlevel = 'x'\n"), "level of 1 must be a number", Some(5)),

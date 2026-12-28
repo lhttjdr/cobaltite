@@ -16,6 +16,7 @@
 //! reaches the record: so a program whose result does not depend on it goes on. Nor does one tell the RELATIVE KEY after a READ NEXT with 9/068:
 //! [`check_number_of_locked`].
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use cobaltite_rules::unspecified::{registry, Policy, Refusal};
@@ -115,11 +116,35 @@ pub fn check_number_of_locked(name: &str, policy: &Policy) -> Result<(), String>
     registry().decide("UFI037", policy).noted().map(drop).map_err(refused)
 }
 
+thread_local! {
+    /// Which run unit of the run this is, see [`enter_run_unit`].
+    static RUN_UNIT: Cell<usize> = const { Cell::new(0) };
+    /// Whether the last lock which was found belongs to another run unit of the run.
+    static IS_ELSEWHERE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// A run can have several run units, the processes of the service groups of OpenTP1, of which one executes at a time. The files which are opened and
+/// the records which are locked from now on are those of `unit`. Gives the one before.
+pub fn enter_run_unit(unit: usize) -> usize {
+    RUN_UNIT.replace(unit)
+}
+
+pub(crate) fn run_unit() -> usize {
+    RUN_UNIT.get()
+}
+
+/// Whether the lock which kept the last statement from its record belongs to another run unit of the run.
+pub fn is_locked_elsewhere() -> bool {
+    IS_ELSEWHERE.get()
+}
+
 /// A lock of a file on a record. One with doubts is there or not whatever becomes of another one: a file can have several of them on one record.
 #[derive(Debug)]
 struct Lock {
     /// The file which has it.
     owner: u64,
+    /// The run unit of that file.
+    unit: usize,
     /// None if it is certain.
     doubts: Vec<Doubt>,
 }
@@ -145,7 +170,8 @@ impl Table {
     /// Whether another file than `owner` has locked the record. A lock which is accepted as none is gone. `Err`: that is not known.
     pub(crate) fn is_locked(&mut self, key: &[u8], owner: u64, policy: &Policy) -> Result<bool, Refusal> {
         let Some(all) = self.0.get_mut(key) else { return Ok(false) };
-        if all.iter().any(|l| l.owner != owner && l.doubts.is_empty()) {
+        if let Some(l) = all.iter().find(|l| l.owner != owner && l.doubts.is_empty()) {
+            IS_ELSEWHERE.set(l.unit != run_unit());
             return Ok(true);
         }
         let mut refused = None;
@@ -161,7 +187,10 @@ impl Table {
                     Err(r) => why = why.or(Some(r)),
                 }
             }
-            refused = refused.take().or(why);
+            if refused.is_none() {
+                IS_ELSEWHERE.set(l.unit != run_unit());
+                refused = why;
+            }
             true
         });
         if all.is_empty() {
@@ -180,7 +209,7 @@ impl Table {
         } else if all.iter().any(|l| l.doubts.is_empty() || l.owner == owner && l.doubts == doubts) {
             return;
         }
-        all.push(Lock { owner, doubts });
+        all.push(Lock { owner, unit: run_unit(), doubts });
     }
 
     pub(crate) fn free(&mut self, key: &[u8], owner: u64) {
@@ -203,9 +232,9 @@ impl Table {
         self.doubt(doubt, |l| l.owner == owner);
     }
 
-    /// The same for those of the others.
+    /// The same for those of the other files of this run unit: UNLOCK is told for the locks of the run unit (HRLHLHPDFC0A), so those of another one stay.
     pub(crate) fn doubt_others(&mut self, owner: u64, doubt: Doubt) {
-        self.doubt(doubt, |l| l.owner != owner);
+        self.doubt(doubt, |l| l.owner != owner && l.unit == run_unit());
     }
 
     fn doubt(&mut self, doubt: Doubt, is_meant: impl Fn(&Lock) -> bool) {
@@ -293,6 +322,21 @@ mod tests {
         let told = |set, levels: &[&str]| doubted(set, &policy(levels)).map_or("free".into(), |r| r.code);
         assert_eq!([1, 2, 4].map(|set| told(set, &[])), ["UFI034", "UFI035", "UFI036"]);
         assert_eq!([told(5, &["UFI036=unguaranteed"]), told(6, &["UFI036=unguaranteed"]), told(6, &["UFI034=unguaranteed"])], ["free", "free", "UFI035"]);
+        cobaltite_rules::unspecified::take_reached();
+    }
+
+    /// UNLOCK of a file raises the doubt only for locks of its own run unit (HRLHLHPDFC0A), and a lock tells whether it is one of another run unit.
+    #[test]
+    fn locks_of_another_run_unit_hrlhlhpdfc0a_ufi036() {
+        let mut t = Table::default();
+        t.lock(b"1", 1, None);
+        let before = enter_run_unit(1);
+        t.lock(b"2", 2, None);
+        t.doubt_others(3, Doubt::Unlocked);
+        assert_eq!((t.is_locked(b"1", 3, &policy(&[])), is_locked_elsewhere()), (Ok(true), true));
+        assert_eq!((t.is_locked(b"2", 3, &policy(&[])).unwrap_err().code.as_str(), is_locked_elsewhere()), ("UFI036", false));
+        assert_eq!(enter_run_unit(before), 1);
+        assert_eq!((t.is_locked(b"2", 1, &policy(&[])).unwrap_err().code.as_str(), is_locked_elsewhere()), ("UFI036", true));
         cobaltite_rules::unspecified::take_reached();
     }
 

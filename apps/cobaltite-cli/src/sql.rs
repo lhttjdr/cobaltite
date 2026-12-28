@@ -42,6 +42,14 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
         }
     }
     let all = lowered(o)?;
+    if let Some(file) = &o.output {
+        // Before anything is executed.
+        let read: Vec<_> = all.sources.iter().chain(&o.inputs).cloned().collect();
+        crate::targets::not_a_source(file, &read).map_err(|e| {
+            complain(&e);
+            ExitCode::from(2)
+        })?;
+    }
     let parser = parser_with(o, ParserConfig { format: SourceFormat::FREE, ..Default::default() }).map_err(|e| {
         eprintln!("{e}");
         ExitCode::from(2)
@@ -199,7 +207,7 @@ fn print_program(file: &Path, model: &Model, id: usize, p: &Program, executed: &
     }
     let parse_sql = |sql: &str| parse(parser, sql);
     // What calls do with their arguments is not shown here.
-    let passed = vec![Vec::new(); p.calls.len()];
+    let passed = vec![cobaltite_semantics::calls::Passed::default(); p.calls.len()];
     let data = dataflow::analyze(&model.programs, id, &Context { passed: &passed, parse_sql: &parse_sql, executed: &seen, oracle: model.pro_cobol, varchar: model.oracle.varchar });
     let of_sql = |t: &&Transfer| {
         use StoreKind::*;

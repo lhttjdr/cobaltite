@@ -5,7 +5,7 @@
 use std::io;
 
 use cobaltite_ir::{Argument, Block, End, Operation, Position, Returning};
-use cobaltite_runtime::{is_little, Kind};
+use cobaltite_runtime::{is_little, record_locks, Kind};
 
 use crate::description::opentp1::data::Files;
 use crate::description::opentp1::{self, xatmi, Around, Does, Next, OpenTp1, Occupied, ServiceCall, ServicePoint, Session};
@@ -208,12 +208,14 @@ impl<'a> Machine<'a> {
         let service = Service { what: format!("{} (PROGRAM-ID {})", what, call.program), program: &call.program, input: &call.input, room: call.room(), is_xatmi: request.is_some() };
         m.others_open = self.others_open.iter().cloned().chain(self.open_files()).collect();
         self.swap_world(&mut m);
+        let unit = record_locks::enter_run_unit(at + 1);
         m.opentp1.serve(call.joins, continues, Some(&mut self.opentp1));
         if let Some(r) = request {
             m.opentp1.deliver(r);
         }
         let done = m.serve(&service);
         let done = done.and_then(|reply| m.opentp1.served(&service.what, Some(&mut self.opentp1), &programs[0].unspecified).map(|_| reply).map_err(Problem::Text));
+        record_locks::enter_run_unit(unit);
         self.swap_world(&mut m);
         m.others_open.clear();
         self.failed_inside = m.failed_inside.take();
@@ -400,7 +402,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn after_tpreturn<'b>(&self, block: &'b Block) -> Result<(), (Problem, &'b Position)> {
         let position = match (block.operations.first(), &block.end) {
             (Some((_, position)), _) => position,
-            (None, End::Jump(_) | End::Return { .. } | End::Perform { .. } | End::Leave { .. } | End::Stop) => return Ok(()),
+            (None, End::Jump(_) | End::Return { .. } | End::Perform { .. } | End::Leave { .. } | End::Stop { .. }) => return Ok(()),
             (None, _) => &block.end_position,
         };
         let place = format!("{} goes on after TPRETURN, which ends the service program: only EXIT PROGRAM or GOBACK can come after it (PROG0192 of 3000-3-D51-A0)", self.programs[self.current.program].name);
