@@ -2,11 +2,13 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 3
 owner: procobol-engineer
+worktree: ../koopa-rs-t0933-procobol-wrong-results
+branch: t0933-procobol-wrong-results
 depends: [T0897]
 claims: []
 progress: 0

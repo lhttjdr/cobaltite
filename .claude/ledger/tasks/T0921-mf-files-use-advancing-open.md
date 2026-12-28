@@ -24,9 +24,11 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 
 ## Time
 
-- 2026-12-29 04:17 → (open) runtime-engineer
+- 2026-12-29 04:17 → 2026-12-29 04:20 runtime-engineer (paused for T0920)
 
 ## Log
+
+- 2026-12-29 04:20 runtime-engineer: read only, no code yet. USE for a mode: X3.23-1985 VII-51 GR 5 b to e settles it (URR014 value "no"). WRITE ADVANCING of line sequential: BEFORE n (n >= 1) is settled by HRLHLHPDFC0E (record, then n line ends); the bytes of AFTER, PAGE and 0 are not told in reference/ (search script scratchpad/t0921/find.py). Next: the L2 run-time switch page (docs.rocketsoftware.com, "files written using a WRITE ... AFTER ADVANCING statement"), not yet read. Searched: docs.rocketsoftware.com (en, ja), Yahoo! JAPAN: nothing on the bytes; Bing and DuckDuckGo gave no readable results.
 
 ## Result
 

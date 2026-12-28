@@ -43,6 +43,8 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 
 - 2026-12-29 02:28 → 2026-12-29 04:15 runtime-engineer (107 min)
 
+- 2026-12-29 04:20 → (open) runtime-engineer (points of the review)
+
 ## Log
 
 - 2026-12-29 02:29 runtime-engineer: case table stands. Causes: READ INTO uses the characters read, not the item (set_record, files.rs); records which only FROM or INTO name are kept as text, edited ones too (find_passing_records); a file whose own records are not named does not fill the shared area (find_files); KeyedFile.java does not know the records of Micro Focus with headers, so an indexed file with records of several lengths has another format on the disk than that of run.

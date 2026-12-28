@@ -49,14 +49,17 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:54 java-engineer (review 1): written, staged, uncommitted (merge of 869912824 of T0866 in progress), neither compiled nor tested as no machine is named. Point 1: `main` keeps `stop.code` whenever a program of the run can give a code. Point 2: `moves_of_given` in calls.rs moves what was given as run does, by its kind. Point 3: one `int code`. Point 4: rows calls-346 to 369. Expected values come from `run` of the main checkout's binary of 00:53 and, for GC, cobc 3.2; those of calls-351 and 352 (STOP RUN GIVING, which that binary lacks) from HRLHLHPDFC06 alone.
 - 2026-12-29 03:54 java-engineer: aa4e40a60 (merge of 247fa695b with the corrections of review 1). On the tree with batch 291, before T0889: all of cobaltite-java, compile, unit_test, manual_pages, interp sql green; call_cases 260 of 261 (calls-361: the harness left out CobolSort.java, corrected). With T0889: call_cases 263 of 263, design_cases, every_form green. Precheck against 247fa695b ok (728 s).
 - 2026-12-29 03:54 java-engineer: calls.tsv was not in T0889 (only in branches cut from the audit): converted with scratchpad/convert_calls.py, which the other branches with that table can run on theirs (a converted row stays as it is); page design/calls.md written, as each table needs one. Ids in call_cases.txt stay in small letters. CALLS-009 and 010 have programs now. Eleven rows `refused` of the audit without a test are `no-test`.
+- 2026-12-29 04:21 java-engineer (review 2): point 1: `has_large` is gone, `Cobol.fromBytes` reads 8 bytes without a sign exactly, so scaled items are right too and nothing stays "not yet" but object references (point 3, row and refusal before the run); point 2: P64 in the docs; point 4: internal errors with a comment. micro_focus 138, objects 87, call_cases, design_cases, manual_pages green; precheck under way.
 
 ## Result
 
 Done: `Cobol.StopRun` has the RETURN-CODE of the program which ends the run, `main` gives it to `Cobol.ends`; GIVING of GOBACK or EXIT PROGRAM reaches the caller's RETURN-CODE also where no program names it; the harness compares the status everywhere. A CALL by an item or NULL pointer which cannot come back has nothing after it.
 
-A CALL without GIVING gets characters, parts, pointers, edited, floating and scaled numbers as run does (GIV036 to 038 `yes` for Java). Not yet: a binary item of 8 bytes without a sign (RTNCODE-SIZE"8"); the run ends with a message only where it is given back. Test `given_back_without_giving_of_the_call_hrlhlhpdf804`.
+A CALL without GIVING gets characters, parts, pointers, edited, floating and scaled numbers and 8 bytes without a sign as run does (GIV-036 to 038 `yes` for Java, CALLS-370 to 376). GIVING of an object reference is refused before the run: Java has no bytes for it, and its Java did not compile before (CALLS-377). Test `given_back_without_giving_of_the_call_hrlhlhpdf804`.
 
-calls-355 to 357 are `defect`: run and Java are expected right, compiled is `wrong` (T0884).
+CALLS-355 to 357, 371 and 374 to 376 are `defect`: run and Java are right, compiled is `wrong` (T0884).
+
+Eleven rows of the audit said `refused` and name no test; they are `no-test` now: CALLS-084, 103, 104, 105, 109, 112, 145, 146, 147, 175, 216.
 
 Left for the batch: NIST Java and golden full (the merge brings Cobol.kg).
 
