@@ -1143,7 +1143,7 @@ files = "lib/**"
 unspecified = { rules = { UFI038 = "unguaranteed" } }
 ```
 
-这时 `READ NEXT` 读取第一条记录，并给出警告。对所有文件：`--unspecified UFI038=unguaranteed`。规则见[配置](../../unspecified-behaviour.md#configuration)。
+这时 `READ NEXT` 读取第一条记录，并给出警告。对所有文件：`--unspecified UFI038=unguaranteed`。规则见[配置](../../unspecified-behaviour.md#配置)。
 
 ## 调用
 

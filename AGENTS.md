@@ -42,6 +42,9 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 - Grammar or parser changes: run with `COBALTITE_GOLDEN=full` and `--no-fail-fast`,
   and also run `-p cobaltite-semantics -p cobaltite-interp` and the NIST tests
   ([apps/cobaltite-cli/tests/nist.rs](apps/cobaltite-cli/tests/nist.rs)).
+- `apps/cobaltite-cli/tests/three_ways.rs` runs the programs of the tests (not NIST, `EXEC SQL`, CICS or DL/I)
+  with `run`, `compile` and `java` and compares them. A difference has a line with its cause in `three_ways/*.tsv`
+  ([design/three-ways.md](design/three-ways.md)).
 - A crashed test binary prints no `FAILED`. When you filter output, also grep for
   `error:`, `overflow` and `signal`.
 - Many tests compare results with Java Koopa. They need its sources in `../koopa`,

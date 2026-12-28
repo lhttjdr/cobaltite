@@ -306,6 +306,8 @@ COBALTITE_GOLDEN=full cargo test --release     # the whole COBOL 85 test suite
 
 该测试套件中的程序也会被执行，其测试结果与表格做比较：参见 [nist.rs](apps/cobaltite-cli/tests/nist.rs)，以及[结果及失败的测试](docs/zh/dialects/compatibility/README.md#cobol-85-测试套件)。
 
+测试中的程序还会以三种方式（`run`、`compile`、`java`）运行，并比较所有可见的结果：参见 [three_ways.rs](apps/cobaltite-cli/tests/three_ways.rs) 及其[设计](design/three-ways.md)（英文）。
+
 许多测试将结果与 Java 版本做比较，需要其源代码：放在与本仓库相邻的 `koopa` 文件夹中，或放在 `KOOPA_JAVA` 指定的文件夹中。凡 Java 的结果属于缺陷之处，期望结果已作更正。Koopa 的文法测试在 `testdata/koopa` 中。
 
 ## 许可证

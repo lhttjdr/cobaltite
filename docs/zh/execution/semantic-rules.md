@@ -86,12 +86,12 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 - 文件名的分隔符 `\` 或 `/`（BKFHFHNAMEU002），以及副本的扩展名 `COPYEXT`（HRCDRHCDIR27）；
 - `LINE SEQUENTIAL` 文件的行尾：Windows 上是 x"0D0A"，UNIX 上是 x"0A"（BKFHFHORGSS005）。在 Windows 上，只以 x"0A" 结尾的行也能读取；在 UNIX 上读到以 x"0D0A" 结尾的行时，其中有一个前面没有 NUL 的控制字符，程序作为未知而结束。没有 `platform` 时，这类文件既不读也不写：程序在第一次 `READ` 或 `WRITE` 一行时结束，消息会说明如何设置它；
 - `$COBDIR/etc/cobopt` 和 `COBOPT` 中的 `-C` 选项是否有效：只在 UNIX 上（GUID-BC811861）；
-- 从级别 20 起 `P64` 下 `RETURN-CODE` 的大小：UNIX 上为 8 字节（HRCDRHCDIR5S）。在 Windows 上以及没有 `platform` 时，这样的程序有布局但不运行，因为页面在那里说法不一（见 [compatibility.md](../dialects/compatibility/README.md) 中的 `P64`）。
+- 从级别 20 起 `P64` 下 `RETURN-CODE` 的大小：UNIX 上为 8 字节（HRCDRHCDIR5S）。在 Windows 上以及没有 `platform` 时，这样的程序有布局但不运行，因为页面在那里说法不一（见 [compatibility.md](../dialects/compatibility/README.md) 中的 `P64`）。`P64` 是 64 位 UNIX 上的默认值（[证据](../../evidence/micro-focus.md#mf-p64-default)），但 `platform = "unix"` 不会设置它：尚未实现。对这样的程序请同时给出 `directives = ['P64']`；没有它时，地址和 `RETURN-CODE` 为 4 字节。
 
-没有设置 `platform` 时，有两处可见的变化：
+没有设置 `platform` 时：
 
-- 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。以前，行尾和运行 Cobaltite 的机器相同。
-- 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。以前，它们在 UNIX 主机上被读取，在 Windows 上被忽略。
+- 读写 `LINE SEQUENTIAL` 文件的 Micro Focus 程序会在那里结束。
+- 存在 `$COBDIR/etc/cobopt` 或设置了 `COBOPT`（即使为空）时，每个 Micro Focus 源代码在读取之前就被拒绝，消息会指出找到的文件或变量以及 `platform` 设置。
 
 8 字节的 `RETURN-CODE`（Micro Focus 的 `RTNCODE-SIZE"8"`）以其低 32 位交给系统。没有页面说明系统从 8 字节中得到什么，所以这是 Cobaltite 的做法，而不是手册的规定。
 

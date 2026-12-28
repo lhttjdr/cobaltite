@@ -1405,9 +1405,9 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
-| `URR` | 49 | 4 undefined、6 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
+| `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
 | `UAR` | 12 | 4 undefined、8 unknown | 无 |
-| `UDT` | 58 | 6 undefined、52 unknown | 3 个 GnuCOBOL |
+| `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
 | `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |

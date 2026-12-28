@@ -460,7 +460,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
 | `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
-²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
+²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。64 ビットの UNIX でのデフォルトは `P64` です（[証拠](../../../evidence/micro-focus.md#mf-p64-default)）。未対応：`directives = ['P64']` と `platform = "unix"` を両方設定しないかぎり、Cobaltite はそこでも 4 バイトで計算します（[設定方法](option-effects.md)）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
 ²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
@@ -650,6 +650,12 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - `SET` 条件名 `TO TRUE` は、定数を `VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - 既定で拒否するもの：`BLANK WHEN ZERO` のある項目への数字定数 0（[UDT061](../../unspecified-behaviour.md#登録済みの点)）。
 
+未対応：
+
+- ページは認めているが、`run`、`compile`、`java` がどれも拒否するもの：2 進項目の `NUMERIC`（HRLHLHPDF60H）、`SET` 条件名 `TO FALSE`（HRLHLHPDFC03）、`EVALUATE` の `WHEN` の後の、作用対象のない字類や符号。`WHEN NUMERIC` など（HRLHLHPDF903）。
+- `java` だけが拒否するもの：節の続きがまだある所の `EXIT SECTION`（HRLHLHPDF907）、`ALTER` で変えられていない名前なしの `GO TO`（HRLHLHPDF909）、`"MF"` 以外の `PERFORM-TYPE`（HRCDRHCDIR53）。
+- HRLHLHPDF60H は認めていないが、実行するもの：英字項目の `NUMERIC` と、数字項目に対する字類名。
+
 ### Micro Focus のレベル 77 の TYPEDEF
 
 Micro Focus のすべてのバージョンで、レベル 77 の基本項目の `TYPEDEF` はレベル 01 と同じく `check`、`run`、Java が受け付けます。レベル 02 から 49 のものは拒否します（`check.types.typedef-level`）。
@@ -777,7 +783,7 @@ Micro Focus では次のものも含みます：
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ✔ リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`EXIT SECTION`、`GO TO`、`WHEN` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く。同じく 1 バイトに 1 桁の `COMP"UNPACKED"` の `COMP` も除き、それを含むプログラムは翻訳時に拒否する（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
@@ -848,7 +854,7 @@ COBOL で定義されていないことが二つあり、`cobaltite run` と異�
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、算術と `COMPUTE`。`ROUNDED` と `ON SIZE ERROR` を伴うもの | ✔ `run` が持つすべての方言の規則で |
-| `IF`、`EVALUATE`、あらゆる形の `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ✔ |
+| `IF`、`EVALUATE`、あらゆる形の `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ Micro Focus では、`WHEN` の後の単独の字類や符号に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)） |
 | 表、`OCCURS DEPENDING ON`、部分参照、編集項目、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
 | `DISPLAY`、標準入力からの `ACCEPT`、日付、曜日、時刻の `ACCEPT` | ✔ |
 | 画面での `ACCEPT` と `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 端末上で、または入力の記述の `keys` で |

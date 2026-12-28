@@ -615,7 +615,9 @@ rule which was measured with them is one of `GC+IBM` or `GC+MF`, and no evidence
 take 8 bytes (HRCDRHCDIR92; HRLHLHCLANU945 of 8.0 to 11.0), `OBJECT REFERENCE` and `INDEX` stay 4 (HRLHLHPDF40Q).
 `P64` sets `RTNCODE-SIZE"8"`, a `RETURN-CODE` of 8 bytes: from level 20 on on UNIX alone (HRCDRHCDIR5S), so
 programs run with `platform = "unix"` in the rules and get layouts only on Windows or without `platform`; at levels
-16 to 19 on any platform; up to level 15 they get layouts only. Tests: `micro_focus_64_bits` in
+16 to 19 on any platform; up to level 15 they get layouts only. On 64-bit UNIX `P64` is the default
+([evidence](../../evidence/micro-focus.md#mf-p64-default)). Not yet: Cobaltite takes 4 bytes there too unless
+`directives = ['P64']` is set with `platform = "unix"` ([how](option-effects.md)). Tests: `micro_focus_64_bits` in
 `crates/cobaltite-semantics/tests/model.rs` and `micro_focus_run_time_directives` in
 `crates/cobaltite-rules/src/options.rs`.
 
@@ -850,6 +852,12 @@ Three rules differ from those of other compilers.
 - `SET` condition-name `TO TRUE` places the literal by the rules of `VALUE` (HRLHLHPDFC03, HRLHLHPDF40R): from the left in a `JUSTIFIED` item, and unedited in an edited item, unless it is a numeric literal. The same for IBM and RM/COBOL; GnuCOBOL moves it.
   - Refused by default: the numeric literal 0 for an item with `BLANK WHEN ZERO` ([UDT061](../../unspecified-behaviour.md#registered-points)).
 
+Not yet:
+
+- Refused by `run`, `compile` and `java`, though the pages allow it: `NUMERIC` of a binary item (HRLHLHPDF60H), `SET` condition-name `TO FALSE` (HRLHLHPDFC03), and a class or sign without its operand after `WHEN` of `EVALUATE`, such as `WHEN NUMERIC` (HRLHLHPDF903).
+- Refused by `java` alone: `EXIT SECTION` where more of the section follows (HRLHLHPDF907), `GO TO` without a name which no `ALTER` changed (HRLHLHPDF909), and `PERFORM-TYPE` other than `"MF"` (HRCDRHCDIR53).
+- Executed, though HRLHLHPDF60H does not allow it: `NUMERIC` of an alphabetic item, and a class-name with a numeric item.
+
 ### TYPEDEF at level 77 of Micro Focus
 
 `TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).
@@ -1011,7 +1019,7 @@ For Micro Focus these are also:
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ✔ `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `EXIT SECTION`, `GO TO` and `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P`; not `COMP` with `COMP"UNPACKED"`, also a digit in each byte, whose programs are refused when translated (zms1742952256573) |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |
@@ -1100,7 +1108,7 @@ position.
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, arithmetic and `COMPUTE`, with `ROUNDED` and `ON SIZE ERROR` | ✔ by the rules of every dialect which `run` has |
-| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ✔ |
+| `IF`, `EVALUATE`, `PERFORM` in all its forms, `GO TO`, `GO TO … DEPENDING ON`, `ALTER`, `EXIT`, `STOP RUN`, `GOBACK` | ◐ for Micro Focus not yet a class or sign alone after `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)) |
 | Tables, `OCCURS DEPENDING ON`, reference modification, edited items, `COMP`, `COMP-3`, `COMP-5`, `COMP-1`, `COMP-2` | ✔ |
 | `DISPLAY`, `ACCEPT` from the standard input, of the date, the day and the time | ✔ |
 | `ACCEPT` and `DISPLAY` on the screen, the `SCREEN SECTION`, `CALL X"AF"` | ✔ on the terminal, or with the `keys` of a description of the input |

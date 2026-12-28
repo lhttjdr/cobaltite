@@ -1406,9 +1406,9 @@ The three must do the same at every level.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
-| `URR` | 49 | 4 undefined, 6 unspecified, 39 unknown | GC values for `ISO1985` only |
+| `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 12 | 4 undefined, 8 unknown | none |
-| `UDT` | 58 | 6 undefined, 52 unknown | 3 GnuCOBOL |
+| `UDT` | 60 | 6 undefined, 54 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 32 | 5 undefined, 1 unspecified, 26 unknown | none |

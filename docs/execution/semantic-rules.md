@@ -131,15 +131,15 @@ Micro Focus it decides:
   (GUID-BC811861);
 - the size of `RETURN-CODE` with `P64` from level 20 on: 8 bytes on UNIX (HRCDRHCDIR5S). On Windows, and without
   `platform`, such programs get layouts but are not run, as the pages disagree there (see `P64` in
-  [compatibility.md](../dialects/compatibility/README.md)).
+  [compatibility.md](../dialects/compatibility/README.md)). `platform = "unix"` does not set `P64`, though it is the default on
+  64-bit UNIX ([evidence](../evidence/micro-focus.md#mf-p64-default)): not yet. For such programs give
+  `directives = ['P64']` too; without it addresses and `RETURN-CODE` have 4 bytes.
 
-Two changes are visible where `platform` is not set:
+Where `platform` is not set:
 
-- Micro Focus programs that read or write `LINE SEQUENTIAL` files end there. Before, the lines ended as
-  on the machine that ran Cobaltite.
+- Micro Focus programs that read or write `LINE SEQUENTIAL` files end there.
 - With `$COBDIR/etc/cobopt` present or `COBOPT` set, even empty, every Micro Focus source is refused
   before it is read, with a message that names the file or the variable and the `platform` setting.
-  Before, they were read on UNIX hosts and ignored on Windows.
 
 A `RETURN-CODE` of 8 bytes (`RTNCODE-SIZE"8"` of Micro Focus) reaches the system as its low 32 bits. No page
 tells what the system gets from 8 bytes, so this is what Cobaltite does, not what a manual states.

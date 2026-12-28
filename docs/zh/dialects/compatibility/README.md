@@ -460,7 +460,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 | `SYNCHRONIZED` | ✔ | ✔ ²¹ | ✔ | ✘ ²² | ✔ |
 | `USAGE BIT` | – | ◐ ²³ | ✔ | ✔ | ✔ |
 
-²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
+²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。在 64 位 UNIX 上默认的是 `P64`（[证据](../../../evidence/micro-focus.md#mf-p64-default)）。尚未实现：除非同时设置 `directives = ['P64']` 和 `platform = "unix"`，Cobaltite 在那里也按 4 字节计算（[设置方法](option-effects.md)）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
 
 ²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐。页面没有给出填充的（`IBMCOMP` 下的指针、`INDEX`、`COMP-1`、`COMP-2`；`MFSYNC`；`ACUSYNC`）为不确定，没有偏移。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
@@ -650,6 +650,12 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
   - 默认拒绝：对带 `BLANK WHEN ZERO` 的项使用数字字面量 0（[UDT061](../../unspecified-behaviour.md#已登记的点)）。
 
+尚未实现：
+
+- 页面允许，但 `run`、`compile` 和 `java` 都拒绝：二进制项的 `NUMERIC`（HRLHLHPDF60H），`SET` 条件名 `TO FALSE`（HRLHLHPDFC03），以及 `EVALUATE` 的 `WHEN` 之后没有操作数的类或符号，如 `WHEN NUMERIC`（HRLHLHPDF903）。
+- 只有 `java` 拒绝：其后还有本节其他内容的 `EXIT SECTION`（HRLHLHPDF907），没有被 `ALTER` 改过、不带名称的 `GO TO`（HRLHLHPDF909），以及 `"MF"` 以外的 `PERFORM-TYPE`（HRCDRHCDIR53）。
+- HRLHLHPDF60H 不允许，但会执行：字母项的 `NUMERIC`，以及对数字项使用类名。
+
 ### Micro Focus 中 77 级的 TYPEDEF
 
 在 Micro Focus 的所有版本中，77 级基本项上的 `TYPEDEF` 与 01 级一样被 `check`、`run` 和 Java 接受；02 至 49 级上的则被拒绝（`check.types.typedef-level`）。
@@ -768,7 +774,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`，带 `ROUNDED` 和 `ON SIZE ERROR` 的算术运算 | ◐ 指数只能是 1 至 100 的整数字面量，对 IBM 还可以是 -100 至 -1，浮点下可以是任意指数。对 GnuCOBOL 可以是任意指数，对 Micro Focus 可以是任意整数。对 Micro Focus，没有 `ON SIZE ERROR` 且值未定义的长度错误会结束程序，与 `run` 相同（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ✔ 带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、带字面量的 `STOP`、`DISPLAY`、`SEARCH` | ◐ 对 Micro Focus，`EXIT SECTION`、`GO TO` 和 `WHEN` 的一些形式尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)）。带字面量的 `STOP` 按 SC27-8713-03 第 457 页；在使用屏幕的运行中被拒绝 |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 用于字符的比较、键、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`，方言的规则要求时也用于 `ORD` 和 `CHAR` |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项、表、带 `P` 的 PICTURE；`COMP-6`（每字节两位数字，不带符号）和每字节一位数字的数据项（带 `COMP2"DECIMAL"` 的 `COMP-2`） | ✔ 不支持向带 `P` 的编辑型数据项 `ROUNDED`；不支持带 `COMP"UNPACKED"` 的 `COMP`（同样每字节一位数字），含有它的程序在翻译时被拒绝（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ 对 IBM，也包括浮点字面量；不能在同时有浮点函数和 `ON SIZE ERROR` 时进行定点除法；`ARITH(EXTEND)` 下仅限按 `ARITH(COMPAT)` 方式计算之处（SC27-8714-03，第 800 页） |
@@ -823,7 +829,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | | 状态 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、算术运算和 `COMPUTE`，带 `ROUNDED` 和 `ON SIZE ERROR` | ✔ 按 `run` 支持的每种方言的规则 |
-| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ✔ |
+| `IF`、`EVALUATE`、各种形式的 `PERFORM`、`GO TO`、`GO TO … DEPENDING ON`、`ALTER`、`EXIT`、`STOP RUN`、`GOBACK` | ◐ 对 Micro Focus，`WHEN` 之后单独的类或符号尚未实现（[列表](#micro-focus-的-perform缩写条件和-set-to-true)） |
 | 表、`OCCURS DEPENDING ON`、引用修饰、编辑型数据项、`COMP`、`COMP-3`、`COMP-5`、`COMP-1`、`COMP-2` | ✔ |
 | `DISPLAY`，从标准输入 `ACCEPT`，以及日期、日和时间的 `ACCEPT` | ✔ |
 | 屏幕上的 `ACCEPT` 和 `DISPLAY`、`SCREEN SECTION`、`CALL X"AF"` | ✔ 在终端上，或使用输入描述中的 `keys` |

@@ -1406,9 +1406,9 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
-| `URR` | 49 | undefined 4、unspecified 6、unknown 39 | `ISO1985` だけ GC の値 |
+| `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 12 | undefined 4、unknown 8 | なし |
-| `UDT` | 58 | undefined 6、unknown 52 | GnuCOBOL 3 |
+| `UDT` | 60 | undefined 6、unknown 54 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
 | `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |

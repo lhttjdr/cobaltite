@@ -1143,7 +1143,7 @@ files = "lib/**"
 unspecified = { rules = { UFI038 = "unguaranteed" } }
 ```
 
-このとき `READ NEXT` は最初のレコードを読み、警告を出します。すべてのファイルに対しては `--unspecified UFI038=unguaranteed` を使います。規則は[設定](../../unspecified-behaviour.md#configuration)にあります。
+このとき `READ NEXT` は最初のレコードを読み、警告を出します。すべてのファイルに対しては `--unspecified UFI038=unguaranteed` を使います。規則は[設定](../../unspecified-behaviour.md#設定)にあります。
 
 ## 呼び出し
 

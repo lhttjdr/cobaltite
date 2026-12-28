@@ -71,8 +71,10 @@ not supported: RC after GIVING as the status of the run, as it is not COMP-5 (UC
 
 | 版本 | 数据项的大小 |
 | --- | --- |
-| Visual COBOL 3.0 及以后 | `RETURN-CODE` 的大小，由指令 `RTNCODE-SIZE` 给出：2、4（默认）或 8 字节。IBM 的方言设置 2，`P64` 设置 8 |
+| Visual COBOL 3.0 及以后 | `RETURN-CODE` 的大小，由指令 `RTNCODE-SIZE` 给出：2、4（`NOP64` 时的默认值）或 8 字节。IBM 的方言设置 2，`P64` 设置 8 |
 | 3.0 之前、Server Express、Net Express | 4 字节，与 `RTNCODE-SIZE` 无关；地址为 8 字节时（`P64`）也可以是 8 字节 |
+
+**在 64 位 UNIX 上，Micro Focus 默认的是 `P64`，所以那里的大小是 8 字节**（[证据](../../evidence/micro-focus.md#mf-p64-default)）。尚未实现：没有给出 `P64` 时，Cobaltite 按 4 字节计算。对这样的程序，请在[规则文件](copybooks.md#设置平台)中设置 `platform = "unix"`，并在 `cobaltite.toml` 的 `[source]` 下写 `directives = ['P64']`。
 
 ```cobol
       $SET RTNCODE-SIZE"2"
