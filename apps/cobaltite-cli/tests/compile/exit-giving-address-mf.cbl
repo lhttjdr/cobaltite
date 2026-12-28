@@ -1,0 +1,29 @@
+      * EXIT PROGRAM GIVING ADDRESS OF in a called program, and in the
+      * first one, where nothing is evaluated (HRLHLHPDF907).
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. EXITADDR.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 G.
+          05 T PIC S9(9) COMP-5 OCCURS 3 VALUE 8.
+       01 I PIC 9 VALUE 9.
+       01 P USAGE POINTER.
+       LINKAGE SECTION.
+       01 L PIC X(4).
+       PROCEDURE DIVISION.
+           EXIT PROGRAM GIVING T(I).
+           DISPLAY "ON".
+           CALL "GIVESAT" GIVING P.
+           SET ADDRESS OF L TO P.
+           DISPLAY L.
+           STOP RUN.
+       END PROGRAM EXITADDR.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GIVESAT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(4) VALUE "abcd".
+       PROCEDURE DIVISION.
+           EXIT PROGRAM GIVING ADDRESS OF W.
+       END PROGRAM GIVESAT.

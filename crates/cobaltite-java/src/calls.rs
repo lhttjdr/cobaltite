@@ -625,37 +625,75 @@ impl<'a> Translator<'a> {
     /// the program which called gets after GIVING of its CALL or in its RETURN-CODE, and the
     /// system if this program runs first (HRLHLHPDF804, HRLHLHPDF907). EXIT PROGRAM goes on
     /// in a program which was not called.
-    pub fn give_back(&mut self, s: &Rc<Tree>, is_goback: bool) -> Result<Reach> {
+    pub fn give_back(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        let (is_exit, is_stop) = (s.is_node_named("exitStatement"), s.is_node_named("stopStatement"));
         let ends = self.ends.get(&key(&position(s)));
         let given = ends.into_iter().flatten().find_map(|e| match e {
-            End::Leave { given: Some(g), .. } => Some(g.clone()),
+            End::Leave { given: Some(g), .. } | End::Stop { given: Some(g) } => Some(g.clone()),
             _ => None,
         });
         let Some(given) = given else { return unsupported(s) };
-        if !is_goback && !self.is_called() {
+        if self.goes_on(s) {
             return Ok(Reach::Yes);
+        }
+        // [MF] The records at the addresses in the pointers which the operand dereferences.
+        for o in self.operations(s) {
+            if let Operation::Point { to, at } = o {
+                if to.iter().any(|t| self.based_at(t).is_some()) {
+                    self.point(to, at)?;
+                }
+            }
+        }
+        // What the IR asks before it takes the item: whether the status of the run can be of its usage, and a length
+        // which is only known now. Each has its text in the operations, in this order.
+        let mut texts = self.operations(s).into_iter().filter_map(|o| if let Operation::Fail(text) = o { Some(text.clone()) } else { None });
+        let conditions: Vec<ir::Condition> = self.ends.get(&key(&position(s))).into_iter().flatten().filter_map(|e| if let End::Branch { condition, .. } = e { Some(condition.clone()) } else { None }).collect();
+        for condition in conditions.iter().filter(|c| !matches!(c, ir::Condition::Called)) {
+            let Some(text) = texts.next() else { return unsupported(s) };
+            let text = crate::encoded::quoted_text(&text);
+            match condition {
+                ir::Condition::Not(c) if matches!(**c, ir::Condition::Called) => {
+                    if !self.is_called() {
+                        self.method.line(format!("throw new IllegalStateException({text});"));
+                        return Ok(Reach::No);
+                    }
+                }
+                _ => {
+                    let test = self.test(condition, false)?.code;
+                    self.method.line(format!("if ({test}) Cobol.fail({text});"));
+                }
+            }
         }
         let from = self.operations(s).into_iter().find_map(|o| match o {
             Operation::Move { from, .. } => Some(from.clone()),
             _ => None,
         });
         let address = self.operations(s).into_iter().find_map(|o| match o {
-            Operation::Point { at, .. } => Some(at.clone()),
+            Operation::Point { to, at } if to.iter().all(|t| self.based_at(t).is_none()) => Some(at.clone()),
             _ => None,
         });
-        let value = match from {
+        // And whether it is an int in Java already.
+        let (value, is_int) = match from {
             // GIVING ADDRESS OF: the area has the address, if it fits.
             None if address.is_some() => {
                 let value = self.pointer_value(address.as_ref().expect("it is there"))?;
                 match given.size < 8 {
-                    true => format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)),
-                    false => value,
+                    true => (format!("(int) Cobol.fitted({value}, {}, {})", given.size, crate::encoded::quoted_text(&given.name)), true),
+                    false => (value, false),
                 }
             }
             Some(Operand::Number(n, _)) => match n.to_integer() {
-                Some(n) => format!("{n}L"),
+                Some(n) => (format!("{n}L"), false),
                 None => return unsupported(s),
             },
+            // The address in an item of USAGE POINTER.
+            Some(Operand::Item(p)) if matches!(*given.kind, Kind::Pointer(_)) => {
+                let value = self.pointer_value(&Address::In(Place { kind: given.kind.clone(), ..p.clone() }))?;
+                match given.size < 8 {
+                    true => (format!("(int) ({value})"), true),
+                    false => (value, false),
+                }
+            }
             Some(Operand::Item(p)) => {
                 // The item has the bytes of the area.
                 let item = Place { kind: given.kind.clone(), ..p.clone() };
@@ -663,30 +701,37 @@ impl<'a> Translator<'a> {
                     true => Some(self.number(&ir::Expression::Item(item.clone()))?),
                     false => None,
                 };
-                match (v, item.size) {
+                // Not that of `item`, which with reference modification is the size of the whole item.
+                match (v, given.size) {
                     // An int becomes a long as it is.
-                    (Some(v), _) if v.kind == Type::Int || v.kind == Type::Long && item.size == 8 => v.code,
-                    (Some(v), 4) if v.kind == Type::Long => format!("(int) {}", v.at(UNARY)),
+                    (Some(v), _) if v.kind == Type::Int || v.kind == Type::Long && given.size == 8 => (v.code, v.kind == Type::Int),
+                    (Some(v), 4) if v.kind == Type::Long => (format!("(int) {}", v.at(UNARY)), true),
                     // Others by their bytes, as COMP-5 of the size of the area would have them.
                     _ => {
                         let bytes = self.bytes_of(&p)?.full;
                         let little = self.ir.rules.is_little_endian;
-                        match item.size {
-                            4 => format!("(int) Cobol.pointerOf({bytes}, {little})"),
-                            _ => format!("Cobol.pointerOf({bytes}, {little})"),
+                        match given.size {
+                            4 => (format!("(int) Cobol.pointerOf({bytes}, {little})"), true),
+                            _ => (format!("Cobol.pointerOf({bytes}, {little})"), false),
                         }
                     }
                 }
             }
             _ => return self.no("GIVING of an address"),
         };
+        if is_stop {
+            // The system gets the low 4 bytes of the area, whichever program ends the run.
+            let value = if is_int { value } else { format!("(int) ({value})") };
+            self.method.line(format!("throw new Cobol.StopRun({value});"));
+            return Ok(Reach::No);
+        }
         self.method.line(format!("givenArea = {value};"));
         self.method.line(format!("givenKind = \"{}\";", area_kind(&given.kind, self.ir.rules.is_little_endian)));
         // What it is, for the message when the item after RETURNING of the CALL does not have its type and usage.
         self.method.line(format!("givenName = {};", crate::encoded::quoted_text(&given.name)));
         self.method.line("isGiven = true;");
         if self.is_called() {
-            if !is_goback {
+            if is_exit {
                 self.close_on_exit();
             }
             return Ok(self.go_back());
@@ -1972,8 +2017,8 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
             End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
             End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
             End::Leave { or, .. } => or.iter().copied().collect(),
-            End::Stop => Vec::new(),
-            _ => return true,
+            End::Stop { .. } => Vec::new(),
+            End::Altered { .. } | End::Debug { .. } | End::Declare { .. } | End::StopSort { .. } | End::XmlEvent(_) | End::Cics { .. } | End::Dli { .. } => return true,
         };
         work.extend(next.into_iter().map(|to| (to, returned)));
     }

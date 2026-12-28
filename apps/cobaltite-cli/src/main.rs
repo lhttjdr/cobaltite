@@ -2,6 +2,7 @@
 //! parse statistics. See `cobaltite help`.
 
 mod analyze;
+mod analyze_output;
 mod unit_file;
 mod compile;
 mod coverage;
@@ -21,6 +22,7 @@ mod rules;
 mod run;
 mod schema;
 mod sql;
+mod targets;
 mod terminal;
 mod unit_test;
 mod with_data;
@@ -195,6 +197,8 @@ Commands:
                                    source in units, all in graph.ndjson,
                                    schema.sql and manifest.json. With --base
                                    <manifest> only what differs from that base.
+                                   The folder is absent, empty or an earlier
+                                   output of analyze; any other is refused.
                                    See docs/ai/graph-export/README.md.
   analyze --base <manifest> -o <folder> [--whole-callers] [--apply-sql]
                                    Write an upper layer: changes.json,
@@ -223,6 +227,11 @@ Commands:
                                    and line or the option each is from, and the
                                    EXEC ORACLE OPTION of the sources. With
                                    --project only these options, for each source.
+  rules --why <key>                Where the value of a rule is from: the file,
+                                   the line, the release from which on it holds,
+                                   its evidence, and what it is in place of. The
+                                   key is a rule, a section of rules (storage)
+                                   or a directive of Micro Focus (CHECKDIV).
   help                             Show this text.
 
 Options for layout, flow, uses, check, lint and analyze:
@@ -517,6 +526,8 @@ struct Options {
     /// For lint: those of --rule, as <id>=<severity>, and whether --list-rules was given.
     lint_rules: Vec<String>,
     list_rules: bool,
+    /// For rules: the rule, the section or the directive of --why.
+    why: Option<String>,
     /// For check: the commands of --for, whose refusals it tells too.
     asked: Vec<refusals::Command>,
     /// Those of --unspecified, after those of the project (docs/unspecified-behaviour.md).
@@ -563,6 +574,42 @@ const READING: &[&str] = &[
     "--transaction", "-D", "--define", "--tab-length", "-tab-length", "--tab-stops", "-tab-stops", "--encoding",
     "--word-length", "--grammars", "--dialect", "--rules", "--strict", "--directives",
 ];
+
+/// `own`: the releases which the files of --rules add.
+fn unknown_dialect(v: &str, own: &[String]) -> String {
+    if let Some(now) = Dialect::renamed(v) {
+        return format!("Unknown dialect: {v}. It is now called {now}.");
+    }
+    let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
+    let known: Vec<String> = known.chain(own.iter().cloned()).collect();
+    format!("Unknown dialect: {v} (use {}).", known.join(", "))
+}
+
+/// The storage rules of `--dialect`: `v` is the name, in capitals, and `syntax` what it stands for.
+fn storage_of(v: &str, syntax: &Dialect) -> Result<Option<cobaltite_semantics::Dialect>, String> {
+    Ok(match v {
+        "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
+        "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
+        "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
+        "FUJITSU64" => Some(cobaltite_semantics::Dialect::Fujitsu64),
+        "HITACHI" => Some(cobaltite_semantics::Dialect::Hitachi),
+        "HITACHI64" => Some(cobaltite_semantics::Dialect::Hitachi64),
+        "GC" => Some(cobaltite_semantics::Dialect::GnuCobol),
+        "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
+        "RM" => Some(cobaltite_semantics::Dialect::Rm),
+        other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
+        // A version, as MF:VC-2.3-U2, has the storage rules of its dialect only where they are known to hold
+        // there (cobaltite_rules::storage_checked: the pages were read); Rules::with_syntax then gives what
+        // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
+        _ if !cobaltite_rules::storage_checked(&syntax.full_name()) => None,
+        _ => match syntax.name {
+            "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
+            "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
+            "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
+            _ => None,
+        },
+    })
+}
 
 fn parse_args(args: &[String]) -> Result<Options, String> {
     let mut o = Options {
@@ -612,6 +659,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         project: None,
         lint_rules: Vec::new(),
         list_rules: false,
+        why: None,
         asked: Vec::new(),
         unspecified: Default::default(),
         unspecified_arguments: Vec::new(),
@@ -638,6 +686,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     let (mut rules, mut has_syntax): (Vec<String>, bool) = (Vec::new(), false);
     // --dialect as given: Dialect has the latest version where it names none.
     let mut named_dialect = String::new();
+    let mut unlisted: Vec<String> = Vec::new();
     let mut directives: Vec<String> = Vec::new();
     // What --project tells as well.
     let mut reading: Option<&str> = None;
@@ -768,36 +817,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
                 let v = v.to_uppercase();
                 has_syntax = true;
                 named_dialect = v.clone();
-                o.syntax = Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)).ok_or_else(|| {
-                    if let Some(now) = Dialect::renamed(&v) {
-                        return format!("Unknown dialect: {v}. It is now called {now}.");
-                    }
-                    let known = cobaltite_parser::DIALECTS.iter().flat_map(|d| d.all_versions()).map(|d| d.full_name());
-                    let known: Vec<String> = known.collect();
-                    format!("Unknown dialect: {v} (use {}).", known.join(", "))
-                })?;
-                storage = match v.as_str() {
-                    "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
-                    "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
-                    "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
-                    "FUJITSU64" => Some(cobaltite_semantics::Dialect::Fujitsu64),
-                    "HITACHI" => Some(cobaltite_semantics::Dialect::Hitachi),
-                    "HITACHI64" => Some(cobaltite_semantics::Dialect::Hitachi64),
-                    "GC" => Some(cobaltite_semantics::Dialect::GnuCobol),
-                    "ISO:1985" => Some(cobaltite_semantics::Dialect::Iso1985),
-                    "RM" => Some(cobaltite_semantics::Dialect::Rm),
-                    other if other.ends_with("64") => return Err(format!("Unknown dialect: {v}.")),
-                    // A version, as MF:VC-2.3-U2, has the storage rules of its dialect only where they are known to hold
-                    // there (cobaltite_rules::STORAGE_CHECKED: the pages were read); Rules::with_syntax then gives what
-                    // differs at that version. Any other version, and ISO after 1985, has none: --rules gives them.
-                    _ if !cobaltite_rules::storage_checked(&o.syntax.full_name()) => None,
-                    _ => match o.syntax.name {
-                        "IBM" => Some(cobaltite_semantics::Dialect::Ibm),
-                        "MF" => Some(cobaltite_semantics::Dialect::MicroFocus),
-                        "FUJITSU" => Some(cobaltite_semantics::Dialect::Fujitsu),
-                        _ => None,
-                    },
-                };
+                match Dialect::from_name(v.strip_suffix("64").unwrap_or(&v)) {
+                    Some(syntax) => (o.syntax, storage) = (syntax, storage_of(&v, &syntax)?),
+                    // A release which a file of --rules adds, or a patch which is not listed: known when all options are read.
+                    None if v.contains(':') && Dialect::renamed(&v).is_none() => unlisted.push(v),
+                    None => return Err(unknown_dialect(&v, &[])),
+                }
             }
             "--input" => o.inputs.push(PathBuf::from(value(&mut i, a)?)),
             "--" => {
@@ -821,6 +846,7 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
             "--all" => o.all = true,
             "--rule" => o.lint_rules.push(value(&mut i, a)?),
             "--list-rules" => o.list_rules = true,
+            "--why" => o.why = Some(value(&mut i, a)?),
             "--unspecified" => {
                 let v = value(&mut i, a)?;
                 o.unspecified.take(&v).map_err(|e| format!("--unspecified {v}: {e}"))?;
@@ -871,20 +897,42 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
         };
         return Err(format!("{a} cannot be used together with --project, which tells how to read the sources{setting}."));
     }
+    let given = match rules.is_empty() {
+        true => None,
+        false => Some(Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?),
+    };
+    // The name of the release as a rule file has it.
+    let mut own_release = None;
+    for v in &unlisted {
+        let built_in = Rules::default();
+        let known = given.as_ref().unwrap_or(&built_in);
+        let named = known.named_release(v).ok_or_else(|| unknown_dialect(v, &known.own_releases()))?;
+        if *v == named_dialect {
+            o.syntax = Dialect::from_name(&named.syntax).ok_or_else(|| unknown_dialect(v, &[]))?;
+            storage = storage_of(&named.syntax, &o.syntax)?;
+            own_release = named.own.map(|_| v.clone());
+            if let Some(text) = named.warning {
+                eprintln!("warning: {text}");
+            }
+        }
+    }
     o.storage_known = storage.is_some();
     o.rules = Rules::of(storage.unwrap_or(match o.syntax.name {
         // The nearest: these have COMP-X and the like. A version of Micro Focus or Fujitsu whose storage pages
-        // were not read (cobaltite_rules::STORAGE_CHECKED) has the built-in rules of its dialect for check, which
+        // were not read (cobaltite_rules::storage_checked) has the built-in rules of its dialect for check, which
         // warns (unchecked_storage), as layout and run refuse it.
         "ACU" | "MF" => cobaltite_semantics::Dialect::MicroFocus,
         "FUJITSU" => cobaltite_semantics::Dialect::Fujitsu,
         _ => cobaltite_semantics::Dialect::Ibm,
     }));
     o.extends = vec![o.rules.name.clone()];
-    if !rules.is_empty() {
-        let all = Rules::load(&rules, Path::new("")).map_err(|e| e.to_string())?;
+    if let Some(all) = given {
         if let Some(s) = all.syntax.as_ref().filter(|_| !has_syntax) {
             o.syntax = Dialect::from_name(s).ok_or_else(|| format!("{}: unknown syntax {s}", all.name))?;
+            own_release = all.own_release.as_ref().and_then(|_| all.full_release());
+            if let Some(text) = all.syntax_warning() {
+                eprintln!("warning: {text}");
+            }
         }
         o.rules = Arc::new(all);
         o.extends = rules;
@@ -892,11 +940,12 @@ fn parse_args(args: &[String]) -> Result<Options, String> {
     }
     // Pro*COBOL: the version of --sql oracle:8.0.5, the latest without one (crate::pro_cobol).
     let pro_cobol = (o.sql == Some(Precompiler::Oracle)).then(|| o.pro_cobol.as_deref().unwrap_or(cobaltite_grammars::pro_cobol::LATEST));
-    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     // Where the files of directives are depends on the version, and none is not the latest there, as in a project.
     let rules_of_files = o.rules.with_syntax(&named_dialect);
-    // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions.
-    o.rules = o.rules.with_syntax(&o.syntax.full_name());
+    // The version of --dialect, as MF:LEVEL-12, counts for the options in the source and the functions, and first of all for the words,
+    // which can differ by release.
+    o.rules = o.rules.with_syntax(&own_release.unwrap_or_else(|| o.syntax.full_name()));
+    o.syntax = o.syntax.with_rules(&o.rules)?.with_pro_cobol(pro_cobol)?.with_open_esql(o.sql == Some(Precompiler::OpenEsql));
     if o.syntax.name == "MF" && o.project.is_none() {
         let current = std::env::current_dir().map_err(|e| e.to_string())?;
         let cobdir = std::env::var_os("COBDIR").map(PathBuf::from);
@@ -1287,6 +1336,10 @@ fn start() -> ExitCode {
         eprintln!("--unspecified is only for check, run, test, ir, java and compile.");
         return ExitCode::from(2);
     }
+    if o.why.is_some() && command != "rules" {
+        eprintln!("--why is only for rules.");
+        return ExitCode::from(json::exit::USAGE);
+    }
     if o.json && !matches!(command.as_str(), "check" | "lint" | "run" | "rules") {
         eprintln!("--json is only for check, lint, run, test and rules.");
         return ExitCode::from(json::exit::USAGE);
@@ -1357,6 +1410,13 @@ fn cmd_parse(o: &Options) -> ExitCode {
     if many && o.output.is_none() {
         eprintln!("Use -o <folder> when parsing more than one file.");
         return ExitCode::from(2);
+    }
+
+    if let Some(target) = &o.output {
+        if let Err(e) = files.iter().try_for_each(|f| targets::not_a_source(&xml_target(f, target, into_folder), &files)) {
+            eprintln!("{e}");
+            return ExitCode::from(2);
+        }
     }
 
     let mut failed = 0;
@@ -1904,7 +1964,7 @@ fn cmd_format(o: &Options) -> ExitCode {
                 // is empty, and as it executes nothing it refuses no point either.
                 settings.unspecified_command = o.unspecified_arguments.clone();
                 reading::tell_encoding(project, Path::new(&*full));
-                reading::tell_cobcpy(&settings);
+                reading::tell_settings(&settings);
                 match session.formatting(&full, &settings) {
                     Ok(f) => {
                         let encoding = Some(f.encoding.as_str()).filter(|e| !e.trim().is_empty());
