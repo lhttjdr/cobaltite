@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 02:02)
+# Board (updated 2026-12-29 02:03)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 485/563 merged, 37 active, 1 blocked | 86% of 839.4 h | 330.2 | 121.4 h | see 进度 | 0 without estimate |
+| High priority | 485/566 merged, 38 active, 1 blocked | 84% of 855.4 h | 331.9 | 136.9 h | see 进度 | 0 without estimate |
 | Medium priority | 141/217 merged, 1 active, 1 blocked | 58% of 295.3 h | 83.2 | 123.5 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
@@ -23,7 +23,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0854](tasks/T0854-mf-copydir-directive.md) | Micro Focus - COPYDIR (new in 11.0) | grammar-engineer | high | running | 0% | T0690, T0850, T0853 |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | running | 100% | T0844 |
 | [T0865](tasks/T0865-mf-level78-prec.md) | Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values | runtime-engineer | high | running | 0% | T0853 |
-| [T0866](tasks/T0866-mf-giving-reference-modified.md) | Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message | grammar-engineer | high | running | 20% | T0858 |
 | [T0872](tasks/T0872-audit-plan.md) | Audit of finished work - plan of the other areas | pm | high | running | 0% |  |
 | [T0873](tasks/T0873-design-archive.md) | Detailed design of finished work archived in design/, and a test that keeps the case tables true | docs-writer | high | running | 100% |  |
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | A point reached while running takes the policy of its own file, not of the first program | runtime-engineer | high | running | 0% | T0698 |
@@ -39,10 +38,12 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0899](tasks/T0899-audit-control-flow.md) | Audit of finished work - Conditions and control flow: IF, EVALUATE, PERFORM, 88, GO TO, sections | runtime-engineer | high | running | 15% |  |
 | [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base | runtime-engineer | high | running | 0% |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value | procobol-engineer | high | running | 0% | T0659 |
+| [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL - SQLCA warnings and errors in a row of a host table | procobol-engineer | high | running | 0% | T0870 |
 | [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL interpreter text_bind does not follow the T0551 bind sizes: values of 24573-32767 bytes differ from the database path | procobol-engineer | high | review | 100% | T0551 T0571 |
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW) | procobol-engineer | high | review | 100% | T0526 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | review | 100% | T0707 |
 | [T0864](tasks/T0864-oracle-database-per-suite.md) | Oracle tests - a database (PDB) per test suite, then one shared Oracle service | procobol-engineer | high | review | 70% | T0842 |
+| [T0866](tasks/T0866-mf-giving-reference-modified.md) | Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message | grammar-engineer | high | review | 100% | T0858 |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | Data flow - the RETURNING item of a Micro Focus CALL with the standard convention is also read by the called program; PASSES edge for it | runtime-engineer | high | review | 100% | T0658 |
 | [T0869](tasks/T0869-audit-calls.md) | Audit of finished work - CALL, parameters and return values | runtime-engineer | high | review | 100% |  |
 | [T0870](tasks/T0870-audit-procobol-host-variables.md) | Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL | procobol-engineer | high | review | 100% |  |
@@ -94,6 +95,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | Pro*COBOL - PIC X(32767) with PICX=VARCHAR2 gives ORA-06502 for its last bytes | procobol-engineer | high | planned | 0% | T0659, T0906 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file | runtime-engineer | high | planned | 0% | T0873, T0670 |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 - four small points left from the review of two runs on one file | runtime-engineer | high | planned | 0% | T0670, T0675 |
+| [T0912](tasks/T0912-procobol-host-values.md) | Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions | procobol-engineer | high | planned | 0% | T0870, T0911 |
+| [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly | procobol-engineer | high | planned | 0% | T0870, T0912 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -164,7 +167,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 02:02)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 02:03)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 

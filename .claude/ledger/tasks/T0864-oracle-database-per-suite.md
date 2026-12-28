@@ -87,3 +87,18 @@ Step 1 is ready for review: commits 58067c981, cc09d13a7 (merge of main), a88274
 ## Decision of the PM on step 2
 
 After batch 291: two services against one on a single machine first (no change of the network needed). Only if one service is fast enough there, the user is asked to open port 1521 between the machines of the pool. No tunnel around the closed port.
+
+## Added by the PM: from the review of step 1 (a88274c9e, passed), to do with step 2
+Paths and lines are those of the reviewed tree.
+1. oracle-test.sh:49-51: `COBALTITE_ORACLE_SUITES` with a newline, a tab or only blanks runs no test and exits 0. A run that selects nothing fails.
+2. oracle-test.sh:61: two runs without `COBALTITE_ORACLE_KEEP=1` both want port 1521; oracle-db.sh:39 says they do not disturb each other.
+3. oracle-test.sh:81, oracle-pdb.sh:99-111: `create` in the background outlives a run ended by SIGTERM or Ctrl-C and makes databases for it.
+4. oracle-db.sh:195-197: databases of a lost run block the restart for PROCESSES; only the later `create` drops them.
+5. Tests missing: "there is no process <pid>" (oracle-pdb.sh:98, :142; also a row); TDB08 with a live pid and another start time; TDB16 with JA16SJIS; TDB20 message and "nothing started"; `COBALTITE_ORACLE_JA16SJIS=start`.
+6. No lane runs oracle-pdb-test.sh.
+7. databases.md:440 and line 229 in zh and ja say "up to 16 threads"; it is 6.
+8. oracle-pdb.sh:85-88: match the whole name pattern, not `CBL_R...`.
+9. ~/.cobaltite/ec2/pool-lane.sh:179: list the expected .raw files instead of those that exist.
+10. Two Linux users on one machine cannot share the lock files in /tmp: an error, or a folder of its own.
+Measure in step 2: three runs at once; memory and disk with 9 and more databases.
+
