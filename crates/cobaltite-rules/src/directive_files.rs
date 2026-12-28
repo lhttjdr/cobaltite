@@ -164,6 +164,11 @@ static ALL: LazyLock<Vec<Directives>> = LazyLock::new(|| {
     FILES.iter().map(|(name, text)| Directives::parse(&format!("directives/{name}.toml"), text).unwrap_or_else(|e| panic!("{e}"))).collect()
 });
 
+/// Those of a vendor, by its name; `None` if there is no file of them.
+pub fn of(vendor: &str) -> Option<&'static Directives> {
+    ALL.iter().find(|d| d.vendor.name == vendor)
+}
+
 /// Those of Micro Focus.
 pub fn micro_focus() -> &'static Directives {
     ALL.iter().find(|d| d.vendor.name == "MF").expect("directives/MF.toml is built in")

@@ -6,6 +6,8 @@
 # - `each-dialect-from`: the first book which has a list of each dialect: that of the last book with what `[[differs]]` says.
 #   The books before it have only the lists of `[[list]]`; what the settings do with other dialects there is told in
 #   `src/options/mf.rs`.
+# - `other-directives`: those of the lists which `directives/<vendor>.toml` does not have, without hyphens and NO: one which counts
+#   when the source is read, and names which only the lists have. Any other name which that file does not have is an error.
 # - `[directive.<name>]`: what a directive sets, `sets`, with its `page`; one with a value is written with it.
 # - `[dialect.<name>]`: a dialect.
 #   - `sets`: what it sets by the last book, as after `$SET`, in the order of its `page`, which counts, as a later item
@@ -18,6 +20,7 @@
 # - `[[differs]]`: how the lists of `dialects` in the books `at` differ from those of the last book: the items which only
 #   that one has, `remove`, and those which only these have, `add`. An added item takes the place of a removed one with the
 #   same name, else it comes at the end. All which name a book and a dialect count, in their order.
+# - A dialect which has a `[[list]]` for the settings has one, or `[[untold]]`, in each book before `each-dialect-from`.
 # - `[[untold]]`: the settings refuse `dialects` in the books `at`, as no page gives their lists; `why` is the reason.
 # - `[grammars]`: which lists the grammars read where the settings refuse a dialect: `without-book`, the book for a release
 #   without one, or whose list is untold; `without-list`, the book for a dialect of which the book has no list.
@@ -49,6 +52,7 @@ format = 1
 vendor = "MF"
 books = ["NE-3.0", "SX-2.0", "SX-2.2", "NE-4.0", "SX-4.0-SP1", "NE-5.1", "VC-2.1", "VC-2.2-U1", "VC-2.2-U2", "VC-2.3-U1", "VC-3.0", "VC-4.0", "VC-5.0", "VC-6.0"]
 each-dialect-from = "VC-2.1"
+other-directives = ["SOURCEFORMAT", "DBCSOSSI", "BS2000OFFLOAD"]
 
 [grammars]
 without-book = "SX-2.2"

@@ -368,6 +368,7 @@ add = '''...'''
 | --- | --- |
 | `books` | the releases from which on the pages of the dialects are others; the book of a release is the last one from which it comes |
 | `each-dialect-from` | the first book which has a list of each dialect |
+| `other-directives` | directives of the lists which the file in `directives` does not have |
 | `[directive.<name>]` | what a directive sets, with its page |
 | `[dialect.<name>]` | what a dialect sets by the last book, in the order of its page, as a later item overrides an earlier one |
 | `also`, `called` | other names of a dialect: always, or only in some books |
@@ -381,7 +382,9 @@ add = '''...'''
 - A new release with other lists needs a new last entry in `books` and `[[differs]]` for the one before it, but no change of Rust.
 - These are errors, with their line where one can be named (`tests/directive_sets.rs`): an unknown key, release, rule or value; `books`
   out of the order of the releases; a dialect given twice; `[[differs]]`, `[[untold]]` or `[[list]]` with a dialect which the
-  file does not have or a book in which it cannot be; two lists or two reasons for one dialect in one book; a rule which
+  file does not have or a book in which it cannot be; two lists or two reasons for one dialect in one book; a dialect with a `[[list]]`
+  for the settings which has neither that nor `[[untold]]` in another book before `each-dialect-from`; a directive which neither the file in
+  `directives` nor `other-directives` has, and one of `other-directives` which no list has; a rule which
   `[without-dialect]` does not set back; and an `instead` for a directive which the list does not have.
 
 ## Moves and comparisons

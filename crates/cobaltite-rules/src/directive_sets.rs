@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 use toml_edit::{Document, Item, TableLike, Value};
 
 use crate::releases::{self, kept, table, text, Vendor};
-use crate::{check_format, line_at, Problem, RuleError};
+use crate::{check_format, directive_files, line_at, Problem, RuleError};
 
 // `FILES`: those of `directive-sets`, by the names of the vendors, as build.rs lists them.
 include!(concat!(env!("OUT_DIR"), "/directive_set_files.rs"));
@@ -144,6 +144,11 @@ impl DirectiveSets {
         all
     }
 
+    /// The dialects of the whole lists, those which only the grammars read among them.
+    pub fn names_of_lists(&self) -> impl Iterator<Item = &'static str> + '_ {
+        self.lists.iter().flat_map(|l| l.dialects.iter().copied())
+    }
+
     /// Whether the settings have whole lists of a dialect, for the books which do not have each dialect.
     pub fn has_lists(&self, dialect: &str) -> bool {
         self.lists.iter().any(|l| !l.what.1 && l.dialects.contains(&dialect))
@@ -176,6 +181,33 @@ fn items(list: &'static str) -> Vec<&'static str> {
         c.is_whitespace() && !quoted
     };
     list.split(is_between).filter(|item| !item.is_empty()).collect()
+}
+
+/// That the directives of the lists are those of `directives/<vendor>.toml`, or named by `other-directives`, each of which is one
+/// that file does not have and some list does.
+fn are_directives(vendor: &str, items: impl Iterator<Item = &'static str>, document: &Document<&str>) -> Result<(), Problem> {
+    let own = directive_files::of(vendor);
+    let is_there = |name: &str| own.is_some_and(|d| d.names().any(|n| n.replace('-', "") == name));
+    let without_no = |name: &str| name.strip_prefix("NO").map(str::to_string);
+    let others = match document.get("other-directives") {
+        None => Vec::new(),
+        Some(_) => names(document.as_table(), "other-directives", "the file", "directive which directives/ lacks", |n| !is_there(n))?,
+    };
+    let mut used = Vec::new();
+    for item in items {
+        let name = item.split(['"', '(']).next().unwrap_or_default().replace('-', "");
+        let bare = without_no(&name);
+        let one_of = |is: &dyn Fn(&str) -> bool| is(&name) || bare.as_deref().is_some_and(is);
+        if let Some(other) = others.iter().find(|o| one_of(&|n| n == **o)) {
+            used.push(*other);
+        } else if !one_of(&is_there) {
+            return Err((format!("{item} is no directive of directives/{vendor}.toml: name it in other-directives if it is one"), None));
+        }
+    }
+    match others.iter().find(|o| !used.contains(o)) {
+        Some(other) => Err((format!("other-directives has {other}, which no list has"), document.get("other-directives").and_then(Item::span))),
+        None => Ok(()),
+    }
 }
 
 fn known(table: &dyn TableLike, of: &str, keys: &[&str]) -> Result<(), Problem> {
@@ -246,7 +278,7 @@ fn read(file: &str, source: &str) -> Result<DirectiveSets, Problem> {
     let what = "a file of directive sets";
     check_format(document.get("format"), what, FORMAT)?;
     let top = document.as_table();
-    known(top, what, &["format", "vendor", "books", "each-dialect-from", "grammars", "directive", "without-dialect", "dialect", "differs", "untold", "list"])?;
+    known(top, what, &["format", "vendor", "books", "each-dialect-from", "other-directives", "grammars", "directive", "without-dialect", "dialect", "differs", "untold", "list"])?;
     let span = |key: &str| document.get(key).and_then(Item::span);
     let name = needed(top, "vendor", what)?;
     if name != file {
@@ -328,6 +360,16 @@ fn read(file: &str, source: &str) -> Result<DirectiveSets, Problem> {
     })?;
     let untold = of_books(&document, "untold", &["why"], is_dialect, |b| before.contains(&b) || changed.contains(&b), |own, of| needed(own, "why", of))?;
     once(&untold, "untold")?;
+    // The settings would take the last list for it, in silence.
+    for dialect in lists.iter().filter(|l| !l.what.1).flat_map(|l| &l.dialects) {
+        let of_dialect = |book: &str| of(&lists, dialect, book).any(|(_, only_grammars)| !only_grammars) || of(&untold, dialect, book).next().is_some();
+        if let Some(book) = before.iter().find(|book| !of_dialect(book)) {
+            return Err((format!("{dialect} has neither a list nor untold in {book}"), span("list")));
+        }
+    }
+    let of_lists = || directives.iter().map(|(_, sets)| *sets).chain(dialects.iter().map(|d| d.sets)).chain(lists.iter().map(|l| l.what.0)).flat_map(items);
+    let all_items = of_lists().chain(differs.iter().flat_map(|d| d.what.remove.iter().chain(&d.what.add).copied()));
+    are_directives(name, all_items, &document)?;
     Ok(DirectiveSets { vendor, books, each_dialect_from, without_book, without_list, directives, dialects, without_dialect, lists, differs, untold })
 }
 
