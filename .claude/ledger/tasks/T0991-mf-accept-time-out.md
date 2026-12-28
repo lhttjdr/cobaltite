@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -21,7 +21,14 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 
 ## Log
 
+- 2026-12-29 07:50 Table of 74 rows (ATO-001 to 074) and page written, uncommitted: design/accept-time-out.md, design/cases/accept-time-out.tsv. No code. By the old binary the phrase is refused in run and compile; `X"AF"` with "6" too.
+- Found beside it: the terminal answers "late" for a limit of 0 without a look at waiting keys (cobaltite-console, key_within); `check --strict` warns about the page's own example ("does not have this screen phrase without WITH").
+- Two new points proposed: CRT STATUS at a time-out (stops at the time-out only), two phrases with a time. Both without a value, as all points of the screen.
+- The page links the anchor of 141b09210, which must be merged first.
+
 ## Time
+
+- 2026-12-29 07:42 → 2026-12-29 07:50 runtime-engineer
 
 ## Result
 

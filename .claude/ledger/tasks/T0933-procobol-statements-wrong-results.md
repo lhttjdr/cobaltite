@@ -2,7 +2,7 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t0933-procobol-wrong-results
 depends: [T0897]
 claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md, "in sql.rs and CobolSql.java only: PREPARE, `prepared`, `opened_again`, `ansi_put_rows` and their neighbours", "PREPARE and a parse without execution in sql/to_database.rs, database.rs, oracle.rs, interpreted.rs and CobolDatabase.java", "docs/using/input: PREPARE, descriptors, SQL-02122", tools/oracle-db.sh, tools/oracle-pdb.sh, design/test-databases.md]
 progress: 95
-actual_min: 150
+actual_min: 157
 commits: [3a96c5475, 41a1cbd07]
-updated: 2026-12-29 07:39
+updated: 2026-12-29 07:50
 ---
 
 ## Brief
@@ -39,6 +39,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 06:16 → 2026-12-29 06:17 procobol-engineer
 - 2026-12-29 06:17 → 2026-12-29 07:20 procobol-engineer (63 min, T0954 in it)
 - 2026-12-29 07:27 → 07:39 procobol-engineer, the corrections of Review 1
+- 2026-12-29 07:43 → 07:50 procobol-engineer, the corrections of Review 2
 
 ## Log
 
@@ -58,6 +59,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
   Doubt confirmed by reading: the old rows stayed. FETCH after a new PREPARE, or after an OPEN with an error (static cursors too), is refused until a good OPEN (PST-205 to 207, `fetch_after_the_statement_is_prepared_again_c_6`).
   Minor: `<id>.quiet` names the ways without the warning, all others must warn; TDB-39; the SQLSTATE of the four answers was needless and is out; PST-208 to 211, 216.
   To see at the run: PST-033 `.quiet` (compiled, java) and the warnings of PST-181, 187, 190, 204 are what I expect, not seen.
+- 2026-12-29 07:50 procobol-engineer: the five points of Review 2 and the two minor ones are written, not committed: ~/.cobaltite/patches/t0933/review2.patch (whole change on 8e8f41761; replaces review1.patch). Checked: javac of the runtime, the form of the table (170 rows). Rust not compiled, nothing run. New rows PST-217 to 220; PST-210 is refused now (USQ122). CLOSE after a failed second OPEN is USQ077 too. Waits for a pool machine with Oracle.
 
 ## Result
 

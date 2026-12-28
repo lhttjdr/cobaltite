@@ -68,7 +68,7 @@ A batch does not wait for one late task: it moves to the next.
 | 21 | T0884, T0936 (patches t0884-review1, then t0936-on-t0884; 6b97c66f2 must not be merged without them) | a2070999b06986733 | check, ir, interp, llvm, java, rules, parser dialects, cli compile, call_cases, flow_trace, precheck |
 | 22 | T0883, then T1011 (patches t0883-return3 on 1a1e5556a, t1011-on-t0883-return3) | a8859a99a48c79b8e | call_cases, all of cobaltite-java, design_cases, manual_pages, precheck against 9fbf66312 |
 | 24 | T0979, T0893 with T1014 | a44a00c6955ab606b | generate hashes.tsv and Unspecified.java first; rules, interp, java whole, file_cases, table_cases, precheck against bbe682b59; before row 19 (T0984), which is rebased on it |
-| 25 | T0933, T0954 (patch t0933/review1.patch; 8e8f41761 alone is red, do not batch it) | a47fa1f6f4d8f93d9 | Oracle: procobol_statements, interp SQL, java, rules, whole suite oracle, description with oracle, oracle-pdb-test.sh task and merge, samples with the guide, precheck |
+| 25 | T0933, T0954 (patch t0933/review2.patch; 8e8f41761 alone is red, do not batch it) | a47fa1f6f4d8f93d9 | Oracle: procobol_statements, interp SQL, java, rules, whole suite oracle, description with oracle, oracle-pdb-test.sh task and merge, samples with the guide, precheck |
 | 26 | T0909 (patches/batch294/t0909/t0909-review2.patch on 99ca27a8b) | aeb6b6bad1430491a | generate Unspecified.java; plsql sessions, interp and java sql, guide_sqlerrd, compile, rules, whole Oracle suite, precheck |
 | 27 | T0989, then the part of T0988 that is written (patches T0989.patch, T0988.patch on 2c4b76e1e) | a7be1d6f5ce35482e | after rows 4 and 12; generate Unspecified.java first; commands in the logs |
 

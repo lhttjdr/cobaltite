@@ -5,7 +5,7 @@ short: Pro*COBOL：换连接执行已准备语句
 state: planned
 priority: high
 size: S
-estimate_h: 2
+estimate_h: 3
 owner: procobol-engineer
 worktree:
 branch:
@@ -26,3 +26,7 @@ It runs at the other connection today, without a word; no page supports it, and 
 ## Result
 
 ## Notes for others
+
+### Added (PM, 2026-12-29)
+
+MODE=ANSI: page 9-10 implies that every prepared statement needs a new PREPARE after COMMIT. A prepared INSERT, UPDATE, DELETE or query still runs then, without a word. Search the guides of all versions (RELEASE_CURSOR, HOLD_CURSOR, CLOSE_ON_COMMIT, the sample programs) first; what stays open gets a point of its own, not USQ122, since such programs run in loops with COMMIT.
