@@ -44,6 +44,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- an EXTERNAL file is shared by programs of two dialects: both orders
 - Text or records which wait in a buffer at an abnormal end: row and message.
 - A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
 - A setting which belongs to a statement: an EXTERNAL file opened in one program and closed in another, in both orders.

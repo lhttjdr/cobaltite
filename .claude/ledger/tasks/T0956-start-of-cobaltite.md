@@ -2,7 +2,7 @@
 id: T0956
 title: Start of cobaltite - each run or check costs about 1 s of CPU before the program begins
 short: Start time of cobaltite
-state: running
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 3
@@ -13,9 +13,9 @@ depends: []
 claims: [crates/cobaltite-grammars (lib.rs, build.rs, Cargo.toml, tests/start.rs), crates/cobaltite-kg, Cargo.toml (profiles), design/grammar-files.md, design/cases/grammar-files.tsv, README*.md and AGENTS.md (grammars), docs/execution/performance.md]
 progress: 100
 batch: 293
-commits: [abf9efb04]
-actual_min: 22
-updated: 2026-12-29 05:14
+commits: [abf9efb04, de4ce50a9, 779b41ede, 4702c4ade]
+actual_min: 62
+updated: 2026-12-29 05:57
 ---
 
 ## Brief
@@ -61,15 +61,16 @@ Done: cause with numbers before and after in the Log; a test which holds the wor
 
 - 2026-12-29 05:14 grammar-engineer: golden full (release) 510, 459, 1 and 1 files, 0 differ; core, kg, cobol, grammars, parser, semantics, interp and the NIST sample (9 programs for each of 3 dialects, not Java): with golden 2554 passed, 0 failed, 7 ignored; backend 59 passed. Cross build: `cargo check --target x86_64-pc-windows-gnu -p cobaltite-grammars` ends well. Precheck ok.
 - 2026-12-29 05:18 grammar-engineer: returned for docs and two cases; batch292 merged (de4ce50a9), the six points changed, not committed; tests wait for i-08c0835d41f384824 after 05:35.
+- 2026-12-29 05:57 grammar-engineer: the six points in 779b41ede; batch292 merged at its tip de77d60b7 (4702c4ade). The case ids are KGFILE- now: GRF- is taken by graph-and-dataflow.tsv of batch292. kg and grammars tests all pass; precheck of 4702c4ade against de77d60b7 ok. Golden, semantics, interp and NIST ran on the code of abf9efb04, not again on the merged tree.
 
 ## Time
 - 2026-12-29 04:50 → 04:54 ec2-runner, 4 min (cause only)
 - 2026-12-29 04:56 → 2026-12-29 05:14 grammar-engineer (18 min)
-- 2026-12-29 05:17 → (open) grammar-engineer
+- 2026-12-29 05:17 → 2026-12-29 05:57 grammar-engineer (40 min, about 14 of them waiting for the machine until 05:35; the measurement for T0973 in it)
 
 ## Result
 
-- abf9efb04 on t0956-start. Design: design/grammar-files.md, cases GRF-001 to GRF-010.
+- abf9efb04 on t0956-start. Design: design/grammar-files.md, cases KGFILE-001 to KGFILE-012.
 - No new dependency, Cargo.lock unchanged. The build step takes 0.5 s; with the profile entries in Cargo.toml, cobaltite-core and cobaltite-kg are built once for it and the program (in a build without --target).
 - An error in an embedded .kg file (syntax, unknown tag) now fails the build with file, line and rule; an unknown rule is still found when the grammars are linked.
 
