@@ -1,6 +1,7 @@
 ---
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
+short: CALL 正确写法被拒绝
 state: running
 priority: high
 owner: runtime-engineer

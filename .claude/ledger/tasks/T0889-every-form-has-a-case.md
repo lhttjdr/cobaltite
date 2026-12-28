@@ -1,6 +1,7 @@
 ---
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
+short: 语法形式全覆盖
 state: running
 priority: high
 owner: docs-writer
@@ -23,6 +24,9 @@ Cases were missed because the author lists them from memory. The forms are in th
 - Micro Focus and Pro*COBOL first.
 - Each row says how it goes in run, compiled, Java, check and graph; `not looked at` is a state which counts as open, never as right.
 - When an area has been audited, its forms leave the list; from then on a new form without a row fails.
+
+## Time
+- 2026-12-29 01:45 → (open) docs-writer
 
 ## Cases
 

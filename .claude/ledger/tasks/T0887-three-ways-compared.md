@@ -1,6 +1,7 @@
 ---
 id: T0887
 title: Every test program runs in run, compiled and Java, and all that can be seen is compared
+short: 三种方式自动对比
 state: running
 priority: high
 owner: runtime-engineer

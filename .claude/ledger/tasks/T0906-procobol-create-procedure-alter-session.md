@@ -1,6 +1,7 @@
 ---
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
+short: CREATE PROCEDURE 丢分号
 state: planned
 priority: high
 owner: procobol-engineer

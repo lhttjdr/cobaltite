@@ -1,6 +1,7 @@
 ---
 id: T0858
 title: Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse
+short: EXIT PROGRAM GIVING
 state: review
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified

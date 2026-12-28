@@ -1,6 +1,7 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
+short: 索引文件第二个 SELECT
 state: running
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select

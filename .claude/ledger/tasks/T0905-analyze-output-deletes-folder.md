@@ -1,6 +1,7 @@
 ---
 id: T0905
 title: analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base
+short: analyze -o 误删目录
 state: running
 priority: high
 owner: runtime-engineer

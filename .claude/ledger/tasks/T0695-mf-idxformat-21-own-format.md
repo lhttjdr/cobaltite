@@ -1,6 +1,7 @@
 ---
 id: T0695
 title: Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d)
+short: IDXFORMAT"21"
 state: running
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt

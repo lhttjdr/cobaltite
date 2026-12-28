@@ -1,6 +1,7 @@
 ---
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
+short: Java 退出码
 state: running
 priority: high
 owner: java-engineer

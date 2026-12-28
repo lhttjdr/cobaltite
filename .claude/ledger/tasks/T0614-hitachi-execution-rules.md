@@ -1,6 +1,7 @@
 ---
 id: T0614
 title: "HITACHI execution rules (cobaltite run refuses HITACHI programs as a whole, HITACHI-run.toml)"
+short: 日立执行规则
 owner: runtime-engineer
 priority: high
 size: L

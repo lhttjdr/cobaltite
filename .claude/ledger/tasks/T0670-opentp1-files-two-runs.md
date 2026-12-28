@@ -1,6 +1,7 @@
 ---
 id: T0670
 title: OpenTP1 - two separate runs on the same DAM or TAM files
+short: OpenTP1 两个程序同时运行
 state: running
 worktree: ../koopa-rs-t0670-opentp1-two-runs
 branch: t0670-opentp1-two-runs

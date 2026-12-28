@@ -1,6 +1,7 @@
 ---
 id: T0870
 title: Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL
+short: 补查：宿主变量
 state: running
 worktree: ../koopa-rs-t0870-audit-hostvars
 branch: t0870-audit-hostvars

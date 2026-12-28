@@ -1,6 +1,7 @@
 ---
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
+short: LEVEL78-PREC
 state: running
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78

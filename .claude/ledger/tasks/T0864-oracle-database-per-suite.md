@@ -1,6 +1,7 @@
 ---
 id: T0864
 title: Oracle tests - a database (PDB) per test suite, then one shared Oracle service
+short: Oracle 每套件独立库
 state: running
 worktree: ../koopa-rs-t0864-oracle-per-suite
 branch: t0864-oracle-per-suite

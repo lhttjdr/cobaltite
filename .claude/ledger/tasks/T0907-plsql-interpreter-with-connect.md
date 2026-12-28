@@ -1,6 +1,7 @@
 ---
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
+short: PL/SQL 解释器连数据库
 state: planned
 priority: high
 owner: procobol-engineer

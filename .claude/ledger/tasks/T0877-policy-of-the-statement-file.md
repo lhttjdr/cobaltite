@@ -1,6 +1,7 @@
 ---
 id: T0877
 title: A point reached while running takes the policy of its own file, not of the first program
+short: 设置按文件生效
 state: planned
 priority: high
 owner: runtime-engineer

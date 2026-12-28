@@ -1,6 +1,7 @@
 ---
 id: T0872
 title: Audit of finished work - plan of the other areas
+short: 补查总计划
 state: running
 priority: high
 owner: pm

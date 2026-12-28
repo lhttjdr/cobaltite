@@ -1,6 +1,8 @@
 ---
 id: T0880
 title: Data flow - overlap by place, group writes, INITIALIZE, index-names, screens, DEPENDING ON
+short: 数据流：重叠、INITIALIZE
+after: [T0879]
 state: planned
 priority: high
 owner: runtime-engineer

@@ -1,6 +1,8 @@
 ---
 id: T0894
 title: Audit of finished work - Files of one run: status, declaratives, record lengths, line sequential, keys
+short: 补查：文件
+after: [T0670]
 state: planned
 priority: high
 owner: runtime-engineer
