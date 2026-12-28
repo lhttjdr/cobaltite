@@ -2,7 +2,7 @@
 id: T0979
 title: Tables: SEARCH before the first paragraph in Java, INITIALIZE of a group with OCCURS DEPENDING ON
 short: 表：3 处静默错误结果
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,9 +11,9 @@ worktree: ../koopa-rs-t0893-audit-tables-sort
 branch: t0893-audit-tables-sort
 depends: [T0893]
 claims: [crates/cobaltite-java, crates/cobaltite-interp, crates/cobaltite-llvm (INITIALIZE)]
-progress: 95
+progress: 90
 commits: [a632f396f]
-actual_min: 59
+actual_min: 83
 updated: 2026-12-29
 started: 2026-12-29 06:11
 batch: 294
@@ -31,6 +31,7 @@ TABLE-043, 054, 073, 088, 224 to 228, 247 to 249 of design/cases/tables-sort.tsv
 
 ## Time
 
+- 2026-12-29 07:10 → 07:34 runtime-engineer (Review 1 corrected; nothing compiled)
 - 2026-12-29 06:18 → 07:10 runtime-engineer (the rule key, tests on i-02ce7c4a7bf3fb690)
 - 2026-12-29 06:11 → 06:18 runtime-engineer (code, tests and docs written, nothing compiled)
 
@@ -133,3 +134,29 @@ Proposed lines for `.claude/skills/task-work/cases.md`
 - Point 4: IBM, group that contains the table and the count outside it: LR p. 210 settles it (only the part given by the count). The variable table itself as receiver: refused with p. 360. What is still open after both pages is a registered point.
 - Point 5: the guide says what Cobaltite does and that the page gives no guarantee.
 - Point 9 is T1014.
+
+## Answer to review 1 (written, not compiled, waits for a machine)
+
+Uncommitted in the worktree on a632f396f; the same as a patch: ~/.cobaltite/logs/t0893/t0979-return1-on-a632f396f.patch. Only the text part of the precheck ran on it (clean). Values of new rows were tried with the older program of the main checkout where it can do them.
+
+1. Java: `can_miss_program` (calls.rs) in place of `is_call_by_item`. TABLE-250, 251.
+2. Micro Focus before Net Express 4.0 / Server Express 4.0 SP1: refused, `forbidden` (lrpdf9). TABLE-252.
+3. Net Express 4.0 to 6.0: `as-receiver`, manual. With ODOSLIDE the new point URR059, refused by default. TABLE-225, 227, 253.
+4. IBM: `forbidden-for-groups`. **This differs from the decision** "group with the count outside it: p. 210 settles it": p. 360 (6.4 p. 351) excludes a variable-length item, and the Glossary (6.5 p. 864, 6.4 p. 843) defines that as "a group item that contains a table described with the DEPENDING phrase"; the Programming Guide p. 74 says the same. One word in IBM-run.toml if the PM decides otherwise, and then the guide, semantic-rules, compatibility, the search record and three tests. ISO 1985: `forbidden` (VI-91).
+5. The guide says that `345` is not promised. The rows for 6.0 and TABLE-036 no longer lower the count.
+6. TABLE-254 to 267. Defects among them: nested ODO (260), an item behind the table (261), VALUE, DEFAULT, WITH FILLER (263 to 265), a count above (266) or below (267) the limits.
+7. Below, and docs/using/java-go-to.md (new) with a test.
+8. All 26 rows have `told`. TABLE-217 to 221: the message now names arrays of managed COBOL. TABLE-196, 197, 215: `defect`.
+10. to 12. As the review says; TABLE-180 and 198 say only that the clause is accepted.
+
+**On the machine, first:** `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options::dump` (hashes.tsv) and `COBALTITE_WRITE_UNSPECIFIED=1 cargo test -p cobaltite-java --test unspecified` (Unspecified.java), both copied back. Then cobaltite-rules; cobaltite-interp, cobaltite-java whole; cobaltite-cli file_cases, table_cases; precheck against bbe682b59.
+
+**For T1014:** TABLE-266 is new with this branch: INITIALIZE from 7.0 on no longer looks at the count, so a count above the maximum, which stopped the run before, now goes on.
+
+**Affected**
+- INITIALIZE of a group with OCCURS DEPENDING ON, docs/using/initialize-depending.md:
+  - MF without a version and from 7.0 on: `00345` becomes `00000`; with ODOSLIDE refused.
+  - MF from Net Express 4.0 to 6.0 with ODOSLIDE: refused (URR059).
+  - MF up to Net Express 3.1 / Server Express 2.2, IBM (groups) and ISO:1985: ran, now refused.
+  - To do: set the occurrences one by one, name the version, accept URR059, or a rule file.
+- Java, docs/using/java-go-to.md: translated programs which ended without a word at GO TO out of WHEN of SEARCH, AT END-OF-PAGE or ON EXCEPTION of CALL now go on. To do: translate again.

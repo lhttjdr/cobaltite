@@ -122,6 +122,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A message with one text for a database and one for answers: each needs a test.
+- "Is it a block or a table operation" decided by the statement text: try it as EXECUTE of a prepared text too.
+- An exception decided by a state left behind (SQL%ROWCOUNT, the last code): run a statement before it that leaves that value, and try each statement that shares the function.
 - A statement that ends early (logged off, not connected): are the marks of the normal end set too?
 - A decision by the first word of a text: try a text whose beginning is unknown (`cobaltite sql`).
 - A row for DESCRIBE shows SQLCODE beside the count, and the count has another value before.

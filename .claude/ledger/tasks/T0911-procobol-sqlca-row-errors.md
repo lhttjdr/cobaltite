@@ -112,3 +112,7 @@ T0911 at debdb8dad: **RETURN**. By reading only, nothing run. sql.rs = crates/co
 9. **PHV184:** 8-9 names only PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY for SQLWARN5, and says to rely only on SQLCODE and SQLERRM after a block. TRIGGER, VIEW, ALTER and "in a block" rest on OCI alone: say so in row and docs, or add them to USQ115.
 No fault found: rows before an error and the running total, ORA-01455/01457 with low-order bytes, SQLWARN2/3 on queries, USQ116/117 with their tests, Cargo.lock, vendor patch. en, zh and ja agree.
 **Later:** web search for USQ115-117, merge with T0906, T0939. Proposed lines for cases.md: "a release limit is tested with the numbers `release_of` gives, on both sides"; "a measurement that depends on an option names the option's default".
+
+### PM, 2026-12-29: overlap with T0909
+
+T0909 (branch t0909-undefined) has `stopped_at` where T0911 has `before_error`, in the same functions; 13 files conflict. T0909 is merged first; then T0911 merges it and keeps one. Your rule that an answer with `rows` and a negative `sqlcode` counts its rows holds in both. The comment that SQLERRD(3) stays as it is after other errors is replaced by USQ118. T0933 runs DDL at PREPARE: whoever is merged later needs a case for SQLERRD(3) after PREPARE of CREATE TABLE AS SELECT.
