@@ -325,6 +325,13 @@ pointer = { integer = true }
 
 IBM のものは、その Language Reference 6.4 の表によります。GnuCOBOL のものは、各組を `-std=default`、`ibm`、`mf` で測定しました。その他の方言は、この二つが一致するものだけを持ちます。以前は二つのことが誤っていました：数値と比較されるポインタがすべての方言で受け付けられていましたが、どちらもそれを許していません；また、テキストと比較されるパック数値が IBM で報告されていませんでした。
 
+Micro Focus では、どの USAGE の整数も文字と比較できます："The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size"（HRLHLHPDF60C）。
+
+- `COMP`、`COMP-3`、`COMP-5`、`COMP-X` の項目は、符号なしの数字で比較します。文字への `MOVE` の結果と同じです（HRLHLHPDFA02）。
+- 小数部を持つ数値は拒否します。作用対象は "must be an integer data item or an integer literal" だからです。
+- `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目は拒否します。数字項目か数字編集項目にしか転記できないからです（HRLHLHPDFA02）。
+- その他の方言は、ここで 2 進項目とパック項目を拒否します。
+
 ## 文法の中の印
 
 `%only(MF GC)` は、構文解析されるものを変えずに文法の一部に印を付けます。次のものも同じように働き、それが始める並びの終わりまで有効です：
@@ -560,6 +567,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - 一般の規則：「When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined」（Visual COBOL 11.0 の yaGIFm~isanvDJYFRzN45g、HRLHLHPDF60TU902。Net Express 3.0 まで同じ）。`ON SIZE ERROR` があればターゲットは変わりません（X~izEPBZ_fizqEGvwTzZCw）。
   - `HOSTARITHMETIC` は `size-error-decimal = "host-arithmetic"` にします：浮動小数点のソースも `**` も組み込み関数もなく、オペランドと中間結果が 31 桁を超えないとき、`DISPLAY` または `COMP-3` のターゲットは上位の桁を切り捨てます（HRCDRHCDIR8C）。それ以外の場合と、ページが挙げない数字編集項目と national のターゲットでは、値は未定義のままです。
   - パラメーターなしの `TRUNC` は `size-error-binary = "cut"` にします：`COMP`、`BINARY`、`COMP-4` は 10 進でピクチャに切り捨てられ、`PIC 99 COMP` の 13 + 150 は 63 です（HRCDRHCDIR73、e_tGrNvvqQi1SuyfwFUsHw）。既定の `TRUNC"ANSI"` では結果は予測できません（HRCDRHCDIR73）。
+  - `ON SIZE ERROR` があるときは、`NOTRUNC` の 2 進項目のバイトではなく PICTURE が決めます："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` の 13 + 150 は桁あふれで、13 のままです。`NOT ON SIZE ERROR` だけのときは項目が 163 になり、その句は実行しません。
   - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE-3.0`、`MF:NE-3.1`、`MF:NE-4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
   - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z、T0216）。
   - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
@@ -586,7 +594,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
   - `COMP` はその PICTURE の桁数を、`COMP-5` はそれより 1 つ多い桁数を持ちます：`PIC S9(9)` の 512 は `+000000512` または `+0000000512` です。
   - `COMP-1` と `COMP-2` は指数を持ちます：` .15000000E 01`。
-  - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。この桁数は `DISPLAY` にだけ使います：PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。9 から 16 バイトは 21、24、26、28、31、33、36、38 桁です（4.0 からの HRLHLHPDF40Q）。
+  - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。項目を文字に転記するときや文字と比較するときも同じ桁数で、それより上の桁は失われます：`X(5) COMP-X` の 1099511627775 を `PIC X(13)` に転記すると `099511627775 ` になります（[証拠](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE が数字の場合を述べるページはありません。`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` の `COMP`、または集団項目を通してバイトを入れた `COMP` の値が PICTURE より多い桁を持つときは、その文で拒否します（[UAR013](../unspecified-behaviour.md#登録済みの点)、[対処](../using/numbers.md)）。PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。9 から 16 バイトは 21、24、26、28、31、33、36、38 桁です（4.0 からの HRLHLHPDF40Q）。
 
 マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
 

@@ -274,6 +274,7 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_zoned_moves(programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(&programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_beyond_picture_is_point(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     cobaltite_runtime::set_spaces_zero(false);
     if !matches!(programs.first().map(|p| &p.unit), None | Some(cobaltite_ir::Unit::Program)) {
         let text = format!("{} is not a program, and a run starts with the first program", programs[0].name);
@@ -2312,7 +2313,15 @@ impl<'a> Machine<'a> {
             Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
-                relation.holds(compare(self.source(x.as_ref().unwrap_or(a))?, self.source(y.as_ref().unwrap_or(b))?, self.collation())?)
+                let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));
+                let (from, to) = (self.source(a)?, self.source(b)?);
+                // One of the two at most is a number, whose name is told.
+                let order = compare(from, to, self.collation()).map_err(|fault| match (from, to) {
+                    (Source::Item(Kind::Number(_), bytes), _) => not_valid(fault, a, bytes),
+                    (_, Source::Item(Kind::Number(_), bytes)) => not_valid(fault, b, bytes),
+                    _ => Problem::Fault(fault),
+                })?;
+                relation.holds(order)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J).
             Condition::MixedTexts(a, relation, b, mixed) => {

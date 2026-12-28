@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 446 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 18、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。各点均已登记（见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -191,6 +191,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
+| `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -707,6 +708,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI030`：使用 `INDD` 或 `OUTDD` 的文件的 `ACCEPT` 和 `DISPLAY`（HRCDRHCDIR3O、4Z），在语句处拒绝。
   - `UDI075`：带参数的程序，`STICKY-LINKAGE` 没有值（HRCDRHCDIR6S）；`VSC23`、`VSC24` 和 `COBOL370` 至 `COBOL372` 在 2.1 至 2.2 Update 1 中这样设定。
   - `UDI076` 和 `UDI077`：使用 `SIGN"ASCII"` 时带符号（不是单独的符号）的数在 `DISPSIGN"COMPAT"` 下的 `DISPLAY`，以及 `SIGN TRAILING SEPARATE` 在 `DISPSIGN"SEP"` 下的 `DISPLAY`（GUID-D16C5A95）。
+- `UAR013`（MF）：PICTURE 为数字的二进制项，其值的位数多于 PICTURE 时，在 `MOVE` 到字符项或与字符比较时取哪些位。`COMP-5`、`COMP-X` 以及 `NOTRUNC` 下的 `COMP` 会出现这种值；默认的 `TRUNC` 下，通过组项填入字节的 `COMP` 也会出现。超过 38 位的 `PIC X(16) COMP-X` 和 `COMP-5` 也是如此。应该怎么做：[使用说明](using/numbers.md)。页面说明了该项能容纳什么（HRLHLHCLANU940、HRLHLHCLANU943），没有说明 `MOVE` 到字符项时如何处理（HRLHLHPDFA02，[证据](evidence/micro-focus.md#mf-binary-beyond-picture)）。
+  - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。
+  - 不属于该点：`COMP-5` 和 `COMP-X` 的 `PIC X(n)`，其位数有页面说明（HRLHLHPDF40Q）。
+  - 测试：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
 - `UAR002` 到 `UAR007` 和 `UAR012`（台账 T0361，MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。

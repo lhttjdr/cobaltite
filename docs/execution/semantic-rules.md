@@ -415,6 +415,14 @@ these two agree on. Two things were wrong before: a pointer compared with a numb
 accepted for all dialects, though neither allows it; and packed numbers compared with texts
 were not reported for IBM.
 
+Micro Focus compares an integer of any usage with characters: "The numeric operand is treated as if it were moved to a USAGE
+DISPLAY item of the same size" (HRLHLHPDF60C).
+
+- `COMP`, `COMP-3`, `COMP-5` and `COMP-X` items are compared by their digits, without the sign, as `MOVE` to characters gives them (HRLHLHPDFA02).
+- A number with decimals is refused, as the operand "must be an integer data item or an integer literal".
+- An item of `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` is refused, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02).
+- The other dialects refuse binary and packed items there.
+
 ## Marks in grammars
 
 `%only(MF GC)` marks a part of a grammar without changing what is parsed. These work the
@@ -760,6 +768,10 @@ Twelve rules have values which are only for Micro Focus:
   - Plain `TRUNC` sets `size-error-binary = "cut"`: `COMP`, `BINARY` and `COMP-4` are cut to the picture in
     decimal, `PIC 99 COMP` 13 + 150 gives 63 (HRCDRHCDIR73; e_tGrNvvqQi1SuyfwFUsHw). With `TRUNC"ANSI"`, the
     default, the result is not predicted (HRCDRHCDIR73).
+  - With `ON SIZE ERROR`, the picture of a `NOTRUNC` binary item decides, not its bytes: "Regardless of the setting of any
+    directive, an arithmetic statement gives the size error condition if the result has more decimal digits than
+    specified in the PICTURE" (HRLHLHCLANU939). `PIC 99 COMP` 13 + 150 is a size error and keeps 13. With
+    `NOT ON SIZE ERROR` alone the item gets 163, and the phrase is skipped.
   - `NOTRUNC` binary items, `COMP-5` and `COMP-X` keep the whole result while it fits their bytes (163 in the
     table of e_tGrNvvqQi1SuyfwFUsHw; gor1gbCfj_mv7KpGDb7mTQ, HRLHLHCLANU943). Beyond the bytes it is undefined
     ("ADD 250" in the same table, from Net Express 5.0 on). Net Express 3.0 to 4.0 show 7, the byte which fits, so
@@ -829,7 +841,11 @@ Twelve rules have values which are only for Micro Focus:
   - `PIC X(n) COMP-5` has the digits of the integer item which the USAGE clause makes it the same
     as, "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" for 1 to 8 bytes (lrpdf4 of Net
     Express 3.0 to 4.0, HRLHLHPDF40Q), so `PIC X(4) COMP-5` shows 10 digits, as `PIC 9(9) COMP-5`
-    does. These digits are only for `DISPLAY`: the item holds all that its bytes hold, as a PIC X
+    does. The same digits count when the item is moved to characters or compared with them, and
+    digits before them are lost: `X(5) COMP-X` with 1099511627775 moved to `PIC X(13)` gives `099511627775 `
+    ([evidence](../evidence/micro-focus.md#mf-binary-beyond-picture)). For a numeric picture no page tells it: a value with more
+    digits than the picture, of `PIC 9(n) COMP-5` or `COMP-X`, of `COMP` with `NOTRUNC`, or of `COMP` whose bytes were filled through a group, is
+    refused at the statement ([UAR013](../unspecified-behaviour.md#registered-points), [what to do](../using/numbers.md)). The item itself holds all that its bytes hold, as a PIC X
     COMP-X item gets the statuses 254 and 255 (pracon of Server Express 2.0). 9 to 16 bytes have 21, 24, 26, 28, 31, 33, 36
     and 38 digits (HRLHLHPDF40Q from 4.0 on).
 

@@ -596,6 +596,7 @@ USC045	unknown	none	registered, refused at every level (T0365)	crates/cobaltite-
 USC046	unknown	none	registered, refused at every level (T0365)	crates/cobaltite-description/src/screens.rs:834	REVERSE-VIDEO in a window with REVERSED (found by T0365)
 UDT030	unknown	none	refused	crates/cobaltite-runtime/src/sorting.rs:121	it is not known what SORT does with 16 in SORT-RETURN {when}
 UDT031	undefined	none	refused	crates/cobaltite-runtime/src/statements.rs:212	after which the value of a DISPLAY, COMP-3 or COMP-6 target is undefined (Micro Focus without HOSTARITHMETIC: \
+UAR013	unknown	none	registered: refused by default; unguaranteed: last-digits	crates/cobaltite-runtime/src/number.rs	not supported: moving a binary item with the value {value} to characters, or comparing it with them, as its picture or its type has {digits} digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C)
 UAR010	undefined	none	refused	crates/cobaltite-runtime/src/statements.rs:216	after which the value of the target is undefined, as HOSTARITHMETIC cuts its high-order digits only without floating \
 UNC017	undefined	none	refused	crates/cobaltite-runtime/src/statements.rs:220	after which the value of a numeric-edited or national target is undefined (Micro Focus: yaGIFm~isanvDJYFRzN45g; \
 UAR011	undefined	none	refused	crates/cobaltite-runtime/src/statements.rs:224	after which the value of a binary target which holds the digits of its picture is undefined (Micro Focus with \

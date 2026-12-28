@@ -238,6 +238,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(&meta.programs.first().map(|p| p.unspecified.clone()).unwrap_or_default());
+    cobaltite_runtime::set_beyond_picture_is_point(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -770,7 +771,7 @@ pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u
     ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
-    let unchecked = statements::Unchecked::new(unchecked as u8);
+    let unchecked = statements::Unchecked::new(unchecked as u16);
     let fits = match ctx.num(h).clone() {
         Num::Forty(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
         Num::Exact(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
@@ -1021,11 +1022,15 @@ pub unsafe extern "C" fn cbl_order_floating(ctx: *mut Ctx, a: u32, b: u32, liter
 
 /// How two sources compare as characters, in the order of the program: -1, 0 or 1.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64) -> i32 {
+pub unsafe extern "C" fn cbl_compare(ctx: *mut Ctx, program: u32, at: u32, ai: u32, ap: *const u8, al: u64, bt: u32, bi: u32, bp: *const u8, bl: u64, name: u32) -> i32 {
     let ctx = &mut *ctx;
-    let result = compare(ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)), ctx.meta.programs[program as usize].collation.as_ref());
+    let (a, b) = (ctx.source(at, ai, bytes(ap, al)), ctx.source(bt, bi, bytes(bp, bl)));
+    let result = compare(a, b, ctx.meta.programs[program as usize].collation.as_ref());
     match result {
         Ok(o) => ordering(o),
+        // One of the two at most is a number: `name` is that of it.
+        Err(Fault::NotNumeric) if matches!(a, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, ap, al, name),
+        Err(Fault::NotNumeric) if matches!(b, Source::Item(Kind::Number(_), _)) => cbl_not_a_number(ctx, bp, bl, name),
         Err(fault) => ctx.fault(fault),
     }
 }

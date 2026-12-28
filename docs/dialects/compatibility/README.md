@@ -760,6 +760,7 @@ At Net Express, Server Express and 3.0 to 10.0 `layout` and `run` ask for `--rul
 
 - Bytes: signed 19-21 digits 9, 22-23 10, 24-26 11, 27-28 12, 29-31 13, 32-33 14, 34-35 15, 36-38 16; unsigned 19 digits 8, 20-21 9, 22-24 10, 25-26 11, 27-28 12, 29-31 13, 32-33 14, 34-36 15, 37-38 16. With `IBMCOMP` `COMP` and `COMP-5` have 16, but 8 for 19 digits without a sign.
 - `COMP` and `COMP-X` have the highest byte first, `COMP-5` the order of the machine. `COMP` is cut to its picture; `COMP-5` and `COMP-X` hold what their bytes hold, and the 9s decide `ON SIZE ERROR`.
+- A value with more digits than the 9s, moved to characters or compared with them, is refused at the statement ([UAR013](../../unspecified-behaviour.md#registered-points)), as no page tells which digits count.
 - Refused: `DISPLAY` of `COMP-X`, as for fewer digits; reading 2 ** 127 or more of 16 bytes without a sign; `SYNCHRONIZED` with `IBMCOMP` over 8 bytes (UDT051); `BY VALUE`; a host variable of Pro*COBOL (10.2, 4-5) and of OpenESQL (BKDBDBDTYPS008); in a number of an `EXEC CICS` command, a value beyond 8 bytes.
 - Tests: `micro_focus_binary_sizes`, `micro_focus_long_binaries_by_level_hrlhlhclanu943` and `micro_focus_long_binaries_hrlhlhclanu935_hrlhlhclanu943` (layouts), `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943` (run and Java), `binary-38-digits-mf` (compiled), `binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008` (OpenESQL), `numbers_in_items_of_more_than_8_bytes_hrlhlhclanu943` (CICS).
 

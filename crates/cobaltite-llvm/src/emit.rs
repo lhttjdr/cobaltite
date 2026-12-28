@@ -56,7 +56,7 @@ declare void @cbl_missing_parameter(ptr, i32) noreturn
 declare i64 @cbl_target(ptr, i32, i64)
 declare i32 @cbl_order(ptr, i32, i32)
 declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
-declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64)
+declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
@@ -1676,10 +1676,12 @@ impl<'a> Gen<'a> {
                 self.relation(&order, *relation)
             }
             Condition::Texts(a, relation, b) => {
-                let (at, ai, ap, al, _) = self.source(a);
-                let (bt, bi, bp, bl, _) = self.source(b);
+                let (at, ai, ap, al, a_name) = self.source(a);
+                let (bt, bi, bp, bl, b_name) = self.source(b);
                 let program = self.program;
-                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}"));
+                // The name of the number, which one of the two at most is.
+                let name = if matches!(a, Operand::Item(p) if matches!(&*p.kind, Kind::Number(_))) { a_name } else { b_name };
+                let order = self.call("i32", "cbl_compare", &format!("ptr %ctx, i32 {program}, i32 {at}, i32 {ai}, ptr {ap}, i64 {al}, i32 {bt}, i32 {bi}, ptr {bp}, i64 {bl}, i32 {name}"));
                 self.relation(&order, *relation)
             }
             // [MF] DBSPACE"MIXED" (HRCDRHCDIR2J): the DBCS space as a number of two bytes, the first one high.

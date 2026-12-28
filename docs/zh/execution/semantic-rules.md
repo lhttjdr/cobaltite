@@ -325,6 +325,13 @@ pointer = { integer = true }
 
 IBM 的规则来自其 Language Reference 6.4 中的表格。GnuCOBOL 的规则是测得的，每一对都用 `-std=default`、`ibm` 和 `mf` 测过。其他方言只有这两者一致的部分。以前有两处错误：指针与数字的比较在所有方言中都被接受，而这两者都不允许；IBM 的压缩十进制数与文本的比较没有被报告。
 
+Micro Focus 允许任何 USAGE 的整数与字符比较："The numeric operand is treated as if it were moved to a USAGE DISPLAY item of the same size"（HRLHLHPDF60C）。
+
+- `COMP`、`COMP-3`、`COMP-5` 和 `COMP-X` 项按其数字比较，不带符号，与 `MOVE` 到字符项的结果相同（HRLHLHPDFA02）。
+- 带小数的数字被拒绝，因为该操作数 "must be an integer data item or an integer literal"。
+- `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG` 和 `BINARY-DOUBLE` 的项被拒绝，因为它们只能传送到数字项或数字编辑项（HRLHLHPDFA02）。
+- 其他方言在此处拒绝二进制项和压缩十进制项。
+
 ## 文法中的标记
 
 `%only(MF GC)` 标出文法的一部分，而不改变解析的内容。下面这些标记的作用方式相同，作用到它们所开始的序列的末尾：
@@ -560,6 +567,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 一般规则：“When a size error condition occurs, the value of those resultant-identifier(s) affected is undefined”（Visual COBOL 11.0 的 yaGIFm~isanvDJYFRzN45g，HRLHLHPDF60TU902；直到 Net Express 3.0 都相同）。有 `ON SIZE ERROR` 时目标不变（X~izEPBZ_fizqEGvwTzZCw）。
   - `HOSTARITHMETIC` 设定 `size-error-decimal = "host-arithmetic"`：源中没有浮点项、没有 `**` 和内部函数、操作数和中间结果都不超过 31 位时，`DISPLAY` 或 `COMP-3` 目标截去高位数字（HRCDRHCDIR8C）。除此之外，以及该页没有提到的数字编辑项和 national 目标，值仍未定义。
   - 不带参数的 `TRUNC` 设定 `size-error-binary = "cut"`：`COMP`、`BINARY` 和 `COMP-4` 按十进制截断到图形，`PIC 99 COMP` 的 13 + 150 得 63（HRCDRHCDIR73；e_tGrNvvqQi1SuyfwFUsHw）。默认的 `TRUNC"ANSI"` 下结果不可预测（HRCDRHCDIR73）。
+  - 有 `ON SIZE ERROR` 时，由 `NOTRUNC` 二进制项的 PICTURE 决定，而不是由其字节决定："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` 的 13 + 150 是溢出，保留 13。只有 `NOT ON SIZE ERROR` 时该项得到 163，并跳过该短语。
   - `NOTRUNC` 的二进制项、`COMP-5` 和 `COMP-X` 在结果装得下其字节时保留整个结果（e_tGrNvvqQi1SuyfwFUsHw 表中的 163；gor1gbCfj_mv7KpGDb7mTQ，HRLHLHCLANU943）。超出字节时未定义（同一表中的 “ADD 250”，Net Express 5.0 起）。Net Express 3.0 至 4.0 给出 7，即装得下的字节，因此 `--dialect MF:NE-3.0`、`MF:NE-3.1` 和 `MF:NE-4.0` 保留 `NOTRUNC` 二进制项的字节（`size-error-bytes = "notrunc-cut"`）。该页只提到 `NOTRUNC` 的 `COMP`，这些版本没有任何页面说明 `COMP-5` 或 `COMP-X` 超出字节时的结果，所以它们在那里仍被拒绝。
   - 没有页面给出装不下其数的浮点目标的值；对 Micro Focus，用 `COMP-1` 和 `COMP-2` 计算在此之前就被拒绝。`COMP` 指令的溢出是 “defined (but nonstandard)”，但没有描述，因此带该指令时，放不下二进制项目的数在存入时拒绝，先于这些规则（HRCDRHCDIR1Z；T0216）。
   - `HOSTARITHMETIC` 无论其 `$SET` 在哪里都对整个程序有效：这里对整个源文件有效，以最后一个为准。
@@ -586,7 +594,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - 二进制数如果可以带符号，前面就有符号，`+` 也是如此；而 USAGE `DISPLAY` 的数字符号在末尾：`12345-`。
   - `COMP` 有其 PICTURE 的位数，`COMP-5` 多一位：`PIC S9(9)` 中的 512 为 `+000000512` 或 `+0000000512`。
   - `COMP-1` 和 `COMP-2` 带有指数：` .15000000E 01`。
-  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。这些位数只用于 `DISPLAY`：该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。
+  - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。该项转记到字符项或与字符比较时，也按同样的位数，更高的位会丢失：`X(5) COMP-X` 的 1099511627775 转记到 `PIC X(13)` 得到 `099511627775 `（[证据](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE 为数字时没有页面说明：`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` 下的 `COMP`，或通过组项填入字节的 `COMP`，其值的位数多于 PICTURE 时，在该语句处拒绝（[UAR013](../unspecified-behaviour.md#已登记的点)，[应该怎么做](../using/numbers.md)）。该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。
 
 手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 

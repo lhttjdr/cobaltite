@@ -2691,6 +2691,26 @@ final class Cobol {
         throw new IllegalStateException(text);
     }
 
+    /**
+     * [MF] The digits of a binary item, without its sign: one with more digits than its picture is UAR013. `point` is what is
+     * decided at it: code, "accept" or "refuse", and the text (`Number::characters` of the interpreter).
+     */
+    static String digitsOfPicture(BigDecimal value, int count, String[] point) {
+        BigInteger all = value.toBigInteger().abs();
+        if (all.compareTo(BigInteger.TEN.pow(count)) >= 0) {
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException("not supported: moving a binary item with the value " + all + " to characters, or comparing it with them, as its picture or its type has "
+                    + count + " digits and no page tells what becomes of the others (HRLHLHPDFA02, HRLHLHPDF60C) (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+        return digits(value, count);
+    }
+
+    static String digitsOfPicture(long value, int count, String[] point) {
+        return digitsOfPicture(BigDecimal.valueOf(value), count, point);
+    }
+
     /** The digits of an integer, without its sign. */
     static String digits(BigDecimal value, int count) {
         String all = value.toBigInteger().abs().toString();
@@ -3020,7 +3040,12 @@ final class Cobol {
 
     /** The error for a field which is not a number. */
     static NumberFormatException notANumber(String field) {
-        return new NumberFormatException("'" + field + "' is not a number" + (stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : ""));
+        return new NumberFormatException("'" + field + "' is not a number" + error163());
+    }
+
+    /** What follows in the message where it is run-time error 163, also for packed numbers. */
+    private static String error163() {
+        return stopsWith163 ? " (error 163, COBRT163: the characters of a numeric item do not agree with its picture)" : "";
     }
 
     /** As the interpreter reads it, by {@link #readsLowBits}. */
@@ -3089,7 +3114,7 @@ final class Cobol {
         char sign = all.charAt(all.length() - 1);
         String digits = all.substring(0, all.length() - 1);
         if (!isNumeric(digits) || Character.isDigit(sign)) {
-            throw new NumberFormatException("0x" + all + " is not a packed number");
+            throw new NumberFormatException("0x" + all + " is not a packed number" + error163());
         }
         BigInteger number = checked(new BigInteger(digits), count);
         boolean isNegative = !plain.equals(picture) && (sign == 'd' || sign == 'b');
@@ -3121,7 +3146,7 @@ final class Cobol {
             all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
         }
         if (!isNumeric(all.toString())) {
-            throw new NumberFormatException("0x" + all + " is not a packed number without a sign");
+            throw new NumberFormatException("0x" + all + " is not a packed number without a sign" + error163());
         }
         return new BigDecimal(new BigInteger(all.substring(all.length() - count)), decimals(picture));
     }
@@ -3330,7 +3355,7 @@ final class Cobol {
 
     private static BigInteger checked(BigInteger number, int digits) {
         if (number.compareTo(BigInteger.TEN.pow(digits)) >= 0) {
-            throw new NumberFormatException(number + " has more than " + digits + " digits");
+            throw new NumberFormatException(number + " has more than " + digits + " digits" + error163());
         }
         return number;
     }
