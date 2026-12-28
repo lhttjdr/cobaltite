@@ -55,6 +55,7 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 ## Time
 
 - 2026-12-29 00:41 → 2026-12-29 02:21 runtime-engineer (100 min)
+- 2026-12-29 02:36 → (open) runtime-engineer, return of review 1
 
 ## Log
 
@@ -62,6 +63,10 @@ What of the list is not carried out: FCDCAT (left out, docs), INDD and OUTDD (at
 
 - 2026-12-29 00:45 runtime-engineer: case table written. Two effects of the dialects which were left out as 'does not arise' arise now: PRESERVECASE of ENTCOBOL up to 2.3, and DISPSIGN from 3.0 (signs of DISPLAY). No tool to message the PM here, so the table is told by this line.
 - 2026-12-29 02:21 runtime-engineer: to review, b8516e89f (code in 8986e23f7). precheck against f00c13e53 ok. The final case table is design/cases/mf-mainframe-dialects.tsv (row 16 above is wrong: DISPSIGN came with 4.0, not 3.0). two_runs failed once because its tmp folder was deleted during the run; it passed when run again.
+- 2026-12-29 02:49 runtime-engineer: return, points 1 to 8 written, NOT committed (worktree). Tested on the pool before it went down: interp micro_focus_dialects, java micro_focus 131/131 and unspecified, rules without the options dump. Still to do on a machine: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options_do` (new setting shown_before_dialect; fetch tests/options_dump/hashes.tsv), guide_directives (one case corrected since), compile, precheck; then commit, merge main, merge into t0708-indd-outdd.
+- Point 2: `run.program-names = "lower-case"` of a rule file was set back by any directive in the same way; corrected with it. No other rule is set outside the effect of its own directive.
+- Point 1 in Java: SIGN"EBCDIC" is refused there, so with these dialects Java shows no signed number unless its sign is SEPARATE. In the guide with the remedy (an edited item).
+- Point 8: plain `NOMF` and no directive at all give the same `not understood: SCREEN TIMEOUT CRT` on main: not of this task.
 
 ## Result
 

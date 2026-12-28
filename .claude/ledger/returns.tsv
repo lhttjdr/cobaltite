@@ -38,3 +38,4 @@ batch	task	first review	cause of each return
 292	T0882	return	case missed (first program without RETURN-CODE; CALL by item), docs wider than the code
 292	T0888	return	tool: skipped without a word (no partner, empty input), known list too wide
 291	T0905	pass	second review
+291	T0866	pass	second look: all three points met; new false warning in strict GC goes to T0884

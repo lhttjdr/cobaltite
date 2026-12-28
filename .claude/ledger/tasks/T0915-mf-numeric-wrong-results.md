@@ -11,9 +11,9 @@ depends: [T0891]
 claims: [crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/statements.rs, crates/cobaltite-ir/src/conditions.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-java/src/Cobol.java, design/cases/move-arithmetic.tsv]
 size: M
 estimate_h: 5
-progress: 70
+progress: 85
 started: 2026-12-29 02:21
-updated: 2026-12-29 02:21
+updated: 2026-12-29 02:47
 ---
 
 ## Brief
@@ -29,11 +29,21 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 - defect 10: num-194, 195, 262, 265
 
 ## Time
-- 2026-12-29 02:21 → (open) runtime-engineer
+- 2026-12-29 02:21 → 02:47 runtime-engineer
 
 ## Log
 - 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
 
 - 2026-12-29 02:38 runtime-engineer: point 1 of the review is no registered point: the vendor's forum gives the result (thread 20793, X(5) COMP-X 1099511627775 to PIC X is 099511627775), docs/evidence/micro-focus.md#mf-binary-beyond-picture. All 47 rows right but num-276 (Java, parentheses), corrected. Machine ends 02:48.
+- 2026-12-29 02:47 runtime-engineer: points 1 to 16 of the review of T0891 are in the worktree, NOT COMMITTED: 21 files. Machine is down. For the first commit (points 1 to 5) the table and the cases are in /home/demo/.cobaltite/t0915/; the worktree has the second set too (num-278 to 291).
+- Point 6: a case cannot hold a message where the program goes on; the test of T0916 has to check it.
 
 ## Result
+Tested on i-062e733718aeab4a7 (all rows changed or added, in run, compiled and Java, over three runs, between which only Java P items, a unit test and rows changed; runtime, ir; interp: micro_focus, programs, gnucobol; java: micro_focus): all pass in the last run of each.
+Not run yet: the unit tests of interp, all 291 rows in one run with the final code, the other test files of interp and java, IBM and GC rows of compiled programs, manual_pages, unspecified, cargo check of the workspace for warnings, precheck (its text part finds nothing), release build.
+Defect 8 in a release build, by reading, not run: silently wrong before. Without overflow checks 39 nines in COMP-3 of 38 digits wrap to -20847100762815390390123822295304634369, also for an item without a sign. Corrected with checked arithmetic, which no build profile changes.
+Found, not corrected:
+- run takes a COMP-3 item whose unused half byte is not zero (9(4) with x"12345F" gives 12345), Java stops.
+- Java names no item in the messages for zoned and packed numbers that are not valid.
+- check remarks "not all compilers can compare" for a binary or packed item and a text in Micro Focus, as MF.toml has no [compare].
+

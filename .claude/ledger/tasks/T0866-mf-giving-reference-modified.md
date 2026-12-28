@@ -2,7 +2,7 @@
 id: T0866
 title: Micro Focus - GIVING of a reference-modified item (GOBACK, EXIT PROGRAM, STOP RUN) is refused; GIVING ZERO has a wrong message
 short: GIVING 部分引用
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0858-exit-giving-qualified
 branch: t0858-exit-giving-qualified
 priority: high
@@ -10,7 +10,7 @@ owner: grammar-engineer
 size: S
 estimate_h: 0.7
 actual_min: 99
-progress: 100
+progress: 95
 started: 2026-12-29 00:25
 finished: 2026-12-29 02:42
 updated: 2026-12-29 02:43
@@ -136,3 +136,34 @@ May follow:
 6. The notes say cobc takes no SIZE; strict GC accepts `STOP RUN GIVING 1 SIZE 2` (Cobol.kg:7860 has no mark).
 7. GIV011, GIV032 and the pointer and parameter part of GIV031 say compiled `yes` without a compiled test.
 Points 4 and 5 are in T0868.
+
+## Review 2 (PASS)
+
+T0866 second review (869912824): PASS. Points 1 to 3 are met, each with a test. The correction adds one new false warning, in strict GnuCOBOL only (A).
+
+The author's log has golden full and precheck of 869912824 as still running; the merge depends on both being clean. I ran neither.
+
+**Checked** with my own build of 869912824, about 17 probe programs in run, compiled and Java, plus strict MF and GC:
+1. **Met.** A compiled program now ends at the CALL with a clear message for a part of an item, a whole item or group of characters, a pointer and ADDRESS OF.
+   - It decides by what was given back in this run: a callee that gives 8 once and a part the next time stops only the second time. `CALL W` with the name in an item is covered.
+   - CALL with GIVING, with GIVING OMITTED, and nested calls still run.
+   - Test: `characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804`, rows GIV036 to GIV038.
+2. **Met.** H"07" runs after all three statements, and strict MF takes it. Strict MF still reports X"07". Tests in dialects.rs, java micro_focus.rs and `giving-hexadecimal-mf`; row GIV039.
+3. **Met.** 0 now cites GUID-3F646409, in code, tests and the notes in en, zh and ja.
+
+Points 6 and GIV011 of 7 are done too.
+
+**May follow**
+- **A. New, from this commit.** Strict GC now reports `GOBACK GIVING H"07"` ("GnuCOBOL does not have this goback statement, only Micro Focus"), and the same for EXIT PROGRAM and STOP RUN.
+  - cobc 3.2.0 compiles all three without a message (measured now, `-std=default` and `mf`). Main did not report GOBACK, and 34afca91e reported none of the three.
+  - Fix: `%only(MF GC) hexadecimal` at Cobol.kg:6492, 6545 and 7860, and H"07" in the GC lists of the three tests in dialects.rs.
+  - It is a warning only and does not affect a run. If the final merge test has not started, take it in now; otherwise make it the first commit after. It is a grammar change, so golden full applies.
+- **B. For T0884, exists on main already.** A whole edited item still gives a silent wrong number in compiled programs: `01 Z PIC ZZZ9 VALUE '  12'. GOBACK GIVING Z`, CALL without GIVING: run 12, compiled 842080288. `PIC XXBX`: run ends with error 163, compiled 857748017.
+  - `refuse_characters_given` (emit.rs:3994) matches only Text, RightText and Pointer. The new line in execution.md says "characters", which reads as if edited items were covered.
+
+Commits: none; worktree unchanged.
+Tests: probes only; author's counts not repeated.
+Time: 5 min (02:42 to 02:47).
+Needs: your decision on when A goes in.
+Machine: i-066288a22ad88002b at 81 % disk; my two folders (`~/src-t0866-review`, `~/t-t0866-review`) are removed, the author's are untouched.
+Details: this message; I did not write to the task files.
