@@ -42,13 +42,14 @@ The tests are `apps/cobaltite-cli/tests/json.rs`; that of rules is in `input.rs`
   not know.
 - `command`: `check` (for lint, `lint`, see [The document of lint](#the-document-of-lint)).
 - `files`: the files which were checked, as `file` of a position gives them.
-- `diagnostics`: in the order of the files. In each file, first those of the parser, then those of
+- `diagnostics`: first those of the settings, which are of no file, then in the order of the files. In each file, first those of the parser, then those of
   the checks. After the files come the refusals of `--for`, and last those of the calls between the files.
 - `for`: only with `--for`, see [What run, compile and java refuse](#what-run-compile-and-java-refuse).
 - `summary`: how many diagnostics there are of each severity.
 - `exit`: the exit code, which is also that of the process.
 - The document is written on one line. Nothing else is written on standard output. Standard error
-  then only has what ends the command before there is a document (exit codes 2 and 3).
+  only has the warnings about the settings (`check.dialect.patch-unlisted`, `check.dialect.cobcpy-replaced`), which are in the document too,
+  and what ends the command before there is a document (exit codes 2 and 3).
 
 ## Diagnostics
 
@@ -342,7 +343,7 @@ These are the same with and without `--json`. `--json` with another command than
 `cobaltite lint --json` gives the document of check with `"command": "lint"` ([lint.md](lint.md), Output):
 
 - `diagnostics` are those of check, as check gives them (`problem`, `uncertain`, `syntax`, `dialect`,
-  `preprocessing`, with `id` null), and the findings of the rules: `kind` is `lint`, `id` is the code of the rule (with `name`, `group` and `source`),
+  `preprocessing`, with their [IDs](#ids)), and the findings of the rules: `kind` is `lint`, `id` is the code of the rule (with `name`, `group` and `source`),
   and `severity` its severity under the settings (`error`, `warning` or `info`; a rule which is `off`
   is not there). The remarks of check are among the findings of the rules, not of kind `remark`.
 - `files` and `summary` as in check. `exit`: 1 when an error was found, or a finding of error or

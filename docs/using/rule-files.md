@@ -68,7 +68,7 @@ With it `QUOTE` is an apostrophe, `$SET OUR-TRACE` is passed over, and `$SET OUR
 - A release of your own does all that its parent does, except for what your files say of it. It has the level and the reserved words of its parent, so `level`, `words`, `stands-for`, `was` and `checked` are refused.
 - Of a directive which Cobaltite does not know, a form can say `rules`, `nothing`, `refused` or `outside-only`. The keys which name code of Cobaltite (`code`, `setting`, `point`, `unsettled`, `default`) are refused.
 - Of a directive which Cobaltite knows, a file can only say which releases have it, or one of its values: `has`, `why`, `since` and `set`. To change what it does, give the rules themselves.
-- A mistake in a file is an error with its line, and nothing is checked or executed.
+- A mistake in a file is an error with its line, and nothing is checked or executed. So is one rule in two spellings, as `COMP-6` and `COMPUTATIONAL-6`, outside `since` or in one release: keep one of the lines.
 - All keys are described in [Rules by release](../execution/semantic-rules.md#rules-by-release) and [Directives by release](../execution/semantic-rules.md#directives-by-release).
 
 ## Which value counts

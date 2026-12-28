@@ -132,6 +132,14 @@ fn one_rule_in_two_spellings() {
         }
         let twice = format!("[since.'VC-3.0'.{section}]\n{a} = {}\n{b} = {}\n", values[0], values[1]);
         assert_eq!(load("spelled-twice", &twice).unwrap_err(), (format!("{section}.{b} is there twice, also as {section}.{a}"), Some(7)));
+        // Outside `since` too, with and without another value under it.
+        for since in [String::new(), format!("[since.'VC-3.0'.{section}]\n{a} = {}\n", values[2])] {
+            let twice = format!("[{section}]\n{a} = {}\n{b} = {}\n{since}", values[0], values[1]);
+            // Without `vendor`, which a file has for `since` only.
+            let head = if since.is_empty() { HEAD.replace("vendor = 'MF'\n", "") } else { HEAD.to_string() };
+            let e = Folder::new("spelled-outside", &[("our.toml", &format!("{head}{twice}"))]).load(&["our.toml"]).unwrap_err();
+            assert_eq!((e.message, e.line), (format!("{section}.{b} is there twice, also as {section}.{a}"), Some(if since.is_empty() { 6 } else { 7 })), "{twice}");
+        }
     }
 }
 

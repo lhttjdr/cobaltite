@@ -169,16 +169,23 @@ fn add(rules: &mut Rules, name: &str, folder: &Path, within: &mut Vec<String>) -
     }
     let by_release = by_release(&document, (!is_built_in).then_some(rules.layers.vendor()).flatten(), is_built_in).map_err(in_file)?;
     let mut steps: Vec<Step> = Vec::new();
+    // The rules as the file spells them, by their keys: one rule can be spelled in two ways, see `by_release`.
+    let mut spelled: Vec<(String, String)> = Vec::new();
     let of_layers = |key: &str| ["vendor", "since"].contains(&key) || !is_built_in && ["release", "directive", "why"].contains(&key);
     for (key, item) in document.iter().filter(|(k, _)| !["format", "extends", "evidence"].contains(k) && !of_layers(k)) {
         values(key, item, &mut |key, value| {
             if key == "syntax" {
                 return layers::set_syntax(rules, value);
             }
+            let known = known_key(key);
+            if let Some((_, other)) = spelled.iter().find(|(k, _)| *k == known) {
+                return Err(twice(key, other, value));
+            }
             put(rules, &id, key, value)?;
             if !["name", "syntax", "platform"].contains(&key) {
-                steps.push(Step::new(known_key(key), &id, Some(Said::new(&text, value))));
+                steps.push(Step::new(known.clone(), &id, Some(Said::new(&text, value))));
             }
+            spelled.push((known, key.to_string()));
             Ok(())
         })
         .map_err(in_file)?;
@@ -318,6 +325,11 @@ fn put(rules: &mut Rules, file: &str, key: &str, value: &Value) -> Result<(), Pr
     Ok(())
 }
 
+/// Why one rule cannot be there in two spellings.
+fn twice(key: &str, other: &str, value: &Value) -> Problem {
+    (format!("{key} is there twice, also as {other}"), value.span())
+}
+
 /// A rule of a file which is not the same at all releases of its vendor.
 struct ByRelease {
     vendor: &'static Vendor,
@@ -360,7 +372,7 @@ fn by_release(document: &Document<&str>, own: Option<&'static Vendor>, is_built_
         // One rule can be spelled in two ways, as COMP-6 and COMPUTATIONAL-6, or the two kinds of `compare` in either order.
         if let Some(rule) = rules.iter_mut().find(|r| known_key(&r.key) == known_key(&key)) {
             if rule.value.later.last().is_some_and(|(at, _)| *at == start) {
-                return Err((format!("{key} is there twice, also as {}", rule.key), value.span()));
+                return Err(twice(&key, &rule.key, &value));
             }
             rule.value.later.push((start, Some(value)));
             continue;

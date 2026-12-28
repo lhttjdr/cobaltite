@@ -68,7 +68,7 @@ rules = ["our.toml"]
 - 自己的发行版做的事与 `parent` 完全相同，只有您的文件针对它所说的除外。它的级别和保留字也是 `parent` 的，所以 `level`、`words`、`stands-for`、`was` 和 `checked` 会被拒绝。
 - 对 Cobaltite 不认识的指令，形式可以写 `rules`、`nothing`、`refused` 或 `outside-only`。指向 Cobaltite 代码的键（`code`、`setting`、`point`、`unsettled`、`default`）会被拒绝。
 - 对 Cobaltite 认识的指令，文件只能说明哪些发行版有它，或有它的某个值：`has`、`why`、`since` 和 `set`。要改变它的作用，请直接给出规则。
-- 文件中的错误会连同行号报告，此时不检查也不执行任何程序。
+- 文件中的错误会连同行号报告，此时不检查也不执行任何程序。同一条规则以两种写法出现（如 `COMP-6` 和 `COMPUTATIONAL-6`），无论在 `since` 之外还是在同一个发行版中，也是错误：请只保留其中一行。
 - 所有的键见[各发行版的规则](../execution/semantic-rules.md#各发行版的规则)和[各发行版的指令](../execution/semantic-rules.md#各发行版的指令)。
 
 ## 哪个值有效

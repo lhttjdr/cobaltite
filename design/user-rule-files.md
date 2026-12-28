@@ -50,4 +50,4 @@ What a user adds to the built-in data on releases, rules and directives. For the
 
 - `rules --why` does not take `--project`: the files of a project can have different rules.
 - The language server does not show the warning on a patch which is not listed. The commands with a document keep what they told of the settings (`reading::tell_setting`), each text once, and give it as diagnostics without a position.
-- One rule spelled in two ways is one rule by its `known_key`; twice in one `since` is an error, outside `since` the later line counts.
+- One rule spelled in two ways is one rule by its `known_key`; twice outside `since` or twice in one `since` is an error, so that each release has one value and `--why` one place for it.

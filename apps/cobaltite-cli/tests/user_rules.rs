@@ -323,6 +323,34 @@ fn what_is_told_of_a_patch_in_json() {
             assert!(!out.contains("patch-unlisted"), "{out}");
         }
     }
+    // It comes before those of the files, and in lint those of check have their IDs too.
+    f.write("WRONG.cbl", &PROGRAM.replace("      $SET OUR-TRACE\n", "").replace("DISPLAY QUOTE", "MOVE 1 TO NOWHERE"));
+    for command in ["check", "lint"] {
+        let (_, out, errors) = f.command(&format!("{command} --json --dialect MF:VC-2.3-U2-HF07 WRONG.cbl"));
+        let document: serde_json::Value = serde_json::from_str(&out).unwrap();
+        let ids: Vec<&str> = document["diagnostics"].as_array().unwrap().iter().map(|d| d["id"].as_str().expect("an ID")).collect();
+        assert!(ids[0] == "check.dialect.patch-unlisted" && ids[1..].contains(&"check.names.undefined"), "{command}: {ids:?}");
+        // Standard error has nothing else.
+        assert!(errors.lines().count() == 1 && errors.contains(text), "{command}: {errors}");
+    }
+}
+
+/// `--why` has one place for a rule at each release, in whichever way each part of the file spells it; a file with both ways
+/// at one release is refused, and nothing is shown.
+#[test]
+fn why_of_a_rule_in_two_spellings() {
+    let f = Folder::new("spellings");
+    let file = |outside: &str| f.write("two.toml", &format!("format = 1\nname = 't'\nextends = ['MF']\nvendor = 'MF'\n[storage.usage]\n{outside}[since.'VC-3.0'.storage.usage]\nCOMP-N = 6\n"));
+    file("COMPUTATIONAL-N = 8\n");
+    for (release, value, line) in [("VC-2.3", "8", 6), ("VC-3.0", "6", 8)] {
+        let document: serde_json::Value = serde_json::from_str(&f.passes(&format!("rules --json --rules two.toml --dialect MF:{release} --why storage.usage.COMP-N")).0).unwrap();
+        let rule = &document["why"][0];
+        assert_eq!((&rule["value"], &rule["from"][0]["value"], &rule["from"][0]["line"]), (&value.into(), &value.into(), &line.into()), "{release}: {document}");
+    }
+    file("COMP-N = 5\nCOMPUTATIONAL-N = 8\n");
+    for command in ["rules --why storage.usage.COMP-N", "run PROG.cbl"] {
+        f.refuses(&format!("{command} --rules two.toml --dialect MF:VC-2.3"), "two.toml, line 7: storage.usage.COMPUTATIONAL-N is there twice, also as storage.usage.COMP-N");
+    }
 }
 
 /// A directive of a user counts in `cobol.dir` and in a file which DIRECTIVES names (HHBUCHCOMP09), as in the source.
@@ -348,8 +376,24 @@ fn lint_flow_analyze_and_format_with_a_rule_file() {
     let f = Folder::new("readers");
     f.write("cobaltite.toml", blocks(PAGES[0], "toml")[1]);
     f.write("wrong.toml", "format = 1\nname = 'wrong'\nextends = ['MF']\n[run]\nquot = 'x'\n");
-    for command in ["lint", "flow", "format --check", "analyze -o graph"] {
+    for command in ["lint", "flow", "format --check", "analyze --compress none -o graph"] {
         let of_parent = f.passes(&format!("{command} --dialect MF:VC-2.3-U2 PROG.cbl"));
+        // The files of the graph, but for the manifest, which has the options.
+        let graph = || -> Vec<(String, Vec<u8>)> {
+            let mut left = vec![f.0.join("graph")];
+            let mut all = Vec::new();
+            while let Some(path) = left.pop().filter(|_| command.starts_with("analyze")) {
+                match std::fs::read_dir(&path) {
+                    Ok(entries) => left.extend(entries.map(|e| e.unwrap().path())),
+                    Err(_) if path.ends_with("manifest.json") => {}
+                    Err(_) => all.push((path.strip_prefix(&f.0).unwrap().to_string_lossy().into_owned(), std::fs::read(&path).unwrap())),
+                }
+            }
+            all.sort();
+            all
+        };
+        let graph_of_parent = graph();
+        assert_eq!(graph_of_parent.iter().any(|(name, bytes)| name.ends_with("graph.ndjson") && !bytes.is_empty()), command.starts_with("analyze"), "{command}: {:?}", graph_of_parent.iter().map(|(name, _)| name).collect::<Vec<_>>());
         let is_refused = format!("{}{}", of_parent.0, of_parent.1).contains("not supported: the option OUR-TRACE");
         assert_eq!(is_refused, command == "lint", "{command}: {of_parent:?}");
         // flow takes no project.
@@ -357,6 +401,8 @@ fn lint_flow_analyze_and_format_with_a_rule_file() {
         for options in ways {
             let ours = f.passes(&format!("{command} {options} PROG.cbl"));
             assert!(!format!("{}{}", ours.0, ours.1).contains("OUR-TRACE"), "{command} {options}: {ours:?}");
+            let differ: Vec<_> = graph().into_iter().filter(|file| !graph_of_parent.contains(file)).map(|(name, bytes)| (name, String::from_utf8_lossy(&bytes).chars().take(2000).collect::<String>())).collect();
+            assert!(differ.is_empty(), "{command} {options}: {differ:?}");
             assert!(command == "lint" || ours.0 == of_parent.0, "{command} {options}: {ours:?}, {of_parent:?}");
         }
         for (options, message) in [("--dialect MF:VC-2.3-U2-OURS", "Unknown dialect: MF:VC-2.3-U2-OURS"), ("--rules wrong.toml", "wrong.toml, line 5: run.quot is not a rule")] {

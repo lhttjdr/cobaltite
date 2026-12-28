@@ -68,7 +68,7 @@ rules = ["our.toml"]
 - 自分のリリースは、ファイルがそのリリースについて述べることを除き、`parent` と同じ動作をします。レベルと予約語も `parent` のものなので、`level`、`words`、`stands-for`、`was`、`checked` は拒否されます。
 - Cobaltite の知らない指令の形には、`rules`、`nothing`、`refused`、`outside-only` を書けます。Cobaltite のコードを指すキー（`code`、`setting`、`point`、`unsettled`、`default`）は拒否されます。
 - Cobaltite の知っている指令については、その指令やその値がどのリリースにあるかだけを書けます：`has`、`why`、`since`、`set`。働きを変えるには、規則そのものを書いてください。
-- ファイルの誤りは行番号とともに示され、検査も実行もされません。
+- ファイルの誤りは行番号とともに示され、検査も実行もされません。1 つの規則が 2 通りの書き方（`COMP-6` と `COMPUTATIONAL-6` など）で `since` の外、または 1 つのリリースに書かれているときも誤りです。どちらかの行だけを残してください。
 - すべてのキーは[リリースごとの規則](../execution/semantic-rules.md#リリースごとの規則)と[リリースごとの指令](../execution/semantic-rules.md#リリースごとの指令)にあります。
 
 ## どの値が使われるか
