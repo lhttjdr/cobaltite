@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:48）
+# AOV 和 AOE（2026-12-29 02:49）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（3.3 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **14.6 h**。
-- 未完成 96 个，剩余估计 165.1 h；有先后关系的 64 个，独立的 32 个。
+- 未完成 96 个，剩余估计 163.4 h；有先后关系的 64 个，独立的 32 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -67,8 +67,6 @@
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0873, T0670 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 11.6 h | 14.6 h | 11.6 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 13.6 h | 14.6 h | 11.6 h | T0659, T0906 |
-| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 待合并 | 0 h | 0 h | 0 h | 12.1 h | 12.1 h | 12.1 h |  |
-| [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 进行中 | 2.5 h | 0 h | 2.5 h | 12.1 h | 14.6 h | 12.1 h | T0905 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 0.2 h | 2.2 h | 12.6 h | 14.6 h | 12.4 h | T0867, T0878 |
 | [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 未开始 | 2.1 h | 0 h | 2.1 h | 12.5 h | 14.6 h | 12.5 h | T0853 |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | EXIT PROGRAM GIVING | 审查或修改 | 0 h | 0 h | 0 h | 12.5 h | 12.5 h | 12.5 h |  |
@@ -79,6 +77,8 @@
 | [T0877](tasks/T0877-policy-of-the-statement-file.md) | 设置按文件生效 | 进行中 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h | T0698 |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 未开始 | 2 h | 0 h | 2 h | 12.6 h | 14.6 h | 12.6 h | T0670, T0675 |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0.1 h | 1.6 h | 13.1 h | 14.6 h | 13 h | T0859, T0670 |
+| [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o 误删目录 | 待合并 | 0 h | 0 h | 0 h | 13.8 h | 13.8 h | 13.8 h |  |
+| [T0926](tasks/T0926-commands-overwrite-files.md) | 其他命令覆盖用户文件 | 卡住 | 0.8 h | 0 h | 0.8 h | 13.8 h | 14.6 h | 13.8 h | T0905 |
 | [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.2 h | 0 h | 0.2 h | 14.4 h | 14.6 h | 14.3 h | T0866 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 进行中 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h | T0853 |
 | [T0865](tasks/T0865-mf-level78-prec.md) | LEVEL78-PREC | 进行中 | 0 h | 0 h | 0 h | 14.6 h | 14.6 h | 14.6 h | T0853 |

@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 02:48)
+# Board (updated 2026-12-29 02:49)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,7 +8,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 485/581 merged, 48 active, 2 blocked | 82% of 918.4 h | 347.0 | 165.1 h | see 进度 | 0 without estimate |
+| High priority | 485/581 merged, 47 active, 3 blocked | 82% of 918.4 h | 347.0 | 163.4 h | see 进度 | 0 without estimate |
 | Medium priority | 141/219 merged, 1 active, 1 blocked | 57% of 303.3 h | 83.2 | 131.5 h | see 进度 | 5 without estimate |
 | Low priority | 22/85 merged, 0 active, 7 blocked | 21% of 120.3 h | 8.8 | 95.1 h | see 进度 | 30 without estimate |
 
@@ -42,7 +42,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits | runtime-engineer | high | running | 85% | T0891 |
 | [T0920](tasks/T0920-java-files-wrong-results.md) | Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECORD AREA, WRITE FROM a number | runtime-engineer | high | running | 75% | T0894 |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | Graph - what follows a PERFORM is lost if the performed paragraph ends with a PERFORM | runtime-engineer | high | running | 70% | T0888, T0878 |
-| [T0926](tasks/T0926-commands-overwrite-files.md) | Commands that write over files of the user - java, export, probe, coverage, format, desktop | runtime-engineer | high | running | 0% | T0905 |
 | [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | Micro Focus - recursive PERFORM, NOT in abbreviated conditions, SET TO TRUE with JUSTIFIED, class of a zero-length group, OLDNEXTSENTENCE in Java | runtime-engineer | high | running | 0% | T0899 |
 | [T0931](tasks/T0931-pool-shared-builds.md) | Pool - tasks share compiled code, new image with the tools and a warm cache | ec2-runner | high | running | 0% |  |
 | [T0858](tasks/T0858-mf-exit-program-giving-qualified.md) | Micro Focus - EXIT PROGRAM GIVING of a qualified name (FB OF FR) does not parse | grammar-engineer | high | review | 100% | T0707 |
@@ -66,6 +65,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0905](tasks/T0905-analyze-output-deletes-folder.md) | analyze -o deletes the whole folder it is given, sources included; an upper layer is taken as a base | runtime-engineer | high | ready-to-merge | 100% |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level | manual-researcher | high | blocked | 60% | T0763 |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records | runtime-engineer | high | blocked | 90% | T0844 |
+| [T0926](tasks/T0926-commands-overwrite-files.md) | Commands that write over files of the user - java, export, probe, coverage, format, desktop | runtime-engineer | high | blocked | 70% | T0905 |
 | [T0504](tasks/T0504-mf-file-mapping-points.md) | MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs) | runtime-engineer | high | planned | 0% | T0243, T0499 |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | high | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM status codes, locks and clauses under DIALECT\"RM\" (R5, split b) | runtime-engineer | high | planned | 0% | T0693 T0672 |
@@ -182,7 +182,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 02:48)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 02:49)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
