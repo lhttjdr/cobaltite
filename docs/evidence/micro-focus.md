@@ -2055,3 +2055,26 @@ No page and no example shows the contents of `PIC ZZ9 VALUE ZERO`. The text of t
 - **GnuCOBOL 3.2,** measured with `-std=default` and `-std=mf`, no evidence for Micro Focus: `VALUE ZERO` gives `000`, `SET` of the level 88 gives `  0`, and the condition is then false.
 - **Searched without result:** every page and program of `reference/` with an edited picture and `VALUE ZERO`. The only program is thread-2 of the Pro\*COBOL samples (`PIC Z(4) VALUE ZERO`, `PIC +(7).99 VALUE ZERO`), which moves to both items before it shows them.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser. A thread of bug-gnucobol (2017-05, msg00015 and msg00017) says that Micro Focus accepts `PIC .999 VALUE ZERO` without a warning, not what the item contains.
+
+<a id="mf-sparse-keys"></a>
+
+## Micro Focus: SUPPRESS of ALTERNATE RECORD KEY
+
+A record whose alternate key consists only of the suppressed character has no entry in the index of that key. The record itself is stored, and is read by the prime key. What `READ`, `START` and `REWRITE` do follows from this; no page writes it out.
+
+- **Rule:** "If an alternate key is defined as a sparse key and the key value in the record is the specified sparse value, the key is not stored. However, enough information is stored for the record to be read via the normal primary key path" (fhmisc 12.7.1 of Object COBOL 4.1; 11.4.1 of Server Express 4.0 SP2; system-reference-1-30 of COBOL for UNIX 5.0). fhorgs 2.1.3.4 of Server Express 2.0 has the same definition.
+- **Syntax** (diagram of HRLHLHPDF209, Enterprise Developer 2.1): `SUPPRESS [WHEN] {ZEROS | ZEROES | SPACES | [ALL] literal}`, after `WITH DUPLICATES` and `PASSWORD`, each optional by itself.
+- **The value is one character:** the key definition holds one "sparse character", and "the key is suppressed if it is entirely made up of this character" (fhexfh of Server Express 2.0, offset 6; bit 1 of the key flags at offset 4). The parameter `s` of the rebuild utility takes one character too (fhrebu).
+- **Which keys:** "Only alternate keys that allow duplicates can be sparse" (fhmisc, system-reference-1-30). fhorgs says only "Only alternate keys can be sparse", and the diagram does not ask for `DUPLICATES`.
+- **Releases and files:**
+  - in the language reference of every version up to 13.0, "available only through the File Handler and are not available on all systems" (HRLHLHPDF209);
+  - not for C-ISAM files on UNIX (fhmisc);
+  - for records of variable length from the release whose change list is in `cobol-3.2-sun` and `object-cobol-4.1.10-dgux`;
+  - no page names a `FILETYPE` or `IDXFORMAT` which it needs.
+- **What follows:**
+  - `READ` by the suppressed value finds no record: "If no record can be so identified, the INVALID KEY condition exists" (HRLHLHPDFB02), status 23. `START` with `=` likewise (HRLHLHPDFC05).
+  - `READ NEXT` along the alternate key passes over these records.
+  - `REWRITE` "uses the contents of the record key data items" so that the record can be reached by them (HRLHLHPDFB05): to the suppressed value the entry goes, from it an entry comes.
+- **Examples:** `with duplicates suppress when all "A"` in fhorgs, fhmisc and system-reference-1-30. The program of fhmisc writes ten records with a key of `"A"` only and closes the file. None reads by the key or shows output.
+- **Not told:** a literal of more than one character; `SUPPRESS` without `DUPLICATES`, and whether two suppressed values are then duplicates; whether a second record with the suppressed value gives status 02.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the same pages (HHFLCHFILE07, BKFHFHORGSS012, seen in results only), no post on `READ`, `START` or `REWRITE`.
