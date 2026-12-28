@@ -396,7 +396,7 @@ The interpreter and compiled programs need the cargo feature `oracle`, and Oracl
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
 each does the same. A program without answers is of what only the database decides, and is refused without
-it. With `COBALTITE_ORACLE_KEEP=1` the container stays for the next run. It also runs the cases of the
+it. The container is one of that run, on a free port; with `COBALTITE_ORACLE_KEEP=1` it is `cobaltite-oracle`, which stays for the next run. It also runs the cases of the
 interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
 merge test runs `tools/oracle-test.sh` as well.
@@ -437,7 +437,7 @@ Each instance gets at least 400 PROCESSES (`COBALTITE_ORACLE_PROCESSES`), so tha
 - `tools/oracle-test.sh` ends with the TNS refusals that the listeners logged during its run, and the most processes and sessions each instance has had since it started; other runs on the same containers count there too. It reports only on the containers of its slot that run on the machine, and the report never stops the run or changes its exit code.
 
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
-its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs
+its own tables (`CBL_...`), and the tests that run the programs do them on up to 6 threads (`COBALTITE_TEST_JOBS`), the programs
 which share a table (`nothing` and `nothing-ansi`) one after the other. `with_the_database_and_with_the_answers`
 and `in_java_with_the_database` run the same programs as user COBALTITE and wait for each other: that user
 stays, as `loop` and `tables` print the name of its schema in an error of the database

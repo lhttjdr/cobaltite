@@ -6,7 +6,7 @@ TDB04	SCOTT/TIGER and COBALTITE log on to each database; CBL_LOB_DIR is there	Bo
 TDB05	The tables and packages of the sample programs	Made by the test as SCOTT in the database of its suite	design/test-databases.md	n/a	n/a	n/a	apps/cobaltite-cli/tests/oracle.rs, samples_of_the_guide	ok
 TDB06	A run is killed with SIGKILL while its suite runs, another run lives	The next run says so and drops the database of the killed run; the one which lives keeps its own and ends with 0	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run which is killed in the middle	ok
 TDB07	create after the process of a run is gone	Its database is dropped, those of living runs stay	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run which is gone	ok
-TDB08	A process id is used again by another process	The database counts as lost, as the start differs	design/test-databases.md	n/a	n/a	n/a	none: needs a chosen process id	no-test
+TDB08	A process id is used again by another process	The database counts as lost, as the start differs	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, lost takes a database whose process id is used again	ok
 TDB09	drop for one run	All databases of that run go, and no other	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, drop takes all of its run	ok
 TDB10	A run ends well	No database of it is left	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
 TDB11	A suite fails	The other suites run, the exit is not 0, no database of the run is left	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, all suites run after one fails	ok
@@ -14,13 +14,22 @@ TDB12	More databases than MAX_PDBS allows	After COBALTITE_ORACLE_PDB_WAIT minute
 TDB13	Too few places, and another run frees some while create waits	create goes on	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, too few places by one	ok
 TDB14	Creating the second of two databases fails	ORA- message, no connect string, exit 1; drop takes the first	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a failure on the way	ok
 TDB15	COBALTITE_ORACLE_JA16SJIS names a database elsewhere	Given to the tests as it is; no database made in JA16SJIS	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
-TDB16	COBALTITE_ORACLE_JA16SJIS is not set	The suites get no database in JA16SJIS: COBALTITE_ORACLE_JA16SJIS is not set for them	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
+TDB16	COBALTITE_ORACLE_JA16SJIS is not set	The suites get no database in JA16SJIS: COBALTITE_ORACLE_JA16SJIS is not set for them	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, two suites, without COBALTITE_ORACLE_JA16SJIS	ok
 TDB17	COBALTITE_ORACLE is set and the tests are run by cargo itself	The tests use that database, as the scripts take no part	design/test-databases.md	n/a	n/a	n/a	none	no-test
 TDB18	COBALTITE_ORACLE is set when tools/oracle-test.sh is called	Not used: the script gives the databases it made	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
-TDB19	COBALTITE_ORACLE_SUITES names one suite	Only that suite runs	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
-TDB20	COBALTITE_ORACLE_SUITES names a suite which there is not	Message, exit 1, nothing started	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
+TDB19	COBALTITE_ORACLE_SUITES names two suites, with a tab and a line end between them	Only those suites run	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, two suites	ok
+TDB20	COBALTITE_ORACLE_SUITES names a suite which there is not	Message, exit 1, nothing started	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a suite which there is not	ok
 TDB21	The container in JA16SJIS	As that in AL32UTF8, with its own roles for COBALTITE	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh task ja16sjis	ok
 TDB22	PROCESSES is too low while a run has databases there	oracle-db.sh refuses to start the instance again	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, the instance does not start again (slot merge)	ok
 TDB23	SIGTERM during a suite	The run ends with 143 when the suite has ended, and its databases are dropped	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run which gets SIGTERM	ok
 TDB24	Neither RUST_TEST_THREADS nor COBALTITE_TEST_JOBS is set	Each suite gets 12 and 6	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
 TDB25	Both are set	Kept	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, whole runs	ok
+TDB26	create or drop for a process which there is not	`there is no process <pid>`, exit 1	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, no databases for a run which is gone	ok
+TDB27	A database whose name begins with CBL_R and is not that of a run	It stays	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, lost leaves one whose name is not that of a run	ok
+TDB28	COBALTITE_ORACLE_SUITES has only blanks, tabs or line ends	`COBALTITE_ORACLE_SUITES names no suite`, exit 1, nothing started	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, no suite	ok
+TDB29	COBALTITE_ORACLE_JA16SJIS=start	Each suite has databases in the containers it needs; none is left in either	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run with JA16SJIS	ok
+TDB30	A run without COBALTITE_ORACLE_KEEP beside a container which stays	A container of its own on another port, removed at the end	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a container of its own	ok
+TDB31	A run is gone while its create waits for places	create ends with a message and makes nothing	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, a run which is gone while its create waits	ok
+TDB32	SIGTERM while create waits for places	The run ends with 143, create with it; no suite runs	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, SIGTERM while it waits	ok
+TDB33	PROCESSES is too low, and a lost run left a database	The database is dropped and is no reason to refuse the start	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, PROCESSES and a lost run (slot merge)	ok
+TDB34	The lock file is of another user of the machine	The lock is taken all the same	design/test-databases.md	n/a	n/a	n/a	tools/oracle-pdb-test.sh, the lock is of another user (slot merge)	ok
