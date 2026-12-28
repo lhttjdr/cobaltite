@@ -4000,6 +4000,8 @@ class CobolFile {
         private int members;
         /** What keeps the changes of the runs and reads them here, see {@link #hold}. */
         private int holders;
+        /** Other channels on the same file, see {@link #adopt}. */
+        private final List<FileChannel> adopted = new ArrayList<>();
 
         private RunRecords(Path path, FileChannel channel) {
             this.path = path;
@@ -4034,15 +4036,23 @@ class CobolFile {
             closeIfUnused();
         }
 
+        /** This channel on the same file is closed with that one: on UNIX all locks of the process on a file go when any channel on it is closed. */
+        void adopt(FileChannel other) {
+            adopted.add(other);
+        }
+
         private void closeIfUnused() {
             if (depth > 0 || members > 0 || holders > 0) {
                 return;
             }
             JOINED.remove(path, this);
-            try {
-                channel.close();
-            } catch (IOException e) {
-                // The system frees what is left at the end of the run.
+            adopted.add(channel);
+            for (FileChannel one : adopted) {
+                try {
+                    one.close();
+                } catch (IOException e) {
+                    // The system frees what is left at the end of the run.
+                }
             }
         }
 
@@ -5048,6 +5058,9 @@ class CobolFile {
                 isByTable = openedAs == OpenMode.INPUT && isByWords(Sharing.ALL_OTHER);
             } else if (hasMark(path, ".cobaltite-writes", tries)) {
                 isByTable = isByWords(Sharing.ALL_OTHER);
+            } else if (openedAs != OpenMode.INPUT && hasMark(path, ".cobaltite-reads", tries)) {
+                // One of those who only read shares with readers only, whatever the others do.
+                isByTable = false;
             } else {
                 // Beside those which only read this one is alone itself.
                 isByTable = isExclusive;

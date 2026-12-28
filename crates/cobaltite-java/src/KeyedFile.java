@@ -459,6 +459,16 @@ final class KeyedFile extends CobolFile {
             this.at = entriesAt;
         }
 
+        /** What `old` has read goes on in the side file which this run has joined since. */
+        Ledger(Ledger old, RunRecords runs) {
+            this(runs, runs.channel, old.sidePath, true, old.desc, old.base);
+            at = old.at;
+            ordinals.addAll(old.ordinals);
+            numbers.putAll(old.numbers);
+            next = old.next;
+            hadEntries = old.hadEntries;
+        }
+
         boolean isShared() {
             return runs != null;
         }
@@ -467,6 +477,10 @@ final class KeyedFile extends CobolFile {
     private static final String KEYED_LAYOUTS_DIFFER = "and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed: both can have it open (HRLHLHPDFA07), which is not done here then";
 
     private RunRecords.Description description() {
+        return description(size);
+    }
+
+    private RunRecords.Description description(int size) {
         int kind;
         if (isRelative) {
             kind = 0;
@@ -536,7 +550,8 @@ final class KeyedFile extends CobolFile {
 
     /** Before CLOSE of an open with a side file, or when this run alone has changes of a killed run: what the data file has, and the changes beside it. */
     private boolean setupLedger(long[] base, Mode newMode) {
-        RunRecords.Description desc = description();
+        // That of the records which it joins: another record length is possible there where all only read a relative file.
+        RunRecords.Description desc = description(kept.size);
         Path sidePath = RunLock.beside(realPath, ".cobaltite-records");
         String show = CobolFile.shown(OpenMode.valueOf(newMode.name()));
         if (member != null) {
@@ -681,6 +696,42 @@ final class KeyedFile extends CobolFile {
             openRefusal = "not supported: OPEN " + show + " of " + fileHere() + ": the changes in " + sidePath + " cannot be read: " + e.getMessage();
             return false;
         }
+    }
+
+    /** What a file which joins the records of another one does with the changes beside the data file, as `Joins` of cobaltite-runtime. */
+    private enum Joins { AS_IT_IS, BEGINS, MOVES }
+
+    /** As `joins_changes` there. */
+    private Joins joinsChanges(Content theirs) {
+        if (member == null || !microFocus || isWritten(theirs)) {
+            return Joins.AS_IT_IS;
+        }
+        return theirs.ledger == null ? Joins.BEGINS : theirs.ledger.runs == member.runs ? Joins.AS_IT_IS : Joins.MOVES;
+    }
+
+    /** As `move_ledger` there: the changes which were read go on in the side file which this OPEN has joined. */
+    private boolean moveLedger(Mode newMode) {
+        Ledger old = kept.ledger;
+        try (RunRecords.Turn turn = member.runs.turn(true)) {
+            Ledger l = new Ledger(old, turn.runs);
+            syncEntries(l, true);
+            if (l.hadEntries && !l.hasHeader) {
+                throw new IOException("they are gone");
+            }
+            l.runs.hold();
+            kept.ledger = l;
+        } catch (IOException e) {
+            // The OPEN has looked at the side file before, and no run could change it since.
+            openRefusal = "internal error: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + fileHere() + ": the changes in " + old.sidePath
+                    + " cannot be read on: " + e.getMessage();
+            return false;
+        }
+        if (old.isShared()) {
+            old.runs.letGo();
+        } else {
+            member.runs.adopt(old.channel);
+        }
+        return true;
     }
 
     /** Applies the entries which are in the side file and which this run has not seen yet. */
@@ -1052,7 +1103,7 @@ final class KeyedFile extends CobolFile {
                 content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
             } else if (newMode == Mode.OUTPUT) {
                 Files.write(path, new byte[0]);
-            } else if (other != null) {
+            } else if (other != null && joinsChanges(other.kept) != Joins.BEGINS) {
                 // Its records are those of the other one.
                 Files.newInputStream(path).close();
             } else {
@@ -1086,6 +1137,7 @@ final class KeyedFile extends CobolFile {
             // Another description which has the file open gives the records, whose slots may be of another size.
             other = sharer();
         }
+        Joins joins = other == null ? Joins.AS_IT_IS : joinsChanges(other.kept);
         share(new Content());
         kept.size = size;
         // It was made or emptied here.
@@ -1094,7 +1146,8 @@ final class KeyedFile extends CobolFile {
             orders.add(new TreeMap<>());
         }
         kept.slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
-        if (other == null && !(isRelative ? takeNumbered(content) : takeRecords(content))) {
+        // An indexed file which begins with the changes needs the order of the data file for that.
+        if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins == Joins.BEGINS && !isRelative && !takeRecords(content)) {
             return "39";
         }
         if (other != null) {
@@ -1105,8 +1158,14 @@ final class KeyedFile extends CobolFile {
                 other.kept.slots = 0;
             }
             share(other.kept);
+            if (joins == Joins.MOVES && !moveLedger(newMode)) {
+                return "30";
+            }
+            if (joins == Joins.BEGINS && isRelative) {
+                dataOrder.addAll(records.keySet());
+            }
         }
-        if (other == null && kept.ledger == null && microFocus && !isMissing && !isInDirectory) {
+        if ((other == null || joins == Joins.BEGINS) && kept.ledger == null && microFocus && !isMissing && !isInDirectory) {
             if (!setupLedger(dataState, newMode)) {
                 return "30";
             }
