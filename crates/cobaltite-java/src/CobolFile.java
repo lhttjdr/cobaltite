@@ -115,7 +115,7 @@ class CobolFile {
     /** Which options of IBM the environment variable with the name has, as ssigned_path of cobaltite-runtime: null if it has the path. */
     private Allocated allocated;
     /** What {@link #mappedByMicroFocus} says. */
-    private boolean microFocus;
+    boolean microFocus;
     private boolean mappedExternally;
     /** Whether the name is the value of a data item. */
     private boolean fromItem;
@@ -215,13 +215,13 @@ class CobolFile {
     private boolean isNextForSort;
     private boolean isForSort;
     /** What {@link #reading} says for the READ which comes next, and the record which the last one found locked by another file. */
-    private ReadLock phrase = ReadLock.NONE;
+    ReadLock phrase = ReadLock.NONE;
     String lockedRecord;
     /** What a sequential file has with the others on its path, and how many records others had replaced at its last READ. */
     private Together together = new Together();
     private long replacedBefore;
     /** What it has with other runs while these can have a sequential file open too, or null. */
-    private RunRecords.Member member;
+    RunRecords.Member member;
     /** Whether the lock of another run could not be asked for at the last READ. */
     boolean isLockQueryFailed;
     /** What {@link RunRecords#changes} gave when no other run was there which can replace records, or -1: as long as it stays the buffer is not old. */
@@ -236,7 +236,7 @@ class CobolFile {
     private boolean writesWithOthers;
     /** Where it was opened last if that was no device, and how. */
     private Path openedAt;
-    private OpenMode openedAs;
+    OpenMode openedAs;
     /** The process which the name of the file started, while it is open, or null. */
     private Process process;
     /** The first character of that name, and the command after it, for messages. */
