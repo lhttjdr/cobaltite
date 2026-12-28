@@ -51,3 +51,7 @@ mq = ["cobaltite-interp/mq"]
 # For tests/oracle.rs, which makes the tables of the sample programs of the guide in the database.
 cobaltite-description = { path = "../../crates/cobaltite-description" }
 cobaltite-terminal = { path = "../../crates/cobaltite-terminal" }
+# For tests/three_ways.rs, which finds the programs in the tests of the repository.
+libc = "0.2"
+proc-macro2 = "1"
+syn = { version = "2", features = ["full", "extra-traits"] }

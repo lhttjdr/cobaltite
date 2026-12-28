@@ -1,0 +1,572 @@
+//! One program in the three ways, `cobaltite run`, compiled and Java, and what differs.
+//!
+//! The real commands ([`Kit::commands`]) load the grammars three times for each program, which is most of their time.
+//! So a [`worker`] process loads them once and does in process what the commands do: it analyses and lowers the sources, forks
+//! for `run`, writes the LLVM IR for clang, and translates to Java. The compiled program and the JVM are processes of their own, with
+//! the exit status which a user sees. What differs there counts only when the real commands show it too.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+use std::time::Duration;
+
+use serde_json::{json, Value};
+
+use super::{compiler, native};
+
+/// The files of Micro Focus programs are those of UNIX: without a platform, line sequential files are refused.
+const UNIX: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+
+/// What ACCEPT gets, the same as in the tests of cobaltite-java.
+const INPUT: &str = "Some line\n  12\n00042\n\nthe last line\r\nEND";
+
+/// The longest that one process may take. A program which waits for ever is not compared.
+const LIMIT: u32 = 20;
+
+/// Programs which run together, in the order in which they are given.
+#[derive(Clone, Debug)]
+pub struct Case {
+    /// `<file>::<test>#<hash>`.
+    pub id: String,
+    pub sources: Vec<String>,
+    /// As `--dialect` has it.
+    pub dialect: String,
+    /// Whether only is asked which ways take it: nothing runs.
+    pub is_only_read: bool,
+}
+
+impl Case {
+    /// In fixed format, unless a line has something in the columns of the sequence number.
+    fn is_fixed(&self) -> bool {
+        self.sources.iter().flat_map(|s| s.lines()).filter(|l| !l.trim().is_empty()).all(|l| l.len() > 6 && l.chars().take(6).all(|c| c == ' ' || c.is_ascii_digit()))
+    }
+
+    fn has_copies(&self) -> bool {
+        self.sources.iter().any(|s| s.to_ascii_uppercase().contains("COPY ") || s.to_ascii_uppercase().contains("REPLACE "))
+    }
+
+    /// Whether it cannot run without a description of the input: `tests/sql.rs` of cobaltite-java and the tests of the
+    /// interpreter have those with one.
+    fn needs_a_description(&self) -> bool {
+        self.sources.iter().any(|s| {
+            let words: Vec<String> = s.split_whitespace().map(str::to_ascii_uppercase).collect();
+            words.windows(2).any(|w| w[0] == "EXEC" && ["SQL", "CICS", "DLI"].contains(&w[1].as_str()))
+        })
+    }
+
+    fn names(&self) -> Vec<String> {
+        (0..self.sources.len()).map(|i| format!("../m{i}.cbl")).collect()
+    }
+}
+
+/// What became of a case.
+#[derive(Clone, Debug, Default)]
+pub struct Outcome {
+    /// The way and what differs in it: `java out+files`. Empty if all is the same.
+    pub differs: Vec<String>,
+    /// Where only the messages differ: the way, and each line of `run` beside the one which the way has in its place.
+    pub messages: Vec<[String; 3]>,
+    /// The way and why it does not take the program which `run` takes.
+    pub refused: Vec<(String, String)>,
+    /// `run` does not take it either.
+    pub not_run: bool,
+    /// The output of `run` has [`super::generated::END`] as its last line.
+    pub is_at_the_end: bool,
+    /// Not compared, and why.
+    pub left_out: Option<String>,
+    /// What all of them showed, if something differs.
+    pub shown: String,
+}
+
+impl Outcome {
+    fn to_json(&self) -> Value {
+        json!({ "differs": self.differs, "messages": self.messages, "refused": self.refused, "not_run": self.not_run, "is_at_the_end": self.is_at_the_end, "left_out": self.left_out, "shown": self.shown })
+    }
+
+    pub fn of_json(v: &Value) -> Outcome {
+        let texts = |v: &Value| v.as_array().unwrap().iter().map(|t| t.as_str().unwrap().to_string()).collect::<Vec<_>>();
+        Outcome {
+            differs: texts(&v["differs"]),
+            messages: v["messages"].as_array().unwrap().iter().map(|m| texts(m).try_into().unwrap()).collect(),
+            refused: v["refused"].as_array().unwrap().iter().map(texts).map(|t| (t[0].clone(), t[1].clone())).collect(),
+            not_run: v["not_run"].as_bool().unwrap(),
+            is_at_the_end: v["is_at_the_end"].as_bool().unwrap(),
+            left_out: v["left_out"].as_str().map(String::from),
+            shown: v["shown"].as_str().unwrap().to_string(),
+        }
+    }
+}
+
+/// What a process did, which ended in time.
+#[derive(Clone, Debug, PartialEq)]
+struct Did {
+    status: Option<i32>,
+    out: Vec<u8>,
+    errors: Vec<u8>,
+    files: BTreeMap<String, Vec<u8>>,
+}
+
+impl Did {
+    fn shown(&self) -> String {
+        let names: Vec<&String> = self.files.keys().collect();
+        format!("status {:?}, files {names:?}\n--- out\n{}\n--- errors\n{}", self.status, String::from_utf8_lossy(&self.out), String::from_utf8_lossy(&self.errors))
+    }
+
+    fn differs(&self, other: &Did) -> String {
+        let parts = [("status", self.status != other.status), ("out", self.out != other.out), ("errors", self.errors != other.errors), ("files", self.files != other.files)];
+        parts.iter().filter(|p| p.1).map(|p| p.0).collect::<Vec<_>>().join("+")
+    }
+}
+
+fn files(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    let mut all = BTreeMap::new();
+    for e in fs::read_dir(folder).into_iter().flatten().flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        if e.file_type().is_ok_and(|t| t.is_dir()) {
+            all.extend(files(&e.path()).into_iter().map(|(f, bytes)| (format!("{name}/{f}"), bytes)));
+        }
+        all.insert(name, fs::read(e.path()).unwrap_or_default());
+    }
+    all
+}
+
+/// Without the note on the rules which are only assumed, which `compile` tells when it compiles and `java` does not tell,
+/// and with the names of the sources as they were given.
+fn told(errors: &[u8], folder: &Path) -> Vec<u8> {
+    let text: String = errors.iter().map(|b| *b as char).collect();
+    let above = format!("{}/", folder.parent().unwrap().display());
+    let kept = text.lines().filter(|l| !l.starts_with("What the program does may depend on rules which are only assumed")).map(|l| format!("{l}\n")).collect::<String>();
+    kept.replace(&above, "../").chars().map(|c| c as u8).collect()
+}
+
+/// Runs a command in `folder`; none if it did not end in time.
+fn output(c: &mut Command, folder: &Path, input: Option<&Path>) -> Option<Output> {
+    use std::io::Read;
+    use std::os::unix::process::CommandExt;
+    let input = input.map_or_else(Stdio::null, |i| Stdio::from(fs::File::open(i).unwrap()));
+    c.current_dir(folder).stdin(input).stdout(Stdio::piped()).stderr(Stdio::piped()).env("LC_ALL", "C.UTF-8").env_remove("ORACLE_HOME").process_group(0);
+    let mut child = c.spawn().unwrap_or_else(|e| panic!("{c:?}: {e}"));
+    let group = child.id() as i32;
+    let mut errors = child.stderr.take().unwrap();
+    let errors = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = errors.read_to_end(&mut bytes);
+        bytes
+    });
+    let (ended, end) = std::sync::mpsc::channel::<()>();
+    let watch = std::thread::spawn(move || {
+        let late = end.recv_timeout(Duration::from_secs(LIMIT.into())) == Err(std::sync::mpsc::RecvTimeoutError::Timeout);
+        if late {
+            // SAFETY: a signal to the group of the process, which is not waited for yet, as its output is still open.
+            unsafe { libc::kill(-group, libc::SIGKILL) };
+        }
+        late
+    });
+    let mut stdout = Vec::new();
+    let _ = child.stdout.take().unwrap().read_to_end(&mut stdout);
+    let stderr = errors.join().unwrap();
+    let status = child.wait().unwrap();
+    drop(ended);
+    (!watch.join().unwrap()).then_some(Output { status, stdout, stderr })
+}
+
+fn did(o: Output, before: &[u8], folder: &Path) -> Did {
+    let errors = [before, &o.stderr].concat();
+    Did { status: o.status.code(), out: o.stdout, errors: told(&errors, folder), files: files(folder) }
+}
+
+/// What is made once: the runtime of Java and that of compiled programs, and the rules.
+pub struct Kit {
+    pub work: PathBuf,
+    rules: PathBuf,
+    /// The classes of the runtime.
+    runtime: PathBuf,
+    /// Their files, which `cobaltite java` writes next to those of the programs.
+    of_runtime: BTreeSet<String>,
+}
+
+/// The classes of the runtime: those which a class needs that uses all of it.
+fn runtime() -> Vec<(&'static str, &'static str)> {
+    let every = cobaltite_java::Class {
+        name: String::new(),
+        source: String::new(),
+        table: String::new(),
+        notes: Vec::new(),
+        uses_files: true,
+        uses_keys: true,
+        uses_sort: true,
+        uses_floats: true,
+        uses_functions: true,
+        uses_unit_test: true,
+        uses_sql: true,
+        uses_markup: true,
+    };
+    cobaltite_java::runtime(&[every])
+}
+
+impl Kit {
+    fn at(work: &Path) -> Kit {
+        let of_runtime = runtime().into_iter().map(|(name, _)| format!("{name}.java")).collect();
+        Kit { work: work.to_path_buf(), rules: work.join("unix-mf.toml"), runtime: work.join("runtime"), of_runtime }
+    }
+
+    /// The options for clang are those of `native`, or none if programs cannot be compiled here.
+    pub fn new(work: &Path) -> Kit {
+        let _ = fs::remove_dir_all(work);
+        let kit = Kit::at(work);
+        fs::create_dir_all(&kit.runtime).unwrap();
+        fs::write(&kit.rules, UNIX).unwrap();
+        for (name, source) in runtime() {
+            fs::write(kit.runtime.join(format!("{name}.java")), source).unwrap();
+        }
+        let compiler = format!("{}.java", compiler::CLASS);
+        fs::write(kit.runtime.join(&compiler), compiler::SOURCE).unwrap();
+        let mut javac = Command::new("javac");
+        javac.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-encoding", "UTF-8", "-nowarn", &compiler]).args(&kit.of_runtime);
+        let made = javac.current_dir(&kit.runtime).output().expect("Java is needed for this test: javac and java have to be on the PATH");
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        // Only the classes: a source there would be compiled again with each program.
+        kit.of_runtime.iter().for_each(|n| fs::remove_file(kit.runtime.join(n)).unwrap());
+        kit
+    }
+
+    /// The folder of a case, with its sources, and with a folder for each way in which it runs.
+    fn folder(&self, name: &str, case: &Case) -> PathBuf {
+        let here = self.work.join(name);
+        let _ = fs::remove_dir_all(&here);
+        for way in ["run", "again", "compiled", "java"] {
+            // The tests of cobaltite-java have their files in these two.
+            ["cobol", "java"].iter().for_each(|f| fs::create_dir_all(here.join(way).join(f)).unwrap());
+        }
+        fs::write(here.join("in"), INPUT).unwrap();
+        for (name, source) in case.names().iter().zip(&case.sources) {
+            // `@` is the folder for files in the tests of cobaltite-java.
+            fs::write(here.join("run").join(name), source.replace("@/", "./")).unwrap();
+        }
+        here
+    }
+
+    /// Compiles the classes in `<here>/classes` which are not those of the runtime, and runs that of the first program.
+    fn java(&self, server: &mut compiler::Server, here: &Path, case: &Case, number: usize, before: &[u8]) -> Result<Option<Did>, String> {
+        let classes = here.join("classes");
+        let sources: Vec<PathBuf> = fs::read_dir(&classes).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java") && !self.of_runtime.contains(&*p.file_name().unwrap().to_string_lossy())).collect();
+        server.request(number, &self.runtime, &classes, &sources)?;
+        let started: Vec<String> = sources.iter().filter(|s| fs::read_to_string(s).unwrap().contains("public static void main(")).map(|s| s.file_stem().unwrap().to_string_lossy().into_owned()).collect();
+        let simple = |s: &str| s.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_uppercase();
+        let upper = case.sources[0].to_uppercase();
+        let after = upper.split("PROGRAM-ID").nth(1).unwrap_or_default().trim_start_matches(['.', ' ', '\n', '\'', '"']);
+        let id = simple(after.split(['.', ' ', '\n', '\'', '"']).next().unwrap_or_default());
+        let main = if started.len() == 1 { started.first() } else { started.iter().find(|m| simple(m) == id) };
+        let main = main.ok_or_else(|| format!("no class of {id} to start: {started:?}"))?;
+        let path = std::env::join_paths([&classes, &self.runtime]).unwrap();
+        let folder = here.join("java");
+        let mut java = Command::new("java");
+        java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg("-cp").arg(path).arg(main);
+        Ok(output(&mut java, &folder, Some(&here.join("in"))).map(|o| did(o, before, &folder)))
+    }
+
+    /// The case with the real commands.
+    pub fn commands(&self, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
+        let here = self.folder(&format!("c{number}"), case);
+        let command = |name: &str| {
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.arg(name).args(["--format", if case.is_fixed() { "FIXED" } else { "FREE" }, "--dialect", &case.dialect]).args(case.has_copies().then_some("--preprocess"));
+            if case.dialect == "MF" {
+                c.arg("--rules").arg(&self.rules);
+            }
+            c
+        };
+        let input = here.join("in");
+        let run = |folder: &str| output(command("run").args(case.names()), &here.join(folder), Some(&input)).map(|o| did(o, &[], &here.join(folder)));
+        let Some(ran) = run("run") else { return left_out("run did not end in time") };
+        let mut result = Found { ran: &ran, outcome: Outcome::default(), again: &mut || run("again") };
+        let options = native::options().expect("the workers compile programs");
+        let Some(made) = output(command("compile").args(options).args(["-o", "../program"]).args(case.names()), &here.join("compiled"), None) else { return left_out("compile did not end in time") };
+        // Of the sources or of the settings, before anything runs: the same for both.
+        let not_run = !made.status.success() && ran.out.is_empty() && ran.status == made.status.code() && told(&made.stderr, &here.join("compiled")) == ran.errors;
+        if made.status.success() {
+            let done = output(&mut Command::new(here.join("program")), &here.join("compiled"), Some(&input)).map(|o| did(o, &made.stderr, &here.join("compiled")));
+            result.compare("compiled", Ok(done));
+        } else if !not_run && made.status.code() != Some(1) {
+            result.compare("compiled", Err(String::from_utf8_lossy(&made.stderr).into_owned()));
+        } else if !not_run {
+            result.refuses("compiled", &made.stderr);
+        }
+        let Some(made) = output(command("java").args(["-o", "../classes"]).args(case.names()), &here.join("java"), None) else { return left_out("java did not end in time") };
+        if not_run {
+            result.outcome.not_run = true;
+            if made.status.success() {
+                result.accepts();
+            }
+        } else if made.status.success() {
+            // The notes are for who reads the classes.
+            let before: Vec<u8> = String::from_utf8_lossy(&made.stderr).lines().filter(|l| !l.contains(": note: ")).map(|l| format!("{l}\n")).collect::<String>().into_bytes();
+            let done = self.java(server, &here, case, number, &before);
+            result.compare("java", done);
+        } else if made.status.code() == Some(1) {
+            result.refuses("java", &made.stderr);
+        } else {
+            result.compare("java", Err(String::from_utf8_lossy(&made.stderr).into_owned()));
+        }
+        let outcome = result.outcome;
+        let _ = fs::remove_dir_all(&here);
+        outcome
+    }
+}
+
+fn left_out(why: &str) -> Outcome {
+    Outcome { left_out: Some(why.into()), ..Default::default() }
+}
+
+/// What was found of a case, against `run`.
+struct Found<'a> {
+    ran: &'a Did,
+    outcome: Outcome,
+    /// `run` once more.
+    again: &'a mut dyn FnMut() -> Option<Did>,
+}
+
+impl Found<'_> {
+    fn compare(&mut self, way: &str, done: Result<Option<Did>, String>) {
+        let (what, shown) = match &done {
+            Err(why) => ("not made".to_string(), why.clone()),
+            Ok(None) => ("no end".to_string(), String::new()),
+            Ok(Some(done)) => (self.ran.differs(done), done.shown()),
+        };
+        let messages = match &done {
+            Ok(Some(done)) if what == "errors" => {
+                let (ours, theirs) = (String::from_utf8_lossy(&self.ran.errors), String::from_utf8_lossy(&done.errors));
+                let count = ours.lines().count().max(theirs.lines().count());
+                let line = |all: &str, i: usize| all.lines().nth(i).unwrap_or_default().to_string();
+                (0..count).map(|i| [way.to_string(), line(&ours, i), line(&theirs, i)]).filter(|m| m[1] != m[2]).collect()
+            }
+            _ => Vec::new(),
+        };
+        if what.is_empty() || self.outcome.left_out.is_some() {
+            return;
+        }
+        if what != "not made" && (self.again)().as_ref() != Some(self.ran) {
+            self.outcome = left_out("run is not the same twice");
+            return;
+        }
+        self.outcome.messages.extend(messages);
+        self.tell(way, &what, &shown);
+    }
+
+    fn tell(&mut self, way: &str, what: &str, shown: &str) {
+        if self.outcome.shown.is_empty() {
+            self.outcome.shown = format!("=== run: {}\n", self.ran.shown());
+        }
+        self.outcome.differs.push(format!("{way} {what}"));
+        self.outcome.shown.push_str(&format!("=== {way}: {shown}\n"));
+    }
+
+    fn refuses(&mut self, way: &str, errors: &[u8]) {
+        let lines = String::from_utf8_lossy(errors);
+        self.outcome.refused.extend(lines.lines().filter(|l| l.contains("not supported")).map(|l| (way.to_string(), l.to_string())));
+    }
+
+    fn accepts(&mut self) {
+        self.tell("java", "takes what run refuses", "");
+    }
+}
+
+/// Reads `<number> <id>` from the standard input, the case being in `<number>.json`, and answers with a line `@@ <number> <outcome>`.
+pub fn worker(work: &Path) {
+    let kit = Kit::at(work);
+    let mut server = compiler::Server::start(&kit.runtime, std::process::id() as usize, false);
+    for line in std::io::stdin().lines() {
+        let line = line.unwrap();
+        let (number, id) = line.split_once(' ').unwrap();
+        let case: Value = serde_json::from_str(&fs::read_to_string(work.join(format!("{number}.json"))).unwrap()).unwrap();
+        let sources = case["sources"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
+        let case = Case { id: id.to_string(), sources, dialect: case["dialect"].as_str().unwrap().to_string(), is_only_read: case["is_only_read"].as_bool().unwrap() };
+        let outcome = in_process(&kit, &mut server, &case, number.parse().unwrap());
+        println!("@@ {number} {}", outcome.to_json());
+        let _ = fs::remove_dir_all(work.join(format!("p{number}")));
+    }
+}
+
+/// As [`worker`] reads it.
+pub fn ask(work: &Path, number: usize, case: &Case) -> String {
+    fs::write(work.join(format!("{number}.json")), json!({ "sources": case.sources, "dialect": case.dialect, "is_only_read": case.is_only_read }).to_string()).unwrap();
+    format!("{number} {}\n", case.id)
+}
+
+/// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus.
+fn settings(kit: &Kit, dialect: &str) -> Option<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>)> {
+    use cobaltite_semantics::Dialect;
+    let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect))?;
+    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name))?;
+    if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
+        return None;
+    }
+    let rules = match dialect {
+        "MF" => std::sync::Arc::new(cobaltite_rules::Rules::load(&[kit.rules.display().to_string()], Path::new("")).unwrap()),
+        _ => cobaltite_rules::Rules::of(base),
+    };
+    let syntax = syntax.with_rules(&rules).ok()?;
+    Some((syntax, rules.with_syntax(&syntax.full_name())))
+}
+
+fn in_process(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize) -> Outcome {
+    use cobaltite_parser::{CobolParser, CodeTarget, ParserConfig, SourceFormat};
+    let Some((syntax, rules)) = settings(kit, &case.dialect) else { return left_out("a version whose storage rules are not known") };
+    if case.needs_a_description() {
+        return left_out("EXEC SQL, CICS or DL/I, which needs a description of the input");
+    }
+    let here = kit.folder(&format!("p{number}"), case);
+    let names = case.names();
+    std::env::set_current_dir(here.join("run")).unwrap();
+    let models = |target: CodeTarget| -> Option<Vec<cobaltite_semantics::Model>> {
+        let config = ParserConfig {
+            format: if case.is_fixed() { SourceFormat::FIXED } else { SourceFormat::FREE },
+            preprocessing: case.has_copies(),
+            copybook_paths: if case.has_copies() { cobaltite_copybooks::folders(None, Default::default()) } else { Vec::new() },
+            executing: true,
+            target,
+            dialect: Some(syntax),
+            ..Default::default()
+        };
+        let parser = CobolParser::new(config).unwrap();
+        let (mut trees, mut models) = (Vec::new(), Vec::new());
+        for name in &names {
+            let results = parser.parse_file(Path::new(name)).ok()?;
+            let tree = results.tree.filter(|_| results.valid)?;
+            cobaltite_semantics::inherited::inherit_data(&trees, &tree).ok()?;
+            trees.push(tree.clone());
+            let options = cobaltite_semantics::Options { rules: rules.clone(), byte_order_mark: Some(false), source_bytes: std::sync::Arc::new(results.source_bytes), encoding: Some("utf-8".into()), ..Default::default() };
+            models.push(cobaltite_semantics::analyze(&tree, options));
+        }
+        Some(models)
+    };
+    // What the analysis and the lowering warn of comes from the same code for all ways; the real commands compare it.
+    let forget = || drop(cobaltite_rules::unspecified::take_reached());
+    let Some(of_run) = models(CodeTarget::Native) else {
+        forget();
+        return Outcome { not_run: true, ..Default::default() };
+    };
+    let lowered: Result<Vec<_>, _> = of_run.iter().map(|m| cobaltite_ir::lower(m, cobaltite_ir::Options { utf8: true, coverage: false })).collect();
+    let lowered = lowered.ok().filter(|l| cobaltite_ir::check_classes(l).errors.is_empty());
+    forget();
+    let of_java = models(CodeTarget::Jvm).map(|models| {
+        let models: Vec<&cobaltite_semantics::Model> = models.iter().collect();
+        cobaltite_java::translate(&models, cobaltite_java::Options { utf8: true, files: names.clone(), ..Default::default() }).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>())
+    });
+    forget();
+    let of_java = of_java.unwrap_or_else(|| Err(vec!["the parser does not take it".into()]));
+    let Some(lowered) = lowered else {
+        let differs = if of_java.is_ok() { vec!["java takes what run refuses".to_string()] } else { Vec::new() };
+        return Outcome { not_run: true, differs, ..Default::default() };
+    };
+    let sources: Vec<String> = lowered.iter().zip(&names).flat_map(|(l, n)| l.iter().map(move |_| n.clone())).collect();
+    let programs = cobaltite_ir::join(lowered);
+    let compiled = cobaltite_llvm::compile(&programs, &sources, &[], &[]).map_err(|e| e.into_iter().map(|e| e.text).collect::<Vec<_>>());
+    if case.is_only_read {
+        let why = |way: &str, e: Option<Vec<String>>| e.into_iter().flatten().map(|e| (way.to_string(), e)).collect::<Vec<_>>();
+        return Outcome { refused: [why("compiled", compiled.err()), why("java", of_java.err())].concat(), ..Default::default() };
+    }
+    let input = here.join("in");
+    let run = |folder: &str| forked(&programs, &sources, &here.join(folder), &input);
+    let Some(ran) = run("run") else { return left_out("run did not end in time") };
+    let mut result = Found { ran: &ran, outcome: Outcome::default(), again: &mut || run("again") };
+
+    result.outcome.is_at_the_end = String::from_utf8_lossy(&ran.out).trim_end().ends_with(super::generated::END);
+    match compiled {
+        Err(errors) => result.outcome.refused.extend(errors.into_iter().map(|e| ("compiled".to_string(), e))),
+        Ok(ir) => {
+            let options = std::env::var("THREE_WAYS_NATIVE").unwrap();
+            let (clang, library) = options.split_once('\n').unwrap();
+            fs::write(here.join("program.ll"), ir).unwrap();
+            let mut c = Command::new(clang);
+            c.args(["-O0", "-Wno-override-module", "../program.ll"]).arg(format!("-Wl,-rpath,{}", Path::new(library).parent().unwrap().display())).args([library, "-o", "../program"]);
+            c.args(cobaltite_cli::link::LIBRARIES.iter().map(|l| format!("-l{l}")));
+            let done = match output(&mut c, &here.join("compiled"), None) {
+                Some(made) if made.status.success() => Ok(output(&mut Command::new(here.join("program")), &here.join("compiled"), Some(&input)).map(|o| did(o, &[], &here.join("compiled")))),
+                Some(made) => Err(String::from_utf8_lossy(&made.stderr).into_owned()),
+                None => Ok(None),
+            };
+            result.compare("compiled", done);
+        }
+    }
+    match of_java {
+        Err(errors) => result.outcome.refused.extend(errors.into_iter().map(|e| ("java".to_string(), e))),
+        Ok(classes) => {
+            fs::create_dir_all(here.join("classes")).unwrap();
+            for c in classes {
+                fs::write(here.join("classes").join(format!("{}.java", c.name)), c.source).unwrap();
+            }
+            let done = kit.java(server, &here, case, number, &[]);
+            result.compare("java", done);
+        }
+    }
+    result.outcome
+}
+
+/// What `cobaltite run` does with the programs, in a process of its own: the working folder, the standard files, the environment and
+/// what the interpreter keeps between statements are those of this run only.
+fn forked(programs: &[cobaltite_ir::Program], sources: &[String], folder: &Path, input: &Path) -> Option<Did> {
+    use std::io::{BufReader, BufWriter, Write};
+    use std::os::fd::AsRawFd;
+    let above = folder.parent().unwrap();
+    let (out, errors) = (above.join("out"), above.join("errors"));
+    // SAFETY: only this thread of the worker does anything; the others wait for it or for a process.
+    let child = unsafe { libc::fork() };
+    assert!(child >= 0, "no process could be made");
+    if child == 0 {
+        let done = std::panic::catch_unwind(|| {
+            let (input, mut out, mut errors) = (fs::File::open(input).unwrap(), fs::File::create(&out).unwrap(), fs::File::create(&errors).unwrap());
+            // SAFETY: the three are open; what the program starts gets them too.
+            unsafe {
+                libc::setpgid(0, 0);
+                libc::dup2(input.as_raw_fd(), 0);
+                libc::dup2(out.as_raw_fd(), 1);
+                libc::dup2(errors.as_raw_fd(), 2);
+            }
+            std::env::set_current_dir(folder).unwrap();
+            let mut input = BufReader::new(input);
+            let mut told = errors.try_clone().unwrap();
+            let result = {
+                let mut buffered = BufWriter::new(&mut out);
+                let world = cobaltite_interp::World { input: &mut input, out: &mut buffered, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+                let result = cobaltite_interp::run_in(programs, world);
+                let _ = buffered.flush();
+                result
+            };
+            if let Err(e) = &result {
+                let _ = match e {
+                    cobaltite_interp::Failure::Program { program, position, .. } => writeln!(told, "{}:{e}", position.file.as_deref().map_or(sources[*program].clone(), cobaltite_core::sources::from_here)),
+                    _ => writeln!(told, "{e}"),
+                };
+            }
+            cobaltite_cli::unspecified::lines(&cobaltite_interp::reached()).iter().for_each(|l| drop(writeln!(told, "{l}")));
+            result.map_or(3, |code| code as u8)
+        });
+        // SAFETY: nothing of the worker is to be done at the end, such as what it has not written yet. 101 is that of a panic.
+        unsafe { libc::_exit(done.map_or(101, i32::from)) }
+    }
+    let mut status = 0;
+    let end = std::time::Instant::now() + Duration::from_secs(LIMIT.into());
+    let mut pause = 50;
+    loop {
+        // SAFETY: the child is that of this function, and nobody else waits for it.
+        match unsafe { libc::waitpid(child, &mut status, libc::WNOHANG) } {
+            0 if std::time::Instant::now() > end => {
+                // SAFETY: as above, with what it started.
+                unsafe {
+                    libc::kill(-child, libc::SIGKILL);
+                    libc::waitpid(child, &mut status, 0);
+                }
+                return None;
+            }
+            0 => {
+                std::thread::sleep(Duration::from_micros(pause));
+                pause = (pause * 2).min(5000);
+            }
+            _ => break,
+        }
+    }
+    let read = |f: &Path| fs::read(f).unwrap_or_default();
+    Some(Did { status: libc::WIFEXITED(status).then(|| libc::WEXITSTATUS(status)), out: read(&out), errors: told(&read(&errors), folder), files: files(folder) })
+}

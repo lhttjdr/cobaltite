@@ -1,0 +1,123 @@
+# way	part of the message	why
+compiled	has USAGE BIT	bit items are not compiled
+compiled	so it has to be called by another program	refused when it is compiled, as the first program of the run stops at once
+compiled	with the directive COMP without a value	a store which does not fit is not refused in compiled code
+compiled	EXCEPTION-STATUS and EXCEPTION-FILE	the functions for exceptions
+compiled	, a class of the class library	classes of the programs
+compiled	with NOPARAMCOUNTCHECK and parameters	the number of arguments is not checked in compiled code
+compiled	SET of a switch where	switches of each program (SWITCH-TYPE)
+compiled	with STICKY-LINKAGE"2"	a link kept to a copy is not refused in compiled code
+compiled	SPZERO of Micro Focus	spaces as zeros
+compiled	with the call convention 1024	call convention 1024
+compiled	by which the COBOL system may become corrupt	call convention 1024
+compiled	takes the address of a LINKAGE item	the address of a record in LINKAGE could be kept
+compiled	object-oriented COBOL of IBM	classes of the programs
+compiled	the instance-of condition	classes of the programs
+compiled	the omitted-argument condition	OMITTED
+java	are no character of UTF-8	names whose bytes are no character of the source's encoding
+java	has USAGE BIT	bit items
+java	a copy which the call prototype of a CALL asks for	copies which a call prototype asks for
+java	by the rule run.	a rule which Java does not follow
+java	a number with USAGE NATIONAL	national numbers
+java	as its place or length depends on an OCCURS DEPENDING ON	items after a table of variable length
+java	which has DBCS characters	double-byte items
+java	can be called again before it came back	recursion of a program which keeps data that Java has once
+java	not supported in Java: ACCEPT 	ACCEPT of the command line, the environment and the screen
+java	not supported in Java: ADDRESS OF 	addresses of items which Java has as fields
+java	not supported in Java: CALL "MFU	routines of the unit testing framework outside a test
+java	not supported in Java: CALL X"AF"	the routine for keys of the screen
+java	not supported in Java: CALL of 	calls whose arguments, results or exceptions Java cannot pass on
+java	not supported in Java: CALL or INVOKE of 	an argument which is also after RETURNING
+java	not supported in Java: CALL with 	arguments which are not described as the parameter, or OMITTED
+java	not supported in Java: COL	the column of a screen
+java	COMMAND-LINE-LINKAGE	parameters of the first program
+java	COMP"UNPACKED"	the check of digits of RM/COBOL
+java	not supported in Java: COMPUTE 	ON SIZE ERROR for COMP-5 and other binary items by their bytes
+java	not supported in Java: DIVIDE 	ON SIZE ERROR for COMP-5 and other binary items by their bytes
+java	not supported in Java: SUBTRACT 	ON SIZE ERROR for COMP-5 and other binary items by their bytes
+java	not supported in Java: MULTIPLY 	ON SIZE ERROR for COMP-5 and other binary items by their bytes
+java	not supported in Java: DISPLAY WINDOW	windows of the screen
+java	not supported in Java: DISPLAY on the screen	the screen
+java	not supported in Java: DISPLAY of FUNCTION	functions in functions
+java	EBCDIC data	CHARSET"EBCDIC"
+java	not supported in Java: ENTRY in a block	ENTRY within a statement
+java	not supported in Java: FUNCTION 	functions which Java does not have, or not with these arguments
+java	is used as a whole, and a part of it only by the item which REDEFINES it	a group with REDEFINES which is used as a whole
+java	whose length depends on an item with a sign	a table whose length has a sign
+java	not supported in Java: INITIALIZE 	INITIALIZE of parts, and REPLACING with OCCURS or REDEFINES
+java	INVOKE and object references	classes of the programs
+java	not supported in Java: INVOKE of 	classes of the programs
+java	, a class of the class library, yet	classes of the programs
+java	LINAGE-COUNTER of a file	LINAGE-COUNTER of another program
+java	MAPNAME	native COBOL only
+java	which can overlap	a MOVE of what overlaps
+java	MOVE of this figurative constant	figurative constants to national items
+java	MOVE to several items	subscripts which change within the MOVE
+java	MOVE to the national-edited item	national-edited items
+java	NEXT SENTENCE before an ENTRY	ENTRY within a sentence
+java	NOPARAMCOUNTCHECK	the number of arguments is not checked
+java	NOT ON EXCEPTION	DISPLAY with exceptions
+java	NOT ON SIZE ERROR without	NOT ON SIZE ERROR alone
+java	PERFORM-TYPE other than	the other kinds of PERFORM
+java	takes the address of a LINKAGE item	the address of a record in LINKAGE could be kept
+java	RECORD CONTAINS	record lengths other than those of the records
+java	which is not an integer	RETURN-CODE from a number with decimals
+java	not supported in Java: ROUNDED for 	ROUNDED with P in the picture
+java	RTNCODE-TYPE"COMP5"	native COBOL only
+java	SET of a switch where	switches of each program (SWITCH-TYPE)
+java	not supported in Java: SORT 	SORT of a table in a table
+java	SPZERO of Micro Focus	spaces as zeros
+java	STICKY-LINKAGE	links which are kept between calls
+java	STOP with a literal	the screen
+java	not supported in Java: STRING into 	STRING into numbers, or into one of its items
+java	at the addresses in two pointers	one record at two addresses
+java	which can be running and uses pointers	recursion with pointers
+java	a currency sign which is not its symbol	currency signs of several characters
+java	a division in fixed point	ON SIZE ERROR with functions
+java	a function for 	functions for exceptions and for the program
+java	a function which 	functions for formatted dates
+java	a group with this item	groups with items which Java has as objects
+java	a part of 	parts of unknown length
+java	an exponent which is not an integer	powers in fixed point
+java	an indexed file with NOKEYCHECK	keys which are not checked
+java	comparing a 	comparisons with texts of unknown length, and NOZWB
+java	reference modification whose length can be 0	SSRANGE
+java	signs in digits other than	SIGN"EBCDIC"
+java	storing a large number in	COMP-5 items of more than 18 digits
+java	the EXTERNAL file 	EXTERNAL files which the programs describe otherwise
+java	the LIKE condition	RM/COBOL
+java	the PICTURE of 	ON SIZE ERROR with P in the picture
+java	the address of 	ENTRY of a program which is not given
+java	the arguments, the command line	the command line and the environment
+java	the call convention 1024	native COBOL only
+java	the communication module	the communication module
+java	the directive COMP without a value	a store which does not fit is not refused
+java	the instance-of condition	classes of the programs
+java	the length of national characters	national items
+java	the omitted-argument condition	OMITTED
+java	passing on 	OMITTED
+java	the subscript ALL	functions with ALL
+java	DBCSCharacterArray	refused by run too, but only when the statement is reached
+java	dbcspicx	refused by run too, but only when the statement is reached
+java	RecursiveSet	refused by run too, but only when the statement is reached
+java	ThreadedCallback	refused by run too, but only when the statement is reached
+java	DEBUG-NAME here	debugging sections
+java	there are several programs 	programs of one name, of which run takes the first
+java	CALL X'AF'	the routine for keys of the screen
+java	CLOSE WINDOW	windows of the screen
+java	not supported in Java: CUT	the screen
+java	not supported in Java: DISPLAY S	the screen
+java	not supported in Java: EXIT SECTION	EXIT SECTION in declaratives and in USE procedures
+java	as RM/COBOL has it	RM/COBOL
+java	not supported in Java: GO TO	GO TO without a name, which ALTER sets
+java	not supported in Java: LIN	the line of a screen
+java	READY TRACE	the trace of paragraphs
+java	RESET TRACE	the trace of paragraphs
+java	SET LAST EXCEPTION TO OFF	functions for exceptions
+java	not supported in Java: SORT-RETURN	SORT-RETURN
+java	not supported in Java: XML PARSE	XML PARSE
+compiled	is not a program, and a run starts with the first program	a class before the first program
+java	not supported in Java: ENTRY 'DLITCBL'	DL/I
+java	not supported in Java: EXEC CICS	CICS
+java	not supported in Java: classes and methods	classes of the programs
+java	not supported in Java: setting some of the digits of	parts of numeric items

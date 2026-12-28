@@ -611,9 +611,12 @@ dependencies = [
  "cobaltite-terminal",
  "cobaltite-xpath",
  "flate2",
+ "libc",
+ "proc-macro2",
  "same-file",
  "serde_json",
  "sha2 0.10.9",
+ "syn 2.0.119",
 ]
 
 [[package]]
