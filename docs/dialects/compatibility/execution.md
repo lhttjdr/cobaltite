@@ -1308,7 +1308,7 @@ Two files of a run unit can have the same path open at once only if both are ope
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - The rule is that of the sharing modes (HRLHLHCPRO01U019, BKFHFHSHAFS002) with the table of `OPEN` (HRLHLHPDFA07): it counts for files of one program, of other programs of the run unit, and for `SORT` and `MERGE` with `USING` and `GIVING`.
-- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING`, which can need locks for each record, such an `OPEN` between two processes is refused, but two for `INPUT`.
+- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING` two processes have the file together as two files of one run unit do, with [locks for each record](#locks-for-records-of-micro-focus).
 - The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
 - The same path is the same file on the disk: a symbolic link, a hard link, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
 - After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
@@ -1363,7 +1363,7 @@ The search is in [evidence](../../evidence/README.md#mf-record-locks).
 
 ### Locks for records of Micro Focus
 
-Two relative, indexed or record sequential files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Between two runs record sequential, relative and indexed files have them ([Two runs](#two-runs-of-micro-focus-with-one-relative-or-indexed-file)). There are no locks for records between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`: a second `OPEN` which needs them is refused.
+Two relative, indexed or record sequential files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Between two runs record sequential, relative and indexed files have them ([Two runs](#two-runs-of-micro-focus-with-one-relative-or-indexed-file)). The processes of OpenTP1 in `run` have them too, from the same versions on. Each is a run unit of its own (PCBL0114, (9)): `COMMIT`, `ROLLBACK` and `UNLOCK` leave the locks of the others (HRLHLHPDF808, HRLHLHPDFB06, HRLHLHPDFC0A), so `UFI036` is asked only inside one process, and a `READ` which would wait for another process is refused. There are no locks for records for `SORT` or `MERGE` with `USING`: a second `OPEN` which needs them is refused.
 
 Who locks a record, in a file which is open `I-O`; a file open `INPUT` or `EXTEND` locks none:
 
