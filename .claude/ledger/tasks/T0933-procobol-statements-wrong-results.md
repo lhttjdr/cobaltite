@@ -2,7 +2,7 @@
 id: T0933
 title: Pro*COBOL statements - silent wrong results found by the audit
 short: Pro*COBOL 语句静默错误
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 3
@@ -11,9 +11,10 @@ worktree: ../koopa-rs-t0933-procobol-wrong-results
 branch: t0933-procobol-wrong-results
 depends: [T0897]
 claims: [apps/cobaltite-cli/tests/oracle-statements, design/cases/procobol-statements.tsv, design/procobol-statements.md, "in sql.rs and CobolSql.java only: PREPARE, `prepared`, `opened_again`, `ansi_put_rows` and their neighbours", "PREPARE and a parse without execution in sql/to_database.rs, database.rs, oracle.rs, interpreted.rs and CobolDatabase.java", "docs/using/input: PREPARE, descriptors, SQL-02122", tools/oracle-db.sh, tools/oracle-pdb.sh, design/test-databases.md]
-progress: 70
-actual_min: 75
-updated: 2026-12-29 06:17
+progress: 95
+actual_min: 138
+commits: [3a96c5475, 41a1cbd07]
+updated: 2026-12-29 07:20
 ---
 
 ## Brief
@@ -36,7 +37,7 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 04:22 → 2026-12-29 04:25 procobol-engineer (3 min)
 - 2026-12-29 04:28 → 2026-12-29 05:38 procobol-engineer (70 min, T0954 from 05:22 in it)
 - 2026-12-29 06:16 → 2026-12-29 06:17 procobol-engineer
-- 2026-12-29 06:17 → running procobol-engineer (T0954 in it)
+- 2026-12-29 06:17 → 2026-12-29 07:20 procobol-engineer (63 min, T0954 in it)
 
 ## Log
 
@@ -47,8 +48,14 @@ Pages: Programmer's Guide 10.2 unless named. All rows: run, compiled, Java. Not 
 - 2026-12-29 05:36 procobol-engineer: PST-035 was a defect no more on batch292; its state is ok now.
 - 2026-12-29 06:17 procobol-engineer: main bdf588081 (batch 292) taken into the uncommitted worktree, six docs files put together again; stash 776b33f20 has the state before. Waiting for a machine: none is named for this task, nothing was compiled since 05:30.
 - 2026-12-29 06:58 procobol-engineer: committed 3a96c5475 (T0933) and 41a1cbd07 (points (a) to (d) of the review of T0864). On i-02ce7c4a7bf3fb690: `cargo check --workspace --tests` without warnings, interpreter SQL tests 341/341, manual_pages 3/3, docs_contents 3/3, design_cases 4/4, all rows PST08 to PST10, PST12, PST18, PST035, `prepare_in_java_needs_dbms_sql_9_14`, tools/oracle-pdb-test.sh task and task ja16sjis ok.
+- 2026-12-29 07:20 procobol-engineer: precheck of 8e8f41761 ok (102 s, without T0911). `samples_of_the_guide` passes without testing where the guide is not found: only runs with COBALTITE_PROCOBOL_GUIDE=$HOME/ref/pro-cobol-12.1-programmers-guide-ja count.
 
 ## Result
+
+- PREPARE parses at the database and executes DDL; -1003 after a failed PREPARE; SQL-02122; NULL into an ANSI descriptor. PST-088, 090, 103, 109, 122 are ok, PST-180 to 194 new, in run, compiled and Java at Oracle Free. 41a1cbd07 has points (a) to (d) of the review of T0864, and lets the stand-in cargo of oracle-pdb-test.sh leave out the build of cobaltite-native, which failed the script since batch 292.
+- Not run: the whole suite `oracle` in one run (`COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh --no-fail-fast`), `-p cobaltite-description --features oracle`, and oracle-pdb-test.sh in the slot merge (TDB-22, 33, 34, 38). The first was begun on the state before the DESCRIBE correction and ended by me after about 15 of 75 tests, none of them failed until then.
+- Rows of procobol-statements.tsv which wait for T0911: none; no row there with state `defect` is about SQLWARN or errors in a row of a table (those are in procobol-host-variables.tsv). With T0911 in the batch, run PST-088 to 122 and 180 to 200 again, as both change PREPARE's neighbours in sql.rs and CobolSql.java.
+- For T0934: EXECUTE of a prepared statement with RETURNING ... INTO gives -925 (by reading, not run).
 
 ## Notes for others
 
