@@ -1,0 +1,5 @@
+id: loberas
+page: GUID-99B0780C-B531-47FF-BCD5-E6FEE2C997BB LOB ERASE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB ERASE :amt FROM :src [ AT :src_offset ] END-EXEC

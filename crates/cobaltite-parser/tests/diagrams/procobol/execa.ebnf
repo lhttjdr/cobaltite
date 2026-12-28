@@ -1,0 +1,7 @@
+id: execa
+page: GUID-BD401C59-F2AC-4D98-BAE7-77666E073B92 EXECUTE DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] EXECUTE statement_id
+  [ USING [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } ]
+  [ INTO [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } ] END-EXEC

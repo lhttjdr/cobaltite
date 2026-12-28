@@ -1,0 +1,10 @@
+id: update
+page: GUID-D64203BB-C3AC-4F00-9342-5DB2BA56425A UPDATE
+versions: 12.2-26
+note: the picture has `dbname` in the box of a keyword; it is the db_name of the other statements
+---
+EXEC SQL [ AT { db_name | :host_variable } ] [ FOR { :host_integer | integer } ] UPDATE
+  { "(" subquery ")" | [ schema ~ "." ~ ] { table | view } [ "@" ~ db_link | PARTITION "(" part_name ")" ] }
+  SET { column = { expr | "(" subquery_2 ")" } | "(" column [ "," column ] ... ")" = "(" subquery_1 ")" }
+    [ "," { column = { expr | "(" subquery_2 ")" } | "(" column [ "," column ] ... ")" = "(" subquery_1 ")" } ] ...
+  [ WHERE { condition | CURRENT OF cursor } ] [ dml_returning_clause ] END-EXEC

@@ -1,0 +1,5 @@
+id: lobflbuf
+page: GUID-7B48901D-5D88-4E84-907C-91AC936DEB1A LOB FLUSH BUFFER
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB FLUSH BUFFER :src [ FREE ] END-EXEC

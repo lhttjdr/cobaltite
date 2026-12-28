@@ -1,0 +1,6 @@
+id: descans
+page: GUID-DDBB508D-B135-4836-97EF-02F998D76298 DESCRIBE DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL DESCRIBE [ INPUT | OUTPUT ] statement_id
+  USING [ SQL ] DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" } END-EXEC

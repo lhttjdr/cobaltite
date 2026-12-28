@@ -1,0 +1,6 @@
+id: lobwri
+page: GUID-9166FFC1-AA1C-4CDE-BF5A-2CB62B3B7414 LOB WRITE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB WRITE [ APPEND ] [ FIRST | NEXT | LAST | ONE ] :amt FROM :buffer
+  [ WITH LENGTH :buflen ] INTO :dst [ AT :dst_offset ] END-EXEC

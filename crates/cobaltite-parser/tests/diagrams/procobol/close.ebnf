@@ -1,0 +1,5 @@
+id: close
+page: GUID-71EE1C34-75B6-4B92-93C4-0035CF3A4717 CLOSE
+versions: 12.2-26
+---
+EXEC SQL CLOSE { cursor | :cursor_variable } END-EXEC

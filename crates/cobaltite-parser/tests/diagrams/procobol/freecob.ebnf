@@ -1,0 +1,5 @@
+id: freecob
+page: GUID-2C264F6C-8AF7-431C-8CCF-A98789019C7E FREE
+versions: 12.2-26
+---
+EXEC SQL FREE { :cursor_variable | :host_ptr } END-EXEC
