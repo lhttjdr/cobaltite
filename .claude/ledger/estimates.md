@@ -823,3 +823,17 @@ Retro:
 - What only a real Oracle shows (error numbers beside a CLOB) came out in the last full run. Changed: a PL/SQL task runs by_oracle on the pool before its first review.
 - The PM waited for the test instead of starting the next batch. Changed: the next batch starts when the full test starts, from the tip of the batch.
 - The split full test takes 13 to 17 minutes on 3 pool machines, so no large box is needed.
+
+### Review returns (2026-12-29, asked by the user)
+
+Basis: the review verdicts of batch 290. One of 9 tasks (T0693) passed its first review.
+
+| Cause | Seen in |
+| --- | --- |
+| Sent to review without having been compiled or run (no machine at the time) | compile errors in T0608, T0707, T0842, T0844; a rule file that cannot be read and a failing test in T0690 |
+| A case next to the one worked on was not thought of | T0707 (WRITE FROM, ADDRESS OF in conditions, GIVING), T0842 (IN, BETWEEN, CASE, LIKE), T0844 (close order, second SELECT, Java), T0599, T0862 |
+| A claim or refusal without a test at its place, or called measured without a measurement | T0608, T0707, T0842, T0844 |
+| Docs or inventory not in step | T0608, T0690, T0707, T0844, T0855 |
+
+The self-check of testing.md named the last two before and did not prevent them: a sentence is no gate. Changed: case table before the code, looked at by the reviewer; no review without a compiled commit and its counts; precheck.sh (T0863); all findings in the first round.
+Measure: share of tasks passing the first review, 11 % in batch 290; aim 50 % in batch 291.

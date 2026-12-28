@@ -20,3 +20,6 @@ From the re-review of 4995404c0; take it with the next graph or SQL grammar chan
 
 ## Log
 - 2026-12-26 09:59 pm: created.
+
+## Time
+- 2026-12-29 00:12 → (open) grammar-engineer

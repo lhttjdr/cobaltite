@@ -19,6 +19,9 @@ Text binds (T0551, T0571) and RAW binds (T0526) of a PL/SQL block are declared w
 - Take the answers of the probe of T0526 (both sizes) and search the pages (Pro*COBOL chapter on PL/SQL, OCI bind of maximum size, readmes).
 - If they differ and no page settles it: a registered point. If the item's size is right: change the binds, run, compiled, Java.
 
+## Time
+- 2026-12-29 00:11 → (open) procobol-engineer
+
 ## Log
 
 - 2026-12-26 11:16 pm: created from the review of T0526.

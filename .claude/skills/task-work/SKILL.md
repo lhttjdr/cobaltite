@@ -21,6 +21,18 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 - Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
 
+## Case table before the code
+
+For a task that changes behaviour, write a table into the task file ("## Cases") before any product code: one line per case with input, expected result and page ID (or "measured", with the file). Fill it by going through these, and write "does not apply" where that is so:
+
+- Every form of the statement or type: all operands, neighbours of the same rule (IN beside BETWEEN, CASE and LIKE; WRITE beside WRITE FROM), literals, qualified, subscripted and reference-modified names.
+- Every place that carries it out: run, compiled programs, Java; check, lint and graph where they read it.
+- Every order and end: open and close orders, two descriptions of one file, abnormal ends, a second program or run.
+- Valid programs that look like the refused ones and must still run; programs that run on main today and would stop.
+- What no page and no measurement settles: refused, at which place, before anything runs.
+
+The PM sends the table to `rules-reviewer` for a short look while you write the code. Each line becomes a test. Measure what a real Oracle or cobc can answer before the code, not after the review.
+
 ## Code, then test
 
 Builds and tests run locally on the development machine (`mise exec -- cargo test --locked -p <crate> …`, or with the mise shell active). A worktree seeded with `tools/dev/seed-target.sh` and the shared sccache cache makes the first build short.
@@ -29,6 +41,7 @@ Builds and tests run locally on the development machine (`mise exec -- cargo tes
 
 ## Before you report
 
+- No review of code that was not compiled and run: name the commit, the commands and the counts, and one test per line of the case table. Without a machine the task waits as `blocked`; it does not go to review.
 - Check the diff as the reviewer will ("Before reporting" in `.claude/rules/testing.md`). A review return costs more than the check.
 - A new "no page says" refusal or point needs the full search first: skill `evidence-search`.
 - A refusal that stops programs which run right on main today: say so explicitly.

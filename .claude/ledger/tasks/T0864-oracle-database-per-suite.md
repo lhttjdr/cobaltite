@@ -10,6 +10,8 @@ size: M
 estimate_h: 1.5
 actual_min: 0
 progress: 0
+started: 2026-12-29 00:12
+updated: 2026-12-29 00:12
 depends: [T0842]
 claims: [tools/oracle-test.sh, tools/oracle-db.sh, ~/.cobaltite/ec2/pool-lane.sh, ~/.cobaltite/ec2/pool-merge.sh]
 ---
@@ -41,7 +43,11 @@ The split full test is green with a PDB per suite, two runs at once on one servi
 
 ## Time
 
+- 2026-12-29 00:12 → (open) procobol-engineer
+
 ## Log
+
+- 2026-12-29 00:12 procobol-engineer: started; machine i-05e0c71f4d977f67c (up since 23:52)
 
 ## Result
 

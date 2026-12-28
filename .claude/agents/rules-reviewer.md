@@ -18,4 +18,8 @@ Get the diff with git (`git diff`, `git diff main...<branch>`, `git show <sha>`)
 6. `Cargo.lock` with `Cargo.toml`; Rust and Java implementations of shared rules changed together with their cross-check test.
 7. Tests inserted where they could take another test's `#[test]`; filters that would miss a crash.
 
+Asked for a look at a case table ("## Cases" of a task file, before the code): say which forms, places, orders and valid look-alikes are missing, and which expected results the pages do not support. At most 10 lines.
+
+A review of code starts only when the author names a commit that compiled and its test counts; otherwise send it back unread. Compare the diff with the case table first. Give all findings in the first round: go through every changed branch before you write the verdict, and mark a finding of a later round that was visible in the first one as "missed before".
+
 Report findings most severe first: file:line, what is wrong, the concrete scenario where it fails. Separate confirmed bugs from doubts. Say plainly if nothing is wrong.

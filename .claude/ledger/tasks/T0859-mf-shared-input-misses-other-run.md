@@ -9,7 +9,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 1.0
 actual_min: 0
-progress: 0
+progress: 80
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---
@@ -34,5 +34,8 @@ First show both with failing tests in two_runs.rs (run, compiled, Java), with th
 - 2026-12-28 22:49 pm: also from the review of T0844: three runs, INPUT without a clause + INPUT SHARING ALL OTHER + EXTEND SHARING ALL OTHER: the last gets the UFI025 refusal where the table gives 9/065 because of the first (.cobaltite-reads is not looked at).
 
 - 2026-12-28 23:11 pm: tests to add here, from the last review of T0844: F and G left open at STOP RUN; F closed, reopened and closed before G; a unit test which holds the gate and checks that the look at the marks waits.
+
+- 2026-12-29 00:18 runtime-engineer: new tests red in run, compiled and Java for case A and B (001old instead of 001new, also with the changes of a killed run beside the file) and for the three runs (UFI025 instead of 9/065); fix written in keyed.rs, one_path.rs, KeyedFile.java, CobolFile.java (these two and docs are beyond the claims; no running task claims them, looked at 00:18). Pool machine i-07ff7ea71a070f35c, own ~/src-t0859, ~/t-t0859.
+- 2026-12-29 00:18 runtime-engineer: the new tests are green in all pairs. The session scratchpad is shared: T0853 and I both wrote p.sh there, so one filtered two_runs run of mine went to its machine i-062e733718aeab4a7 in ~/t0853; it had ended when I went to stop it.
 
 ## Result

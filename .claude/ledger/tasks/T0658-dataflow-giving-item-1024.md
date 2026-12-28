@@ -18,3 +18,6 @@ crates/cobaltite-semantics/src/uses.rs:679 has the item as Write only; with conv
 ## Log
 
 - 2026-12-26 11:12 pm: created from the review of T0595.
+
+## Time
+- 2026-12-29 00:12 → (open) grammar-engineer
