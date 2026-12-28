@@ -239,7 +239,7 @@
 - Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。`cobaltite java` 拒绝它，因为该页面说它只支持本机 COBOL。
 - Micro Focus 的 `HOSTCONTZERO`（HRCDRHCDIRCT）：带 `RECORD CONTAINS 0` 时，记录长度来自 Enterprise Server 的目录，所以带它时这样的文件会被拒绝。
 - Micro Focus 的 `RDW`（HRCDRHCDIR95）：文件记录区之前的 4 个字节存放 `READ` 得到的记录的长度。这里不保留它们：到达它们的下标（0 或更小）像任何越界的下标一样结束程序，带它时指针不能上移或下移，因为指针可能指向它们。
-- Micro Focus 的 `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` 如同 `GOBACK`，而 `GOBACK` 在被调用的程序中如同 `EXIT PROGRAM`（HRLHLHPDF908），所以只有主程序不同：在那里它结束运行（带 `RETURNING` 时也一样），而不是继续执行下一条语句。带 `RM` 时被调用的程序仍像以前一样关闭它的文件。
+- Micro Focus 的 `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` 如同 `GOBACK`，而 `GOBACK` 在被调用的程序中如同 `EXIT PROGRAM`（HRLHLHPDF908），所以只有主程序不同：在那里它结束运行（带 `RETURNING` 时也一样），而不是继续执行下一条语句；`run`、编译后的程序和 Java 都如此。带 `RM` 时被调用的程序仍像以前一样关闭它的文件。
 - Micro Focus 的 `RESTRICT-GOTO`（GUID-52D8FC04）：`GO TO` 到它所在节之外的段落或节是错误。
 - Micro Focus 的 `INIT-BY-TYPE`（GUID-FC6FFD2F）：工作存储节中没有 `VALUE`、不是 `EXTERNAL`、也不在 `REDEFINES` 之下的项，按类型得到值：字母、字母数字和编辑项为空格，数字编辑项在 `OSVS`（`DIALECT"OSVS"` 设置它）下为零，数字项为零，指针和对象引用为空，其表的索引名为 1。带它时拒绝没有 `VALUE` 的 `USAGE INDEX` 项，因为页面（"index items are initialized to the value 1"，Visual COBOL 2.3 和 4.0 相同）没有说是否指这些项。
 - Micro Focus 的 `RM-FILE-ERRORS"1"`（GUID-E8684D0C）：文件状态的第一位大于 2 时，即使文件有 `FILE STATUS` 也结束运行，除非为它执行了声明过程；`"2"` 对无效键（状态 `2x`）也如此，除非语句有 `INVALID KEY` 短语。两者下文件结束都不是错误。`EXTERNAL` 文件必须在这一点上一致。默认的 `NORM-FILE-ERRORS` 取消它；不带数字的 `RM-FILE-ERRORS` 被拒绝，因为页面没有说那时做什么。

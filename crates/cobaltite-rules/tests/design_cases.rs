@@ -117,7 +117,7 @@ fn tests_of(cell: &str) -> Vec<String> {
 }
 
 /// What is wrong with a test which a row names: `file::function`, `file::function[case]` for one of a
-/// folder, and ` (ignored)` or ` (windows)` behind it if a plain `cargo test` on Linux does not run it.
+/// folder, `script.sh::text` for a script and a text which it has at the case, and ` (ignored)` or ` (windows)` behind it if a plain `cargo test` on Linux does not run it.
 fn faults_of_test(named: &str, repository: &Repository) -> Vec<String> {
     let (plain, mark) = match named.strip_suffix(')').and_then(|n| n.rsplit_once(" (")) {
         Some((plain, mark)) if !mark.contains(']') => (plain, mark),
@@ -131,6 +131,9 @@ fn faults_of_test(named: &str, repository: &Repository) -> Vec<String> {
         return vec![format!("\"{named}\" is not a file, `::` and the name of a test")];
     };
     let Some(text) = (repository.read)(file) else { return vec![format!("there is no file {file}")] };
+    if file.ends_with(".sh") {
+        return if !function.is_empty() && text.contains(function) { Vec::new() } else { vec![format!("{file} has no text \"{function}\"")] };
+    }
     let Some(attributes) = test_of(&text, function) else { return vec![format!("{file} has no test {function}")] };
     let mut out = Vec::new();
     let has = |start: &str| attributes.iter().any(|a| a.starts_with(start));
@@ -220,11 +223,13 @@ fn faults(name: &str, text: &str, ids: &mut BTreeMap<String, String>, repository
             (_, "") => fault("no test is named".into()),
             _ => {}
         }
-        // `yes` is what a test runs, so it does not go with `no-test`, and a test runs at least one way.
+        // `yes` is what a test runs, so it does not go with `no-test`, and a test runs at least one way,
+        // unless the row is about no program at all: a script, a command.
         let run = ways.iter().any(|(_, cell)| *cell == "yes");
+        let of_none = ways.iter().all(|(_, cell)| *cell == "n/a");
         match state {
             "no-test" if run => fault("no-test, but a way is `yes`: without a test it is `read`".into()),
-            "ok" | "refused" if !run => fault(format!("{state}, but no way is `yes`: the test runs none")),
+            "ok" | "refused" if !run && !of_none => fault(format!("{state}, but no way is `yes`: the test runs none")),
             _ => {}
         }
         for named in tests_of(test) {
@@ -257,8 +262,9 @@ fn faults_of_design_page(name: &str, text: &str, repository: &Repository) -> Vec
             out.push(format!("{name}: the link {link} goes nowhere"));
         }
     }
+    // `…IMG` is a diagram, a key of the test `every_form`.
     let known = |id: &String| repository.editions.values().any(|has| has.contains(id));
-    out.extend(pages::ids(text).iter().filter(|id| of_micro_focus(id) && !known(id)).map(|id| format!("{name}: {id} is no page of an edition")));
+    out.extend(pages::ids(text).iter().filter(|id| of_micro_focus(id) && !id.ends_with("IMG") && !known(id)).map(|id| format!("{name}: {id} is no page of an edition")));
     out
 }
 
@@ -327,6 +333,7 @@ fn faults_of_a_case_table_are_found() {
         "apps/cobaltite-cli/tests/compile.rs" => Some("#[test]\nfn compiled_programs_do_what_run_does() {\n}\n".to_string()),
         "crates/cobaltite-plsql/tests/cases.rs" => Some("#[test]\nfn cases() {\n}\n".to_string()),
         "crates/cobaltite-plsql/tests/cases/b.toml" => Some("[[case]]\nname = \"One; and (two)\"\n".to_string()),
+        "t.sh" => Some("# No place: it waits.\n".to_string()),
         "apps/cobaltite-cli/tests/compile/p.cbl" | "probe.txt" => Some(String::new()),
         _ => None,
     };
@@ -344,6 +351,7 @@ fn faults_of_a_case_table_are_found() {
         "X-1|s|e|HRX|yes|yes|yes||defect",
         "X-1|s|e|HRLHLHPDFB03, GUID-0123ABCD (VC 2.3 U2 ja) are silent (UFI001); GUID-99999999 (Oracle X 19); PCBL0114|yes|no|n/a|a.rs::holds|ok",
         "X-1|s|e|HRX|yes|no|n/a|a.rs::asleep (ignored); a.rs::there (windows)|ok",
+        "X-1|s|e|HRX|n/a|n/a|n/a|t.sh::No place; a.rs::holds|ok",
         &format!("X-1|s|e|HRX|yes|no|n/a|{folder}[b.toml/One; and (two)]; a.rs::holds|ok"),
         "X-1|s|e|HRX|yes|no|n/a|apps/cobaltite-cli/tests/compile.rs::compiled_programs_do_what_run_does[p.cbl]|ok",
         "",
@@ -378,6 +386,8 @@ fn faults_of_a_case_table_are_found() {
         ("X-1|s|e|HRX|yes|yes|yes|a.rs holds|ok", "is not a file, `::`"),
         ("X-1|s|e|HRX|yes|yes|yes|b.rs::holds|ok", "there is no file b.rs"),
         ("X-1|s|e|HRX|yes|yes|yes|a.rs::hold|ok", "has no test hold"),
+        ("X-1|s|e|HRX|yes|yes|yes|t.sh::Some place|ok", "t.sh has no text \"Some place\""),
+        ("X-1|s|e|HRX|yes|yes|yes|t.sh::|ok", "t.sh has no text"),
         ("X-1|s|e|HRX|yes|yes|yes|a.rs::helper|ok", "has no test helper"),
         ("X-1|s|e|HRX|yes|yes|yes|a.rs::asleep|ok", "needs the mark ` (ignored)`"),
         ("X-1|s|e|HRX|yes|yes|yes|a.rs::there|ok", "needs the mark ` (windows)`"),
@@ -400,6 +410,7 @@ fn faults_of_a_case_table_are_found() {
         ("X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok||maybe|yes", "check is \"maybe\""),
         ("X-1|s|e|HRX|yes|no|n/a|a.rs::holds|ok||yes|", "graph is \"\""),
         ("X-1|s|e|HRX|n/a|n/a|n/a|a.rs::holds|ok||read|no", "no way is `yes`"),
+        ("X-1|s|e|HRX|n/a|n/a|n/a|a.rs::holds|ok||n/a|read", "no way is `yes`"),
     ] {
         let found = long(wrong);
         assert!(found.len() == 1 && found[0].contains(message), "{wrong}: {found:?}");

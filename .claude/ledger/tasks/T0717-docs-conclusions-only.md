@@ -1,6 +1,7 @@
 ---
 id: T0717
 title: Docs - conclusions only, no history, no task ids: all docs but evidence and inventory (en, zh, ja)
+short: 文档只写结论
 state: planned
 priority: high
 owner: docs-writer

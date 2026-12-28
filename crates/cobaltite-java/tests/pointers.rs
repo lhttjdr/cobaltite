@@ -103,14 +103,17 @@ fn initialize_pointers_at_level_14_udi071_lhpdf90b() {
     });
 }
 
-/// GIVING ADDRESS OF of GOBACK for Micro Focus: the CALL gets the address
-/// after GIVING (HRLHLHPDF804).
+/// GIVING ADDRESS OF of GOBACK and EXIT PROGRAM for Micro Focus: the CALL gets the address
+/// after GIVING (HRLHLHPDF804, HRLHLHPDF907, HRLHLHPDF908).
 #[test]
 fn giving_addresses() {
     let main = heading("T", "WORKING-STORAGE SECTION.\n01 P USAGE POINTER.\nLINKAGE SECTION.\n01 L PIC X(4).", "",
         "CALL 'S' GIVING P SET ADDRESS OF L TO P DISPLAY L MOVE 'ZZ' TO L CALL 'S' GIVING P SET ADDRESS OF L TO P DISPLAY L STOP RUN.\nEND PROGRAM T.");
-    let sub = heading("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.", "", "GOBACK GIVING ADDRESS OF W.\nEND PROGRAM S.");
-    check_calls("PGIV", Dialect::MicroFocus, &[(main, sub)]);
+    let sub = |statement: &str| heading("S", "WORKING-STORAGE SECTION.\n01 W PIC X(4) VALUE 'WXYZ'.", "", &format!("{statement} GIVING ADDRESS OF W.\nEND PROGRAM S."));
+    for statement in ["GOBACK", "EXIT PROGRAM"] {
+        assert_eq!(common::interpreted_by(&[main.clone(), sub(statement)], Dialect::MicroFocus), "WXYZ\nZZ  \n", "{statement}");
+    }
+    check_calls("PGIV", Dialect::MicroFocus, &[(main.clone(), sub("GOBACK")), (main, sub("EXIT PROGRAM"))]);
 }
 
 /// Tables of pointers.

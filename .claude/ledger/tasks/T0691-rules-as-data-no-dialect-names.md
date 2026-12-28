@@ -1,6 +1,7 @@
 ---
 id: T0691
 title: Rules as data - questions for the dialect's name outside the rules become rules
+short: 方言判断改成规则
 state: planned
 priority: high
 owner: runtime-engineer

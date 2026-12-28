@@ -355,7 +355,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
     }
     let mut places: Vec<&Place> = Vec::new();
     match end {
-        End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } | End::Branch { .. } | End::Stop => {}
+        End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } | End::Branch { .. } => {}
         End::Switch { on, .. } => places.extend(crate::unknown::expression_uses(on)),
         End::Debug { subscripts, .. } => {
             for (to, e) in subscripts {
@@ -371,7 +371,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
             }
         }
         End::Cics { .. } | End::Dli { .. } | End::Invoke(_) => places.extend(special_end_places(end).unwrap_or_default()),
-        End::Leave { given, .. } => places.extend(given.iter()),
+        End::Leave { given, .. } | End::Stop { given } => places.extend(given.iter()),
     }
     reached(program, &places).into_iter().map(|(f, p)| (f, p.name.clone())).collect()
 }

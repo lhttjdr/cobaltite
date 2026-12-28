@@ -763,8 +763,9 @@ pub enum End {
     /// program, which it does not change (HRLHLHPDF907). Its kind is the type and usage
     /// which it has for the program which called (HRLHLHPDF804).
     Leave { or: Option<BlockId>, given: Option<Place> },
-    /// Ends all programs.
-    Stop,
+    /// Ends all programs. With `given`, GIVING of STOP RUN of Micro Focus, the system gets that system area,
+    /// and not the RETURN-CODE (HRLHLHPDFC06).
+    Stop { given: Option<Place> },
 }
 
 /// RETURNING in a CALL. RETURN-CODE is then not that of the program which was called.
@@ -1184,6 +1185,9 @@ pub enum Condition {
     /// this number in [`Program::parameters`] got no argument from the CALL which activated the program: OMITTED, a
     /// trailing argument left out, or a parameter which was itself omitted, passed on BY REFERENCE.
     Omitted(usize),
+    /// Whether the program was called: EXIT PROGRAM in the one which runs first goes on (HRLHLHPDF907), and so
+    /// evaluates nothing of its GIVING.
+    Called,
     /// [MF] The instance-of condition (HRLHLHPDF60M): whether the object which `object` refers to is one of `class`,
     /// by the file which CLASS-CONTROL gives it, in lower case; `None` for NIL. FACTORY tests the class object, ONLY
     /// leaves out the subclasses.

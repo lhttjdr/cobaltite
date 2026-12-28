@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 20)
+# Graph export: control flow and data flow as JSON lines (format 21)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 20. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 21. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -14,6 +14,7 @@ output is a graph of typed vertices and typed edges, one JSON object per line, f
 It is built for ArcadeDB, and its base layer is in the format that ArcadeDB's Neo4j importer reads.
 
 - [The command](#the-command)
+- [The output folder](#the-output-folder)
 - [Layers](#layers)
 - [The line format](#the-line-format)
 - [Ids](#ids)
@@ -45,9 +46,11 @@ cobaltite analyze --project <dir> --base <base>/manifest.json -o <upper> [--whol
 
 - `--project <dir>`: the project and its settings, `cobaltite.toml`, as for `export` and `find`:
   sources, dialect, format, encoding, copybook paths, SQL precompiler, CICS.
-- `-o <dir>`: the output folder. It is written anew; what was there is removed.
+- `-o <dir>`: the output folder: one which is absent, empty or an earlier output of `analyze`. An earlier
+  output is written anew. Any other folder is refused ([The output folder](#the-output-folder)).
 - `--base <manifest>`: write the upper layer: what differs from that base. Without it, the base layer
-  is written: the whole project.
+  is written: the whole project. The manifest of an upper layer is refused, as its folder has only what
+  differs from its base.
 - `--whole-callers`: in the upper layer, write each program whose edges to other programs changed
   as a whole unit. Use it when the indexing tool can only replace whole programs.
 - `-j, --jobs <n>`: the files analysed together, each on a thread of its own (default: one for each
@@ -77,6 +80,33 @@ and `REACHES` edges ([Control level](units.md#control-level)).
 
 The exit status is 0 when the output was written, even if some programs could not be analysed. Those
 are listed in the manifest with their reasons; see [Unknown](#unknown).
+
+### The output folder
+
+`analyze` removes only files which it wrote itself. It looks at the folder before it changes anything, and a
+refusal ends with status 3, a message which says what is there, and every file as it was. No option forces it.
+
+| `-o` names | What happens |
+| --- | --- |
+| a folder which is absent or empty | it is written |
+| an earlier output, of a base or an upper layer, whole or not finished | the files which `analyze` wrote are removed, and it is written anew |
+| an earlier output with files of yours beside it, such as `notes.txt` | they stay |
+| an earlier output with a file of yours in `units/`, or under a name which `analyze` uses, such as `schema.sql` | refused |
+| a folder with anything else in it | refused |
+| the folder of the project, of the base or the working folder, or one which holds them | refused, also by a link or with `..` |
+| a folder in the project, such as `out/` | as any other folder; it is not read as source |
+| a file | refused |
+
+- While it writes, `analyze` keeps `analyze.unfinished` in the folder, and it removes the old `manifest.json`
+  first. A folder with `analyze.unfinished` or without `manifest.json` is no whole layer: the run was stopped or
+  ended with an error. Run it again with the same `-o`. Put no file into its `units/`: one with the name of a
+  unit file, such as `units/src/payroll.cbl.cgu.gz`, counts as written by that run and is removed.
+- Of two runs into one folder at the same time, the second is refused.
+- To use a folder which was refused, empty it yourself or give another one:
+
+```
+cobaltite analyze --project demo -o out/base
+```
 
 ## Layers
 
@@ -314,7 +344,7 @@ The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of
 | `ASSIGNED_TO` | FileDescription | File | | the program |
 | `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
 | `CALLS` | Statement | Program, Routine | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
-| `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`), `statement` (the id of the CALL) | links |
+| `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`, `returning`), `statement` (the id of the CALL) | links |
 | `STARTS` | Statement | Transaction | | the program |
 | `RUNS` | Transaction | Program | | links |
 
@@ -387,6 +417,9 @@ How the edges are made:
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
     the called program may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
+  - the item after RETURNING or GIVING of a CALL is `write`; of Micro Focus it is `update`, as the item in the
+    header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
+    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
     a file;
@@ -470,9 +503,14 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
     the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
     `commarea`) and `statement` (the id of the CALL);
+  - of Micro Focus, `PASSES` also joins the item after RETURNING or GIVING of the CALL with that in the header of the
+    program called, both ways, with `order` 0 and `passing` `returning`. A program without RETURNING in its
+    header has none: the item gets its RETURN-CODE, or what GOBACK GIVING names (HRLHLHPDF804).
+    Programs with different call conventions have none either, as no page tells what the program gets then;
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
-    has it in brackets: `PASSES[<statement id>#<order>]`;
+    has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
+    has `<` after the order: `PASSES[<statement id>#<order><]`;
   - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
     out and the statement has `unknown`: `not-found`;
   - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
@@ -670,7 +708,7 @@ as the parameter's direction says.
 
 Where the storage rules of the dialect at its version are not known, the graph tells no offsets, lengths or group sizes, and each program says why. `cobaltite layout` and `run` refuse such a version, and the hover of the language server shows no offsets there either.
 
-- Which versions: those of `cobaltite_rules::STORAGE_CHECKED` that were not read, such as `dialect = "MF:VC-3.0"`. The rules of a version do not simply carry over: up to 2.2 Update 1 of Micro Focus COMP-X has 8 bytes without `INTLEVEL"4"`, later 16 (HRLHLHCLANU943). `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
+- Which versions: those without `checked` in `releases/*.toml`, whose pages were not read, such as `dialect = "MF:VC-3.0"`. The rules of a version do not simply carry over: up to 2.2 Update 1 of Micro Focus COMP-X has 8 bytes without `INTLEVEL"4"`, later 16 (HRLHLHCLANU943). `rules` in `cobaltite.toml`, or another dialect, gives the storage rules ([dialect-versions.md](../../dialects/dialect-versions.md)).
 - `Program`: `storage_unknown`, the reason as text, as in "The storage rules of ... are not known ... known to hold only at MF:VC-2.1, MF:VC-2.2, ...". Not written where the rules are known.
 - `DataItem`: no `offset`, `length`, `offset_varies` or `assumed`; `unknown: ["storage-rules"]` instead. Name, level, picture, usage, OCCURS, REDEFINES and the edges stay.
 - Method ids: a group parameter is `G?`, not `G<bytes>`: `show(G?)` at MF:VC-3.0 where MF:VC-11.0 has `show(G5)`.
@@ -683,7 +721,6 @@ Where the storage rules of the dialect at its version are not known, the graph t
 
 - Each such item is a `DataItem` of the class, `data:SAVINGS/...`, with the `unit` of the class; its `file` and `line` are in the source of the other class. What the methods do with it has the edges of any item.
 - Where the data is not known, `warnings` of the unit in the manifest has `check.objects.inherited-data`, as in `check --json`: names of that data then have no edges.
-- Format 20 has these items.
 
 ## Unknown
 

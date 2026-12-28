@@ -235,7 +235,7 @@ pub struct Settings {
     /// ACU of Micro Focus, which DIALECT"ACU" sets: the syntax of ACUCOBOL-GT, where it means
     /// something else than for Micro Focus (GUID-338E190E, GUID-E09B1605).
     pub acu: bool,
-    /// The dialect which DIALECT of Micro Focus set last, as named in [`MF_DIALECTS`]; empty without one. With
+    /// The dialect which DIALECT of Micro Focus set last, as named in `directive-sets/MF.toml`; empty without one. With
     /// DIALECT"ACU" a name with a sub-path is looked for in the locations of COBDATA (HRENRHENVV01).
     pub mf_dialect: &'static str,
     /// DISPLAY"CRT" of Micro Focus, which DIALECT"ACU" and DIALECT"RM" set: a DISPLAY without UPON is
@@ -455,6 +455,9 @@ pub struct Settings {
     /// convention which the header of the program names. Other conventions are refused, see
     /// [`call_convention_of_micro_focus`].
     pub default_returning_first: Option<bool>,
+    /// The item of RETURNING in a PROCEDURE DIVISION header has the storage of that after RETURNING or GIVING of the CALL, so
+    /// the program can read it or leave it as it was: Micro Focus (HRLHLHDPF602). Otherwise the CALL only gives it a value.
+    pub passes_returning: bool,
     /// PROTOTYPE of Micro Focus.
     pub prototype: PrototypeCheck,
     /// PRESERVECASE of Micro Focus, its default from 2.3 Update 1 on: the names of XML GENERATE keep the case of the
@@ -892,6 +895,7 @@ impl Settings {
             command_line_linkage: false,
             checks_parameter_count: true,
             default_returning_first: Some(false),
+            passes_returning: is_micro_focus,
             prototype: PrototypeCheck::default(),
             preserves_case,
             cics_linkage: true,
@@ -1278,7 +1282,7 @@ impl Settings {
             // HRCDRHCDIR4H of Visual COBOL 8.0).
             Effect::Ms(true) => {
                 self.ms = true;
-                for each in settings(MS_SETS).expect("these are directives") {
+                for each in settings(directive_sets::micro_focus().of_directive("MS")).expect("these are directives") {
                     let effect = by_set(family)(&each, &self.rules);
                     self.take(&each, effect, family, Place::BeforeAll)?;
                 }
@@ -1449,12 +1453,13 @@ impl Settings {
                 if matches!(effect, Effect::Acu(_)) {
                     self.acu = true;
                 }
+                let sets = directive_sets::micro_focus();
                 let directives = match effect {
                     Effect::Dialect(_, directives) => directives,
-                    Effect::Rm(None) => NORM,
-                    Effect::Rm(Some(false)) => RM_SETS,
-                    Effect::Rm(Some(true)) => RM_ANSI_SETS,
-                    _ => ACU_SETS,
+                    Effect::Rm(None) => sets.of_directive("NORM"),
+                    Effect::Rm(Some(false)) => sets.of_directive("RM"),
+                    Effect::Rm(Some(true)) => sets.of_directive("RM\"ANSI\""),
+                    _ => sets.of_directive("ACU"),
                 };
                 let list = settings(directives).expect("the lists of DIALECT, NORM, RM and ACU are directives");
                 // MF in the list is the level of the release, NOMF none: a level given before is gone.
@@ -1462,9 +1467,13 @@ impl Settings {
                     self.given_mf_level = None;
                 }
                 for each in list {
+                    // As IBMCOMP of DIALECT"RM", only a subset of what it does when given directly (GUID-FFB75D4D, byc1742952256386).
+                    let instead = match effect {
+                        Effect::Dialect(dialect, _) => sets.instead(dialect, &each.text),
+                        _ => None,
+                    };
                     let effect = match by_set(family)(&each, &self.rules) {
-                        // Only a subset of what IBMCOMP given directly does (GUID-FFB75D4D, byc1742952256386).
-                        _ if each.text == "IBMCOMP" && matches!(effect, Effect::Dialect("RM", _)) => rules(&RM_WORD_STORAGE),
+                        _ if instead.is_some() => rules(instead.expect("it is there")),
                         // Only the list of DIALECT"MF" of level 11 has these two (cyadir of Server Express 2.0 and 2.2 SP1).
                         // NOAPOST is no directive there: the opposite of APOST is QUOTE, which the list sets as well.
                         // MF"11" is not the default, which is MF"10", and by the page of MF it needs EARLY-RELEASE, which the
@@ -1493,10 +1502,11 @@ impl Settings {
                     // DIALECT"MF" sets the defaults again, so it is as none.
                     self.mf_dialect = if dialect == "MF" { "" } else { dialect };
                     // Those of a dialect given before are gone, as is the dialect.
-                    if !dialect_rules(before.mf_dialect).is_empty() {
-                        self.change(&WITHOUT_DIALECT_RULES, Evidence::Manual, &s.text);
+                    let own = |dialect: &str| sets.dialect(dialect).map_or(&[][..], |d| &d.rules[..]);
+                    if !own(before.mf_dialect).is_empty() {
+                        self.change(&sets.without_dialect, Evidence::Manual, &s.text);
                     }
-                    self.change(dialect_rules(dialect), Evidence::Manual, &s.text);
+                    self.change(own(dialect), Evidence::Manual, &s.text);
                     if eight_byte_procedure_pointers(dialect, self.rules.mf_level()) {
                         let eight = rules(&[("storage.procedure-pointer", "8"), ("storage.usage.PROGRAM-POINTER", "8")]);
                         if let Err(why) = self.take(s, eight, family, Place::BeforeAll) {
@@ -1571,7 +1581,7 @@ impl Settings {
         // Those which can only be before the first line of COBOL code are refused there also where they change no setting, which
         // `does_same` below would let pass: DIALECT sets the format too, which the reader would take (that meaning of Initial is
         // in cyadir of Object COBOL 4.1), and TRUNCINC is taken by the reader of ++INCLUDE.
-        if let Some(why) = can_be.filter(|_| is_late).and_then(|can_be| late_initial(&s.name, can_be)) {
+        if let Some(why) = can_be.filter(|_| is_late).and_then(|can_be| late_initial(&s.name, can_be, &before.rules)) {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), &why));
         }

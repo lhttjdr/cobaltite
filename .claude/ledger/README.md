@@ -6,6 +6,7 @@ Shared by the PM and every agent so that they work in step. Absolute path, reach
 | File | Who writes | What |
 | --- | --- | --- |
 | `board.md` | PM only | Overview of all tasks, batches, decisions waiting for the user |
+| `network.md`, `network-aov.svg`, `network-aoe.svg` | generated | AOV, AOE and critical path of the open high tasks, built with the board. Frontmatter: `depends` (must be finished before), `after` (only an order: same files), `short` (plain Chinese name) |
 | `tasks/T####-<slug>.md` | PM creates; the owner agent updates | One task: brief, claims, log, result |
 | `ec2.md` | Anyone using the EC2 box | Who is using the build machine right now |
 | `estimates.md` | PM only | Sizes, calibration factors, throughput, history of estimate vs actual, retrospectives |

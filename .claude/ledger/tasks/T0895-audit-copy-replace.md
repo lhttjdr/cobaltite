@@ -1,6 +1,7 @@
 ---
 id: T0895
 title: Audit of finished work - COPY, REPLACE, conditional compilation, source formats
+short: 补查：COPY、REPLACE
 state: planned
 priority: high
 owner: grammar-engineer

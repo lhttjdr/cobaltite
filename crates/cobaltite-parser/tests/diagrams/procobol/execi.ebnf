@@ -1,0 +1,5 @@
+id: execi
+page: GUID-D2845EDE-D7DB-48FA-B6AC-3902557FFC5D EXECUTE IMMEDIATE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] EXECUTE IMMEDIATE { :host_string | "'" ~ text ~ "'" } END-EXEC

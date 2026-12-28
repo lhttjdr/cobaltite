@@ -1,0 +1,5 @@
+id: lobclose
+page: GUID-D17027C7-6620-4AE8-AF38-52C0E1D7C424 LOB CLOSE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB CLOSE :src END-EXEC

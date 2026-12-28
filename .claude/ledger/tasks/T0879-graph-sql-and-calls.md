@@ -1,6 +1,7 @@
 ---
 id: T0879
 title: Data flow - Pro*COBOL blocks and CALL, GLOBAL and EXTERNAL across calls, INVOKE, SET ADDRESS OF, Db2 FINAL TABLE
+short: 数据流：Pro*COBOL、跨程序
 state: planned
 priority: high
 owner: procobol-engineer

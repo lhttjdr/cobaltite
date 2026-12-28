@@ -245,6 +245,8 @@ fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
         "hostfd-initialize-mf",
         "hostfd-same-area-mf",
         "hostfd-external-mf",
+        "hostfd-exit-giving-mf",
+        "hostfd-stop-giving-mf",
     ] {
         if let Some(wrong) = compiled_differs(name, &work, options) {
             panic!("{wrong}");
@@ -1743,5 +1745,51 @@ fn a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602() {
     assert_eq!(o.status.code(), Some(0), "{}", shown(&o));
     let ran = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert_eq!((ran.status.code(), &*ran.stdout), (Some(0), &b"start\n0034\n"[..]), "{}", shown(&ran));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// HRLHLHPDF804: after a CALL without GIVING, RETURN-CODE gets what the program gives back. Of characters, a part of an item or a whole one, a
+/// pointer and ADDRESS OF an item, a compiled program does not do this yet: it ends there with a message and no wrong number.
+/// With GIVING of the CALL, or where the program gives back a number, it runs.
+#[test]
+fn characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("characters-given-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let source = |call: &str, statement: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. M.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 R PIC X(4).", "01 Q USAGE POINTER.", "PROCEDURE DIVISION.",
+            "    DISPLAY \"start\"", &format!("    CALL \"S\" {call}"), "    DISPLAY \"back\"", "    MOVE 0 TO RETURN-CODE", "    STOP RUN.", "END PROGRAM M.",
+            "IDENTIFICATION DIVISION.", "PROGRAM-ID. S.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 E PIC X(8) VALUE \"00120000\".", "01 X PIC X(4) VALUE \"0012\".",
+            "01 P USAGE POINTER.", "LINKAGE SECTION.", "01 L PIC X.", "PROCEDURE DIVISION.", "    SET P TO NULL.", &format!("    {statement}."), "END PROGRAM S."];
+        lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let refused = |name: &str| Some(format!("not supported in a compiled program yet: {name} after GIVING, which S gives back to a CALL without GIVING, as RETURN-CODE (HRLHLHPDF804)"));
+    let cases = [
+        ("", "GOBACK GIVING E(1:4)", refused("E(1:4)")),
+        ("", "EXIT PROGRAM RETURNING E(1:4)", refused("E(1:4)")),
+        ("", "GOBACK GIVING X", refused("X")),
+        ("", "GOBACK GIVING P", refused("P")),
+        ("", "GOBACK GIVING ADDRESS OF X", refused("ADDRESS OF X")),
+        ("GIVING R", "GOBACK GIVING E(1:4)", None),
+        ("GIVING Q", "GOBACK GIVING P", None),
+        ("", "GOBACK GIVING 7", None),
+        // Only what is given back in this run counts.
+        ("", "IF P = NULL GOBACK GIVING 7 ELSE GOBACK GIVING E(1:4) END-IF", None),
+    ];
+    for (i, (call, statement, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("g{i}.cbl")), work.join(format!("g{i}")));
+        fs::write(&file, source(call, statement)).unwrap();
+        let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(o.status.success(), "{statement}: {}", shown(&o));
+        let text = shown(&Command::new(&program).stdin(Stdio::null()).output().unwrap());
+        assert!(text.contains("start"), "{statement}: {text}");
+        match expected {
+            Some(refusal) => assert!(text.contains(refusal.as_str()) && !text.contains("back\n"), "{statement}: {text}"),
+            None => assert!(text.contains("back") && !text.contains("not supported"), "{statement}: {text}"),
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }

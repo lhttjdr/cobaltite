@@ -10,7 +10,7 @@
 
 - IBM と Micro Focus の規則はそれぞれのマニュアルによるもので、GnuCOBOL の規則は cobc 3.2 が既定の構成で行うものです。規格については[前述](README.md#方言とバージョン)の ¹¹ を参照してください。
 - `--dialect RM` には RM/COBOL の記憶の規則と、実行の規則 63 のうちマニュアルによる 36 があります（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）。中間結果が何桁を保つかなど、残りはマニュアルにないため、そのプログラムはこれらの規則の名前とともに拒否されます。
-- `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、まだ実行されません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
+- `--dialect HITACHI` と `--dialect FUJITSU` には、それぞれマニュアルによる実行の規則 `run.communication` が 1 つあります（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）。どちらにも標準の通信モジュールはありません。Hitachi の `CD`、`SEND`、`RECEIVE` は OpenTP1 のもので、OpenTP1 のうち実行するのは `CALL` インタフェースだけです（[input.md](../../using/input/README.md#opentp1)）。これらの文は実行しません。ほかの規則はまだ分からないため、そのプログラムはこれらの規則の名前とともに拒否されます。
 
 IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/src/run.rs) に一覧があります。無効な数値と範囲外の添字は、どちらでもエラーでプログラムを終了させます。`USING` または `GIVING` のファイルが読み書きできない場合も同様です。開けない場合に限り、GnuCOBOL はそのファイルを除外し、`SORT-RETURN` に 16 を入れます。
 
@@ -40,8 +40,15 @@ Micro Focus については、その Language Reference によります：
 - 浮動小数点の項目、それより大きい項目、および項目の一部は拒否されます。
 - `BY REFERENCE` または `BY CONTENT` で渡される数字定数は、小数点を除いた 32 ビットの整数です：負でなければ `COMP-X`、負なら `COMP` になります。パラメータは同じ記述でなければなりません。アドレスが 8 バイトでも同じです：Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF804 ではこの文に条件がなく、隣の `BY VALUE` についての文は 32 ビットと 64 ビットを区別しています。Visual COBOL と Enterprise Developer 3.0、Net Express 3.0 から 4.0、Server Express 2.0、Object COBOL 4.1 では、そこに数字定数はまったく使えません。
 - NetCOBOL には `CALL` の引数に数字定数がありません（その Language Reference の 6.4.6、構文規則 8、V11.0 から V12.2。V10.2 の COBOL文法書の 262 ページと V10.5 の 264 ページも同じ規則です）。そのため NetCOBOL はそこで拒否されます。COBOL2002 は数字定数を `BY VALUE` と `BY CONTENT` で 4 バイトの 2 進数として渡し、`BY REFERENCE` では定数を取りません（拡張仕様編の 25.4.5、使用の手引 手引編の 17.1.3）。`BY CONTENT` ではパラメータと比べます（[下記](README.md#constants-as-arguments-of-call-in-cobol2002)）。
-- `GOBACK` と `EXIT PROGRAM` は、整数、システム領域の大きさを持つ項目、または項目の `ADDRESS OF` を伴う `GIVING` または `RETURNING` を持つことができます。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。それより小さい項目は拒否されます：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP（HRLHLHPDF907、HRLHLHPDFC06）は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。
+- `GOBACK`、`EXIT PROGRAM`、`STOP RUN` は `GIVING` または `RETURNING` を持つことができ、この二つは同じ意味です。その値はシステム領域に入り、プログラム自身の `RETURN-CODE` はそのまま残ります。この句がない場合、システム領域には `RETURN-CODE` が、その大きさの `COMP-5` への `MOVE` と同じように入ります。
+  - 後に書けるもの（HRLHLHPDF907、HRLHLHPDF908、HRLHLHPDFC06）：整数、数字定数の代わりになる `ZERO`（HRLHLHCLANU014F004）、レベル 78 の定数、項目の `LENGTH OF`、または項目です。項目は修飾、添字、参照変更を伴ってもかまいません。`GOBACK` と `EXIT PROGRAM` は、項目の `ADDRESS OF` と `USAGE POINTER` の項目も受け付けます。ほかの定数や表意定数は拒否されます。
+  - 項目にはシステム領域の大きさが必要です：Visual COBOL と Enterprise Developer 3.0 から 11.0、および Net Express 3.0 から 4.0 と Server Express 2.0 の EXIT と STOP は、領域に必要な文字位置を持つ項目を求めています。値が領域より小さくてもよいこと（HRLHLHPDF804）は、そのとき領域の残りに何が入るかを示していません。`E(1:N)` のように部分の長さが計算されるときは、長さが違えばプログラムはその文で終わります。
+  - `STOP RUN` はその値で実行を終えます。呼び出されたプログラムでも、見出しに `RETURNING` があるプログラムでも同じです。最初に実行されるプログラムの `GOBACK` も同じです（HRLHLHPDF908）。どちらもファイルを閉じる前に値を取るので、`HOSTFD` では項目が開いているファイルのレコード領域にあってもかまいません。
+  - 最初に実行されるプログラムの `EXIT PROGRAM` は、次の文に進み、オペランドを何も評価しません（HRLHLHPDF907）。添字は検査されず、パラメータがなくてもかまいません。ただし `EXITPROGRAM"GOBACK"` があれば `GOBACK` になります。
+  - 実行の状態として、HRLHLHPDFC06 はオペレーティングシステムが期待する型と用途を求めており、ほかのものから何が渡されるかは示していません。そのため `STOP RUN` は `COMP-5` の項目だけを受け付け、最初に実行されるプログラムの `GOBACK` は、項目の一部とポインターを、そこに達したときに拒否します。
+  - `STOP RUN` の整数の後の `SIZE` は拒否されます：構文図にしかないからです（HRLHLHPDFC20IMG）。
 - `CALL ... GIVING`（または `RETURNING`。`INTO` の有無は問わない）は、相手のプログラムの見出しに `RETURNING` がない場合、システム領域の大きさを持つ項目を必要とし、領域のバイトを受け取ります。`GIVING` がない場合、`RETURN-CODE` は、その大きさの `COMP-5` の `MOVE` として領域を受け取ります。プログラムが戻ったとき、その項目は返されたものの型と用途を持つ必要があります：整数または `RETURN-CODE` については `COMP-5`、`ADDRESS OF` については `USAGE POINTER`、それ以外は `GIVING` の後の項目の型と用途です。数値については用途だけが問題になります。そうでなければ実行はエラーで止まります。`COMP-5` と `COMP-X` はバイトの順序で区別するので、上位バイトが先にあるマシンではできません。`RETURNING` を持つプログラムでは、IBM と同じく、両方の項目の記述が同じでなければなりません。
+  - 未対応：文字、項目の一部、`USAGE POINTER` の項目、`ADDRESS OF` が、`GIVING` のない `CALL` に返される場合。`run` はそれを `RETURN-CODE` に移します。コンパイルしたプログラムはそこでメッセージを出して終わり、Java はプログラムを拒否します。
 - プログラムまたはメソッドの見出しの `RETURNING` の項目は、`CALL` または `INVOKE` の `RETURNING` の後の項目の記憶域そのものです："the storage for the returning item is allocated in the activating source unit"（HRLHLHDPF602、古い版では HRLHLHPDF307、[証拠](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字でもほかの項目でも、どの版でも同じです（T0661）：
   - 呼ばれるプログラムからは、項目がもともと持つ値が見えます。2 回目の呼び出しでも、再帰呼び出しでも同じです。項目を設定しなければ、値はそのまま残ります。
   - そこに入れたものはすぐに反映され、別の名前からも見えます。たとえば `USING` の後にもある同じ項目や、メソッドが使うオブジェクトのデータです。
@@ -932,7 +939,7 @@ Java とコンパイルしたプログラムも同じ動作をします。テス
   - 編成が違う場合。一方が相対ファイルで、もう一方が索引ファイルや順ファイルの場合などです。
   - 2 つの順ファイルのレコードの記述が違う場合。一方だけが行順、一方だけが可変長、または固定長のレコードの長さが違う場合です。
 - **`EXTERNAL` ファイル**。そのファイルを持つプログラムの間でレコードのロックのしかたが違う場合、どれが有効かを述べたページはありません（HRLHLHPDF409、HRLHLHPDF209）。別のファイルもパスを開いている間は、その `OPEN`、または 2 つ目のプログラムを加える `CALL` を拒否します。
-- **レコードの長さ**。相対ファイルか索引ファイルの 2 つ目の `OPEN` でレコードの長さが違うか、索引ファイルのキーが違い、どちらかが書けるとき、状態は 39 です（HRLHLHPDFA07、HRLHLPDF613U907）。
+- **レコードの長さ**。相対ファイルか索引ファイルの 2 つ目の `OPEN` でレコードの長さが違うか、索引ファイルのキーが違い、どちらかが書けるとき、状態は 39 です（HRLHLHPDFA07、HRLHLPDF613U907）。これは 1 つ目が開いている間のことです。キーの違う閉じたファイルについては [options.md](options.md) の `KEYCHECK` を参照してください。
 
 プログラムでの設定のしかたは[使い方](../../using/input/README.md#1-つの実行が-2-度開くファイルmicro-focus)にあります。
 
@@ -1091,7 +1098,8 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 - `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
   - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
-  - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルはファイルにかかわらず 39 です（KEYCHECK、HRCDRHCDIR3Z）。
+  - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルは、このファイルの内容にかかわらずキーを検査します（KEYCHECK、HRCDRHCDIR3Z）。
+  - 未対応：作成時のキーがプログラムと違い、ほかに開かれていないファイルに対する状態 39（HRLHLHPDF209、HRLHLPDF613U907）。ファイルは自分のキーを保存しないので、見つかるのはレコードと矛盾するキーだけです。たとえば `DUPLICATES` のないキーに同じ値が 2 回あるときです。それ以外では `OPEN` は 00 を返し、レコードはプログラムのキーで読まれます。`run`、コンパイルしたプログラム、Java のどれでも同じです。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。

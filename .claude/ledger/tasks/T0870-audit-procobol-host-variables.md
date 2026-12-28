@@ -1,6 +1,7 @@
 ---
 id: T0870
 title: Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL
+short: 补查：宿主变量
 state: running
 worktree: ../koopa-rs-t0870-audit-hostvars
 branch: t0870-audit-hostvars
@@ -8,10 +9,12 @@ priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 2.0
-actual_min: 0
-progress: 0
+actual_min: 71
+progress: 85
 depends: []
-claims: [design/cases/procobol-host-variables.tsv]
+claims: [design/cases/procobol-host-variables.tsv, apps/cobaltite-cli/tests/oracle/host*.cbl, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/input.rs]
+commits: [fbb54e27a, ab2f0d1a5]
+updated: 2026-12-29 02:02
 ---
 
 ## Brief
@@ -157,14 +160,50 @@ Output: exit 3, "not supported in a compiled program: V would not be known", alt
 - UPDATE without WHERE: 5-8 has W in SQLWARN(5), 8-9 says it is no longer in use. Cobaltite sets nothing and says nothing: needs a registered point.
 
 ## Time
-- 2026-12-29 00:51 → (open) procobol-engineer
+- 2026-12-29 00:51 → 2026-12-29 02:02 procobol-engineer (71 min)
 
 ## Log
 - 2026-12-29 00:51 procobol-engineer: started
 
 - 2026-12-29 01:09 procobol-engineer: 113 programs with expected results written from the guide (numbers, characters, indicators, host tables, cursors, SQLCA, dynamic SQL), runner and an OCI probe ready; none run at the database yet. i-05e0c71f4d977f67c does not answer since 00:57 (load 958, 2 GB free at 00:59, a merge test in ~/t and ~/t-release)
+- 2026-12-29 02:02 procobol-engineer: moved to i-066288a22ad88002b; all rows run (run, compiled, Java at the database), defects listed, tests and table committed; user T0870 dropped in both databases, folders on the machine deleted
 
 ## Result
 
+170 rows: 96 ok, 52 defect, 20 refused, 2 unsettled. The 52 rows are the 24 defects above (S1 to S9, R1 to R9, L1 to L6): several rows show the same one.
+82 ok rows are held by nine new programs of `apps/cobaltite-cli/tests/oracle` (hostnum, hostchar, hosttabs, hostcurs, hostnull, hostmf, hostansi, hostselerr, hosteof); most had no test at a database. The refusals of FOR with 0 rows and of DATE_FORMAT had none: `for_of_zero_in_pro_cobol_7_13`, `date_format_of_pro_cobol_14_12`.
+Tests: the nine programs run, compiled and in Java at the database, 2/2; precheck of ab2f0d1a5 ok. The other programs of tests/oracle were not run to the end.
+
+Where else the same mistakes are likely (not run):
+- Tests with answers give the flag or the row which the database path never makes (S2, S3, S4, R1, R5). Look at every field of the SQLCA and every form of bind which only `cases.rs` holds.
+- What Oracle writes at the address of an item is put there by the rules of MOVE (S6, S7, S8): also RETURNING, OUT binds of blocks and CALL, and OpenESQL through ODBC.
+- `to_bind` finds binds by name (R1, R2, R3): also groups and FOR in UPDATE, DELETE, MERGE, RETURNING and OPEN USING.
+- Statements whose text ends in PL/SQL (S1): CREATE TYPE BODY and PACKAGE BODY.
+
 ## Notes for others
 - 2026-12-29 01:09: i-05e0c71f4d977f67c times out during the ssh banner exchange (out of memory). T0870 waits for it or needs another machine with Oracle.
+
+## Review 1 (RETURN, ab2f0d1a5, by reading)
+
+PG = Pro*COBOL Programmer's Guide 10.2. Corrected on branch t0911-procobol-sqlca (made from this one); T0870 merges with it.
+
+A. Before the code of T0911 for that row:
+1. PHV096 (R8, more host variables than columns): PG 8-9 has SQLWARN3 and "the lesser of the two"; Sample Program 8 (9-17/9-18; also 8.0.5, 19, 26) says an Oracle error; ORA-01007 fits. Measure or unsettled; no W from this row. PHV095 is right.
+2. PHV012 (R5, -5 into PIC 9(3)): "an error, or the number" is no expectation; 4-12 only lists the type. Measure (type 153) or unsettled. PHV010, 011, 013 are right.
+3. PHV098 (UPDATE/DELETE without WHERE): 8-9 says SQLWARN4 is no longer in use, SQLWARN5 is the CREATE flag; "SQLWARN(5)" on 5-8 may count from 1 (8.1.6 8-12, 8-13 do; 8.0.5 9-25 gives this meaning to SQLWARN(4)). ORA-24348 too. Correct before registering. (The brief of T0911 repeats the mistake.)
+4. S2, S3 in 8.0.x: 8.0.5 9-20 "not currently in use", Table 7-4 no warning; 9-25 describes both. A row for 8.0.
+5. S2: PHV170 (EXECUTE IMMEDIATE) is wider than 8-9. No S2/S3 row states SQLCODE (6-16 "a warning, not an error"; ORA-24344, ORA-24347). docs/using/input/sqlca.md:44 is against 8-9.
+6. S3: PHV149 has to cite 7-7 (cut text without indicators: SQLWARN(2), SQLERRD(3) counts the row).
+7. S4, S9 right (7-6, 8-8; 5-10).
+B. Before T0912:
+8. PHV165 "as moved" has no evidence: only "as fetched"; MOVE is not changed.
+9. PHV005 and PHV119 contradict each other for COMP-1 of 0.1: name IEEE or hexadecimal; the measurement covers IEEE.
+10. PHV137: 4-12, 4-17 do not mention JUSTIFIED; basis is 4-4, 4-24: inferred, or measure.
+11. PHV146: cite 5-4 ("undefined" with UNSAFE_NULL=YES).
+12. PHV067: "the tables are full" is not on 7-5 or 14-27. S7, R4, R6, R7, R9 right.
+C. S1, R1 to R3, L1 to L6: nothing wrong found.
+D. Other rows:
+13. PHV049 "the number stays": 4-18 says indeterminate; the test shows only the indicators. 14. PHV054: 5-11 indeterminate. 15. PHV051: 4-19 says this DELETE is an error at run time, the test expects 1403: tell the conflict and the measurement. 16. PHV159: blanks stripped is on 4-30, against 4-23; an all-blank value has no row. 17. PHV134: the source is the readme of 8.0.5 (w28.htm). 18. PHV128 (DELETE not tested), PHV063 (exactly one row not tested). 19. PHV158: state against its columns. 20. PHV017: 4-8 settles 6 characters; only narrower is refused. 21. PHV060, 161, 022: no search record; FOR 0 has no code.
+E. Method: 22. "through OCI" (22 rows): probe and output with the file. 23. A `defect` row that holds must fail a test; design page missing.
+F. Cases without a row, for T0911 first: error in a row of the second FETCH (SQLERRD(3) running total, 7-6, 8-6); SQLWARN2 at FETCH, GROUP BY into tables, INSERT ... SELECT; SQLSTATE beside each (01003, 22003, 22012, Table 8-4); too large a number in row 2 of a table; R8 with FETCH, method 3, groups, tables; S9 with ORDER BY or an aggregate.
+

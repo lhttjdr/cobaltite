@@ -1,0 +1,457 @@
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493	SET LENGTH OF identifier-21 TO identifier-22
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:TO integer-6
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-21 (qualified)
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-21 (subscripted)
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-21 (reference-modified)
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-22 (qualified)
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-22 (subscripted)
+mf/GUID-171BE3AB-372C-4165-B7A8-AA3206A9E493:identifier-22 (reference-modified)
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E	ALLOCATE arithmetic-expression-1 CHARACTERS
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:ALLOCATE data-name-1
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:INITIALIZED
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:RETURNING data-name-2
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:data-name-1 (qualified)
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:data-name-2 (qualified)
+mf/GUID-501EA7C4-A0B0-4D96-837D-163F1AADB82E:LOC integer-1
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349	INITIALIZE identifier-1
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:INITIALIZE identifier-1 ...
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:FILLER
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:ALL VALUE
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:INITIALIZE category-list
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:REPLACING category-list BY identifier-2
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:BY literal-1
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:REPLACING category-list BY identifier-2 ...
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:DEFAULT
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-1 (qualified)
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-1 (subscripted)
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-1 (reference-modified)
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-2 (qualified)
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-2 (subscripted)
+mf/GUID-5BB3B26E-9F92-4290-A98D-42D1FF648349:identifier-2 (reference-modified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A	SET identifier-16 TO identifier-17
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET condition-name-3
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET identifier-16 ...
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET =
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET condition-name-4
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:TRUE
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:FALSE
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (subscripted)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-16 (reference-modified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-3 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-3 (subscripted)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (subscripted)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:identifier-17 (reference-modified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-4 (qualified)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:condition-name-4 (subscripted)
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:SET conditional-expression-1
+mf/GUID-7E83ECBD-BC3B-4548-8FCE-8B4D1B9A390A:TO condition-name-4
+mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E	FREE data-name-1
+mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E:FREE data-name-1 ...
+mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E:data-name-1 (qualified)
+mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E:ADDRESS OF data-name-2
+mf/GUID-AA225442-024F-49F4-8C6F-224FAE927D1E:data-name-2 (qualified)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942	SET identifier-18 TO identifier-19
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:SET identifier-18 ...
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:SET =
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:SET literal-3
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:SET arithmetic-expression-3
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-18 (qualified)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-18 (subscripted)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-18 (reference-modified)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-19 (qualified)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-19 (subscripted)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:identifier-19 (reference-modified)
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:TO literal-3
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:TO arithmetic-expression-3
+mf/GUID-CAD90412-06A3-43D8-A188-87ADD6EBA942:TO identifier-19 ...
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18	COMPUTE identifier-2 = boolean-expression
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:COMPUTE identifier-2 ...
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:EQUALS
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:COMPUTE =
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:COMPUTE boolean-function
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:identifier-2 (qualified)
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:identifier-2 (subscripted)
+mf/GUID-DAF10DD2-79A1-41D0-8312-6781AE172A18:identifier-2 (reference-modified)
+mf/HRLHLHCLAN04IMG	literal-1 & literal-2
+mf/HRLHLHCLAN04IMG:concatenation-expression-1
+mf/HRLHLHCLAN36IMG	ADDRESS PROGRAM identifier-1
+mf/HRLHLHCLAN36IMG:PROGRAM literal-1
+mf/HRLHLHCLAN36IMG:PROGRAM program-prototype-name-1
+mf/HRLHLHCLAN36IMG:identifier-1 (qualified)
+mf/HRLHLHCLAN36IMG:identifier-1 (subscripted)
+mf/HRLHLHCLAN36IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF806IMG	ADD identifier-1 TO identifier-2
+mf/HRLHLHPDF806IMG:ADD literal-1
+mf/HRLHLHPDF806IMG:ADD identifier-1 ...
+mf/HRLHLHPDF806IMG:ROUNDED
+mf/HRLHLHPDF806IMG:TO identifier-2 ...
+mf/HRLHLHPDF806IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF806IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF806IMG:identifier-1 (qualified)
+mf/HRLHLHPDF806IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF806IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF806IMG:identifier-2 (qualified)
+mf/HRLHLHPDF806IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF806IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF807IMG	ADD identifier-1 identifier-2 GIVING identifier-3
+mf/HRLHLHPDF807IMG:ADD literal-1
+mf/HRLHLHPDF807IMG:ADD identifier-1 ...
+mf/HRLHLHPDF807IMG:TO literal-2
+mf/HRLHLHPDF807IMG:ROUNDED
+mf/HRLHLHPDF807IMG:GIVING identifier-3 ...
+mf/HRLHLHPDF807IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF807IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF807IMG:identifier-1 (qualified)
+mf/HRLHLHPDF807IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF807IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF807IMG:identifier-2 (qualified)
+mf/HRLHLHPDF807IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF807IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF807IMG:identifier-3 (qualified)
+mf/HRLHLHPDF807IMG:identifier-3 (subscripted)
+mf/HRLHLHPDF807IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDF807IMG:ADD literal-2
+mf/HRLHLHPDF808IMG	ADD CORRESPONDING identifier-1 TO identifier-2
+mf/HRLHLHPDF808IMG:CORR
+mf/HRLHLHPDF808IMG:ROUNDED
+mf/HRLHLHPDF808IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF808IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF808IMG:identifier-1 (qualified)
+mf/HRLHLHPDF808IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF808IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF808IMG:identifier-2 (qualified)
+mf/HRLHLHPDF808IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF808IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF816IMG	COMPUTE identifier-1 EQUAL arithmetic-expression
+mf/HRLHLHPDF816IMG:ROUNDED
+mf/HRLHLHPDF816IMG:COMPUTE identifier-1 ...
+mf/HRLHLHPDF816IMG:EQUALS
+mf/HRLHLHPDF816IMG:COMPUTE =
+mf/HRLHLHPDF816IMG:COMPUTE numeric-function
+mf/HRLHLHPDF816IMG:COMPUTE integer-function
+mf/HRLHLHPDF816IMG:SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF816IMG:NOT SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF816IMG:identifier-1 (qualified)
+mf/HRLHLHPDF816IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF816IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF823IMG	DIVIDE identifier-1 INTO identifier-2
+mf/HRLHLHPDF823IMG:DIVIDE numeric-literal-1
+mf/HRLHLHPDF823IMG:ROUNDED
+mf/HRLHLHPDF823IMG:INTO identifier-2 ...
+mf/HRLHLHPDF823IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF823IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF823IMG:identifier-1 (qualified)
+mf/HRLHLHPDF823IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF823IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF823IMG:identifier-2 (qualified)
+mf/HRLHLHPDF823IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF823IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF824IMG	DIVIDE identifier-1 INTO identifier-2 GIVING identifier-3
+mf/HRLHLHPDF824IMG:DIVIDE numeric-literal-1
+mf/HRLHLHPDF824IMG:INTO numeric-literal-2
+mf/HRLHLHPDF824IMG:ROUNDED
+mf/HRLHLHPDF824IMG:GIVING identifier-3 ...
+mf/HRLHLHPDF824IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF824IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF824IMG:identifier-1 (qualified)
+mf/HRLHLHPDF824IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF824IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF824IMG:identifier-2 (qualified)
+mf/HRLHLHPDF824IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF824IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF824IMG:identifier-3 (qualified)
+mf/HRLHLHPDF824IMG:identifier-3 (subscripted)
+mf/HRLHLHPDF824IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDF825IMG	DIVIDE identifier-1 BY identifier-2 GIVING identifier-3
+mf/HRLHLHPDF825IMG:DIVIDE numeric-literal-1
+mf/HRLHLHPDF825IMG:BY numeric-literal-2
+mf/HRLHLHPDF825IMG:ROUNDED
+mf/HRLHLHPDF825IMG:GIVING identifier-3 ...
+mf/HRLHLHPDF825IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF825IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF825IMG:identifier-1 (qualified)
+mf/HRLHLHPDF825IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF825IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF825IMG:identifier-2 (qualified)
+mf/HRLHLHPDF825IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF825IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF825IMG:identifier-3 (qualified)
+mf/HRLHLHPDF825IMG:identifier-3 (subscripted)
+mf/HRLHLHPDF825IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDF826IMG	DIVIDE identifier-1 INTO identifier-2 GIVING identifier-3 REMAINDER identifier-4
+mf/HRLHLHPDF826IMG:DIVIDE numeric-literal-1
+mf/HRLHLHPDF826IMG:INTO numeric-literal-2
+mf/HRLHLHPDF826IMG:ROUNDED
+mf/HRLHLHPDF826IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF826IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF826IMG:identifier-1 (qualified)
+mf/HRLHLHPDF826IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF826IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF826IMG:identifier-2 (qualified)
+mf/HRLHLHPDF826IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF826IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF826IMG:identifier-3 (qualified)
+mf/HRLHLHPDF826IMG:identifier-3 (subscripted)
+mf/HRLHLHPDF826IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDF826IMG:identifier-4 (qualified)
+mf/HRLHLHPDF826IMG:identifier-4 (subscripted)
+mf/HRLHLHPDF826IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDF827IMG	DIVIDE identifier-1 BY identifier-2 GIVING identifier-3 REMAINDER identifier-4
+mf/HRLHLHPDF827IMG:DIVIDE numeric-literal-1
+mf/HRLHLHPDF827IMG:BY numeric-literal-2
+mf/HRLHLHPDF827IMG:ROUNDED
+mf/HRLHLHPDF827IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDF827IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDF827IMG:identifier-1 (qualified)
+mf/HRLHLHPDF827IMG:identifier-1 (subscripted)
+mf/HRLHLHPDF827IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDF827IMG:identifier-2 (qualified)
+mf/HRLHLHPDF827IMG:identifier-2 (subscripted)
+mf/HRLHLHPDF827IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDF827IMG:identifier-3 (qualified)
+mf/HRLHLHPDF827IMG:identifier-3 (subscripted)
+mf/HRLHLHPDF827IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDF827IMG:identifier-4 (qualified)
+mf/HRLHLHPDF827IMG:identifier-4 (subscripted)
+mf/HRLHLHPDF827IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDF904IMG	EXAMINE identifier TALLYING UNTIL FIRST literal-1
+mf/HRLHLHPDF904IMG:ALL
+mf/HRLHLHPDF904IMG:LEADING
+mf/HRLHLHPDF904IMG:REPLACING BY literal-2
+mf/HRLHLHPDF904IMG:identifier (qualified)
+mf/HRLHLHPDF904IMG:identifier (subscripted)
+mf/HRLHLHPDF904IMG:identifier (reference-modified)
+mf/HRLHLHPDF905IMG	EXAMINE identifier REPLACING ALL literal-1 BY literal-2
+mf/HRLHLHPDF905IMG:LEADING
+mf/HRLHLHPDF905IMG:FIRST
+mf/HRLHLHPDF905IMG:UNTIL FIRST
+mf/HRLHLHPDF905IMG:identifier (qualified)
+mf/HRLHLHPDF905IMG:identifier (subscripted)
+mf/HRLHLHPDF905IMG:identifier (reference-modified)
+mf/HRLHLHPDFA02IMG	MOVE identifier-1 TO identifier-2
+mf/HRLHLHPDFA02IMG:MOVE literal
+mf/HRLHLHPDFA02IMG:TO identifier-2 ...
+mf/HRLHLHPDFA02IMG:identifier-1 (qualified)
+mf/HRLHLHPDFA02IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFA02IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFA02IMG:identifier-2 (qualified)
+mf/HRLHLHPDFA02IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFA02IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFA03IMG	MOVE CORR identifier-1 TO identifier-2
+mf/HRLHLHPDFA03IMG:CORRESPONDING
+mf/HRLHLHPDFA03IMG:TO identifier-3
+mf/HRLHLHPDFA03IMG:TO identifier-3 ...
+mf/HRLHLHPDFA03IMG:identifier-1 (qualified)
+mf/HRLHLHPDFA03IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFA03IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFA03IMG:identifier-2 (qualified)
+mf/HRLHLHPDFA03IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFA03IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFA03IMG:identifier-3 (qualified)
+mf/HRLHLHPDFA03IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFA03IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFA04IMG	MULTIPLY identifier-1 BY identifier-2
+mf/HRLHLHPDFA04IMG:MULTIPLY numeric-literal-1
+mf/HRLHLHPDFA04IMG:ROUNDED
+mf/HRLHLHPDFA04IMG:BY identifier-2 ...
+mf/HRLHLHPDFA04IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDFA04IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDFA04IMG:identifier-1 (qualified)
+mf/HRLHLHPDFA04IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFA04IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFA04IMG:identifier-2 (qualified)
+mf/HRLHLHPDFA04IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFA04IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFA05IMG	MULTIPLY identifier-1 BY identifier-2 GIVING identifier-3
+mf/HRLHLHPDFA05IMG:MULTIPLY numeric-literal-1
+mf/HRLHLHPDFA05IMG:BY numeric-literal-2
+mf/HRLHLHPDFA05IMG:ROUNDED
+mf/HRLHLHPDFA05IMG:GIVING identifier-3 ...
+mf/HRLHLHPDFA05IMG:ON SIZE ERROR imperative-statement-1
+mf/HRLHLHPDFA05IMG:NOT ON SIZE ERROR imperative-statement-2
+mf/HRLHLHPDFA05IMG:identifier-1 (qualified)
+mf/HRLHLHPDFA05IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFA05IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFA05IMG:identifier-2 (qualified)
+mf/HRLHLHPDFA05IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFA05IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFA05IMG:identifier-3 (qualified)
+mf/HRLHLHPDFA05IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFA05IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC08IMG	SET mnemonic-name-1 TO ON
+mf/HRLHLHPDFC08IMG:SET mnemonic-name-1 ...
+mf/HRLHLHPDFC08IMG:OFF
+mf/HRLHLHPDFC08IMG:SET mnemonic-name-1 TO ON ...
+mf/HRLHLHPDFC10IMG	SET ADDRESS OF identifier-1 TO ADDRESS OF identifier-2
+mf/HRLHLHPDFC10IMG:SET pointer-name-1
+mf/HRLHLHPDFC10IMG:ADDRESS OF identifier-1 ...
+mf/HRLHLHPDFC10IMG:TO pointer-name-2
+mf/HRLHLHPDFC10IMG:NULL
+mf/HRLHLHPDFC10IMG:NULLS
+mf/HRLHLHPDFC10IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC10IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC10IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC10IMG:pointer-name-1 (qualified)
+mf/HRLHLHPDFC10IMG:pointer-name-1 (subscripted)
+mf/HRLHLHPDFC10IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC10IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC10IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC10IMG:pointer-name-2 (qualified)
+mf/HRLHLHPDFC10IMG:pointer-name-2 (subscripted)
+mf/HRLHLHPDFC11IMG	SET pointer-name-3 UP BY identifier-3
+mf/HRLHLHPDFC11IMG:SET pointer-name-3
+mf/HRLHLHPDFC11IMG:ADDRESS identifier-2 ...
+mf/HRLHLHPDFC11IMG:DOWN
+mf/HRLHLHPDFC11IMG:BY integer-1
+mf/HRLHLHPDFC11IMG:BY ( LENGTH identifier-4 )
+mf/HRLHLHPDFC11IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC11IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC11IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC11IMG:pointer-name-3 (qualified)
+mf/HRLHLHPDFC11IMG:pointer-name-3 (subscripted)
+mf/HRLHLHPDFC11IMG:identifier-3 (qualified)
+mf/HRLHLHPDFC11IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFC11IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC11IMG:identifier-4 (qualified)
+mf/HRLHLHPDFC11IMG:identifier-4 (subscripted)
+mf/HRLHLHPDFC11IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDFC11IMG:SET pointer-name-3 ...
+mf/HRLHLHPDFC11IMG:LENGTH OF identifier-4
+mf/HRLHLHPDFC14IMG	SET procedure-pointer-name-1 TO procedure-pointer-name-2
+mf/HRLHLHPDFC14IMG:SET procedure-pointer-name-1 ...
+mf/HRLHLHPDFC14IMG:ENTRY identifier-8
+mf/HRLHLHPDFC14IMG:ENTRY literal-1
+mf/HRLHLHPDFC14IMG:NULL
+mf/HRLHLHPDFC14IMG:NULLS
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-1 (qualified)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-1 (subscripted)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-2 (qualified)
+mf/HRLHLHPDFC14IMG:procedure-pointer-name-2 (subscripted)
+mf/HRLHLHPDFC14IMG:identifier-8 (qualified)
+mf/HRLHLHPDFC14IMG:identifier-8 (subscripted)
+mf/HRLHLHPDFC14IMG:identifier-8 (reference-modified)
+mf/HRLHLHPDFC14IMG:ENTRY integer-1
+mf/HRLHLHPDFC22IMG	SUBTRACT identifier-1 FROM identifier-2
+mf/HRLHLHPDFC22IMG:SUBTRACT literal-1
+mf/HRLHLHPDFC22IMG:SUBTRACT identifier-1 ...
+mf/HRLHLHPDFC22IMG:ROUNDED
+mf/HRLHLHPDFC22IMG:FROM identifier-2 ...
+mf/HRLHLHPDFC22IMG:SIZE ERROR imperative-statement-1
+mf/HRLHLHPDFC22IMG:NOT SIZE ERROR imperative-statement-2
+mf/HRLHLHPDFC22IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC22IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC22IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC22IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC22IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC22IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC23IMG	SUBTRACT identifier-1 FROM identifier-2 GIVING identifier-3
+mf/HRLHLHPDFC23IMG:SUBTRACT literal-1
+mf/HRLHLHPDFC23IMG:SUBTRACT identifier-1 ...
+mf/HRLHLHPDFC23IMG:FROM literal-2
+mf/HRLHLHPDFC23IMG:ROUNDED
+mf/HRLHLHPDFC23IMG:GIVING identifier-3 ...
+mf/HRLHLHPDFC23IMG:SIZE ERROR imperative-statement-1
+mf/HRLHLHPDFC23IMG:NOT SIZE ERROR imperative-statement-2
+mf/HRLHLHPDFC23IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC23IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC23IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC23IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC23IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC23IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC23IMG:identifier-3 (qualified)
+mf/HRLHLHPDFC23IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFC23IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC24IMG	SUBTRACT CORRESPONDING identifier-1 FROM identifier-2
+mf/HRLHLHPDFC24IMG:CORR
+mf/HRLHLHPDFC24IMG:ROUNDED
+mf/HRLHLHPDFC24IMG:SIZE ERROR imperative-statement-1
+mf/HRLHLHPDFC24IMG:NOT SIZE ERROR imperative-statement-2
+mf/HRLHLHPDFC24IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC24IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC24IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC24IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC24IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC24IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC25IMG	TRANSFORM identifier-3 FROM figurative-constant-1 TO figurative-constant-2
+mf/HRLHLHPDFC25IMG:FROM nonnumeric-literal-1
+mf/HRLHLHPDFC25IMG:FROM identifier-1
+mf/HRLHLHPDFC25IMG:TO nonnumeric-literal-2
+mf/HRLHLHPDFC25IMG:TO identifier-2
+mf/HRLHLHPDFC25IMG:identifier-3 (qualified)
+mf/HRLHLHPDFC25IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFC25IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC25IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC25IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC25IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC25IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC25IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC25IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC55IMG	SET ADDRESS identifier-1 TO ADDRESS identifier-2
+mf/HRLHLHPDFC55IMG:SET pointer-name-1
+mf/HRLHLHPDFC55IMG:ADDRESS identifier-1 ...
+mf/HRLHLHPDFC55IMG:TO pointer-name-2
+mf/HRLHLHPDFC55IMG:NULL
+mf/HRLHLHPDFC55IMG:NULLS
+mf/HRLHLHPDFC55IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC55IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC55IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC55IMG:pointer-name-1 (qualified)
+mf/HRLHLHPDFC55IMG:pointer-name-1 (subscripted)
+mf/HRLHLHPDFC55IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC55IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC55IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC55IMG:pointer-name-2 (qualified)
+mf/HRLHLHPDFC55IMG:pointer-name-2 (subscripted)
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36	pointer-1 :: typedef-name-1
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:AS typedef-name-1
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:typedef-component-1
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:DATA
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:pointer-1 (qualified)
+mf/coloncolonpointers_guid-d7476b0f-919b-4771-b36:pointer-1 (subscripted)
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787	DATA AT pointer-2
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:typedef-name-2
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:typedef-component-2
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:AS typedef-name-3
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:pointer-2 (qualified)
+mf/data-at_guid-0f617e97-f3c1-43a4-bf8e-c02e0b787:pointer-2 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55	MOVE ADDRESS OF identifier-6 TO pointer-2
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:MOVE pointer-1
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:ADDRESS OF identifier-7
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-6 (reference-modified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-1 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-1 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-2 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:pointer-2 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (qualified)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (subscripted)
+mf/move-format-3_guid-65484b9b-bc9b-4616-9183-d55:identifier-7 (reference-modified)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af	SET SIZE identifier-23 identifier-24
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:SIZE integer-7
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-23 (qualified)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-23 (subscripted)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-23 (reference-modified)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-24 (qualified)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-24 (subscripted)
+mf/set-size-of-dynamic_guid-ca163582-1519-4a3a-af:identifier-24 (reference-modified)
+mf/set_statement_format_24	SET LENGTH identifier-25 UP BY identifier-26
+mf/set_statement_format_24:DOWN
+mf/set_statement_format_24:BY integer-8
+mf/set_statement_format_24:identifier-25 (qualified)
+mf/set_statement_format_24:identifier-25 (subscripted)
+mf/set_statement_format_24:identifier-25 (reference-modified)
+mf/set_statement_format_24:identifier-26 (qualified)
+mf/set_statement_format_24:identifier-26 (subscripted)
+mf/set_statement_format_24:identifier-26 (reference-modified)
+mf/set_statement_format_25	SET SIZE identifier-27 UP BY identifier-28
+mf/set_statement_format_25:DOWN
+mf/set_statement_format_25:BY integer-9
+mf/set_statement_format_25:identifier-27 (qualified)
+mf/set_statement_format_25:identifier-27 (subscripted)
+mf/set_statement_format_25:identifier-27 (reference-modified)
+mf/set_statement_format_25:identifier-28 (qualified)
+mf/set_statement_format_25:identifier-28 (subscripted)
+mf/set_statement_format_25:identifier-28 (reference-modified)

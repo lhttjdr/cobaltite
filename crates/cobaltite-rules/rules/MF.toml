@@ -4,6 +4,9 @@
 format = 1
 name = "MF"
 syntax = "MF"
+# The one whose releases `since` names, at the end: what a value is from a later release on. The values above it are
+# those of the first release.
+vendor = "MF"
 extends = ["common", "MF-run"]
 
 [storage]
@@ -14,8 +17,8 @@ address = 4
 index = 4
 procedure-pointer = 4
 # "Aligning Bit Data Items" (HHPFCHPERF1K of 4.0 to 11.0): a bit data item or bit group directly after one of the same
-# level begins at the next bit. From level 14 on, whose books have USAGE BIT first: see `Rules::with_syntax`.
-bit = "packed"
+# level begins at the next bit. From level 14 on (see `since`); before, there is no USAGE BIT.
+bit = "unknown"
 # HRCDRHCDIR61: SIGN"ASCII" and SIGN"TRAILING" are the defaults.
 embedded-sign = "ascii"
 default-sign = "trailing"
@@ -44,22 +47,23 @@ JAPANESE = "two-bytes-each"
 
 # The byte-storage mode of COMP and COMP-5 with up to 38 digits (HRLHLHCLANU935, the same from 2.1 to 11.0). COMP-X is
 # without a sign, and X(1) to X(16) of COMP-5 and COMP-X are as many bytes (HRLHLHCLANU943: "either thirty-eight 9s or
-# sixteen x's"). Up to level 17 more than 18 digits or 8 characters need INTLEVEL"4": see `Rules::with_syntax` and options.rs.
+# sixteen x's"). Up to level 17 more than 18 digits or 8 characters need INTLEVEL"4" (options.rs), so the sizes here end
+# there; those from level 18 on are in `since`.
 [storage.binary]
-signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8, 21 = 9, 23 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 35 = 15, 38 = 16 }
-unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
 # HRLHLHPDF40Q: BINARY (n) takes n bytes, fewer or more than the digits need;
 # IBMCOMP makes it the next whole word ("next-word", options.rs).
 given-bytes = true
 
 [storage.comp-5]
-signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8, 21 = 9, 23 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 35 = 15, 38 = 16 }
-unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
-characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8 }
 
 [storage.comp-x]
-digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
-characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
+digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 18 = 8 }
+characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8 }
 
 # "When NOIBMCOMP is specified, the SYNCHRONIZED clause is treated as documentary only"
 # (HRLHLHPDF40N of Visual COBOL and Enterprise Developer 5.0 to 11.0; lrpdf4 of Object COBOL 4.1, Net
@@ -107,6 +111,26 @@ numeric-literals = "micro-focus"
 # HRLHLHPDF804: literal-3, literal-4 and literal-5 of CALL cannot be figurative constants, and NULL
 # is one (HRLHLHCLANU014F004).
 null-arguments = "refused"
+
+# USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
+[since."level 14".storage]
+bit = "packed"
+
+# COMP, COMP-5 and COMP-X have at most 18 digits or 8 characters, and 38 or 16 with INTLEVEL"4" (HRLHLHCLANU943 of
+# Enterprise Developer 2.1 to 3.0, lrclan and lhclan of Net Express and Server Express). INTLEVEL is "2" by default up to
+# 2.2 Update 1; from 2.2 Update 2 (level 18) on it is always "7" (HRCDRHCDIR3T), and 38 digits need nothing (HRLHLHPDF40G).
+[since."level 18".storage.binary]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8, 21 = 9, 23 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 35 = 15, 38 = 16 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
+
+[since."level 18".storage.comp-5]
+signed = { 2 = 1, 4 = 2, 6 = 3, 9 = 4, 11 = 5, 14 = 6, 16 = 7, 18 = 8, 21 = 9, 23 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 35 = 15, 38 = 16 }
+unsigned = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
+characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
+
+[since."level 18".storage.comp-x]
+digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
+characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
 
 [evidence]
 "calls.numeric-literals" = "manual"

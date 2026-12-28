@@ -1,0 +1,440 @@
+openesql/BKDBDBESQLS027a	EXEC SQL PERSIST cursor_name TO xml_destination END-EXEC
+openesql/BKDBDBESQLS027a:AT db_name
+openesql/BKDBDBESQLS027a:xml_destination (host variable)
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a	EXEC SQL SAVEPOINT name END-EXEC
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:AT db_name
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:UNIQUE
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:ON ROLLBACK RETAIN CURSORS
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695a:ON ROLLBACK RETAIN LOCKS
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695b	EXEC SQL SAVE TRANSACTION name END-EXEC
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695b:AT db_name
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695b:TRAN
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695c	EXEC SQL RELEASE SAVEPOINT name END-EXEC
+openesql/GUID-39A10776-1CF9-498F-8FD0-200901420695c:AT db_name
+openesql/GUID-441E95BE-12A2-4563-8E3A-7474D97ED878a	EXEC SQL RESET CONNECTION END-EXEC
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a	EXEC SQL GET DIAGNOSTICS :hvar1 = ROW_COUNT END-EXEC
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:CURRENT
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:NUMBER
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:DIAGNOSTICS , :hvar1 = ROW_COUNT ...
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:CONDITION condition :hvar2 = DB2_RETURNED_SQLCODE
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:RETURNED_SQLCODE
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:RETURNED_SQLSTATE
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:MESSAGE_TEXT
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:DB2_ROW_NUMBER
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:ROW_NUMBER
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:COLUMN_NUMBER
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:CONDITION , :hvar2 = DB2_RETURNED_SQLCODE ...
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar1 (qualified)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar1 (group)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar1 (table)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a:condition (host variable)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar2 (qualified)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar2 (group)
+openesql/GUID-4A30C0B6-8820-4221-96E0-53A4B0EA6858a::hvar2 (table)
+openesql/GUID-55F0285A-D7F9-4903-886C-9C3CE3437E41a	EXEC SQL DECLARE statement_name STATEMENT END-EXEC
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a	EXEC SQL INTO :hvar result-set-generating-dml-statement END-EXEC
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a:FOR :host_integer
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a:AT db_name
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a:INTO , :hvar ...
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a::hvar (qualified)
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a::hvar (group)
+openesql/GUID-863B35D5-44A9-4E69-BA6B-692BC43028F0a::hvar (table)
+openesql/GUID-9AF327F1-C887-4456-A51B-1D8A29DCAB41a	EXEC SQL ALLOCATE cursor_name FOR RESULT SET :rs_locator_variable END-EXEC
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a	EXEC SQL SET :host_variable = CURRENT CONNECTION END-EXEC
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:AT db_name
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:CURRENT DATABASE
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:OPTION DATE USA
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:TIME
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:EUR
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:JIS
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:ODBC
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:EXTERNAL
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:ISO
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:DEFAULT
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:DATEDELIM char
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:TIMEDELIM
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:TSTAMPSEP
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:DETECTDATE CLIENT
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:SERVER
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a:OFF
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a::host_variable (qualified)
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a::host_variable (group)
+openesql/GUID-AA126AF6-2606-4761-BB75-556E77930D79a::host_variable (table)
+openesql/GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4a	EXEC SQL GET NEXT RESULT SET FOR cursor_name END-EXEC
+openesql/GUID-B5756FC8-94C3-4853-AE01-E970C5D90AB4a:AT db_name
+openesql/GUID-C41FBEED-1A2A-44FE-88FE-AFED7944B7EEa	EXEC SQL SET ERRORMAP map-file-prefix END-EXEC
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a	EXEC SQL ASSOCIATE LOCATORS ( :rs_locator_variable ) WITH PROCEDURE procedure-name END-EXEC
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a:RESULT SET
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a:LOCATOR
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a:ASSOCIATE , :rs_locator_variable ...
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a:PROCEDURE :hvar
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a::hvar (qualified)
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a::hvar (group)
+openesql/GUID-CD58633C-DE16-46AC-8134-CF747A1AC6A0a::hvar (table)
+openesql/GUID-D663F827-68E1-4293-962E-4A5ADD8CFDCCa	EXEC SQL SYNCPOINT END-EXEC
+openesql/HRDBRHESQL02a	EXEC SQL BEGIN DECLARE SECTION END-EXEC
+openesql/HRDBRHESQL03a	EXEC SQL BEGIN TRAN END-EXEC
+openesql/HRDBRHESQL03a:TRAN transaction_name
+openesql/HRDBRHESQL03b	EXEC SQL BEGIN TRANSACTION END-EXEC
+openesql/HRDBRHESQL03b:TRANSACTION transaction_name
+openesql/HRDBRHESQL04a	EXEC SQL CALL stored_procedure_name END-EXEC
+openesql/HRDBRHESQL04a:FOR :host_integer
+openesql/HRDBRHESQL04a:SQL :result_hvar =
+openesql/HRDBRHESQL04a:CALL ( :param_hvar )
+openesql/HRDBRHESQL04a:CALL keyword =
+openesql/HRDBRHESQL04a:IN
+openesql/HRDBRHESQL04a:INPUT
+openesql/HRDBRHESQL04a:INOUT
+openesql/HRDBRHESQL04a:OUT
+openesql/HRDBRHESQL04a:OUTPUT
+openesql/HRDBRHESQL04a:CALL constant
+openesql/HRDBRHESQL04a:CALL , :param_hvar ...
+openesql/HRDBRHESQL04a::result_hvar (qualified)
+openesql/HRDBRHESQL04a::result_hvar (group)
+openesql/HRDBRHESQL04a::result_hvar (table)
+openesql/HRDBRHESQL04a::param_hvar (qualified)
+openesql/HRDBRHESQL04a::param_hvar (group)
+openesql/HRDBRHESQL04a::param_hvar (table)
+openesql/HRDBRHESQL04b	EXEC SQL CALL function_name ( parm_list ) INTO :result_hvar END-EXEC
+openesql/HRDBRHESQL04b:parm_list (host variable)
+openesql/HRDBRHESQL04b:parm_list (host variable with an indicator)
+openesql/HRDBRHESQL04b:parm_list (group)
+openesql/HRDBRHESQL04b:parm_list (table)
+openesql/HRDBRHESQL04b::result_hvar (qualified)
+openesql/HRDBRHESQL04b::result_hvar (group)
+openesql/HRDBRHESQL04b::result_hvar (table)
+openesql/HRDBRHESQL05a	EXEC SQL CLOSE cursor_name END-EXEC
+openesql/HRDBRHESQL05a:AT db_name
+openesql/HRDBRHESQL05a:WITH RETURN
+openesql/HRDBRHESQL06a	EXEC SQL COMMIT END-EXEC
+openesql/HRDBRHESQL06a:AT db_name
+openesql/HRDBRHESQL06a:WORK
+openesql/HRDBRHESQL06a:TRAN
+openesql/HRDBRHESQL06a:TRANSACTION
+openesql/HRDBRHESQL06a:RELEASE
+openesql/HRDBRHESQL07a	EXEC SQL CONNECT TO USER END-EXEC
+openesql/HRDBRHESQL07a:TO data_source
+openesql/HRDBRHESQL07a:AS db_name
+openesql/HRDBRHESQL07a:USER user
+openesql/HRDBRHESQL07a:USER .password
+openesql/HRDBRHESQL07a:WITH PROMPT
+openesql/HRDBRHESQL07a:NO
+openesql/HRDBRHESQL07a:RETURNING output_connection
+openesql/HRDBRHESQL07a:data_source (host variable)
+openesql/HRDBRHESQL07a:db_name (host variable)
+openesql/HRDBRHESQL07a:user (host variable)
+openesql/HRDBRHESQL07a:password (host variable)
+openesql/HRDBRHESQL07b	EXEC SQL CONNECT user END-EXEC
+openesql/HRDBRHESQL07b:IDENTIFIED BY password
+openesql/HRDBRHESQL07b:CONNECT /password
+openesql/HRDBRHESQL07b:AT db_name
+openesql/HRDBRHESQL07b:USING data_source
+openesql/HRDBRHESQL07b:WITH PROMPT
+openesql/HRDBRHESQL07b:NO
+openesql/HRDBRHESQL07b:RETURNING output_connection
+openesql/HRDBRHESQL07b:user (host variable)
+openesql/HRDBRHESQL07b:password (host variable)
+openesql/HRDBRHESQL07b:db_name (host variable)
+openesql/HRDBRHESQL07b:data_source (host variable)
+openesql/HRDBRHESQL07c	EXEC SQL CONNECT WITH PROMPT END-EXEC
+openesql/HRDBRHESQL07c:RETURNING output_connection
+openesql/HRDBRHESQL07d	EXEC SQL CONNECT RESET END-EXEC
+openesql/HRDBRHESQL07d:RESET name
+openesql/HRDBRHESQL07d:name (host variable)
+openesql/HRDBRHESQL07e	EXEC SQL CONNECT DSN input_connection END-EXEC
+openesql/HRDBRHESQL07e:RETURNING output_connection
+openesql/HRDBRHESQL07e:input_connection (host variable)
+openesql/HRDBRHESQL07f	EXEC SQL CONNECT USING input_connection END-EXEC
+openesql/HRDBRHESQL07f:AS db_name
+openesql/HRDBRHESQL07f:WITH PROMPT
+openesql/HRDBRHESQL07f:NO
+openesql/HRDBRHESQL07f:RETURNING output_connection
+openesql/HRDBRHESQL07f:input_connection (host variable)
+openesql/HRDBRHESQL07f:db_name (host variable)
+openesql/HRDBRHESQL08a	EXEC SQL DECLARE cursor_name CURSOR FOR select_stmt END-EXEC
+openesql/HRDBRHESQL08a:AT db_name
+openesql/HRDBRHESQL08a:SENSITIVE
+openesql/HRDBRHESQL08a:INSENSITIVE
+openesql/HRDBRHESQL08a:FORWARD
+openesql/HRDBRHESQL08a:KEYSET
+openesql/HRDBRHESQL08a:DYNAMIC
+openesql/HRDBRHESQL08a:STATIC
+openesql/HRDBRHESQL08a:SCROLL
+openesql/HRDBRHESQL08a:DATASET
+openesql/HRDBRHESQL08a:LOCK
+openesql/HRDBRHESQL08a:LOCKCC
+openesql/HRDBRHESQL08a:OPTIMISTIC
+openesql/HRDBRHESQL08a:OPTCC
+openesql/HRDBRHESQL08a:OPTCCVAL
+openesql/HRDBRHESQL08a:READ ONLY
+openesql/HRDBRHESQL08a:READONLY
+openesql/HRDBRHESQL08a:FASTFORWARD
+openesql/HRDBRHESQL08a:FAST FORWARD
+openesql/HRDBRHESQL08a:WITH HOLD
+openesql/HRDBRHESQL08a:FOR stored_procedure_call_statement
+openesql/HRDBRHESQL08a:FOR prepared_stmt_name
+openesql/HRDBRHESQL08a:OPTIMIZE FOR n ROWS
+openesql/HRDBRHESQL08a:FOR READ ONLY
+openesql/HRDBRHESQL08a:FOR UPDATE
+openesql/HRDBRHESQL08a:OF column_list
+openesql/HRDBRHESQL08a:WITH RETURN
+openesql/HRDBRHESQL08a:TO CALLER
+openesql/HRDBRHESQL08a:FOR ";" select_stmt
+openesql/HRDBRHESQL08a:FOR ";" select_stmt ...
+openesql/HRDBRHESQL08b	EXEC SQL DECLARE cursor_name CURSOR FOR result-set-generating-dml-statement END-EXEC
+openesql/HRDBRHESQL08b:AT db_name
+openesql/HRDBRHESQL09a	EXEC SQL DECLARE db_name DATABASE END-EXEC
+openesql/HRDBRHESQL0Aa	EXEC SQL DELETE FROM table_name WHERE CURRENT OF cursor_name END-EXEC
+openesql/HRDBRHESQL0Aa:AT db_name
+openesql/HRDBRHESQL0Ba	EXEC SQL DELETE table_name END-EXEC
+openesql/HRDBRHESQL0Ba:FOR :host_integer
+openesql/HRDBRHESQL0Ba:AT db_name
+openesql/HRDBRHESQL0Ba:FROM
+openesql/HRDBRHESQL0Ba:DELETE view_name
+openesql/HRDBRHESQL0Ba:WHERE search_conditions
+openesql/HRDBRHESQL0Ba:search_conditions (host variable)
+openesql/HRDBRHESQL0Ba:search_conditions (host variable with an indicator)
+openesql/HRDBRHESQL0Ba:search_conditions (table)
+openesql/HRDBRHESQL0Ca	EXEC SQL DESCRIBE prepared_stmt_name INTO :sqlda_struct END-EXEC
+openesql/HRDBRHESQL0Ca:SELECT LIST FOR
+openesql/HRDBRHESQL0Ca:BIND VARIABLES FOR
+openesql/HRDBRHESQL0Cb	EXEC SQL DESCRIBE CURSOR cursor_name INTO :sqlda_struct END-EXEC
+openesql/HRDBRHESQL0Da	EXEC SQL DISCONNECT name END-EXEC
+openesql/HRDBRHESQL0Da:ALL
+openesql/HRDBRHESQL0Da:CURRENT
+openesql/HRDBRHESQL0Da:DEFAULT
+openesql/HRDBRHESQL0Da:name (host variable)
+openesql/HRDBRHESQL0Ea	EXEC SQL END DECLARE SECTION END-EXEC
+openesql/HRDBRHESQL0Fa	EXEC SQL EXECSP stored_procedure_name END-EXEC
+openesql/HRDBRHESQL0Fa:FOR :host_integer
+openesql/HRDBRHESQL0Fa:EXECSP :result_hvar =
+openesql/HRDBRHESQL0Fa:EXECSP :param_hvar
+openesql/HRDBRHESQL0Fa:EXECSP keyword =
+openesql/HRDBRHESQL0Fa:OUT
+openesql/HRDBRHESQL0Fa:OUTPUT
+openesql/HRDBRHESQL0Fa:EXECSP constant
+openesql/HRDBRHESQL0Fa:EXECSP , :param_hvar ...
+openesql/HRDBRHESQL0Fa:WITH RECOMPILE
+openesql/HRDBRHESQL0Fa::result_hvar (qualified)
+openesql/HRDBRHESQL0Fa::result_hvar (group)
+openesql/HRDBRHESQL0Fa::result_hvar (table)
+openesql/HRDBRHESQL0Fa::param_hvar (qualified)
+openesql/HRDBRHESQL0Fa::param_hvar (group)
+openesql/HRDBRHESQL0Fa::param_hvar (table)
+openesql/HRDBRHESQL0Ga	EXEC SQL EXECUTE prepared_stmt_name END-EXEC
+openesql/HRDBRHESQL0Ga:FOR :host_integer
+openesql/HRDBRHESQL0Ga:USING DESCRIPTOR :sqlda_struct
+openesql/HRDBRHESQL0Ga:USING :hvar
+openesql/HRDBRHESQL0Ga:USING , :hvar ...
+openesql/HRDBRHESQL0Ga::hvar (qualified)
+openesql/HRDBRHESQL0Ga::hvar (group)
+openesql/HRDBRHESQL0Ga::hvar (table)
+openesql/HRDBRHESQL0Ha	EXEC SQL EXECUTE IMMEDIATE :stmt_hvar END-EXEC
+openesql/HRDBRHESQL0Ha:FOR :host_integer
+openesql/HRDBRHESQL0Ia	EXEC SQL FETCH cursor_name END-EXEC
+openesql/HRDBRHESQL0Ia:FOR :host_integer
+openesql/HRDBRHESQL0Ia:AT db_name
+openesql/HRDBRHESQL0Ia:PREVIOUS
+openesql/HRDBRHESQL0Ia:LAST
+openesql/HRDBRHESQL0Ia:PRIOR
+openesql/HRDBRHESQL0Ia:FIRST
+openesql/HRDBRHESQL0Ia:NEXT
+openesql/HRDBRHESQL0Ia:USING DESCRIPTOR :sqlda_struct
+openesql/HRDBRHESQL0Ia:INTO :hvar
+openesql/HRDBRHESQL0Ia:INTO :hvar:ivar
+openesql/HRDBRHESQL0Ia:INTO :hvar :ivar
+openesql/HRDBRHESQL0Ia:INDICATOR
+openesql/HRDBRHESQL0Ia:INTO , :hvar ...
+openesql/HRDBRHESQL0Ia::hvar (qualified)
+openesql/HRDBRHESQL0Ia::hvar (group)
+openesql/HRDBRHESQL0Ia::hvar (table)
+openesql/HRDBRHESQL0Ja	EXEC SQL INCLUDE SQLCA END-EXEC
+openesql/HRDBRHESQL0Ja:SQLDA
+openesql/HRDBRHESQL0Ja:INCLUDE filename
+openesql/HRDBRHESQL0Ka	EXEC SQL INSERT table_name VALUES ( constant_expression ) END-EXEC
+openesql/HRDBRHESQL0Ka:FOR :host_integer
+openesql/HRDBRHESQL0Ka:AT db_name
+openesql/HRDBRHESQL0Ka:INTO
+openesql/HRDBRHESQL0Ka:INSERT view_name
+openesql/HRDBRHESQL0Ka:INSERT ( column_list )
+openesql/HRDBRHESQL0Ka:VALUES , constant_expression ...
+openesql/HRDBRHESQL0Ka:constant_expression (host variable)
+openesql/HRDBRHESQL0Ka:constant_expression (host variable with an indicator)
+openesql/HRDBRHESQL0Ka:constant_expression (group)
+openesql/HRDBRHESQL0Ka:constant_expression (table)
+openesql/HRDBRHESQL0La	EXEC SQL OPEN cursor_name END-EXEC
+openesql/HRDBRHESQL0La:USING DESCRIPTOR :sqlda_struct
+openesql/HRDBRHESQL0La:USING :hvar
+openesql/HRDBRHESQL0La:USING , :hvar ...
+openesql/HRDBRHESQL0La::hvar (qualified)
+openesql/HRDBRHESQL0La::hvar (group)
+openesql/HRDBRHESQL0La::hvar (table)
+openesql/HRDBRHESQL0Ma	EXEC SQL PREPARE stmt_name FROM :hvar END-EXEC
+openesql/HRDBRHESQL0Ma:INTO :sqlda
+openesql/HRDBRHESQL0Ma::hvar (qualified)
+openesql/HRDBRHESQL0Ma::hvar (group)
+openesql/HRDBRHESQL0Ma::hvar (table)
+openesql/HRDBRHESQL0Na	EXEC SQL QUERY ODBC COLUMN END-EXEC
+openesql/HRDBRHESQL0Na:COLUMNS
+openesql/HRDBRHESQL0Na:QUALIFIER qualifier_name
+openesql/HRDBRHESQL0Na:OWNER owner_name
+openesql/HRDBRHESQL0Na:TABLENAME table_name
+openesql/HRDBRHESQL0Na:COLUMNNAME column_name
+openesql/HRDBRHESQL0Na:qualifier_name (host variable)
+openesql/HRDBRHESQL0Na:owner_name (host variable)
+openesql/HRDBRHESQL0Na:table_name (host variable)
+openesql/HRDBRHESQL0Na:column_name (host variable)
+openesql/HRDBRHESQL0Nb	EXEC SQL QUERY ODBC DATATYPE END-EXEC
+openesql/HRDBRHESQL0Nb:DATATYPES
+openesql/HRDBRHESQL0Nb:TYPE datatype_name
+openesql/HRDBRHESQL0Nb:BIGINT
+openesql/HRDBRHESQL0Nb:BINARY
+openesql/HRDBRHESQL0Nb:BIT
+openesql/HRDBRHESQL0Nb:CHAR
+openesql/HRDBRHESQL0Nb:DATE
+openesql/HRDBRHESQL0Nb:DECIMAL
+openesql/HRDBRHESQL0Nb:DOUBLE
+openesql/HRDBRHESQL0Nb:FLOAT
+openesql/HRDBRHESQL0Nb:INTEGER
+openesql/HRDBRHESQL0Nb:LONG VARBINARY
+openesql/HRDBRHESQL0Nb:LONG VARCHAR
+openesql/HRDBRHESQL0Nb:NUMERIC
+openesql/HRDBRHESQL0Nb:REAL
+openesql/HRDBRHESQL0Nb:SMALLINT
+openesql/HRDBRHESQL0Nb:TIME
+openesql/HRDBRHESQL0Nb:TIMESTAMP
+openesql/HRDBRHESQL0Nb:TINYINT
+openesql/HRDBRHESQL0Nb:VARBINARY
+openesql/HRDBRHESQL0Nb:VARCHAR
+openesql/HRDBRHESQL0Nb:datatype_name (host variable)
+openesql/HRDBRHESQL0Nc	EXEC SQL QUERY ODBC TABLE END-EXEC
+openesql/HRDBRHESQL0Nc:TABLES
+openesql/HRDBRHESQL0Nc:QUALIFIER qualifier_name
+openesql/HRDBRHESQL0Nc:OWNER owner_name
+openesql/HRDBRHESQL0Nc:TABLENAME table_name
+openesql/HRDBRHESQL0Nc:TYPE tabletype_name
+openesql/HRDBRHESQL0Nc:qualifier_name (host variable)
+openesql/HRDBRHESQL0Nc:owner_name (host variable)
+openesql/HRDBRHESQL0Nc:table_name (host variable)
+openesql/HRDBRHESQL0Nc:tabletype_name (host variable)
+openesql/HRDBRHESQL0Ra	EXEC SQL ROLLBACK END-EXEC
+openesql/HRDBRHESQL0Ra:AT db_name
+openesql/HRDBRHESQL0Ra:WORK
+openesql/HRDBRHESQL0Ra:TRAN
+openesql/HRDBRHESQL0Ra:TRANSACTION
+openesql/HRDBRHESQL0Ra:RELEASE
+openesql/HRDBRHESQL0Ra:TO name
+openesql/HRDBRHESQL0Ra:SAVEPOINT
+openesql/HRDBRHESQL0Sa	EXEC SQL DECLARE cursor_name CURSOR FOR SELECT DISTINCT select_list FROM table_list END-EXEC
+openesql/HRDBRHESQL0Sa:AT db_name
+openesql/HRDBRHESQL0Sa:FROM select_options
+openesql/HRDBRHESQL0Sa:select_list (host variable)
+openesql/HRDBRHESQL0Sa:select_list (host variable with an indicator)
+openesql/HRDBRHESQL0Sa:select_options (host variable)
+openesql/HRDBRHESQL0Sa:select_options (host variable with an indicator)
+openesql/HRDBRHESQL0Sa:select_options (table)
+openesql/HRDBRHESQL0Ta	EXEC SQL SELECT INTO :hvar select_options END-EXEC
+openesql/HRDBRHESQL0Ta:FOR :host_integer
+openesql/HRDBRHESQL0Ta:AT db_name
+openesql/HRDBRHESQL0Ta:SELECT select_list
+openesql/HRDBRHESQL0Ta:INTO , :hvar ...
+openesql/HRDBRHESQL0Ta:select_list (host variable)
+openesql/HRDBRHESQL0Ta:select_list (host variable with an indicator)
+openesql/HRDBRHESQL0Ta::hvar (qualified)
+openesql/HRDBRHESQL0Ta::hvar (group)
+openesql/HRDBRHESQL0Ta::hvar (table)
+openesql/HRDBRHESQL0Ta:select_options (host variable)
+openesql/HRDBRHESQL0Ta:select_options (host variable with an indicator)
+openesql/HRDBRHESQL0Ta:select_options (table)
+openesql/HRDBRHESQL0Ua	EXEC SQL SET AUTOCOMMIT ON END-EXEC
+openesql/HRDBRHESQL0Ua:OFF
+openesql/HRDBRHESQL0Va	EXEC SQL SET CONCURRENCY READONLY END-EXEC
+openesql/HRDBRHESQL0Va:LOCKCC
+openesql/HRDBRHESQL0Va:OPTCC
+openesql/HRDBRHESQL0Va:OPTCCVAL
+openesql/HRDBRHESQL0Wa	EXEC SQL SET CONNECTION name END-EXEC
+openesql/HRDBRHESQL0Wa:DEFAULT
+openesql/HRDBRHESQL0Wa:name (host variable)
+openesql/HRDBRHESQL0Xa	EXEC SQL SET OPTION QUERYTIME value END-EXEC
+openesql/HRDBRHESQL0Xa:LOGINTIME
+openesql/HRDBRHESQL0Xa:APPLICATION
+openesql/HRDBRHESQL0Xa:HOST
+openesql/HRDBRHESQL0Xa:DATE USA
+openesql/HRDBRHESQL0Xa:TIME
+openesql/HRDBRHESQL0Xa:EUR
+openesql/HRDBRHESQL0Xa:JIS
+openesql/HRDBRHESQL0Xa:ODBC
+openesql/HRDBRHESQL0Xa:EXTERNAL
+openesql/HRDBRHESQL0Xa:ISO
+openesql/HRDBRHESQL0Xa:DEFAULT
+openesql/HRDBRHESQL0Xa:DATEDELIM char
+openesql/HRDBRHESQL0Xa:TIMEDELIM
+openesql/HRDBRHESQL0Xa:TSTAMPSEP
+openesql/HRDBRHESQL0Xa:DETECTDATE CLIENT
+openesql/HRDBRHESQL0Xa:SERVER
+openesql/HRDBRHESQL0Xa:OFF
+openesql/HRDBRHESQL0Xa:value (host variable)
+openesql/HRDBRHESQL0Ya	EXEC SQL SET SCROLLOPTION KEYSET END-EXEC
+openesql/HRDBRHESQL0Ya:DYNAMIC
+openesql/HRDBRHESQL0Ya:FORWARD
+openesql/HRDBRHESQL0Ya:STATIC
+openesql/HRDBRHESQL0Ya:FASTFORWARD
+openesql/HRDBRHESQL0Ya:FAST FORWARD
+openesql/HRDBRHESQL0Za	EXEC SQL SET TRANSACTION ISOLATION READ UNCOMMITTED END-EXEC
+openesql/HRDBRHESQL0Za:READ COMMITTED
+openesql/HRDBRHESQL0Za:REPEATABLE READ
+openesql/HRDBRHESQL0Za:SERIALIZABLE
+openesql/HRDBRHESQL10a	EXEC SQL UPDATE table_name SET column_expression WHERE CURRENT OF cursor_name END-EXEC
+openesql/HRDBRHESQL10a:FOR :host_integer
+openesql/HRDBRHESQL10a:AT db_name
+openesql/HRDBRHESQL10a:SET , column_expression ...
+openesql/HRDBRHESQL10a:column_expression (host variable)
+openesql/HRDBRHESQL10a:column_expression (host variable with an indicator)
+openesql/HRDBRHESQL10a:column_expression (group)
+openesql/HRDBRHESQL10a:column_expression (table)
+openesql/HRDBRHESQL11a	EXEC SQL UPDATE table_name SET column_expression END-EXEC
+openesql/HRDBRHESQL11a:FOR :host_integer
+openesql/HRDBRHESQL11a:AT db_name
+openesql/HRDBRHESQL11a:UPDATE view_name
+openesql/HRDBRHESQL11a:SET , column_expression ...
+openesql/HRDBRHESQL11a:WHERE search_conditions
+openesql/HRDBRHESQL11a:column_expression (host variable)
+openesql/HRDBRHESQL11a:column_expression (host variable with an indicator)
+openesql/HRDBRHESQL11a:column_expression (group)
+openesql/HRDBRHESQL11a:column_expression (table)
+openesql/HRDBRHESQL11a:search_conditions (host variable)
+openesql/HRDBRHESQL11a:search_conditions (host variable with an indicator)
+openesql/HRDBRHESQL11a:search_conditions (table)
+openesql/HRDBRHESQL12a	EXEC SQL WHENEVER NOT FOUND CONTINUE END-EXEC
+openesql/HRDBRHESQL12a:SQLERROR
+openesql/HRDBRHESQL12a:SQLWARNING
+openesql/HRDBRHESQL12a:PERFORM label
+openesql/HRDBRHESQL12a:GOTO stmt_label
+openesql/HRDBRHESQL26a	EXEC SQL GET HDBC INTO :hvar END-EXEC
+openesql/HRDBRHESQL26a::hvar (qualified)
+openesql/HRDBRHESQL26a::hvar (group)
+openesql/HRDBRHESQL26a::hvar (table)
+openesql/HRDBRHESQL27a	EXEC SQL GET HENV INTO :hvar END-EXEC
+openesql/HRDBRHESQL27a::hvar (qualified)
+openesql/HRDBRHESQL27a::hvar (group)
+openesql/HRDBRHESQL27a::hvar (table)
+openesql/HRDBRHESQL33a	EXEC ADO BIND CONNECTION TO :conn_obj_hv WITH TRANSACTION :tran_obj_hv END-EXEC
+openesql/HRDBRHESQL33a:CONNECTION connection_name
+openesql/HRDBRHESQL33a:CONNECTION :conn_name_hv
+openesql/HRDBRHESQL33a:TRAN
+openesql/HRDBRHESQL3Da	EXEC ADO GET CONNECTION INTO :conn_obj_hv TRANSACTION INTO :tran_obj_hv END-EXEC
+openesql/HRDBRHESQL3Da:CONNECTION connection_name
+openesql/HRDBRHESQL3Da:CONNECTION :conn_name_hv
+openesql/HRDBRHESQL3Da:TRAN
+openesql/HRDBRHESQL3Ya	EXEC ADO UNBIND CONNECTION END-EXEC
+openesql/HRDBRHESQL3Ya:CONNECTION connection_name
+openesql/HRDBRHESQL3Ya:CONNECTION :conn_name_hv
+openesql/HRDBRHESQL43a	EXEC SQL SET TRACELEVEL 0 END-EXEC
+openesql/HRDBRHESQL43a:TRACELEVEL 1
+openesql/HRDBRHESQL43a:TRACELEVEL 2
+openesql/HRDBRHESQL43a:TRACELEVEL 3
+openesql/HRDBRHESQL43a:TRACELEVEL 4
+openesql/HRDBRHESQL43a:TRACELEVEL 5
+openesql/HRDBRHESQL43a:TRACELEVEL 6
+openesql/HRDBRHESQL43a:OFF
+openesql/HRDBRHESQL43a:DEFAULT

@@ -1,6 +1,7 @@
 ---
 id: T0869
 title: Audit of finished work - CALL, parameters and return values
+short: 补查：CALL
 state: review
 worktree: ../koopa-rs-t0869-audit-calls
 branch: t0869-audit-calls

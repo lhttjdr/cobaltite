@@ -91,7 +91,11 @@ pub(crate) fn summary(
         .filter(|e| seen.insert((e.name.to_uppercase(), e.by_cics)))
         .map(|e| {
             let using = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name).map_or(Value::Null, Value::String)).collect::<Vec<_>>());
-            json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using})
+            let mut entry = json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using});
+            if let (Some(id), Some(first)) = (e.returned.as_ref().and_then(|x| parameter(&x.name)), e.returning_is_first) {
+                entry["returning"] = json!({"data": id, "first": first});
+            }
+            entry
         })
         .collect();
     let mut calls = Vec::new();
@@ -121,13 +125,17 @@ pub(crate) fn summary(
                 .collect::<Vec<_>>()
         });
         let text = c.text.trim();
-        calls.push(json!({
+        let mut call = json!({
             "statement": sid,
             "to": c.to.iter().map(|t| t.to_uppercase()).collect::<Vec<_>>(),
             "via": via,
             "static": text.starts_with('"') || text.starts_with('\''),
             "arguments": arguments,
-        }));
+        });
+        if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
+            call["returning"] = json!({"data": id, "first": first});
+        }
+        calls.push(call);
     }
     let files: Vec<Value> = p
         .files
@@ -251,7 +259,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         m.insert("unit".into(), json!("links"));
         m
     };
-    // The programs that each name enters, with the USING of that entry.
+    // The programs that each name enters, with that entry.
     let mut by_name: BTreeMap<String, Vec<(String, Value, bool)>> = BTreeMap::new();
     // The programs by their ids without `@<unit>` (docs/ai/graph-export/README.md#ids): a CICS transaction
     // names a program by its PROGRAM-ID.
@@ -264,7 +272,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
-            by_name.entry(name).or_default().push((program.to_string(), e["using"].clone(), e["cics"].as_bool().unwrap_or(false)));
+            by_name.entry(name).or_default().push((program.to_string(), e.clone(), e["cics"].as_bool().unwrap_or(false)));
         }
     }
     let mut missing = BTreeSet::new();
@@ -302,9 +310,21 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                         ambiguous.insert((statement.to_string(), program.clone()));
                     }
                 }
-                for (program, using) in targets {
+                for (program, entry) in targets {
                     calls.insert((statement.to_string(), "Program", program.clone(), c["static"].as_bool().unwrap_or(false), c["via"].as_str().unwrap_or_default().to_string()));
-                    let (Some(args), Some(params)) = (c["arguments"].as_array(), using.as_array()) else { continue };
+                    // [MF] The item of RETURNING in the header has the storage of that of the CALL (HRLHLHDPF602), if both have
+                    // one call convention: else no page tells what the program gets (HRLHLHPDF804).
+                    let (given, wanted) = (&c["returning"], &entry["returning"]);
+                    if let (Some(from), Some(to), true) = (given["data"].as_str(), wanted["data"].as_str(), given["first"] == wanted["first"]) {
+                        let mut props = unit();
+                        props.insert("order".into(), json!(0));
+                        props.insert("passing".into(), json!("returning"));
+                        props.insert("statement".into(), json!(statement));
+                        passes.entry((from.to_string(), to.to_string())).or_default().push(props.clone());
+                        props.insert("back".into(), json!(true));
+                        passes.entry((to.to_string(), from.to_string())).or_default().push(props);
+                    }
+                    let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
                         let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
                         let how = a["passing"].as_str().unwrap_or_default();
@@ -346,10 +366,15 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         props.insert("ambiguous".into(), json!(ambiguous.contains(&(statement.clone(), target.clone()))));
         g.edge("CALLS", ("Statement", &statement), (label, &target), props);
     }
-    for ((from, to), all) in passes {
+    for ((from, to), mut all) in passes {
+        // A CALL that can go to two entries of one program joins the same two items twice.
+        let mut seen = BTreeSet::new();
+        all.retain(|props| seen.insert(Value::Object(props.clone()).to_string()));
         for props in &all {
             let label = if all.len() > 1 {
-                format!("PASSES[{}#{}]", props["statement"].as_str().unwrap_or_default(), props["order"])
+                // A program that passes its own parameter to itself has both ways between the same two ends.
+                let back = if from == to && props.contains_key("back") { "<" } else { "" };
+                format!("PASSES[{}#{}{back}]", props["statement"].as_str().unwrap_or_default(), props["order"])
             } else {
                 "PASSES".to_string()
             };

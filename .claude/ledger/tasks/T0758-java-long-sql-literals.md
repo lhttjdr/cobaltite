@@ -1,6 +1,7 @@
 ---
 id: T0758
 title: Pro*COBOL Java - an EXEC SQL statement longer than 65535 bytes of UTF-8 makes a Java literal that does not compile
+short: 超长 SQL 的 Java 翻译
 state: planned
 priority: high
 owner: java-engineer

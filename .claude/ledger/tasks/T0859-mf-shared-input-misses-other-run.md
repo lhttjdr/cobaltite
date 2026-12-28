@@ -1,6 +1,7 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
+short: 索引文件第二个 SELECT
 state: running
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
@@ -8,12 +9,12 @@ priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 1.0
-actual_min: 47
+actual_min: 147
 started: 2026-12-29 00:01
-finished: 2026-12-29 00:48
-commits: [6f3b5353c]
-updated: 2026-12-29 00:48
-progress: 100
+finished:
+commits: [6f3b5353c, f57ae3fc8, 0a6ccfad7, 16ac5a1d1, efcfe08e3]
+updated: 2026-12-29 02:40
+progress: 90
 depends: [T0844]
 claims: [cobaltite-runtime keyed.rs, KeyedFile.java, two_runs.rs]
 ---
@@ -58,7 +59,8 @@ Does not apply:
 ## Time
 
 - 2026-12-29 00:01 → 00:48 runtime-engineer (47 min)
-- 2026-12-29 01:00 → (open) runtime-engineer (return)
+- 2026-12-29 01:00 → 02:40 runtime-engineer (100 min, returns 1 and 2)
+- 2026-12-29 02:58 → (open) runtime-engineer
 
 ## Log
 
@@ -75,15 +77,45 @@ Does not apply:
 
 - 2026-12-29 00:52 rules-reviewer: RETURN (first round, 6f3b5353c; by reading, not run). (1) Java CobolFile.java:4101 `join` takes the RunRecords in JOINED which only G's ledger holds, also when another run has removed the side file: F reads old records, status 00. Run 1 (Java): OPEN INPUT SHARING ALL F, OPEN INPUT G; run 3: OPEN INPUT SHARING ALL; run 1: CLOSE F; run 3: CLOSE; run 1: OPEN F again, CLOSE G; run 2: I-O REWRITE, CLOSE; run 1: READ F. Rust joins anew (Moves). (2) Longer records, G first: the refusal is not needed (keyed.rs:994, KeyedFile.java:554 take the length of the store and not of F); CLOSE F without a READ gives 30 and "changes are lost" for an INPUT file; G opened again, CLOSE F, OPEN F is "internal error" in Rust and 00 in Java. (3) "they are gone" is reached when the side file is removed by hand. EXTEND 9/065: supported by table 2 of HRLHLHPDFA07. Gates: one at a time, no two orders.
 
+- 2026-12-29 02:40 runtime-engineer: blocked, waits for a machine named by the PM; what is left is under "Correction after review 2".
+
 ## Result
 
-Commit 6f3b5353c on t0859-keyed-second-select.
+Commits 6f3b5353c, f57ae3fc8 and the merge of main 0a6ccfad7 on t0859-keyed-second-select. Case table: design/cases/files-between-runs.tsv, FBR-070 and FBR-076 to FBR-097.
 
-- Fix: an OPEN which joins records without a side file, or with one which this run read alone or has left, reads the changes from the side file which it has joined (`Joins` in keyed.rs and KeyedFile.java). Rust and Java alike.
-- Found on the way: with a third file open I-O the change of the other run was lost, not only read late (rows "writes"). Fixed by the same.
-- EXTEND SHARING beside a run which shares with readers only: 9/065 and not UFI025 (one_path.rs, CobolFile.java).
-- New refusal: READ of a relative file which the run has open INPUT by two SELECTs with different record lengths, the other one first, after another run changed it. It gave the old record before. In the guide with the remedy, tested.
-- Two "internal error" messages (`move_ledger`, `moveLedger`) have no test: the OPEN looks at the side file under the lock before, so no program reaches them.
-- Tests on the pool machine: runtime, java, rules, interp and the CLI tests two_runs, compile, unspecified: 3245 passed, 0 failed. After that only tests and docs changed: two_runs and rules again, 383 passed, 0 failed. `cargo check --tests` (without cobaltite-gui): no warnings.
+- An OPEN which joins records without a side file, or with one which this run read alone or has left, reads the changes from the side file which it has joined (`Joins` in keyed.rs and KeyedFile.java). With a third file open I-O the change of the other run was lost before, not only read late.
+- Return 1: Java `join` joins anew where another run has removed the side file (`ofThisRun`, `isRemoved` in CobolFile.java).
+- Return 2 to 4: two SELECTs of a relative file with different record lengths read by their own description; no refusal, no 30 at CLOSE. A writer of another length than the reader before looks at the data file first (39 if it does not fit).
+- Return 5: "they are gone, as something else removed the file" is a normal refusal of the OPEN, with a test and a row in the guide.
+- EXTEND SHARING beside a run which shares with readers only: 9/065 and not UFI025.
+- Generated orders: apps/cobaltite-cli/tests/two_runs_sequences.rs, about 50 s in the normal test; COBALTITE_SEQUENCE_STEPS, COBALTITE_SEQUENCES, COBALTITE_SEQUENCE_SEED for more. Red with the old Java `join` in the order of the return (relative and indexed, `00 old`), and with 6f3b5353c in the orders with longer records. Only run and Java; compiled programs have the runtime of run and are in two_runs.rs.
+- Tests before the merge of main (which has no code of the product): runtime, java, rules, interp, CLI two_runs, compile, unspecified: 3249 passed, 0 failed.
+- Long run of f57ae3fc8: 252,224 sequences (all 52,224 of up to 4 turns, 200,000 by the seed 859), 0 failed; its generator could not make the two orders of review 2.
 - Not run: golden, NIST, Windows, cobaltite-gui, speed.
-- Docs: compatibility/execution.md and using/input/README.md in en, zh, ja; lines in unspecified-inventory.tsv. The version tables do not change.
+
+For design/files-between-runs.md: a run can read a relative file by several record lengths; the ledger takes the description of the header it finds, if one of the open descriptions has it. In Java a side file which is only held (no member) is looked at again before it is joined: gone, marked 'x' or another file key means a new join.
+
+## Review 2 (RETURN, 0a6ccfad7, code f57ae3fc8)
+
+Orders and random search: ~/.cobaltite/patches/batch291/t0859-review2/ (drv.py beside a `cobaltite` binary: `drv.py stale-desc stale-desc-kill gone-by-run`; fuzz.py). F, G, H have 3-character data, L has 7; H LOCK MODE AUTOMATIC; ALL = INPUT SHARING WITH ALL OTHER. Relative files.
+Before the merge:
+1. runtime/src/keyed.rs:1588, :1683: run writes the wrong record length into the header of the side file: the ledger's description is corrected only if `store.largest` differs from the writer's length; Java sets it at every OPEN that is not INPUT (KeyedFile.java:1175-1178). Run 1: OPEN INPUT F, L ALL, G ALL, CLOSE F, CLOSE L, OPEN I-O H, REWRITE H. Run 2: OPEN I-O H -> exit 3 "describes the records in another way"; Java 00. A kill after the REWRITE leaves the change stuck.
+2. keyed.rs:947-949, KeyedFile.java:718-720: a valid OPEN is refused with "they are gone, as something else removed the file". A reader without a clause is no member, so the last CLOSE of another run saves the changes and removes the side file. Run 2: OPEN F ALL, OPEN I-O H, REWRITE, CLOSE H. Run 1: OPEN INPUT G. Run 2: CLOSE F. Run 1: OPEN F ALL -> exit 3. Suggestion: if the data file is no longer in the old state of the ledger, begin anew from it; refuse only if it still is.
+3. two_runs_sequences.rs:477, :600: the generator makes neither order (one kind for each description, runs 2 and 3 have one description). Both into `known()`; a description can change its kind; two descriptions for the second run. Guide row in three languages if its meaning changes.
+May follow:
+4. KSS-013 to 019 say compiled `yes`; their test runs only run and Java. `known()` compiled too.
+5. two_runs_sequences.rs:633-643: the test stops after 50 s and passes when not all orders of 3 turns were done: fail or say so.
+6. Result: "LONGRUN" placeholder; no counts for 0a6ccfad7.
+Points of the first review: met. With e44882aa6: no conflicts, fits by reading.
+
+## Correction after review 2 (uncommitted in the worktree, waits for a machine)
+
+Branch at efcfe08e3: e44882aa6 and 01434891b (T0873, which has design/files-between-runs.md) are merged.
+
+- Two rules in design/files-between-runs.md, "Who uses the side file, and whose description it has", and run and Java from them:
+  1. A user is a run with a `Member`. What a run knows of the side file counts only while it is one; when it becomes one again and the data file has another state, it begins with the data file. Refused as gone only if the data file still has the old state.
+  2. The header has the description of the file which writes the first entry (`record_change`, `recordChange`).
+- A third defect from rule 1, in run, compiled and Java, relative and indexed (FBR-097): the CLOSE of a file that is no user any more wrote the data file again and removed the side file by its name, also that of a third run, which then read old records with 00. It does nothing now where the side file which it knows was removed (`is_removed`, `wasRemoved`).
+- Generator: every way to open for each description of the first run, two descriptions in the second, longer orders, a writer without a change (`all_kinds`); four known orders more; known orders with compiled programs too; all orders of up to 3 turns are always done, the limit of time is only for those by the seed.
+- Tested on i-039d74b59e1fcab2b, only two_runs_sequences: old code red for the four orders; corrected code green, 16,776 sequences (all of up to 3 turns) and the known orders in three ways. The seed part did not run (building the native runtime used the 50 s; the limit begins after it now, not run since).
+- Still to run: two_runs_sequences with the seed, once long (COBALTITE_SEQUENCE_STEPS=4 COBALTITE_SEQUENCES=200000, 23 min on a shared c6a.8xlarge); runtime, java, rules (design_cases, manual_pages), interp; CLI two_runs, compile, unspecified; merge main; precheck.sh. Then commit.

@@ -1,6 +1,7 @@
 ---
 id: T0587
 title: "MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar"
+short: 13～15 级内部函数
 owner: manual-researcher
 priority: high
 size: S

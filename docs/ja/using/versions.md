@@ -42,6 +42,8 @@ cobaltite check --dialect MF:VC-2.3-U2 PROG.cbl
 
 最初のハイフンの前は製品です。`OC` は Object COBOL、`NE` は Net Express、`SX` は Server Express、`VC` は Visual COBOL と Enterprise Developer です。`LEVEL` は指令 `MFLEVEL` のレベルで、そのレベルを持つ製品があれば、その最新のものを表します。`MF:LEVEL-18` は `MF:VC-2.3-U2` です。大文字と小文字は区別しません。
 
+`MF:NE-5.1-WP7` や `MF:VC-2.3-U2-HF07` のように一覧にないパッチは、その前のリリースとして扱い、警告を出します。パッチとその変更点や、自分のリリースの加え方は、[自分の規則ファイル](rule-files.md#一覧にないパッチ)を参照してください。
+
 | 製品 | 古い名前 | 新しい名前 |
 | --- | --- | --- |
 | COBOL 3.2 | `MF:3.2` | `MF:COBOL-3.2` |

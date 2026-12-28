@@ -197,20 +197,34 @@ Oracle Database Free 23 通过 `oracle` crate（OCI）的实测结果：
 
 JA16SJIS 的数据库是第二个容器，供 `tests/oracle_sjis.rs` 使用：`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` 在一台机器上第一次运行时从 oracle/docker-images 构建镜像（约 30 到 40 分钟；gvenzl 的镜像只有 AL32UTF8），并保留容器 `cobaltite-oracle-ja16sjis`，端口 1522，连接串在 `COBALTITE_ORACLE_JA16SJIS` 中。设置 `COBALTITE_ORACLE_JA16SJIS=start` 时 `tools/oracle-test.sh` 也启动它；没有这个数据库时这些测试被跳过。
 
-`COBALTITE_ORACLE_SLOT` 在两套这样的容器中选一套，使合并测试和任务的 Oracle 测试互不等待。`tools/oracle-test.sh` 在整个运行期间持有其槽位的锁；同一槽位上的两次运行依次进行。
+`tools/oracle-test.sh` 在这些容器中为每个测试套件建立自己的数据库（PDB），所以套件之间、不同的运行之间都不会碰到对方的表。多次运行可以同时使用同一套容器。
 
-| 槽位 | 容器 | 端口 | 锁 |
-| --- | --- | --- | --- |
-| `task`（默认） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 | `/tmp/cobaltite-oracle-task.lock` |
-| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 | `/tmp/cobaltite-oracle-merge.lock` |
+| 套件 | 测试 | 数据库 |
+| --- | --- | --- |
+| `plsql` | `cobaltite-description` 的用例 | AL32UTF8、JA16SJIS |
+| `oracle` | `apps/cobaltite-cli/tests/oracle.rs` | AL32UTF8、JA16SJIS |
+| `sjis` | `apps/cobaltite-cli/tests/oracle_sjis.rs` | JA16SJIS |
+| `settings` | `apps/cobaltite-cli/tests/settings.rs` | AL32UTF8 |
 
-- 每个容器有自己的数据库；镜像是共用的，所以第二个槽位不需要再构建镜像。
-- 合并测试用 `merge`，任务用 `task`。
+- `tools/oracle-pdb.sh` 在测试前建立它们，每个都有用户 COBALTITE 和 SCOTT；测试后删除，测试失败时也删除。建立一个约 8 秒；新机器上的第一个最多 2 分钟。
+- 数据库的名称含有其运行的进程。进程已不存在的数据库是中断的运行留下的，由下一次运行删除；仍在进行的运行的数据库不受影响。
+- Oracle Database Free 最多有 18 个这样的数据库（MAX_PDBS），FREEPDB1 是其中之一。位置不够时，运行最多等待 20 分钟（`COBALTITE_ORACLE_PDB_WAIT`），然后失败，并列出现有的数据库。
+- `COBALTITE_ORACLE_SUITES="plsql settings"` 只运行这些套件。
+- 套件依次运行；每个套件最多同时运行 12 个测试，一个测试最多同时运行 6 个程序，除非设置了 `RUST_TEST_THREADS` 和 `COBALTITE_TEST_JOBS`。
+- `tools/oracle-pdb-test.sh` 用正在运行的容器测试以上各点。
+- 单独运行 `tools/oracle-db.sh` 得到的是 FREEPDB1，由所有使用它的人共用。
+
+`COBALTITE_ORACLE_SLOT` 在两套容器中选一套，用于需要更多数据库同时运行的情况。镜像是共用的，所以第二套不需要再构建镜像。
+
+| 槽位 | 容器 | 端口 |
+| --- | --- | --- |
+| `task`（默认） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 |
+| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 |
 
 每个实例至少有 400 个 PROCESSES（`COBALTITE_ORACLE_PROCESSES`），使同时运行的测试的 CONNECT 不被拒绝。镜像中是 200，其中约 90 个是后台进程。全部用尽时，监听程序以 TNS-12516 拒绝 CONNECT；程序在没有连接的情况下继续，下一条语句以 ORA-01012 失败。这曾发生在负载很高的机器上的合并测试中（T0582；实测和依据见[证据](../../evidence/README.md#oracle-测试数据库负载下-connect-被拒随后-ora-01012t05822026-12-25)）。
 
-- `tools/oracle-db.sh` 把 PROCESSES 写入 spfile 并重新启动实例，每个容器一次；容器保留这个值。
-- `tools/oracle-test.sh` 结束时列出运行期间监听程序记录的 TNS 拒绝，以及每个实例自启动以来最多的进程数和会话数。只报告本机上运行的本槽位容器；这份报告不会中止运行，也不改变其退出码。
+- `tools/oracle-db.sh` 把 PROCESSES 写入 spfile 并重新启动实例，每个容器一次；容器保留这个值。有测试运行的数据库在其中，或测试的用户已连接时，它拒绝这样做。
+- `tools/oracle-test.sh` 结束时列出运行期间监听程序记录的 TNS 拒绝，以及每个实例自启动以来最多的进程数和会话数，其中也包括同一容器上的其他运行。只报告本机上运行的本槽位容器；这份报告不会中止运行，也不改变其退出码。
 
 数据库测试同时运行，而不是逐个运行。`tests/oracle` 的每个程序建立并删除自己的表（`CBL_...`），运行这些程序的测试最多用 16 个线程运行它们，共享同一个表的程序（`nothing` 和 `nothing-ansi`）依次运行。`with_the_database_and_with_the_answers` 和 `in_java_with_the_database` 运行相同的程序，都用用户 COBALTITE，因此互相等待：这个用户不能改，因为 `loop` 和 `tables` 在数据库的错误信息中打印其模式名（`COBALTITE.CBL_EMP_PK`）。
 

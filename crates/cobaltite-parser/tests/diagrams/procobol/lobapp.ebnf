@@ -1,0 +1,5 @@
+id: lobapp
+page: GUID-AA2FBA7B-DC18-4740-BC9C-86793780CBD2 LOB APPEND
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB APPEND :src TO :dst END-EXEC

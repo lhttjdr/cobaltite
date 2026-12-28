@@ -1,6 +1,7 @@
 ---
 id: T0694
 title: Micro Focus - INTEROP=RM for fixed and line sequential files (split c)
+short: INTEROP=RM
 state: planned
 priority: high
 owner: runtime-engineer

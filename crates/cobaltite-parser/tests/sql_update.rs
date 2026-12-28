@@ -145,6 +145,29 @@ fn table_hints() {
     assert_eq!(strict(open_esql, "UPDATE T WITH (ROWLOCK) SET A = 1 WHERE K = 1"), Vec::<String>::new());
 }
 
+/// A WITH inside the subquery of a condition of HAVING or CONNECT BY, a table hint or a query of its own (with_clause of SELECT, SQL
+/// Language Reference 26, page 64 of chapter 19), is of that subquery and does not end the condition.
+#[test]
+fn with_in_having_and_connect_by() {
+    let hint = "SELECT K FROM U WITH (NOLOCK)";
+    let query = "WITH Q AS (SELECT K FROM U) SELECT K FROM Q";
+    for inner in [hint, query] {
+        let having = format!("SELECT A INTO :X FROM T GROUP BY A HAVING MAX(K) IN ({inner}) AND COUNT(*) > 1 ORDER BY A");
+        assert_eq!(nodes(&having, "having"), (vec![format!("HAVING MAX(K) IN ({inner}) AND COUNT(*) > 1")], vec![]), "{having}");
+        assert_eq!(nodes(&having, "orderBy").0, ["ORDER BY A"], "{having}");
+        let connect = format!("CONNECT BY PRIOR K = P AND K IN ({inner}) AND A > 1");
+        for (sql, start) in [
+            (format!("SELECT A INTO :X FROM T {connect} START WITH P = 0"), "START WITH P = 0".to_string()),
+            (format!("SELECT A INTO :X FROM T START WITH K IN ({inner}) {connect}"), format!("START WITH K IN ({inner})")),
+        ] {
+            assert_eq!(nodes(&sql, "connectBy"), (vec![connect.clone()], vec![]), "{sql}");
+            assert_eq!(nodes(&sql, "startWith"), (vec![start], vec![]), "{sql}");
+        }
+        let hints: &[&str] = if inner == hint { &["WITH (NOLOCK)"] } else { &[] };
+        assert_eq!(nodes(&having, "tableHints").0, hints, "{having}");
+    }
+}
+
 /// Strict mode reports FROM and USING of UPDATE and DELETE for Pro*COBOL before 23, once, and not for OpenESQL, which
 /// passes them on.
 #[test]

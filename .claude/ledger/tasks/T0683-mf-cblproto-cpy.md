@@ -1,6 +1,7 @@
 ---
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
+short: cblproto.cpy
 state: planned
 priority: high
 owner: manual-researcher

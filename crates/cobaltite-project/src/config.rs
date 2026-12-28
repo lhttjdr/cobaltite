@@ -389,6 +389,19 @@ struct SqlVersions {
     source_syntax: Option<String>,
     /// By the place of the `[[override]]`.
     override_syntax: Vec<Option<String>>,
+    /// Whether a `rules` of the project names a rule file, which can add releases.
+    has_rule_files: bool,
+}
+
+/// Whether a syntax with a version which the grammars do not have can still be one: a patch which is not listed, or, with a rule
+/// file, a release which that adds. Whether the file does is seen where it is read ([`crate::syntax_of`]).
+fn can_be_release(name: &str, has_rule_files: bool) -> bool {
+    let of_vendor = || name.split_once(':').is_some_and(|(d, v)| !v.is_empty() && cobaltite_rules::has_releases(d));
+    Syntax::renamed(name).is_none() && (cobaltite_rules::Rules::default().named_release(name).is_some() || has_rule_files && of_vendor())
+}
+
+fn is_rule_file(name: &str) -> bool {
+    name.to_lowercase().ends_with(".toml")
 }
 
 impl SqlVersions {
@@ -396,6 +409,13 @@ impl SqlVersions {
         let mut found = SqlVersions::default();
         // One which is not TOML: the deserializer says why.
         let Ok(doc) = toml_edit::Document::parse(text) else { return Ok(found) };
+        let tables = doc.get("source").into_iter().chain(doc.get("override"));
+        let mut lists = tables.flat_map(|item| match item {
+            Item::ArrayOfTables(a) => a.iter().filter_map(|t| t.get("rules")?.as_array()).collect::<Vec<_>>(),
+            Item::Value(Value::Array(a)) => a.iter().filter_map(|t| t.as_inline_table()?.get("rules")?.as_array()).collect(),
+            table => table.get("rules").and_then(Item::as_array).into_iter().collect(),
+        });
+        found.has_rule_files = lists.any(|rules| rules.iter().filter_map(Value::as_str).any(is_rule_file));
         if let Some(source) = doc.get("source").and_then(Item::as_table_like) {
             found.source = found.one(text, source)?;
             found.source_syntax = found.dialect(text, source)?;
@@ -493,13 +513,18 @@ impl SqlVersions {
             return Err(ConfigError::at(text, &format!("unknown dialect \"{given}\", {why}"), span));
         };
         let syntax = Syntax::from_name(&format!("{}:{version}", name.to_uppercase())).filter(|s| s.version.is_some());
-        let Some(syntax) = syntax.map(|s| s.full_name()) else {
+        let own = || can_be_release(given, self.has_rule_files).then(|| format!("{}:{version}", name.to_uppercase()));
+        let Some(syntax) = syntax.map(|s| s.full_name()).or_else(own) else {
             let why = Syntax::renamed(given).map_or_else(accepted, |now| format!("it is now called \"{now}\""));
             return Err(ConfigError::at(text, &format!("unknown version in dialect = \"{given}\", {why}"), span));
         };
         let other = table.get("syntax").and_then(Item::as_str);
         // One which is no syntax: Config::check says so, as without a version in `dialect`.
-        let differs = |s: &&str| Syntax::from_name(s).is_some_and(|s| s.full_name() != syntax);
+        let has_rule_files = self.has_rule_files;
+        let differs = |s: &&str| match Syntax::from_name(s) {
+            Some(s) => s.full_name() != syntax,
+            None => can_be_release(s, has_rule_files) && !s.eq_ignore_ascii_case(&syntax),
+        };
         if let Some(other) = other.filter(differs) {
             let span = table.get("syntax").and_then(Item::span);
             return Err(ConfigError::at(
@@ -571,8 +596,10 @@ impl Config {
         for e in self.overrides.iter().filter_map(|o| o.encoding.as_ref()).chain([&self.source.encoding]) {
             cobaltite_core::util::check_encoding(e).map_err(ConfigError::new)?;
         }
+        let mut rules = self.overrides.iter().filter_map(|o| o.rules.as_ref()).chain([&self.source.rules]).flatten();
+        let has_rule_files = rules.any(|r| is_rule_file(r));
         for s in self.overrides.iter().filter_map(|o| o.syntax.as_ref()).chain([&self.source.syntax]) {
-            if !s.is_empty() && Syntax::from_name(s).is_none() {
+            if !s.is_empty() && Syntax::from_name(s).is_none() && !can_be_release(s, has_rule_files) {
                 if let Some(now) = Syntax::renamed(s) {
                     return Err(ConfigError::new(format!("unknown syntax `{s}`, it is now called `{now}`")));
                 }

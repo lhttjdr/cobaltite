@@ -47,6 +47,12 @@ fn values_never_used() {
     // Others can see these.
     check("MOVE 1 TO LK. MOVE 'X' TO F-REC.", &[]);
     check("MOVE 1 TO A. CALL 'X' USING A.", &[]);
+    // GIVING of these statements uses the item (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06).
+    for statement in ["STOP RUN GIVING", "GOBACK GIVING", "EXIT PROGRAM GIVING", "STOP RUN RETURNING"] {
+        check(&format!("MOVE 1 TO A. {statement} A."), &[]);
+        check(&format!("{statement} A."), &[NEVER]);
+        check(&format!("{statement} V(1:A)."), &[NEVER]);
+    }
 }
 
 #[test]
@@ -284,4 +290,87 @@ fn descriptor_ref_of_pro_cobol() {
     let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
     let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
     assert_eq!(found, &[] as &[&str]);
+}
+
+/// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
+/// SPECIAL-NAMES, its header and its statements.
+fn returning(before: &str, names: &str, header: &str, statements: &str, rules: Dialect) -> Model {
+    let source = format!(
+        "{before}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSPECIAL-NAMES.\n    {names}.\n\
+         DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}\n    STOP RUN.\nEND PROGRAM T.\n"
+    );
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    analyze(&results.tree.unwrap(), Options::of(rules))
+}
+
+/// The item after RETURNING of a CALL is passed to the called program, which can read it, so a value given to it before is not
+/// surely unused: with every call convention "the storage for the returning item is allocated in the activating source unit"
+/// (HRLHLHDPF602), and with 1024 "The first parameter is always the RETURNING item for the CALL" (HHMXCHMIXL19 of Visual
+/// COBOL 11.0). The convention is that of the CALL (HRLHLHPDF804), of the prototype (HRLHLHDPF602) or of DEFAULTCALLS, without
+/// a value that of the header (HRCDRHCDIR2M). In other dialects it is only given a value.
+#[test]
+fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
+    let names = "CALL-CONVENTION 0 IS STD CALL-CONVENTION 1024 IS RMC CALL-CONVENTION 2 IS OTHER-WAY";
+    let call = |of: &str| format!("    MOVE 1 TO R.\n    CALL {of} 'SUB' RETURNING R.");
+    let prototype = |set: &str| format!("{set}PROGRAM-ID. SUB IS EXTERNAL.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC 9(5).\nPROCEDURE DIVISION RETURNING L.\nEND PROGRAM SUB.\n");
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    let bare = "$SET DEFAULTCALLS\n";
+    let used = |m: &Model| {
+        let p = m.programs.last().unwrap();
+        let of_call = p.uses.iter().find(|u| u.node.ancestor("callStatement").is_some()).unwrap();
+        (of_call.access, of_call.argument, p.issues.iter().any(|i| i.text == "R is given a value, but it is never used"))
+    };
+    let passed = (Access::Any, Some((0, calls::RETURNED)), false);
+    let cases = [
+        ("", "", ""), ("", "", "RMC"), (first, "", ""), (first, "", "STD"), (bare, "", ""), (bare, " RMC", ""), (bare, " STD", ""), ("", " RMC", ""),
+        (&prototype(first), "", ""), (&prototype(""), "", ""),
+        // A convention which cannot be executed: what the program does with the item is not known either.
+        ("", "", "OTHER-WAY"),
+    ];
+    for (before, header, of) in cases {
+        assert_eq!(used(&returning(before, names, header, &call(of), Dialect::MicroFocus)), passed, "{before}{header} {of}");
+    }
+    assert_eq!(used(&returning("", names, "", &call("").replace("RETURNING", "GIVING"), Dialect::MicroFocus)), passed);
+    let written = (Access::Write, None, true);
+    assert_eq!(used(&returning("", names, "", &call("RMC"), Dialect::GnuCobol)), written);
+    assert_eq!(used(&returning("", "DECIMAL-POINT IS COMMA", "", &call(""), Dialect::Ibm)), written);
+    // The CALL can give it its first value.
+    let m = returning("", names, "", "    CALL 'SUB' RETURNING R.\n    DISPLAY R.", Dialect::MicroFocus);
+    let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).filter(|t| t.starts_with("R ")).collect();
+    assert_eq!(found, &[] as &[&str]);
+}
+
+/// The item can be qualified, an element or a part (HRLHLHPDF804): it is passed, and the subscript only read. What ADDRESS OF
+/// names is as before.
+#[test]
+fn names_after_returning_hrlhlhpdf804() {
+    let data = "01 G. 05 R PIC 9(4). 05 I PIC 9 VALUE 1. 05 T PIC 9(4) OCCURS 3.\n01 S PIC X(4).\n01 LONG-ITEM PIC X(200).\n";
+    for (name, expected) in [
+        // Larger than the system area.
+        ("LONG-ITEM", vec![("LONG-ITEM", Access::Any, true)]),
+        ("R OF G", vec![("R", Access::Any, true)]),
+        ("T(I)", vec![("T", Access::Any, true), ("I", Access::Read, false)]),
+        ("S(1:2)", vec![("S", Access::Any, true)]),
+        ("ADDRESS OF LK", vec![("LK", Access::Any, false)]),
+    ] {
+        let m = analyzed(data, &format!("CALL 'SUB' RETURNING {name}."), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let mut found: Vec<(&str, Access, bool)> =
+            p.uses.iter().filter(|u| u.step.is_some() && !u.implicit).map(|u| (p.items[u.item].name.as_deref().unwrap(), u.access, u.argument.is_some())).collect();
+        found.sort_by_key(|f| f.1 == Access::Read);
+        assert_eq!(found, expected, "{name}");
+    }
+}
+
+/// A known defect: the item after RETURNING of INVOKE has the storage of that of the method, as for a CALL (HRLHLHDPF602), so the MOVE
+/// before it can be used. It is taken as only written. This test fails when that is corrected: it then says `Access::Any`, no
+/// remark.
+#[test]
+fn defect_item_after_returning_of_invoke_hrlhlhdpf602() {
+    let m = analyzed("01 O OBJECT REFERENCE.\n01 R PIC 9(5).\n", "MOVE 1 TO R. INVOKE O \"get\" RETURNING R.", Options::of(Dialect::MicroFocus));
+    let p = &m.programs[0];
+    let of_invoke: Vec<Access> = p.uses.iter().filter(|u| u.node.ancestor("invokeStatement").is_some() && p.items[u.item].name.as_deref() == Some("R")).map(|u| u.access).collect();
+    assert_eq!(of_invoke, [Access::Write]);
+    assert!(p.issues.iter().any(|i| i.text == "R is given a value, but it is never used"), "{:?}", p.issues);
 }

@@ -1036,15 +1036,30 @@ No SQL Reference of Oracle has the predicate, up to 26ai (G57157-02, July 30, 20
 
 <a id="procobol-raw-bind-of-a-block-t0526"></a>
 
-## Pro\*COBOL: the size of a bind of a block against the size of its host variable (T0526, 2026-12-26)
+## Pro\*COBOL: the size of a bind of a block against the size of its host variable
 
-No page tells whether Pro\*COBOL binds a host variable of a block with the size of its item. It shows only where the block gives it a longer value and reads that back. T0659 decides it.
+A block may give a host variable a longer value than its item, read it back whole, and give it a shorter one, without ORA-06502. So Cobaltite binds a RAW with 32767 bytes and a text with at least 8191 characters, not with the size of the item, for which Oracle raises ORA-06502.
 
-- **What pages say**: the program declares the size of a bind (OCI Programmer's Guide 19c, GUID-2A4C92CD). A longer value is cut for the host variable "with no exception" (Pro\*COBOL Programmer's Guide 26, 6.1.3.2), which does not tell what the block itself reads.
-- **Searched** for the size of a buffer or bind in a block: the Pro\*COBOL Programmer's Guides 10.2, 19, 23 and 26. They give the length field of a VARCHAR (10.2, 6-1), the buffers of an SQLDA and of LOBs, and the conversion buffer of CONVBUFSZ (19, 4.12.2.1), not this size.
-- **Cobaltite**: 32767 bytes for a RAW, at least 8191 characters for a text, so the block reads the longer value whole.
-- **Measured** on Oracle Database Free 23.26.4 with a value of one byte more than the bind has: ORA-06502 for a RAW, and for a text where NLS_LANG is the set of the database, also when the block replaces the value by a shorter one. With NLS_LANG in JA16SJIS at a database in AL32UTF8 PL/SQL has more room for the text, and the block reads all of it.
-- **Test**: `a_raw_bind_of_a_block_t0526` pins all of that.
+- **The error is excluded**: "Pro\*COBOL no longer returns ORA-6502 with PL/SQL bind (9905110)" (Release Notes 12.1, 12.2, 18, 19, 21 and 23, "Bugs Fixed in Pro\*COBOL Release 12.1"; the 19c Japanese edition, GUID-78508DB0-F1F7-435B-B43A-934B23FE1D29).
+- **Texts**: "PL/SQL does not raise an exception when a truncated string value is assigned to a host variable", and an indicator gets the original length (Programmer's Guide 26, 6.1.3.2 and 6.5.2; the same in 8.0.5 to 23).
+- **RAW**: "RAW data is like CHAR data, except that Oracle9i assumes nothing about the meaning of RAW data and does no character set conversions" (Programmer's Guide 10.2, 4-6; 19c, 4.1.2.15; the same in 8.0.5 to 26). So the rule of the texts holds within the block. A RAW still longer at its end is refused, as no page has a cut of a RAW.
+- **The size itself** is told by no page. The program declares the size of a bind (OCI Programmer's Guide 19c, GUID-2A4C92CD). For a VARCHAR it is that of its length field, which the program sets to the declared length before the block (10.2, 6-1 and 6-8).
+- **Searched** for the size: the Pro\*COBOL Programmer's Guides 8.0.5 to 26 (the buffers of an SQLDA and of LOBs, and CONVBUFSZ of 19, 4.12.2.1, are others) and the release notes 12.1 to 23. On the web, Yahoo! JAPAN gave chapter 6 of the guide and general pages on ORA-06502, Bing nothing related, and DuckDuckGo a challenge.
+- **Measured** on Oracle Database Free 23.26.4 with a bind of the size of the item and a value of one byte more: ORA-06502 for a RAW, and for a text where NLS_LANG is the set of the database, also when the block replaces the value by a shorter one.
+- **Tests**: `a_raw_bind_of_a_block_t0526` (the bind of the item's size), `a_longer_value_read_back_in_a_block_6_1_3_2` (run, compiled programs and Java).
+
+<a id="plsql-bytes-of-a-bind"></a>
+
+## The bytes of a text bind in PL/SQL, in the interpreter as in the database
+
+The interpreter gives a text of a block the bytes which Oracle has for the bind of the database path. No page tells them, so they are measured on Oracle Database Free 23.26.4, at a database in AL32UTF8 and one in JA16SJIS.
+
+- **NLS_LANG in the set of the database**: the bytes of the bind of the client. **In another set**: three times them at AL32UTF8 and two times at JA16SJIS, at most 32767, and the value is cut to the bind of the client. This holds for NLS_LANG in AL32UTF8, US7ASCII, JA16SJIS, UTF8, JA16EUC and JA16EUCTILDE, for texts and for the elements of host tables of VARCHAR2 and CHAR.
+- **More than 32767 bytes** in the bind of the client: a LONG. LENGTHB of it is ORA-22998, a number or DATE into it PLS-00382, and `IS NULL` runs. A RAW of more than 32767 bytes is ORA-06502 in `UTL_RAW.LENGTH`. The interpreter refuses such a block.
+- **At most 32767 bytes in NLS_LANG, more in the set of the database** (10923 half-width katakana from JA16SJIS to AL32UTF8, 32769 bytes): ORA-01460, for a text, a CHARF and the elements of host tables of VARCHAR2, CHAR and CHARF. The interpreter refuses such a block.
+- **In a statement of SQL of the block**: a value of 32000 bytes is whole in LENGTH, in LIKE and in a CLOB column. A VARCHAR2(4000) column takes 4000 bytes, and 4001 are ORA-12899.
+- **A block of `EXECUTE IMMEDIATE`** (PL/SQL Language Reference 23, ch. 14, does not tell the size): a text of `USING OUT` or `IN OUT` has the length of the variable, in its bytes or characters, a parameter that of its argument, a CHAR which is only OUT 2000 bytes and an NCHAR 1000 characters. A RAW has the bytes of its variable, as a parameter OUT or IN OUT of RAW has those of its argument.
+- **Tests**: `the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570`, `a_text_which_grows_over_32767_bytes_in_the_set_of_the_database_t0570`, `a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570`, `the_binds_of_a_block_of_execute_immediate_have_the_length_of_their_variables_t0570` (cobaltite-description, both databases).
 
 <a id="jdbc-plsql-tables-of-raw-t0656"></a>
 

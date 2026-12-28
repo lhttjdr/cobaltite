@@ -402,7 +402,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn after_tpreturn<'b>(&self, block: &'b Block) -> Result<(), (Problem, &'b Position)> {
         let position = match (block.operations.first(), &block.end) {
             (Some((_, position)), _) => position,
-            (None, End::Jump(_) | End::Return { .. } | End::Perform { .. } | End::Leave { .. } | End::Stop) => return Ok(()),
+            (None, End::Jump(_) | End::Return { .. } | End::Perform { .. } | End::Leave { .. } | End::Stop { .. }) => return Ok(()),
             (None, _) => &block.end_position,
         };
         let place = format!("{} goes on after TPRETURN, which ends the service program: only EXIT PROGRAM or GOBACK can come after it (PROG0192 of 3000-3-D51-A0)", self.programs[self.current.program].name);

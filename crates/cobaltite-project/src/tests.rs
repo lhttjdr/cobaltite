@@ -513,7 +513,7 @@ fn dialect_with_a_version() {
     let inline = Config::parse("override = [{ files = \"a\", dialect = \"MF:VC-2.3-U1\" }]\n").unwrap();
     assert_eq!((inline.overrides[0].dialect, inline.overrides[0].syntax.as_deref()), (Some(Dialect::Mf), Some("MF:VC-2.3-U1")));
 
-    // Whether the storage rules hold at the version (cobaltite_rules::STORAGE_CHECKED): at 2.3 Update 2, whose
+    // Whether the storage rules hold at the version (cobaltite_rules::storage_checked): at 2.3 Update 2, whose
     // pages were read, they do; at SX-4.0-SP2 and IBM 6.2 they are not known, so layout and run refuse them.
     let unknown = |f: &str| crate::storage_unknown(&p.settings_for(Path::new(f)));
     assert_eq!(unknown("x/A.cbl"), None);

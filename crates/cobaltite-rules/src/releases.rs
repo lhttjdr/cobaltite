@@ -36,6 +36,10 @@ pub struct Release {
     pub stands_for: Option<&'static str>,
     /// The name which it had before, only for the message on it ([`renamed`]): [`Vendor::find`] does not take it.
     pub was: Option<&'static str>,
+    /// The pages by which the built-in rules of storage are known to hold at it (`checked`); `None` where nobody read them.
+    pub storage_checked: Option<&'static str>,
+    /// The rule file of a user which adds it; `None` for those of `releases/*.toml`.
+    pub file: Option<&'static str>,
 }
 
 /// The releases of a vendor.
@@ -45,6 +49,8 @@ pub struct Vendor {
     pub name: &'static str,
     /// What the name of the dialect alone stands for.
     pub latest: &'static str,
+    /// What begins the last part of a name which is a patch, as `WP` in `NE-5.1-WP7`: such a release need not be listed.
+    patches: Vec<&'static str>,
     releases: Vec<Release>,
     versions: Vec<&'static str>,
     levels: Vec<&'static str>,
@@ -143,6 +149,55 @@ impl Vendor {
         release.stands_for.map_or(Some(release), |other| self.find(other))
     }
 
+    /// These with a release which a rule file of a user adds. It stands behind its parent, and has the level, the words and,
+    /// without a title, that of its parent.
+    pub(crate) fn with_release(&self, name: &str, parent: &str, title: Option<&'static str>, file: &str) -> Result<&'static Vendor, String> {
+        if let Some(other) = self.find(name) {
+            return Err(match other.file {
+                None => format!("the release {name} is there already: {} has it", self.name),
+                Some(other) if other == file => format!("the release {name} is there twice"),
+                Some(other) => format!("the release {name} is there already, in {other}"),
+            });
+        }
+        if let Some(now) = renamed(&format!("{}:{name}", self.name)) {
+            return Err(format!("{name} is the old name of {now}, so no other release can have it"));
+        }
+        let of_parent = self.releases.iter().position(|r| r.name.eq_ignore_ascii_case(parent) && r.stands_for.is_none());
+        let Some(at) = of_parent else { return Err(format!("the parent of {name} is {parent}, which is no release of {} before it", self.name)) };
+        let parent = &self.releases[at];
+        let release = Release { name: kept(name), parent: Some(parent.name), title: title.or(parent.title), was: None, storage_checked: None, file: Some(kept(file)), ..parent.clone() };
+        let place = at + 1 + self.releases[at + 1..].iter().take_while(|r| r.file.is_some() && self.descends(r.name, parent.name)).count();
+        let mut all = self.clone();
+        all.releases.insert(place, release);
+        all.versions = all.releases.iter().filter(|r| r.stands_for.is_none()).map(|r| r.name).collect();
+        Ok(Box::leak(Box::new(all)))
+    }
+
+    /// The release of `releases/*.toml` which a release is, or from which one of a user comes: what the code and the
+    /// built-in files say of releases, they say of these.
+    pub(crate) fn built_in(&self, name: &str) -> Option<&Release> {
+        let mut at = self.find(name)?;
+        while at.file.is_some() {
+            at = self.find(at.parent?)?;
+        }
+        Some(at)
+    }
+
+    /// The release before a patch which is not listed, as `NE-5.1` for `NE-5.1-WP7`.
+    pub(crate) fn before_patch(&self, name: &str) -> Option<&Release> {
+        let (before, patch) = name.rsplit_once('-')?;
+        let number = self.patches.iter().find_map(|p| patch.get(..p.len()).filter(|s| s.eq_ignore_ascii_case(p)).map(|_| &patch[p.len()..]))?;
+        if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
+            return None;
+        }
+        self.find(before).filter(|r| r.stands_for.is_none()).or_else(|| self.before_patch(before))
+    }
+
+    /// The full names of the releases at which the built-in rules of storage are known to hold, as `MF:VC-2.1`, oldest first.
+    pub fn storage_checked(&self) -> impl Iterator<Item = String> + '_ {
+        self.releases.iter().filter(|r| r.storage_checked.is_some()).map(|r| format!("{}:{}", self.name, r.name))
+    }
+
     /// Whether `name` is the release `from` or comes from it, by the parents. A level of Micro Focus alone is the
     /// release for which it stands, on either side: what holds since 2.3 holds for level 18, which is 2.3 Update 2.
     pub fn descends(&self, name: &str, from: &str) -> bool {
@@ -166,12 +221,52 @@ impl Vendor {
     }
 }
 
+/// From where on something holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Start {
+    /// This release, and all which come from it.
+    Release(&'static str),
+    /// Every release of this level or above, on all lines of products.
+    Level(u32),
+}
+
+impl std::fmt::Display for Start {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Start::Release(name) => f.write_str(name),
+            Start::Level(level) => write!(f, "level {level}"),
+        }
+    }
+}
+
+/// What holds from the first release on, and what from later ones on, in the order of the releases.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Since<T> {
+    pub(crate) first: T,
+    pub(crate) later: Vec<(Start, T)>,
+}
+
+impl<T> Since<T> {
+    pub(crate) fn at(&self, vendor: &Vendor, release: &str) -> &T {
+        self.later_at(vendor, release).unwrap_or(&self.first)
+    }
+
+    /// What a later entry says of the release; `None` where the first holds.
+    pub(crate) fn later_at(&self, vendor: &Vendor, release: &str) -> Option<&T> {
+        let holds = |start: &Start| match start {
+            Start::Release(from) => vendor.descends(release, from),
+            Start::Level(from) => vendor.meant(release).and_then(|r| r.level).is_some_and(|level| level >= *from),
+        };
+        self.later.iter().rev().find(|(start, _)| holds(start)).map(|(_, what)| what)
+    }
+}
+
 /// The texts of a file are kept for the whole run, as the names of the dialects are.
-fn kept(text: &str) -> &'static str {
+pub(crate) fn kept(text: &str) -> &'static str {
     Box::leak(text.to_string().into_boxed_str())
 }
 
-fn text(table: &dyn TableLike, key: &str, of: &str) -> Result<Option<&'static str>, Problem> {
+pub(crate) fn text(table: &dyn TableLike, key: &str, of: &str) -> Result<Option<&'static str>, Problem> {
     let Some(item) = table.get(key) else { return Ok(None) };
     match item.as_str() {
         Some(text) if !text.is_empty() => Ok(Some(kept(text))),
@@ -184,7 +279,7 @@ fn read(file: &str, source: &str) -> Result<Vendor, Problem> {
     let document = Document::parse(source).map_err(|e| (e.message().trim().to_string(), e.span()))?;
     check_format(document.get("format"), "a file of releases", FORMAT)?;
     for (key, item) in document.iter() {
-        if !["format", "vendor", "latest", "release"].contains(&key) {
+        if !["format", "vendor", "latest", "patches", "release"].contains(&key) {
             return Err((format!("a file of releases has no {key}"), item.span()));
         }
     }
@@ -196,7 +291,12 @@ fn read(file: &str, source: &str) -> Result<Vendor, Problem> {
         return Err((format!("this file is {file}.toml, but its vendor is {name}"), document.get("vendor").and_then(Item::span)));
     }
     let all = document.get("release").and_then(Item::as_table_like).ok_or_else(|| missing("releases"))?;
-    let mut vendor = Vendor { name, latest, releases: Vec::new(), versions: Vec::new(), levels: Vec::new() };
+    let patches: Option<Vec<&'static str>> = match document.get("patches") {
+        None => Some(Vec::new()),
+        Some(item) => item.as_array().and_then(|a| a.iter().map(|v| v.as_str().filter(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_alphabetic())).map(kept)).collect()),
+    };
+    let patches = patches.ok_or_else(|| ("patches must be a list of letters, as [\"WP\"]".to_string(), document.get("patches").and_then(Item::span)))?;
+    let mut vendor = Vendor { name, latest, patches, releases: Vec::new(), versions: Vec::new(), levels: Vec::new() };
     for (name, item) in all.iter() {
         let release = release(&vendor, name, item).map_err(|(message, span)| (message, span.or(item.span())))?;
         vendor.releases.push(release);
@@ -238,7 +338,7 @@ fn read(file: &str, source: &str) -> Result<Vendor, Problem> {
 fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem> {
     let wrong = |message: String| Err((message, None));
     let Some(table) = item.as_table_like() else { return wrong(format!("the release {name} must be a table")) };
-    if let Some((key, item)) = table.iter().find(|(k, _)| !["parent", "level", "words", "title", "stands-for", "was"].contains(k)) {
+    if let Some((key, item)) = table.iter().find(|(k, _)| !["parent", "level", "words", "title", "stands-for", "was", "checked"].contains(k)) {
         return Err((format!("a release has no {key}"), item.span()));
     }
     if vendor.find(name).is_some() {
@@ -248,6 +348,17 @@ fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem>
         None => None,
         Some(l) => Some(l.as_integer().and_then(|l| u32::try_from(l).ok()).ok_or_else(|| (format!("level of {name} must be a number"), l.span()))?),
     };
+    let storage_checked = match table.get("checked") {
+        None => None,
+        Some(item) => {
+            let of = format!("checked of {name}");
+            let checked = self::table(item, &of)?;
+            if let Some((key, item)) = checked.iter().find(|(k, _)| *k != "storage") {
+                return Err((format!("{of} has no {key}"), item.span()));
+            }
+            text(checked, "storage", &of)?
+        }
+    };
     let release = Release {
         name: kept(name),
         parent: text(table, "parent", name)?,
@@ -256,9 +367,11 @@ fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem>
         title: text(table, "title", name)?,
         stands_for: text(table, "stands-for", name)?,
         was: text(table, "was", name)?,
+        storage_checked,
+        file: None,
     };
     if release.stands_for.is_some() {
-        if release.parent.or(release.words).or(release.title).is_some() {
+        if release.parent.or(release.words).or(release.title).or(release.storage_checked).is_some() {
             return wrong(format!("{name} stands for another release, so it has only a level"));
         }
         return Ok(release);
@@ -277,4 +390,42 @@ fn release(vendor: &Vendor, name: &str, item: &Item) -> Result<Release, Problem>
             Some(_) => Ok(release),
         },
     }
+}
+
+pub(crate) fn table<'a>(item: &'a Item, of: &str) -> Result<&'a dyn TableLike, Problem> {
+    item.as_table_like().ok_or_else(|| (format!("{of} must be a table"), item.span()))
+}
+
+/// What `since` of a table says, each read by `read`, which gets the name of the table too.
+pub(crate) fn later<T>(vendor: &Vendor, own: &dyn TableLike, of: &str, mut read: impl FnMut(&Item, &str) -> Result<T, Problem>) -> Result<Vec<(Start, T)>, Problem> {
+    let Some(since) = own.get("since") else { return Ok(Vec::new()) };
+    let mut all: Vec<(Start, T)> = Vec::new();
+    let mut last = None;
+    for (key, item) in table(since, &format!("since of {of}"))?.iter() {
+        let wrong = |message: String| Err((message, item.span()));
+        let releases = vendor.releases();
+        let (start, place) = match key.strip_prefix("level ") {
+            Some(level) => {
+                let level = level.parse::<u32>().ok().filter(|l| vendor.has_level(*l));
+                let Some(level) = level else { return wrong(format!("since of {of} names \"{key}\", which no release has")) };
+                (Start::Level(level), releases.iter().position(|r| r.stands_for.is_none() && r.level >= Some(level)))
+            }
+            None => match releases.iter().position(|r| r.name == key) {
+                None => return wrong(format!("since of {of} names {key}, which is no release of {}", vendor.name)),
+                // It is one release, but reads as all of its level, which can be on two lines.
+                Some(at) if releases[at].stands_for.is_some() => {
+                    let level = releases[at].level.unwrap_or_default();
+                    return wrong(format!("since of {of} names {key}, which only stands for a release: give that release, or \"level {level}\""));
+                }
+                Some(at) => (Start::Release(releases[at].name), Some(at)),
+            },
+        };
+        // The last one which holds counts, so a release must not be after one which comes from it.
+        if last.is_some() && place <= last {
+            return wrong(format!("since of {of} must be in the order of the releases, but {key} is not after the one before it"));
+        }
+        last = place;
+        all.push((start, read(item, of)?));
+    }
+    Ok(all)
 }

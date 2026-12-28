@@ -236,14 +236,19 @@ pub fn analyze(programs: &[Program], id: ProgramId, context: &Context) -> DataFl
 /// Which way the arguments of a call go, and whether that is only a guess.
 fn passed_on(call: &calls::Call, passed: Option<&Passed>, statement: &Rc<Tree>) -> (Way, bool) {
     let returns = statement.child_named("callStatement").is_some_and(|c| c.has_child("giving"));
-    let (mut gets, mut gives, mut unsure) = (false, returns, false);
+    // [MF] The program can read the item too, or leave it as it was.
+    let result = call.returned.as_ref().map(|_| passed.and_then(|p| p.returned));
+    let (mut gets, mut gives, mut unsure) = match result {
+        Some(done) => (done.is_none_or(|d| d.reads), done.is_none_or(|d| d.writes), done.is_none()),
+        None => (false, returns, false),
+    };
     match &call.arguments {
         None => (gets, gives, unsure) = (true, true, true),
         Some(arguments) => {
             for (i, a) in arguments.iter().enumerate().filter(|(_, a)| !a.is_omitted) {
                 // A literal cannot be changed, nor what is only a copy.
                 let is_shared = a.passing == Passing::Reference && a.name.is_some();
-                let effect = passed.and_then(|p| p.get(i)).copied().flatten();
+                let effect = passed.and_then(|p| p.arguments.get(i)).copied().flatten();
                 gets |= effect.is_none_or(|e| e.reads);
                 gives |= is_shared && effect.is_none_or(|e| e.writes);
                 unsure |= is_shared && effect.is_none();

@@ -636,6 +636,10 @@ fn rules_uncached(settings: &ParserSettings) -> Result<std::sync::Arc<cobaltite_
         // The paths are absolute by now.
         std::sync::Arc::new(cobaltite_rules::Rules::load(&settings.rules, Path::new("")).map_err(|e| e.to_string())?)
     };
+    // Whether a rule file adds the release is only known here (Config::check).
+    if !settings.syntax.is_empty() {
+        named_syntax(&rules, &settings.syntax)?;
+    }
     Ok(rules.with_syntax(&settings.syntax))
 }
 
@@ -778,16 +782,28 @@ pub fn syntax_of(settings: &ParserSettings) -> Result<cobaltite_grammars::dialec
     KEPT.get(key, || syntax_uncached(settings))
 }
 
+/// The dialect of the grammars by this name. A release which a rule file of these rules adds is, for the grammars, the one from which
+/// it comes.
+fn named_syntax(rules: &cobaltite_rules::Rules, name: &str) -> Result<cobaltite_grammars::dialects::Dialect, String> {
+    use cobaltite_grammars::dialects::Dialect;
+    let named = || Dialect::from_name(&rules.named_release(name)?.syntax);
+    Dialect::from_name(name).or_else(named).ok_or_else(|| {
+        let now = Dialect::renamed(name).map_or(String::new(), |now| format!(". It is now called {now}."));
+        let own = match &*rules.own_releases() {
+            [] => String::new(),
+            own => format!(". The rule files add {}.", own.join(", ")),
+        };
+        format!("Unknown dialect: {name}{now}{own}")
+    })
+}
+
 fn syntax_uncached(settings: &ParserSettings) -> Result<cobaltite_grammars::dialects::Dialect, String> {
     let rules = rules_of(settings)?;
     let name = match &*settings.syntax {
         "" => rules.syntax.clone().ok_or_else(|| format!("The rules of {} do not tell whose syntax it has. Set it in the settings.", rules.name))?,
         name => name.to_string(),
     };
-    let dialect = cobaltite_grammars::dialects::Dialect::from_name(&name).ok_or_else(|| {
-        let now = cobaltite_grammars::dialects::Dialect::renamed(&name).map_or(String::new(), |now| format!(". It is now called {now}."));
-        format!("Unknown dialect: {name}{now}")
-    })?;
+    let dialect = named_syntax(&rules, &name)?;
     dialect.with_rules(&rules)?.with_outside(&outside_directives(settings)?)
 }
 
@@ -814,6 +830,16 @@ fn micro_focus_tabs(s: &mut ParserSettings, tab_length: Option<u32>) -> Result<(
         "{given} in {FILE_NAME}: the tab stops of Micro Focus are those of SOURCETABSTOP (HRCDRHCDIRCE), here {stops}; \
          leave them out and give SOURCETABSTOP\"n\" in `directives` or in cobol.dir instead."
     ))
+}
+
+/// What to tell of the syntax of these settings of a project, or of that of its rule files: that it is a patch which is not listed.
+pub fn syntax_warning(settings: &ParserSettings) -> Option<String> {
+    // Rules which cannot be read are refused when a file is read.
+    let rules = rules_of(settings).ok()?;
+    match &*settings.syntax {
+        "" => rules.syntax_warning().map(str::to_string),
+        name => rules.named_release(name)?.warning,
+    }
 }
 
 /// The one name of a folder, if it is there. The parser calls files by theirs,
@@ -895,14 +921,16 @@ fn walk(folder: &Path, visit: &mut dyn FnMut(&Path)) {
 
 /// Why the storage rules of the settings are not known, where they are not (T0415): `syntax` is a version of the
 /// dialect of the built-in rules, as `dialect = "mf"` with `syntax = "MF:LEVEL-12"`, at which those rules are not known to
-/// hold (cobaltite_rules::STORAGE_CHECKED). What lays out or runs programs refuses such settings, as `--dialect MF:LEVEL-12`
+/// hold (cobaltite_rules::storage_checked). What lays out or runs programs refuses such settings, as `--dialect MF:LEVEL-12`
 /// on the command line; `rules`, or another dialect, gives the storage rules. None for rule files, which say what
 /// they are for, and for a syntax of another dialect, as the storage rules are then chosen apart from it.
 pub fn storage_unknown(settings: &ParserSettings) -> Option<String> {
     if !settings.rules.is_empty() || !settings.syntax.contains(':') {
         return None;
     }
-    let syntax = cobaltite_grammars::dialects::Dialect::from_name(&settings.syntax)?;
+    use cobaltite_grammars::dialects::Dialect;
+    let named = || Dialect::from_name(&cobaltite_rules::Rules::default().named_release(&settings.syntax)?.syntax);
+    let syntax = Dialect::from_name(&settings.syntax).or_else(named)?;
     let full = syntax.full_name();
     // That of the built-in rules themselves, before Rules::with_syntax gives them the version.
     let plain = ParserSettings { syntax: String::new(), ..settings.clone() };

@@ -1,0 +1,6 @@
+id: commit
+page: GUID-229261FD-6BE3-4ED4-B758-4C774A960DD3 COMMIT
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] COMMIT [ WORK ]
+  [ [ COMMENT "'" ~ text ~ "'" ] [ RELEASE ] | FORCE "'" ~ text ~ "'" [ "," integer ] ] END-EXEC

@@ -1,6 +1,7 @@
 ---
 id: T0888
 title: The data flow graph is checked against what a run really reads and writes
+short: 数据流和实际运行对照
 state: running
 priority: high
 owner: runtime-engineer
@@ -10,8 +11,8 @@ depends: []
 claims: [a recorder of reads and writes in cobaltite-interp, a new test file of cobaltite-cli]
 size: L
 estimate_h: 5
-actual_min: 0
-progress: 40
+actual_min: 73
+progress: 90
 updated: 2026-12-29
 ---
 
@@ -26,7 +27,9 @@ The audit T0871 found 25 defects of the graph, most of them edges missing withou
 T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
 ## Time
-- 2026-12-29 01:24 → (open) runtime-engineer
+- 2026-12-29 01:24 → 02:28 runtime-engineer (64 min)
+- 2026-12-29 02:44 → 02:53 runtime-engineer (9 min)
+- 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Design
 
@@ -41,9 +44,114 @@ T0878 changes uses.rs, dataflow.rs and cobaltite-graph: do not edit these.
 
 ## Cases
 
+`design/cases/flow-trace.tsv` of the branch (FLT-001 to 010, all ok), design in `design/flow-trace.md`.
+
+## Defects
+
+High
+
+1. **What follows a PERFORM is lost if the performed paragraph ends with a PERFORM** (FLOWS_TO, and so REACHES). `P0. PERFORM A. DISPLAY X. STOP RUN. A. MOVE 1 TO X. PERFORM B. B. CONTINUE.`: the end of B goes to what follows `PERFORM B` in A, and that is the end of A, but there is no `return` from there to the DISPLAY; so 1 does not reach DISPLAY. By reading: crates/cobaltite-graph/src/control.rs, "Back from the end of what is performed": `ends` which `follow` finds after a return is thrown away, so exits are not carried on (a fixpoint is needed; the same for the declaratives below it). Most NIST programs have it (PRINT-DETAIL -> WRITE-LINE -> WRT-LN). Not in tasks/T0871-audit-dataflow.md; concerns T0899 too. In loops the path is there but goes through a write (`ended`): NC125A `ADD 1 TO CTR-1`.
+2. **Special registers are nowhere** (no vertex, no USES): `MOVE 4 TO RETURN-CODE. STOP RUN.`; XML-CODE, XML-TEXT, JSON-CODE, SORT-RETURN, SQL descriptors, EIB fields (EIBCALEN, EIBAID, ...), LINAGE-COUNTER, LINE-COUNTER, DEBUG-ITEM. `CALL "P". IF RETURN-CODE = 8` has no edge from the CALL. Neither the README nor `unknown` says so.
+
+Medium
+
+3. **CD items: SEND, RECEIVE, ENABLE, DISABLE, ACCEPT MESSAGE COUNT use nothing**: `RECEIVE INQ MESSAGE INTO M. IF STATUS-KEY = "00"` (tests/compile/mcs.cbl). The password and the length of SEND are `any`.
+4. **A move to a group with DEPENDING ON ends what it leaves**: `MOVE "ABC" TO T. MOVE 1 TO N. MOVE "Z" TO T. MOVE 3 TO N. DISPLAY T.` (tests/flow/programs/depending-on.cbl): the first MOVE does not reach the DISPLAY. Beside 17 of T0871.
+5. **An item behind such a table moves with the count**: what was written at the old place does not reach the read of the group (odo.cbl `REC` 28 -> 32, file-places-ibm.cbl).
+6. **Parameters and results of parameterized sections** (sections-mf.cbl): no USES or `any`.
+7. **EXEC SQL CONTEXT USE :CTX** uses nothing (sql-oracle-rowid.cbl); LOB locators which a statement reads are `write` (sql-oracle-lob-measured.cbl); so is the ORACA flag ORASTXTF.
+8. **INVOKE of a method of an intrinsic class which changes the item it is invoked on**: `INVOKE P AS C "atPut" USING N3 "N"` writes P; the graph has `read` (oo-intrinsic-mf.cbl 80, oo-invoke-as-mf.cbl 37). Beside 20 of T0871.
+9. **ALLOCATE and FREE: the pointer is `any`** (pointers.cbl), and so is the handle of a window in DISPLAY and CLOSE (screens-window-mf.cbl).
+10. **EXEC DLI: SEGLENGTH, KEYFEEDBACK `any`** (dli-batch-ibm.cbl); **LINK COMMAREA** is only read (cics-link-described-ebcdic-mf.cbl).
+11. **ACCEPT on the screen of Micro Focus shows the old contents**, the graph has only `write` (screens-accept-mf.cbl).
+
+Low, or not settled
+
+12. `SORT ... USING F GIVING G`: the graph has the FILE STATUS items as written by SORT, `run` leaves them (sort.cbl, line 43 -> 46). Which is right was not looked up.
+13. GnuCOBOL: MOVE makes a wrong sign of its source valid, so it writes the source (zoned-moves-gc.cbl); the graph has `read`.
+
 ## Log
 - 2026-12-29 01:24 runtime-engineer: started; design written. Also touches run.rs and nist.rs of cobaltite-cli (no other claim)
 
 - 2026-12-29 01:36 runtime-engineer: recorder, dump and comparison work; first run over tests/compile: 396 programs, 11975 uses, 5204 reaches; sorting the findings by cause
+- 2026-12-29 01:52 runtime-engineer: the large group of missing REACHES in NIST is a defect of the control flow of the graph (Defects 1); the test tells it apart as `no-path`
+
+- 2026-12-29 02:10 runtime-engineer: known.tsv (33 causes) and the assertions; NIST full, three dialects: no finding which it does not cover
+
+- 2026-12-29 02:28 runtime-engineer: commit d4259173c, precheck ok; folders on the machine deleted
+
+- 2026-12-29 02:53 runtime-engineer: points of review 1 written in the worktree, uncommitted, never built; answers below the review. Blocked: needs a machine
+
+## Notes for others
+
+- T0878 to T0881: with each correction take the line of its cause out of `apps/cobaltite-cli/tests/flow/known.tsv` (the test says which) and out of the table in `design/flow-trace.md`.
+- T0670/T0675 also change cobaltite-interp files.rs; here `read`, `record_bytes`, `area`, `rewrite`, `delete`, `start_reading` have a line or two more.
 
 ## Result
+
+- Commit d4259173c in t0888-flow-trace: recorder (cobaltite-interp memory.rs), `COBALTITE_FLOW_TRACE` in cobaltite-cli, comparison in tests/flow, tests flow_trace.rs, recording.rs and nist.rs, design/flow-trace.md.
+- Compared: 406 programs (11433 uses, 5177 reaches; 1 more is refused by `run`); NIST full 1195 runs in three dialects (291563 uses, 197725 reaches; 27 told by `unknown`).
+- Every difference is covered by a line of known.tsv (51 lines, 33 causes): 13 new entries under Defects, the others from T0871. Lines with `*` for programs also hide a new defect of the same shape.
+- Tests on i-07ff7ea71a070f35c: cobaltite-interp and cobaltite-ir whole, cobaltite-cli compile, flow_trace, nist (golden full); `cargo check --workspace --tests` without warnings; precheck of d4259173c ok (commit, text, check, clippy, rules, tests: 31, 16, 5, 4 passed, 0 failed). The rest of the workspace was not run.
+- Cost without the recorder: 4.44 s against 4.41 s of user time (about 1 %) in a loop of 5 million rounds.
+
+## Review 1 (RETURN)
+
+T0888 review 1 of d4259173c: **RETURN** (four points, all in the comparison, recorder and its docs; the default path of `cobaltite run` is fine)
+
+I checked this with an instrumented copy of the commit on i-07ff7ea71a070f35c: `flow_trace`, NIST IBM golden full, and mutated traces. The copy and its folders are deleted; the worktree is unchanged.
+
+**Before the merge** (all confirmed)
+
+1. **A statement of the run which the graph lacks is skipped without a word.** `tests/flow/mod.rs:348` and `:369` (`else { continue }`), and no count shows it.
+   - Mutation: with every `Statement` vertex taken out of the trace of `edges.cbl`, the result is `uses: 0, reaches: 0`, reported `[]`. The test passes.
+   - It already hides a real defect. In `report-mf.cbl` the run reads REGION and AMOUNT at lines 22, 28, 29 and 33 (the RD entries), and the graph has 0 USES for GENERATE. That is no. 16 of T0871, but it is not in `known.tsv`, `flow-trace.md` or Defects, so nothing would notice when T0881 corrects it.
+   - The same skip drops accesses in `report`, `rwhardpage-*`, `debugging`, `arguments`, `described`, `segments`, `sections-mf`, and in NIST DB101A, DB102A, DB104A, DB105A, DB204A and RW101A to RW104A.
+   - Needed: a site with uses and no statement is a finding (reports: the GENERATE, or a cause of its own), with a mutation test.
+
+2. **An empty record counts as compared.** `compare` returns `None` only if the file is missing (`mod.rs:307`), but `run.rs:622` writes the file also when `run_recording` failed at its start.
+   - 34 of the "406 programs" have no access at all, e.g. `calls-ebcdic-refused-mf`, `cics-called-ibm`, `parameters-wrong`, `screens-display-gc`. `REFUSED` (`flow_trace.rs:16`) names one. A program which `run` begins to refuse tomorrow passes, against FLT-010.
+   - `--coverage` or COBALTITE_COVERAGE together with the trace also gives an empty record and no message (`run.rs:617`: the agent wins).
+   - `nist.rs:1053`: a program with no file is left out; only "none at all" fails.
+   - Needed: empty or missing fails unless the program is listed (some empty ones run properly, e.g. `extfh-idxformat-mf`, exit 0); trace with coverage is refused or told.
+
+3. **The recorder drops accesses for which it has no place, and the design says the opposite.** `memory.rs`, `wrote` and `read_of` (`named_from` gives `None`); `design/flow-trace.md` "no statement gets past the recorder".
+   - 923 different accesses in `flow_trace`, by verb: INVOKE writes 269, EXEC CICS writes 196 (`cics.rs:612` writes the EIB without a place), EXIT and GOBACK 344, DISPLAY reads 29, EXEC DLI 18, CALL writes 18, ALLOCATE writes 8.
+   - By reading, one cause: `pointers.rs:77` reads the pointer of a based item without a place, so `SET ADDRESS OF R TO P. DISPLAY R` does not record that DISPLAY needs the address.
+   - Also untold: `mod.rs:353` skips what has no kind; RestoreFrame (`lib.rs:1928`, `renewed`) and `shallow_copy` (`objects.rs:1326`) lose the writers.
+   - Needed: count them, print them with the totals, and list the kinds under "Known limits". Tracing them all may follow.
+
+4. **`depending-on read - * - count *` in `known.tsv` hides every lost read of a count item.** The kind `count` goes by bare name over all programs of the run (`mod.rs:293`, `flow_trace.rs:37`).
+   - Mutation: `01 N`, a table DEPENDING ON N, `MOVE N TO W. DISPLAY N.` With both USES of N taken out, reported `[]`.
+   - Needed: tell the implicit read of the count from a read of N which the statement names, or limit the programs; and go by item, not by name.
+
+**May follow**
+
+5. `nested-perform reaches no-path * * * *` covers any REACHES lost through control flow, in every program (3250 findings in NIST IBM alone). A new defect of GO TO, declaratives or ALTER is hidden until that cause is corrected. `flow-trace.md` should say so now; the line should go first. The `ended` line for ADD, IF, MOVE and WRITE likewise hides a MOVE which wrongly ends a definition.
+6. No test for: a trace file which cannot be written, `cut`, and each `unknown` which counts as told (`alter`, `sql-text`, `mq-arguments`, `layout`, `analysed: false`). `told` is 0 in `flow_trace`, so only NIST reaches that code. FLT has no rows for them.
+7. FLT-007 compares standard output only, not messages or exit status.
+8. Doubt: NIST `run` now always records, so the suite no longer runs `run_in`; and the `.flow` file counts towards `MOST_BYTES` (64 MB, `nist.rs:627`), so a large record could end a program.
+
+**In order**
+- Without the variable: the changes in `files.rs`, `lib.rs`, `strings.rs` and `pointers.rs` keep the behaviour, by reading. I did not measure the speed again.
+- With it, on one small program: same output, exit 0. If the file cannot be written: a message on stderr, output and exit 0 unchanged.
+- SORT procedures and declaratives run as blocks, so their accesses go to the right statement.
+- e44882aa6: merges without a conflict. It changes only the texts of lock messages in `files.rs`, so there is no conflict by meaning. I did not compile the merged tree.
+
+Tests: instrumented `flow_trace` 3/3; NIST IBM golden full 1/1 (391 programs). GnuCOBOL and ISO not run.
+Docs: none for users, rightly (test variable only).
+Needs: a second round after 1 to 4; not for batch 291.
+Proposed for `cases.md`, "Tools and tests": "A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail."
+
+## Answers to review 1 (written, NOT built or run)
+
+1. A site without a statement is a finding `no-statement`. New lines: `reports`, `debugging`, `section-parameters`, `registers` (segments), each only for the programs which the review names; their kinds are from the review's log and by reading, to be confirmed by the first run. Mutation: `an_edge_taken_out_is_found` takes all `Statement` vertices out.
+2. `compare` gives `Missing`, `Empty` or `Cut` instead of nothing. `REFUSED` has the 34 empty programs of the review's log and the one without a file; one of them with a record fails. With a build of another branch all 35 end with status 3 or 2, extfh-idxformat-mf too (the review has 0 for it). NIST: a missing record fails unless the table has another outcome than `ended`, or it is OBNC1M, which the operator ends. Trace with coverage is refused, status 2.
+3. Counted by reason, verb and direction (`skipped`), each statement once, printed with the totals; kinds under "Known limits"; the claim is corrected. RestoreFrame gives the writers back; a shallow copy is read and written by its INVOKE. The pointer of a based item stays without a place.
+4. The recorder marks a read which is only for the number of occurrences; no names any more. A read which the statement names is a finding (`a_lost_read_of_a_count_is_found`). SEARCH copies the count into a counter, which is not marked: a line of its own, for SEARCH only, which hides an item named in its WHEN.
+5. Said in flow-trace.md; `nested-perform` goes with T0923.
+6. FLT-011 to 019.
+7. `the_recorder_does_not_change_the_run`: output, messages and exit status, of a run which fails.
+8. Both right. The record no longer counts for MOST_BYTES. NIST with COBALTITE_NIST_JAVA=1 runs without the recorder, so the merge test has the suite both ways.
+
+New defect: RD entries, DEBUG-ITEM at the start of a procedure, defaults of section parameters and the end of a program without a statement have uses in the run and no statement in the graph (reports: no. 16 of T0871).

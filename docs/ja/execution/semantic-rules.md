@@ -158,10 +158,35 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `title` | メッセージで使う製品名 |
 | `stands-for` | そのリリース（そのレベルの最後のもの）の別名にすぎないもの：`MF:LEVEL-18` は `MF:VC-2.3-U2` で、2.3 以降に成り立つことはこれにも成り立ちます |
 | `was` | そのリリースの以前の名前。受け付けず、使われたときのメッセージが新しい名前を示します |
+| `checked = { storage = "pages" }` | これらのページにより、方言の組み込みの記憶域の規則がそのリリースで成り立つとわかっています。なければ、`--rules` で規則を与えない限り、`layout`、`run`、`rules` はそのリリースを拒否します |
 
 - 前後を決めるのは番号ではなく `parent` です。Net Express と Server Express はどちらも Object COBOL 4.1 から来ています。
 - 先頭の `latest` は、`MF` だけを書いたときのリリースです。
+- 先頭の `patches = ["WP", "HF", "PU"]`：`NE-5.1-WP7` のように、一覧にあるリリースの後にこれらの一つと番号が付いた名前は、そのリリースとして扱われ、警告が出ます。何かを変えるパッチには自分のリリースを加えます。
 - 次のものは行番号付きのエラーです（`tests/releases.rs`）：未知のキー、前にない `parent`、同じ名前の重複、ファイル名と異なる `vendor`、`words` のない `level`、別のリリースの名前である `was`、そのレベルの最後のリリースではない `stands-for`。
+
+#### リリースごとの規則
+
+規則ファイルは、すべてのリリースで同じではない規則を `since` で述べます。ファイルの `vendor` は、どのベンダーのリリースかを示します。その上にある値は最初のリリースの値です：
+
+```toml
+vendor = "MF"
+
+[storage]
+bit = "unknown"
+
+[since."level 14".storage]
+bit = "packed"
+
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+```
+
+- `since` のキーの意味は[指令](#リリースごとの指令)と同じです：そのリリースと、そこから来るすべてのリリースについて、その規則を持つ次の `since` まで成り立ちます。`level 14` は、そのレベル以上のすべてのリリースです。
+- `MF` だけの指定と、`MF` を拡張するファイルは、最後のリリースの値を持ちます。
+- `--dialect` や `syntax`（規則ファイルの `syntax` も含む）のバージョンは、これらの規則をそのバージョンの値にします。規則ファイルが `since` の外で与えた値と、オプションが与えた値はそのままです。
+- 次のものは誤りで、行番号とともに示します（テストは `src/file.rs`）：`vendor` のない `since` と `since` のない `vendor`、未知のリリース・規則・値、リリースの順でない `since`、最初のリリースの値がない規則、`name`、`syntax`、`platform` を含むもの。
+- 利用者のファイルでも `since`、`[release]`、`[directive]` を使え、組み込みのものより優先されます（[手引き](../using/rule-files.md)、`tests/user_rule_files.rs`）。そこでは最初のリリースの値は要りません。なければ、最初の `since` の前では、それより前のファイルの内容が成り立ちます。利用者のリリースは、コードと組み込みのファイルにとっては、元になる組み込みのリリースです。
 
 #### リリースごとの指令
 
@@ -243,6 +268,44 @@ since."VC-3.0" = { has = true }
 
 - `src/options/dump.rs` は、各オプションが各リリースで行うことのハッシュ値を、以前の値と比べます。オプション、プラットフォーム、ポリシーのどの組み合わせを省いているかは、その冒頭にあります。
 - `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。
+
+#### 他の指令を設定する指令
+
+`DIALECT` の各方言が各リリースで設定するものと、`ACU`、`RM`、`NORM`、`MS` が設定するものは、[directive-sets](../../../crates/cobaltite-rules/directive-sets) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。すべてのキーはファイルの冒頭で説明しています。
+
+```toml
+books = ["NE-3.0", "SX-2.0", "...", "VC-5.0", "VC-6.0"]
+each-dialect-from = "VC-2.1"
+
+[dialect.ACU]
+page = "GUID-04C1CFF2-F851-4315-8425-CD03165272E6"
+rules = { "names.keys-qualified-by-file" = true }
+sets = '''ACU ACUCOMMENT ACUSYNC ... TRUNC"ACU"'''
+
+[[differs]]
+dialects = ["ANS85"]
+at = ["VC-5.0"]
+remove = '''...'''
+add = '''...'''
+```
+
+| キー | 意味 |
+| --- | --- |
+| `books` | そのリリースから方言のページが変わるもの。あるリリースの「本」は、それが来る元のうち最後のものです |
+| `each-dialect-from` | すべての方言の一覧がある最初の本 |
+| `other-directives` | 一覧にあって、`directives` のファイルにない指令 |
+| `[directive.<名前>]` | 指令が設定するものと、そのページ |
+| `[dialect.<名前>]` | 最後の本によって方言が設定するもの。後の項目が前の項目を上書きするので、順序はページのとおりです |
+| `also`、`called` | 方言の別名：常に使えるもの、一部の本だけで使えるもの |
+| `rules` | 方言が一覧のほかに設定する規則。ほかの方言は、これを `[without-dialect]` の値に戻します |
+| `instead` | 一覧の中の指令がその方言で設定する規則。単独のときの働きに代わります |
+| `[[differs]]` | 一部の本の一覧と最後の本との違い：`remove` と `add` |
+| `[[list]]` | 一覧の全体。`each-dialect-from` より前の本のためのものです。`only-grammars = true` なら、文法が読むものだけに使います |
+| `[[untold]]` | 一覧を示すページがないため一部の本で拒否する方言と、その理由 `why` |
+| `[grammars]` | 設定が方言を拒否するときに、文法がどの本の一覧を読むか |
+
+- 一覧の異なる新しいリリースには、`books` の最後の項目と、その前の本の `[[differs]]` を加えるだけでよく、Rust の変更は要りません。
+- 次のものはエラーで、場所を示せるときは行番号が付きます（`tests/directive_sets.rs`）：未知のキー、リリース、規則、値。リリースの順ではない `books`。方言の重複。`[[differs]]`、`[[untold]]`、`[[list]]` の中の、ファイルにない方言や、そこに書けない本。同じ本の同じ方言に二つの一覧や二つの理由。設定のための `[[list]]` を持つ方言が、`each-dialect-from` より前の別の本に一覧も `[[untold]]` も持たないこと。`directives` のファイルにも `other-directives` にもない指令と、`other-directives` にあってどの一覧にもない指令。`[without-dialect]` が元に戻さない規則。一覧にない指令の `instead`。
 
 ## 転記と比較
 

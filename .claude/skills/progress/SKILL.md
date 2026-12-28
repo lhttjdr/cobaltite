@@ -11,6 +11,7 @@ In Chinese, conclusion first, short: tables and lists. Read the numbers from the
 | --- | --- |
 | 完成度 | Per goal and per running task: done/total and percent. Goals by estimated hours (sum of `estimate_h` of done tasks ÷ total, running tasks counted by `progress`), with the task count beside it. State the basis, and which tested commits are in main. |
 | 实际用时 | Active hours so far (sum of `actual_min`), downtime excluded; per task for those that moved. |
+| 关键路径 | From `network.md`: the critical path, its hours, what changed since the last report; a link to it. |
 | 剩余与预计 | Remaining estimated hours (× factors); the finish as a date: remaining hours ÷ throughput (active hours per day), with the parallelism assumed. A range while there is little history, and the number of finished tasks the factors rest on. |
 | 偏差 | Tasks over their estimate, with the reason and the new estimate. |
 | 动态 | What finished since the last report, what runs, what is blocked and why. |
