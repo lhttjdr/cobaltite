@@ -66,3 +66,5 @@ A batch does not wait for one late task: it moves to the next.
 | 19 | T0984 VALUE OF FILE-ID | a44a00c6955ab606b | related tests, golden full, precheck a632f396f |
 
 Delete a row when its task is committed.
+
+Batch 293 at the push: tell the user that the graph export is now format 22 and a base layer of format 21 is refused (write a new one with `analyze -o`). Golden full is needed (T0879 changes `SQL.kg`). Still to merge: docs check 2 (branch batch293-docs2), evidence 66ad22976.
