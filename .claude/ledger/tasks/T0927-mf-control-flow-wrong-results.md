@@ -22,6 +22,7 @@ Every corrected row changes from `defect` to `ok` in run, compiled programs and 
 design/cases/control-flow.tsv in the worktree, 177 rows: 147 to 177 are new. Expected results come from the pages; the old binary (before the change) gives another result in 026, 027, 038, 039, 056, 057, 059, 125, 126, 147, 148, 151 to 154, 157 to 164, 166 and 171.
 
 ## Time
+- 2026-12-29 03:34 → (open) runtime-engineer
 - 2026-12-29 02:36 → 03:04 runtime-engineer: 28 min (code, rows, tests and docs written; nothing built)
 
 ## Log

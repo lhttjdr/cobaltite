@@ -2,7 +2,7 @@
 id: T0915
 title: Micro Focus - size error with NOTRUNC, COMP-X to PIC X, comparison of binary and packed items with text, 38 digits
 short: MF 数值错误结果和比较
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0915-mf-numeric
@@ -11,9 +11,11 @@ depends: [T0891]
 claims: [crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/statements.rs, crates/cobaltite-ir/src/conditions.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-java/src/Cobol.java, design/cases/move-arithmetic.tsv]
 size: M
 estimate_h: 5
-progress: 85
+progress: 95
 started: 2026-12-29 02:21
-updated: 2026-12-29 02:47
+actual_min: 51
+commits: [8a67af57d, 6c0db4ffa, ce79af35a]
+updated: 2026-12-29 03:39
 ---
 
 ## Brief
@@ -30,7 +32,7 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 
 ## Time
 - 2026-12-29 02:21 → 02:47 runtime-engineer
-- 2026-12-29 03:14 → (open) runtime-engineer
+- 2026-12-29 03:14 → 03:39 runtime-engineer
 
 ## Log
 - 2026-12-29 02:21 runtime-engineer: started; reading the code places of defects 1, 2, 3, 8, 10.
@@ -39,10 +41,12 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java (NOTRUNC
 - 2026-12-29 02:47 runtime-engineer: points 1 to 16 of the review of T0891 are in the worktree, NOT COMMITTED: 21 files. Machine is down. For the first commit (points 1 to 5) the table and the cases are in /home/demo/.cobaltite/t0915/; the worktree has the second set too (num-278 to 291).
 - Point 6: a case cannot hold a message where the program goes on; the test of T0916 has to check it.
 
+- 2026-12-29 03:39 runtime-engineer: merged main, all green, two commits, precheck ok; state review.
+
 ## Result
 For the reviewer: is the forum thread enough for point 1 of the review of T0891? The digits beyond those of the type are lost without a word, and no point is registered. The thread (docs/evidence/micro-focus.md#mf-binary-beyond-picture, the page in reference/micro-focus/community/comp-x-behavior-20793.html) shows it for X(n) COMP-X moved to PIC X only, and names no version and no author but "Rocketeer". Concluded from it: 9(n) COMP-5 and COMP-X, NOTRUNC COMP, and comparisons (num-266 to 271).
-Tested on i-062e733718aeab4a7 (all rows changed or added, in run, compiled and Java, over three runs, between which only Java P items, a unit test and rows changed; runtime, ir; interp: micro_focus, programs, gnucobol; java: micro_focus): all pass in the last run of each.
-Not run yet: the unit tests of interp, all 291 rows in one run with the final code, the other test files of interp and java, IBM and GC rows of compiled programs, manual_pages, unspecified, cargo check of the workspace for warnings, precheck (its text part finds nothing), release build.
+Tested on i-066288a22ad88002b, on the tree of ce79af35a (main b091d87ef merged): all 291 rows; workspace check without warnings; all tests of rules, runtime, ir, java, interp, llvm, native (0 failed); of the command: compile (all dialects), semantics, unspecified, two_runs, analyze_sources (149 passed). precheck of ce79af35a against main: ok, all six steps. The 38-digit unit test also with --release.
+6c0db4ffa alone was not run: its code is that of ce79af35a, its table the first 277 rows, whose changed rows were run one session before.
 Defect 8 in a release build, by reading, not run: silently wrong before. Without overflow checks 39 nines in COMP-3 of 38 digits wrap to -20847100762815390390123822295304634369, also for an item without a sign. Corrected with checked arithmetic, which no build profile changes.
 Found, not corrected:
 - run takes a COMP-3 item whose unused half byte is not zero (9(4) with x"12345F" gives 12345), Java stops.

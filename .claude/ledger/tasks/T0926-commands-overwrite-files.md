@@ -2,7 +2,7 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0926-overwrite
@@ -24,6 +24,7 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 ## Time
 
 - 2026-12-29 02:42 → 02:48
+- 2026-12-29 03:33 → (open) runtime-engineer
 
 ## Log
 
@@ -32,6 +33,10 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 - "May follow" of Review 2 of T0905: exception told in full in design and docs (en, zh, ja), row AOF-025 with a test, the sentence on the manifest corrected.
 - Uncommitted in the worktree. Nothing was compiled or run, not even `cargo check`: no machine was named.
 - To run: `-p cobaltite-cli --test written_files --test analyze_output --test graph --test coverage --test unit_test --test compile --test check_for --test input --test format --test format_encoding --test guide_strict --test line_endings --test project`, `-p cobaltite-native`, docs tests (`docs_contents`, `manual_pages`), precheck.
+
+- 03:34 branch fast-forwarded to 247fa695b (T0889), changes stashed and put back; conflicts only in the docs indexes (union) and `analyze-output.tsv`. Rows have 12 columns; AOF-021 `graph` is `n/a`.
+- 03:34 `cobaltite test --coverage` looks at the file of coverage before the first test case; tests for it and `coverage jacoco` (WRF-028, WRF-029).
+- 03:34 machine i-0a94cfdbb3aaaaa7b until 05:50.
 
 ## Result
 

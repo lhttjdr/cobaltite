@@ -2,17 +2,18 @@
 id: T0868
 title: Micro Focus - status of the run from GIVING of GOBACK, STOP RUN: usage of the item and RTNCODE-SIZE
 short: 退出码的类型和大小
-state: running
+state: review
 worktree: ../koopa-rs-t0868-status-of-run
 branch: t0868-status-of-run
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-actual_min: 20
-progress: 75
+actual_min: 34
+progress: 95
 started: 2026-12-29 02:03
 depends: [T0866]
+commits: [f95df1046, 2128f2931]
 claims: [end of the run in cobaltite-ir, -interp, -native, -java; RTNCODE-SIZE]
 ---
 
@@ -55,7 +56,7 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 ## Time
 
 - 2026-12-29 02:03 → 02:22, 02:42 → 02:43 grammar-engineer (between them the return of T0866)
-- 2026-12-29 03:10 → (open) grammar-engineer
+- 2026-12-29 03:10 → 03:39 grammar-engineer
 
 ## Log
 
@@ -65,7 +66,17 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 - 2026-12-29 03:11: machine i-0cd464944c086fd77; base is 0f9732ca3 (batch 291). Tests run after those of T0884 A.
 - 2026-12-29 03:33: committed as f95df1046 on 0f9732ca3. Before the commit on i-0cd464944c086fd77: workspace check without warnings (without cobaltite-gui); ir, llvm, rules, interp, lint, cli compile, java micro_focus, mf_hostfd, pointers, unspecified, files_and_calls: 2260 passed, 0 failed, 7 ignored. Unspecified.java regenerated there, the same. T0889 (247fa695b) merged in the worktree, rows in the new form, design/giving.md joined; its check, commit and the precheck run.
 
+- 2026-12-29 03:39: T0889 merged (2128f2931), precheck clean. From 03:10 half of the time is counted here, half in T0884.
+
 ## Result
+
+`GOBACK` of the program which runs first and `STOP RUN` give the system an item or integer of the size of the status (`RTNCODE-SIZE`), not of an address. An item which is not `COMP-5`, or is `COMP-5` with decimals or `P`, is `UCA041`: refused by default, a `MOVE` to `COMP-5` with `unguaranteed`. The same in run, compiled programs and Java.
+
+This stops programs which run on main today: `GOBACK GIVING` of an item of 4 bytes which is not `COMP-5`, in the program which runs first, gave the system its bytes as `COMP-5`. The guide docs/using/status.md (en, zh, ja) says who is affected and what to do.
+
+precheck of 2128f2931 against 0f9732ca3: ok (317 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  rules 40 passed in 7 binaries; cli compile 35; interp mf_hostfd, micro_focus, micro_focus_conventions 235 (5 ignored); ir lib 4; java lib, mf_hostfd, micro_focus 158; parser diagrams 14; rules design_cases, every_form, manual_pages 12; 0 failed
 
 ## Notes for others
 

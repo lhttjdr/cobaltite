@@ -3,7 +3,7 @@
 ## Commits
 
 - End every commit message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (or the trailer the coordinator's latest task names). Never `deepseek` or any other model name.
-- Never commit red, not even work in progress or a merge of main: branch tips are batched without asking, and one red commit fails the batch. To take main into a dirty worktree, finish first, or merge with the changes uncommitted, or stash.
+- Never commit red, not even work in progress or a merge of main: branch tips are batched without asking, and one red commit fails the batch. To take main into a dirty worktree, finish first, or merge with the changes uncommitted, or stash. `git stash` is one list for all worktrees: `git stash push -m <task>`, note the id (`git rev-parse stash@{0}`), take it back with `git stash apply <id>`, never with a plain `pop`.
 - `Cargo.toml` dependency changes (dev-dependencies too) commit `Cargo.lock` in the same commit.
 
 ## Batch merges (攒批合并)
