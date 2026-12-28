@@ -2146,20 +2146,20 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
 - **Limits:** no largest `byte-count`; 65535 in fhbyte only. `file-offset` up to `x"00FFFFFFFF"` without 64 (the page calls it bit 4).
 - **Names:** quotation marks around a name with spaces (HRCLRHCALL3G, HRCLRHCALL0A), two together for one (`isi1742951688078`). A variable with several folders: `CBL_OPEN_FILE` takes the first which has the file, `CBL_CREATE_FILE` the first (`gkf1742952583527`). A file in a `.lbr` library only for reading (`ckg1742952583448`).
 - **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
-- **Not told:** a read or write with flags of other values; the gap after a write behind the end; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
+- **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: posts 22724 (list of the numbers, by D. Sacre), 27524, 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
 
 <a id="mf-library-files"></a>
 
 ## Micro Focus: routines for files, folders and file names
 
-The pages tell parameters and results, and the form of the status with one example, a missing file: 14605. They do not tell what happens to a target of `CBL_COPY_FILE` or `CBL_RENAME_FILE` which exists.
+The pages tell parameters and results, and the form of the status with one example, a missing file: 14605. They do not tell what happens to a target of `CBL_RENAME_FILE` which exists. For `CBL_COPY_FILE` two older pages together say that it is replaced.
 
 - **Pages:** HRCLRHCALL0A (introduction), HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, HRCLRHCALL2C, HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T and HRCLRHCALL0B (example) of Enterprise Developer 7.0. Visual COBOL 12.0 (`znh1742953308443`, `hxj1742953321498` and others) differs only by datastore URLs and by the sentence on quotation marks. Before them fhdire of Object COBOL 4.1, Server Express 1.0, 2.0 and 4.0 SP2 (Japanese) and fhname of Object COBOL 4.1.
   - `CBL_READ_DIR` is described in fhdire only; HRCLRHCALL7J still names it.
 - **Status:** HRCLRHCALL7J lists check, copy, delete, rename and the routines of folders: the ANSI'74 status, else 9/nnn. Its example deletes a missing file and gets "9" and 13, "which equates to COBRT013 File Not Found". 9/37 is for a copy onto a file which is read-only (mgcblr of Server Express 4.0 SP2).
 - **`CBL_CHECK_FILE_EXIST`:** 16 bytes of details. The page says "when the file was last modified" at its beginning and "The date the file was created" under On Exit.
-- **`CBL_COPY_FILE`:** the target has the date and time of now on UNIX, those of the source on DOS, Windows and OS/2 (fhdire of Object COBOL 4.1).
+- **`CBL_COPY_FILE`:** it "emulates the equivalent operating system call" (fhdire of Object COBOL 4.1), and the one failure told for a target is one which "exists as a read-only file", 9/37 (mgcblr of Server Express 4.0 SP2). The target has the date and time of now on UNIX, those of the source on DOS, Windows and OS/2 (fhdire of Object COBOL 4.1).
 - **`CBL_RENAME_FILE`:** the new name "must contain the same pathname"; "Some operating systems do not allow" a new name which exists.
 - **`CBL_GET_CURRENT_DIR`:** 128 if the item is too small, its quotation marks included; 129 if flags is not 0; a name with spaces comes in double quotation marks.
 - **End of a name:** "Filenames can be either space-terminated or null-terminated"; both "have any double quotes stripped out, but retain any spaces" inside them (`znh1742953308443`).
@@ -2169,5 +2169,24 @@ The pages tell parameters and results, and the form of the status with one examp
   - The last field of the group is `X(2) COMP-X` in the syntax and one byte in the example of Server Express 2.0, which makes 23 bytes; the length of 24 needs two.
 - **`CBL_LOCATE_FILE`:** bit 7 of user-mode for names which end at `x"00"`, 3 and bits 2 to 6 reserved, status 0 to 4 and 255 (HRCLRHCALL2T).
 - **Example of `CBL_CHECK_FILE_EXIST`:** `eil1742952400983` shows the size of `mymain.cbl` or "does not exist (or error)". `persist.cbl` of Personal COBOL 1.1 fills the details with low-values before the call.
-- **Not told:** the numbers of other failures (run-time errors 009, 021, 037 and 104 fit, HRERRHRERR0B, HRERRHRERR0N, HRERRHRERR13, HRERRHRERR22); a folder given to the routines of files; a folder which exists for `CBL_CREATE_DIR`; the details of a file which is missing; which names are illegal (status 4).
+- **Not told:** whether join puts quotation marks around a name with spaces; the numbers of other failures (run-time errors 009, 021, 037 and 104 fit, HRERRHRERR0B, HRERRHRERR0N, HRERRHRERR13, HRERRHRERR22); a folder given to the routines of files; a folder which exists for `CBL_CREATE_DIR`; the details of a file which is missing; which names are illegal (status 4).
 - **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on a target which exists. COBOL-IT has other numbers (35, -1, 128) and is no evidence here. The pages of microfocus.com answer 403.
+
+<a id="mf-external-advancing"></a>
+
+## Micro Focus: an EXTERNAL file with ADVANCING in only one of its programs
+
+No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVANCING` if one does, has no counterpart in any edition here. What a record sequential file gets, whose other program writes without the phrase, is not told.
+
+- **What must agree** is the name and the record sizes of the external records. "The file connector associated with this description entry is an external file connector" (`efk1742953037672` of Visual COBOL 12.0, HRLHLHPDF409 of Enterprise Developer 7.0); "In a run unit, there is only one representation of an external item" (`ake1742953031149` of 12.0).
+- **COBRT226** "EXTERNAL file definition inconsistent" names "maximum and minimum record lengths" as its example, not `ADVANCING` (HRERRHRERR4X of 7.0; emrunt of Server Express 2.0).
+- **`LINAGE`:** with `EXTERNAL`, `LINAGE-COUNTER` is an external item too (`tjj1762160089140` of 12.0); a `WRITE` without `ADVANCING` adds one to it (`ojf1742953037937` of 12.0).
+- **A `WRITE` without the phrase** (`eor1742953045181` of 12.0, HRLHLHPDFC0E of 7.0):
+  - line sequential: one line, "usually as if you had specified BEFORE ADVANCING 1 LINE";
+  - "when output is directed to a list device (PRINTER or PRINTER-1)": as `AFTER ADVANCING 1 LINE`.
+- **Printer sequential** is a file with `ASSIGN TO LINE ADVANCING FILE` or `ASSIGN TO PRINTER` (`cbc1742952581665`, `okn1742952580598` of 12.0).
+- **The file control description** has for each file "Line advancing file (record sequential)", "Filename is EXTERNAL", "Set if file is to have WRITE AFTER ADVANCING" and the same for `BEFORE` (`owl1742952587730` of 12.0; fhexfh of Server Express 1.0 and 2.0). So advancing is a property of the file. How the flags of two programs come together is not told.
+- **Compiler messages:** COBCH0167 for `ADVANCING` with `POSITIONING` on one file, COBCH0342 for a phrase that `LINAGE` excludes (HRERRHSERR52, HRERRHSERR9N of 7.0). Neither is about `EXTERNAL`.
+- **Example of the vendor:** EXTFILE, three programs with one external indexed file, without `ADVANCING` (`qyg1742952576447` of 12.0, HHFLCHFILE02 of 7.0).
+- **Searched without result:** all editions here for `EXTERNAL` near `ADVANCING`; the programs of Personal COBOL 1.1.
+- **Web:** searched with WebSearch/WebFetch, no browser: the rule is found for IBM only. A sentence on "print file" and an implied `AFTER ADVANCING 1 LINE`, which search results give as Micro Focus, could not be confirmed on a page.
