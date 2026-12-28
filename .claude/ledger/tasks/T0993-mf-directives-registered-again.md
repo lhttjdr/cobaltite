@@ -184,3 +184,6 @@ Files read:
 - /home/demo/Workspaces/koopa-rs-t0993-mf-points/docs/evidence/micro-focus.md
 - /home/demo/Workspaces/koopa-rs-t0993-mf-points/crates/cobaltite-interp/tests/micro_focus.rs (from lines 2460, 2480, 5558, 5582)
 - /home/demo/Workspaces/koopa-rs-t0993-mf-points/crates/cobaltite-ir/src/lower.rs (line 1098)
+
+## Accepted (pm, 2026-12-29 07:11)
+The table of 153 rows is the base of T0993, T1000, T1001 and T1002. Two new registered points agreed: the place of a character in the order of NATIVE"EBCDIC" (with MOVE HIGH-VALUES), and long names in PROGRAM-ID, CALL, CANCEL, ENTRY, EXTERNAL and ASSIGN.

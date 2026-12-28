@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a program called again before it came back: also when a contained program makes the outside call, when the item is read only there, and by INVOKE
+- a pointer that a statement sets: also ADDRESS OF an item directly as the receiver (CICS SET, ADDRESS CWA)
+- a row for something told as unknown: take every other statement out of its program: is it still told without the SET, the second name or the second CALL?
 - a directive about when something is computed: the row needs a state where the value at the change and the value at the use differ
 - a rule by release: the base value also holds for every release before the first page: is there a page for those, or are they refused?
 - a directive which sets others (RM: DISPLAY CRT): can the program show its result at all, and does the page of the other one speak against it?
@@ -100,6 +103,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- direction of a host variable: also EXECUTE ... USING of a prepared PL/SQL block, where the text gives the direction or nobody knows it
 - a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
 - A measurement that depends on an option names the option's default.
 - A release limit is tested with the numbers release_of gives, on both sides.

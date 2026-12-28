@@ -2,16 +2,18 @@
 id: T0980
 title: Tables and SORT: valid forms refused or stopped
 short: 表和排序：正确写法被拒绝
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 8
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0980-tables-valid-refused
+branch: t0980-tables-valid-refused
 depends: [T0979]
 claims: [crates/cobaltite-semantics (layouts, subscripts), crates/cobaltite-interp (SORT)]
 progress: 0
+started: 2026-12-29 07:11
+updated: 2026-12-29
 batch: 294
 ---
 
@@ -22,6 +24,8 @@ The other defect rows of design/cases/tables-sort.tsv: first TABLE-047 (item beh
 ## Log
 
 ## Time
+
+- 2026-12-29 07:11 → (open) runtime-engineer (no machine)
 
 ## Result
 

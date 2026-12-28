@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0893-audit-tables-sort
 branch: t0893-audit-tables-sort
 depends: [T0893]
 claims: [crates/cobaltite-java, crates/cobaltite-interp, crates/cobaltite-llvm (INITIALIZE)]
-progress: 100
+progress: 95
 commits: [a632f396f]
 actual_min: 59
 updated: 2026-12-29

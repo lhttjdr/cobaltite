@@ -2,7 +2,7 @@
 id: T0984
 title: Micro Focus: VALUE OF FILE-ID with a literal in ASSIGN is ignored, the wrong file is written
 short: MF：VALUE OF FILE-ID 被忽略，写错文件
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
