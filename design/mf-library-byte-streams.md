@@ -1,36 +1,55 @@
 # Library routines of Micro Focus: byte-stream files
 
-What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE` and `CBL_FLUSH_FILE` do, and the record locks on such files. Not yet built: a CALL of them ends with "there is no program". Cases: [cases/mf-library-byte-streams.tsv](cases/mf-library-byte-streams.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-byte-streams).
+What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE` and `CBL_FLUSH_FILE` do. Not yet built: a CALL of them ends with "there is no program". Cases: [cases/mf-library-byte-streams.tsv](cases/mf-library-byte-streams.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-byte-streams). The CALL itself: [mf-library-text-logic.md](mf-library-text-logic.md#the-call-of-a-routine).
 
 ## Purpose and limits
 
 - Files read and written by offset and count, without records.
-- The same file must not be used by byte-stream routines and COBOL statements (fhbyte).
+- The locks on bytes (`CBL_GET_RECORD_LOCK`, `CBL_TEST_RECORD_LOCK`, `CBL_FREE_RECORD_LOCK`) are not here.
 
 ## Data and states
 
 | Parameter | Type | Values |
 | --- | --- | --- |
-| filename | `X(n)` | ends at a space or `x"00"` |
-| access-mode | `X COMP-X` | open: 1 read, 2 write (deny-mode 0), 3 both; create: 0 |
-| deny-mode | `X COMP-X` | 0 all, 1 writing, 2 reading, 3 nothing |
+| filename | `X(n)` | ends at a space or `x"00"`; with spaces inside in quotation marks |
+| access-mode | `X COMP-X` | 1 read, 2 write (deny-mode 0), 3 both, plus 64 for more than 4 GB; `CBL_CREATE_FILE` also 0, as 2 |
+| deny-mode | `X COMP-X` | 0 reading and writing, 1 writing, 2 reading, 3 nothing |
 | device | `X COMP-X` | 0 |
-| file-handle | `X(4)` | written by create and open |
-| file-offset | `X(8) COMP-X` | from 0, to `x"00FFFFFFFF"`; written by a read with flags 128 |
-| byte-count | `X(4) COMP-X` | to `x"00FFFF"` |
+| file-handle | `X(4) COMP-5` | written by create and open |
+| file-offset | `X(8) COMP-X` | from 0, without 64 to 4,294,967,295; written by a read with flags 128 |
+| byte-count | `X(4) COMP-X` | the whole range |
 | flags | `X COMP-X` | 0; for reading also 128, which gives the size of the file |
 
-- A handle is open from create or open until close, or the end of the run unit.
+- **A handle** is a number of the run unit: a called program can use it, and `CANCEL` does not close it. It is open until close or `STOP RUN`.
+- **`RETURN-CODE` has three states** after a call: a number; "not 0, number not told"; "not told". In the second a comparison with 0 is known. Every other look at a number which is not told is the point of its row: `DISPLAY`, `MOVE`, passing it on, the exit status at `STOP RUN`. A new value ends the state.
+
+## Steps
+
+1. The name: end, quotation marks, then the mapping of file names, as for `OPEN`.
+2. With `--input`: is the file named there, or is there `other-files = "environment"`.
+3. Modes, device and flags; the deny modes of the other handles of this run and of other runs.
+4. The file. A failure leaves handle and buffer as they were.
 
 ## Decisions
 
-- **RETURN-CODE has the file status as two bytes**, the first one times 256: 9/013 is 14605. 0 is success, and `CBL_FLUSH_FILE` also has -1 (fhbyte).
-- **Files outside `--input` and the folders of run are refused** as for OPEN.
+- **`RETURN-CODE` has the file status as two bytes**, the first one times 256 (HRCLRHCALL7J, HRCLRHCALL04). It is always the ANSI'74 status, else 9/nnn: 12592 at the end of the file, 14605 for a missing file, 14657 for a denied one.
+- **`CBL_CREATE_FILE` takes 1, 2 and 3** (HRCLRHCALL1O). The older chapters have only 0, which runs too.
+- **A read over the end gives the bytes there**, as the example needs it (HRCLRHCALL7C); its `RETURN-CODE` is not told.
+- **`--input` counts for these routines as for `OPEN`.** Without it the file is that of the system.
 
 ## Refusals
 
-- The rows `unsettled` of the table. The two which matter most: reading at or over the end of the file, and access-mode 2 of `CBL_CREATE_FILE`, which the example of the manual passes against its own text.
+| Point | Rows | With `unguaranteed` |
+| --- | --- | --- |
+| `RETURN-CODE` of a read over the end | MLB-021, 051, 052 | 0 |
+| the buffer after a read with flags 128 | MLB-020 | as before the call |
+| the number of a failure | MLB-035, 047, 048, 054, 058, 059, 061 | 9/nnn of the run-time error which fits, in the row |
+| the bytes of a gap | MLB-030 | `x"00"` |
+| a value which the page does not allow: modes, device, flags, a count larger than the buffer | MLB-007, 010, 023, 027, 046 | none |
+| the file is open by a COBOL `OPEN` of the same run | MLB-012 | none |
 
 ## Known limits
 
 - None of the routines: not yet.
+- A file in a library (`.lbr`) and the locks on bytes: not yet, refused with the name.
+- `CBL_FLUSH_FILE` gives -1 where the system cannot flush (HRCLRHCALL25). No system on which we run does that, so no case has it.

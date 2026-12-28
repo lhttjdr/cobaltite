@@ -2129,18 +2129,23 @@ The pages tell the parameters, the truth tables, the status, and that the logic 
 
 ## Micro Focus: byte-stream files (CBL_CREATE_FILE to CBL_FLUSH_FILE)
 
-The pages tell parameters, modes and the form of `RETURN-CODE`. They do not tell what a read at or over the end of the file gives, and they contradict themselves on the access mode of `CBL_CREATE_FILE`.
+The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANSI'74 table the end of the file: 12592. They do not tell the `RETURN-CODE` of a read which begins in the file and goes over its end.
 
-- **Chapter:** fhbyte of Object COBOL 4.1, Server Express 1.0, 2.0 and 4.0 SP2 (Japanese), system-reference-1-80 to 1-85 of COBOL for UNIX 5.0.
-- **`RETURN-CODE`:** 0, or a file status: the ANSI'74 one, or 9/nnn with the number of the run-time error. "You should, therefore, use RETURN-CODE and not a RETURNING clause." The example moves it to a `XX COMP-X` item and looks at the two bytes. `CBL_FLUSH_FILE` has -1 for "Buffers might not have been flushed".
-  - A knowledge-base article (community.rocketsoftware.com, 22724, by D. Sacre) lists the numbers: 1/0 is `x"3130"`, 12592.
-- **Access mode of `CBL_CREATE_FILE`:** "Must be 0" in Server Express 2.0 and 4.0 SP2; 1, 2 and 3 in COBOL for UNIX 5.0; the example program of the Server Express chapter passes 2.
-- **End of the file:** "there is no concept of an end-of-file mark and so you must be careful to ensure that you do not read beyond the end of the file". The example asks for the size first, and still reads its last block over the end without looking at `RETURN-CODE`. For a file in a library (`.lbr`) "no end-of-file status is returned".
-  - The title "CBL_READ_FILE - RETURN-CODE: 12592" of a knowledge-base article (community.microfocus.com, seen in results only) says 1/0.
-- **`byte-count` 0 when writing:** cuts or extends the file to `file-offset` "on DOS, Windows and OS/2" (fhbyte of Object COBOL 4.1), without a platform in COBOL for UNIX 5.0; Server Express has no such sentence.
-- **Files over 4 GB:** the access mode can ask for them, else error 181 (GUID-ECF9AC56 of Enterprise Developer 11.0). The number 64 is only in a post of a moderator (community.rocketsoftware.com, 27524) and in the page HRCLRHCALL3G of Visual COBOL 7.0, seen in results only.
-- **Not told:** a read or write with flags of other values; the gap after a write behind the end; whether a read with flags 128 also fills the buffer (post 18676 had no data there).
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the posts above, and 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
+- **Pages:** HRCLRHCALL04 (introduction), HRCLRHCALL1O, HRCLRHCALL3G, HRCLRHCALL3K, HRCLRHCALL57, HRCLRHCALL1K, HRCLRHCALL25, HRCLRHCALL7C (example) and HRCLRHCALL7J (return code) of Enterprise Developer 7.0; the same text in Visual COBOL 12.0 (`uvz1742953320292`, `ajy1742953320454` and others) and Server Express 5.1. Before them fhbyte of Object COBOL 4.1, Server Express 1.0, 2.0 and 4.0 SP2 (Japanese), and system-reference-1-80 to 1-85 of COBOL for UNIX 5.0.
+- **`RETURN-CODE`:** 0, or a file status: "always the standard ANSI'74 file status value. If no ANSI'74 file status is defined for the error, an extended file status is returned (9/nnn where nnn is the run-time system error number)".
+  - A missing file is 9/013, 14605: the example of HRCLRHCALL7J for `CBL_DELETE_FILE`. 3/5 is only in the ANSI'85 table (`lnq1742953084718`), not in that of ANSI'74 (`bux1742953084643`).
+  - 14657 is 9/065, "a locked file status" (`jsg1742952094026`).
+  - `CBL_FLUSH_FILE` has -1 for "Buffers might not have been flushed".
+- **Access modes:** 1, 2 (deny-mode 0) and 3 for `CBL_CREATE_FILE` and `CBL_OPEN_FILE`, plus 64 for files over 4 GB: "for read/write access of such files, set 67". The chapters of Server Express 2.0 and 4.0 SP2 have "Must be 0" for `CBL_CREATE_FILE`, while their example passes 2.
+  - For an unknown remote file system without `remote_64bit_access` the request for 64 bits gives 181 (`xkb1742951689837`).
+- **End of the file:** 1/0 is "There is no next logical record. You have reached the end of the file" (`bux1742953084643`). For a file in a library "the end-of-file status is not returned" (HRCLRHCALL3K), so it is for others. A knowledge-base title has the number 12592 for `CBL_READ_FILE` (community.microfocus.com, seen in results only).
+  - "You must be careful to ensure that you do not read beyond the end of the file" (fhbyte). The example reads its last block over the end and does not look at `RETURN-CODE`.
+- **`byte-count` 0 when writing** "causes the file to be truncated or extended to the size specified in the file-offset field" (HRCLRHCALL57).
+- **Limits:** no largest `byte-count`; 65535 in fhbyte only. `file-offset` up to `x"00FFFFFFFF"` without 64 (the page calls it bit 4).
+- **Names:** quotation marks around a name with spaces (HRCLRHCALL3G, HRCLRHCALL0A), two together for one (`isi1742951688078`). A variable with several folders: `CBL_OPEN_FILE` takes the first which has the file, `CBL_CREATE_FILE` the first (`gkf1742952583527`). A file in a `.lbr` library only for reading (`ckg1742952583448`).
+- **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
+- **Not told:** a read or write with flags of other values; the gap after a write behind the end; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: posts 22724 (list of the numbers, by D. Sacre), 27524, 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
 
 <a id="mf-library-files"></a>
 
