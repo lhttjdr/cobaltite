@@ -68,6 +68,7 @@ mf	(none) given_mf_level	af02599116823642	-	-
 mf	(none) has_control_byte	b447d6738631ab38	-	-
 mf	(none) host_num_compare	b447d6738631ab38	-	-
 mf	(none) host_num_move	b447d6738631ab38	-	-
+mf	(none) hostfd	b447d6738631ab38	-	-
 mf	(none) identifier_length	a6da2b0f7c759e94	-	-
 mf	(none) ignores_cancel	b447d6738631ab38	-	-
 mf	(none) ignores_exec	b447d6738631ab38	-	-
@@ -1937,16 +1938,16 @@ mf	DIALECT"BS2000-OFFLOAD"	839825d0f30fb3b1	ee1184a114d6ce0d	afeb110459b3b4a5
 mf	DIALECT"COB370"	11d24c17520ff881	7411ebbecc52ec5f	2351edf09b5338f9
 mf	DIALECT"COB371"	ea0ad7f6f3037bfd	3a7eb9c8c359a967	1e1393a465e239fd
 mf	DIALECT"COB372"	3cdc4a640a61bf15	eeda757e29802eb7	24b208e68d717819
-mf	DIALECT"COBOL370"	88e3611634aecc35	98a9ca871e0bb847	6d9f6e03d22d66a5
-mf	DIALECT"COBOL371"	39ae24967b9984ef	021e162649e77def	691a12701a76c689
-mf	DIALECT"COBOL372"	a0020b404752bde5	98766fe04844f207	ad2494217ed16a3d
+mf	DIALECT"COBOL370"	8620c92a61e57c39	b87aa64b164bcc27	b7cae523f46ea385
+mf	DIALECT"COBOL371"	c9486cd93015a095	69cbd35f957bd3f7	1d8e7c4d8069db49
+mf	DIALECT"COBOL372"	98755069eb546eb1	8a8881c2cc21ff7f	c7fb12e00a96779d
 mf	DIALECT"DOSVS"	eb47eeb814469fb3	eb20a71d46378a1d	1bde5199fa3b3da5
-mf	DIALECT"ENTCOBOL"	e40f51d7ccab9054	026b38df710a32e2	eb45e13099fdc9f5
+mf	DIALECT"ENTCOBOL"	77852e91718c8ded	0b8d79ae68b6bb37	0bce6ff2fcfa29a1
 mf	DIALECT"ISO2002"	de9c669d0363ed15	00d8b9237bd34815	dad467a3682c2425
 mf	DIALECT"MF"	d4c793c5b02f2881	f1299152eb570ced	591fba69658ec0f7
 mf	DIALECT"MVS"	6f0ccc00dfb7ce25	61565c8f60a20197	afe79120787676d5
 mf	DIALECT"NOSUCH"	275a55158a96bd67	cebd8b6a34fffe35	3c39af2c10c8ea25
-mf	DIALECT"OS390"	72b2749d60d396e8	8525a2496af057c6	f9e466516c091c43
+mf	DIALECT"OS390"	12a8c0d4ccf6ce25	b348295ef5c74dbb	fd4060a1aea05441
 mf	DIALECT"OSVS"	47892b8899d51761	822232aee144a04d	da20fb76b62a4ba5
 mf	DIALECT"RM"	07f753805c3aba10	3bf2351fa9940159	270f1e7142850ea5
 mf	DIALECT"ROCKET"	8917e479366ad7ad	ae79fd3bc760b39d	a71a9b93ca4edced
@@ -1954,8 +1955,8 @@ mf	DIALECT"SAA1"	dbe7cff3c422762b	83bd554448629ac5	e230d60893ebd125
 mf	DIALECT"SAA2"	121731d5d6e12725	f4d73f6f12162025	b49ed2f615cff325
 mf	DIALECT"VSC21"	04231600a94fbad5	f9a71b92ef07ae35	8cf0ef8a8679fc25
 mf	DIALECT"VSC22"	d0551c32f4825da1	6119a835032eb4e5	5ba96f3fde2d3325
-mf	DIALECT"VSC23"	1b3e0481d23342ad	fe61a102e32342bb	e3dd2335aebb9665
-mf	DIALECT"VSC24"	cde636a25ccfede9	ade03d9049dd49f3	dc1a063eb4d7d9b1
+mf	DIALECT"VSC23"	43d04943f2451a1b	415ea34540af367b	76156656244214a5
+mf	DIALECT"VSC24"	95c92856997434c5	f4ea2a8553cab293	090a4194f905e3f1
 mf	DIALECT"X"	4ae24b8d6109ff55	18a40872ad493a05	c83313191e1ddd25
 mf	DIALECT"mf"	9ce7ddb4583eb241	4097e1640b23b8ad	4a10ff7e54e99377
 mf	DIALECT"rm"	43fb7ce5601d8f50	69829fdbbff53899	be05ab971d6939a5
@@ -2328,7 +2329,7 @@ mf	HOSTCONTZERO	fe9a3b3847e93210	29b572ce194977e5	028df8000c1a1f25
 mf	HOSTCONTZERO"1"	578cecc1999d0e88	ea6c8f3de71d4d29	4489f38a7b811765
 mf	HOSTCONTZERO"256"	4ef34e2a5c4ba7f4	418c4dc8bae5b1b1	f0d9f75e1413cee5
 mf	HOSTCONTZERO"X"	93aeeddaa5ee27c2	9610cfc464408bd9	5de5aa18712e9765
-mf	HOSTFD	69d37a373ae13105	da82345e059f43bd	68b07b2e89e4c7a5
+mf	HOSTFD	1d81501a5d572d25	adfe83871f8c89ad	44b1dd4891a3aca5
 mf	HOSTFD"1"	9f403a9389d11585	200dc217f5c2fedd	9727209070aac7a5
 mf	HOSTFD"256"	4e237cb917319555	6e4f719c816cd1bd	2729458ed029dca5
 mf	HOSTFD"X"	ee734e79089be957	42bd3609efebcf95	7a7ff3f175c11025
@@ -4727,6 +4728,7 @@ ibm	(none) given_mf_level	9c4837a4e989bbb5	-	-
 ibm	(none) has_control_byte	9f16d48883a23ad5	-	-
 ibm	(none) host_num_compare	9f16d48883a23ad5	-	-
 ibm	(none) host_num_move	9f16d48883a23ad5	-	-
+ibm	(none) hostfd	9f16d48883a23ad5	-	-
 ibm	(none) identifier_length	9c4837a4e989bbb5	-	-
 ibm	(none) ignores_cancel	9f16d48883a23ad5	-	-
 ibm	(none) ignores_exec	9f16d48883a23ad5	-	-
@@ -7421,6 +7423,7 @@ gc	(none) given_mf_level	09c20305f21caadb	-	-
 gc	(none) has_control_byte	dd9fa6fbe4afc75e	-	-
 gc	(none) host_num_compare	dd9fa6fbe4afc75e	-	-
 gc	(none) host_num_move	dd9fa6fbe4afc75e	-	-
+gc	(none) hostfd	dd9fa6fbe4afc75e	-	-
 gc	(none) identifier_length	09c20305f21caadb	-	-
 gc	(none) ignores_cancel	dd9fa6fbe4afc75e	-	-
 gc	(none) ignores_exec	dd9fa6fbe4afc75e	-	-
@@ -9046,6 +9049,7 @@ iso	(none) given_mf_level	70a8df3be9975209	-	-
 iso	(none) has_control_byte	7a9f4c0bd82d4bf5	-	-
 iso	(none) host_num_compare	7a9f4c0bd82d4bf5	-	-
 iso	(none) host_num_move	7a9f4c0bd82d4bf5	-	-
+iso	(none) hostfd	7a9f4c0bd82d4bf5	-	-
 iso	(none) identifier_length	70a8df3be9975209	-	-
 iso	(none) ignores_cancel	7a9f4c0bd82d4bf5	-	-
 iso	(none) ignores_exec	7a9f4c0bd82d4bf5	-	-
