@@ -477,7 +477,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let giving = format!(
         "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
          GOBACK GIVING FB.\nEND PROGRAM T.\n"
     );
     let r = ran_by(&giving, &[]);
@@ -486,7 +486,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     let open_giving = format!(
         "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
          SELECT F ASSIGN TO '@/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+         01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
          OPEN OUTPUT F GOBACK GIVING FB.\nEND PROGRAM T.\n"
     );
     let r = ran_by(&open_giving, &[]);
@@ -514,13 +514,13 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
     for (source, code) in [(&giving, ufi039("FB")), (&open_giving, ufi040("FB"))] {
         let called = format!(
             "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nCALL 'U' DISPLAY 'BACK' STOP RUN.\nEND PROGRAM T.\n{}",
-            source.replacen(&format!("{HOSTFD}\n"), "", 1).replace("GOBACK GIVING FB.", "EXIT PROGRAM GIVING FB(1:4).").replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("END PROGRAM T.", "END PROGRAM U.")
+            source.replacen(&format!("{HOSTFD}\n"), "", 1).replace("FB PIC S9(9) COMP-5", "FB PIC X(4)").replace("GOBACK GIVING FB.", "EXIT PROGRAM GIVING FB(1:4).").replace("PROGRAM-ID. T.", "PROGRAM-ID. U.").replace("END PROGRAM T.", "END PROGRAM U.")
         );
         let r = ran_by(&format!("{HOSTFD}\n{called}"), &[]);
         let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
         assert!(text.starts_with(&code), "{text}");
         // STOP RUN always reads its item, before the implicit CLOSE (HRLHLHPDFC06).
-        let stops = source.replace("FB PIC X(4)", "FB PIC S9(9) COMP-5").replace("GOBACK GIVING", "STOP RUN GIVING");
+        let stops = source.replace("GOBACK GIVING", "STOP RUN GIVING");
         let r = ran_by(&stops, &[]);
         let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
         assert!(text.starts_with(&code), "{text}");

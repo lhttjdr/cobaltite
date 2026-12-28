@@ -2,7 +2,7 @@
 
 彻底查找手册之后仍不能确定程序会做什么时，由一个模块决定 Cobaltite 怎么做：拒绝，或者带警告接受。默认是拒绝，与现在相同。
 
-- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 445 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 17、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
+- 状态：模块已经实现：登记表、解析器、`[unspecified]` 和 `--unspecified`、诊断、`Unspecified.java`。已登记 446 个点（`URR` 20、`USC` 31、`UXJ` 26、`UOO` 84、`USQ` 81、`UCI` 43、`UDI` 53、`UDT` 17、`UMQ` 1、`UNC` 2、`UAR` 7、`USR` 10、`UCA` 18、`UFI` 23、`UTP` 29、`UPL` 1；见[已登记的点](#已登记的点)）；遇到它们的位置会询问解析器。其余位置由[各领域的任务](#实现)迁移。
 - 所有位置都列在 [unspecified-inventory.tsv](../unspecified-inventory.tsv) 中，并附有建议的代码。
 - 先查找。只有按 [evidence.md](evidence/README.md) 的步骤查完并记录之后，一个条目才能进入登记表。
 
@@ -208,6 +208,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA036` | `unspecified.calls.delimited-only-spaces-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -661,6 +662,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 涉及的例程：单元测试、DL/I、Pro*COBOL 的 SQLLIB、OpenTP1、MQI 的例程，以及 `X"AF"`。任何方言的程序调用它们时都适用。
   - 默认在执行 `CALL` 时、例程做任何事之前拒绝；`CALL X"AF"` 在运行之前拒绝。
   - `unguaranteed` 让数据项保持不变，如同 `CALL` 没有 `RETURNING`，并给出警告。编译后的程序和 Java 也是这样，并在运行结束时给出这个警告。
+- `UCA041`（MF）：`STOP RUN` 的，或最先运行的程序中 `GOBACK` 的 `GIVING` 或 `RETURNING` 之后，由不是 `COMP-5` 的数据项给出的运行状态。数据项“must be of the type and usage that is expected by the operating system”（HRLHLHPDFC06），没有页面说明其他数据项会让系统得到什么。检索记录见[证据](../evidence/README.md#status-of-the-run-from-an-item-which-is-not-comp-5)。
+  - 适用于大小与状态相同的数据项：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮点数、文本、组或数据项的一部分，以及 `PICTURE` 中有小数位或 `P` 的 `COMP-5`。指针和地址不能用 `MOVE` 送入数字，在每个级别都被拒绝。
+  - 默认拒绝：`STOP RUN` 在运行之前，`GOBACK` 在执行到时。被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
+  - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。
 - `UCI001` 至 `UCI052`（CICS，台账 T0368）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -1359,10 +1364,10 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 ## 清单
 
-[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 702 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
+[unspecified-inventory.tsv](../unspecified-inventory.tsv) 有 703 行：因手册未写或称结果未定义而拒绝的位置、没有值的运行时规则，以及以证据 `open` 或 `assumed` 接受的运行时规则。
 
-- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；213 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT058` 7 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，`UTP030`、`UTP031` 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
-- 分类是初步判断：61 个 `undefined`，7 个 `unspecified`，634 个 `unknown`。
+- 447 行是在 `crates/` 中按拒绝文字的措辞查出并人工筛选的；4 行是运行时未定义的结果；21 行是没有值的运行时规则（`SELDOM_NEEDED` 的 20 个替代值，以及拒绝整个运行的那一处）；14 行是被接受的规则；3 行是 MQ；214 行由各领域的任务补充（T0360 补充 3 条运行时规则，T0363 补充 3 行，T0364 补充 12 行，T0365 补充 12 行，T0419 补充 5 行，T0408 补充 1 行，T0403 补充 1 行，T0431 补充 1 行，T0476 补充 1 行，T0496 补充 8 行，T0445 补充 2 行，T0144 补充 1 行，T0463 补充 2 行，T0509 补充 2 行，T0508 补充 3 行，T0455 补充 1 行，T0510 补充 3 行，T0473 补充 1 行，T0522 补充 1 行，T0511 补充 1 行，T0525 补充 1 行，T0518 补充 1 行，T0503 补充 2 行，T0529 补充 2 行，T0532 补充 1 行，T0535 补充 1 行，T0543 补充 5 行，T0541 补充 1 行，T0589 补充 5 行，T0603 补充 1 行，T0607 补充 6 行，T0609 补充 10 行，T0604 补充 3 行，T0596 补充 2 行，T0545 补充 1 行，T0624 补充 3 行，T0575 补充 1 行，T0561 补充 1 行，T0640 补充 5 行，T0641 补充 1 行，T0632 补充 1 行，T0634 补充 1 行，T0648 补充 1 行，T0601 补充 1 行，T0616 补充 2 行，T0513 补充 2 行，T0595 补充 4 行，T0661 补充 1 行，`UCA030` 至 `UCA037` 8 行，`UCA040` 1 行，`UCA041` 1 行，`USQ114` 1 行，`UPL001` 1 行，`UFI026`、`UFI027`、`UFI029` 和 `UFI032` 4 行，`UFI025`、`UFI028` 和 `UFI030` 3 行，`UDI070` 至 `UDI074` 5 行，`UDT052` 至 `UDT058` 7 行，`UFI033` 至 `UFI038` 6 行，`UTP024` 至 `UTP029` 6 行，`UTP030`、`UTP031` 2 行，T0637 补充 36 行，其中 31 行属于此前没有行的点）。
+- 分类是初步判断：62 个 `undefined`，7 个 `unspecified`，634 个 `unknown`。
 - 每个已登记的点都有一行，写在它的代码下，或写在当初建议的代码下并由状态列给出它的代码（测试 `every_point_has_a_row_in_the_inventory`，crates/cobaltite-rules）。
 - 代码是建议。登记表任务会合并属于同一个点的位置，例如解释器和编译后程序中的同一项检查。
 
@@ -1373,7 +1378,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UDT` | 57 | 6 undefined、51 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
-| `UCA` | 31 | 4 undefined、1 unspecified、26 unknown | 无 |
+| `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |
 | `UCB` | 10 | 10 unknown | 无 |
 | `UDI` | 73 | 5 undefined、68 unknown | 无 |
 | `USC` | 47（12 行由 T0365 找到） | 47 unknown | 14 个 GnuCOBOL |

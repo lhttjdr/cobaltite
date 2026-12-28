@@ -59,7 +59,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
             let source = format!(
                 "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
                  SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-                 01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
+                 01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
                 dir.display()
             );
             if statement.starts_with("EXIT") {
@@ -79,13 +79,30 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
         let source = format!(
             "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
              SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
-             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
-             OPEN OUTPUT F MOVE X'05000000' TO FB DISPLAY S {statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
+             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F MOVE 5 TO FB DISPLAY S {statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
             dir.display()
         );
         // EXIT PROGRAM goes on in the program which runs first (HRLHLHPDF908), so there it is the code of STOP RUN.
         let code = if statement.starts_with("GOBACK") { 5 } else { 0 };
         common::with_rules(rules.clone(), || common::check_exit_code(&format!("mf-hostfd-giving-filled-{n}"), &source, Dialect::MicroFocus, code));
+    }
+    // A part of the record as the status is refused first (UCA041), whether the file is open or not; where that is accepted, the record area counts.
+    let part = format!(
+        "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+         SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+         01 FR PIC X(8).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\nDISPLAY 'A' GOBACK GIVING FR(1:4).\nEND PROGRAM T.\n",
+        dir.display()
+    );
+    let mut accepted = rules.clone();
+    accepted.unspecified.take("UCA041=unguaranteed").unwrap();
+    for (n, (rules, text)) in [(rules.clone(), "not supported: FR(1:4) after GIVING as the status of the run"), (accepted, "UFI039")].into_iter().enumerate() {
+        common::with_rules(rules, || {
+            let ours = common::interpreted_failure(&[part.clone()], Dialect::MicroFocus);
+            assert!(ours.contains(text), "{text}: {ours}");
+            let theirs = common::java_failures(&format!("mf-hostfd-status-part-{n}"), &[vec![part.clone()]], Dialect::MicroFocus);
+            assert!(theirs.contains(ours.trim_end()), "{ours}\nin Java:\n{theirs}");
+        });
     }
     // STOP RUN GIVING takes its item before the implicit CLOSE (HRLHLHPDFC06) which ends the record area; so does GOBACK in this program.
     let source = |open: &str, statement: &str| {

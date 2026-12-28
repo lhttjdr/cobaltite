@@ -824,7 +824,8 @@ impl<'a> Translator<'a> {
         let mut operations: HashMap<At, Vec<&ir::Operation>> = HashMap::new();
         let mut ends: HashMap<At, Vec<&ir::End>> = HashMap::new();
         let mut temporary_writes: HashMap<usize, Vec<&ir::Operation>> = HashMap::new();
-        for b in &lowered.blocks {
+        let never = calls::never_given(lowered, !world.starts(id));
+        for b in lowered.blocks.iter().enumerate().filter(|(i, _)| !never.contains(i)).map(|(_, b)| b) {
             for (operation, position) in &b.operations {
                 operations.entry(key(position)).or_default().push(operation);
                 let targets: Vec<&ir::Place> = match operation {

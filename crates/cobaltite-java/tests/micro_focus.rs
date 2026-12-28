@@ -304,6 +304,69 @@ fn stop_run_giving_hrlhlhpdfc06() {
     }
 }
 
+/// HRLHLHPDFC06: the item after GIVING has as many bytes as the status, S9(4), S9(9) or S9(18) by RTNCODE-SIZE (HRCDRHCDIR5S), also
+/// where the area for a program which called has another size (HRLHLHPDF804). One which fits only one of the two runs there, and
+/// ends the run in the other role.
+#[test]
+fn status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let data = "01 S PIC S9(4) COMP-5 VALUE 6.\n01 F PIC S9(9) COMP-5 VALUE 9.\n01 L PIC S9(18) COMP-5 VALUE 4294967304.";
+    let source = |set: &str, statement: &str| format!("$SET {set}\n{}", program("SZ", data, "", "", &format!("DISPLAY 'A' {statement}.")));
+    let (two, eight, wide) = ("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"8\"", "P64 RTNCODE-SIZE\"4\"");
+    for (n, (set, operand, code)) in [(two, "S", 6), (two, "7", 7), ("RTNCODE-SIZE\"4\"", "F", 9), (eight, "L", 8), (eight, "4294967303", 7), (wide, "F", 9), ("P64", "L", 8)].into_iter().enumerate() {
+        for (k, statement) in ["STOP RUN", "GOBACK"].into_iter().enumerate() {
+            on_unix(|| common::check_exit_code(&format!("mf-status-size-{n}-{k}"), &source(set, &format!("{statement} GIVING {operand}")), Dialect::MicroFocus, code));
+        }
+    }
+    // It fits only the area for a caller: GOBACK ends the run when it comes there.
+    for (n, (set, operand, bytes)) in [(two, "F", 2), (two, "70000", 2), (wide, "L", 4)].into_iter().enumerate() {
+        let group = vec![source(set, &format!("GOBACK GIVING {operand}"))];
+        on_unix(|| {
+            assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "A\nFAILED", "{set} {operand}");
+            let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+            assert!(ours.contains(&format!("the {bytes} bytes of the status of the run, which RTNCODE-SIZE gives (HRLHLHPDFC06)")), "{ours}");
+            check_groups_by(&format!("mf-status-size-first-{n}"), &[group], &[], Dialect::MicroFocus);
+        });
+    }
+    // It fits only the status: the program which was called ends the run there.
+    for (n, (set, operand, bytes)) in [(two, "S", 4), (eight, "4294967303", 4), (wide, "F", 8)].into_iter().enumerate() {
+        let main = format!("$SET {set}\n{}", program("SM", "", "", "", "CALL 'SZ' DISPLAY 'NO' STOP RUN."));
+        let group = vec![format!("{main}{}", program("SZ", data, "", "", &format!("DISPLAY 'A' GOBACK GIVING {operand}.")))];
+        on_unix(|| {
+            let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+            assert!(ours.contains(&format!("the {bytes} bytes of the system area")), "{ours}");
+            check_groups_by(&format!("mf-status-size-called-{n}"), &[group], &[], Dialect::MicroFocus);
+        });
+    }
+}
+
+/// UCA041 with `unguaranteed`: the status is what a MOVE of the item to COMP-5 gives (HRLHLHPDFC06), in Java as in `cobaltite run`.
+#[test]
+fn status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06() {
+    let data = "01 I PIC 9 VALUE 5.\n01 B PIC S9(9) COMP VALUE 5.\n01 P PIC S9(7) COMP-3 VALUE 6.\n01 D PIC S9(4) VALUE 7.\n01 X PIC X(8) VALUE '00080009'.\n\
+                01 C PIC X(4) COMP-X VALUE 10.\n01 G.\n   05 G1 PIC S9(9) COMP-5 VALUE 11.\n01 E PIC S9(2)V99 VALUE 12.75.\n01 F COMP-1 VALUE 13.\n\
+                01 V PIC S9(7)V99 COMP-5 VALUE 14.50.\n01 W PIC S9(8)P COMP-5 VALUE 50.";
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UCA041=unguaranteed").unwrap();
+    for (n, (operand, code)) in [("B", 5), ("P", 6), ("D", 7), ("X(1:4)", 8), ("X(I:4)", 9), ("C", 10), ("G", 11), ("E", 12), ("F", 13), ("V", 14), ("W", 50)].into_iter().enumerate() {
+        for (k, statement) in ["STOP RUN GIVING", "GOBACK RETURNING"].into_iter().enumerate() {
+            let source = program("SU", data, "", "", &format!("MOVE 3 TO RETURN-CODE DISPLAY 'A' {statement} {operand}."));
+            common::with_rules(rules.clone(), || common::check_exit_code(&format!("mf-status-moved-{n}-{k}"), &source, Dialect::MicroFocus, code));
+        }
+    }
+    // With a status of 2 and of 8 bytes, where the area has 4 or 8.
+    for (n, (set, data, code)) in [("RTNCODE-SIZE\"2\"", "PIC S9(4) COMP", 14), ("RTNCODE-SIZE\"8\"", "PIC S9(18) COMP", 15), ("P64", "PIC X(8) COMP-X", 16)].into_iter().enumerate() {
+        let source = format!("$SET {set}\n{}", program("SV", &format!("01 G.\n   05 B {data} VALUE {code}."), "", "", "DISPLAY 'A' GOBACK GIVING B."));
+        let mut rules = rules.clone();
+        rules.platform = Some(cobaltite_semantics::Platform::Unix);
+        common::with_rules(rules, || common::check_exit_code(&format!("mf-status-moved-size-{n}"), &source, Dialect::MicroFocus, code));
+    }
+    // The default refuses it where it is reached.
+    let group = vec![program("SW", data, "", "", "DISPLAY 'A' GOBACK GIVING B.")];
+    let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+    assert!(ours.contains("not supported: B after GIVING as the status of the run, as it is not COMP-5 (UCA041 "), "{ours}");
+    check_groups_by("mf-status-refused", &[group], &[], Dialect::MicroFocus);
+}
+
 /// EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM ends the run in the program which runs first, in Java as in `cobaltite run`, and reads
 /// the item of its GIVING, so a wrong subscript is an error; with "ANSI" it goes on.
 #[test]

@@ -1073,7 +1073,7 @@ impl Lowerer<'_> {
         self.choose(condition, node, body, |_| {});
     }
 
-    fn choose(&mut self, condition: Condition, node: &Tree, yes: impl FnOnce(&mut Self), no: impl FnOnce(&mut Self)) {
+    pub(crate) fn choose(&mut self, condition: Condition, node: &Tree, yes: impl FnOnce(&mut Self), no: impl FnOnce(&mut Self)) {
         let (first, second, after) = (self.block(), self.block(), self.block());
         self.end(End::Branch { condition, yes: first, no: second }, node, first);
         yes(self);

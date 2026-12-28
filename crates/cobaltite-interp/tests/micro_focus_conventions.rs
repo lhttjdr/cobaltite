@@ -676,3 +676,65 @@ fn headers_with_returning_and_1024_hrlhlhdpf602_hrcdrhcdir51() {
         "not supported: SUB is called with 0 of the 1 parameters of its USING, which it needs all of with NOPARAMCOUNTCHECK (HRCDRHCDIR51)"
     );
 }
+
+/// UCA041: the item after GIVING as the status of the run "must be of the type and usage that is expected by the operating system", typically
+/// S9(9) COMP-5 (HRLHLHPDFC06), and no page tells what the system gets of another one. STOP RUN refuses it before the run, GOBACK of the
+/// program which runs first when it is reached (HRLHLHPDF908), and a program which was called gives it back (HRLHLHPDF907).
+/// `unguaranteed` accepts it; a pointer, which no MOVE sends to a number, is refused at every level.
+#[test]
+fn status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06_hrlhlhpdf908() {
+    let data = "WORKING-STORAGE SECTION.\n01 B PIC S9(9) COMP VALUE 5.\n01 X PIC X(8) VALUE '00050006'.\n01 G.\n  05 G1 PIC X(4) VALUE LOW-VALUES.\n01 P USAGE POINTER.";
+    let main = |statement: &str| program("MAIN", "", data, "", &format!("    DISPLAY 'A'\n    {statement}."));
+    let levels = &["measured", "UCA041=measured"];
+    for (item, name) in [("B", "B"), ("X(5:4)", "X(5:4)"), ("G", "G")] {
+        let place = format!("not supported: {name} after GIVING as the status of the run, as it is not COMP-5");
+        for (statement, before) in [("STOP RUN GIVING", ""), ("GOBACK GIVING", "A\n"), ("GOBACK RETURNING", "A\n")] {
+            refused_at(&[&main(&format!("{statement} {item}"))], before, &place, "UCA041", levels);
+            assert_eq!(shown(lowered(&[&main(&format!("{statement} {item}"))], &["UCA041=unguaranteed"])), "A\n", "{statement} {item}");
+        }
+        // EXITPROGRAM"GOBACK" (GUID-4C982429); with "ANSI" the program goes on, and no point is asked (HRLHLHPDF907).
+        refused_at(&[&format!("$SET EXITPROGRAM\"GOBACK\"\n{}", main(&format!("EXIT PROGRAM GIVING {item}")))], "A\n", &place, "UCA041", levels);
+        assert_eq!(shown(lowered(&[&main(&format!("EXIT PROGRAM GIVING {item}\n    DISPLAY 'B'"))], &[])), "A\nB\n");
+    }
+    for level in [&[][..], &["unguaranteed"]] {
+        assert!(shown(lowered(&[&main("GOBACK GIVING P")], level)).starts_with("A\nnot supported: P after GIVING as the status of the run, as it is not COMP-5 and cannot be moved to a number"));
+        assert!(lowered(&[&main("STOP RUN GIVING P")], level).is_err_and(|e| e.join("").contains("cannot be moved to a number")));
+    }
+    // COMP-5, but no integer: decimals, or P in the PICTURE.
+    for picture in ["S9(7)V99", "S9(8)P"] {
+        let main = |statement: &str| program("MAIN", "", &format!("WORKING-STORAGE SECTION.\n01 D PIC {picture} COMP-5 VALUE 50."), "", &format!("    DISPLAY 'A'\n    {statement} GIVING D."));
+        let place = "not supported: D after GIVING as the status of the run, as it is not an integer";
+        refused_at(&[&main("GOBACK")], "A\n", place, "UCA041", levels);
+        refused_at(&[&main("STOP RUN")], "", place, "UCA041", levels);
+    }
+    let caller = program("CALLER", "", "WORKING-STORAGE SECTION.\n01 R PIC S9(9) COMP.\n01 N PIC 9(3).", "", "    CALL 'MAIN' GIVING R\n    MOVE R TO N\n    DISPLAY N\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&format!("{caller}{}", main("GOBACK GIVING B"))], &[])), "A\n005\n");
+}
+
+/// The examples of docs/using/status.md, which are the same in the three languages, with their messages and remedies: an item which is not
+/// COMP-5 (HRLHLHPDFC06), the same number through RETURN-CODE, and an item of another size than RTNCODE-SIZE gives (HRCDRHCDIR5S).
+#[test]
+fn examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s() {
+    let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let all = blocks(include_str!("../../../docs/using/status.md"));
+    assert_eq!(all, blocks(include_str!("../../../docs/zh/using/status.md")));
+    assert_eq!(all, blocks(include_str!("../../../docs/ja/using/status.md")));
+    // The sources in fixed format, without the columns before the text.
+    let sources: Vec<String> = all.iter().filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
+    let [usage, through_return_code, size] = &sources[..] else { panic!("{} sources", sources.len()) };
+    let messages: Vec<&str> = all.iter().filter_map(|b| b.strip_prefix('\n')).filter(|b| !b.starts_with("cobaltite ")).flat_map(str::lines).map(|l| l.split(" (UCA").next().unwrap()).collect();
+    let [of_usage, of_size] = messages[..] else { panic!("{messages:?}") };
+
+    refused_at(&[usage], "done\n", of_usage, "UCA041", &["measured", "UCA041=measured"]);
+    refused_at(&[&usage.replace("GOBACK GIVING", "STOP RUN GIVING")], "", of_usage, "UCA041", &["measured"]);
+    assert_eq!(shown(lowered(&[usage], &["UCA041=unguaranteed"])), "done\n");
+    let remedy = usage.replace("PIC S9(9) COMP VALUE", "PIC S9(9) COMP-5 VALUE");
+    assert_ne!(&remedy, usage);
+    assert_eq!(shown(lowered(&[&remedy], &[])), "done\n");
+    assert_eq!(shown(lowered(&[through_return_code], &[])), "done\n");
+
+    assert!(shown(lowered(&[size], &[])).starts_with(&format!("done\n{of_size}")));
+    for remedy in [size.replace("S9(9)", "S9(4)"), size.replace("RTNCODE-SIZE\"2\"", "RTNCODE-SIZE\"4\"")] {
+        assert_eq!(shown(lowered(&[&remedy], &[])), "done\n", "{remedy}");
+    }
+}
