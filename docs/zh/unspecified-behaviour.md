@@ -798,7 +798,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR052`、`URR053`：`screen_cols` 和 `screen_lines`，任何值；这里的屏幕是终端的，或输入描述的，而页面没有说明 0 是什么，也没有说明控制台无法取得该尺寸时怎样（HRRTRHRTCF0F、HRRTRHRTCF0G）。
   - `acu_library=TRUE` 和 `ansi_input_mode=TRUE` 不是点：各页说明了 TRUE 的作用（ACUCOBOL-GT 库 aculibs；以 Windows 的 ANSI 字符集读取按键），这里没有实现，因此作为未实现而拒绝（GUID-DD639017、HRRTRHRTCF03）。
   - 测试：`cobaltite-runtime` 的 `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` 和 `cobaltite-interp` 的 `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`，在默认级别和 `unguaranteed` 下。
-- `URR054`、`URR055`（台账 T0543）：打开键与程序的键不一致的索引文件，而 OPEN 时不检查键。各页只说明检查键时的结果（39），或指名这种键的 I/O 得到什么，没有说明 OPEN 和其他 I/O 怎样。都没有记录选择，所以没有哪一级接受；该 OPEN 在发生时被拒绝，之前不显示任何东西。
+- `URR054`、`URR055`（台账 T0543）：打开键与程序的键不一致的索引文件，而 OPEN 时不检查键。各页只说明检查键时的结果（39），或指名这种键的 I/O 得到什么，没有说明 OPEN 和其他 I/O 怎样。都没有记录选择，所以没有哪一级接受；该 OPEN 在发生时被拒绝，之前不显示任何东西。记录与键不矛盾时尚未做到：该 OPEN 给出 00。
   - `URR054`：COBOL 3.2 的程序，`isam_open_key_check=FALSE`（默认值）（System Reference Vol 2 第 26 章第 19 页，B2433-90046；Language Reference 第 58、80、85 页）。只有级别 10，以及由更晚级别读取的配置，仍是普通拒绝，要求指明产品，或说明没有读取该参数。
   - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z），无论是 OPEN，还是 SORT 或 MERGE `USING` 所做的打开，在 `run` 和编译后的程序中都一样。Java 在运行前拒绝这样的程序。
   - 测试：`cobaltite-interp` 的 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` 和 `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives），`cobaltite-cli` 的 `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile），在默认级别和 `unguaranteed` 下。

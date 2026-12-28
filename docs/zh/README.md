@@ -25,7 +25,7 @@
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。
 - [lint](using/lint.md)：`cobaltite lint` 及其规则、代码和抑制方式。
-- [json](using/json.md)：`check`、`lint`、`run` 和 `test` 的 JSON 输出。
+- [json](using/json.md)：`check`、`lint`、`run`、`test` 和 `rules` 的 JSON 输出。
 
 ## 3. 面向 AI 和索引器
 
@@ -67,11 +67,11 @@
 
 ## 翻译
 
-`docs/zh` 和 `docs/ja` 中的译文跟随英文版，以英文版为准。每篇译文在开头几行注明它对应的英文提交；`docs` 中的每篇文档都有译文。
+`docs/zh` 和 `docs/ja` 中的译文跟随英文版，以英文版为准，并在同一个提交中修改。`docs/evidence` 和 `docs/unspecified-inventory.tsv` 只维护英文版：`docs/zh` 和 `docs/ja` 中的依据副本不再更新。
 
 英文改动后更新译文：
 
-- 翻译英文文件自所注明的提交以来的差异；
+- 翻译英文文件的差异；
 - 代码块、表格和标题数量与英文保持一致；
 - 检查每个相对链接和锚点（GitHub 的锚点保留中日韩字符，去掉标点）；
 - 中文或日文段落内不换行，因为 GitHub 会把换行显示为空格；
