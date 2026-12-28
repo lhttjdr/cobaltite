@@ -1,4 +1,4 @@
-=== files-001 open-input-missing: OPEN INPUT of a file which is not there (HRLHLPDF613U907)
+=== FILES-001 open-input-missing: OPEN INPUT of a file which is not there (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -21,7 +21,7 @@ open input f display s
 goback.
 --- out
 35
-=== files-002 open-input-missing-ls: the same, line sequential (HRLHLPDF613U907)
+=== FILES-002 open-input-missing-ls: the same, line sequential (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -44,7 +44,7 @@ open input f display s
 goback.
 --- out
 35
-=== files-003 open-input-missing-rel: the same, relative (HRLHLPDF613U907)
+=== FILES-003 open-input-missing-rel: the same, relative (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -68,7 +68,7 @@ open input f display s
 goback.
 --- out
 35
-=== files-004 open-input-missing-idx: the same, indexed (HRLHLPDF613U907)
+=== FILES-004 open-input-missing-idx: the same, indexed (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -94,7 +94,7 @@ open input f display s
 goback.
 --- out
 35
-=== files-005 optional-input-missing: OPTIONAL file, OPEN INPUT: 05, the first READ is at end, the next has no record; CLOSE (HRLHLHPDFA07 HRLHLPDF613U903 HRLHLPDF613U905 HRLHLPDF613U908)
+=== FILES-005 optional-input-missing: OPTIONAL file, OPEN INPUT: 05, the first READ is at end, the next has no record; CLOSE (HRLHLHPDFA07 HRLHLPDF613U903 HRLHLPDF613U905 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -124,7 +124,7 @@ end
 10
 46
 00
-=== files-006 optional-input-missing-idx: OPTIONAL indexed file, OPEN INPUT: READ NEXT 10, READ by key 23, START 23 (HRLHLHPDFA07 HRLHLPDF613U905 HRLHLPDF613U906)
+=== FILES-006 optional-input-missing-idx: OPTIONAL indexed file, OPEN INPUT: READ NEXT 10, READ by key 23, START 23 (HRLHLHPDFA07 HRLHLPDF613U905 HRLHLPDF613U906)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -161,7 +161,7 @@ inv
 inv
 23
 00
-=== files-007 optional-input-missing-rel: OPTIONAL relative file, OPEN INPUT: READ NEXT 10, READ by key 23, START 23 (HRLHLHPDFA07 HRLHLPDF613U905 HRLHLPDF613U906)
+=== FILES-007 optional-input-missing-rel: OPTIONAL relative file, OPEN INPUT: READ NEXT 10, READ by key 23, START 23 (HRLHLHPDFA07 HRLHLPDF613U905 HRLHLPDF613U906)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -195,7 +195,7 @@ inv
 23
 inv
 23
-=== files-008 open-io-missing: OPEN I-O of a file which is not there: made, 05, READ at end; it is there afterwards (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
+=== FILES-008 open-io-missing: OPEN I-O of a file which is not there: made, 05, READ at end; it is there afterwards (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -223,7 +223,7 @@ goback.
 end
 10
 00
-=== files-009 open-io-missing-rel: the same, relative (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
+=== FILES-009 open-io-missing-rel: the same, relative (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -252,7 +252,7 @@ goback.
 end
 10
 00
-=== files-010 open-io-missing-idx: the same, indexed (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
+=== FILES-010 open-io-missing-idx: the same, indexed (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -283,7 +283,7 @@ goback.
 end
 10
 00
-=== files-011 open-io-not-optional: NOT OPTIONAL, OPEN I-O of a file which is not there: 35, not made (HRLHLHPDFA07 HRLHLPDF613U907)
+=== FILES-011 open-io-not-optional: NOT OPTIONAL, OPEN I-O of a file which is not there: 35, not made (HRLHLHPDFA07 HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -308,7 +308,7 @@ goback.
 --- out
 35
 35
-=== files-012 open-io-not-optional-idx: the same, indexed (HRLHLHPDFA07 HRLHLPDF613U907)
+=== FILES-012 open-io-not-optional-idx: the same, indexed (HRLHLHPDFA07 HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -336,7 +336,7 @@ goback.
 --- out
 35
 35
-=== files-013 open-io-not-optional-rel: the same, relative (HRLHLHPDFA07 HRLHLPDF613U907)
+=== FILES-013 open-io-not-optional-rel: the same, relative (HRLHLHPDFA07 HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -362,7 +362,7 @@ goback.
 --- out
 35
 35
-=== files-014 open-extend-missing: OPEN EXTEND of a file which is not there: made, 05 (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
+=== FILES-014 open-extend-missing: OPEN EXTEND of a file which is not there: made, 05 (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -387,7 +387,7 @@ goback.
 05
 00
 --- file f.dat abcd
-=== files-015 open-extend-missing-ls: the same, line sequential (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
+=== FILES-015 open-extend-missing-ls: the same, line sequential (HRLHLHPDFA07 HRLHLPDF613U903 HRCDRHCDIR4W)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -412,7 +412,7 @@ goback.
 05
 00
 --- file f.dat ab\n
-=== files-016 open-extend-not-optional: NOT OPTIONAL, OPEN EXTEND of a file which is not there: the table of HRLHLHPDFA07 and HRLHLPDF613U907 (35) say unsuccessful, a rule of HRLHLHPDFA07 that the file is created, HRLHLHPDF209 that NOT OPTIONAL has an effect only for I-O (HRLHLHPDFA07 HRLHLPDF613U907 HRLHLHPDF209)
+=== FILES-016 open-extend-not-optional: NOT OPTIONAL, OPEN EXTEND of a file which is not there: the table of HRLHLHPDFA07 and HRLHLPDF613U907 (35) say unsuccessful, a rule of HRLHLHPDFA07 that the file is created, HRLHLHPDF209 that NOT OPTIONAL has an effect only for I-O (HRLHLHPDFA07 HRLHLPDF613U907 HRLHLHPDF209)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -434,7 +434,7 @@ procedure division.
 open extend f display s
 goback.
 --- out
-=== files-017 open-extend-appends: OPEN EXTEND writes after the last record (HRLHLHPDFA07)
+=== FILES-017 open-extend-appends: OPEN EXTEND writes after the last record (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -460,7 +460,7 @@ goback.
 00
 00
 --- file f.dat aaaabbbbcccc
-=== files-018 open-output-empties: OPEN OUTPUT of a file with records leaves none (HRLHLHPDFA07)
+=== FILES-018 open-output-empties: OPEN OUTPUT of a file with records leaves none (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -488,7 +488,7 @@ goback.
 end
 10
 --- file f.dat 
-=== files-019 open-output-empties-idx: the same, indexed (HRLHLHPDFA07)
+=== FILES-019 open-output-empties-idx: the same, indexed (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -520,7 +520,7 @@ goback.
 00
 end
 10
-=== files-020 open-twice: OPEN of an open file: 41, and it stays open where it was (HRLHLPDF613U908)
+=== FILES-020 open-twice: OPEN of an open file: 41, and it stays open where it was (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -548,7 +548,7 @@ goback.
 aaaa
 41
 bbbb00
-=== files-021 open-twice-idx: the same, indexed, in another mode (HRLHLPDF613U908 HRLHLHPDFA07)
+=== FILES-021 open-twice-idx: the same, indexed, in another mode (HRLHLPDF613U908 HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -582,7 +582,7 @@ goback.
 aa1111
 41
 bb222200
-=== files-022 open-twice-optional: OPEN of an OPTIONAL file which is not there and is open: 41 (HRLHLHPDFA07 HRLHLPDF613U908)
+=== FILES-022 open-twice-optional: OPEN of an OPTIONAL file which is not there and is open: 41 (HRLHLHPDFA07 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -606,7 +606,7 @@ goback.
 --- out
 05
 41
-=== files-023 close-not-open: CLOSE of a file which was never opened, and CLOSE twice: 42 (HRLHLPDF613U908)
+=== FILES-023 close-not-open: CLOSE of a file which was never opened, and CLOSE twice: 42 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -632,7 +632,7 @@ goback.
 42
 00
 42
-=== files-024 close-after-failed-open: CLOSE after an OPEN which failed: 42 (HRLHLPDF613U908 HRLHLHPDFA07)
+=== FILES-024 close-after-failed-open: CLOSE after an OPEN which failed: 42 (HRLHLPDF613U908 HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -656,7 +656,7 @@ goback.
 --- out
 35
 42
-=== files-025 close-with-lock: CLOSE WITH LOCK, then OPEN: 38 (HRLHLPDF613U907 HRLHLHPDF807)
+=== FILES-025 close-with-lock: CLOSE WITH LOCK, then OPEN: 38 (HRLHLPDF613U907 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -682,7 +682,7 @@ goback.
 00
 38
 38
-=== files-026 close-with-lock-idx: the same, indexed (HRLHLPDF613U907 HRLHLHPDF807)
+=== FILES-026 close-with-lock-idx: the same, indexed (HRLHLPDF613U907 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -710,7 +710,7 @@ goback.
 --- out
 00
 38
-=== files-027 close-with-lock-ls: the same, line sequential (HRLHLPDF613U907 HRLHLHPDF807)
+=== FILES-027 close-with-lock-ls: the same, line sequential (HRLHLPDF613U907 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -735,7 +735,7 @@ goback.
 --- out
 00
 38
-=== files-028 close-with-lock-other-select: CLOSE WITH LOCK of one SELECT: another SELECT of the same path (no page tells whether it is the same file) (HRLHLHPDF807)
+=== FILES-028 close-with-lock-other-select: CLOSE WITH LOCK of one SELECT: another SELECT of the same path (no page tells whether it is the same file) (HRLHLHPDF807)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -760,7 +760,7 @@ procedure division.
 open output f close f with lock open input g display s
 goback.
 --- out
-=== files-029 open-no-rewind: OPEN INPUT WITH NO REWIND: 07, and the file is read from its start (HRLHLPDF613U903 HRLHLHPDFA07)
+=== FILES-029 open-no-rewind: OPEN INPUT WITH NO REWIND: 07, and the file is read from its start (HRLHLPDF613U903 HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -785,7 +785,7 @@ goback.
 --- out
 07
 aaaa
-=== files-030 close-no-rewind: CLOSE WITH NO REWIND: 07, and the file is closed (HRLHLPDF613U903 HRLHLHPDF807)
+=== FILES-030 close-no-rewind: CLOSE WITH NO REWIND: 07, and the file is closed (HRLHLPDF613U903 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -810,7 +810,7 @@ goback.
 --- out
 07
 42
-=== files-031 close-reel: CLOSE REEL: 07, the file stays open and its position unchanged (HRLHLPDF613U903 HRLHLHPDF807)
+=== FILES-031 close-reel: CLOSE REEL: 07, the file stays open and its position unchanged (HRLHLPDF613U903 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -838,7 +838,7 @@ aaaa
 07
 bbbb00
 00
-=== files-032 close-unit-for-removal: CLOSE UNIT FOR REMOVAL: 07, the file stays open (HRLHLPDF613U903 HRLHLHPDF807)
+=== FILES-032 close-unit-for-removal: CLOSE UNIT FOR REMOVAL: 07, the file stays open (HRLHLPDF613U903 HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -863,7 +863,7 @@ goback.
 07
 00
 --- file f.dat aaaabbbb
-=== files-033 open-reversed: OPEN INPUT REVERSED: the last record first (HRLHLHPDFA07)
+=== FILES-033 open-reversed: OPEN INPUT REVERSED: the last record first (HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
 --- in f.dat aaaabbbbcccc
 --- source
@@ -893,7 +893,7 @@ cccc
 bbbb
 aaaa
 end
-=== files-034 open-reversed-empty: OPEN INPUT REVERSED of an empty file: at end (HRLHLHPDFA07)
+=== FILES-034 open-reversed-empty: OPEN INPUT REVERSED of an empty file: at end (HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
 --- in f.dat 
 --- source
@@ -920,7 +920,7 @@ goback.
 00
 end
 10
-=== files-035 open-several: OPEN of several files, the first is not there: the others are opened (HRLHLHPDFA07)
+=== FILES-035 open-several: OPEN of several files, the first is not there: the others are opened (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in g.dat gggg
 --- source
@@ -954,7 +954,7 @@ goback.
 --- out
 350000
 gggg
-=== files-036 close-several: CLOSE of several files, one of them not open: 42 for it, the others are closed (HRLHLHPDF807 HRLHLPDF613U908)
+=== FILES-036 close-several: CLOSE of several files, one of them not open: 42 for it, the others are closed (HRLHLHPDF807 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -982,7 +982,7 @@ goback.
 --- out
 4200
 42
-=== files-037 open-folder: OPEN OUTPUT of a folder: 9/021 (RT021, File is a directory; recoverable from Enterprise Developer 6.0 on, fatal in Server Express) (HRERRHRERR0N emrunt fhscod fhfsta)
+=== FILES-037 open-folder: OPEN OUTPUT of a folder: 9/021 (RT021, File is a directory; recoverable from Enterprise Developer 6.0 on, fatal in Server Express) (HRERRHRERR0N emrunt fhscod fhfsta)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1006,7 +1006,7 @@ open output f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-i
 goback.
 --- out
 9/021
-=== files-038 open-folder-input: OPEN INPUT of a folder: RT021 is only told for writing (emrunt fhscod)
+=== FILES-038 open-folder-input: OPEN INPUT of a folder: RT021 is only told for writing (emrunt fhscod)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1029,7 +1029,7 @@ procedure division.
 open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
-=== files-039 open-output-no-folder: OPEN OUTPUT in a folder which is not there: 9/009 (RT009, No room in directory: the directory does not exist) (emrunt fhscod fhfsta)
+=== FILES-039 open-output-no-folder: OPEN OUTPUT in a folder which is not there: 9/009 (RT009, No room in directory: the directory does not exist) (emrunt fhscod fhfsta)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1053,7 +1053,7 @@ open output f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-i
 goback.
 --- out
 9/009
-=== files-040 conflict-key-place: indexed file made with the key in bytes 1 and 2, opened with it in bytes 3 and 4: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
+=== FILES-040 conflict-key-place: indexed file made with the key in bytes 1 and 2, opened with it in bytes 3 and 4: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1088,7 +1088,7 @@ open input g display s
 goback.
 --- out
 39
-=== files-041 conflict-key-length: indexed file opened with a longer key: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
+=== FILES-041 conflict-key-length: indexed file opened with a longer key: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1122,7 +1122,7 @@ open input g display s
 goback.
 --- out
 39
-=== files-042 conflict-alternate-number: indexed file without alternate key opened with one: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
+=== FILES-042 conflict-alternate-number: indexed file without alternate key opened with one: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -1157,7 +1157,7 @@ open i-o g display s
 goback.
 --- out
 39
-=== files-043 conflict-record-length: indexed file opened with a longer record: 39 (HRLHLPDF613U907 HRLHLHPDFA07)
+=== FILES-043 conflict-record-length: indexed file opened with a longer record: 39 (HRLHLPDF613U907 HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1191,7 +1191,7 @@ open input g display s
 goback.
 --- out
 39
-=== files-044 extend-rel: OPEN EXTEND of a relative file: after the highest record number, which RELATIVE KEY gets (HRLHLHPDFA07 HRLHLHPDFC0E)
+=== FILES-044 extend-rel: OPEN EXTEND of a relative file: after the highest record number, which RELATIVE KEY gets (HRLHLHPDFA07 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1228,7 +1228,7 @@ goback.
 0001r001
 0005r005
 0006last
-=== files-045 extend-idx: OPEN EXTEND of an indexed file: a greater key is written, a smaller one is out of sequence (21) (HRLHLHPDFA07 HRLHLPDF613U906)
+=== FILES-045 extend-idx: OPEN EXTEND of an indexed file: a greater key is written, a smaller one is out of sequence (21) (HRLHLHPDFA07 HRLHLPDF613U906)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1260,7 +1260,7 @@ goback.
 00
 inv
 21
-=== files-046 reopen-after-output: records written, closed and read in the same run (HRLHLHPDFA07)
+=== FILES-046 reopen-after-output: records written, closed and read in the same run (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1292,7 +1292,7 @@ goback.
 aa2222
 bb1111
 00
-=== files-047 stop-run-closes: STOP RUN closes an open file: its records are there (HRLHLHPDF807)
+=== FILES-047 stop-run-closes: STOP RUN closes an open file: its records are there (HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1314,7 +1314,7 @@ procedure division.
 open output f move "abcd" to r write r stop run.
 --- out
 --- file f.dat abcd
-=== files-048 goback-main-closes: GOBACK of the first program ends the run: its records are there (HRLHLHPDF807 HRLHLHPDF908)
+=== FILES-048 goback-main-closes: GOBACK of the first program ends the run: its records are there (HRLHLHPDF807 HRLHLHPDF908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1336,7 +1336,7 @@ procedure division.
 open output f move "abcd" to r write r goback.
 --- out
 --- file f.dat abcd
-=== files-049 cancel-closes: CANCEL closes a file which the program left open; the main program then opens it (HRLHLHPDF807)
+=== FILES-049 cancel-closes: CANCEL closes a file which the program left open; the main program then opens it (HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1377,7 +1377,7 @@ end program S1.
 --- out
 00
 abcd
-=== files-050 file-stays-open-between-calls: a file which the called program leaves open is open in the next call (HRLHLHPDF807)
+=== FILES-050 file-stays-open-between-calls: a file which the called program leaves open is open in the next call (HRLHLHPDF807)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -1420,7 +1420,7 @@ end program S1.
 aaaa
 bbbb
 end
-=== files-051 delete-file: DELETE FILE of a closed file removes it (HRLHLHPDF80C)
+=== FILES-051 delete-file: DELETE FILE of a closed file removes it (HRLHLHPDF80C)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -1443,7 +1443,7 @@ open output f close f delete file f open input f display s
 goback.
 --- out
 35
-=== files-052 two-status-items-numeric: FILE STATUS in a numeric item PIC 99 (HRLHLHPDF209)
+=== FILES-052 two-status-items-numeric: FILE STATUS in a numeric item PIC 99 (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1468,7 +1468,7 @@ goback.
 --- out
 35
 yes
-=== files-053 status-qualified: FILE STATUS in a qualified item (HRLHLHPDF209)
+=== FILES-053 status-qualified: FILE STATUS in a qualified item (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1495,7 +1495,7 @@ open input f display t of a "/" t of b
 goback.
 --- out
 35/xx
-=== files-054 read-end-then-again: READ at end 10, READ after it 46 (HRLHLPDF613U905 HRLHLPDF613U908)
+=== FILES-054 read-end-then-again: READ at end 10, READ after it 46 (HRLHLPDF613U905 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -1523,7 +1523,7 @@ aaaa
 end
 10
 46
-=== files-055 read-end-again-no-at-end: 46 is not the at end condition: AT END is not taken, NOT AT END neither (HRLHLHPDFB02 HRLHLPDF613U908)
+=== FILES-055 read-end-again-no-at-end: 46 is not the at end condition: AT END is not taken, NOT AT END neither (HRLHLHPDFB02 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -1548,7 +1548,7 @@ read f at end display "end" not at end display "not" end-read display s
 goback.
 --- out
 46
-=== files-056 read-not-open: READ of a file which is not open: 47 (HRLHLPDF613U908)
+=== FILES-056 read-not-open: READ of a file which is not open: 47 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1571,7 +1571,7 @@ read f at end display "end" end-read display s
 goback.
 --- out
 47
-=== files-057 read-output: READ of a file open OUTPUT: 47 (HRLHLPDF613U908)
+=== FILES-057 read-output: READ of a file open OUTPUT: 47 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1594,7 +1594,7 @@ open output f read f at end display "end" end-read display s
 goback.
 --- out
 47
-=== files-058 read-extend: READ of a file open EXTEND: 47 (HRLHLPDF613U908)
+=== FILES-058 read-extend: READ of a file open EXTEND: 47 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -1618,7 +1618,7 @@ open extend f read f at end display "end" end-read display s
 goback.
 --- out
 47
-=== files-059 read-after-close: READ after CLOSE: 47 (HRLHLPDF613U908)
+=== FILES-059 read-after-close: READ after CLOSE: 47 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -1642,7 +1642,7 @@ open input f close f read f display s
 goback.
 --- out
 47
-=== files-060 read-random-not-open: READ by key of a file which is not open: 47, INVALID KEY not taken (HRLHLPDF613U908 HRLHLHPDF61E)
+=== FILES-060 read-random-not-open: READ by key of a file which is not open: 47, INVALID KEY not taken (HRLHLPDF613U908 HRLHLHPDF61E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1668,7 +1668,7 @@ move "aa" to k read f invalid key display "inv" end-read display s
 goback.
 --- out
 47
-=== files-061 read-into: READ INTO moves the record; at end the item stays (HRLHLHPDFB02)
+=== FILES-061 read-into: READ INTO moves the record; at end the item stays (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -1695,7 +1695,7 @@ goback.
 aaaa  
 end
 aaaa  
-=== files-062 read-into-subscript: READ INTO T(I), I in the record: the subscript is that after the READ (HRLHLHPDFB02)
+=== FILES-062 read-into-subscript: READ INTO T(I), I in the record: the subscript is that after the READ (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 3xyz
 --- source
@@ -1723,7 +1723,7 @@ move 1 to i open input f read f into t(i) display t(1) "/" t(2) "/" t(3)
 goback.
 --- out
 ..../..../3xyz
-=== files-063 read-into-numeric: READ INTO of an elementary numeric record: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-063 read-into-numeric: READ INTO of an elementary numeric record: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
@@ -1748,7 +1748,7 @@ open input f read f into x display x
 goback.
 --- out
 0123.40
-=== files-064 read-into-group: READ INTO of a group record into a numeric item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-064 read-into-group: READ INTO of a group record into a numeric item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
@@ -1775,7 +1775,7 @@ open input f read f into x display x-x
 goback.
 --- out
 1234  
-=== files-065 read-short-last: fixed records, the last one is shorter in the file: 9/018 (RT018, a part record at the end of the file); its contents are not told (emrunt fhscod fhfsta)
+=== FILES-065 read-short-last: fixed records, the last one is shorter in the file: 9/018 (RT018, a part record at the end of the file); its contents are not told (emrunt fhscod fhfsta)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- in f.dat aaaabb
 --- source
@@ -1801,7 +1801,7 @@ goback.
 --- out
 00
 9/018
-=== files-066 read-key-missing: READ by key which is not there: 23, INVALID KEY; READ NEXT after it 46 (HRLHLPDF613U906 HRLHLPDF613U908 HRLHLHPDFB02)
+=== FILES-066 read-key-missing: READ by key which is not there: 23, INVALID KEY; READ NEXT after it 46 (HRLHLPDF613U906 HRLHLPDF613U908 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1834,7 +1834,7 @@ goback.
 inv
 23
 46
-=== files-067 read-next-after-random: READ by key, then READ NEXT goes on from it (HRLHLHPDFB02)
+=== FILES-067 read-next-after-random: READ by key, then READ NEXT goes on from it (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1867,7 +1867,7 @@ goback.
 bb2222
 cc3333
 end
-=== files-068 read-previous-first: READ PREVIOUS after OPEN: at end (HRLHLHPDFB02)
+=== FILES-068 read-previous-first: READ PREVIOUS after OPEN: at end (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1897,7 +1897,7 @@ goback.
 --- out
 end
 10
-=== files-069 read-next-after-previous-end: READ PREVIOUS before the first record: at end; then READ NEXT may be used, which record it gives is not told (HRLHLHPDFB02)
+=== FILES-069 read-next-after-previous-end: READ PREVIOUS before the first record: at end; then READ NEXT may be used, which record it gives is not told (HRLHLHPDFB02)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1927,7 +1927,7 @@ open input f read f next read f previous at end display "end" end-read display s
 read f next display r s
 goback.
 --- out
-=== files-070 read-previous-after-end: READ NEXT at end, then READ PREVIOUS: 46, as CLOSE, START or READ by key has to come first (HRLHLHPDFB02 HRLHLPDF613U908)
+=== FILES-070 read-previous-after-end: READ NEXT at end, then READ PREVIOUS: 46, as CLOSE, START or READ by key has to come first (HRLHLHPDFB02 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1959,7 +1959,7 @@ goback.
 --- out
 end
 46
-=== files-071 read-previous-back: READ NEXT twice, READ PREVIOUS gives the first (HRLHLHPDFB02)
+=== FILES-071 read-previous-back: READ NEXT twice, READ PREVIOUS gives the first (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -1992,7 +1992,7 @@ goback.
 bb2222
 aa1111
 bb2222
-=== files-072 read-key-after-end: READ by key after the end of the file, then READ NEXT (HRLHLHPDFB02)
+=== FILES-072 read-key-after-end: READ by key after the end of the file, then READ NEXT (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2025,7 +2025,7 @@ goback.
 10
 aa111100
 bb222200
-=== files-073 read-dynamic-plain: READ without NEXT in dynamic access is by key (HRLHLHPDFB02)
+=== FILES-073 read-dynamic-plain: READ without NEXT in dynamic access is by key (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2056,7 +2056,7 @@ goback.
 --- out
 bb2222
 aa1111
-=== files-074 read-alternate-duplicates: READ NEXT by an alternate key: 02 while the next record has the same key, 00 for the last; order of writing (HRLHLHPDFB02 HRLHLPDF613U903)
+=== FILES-074 read-alternate-duplicates: READ NEXT by an alternate key: 02 while the next record has the same key, 00 for the last; order of writing (HRLHLHPDFB02 HRLHLPDF613U903)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2095,7 +2095,7 @@ aaxx4400
 bbyy2200
 end
 10
-=== files-075 read-prime-no-02: READ NEXT by the prime key gives 00 though the next record has the same alternate key (HRLHLPDF613U903)
+=== FILES-075 read-prime-no-02: READ NEXT by the prime key gives 00 though the next record has the same alternate key (HRLHLPDF613U903)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2129,7 +2129,7 @@ goback.
 00
 00
 00
-=== files-076 write-duplicate-alternate: WRITE of a second record with the same alternate key, duplicates allowed: 02, NOT INVALID KEY (HRLHLPDF613U903 HRLHLHPDFC0E)
+=== FILES-076 write-duplicate-alternate: WRITE of a second record with the same alternate key, duplicates allowed: 02, NOT INVALID KEY (HRLHLPDF613U903 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2157,7 +2157,7 @@ goback.
 00
 ok
 02
-=== files-077 rewrite-creates-duplicate: REWRITE which makes a duplicate alternate key: 02, and the record comes last of the duplicates (HRLHLPDF613U903 HRLHLHPDFB02 HRLHLHPDFB05)
+=== FILES-077 rewrite-creates-duplicate: REWRITE which makes a duplicate alternate key: 02, and the record comes last of the duplicates (HRLHLPDF613U903 HRLHLHPDFB02 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2194,7 +2194,7 @@ aaxx11
 ccxx33
 ddxx44
 bbxx2200
-=== files-078 rewrite-keeps-duplicate-order: REWRITE which leaves the alternate key as it was does not move the record (it creates no such value) (HRLHLHPDFB02 HRLHLHPDFB05)
+=== FILES-078 rewrite-keeps-duplicate-order: REWRITE which leaves the alternate key as it was does not move the record (it creates no such value) (HRLHLHPDFB02 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2228,7 +2228,7 @@ goback.
 --- out
 aaxx99
 ccxx33
-=== files-079 read-alternate-then-prime: READ KEY of an alternate key, READ by the prime one: READ NEXT follows the prime key again (HRLHLHPDFB02)
+=== FILES-079 read-alternate-then-prime: READ KEY of an alternate key, READ by the prime one: READ NEXT follows the prime key again (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2261,7 +2261,7 @@ goback.
 --- out
 bbyy22
 ccxx33
-=== files-080 read-next-after-delete: DELETE of the next record: READ NEXT gives the one after it (HRLHLHPDFB02 HRLHLHPDF80B)
+=== FILES-080 read-next-after-delete: DELETE of the next record: READ NEXT gives the one after it (HRLHLHPDFB02 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2294,7 +2294,7 @@ goback.
 aa1111
 00
 cc3333
-=== files-081 read-next-after-delete-current: DELETE of the record read last does not move the position (HRLHLHPDF80B HRLHLHPDFB02)
+=== FILES-081 read-next-after-delete-current: DELETE of the record read last does not move the position (HRLHLHPDF80B HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2327,7 +2327,7 @@ goback.
 bb2222
 00
 cc3333
-=== files-082 start-then-delete: START, then DELETE of the record it found: READ NEXT gives the next one (HRLHLHPDFB02)
+=== FILES-082 start-then-delete: START, then DELETE of the record it found: READ NEXT gives the next one (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2360,7 +2360,7 @@ goback.
 00
 00
 cc3333
-=== files-083 read-next-sees-write: a record written with a key after the last one read is read by the next READ NEXT (HRLHLHPDFB02)
+=== FILES-083 read-next-sees-write: a record written with a key after the last one read is read by the next READ NEXT (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2392,7 +2392,7 @@ goback.
 aa1111
 00
 bb2222
-=== files-084 read-key-redefinition: READ KEY of a redefinition of the key with the same length (HRLHLHPDFB02)
+=== FILES-084 read-key-redefinition: READ KEY of a redefinition of the key with the same length (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2423,7 +2423,7 @@ open input f move "bb" to kr read f key is kr display r s
 goback.
 --- out
 bb222200
-=== files-085 read-next-sets-key: READ NEXT puts the number of the record in the RELATIVE KEY, gaps are left out (HRLHLHPDFB02)
+=== FILES-085 read-next-sets-key: READ NEXT puts the number of the record in the RELATIVE KEY, gaps are left out (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2457,7 +2457,7 @@ goback.
 0009r009
 end
 10
-=== files-086 read-relative-missing: READ of a number which is not there: 23; of 0: 23 (HRLHLPDF613U906 HRLHLHPDFB02)
+=== FILES-086 read-relative-missing: READ of a number which is not there: 23; of 0: 23 (HRLHLPDF613U906 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2488,7 +2488,7 @@ inv
 23
 inv
 23
-=== files-087 read-relative-14: READ of record 10 with a RELATIVE KEY of one digit: 14, at end (HRLHLPDF613U905)
+=== FILES-087 read-relative-14: READ of record 10 with a RELATIVE KEY of one digit: 14, at end (HRLHLPDF613U905)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2522,7 +2522,7 @@ goback.
 9r00900
 end
 14
-=== files-088 write-relative-24: WRITE of record 10 in sequence with a RELATIVE KEY of one digit: 24 (HRLHLPDF613U906)
+=== FILES-088 write-relative-24: WRITE of record 10 in sequence with a RELATIVE KEY of one digit: 24 (HRLHLPDF613U906)
 --- status 0 dialect MF run yes compiled wrong java yes
 --- source
 identification division.
@@ -2549,7 +2549,7 @@ goback.
 900
 inv
 24
-=== files-089 read-varying-length: RECORD VARYING DEPENDING ON: WRITE takes the length, READ gives it; at end it stays (HRLHLHPDF40I)
+=== FILES-089 read-varying-length: RECORD VARYING DEPENDING ON: WRITE takes the length, READ gives it; at end it stays (HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2576,7 +2576,7 @@ goback.
 3abc
 8abcdefgh
 end8
-=== files-090 read-varying-into: READ INTO of a variable record moves as many characters as it has (HRLHLHPDF40I HRLHLHPDFB02)
+=== FILES-090 read-varying-into: READ INTO of a variable record moves as many characters as it has (HRLHLHPDF40I HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2602,7 +2602,7 @@ open input f read f into x display x "."
 goback.
 --- out
 abc     .
-=== files-091 read-varying-into-no-depending: the same without DEPENDING ON (HRLHLHPDF40I)
+=== FILES-091 read-varying-into-no-depending: the same without DEPENDING ON (HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2628,7 +2628,7 @@ move all "z" to r2 open input f read f into x display x "."
 goback.
 --- out
 abcd    .
-=== files-092 read-multiple-records: two record descriptions share the area (HRLHLHPDFB02)
+=== FILES-092 read-multiple-records: two record descriptions share the area (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat abcd
 --- source
@@ -2655,7 +2655,7 @@ open input f read f display r2a r2b r1
 goback.
 --- out
 abcdabcd
-=== files-093 read-next-sequential: READ NEXT of a sequential file is READ (HRLHLHPDFB02)
+=== FILES-093 read-next-sequential: READ NEXT of a sequential file is READ (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -2680,7 +2680,7 @@ goback.
 --- out
 aaaa
 bbbb
-=== files-094 read-previous-sequential: READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files) (HRLHLHPDFB02)
+=== FILES-094 read-previous-sequential: READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files) (HRLHLHPDFB02)
 --- status any dialect MF run no compiled no java no
 --- in f.dat aaaabbbbcccc
 --- source
@@ -2703,7 +2703,7 @@ procedure division.
 open input f read f read f read f previous display r s
 goback.
 --- out
-=== files-095 write-input: WRITE to a file open INPUT: 48 (HRLHLPDF613U908)
+=== FILES-095 write-input: WRITE to a file open INPUT: 48 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -2727,7 +2727,7 @@ open input f write r display s
 goback.
 --- out
 48
-=== files-096 write-closed: WRITE to a file which is not open: 48 (HRLHLPDF613U908)
+=== FILES-096 write-closed: WRITE to a file which is not open: 48 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2750,7 +2750,7 @@ write r display s
 goback.
 --- out
 48
-=== files-097 write-io: WRITE to a sequential file open I-O: 48, the file is unchanged (HRLHLPDF613U908)
+=== FILES-097 write-io: WRITE to a sequential file open I-O: 48, the file is unchanged (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -2775,7 +2775,7 @@ goback.
 --- out
 48
 --- file f.dat aaaabbbbcccc
-=== files-098 write-io-sequential: WRITE to an indexed file open I-O in sequential access: 48, INVALID KEY not taken (HRLHLPDF613U908 HRLHLHPDFC0E)
+=== FILES-098 write-io-sequential: WRITE to an indexed file open I-O in sequential access: 48, INVALID KEY not taken (HRLHLPDF613U908 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2804,7 +2804,7 @@ open i-o f move "bb2222" to r write r invalid key display "inv" end-write displa
 goback.
 --- out
 48
-=== files-099 write-io-sequential-rel: the same, relative (HRLHLPDF613U908)
+=== FILES-099 write-io-sequential-rel: the same, relative (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2828,7 +2828,7 @@ open output f move "aaaa" to r write r close f open i-o f write r invalid key di
 goback.
 --- out
 48
-=== files-100 write-duplicate-prime: WRITE with a prime key which is there: 22, the file and the record area are unchanged (HRLHLPDF613U906 HRLHLHPDFC0E)
+=== FILES-100 write-duplicate-prime: WRITE with a prime key which is there: 22, the file and the record area are unchanged (HRLHLPDF613U906 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2860,7 +2860,7 @@ goback.
 inv
 22aa2222
 aa1111
-=== files-101 write-duplicate-alternate-not-allowed: WRITE with an alternate key which is there, no duplicates: 22, nothing is written (HRLHLPDF613U906 HRLHLHPDFC0E)
+=== FILES-101 write-duplicate-alternate-not-allowed: WRITE with an alternate key which is there, no duplicates: 22, nothing is written (HRLHLPDF613U906 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2893,7 +2893,7 @@ inv
 22
 none
 23
-=== files-102 write-descending: OUTPUT in sequential access, a smaller key: 21; a greater one goes on (HRLHLPDF613U906 HRLHLHPDFC0E)
+=== FILES-102 write-descending: OUTPUT in sequential access, a smaller key: 21; a greater one goes on (HRLHLPDF613U906 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2926,7 +2926,7 @@ inv
 bb1111
 cc3333
 10
-=== files-103 write-equal-sequential: OUTPUT in sequential access, the same key again: a sequence error (21) and a duplicate (22) both fit (HRLHLPDF613U906 HRLHLHPDFC0E)
+=== FILES-103 write-equal-sequential: OUTPUT in sequential access, the same key again: a sequence error (21) and a duplicate (22) both fit (HRLHLPDF613U906 HRLHLHPDFC0E)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2951,7 +2951,7 @@ procedure division.
 open output f move "bb1111" to r write r write r invalid key display "inv" end-write display s
 goback.
 --- out
-=== files-104 write-relative-exists: WRITE of a number which is there: 22, the record is unchanged (HRLHLPDF613U906 HRLHLHPDFC0E)
+=== FILES-104 write-relative-exists: WRITE of a number which is there: 22, the record is unchanged (HRLHLPDF613U906 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -2980,7 +2980,7 @@ goback.
 inv
 22
 r003
-=== files-105 write-relative-sequential: OUTPUT in sequence: RELATIVE KEY gets 1, 2, 3 (HRLHLHPDFC0E)
+=== FILES-105 write-relative-sequential: OUTPUT in sequence: RELATIVE KEY gets 1, 2, 3 (HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3006,7 +3006,7 @@ goback.
 0001
 0002
 000300
-=== files-106 write-relative-random-output: OUTPUT in dynamic access, numbers out of order; read in order (HRLHLHPDFC0E HRLHLHPDF209)
+=== FILES-106 write-relative-random-output: OUTPUT in dynamic access, numbers out of order; read in order (HRLHLHPDFC0E HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3035,7 +3035,7 @@ goback.
 --- out
 0002r002
 0007r007
-=== files-107 write-relative-zero: WRITE of record 0: no page tells the status (HRLHLPDF613U906)
+=== FILES-107 write-relative-zero: WRITE of record 0: no page tells the status (HRLHLPDF613U906)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3058,7 +3058,7 @@ procedure division.
 open output f move 0 to n write r invalid key display "inv" end-write display s
 goback.
 --- out
-=== files-108 write-from: WRITE FROM: MOVE, longer and shorter items (HRLHLHPDFC0E)
+=== FILES-108 write-from: WRITE FROM: MOVE, longer and shorter items (HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3083,7 +3083,7 @@ goback.
 --- out
 12345600
 --- file f.dat ab  1234
-=== files-109 write-from-numeric: WRITE FROM a number to a numeric edited record: MOVE rules (HRLHLHPDFC0E HRLHLHPDFA02)
+=== FILES-109 write-from-numeric: WRITE FROM a number to a numeric edited record: MOVE rules (HRLHLHPDFC0E HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3107,7 +3107,7 @@ open output f write r from x close f
 goback.
 --- out
 --- file f.dat  7.5
-=== files-110 write-from-figurative: WRITE FROM ALL literal and SPACES (HRLHLHPDFC0E)
+=== FILES-110 write-from-figurative: WRITE FROM ALL literal and SPACES (HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3130,7 +3130,7 @@ open output f write r from all "xy" write r from spaces close f
 goback.
 --- out
 --- file f.dat xyxy    
-=== files-111 write-short-description: fixed file, WRITE of the shorter description: the record has the length of the longest (HRLHLHPDFC0E fhfile)
+=== FILES-111 write-short-description: fixed file, WRITE of the shorter description: the record has the length of the longest (HRLHLHPDFC0E fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3154,7 +3154,7 @@ open output f move spaces to r2 move "abcd" to r1 write r1 close f
 goback.
 --- out
 --- file f.dat abcd  
-=== files-112 record-contains-range-fixed: RECORD CONTAINS 4 TO 6 is fixed with RECMODE F (HRCDRHCDIR5H fhorgs)
+=== FILES-112 record-contains-range-fixed: RECORD CONTAINS 4 TO 6 is fixed with RECMODE F (HRCDRHCDIR5H fhorgs)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3178,7 +3178,7 @@ open output f move spaces to r2 move "abcd" to r1 write r1 move "efghij" to r2 w
 goback.
 --- out
 --- file f.dat abcd  efghij
-=== files-113 write-varying-too-long: RECORD VARYING FROM 2 TO 8, length 9: 44, nothing written (HRLHLPDF613U908 HRLHLHPDF40I)
+=== FILES-113 write-varying-too-long: RECORD VARYING FROM 2 TO 8, length 9: 44, nothing written (HRLHLPDF613U908 HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3207,7 +3207,7 @@ goback.
 002
 2
 10
-=== files-114 write-varying-by-description: RECORD VARYING without DEPENDING: the length is that of the description written (HRLHLHPDF40I)
+=== FILES-114 write-varying-by-description: RECORD VARYING without DEPENDING: the length is that of the description written (HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3237,7 +3237,7 @@ goback.
 --- out
 4
 8
-=== files-115 write-varying-odo: RECORD VARYING with OCCURS DEPENDING ON: the length follows the number of entries (HRLHLHPDF40I)
+=== FILES-115 write-varying-odo: RECORD VARYING with OCCURS DEPENDING ON: the length follows the number of entries (HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3269,7 +3269,7 @@ goback.
 --- out
 32xy
 65vwxyz
-=== files-116 recording-mode-v: RECORDING MODE V: records of the descriptions keep their lengths (HRLHLHPDF40J fhorgs)
+=== FILES-116 recording-mode-v: RECORDING MODE V: records of the descriptions keep their lengths (HRLHLHPDF40J fhorgs)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3296,7 +3296,7 @@ goback.
 --- out
 ab    .
 abcdef.
-=== files-117 idx-varying: indexed file with RECORD VARYING: each READ gives the length, also by key (HRLHLHPDF40I HRLHLHPDFB02)
+=== FILES-117 idx-varying: indexed file with RECORD VARYING: each READ gives the length, also by key (HRLHLHPDF40I HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3327,7 +3327,7 @@ goback.
 4bb22
 6aa1111
 4bb22
-=== files-118 rel-varying: relative file with RECORD VARYING: the header of a record has the length written (HRLHLHPDF40I fhfile)
+=== FILES-118 rel-varying: relative file with RECORD VARYING: the header of a record has the length written (HRLHLHPDF40I fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3354,7 +3354,7 @@ goback.
 --- out
 4abcd
 2ef0002
-=== files-119 rewrite: REWRITE replaces the record read, READ goes on with the next (HRLHLHPDFB05)
+=== FILES-119 rewrite: REWRITE replaces the record read, READ goes on with the next (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -3381,7 +3381,7 @@ bbbb
 00
 cccc
 --- file f.dat aaaaBBBBcccc
-=== files-120 rewrite-no-read: REWRITE without READ: 43, file unchanged (HRLHLPDF613U908 HRLHLHPDFB05)
+=== FILES-120 rewrite-no-read: REWRITE without READ: 43, file unchanged (HRLHLPDF613U908 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -3406,7 +3406,7 @@ goback.
 --- out
 43
 --- file f.dat aaaabbbbcccc
-=== files-121 rewrite-twice: REWRITE twice after one READ: 43 (HRLHLPDF613U908 HRLHLHPDFB05)
+=== FILES-121 rewrite-twice: REWRITE twice after one READ: 43 (HRLHLPDF613U908 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -3432,7 +3432,7 @@ goback.
 00
 43
 --- file f.dat zzzzbbbbcccc
-=== files-122 rewrite-after-end: REWRITE after READ at end: 43 (HRLHLPDF613U908 HRLHLHPDFB05)
+=== FILES-122 rewrite-after-end: REWRITE after READ at end: 43 (HRLHLPDF613U908 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -3458,7 +3458,7 @@ goback.
 10
 43
 --- file f.dat aaaa
-=== files-123 rewrite-input: REWRITE of a file open INPUT: 49 (HRLHLPDF613U908)
+=== FILES-123 rewrite-input: REWRITE of a file open INPUT: 49 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -3482,7 +3482,7 @@ open input f read f rewrite r display s
 goback.
 --- out
 49
-=== files-124 rewrite-output: REWRITE of a file open OUTPUT: 49 (HRLHLPDF613U908)
+=== FILES-124 rewrite-output: REWRITE of a file open OUTPUT: 49 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3505,7 +3505,7 @@ open output f rewrite r display s
 goback.
 --- out
 49
-=== files-125 rewrite-closed: REWRITE of a file which is not open: 49 (HRLHLPDF613U908)
+=== FILES-125 rewrite-closed: REWRITE of a file which is not open: 49 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3528,7 +3528,7 @@ rewrite r display s
 goback.
 --- out
 49
-=== files-126 rewrite-from: REWRITE FROM (HRLHLHPDFB05)
+=== FILES-126 rewrite-from: REWRITE FROM (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbbcccc
 --- source
@@ -3553,7 +3553,7 @@ goback.
 --- out
 00
 --- file f.dat Z   bbbbcccc
-=== files-127 rewrite-varying-other-length: REWRITE of a record of another length in a file with RECORD VARYING: 45 by HRLHLPDF613U908; fhscod and the table of HRLHLPDF613U910 have 44 for it (HRLHLPDF613U908 fhscod)
+=== FILES-127 rewrite-varying-other-length: REWRITE of a record of another length in a file with RECORD VARYING: 45 by HRLHLPDF613U908; fhscod and the table of HRLHLPDF613U910 have 44 for it (HRLHLPDF613U908 fhscod)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3577,7 +3577,7 @@ open output f move "abcdefgh" to r move 3 to l write r close f
 open i-o f read f move 4 to l rewrite r display s
 goback.
 --- out
-=== files-128 rewrite-varying-same-length: REWRITE of a record of the same length in a file with RECORD VARYING (HRLHLHPDFB05)
+=== FILES-128 rewrite-varying-same-length: REWRITE of a record of the same length in a file with RECORD VARYING (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3604,7 +3604,7 @@ goback.
 00
 5abcde
 3XYZ
-=== files-129 rewrite-varying-outside: REWRITE with a length outside of RECORD VARYING: 44 (HRLHLPDF613U908 HRLHLHPDF40I)
+=== FILES-129 rewrite-varying-outside: REWRITE with a length outside of RECORD VARYING: 44 (HRLHLPDF613U908 HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3629,7 +3629,7 @@ open i-o f read f move 9 to l rewrite r display s
 goback.
 --- out
 44
-=== files-130 rewrite-sequential-key-changed: sequential access, prime key changed between READ and REWRITE: 21, INVALID KEY does not apply, record unchanged (HRLHLPDF613U906 HRLHLHPDFB05)
+=== FILES-130 rewrite-sequential-key-changed: sequential access, prime key changed between READ and REWRITE: 21, INVALID KEY does not apply, record unchanged (HRLHLPDF613U906 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3661,7 +3661,7 @@ goback.
 21
 aa1111
 bb2222
-=== files-131 rewrite-sequential-no-read: sequential access, REWRITE without READ: 43 (HRLHLPDF613U908)
+=== FILES-131 rewrite-sequential-no-read: sequential access, REWRITE without READ: 43 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3690,7 +3690,7 @@ open i-o f move "aa2222" to r rewrite r display s
 goback.
 --- out
 43
-=== files-132 rewrite-random-missing: dynamic access, REWRITE of a key which is not there: 23, INVALID KEY (HRLHLPDF613U906 HRLHLHPDFB05)
+=== FILES-132 rewrite-random-missing: dynamic access, REWRITE of a key which is not there: 23, INVALID KEY (HRLHLPDF613U906 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3720,7 +3720,7 @@ goback.
 --- out
 inv
 23bb2222
-=== files-133 rewrite-random-without-read: dynamic access, REWRITE needs no READ (HRLHLHPDFB05)
+=== FILES-133 rewrite-random-without-read: dynamic access, REWRITE needs no READ (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3751,7 +3751,7 @@ goback.
 --- out
 00
 bb9999
-=== files-134 rewrite-duplicate-alternate: REWRITE with an alternate key of another record, no duplicates: 22, unchanged (HRLHLPDF613U906 HRLHLHPDFB05)
+=== FILES-134 rewrite-duplicate-alternate: REWRITE with an alternate key of another record, no duplicates: 22, unchanged (HRLHLPDF613U906 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3783,7 +3783,7 @@ goback.
 inv
 22
 bbyy22
-=== files-135 rewrite-moves-alternate: REWRITE with another alternate key: found by the new one, not by the old (HRLHLHPDFB05)
+=== FILES-135 rewrite-moves-alternate: REWRITE with another alternate key: found by the new one, not by the old (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3815,7 +3815,7 @@ goback.
 00
 none
 aazz33
-=== files-136 rewrite-start-between: sequential access, START between READ and REWRITE: 43 (HRLHLPDF613U908)
+=== FILES-136 rewrite-start-between: sequential access, START between READ and REWRITE: 43 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3846,7 +3846,7 @@ goback.
 --- out
 00
 43
-=== files-137 rewrite-relative-missing: REWRITE of a number which is not there: 23 (HRLHLPDF613U906 HRLHLHPDFB05)
+=== FILES-137 rewrite-relative-missing: REWRITE of a number which is not there: 23 (HRLHLPDF613U906 HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3874,7 +3874,7 @@ goback.
 --- out
 inv
 23
-=== files-138 rewrite-relative-sequential: relative file in sequential access: REWRITE replaces the record read, whatever is in RELATIVE KEY (HRLHLHPDFB05)
+=== FILES-138 rewrite-relative-sequential: relative file in sequential access: REWRITE replaces the record read, whatever is in RELATIVE KEY (HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3901,7 +3901,7 @@ goback.
 00
 AAAA
 bbbb
-=== files-139 delete-random: DELETE by key: gone; the record area stays (HRLHLHPDF80B)
+=== FILES-139 delete-random: DELETE by key: gone; the record area stays (HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3933,7 +3933,7 @@ goback.
 00bb9999
 none
 23
-=== files-140 delete-missing: DELETE of a key which is not there: 23, INVALID KEY (HRLHLHPDF80B HRLHLPDF613U906)
+=== FILES-140 delete-missing: DELETE of a key which is not there: 23, INVALID KEY (HRLHLHPDF80B HRLHLPDF613U906)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3963,7 +3963,7 @@ goback.
 --- out
 inv
 23
-=== files-141 delete-sequential: sequential access: DELETE removes the record read; without READ 43 (HRLHLHPDF80B HRLHLPDF613U908)
+=== FILES-141 delete-sequential: sequential access: DELETE removes the record read; without READ 43 (HRLHLHPDF80B HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -3998,7 +3998,7 @@ goback.
 43
 bb2222
 bb2222
-=== files-142 delete-input: DELETE from a file open INPUT: 49; not open: 49 (HRLHLPDF613U908)
+=== FILES-142 delete-input: DELETE from a file open INPUT: 49; not open: 49 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4029,7 +4029,7 @@ goback.
 --- out
 49
 49
-=== files-143 delete-relative: DELETE by number, READ NEXT leaves it out, WRITE may use the number again (HRLHLHPDF80B HRLHLHPDFC0E)
+=== FILES-143 delete-relative: DELETE by number, READ NEXT leaves it out, WRITE may use the number again (HRLHLHPDF80B HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4062,7 +4062,7 @@ goback.
 0003
 00
 new2
-=== files-144 start-equal: START KEY = (HRLHLHPDFC05)
+=== FILES-144 start-equal: START KEY = (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4096,7 +4096,7 @@ goback.
 --- out
 00
 bb2222
-=== files-145 start-equal-missing: START KEY = a key which is not there: 23, READ NEXT then 46 (HRLHLHPDFC05 HRLHLPDF613U908)
+=== FILES-145 start-equal-missing: START KEY = a key which is not there: 23, READ NEXT then 46 (HRLHLHPDFC05 HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4131,7 +4131,7 @@ goback.
 inv
 23
 46
-=== files-146 start-greater: START KEY > (HRLHLHPDFC05)
+=== FILES-146 start-greater: START KEY > (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4165,7 +4165,7 @@ goback.
 --- out
 00
 cc3333
-=== files-147 start-not-less: START KEY NOT < (HRLHLHPDFC05)
+=== FILES-147 start-not-less: START KEY NOT < (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4199,7 +4199,7 @@ goback.
 --- out
 00
 bb2222
-=== files-148 start-greater-equal: START KEY >= (HRLHLHPDFC05)
+=== FILES-148 start-greater-equal: START KEY >= (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4233,7 +4233,7 @@ goback.
 --- out
 00
 bb2222
-=== files-149 start-less: START KEY <: the last record with a smaller key, which READ NEXT gives (HRLHLHPDFC05 HRLHLHPDFB02)
+=== FILES-149 start-less: START KEY <: the last record with a smaller key, which READ NEXT gives (HRLHLHPDFC05 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4267,7 +4267,7 @@ goback.
 --- out
 00
 bb2222
-=== files-150 start-less-previous: START KEY <, then READ PREVIOUS: the record START found (HRLHLHPDFC05 HRLHLHPDFB02)
+=== FILES-150 start-less-previous: START KEY <, then READ PREVIOUS: the record START found (HRLHLHPDFC05 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4302,7 +4302,7 @@ goback.
 00
 bb2222
 aa1111
-=== files-151 start-less-equal: START KEY <= (HRLHLHPDFC05)
+=== FILES-151 start-less-equal: START KEY <= (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4336,7 +4336,7 @@ goback.
 --- out
 00
 cc3333
-=== files-152 start-not-greater: START KEY NOT > (HRLHLHPDFC05)
+=== FILES-152 start-not-greater: START KEY NOT > (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4370,7 +4370,7 @@ goback.
 --- out
 00
 bb2222
-=== files-153 start-greater-none: START KEY > the last key: 23 (HRLHLHPDFC05)
+=== FILES-153 start-greater-none: START KEY > the last key: 23 (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4404,7 +4404,7 @@ goback.
 --- out
 inv
 23
-=== files-154 start-less-none: START KEY < the first key: 23 (HRLHLHPDFC05)
+=== FILES-154 start-less-none: START KEY < the first key: 23 (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4438,7 +4438,7 @@ goback.
 --- out
 inv
 23
-=== files-155 start-no-key-phrase: START without KEY: equal to the prime key (HRLHLHPDFC05)
+=== FILES-155 start-no-key-phrase: START without KEY: equal to the prime key (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4471,7 +4471,7 @@ goback.
 --- out
 00
 cc3333
-=== files-156 start-partial: START KEY of the first part of the key: compared in its length (HRLHLHPDFC05)
+=== FILES-156 start-partial: START KEY of the first part of the key: compared in its length (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4507,7 +4507,7 @@ goback.
 ba3333
 inv
 23
-=== files-157 start-partial-less: START KEY < the first part of the key (HRLHLHPDFC05)
+=== FILES-157 start-partial-less: START KEY < the first part of the key (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4540,7 +4540,7 @@ goback.
 --- out
 00
 ab2222
-=== files-158 start-size: START WITH SIZE 1: as many characters of the key are used (HRLHLHPDFC05)
+=== FILES-158 start-size: START WITH SIZE 1: as many characters of the key are used (HRLHLHPDFC05)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -4572,7 +4572,7 @@ goback.
 --- out
 00
 ba3333
-=== files-159 start-alternate: START by an alternate key: READ NEXT follows it (HRLHLHPDFC05)
+=== FILES-159 start-alternate: START by an alternate key: READ NEXT follows it (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4606,7 +4606,7 @@ goback.
 00
 bbyy22
 end
-=== files-160 start-less-equal-duplicates: START KEY <= an alternate key with duplicates: the last of them (HRLHLHPDFC05)
+=== FILES-160 start-less-equal-duplicates: START KEY <= an alternate key with duplicates: the last of them (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4640,7 +4640,7 @@ goback.
 00
 ddxx44
 bbyy22
-=== files-161 start-prime-after-alternate: START without KEY after an alternate key of reference: the prime key again (HRLHLHPDFC05)
+=== FILES-161 start-prime-after-alternate: START without KEY after an alternate key of reference: the prime key again (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4673,7 +4673,7 @@ goback.
 --- out
 bbyy22
 ccxx33
-=== files-162 start-output: START of a file open OUTPUT: 47, INVALID KEY not taken; not open: 47 (HRLHLPDF613U908)
+=== FILES-162 start-output: START of a file open OUTPUT: 47, INVALID KEY not taken; not open: 47 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4700,7 +4700,7 @@ goback.
 --- out
 47
 47
-=== files-163 start-relative: START of a relative file: > with gaps, <, = missing (HRLHLHPDFC05)
+=== FILES-163 start-relative: START of a relative file: > with gaps, <, = missing (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4734,7 +4734,7 @@ goback.
 0005
 inv
 23
-=== files-164 start-relative-keeps-key: START does not change the RELATIVE KEY (HRLHLHPDFC05 HRLHLHPDFB02)
+=== FILES-164 start-relative-keeps-key: START does not change the RELATIVE KEY (HRLHLHPDFC05 HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4762,7 +4762,7 @@ open input f move 3 to n start f key >= n display s n
 goback.
 --- out
 000003
-=== files-165 split-key: split key: order of its parts, READ KEY and START by it (HRLHLHPDF209 HRLHLHPDFB02)
+=== FILES-165 split-key: split key: order of its parts, READ KEY and START by it (HRLHLHPDF209 HRLHLHPDFB02)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -4798,7 +4798,7 @@ b1yy
 a2xx
 a2xx00
 a2xx
-=== files-166 sparse-key: SUPPRESS WHEN ALL: the record is not found by the alternate key, but by the prime one (fhmisc fhorgs HRLHLHPDF209)
+=== FILES-166 sparse-key: SUPPRESS WHEN ALL: the record is not found by the alternate key, but by the prime one (fhmisc fhorgs HRLHLHPDF209)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -4831,7 +4831,7 @@ goback.
 bbxx22
 end
 aaAA11
-=== files-167 key-second-description: the key is at the same place in every record description (HRLHLHPDF209)
+=== FILES-167 key-second-description: the key is at the same place in every record description (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4859,7 +4859,7 @@ goback.
 --- out
 aa
 bb
-=== files-168 key-numeric-alphanumeric: a signed numeric key is compared as characters (HRLHLHPDF209)
+=== FILES-168 key-numeric-alphanumeric: a signed numeric key is compared as characters (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4886,7 +4886,7 @@ goback.
 05
 0s
 12
-=== files-169 key-comp-x: a COMP-X key: ascending by its bytes (HRLHLHPDF209)
+=== FILES-169 key-comp-x: a COMP-X key: ascending by its bytes (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4913,7 +4913,7 @@ goback.
 002
 255
 300
-=== files-170 collating-sequence-no-effect: PROGRAM COLLATING SEQUENCE has no effect on the order of keys (HRLHLHPDFC05)
+=== FILES-170 collating-sequence-no-effect: PROGRAM COLLATING SEQUENCE has no effect on the order of keys (HRLHLHPDFC05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4948,7 +4948,7 @@ goback.
 B22222
 00
 B22222
-=== files-171 use-open: USE procedure of the file for a failed OPEN: runs with the status set, then the next statement (HRLHLHPDFC0C HRLHLHPDFA07)
+=== FILES-171 use-open: USE procedure of the file for a failed OPEN: runs with the status set, then the next statement (HRLHLHPDFC0C HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -4980,7 +4980,7 @@ goback.
 --- out
 use 35
 next
-=== files-172 use-at-end: READ at end without AT END: the USE procedure runs (HRLHLHPDFC0C HRLHLHPDFB02)
+=== FILES-172 use-at-end: READ at end without AT END: the USE procedure runs (HRLHLHPDFC0C HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -5014,7 +5014,7 @@ goback.
 use 10
 next
 use 46
-=== files-173 use-not-with-at-end: READ at end with AT END: the USE procedure does not run (HRLHLHPDFB02)
+=== FILES-173 use-not-with-at-end: READ at end with AT END: the USE procedure does not run (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -5046,7 +5046,7 @@ open input f read f at end display "end" end-read
 goback.
 --- out
 end
-=== files-174 use-not-for-success: an OPEN with 05 or 07 is successful: no USE procedure (HRLHLHPDFC0C HRLHLPDF613U903)
+=== FILES-174 use-not-for-success: an OPEN with 05 or 07 is successful: no USE procedure (HRLHLHPDFC0C HRLHLPDF613U903)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5078,7 +5078,7 @@ goback.
 --- out
 05
 07
-=== files-175 use-invalid-key: INVALID KEY phrase: the USE procedure does not run; without the phrase it does (HRLHLHPDF61E)
+=== FILES-175 use-invalid-key: INVALID KEY phrase: the USE procedure does not run; without the phrase it does (HRLHLHPDF61E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5117,7 +5117,7 @@ goback.
 inv
 use 23
 next
-=== files-176 use-invalid-key-47: INVALID KEY phrase, but the status is 47: the USE procedure runs (HRLHLHPDF61E HRLHLPDF613U908)
+=== FILES-176 use-invalid-key-47: INVALID KEY phrase, but the status is 47: the USE procedure runs (HRLHLHPDF61E HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5152,7 +5152,7 @@ goback.
 --- out
 use 47
 next
-=== files-177 use-performs: a USE procedure which performs a paragraph behind it in the same section: it runs once more, as the section goes on to its end (HRLHLHPDFC0C)
+=== FILES-177 use-performs: a USE procedure which performs a paragraph behind it in the same section: it runs once more, as the section goes on to its end (HRLHLHPDFC0C)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5187,7 +5187,7 @@ goback.
 in q 35
 in q 35
 next
-=== files-178 use-performs-outside: a USE procedure which performs a paragraph outside of the declaratives (the restriction can be ignored) (HRLHLHPDFC0C)
+=== FILES-178 use-performs-outside: a USE procedure which performs a paragraph outside of the declaratives (the restriction can be ignored) (HRLHLHPDFC0C)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5221,7 +5221,7 @@ display "out " s.
 --- out
 out 35
 next
-=== files-179 use-on-input: USE ON INPUT: runs for the OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51 HRLHLHPDFA07)
+=== FILES-179 use-on-input: USE ON INPUT: runs for the OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51 HRLHLHPDFA07)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -5253,7 +5253,7 @@ goback.
 --- out
 use 35
 next
-=== files-180 use-on-output: USE ON OUTPUT: does not run for an OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51)
+=== FILES-180 use-on-output: USE ON OUTPUT: does not run for an OPEN INPUT which fails (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -5284,7 +5284,7 @@ open input f display "next"
 goback.
 --- out
 next
-=== files-181 use-on-i-o: USE ON I-O: REWRITE without READ of a file open I-O (HRLHLHPDFC0C X3.23-1985:VII-51)
+=== FILES-181 use-on-i-o: USE ON I-O: REWRITE without READ of a file open I-O (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
 --- in f.dat aaaabbbbcccc
 --- source
@@ -5317,7 +5317,7 @@ goback.
 --- out
 use 43
 next
-=== files-182 use-on-extend: USE ON EXTEND: READ of a file open EXTEND (HRLHLHPDFC0C X3.23-1985:VII-51)
+=== FILES-182 use-on-extend: USE ON EXTEND: READ of a file open EXTEND (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
 --- in f.dat aaaabbbbcccc
 --- source
@@ -5350,7 +5350,7 @@ goback.
 --- out
 use 47
 next
-=== files-183 use-on-closed: USE ON INPUT: does not run for a READ of a file which is not open, nor after CLOSE (HRLHLHPDFC0C X3.23-1985:VII-51)
+=== FILES-183 use-on-closed: USE ON INPUT: does not run for a READ of a file which is not open, nor after CLOSE (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
 --- in f.dat aaaabbbbcccc
 --- source
@@ -5383,7 +5383,7 @@ goback.
 --- out
 47
 47
-=== files-184 use-on-file-first: USE for the file and USE ON INPUT: only the one for the file runs (HRLHLHPDFC0C X3.23-1985:VII-51)
+=== FILES-184 use-on-file-first: USE for the file and USE ON INPUT: only the one for the file runs (HRLHLHPDFC0C X3.23-1985:VII-51)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -5419,7 +5419,7 @@ goback.
 --- out
 one 35
 next
-=== files-185 use-write-44: WRITE of a record which is too long: the USE procedure runs (HRLHLHPDFC0E HRLHLHPDF40I)
+=== FILES-185 use-write-44: WRITE of a record which is too long: the USE procedure runs (HRLHLHPDFC0E HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5452,7 +5452,7 @@ goback.
 --- out
 use 44
 next
-=== files-186 use-two-files: two files, each with its own USE procedure (HRLHLHPDFC0C)
+=== FILES-186 use-two-files: two files, each with its own USE procedure (HRLHLHPDFC0C)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5492,7 +5492,7 @@ goback.
 --- out
 g 35
 f 35
-=== files-187 use-list: one USE procedure for two files (HRLHLHPDFC0C)
+=== FILES-187 use-list: one USE procedure for two files (HRLHLHPDFC0C)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5527,7 +5527,7 @@ goback.
 --- out
 use 35
 use 42
-=== files-188 no-status-open: no FILE STATUS, no USE procedure: a failed OPEN ends the run with a message (emrunt fhfsta)
+=== FILES-188 no-status-open: no FILE STATUS, no USE procedure: a failed OPEN ends the run with a message (emrunt fhfsta)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5551,7 +5551,7 @@ goback.
 --- out
 a
 --- told opening F (f.dat) failed with the status 35
-=== files-189 no-status-read-end: no FILE STATUS, AT END phrase: no error (HRLHLHPDFB02)
+=== FILES-189 no-status-read-end: no FILE STATUS, AT END phrase: no error (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -5576,7 +5576,7 @@ goback.
 --- out
 end
 next
-=== files-190 no-status-use: no FILE STATUS, but a USE procedure: it runs and the program goes on (HRLHLHPDFC0C HRLHLHPDFA07)
+=== FILES-190 no-status-use: no FILE STATUS, but a USE procedure: it runs and the program goes on (HRLHLHPDFC0C HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5608,7 +5608,7 @@ goback.
 --- out
 use
 next
-=== files-191 status-no-use-goes-on: FILE STATUS without USE procedure or AT END: the program goes on (HRLHLHPDFB02 fhfsta)
+=== FILES-191 status-no-use-goes-on: FILE STATUS without USE procedure or AT END: the program goes on (HRLHLHPDFB02 fhfsta)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -5632,7 +5632,7 @@ open input f read f display s
 goback.
 --- out
 10
-=== files-192 no-status-close: no FILE STATUS: CLOSE of a file which is not open ends the run (emrunt fhfsta HRLHLPDF613U908)
+=== FILES-192 no-status-close: no FILE STATUS: CLOSE of a file which is not open ends the run (emrunt fhfsta HRLHLPDF613U908)
 --- status stops dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5656,7 +5656,7 @@ goback.
 --- out
 a
 --- told closing F (f.dat) failed with the status 42
-=== files-193 linage-counter: LINAGE-COUNTER: 1 after OPEN, one more for each WRITE; END-OF-PAGE from the footing on; overflow resets it (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-193 linage-counter: LINAGE-COUNTER: 1 after OPEN, one more for each WRITE; END-OF-PAGE from the footing on; overflow resets it (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5687,7 +5687,7 @@ eop 4
 eop 5
 eop 1
 no 2
-=== files-194 linage-advancing: WRITE AFTER ADVANCING 3 and an item adds as many (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-194 linage-advancing: WRITE AFTER ADVANCING 3 and an item adds as many (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5713,7 +5713,7 @@ goback.
 --- out
 4
 5
-=== files-195 linage-page: WRITE AFTER PAGE sets the counter to 1 (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-195 linage-page: WRITE AFTER PAGE sets the counter to 1 (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5738,7 +5738,7 @@ goback.
 --- out
 3
 1
-=== files-196 linage-no-footing: without FOOTING the end of the page is the overflow (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-196 linage-no-footing: without FOOTING the end of the page is the overflow (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5766,7 +5766,7 @@ no 3
 eop 1
 no 2
 no 3
-=== files-197 linage-items: LINAGE by an item: a page has the size which the item had when the page began (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-197 linage-items: LINAGE by an item: a page has the size which the item had when the page began (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5796,7 +5796,7 @@ eop 1
 no 2
 eop 1
 no 2
-=== files-198 linage-reopen: OPEN sets the counter to 1 again (HRLHLHPDF40E HRLHLHPDFC0E)
+=== FILES-198 linage-reopen: OPEN sets the counter to 1 again (HRLHLHPDF40E HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5820,7 +5820,7 @@ write r write r close f open output f display linage-counter
 goback.
 --- out
 1
-=== files-199 ls-write: trailing spaces are removed, lines end with x"0A" on UNIX (fhorgs fhfile)
+=== FILES-199 ls-write: trailing spaces are removed, lines end with x"0A" on UNIX (fhorgs fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5843,7 +5843,7 @@ open output f move "ab" to r write r move spaces to r write r move " cd" to r wr
 goback.
 --- out
 --- file f.dat ab\n\n cd\n
-=== files-200 ls-read: READ fills the record with spaces; an empty line is a record of spaces (fhorgs fhfile)
+=== FILES-200 ls-read: READ fills the record with spaces; an empty line is a record of spaces (fhorgs fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab\n\nabcd\n
 --- source
@@ -5870,7 +5870,7 @@ ab  .
     .
 abcd.00
 end
-=== files-201 ls-last-line-without-end: the last line has no line feed: it is a record (fhorgs fhfile)
+=== FILES-201 ls-last-line-without-end: the last line has no line feed: it is a record (fhorgs fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab\ncd
 --- source
@@ -5895,7 +5895,7 @@ goback.
 --- out
 cd  .00
 10
-=== files-202 ls-empty: an empty file: at end at once (HRLHLPDF613U905)
+=== FILES-202 ls-empty: an empty file: at end at once (HRLHLPDF613U905)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -5920,7 +5920,7 @@ goback.
 --- out
 end
 10
-=== files-203 ls-null: a character below x"20" is written with x"00" before it, and read back without (fhcnfg HRLHLHPDFC0E HRLHLHPDFB02)
+=== FILES-203 ls-null: a character below x"20" is written with x"00" before it, and read back without (fhcnfg HRLHLHPDFC0E HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -5944,7 +5944,7 @@ goback.
 --- out
 same
 --- file f.dat A\0B\0\t\n
-=== files-204 ls-tab-read: tabs which are read become spaces up to the next stop of 8 (fhdire HRLHLHPDFB02)
+=== FILES-204 ls-tab-read: tabs which are read become spaces up to the next stop of 8 (fhdire HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat a\tb\n
 --- source
@@ -5968,7 +5968,7 @@ open input f read f display r "."
 goback.
 --- out
 a       b .
-=== files-205 ls-long-line: a line longer than the record: no page tells the status, nor what becomes of the rest (fhorgs)
+=== FILES-205 ls-long-line: a line longer than the record: no page tells the status, nor what becomes of the rest (fhorgs)
 --- status any dialect MF run yes compiled yes java yes
 --- in f.dat abcdefgh\n
 --- source
@@ -5991,7 +5991,7 @@ procedure division.
 open input f read f display r s
 goback.
 --- out
-=== files-206 ls-line-of-spaces-then-text: leading spaces are kept (fhorgs fhfile)
+=== FILES-206 ls-line-of-spaces-then-text: leading spaces are kept (fhorgs fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat   ab\n
 --- source
@@ -6015,7 +6015,7 @@ open input f read f display "." r "."
 goback.
 --- out
 .  ab.
-=== files-207 ls-spaces-behind: a line with spaces behind the length of the record: no page tells whether they are a rest (fhorgs)
+=== FILES-207 ls-spaces-behind: a line with spaces behind the length of the record: no page tells whether they are a rest (fhorgs)
 --- status any dialect MF run yes compiled yes java yes
 --- in f.dat abcd   \nefgh\n
 --- source
@@ -6038,7 +6038,7 @@ procedure division.
 open input f read f display r s read f display r s
 goback.
 --- out
-=== files-208 ls-short-description: WRITE of a shorter record description (fhorgs fhfile)
+=== FILES-208 ls-short-description: WRITE of a shorter record description (fhorgs fhfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6062,7 +6062,7 @@ open output f move "ab" to r1 write r1 move "abcdef" to r2 write r2 close f
 goback.
 --- out
 --- file f.dat ab\nabcdef\n
-=== files-209 ls-advancing-after: AFTER ADVANCING 2 and 1: no page tells whether the last line gets its line feed (HRLHLHPDFC0E)
+=== FILES-209 ls-advancing-after: AFTER ADVANCING 2 and 1: no page tells whether the last line gets its line feed (HRLHLHPDFC0E)
 --- status any dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6084,7 +6084,7 @@ procedure division.
 open output f move "ab" to r write r after advancing 2 lines move "cd" to r write r after advancing 1 line close f
 goback.
 --- out
-=== files-210 ls-advancing-before: BEFORE ADVANCING 2 (HRLHLHPDFC0E)
+=== FILES-210 ls-advancing-before: BEFORE ADVANCING 2 (HRLHLHPDFC0E)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6107,7 +6107,7 @@ open output f move "ab" to r write r before advancing 2 lines move "cd" to r wri
 goback.
 --- out
 --- file f.dat ab\n\ncd\n
-=== files-211 ls-advancing-zero: BEFORE ADVANCING 0: the record can be read back (HRLHLHPDFC0E)
+=== FILES-211 ls-advancing-zero: BEFORE ADVANCING 0: the record can be read back (HRLHLHPDFC0E)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6131,7 +6131,7 @@ open input f read f display r "."
 goback.
 --- out
 ab  .
-=== files-212 ls-extend: EXTEND of a line sequential file (HRLHLHPDFA07)
+=== FILES-212 ls-extend: EXTEND of a line sequential file (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab\n
 --- source
@@ -6156,7 +6156,7 @@ goback.
 --- out
 00
 --- file f.dat ab\ncd\n
-=== files-213 ls-open-io: OPEN I-O of a line sequential file: allowed, as REWRITE-LS is on by default; a line of the same length is replaced (HRLHLHPDFA07 HRCDRHCDIR5Q HRLHLHPDFB05)
+=== FILES-213 ls-open-io: OPEN I-O of a line sequential file: allowed, as REWRITE-LS is on by default; a line of the same length is replaced (HRLHLHPDFA07 HRCDRHCDIR5Q HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab\ncd\n
 --- source
@@ -6182,7 +6182,7 @@ goback.
 00
 00
 --- file f.dat xy\ncd\n
-=== files-214 ls-varying-no-effect: RECORD VARYING of a line sequential file, DEPENDING ON at a READ: HRLHLHPDF40I says that the clause has no effect there, not what the item gets (HRLHLHPDF40I)
+=== FILES-214 ls-varying-no-effect: RECORD VARYING of a line sequential file, DEPENDING ON at a READ: HRLHLHPDF40I says that the clause has no effect there, not what the item gets (HRLHLHPDF40I)
 --- status any dialect MF run yes compiled yes java yes
 --- in f.dat ab\n
 --- source
@@ -6206,7 +6206,7 @@ procedure division.
 open input f read f display l r "."
 goback.
 --- out
-=== files-215 ls-write-varying: RECORD VARYING of a line sequential file, DEPENDING ON at a WRITE: HRLHLHPDF40I says that the clause has no effect there, not whether the item counts (HRLHLHPDF40I)
+=== FILES-215 ls-write-varying: RECORD VARYING of a line sequential file, DEPENDING ON at a WRITE: HRLHLHPDF40I says that the clause has no effect there, not whether the item counts (HRLHLHPDF40I)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6229,7 +6229,7 @@ procedure division.
 open output f move "abcd" to r move 2 to l write r close f
 goback.
 --- out
-=== files-216 ls-status-not-open: READ of a line sequential file which is not open 47, WRITE 48, CLOSE 42 (HRLHLPDF613U908)
+=== FILES-216 ls-status-not-open: READ of a line sequential file which is not open 47, WRITE 48, CLOSE 42 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6254,7 +6254,7 @@ goback.
 47
 48
 42
-=== files-217 ls-read-after-end: READ after the end: 46 (HRLHLPDF613U908)
+=== FILES-217 ls-read-after-end: READ after the end: 46 (HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -6279,7 +6279,7 @@ goback.
 --- out
 10
 46
-=== files-218 sequential-line-directive: $SET SEQUENTIAL"LINE": ORGANIZATION SEQUENTIAL is line sequential (fhmisc HRLHLHPDF209)
+=== FILES-218 sequential-line-directive: $SET SEQUENTIAL"LINE": ORGANIZATION SEQUENTIAL is line sequential (fhmisc HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set sequential"line"
@@ -6303,7 +6303,7 @@ open output f move "ab" to r write r close f
 goback.
 --- out
 --- file f.dat ab\n
-=== files-219 line-advancing-file: ASSIGN TO LINE ADVANCING FILE: x"0D" first, each record AFTER 1 LINE and with x"0D" (HRLHLHPDF209 fhorgs)
+=== FILES-219 line-advancing-file: ASSIGN TO LINE ADVANCING FILE: x"0D" first, each record AFTER 1 LINE and with x"0D" (HRLHLHPDF209 fhorgs)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6326,7 +6326,7 @@ open output f move "ab" to r write r move "cd" to r write r close f
 goback.
 --- out
 --- file f.dat \r\nab\r\ncd\r
-=== files-220 assign-item: ASSIGN to an item: the name at each OPEN (HRLHLHPDF209)
+=== FILES-220 assign-item: ASSIGN to an item: the name at each OPEN (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6351,7 +6351,7 @@ goback.
 --- out
 --- file a.dat aaaa
 --- file b.dat bbbb
-=== files-221 assign-item-changed-while-open: the item changes while the file is open: the open file stays (HRLHLHPDF209 HRLHLHPDFA07)
+=== FILES-221 assign-item-changed-while-open: the item changes while the file is open: the open file stays (HRLHLHPDF209 HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6376,7 +6376,7 @@ goback.
 --- out
 35
 --- file a.dat aaaa
-=== files-222 assign-undeclared: ASSIGN to a word which is not declared: an item, which the program fills (HRLHLHPDF209 HRCDRHCDIR1D)
+=== FILES-222 assign-undeclared: ASSIGN to a word which is not declared: an item, which the program fills (HRLHLHPDF209 HRCDRHCDIR1D)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6399,7 +6399,7 @@ move "a.dat" to nm open output f move "aaaa" to r write r close f
 goback.
 --- out
 --- file a.dat aaaa
-=== files-223 assign-external: ASSIGN TO EXTERNAL a-b-name: the part after the last hyphen (HRLHLHPDF209)
+=== FILES-223 assign-external: ASSIGN TO EXTERNAL a-b-name: the part after the last hyphen (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6423,7 +6423,7 @@ goback.
 --- out
 00
 --- file NMFILE aaaa
-=== files-224 assign-disk: ASSIGN TO DISK: the name of the SELECT (HRLHLHPDF209)
+=== FILES-224 assign-disk: ASSIGN TO DISK: the name of the SELECT (HRLHLHPDF209)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6448,7 +6448,7 @@ goback.
 --- out
 00
 00
-=== files-225 assign-disk-file-id: ASSIGN TO DISK and VALUE OF FILE-ID (HRLHLHPDF209)
+=== FILES-225 assign-disk-file-id: ASSIGN TO DISK and VALUE OF FILE-ID (HRLHLHPDF209)
 --- status 0 dialect MF run no compiled no java no
 --- source
 identification division.
@@ -6471,7 +6471,7 @@ open output f move "aaaa" to r write r close f
 goback.
 --- out
 --- file v.dat aaaa
-=== files-226 assign-disk-literal: ASSIGN TO DISK "f.dat": DISK is ignored (HRLHLHPDF209)
+=== FILES-226 assign-disk-literal: ASSIGN TO DISK "f.dat": DISK is ignored (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6494,7 +6494,7 @@ open output f move "aaaa" to r write r close f
 goback.
 --- out
 --- file f.dat aaaa
-=== files-227 assign-second-name: ASSIGN TO two names: the first takes effect (HRLHLHPDF209)
+=== FILES-227 assign-second-name: ASSIGN TO two names: the first takes effect (HRLHLHPDF209)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6518,7 +6518,7 @@ goback.
 --- out
 00
 --- file a.dat aaaa
-=== files-228 same-record-area: SAME RECORD AREA: a record read from one file is written to the other (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-228 same-record-area: SAME RECORD AREA: a record read from one file is written to the other (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -6548,7 +6548,7 @@ goback.
 --- out
 aaaa
 --- file g.dat aaaa
-=== files-229 external-file: EXTERNAL file: opened by one program, read by the other (HRLHLHPDFA07 HRLHLHPDF409)
+=== FILES-229 external-file: EXTERNAL file: opened by one program, read by the other (HRLHLHPDFA07 HRLHLHPDF409)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -6592,7 +6592,7 @@ end program S1.
 bbbb00
 00
 47
-=== files-230 global-file: FD GLOBAL: a contained program reads the file, the status goes to the item of the SELECT (HRLHLHPDF40A)
+=== FILES-230 global-file: FD GLOBAL: a contained program reads the file, the status goes to the item of the SELECT (HRLHLHPDF40A)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -6623,7 +6623,7 @@ end program M.
 --- out
 in aaaa
 bbbb00
-=== files-231 use-global: USE GLOBAL of the outer program runs for a READ in the contained one (HRLHLHPDFC0C HRLHLHPDF40A)
+=== FILES-231 use-global: USE GLOBAL of the outer program runs for a READ in the contained one (HRLHLHPDFC0C HRLHLHPDF40A)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 
 --- source
@@ -6663,7 +6663,7 @@ end program M.
 use 10
 in
 next
-=== files-232 two-selects-one-file: written by one SELECT, closed, read by another (HRLHLHPDFA07)
+=== FILES-232 two-selects-one-file: written by one SELECT, closed, read by another (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6691,7 +6691,7 @@ goback.
 ab
 cd
 10
-=== files-233 unlock-status: UNLOCK sets the FILE STATUS; the file has to be open (HRLHLHPDFC0A HRLHLHPDF613)
+=== FILES-233 unlock-status: UNLOCK sets the FILE STATUS; the file has to be open (HRLHLHPDFC0A HRLHLHPDF613)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6720,7 +6720,7 @@ open i-o f move "zz" to s unlock f records display s
 goback.
 --- out
 00
-=== files-234 read-into-numeric-idx: READ INTO of an elementary numeric record, indexed: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-234 read-into-numeric-idx: READ INTO of an elementary numeric record, indexed: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6746,7 +6746,7 @@ goback.
 --- out
 0123.40
 0123.40
-=== files-235 read-into-numeric-rel: READ INTO of an elementary numeric record, relative: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-235 read-into-numeric-rel: READ INTO of an elementary numeric record, relative: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6771,7 +6771,7 @@ open output f move 1 to n move 123.4 to r write r close f open input f read f in
 goback.
 --- out
 0123.40
-=== files-236 read-into-numeric-ls: READ INTO of an elementary numeric record, line sequential: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-236 read-into-numeric-ls: READ INTO of an elementary numeric record, line sequential: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234\n
 --- source
@@ -6796,7 +6796,7 @@ open input f read f into x display x
 goback.
 --- out
 0123.40
-=== files-237 read-into-signed: READ INTO of a signed number into a longer one: value and sign (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-237 read-into-signed: READ INTO of a signed number into a longer one: value and sign (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6820,7 +6820,7 @@ open output f move -12 to r write r close f open input f read f into x if x = -1
 goback.
 --- out
 same
-=== files-238 same-record-area-idx: SAME RECORD AREA of an indexed and a sequential file: a record read from the first is written to the second (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-238 same-record-area-idx: SAME RECORD AREA of an indexed and a sequential file: a record read from the first is written to the second (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6852,7 +6852,7 @@ goback.
 --- out
 aaaa00
 --- file g.dat aaaa
-=== files-239 same-record-area-move: SAME RECORD AREA: what is moved to one record is in the other (HRLHLHPDF20A)
+=== FILES-239 same-record-area-move: SAME RECORD AREA: what is moved to one record is in the other (HRLHLHPDF20A)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6881,7 +6881,7 @@ goback.
 --- out
 abcd
 --- file g.dat abcd
-=== files-240 read-loop: read loop with a switch which AT END sets: each record once (HRLHLHPDFB02)
+=== FILES-240 read-loop: read loop with a switch which AT END sets: each record once (HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaabbbb
 --- source
@@ -6911,7 +6911,7 @@ goback.
 aaaa
 bbbb
 10
-=== files-241 delete-sequential-key-empty: relative file in sequential access whose RELATIVE KEY item has no VALUE: WRITE, READ, REWRITE and DELETE (HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
+=== FILES-241 delete-sequential-key-empty: relative file in sequential access whose RELATIVE KEY item has no VALUE: WRITE, READ, REWRITE and DELETE (HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled wrong java yes
 --- source
 identification division.
@@ -6938,7 +6938,7 @@ goback.
 00
 00
 00
-=== files-242 read-into-comp-3: READ INTO of a COMP-3 record into an edited item: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-242 read-into-comp-3: READ INTO of a COMP-3 record into an edited item: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -6962,7 +6962,7 @@ open output f move -12.34 to r write r close f open input f read f into x displa
 goback.
 --- out
   -12.34.
-=== files-243 read-into-truncated: READ INTO of a number into one with fewer digits on both sides: cut at both ends (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-243 read-into-truncated: READ INTO of a number into one with fewer digits on both sides: cut at both ends (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 23456
 --- source
@@ -6987,7 +6987,7 @@ open input f read f into x display x
 goback.
 --- out
 345
-=== files-244 read-into-from-edited: READ INTO of a numeric edited record into a number: its value (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-244 read-into-from-edited: READ INTO of a numeric edited record into a number: its value (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat  12.5
 --- source
@@ -7012,7 +7012,7 @@ open input f read f into x display x
 goback.
 --- out
 01250
-=== files-245 read-into-binary: READ INTO of a number into a COMP item (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-245 read-into-binary: READ INTO of a number into a COMP item (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
@@ -7037,7 +7037,7 @@ open input f read f into x if x = 1234 display "same" else display "other" end-i
 goback.
 --- out
 same
-=== files-246 read-into-justified: READ INTO of a text into a JUSTIFIED item (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-246 read-into-justified: READ INTO of a text into a JUSTIFIED item (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -7062,7 +7062,7 @@ open input f read f into x display x "."
 goback.
 --- out
   aaaa.
-=== files-247 read-into-group-signed: READ INTO of a group record into a signed COMP-3 item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-247 read-into-group-signed: READ INTO of a group record into a signed COMP-3 item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab
 --- source
@@ -7089,7 +7089,7 @@ open input f read f into x display x-x "."
 goback.
 --- out
 ab.
-=== files-248 read-into-occurs-depending: READ INTO of a record with OCCURS DEPENDING ON: the length which the count gives (HRLHLHPDFB02 HRLHLHPDF40I)
+=== FILES-248 read-into-occurs-depending: READ INTO of a record with OCCURS DEPENDING ON: the length which the count gives (HRLHLHPDFB02 HRLHLHPDF40I)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7116,7 +7116,7 @@ open output f move 3 to c move "xyz" to o write r close f open input f read f in
 goback.
 --- out
 3xyz    .
-=== files-249 write-from-justified: WRITE FROM a text to a JUSTIFIED record (HRLHLHPDFC0E HRLHLHPDFA02)
+=== FILES-249 write-from-justified: WRITE FROM a text to a JUSTIFIED record (HRLHLHPDFC0E HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7139,7 +7139,7 @@ open output f write r from "ab" close f
 goback.
 --- out
 --- file f.dat   ab
-=== files-250 write-from-text-edited: WRITE FROM a text to an alphanumeric edited record (HRLHLHPDFC0E HRLHLHPDFA02)
+=== FILES-250 write-from-text-edited: WRITE FROM a text to an alphanumeric edited record (HRLHLHPDFC0E HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7163,7 +7163,7 @@ open output f write r from x close f
 goback.
 --- out
 --- file f.dat ab/cd
-=== files-251 rewrite-from-numeric: REWRITE FROM a number to a numeric edited record (HRLHLHPDFB05 HRLHLHPDFA02)
+=== FILES-251 rewrite-from-numeric: REWRITE FROM a number to a numeric edited record (HRLHLHPDFB05 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 11.122.2
 --- source
@@ -7189,7 +7189,7 @@ goback.
 --- out
 00
 --- file f.dat  7.522.2
-=== files-252 return-into-numeric: RETURN INTO of a signed record with decimals into an edited item: MOVE rules (HRLHLHPDFB04 HRLHLHPDFA02)
+=== FILES-252 return-into-numeric: RETURN INTO of a signed record with decimals into an edited item: MOVE rules (HRLHLHPDFB04 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7219,7 +7219,7 @@ return w into x at end continue end-return display x ".".
 --- out
   -3.50.
    2.50.
-=== files-253 return-into-group: RETURN INTO of a group record into a number is a group move (HRLHLHPDFB04 HRLHLHPDFA02)
+=== FILES-253 return-into-group: RETURN INTO of a group record into a number is a group move (HRLHLHPDFB04 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7249,7 +7249,7 @@ outp.
 return w into x at end continue end-return display x-x ".".
 --- out
 1234  .
-=== files-254 release-from-numeric: RELEASE FROM a number to a numeric edited record (HRLHLHPDFB03 HRLHLHPDFA02)
+=== FILES-254 release-from-numeric: RELEASE FROM a number to a numeric edited record (HRLHLHPDFB03 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7277,7 +7277,7 @@ outp.
 return w at end continue end-return display w1 ".".
 --- out
  7.5.
-=== files-255 idx-varying-long: indexed file whose longest record has 5000 characters, with an alternate key: written, read by both keys, one deleted, one added (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDF80B)
+=== FILES-255 idx-varying-long: indexed file whose longest record has 5000 characters, with an alternate key: written, read by both keys, one deleted, one added (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7313,7 +7313,7 @@ goback.
 5000aa
 end
 0009ddvv55555
-=== files-256 rel-varying-key: relative file with RECORD VARYING: lengths by key, after REWRITE with the same length and after DELETE (HRLHLHPDF40I fhfile HRLHLHPDFB05 HRLHLHPDF80B)
+=== FILES-256 rel-varying-key: relative file with RECORD VARYING: lengths by key, after REWRITE with the same length and after DELETE (HRLHLHPDF40I fhfile HRLHLHPDFB05 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7343,7 +7343,7 @@ goback.
 2xy
 00
 2xy0003
-=== files-257 same-record-area-rel: SAME RECORD AREA of a relative and a sequential file, only the record of the second is named after the READ (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-257 same-record-area-rel: SAME RECORD AREA of a relative and a sequential file, only the record of the second is named after the READ (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7374,7 +7374,7 @@ goback.
 --- out
 aaaa
 --- file g.dat aaaa
-=== files-258 same-record-area-into: SAME RECORD AREA: READ INTO moves the record, and the other file's record has it (HRLHLHPDF20A HRLHLHPDFB02)
+=== FILES-258 same-record-area-into: SAME RECORD AREA: READ INTO moves the record, and the other file's record has it (HRLHLHPDF20A HRLHLHPDFB02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
@@ -7405,7 +7405,7 @@ goback.
 --- out
 aaaa  .aaaa
 --- file g.dat aaaa
-=== files-259 idx-rewrite-other-length: indexed file with RECORD VARYING, REWRITE to another length within the range: 00 (X3.23-1985 IX, REWRITE general rule 12; HRLHLHPDFB05 asks for the same length only for sequential files); HRLHLPDF613U908 has 45 for all files (HRLHLHPDFB05 X3.23-1985)
+=== FILES-259 idx-rewrite-other-length: indexed file with RECORD VARYING, REWRITE to another length within the range: 00 (X3.23-1985 IX, REWRITE general rule 12; HRLHLHPDFB05 asks for the same length only for sequential files); HRLHLPDF613U908 has 45 for all files (HRLHLHPDFB05 X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7433,7 +7433,7 @@ goback.
 --- out
 00
 5bb333
-=== files-260 read-into-varying: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-260 read-into-varying: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7458,7 +7458,7 @@ open output f move 1234 to r write r close f open input f read f into x display 
 goback.
 --- out
 1234  .
-=== files-261 read-into-varying-idx: the same, indexed, into an edited item: its characters (X3.23-1985)
+=== FILES-261 read-into-varying-idx: the same, indexed, into an edited item: its characters (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7482,7 +7482,7 @@ open output f move 12.3 to r write r close f open input f read f next into x dis
 goback.
 --- out
 0123  .
-=== files-262 read-into-varying-justified: the same, relative, into a JUSTIFIED item: a group move does not justify (X3.23-1985 HRLHLHPDFA02)
+=== FILES-262 read-into-varying-justified: the same, relative, into a JUSTIFIED item: a group move does not justify (X3.23-1985 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7507,7 +7507,7 @@ open output f move 1 to n move "abcd" to r write r close f open input f read f i
 goback.
 --- out
 abcd  .
-=== files-263 read-into-varying-ls: READ INTO of a numeric record of a line sequential file with RECORD VARYING: the clause does not count there, MOVE rules (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-263 read-into-varying-ls: READ INTO of a numeric record of a line sequential file with RECORD VARYING: the clause does not count there, MOVE rules (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234\n
 --- source
@@ -7532,7 +7532,7 @@ open input f read f into x display x
 goback.
 --- out
 0123.40
-=== files-264 return-into-varying: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (HRLHLHPDFB04)
+=== FILES-264 return-into-varying: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (HRLHLHPDFB04)
 --- status 0 dialect MF run yes compiled yes java no
 --- source
 identification division.
@@ -7561,7 +7561,7 @@ outp.
 return w into x at end continue end-return display x-x ".".
 --- out
 0025  .
-=== files-265 noioconv-read-into: NOIOCONV: READ INTO is a group move (HRCDRHCDIR3U)
+=== FILES-265 noioconv-read-into: NOIOCONV: READ INTO is a group move (HRCDRHCDIR3U)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
@@ -7588,7 +7588,7 @@ open input f read f into x display x-x "."
 goback.
 --- out
 1234  .
-=== files-266 noioconv-read-into-edited: NOIOCONV: READ INTO of a COMP-3 record gives its bytes (HRCDRHCDIR3U)
+=== FILES-266 noioconv-read-into-edited: NOIOCONV: READ INTO of a COMP-3 record gives its bytes (HRCDRHCDIR3U)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab
 --- source
@@ -7614,7 +7614,7 @@ open input f read f into x display x "."
 goback.
 --- out
 ab  .
-=== files-267 noioconv-write-from: NOIOCONV: WRITE FROM is a group move (HRCDRHCDIR3U)
+=== FILES-267 noioconv-write-from: NOIOCONV: WRITE FROM is a group move (HRCDRHCDIR3U)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set noioconv
@@ -7639,7 +7639,7 @@ open output f write r from x close f
 goback.
 --- out
 --- file f.dat 1200
-=== files-268 noioconv-return-into: NOIOCONV does not name RETURN: RETURN INTO by the MOVE rules (HRCDRHCDIR3U HRLHLHPDFB04)
+=== FILES-268 noioconv-return-into: NOIOCONV does not name RETURN: RETURN INTO by the MOVE rules (HRCDRHCDIR3U HRLHLHPDFB04)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set noioconv
@@ -7668,7 +7668,7 @@ outp.
 return w into x at end continue end-return display x.
 --- out
 0002.50
-=== files-269 write-from-varying: WRITE FROM a number to a numeric record in a file with RECORD VARYING: a MOVE, as only INTO has the exception (HRLHLHPDFC0E HRLHLHPDFA02)
+=== FILES-269 write-from-varying: WRITE FROM a number to a numeric record in a file with RECORD VARYING: a MOVE, as only INTO has the exception (HRLHLHPDFC0E HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7693,7 +7693,7 @@ open input f read f display r
 goback.
 --- out
 0012
-=== files-270 same-record-area-ls: SAME RECORD AREA of line sequential files, only the record of the second is named (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-270 same-record-area-ls: SAME RECORD AREA of line sequential files, only the record of the second is named (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat ab\n
 --- source
@@ -7723,7 +7723,7 @@ goback.
 --- out
 ab  .
 --- file g.dat ab\n
-=== files-271 same-record-area-rewrite: SAME RECORD AREA: the record which is rewritten is what was moved to the other file's record (HRLHLHPDF20A HRLHLHPDFB05)
+=== FILES-271 same-record-area-rewrite: SAME RECORD AREA: the record which is rewritten is what was moved to the other file's record (HRLHLHPDF20A HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaacccc
 --- source
@@ -7754,7 +7754,7 @@ goback.
 aaaa
 00
 --- file f.dat bbbbcccc
-=== files-272 same-record-area-lengths: SAME RECORD AREA of records of two lengths: both start at the same place (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-272 same-record-area-lengths: SAME RECORD AREA of records of two lengths: both start at the same place (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- in g.dat bbbbcc
@@ -7786,7 +7786,7 @@ goback.
 --- out
 aaaa
 bbbb
-=== files-273 read-into-sign-separate: READ INTO of a number with SIGN SEPARATE into an edited item (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-273 read-into-sign-separate: READ INTO of a number with SIGN SEPARATE into an edited item (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat -123
 --- source
@@ -7811,7 +7811,7 @@ open input f read f into x display x "."
 goback.
 --- out
   -1.23.
-=== files-274 read-into-numeric-used: READ INTO of a numeric record which the program names elsewhere too (HRLHLHPDFB02 HRLHLHPDFA02)
+=== FILES-274 read-into-numeric-used: READ INTO of a numeric record which the program names elsewhere too (HRLHLHPDFB02 HRLHLHPDFA02)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
@@ -7836,7 +7836,7 @@ open input f read f into x display r x
 goback.
 --- out
 12340123.40
-=== files-275 idx-two-lengths: indexed file with two record descriptions of other lengths and no RECORD clause: written, reopened, READ PREVIOUS and READ by key give what was written (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFC0E)
+=== FILES-275 idx-two-lengths: indexed file with two record descriptions of other lengths and no RECORD clause: written, reopened, READ PREVIOUS and READ by key give what was written (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7870,7 +7870,7 @@ aa11
 bb222222
 cc33
 end
-=== files-276 same-record-area-three: SAME RECORD AREA of three files, only the record of the third is named (HRLHLHPDF20A HRLHLHPDFC0E)
+=== FILES-276 same-record-area-three: SAME RECORD AREA of three files, only the record of the third is named (HRLHLHPDF20A HRLHLHPDFC0E)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- in g.dat bbbb
@@ -7903,7 +7903,7 @@ open input f g output h read f write p read g write p close f g h
 goback.
 --- out
 --- file h.dat aaaabbbb
-=== files-277 return-into-varying-to: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move; the clause has only TO (HRLHLHPDFB04)
+=== FILES-277 return-into-varying-to: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move; the clause has only TO (HRLHLHPDFB04)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -7932,7 +7932,7 @@ outp.
 return w into x at end continue end-return display x-x ".".
 --- out
 0025  .
-=== files-278 idx-varying-of-one-length: indexed file with RECORD VARYING, the file has records of one length: 39, and what it is is told (HRLHLPDF613U907)
+=== FILES-278 idx-varying-of-one-length: indexed file with RECORD VARYING, the file has records of one length: 39, and what it is is told (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aa1111bb2222
 --- source
@@ -7961,7 +7961,7 @@ goback.
 --- out
 39
 --- told warning: f.dat is an indexed file whose records all have 6 characters, not one with records of several lengths. Older versions of the Java runtime wrote such files: docs/using/java-files.md tells how to convert it
-=== files-279 idx-varying-of-one-length-alternate: the same with an alternate key, whose order is in the file (HRLHLPDF613U907)
+=== FILES-279 idx-varying-of-one-length-alternate: the same with an alternate key, whose order is in the file (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat cobaltite indexed file 1\n\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0aa1111bb2222
 --- source
@@ -7990,7 +7990,7 @@ goback.
 --- out
 39
 --- told warning: f.dat is an indexed file whose records all have 6 characters, not one with records of several lengths. Older versions of the Java runtime wrote such files: docs/using/java-files.md tells how to convert it
-=== files-280 idx-varying-other-content: indexed file with RECORD VARYING, the file is none: 39 (HRLHLPDF613U907)
+=== FILES-280 idx-varying-other-content: indexed file with RECORD VARYING, the file is none: 39 (HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aa111
 --- source
@@ -8018,7 +8018,7 @@ open input f display s
 goback.
 --- out
 39
-=== files-281 open-input-no-folder: OPEN INPUT in a folder which is not there: 35 (the file is not present) and 9/009 (the directory does not exist) both fit (HRLHLPDF613U907 emrunt)
+=== FILES-281 open-input-no-folder: OPEN INPUT in a folder which is not there: 35 (the file is not present) and 9/009 (the directory does not exist) both fit (HRLHLPDF613U907 emrunt)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -8041,7 +8041,7 @@ procedure division.
 open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
-=== files-282 open-io-no-folder: OPEN I-O in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
+=== FILES-282 open-io-no-folder: OPEN I-O in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -8065,7 +8065,7 @@ open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
 9/009
-=== files-283 open-extend-no-folder: OPEN EXTEND in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
+=== FILES-283 open-extend-no-folder: OPEN EXTEND in a folder which is not there, which would make the file: 9/009 (RT009) (emrunt fhscod fhfsta HRLHLHPDFA07)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -8089,7 +8089,7 @@ open extend f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-i
 goback.
 --- out
 9/009
-=== files-284 nokeycheck-open: NOKEYCHECK of Enterprise Developer: OPEN does not compare the keys (HRCDRHCDIR3Z)
+=== FILES-284 nokeycheck-open: NOKEYCHECK of Enterprise Developer: OPEN does not compare the keys (HRCDRHCDIR3Z)
 --- status 0 dialect MF run yes compiled yes java no
 --- source
 $set nokeycheck
@@ -8125,7 +8125,7 @@ open input g display s
 goback.
 --- out
 00
-=== files-285 nokeycheck-read: NOKEYCHECK of Enterprise Developer: READ by a key which is not in the file: 39 (HRCDRHCDIR3Z)
+=== FILES-285 nokeycheck-read: NOKEYCHECK of Enterprise Developer: READ by a key which is not in the file: 39 (HRCDRHCDIR3Z)
 --- status 0 dialect MF run wrong compiled wrong java no
 --- source
 $set nokeycheck
@@ -8161,7 +8161,7 @@ open input g move "11" to gk read g key gk invalid key display "inv" end-read di
 goback.
 --- out
 39
-=== files-286 conflict-duplicates: indexed file made with an alternate key without DUPLICATES, opened with DUPLICATES: HRLHLHPDF209 names description, place and number of the keys only (HRLHLPDF613U907 HRLHLHPDF209)
+=== FILES-286 conflict-duplicates: indexed file made with an alternate key without DUPLICATES, opened with DUPLICATES: HRLHLHPDF209 names description, place and number of the keys only (HRLHLPDF613U907 HRLHLHPDF209)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -8195,7 +8195,7 @@ close f
 open input g display s
 goback.
 --- out
-=== files-287 ls-rewrite-shorter: REWRITE of a line by a shorter one is successful; what is left of the old line is not told (HRLHLHPDFB05 HRLHLPDF613U908)
+=== FILES-287 ls-rewrite-shorter: REWRITE of a line by a shorter one is successful; what is left of the old line is not told (HRLHLHPDFB05 HRLHLPDF613U908)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- in f.dat abcd\nefgh\n
 --- source
@@ -8219,7 +8219,7 @@ open i-o f read f move "ab" to r rewrite r display s close f
 goback.
 --- out
 00
-=== files-288 ls-rewrite-longer: REWRITE of a line by a longer one: 45 by HRLHLPDF613U908; fhscod has 44 for a record of another length (HRLHLPDF613U908 fhscod)
+=== FILES-288 ls-rewrite-longer: REWRITE of a line by a longer one: 45 by HRLHLPDF613U908; fhscod has 44 for a record of another length (HRLHLPDF613U908 fhscod)
 --- status any dialect MF run yes compiled yes java yes
 --- in f.dat ab\nef\n
 --- source
@@ -8242,7 +8242,7 @@ procedure division.
 open i-o f read f move "abcd" to r rewrite r display s close f
 goback.
 --- out
-=== files-289 access-random: indexed file with ACCESS RANDOM: WRITE in any order, READ, REWRITE and DELETE by key (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
+=== FILES-289 access-random: indexed file with ACCESS RANDOM: WRITE in any order, READ, REWRITE and DELETE by key (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -8277,7 +8277,7 @@ aa111100
 inv
 23
 aa999900
-=== files-290 access-random-rel: the same, relative (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
+=== FILES-290 access-random-rel: the same, relative (HRLHLHPDFB02 HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -8310,7 +8310,7 @@ r00200
 inv
 23
 zzzz00
-=== files-291 nooptional-file-io: NOOPTIONAL-FILE: OPEN I-O of a file which is not there and is not OPTIONAL: 35 (HRCDRHCDIR4W HRLHLPDF613U907)
+=== FILES-291 nooptional-file-io: NOOPTIONAL-FILE: OPEN I-O of a file which is not there and is not OPTIONAL: 35 (HRCDRHCDIR4W HRLHLPDF613U907)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set nooptional-file
@@ -8334,7 +8334,7 @@ open i-o f display s
 goback.
 --- out
 35
-=== files-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 by HRLHLPDF613U907, made by a rule of HRLHLHPDFA07 (HRCDRHCDIR4W HRLHLPDF613U907 HRLHLHPDFA07)
+=== FILES-292 nooptional-file-extend: NOOPTIONAL-FILE: OPEN EXTEND of a file which is not there and is not OPTIONAL: 35 by HRLHLPDF613U907, made by a rule of HRLHLHPDFA07 (HRCDRHCDIR4W HRLHLPDF613U907 HRLHLHPDFA07)
 --- status any dialect MF run no compiled no java no
 --- source
 $set nooptional-file
@@ -8357,7 +8357,7 @@ procedure division.
 open extend f display s
 goback.
 --- out
-=== files-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
+=== FILES-293 noans85-missing: NOANS85, the status codes of ANSI'74: OPEN INPUT of a file which is not there: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
 --- source
 $set noans85
@@ -8382,7 +8382,7 @@ open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
 9/013
-=== files-294 noans85-syntax-missing: ANS85"SYNTAX" has the status codes of ANSI'74 too: 9/013 (fhfsta HRCDRHCDIR18)
+=== FILES-294 noans85-syntax-missing: ANS85"SYNTAX" has the status codes of ANSI'74 too: 9/013 (fhfsta HRCDRHCDIR18)
 --- status 0 dialect MF run no compiled no java no
 --- source
 $set ans85"syntax"
@@ -8407,7 +8407,7 @@ open input f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
 9/013
-=== files-295 protected-input: OPEN INPUT and READ of a file which may only be read (HRLHLHPDFA07)
+=== FILES-295 protected-input: OPEN INPUT and READ of a file which may only be read (HRLHLHPDFA07)
 --- status 0 dialect MF run yes compiled yes java yes
 --- protected f.dat aaaa
 --- source
@@ -8432,7 +8432,7 @@ goback.
 --- out
 00
 aaaa
-=== files-296 protected-output: OPEN I-O of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt: marked as read-only) both fit (HRLHLPDF613U907 emrunt)
+=== FILES-296 protected-output: OPEN I-O of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt: marked as read-only) both fit (HRLHLPDF613U907 emrunt)
 --- status any dialect MF run yes compiled yes java yes
 --- protected f.dat aaaa
 --- source
@@ -8456,7 +8456,7 @@ procedure division.
 open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
-=== files-297 assign-external-dd: ASSIGN TO EXTERNAL with a dd_ variable for the name: the file which it has (HRLHLHPDF209 mgfile)
+=== FILES-297 assign-external-dd: ASSIGN TO EXTERNAL with a dd_ variable for the name: the file which it has (HRLHLHPDF209 mgfile)
 --- status 0 dialect MF run yes compiled yes java yes
 --- env dd_NMFILE x.dat
 --- source
@@ -8481,7 +8481,7 @@ goback.
 --- out
 00
 --- file x.dat aaaa
-=== files-298 assign-external-lower-case: ASSIGN TO EXTERNAL with a name in small letters: no page tells in which case the file is looked for (HRLHLHPDF209)
+=== FILES-298 assign-external-lower-case: ASSIGN TO EXTERNAL with a name in small letters: no page tells in which case the file is looked for (HRLHLHPDF209)
 --- status any dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -8503,7 +8503,7 @@ procedure division.
 open output f move "aaaa" to r write r close f display s
 goback.
 --- out
-=== files-299 protected-extend: OPEN EXTEND of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
+=== FILES-299 protected-extend: OPEN EXTEND of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
 --- status any dialect MF run yes compiled yes java yes
 --- protected f.dat aaaa
 --- source
@@ -8527,7 +8527,7 @@ procedure division.
 open extend f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
-=== files-300 protected-ls: OPEN I-O, line sequential, of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
+=== FILES-300 protected-ls: OPEN I-O, line sequential, of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit (HRLHLPDF613U907 emrunt)
 --- status any dialect MF run yes compiled yes java yes
 --- protected f.dat aaaa\n
 --- source
@@ -8551,7 +8551,7 @@ procedure division.
 open i-o f if s(1:1) = "9" move sn to nn display "9/" nn else display s end-if
 goback.
 --- out
-=== files-301 protected-idx: OPEN I-O of an indexed file which may only be read fails: 37 (HRLHLPDF613U907) or 9/021 (emrunt) (HRLHLPDF613U907 emrunt)
+=== FILES-301 protected-idx: OPEN I-O of an indexed file which may only be read fails: 37 (HRLHLPDF613U907) or 9/021 (emrunt) (HRLHLPDF613U907 emrunt)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- protected f.dat aa1111
 --- source
@@ -8578,7 +8578,7 @@ open i-o f if s(1:1) = "3" or "9" display "fails" else display s end-if
 goback.
 --- out
 fails
-=== files-302 protected-rel: the same, relative (HRLHLPDF613U907 emrunt)
+=== FILES-302 protected-rel: the same, relative (HRLHLPDF613U907 emrunt)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- protected f.dat \0\0\0\0\0\0\0aaaa
 --- source
@@ -8603,7 +8603,7 @@ open i-o f if s(1:1) = "3" or "9" display "fails" else display s end-if
 goback.
 --- out
 fails
-=== files-303 into-varying-ibm: IBM: READ INTO of a numeric record in a file with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
+=== FILES-303 into-varying-ibm: IBM: READ INTO of a numeric record in a file with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -8634,7 +8634,7 @@ close f.
 stop run.
 --- out
 1234  .
-=== files-304 into-varying-rel-ibm: IBM: the same, relative, into an edited item (Enterprise COBOL 6.5 READ, RETURN)
+=== FILES-304 into-varying-rel-ibm: IBM: the same, relative, into an edited item (Enterprise COBOL 6.5 READ, RETURN)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -8665,7 +8665,7 @@ close f.
 stop run.
 --- out
 0123  .
-=== files-305 return-into-varying-ibm: IBM: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
+=== FILES-305 return-into-varying-ibm: IBM: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -8693,7 +8693,7 @@ return w into x at end continue end-return.
 display x-x ".".
 --- out
 0250  .
-=== files-306 into-varying-iso-1985: ISO:1985: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-306 into-varying-iso-1985: ISO:1985: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -8724,7 +8724,7 @@ close f.
 stop run.
 --- out
 1234  .
-=== files-307 into-varying-rel-iso-1985: ISO:1985: the same, relative, into an edited item (X3.23-1985)
+=== FILES-307 into-varying-rel-iso-1985: ISO:1985: the same, relative, into an edited item (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -8755,7 +8755,7 @@ close f.
 stop run.
 --- out
 0123  .
-=== files-308 return-into-varying-iso-1985: ISO:1985: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-308 return-into-varying-iso-1985: ISO:1985: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -8783,7 +8783,7 @@ return w into x at end continue end-return.
 display x-x ".".
 --- out
 0250  .
-=== files-309 into-varying-gc: GC: READ INTO of a numeric record in a file with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-309 into-varying-gc: GC: READ INTO of a numeric record in a file with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -8814,7 +8814,7 @@ close f.
 stop run.
 --- out
 001234.
-=== files-310 into-varying-rel-gc: GC: the same, relative, into an edited item: the record counts as characters (cobc 3.2)
+=== FILES-310 into-varying-rel-gc: GC: the same, relative, into an edited item: the record counts as characters (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -8845,7 +8845,7 @@ close f.
 stop run.
 --- out
 123.00.
-=== files-311 return-into-varying-gc: GC: RETURN INTO of a numeric record of an SD with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-311 return-into-varying-gc: GC: RETURN INTO of a numeric record of an SD with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -8873,7 +8873,7 @@ return w into x at end continue end-return.
 display x-x ".".
 --- out
 000250.
-=== files-312 into-fixed-gc: GC: READ INTO of a numeric record with decimals, no RECORD clause: the record counts as characters (cobc 3.2)
+=== FILES-312 into-fixed-gc: GC: READ INTO of a numeric record with decimals, no RECORD clause: the record counts as characters (cobc 3.2)
 --- status 0 dialect GC run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -8904,7 +8904,7 @@ close f.
 stop run.
 --- out
 123.00.
-=== files-313 into-varying-short-ibm: IBM: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-313 into-varying-short-ibm: IBM: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -8933,7 +8933,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-314 into-varying-x-ibm: IBM: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-314 into-varying-x-ibm: IBM: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -8962,7 +8962,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-315 into-varying-short-iso-1985: ISO:1985: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
+=== FILES-315 into-varying-short-iso-1985: ISO:1985: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -8991,7 +8991,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-316 into-varying-x-iso-1985: ISO:1985: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-316 into-varying-x-iso-1985: ISO:1985: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -9020,7 +9020,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-317 into-varying-short-mf: MF: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
+=== FILES-317 into-varying-short-mf: MF: READ INTO, the RECORD VARYING clause is no longer than the record: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9049,7 +9049,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-318 into-varying-x-mf: MF: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-318 into-varying-x-mf: MF: READ INTO of a PIC X record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9078,7 +9078,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-319 into-varying-short-gc: GC: READ INTO, the RECORD VARYING clause is no longer than the record: as from other files (cobc 3.2)
+=== FILES-319 into-varying-short-gc: GC: READ INTO, the RECORD VARYING clause is no longer than the record: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -9107,7 +9107,7 @@ close f.
 stop run.
 --- out
 00001234.
-=== files-320 into-varying-x-gc: GC: READ INTO of a PIC X record into a number with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-320 into-varying-x-gc: GC: READ INTO of a PIC X record into a number with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -9136,7 +9136,7 @@ close f.
 stop run.
 --- out
 00001234.
-=== files-321 into-fixed-ibm: IBM: READ INTO of a numeric record with decimals, no RECORD clause: MOVE rules (Enterprise COBOL 6.5 READ)
+=== FILES-321 into-fixed-ibm: IBM: READ INTO of a numeric record with decimals, no RECORD clause: MOVE rules (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -9165,7 +9165,7 @@ close f.
 stop run.
 --- out
  12.30.
-=== files-322 into-fixed-packed-ibm: IBM: the same, COMP-3 (Enterprise COBOL 6.5 READ)
+=== FILES-322 into-fixed-packed-ibm: IBM: the same, COMP-3 (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run wrong compiled wrong java wrong
 --- source
 identification division.
@@ -9194,7 +9194,7 @@ close f.
 stop run.
 --- out
  12.30.
-=== files-323 rel-varying-older-java: relative file with RECORD VARYING whose records all have the longest length, as older versions of the Java runtime wrote them: READ gives that length; REWRITE gives the record another (HRLHLHPDF40I fhfile HRLHLHPDFB05)
+=== FILES-323 rel-varying-older-java: relative file with RECORD VARYING whose records all have the longest length, as older versions of the Java runtime wrote them: READ gives that length; REWRITE gives the record another (HRLHLHPDF40I fhfile HRLHLHPDFB05)
 --- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat \0\0\0\0\0\0\0ab    
 --- source
@@ -9222,7 +9222,7 @@ goback.
 6ab    .
 00
 2ab.
-=== files-324 into-varying-group-ibm: IBM: READ INTO of a group record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-324 into-varying-group-ibm: IBM: READ INTO of a group record into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -9252,7 +9252,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-325 into-varying-two-records-ibm: IBM: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-325 into-varying-two-records-ibm: IBM: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -9282,7 +9282,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-326 into-varying-group-justified-ibm: IBM: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
+=== FILES-326 into-varying-group-justified-ibm: IBM: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ)
 --- status 0 dialect IBM run yes compiled yes java yes
 --- source
 identification division.
@@ -9312,7 +9312,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-327 into-varying-group-iso-1985: ISO:1985: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-327 into-varying-group-iso-1985: ISO:1985: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -9342,7 +9342,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-328 into-varying-two-records-iso-1985: ISO:1985: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-328 into-varying-two-records-iso-1985: ISO:1985: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -9372,7 +9372,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-329 into-varying-group-justified-iso-1985: ISO:1985: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-329 into-varying-group-justified-iso-1985: ISO:1985: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect ISO:1985 run yes compiled yes java yes
 --- source
 identification division.
@@ -9402,7 +9402,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-330 into-varying-group-mf: MF: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-330 into-varying-group-mf: MF: READ INTO of a group record into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9432,7 +9432,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-331 into-varying-two-records-mf: MF: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-331 into-varying-two-records-mf: MF: READ INTO of a file with two record descriptions into a number with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9462,7 +9462,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-332 into-varying-group-justified-mf: MF: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
+=== FILES-332 into-varying-group-justified-mf: MF: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: a group move (X3.23-1985)
 --- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
@@ -9492,7 +9492,7 @@ close f.
 stop run.
 --- out
 1234    .
-=== files-333 into-varying-group-gc: GC: READ INTO of a group record into a number with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-333 into-varying-group-gc: GC: READ INTO of a group record into a number with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -9522,7 +9522,7 @@ close f.
 stop run.
 --- out
 00001234.
-=== files-334 into-varying-two-records-gc: GC: READ INTO of a file with two record descriptions into a number with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-334 into-varying-two-records-gc: GC: READ INTO of a file with two record descriptions into a number with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
@@ -9552,7 +9552,7 @@ close f.
 stop run.
 --- out
 00001234.
-=== files-335 into-varying-group-justified-gc: GC: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: as from other files (cobc 3.2)
+=== FILES-335 into-varying-group-justified-gc: GC: READ INTO of a group record into a JUSTIFIED item with RECORD VARYING: as from other files (cobc 3.2)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source
 identification division.
