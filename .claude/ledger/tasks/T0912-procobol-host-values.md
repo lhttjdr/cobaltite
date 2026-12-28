@@ -37,27 +37,30 @@ Pages: Programmer's Guide 10.2 unless named. "M" = measured at Oracle Database F
 - C15 '65543' into S9(4) COMP, '1000' into S9(3) COMP-3: as a NUMBER too large | 4-31
 - C16 DATE, TIMESTAMP, INTERVAL, RAW, ROWID, LONG, CLOB into a number: error of Oracle, also where the text would be digits (NLS_DATE_FORMAT YYYYMMDD, RAW 1234) | Table 4-9; codes to measure
 - C17 .5, -.5, 0, 12.50, 100 into PIC X and VARCHAR: no 0 before the point; 1/3 into 8: refused as today | 4-8; M
-- C18 1.999 into DISPLAY forms: cut; also by VAR IS DISPLAY | 4-5; M
+- C18 1.999 into DISPLAY forms: cut; also by VAR IS DISPLAY without a scale | measured only (oci-4.txt); 4-5 does not speak of DISPLAY. DONE: PHV-009, hostcut
 - C19 a cut text in a host table without an indicator table, DBMS=V7/V8: cut, SQLWARN1, counted, the rows after it too (to measure); release 8.0: refused as today, 8.0.5 stops (10-6) | 7-4, 7-7; 8.0.5, 10-6
 - C20 OpenESQL through ODBC: unchanged; floating point goes by its bytes already (to_odbc.rs); JUSTIFIED has no page | -
 - C21 SQLWARN(5) of UPDATE/DELETE without WHERE (point of T0906): settled as USQ115, PHV098, with 8.0 SQLWARN4 | 5-8, 8-9, E-66; 8.0.5, 9-25
 
 A NUMBER of 39 or 40 digits. "Oracle guarantees the portability of numbers with precision of up to 20 base-100 digits, which is equivalent to 39 or 40 decimal digits depending on the position of the decimal point" (SQL Language Reference 10.2, 2-10; the same in 19 and 23, ch. 2, NUMBER Data Type). 1/3 has 40 digits, 12/7 has 39, and so has nearly every AVG or division. Today run, compiled and Java refuse each of them: "is no NUMBER of Oracle (SQL Language Reference 23, 2-12)" (`oracle_number`, `oracleNumber`).
-- C22 `SELECT 1 / 3`, `12 / 7`, `-1 / 3`, `AVG(V)` INTO S9(4) COMP, S9(3)V9(4) COMP-3, S9(5)V99 DISPLAY: 0, 1, 0 and .3333, 1.7142, -.3333, and .33, 1.71, -.33: decimals beyond the item are cut, never rounded; 2/3 into V99 is .66 | 4-5, 4-6
-- C23 the same by FETCH, into a host table, from a cursor variable, RETURNING, OUT and IN OUT of a block, CALL ... INTO, a FETCH into a descriptor (DECIMAL, INTEGER) and an SQLDA: as C22 | 4-5, 10-12, 11-12
-- C24 into COMP-2 and COMP-1: the nearest binary number of all 40 digits, not of the first 38 | 4-5; M for 1/3
-- C25 a tie: 18014398509481986 + 1/POWER(10,23) (40 digits) into COMP-2 is 18014398509481988, the first 38 digits alone give ...984 | 4-5; to measure
-- C26 into PIC X(45) and VARCHAR: '.' and 40 digits (oci-4.txt: length 41); 12/7 '1.' and 38 digits; into X(8): refused as C17 | 4-8; M for the length, the text to measure
-- C27 1E30/3 into S9(18) COMP and S9(18) COMP-3: ORA-01455, ORA-01457, item as for other numbers too large; 1E125/3 into COMP-2: its nearest | 4-31, 8-24; to measure
-- C28 1E-20/3 (40 digits and an exponent, in the text of the client) into S9(4) COMP and V9(4) COMP-3: 0; into COMP-2: its nearest | 4-5
-- C29 a number with 40 digits compared again: `WHERE V = :D` with D fetched from it finds no row for COMP-3, as D has fewer digits | 4-5
-- C30 41 digits or more: no NUMBER, refused as today; an answer (`rows = [[...]]`) with 39 or 40 digits: as the database; with 41: refused | SQL Language Reference 10.2, 2-10
-- C31 through ODBC (`to_odbc.rs`): unchanged, more than 38 digits are refused with the text of that place (no page of Oracle speaks for it) | -
-- C32 the PL/SQL interpreter: a host variable OUT which gets 1/3 there: the same as with the database | PL/SQL Language Reference 19, NUMBER Data Type
-Proposed form: `Decimal` holds 38 digits (i128), so that `Value::Number` cannot have 40. `oracle_number` gives the number cut to 38 digits and beside it the one or two digits after them (`Value::Number(Decimal, rest)` or a `Value::Long` for these only). COMP, COMP-3 and DISPLAY need the cut one alone, as a host item has at most 38 digits and cutting twice is cutting once; COMP-1, COMP-2 and PIC X take the text with all digits. Java keeps the whole BigDecimal and cuts at the same place. Ruled out: rounding to 38 digits (2/3 would end in 7, and a number of nines would carry).
-docs: sqlca.md "Numbers" (three languages) says up to 38 digits: 40 from a database and in `rows`.
-
-Questions for the review: 1. the form above, a second field or a value of its own; 2. C25 is hardly met, but the first 38 digits alone would be a wrong value without a word: keep it?; 3. AVG and division are common, so C22 to C24 could go before the rest of the task, as a part of its own.
+- C22 `SELECT 1 / 3`, `12 / 7`, `-1 / 3`, AVG of 1, 2 and 2 (1.66...67) INTO S9(4) COMP, S9(3)V9(4) COMP-3, S9(5)V99 DISPLAY: 0, 1, 0, 1 and .3333, 1.7142, -.3333, 1.6666, and .33, 1.71, -.33, 1.66: cut, never rounded; 2/3 into V99 is .66 | 4-5; DISPLAY measured only. PHV-217
+- C23 the same by FETCH, into a host table, from a cursor variable, RETURNING, OUT and IN OUT of a block, CALL ... INTO, an ANSI descriptor and an SQLDA (DECIMAL, INTEGER): as C22 | 4-5, 10-12, 11-12; DISPLAY set by a block: to measure. PHV-222
+- C24 into COMP-2 and COMP-1: the nearest binary number of all 40 digits, not of the first 38 | 4-5; 1/3: to measure (oci-4.txt has only .1). With C09; refused until then, PHV-223
+- C25 a tie: 18014398509481986 + 1/POWER(10,22) (39 digits) into COMP-2 is 18014398509481988; the first 38 digits alone give ...984. With POWER(10,23) the 1 is lost, as 17 digits before the point take 9 of the 20 pairs | 4-5; to measure. With C09
+- C26 into PIC X(45) and VARCHAR: '.' and 40 digits; 12/7 '1.' and 38 digits; -1/3, 1/30, 1E-20/3; into X(8) cut, with the indicator 41 | 4-8; measured is only the length 41 of 1/3 in 8 characters, the texts are to measure. Refused until then, PHV-223
+- C27 1E30/3 into S9(18) COMP and COMP-3: ORA-01455, ORA-01457, items as for other numbers too large; 196630/3 into S9(4) COMP: -1455 and the low-order bytes, 7; 100000/3 likewise | 4-31, 8-24; oci-3.txt. PHV-219. 1E125/3 into COMP-2 and COMP-1: to measure, with C09
+- C28 1E-20/3 (40 digits and an exponent) into S9(4) COMP and V9(4) COMP-3: 0 | 4-5. PHV-220. Into COMP-2: its nearest, with C09
+- C29 `WHERE V = :D` with D fetched from 1/3 finds no row for COMP-3, as D has fewer digits | inferred from 4-5; to measure
+- C30 what is a NUMBER is told by its 20 pairs from the point, not by its length: 40 digits with an odd count before the point, and 41 digits, are none and refused; the same for answers (`rows`, `sets`); answers for Db2 and OpenESQL stay at 38 | SQL Language Reference 10.2, 2-10. PHV-225, PHV-227
+- C31 through ODBC (`to_odbc.rs`): a limit of its own, 38 digits, with a test | -. PHV-227
+- C32 the PL/SQL interpreter: a host variable OUT which gets 2/3 or -12/7 there: the same as with the database | PL/SQL Language Reference 23, NUMBER Data Types. PHV-226
+- C33 a cut number: indicator 0, SQLWARN blank | 5-3, 8-9. PHV-218
+- C34 -1/3 into COMP-3 and DISPLAY with a sign and no decimals: 0; whether its bytes have the sign C or D: to measure. Into an item without a sign: 0; -12/7 there is refused as PHV-012 | 4-5. PHV-221, unsettled
+- C35 VAR IS DECIMAL(5,2) and DISPLAY(5,2): 2/3 is .67, rounded | 4-35. PHV-224. VAR IS FLOAT and STRING: refused, PHV-223
+- C36 V9(38) (Micro Focus), COMP-5 and VAR IS INTEGER, UNSIGNED: cut | 4-5. PHV-217
+- C37 VAR IS NUMBER and VARNUM both ways: all 20 pairs; fetched, sent back, `WHERE V = :D` finds the row (`oracle_number_of` overflows i128 with 20 pairs: to correct with it) | 8.0.5, 4-13, 4-19. Refused until then, PHV-223
+- C38 COMP-1: a tie of floats plus 1E-30 (rounded once or twice?), 1E125/3 | 4-5; to measure, with C09
+Form decided: `Value::Long`, the number cut to 38 digits and the text of all; Java keeps the BigDecimal (design/procobol-host-variables.md, "Decisions").
 
 Places in the code: put_row, set_host, set_external_host, give_as, host_text, without_decimals, number_as_characters, cut_refused of sql.rs; given.rs; column_define of sql/oracle.rs (DATE and RAW come as text); cobaltite_ir::undefined and native/src/undefined.rs for C06.
 

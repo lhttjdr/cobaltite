@@ -192,3 +192,6 @@ batch	task	first review	cause of each return
 294	T0958	pass	RECORD BINARY SEQUENTIAL row, cobc measurements in the evidence, README line
 294	T0965	return	check gives a wrong reason for an octal literal; two refusals not registered; escaped delimiter unknown to the scan of names
 294	T0974	pass	evidence link, a decision of ours to be marked
+294	T0983	return	RESET inside an exit program does nothing without a word; guide states the rule without it
+294	T0963	return	renumbering not done, B-NOT of a bitwise result refused, remedy does not run, points without a non-default level
+294	T0996	return	no design rows, format loses the character without a word, compile and java untested

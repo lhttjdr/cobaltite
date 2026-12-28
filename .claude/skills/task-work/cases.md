@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A remedy that names a library routine or another form: does Cobaltite run it? Try each remedy of the guide.
+- A rule on an exit or handler: LABEL and PROGRAM each, also from inside the exit.
 - A literal with an escaped delimiter inside: every place that scans text for names must split it as the lexer does.
 - Columns of a source line: a tab counts as one character for IBM and GC, but fills columns; try a source with tabs.
 - Before a point is called unsettled, read the syntax rules of that statement's own page.
@@ -216,6 +218,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A panic removed from a command that writes files: what does it write now?
 - A graph format that sits in an unpushed batch: does the next batch change its meaning?
 - A name cut at a digit: search also for `tokens().any(== WORD)` in clauses that hold user names (REF1, RECORD1).
 - A stand-in program in a script test that ignores a call: is the failure of that call still tested?

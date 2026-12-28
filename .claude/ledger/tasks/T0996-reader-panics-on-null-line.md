@@ -2,7 +2,7 @@
 id: T0996
 title: A line with only x"00" in column 1 makes the reader panic
 short: 读取含空字节的行时崩溃
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -45,3 +45,7 @@ crates/cobaltite-core/src/data.rs:393 panics for a line with only x"00" in colum
 
 - The graph does not tell the warning about x"00": `errors` and `warnings` of the unit are empty in manifest.json, where check warns (seen with the batch 292 binary, x"00" in column 8).
 - `format` on main drops such an x"00" from the file; T0975 changes that. After both are merged, the format line of `a_line_with_only_null_guid_4b78f3d5` should check the bytes.
+
+## Review 1
+
+Return by reading; points under **T0996** in `tasks/T0983-cics-handle-abend-reset.md`, last review.

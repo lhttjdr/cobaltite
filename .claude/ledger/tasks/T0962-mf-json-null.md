@@ -88,6 +88,10 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 - The Programming Guide of IBM 6.4 is in reference/ now: p. 614-615 and 621 have both phrases with output, but not JSON-STATUS.
 - Found in the shared code: a second INDICATING or CONVERTING NULL for one item is lost without a word; in an array shorter than its table the indicators of the missing occurrences stay as they were; `uses` has "set or used" for the items of all these phrases.
 - Not here: WITH DETAIL (T0988) and a table without occurrences (T0989) are in the applied patches.
+- 2026-12-29 08:53 runtime-engineer: review 1 read, no code yet (T0965 and T0974 go first). Decided for the code:
+  - The examples of both pages (JdHd..., 2MMd...) name neither NAME/SUPPRESS of the indicator nor its name in the text: both become points.
+  - JSON-STATUS can only be read by the program, so "not told" is a value which S9(9) cannot have (4 bytes X"80"), put by JSON PARSE; the check is at each operation, end and leaf condition that reads the register, as `hostfd` does it for run, compiled and Java.
+  - `Element` gets lists for indicators and constants, and the names of the indicators of its group; new codes from UXJ032, one for each vendor.
 
 ## Time
 
