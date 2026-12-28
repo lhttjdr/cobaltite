@@ -2,13 +2,13 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
-worktree: 
-branch: 
+worktree: ../koopa-rs-t0906-create-procedure
+branch: t0906-create-procedure
 depends: [T0659]
-claims: []
+claims: [static DDL and session statements of Pro*COBOL in cobaltite-description, -runtime, -java]
 size: S
 estimate_h: 2
 actual_min: 0

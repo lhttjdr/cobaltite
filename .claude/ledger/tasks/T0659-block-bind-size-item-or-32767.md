@@ -2,7 +2,7 @@
 id: T0659
 title: Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW)
 short: 绑定变量长度
-state: running
+state: review
 worktree: ../koopa-rs-t0570-plsql-bind-sizes
 branch: t0570-plsql-bind-sizes
 priority: high
@@ -10,7 +10,9 @@ owner: procobol-engineer
 size: S
 estimate_h: 0.5
 depends: [T0526]
-updated: 2026-12-26 15:28
+updated: 2026-12-29 01:50
+actual_min: 40
+progress: 100
 ---
 
 ## Brief
@@ -72,7 +74,7 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
    - Answer: done: the byte limits are written in the test, for both databases.
 
 ## Time
-- 2026-12-29 00:11 → (open) procobol-engineer
+- 2026-12-29 00:11 → 2026-12-29 01:50 procobol-engineer (T0659 and T0570 in one session of 99 min: 40 here)
 
 ## Log
 
@@ -82,3 +84,13 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 - 2026-12-29 00:32 procobol-engineer: evidence settles it, no point needed: release notes 12.1 to 23, "Pro*COBOL no longer returns ORA-6502 with PL/SQL bind (9905110)", and Guide 6.1.3.2. The larger binds stay; docs, evidence and tests to follow.
 - 2026-12-29 00:32 procobol-engineer: case table stands (## Cases, T0659 and T0570 together). Product code of T0570 was partly written before it (sizes.rs, interpreted.rs), adjusted to the table.
 - 2026-12-29 01:24 procobol-engineer: the reviewer's 8 points measured and answered (## Cases); the final table is design/cases/plsql-binds.tsv. The machine i-05e0c71f4d977f67c died at 00:59 (memory), going on on i-066288a22ad88002b.
+- 2026-12-29 01:50 procobol-engineer: to review. precheck of efce98b1c (the same tree as f4a2f1632) ok; Oracle: 16/16 of oracle.rs, 4/4 of oracle_sjis.rs, by_oracle in both sets, the T0570 tests.
+
+## Result
+
+The larger binds stay: no change of code in run, compiled programs or Java. Release Notes 12.1 (9905110), Guide 26, 6.1.3.2, and for RAW "like CHAR data" (10.2, 4-6) settle it. Test `a_longer_value_read_back_in_a_block_6_1_3_2`. Commit a762258d7, with T0570 (evidence, cases and the test share files).
+
+## Notes for others
+
+- A RAW still longer than its item at the end of the block is refused (T0526); "RAW data is like CHAR data" suggests a cut. Not decided here.
+- A PIC X(32767) with PICX=VARCHAR2 loses the last 3 bytes (AL32UTF8) or 1 (JA16SJIS): ORA-06502, in run, compiled and Java. A bind sized in bytes could give them.
