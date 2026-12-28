@@ -11,9 +11,9 @@ depends: [T0873, T0670]
 claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL]
 size: M
 estimate_h: 4
-actual_min: 20
-progress: 25
-updated: 2026-12-29 02:49
+actual_min: 30
+progress: 70
+updated: 2026-12-29 03:03
 ---
 
 ## Brief
@@ -56,9 +56,12 @@ INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here
 ## Time
 - 2026-12-29 02:23 → 2026-12-29 02:29 docs-writer: 6 min
 - 2026-12-29 02:35 → 2026-12-29 02:49 docs-writer: 14 min (no machine after)
-- 2026-12-29 02:48 → (open) docs-writer
+- 2026-12-29 02:53 → 2026-12-29 03:03 docs-writer: 10 min (no machine)
 
 ## Log
+- 2026-12-29 03:03 docs-writer: all three parts written in the worktree (tests, points, docs in three languages, design rows), NOT compiled since the last run of part 1, NOT committed. INTLEVEL: warning PRT003 from 2.2 Update 2 to 2.3 Update 2. INTO: point UPL002, `Value::Undefined` in cobaltite-plsql.
+- Next, on a machine: T0889 first (lists, commit, merge into this branch); then Unspecified.java again (UPL002), check, tests of cobaltite-rules, -plsql, -description, -interp (sql), -semantics (options), -lint, -java (sql, unspecified), cobaltite-cli (compile, guide_sqlerrd); options_dump hashes of INTLEVEL if they changed; precheck. With Oracle: cases_of_plsql_by_oracle (both sets), the programs of apps/cobaltite-cli/tests/oracle which show SQLERRD(3) after a failure.
+- To measure on Oracle Database Free, then as cases in sql.toml: FETCH, EXECUTE IMMEDIATE and a conversion error in the second target; a host variable of INTO after an exception.
 - 2026-12-29 02:49 docs-writer: part 1, SQLERRD(3), is in the worktree, NOT committed (on top of 123b6d372). Run on the pool: interp sql 329 of 332, Java sql 361 of 364, compile 4 of 4; the three failures of each are corrected since (two tests which expected the old value, one of mine). Open: docs (en, zh, ja), inventory, evidence, design rows, the whole of these tests again.
 
 ## Result
