@@ -1962,7 +1962,7 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 
 The interface, the flags and the status codes are settled. Not told: a size of 0, and what `CBL_FREE_MEM` does with a pointer which is null, freed already or not from `CBL_ALLOC_MEM`.
 
-- **Pages with the full text:** `prcblr` of Server Express 2.0 (17.4) and, in Japanese, of 4.0 SP2; `prconc` of Object COBOL 4.1 (14.3.2); System Reference volume 1 of HP MPE/iX 5.0. In Visual COBOL and Enterprise Developer the page is HRCLRHCALL1B, which is only in the tables of contents here; the excerpt of a web search gives the same flags.
+- **Pages with the full text:** `prcblr` of Server Express 2.0 (17.4) and, in Japanese, of 4.0 SP2; `prconc` of Object COBOL 4.1 (14.3.2); System Reference volume 1 of HP MPE/iX 5.0. HRCLRHCALL1B and HRCLRHCALL27 of Enterprise Developer 7.0, and `pvv1742952958145` and `tzt1742953325454` of Visual COBOL 12.0, have the same flags and do not settle the open points either.
 - **Call:** `call "CBL_ALLOC_MEM" using mem-pointer by value mem-size flags returning status-code`; `call "CBL_FREE_MEM" using by value mem-pointer returning status-code`. Without `RETURNING` the status is in `RETURN-CODE`.
 - **Types:** `cblt-pointer`, `cblt-os-size`, `cblt-os-flags`, `cblt-rtn-code` (Server Express 2.0); `USAGE POINTER` and `PIC X(4) COMP-5` before (Object COBOL 4.1, HP). The example passes the flags as `0 size is 4`.
 - **Status:** 0 is success, 157 "Unable to allocate memory", 181 "Contradictory flags specification".
@@ -1973,7 +1973,8 @@ The interface, the flags and the status codes are settled. Not told: a size of 0
   - "Bit 1 and bit 2 or bit 3 are mutually exclusive", else 181. In Object COBOL 4.1 the values are 0, 1 (shared) and 2 (fixed, DOS only); in HP bit 1 is fixed memory. The class library of 1996 passes 3 for shared memory.
 - **Contents:** "The memory allocated is not initialized to any value".
 - **End of the memory:** without bit 2 it is freed when the program which allocated it is canceled.
-- **Size:** only the system limits memory which is not shared; shared memory is limited to about 64000 bytes.
+- **Size:** only the system limits memory which is not shared. Shared memory is limited by the tunable `shared_memory_segment_size`, 65536 by default (HRCLRHCALL1B); about 64000 bytes in Server Express.
+- **`AMODE`:** "This routine cannot be used within a sub-program that is compiled with the AMODE directive in effect" (HRCLRHCALL1B, HRCLRHCALL27).
 - **Example:** HRLHLHEXAM04 of Visual COBOL and Enterprise Developer 11.0 (Japanese), `6ZeQIVoB_Gf20eB7EBxGZg` of 11.0 and `xjh708~tl4l3pZBu741ZqA` of 12.0. `sub2` allocates `link-size` bytes and returns the pointer by `exit program returning sub-pointer`. The caller has it by `returning address of call-area` and shows `call-area(1:call-size)`, which is `Hello!` and 58 spaces by the rules of `MOVE`; the page shows no output. HRLHLHEXAM04 of Enterprise Developer 2.1 has `link-area(1:call-size)` in `sub2`, a name which `sub2` does not declare.
 - **Programs of the vendor:** `base.cbl` and `persist.cbl` of Personal COBOL 1.1 (1996). `base.cbl` adds 1 to a size of 0 before the call, and checks both the pointer for `NULL` and `RETURN-CODE`. The unit test example GUID-82574520 frees by `call "CBL_FREE_MEM" using by value ws-pointer`.
 
@@ -2019,17 +2020,17 @@ Searched for the two sections above:
 
 The result of each directive follows from its page. The pages show no program with output for them.
 
-- **`BINLIT`** (GUID-9B910ADC of 2.3 to 11.0): `"NUMERIC"`, the default, treats binary `b""` literals as numeric, `"BOOLEAN"` as boolean. So `b"101"` is 5 by default.
+- **`BINLIT`** (GUID-9B910ADC of 2.3 to 11.0, `let1742953133352` of 12.0): `"NUMERIC"`, the default, treats binary `b""` literals as numeric, `"BOOLEAN"` as boolean. So `b"101"` is 5 by default.
   - An item of `PIC 1` sets `BINLIT(BOOLEAN)` "at that point" of the program.
   - The value in base 2 is supported by an example: GUID-B2EFD991 declares three bytes with `h"2a"`, `o"52"` and `b"101010"`, which are the same number, 42, in three bases. It is managed COBOL.
   - `"BOOLEAN"` is needed for a boolean literal as a constant condition (`YG_KLQcp4_rj44fxtt1Gug` of Visual COBOL 11.0).
   - Not told: the most digits of a numeric `b""`, and its size where the size counts (`DISPLAY`, `MOVE` to an alphanumeric item, `LENGTH OF`). The page of numeric literals (HRLHLHCLANU014F002) does not have the form.
-- **`ACUSYNC`** (GUID-363C40C7 of 2.3 to 11.0): a group with a synchronized item is aligned on the boundary of its most restrictive synchronized item, and is padded at its end to a multiple of that size. A group with a `DOUBLE SYNC` item is always on an 8-byte boundary and a multiple of 8 bytes long. Without the directive `SYNC` works as usual.
+- **`ACUSYNC`** (GUID-363C40C7 of 2.3 to 11.0, `wku1742953109718` of 12.0): a group with a synchronized item is aligned on the boundary of its most restrictive synchronized item, and is padded at its end to a multiple of that size. A group with a `DOUBLE SYNC` item is always on an 8-byte boundary and a multiple of 8 bytes long. Without the directive `SYNC` works as usual.
   - ACUCOBOL-GT, whose `SYNC` the directive follows: data of 1 to 2 bytes stand on a multiple of 2, 3 to 4 bytes on 4, 5 to 8 bytes on 8; only binary items are affected; the filler counts in the size of the group; a group begins where its first elementary item begins (BKRFRFDATAS046 of extend 10.2; Reference Manual 8.1.3, p. 5-79 to 5-80).
   - `DOUBLE` has 8 bytes (BKRFRFDATAS043 of extend 10.2).
   - Worked out: a group with a `DOUBLE SYNC` item and then a `PIC X` has 16 bytes, and so has one with the `PIC X` first.
   - Not told: `ACUSYNC` together with `NOIBMCOMP`, with which "the SYNCHRONIZED clause is treated as documentary only" (HRLHLHPDF40N); and whether `MFSYNC` lowers its boundary.
-- **`CURRENT-DATE`** (HRCDRHCDIR2C of 2.1 to 11.0; Object COBOL 4.1; Reuze 6.0D): the values are `DDMMYY` and `MMDDYY`, in upper or lower case. `MMDDYY` is the default; `DDMMYY` stores the register "in European format".
+- **`CURRENT-DATE`** (HRCDRHCDIR2C of 2.1 to 11.0, `eov1742953131336` of 12.0; Object COBOL 4.1; Reuze 6.0D): the values are `DDMMYY` and `MMDDYY`, in upper or lower case. `MMDDYY` is the default; `DDMMYY` stores the register "in European format".
   - The register (HRLHLHCLANU020) is `X(8)` in the form `MM/DD/YY`, and "The format of the contents of the CURRENT-DATE special register is sensitive to the CURRENT-DATE directive". So `DDMMYY` gives `DD/MM/YY`. No page writes this form out.
   - It is "valid only as the sending area of a MOVE statement".
   - Server Express 2.0 to 5.1 has the values `DDMMYYYY` and `MMDDYYYY`, the latter as default, on the page of the directive, while the register stays `X(8)` with `MM/DD/YY`. Server Express 1.0 names both spellings. How a year of four digits is stored is not told.
@@ -2043,7 +2044,7 @@ The result of each directive follows from its page. The pages show no program wi
 No page and no example shows the contents of `PIC ZZ9 VALUE ZERO`. The text of the rules speaks for zeros (`000`), not for the edited zero (`  0`), but does not say so outright. It is settled that `SET` puts in the same as `VALUE` does.
 
 - **For zeros:**
-  - The value is as if moved only "if the value is a numeric literal" (HRLHLHPDF40R of Enterprise Developer 2.1). The same page names "the figurative constant ZERO, or a numeric literal representing the value zero" as two things.
+  - The value is as if moved only "if the value is a numeric literal" (HRLHLHPDF40R of Enterprise Developer 2.1 and 7.0, `dtw1742952255520` of Visual COBOL 12.0). The same page names "the figurative constant ZERO, or a numeric literal representing the value zero" as two things.
   - Every other value is "aligned in the data item as if the data item had been described as alphanumeric", and editing characters "have no effect on initialization" (HRLHLHPDF40R).
   - `ZERO` is numeric "when moved to a numeric or numeric-edited item", and "belongs to the category alphanumeric in all other cases" (HRLHLHPDFA02).
   - A figurative constant in a `VALUE` clause which represents a string is repeated up to the size of the item (HRLHLHCLANU014F004).
@@ -2066,7 +2067,7 @@ A record whose alternate key consists only of the suppressed character has no en
 - **Rule:** "If an alternate key is defined as a sparse key and the key value in the record is the specified sparse value, the key is not stored. However, enough information is stored for the record to be read via the normal primary key path" (fhmisc 12.7.1 of Object COBOL 4.1; 11.4.1 of Server Express 4.0 SP2; system-reference-1-30 of COBOL for UNIX 5.0). fhorgs 2.1.3.4 of Server Express 2.0 has the same definition.
 - **Syntax** (diagram of HRLHLHPDF209, Enterprise Developer 2.1): `SUPPRESS [WHEN] {ZEROS | ZEROES | SPACES | [ALL] literal}`, after `WITH DUPLICATES` and `PASSWORD`, each optional by itself.
 - **The value is one character:** the key definition holds one "sparse character", and "the key is suppressed if it is entirely made up of this character" (fhexfh of Server Express 2.0, offset 6; bit 1 of the key flags at offset 4). The parameter `s` of the rebuild utility takes one character too (fhrebu).
-- **Which keys:** "Only alternate keys that allow duplicates can be sparse" (fhmisc, system-reference-1-30). fhorgs says only "Only alternate keys can be sparse", and the diagram does not ask for `DUPLICATES`.
+- **Which keys:** "Only alternate keys that allow duplicates can be sparse" (fhmisc, system-reference-1-30). fhorgs, and later BKFHFHORGSS012 of Enterprise Developer 7.0 and `pwv1742952582109` of Visual COBOL 12.0, say only "Only alternate keys can be sparse", and the diagram does not ask for `DUPLICATES`.
 - **Releases and files:**
   - in the language reference of every version up to 13.0, "available only through the File Handler and are not available on all systems" (HRLHLHPDF209);
   - not for C-ISAM files on UNIX (fhmisc);
@@ -2077,8 +2078,9 @@ A record whose alternate key consists only of the suppressed character has no en
   - `READ NEXT` along the alternate key passes over these records.
   - `REWRITE` "uses the contents of the record key data items" so that the record can be reached by them (HRLHLHPDFB05): to the suppressed value the entry goes, from it an entry comes.
 - **Examples:** `with duplicates suppress when all "A"` in fhorgs, fhmisc and system-reference-1-30. The program of fhmisc writes ten records with a key of `"A"` only and closes the file. None reads by the key or shows output.
+- **Message:** COBCH1751 "Operand '%1$s' incompatible with SUPPRESS WHEN %2$s" (Enterprise Developer 7.0). Its page has no text, so which operands are meant is not told.
 - **Not told:** a literal of more than one character; `SUPPRESS` without `DUPLICATES`, and whether two suppressed values are then duplicates; whether a second record with the suppressed value gives status 02.
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the same pages (HHFLCHFILE07, BKFHFHORGSS012, seen in results only), no post on `READ`, `START` or `REWRITE`.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the same pages (HHFLCHFILE07, BKFHFHORGSS012), no post on `READ`, `START` or `REWRITE`.
 
 <a id="mf-accept-time-out"></a>
 
@@ -2086,9 +2088,9 @@ A record whose alternate key consists only of the suppressed character has no en
 
 `TIME-OUT AFTER n` ends the `ACCEPT` n seconds after its beginning, whatever is typed, with an exception. The value of `CRT STATUS` is not told.
 
-- **Unit:** seconds by default, tenths of a second by a setting of Adis: option 32 of the configuration utility, or `X"AF"` function 1 with `"6"` and the number 14 (uiadis, uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1; system-reference-1-13 of COBOL for UNIX 5.0). A post in the Rocket community (16422) also names seconds as the default.
+- **Unit:** seconds by default, tenths of a second by a setting of Adis (`gqy1742953103909` of Visual COBOL 12.0): option 32 of the configuration utility, or `X"AF"` function 1 with `"6"` and the number 14 (uiadis, uiadcf of Server Express 4.0 SP2 and Object COBOL 4.1; system-reference-1-13 of COBOL for UNIX 5.0). A post in the Rocket community (16422) also names seconds as the default.
 - **Clock:** by default it is never reset; option 33, or the number 15, resets it at each character (same pages).
-- **Rules** (HRLHLHPDF801 of Enterprise Developer 2.1; language-reference-50, rules 38 to 44):
+- **Rules** (HRLHLHPDF801 of Enterprise Developer 2.1 and 7.0, `byr1742952255172` of Visual COBOL 12.0; language-reference-50, rules 38 to 44):
   - a negative value: no time-out;
   - zero: no time-out if characters are waiting, else one at once;
   - more than 2,147,483,647 hundredths of a second: reset to that;
@@ -2096,7 +2098,7 @@ A record whose alternate key consists only of the suppressed character has no en
   - without `ON EXCEPTION` the CRT status keys are updated and the program goes on.
 - **Contents:** a field which was partly modified "contains any information which has already been received". `FULL`, `REQUIRED` and the like need not be met.
 - **Example:** `ACCEPT INPUT-FIELD TIME-OUT AFTER +10` ends after 10 seconds, "even if some characters were entered after 5 seconds" (HRLHLHPDF801).
-- **`CRT STATUS`:** key 1 is not `"0"`, as only another value executes `ON EXCEPTION` (HRLHLHPDF205). The tables have no row for a time-out: 0 for a terminator key or auto-skip, 1 and 2 for function keys, 9 with 0 for "No items fall within the screen" (HRLHLHPDF205, language-reference-29). The list of key types in uiadis has only `"9"` for an error.
+- **`CRT STATUS`:** key 1 is not `"0"`, as only another value executes `ON EXCEPTION` (HRLHLHPDF205). The tables have no row for a time-out: 0 for a terminator key or auto-skip, 1 and 2 for function keys, 9 with 0 for "No items fall within the screen" (HRLHLHPDF205, language-reference-29). The list of key types in uiadis has only `"9"` for an error; that of Visual COBOL 12.0 has 0 to 6 and 9 and no time-out (`lfg1742953100079`).
   - Values of other products are no evidence here: 8001 of GnuCOBOL, 9001 of COBOL-IT, 99 of ACUCOBOL-GT.
 - **Releases:** `TIME-OUT` and `TIMEOUT` are reserved from level 7 of `MF` on (language-reference-83).
 - **Searched without result for the status:** every page of `reference/micro-focus/` with a time-out in the Adis, `CRT STATUS` and `ACCEPT` chapters.
