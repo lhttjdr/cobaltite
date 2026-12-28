@@ -2118,3 +2118,20 @@ The pages tell the parameters, the truth tables and that the logic routines leav
 - **Examples:** in Personal COBOL 1.1 `awindow.cbl`, `vwindow.cbl` and `valueset.cbl` (logic routines on 9(9) COMP-5 items and one byte), `chararry.cbl` (case routines). None shows a result.
 - **Not told:** a length of 0 or below; bytes above 127 without NLS, and the second byte of a Shift_JIS character; source and target which overlap; `RETURNING` for a logic routine in Server Express.
 - **Web, in English:** searched with WebSearch/WebFetch, no browser: the page of `CBL_TOUPPER` in Visual COBOL 4.0 (HRCLRHCALL53, seen in results only) says the same. A post on characters above 128 and `UPPER-LOWER-MAP` (community.rocketsoftware.com, 9627) is about ACUCOBOL-GT.
+
+<a id="mf-library-byte-streams"></a>
+
+## Micro Focus: byte-stream files (CBL_CREATE_FILE to CBL_FLUSH_FILE)
+
+The pages tell parameters, modes and the form of `RETURN-CODE`. They do not tell what a read at or over the end of the file gives, and they contradict themselves on the access mode of `CBL_CREATE_FILE`.
+
+- **Chapter:** fhbyte of Object COBOL 4.1, Server Express 1.0, 2.0 and 4.0 SP2 (Japanese), system-reference-1-80 to 1-85 of COBOL for UNIX 5.0.
+- **`RETURN-CODE`:** 0, or a file status: the ANSI'74 one, or 9/nnn with the number of the run-time error. "You should, therefore, use RETURN-CODE and not a RETURNING clause." The example moves it to a `XX COMP-X` item and looks at the two bytes. `CBL_FLUSH_FILE` has -1 for "Buffers might not have been flushed".
+  - A knowledge-base article (community.rocketsoftware.com, 22724, by D. Sacre) lists the numbers: 1/0 is `x"3130"`, 12592.
+- **Access mode of `CBL_CREATE_FILE`:** "Must be 0" in Server Express 2.0 and 4.0 SP2; 1, 2 and 3 in COBOL for UNIX 5.0; the example program of the Server Express chapter passes 2.
+- **End of the file:** "there is no concept of an end-of-file mark and so you must be careful to ensure that you do not read beyond the end of the file". The example asks for the size first, and still reads its last block over the end without looking at `RETURN-CODE`. For a file in a library (`.lbr`) "no end-of-file status is returned".
+  - The title "CBL_READ_FILE - RETURN-CODE: 12592" of a knowledge-base article (community.microfocus.com, seen in results only) says 1/0.
+- **`byte-count` 0 when writing:** cuts or extends the file to `file-offset` "on DOS, Windows and OS/2" (fhbyte of Object COBOL 4.1), without a platform in COBOL for UNIX 5.0; Server Express has no such sentence.
+- **Files over 4 GB:** the access mode can ask for them, else error 181 (GUID-ECF9AC56 of Enterprise Developer 11.0). The number 64 is only in a post of a moderator (community.rocketsoftware.com, 27524) and in the page HRCLRHCALL3G of Visual COBOL 7.0, seen in results only.
+- **Not told:** a read or write with flags of other values; the gap after a write behind the end; whether a read with flags 128 also fills the buffer (post 18676 had no data there).
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: the posts above, and 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
