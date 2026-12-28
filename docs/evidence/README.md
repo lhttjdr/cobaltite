@@ -2109,3 +2109,14 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+## ACUCOBOL-GT: H"nn" after GIVING
+
+`H"nn"` is a nonnumeric literal in ACUCOBOL-GT, so it is not allowed after `GIVING` or `RETURNING`, and strict mode is right to report it. The numeric hexadecimal literal is `H#nn` or `X#nn`, which is allowed there.
+
+- **Nonnumeric:** `X"…"` and `H"…"` are both forms of the nonnumeric literal: BKRFRFSTRCRF2.1.2.2 of extend 10.0 to 10.2, `rEwoTIBBRj5qkF57m8lTeA` of 9.2.5, Reference Manual 8.1.3, 2.1.2.2 (p. 2-6). `H"6E"` is equivalent to `"n"`. The pages of 9.2.5 and 10.2 add: "In ACUCOBOL-GT h"123" is a nonnumeric literal and not numeric literal for all other dialects".
+- **Numeric:** `B#`, `O#`, `X#` and `H#` before the digits (`E5IY7Obfay1N~6yxpxvl8A` of 9.2.5; Reference Manual 8.1.3, 2.1.2.1); `H#FF` is 255.
+- **After GIVING:** "return-value must be a numeric literal or data item" for `EXIT PROGRAM` (BKRFRFPROC00000001S146), `GOBACK` (S147) and `STOP RUN` (S216) of extend 10.2. A literal with a sign or decimals is numeric too.
+- **The example with `VALUE H"0A"`:** `78 NEWLINE VALUE H"0A"` in `DISPLAY MESSAGE BOX` (BKRFRFPROC00000001S138; `FLMgboAJJcvDqXjJ4SxvaQ` of 9.2.5) is a line feed in a text. It fits the nonnumeric form and says nothing on `GIVING`.
+- **Micro Focus differs:** there `H"nn"` is numeric (HRLHLHCLANU014F002).
+- **Searched:** the reference manuals 8.1.3, 9.2.5 and 10.0 to 10.2, the appendices of 8.1.3 and the release notes of 9.0 to 10.2 for hexadecimal literals and for examples of `GIVING` with a literal. No example has a hexadecimal literal there.
