@@ -2,7 +2,7 @@
 id: T1019
 title: analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost
 short: analyze：带数字的类名被截断
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

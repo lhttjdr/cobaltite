@@ -2,7 +2,7 @@
 id: T1010
 title: Graph - five reads and writes lost without unknown (EXECUTE USING, ADDRESS OF as receiver, called again, two parameters with one storage)
 short: 图：5 处读写遗漏未提示
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4

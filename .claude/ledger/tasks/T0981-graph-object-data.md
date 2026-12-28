@@ -2,7 +2,7 @@
 id: T0981
 title: Graph: object data written in one method and read in another
 short: 数据流：对象数据跨方法
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

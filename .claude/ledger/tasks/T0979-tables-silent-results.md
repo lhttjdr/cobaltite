@@ -151,7 +151,7 @@ Uncommitted in the worktree on a632f396f; the same as a patch: ~/.cobaltite/logs
 
 **On the machine, first:** `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test -p cobaltite-rules --lib options::dump` (hashes.tsv) and `COBALTITE_WRITE_UNSPECIFIED=1 cargo test -p cobaltite-java --test unspecified` (Unspecified.java), both copied back. Then cobaltite-rules; cobaltite-interp, cobaltite-java whole; cobaltite-cli file_cases, table_cases; precheck against bbe682b59.
 
-**For T1014:** TABLE-266 is new with this branch: INITIALIZE from 7.0 on no longer looks at the count, so a count above the maximum, which stopped the run before, now goes on.
+**TABLE-266 and 267:** settled by T1014 on this branch (INITIALIZE of all occurrences checks the count). The patch with both is ~/.cobaltite/logs/t0893/t0979-t1014-on-a632f396f.patch; it replaces t0979-return1-on-a632f396f.patch.
 
 **Affected**
 - INITIALIZE of a group with OCCURS DEPENDING ON, docs/using/initialize-depending.md:
