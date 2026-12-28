@@ -2,7 +2,7 @@
 id: T1024
 title: Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE
 short: Pro*COBOL：换连接执行已准备语句
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -86,3 +86,21 @@ G = Pro*COBOL Programmer's Guide 10.2. All rows: run, compiled and Java alike, w
 ### Added (PM, 2026-12-29)
 
 MODE=ANSI: page 9-10 implies that every prepared statement needs a new PREPARE after COMMIT. A prepared INSERT, UPDATE, DELETE or query still runs then, without a word. Search the guides of all versions (RELEASE_CURSOR, HOLD_CURSOR, CLOSE_ON_COMMIT, the sample programs) first; what stays open gets a point of its own, not USQ122, since such programs run in loops with COMMIT.
+
+## Review 1 (RETURN)
+
+T1024 case tables: RETURN, 8 points. I read the 9-10 sentence in every English guide from 8.0.3 to 26 and in the Japanese HTML guides, plus Appendix C, 3-6, 3-10/3-11, 14-16 and 14-22 of 10.2.
+1. **Table B is (b), really open.** 9-10 only frees the other modes. No page says "must" for MODE=ANSI or names an error, so not (a). Several passages lean towards running, but none names COMMIT with MODE=ANSI, so not (c): E-55 "prepared only once, but can be executed any number of times"; C-6 re-prepare "if the SQL statement changes"; C-8 "a prepared cursor must remain active, its link is maintained even when HOLD_CURSOR=NO"; Precompilers 19/26 without the condition. By design.md a point is refused by default; another default for such common loops is the user's decision, so ask with this evidence. The message names both remedies: PREPARE after each COMMIT, or the level.
+2. **Evidence:** C-8 is missing, and the "options say nothing on prepared statements" line omits it. C-6 also has "the parsed statement is available until a CLOSE", which speaks against B09. E-55 is general, so it counts for B01 too, not only for B09.
+3. **B20/USQ125 must not be `measured`.** OCI and DBMS_SQL show that the server keeps a parsed statement, not what SQLLIB does at COMMIT with MODE=ANSI. Use `unguaranteed`, with B20 as supporting evidence.
+4. **B09: agree, it runs.** Better basis: C-6 re-opens for new values without a new PREPARE, and with MODE=ANSI a CLOSE always comes before that (C-6, 14-22). B10 does not follow: OPEN of a prepared INSERT executes the non-query that 9-10 is about, so as B01, and DESCRIBE of a non-query too; otherwise OPEN goes round the point.
+5. **B06: agree, ANSI14 and ANSI13 run.** 9-10 frees every mode but ANSI, and only ISO equals ANSI (14-22). USQ122 is wrong there: sql.rs:3488 takes `Mode::Ansi14` too. Correct it in this task, with a row.
+6. **B13 and B14 need one rule.** Both commit without a COMMIT statement of the program, yet one is refused and the other runs as "ours". Proposal: DDL, or a COMMIT/ROLLBACK visible in the block's text, is as B01; one inside a stored procedure cannot be seen, and the guide says so. USQ122 is not marked by DDL today (sql.rs:2852): same rule.
+7. **B11 is wrong for "a COMMIT with an error":** ORA-02091 is "transaction rolled back", so the transaction ended: as B01. Other errors need their own basis. **B15:** no page says whether the MODE of the COMMIT's or the EXECUTE's program counts; ask the point if either is ANSI, and add the reverse row.
+8. **Table A: USQ124 with refuse/unguaranteed is right; A03 to A12 agreed. A13:** without a connection there, ORA-01012 is settled (PST-124, PST-214) and comes first, as in A12.
+Missing rows, A: blank :DB = default connection (E-56); PREPARE at the second, :DB back, EXECUTE; CONNECT again under the same name between; EXECUTE with FOR, descriptors. B: the same forms; COMMIT before PREPARE; S1 prepared again, S2 not; PREPARE after COMMIT that fails (ORA-01003 first); COMMIT in a contained program; REQUEST END (rolls back); MODE from the configuration file. Both: default and other level at each place. B21 as its own task: agree (9-4, C-8).
+Not checked: the web (the author searched without a real browser, which evidence.md asks for) and the Japanese PDF of 11.1.
+
+### PM decision, 2026-12-29
+
+The eight points of the reviewer are accepted. USQ125 is a registered point, refused by default as the rule for points says, `unguaranteed` runs; the message names both remedies (PREPARE after each COMMIT, or the level). The user is told that this stops common loops and may choose another default. Code may follow the corrected tables without another review of them.

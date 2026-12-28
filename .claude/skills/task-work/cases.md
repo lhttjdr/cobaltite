@@ -143,6 +143,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- What ends a transaction has one rule for all its forms: COMMIT, ROLLBACK, RELEASE, DDL, a block, a stored procedure, an error that rolls back, REQUEST END.
 - What has to be declared first: rows with the declaration in a copybook, in an earlier and in a later program, and in a nested program.
 - An error that moves to an earlier statement: a test with the program that does not test SQLCODE there.
 - Rows held by the client: a row for COMMIT, ROLLBACK and CLOSE while some are left.
