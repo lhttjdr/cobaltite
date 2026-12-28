@@ -2,7 +2,7 @@
 id: T0906
 title: Pro*COBOL - static CREATE PROCEDURE is created invalid; ALTER SESSION ends cursors; misleading message for a long value
 short: CREATE PROCEDURE 丢分号
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0906-create-procedure
@@ -11,9 +11,9 @@ depends: [T0659]
 claims: [static DDL and session statements of Pro*COBOL in cobaltite-description, -runtime, -java]
 size: S
 estimate_h: 2
-actual_min: 0
-progress: 0
-updated: 2026-12-29
+actual_min: 45
+progress: 100
+updated: 2026-12-29 03:06
 ---
 
 ## Brief
@@ -21,7 +21,7 @@ updated: 2026-12-29
 Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9 is silent and with the default settings: a static `EXEC SQL CREATE [OR REPLACE] PROCEDURE | FUNCTION | PACKAGE | TRIGGER | TYPE ... END; END-EXEC` loses its last `;`. run and Java, both databases; every form of the statement a row in design/cases/procobol-runtime.tsv.
 
 ## Time
-- 2026-12-29 01:51 → (open) procobol-engineer
+- 2026-12-29 01:51 → 2026-12-29 03:06 procobol-engineer (75 min in all; 30 of these went to the return of T0570)
 
 ## Cases
 
@@ -51,6 +51,8 @@ Measured with the old code at FREEPDB1 (AL32UTF8), 2026-12-29 02:07. G = Program
 | 20 | 1, 2, 7, 8 in run, compiled and Java, at both databases | equal | - |
 
 ## Log
+
+- 2026-12-29 03:06 procobol-engineer: to review. precheck of e80d17e0a ok; golden full 3/3 (0 files differ); Oracle, before the commit on the same code: the_units_of_plsql…, a_longer_value_of_the_database…, refused_with_the_database, LOB tests 8/8, with_the_database_and_with_the_answers and in_java_with_the_database passed.
 
 ## Result
 

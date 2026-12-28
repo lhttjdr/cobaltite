@@ -11,9 +11,9 @@ depends: [T0873]
 claims: [design/open-forms, design/README.md, crates/cobaltite-rules/tests/every_form.rs and design_cases.rs, crates/cobaltite-parser/tests/diagrams.rs, common/diagram.rs, diagrams/procobol, tools/dev/precheck.py]
 size: M
 estimate_h: 3
-actual_min: 32
+actual_min: 38
 progress: 100
-updated: 2026-12-29 02:42
+updated: 2026-12-29 03:03
 commits: [ea62e4c7d, 123b6d372]
 ---
 

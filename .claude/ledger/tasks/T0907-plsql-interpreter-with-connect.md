@@ -2,7 +2,7 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 worktree: 
@@ -33,3 +33,11 @@ Open points 2 to 5 of T0659 (its Result): NULL host variable in USING IN OUT of 
 ## Added by the PM
 
 From "Review 2" of T0570, "May follow" 1 to 4: LONG check before `grown` (32767), tests and rows for BULK COLLECT into fields, states of plsql-binds.tsv, two refusals where Oracle answers.
+
+## From T0909
+
+PLS-106: an OUT or IN OUT argument keeps its value after a subprogram ends with an exception; the PL/SQL Language Reference 23, chapter 9, calls it undefined. Use the point UPL002 of T0909.
+
+## From T0906
+
+The interpreter still gives an error, not the warning (SQLWARN0/5, SQLSTATE 01000, SQLCODE 0), for its own invalid unit.
