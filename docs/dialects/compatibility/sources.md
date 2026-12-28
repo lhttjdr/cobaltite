@@ -195,7 +195,7 @@ machine busy with other tests); the output was the same. One file of 3,000 lines
   the COBOL 85 standard leaves open, and takes another 0.074 s. In a pass: the model 0.020 s, resolving
   references 0.017 s, the uses of data items 0.015 s, the flow 0.008 s, the types 0.004 s, and each of the
   other steps under 0.003 s.
-- The grammars are built once (0.4 s, about 80 MB) and shared by all threads. Each parse makes its own
+- The grammars are built once and shared by all threads. Each parse makes its own
   `Rc` of the names and marks it copies into its trees, so that the threads do not share their counts:
   with `Arc` there, 32 threads took 52 s instead of 16 s.
 - With 128 threads the CPU time is 615 s against 460 s with 32: the 128 CPUs are 64 cores with two threads each.

@@ -331,7 +331,7 @@ hover と completion は安く足せる：`definition` はすでに見つけた�
 残っているもの：
 
 - CPU の大部分は COBOL の解析と実行です：`nist`（1,063 s、`nist.rs`）、`compile`（520 s、`compile.rs`）、`format`（301 s：ケースごとにスイート全体を整形し、比較のため各形式を解析し直す）、`diagrams`（227 s：文法の spec）、`sql`（158 s、`sql.rs`）、`unit_test`（158 s）、`rules`（98 s）、`dialects`（71 s）。`backend` は 1 スレッドで CPU 54 s です。
-- CLI のテストが起動する `cobaltite` コマンドは、プロセスごとに組み込みの文法を構築します。debug ビルドで約 0.3 s の CPU です。これが最後に残る繰り返しの準備で、テストはプロセス間でこれを共有できません。
+- CLI のテストが起動する `cobaltite` コマンドは、それぞれ内蔵の文法をリンクし、規則ファイルを読みます。どちらも 3 億命令で、debug ビルドで 5 行のプログラムを `run` すると全体で 7 億命令です。内蔵の文法のテキストは Cobaltite のビルド時に解析され、プロセスごとに 30 億命令が省かれます。テスト：`embedded_grammars_are_not_parsed`（crates/cobaltite-grammars/tests/start.rs）。残りの部分をテストがプロセス間で共有することはできません。
 - `RUST_TEST_THREADS=8` の代わりに 16 にすると 87 s：効果はありませんでした。
 
 ## リリーステストの時間（2026-12-21）

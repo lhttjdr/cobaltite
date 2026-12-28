@@ -1,10 +1,12 @@
 //! Koopa grammar files (`.kg`): parsing, loading into a `GrammarsBuilder`
-//! at runtime ([`load`]), and Rust code generation (`koopa.dsl.kg`).
+//! at runtime ([`load`]), keeping the rule definitions as bytes ([`stored`]), and Rust code generation (`koopa.dsl.kg`).
 
 pub mod generator;
 pub mod grammar;
 pub mod loader;
+pub mod stored;
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use cobaltite_core::grammar::{Gid, Grammars, GrammarsBuilder};
@@ -58,9 +60,20 @@ pub fn tokens(resource: &str, text: &str) -> Box<dyn Source> {
     cobaltite_core::sources::bash_style_tokens(Some(resource.into()), text)
 }
 
+thread_local! {
+    static PARSED: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many texts of grammar files this thread has parsed. That is most of the work of a start, so
+/// tests hold it down by this, and not by time.
+pub fn texts_parsed() -> usize {
+    PARSED.get()
+}
+
 /// Parses `.kg` text into its rule definitions. `source_name` is used in
 /// error messages.
 pub fn parse_grammar(grammars: &Grammars, source_name: &str, text: &str) -> Result<loader::GrammarDef, loader::LoadError> {
+    PARSED.set(PARSED.get() + 1);
     let tree = parse_tokens(grammars, tokens(source_name, text)).map_err(|e| loader::LoadError {
         source: source_name.to_string(),
         line: 0,
