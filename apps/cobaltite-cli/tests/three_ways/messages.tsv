@@ -1,0 +1,34 @@
+# way	part of the message of run	part of the message of the way	why
+# (position): the same but for the position, which is missing. (code): the same but for the code of the unspecified point at its end. No line is for another position.
+java	(position)	(position)	Java has no position there
+java	(code)	(code)	Java does not have the codes of the unspecified points
+java	 does not have a valid number in it, but X	 is not a number	Java does not name the item
+java	 does not have a valid number in it, but X	 is not what its picture shows	Java does not name the item
+java	 does not have a valid number in it, but X	 is not a packed number	Java does not name the item
+java	 does not have a valid number in it, but X	NaN is not a valid number	Java does not name the item
+java	 cannot get "	 is not a number	Java does not name the item
+java	this is not a valid number	 is not a number	the words of the check of digits
+java	NUMVAL cannot get a number from	 is not a number	the words of the check of digits
+java	there is no program 	 is not among the programs	Java knows only the programs which are translated together
+java	 is not within its 	 is not within 	Java does not name the item
+java	 is too small for 	there is no room for 	Java does not name the item
+java	 is used, but 	a record is used, but 	Java does not name the item
+java	 from the address of its record on	 out of bounds for length 	Java shows the exception of its library
+java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
+java	a subscript of 	: Overflow	Java shows the exception of its library
+java	the number of occurrences in 	 out of bounds for length 	Java shows the exception of its library
+java	division by zero	/ by zero	Java shows the exception of its library
+java	division by zero	Division by zero	Java shows the exception of its library
+java	this power has no value	 has no power 	the words for a power without a value
+java	a number has more than 38 digits	Rounding necessary	Java shows the exception of its library
+java	an intermediate result has too many digits	a number has more than 	the words for a number with too many digits
+java	 is not a valid argument of the function	 is not from 1601 to 9999	the words for a wrong date
+java	 is not a valid argument of the function	Invalid date 	Java shows the exception of its library
+java	RETURN for 	there is no SORT which can give a record of 	the words for RETURN outside of a SORT
+java	RELEASE for 	there is no SORT to which a record for 	the words for RELEASE outside of a SORT
+java	 is passed BY REFERENCE or BY CONTENT, but 	 cannot be called here	Java does not tell why a call does not fit
+java	 of the same run unit has it open 	 of the same run unit has it open 	Java has the path of the file as it was given, run the whole path
+java	File name too long (os error 36)	File name too long	Java shows the exception of its library
+compiled	 is used, but the program was called without it	 is used, but the program was called without it	compiled programs look at the operands of a comparison in the other order
+compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
+compiled	 is used, but the program was called without it	 is called again before it came back, but it is not RECURSIVE	a program which calls itself without its parameter: compiled programs look at the program first
