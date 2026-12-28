@@ -2360,6 +2360,21 @@ fn names_which_are_no_columns() {
     columns_of_statements("no-column", &cases);
 }
 
+/// INTERVAL is the name of a column where it begins no literal: it is no reserved word of Oracle (appendix E of the SQL Language
+/// Reference 26, 19 and 11.2) nor of Db2 ("Reserved words" of SC27-8859-02, page 2385), whose ADMIN_TASK_LIST gives a column
+/// INTERVAL (page 674).
+#[test]
+fn a_column_named_interval() {
+    let cases: [(&str, &[&str]); 4] = [
+        ("UPDATE T1 SET A = INTERVAL WHERE K = 1", &["READS column:T1.INTERVAL", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 SET INTERVAL = A + INTERVAL", &["READS column:T1.A", "READS column:T1.INTERVAL", "WRITES column:T1.INTERVAL", "WRITES table:T1"]),
+        ("SELECT INTERVAL INTO :X FROM T1 WHERE T1.INTERVAL > 5", &["READS column:T1.INTERVAL", "READS table:T1"]),
+        // The literal ("Interval Literals", chapter 2 of the SQL Language Reference 26).
+        ("UPDATE T1 SET A = B + INTERVAL '1' DAY WHERE K = 1", &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+    ];
+    columns_of_statements("interval", &cases);
+}
+
 /// The columns which a query takes from another one, in FROM, WITH and USING: what its list names is found in it, what `*`
 /// gives is of the table there.
 #[test]
