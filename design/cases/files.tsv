@@ -61,8 +61,8 @@ files-059	READ after CLOSE: 47	status 0, shown: 47	HRLHLPDF613U908	yes	yes	yes	a
 files-060	READ by key of a file which is not open: 47, INVALID KEY not taken	status 0, shown: 47	HRLHLPDF613U908 HRLHLHPDF61E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-061	READ INTO moves the record; at end the item stays	status 0, shown: aaaa  /end/aaaa  	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-062	READ INTO T(I), I in the record: the subscript is that after the READ	status 0, shown: ..../..../3xyz	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-063	READ INTO of an elementary numeric record: MOVE rules	status 0, shown: 0123.40 (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
-files-064	READ INTO of a group record into a numeric item is a group move	status 0, shown: 1234   (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-063	READ INTO of an elementary numeric record: MOVE rules	status 0, shown: 0123.40	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-064	READ INTO of a group record into a numeric item is a group move	status 0, shown: 1234  	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-065	fixed records, the last one is shorter in the file: no page tells status or contents	unsettled: no page tells it; the three ways do the same	HRLHLPDF613U903 fhscod	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-066	READ by key which is not there: 23, INVALID KEY; READ NEXT after it 46	status 0, shown: inv/23/46	HRLHLPDF613U906 HRLHLPDF613U908 HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-067	READ by key, then READ NEXT goes on from it	status 0, shown: bb2222/cc3333/end	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
@@ -92,7 +92,7 @@ files-090	READ INTO of a variable record moves as many characters as it has	stat
 files-091	the same without DEPENDING ON	status 0, shown: abcd    .	HRLHLHPDF40I	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-092	two record descriptions share the area	status 0, shown: abcdabcd	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-093	READ NEXT of a sequential file is READ	status 0, shown: aaaa/bbbb	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-094	READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files)	unsettled: no page tells it; the three ways do the same	HRLHLHPDFB02	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
+files-094	READ PREVIOUS of a record sequential file (HRLHLHPDFB02 has it for relative and indexed files)	unsettled: no page tells it; refused in the three ways	HRLHLHPDFB02	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-095	WRITE to a file open INPUT: 48	status 0, shown: 48	HRLHLPDF613U908	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-096	WRITE to a file which is not open: 48	status 0, shown: 48	HRLHLPDF613U908	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-097	WRITE to a sequential file open I-O: 48, the file is unchanged	status 0, shown: 48, file f.dat: aaaabbbbcccc	HRLHLPDF613U908	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
@@ -107,7 +107,7 @@ files-105	OUTPUT in sequence: RELATIVE KEY gets 1, 2, 3	status 0, shown: 0001/00
 files-106	OUTPUT in dynamic access, numbers out of order; read in order	status 0, shown: 0002r002/0007r007	HRLHLHPDFC0E HRLHLHPDF209	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-107	WRITE of record 0: no page tells the status	unsettled: no page tells it; the three ways do the same	HRLHLPDF613U906	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-108	WRITE FROM: MOVE, longer and shorter items	status 0, shown: 12345600, file f.dat: ab  1234	HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-109	WRITE FROM a number to a numeric edited record: MOVE rules	status 0, file f.dat:  7.5	HRLHLHPDFC0E HRLHLHPDFA02	yes	yes	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-109	WRITE FROM a number to a numeric edited record: MOVE rules	status 0, file f.dat:  7.5	HRLHLHPDFC0E HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-110	WRITE FROM ALL literal and SPACES	status 0, file f.dat: xyxy    	HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-111	fixed file, WRITE of the shorter description: the record has the length of the longest	status 0, file f.dat: abcd  	HRLHLHPDFC0E fhfile	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-112	RECORD CONTAINS 4 TO 6 is fixed with RECMODE F	status 0, file f.dat: abcd  efghij	HRCDRHCDIR5H fhorgs	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
@@ -115,8 +115,8 @@ files-113	RECORD VARYING FROM 2 TO 8, length 9: 44, nothing written	status 0, sh
 files-114	RECORD VARYING without DEPENDING: the length is that of the description written	status 0, shown: 4/8	HRLHLHPDF40I	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-115	RECORD VARYING with OCCURS DEPENDING ON: the length follows the number of entries	status 0, shown: 32xy/65vwxyz	HRLHLHPDF40I	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-116	RECORDING MODE V: records of the descriptions keep their lengths	status 0, shown: ab    ./abcdef.	HRLHLHPDF40J fhorgs	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-117	indexed file with RECORD VARYING: each READ gives the length, also by key and after REWRITE to another length	status 0, shown: 6aa1111/4bb22/00/5bb333 (wrong in: java)	HRLHLHPDF40I HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
-files-118	relative file with RECORD VARYING	status 0, shown: 4abcd/2ef0002 (wrong in: java)	HRLHLHPDF40I fhorgs	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-117	indexed file with RECORD VARYING: each READ gives the length, also by key	status 0, shown: 6aa1111/4bb22/6aa1111/4bb22	HRLHLHPDF40I HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-118	relative file with RECORD VARYING: the header of a record has the length written	status 0, shown: 4abcd/2ef0002	HRLHLHPDF40I fhfile	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-119	REWRITE replaces the record read, READ goes on with the next	status 0, shown: bbbb/00/cccc, file f.dat: aaaaBBBBcccc	HRLHLHPDFB05	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-120	REWRITE without READ: 43, file unchanged	status 0, shown: 43, file f.dat: aaaabbbbcccc	HRLHLPDF613U908 HRLHLHPDFB05	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-121	REWRITE twice after one READ: 43	status 0, shown: 00/43, file f.dat: zzzzbbbbcccc	HRLHLPDF613U908 HRLHLHPDFB05	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
@@ -207,7 +207,7 @@ files-205	a line longer than the record: the rest comes with the next READ, the 
 files-206	leading spaces are kept	status 0, shown: .  ab.	fhorgs fhfile	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-207	a line with spaces behind the length of the record: no page tells whether they are a rest	unsettled: no page tells it; the three ways do the same	fhorgs	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-208	WRITE of a shorter record description	status 0, file f.dat: ab\nabcdef\n	fhorgs fhfile	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-209	AFTER ADVANCING 2 and 1: no page tells whether the last line gets its line feed	unsettled: no page tells it; the three ways do the same	HRLHLHPDFC0E	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
+files-209	AFTER ADVANCING 2 and 1: no page tells whether the last line gets its line feed	unsettled: no page tells it; refused in the three ways	HRLHLHPDFC0E	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-210	BEFORE ADVANCING 2	status 0, file f.dat: ab\n\ncd\n	HRLHLHPDFC0E	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
 files-211	BEFORE ADVANCING 0: the record can be read back	status 0, shown: ab  .	HRLHLHPDFC0E	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
 files-212	EXTEND of a line sequential file	status 0, shown: 00, file f.dat: ab\ncd\n	HRLHLHPDFA07	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
@@ -226,17 +226,56 @@ files-224	ASSIGN TO DISK: the name of the SELECT	status 0, shown: 00/00	HRLHLHPD
 files-225	ASSIGN TO DISK and VALUE OF FILE-ID	status 0, file v.dat: aaaa	HRLHLHPDF209	no	no	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
 files-226	ASSIGN TO DISK "f.dat": DISK is ignored	status 0, file f.dat: aaaa	HRLHLHPDF209	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-227	ASSIGN TO two names: the first takes effect	status 0, shown: 00, file a.dat: aaaa	HRLHLHPDF209	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-228	SAME RECORD AREA: a record read from one file is written to the other	status 0, shown: aaaa, file g.dat: aaaa (wrong in: java)	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-228	SAME RECORD AREA: a record read from one file is written to the other	status 0, shown: aaaa, file g.dat: aaaa	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-229	EXTERNAL file: opened by one program, read by the other	status 0, shown: 00/bbbb00/00/47	HRLHLHPDFA07 HRLHLHPDF409	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-230	FD GLOBAL: a contained program reads the file, the status goes to the item of the SELECT	status 0, shown: in aaaa/bbbb00	HRLHLHPDF40A	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-231	USE GLOBAL of the outer program runs for a READ in the contained one	status 0, shown: use 10/in/next	HRLHLHPDFC0C HRLHLHPDF40A	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-232	written by one SELECT, closed, read by another	status 0, shown: ab/cd/10	HRLHLHPDFA07	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-233	UNLOCK sets the FILE STATUS; the file has to be open	status 0, shown: 00	HRLHLHPDFC0A HRLHLHPDF613	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
-files-234	READ INTO of an elementary numeric record, indexed: MOVE rules	status 0, shown: 0123.40/0123.40 (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
-files-235	READ INTO of an elementary numeric record, relative: MOVE rules	status 0, shown: 0123.40 (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
-files-236	READ INTO of an elementary numeric record, line sequential: MOVE rules	status 0, shown: 0123.40 (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
-files-237	READ INTO of a signed number into a longer one: value and sign	status 0, shown: same (wrong in: java)	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-234	READ INTO of an elementary numeric record, indexed: MOVE rules	status 0, shown: 0123.40/0123.40	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-235	READ INTO of an elementary numeric record, relative: MOVE rules	status 0, shown: 0123.40	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-236	READ INTO of an elementary numeric record, line sequential: MOVE rules	status 0, shown: 0123.40	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-237	READ INTO of a signed number into a longer one: value and sign	status 0, shown: same	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-238	SAME RECORD AREA of an indexed and a sequential file: a record read from the first is written to the second	status 0, shown: aaaa00, file g.dat: aaaa	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-239	SAME RECORD AREA: what is moved to one record is in the other	status 0, shown: abcd, file g.dat: abcd	HRLHLHPDF20A	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-240	read loop with a switch which AT END sets: each record once	status 0, shown: aaaa/bbbb/10	HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
 files-241	relative file in sequential access whose RELATIVE KEY item has no VALUE: WRITE, READ, REWRITE and DELETE	status 0, shown: 00/00/00/00 (wrong in: compiled)	HRLHLHPDFC0E HRLHLHPDFB05 HRLHLHPDF80B	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-242	READ INTO of a COMP-3 record into an edited item: MOVE rules	status 0, shown:   -12.34.	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-243	READ INTO of a number into one with fewer digits on both sides: cut at both ends	status 0, shown: 345	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-244	READ INTO of a numeric edited record into a number: its value	status 0, shown: 01250	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-245	READ INTO of a number into a COMP item	status 0, shown: same	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-246	READ INTO of a text into a JUSTIFIED item	status 0, shown:   aaaa.	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-247	READ INTO of a group record into a signed COMP-3 item is a group move	status 0, shown: ab.	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-248	READ INTO of a record with OCCURS DEPENDING ON: the length which the count gives	status 0, shown: 3xyz    .	HRLHLHPDFB02 HRLHLHPDF40I	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-249	WRITE FROM a text to a JUSTIFIED record	status 0, file f.dat:   ab	HRLHLHPDFC0E HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-250	WRITE FROM a text to an alphanumeric edited record	status 0, file f.dat: ab/cd	HRLHLHPDFC0E HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-251	REWRITE FROM a number to a numeric edited record	status 0, shown: 00, file f.dat:  7.522.2	HRLHLHPDFB05 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-252	RETURN INTO of a signed record with decimals into an edited item: MOVE rules	status 0, shown:   -3.50./   2.50.	HRLHLHPDFB04 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-253	RETURN INTO of a group record into a number is a group move	status 0, shown: 1234  .	HRLHLHPDFB04 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-254	RELEASE FROM a number to a numeric edited record	status 0, shown:  7.5.	HRLHLHPDFB03 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-255	indexed file whose longest record has 5000 characters, with an alternate key: written, read by both keys, one deleted, one added	status 0, shown: 00/00/0007bbxx333/5000aa/end/0009ddvv55555	HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDF80B	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-256	relative file with RECORD VARYING: lengths by key, after REWRITE with the same length and after DELETE	status 0, shown: 00/2xy/00/2xy0003	HRLHLHPDF40I fhfile HRLHLHPDFB05 HRLHLHPDF80B	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-257	SAME RECORD AREA of a relative and a sequential file, only the record of the second is named after the READ	status 0, shown: aaaa, file g.dat: aaaa	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-258	SAME RECORD AREA: READ INTO moves the record, and the other file's record has it	status 0, shown: aaaa  .aaaa, file g.dat: aaaa	HRLHLHPDF20A HRLHLHPDFB02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-259	indexed file with RECORD VARYING, REWRITE to another length within the range: 00 (X3.23-1985 IX, REWRITE general rule 12; HRLHLHPDFB05 asks for the same length only for sequential files); HRLHLPDF613U908 has 45 for all files	status 0, shown: 00/5bb333	HRLHLHPDFB05 X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-260	READ INTO of a numeric record in a file with RECORD VARYING: a group move	status 0, shown: 1234  .	X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-261	the same, indexed, into an edited item: its characters	status 0, shown: 0123  .	X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-262	the same, relative, into a JUSTIFIED item: a group move does not justify	status 0, shown: abcd  .	X3.23-1985 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-263	READ INTO of a numeric record of a line sequential file with RECORD VARYING: the clause does not count there, MOVE rules	status 0, shown: 0123.40	HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-264	RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move	status 0, shown: 0025  .	HRLHLHPDFB04	yes	yes	no	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-265	NOIOCONV: READ INTO is a group move	status 0, shown: 1234  .	HRCDRHCDIR3U	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-266	NOIOCONV: READ INTO of a COMP-3 record gives its bytes	status 0, shown: ab  .	HRCDRHCDIR3U	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-267	NOIOCONV: WRITE FROM is a group move	status 0, file f.dat: 1200	HRCDRHCDIR3U	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-268	NOIOCONV does not name RETURN: RETURN INTO by the MOVE rules	status 0, shown: 0002.50	HRCDRHCDIR3U HRLHLHPDFB04	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-269	WRITE FROM a number to a numeric record in a file with RECORD VARYING: a MOVE, as only INTO has the exception	status 0, shown: 0012	HRLHLHPDFC0E HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-270	SAME RECORD AREA of line sequential files, only the record of the second is named	status 0, shown: ab  ., file g.dat: ab\n	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-271	SAME RECORD AREA: the record which is rewritten is what was moved to the other file's record	status 0, shown: aaaa/00, file f.dat: bbbbcccc	HRLHLHPDF20A HRLHLHPDFB05	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-272	SAME RECORD AREA of records of two lengths: both start at the same place	status 0, shown: aaaa/bbbb	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-273	READ INTO of a number with SIGN SEPARATE into an edited item	status 0, shown:   -1.23.	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-274	READ INTO of a numeric record which the program names elsewhere too	status 0, shown: 12340123.40	HRLHLHPDFB02 HRLHLHPDFA02	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-275	indexed file with two record descriptions of other lengths and no RECORD clause: written, reopened, READ PREVIOUS and READ by key give what was written	status 0, shown: bb222222/aa11/00/aa11/bb222222/cc33/end	HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-276	SAME RECORD AREA of three files, only the record of the third is named	status 0, file h.dat: aaaabbbb	HRLHLHPDF20A HRLHLHPDFC0E	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-277	RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move; the clause has only TO	status 0, shown: 0025  .	HRLHLHPDFB04	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-278	indexed file with RECORD VARYING, the file has records of one length: 39, and what it is is told	status 0, shown: 39	HRLHLPDF613U907	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-279	the same with an alternate key, whose order is in the file	status 0, shown: 39	HRLHLPDF613U907	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-280	indexed file with RECORD VARYING, the file is none: 39	status 0, shown: 39	HRLHLPDF613U907	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok

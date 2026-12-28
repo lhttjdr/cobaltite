@@ -40,6 +40,12 @@ How sequential, line sequential, relative and indexed files work in one program 
 
 - **Status codes** are those of the manual (HRLHLPDF613U903 to HRLHLPDF613U908), and 9/nnn where the run-time error has no other code (fhscod of Server Express 2.0).
 - **`RELATIVE KEY` is not read in sequential access**: only `READ` and `WRITE` set it (HRLHLHPDFC0E, HRLHLHPDFB02).
+- **`INTO` and `FROM` are a `MOVE`** by the kinds of the record and the item (HRLHLHPDFB02, HRLHLHPDFB04, HRLHLHPDFC0E, HRLHLHPDFB05), with these exceptions, which move as groups are moved:
+  - `READ INTO` and `RETURN INTO` if the file has `RECORD VARYING` (HRLHLHPDFB04; X3.23-1985 VII-45, general rule 8b, for `READ`). Not for line sequential files, where the clause has no effect (HRLHLHPDF40I). `WRITE`, `REWRITE` and `RELEASE FROM` have no such exception.
+  - `READ INTO` and `WRITE FROM` with `NOIOCONV` (HRCDRHCDIR3U). The page does not name `RETURN`.
+- **`REWRITE` to another length** within `RECORD VARYING` is done for indexed and relative files: HRLHLHPDFB05 asks for the same length only for sequential ones, and X3.23-1985 IX, `REWRITE` general rule 12, for a length within the clause. HRLHLPDF613U908 has 45 "(all files)" for it.
+- **Records of several lengths in an indexed file** have a header for the file and for each record, the same bytes from `run`, compiled programs and Java. A file without that header whose records all have the longest length, as older versions of the Java runtime wrote them, gives 39, and a warning names [the page](../docs/using/java-files.md) with the remedy. In a relative file each slot has the length of its record (fhfile of Server Express 2.0, 14.3.4).
+- **`SAME RECORD AREA`**: what is read is in the records of all the files, whichever of them the program names (HRLHLHPDF20A).
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
 
 ## Refusals
@@ -54,4 +60,4 @@ Not yet, though the manual describes it; each is a row marked `defect`:
 
 - `OPEN` of an indexed file with another place, length or number of keys gives 00: the file does not hold them.
 - `ADVANCING` for a line sequential file; `USE` for a mode; split keys; `SUPPRESS`; `START WITH SIZE`; `DELETE FILE`; `REVERSED`; `ASSIGN TO DISK` and `TO LINE ADVANCING FILE`.
-- Java differs from `run` in `READ INTO` of a numeric record, in the lengths of variable records of indexed and relative files, and in `SAME RECORD AREA`.
+- Java refuses a `SORT` file whose `RECORD` clause has more characters than its records.

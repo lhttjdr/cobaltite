@@ -1724,7 +1724,7 @@ goback.
 --- out
 ..../..../3xyz
 === files-063 read-into-numeric: READ INTO of an elementary numeric record: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
 identification division.
@@ -1749,7 +1749,7 @@ goback.
 --- out
 0123.40
 === files-064 read-into-group: READ INTO of a group record into a numeric item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234
 --- source
 identification division.
@@ -3081,7 +3081,7 @@ goback.
 12345600
 --- file f.dat ab  1234
 === files-109 write-from-numeric: WRITE FROM a number to a numeric edited record: MOVE rules (HRLHLHPDFC0E HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -3293,8 +3293,8 @@ goback.
 --- out
 ab    .
 abcdef.
-=== files-117 idx-varying: indexed file with RECORD VARYING: each READ gives the length, also by key and after REWRITE to another length (HRLHLHPDF40I HRLHLHPDFB02)
---- status 0 dialect MF run yes compiled yes java wrong
+=== files-117 idx-varying: indexed file with RECORD VARYING: each READ gives the length, also by key (HRLHLHPDF40I HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -3317,15 +3317,15 @@ working-storage section.
 procedure division.
 open output f move 6 to l move "aa1111" to r write r move 4 to l move "bb22" to r write r close f
 open i-o f read f next display l r(1:l) read f next display l r(1:l)
-move 5 to l move "bb333" to r rewrite r display s move 0 to l move "bb" to k read f display l r(1:l)
+move 0 to l move "aa" to k read f display l r(1:l) move 0 to l move "bb" to k read f display l r(1:l)
 goback.
 --- out
 6aa1111
 4bb22
-00
-5bb333
-=== files-118 rel-varying: relative file with RECORD VARYING (HRLHLHPDF40I fhorgs)
---- status 0 dialect MF run yes compiled yes java wrong
+6aa1111
+4bb22
+=== files-118 rel-varying: relative file with RECORD VARYING: the header of a record has the length written (HRLHLHPDF40I fhfile)
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6517,7 +6517,7 @@ goback.
 00
 --- file a.dat aaaa
 === files-228 same-record-area: SAME RECORD AREA: a record read from one file is written to the other (HRLHLHPDF20A HRLHLHPDFC0E)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat aaaa
 --- source
 identification division.
@@ -6719,7 +6719,7 @@ goback.
 --- out
 00
 === files-234 read-into-numeric-idx: READ INTO of an elementary numeric record, indexed: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6745,7 +6745,7 @@ goback.
 0123.40
 0123.40
 === files-235 read-into-numeric-rel: READ INTO of an elementary numeric record, relative: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6770,7 +6770,7 @@ goback.
 --- out
 0123.40
 === files-236 read-into-numeric-ls: READ INTO of an elementary numeric record, line sequential: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- in f.dat 1234\n
 --- source
 identification division.
@@ -6795,7 +6795,7 @@ goback.
 --- out
 0123.40
 === files-237 read-into-signed: READ INTO of a signed number into a longer one: value and sign (HRLHLHPDFB02 HRLHLHPDFA02)
---- status 0 dialect MF run yes compiled yes java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -6936,3 +6936,1083 @@ goback.
 00
 00
 00
+=== files-242 read-into-comp-3: READ INTO of a COMP-3 record into an edited item: MOVE rules (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic s9(5)v99 comp-3.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic -(4)9.99.
+procedure division.
+open output f move -12.34 to r write r close f open input f read f into x display x "."
+goback.
+--- out
+  -12.34.
+=== files-243 read-into-truncated: READ INTO of a number into one with fewer digits on both sides: cut at both ends (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 23456
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic 9(3)v99.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 99v9.
+procedure division.
+open input f read f into x display x
+goback.
+--- out
+345
+=== files-244 read-into-from-edited: READ INTO of a numeric edited record into a number: its value (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat  12.5
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic zz9.9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(3)v99.
+procedure division.
+open input f read f into x display x
+goback.
+--- out
+01250
+=== files-245 read-into-binary: READ INTO of a number into a COMP item (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 1234
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic s9(9) comp.
+procedure division.
+open input f read f into x if x = 1234 display "same" else display "other" end-if
+goback.
+--- out
+same
+=== files-246 read-into-justified: READ INTO of a text into a JUSTIFIED item (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic x(6) justified right.
+procedure division.
+open input f read f into x display x "."
+goback.
+--- out
+  aaaa.
+=== files-247 read-into-group-signed: READ INTO of a group record into a signed COMP-3 item is a group move (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat ab
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 r1 pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic s9(3) comp-3.
+01 x-x redefines x pic xx.
+procedure division.
+open input f read f into x display x-x "."
+goback.
+--- out
+ab.
+=== files-248 read-into-occurs-depending: READ INTO of a record with OCCURS DEPENDING ON: the length which the count gives (HRLHLHPDFB02 HRLHLHPDF40I)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record varying from 1 to 6.
+01 r.
+03 c pic 9.
+03 o.
+05 e pic x occurs 0 to 5 depending on c.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic x(8) value all "-".
+procedure division.
+open output f move 3 to c move "xyz" to o write r close f open input f read f into x display x "."
+goback.
+--- out
+3xyz    .
+=== files-249 write-from-justified: WRITE FROM a text to a JUSTIFIED record (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4) justified right.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f write r from "ab" close f
+goback.
+--- out
+--- file f.dat   ab
+=== files-250 write-from-text-edited: WRITE FROM a text to an alphanumeric edited record (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic xx/xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic x(4) value "abcd".
+procedure division.
+open output f write r from x close f
+goback.
+--- out
+--- file f.dat ab/cd
+=== files-251 rewrite-from-numeric: REWRITE FROM a number to a numeric edited record (HRLHLHPDFB05 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 11.122.2
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic z9.9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(3)v99 value 7.58.
+procedure division.
+open i-o f read f rewrite r from x display s close f
+goback.
+--- out
+00
+--- file f.dat  7.522.2
+=== files-252 return-into-numeric: RETURN INTO of a signed record with decimals into an edited item: MOVE rules (HRLHLHPDFB04 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w.
+01 w1 pic s9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic -(3)9.99.
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+move 2.5 to w1 release w1 move -3.5 to w1 release w1.
+outp.
+return w into x at end continue end-return display x "."
+return w into x at end continue end-return display x ".".
+--- out
+  -3.50.
+   2.50.
+=== files-253 return-into-group: RETURN INTO of a group record into a number is a group move (HRLHLHPDFB04 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w.
+01 wr.
+03 w1 pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+move 1234 to w1 release wr.
+outp.
+return w into x at end continue end-return display x-x ".".
+--- out
+1234  .
+=== files-254 release-from-numeric: RELEASE FROM a number to a numeric edited record (HRLHLHPDFB03 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w.
+01 w1 pic z9.9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(3)v99 value 7.58.
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+release w1 from x.
+outp.
+return w at end continue end-return display w1 ".".
+--- out
+ 7.5.
+=== files-255 idx-varying-long: indexed file whose longest record has 5000 characters, with an alternate key: written, read by both keys, one deleted, one added (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDF80B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k alternate record key a file status is s.
+data division.
+file section.
+fd f record varying from 4 to 5000 depending on l.
+01 r.
+03 k pic xx.
+03 a pic xx.
+03 filler pic x(4996).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 l pic 9(4).
+procedure division.
+open output f move 5000 to l move "aayy" to r write r move 7 to l move "bbxx333" to r write r move 4 to l move "ccww" to r write r close f
+open i-o f move "cc" to k delete f display s
+move 9 to l move "ddvv55555" to r write r display s close f
+open input f move "xx" to a read f key a display l r(1:l) read f next display l k read f next at end display "end" end-read
+move "dd" to k read f display l r(1:l)
+goback.
+--- out
+00
+00
+0007bbxx333
+5000aa
+end
+0009ddvv55555
+=== files-256 rel-varying-key: relative file with RECORD VARYING: lengths by key, after REWRITE with the same length and after DELETE (HRLHLHPDF40I fhfile HRLHLHPDFB05 HRLHLHPDF80B)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+data division.
+file section.
+fd f record varying from 1 to 4 depending on l.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+01 l pic 9.
+procedure division.
+open output f move 1 to n move 4 to l move "abcd" to r write r move 3 to n move 2 to l move "ef" to r write r close f
+open i-o f move 3 to n move 2 to l move "xy" to r rewrite r display s move 0 to l read f display l r(1:l) move 1 to n delete f display s close f
+open input f read f next display l r(1:l) n
+goback.
+--- out
+00
+2xy
+00
+2xy0003
+=== files-257 same-record-area-rel: SAME RECORD AREA of a relative and a sequential file, only the record of the second is named after the READ (HRLHLHPDF20A HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+select g assign to "g.dat" file status is s.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+procedure division.
+open output f move 1 to n move "aaaa" to q write r close f move spaces to q
+open input f output g read f display q write q close f g
+goback.
+--- out
+aaaa
+--- file g.dat aaaa
+=== files-258 same-record-area-into: SAME RECORD AREA: READ INTO moves the record, and the other file's record has it (HRLHLHPDF20A HRLHLHPDFB02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aaaa
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+select g assign to "g.dat" file status is s.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic x(6).
+procedure division.
+open input f output g read f into x display x "." q write q close f g
+goback.
+--- out
+aaaa  .aaaa
+--- file g.dat aaaa
+=== files-259 idx-rewrite-other-length: indexed file with RECORD VARYING, REWRITE to another length within the range: 00 (X3.23-1985 IX, REWRITE general rule 12; HRLHLHPDFB05 asks for the same length only for sequential files); HRLHLPDF613U908 has 45 for all files (HRLHLHPDFB05 X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6 depending on l.
+01 r.
+03 k pic xx.
+03 filler pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 l pic 9.
+procedure division.
+open output f move 4 to l move "bb22" to r write r close f
+open i-o f move 5 to l move "bb333" to r rewrite r display s move 0 to l read f display l r(1:l)
+goback.
+--- out
+00
+5bb333
+=== files-260 read-into-varying: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+open output f move 1234 to r write r close f open input f read f into x display x-x "."
+goback.
+--- out
+1234  .
+=== files-261 read-into-varying-idx: the same, indexed, into an edited item: its characters (X3.23-1985)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization indexed access dynamic record key r file status is s.
+data division.
+file section.
+fd f record varying from 4 to 6.
+01 r pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic zz9.99.
+procedure division.
+open output f move 12.3 to r write r close f open input f read f next into x display x "."
+goback.
+--- out
+0123  .
+=== files-262 read-into-varying-justified: the same, relative, into a JUSTIFIED item: a group move does not justify (X3.23-1985 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization relative access dynamic relative key n file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 n pic 9(4) value 0.
+01 x pic x(6) justified right.
+procedure division.
+open output f move 1 to n move "abcd" to r write r close f open input f read f into x display x "."
+goback.
+--- out
+abcd  .
+=== files-263 read-into-varying-ls: READ INTO of a numeric record of a line sequential file with RECORD VARYING: the clause does not count there, MOVE rules (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 1234\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(4).99.
+procedure division.
+open input f read f into x display x
+goback.
+--- out
+0123.40
+=== files-264 return-into-varying: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (HRLHLHPDFB04)
+--- status 0 dialect MF run yes compiled yes java no
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w record varying from 4 to 6.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+move 2.5 to w1 release w1.
+outp.
+return w into x at end continue end-return display x-x ".".
+--- out
+0025  .
+=== files-265 noioconv-read-into: NOIOCONV: READ INTO is a group move (HRCDRHCDIR3U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 1234
+--- source
+$set noioconv
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+open input f read f into x display x-x "."
+goback.
+--- out
+1234  .
+=== files-266 noioconv-read-into-edited: NOIOCONV: READ INTO of a COMP-3 record gives its bytes (HRCDRHCDIR3U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat ab
+--- source
+$set noioconv
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic s9(3) comp-3.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic x(4).
+procedure division.
+open input f read f into x display x "."
+goback.
+--- out
+ab  .
+=== files-267 noioconv-write-from: NOIOCONV: WRITE FROM is a group move (HRCDRHCDIR3U)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set noioconv
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6) value 120034.
+procedure division.
+open output f write r from x close f
+goback.
+--- out
+--- file f.dat 1200
+=== files-268 noioconv-return-into: NOIOCONV does not name RETURN: RETURN INTO by the MOVE rules (HRCDRHCDIR3U HRLHLHPDFB04)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$set noioconv
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(4).99.
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+move 2.5 to w1 release w1.
+outp.
+return w into x at end continue end-return display x.
+--- out
+0002.50
+=== files-269 write-from-varying: WRITE FROM a number to a numeric record in a file with RECORD VARYING: a MOVE, as only INTO has the exception (HRLHLHPDFC0E HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6)v9 value 12.5.
+procedure division.
+open output f write r from x close f
+open input f read f display r
+goback.
+--- out
+0012
+=== files-270 same-record-area-ls: SAME RECORD AREA of line sequential files, only the record of the second is named (HRLHLHPDF20A HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat ab\n
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status is s.
+select g assign to "g.dat" organization line sequential file status is s.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open input f output g read f display q "." write q close f g
+goback.
+--- out
+ab  .
+--- file g.dat ab\n
+=== files-271 same-record-area-rewrite: SAME RECORD AREA: the record which is rewritten is what was moved to the other file's record (HRLHLHPDF20A HRLHLHPDFB05)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aaaacccc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+select g assign to "g.dat" file status is s.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open i-o f read f display q move "bbbb" to q rewrite r display s close f
+goback.
+--- out
+aaaa
+00
+--- file f.dat bbbbcccc
+=== files-272 same-record-area-lengths: SAME RECORD AREA of records of two lengths: both start at the same place (HRLHLHPDF20A HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aaaa
+--- in g.dat bbbbcc
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+select g assign to "g.dat" file status is s.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(6).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open input f read f display q(1:4) close f
+open input g read g display r close g
+goback.
+--- out
+aaaa
+bbbb
+=== files-273 read-into-sign-separate: READ INTO of a number with SIGN SEPARATE into an edited item (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat -123
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic s9v99 sign leading separate.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic -(3)9.99.
+procedure division.
+open input f read f into x display x "."
+goback.
+--- out
+  -1.23.
+=== files-274 read-into-numeric-used: READ INTO of a numeric record which the program names elsewhere too (HRLHLHPDFB02 HRLHLHPDFA02)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat 1234
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(4).99.
+procedure division.
+open input f read f into x display r x
+goback.
+--- out
+12340123.40
+=== files-275 idx-two-lengths: indexed file with two record descriptions of other lengths and no RECORD clause: written, reopened, READ PREVIOUS and READ by key give what was written (HRLHLHPDF40I HRLHLHPDFB02 HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+data division.
+file section.
+fd f.
+01 r.
+03 k pic xx.
+03 filler pic xx.
+01 q pic x(8).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open output f move "aa11" to r write r move "bb222222" to q write q close f
+open i-o f move "bb" to k read f display q read f previous display r move "cc33" to r write r display s close f
+open input f read f next display r read f next display q read f next display r read f next at end display "end" end-read
+goback.
+--- out
+bb222222
+aa11
+00
+aa11
+bb222222
+cc33
+end
+=== files-276 same-record-area-three: SAME RECORD AREA of three files, only the record of the third is named (HRLHLHPDF20A HRLHLHPDFC0E)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aaaa
+--- in g.dat bbbb
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+select g assign to "g.dat" file status is s.
+select h assign to "h.dat" file status is s.
+i-o-control.
+same record area for f g h.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+fd g.
+01 q pic x(4).
+fd h.
+01 p pic x(4).
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+procedure division.
+open input f g output h read f write p read g write p close f g h
+goback.
+--- out
+--- file h.dat aaaabbbb
+=== files-277 return-into-varying-to: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move; the clause has only TO (HRLHLHPDFB04)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w record varying in size to 4.
+01 w1 pic 9(3)v9.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+sort w on ascending key w1 input procedure inp output procedure outp
+goback.
+inp.
+move 2.5 to w1 release w1.
+outp.
+return w into x at end continue end-return display x-x ".".
+--- out
+0025  .
+=== files-278 idx-varying-of-one-length: indexed file with RECORD VARYING, the file has records of one length: 39, and what it is is told (HRLHLPDF613U907)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aa1111bb2222
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6 depending on l.
+01 r.
+03 k pic xx.
+03 a pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 l pic 9.
+procedure division.
+open input f display s
+goback.
+--- out
+39
+--- told warning: f.dat is an indexed file whose records all have 6 characters, not one with records of several lengths. Older versions of the Java runtime wrote such files: docs/using/java-files.md tells how to convert it
+=== files-279 idx-varying-of-one-length-alternate: the same with an alternate key, whose order is in the file (HRLHLPDF613U907)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat cobaltite indexed file 1\n\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0aa1111bb2222
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k alternate record key a with duplicates file status is s.
+data division.
+file section.
+fd f record varying from 4 to 6 depending on l.
+01 r.
+03 k pic xx.
+03 a pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 l pic 9.
+procedure division.
+open i-o f display s
+goback.
+--- out
+39
+--- told warning: f.dat is an indexed file whose records all have 6 characters, not one with records of several lengths. Older versions of the Java runtime wrote such files: docs/using/java-files.md tells how to convert it
+=== files-280 idx-varying-other-content: indexed file with RECORD VARYING, the file is none: 39 (HRLHLPDF613U907)
+--- status 0 dialect MF run yes compiled yes java yes
+--- in f.dat aa111
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select  f assign to "f.dat" organization indexed access dynamic record key k  file status is s.
+data division.
+file section.
+fd f record varying from 2 to 6 depending on l.
+01 r.
+03 k pic xx.
+03 a pic xx.
+03 filler pic xx.
+working-storage section.
+01 s pic xx.
+01 s-b redefines s.
+03 filler pic x.
+03 sn pic x comp-x.
+01 l pic 9.
+procedure division.
+open input f display s
+goback.
+--- out
+39

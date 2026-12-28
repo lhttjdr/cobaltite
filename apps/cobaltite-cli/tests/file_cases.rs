@@ -1,14 +1,17 @@
 //! Files of one run of Micro Focus: status of each statement, declaratives, record lengths, line sequential files, keys, LINAGE and
 //! names. Every row of `design/cases/files.tsv` has its program in `file_cases.txt`, with the page it rests on, and runs here with
-//! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files.
+//! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
+//! which have to have the same bytes in the three ways.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
 //! `run`, `compiled` and `java`: `yes`, `no` (refused there, not yet) or `wrong` (a known defect, `defect` in the table). A case which
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
-//! `--- in <name> <text>` is a file which is there before, `--- file <name> <text>` one which has to be there afterwards,
-//! `--- told <text>` what the run says on its error output. \\, \n, \r, \t and \0 are written so in the texts of files.
+//! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
+//! <text>` a variable of the environment, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
+//! run says on its error output. \\, \n, \r, \t and \0 are written so in the texts of files.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
@@ -29,6 +32,8 @@ struct Case {
     out: String,
     told: Option<String>,
     before: Vec<(String, String)>,
+    protected: Vec<(String, String)>,
+    variables: Vec<(String, String)>,
     after: Vec<(String, String)>,
 }
 
@@ -62,6 +67,8 @@ fn cases() -> Vec<Case> {
         let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{title}: no {name}")) + 1].to_string();
         let (before, rest) = rest.split_once("--- source\n").unwrap();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
+        let facts = |what: &str| before.lines().filter_map(|l| l.strip_prefix(what)).map(file).collect::<Vec<_>>();
+        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env "].iter().any(|p| l.starts_with(p))), "{title}");
         let mut case = Case {
             title: title.to_string(),
             status: fact("status"),
@@ -72,7 +79,9 @@ fn cases() -> Vec<Case> {
             source: source.to_string(),
             out: String::new(),
             told: None,
-            before: before.lines().map(|l| file(l.strip_prefix("--- in ").unwrap())).collect(),
+            before: facts("--- in "),
+            protected: facts("--- protected "),
+            variables: facts("--- env "),
             after: Vec::new(),
         };
         for line in rest.lines() {
@@ -118,6 +127,13 @@ fn differs(case: &Case, o: &Output, folder: &Path) -> Option<String> {
     })
 }
 
+/// The files which the program can have made or changed.
+fn left(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+    let is_made = |n: &str| n.ends_with(".java") || n.ends_with(".class") || n.starts_with("program");
+    let files = fs::read_dir(folder).unwrap().flatten().filter(|e| e.path().is_file());
+    files.map(|e| (e.file_name().into_string().unwrap(), fs::read(e.path()).unwrap())).filter(|(n, _)| !is_made(n)).collect()
+}
+
 fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
     let mut c = Command::new("javac");
     c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
@@ -143,7 +159,7 @@ fn file_cases() {
         if case.dialect == "MF" {
             c.arg("--rules").arg(&rules);
         }
-        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
     };
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files.
@@ -170,6 +186,12 @@ fn file_cases() {
         for (folder, (name, text)) in [&run, &compiled, &java].iter().flat_map(|f| case.before.iter().map(move |b| (f, b))) {
             fs::write(folder.join(name), text).unwrap();
         }
+        for (folder, (name, text)) in [&run, &compiled, &java].iter().flat_map(|f| case.protected.iter().map(move |b| (f, b))) {
+            fs::write(folder.join(name), text).unwrap();
+            let mut may = fs::metadata(folder.join(name)).unwrap().permissions();
+            may.set_readonly(true);
+            fs::set_permissions(folder.join(name), may).unwrap();
+        }
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         // What a way which is marked wrong does may not be right.
         let mut judge = |way: &str, mark: &str, differs: Option<String>| match (mark, differs) {
@@ -186,26 +208,29 @@ fn file_cases() {
         if case.status == "any" {
             eprintln!("{}: {}", case.title, shown(&ran));
         }
-        let as_run = |o: &Output| (case.status == "any" && (o.status.success() != ran.status.success() || o.stdout != ran.stdout)).then(|| format!("not as run:\n{}\nrun: {}", shown(o), shown(&ran)));
+        let as_run = |o: &Output, folder: &Path| {
+            let is_other = case.status == "any" && (o.status.success() != ran.status.success() || o.stdout != ran.stdout);
+            (is_other || left(folder) != left(&run)).then(|| format!("not as run:\n{}{:?}\nrun: {}{:?}", shown(o), left(folder), shown(&ran), left(&run)))
+        };
         if let Ok(options) = options {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             // What run refuses before anything is executed, compile refuses too.
-            let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap() } else { made };
-            judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done)));
+            let done = if made.status.success() { Command::new(compiled.join("program")).current_dir(&compiled).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap() } else { made };
+            judge("compiled", &case.compiled, differs(case, &done, &compiled).or_else(|| as_run(&done, &compiled)));
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         if !made.status.success() {
             judge("java", &case.java, Some(shown(&made)));
         } else {
-            let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !is_runtime(n)).collect();
+            let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !(is_runtime(n) && folder.join(n).exists())).collect();
             let made = javac(&java, Some(&folder), &files);
             let done = if made.status.success() {
                 let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();
-                Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap()
+                Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).envs(case.variables.iter().cloned()).stdin(Stdio::null()).output().unwrap()
             } else {
                 made
             };
-            let differs = differs(case, &done, &java).or_else(|| as_run(&done));
+            let differs = differs(case, &done, &java).or_else(|| as_run(&done, &java));
             judge("java", &case.java, differs);
         }
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
@@ -228,7 +253,7 @@ fn every_row_has_its_program() {
             let ways = [&case.run, &case.compiled, &case.java];
             let state = match () {
                 _ if case.status == "any" => "unsettled",
-                _ if ways.iter().any(|w| *w == "wrong") || case.run == "no" => "defect",
+                _ if ways.iter().any(|w| *w != "yes") => "defect",
                 _ => "ok",
             };
             let id = case.title.split(' ').next().unwrap();
@@ -238,4 +263,43 @@ fn every_row_has_its_program() {
     let told: Vec<Vec<String>> = rows.iter().map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
     assert_eq!(told, marked);
     assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
+}
+
+/// `docs/using/java-files.md`: an indexed file in the older format of the Java runtime, records of the longest length without a
+/// header, gives the status 39 with the message there (HRLHLPDF613U907), and the program there makes one of it which is read.
+#[test]
+fn older_indexed_files_of_java() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(docs.join(l).join("using/java-files.md")).unwrap().replace("\r\n", "\n"));
+    let programs = pages.each_ref().map(|p| p.split_once("```cobol\n").unwrap().1.split_once("```").unwrap().0);
+    assert!(programs.iter().all(|p| *p == programs[0]));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let run = |program: &str| {
+        Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "--rules"]).arg(&rules).arg(program).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let reads = "       identification division.\n       program-id. reads.\n       environment division.\n       input-output section.\n       file-control.\n\
+                 \x20          select f assign to \"f.dat\" organization indexed\n               access sequential record key k.\n       data division.\n\
+                 \x20      file section.\n       fd f record varying from 2 to 6 depending on n.\n       01 r.\n          03 k pic x(2).\n          03 filler pic x(4).\n\
+                 \x20      working-storage section.\n       01 n pic 9(4).\n       procedure division.\n           open input f\n           perform 2 times\n\
+                 \x20              read f display n \" \" r(1:n)\n           end-perform\n           close f\n           goback.\n";
+    fs::write(work.join("reads.cbl"), reads).unwrap();
+    fs::write(work.join("convert.cbl"), programs[0]).unwrap();
+    for name in ["f.dat", "old.dat"] {
+        fs::write(work.join(name), "aa1   bb2222").unwrap();
+    }
+    let refused = run("reads.cbl");
+    let told = String::from_utf8_lossy(&refused.stderr).into_owned();
+    let (warning, message) = (told.lines().find(|l| l.contains("docs/using/java-files.md")).expect("a warning"), "opening F (f.dat) failed with the status 39");
+    assert!(!refused.status.success() && refused.stdout.is_empty() && told.contains(message), "{}", shown(&refused));
+    assert!(pages.iter().all(|p| p.contains(&format!("`{message}`")) && p.contains(&format!("```text\n{warning}\n```"))), "{warning}");
+    let converted = run("convert.cbl");
+    assert!(converted.status.success(), "{}", shown(&converted));
+    fs::rename(work.join("new.dat"), work.join("f.dat")).unwrap();
+    let read = run("reads.cbl");
+    assert!(read.status.success() && String::from_utf8_lossy(&read.stdout).replace("\r\n", "\n") == "0003 aa1\n0006 bb2222\n", "{}", shown(&read));
+    fs::remove_dir_all(&work).unwrap();
 }

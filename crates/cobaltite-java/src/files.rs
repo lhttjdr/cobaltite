@@ -11,9 +11,9 @@ use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
 use cobaltite_runtime::Kind;
-use cobaltite_semantics::{Definition, ItemId};
+use cobaltite_semantics::{Category, Definition, ItemId};
 
-use crate::data::{is_inside, is_text, size_of};
+use crate::data::{is_inside, is_national, is_text, size_of};
 use crate::areas::assigned;
 use crate::numbers::{Num, Type, PRIMARY};
 use crate::places::number_of;
@@ -174,13 +174,17 @@ impl Translator<'_> {
         // Nor are those of files which can leave bytes undefined, whose records are areas, or
         // whose area is longer than a record (`has_longer_area`), nor those of HOSTFD.
         let files = p.files.iter().zip(&self.ir.files).enumerate();
-        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !l.area_while_open && !self.has_longer_area(*i)).map(|(_, f)| f).collect::<Vec<_>>();
-        for &r in files.into_iter().flat_map(|(f, _)| &f.records) {
+        let files = files.filter(|(i, (_, l))| l.length.is_none() && !self.keeps_rest(l) && !self.tracks_file(*i) && !l.area_while_open && !self.has_longer_area(*i));
+        // Nor where something else has the same storage: SAME RECORD AREA, an EXTERNAL file, or a record of the file which is used by itself.
+        let files = files.map(|(_, f)| f).filter(|(f, l)| !l.shares_record && l.external.is_none() && !f.records.iter().any(|r| others.contains(r)));
+        for r in files.flat_map(|(f, _)| f.records.clone()).collect::<Vec<_>>() {
             let i = &p.items[r];
             if !p.has(r) || self.table_in(r).is_some() {
                 continue;
             }
-            if !others.contains(&r) && !watched.contains(&r) && (i.is_group() || is_text(i)) {
+            // The MOVE of FROM and INTO changes no characters only for these.
+            let is_plain = is_text(i) && !i.justified && !is_national(i) && i.picture.as_ref().is_some_and(|p| matches!(p.category, Category::Alphabetic | Category::Alphanumeric));
+            if !watched.contains(&r) && (i.is_group() || is_plain) {
                 self.fields.passing.insert(r);
             }
         }
@@ -200,7 +204,11 @@ impl Translator<'_> {
             let name = self.fields.top.add_item(&file.name);
             self.fields.files.push(name);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
-            self.fields.file_records.push(records.first().copied());
+            // SAME RECORD AREA: what is read is also in the records of the other files, which may be the only ones that are named.
+            let at = (&file.record.area, file.record.address);
+            let together = self.program.files.iter().zip(&self.ir.files).filter(|(_, l)| file.shares_record && l.outer.is_none() && l.shares_record && (&l.record.area, l.record.address) == at);
+            let mut others = together.flat_map(|(g, _)| &g.records).copied().filter(|r| used.contains(r));
+            self.fields.file_records.push(records.first().copied().or_else(|| others.next()));
         }
     }
 
@@ -810,10 +818,18 @@ impl Translator<'_> {
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
+            let has_length = self.ir.files[file].length_read.is_some();
+            // The record has its characters by now. One which is a number or edited is moved as that, not as characters.
+            let has_value = |p: &Place| p.cut.is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);
+            if matches!(from, Operand::Item(p) if !has_length && p.item.is_some() && has_value(p)) {
+                let code = self.moved(from, to)?;
+                self.method.line(code + ";");
+                return Ok(());
+            }
             let size = self.ir.files[file].record.size;
             let name = &self.fields.files[file];
             let text = match from {
-                _ if self.ir.files[file].length_read.is_some() => Text {
+                _ if has_length => Text {
                     code: format!("Cobol.strip({name}.whole({text}))"),
                     varies: true,
                     ..Text::known(format!("{name}.whole({text})"), size)

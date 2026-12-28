@@ -133,6 +133,8 @@ final class KeyedFile extends CobolFile {
     private boolean isVarying;
     /** What the length before a record counts of itself. */
     private int ownLength;
+    /** The file and each record start with a header, as in {@link Kind#HEADED}. In a relative file only the lengths differ. */
+    private boolean isHeaded;
     /** What {@link #keepsRest} says. */
     private boolean keepsRest;
     private Content kept = new Content();
@@ -221,6 +223,13 @@ final class KeyedFile extends CobolFile {
     /** The same, with lengths in the file which only count the record, as GnuCOBOL has them. */
     KeyedFile counted() {
         isVarying = true;
+        return this;
+    }
+
+    /** The same, with the headers which Micro Focus has in an indexed file. */
+    KeyedFile headed() {
+        isVarying = true;
+        isHeaded = true;
         return this;
     }
 
@@ -473,7 +482,7 @@ final class KeyedFile extends CobolFile {
         } else if (!isVarying) {
             kind = 1;
         } else {
-            kind = ownLength == 4 ? 2 : 3;
+            kind = isHeaded ? 4 : ownLength == 4 ? 2 : 3;
         }
         long[] starts = new long[keys.size()], ends = new long[keys.size()];
         boolean[] duplicates = new boolean[keys.size()];
@@ -1095,6 +1104,12 @@ final class KeyedFile extends CobolFile {
         }
         kept.slots = isRelative ? (content.length() + 7 + size) / (8 + size) : 0;
         if (other == null && !(isRelative ? takeNumbered(content) : takeRecords(content))) {
+            if (hasOneLength(content)) {
+                System.err.println("warning: " + placeOrName() + " is an indexed file whose records all have " + size
+                        + " characters, not one with records of several lengths. Older versions of the Java runtime wrote such files:"
+                        + " docs/using/java-files.md tells how to convert it");
+                System.err.flush();
+            }
             return "39";
         }
         if (other != null) {
@@ -1296,7 +1311,8 @@ final class KeyedFile extends CobolFile {
      * KEYCHECK, HRCDRHCDIR3Z).
      */
     private boolean isDescribedAs(KeyedFile other) {
-        boolean isSame = size == other.size && isVarying == other.isVarying && ownLength == other.ownLength && keys.size() == other.keys.size();
+        boolean hasSameLengths = isRelative || isVarying == other.isVarying && ownLength == other.ownLength && isHeaded == other.isHeaded;
+        boolean isSame = size == other.size && hasSameLengths && keys.size() == other.keys.size();
         for (int i = 0; isSame && i < keys.size(); i++) {
             Key own = keys.get(i);
             Key theirs = other.keys.get(i);
@@ -1338,6 +1354,26 @@ final class KeyedFile extends CobolFile {
         return true;
     }
 
+    /** As {@code has_one_length} of cobaltite-runtime: records of one length, where this file has records of several. */
+    private boolean hasOneLength(String content) {
+        if (!isHeaded || isRelative) {
+            return false;
+        }
+        long at = 0;
+        if (content.startsWith(ORDERS)) {
+            at = ORDERS.length() + 8;
+            long count = content.length() < at ? -1 : number(content, ORDERS.length());
+            if (count < 0 || count > content.length()) {
+                return false;
+            }
+            at += count * (keys.size() - 1) * 8;
+        }
+        long left = content.length() - at;
+        boolean hasHeader = left >= FILE_HEADER
+                && isFileHeader(content.substring((int) at, (int) at + FILE_HEADER).getBytes(StandardCharsets.ISO_8859_1));
+        return left > 0 && !hasHeader && left % size == 0;
+    }
+
     /** False if this is not an indexed file with these keys. */
     private boolean takeRecords(String content) {
         if (content.startsWith("b1\5\0", 12)) {
@@ -1356,20 +1392,38 @@ final class KeyedFile extends CobolFile {
             }
             at += (int) count * others * 8;
         }
+        boolean isWide = false;
+        if (isHeaded && at < content.length()) {
+            if (content.length() < at + FILE_HEADER) {
+                return false;
+            }
+            byte[] header = content.substring(at, at + FILE_HEADER).getBytes(StandardCharsets.ISO_8859_1);
+            isWide = isWide(header);
+            if (!isFileHeader(header)) {
+                return false;
+            }
+            at += FILE_HEADER;
+        }
         while (at < content.length()) {
             int length = size;
-            if (isVarying) {
+            int after = 0;
+            if (isHeaded) {
+                int start = at + (isWide ? 4 : 2);
+                length = content.length() < start ? -1 : recordLength(content.substring(at, start).getBytes(StandardCharsets.ISO_8859_1));
+                after = padding(isWide, length);
+                at = start;
+            } else if (isVarying) {
                 if (content.length() < at + 4 || content.charAt(at + 2) != 0 || content.charAt(at + 3) != 0) {
                     return false;
                 }
                 length = (content.charAt(at) << 8 | content.charAt(at + 1)) - ownLength;
                 at += 4;
             }
-            if (length < 0 || length > size || at + length > content.length()) {
+            if (length < 0 || length > size || at + length + after > content.length()) {
                 return false;
             }
             String record = content.substring(at, at + length);
-            at += length;
+            at += length + after;
             for (Key key : keys) {
                 if (key.position() - 1 + key.length() > length) {
                     return false;
@@ -1654,8 +1708,18 @@ final class KeyedFile extends CobolFile {
             }
             order = new ArrayList<>(records.keySet());
         }
+        boolean isWide = size >= 4095;
+        if (isHeaded) {
+            int shortest = records.values().stream().mapToInt(String::length).min().orElse(size);
+            out.append(new String(fileHeader(isWide, size, shortest), StandardCharsets.ISO_8859_1));
+        }
         for (String first : order) {
             String record = records.get(first);
+            if (isHeaded) {
+                out.append(new String(recordHeader(isWide, 4, record.length()), StandardCharsets.ISO_8859_1));
+                out.append(record).append(" ".repeat(padding(isWide, record.length())));
+                continue;
+            }
             if (isVarying) {
                 int length = record.length() + ownLength;
                 if (length > 0xFFFF) {

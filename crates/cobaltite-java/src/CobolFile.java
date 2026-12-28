@@ -65,7 +65,7 @@ class CobolFile {
     }
 
     /** The size of the header of a file which is {@link Kind#HEADED}. */
-    private static final int FILE_HEADER = 128;
+    static final int FILE_HEADER = 128;
 
     static final Set<CobolFile> OPEN = new LinkedHashSet<>();
 
@@ -2575,6 +2575,10 @@ class CobolFile {
             if ((kind == Kind.LINES && !hasOnlyText && !hasMicroFocusLines) || kind == Kind.PRINT) {
                 throw new AccessDeniedException(path.toString());
             }
+            if (!Files.isReadable(path) || !Files.isWritable(path)) {
+                // RandomAccessFile would say that it is not there.
+                throw new AccessDeniedException(path.toString());
+            }
             both = new RandomAccessFile(path.toFile(), "rw");
             if (kind == Kind.LINES) {
                 readFrom(0);
@@ -2765,21 +2769,34 @@ class CobolFile {
         if (header.length < FILE_HEADER) {
             return "39";
         }
-        long longest = (header[54] & 255L) << 24 | (header[55] & 255L) << 16 | (header[56] & 255L) << 8 | header[57] & 255L;
-        boolean wide = longest >= 4095;
-        byte[] expected = fileHeader(wide, longest, 0);
-        boolean isSame = java.util.Arrays.equals(header, 0, 4, expected, 0, 4)
-                && header[39] == expected[39] && header[41] == expected[41] && header[48] == expected[48];
+        long longest = longestOf(header);
         boolean fits = isExtend ? longest == size : longest <= size;
-        if (!isSame || !fits) {
+        if (!isFileHeader(header) || !fits) {
             return "39";
         }
-        isWide = wide;
+        isWide = isWide(header);
         return null;
     }
 
+    /** The length of the longest record of a file which starts with this. */
+    private static long longestOf(byte[] header) {
+        return (header[54] & 255L) << 24 | (header[55] & 255L) << 16 | (header[56] & 255L) << 8 | header[57] & 255L;
+    }
+
+    /** Whether the headers of the records have 4 bytes in a file which starts with this. */
+    static boolean isWide(byte[] header) {
+        return longestOf(header) >= 4095;
+    }
+
+    /** Whether a file which starts with this is of {@link Kind#HEADED}. */
+    static boolean isFileHeader(byte[] header) {
+        byte[] expected = fileHeader(isWide(header), longestOf(header), 0);
+        return java.util.Arrays.equals(header, 0, 4, expected, 0, 4)
+                && header[39] == expected[39] && header[41] == expected[41] && header[48] == expected[48];
+    }
+
     /** It is sequential, not compressed, and its records can have different lengths. */
-    private static byte[] fileHeader(boolean wide, long longest, long shortest) {
+    static byte[] fileHeader(boolean wide, long longest, long shortest) {
         byte[] out = new byte[FILE_HEADER];
         byte[] start = recordHeader(wide, 3, FILE_HEADER - (wide ? 4 : 2));
         System.arraycopy(start, 0, out, 0, start.length);
@@ -2793,7 +2810,7 @@ class CobolFile {
     }
 
     /** The first four bits tell what follows: 3 for the header of the file, 4 for a record. Then its length. */
-    private static byte[] recordHeader(boolean wide, int what, int length) {
+    static byte[] recordHeader(boolean wide, int what, int length) {
         if (wide) {
             int all = what << 28 | length;
             return new byte[] {(byte) (all >> 24), (byte) (all >> 16), (byte) (all >> 8), (byte) all};
@@ -2807,7 +2824,7 @@ class CobolFile {
     }
 
     /** The length of the record after this header, or -1 if it is not one. */
-    private static int recordLength(byte[] header) {
+    static int recordLength(byte[] header) {
         int bits = header.length * 8 - 4;
         long all = 0;
         for (byte b : header) {
@@ -2821,7 +2838,11 @@ class CobolFile {
      * none takes less than eight, with its header.
      */
     private int padding(int length) {
-        int all = headerSize() + length;
+        return padding(isWide, length);
+    }
+
+    static int padding(boolean isWide, int length) {
+        int all = (isWide ? 4 : 2) + length;
         return Math.max((all + 3) / 4 * 4, 8) - all;
     }
 
@@ -3654,7 +3675,7 @@ class CobolFile {
     }
 
     /** For messages: where the file is, or the name it is assigned to if that cannot be found out. */
-    private String placeOrName() {
+    final String placeOrName() {
         try {
             return place();
         } catch (NotAllocated e) {

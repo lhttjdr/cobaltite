@@ -96,6 +96,7 @@ impl<'a> Translator<'a> {
         match self.ir.files[file].organization {
             Organization::Varying => more += ".varying()",
             Organization::Counted => more += ".counted()",
+            Organization::Headed => more += ".headed()",
             _ => {}
         }
         if self.ir.rules.has_gnucobol_statuses {
