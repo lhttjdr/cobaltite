@@ -11,6 +11,8 @@ estimate_h: 4.0
 actual_min: 0
 progress: 0
 depends: []
+started: 2026-12-29 00:54
+updated: 2026-12-29 00:54
 claims: [design/ but for the tables of T0869 to T0871, one test of the tables]
 ---
 
@@ -33,8 +35,10 @@ Asked by the user on 2026-12-29 ("detailed design has to be archived"). Structur
 Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code is the truth where a task file differs; a difference between code and manual is reported as a possible defect, not written down as the design.
 
 ## Time
+- 2026-12-29 00:54 → (open) docs-writer
 
 ## Log
+- 2026-12-29 00:54 docs-writer: started; the test of the tables first, then pages a to h
 
 ## Result
 
