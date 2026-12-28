@@ -2,7 +2,7 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
@@ -119,3 +119,26 @@ No fault found: rows before an error and the running total, ORA-01455/01457 with
 ### PM, 2026-12-29: overlap with T0909
 
 T0909 (branch t0909-undefined) has `stopped_at` where T0911 has `before_error`, in the same functions; 13 files conflict. T0909 is merged first; then T0911 merges it and keeps one. Your rule that an answer with `rows` and a negative `sqlcode` counts its rows holds in both. The comment that SQLERRD(3) stays as it is after other errors is replaced by USQ118. T0933 runs DDL at PREPARE: whoever is merged later needs a case for SQLERRD(3) after PREPARE of CREATE TABLE AS SELECT.
+
+## Review 2 (RETURN)
+
+**T0911 at 369fc56a9, second review: RETURN**, for points 1 to 4. By reading only; nothing run.
+The nine points of Review 1 are done. I found no difference between Rust and Java in the PREFETCH and USQ115 code, and the batches agree with `oci-5.txt`. en, zh and ja agree.
+
+**Must fix**
+1. **An error at OPEN stops the usual program, and the guide does not say so.** With PREFETCH=1 the first row's error comes at OPEN, so the cursor is not open. A program that does not test SQLCODE after OPEN is then stopped at FETCH (or CLOSE) by USQ077 (`sql.rs` `not_closed`: "it was not opened, or its OPEN failed"). On main it ran and got -1476 at FETCH. The guide's "Rows fetched ahead" (databases.md, three languages) names only the moved error, and the message does not name PREFETCH. The test avoids the case with `IF SQLCODE = 0 PERFORM FETCH-IT`. Add the case to the test (run, compiled, Java), and the stop, its message and the remedy to the guide.
+2. **FETCH of a FOR UPDATE cursor after COMMIT can now give a row.** `databases.md:134` and 3-16 say ORA-01002. Input: OPEN, FETCH, FETCH (gets rows 2 and 3), COMMIT, FETCH. `to_database.rs:1009` lets it through; Java's `Ahead.next` returns row 3 from its buffer without asking the database, and OCI's buffer probably does too (not measured). OPEN, COMMIT, FETCH is the same with row 1. `forupdate.cbl` commits after one FETCH, when the buffer is empty, so it cannot show this. Measure both orders with OCI, for ROLLBACK too, then follow 3-16 or register a point; add rows, tests and the guide.
+3. **PSU-029 contradicts USQ115.** It says CREATE MATERIALIZED VIEW with NULLs leaves SQLWARN blank, state `ok`, but the code and guide refuse the look by default; its test passes only because it now has `USQ115=unguaranteed`. Correct the row as PSU-028 was, and the comment above that test in `oracle.rs`, which says CREATE TABLE AS SELECT "is SQLWARN2 (8-9)".
+4. **The remedy for group functions hides the warning.** After `SELECT SUM(V) INTO :N` and then INSERT, SQLWARN2 is set by the SELECT and blank after the INSERT; test `sumfirst` shows blank although V has a NULL. The guide must say to look at SQLWARN2 after the SELECT, and the example and test must do so.
+
+**Your questions**
+- **USQ115 for CREATE ... AS SELECT: the ground is enough.** 8-9 sets SQLWARN2 for ignored NULLs without limiting it to queries, and OCI does not tell, so neither W nor blank is certain. "Only JDBC warns" holds for the table only: for the materialized view neither does (evidence/sql.md), and `oci-7.txt` does not have it. Rest that case on 8-9.
+- **PREFETCH (group 1): for the PM to decide.** 5-13 and 14-26 support "n rows at OPEN". The n + 1 rows per later batch, the lost good rows and the extra NEXTVAL are measured with OCI only, and the guide says no page tells which statement gets the error. design.md wants such behaviour as a point (refused by default, `measured` with a warning); here it is the silent default. Either register it or record why OCI counts as settled.
+
+**Minor:** the guide should say that the inline `PREFETCH=0` must stand before the OPEN (5-13). USQ115 also catches CREATE MATERIALIZED VIEW ... ON PREBUILT TABLE, which may not execute its query (not checked).
+**Not checked:** test results, golden full, NIST, the workspace, and the vendored ODPI-C beyond the prefetch change.
+**For cases.md:** "rows held by the client: COMMIT, ROLLBACK and CLOSE while some are left"; "an error that moves to an earlier statement: the program that does not test there".
+
+### PM decision, 2026-12-29 (after review 2)
+
+Rows fetched ahead are no registered point. 5-13 and 14-26 state that n rows come at OPEN, and the rows are fetched by Oracle's own client and database, not by rules of ours. What is measured only (n + 1 rows in later batches, the extra NEXTVAL, the statement that gets the error of a later row) is told in the guide as measured with Oracle Database Free, and design/ records this reason. The reading after COMMIT and ROLLBACK (point 2) is different: 3-16 states a result, so it is followed or registered.

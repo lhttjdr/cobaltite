@@ -149,3 +149,4 @@ batch	task	first review	cause of each return
 293	T0893	return	second look, by reading
 294	T1025	return	INVOKE evaluates start and length again after a callback of the class library, Java does not; the page of UCA022 is wrong
 294	T0884	pass	second look at GIV-092 and 093, by reading; tests not run
+294	T0911	return	an error moved to OPEN stops programs which do not test there, FETCH after COMMIT gives a row from the client's buffer, a row against USQ115, a remedy which hides the warning

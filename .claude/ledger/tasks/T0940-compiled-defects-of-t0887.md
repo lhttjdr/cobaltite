@@ -22,11 +22,19 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 
 ## Time
 
-- 2026-12-29 07:59 → (open) grammar-engineer
+- 2026-12-29 07:59 → 2026-12-29 08:03 grammar-engineer (paused for the return of T1025)
 
 ## Log
 
 - 2026-12-29 07:59: worktree from batch293 (ec3a4f9c3); rows first.
+- 2026-12-29 08:03: causes found by reading and with main's binary; no code yet.
+  - 28: done by T0953 (c95a9c49c), in batch293. Left: rows.
+  - 29: `forget_local` (native/src/pointers.rs:77) always marks the locals of the first call as gone; it has to take those of the call which came back (`activations[id].last()` while `active[id] > 1`). Also without a contained program: `BACK K` is X'00' too, once the run has frames.
+  - 30: `Gen::argument` (llvm/src/emit.rs) leaves out Based and OuterBased for GnuCOBOL; the interpreter's `parameters_for` has them (address 0 in the record). cobc 3.2 measured: L and its first item are passed as null, a later item is not.
+  - 31: `cbl_write_begin` (native/src/lib.rs) takes the organization of the shared shape; it needs that of the file of the program which writes, and its `writes_without_line`.
+  - 32: `sql_needs` in the metadata exists for SQL only; CICS and then DL/I come first in `run`. A program with DFHCOMMAREA and no EXEC CICS: `eib()` at the start (`cbl_parameters`).
+  - 33: `cbl_calls` checks "called again" before the arguments; the interpreter after them (`enter_program_at`). Split the note and the check.
+  - Added point (GC, RETURNING T(I) from the description): T0884's patch finds the item after the call; needs only a look there.
 
 ## Result
 

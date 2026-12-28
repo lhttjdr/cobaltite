@@ -2,7 +2,7 @@
 id: T1025
 title: Micro Focus: INVOKE ... RETURNING of a part, and a part whose length is known only at run time
 short: MF：INVOKE RETURNING 部分引用
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -27,6 +27,7 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 ## Time
 
 - 2026-12-29 07:41 → 07:58 grammar-engineer (from 07:41 to 07:49 also the second review of T0884)
+- 2026-12-29 08:03 → (open) grammar-engineer
 
 ## Result
 
