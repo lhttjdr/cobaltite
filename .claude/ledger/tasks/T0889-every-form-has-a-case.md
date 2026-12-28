@@ -13,7 +13,7 @@ size: M
 estimate_h: 3
 actual_min: 38
 progress: 100
-updated: 2026-12-29 03:03
+updated: 2026-12-29 03:19
 commits: [ea62e4c7d, 123b6d372]
 ---
 
@@ -40,6 +40,8 @@ Cases were missed because the author lists them from memory. The forms are in th
 - 2026-12-29 02:12 → 2026-12-29 02:22 docs-writer: 11 min
 - 2026-12-29 02:29 → 2026-12-29 02:41 docs-writer: 12 min (return of review 1)
 - 2026-12-29 02:51 → 2026-12-29 02:53 docs-writer (return of review 2, written without a build)
+
+- 2026-12-29 03:19 → (open) docs-writer
 
 ## Cases
 

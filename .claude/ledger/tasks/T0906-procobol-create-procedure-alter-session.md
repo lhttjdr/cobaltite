@@ -22,6 +22,7 @@ Defects 9, 12 and 10 of T0873 (task file, by number, with programs and pages). 9
 
 ## Time
 - 2026-12-29 01:51 → 2026-12-29 03:06 procobol-engineer (75 min in all; 30 of these went to the return of T0570)
+- 2026-12-29 03:10 → (open) procobol-engineer, Review 1
 
 ## Cases
 
@@ -53,6 +54,7 @@ Measured with the old code at FREEPDB1 (AL32UTF8), 2026-12-29 02:07. G = Program
 ## Log
 
 - 2026-12-29 03:06 procobol-engineer: to review. precheck of e80d17e0a ok; golden full 3/3 (0 files differ); Oracle, before the commit on the same code: the_units_of_plsql…, a_longer_value_of_the_database…, refused_with_the_database, LOB tests 8/8, with_the_database_and_with_the_answers and in_java_with_the_database passed.
+- 2026-12-29 03:23 Review 1: code, tests and docs of 1 to 3, the small points and USQ120 written; interp sql 337/337. The doubt about ORA-17110 holds: JDBC gives it for CREATE TABLE AS SELECT with NULLs in an aggregate (measured), corrected in Java. Moved to i-0df59ad9d056aa3b5.
 
 ## Result
 

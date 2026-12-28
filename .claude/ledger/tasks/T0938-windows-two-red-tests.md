@@ -6,14 +6,14 @@ state: running
 started: 2026-12-29 03:14
 worktree: /home/demo/Workspaces/koopa-rs-t0938-windows
 branch: t0938-windows
-updated: 2026-12-29 03:14
+updated: 2026-12-29 03:24
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
 depends: []
 claims: []
-progress: 0
+progress: 70
 ---
 
 ## Brief
@@ -28,6 +28,8 @@ Look for the same two patterns elsewhere. Windows itself is tested by GitHub aft
 - 2026-12-29 03:14 → (open) runtime-engineer
 
 ## Log
+
+- 2026-12-29 03:24 runtime-engineer: measured 42000 values on Oracle Free 23.26.4 against glibc, libm, pxfm; pxfm + fdlibm formulas for SINH, COSH, TANH differ in 11; code, cases, evidence and the path test written, tests running (progress by steps of the brief)
 
 ## Result
 

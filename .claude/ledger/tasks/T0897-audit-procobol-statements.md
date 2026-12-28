@@ -2,7 +2,7 @@
 id: T0897
 title: Audit of finished work - Pro*COBOL: cursors, errors, options, dynamic SQL, arrays
 short: 补查：Pro*COBOL 语句
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0897-audit-procobol
@@ -11,10 +11,10 @@ depends: []
 claims: [design/cases/procobol-statements.tsv]
 size: M
 estimate_h: 2
-actual_min: 65
-progress: 90
+actual_min: 78
+progress: 100
 started: 2026-12-29 01:59
-updated: 2026-12-29 03:10
+updated: 2026-12-29 03:25
 ---
 
 ## Brief
@@ -91,16 +91,23 @@ PST088 (defect 3) and PST090 belong together: 9-4 says that a data definition st
 
 - 2026-12-29 01:59 → 2026-12-29 02:57 procobol-engineer (58 min)
 - 2026-12-29 03:03 → 2026-12-29 03:10 procobol-engineer (7 min)
+- 2026-12-29 03:12 → 2026-12-29 03:25 procobol-engineer (13 min)
 
 ## Log
 
 - 2026-12-29 01:59 procobol-engineer: started; machine i-066288a22ad88002b
 - 2026-12-29 02:57 procobol-engineer: 921449849 (table, programs, tests, design page), 3583ca8c4 (merge of main, ledger only); precheck ok
 - 2026-12-29 03:10 procobol-engineer: corrections of Review 1 written, not committed: nothing was built or run at a database. The program built at 00:53 in the main checkout reads the new and changed programs with `check --for run,compile,java` and refuses the 8 `refused` rows without a database with their new `.why`, by `run` and by `check`.
+- 2026-12-29 03:25 procobol-engineer: main merged (5337afdb8), af74bfc4d; i-0cd464944c086fd77
 
 ## Result
 
-After Review 1 (not tested, not committed): 129 rows, 90 ok, 25 defect (18 defects), 12 refused, 2 unsettled. New: PST069-PST073, PST094-PST096, PST110-PST116. The states of the new rows are from reading the code. The rest of this section is of the first version.
+After Review 1: 129 rows, 89 ok, 25 defect (18 defects), 13 refused, 2 unsettled. Commit af74bfc4d, on 5337afdb8 (merge of main with batch 291). New: PST069-PST073, PST094-PST096, PST110-PST116.
+
+- `procobol_statements`: 3 of 3. `statements_of_pro_cobol` at FREEPDB1 (run, compiled, Java): 115 of the 116 rows with a database as the table says; PST072 not. The FETCH of a held cursor which ROLLBACK closed is refused (USQ077), and my "SQLCODE below 0" had no page: the row is `refused` now, and PST07x ran green again. The whole 116 were not run again after that.
+- precheck of af74bfc4d against 34af1c436: ok.
+
+The rest of this section is of the first version.
 
 114 rows: 82 ok, 16 defect (13 defects), 14 refused, 2 unsettled (PST090, PST171). Commits 921449849, 3583ca8c4. Nothing corrected.
 
