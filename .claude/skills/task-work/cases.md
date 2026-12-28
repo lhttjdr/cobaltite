@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A literal with an escaped delimiter inside: every place that scans text for names must split it as the lexer does.
 - Columns of a source line: a tab counts as one character for IBM and GC, but fills columns; try a source with tabs.
 - Before a point is called unsettled, read the syntax rules of that statement's own page.
 - The marks of a case (run, compiled, java) are compared with its row by a script before the report.

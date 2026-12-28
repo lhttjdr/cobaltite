@@ -2,7 +2,7 @@
 id: T0965
 title: Micro Focus - valid literals and operators which are refused
 short: MF 有效的字面量和运算符被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -40,3 +40,24 @@ Second round of T0950: all rows in ~/.cobaltite/patches/examples/micro-focus.tsv
 ## Split (pm, 2026-12-29 06:47)
 T0965 keeps literals and operators: c"\n…", x"0" with warning 1080, `< >`, o"52". Statements: T0988. JSON after OCCURS DEPENDING ON: T0989. SUPPRESS WHEN ALL: T0990. TIME-OUT AFTER: T0991.
 - 2026-12-29 07:05 pm: web searched for o"52": no page of native COBOL has it; the refusal stands (docs/evidence/micro-focus.md, 45f639019, now in batch 293).
+
+## Review 1 (RETURN)
+
+First review by reading only: nothing compiled or run. For both tasks I read the whole diff and the untracked files. The Result of both task files is empty, so "Affected" is still to be written there.
+
+**T0974 (`#` in JSON and XML names): PASS, on condition that it compiles and its tests run.**
+- The rule is as on the three 11.0 pages. It sits at one place (`element` in markup.rs), so run, compiled programs and Java get the same name; Java also includes the same test file.
+- A NAME literal with `#` in XML was refused before this change, so that is no new effect. UXJ013 for a name with xml has its level test in unspecified.rs. The guide has old, new and remedy in en, zh and ja, with a test.
+- Minor 1: design/json-xml-names.md should link the record `#mf-hash-in-names` of batch293 (docs/evidence/micro-focus.md). It says a name begins with **one** `#`, so no page has `##a`; the decision "one goes" is our reading and should say so.
+- Minor 2: the same record takes `#1st` as a valid name, while the design says it is not read as one name. The PM should make that a task if none has it.
+
+**T0965 (literals, `< >`): RETURN, 4 points.** Files are in /home/demo/Workspaces/koopa-rs-t0965-mf-literals.
+1. **`check` gives a wrong reason for `o"52"`.** The grammar now makes it an `octalLiteral` for MF, but crates/cobaltite-semantics/src/resolve.rs:402 was not changed. MF has no `hp-octal-literals`, so `check` says "uncertain: ... as the rules do not tell whether there are such literals", under the ID for HP COBOL, without the page. The test covers only the lowering, and both messages contain its text "not supported: the octal literal". Correct resolve.rs, test `check`, and compare the page ID in the message.
+2. **Refusals which no page settles are neither registered nor in the inventory:** an escape sequence with CHARSET"EBCDIC" and the empty `c""` (operands.rs:567). MFL-011 and 012 say themselves that the page is silent. design.md wants a point, tested at the default and at another level. docs/unspecified-inventory.tsv is unchanged; `o"52"` needs a row there too.
+3. **An escaped delimiter is not known to `without_literals`** (crates/cobaltite-semantics/src/constant_expressions.rs:489). In `VALUE c"\"W1\""` the literal ends for it at the first `\"`, so W1 counts as a name. If W1 is a level 78 constant without a known value (UDT047, 048, 059), the valid item is refused. Needs the rule of the token split, and a row.
+4. **The octal search is recorded twice.** batch293 already has `#mf-octal-literals`; this branch adds `#mf-octal-literal`. Drop the new section and point the design and the three compatibility pages to the one in batch293. That record also has `O#52` of the ACUCOBOL-GT syntax.
+
+Agreed: Table 1 of the control literals, the zero before the digits (message 1080, Japanese emsynt) and after them with ACU, `< >` as in fhfsha, DAT012 (free in main and batch293), and the docs in three languages.
+Minor: the docs say a control literal goes "wherever an alphanumeric literal can be", but CURRENCY SIGN IS `c"x"` is refused (`currency_literal`, build.rs:2462). Correct the sentence or the code.
+
+Not checked: syntax diagrams and golden effects of the grammar change, `every_form`, MFL-020 against its ACU page.

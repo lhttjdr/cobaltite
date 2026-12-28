@@ -2,7 +2,7 @@
 id: T0974
 title: Micro Focus JSON and XML: a data name with # is written and read with the #, silently
 short: JSON/XML：带 # 的数据名结果错
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -32,3 +32,7 @@ design/cases/json-xml-names.tsv in the worktree, 13 rows (JXN-001 to JXN-013), o
 
 ## Notes for others
 - 2026-12-29 06:47 pm: blocked: written, waits for a machine.
+
+## Review 1
+
+Pass by reading, two small points; text in `tasks/T0965-mf-valid-forms-refused.md`, last review. Affected is missing in the Result.
