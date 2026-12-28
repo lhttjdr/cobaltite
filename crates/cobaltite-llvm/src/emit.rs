@@ -1759,6 +1759,11 @@ impl<'a> Gen<'a> {
                 v
             }
             Condition::Debugging => self.call("i1", "cbl_debugs", "ptr %perf"),
+            Condition::Called => {
+                let v = self.value();
+                self.line(format!("{v} = xor i1 %main, true"));
+                v
+            }
             Condition::Omitted(_) => return self.unsupported("the omitted-argument condition (HRLHLHPDF60L)"),
             Condition::InstanceOf { .. } => return self.unsupported("the instance-of condition (HRLHLHPDF60M)"),
             Condition::Sql(outcome) => self.sql_ended(*outcome),
@@ -3025,8 +3030,15 @@ impl<'a> Gen<'a> {
                 }
                 self.leave_function();
             }
-            End::Stop => {
-                let rc = self.programs[program].return_code.clone();
+            End::Stop { given } => {
+                // The system gets the area as COMP-5 of its size.
+                let rc = match given {
+                    Some(area) => match cobaltite_ir::system_area(&self.programs[program]) {
+                        Ok((_, number)) => Place { kind: std::rc::Rc::new(Kind::Number(number)), ..area.clone() },
+                        Err(text) => return self.unsupported(&text),
+                    },
+                    None => self.programs[program].return_code.clone(),
+                };
                 let a = self.place(&rc);
                 let kind = self.t.kind(&rc.kind);
                 if self.starts {
@@ -3937,6 +3949,7 @@ impl<'a> Gen<'a> {
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
             None if is_area => match (area_of(callee), self.fixed(program, &programs[program].return_code)) {
                 (Some(area), Some((to_of, to))) => {
+                    self.refuse_characters_given(id);
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
                     let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
@@ -3973,6 +3986,33 @@ impl<'a> Gen<'a> {
             self.line(format!("{at} = getelementptr ptr, ptr {ptrs}, i64 {i}"));
             self.line(format!("store ptr null, ptr {at}"));
         }
+    }
+
+    /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, as
+    /// `cobaltite run` does (HRLHLHPDF804). `cbl_move_from` takes the area as COMP-5, which characters and pointers are not, so a
+    /// compiled program ends there. Of a number by its usage: not yet either.
+    fn refuse_characters_given(&mut self, id: usize) {
+        let callee = &self.programs[id];
+        let cases: Vec<(usize, &str)> = (callee.blocks.iter().enumerate())
+            .filter_map(|(b, block)| match &block.end {
+                End::Leave { given: Some(area), .. } if matches!(*area.kind, Kind::Text | Kind::RightText | Kind::Pointer(_)) => Some((b + 1, area.name.as_str())),
+                _ => None,
+            })
+            .collect();
+        if cases.is_empty() {
+            return;
+        }
+        let kind = self.value();
+        self.line(format!("{kind} = load i32, ptr @sak{id}"));
+        let on = self.label();
+        let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
+        let arms: String = cases.iter().zip(&labels).map(|((n, _), l)| format!(" i32 {n}, label %{l}")).collect();
+        self.line(format!("switch i32 {kind}, label %{on} [{arms} ]"));
+        for ((_, name), label) in cases.iter().zip(&labels) {
+            self.start(label);
+            self.fail(&format!("not supported in a compiled program yet: {name} after GIVING, which {} gives back to a CALL without GIVING, as RETURN-CODE (HRLHLHPDF804)", callee.name));
+        }
+        self.start(&on);
     }
 
     /// As the interpreter's `leave`: the item `to` after GIVING of a CALL of program `id` needs

@@ -1,7 +1,8 @@
 ---
 id: T0773
 title: Micro Focus - Visual COBOL and Enterprise Developer 13.0: fetch the documentation, compare with 12.0, plan the level
-state: blocked
+short: Visual COBOL 13.0 资料
+state: ready-to-merge
 priority: high
 owner: manual-researcher
 size: M
@@ -11,7 +12,7 @@ started: 2026-12-29 00:12
 worktree: /home/demo/Workspaces/koopa-rs-t0773-vc13
 branch: t0773-vc13
 updated: 2026-12-29 00:23
-progress: 60
+progress: 100
 depends: [T0763]
 claims: []
 commits: [3b863ae45]
@@ -68,3 +69,7 @@ Tests: none run (no cargo builds in the brief). docs/dialects is unchanged; the 
 - robots.txt of docs.rocketsoftware.com disallows /api/khub/maps, which rows of reference/README.md and docs/evidence name as the way to fetch pages. docs-be.rocketsoftware.com/api/ is allowed and has 12.0 and earlier. The skill evidence-search should say so.
 - The worktree must not be removed before the 10 files are copied.
 - 2026-12-29 00:24 pm: blocked: the 13.0 pages need a person with a browser. Commit 3b863ae45 goes into batch 291; its pages are copied to the main checkout.
+
+## Review 1 (PASS)
+
+By the PM: evidence, reference README and 24 checksums only; all checksums match the files; the changes of the zh and ja evidence were taken back in the batch.

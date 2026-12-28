@@ -1,6 +1,7 @@
 ---
 id: T0872
 title: Audit of finished work - plan of the other areas
+short: 补查总计划
 state: running
 priority: high
 owner: pm
@@ -28,3 +29,7 @@ Asked by the user on 2026-12-29: finished work was reviewed without a list of ca
 ## Result
 
 Yield so far: T0869 232 rows, 17 defects; T0871 261 rows, 25 defects.
+
+## Forms (T0889)
+
+7,134 forms of the syntax diagrams (Micro Focus 6,339, Pro*COBOL 431, OpenESQL 364) stand in 18 lists, design/open-forms/*.txt; none is named by a row yet. "Open" means not shown by a row, not that it does not work. An audit takes the list of its area with it: rows that exist get their `forms` first. The estimates of the audits still to come (2 h each) do not hold this yet: set them again after the first list.

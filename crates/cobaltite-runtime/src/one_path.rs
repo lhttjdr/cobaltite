@@ -41,7 +41,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::files::{OpenMode, Organization};
 use crate::keyed::{Key, Records};
-use crate::record_locks::{doubted, Locks, RecordLocks, Table};
+use crate::record_locks::{doubted, run_unit, Locks, RecordLocks, Table};
 use crate::run_lock::{self, RunLock};
 use crate::run_records::{self, Area, Description, Member, RunRecords, SideState, Turn};
 
@@ -289,6 +289,8 @@ const TRIES_OF_GATE: usize = 100;
 
 struct Holder {
     id: u64,
+    /// The run unit which opened it, [`run_unit`].
+    unit: usize,
     name: String,
     path: PathBuf,
     mode: OpenMode,
@@ -304,6 +306,14 @@ struct Holder {
 }
 
 impl Holder {
+    /// The file, for messages.
+    fn whose(&self) -> String {
+        match self.unit == run_unit() {
+            true => format!("the file {} of the same run unit", self.name),
+            false => format!("the file {} of another process of the run, a run unit of its own,", self.name),
+        }
+    }
+
     /// What the pages tell of the OPEN `new` while this one has the file, for each way in which this one can share it.
     fn verdicts(&self, new: Opening) -> impl Iterator<Item = Verdict> + '_ {
         self.shares.iter().map(move |&theirs| verdict(new, (self.mode, theirs, self.layout.is_none())))
@@ -598,10 +608,10 @@ impl Held {
             let is_other = |h: &&Holder| h.id != self.0 && (mode == OpenMode::Both || h.mode == OpenMode::Both) && is_same(&h.path, &path) == Some(true);
             match open.all.iter().find(is_other).filter(|_| locks.len() > 1) {
                 Some(h) => Err(format!(
-                    "not supported: the file {name} ({}) is open {}, and the file {} of the same run unit has it open {}: {}",
+                    "not supported: the file {name} ({}) is open {}, and {} has it open {}: {}",
                     path.display(),
                     shown(mode),
-                    h.name,
+                    h.whose(),
                     shown(h.mode),
                     programs_differ(name)
                 )),
@@ -729,6 +739,37 @@ fn has_mark(path: &Path, of: &str, tries: usize) -> bool {
     place.exists() && !is_own() && !run_lock::is_free(&place, tries).unwrap_or(true)
 }
 
+/// A file which this run has without an OPEN of COBOL, as the DAM files and TAM tables of OpenTP1: together with other runs as long as all of them
+/// only read it, else alone. It has the lock and the marks of a file for INPUT which shares only with readers, or of one which shares with nobody, so that
+/// it is kept from an OPEN in another run too.
+#[derive(Debug)]
+pub struct Apart {
+    lock: RunLock,
+    _mark: Option<RunLock>,
+}
+
+impl Apart {
+    /// `None`: another run has the file. `Err`: no lock can be had beside it.
+    pub fn take(path: &Path, updates: bool) -> std::io::Result<Option<Apart>> {
+        let place = run_lock::beside(path, LOCK);
+        if updates {
+            return Ok(run_lock::wait(&place, run_lock::TRIES)?.map(|lock| Apart { lock, _mark: None }));
+        }
+        let run_lock::Taken::Lock(lock) = run_lock::take(&place, false, run_lock::TRIES)? else { return Ok(None) };
+        Ok(marked(path, READS, false, &[WRITES, FOR_READERS]).ok().map(|mark| Apart { lock, _mark: mark }))
+    }
+
+    /// Whether this run has the file alone now, before its first update.
+    pub fn for_updates(&self) -> std::io::Result<bool> {
+        self.lock.wait_to_strengthen(run_lock::TRIES)
+    }
+
+    /// Whether it still has the lock, see [`RunLock::strengthen`].
+    pub fn is_held(&self) -> bool {
+        self.lock.is_held()
+    }
+}
+
 fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {
     format!("not supported: OPEN {} of the file {name} ({}), which another run has open", shown(mode), path.display())
 }
@@ -753,11 +794,6 @@ impl OnePath {
             locks.dedup();
         }
         locks
-    }
-
-    /// Whether the modes alone tell who shares the file, without locks for its records.
-    pub(crate) fn is_by_mode(&self) -> bool {
-        self.is_told && self.shares.iter().all(|s| matches!(s, None | Some(Shares::NoOther)))
     }
 
     /// How an OPEN with `locking`, or without it, can share the file.
@@ -943,21 +979,21 @@ impl OnePath {
             }
             if let Some(h) = unknown {
                 return Err(format!(
-                    "not supported: OPEN {} of the file {name} ({}), as the file {} of the same run unit has {} open {}, and the system does not tell whether \
+                    "not supported: OPEN {} of the file {name} ({}), as {} has {} open {}, and the system does not tell whether \
                      these are two names, hard links, of one file, which the two could not have open together (HRLHLHCPRO01U019)",
                     shown(mode),
                     path.display(),
-                    h.name,
+                    h.whose(),
                     h.path.display(),
                     shown(h.mode)
                 ));
             }
             for h in others {
                 let place = format!(
-                    "not supported: OPEN {} of the file {name} ({}), which the file {} of the same run unit has open {}",
+                    "not supported: OPEN {} of the file {name} ({}), which {} has open {}",
                     shown(mode),
                     path.display(),
-                    h.name,
+                    h.whose(),
                     shown(h.mode)
                 );
                 if is_told(h) {
@@ -1195,6 +1231,7 @@ impl OnePath {
             let held = Held(open.last, together.clone(), runs);
             open.all.push(Holder {
                 id: open.last,
+                unit: run_unit(),
                 name: name.into(),
                 path,
                 mode,

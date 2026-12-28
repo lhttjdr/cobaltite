@@ -55,7 +55,7 @@ The ledger at `/home/demo/Workspaces/koopa-rs/.claude/ledger/` is the single sou
 
 - Before dispatching: create `tasks/T####-<slug>.md` (next free id, counting `tasks/done/` too) with the brief, owner, worktree, branch, `depends`, `claims` and the evidence known so far, `state: planned`. The Agent prompt names the task id and the ledger path, and the brief in a few lines; the full brief is in the task file.
 - Claims of tasks that are `running` or `review` must not overlap. If two tasks need the same file, make one depend on the other.
-- After every report: read the task file (log, result, "Notes for others"), verify what it claims (commits, tests), relay notes to the tasks they concern as short rewritten notes with the source path (never a whole report), then rebuild `board.md` from all task files.
+- After every report: read the task file (log, result, "Notes for others"), verify what it claims (commits, tests), relay notes to the tasks they concern as short rewritten notes with the source path (never a whole report), then rebuild the board from all task files (`node rebuild-board.js`): it also writes the AOV, the AOE and the critical path (`network.md`). Every new task gets `short`, `estimate_h`, `depends` and `after`; tasks on the critical path are staffed first and their agents do nothing else.
 - Review passed → `ready-to-merge`; batch pushed → `merged`, and the file moves to `tasks/done/`. Dropped tasks too, with the reason.
 - Check `ec2.md`: stale "In use" lines (over 3 hours, no cargo running) are removed; no machine of the pool is up without work.
 - At every session start, reconcile: tasks left `running` by an earlier session are checked (worktree, commits, log) and either re-dispatched or set `blocked` with the reason.

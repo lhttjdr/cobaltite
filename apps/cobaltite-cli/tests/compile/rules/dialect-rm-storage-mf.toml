@@ -1,5 +1,5 @@
-# Micro Focus with the storage which DIALECT"RM" sets for IBMCOMP of its list (RM_WORD_STORAGE of options.rs, which a
-# test there compares with this file). A program with the dialect itself does not run, for what else the dialect changes.
+# Micro Focus with the storage which DIALECT"RM" sets for IBMCOMP of its list (directive-sets/MF.toml; a test
+# in src/options.rs of cobaltite-rules compares them). A program with the dialect itself does not run, for what else the dialect changes.
 # - Words as those of RM/COBOL (Language Reference 12, p. 143; GUID-FFB75D4D, byc1742952256386).
 # - BINARY (n) keeps its n bytes (sjz1742952238557).
 # - SYNCHRONIZED as in RM/COBOL (Language Reference 12, pp. 139-140; sjz1742952238557).

@@ -1,6 +1,7 @@
 ---
 id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
+short: CALL 同名参数、CHAIN
 state: planned
 priority: high
 owner: runtime-engineer

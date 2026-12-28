@@ -1,6 +1,7 @@
 ---
 id: T0865
 title: Micro Focus - LEVEL78-PREC (new in 11.0), precedence of operators in level 78 values
+short: LEVEL78-PREC
 state: running
 worktree: ../koopa-rs-t0854-copydir-level78
 branch: t0854-copydir-level78
@@ -8,9 +9,10 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.7
-actual_min: 0
-progress: 0
+actual_min: 49
+progress: 100
 depends: [T0853]
+commits: [7fb148669, 6c8323a8c]
 ---
 
 ## Brief
@@ -51,10 +53,27 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 2026-12-29 02:20 runtime-engineer (one session for T0865 and T0854, 99 min together, 49 counted here)
 
 ## Log
 
+- 2026-12-29 02:20 runtime-engineer: committed 7fb148669; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
+- 2026-12-29 02:43 runtime-engineer: return, point 1 written, not built, not committed: an operator after the operand of NOT is UDT059 too (`is_untold`), L78-017, guide and docs in three languages.
+
 ## Result
 
+- The default is what the page says at every level: strictly from left to right. No wrong result there.
+- `LEVEL78-PREC` / `NOLEVEL78-PREC` from 11.0 on, reported before: rule data in MF.toml, order in `constant_expressions.rs`. Run, compiled and Java have the same values.
+- Point `UDT059`: AND, OR, EXCLUSIVE OR, NOT beside another operator with the directive. Refused at every level of the policy.
+- `**`, B-AND, B-OR, B-XOR in a level 78 from 11.0 on (rule `types.constant-powers-and-bits`). `(6 AND 3) + 1` was not understood by the grammar: corrected.
+- Cases: `design/cases/mf-level-78.tsv` (16). Search record: `docs/evidence/micro-focus.md#mf-level78-prec`.
+
 ## Notes for others
+
+- B-NOT between two operands, as the picture of 11.0 draws it, is refused: not yet. More than 63 bits in a constant is refused (11.0 says 128).
+- NEXT in a level 78 which stands after another level 78 stays refused, as before.
+- The Java test `close_puts_changes_beside_a_file_into_it_…` fails now and then on a loaded machine (`there.cobaltite-writes` left by Rust): see the Result of T0854.
+
+## Review 1 (RETURN)
+
+Point 1 (and 7) of "Review 1" in the T0854 file.
