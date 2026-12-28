@@ -59,6 +59,8 @@ pub(crate) struct Program {
     /// [MF] HOST-NUMMOVE (HRCDRHCDIR8U): a MOVE of a numeric item of USAGE DISPLAY stops the program when its
     /// characters are not a valid number, see `Translator::host_num_move_guard`.
     pub host_num_move: bool,
+    /// [MF] EXITPROGRAM"GOBACK" (GUID-4C982429): EXIT PROGRAM is GOBACK also in the program which runs first.
+    pub exit_program_goes_back: bool,
     /// How the dialect stores its items, for the usages whose storage it names, such as COMP-6.
     pub rules: std::sync::Arc<sem::Rules>,
     /// The parameters, RETURNING items and DECLARE items of blocks, with their items as in `items`.
@@ -218,6 +220,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
                 host_num_move: p.settings.host_num_move,
+                exit_program_goes_back: p.settings.exit_program_goes_back,
                 rules: p.settings.rules.clone(),
                 has_local_working_storage: p.settings.working_storage_of_objects() == Some(true),
                 locals: p.locals.iter().map(|l| sem::BlockLocal { item: l.item + start.items, ..l.clone() }).collect(),
@@ -311,7 +314,7 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
                 }
             }
             End::Cics { .. } | End::Dli { .. } | End::XmlEvent(_) => {}
-            End::Leave { .. } | End::Stop | End::Debug { .. } => {}
+            End::Leave { .. } | End::Stop { .. } | End::Debug { .. } => {}
         }
     }
     let mut shift = |p: &Place| {
@@ -563,7 +566,7 @@ fn condition(c: &mut Condition, f: Change) {
         Condition::Always(_) | Condition::Switch(..) | Condition::Debugging | Condition::Failed | Condition::Succeeded | Condition::Sql(_) | Condition::Fail(_) => {}
         Condition::Same(a, b) => std::iter::once(a).chain(b).for_each(|p| place(p, f)),
         Condition::InstanceOf { object, .. } => object.iter_mut().for_each(|p| place(p, f)),
-        Condition::Omitted(_) => {}
+        Condition::Omitted(_) | Condition::Called => {}
         Condition::Addresses(a, _, b) => {
             address(a, f);
             address(b, f);

@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 20)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 21)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -35,7 +35,8 @@ The key of a unit is the SHA-256 of all of these:
   `PREPROCESSING-PROBLEMS=<hash>`, which is no variable, so a change of a problem changes the key. The manifest
   and the index of `export` and `find` keep this hash alike;
 - the version of cobaltite and the hash of its executable;
-- the version of the format;
+- the version of the format. It rises when a shape or a value of the lines is new, not when a result is corrected:
+  the hash of the executable already changes every key then. So a reader that keeps units compares `key`, not `format`;
 - the names of its programs whose ids have `@<unit>` because another unit has a program of that id
   ([Names of programs](README.md#names-of-programs)); a unit without them has the key it had before.
 
@@ -70,7 +71,7 @@ Micro Focus, `crates/cobaltite-project/tests/settings_cache.rs` prints the time 
 this cache.
 
 The interface summary of a program is what the links depend on:
-- its entries and their USING;
+- its entries, with their USING and RETURNING;
 - the CALLs it makes, with their arguments;
 - its files and their external names;
 - its tables;

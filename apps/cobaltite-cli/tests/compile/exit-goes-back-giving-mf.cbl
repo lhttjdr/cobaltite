@@ -1,0 +1,13 @@
+      $SET EXITPROGRAM"GOBACK"
+      * EXIT PROGRAM is GOBACK in the first program too (GUID-4C982429).
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GOESBACK.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       78 K VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY "A".
+           EXIT PROGRAM GIVING K.
+           DISPLAY "B".
+       END PROGRAM GOESBACK.
+

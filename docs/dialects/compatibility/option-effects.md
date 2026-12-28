@@ -768,7 +768,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   of range does, and pointers cannot go up or down with it, as one could point to them.
 - `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
   is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
-  `RETURNING` too, instead of going on to the next statement. With `RM` a called program closes its files as before.
+  `RETURNING` too, instead of going on to the next statement, in `run`, compiled programs and Java. With `RM` a called program closes its files as before.
 - `RESTRICT-GOTO` of Micro Focus (GUID-52D8FC04): a `GO TO` to a paragraph or section out of the section it is in is
   an error.
 - `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not

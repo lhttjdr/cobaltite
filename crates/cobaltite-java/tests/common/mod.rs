@@ -355,11 +355,13 @@ pub fn check_exit_code(what: &str, source: &str, dialect: Dialect, expected: i32
     assert_eq!(ours.1, Some(expected), "{}", ours.0);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
-    let class = translated_together(&sources, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}")).remove(0);
-    let file = format!("{}.java", class.name);
-    std::fs::write(folder.join(&file), &class.source).unwrap();
+    // The first one runs, and calls the others.
+    let classes = translated_together(&sources, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}"));
+    let class = &classes[0];
+    let files: Vec<String> = classes.iter().map(|c| format!("{}.java", c.name)).collect();
+    files.iter().zip(&classes).for_each(|(f, c)| std::fs::write(folder.join(f), &c.source).unwrap());
     let runtime = runtime_classes();
-    compile_in_jvm(&folder, &[file], runtime).unwrap_or_else(|e| panic!("in {}:\n{e}", folder.display()));
+    compile_in_jvm(&folder, &files, runtime).unwrap_or_else(|e| panic!("in {}:\n{e}", folder.display()));
     let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
     let mut java = Command::new("java");
     java.args(["-Xss64m"]).args(JAVA_FLAGS).arg("-cp").arg(&classpath).arg(&class.name).current_dir(&folder);
