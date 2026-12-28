@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:08）
+# AOV 和 AOE（2026-12-29 02:12）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.3 h） → Pro*COBOL 状态区与行内错误（5 h） → Pro*COBOL 变量取值与转换（6 h） → Pro*COBOL 变量写法（5 h），共 **16.3 h**。
-- 未完成 81 个，剩余估计 135.8 h；有先后关系的 47 个，独立的 34 个。
+- 未完成 82 个，剩余估计 135.6 h；有先后关系的 48 个，独立的 34 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -28,7 +28,7 @@
 | [T0880](tasks/T0880-graph-places-and-index-names.md) | 数据流：重叠、INITIALIZE | 未开始 | 4 h | 8 h | 12 h | 9.3 h | 13.3 h | 1.3 h | T0878, T0879（排队） |
 | [T0881](tasks/T0881-graph-cics-and-reports.md) | 数据流：CICS、报表 | 未开始 | 3 h | 12 h | 15 h | 13.3 h | 16.3 h | 1.3 h | T0878, T0880（排队） |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 5.3 h | 5.3 h | 5.3 h |  |
-| [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 审查或修改 | 0 h | 0 h | 0 h | 5.3 h | 5.3 h | 5.3 h | T0658 |
+| [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 5.3 h | 5.3 h | 5.3 h | T0658 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 8.3 h | 11.3 h | 8.3 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 11.3 h | 16.3 h | 8.3 h | T0717, T0718, T0873 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 9.3 h | 11.3 h | 9.3 h |  |
@@ -38,11 +38,12 @@
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 审查或修改 | 0 h | 0 h | 0 h | 10.3 h | 10.3 h | 10.3 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 10.3 h | 12.3 h | 10.3 h | T0659 |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 12.3 h | 16.3 h | 10.3 h | T0659, T0906 |
+| [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 14.3 h | 16.3 h | 10.3 h | T0867, T0878 |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 1 h | 0 h | 1 h | 10.8 h | 11.8 h | 10.8 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 10.8 h | 10.8 h | 10.8 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 未开始 | 1.5 h | 1 h | 2.5 h | 11.8 h | 13.3 h | 10.8 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 2.5 h | 5.5 h | 13.3 h | 16.3 h | 10.8 h | T0708 |
-| [T0873](tasks/T0873-design-archive.md) | 设计存档 | 进行中 | 0 h | 0 h | 0 h | 11.3 h | 11.3 h | 11.3 h |  |
+| [T0873](tasks/T0873-design-archive.md) | 设计存档 | 审查或修改 | 0 h | 0 h | 0 h | 11.3 h | 11.3 h | 11.3 h |  |
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.6 h | 0 h | 0.6 h | 11.7 h | 12.3 h | 11.7 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 未开始 | 4 h | 0.6 h | 4.6 h | 12.3 h | 16.3 h | 11.7 h | T0882 |
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 进行中 | 3 h | 0 h | 3 h | 13.3 h | 16.3 h | 13.3 h | T0873 |
@@ -72,7 +73,6 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [T0614](tasks/T0614-hitachi-execution-rules.md) | 日立执行规则 | 未开始 | 8 h | 0 h | 8 h | 8.3 h | 16.3 h | 8.3 h |  |
 | [T0887](tasks/T0887-three-ways-compared.md) | 三种方式自动对比 | 进行中 | 3.5 h | 0 h | 3.5 h | 12.8 h | 16.3 h | 12.8 h |  |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 3 h | 0 h | 3 h | 13.3 h | 16.3 h | 13.3 h |  |
 | [T0504](tasks/T0504-mf-file-mapping-points.md) | 文件名映射 | 未开始 | 2.5 h | 0 h | 2.5 h | 13.8 h | 16.3 h | 13.8 h |  |
 | [T0598](tasks/T0598-mf-rm-files.md) | RM 状态码和锁 | 未开始 | 2.4 h | 0 h | 2.4 h | 13.9 h | 16.3 h | 13.9 h |  |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | 13～15 级内部函数 | 未开始 | 2 h | 0 h | 2 h | 14.3 h | 16.3 h | 14.3 h |  |
@@ -91,6 +91,7 @@
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 15.4 h | 16.3 h | 15.4 h |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 15.5 h | 16.3 h | 15.5 h |  |
 | [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.5 h | 16.3 h | 15.5 h |  |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.6 h | 16.3 h | 15.6 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 15.7 h | 16.3 h | 15.7 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 15.8 h | 16.3 h | 15.8 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 15.8 h | 16.3 h | 15.8 h |  |

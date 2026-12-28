@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A rule that joins several places of a CALL: which value arrives only after the program ends (RETURN-CODE), and which places share a record but not the bytes (T(1) and T(2), two fields).
 - The program is called by another one, or it is the first program of the run: is an operand read at all?
 - The statement ends well, ends with a status or exception, or is not reached.
 - Item: plain, qualified (`OF`), subscripted (constant and item, out of range), reference modified, group, level 78, figurative constant, in LINKAGE, in a REDEFINES.

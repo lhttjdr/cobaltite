@@ -2,19 +2,19 @@
 id: T0873
 title: Detailed design of finished work archived in design/, and a test that keeps the case tables true
 short: 设计存档
-state: running
+state: review
 worktree: ../koopa-rs-t0873-design-archive
 branch: t0873-design-archive
 priority: high
 owner: docs-writer
 size: L
 estimate_h: 4.0
-actual_min: 49
+actual_min: 67
 progress: 100
 depends: []
 started: 2026-12-29 00:54
-updated: 2026-12-29 01:44
-commits: [df34620f3, 6482785fb, 660cdb751, f4eb3b245, 25840fb4a, b15fe1e55, c8c8e9bef, ba3116afa, 207559ac8, 0439fad49, 82bd7a087]
+updated: 2026-12-29 02:12
+commits: [df34620f3, 6482785fb, 660cdb751, f4eb3b245, 25840fb4a, b15fe1e55, c8c8e9bef, ba3116afa, 207559ac8, 0439fad49, 82bd7a087, 01434891b]
 claims: [design/ but for the tables of T0869 to T0871, one test of the tables]
 ---
 
@@ -39,6 +39,7 @@ Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code i
 ## Time
 - 2026-12-29 00:54 → 2026-12-29 01:14 docs-writer: 20 min (pages a to d)
 - 2026-12-29 01:15 → 2026-12-29 01:44 docs-writer: 29 min (pages e to h)
+- 2026-12-29 01:54 → 2026-12-29 02:12 docs-writer: 18 min (return of review 1)
 
 ## Log
 - 2026-12-29 00:54 docs-writer: started; the test of the tables first, then pages a to h
@@ -46,6 +47,7 @@ Sources: tasks/done/T####-*.md (Result, Review), the code, the tests. The code i
 - 2026-12-29 01:14 docs-writer: pages b 660cdb751, c f4eb3b245, d 25840fb4a; main merged 3e280e975. Pages e to h wait for the PM.
 - 2026-12-29 01:44 docs-writer: pages e c8c8e9bef, f ba3116afa, g 207559ac8, h 0439fad49; main merged 82bd7a087. Pool i-039d74b59e1fcab2b: design_cases, manual_pages, docs_contents 3/3 each; precheck.sh ok. No product code changed, no product tests run.
 - 2026-12-29 01:53 reviewer: first review of 82bd7a087: RETURN. Rows against their page or test (UKC-003, PCR-050, PLS-080, PLS-081, OTP-047, FBR-005, -027, -029, -051, -071), two wrong statements of the pages, gaps in design_cases.rs; findings in the report to the PM.
+- 2026-12-29 02:12 docs-writer: return answered in 01434891b: the 19 points, both doubts, and further rows of the same kinds. Pool i-039d74b59e1fcab2b: all tests of cobaltite-rules 0 failed (19 binaries of 19, and the unit and doc tests); precheck.sh ok (81 s).
 
 ## Result
 
@@ -88,6 +90,24 @@ Docs that differ from the code or the rules, not changed here:
 - docs/execution/semantic-rules.md, "When rules are missing": `run` refuses unless all run rules are known (code: only a program that needs one, `for_programs`); `java` needs the rules of IBM (Micro Focus is translated too). "Before, ..." sentences are history.
 - UCA001 accepted is refused by compile "as they cannot give its warning", but compiled programs tell notices at their end (cobaltite-native described.rs).
 
+
+## Result of the return (01434891b)
+
+| Table | Rows | defect | no-test | unsettled |
+| --- | --- | --- | --- | --- |
+| files-between-runs | 75 | 4 | 2 | |
+| unknown-contents | 48 | 1 | 2 | |
+| rules-as-data | 44 | 1 | | 1 |
+| unspecified-behaviour | 29 | 1 | | |
+| opentp1 | 94 | | 1 | |
+| plsql-interpreter | 107 | 6 | 4 | |
+| procobol-runtime | 75 | 4 | 4 | 1 |
+| graph-and-dataflow | 62 | 3 | 2 | |
+
+- New defect rows: UKC-047, PCR-050, FBR-051, PLS-107 (same cause as PLS-028), RAD-044. New unsettled: PCR-074. New no-test: FBR-075, UKC-048, PCR-075, PLS-106.
+- Further rows corrected beyond the review: OTP-006, 013, 051, 065; UKC-037, 038 (test added); PCR-015, 016, 021, 034, 041, 043; PLS-022, 029, 043; RAD-036, 037; FBR-002.
+- design_cases fails now for points 15 to 19. The editions of the page IDs are in crates/cobaltite-rules/tests/pages/editions.tsv, written by tools/dev/editions.py: pool machines get no reference/.
+- Not changed: docs/using/input/interpreters.md:121 (zh:95, ja:96) states the INTO targets after TOO_MANY_ROWS as a fact (T0909).
 
 ## Notes for others
 - docs/ai/graph-export/units.md: the example of the manifest has `"format": 9` and the text "that of this cobaltite (12)"; `FORMAT` is 20.

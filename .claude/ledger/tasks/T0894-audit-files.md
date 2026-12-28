@@ -38,20 +38,31 @@ Area: sequential, line sequential, relative and indexed files in one run: each s
 
 ## Defects
 
-Preliminary, from the first run; the expected results are not reviewed yet. Programs: the rows of `file_cases.txt` in the worktree with these names.
+Each has its program in `apps/cobaltite-cli/tests/file_cases.txt`; the rows are named by id. "All" = run, compiled and Java. By severity.
 
-Silent wrong result
-1. OPEN of an indexed file with another place or length of the key, or with an alternate key more than it was made with: 00, expected 39 (HRLHLPDF613U907; HRLHLHPDF209: places and number of the keys must be those the file was made with; KEYCHECK is the default). keyed.rs finds a conflict only where the data show one (two records with the same key), as the file does not keep its keys. All three ways. conflict-key-place, conflict-key-length, conflict-alternate-number.
-2. Java: RECORD VARYING ... DEPENDING ON of an indexed or relative file: READ gives the longest length instead of that of the record, and spaces behind it. idx-varying, rel-varying (HRLHLHPDF40I).
-3. Java: READ INTO of an elementary numeric record moves its characters, not its number: 1234.00 for 0123.40. read-into-numeric (HRLHLHPDFB02, HRLHLHPDFA02).
-4. Java: SAME RECORD AREA: the other record does not have what was read. same-record-area (HRLHLHPDF20A).
-5. OPEN OUTPUT in a folder which is not there, or of a folder: another status than 9/009 and 9/021 (RT009, RT021 in emrunt; fhscod). open-output-no-folder, open-folder. All three ways.
+### Silent wrong result
 
-Valid code stopped or refused
-6. Compiled: a sequential WRITE of a relative file stops with error 163 when the RELATIVE KEY item has no number in it yet (no VALUE). run and Java go on. write-relative-24.
-7. Java: READ INTO of a group record into a numeric item gives Java code which javac does not take. read-into-group.
-8. USE ... ON INPUT, OUTPUT, I-O, EXTEND: every such program is refused (URR014), as the page of USE does not tell the files. ANSI X3.23-1985, VII-51, tells it: those open in that mode or being opened in it; ISO1985.toml already has that value. use-on-*.
-9. WRITE ADVANCING of a LINE SEQUENTIAL file (format 1 of HRLHLHPDFC0E is for record and line sequential files). ls-advancing-*.
-10. Split keys, SUPPRESS WHEN ALL, START WITH SIZE, DELETE FILE, OPEN INPUT REVERSED, ASSIGN TO DISK, ASSIGN TO LINE ADVANCING FILE (HRLHLHPDF209, HRLHLHPDFC05, HRLHLHPDF80C, HRLHLHPDFA07). Java only: WRITE FROM a number to a numeric edited record.
+1. **OPEN of an indexed file whose keys differ gives 00 instead of 39** (all; files-040 place of the key, 041 longer key, 042 an alternate key more).
+   - Pages: HRLHLHPDF209 (places and number of the keys must be those the file was made with), HRLHLPDF613U907 (39), HRCDRHCDIR3Z (KEYCHECK is the default).
+   - Cause: the file does not hold its keys; keyed.rs (`open`, `keys_differ`) and KeyedFile.java see a conflict only where two records have the same key. The program then reads and writes by a wrong key.
+   - docs/dialects/compatibility/execution.md claims it ("Later levels give 39 whatever the file has"); key_check_hrcdrhcdir3z holds only as its data has equal values. NOKEYCHECK (URR055) and URR054 look at the same `keys_differ`, so their refusals are missed too.
+   - Also likely: fewer alternate keys, DUPLICATES on one side, SORT USING of such a file.
+2. **Java: RECORD VARYING ... DEPENDING ON of indexed and relative files**: READ gives the longest length and spaces, not the length of the record (files-117, 118; HRLHLHPDF40I). Sequential files are right.
+3. **Java: READ INTO of an elementary numeric record moves characters**, not the number: 1234.00 for 0123.40, and a wrong value for a signed one (files-063, 234 to 237, every organization; HRLHLHPDFB02, HRLHLHPDFA02). Cause: `set_record` in cobaltite-java/src/files.rs builds a text for INTO. Also likely: RETURN INTO, which goes through the same function.
+4. **Java: SAME RECORD AREA**: after READ of a sequential file the record of the other file does not have what was read, and it is written so (files-228; HRLHLHPDF20A). MOVE (239) and an indexed file (238) are right.
+5. **OPEN OUTPUT of a folder, or in a folder which is not there**: not 9/021 and 9/009 (all; files-037, 039; RT021 and RT009 in emrunt, no other code in fhscod, Server Express 2.0). Cause: `not_opened` in runtime files.rs knows only 35, 37 and 30.
+
+### Valid program stopped or refused
+
+6. **Compiled: WRITE of a relative file in sequential access stops with error 163** when the RELATIVE KEY item has no VALUE (files-088, 241; HRLHLHPDFC0E: WRITE sets it). run and Java go on: `number_for_update` of the interpreter does not read it then.
+7. **Java: READ INTO of a group record into a numeric item** makes Java code which javac does not take (files-064).
+8. **USE ON INPUT, OUTPUT, I-O, EXTEND: every such program is refused**, URR014 (all; files-179 to 184). The page of USE (HRLHLHPDFC0C) does not tell the files, but ANSI X3.23-1985, VII-51, does: those open in the mode or being opened in it. ISO1985.toml has the value with that page.
+9. **WRITE ADVANCING of a LINE SEQUENTIAL file** is refused (all; files-210, 211; HRLHLHPDFC0E, format 1 is for record and line sequential files). The end of the last line after AFTER ADVANCING is open (209).
+10. Refused, all: OPEN INPUT REVERSED (033, 034; HRLHLHPDFA07), DELETE FILE (051; HRLHLHPDF80C), START WITH SIZE (158; HRLHLHPDFC05), split keys (165), SUPPRESS WHEN ALL (166), ASSIGN TO LINE ADVANCING FILE (219), ASSIGN TO DISK without a name (224, 225; all HRLHLHPDF209). The refusal of a split key adds a second, wrong message: "KEY is only for reading by a key".
+11. Java only, refused: WRITE FROM a number to a numeric edited record (109).
+
+### Accepted without a word, though no page settles it
+
+12. files-016 (OPEN EXTEND, NOT OPTIONAL, missing: 35), 028 (CLOSE WITH LOCK, another SELECT of the path: 00), 065 (short last record: 04), 103 (same key in sequence: 21), 107 (record 0: 24), 127 (REWRITE of another length: 44, while HRLHLPDF613U908 has 45). To be searched, then registered or corrected.
 
 ## Result
