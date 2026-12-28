@@ -2,15 +2,18 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: running
+state: review
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 0
-progress: 0
+actual_min: 74
+progress: 100
+started: 2026-12-29 00:41
+commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b]
+updated: 2026-12-29 01:55
 depends: [T0690, T0853]
 ---
 
@@ -20,7 +23,7 @@ Step 13: a user adds releases, statements and directives in the same format; cob
 
 ## Time
 
-- 2026-12-29 00:41 → (open) runtime-engineer
+- 2026-12-29 00:41 → 01:55 runtime-engineer (74 min)
 
 ## Cases
 
@@ -59,5 +62,13 @@ Design, as far as the code of today decides it:
 
 - 2026-12-26 17:27 pm: created from the design; the user agreed to it.
 - 2026-12-29 00:48 runtime-engineer: case table written ("## Cases"), after reading the code; three points of the T0853 review done first, in one commit. progress 10.
+- 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
 
 ## Result
+
+- Rule files of users take vendor, [release], [since], [directive], [why]; `rules --why`; patches HF/WP/PU which are not listed. Design: design/user-rule-files.md, cases: design/cases/user-rule-files.tsv (26), guide: docs/using/rule-files.md.
+- Changes for old rule files: a value equal to that of the last release now stays at older ones; `syntax` with a version in a file gives the other rules the values of that release. `cobaltite rules` shows the values of the release asked for.
+- options_dump: 48 rows changed, all only in the value text of `rules.known` at older releases (compared with the text of 9089ead09 for P64, INTLEVEL, IBMCOMP, DIALECT).
+- Other than the design: a user's release is its built-in ancestor for the code, without level or words of its own; of a known directive a file says only which releases have it.
+- Not covered: rule file which is not UTF-8 has no test; the language server does not show the patch warning; --why not with --project; no whole workspace test run.
+
