@@ -8,7 +8,7 @@ owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
 branch: t0911-procobol-sqlca
 depends: [T0870]
-claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
+claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
 size: M
 estimate_h: 5
 progress: 95
@@ -52,6 +52,7 @@ Also answers without a database
 
 ## Time
 - 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
+- 2026-12-29 04:16 → (open) procobol-engineer
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next

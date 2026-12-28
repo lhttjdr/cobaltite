@@ -69,3 +69,4 @@ batch	task	first review	cause of each return
 292	T0920	return	changed results not told in the guide, a design sentence wrong for IBM, conversion program fails with alternate keys
 292	T0915	return	guide does not name the new point which stops programs; its text leaves out plain COMP filled through a group
 292	T0864	pass	second review: commit passed; the lane script outside the repository goes back for two false greens
+292	T0882	pass	third look: code right; one sentence of the docs corrected by the PM in the merge

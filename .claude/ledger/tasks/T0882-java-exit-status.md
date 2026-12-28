@@ -2,7 +2,7 @@
 id: T0882
 title: Java - the exit status of a called program and of STOP RUN is lost
 short: Java 退出码
-state: review
+state: ready-to-merge
 priority: high
 owner: java-engineer
 worktree: ../koopa-rs-t0882-java-exit-status
@@ -133,3 +133,26 @@ T0882 second review (aa4e40a60 against 247fa695b): **RETURN**, for one regressio
 **May follow:** at the merge with 949efc0a3 take its newer rows: most of the 11 are `defect` there, others (CALLS-012, 054, 069, 081, 090, 193) have other text or state, and it has CALLS-233 to 260. An object reference given to a CALL without GIVING also ends with "not supported in Java" (run: error 163), so "only" in the docs is slightly off. CALLS-161 stays with T0884.
 **Line for cases.md:** "A new 'not yet' or refusal in a rewritten branch: run its programs with the binary from before; did they run right?"
 Programs: /tmp/claude-1000/s/124976812947/scratchpad/T0882-rev2/ (L1, L2, L6, L8, L9; unix.toml).
+
+## Review 3 (PASS)
+
+T0882 follow-up (aa4e40a60..9fbf66312): **RETURN, docs only.** The code is right. Once the sentence below is corrected in three languages I need no further look. By reading; programs run only with main's binary of 00:53.
+
+**To correct (missed before by me, in the docs since the base)**
+- docs/dialects/compatibility/execution.md:88, docs/zh and docs/ja execution.md:51 still say that characters, a part, a pointer or `ADDRESS OF` given back to a `CALL` without `GIVING` are "not yet" and "Java refuses the program". This task makes Java move them to RETURN-CODE (GIV-036 to 038 `yes`), and design/giving.md:52 says so. Only the compiled program ends there now. This is the place in the docs that describes the changed result.
+
+**Points of the last review**
+1. Met. Without `has_large`, `fromBytes` reads the 8 bytes exactly and `longValue()` keeps the low 64 bits. Rows 370 to 376 cover COMP-5, COMP, COMP-X, EXIT PROGRAM, over 2^63 and decimals; scaled items are right too.
+2. Met: the docs name P64, and the false reason in giving.md is gone.
+3. Met: nothing of these numbers stays "not yet". An object reference is refused before the run, with row 377 and a test of both messages.
+4. Met: both places are internal errors with a comment. Names are "t of g1" and "t of g2", so I see no way to reach the second.
+
+**Broken by the correction:** nothing found. The object refusal stops no program that ran right in the cases I tried: a GOBACK that gives an object reference gave Java that javac refuses, `CALL … GIVING object` was already refused, and `EXIT PROGRAM GIVING` in the first program still goes on, as the check comes after `goes_on`.
+
+**Other changed results in the docs:** exit status, scaled and 8-byte items and the object refusal are in java.md or the compatibility README, equal in en, zh and ja.
+
+**May follow**
+- execution.md:111 (zh, ja: 73) "gives back and gets all of this" could name the object reference as the exception; java.md does.
+- CALLS-377 is `ok` with compiled `not looked at`: T0884 can fill it in.
+- CALLS-371 and 374 to 376 are wrong compiled without a message; until T0884 lands no user page says so. If it misses this batch, execution.md:88 should.
+- `Kind::Dbcs` now goes to `Cobol.number` without a test. Java refuses the DBCS item itself before that ("T, which has DBCS characters"), so it is not reached; it fits better with the internal errors.

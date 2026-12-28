@@ -63,3 +63,7 @@ Also a part of an item, a pointer and ADDRESS OF given back to a CALL without GI
 ## Also here
 
 From T0882 (case table of calls): calls-355 to calls-357, compiled programs give a wrong RETURN-CODE from numbers with decimals or with two descriptions.
+
+## Notes for others
+
+- pm 2026-12-29: from T0882: CALLS-371 and 374 to 376 are wrong compiled: set them to yes / ok when they pass, fill in CALLS-377 compiled. If not, docs/dialects/compatibility/execution.md:88 (three languages) must say so.

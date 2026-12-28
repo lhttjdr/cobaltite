@@ -2,7 +2,7 @@
 id: T0926
 title: Commands that write over files of the user - java, export, probe, coverage, format, desktop
 short: 其他命令覆盖用户文件
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0926-overwrite
@@ -12,8 +12,8 @@ claims: []
 size: S
 estimate_h: 2.5
 progress: 95
-commits: [928489f7d]
-actual_min: 39
+commits: [928489f7d, 8e35597bd]
+actual_min: 62
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ Points 3, 4 and 6 of "Review 1" in tasks/T0905-*.md: `java -o src` writes over t
 
 - 2026-12-29 02:42 → 02:48
 - 2026-12-29 03:33 → 04:06
-- 2026-12-29 04:08 → (open) runtime-engineer
+- 2026-12-29 04:08 → 04:30
 
 ## Log
 
@@ -49,6 +49,13 @@ Commit 928489f7d on 247fa695b.
 - Precheck against 247fa695b: ok (commit, text, check, clippy, rules 40, tests 41 passed).
 - Not run: golden, NIST, Oracle, MQ, Windows, macOS.
 - Not yet: `java --classes` lets javac replace an `X.class` unchecked; a report or table edited by hand is written over (design/written-files.md, Known limits).
+
+Review 1, points 1 to 3 and the two of "May follow": 8e35597bd.
+
+- 1: `Made::Index`; `export` and `find` check the file of `--index`, the sources and the tables together before indexing (WRF-030 to WRF-034).
+- 2: guide in en, zh, ja: `java --classes` in the table, section "What is not noticed"; a class file without a Java source of cobaltite beside it is refused before anything is written (WRF-036, WRF-037, WRF-041).
+- 3: WRF-035. "May follow": hard links (WRF-038), temporary folder of `test` (WRF-039), `f0.html` (WRF-040). Owner, room in the temporary folder, hard links on Windows: Known limits. No row yet: two Java classes of one name.
+- Related suites 298 passed, 0 failed, 2 ignored (ArcadeDB); then `written_files` 16/16; JaCoCo test skipped.
 
 ## Added by the PM
 
