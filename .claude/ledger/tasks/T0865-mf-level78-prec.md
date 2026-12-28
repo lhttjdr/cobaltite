@@ -58,6 +58,7 @@ Pages: chq = chq1747658133654 (LEVEL78-PREC, 11.0 and 12.0), val = x8Z6XLzodKj7q
 ## Log
 
 - 2026-12-29 02:20 runtime-engineer: committed 7fb148669; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
+- 2026-12-29 02:43 runtime-engineer: return, point 1 written, not built, not committed: an operator after the operand of NOT is UDT059 too (`is_untold`), L78-017, guide and docs in three languages.
 
 ## Result
 

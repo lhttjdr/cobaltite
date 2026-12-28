@@ -38,3 +38,4 @@ A second one: `close_puts_changes_beside_a_file_into_it_...` (cobaltite-java, mi
 - 2026-12-29 02:37 runtime-engineer: seen by reading: `crates/cobaltite-mcs/src/journal.rs` also frees its lock only by closing the file.
 
 Also here (PM): crates/cobaltite-mcs/src/journal.rs frees its lock only by closing the file; the same correction with a test.
+- 2026-12-29 02:43 runtime-engineer: with the fix also two_runs and opentp1 (181 together), mf_one_path and mf_record_locks (68 together) passed, 0 failed. The same correction in crates/cobaltite-mcs/src/journal.rs with a test (RLK004): written, not built. run_records.rs gives its locks back by unlock already, except where `Member` cannot take the gate. Nothing committed. Next: tests, commit, precheck.

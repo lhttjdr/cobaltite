@@ -58,6 +58,7 @@ Pages: nge = nge1742953117033 (COPYDIR, 11.0 and 12.0), mtq = mtq1742953117195 (
 
 - 2026-12-27 pm: created from the open points of T0850.
 - 2026-12-29 02:20 runtime-engineer: committed 206f2a48a; main merged (8c95da32f); precheck.sh f00c13e53: every step ok at 6c8323a8c without the tests; the tests of the changed crates at 8c95da32f (one line of the inventory less): 713 passed, 0 failed, 7 ignored. Golden full 3 of 3, parser and semantics all passed, before the merge of main.
+- 2026-12-29 02:43 runtime-engineer: return: points 2 to 6 written, not built, not committed: place of COPYDIR by index and not by folder; the key counts programs only in the folders of COPYDIR (recorded in copybooks.rs `readings_with_copy_dirs`); docs and CDR-010 corrected, CDR-026 to CDR-031 new; compiled program tests/compile/copydir-mf. Lines of UCB001, 002, 006 to 008 and UDI002 in the inventory were off and are corrected. Next: main merged in, tests, one commit, precheck.
 
 ## Result
 

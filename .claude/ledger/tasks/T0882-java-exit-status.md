@@ -12,7 +12,7 @@ claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a
 size: M
 estimate_h: 2
 actual_min: 72
-progress: 100
+progress: 80
 updated: 2026-12-29 02:32
 started: 2026-12-29 01:20
 finished: 2026-12-29 02:32
@@ -35,6 +35,7 @@ design/cases/calls.tsv; new rows there.
 ## Time
 
 - 2026-12-29 01:20 → 02:32 java-engineer (72 min)
+- 2026-12-29 02:43 → (open) java-engineer (review 1)
 
 ## Log
 

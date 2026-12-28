@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:42）
+# AOV 和 AOE（2026-12-29 02:44）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 95 个，剩余估计 170.6 h；有先后关系的 64 个，独立的 31 个。
+- 未完成 96 个，剩余估计 170.7 h；有先后关系的 64 个，独立的 32 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -37,16 +37,15 @@
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 未开始 | 5 h | 0.7 h | 5.7 h | 3 h | 8 h | 2.3 h | T0894, T0859, T0875 |
 | [T0658](tasks/T0658-dataflow-giving-item-1024.md) | 数据流：1024 约定返回项 | 待合并 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h |  |
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 4 h | 4 h | 4 h | T0658 |
-| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 2.7 h | 4 h | 6.7 h | 8.3 h | 11 h | 4.3 h | T0888, T0878 |
-| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 6.7 h | 10.7 h | 11 h | 15 h | 4.3 h | T0923, T0878 |
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 进行中 | 0 h | 0 h | 0 h | 5 h | 5 h | 5 h | T0867（排队） |
 | [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | MF 控制流错误结果 | 进行中 | 5 h | 0 h | 5 h | 5 h | 10 h | 5 h | T0899 |
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 5 h | 10 h | 10 h | 15 h | 5 h | T0927, T0915 |
+| [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 0.9 h | 4 h | 4.9 h | 10.1 h | 11 h | 6.1 h | T0888, T0878 |
+| [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 4.9 h | 8.9 h | 11 h | 15 h | 6.1 h | T0923, T0878 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 7 h | 10 h | 7 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 10 h | 15 h | 7 h | T0717, T0718, T0873 |
 | [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 未开始 | 3 h | 5 h | 8 h | 12 h | 15 h | 7 h | T0927 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 8 h | 10 h | 8 h |  |
-| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0 h | 0 h | 0 h | 8.3 h | 8.3 h | 8.3 h |  |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 8.5 h | 8.5 h | 8.5 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 1.5 h | 0 h | 1.5 h | 8.5 h | 10 h | 8.5 h | T0891 |
 | [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 待合并 | 0 h | 0 h | 0 h | 9 h | 9 h | 9 h |  |
@@ -55,12 +54,13 @@
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 13 h | 15 h | 9 h | T0867, T0878 |
 | [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 1.5 h | 5.5 h | 11 h | 15 h | 9.5 h | T0915 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 10 h | 10 h | 10 h |  |
+| [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0 h | 0 h | 0 h | 10.1 h | 10.1 h | 10.1 h |  |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 0.1 h | 0 h | 0.1 h | 10.4 h | 10.5 h | 10.4 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 10.4 h | 10.4 h | 10.4 h |  |
 | [T0708](tasks/T0708-mf-indd.md) | ACCEPT 读外部文件 | 进行中 | 1.5 h | 0.1 h | 1.6 h | 10.5 h | 12 h | 10.4 h | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | DISPLAY 写外部文件 | 未开始 | 3 h | 1.6 h | 4.6 h | 12 h | 15 h | 10.4 h | T0708 |
-| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
-| [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 进行中 | 4 h | 0 h | 4 h | 11 h | 15 h | 11 h | T0882 |
+| [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0.4 h | 0 h | 0.4 h | 10.6 h | 11 h | 10.6 h |  |
+| [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 进行中 | 4 h | 0.4 h | 4.4 h | 11 h | 15 h | 10.6 h | T0882 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 11 h | 15 h | 11 h | T0873, T0670 |
 | [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 11.4 h | 11.4 h | 11.4 h |  |
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 0.6 h | 0 h | 0.6 h | 11.4 h | 12 h | 11.4 h | T0869 |
@@ -79,7 +79,7 @@
 | [T0884](tasks/T0884-native-goback-giving.md) | 编译版 GOBACK GIVING | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0866 |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h | T0670, T0675 |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 未开始 | 1.5 h | 0.1 h | 1.6 h | 13.5 h | 15 h | 13.4 h | T0859, T0670 |
-| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.8 h | 0 h | 0.8 h | 14.2 h | 15 h | 14.2 h | T0866 |
+| [T0868](tasks/T0868-mf-exit-status-usage-and-size.md) | 退出码的类型和大小 | 进行中 | 0.2 h | 0 h | 0.2 h | 14.8 h | 15 h | 14.8 h | T0866 |
 | [T0854](tasks/T0854-mf-copydir-directive.md) | COPYDIR | 进行中 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h | T0853 |
 | [T0865](tasks/T0865-mf-level78-prec.md) | LEVEL78-PREC | 进行中 | 0 h | 0 h | 0 h | 15 h | 15 h | 15 h | T0853 |
 
@@ -101,6 +101,7 @@
 | [T0897](tasks/T0897-audit-procobol-statements.md) | 补查：Pro*COBOL 语句 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0901](tasks/T0901-audit-opentp1-openesql.md) | 补查：OpenTP1、OpenESQL | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0903](tasks/T0903-audit-format-lint.md) | 补查：格式化和 lint | 未开始 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
+| [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 2 h | 0 h | 2 h | 13 h | 15 h | 13 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.5 h | 0 h | 1.5 h | 13.5 h | 15 h | 13.5 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 14.1 h | 15 h | 14.1 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 14.1 h | 15 h | 14.1 h |  |

@@ -107,7 +107,7 @@ In T0868, not here: rows 3/5/13 (usage of the item as the status of the run) and
   cargo test -p cobaltite-llvm --lib: 2 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-parser --test dialects: 196 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-semantics --test flow --test uses: 30 passed, 0 failed, 0 ignored (2 binaries)
-- 2026-12-29 02:43 grammar-engineer: review 1, points 1, 2, 3 and 6, and GIV011 of 7, in 869912824. Point 1: at the CALL, by what the program gave back in this run; a whole item of characters is refused too, as it gave the same wrong number (GIV036 to GIV038, H"nn" is GIV039). Left of 7, for T0868: compiled tests for GIV032 and the pointer and parameter part of GIV031.
+- 2026-12-29 02:42 grammar-engineer: review 1, points 1, 2, 3 and 6, and GIV011 of 7, in 869912824. Point 1: at the CALL, by what the program gave back in this run; a whole item of characters is refused too, as it gave the same wrong number (GIV036 to GIV038, H"nn" is GIV039). Left of 7, for T0868: compiled tests for GIV032 and the pointer and parameter part of GIV031.
   Tests before the commit: parser, grammars, kg, interp and semantics without failures; cli compile 35/35; java micro_focus 137/137, pointers, mf_hostfd. In a first run on a loaded machine java `close_puts_changes_beside_a_file_into_it_…` failed once (there.cobaltite-writes missing), passed in the second; cause not looked into. Golden full and precheck of 869912824: running.
 
 ## Result

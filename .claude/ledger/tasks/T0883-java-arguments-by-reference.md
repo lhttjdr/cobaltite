@@ -11,7 +11,7 @@ depends: [T0882]
 claims: [cobaltite-java: calls.rs and the storage of arguments, methods with RETURNING; interp tests/sql/cases.rs model_with]
 size: L
 estimate_h: 4
-actual_min: 0
+actual_min: 10
 progress: 0
 updated: 2026-12-29 02:33
 started: 2026-12-29 02:33
@@ -31,7 +31,7 @@ design/cases/calls.tsv; new rows there.
 
 ## Time
 
-- 2026-12-29 02:33 → (open) java-engineer
+- 2026-12-29 02:33 → 02:43 java-engineer (10 min; interrupted by the return of T0882)
 
 ## Log
 
@@ -39,6 +39,10 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 02:37 java-engineer: PM: no build until a machine is named (that of T0882 ends at 02:48); rows and code are written without building, nothing committed before it is tested.
 - 2026-12-29 02:41 java-engineer: tried with the binary of the main checkout (no build), run against Java. Also wrong in Java, same cause: WORKING-STORAGE of a recursive program passed on (also mutual recursion, USING W W there), INVOKE USING X X, INVOKE with an EXTERNAL item or data of the object, GIVING of a group's item, T(I) with I EXTERNAL or GLOBAL, an index-name, T(I + 1), T(U(I)), GIVING T(I) with I GLOBAL, SAME RECORD AREA, RETURN-CODE passed to a contained program which uses it.
 - 2026-12-29 02:41 java-engineer: found beside it, high: a parameter which the called program sets only by EXEC SQL (SELECT INTO :A) is not brought back in Java, as `changed_by` of calls.rs leaves out Operation::Sql. Corrected here.
+- 2026-12-29 02:43 java-engineer: stopped for the return of T0882; no code written yet, worktree clean. Design:
+  - sharing.rs: storage known by record or EXTERNAL name across all programs (now only within one source unit); each parameter has the set of storage it can be, over all CALL and INVOKE to a fixpoint; what a program reaches includes INVOKE; a match shares as today; records of SAME RECORD AREA have one root; the order of the calls is repeated until nothing is added (mutual recursion).
+  - calls.rs `call_one`: `take_back` of the arguments before GIVING and `returnCode` (defects 5, 7); subscripts of an argument or GIVING which the call can change are kept before it with `held_place` (defect 4); refusal where a contained program uses RETURN-CODE and gets it as argument; EXEC SQL in `changed_places` (only there, not in areas.rs).
+  - Probes: scratchpad T0883/{gen.py,both.sh,p,q,s}.
 
 ## Result
 
