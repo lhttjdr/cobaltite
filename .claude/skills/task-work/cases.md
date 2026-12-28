@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A routine or subprogram interface: name in lower case, in an item, with trailing spaces; RETURNING given; RETURN-CODE before and after; too few, too many or short parameters.
 - A remedy named in a message is tried in run, compiled and Java, for each form refused (name, number, item); a form without one is a finding.
 - A refusal of a library routine: does its page limit it to some systems? Then ON EXCEPTION can be the right branch.
 - The example of a "not supported" row must not be what another task of the batch implements.
@@ -158,6 +159,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- Before a point is called silent: is there a later edition whose page can be read (toc.json of reference/ and the vendor's mirror)?
 - A page cited for one half of a rule: does another page of the same release say the opposite?
 - "The manual does not tell" about one statement: read the page of the clause (OCCURS) and the Programming Guide too.
 - a point is retired: its long name in a setting gets the same message as its code

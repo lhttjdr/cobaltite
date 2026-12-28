@@ -2,7 +2,7 @@
 id: T1022
 title: Micro Focus library: byte-stream files
 short: MF 库例程：字节流文件
-state: review
+state: planned
 priority: high
 size: S
 estimate_h: 6
@@ -34,3 +34,65 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 - CBL_CREATE_FILE: access-mode 0 (page) and 2 (example of the same page) run, others are refused.
 - A read over the end runs, as the example of the vendor does it: the bytes there are given, and RETURN-CODE is marked as not known: a look at it is a registered point, refused by default.
 - A read that begins at or behind the end: the same mark, the buffer is left.
+
+## Review 1 (RETURN)
+
+Case tables T1021, T1022, T1023 (19e36d712, 3d366d563, 8cc73e68c), by reading only. **All three: RETURN.** Main reason: the later manual was not read.
+
+For all three
+1. **The page of each routine can be read.** `reference/micro-focus/enterprise-developer-7.0-en/toc.json` lists them, and docs-be.rocketsoftware.com answers 200 (`/bundle/enterprisedeveloper_dg4_70_html/page/<id>.html`; the 11.0 and 12.0 bundle names I tried give 404). The evidence says only that microfocus.com answers 403. ED 7.0 is later than SE 4.0 SP2 and settles several `unsettled` rows. My copies: /tmp/claude-1000/s/124976812947/scratchpad/revlib/web. Mirror the pages into `reference/`, then redo the rows.
+   - IDs, all `HRCLRHCALL` + : key 18; return code as file status 7J; byte streams 04, example 7C; CREATE 1O, OPEN 3G, READ 3K, WRITE 57, CLOSE 1K, FLUSH 25, locks 2K/28/4H; logic 0E; text 13, TOUPPER 53; CHECK 1I, COPY 1M, CREATE_DIR 1N, DELETE_DIR 1R, DELETE 1S, GET_CURRENT_DIR 2C, RENAME 3R, JOIN 2S, SPLIT 4D, LOCATE 2T, SPLTJOIN 0B.
+2. **No row for the call itself** (list at the end).
+3. **Data flow rows** (MLT-032 to 034, MLB-041 to 043, MLF-064) have no `check` and `graph` columns, so they cannot say where they are tested.
+4. **"Folders of run"** (MLB-040, MLF-062/063, your T1023 decision): I found no such rule in `docs/using/input/README.md`. There, `files` is keyed by the name after ASSIGN, and a file not in it is an error unless `other-files = "environment"`. Define which name a routine looks up, and what holds without `--input`. MLF-003/017 (missing file: "not 0") and MLF-062 (file not named: refused) contradict each other until then.
+
+T1021 text and logic: RETURN (small)
+Truth tables, MLT-010 to 017 and 026 to 028: worked out again, right.
+- MLT-029 (X"F4", X"F5"): "no page tells it" is wrong. The key says every routine returns a value, 0 is success, and it goes to RETURN-CODE without RETURNING (prcblr 17.3 SE 2.0). Expect 0, or cite the key and say why it does not decide.
+- MLT-023: cite the same key, and "if the length is a literal and there is no RETURNING clause" (prcblr, 0E), which allows for RETURNING on logic routines.
+- MLT-007: split it (byte above 127; Shift_JIS second byte; half-width katakana; UTF-8). It needs a code, and refuses at the CALL before the string changes, only if such a byte is within the length. ED 7.0 has PC_WIN_SET_CHARSET (ANSI or OEM, Windows only) for these routines: cite it.
+- MLT-006: "folded by the locale" cannot be checked. prnals says only "correctly": `unsettled`.
+- MLT-022: SE 4.0 SP2 and 0E say the same; add them.
+- Missing: length `X(8) COMP-5` in 64-bit programs (53, 1E); length passed BY REFERENCE by mistake; CBL_NOT with 2 of 4 bytes; target BY CONTENT or a literal; `x"f4"` in lower case; CHARSET"EBCDIC", under which text (13) and byte-stream (04) routines are not supported.
+
+T1022 byte streams: RETURN
+- **MLB-003/004 and your decision:** 1O gives CREATE access-mode 1, 2, 3, plus 64, as COBOL for UNIX 5.0 does. "Must be 0" is only in the older chapters. So 1 and 3 must run too, not only 0 and 2.
+- **MLB-022 and your decision:** I would expect 12592 (1/0), not "not known". RETURN-CODE is always the ANSI'74 status (fhbyte, 04), 10 is end of file (fhscod SE 2.0), and only for a `.lbr` file is "the end-of-file status not returned" (fhbyte, 3K). The buffer stays untold. MLB-021 (partial read) stays open as you decided. The evidence misquotes that sentence.
+- **MLB-008, 037:** file not found is 9/013 = 14605. 7J shows it for CBL_DELETE_FILE and has the same rule for CBL_OPEN_FILE. 3/5 is ANSI'85 only (fhscod) and must leave MLB-037.
+- MLB-009: settled by 3G and 1O: 64 is added, 67 is read/write over 4 GB. MLB-026: the offset limit falls away then.
+- MLB-024, writing: settled by 57, without a platform: 0 cuts or extends the file to file-offset. MLB-025: 3K and 57 have no 65535 limit.
+- MLB-014: cite 3G (double quotation marks). Handle: `X(4) COMP-5` in ED 7.0, `X(4)` before.
+- MLB-036: the printed program cannot copy, in any edition. The comparisons print "=" where the logic needs ">": the first get-byte takes in-buff(4097:1) of 4096. Say which signs are completed. Run it with 0, 4096 and 5000 bytes: with ">", 4096 begins a read exactly at the end.
+- MLB-034 (-1) cannot be provoked: a known limit, not `no-test`.
+- MLB-044/045: locks are not in the brief. Decide in or out; if out, T1020 refuses them. GET and TEST are not supported in JVM COBOL (2K, 4H).
+- Missing: the "not known" RETURN-CODE at STOP RUN (exit status), at EXIT PROGRAM to a caller, and overwritten by the next CALL; a denied second open (status, handle unchanged); handle used in a called program and after CANCEL; write on a mode 1 handle, read on a mode 2 handle; a file in a `.lbr`; CLOSE releases locks (1K); lock held by another run.
+
+T1023 files: RETURN
+- **MLF-017, 034, 035:** 7J has CBL_DELETE_FILE of a missing file: 9/013 = 14605. It applies the ANSI'74-or-9/nnn rule to CHECK, COPY, DELETE, RENAME and the four DIR routines, so a manual replaces the forum post.
+- **MLF-053:** as printed, `environ` is "dos" and expects `A:\DIR\FILE.CBL`; say that the test sets "unix". In SE 2.0 the last field is one byte, so the group has 23 bytes while param-length is 24: add a row that the byte behind it is not overwritten, or that it is refused.
+- **MLF-047:** SE 2.0 and 2S say a backslash is inserted; OC 4.1 says a slash on UNIX, and the example shows it. Cite the contradiction and why "/" wins.
+- **MLF-002:** 1I says "last modified" in its first sentence and "created" under On Exit. Cite both. The decision holds.
+- MLF-038: 4 is a conclusion from the introduction of OC 4.1, no page prints it: mark it `ours:`.
+- MLF-061 needs `.lbr` files: write the refusal ("not yet") as its own row.
+- MLF-063: enter your decision. MLF-029: "a space or x"00"" cannot fail; choose one as `ours:`.
+- MLF-004: the example needs cblproto.cpy, which we do not have. MLF-013: chmod does not stop root on a test machine.
+- Missing, GET_CURRENT_DIR: flags not 0 gives 129; the quotes count in the size (2C).
+- Missing, LOCATE: bit 7 of user-mode = null-terminated, 3 and bits 2 to 6 reserved, names with spaces in quotes (2T); status 4 and 255; user-mode 1 or 2 without a variable; `environment` of `--input` lacking the variable.
+- Missing, JOIN and SPLIT: flag2 bit 2 set by split and read by join; join-buffer the same as split-buffer; empty path or basename; "\" and ":" on Linux; first-component-length 0 without a folder.
+- Missing, others: x"00" behind a file name (only path names have it); READ_DIR of a path over 255 bytes; COPY to a missing folder; DELETE_DIR of the current folder; symbolic links.
+
+Rows to add in each table
+- Name in lower case (the key wants upper case, but a vendor example, HRCLRHCALL3J, calls "cbl_thread_prog_lock"), in an item, with trailing spaces; a user's program of the same name.
+- ON EXCEPTION and NOT ON EXCEPTION when the routine fails: the CALL itself succeeded.
+- RETURN-CODE 7 before, 0 after a success; with RETURNING, RETURN-CODE stays; call-convention bit 2 leaves RETURN-CODE unchanged (18).
+- Too few, too many or OMITTED parameters; an item too short or of another type (X(4) as file-offset, DISPLAY as COMP-X).
+- File name as a literal without a trailing space (7J does it), filling its item, all spaces, in a group, reference-modified, in LINKAGE.
+- Shift_JIS name whose second byte is X"5C"; the same name from a UTF-8 source.
+- The same output, RETURN-CODE and files in run, compiled and Java; each `unsettled` row with its code, at the default and at another level.
+
+### Decisions on the review (PM, 2026-12-29)
+
+- The later page wins: CBL_CREATE_FILE runs with access-mode 1, 2, 3 and those plus 64; 0 runs too, as the older pages ask for it.
+- A read that begins at or behind the end: RETURN-CODE 12592 (1/0); the buffer is left. A partial read gives the bytes there; its RETURN-CODE is a registered point.
+- Byte locks (CBL_GET_RECORD_LOCK and the like) are out; T1020 tells them.
+- All three groups: a routine takes the file name as it is written, after the mapping of file names. With `--input`, a file not named there is an error unless `other-files = "environment"`; without `--input` it is the file of the system.

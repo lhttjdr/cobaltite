@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: review
+state: planned
 priority: high
 size: S
 estimate_h: 4
@@ -32,3 +32,7 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 ### Decisions (PM, 2026-12-29)
 
 CBL_NOR and CBL_NIMP are out: in no Micro Focus manual. The table is reviewed before the code.
+
+## Review 1 (RETURN)
+
+Reviewed with T1022: the text and the decisions are in tasks/T1022-*.md.

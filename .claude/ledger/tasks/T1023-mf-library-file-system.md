@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: review
+state: planned
 priority: high
 size: S
 estimate_h: 5
@@ -32,3 +32,7 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 ### Decisions (PM, 2026-12-29)
 
 CBL_CHANGE_DIR changes the current folder of the run, for the files and routines after it; a target outside the folders which run may use is refused.
+
+## Review 1 (RETURN)
+
+Reviewed with T1022: the text and the decisions are in tasks/T1022-*.md.
