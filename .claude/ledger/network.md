@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 02:38）
+# AOV 和 AOE（2026-12-29 02:39）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** Java 文件读写错误结果（3.6 h） → MF 文件声明部分与写入（6 h） → MF 被拒绝的文件写法（7 h），共 **16.6 h**。
-- 未完成 94 个，剩余估计 178.6 h；有先后关系的 63 个，独立的 31 个。
+- 未完成 94 个，剩余估计 175.1 h；有先后关系的 63 个，独立的 31 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -39,12 +39,9 @@
 | [T0867](tasks/T0867-dataflow-returning-convention-0.md) | 数据流：CALL RETURNING | 待合并 | 0 h | 0 h | 0 h | 5.6 h | 5.6 h | 5.6 h | T0658 |
 | [T0923](tasks/T0923-graph-return-of-performed.md) | 图：嵌套 PERFORM 后的路径丢失 | 进行中 | 2.7 h | 4 h | 6.7 h | 9.9 h | 12.6 h | 5.9 h | T0888, T0878 |
 | [T0924](tasks/T0924-graph-special-registers.md) | 图：特殊寄存器等缺失 | 未开始 | 4 h | 6.7 h | 10.7 h | 12.6 h | 16.6 h | 5.9 h | T0923, T0878 |
-| [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 6.6 h | 6.6 h | 6.6 h |  |
 | [T0899](tasks/T0899-audit-control-flow.md) | 补查：控制流程 | 审查或修改 | 0 h | 0 h | 0 h | 6.6 h | 6.6 h | 6.6 h | T0867（排队） |
-| [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 5 h | 0 h | 5 h | 6.6 h | 11.6 h | 6.6 h | T0891 |
 | [T0927](tasks/T0927-mf-control-flow-wrong-results.md) | MF 控制流错误结果 | 进行中 | 5 h | 0 h | 5 h | 6.6 h | 11.6 h | 6.6 h | T0899 |
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 未开始 | 5 h | 5 h | 10 h | 11.6 h | 16.6 h | 6.6 h | T0927, T0915 |
-| [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 5 h | 9 h | 12.6 h | 16.6 h | 7.6 h | T0915 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 8.6 h | 11.6 h | 8.6 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 11.6 h | 16.6 h | 8.6 h | T0717, T0718, T0873 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 9.6 h | 11.6 h | 9.6 h |  |
@@ -52,10 +49,13 @@
 | [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 4 h | 0 h | 4 h | 9.6 h | 13.6 h | 9.6 h | T0869 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 4 h | 7 h | 13.6 h | 16.6 h | 9.6 h | T0885 |
 | [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 审查或修改 | 0 h | 0 h | 0 h | 9.9 h | 9.9 h | 9.9 h |  |
-| [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 审查或修改 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
+| [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 10.1 h | 10.1 h | 10.1 h |  |
+| [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 1.5 h | 0 h | 1.5 h | 10.1 h | 11.6 h | 10.1 h | T0891 |
+| [T0659](tasks/T0659-block-bind-size-item-or-32767.md) | 绑定变量长度 | 待合并 | 0 h | 0 h | 0 h | 10.6 h | 10.6 h | 10.6 h |  |
 | [T0906](tasks/T0906-procobol-create-procedure-alter-session.md) | CREATE PROCEDURE 丢分号 | 进行中 | 2 h | 0 h | 2 h | 10.6 h | 12.6 h | 10.6 h | T0659 |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 未开始 | 4 h | 2 h | 6 h | 12.6 h | 16.6 h | 10.6 h | T0659, T0906 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | CALL 参数数据流遗漏 | 未开始 | 2 h | 4 h | 6 h | 14.6 h | 16.6 h | 10.6 h | T0867, T0878 |
+| [T0916](tasks/T0916-mf-move-literals-edited.md) | MF 编辑项与 MOVE 字面值 | 未开始 | 4 h | 1.5 h | 5.5 h | 12.6 h | 16.6 h | 11.1 h | T0915 |
 | [T0873](tasks/T0873-design-archive.md) | 设计存档 | 待合并 | 0 h | 0 h | 0 h | 11.6 h | 11.6 h | 11.6 h |  |
 | [T0710](tasks/T0710-mf-entcobol-dialects.md) | 大型机方言 | 进行中 | 0.1 h | 0 h | 0.1 h | 12 h | 12.1 h | 12 h | T0853 |
 | [T0853](tasks/T0853-rules-as-data-since-and-lists.md) | 按版本的规则 | 待合并 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h |  |
@@ -104,7 +104,7 @@
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 未开始 | 0.9 h | 0 h | 0.9 h | 15.7 h | 16.6 h | 15.7 h |  |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | IDXFORMAT"21 | 进行中 | 0.9 h | 0 h | 0.9 h | 15.7 h | 16.6 h | 15.7 h |  |
 | [T0773](tasks/T0773-mf-visual-cobol-13.md) | Visual COBOL 13.0 资料 | 卡住 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
-| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 未开始 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
+| [T0794](tasks/T0794-relative-key-after-lock-narrower.md) | 相对键的疑点 | 进行中 | 0.8 h | 0 h | 0.8 h | 15.8 h | 16.6 h | 15.8 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 未开始 | 0.6 h | 0 h | 0.6 h | 16 h | 16.6 h | 16 h |  |
 | [T0651](tasks/T0651-mf-input-twice-exclusive.md) | 同一文件打开两次 | 未开始 | 0.5 h | 0 h | 0.5 h | 16.1 h | 16.6 h | 16.1 h |  |
 | [T0683](tasks/T0683-mf-cblproto-cpy.md) | cblproto.cpy | 未开始 | 0.5 h | 0 h | 0.5 h | 16.1 h | 16.6 h | 16.1 h |  |
@@ -114,6 +114,6 @@
 | [T0669](tasks/T0669-binary-sizes-follow-up.md) | 二进制大小 | 未开始 | 0.4 h | 0 h | 0.4 h | 16.2 h | 16.6 h | 16.2 h |  |
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 16.3 h | 16.6 h | 16.3 h |  |
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 16.4 h | 16.6 h | 16.4 h |  |
-| [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL 绑定长度 | 审查或修改 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h |  |
+| [T0570](tasks/T0570-plsql-interp-text-bind-size.md) | PL/SQL 绑定长度 | 待合并 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h |  |
 | [T0652](tasks/T0652-graph-with-interval-tests.md) | 图里的 SQL 测试 | 待合并 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h |  |
 | [T0862](tasks/T0862-opentp1-event-mhp.md) | OpenTP1 事件 | 待合并 | 0 h | 0 h | 0 h | 16.6 h | 16.6 h | 16.6 h |  |

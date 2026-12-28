@@ -29,3 +29,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 ## Added by the PM
 
 Open points 2 to 5 of T0659 (its Result): NULL host variable in USING IN OUT of a nested block; `:1 := SYSDATE` with NLS_LANG US7ASCII; national binds of a fixed size; a RAW still too long at the end of a block.
+
+## Added by the PM
+
+From "Review 2" of T0570, "May follow" 1 to 4: LONG check before `grown` (32767), tests and rows for BULK COLLECT into fields, states of plsql-binds.tsv, two refusals where Oracle answers.

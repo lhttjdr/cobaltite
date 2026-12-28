@@ -2,7 +2,7 @@
 id: T0659
 title: Pro*COBOL - size of OUT and IN OUT binds in a block, the item's or 32767 (text and RAW)
 short: 绑定变量长度
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0570-plsql-bind-sizes
 branch: t0570-plsql-bind-sizes
 priority: high
