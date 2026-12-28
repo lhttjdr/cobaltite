@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 0.8
 actual_min: 0
-progress: 5
+progress: 75
 started: 2026-12-29 02:03
 depends: [T0866]
 claims: [end of the run in cobaltite-ir, -interp, -native, -java; RTNCODE-SIZE]
@@ -54,11 +54,13 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 
 ## Time
 
-- 2026-12-29 02:03 → (open) grammar-engineer
+- 2026-12-29 02:03 → 02:22, 02:42 → (open) grammar-engineer (between them the return of T0866)
 
 ## Log
 
 - 2026-12-29 02:05 grammar-engineer: case table stands (16 rows). Refusal as a registered point UCA041, as the type is a rule of the page but its breach has no stated result.
+- 2026-12-29 02:43 grammar-engineer: written, not committed, in the worktree on top of 869912824: lowering with two roles (area of a caller, status), UCA041 with its search, Java, tests (interp, Java, 7 compiled programs, the examples of the guide), docs in en/zh/ja, docs/using/status.md, design/giving.md, GIV016 to GIV020 changed and GIV040 to GIV046 new; also the compiled tests of GIV031 and GIV032 which review 1 of T0866 asked for.
+  Run on the pool before the merge of 869912824: interp micro_focus 194 and micro_focus_conventions 28 ok; mf_hostfd one test failed on its own source, corrected since. Java: 5 tests in micro_focus and 2 in mf_hostfd failed, as the blocks of EXIT PROGRAM itself were left out; corrected since, not run. Compiled programs not run yet. Waits for a machine.
 
 ## Result
 
@@ -68,3 +70,4 @@ Programs which run on main and stop: GOBACK GIVING of an item of 4 bytes which i
 
 - design/giving.md is missing (only the case table exists): write it here, with the points of T0858 and T0866.
 - GIV018 (GOBACK of a whole item which is not COMP-5, first program) has no test.
+- From the review of T0866: `S9(7)V99 COMP-5` 1.50 exits 150, `S9(8)P` 50 exits 5, all three ways: `is_comp_5` (statements.rs:2282) does not look at the scale. HOSTFD with the file not open, first program, `GOBACK GIVING FR(1:4)`: run and compiled say "not supported", Java UFI039.
