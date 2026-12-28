@@ -71,7 +71,7 @@ pub use cobaltite_rules::directives::Directives;
 pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, share_storage, Access, Use};
+pub use uses::{correspond, first_there, share_storage, Access, Use};
 pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
 
 #[derive(Clone, Debug)]
@@ -487,6 +487,8 @@ pub struct File {
     pub global: bool,
     /// Its level 01 items, which share their storage.
     pub records: Vec<ItemId>,
+    /// The first record in that storage: its own, or that of an earlier file with SAME RECORD AREA.
+    pub first_record: Option<ItemId>,
 }
 
 /// A section or a paragraph.
