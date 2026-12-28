@@ -2,20 +2,20 @@
 id: T0938
 title: Windows - two red tests on GitHub (last digit of SIN and others, a path in a literal)
 short: Windows 两个红测试
-state: running
-actual_min: 32
-commits: [48c17c402, c942570ee]
+state: ready-to-merge
+actual_min: 35
+commits: [48c17c402, c942570ee, 87dbb466e]
 started: 2026-12-29 03:14
 worktree: /home/demo/Workspaces/koopa-rs-t0938-windows
 branch: t0938-windows
-updated: 2026-12-29 04:08
+updated: 2026-12-29 04:14
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
 depends: []
 claims: []
-progress: 95
+progress: 100
 ---
 
 ## Brief
@@ -31,7 +31,7 @@ Look for the same two patterns elsewhere. Windows itself is tested by GitHub aft
 
 - 2026-12-29 03:52 → 2026-12-29 04:05 runtime-engineer (6 min of the 13, shared by T0938, T0932, T0946)
 
-- 2026-12-29 04:08 → (open) runtime-engineer
+- 2026-12-29 04:08 → 2026-12-29 04:14 runtime-engineer (3 min of the 6, shared by T0938 and T0946)
 
 ## Log
 
@@ -40,7 +40,16 @@ Look for the same two patterns elsewhere. Windows itself is tested by GitHub aft
 
 - 2026-12-29 04:05 runtime-engineer: c942570ee committed, precheck ok
 
+- 2026-12-29 04:14 runtime-engineer: 87dbb466e committed, precheck ok
+
 ## Result
+
+Review 2, all points done in 87dbb466e (on top of 07b04f8d0):
+1. Measured: a constant counts as computed by Oracle's compiler only if its own value is (PBN-012); the reviewer's example was wrong here and is right now.
+2. Cases for NVL, COALESCE, CAST and NULLIF of a -0 (PBN-009).
+3. PBN-011 is tested: TRUNC, NVL and TO_BINARY_DOUBLE of literals are computed; NANVL, GREATEST, LEAST, COALESCE, NULLIF, CAST and CASE, and the default of a parameter, are not. The same at PLSQL_OPTIMIZE_LEVEL 2 and 0.
+4. Guides (en, zh, ja): not from the C library, measured on Linux x86-64.
+Tests: plsql all, design_cases, cases_of_plsql_by_oracle on Oracle; precheck of 87dbb466e against 07b04f8d0 ok.
 
 Review 1, points 4 to 6 done in c942570ee:
 - design/plsql-binary-numbers.md and design/cases/plsql-binary-numbers.tsv (PBN-001 to 011, one of them no-test); the cases of this task are there.
@@ -81,3 +90,12 @@ T0938 with T0946 (c942570ee): RETURN, small. Points 4 to 6 are done. The rules f
 3. PBN-011 (design/cases/plsql-binary-numbers.tsv:12, `no-test`): other functions in an initial value keep the sign without a word, although Oracle can answer. Measure at least TRUNC, NVL, NANVL, GREATEST and POWER of literals in the same run, and turn the row into a tested one. Also there: the default of a parameter (`P BINARY_DOUBLE := -5d * 0d`); z6.sql asks for it, but I found no log of z6, no case and no word in the docs.
 Later: the guides say the last digit is "the same on every system", while the evidence (line 308) says ARM was not measured. Windows is unproven until GitHub runs.
 Tests: only the author's counts read (precheck ok, plsql cases 26 passed); nothing run by me.
+
+## Review 3 (PASS)
+
+T0938 with T0946 (87dbb466e): PASS. All three points are done, and they agree with the author's Oracle log (z7.log, optimize levels 2 and 0).
+1. A constant counts as computed only if its own value is (run.rs:11140, binary.rs:446; PBN-012). 2. NVL, COALESCE, CAST and NULLIF have cases (PBN-009). 3. PBN-011 is tested, with the default of a parameter.
+Wording: evidence, design and the guides in en, zh and ja now say "not from the C library, measured on Linux x86-64"; they agree.
+Tests, from the author's logs, not run by me: precheck ok, plsql lib and cases 26 passed, `cases_of_plsql_by_oracle` ok on Oracle.
+Later, not blocking: a constant of a package never counts as computed (binary.rs:447, `Some(_) => false`), so `D BINARY_DOUBLE := -5d * PKG.K` keeps the sign. I found no measurement, case or word in the docs for it: measure it, or name it under "Known limits" in design/plsql-binary-numbers.md.
+Windows is still unproven until GitHub runs.
