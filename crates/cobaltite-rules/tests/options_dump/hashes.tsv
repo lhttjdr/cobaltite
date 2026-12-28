@@ -128,6 +128,7 @@ mf	(none) rules.assign_to_items	b2f32228ac65b3f8	-	-
 mf	(none) rules.comparisons	ceb163d92bf9cc3c	-	-
 mf	(none) rules.compute_addresses	7fe82d2660d282c8	-	-
 mf	(none) rules.constant_logic	ee609f0d95bbcaec	-	-
+mf	(none) rules.giving_by_reference	af02599116823642	-	-
 mf	(none) rules.hp_octal_literals	af02599116823642	-	-
 mf	(none) rules.implicit_items	243c6db54e99325c	-	-
 mf	(none) rules.keys_qualified_by_file	7fe82d2660d282c8	-	-
@@ -4838,6 +4839,7 @@ ibm	(none) rules.assign_to_items	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.comparisons	4651e1bb089fef3d	-	-
 ibm	(none) rules.compute_addresses	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.constant_logic	9c4837a4e989bbb5	-	-
+ibm	(none) rules.giving_by_reference	9c4837a4e989bbb5	-	-
 ibm	(none) rules.hp_octal_literals	9c4837a4e989bbb5	-	-
 ibm	(none) rules.implicit_items	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.keys_qualified_by_file	c6abd1d5ee5a6e75	-	-
@@ -7554,6 +7556,7 @@ gc	(none) rules.assign_to_items	1c838d37962d7bc8	-	-
 gc	(none) rules.comparisons	172803cb2370389a	-	-
 gc	(none) rules.compute_addresses	9697c4fe52570ad1	-	-
 gc	(none) rules.constant_logic	e8d381370b22840f	-	-
+gc	(none) rules.giving_by_reference	09c20305f21caadb	-	-
 gc	(none) rules.hp_octal_literals	9697c4fe52570ad1	-	-
 gc	(none) rules.implicit_items	838ebca25ce7defa	-	-
 gc	(none) rules.keys_qualified_by_file	9697c4fe52570ad1	-	-
@@ -9201,6 +9204,7 @@ iso	(none) rules.assign_to_items	0072fde69a35dad5	-	-
 iso	(none) rules.comparisons	962b0dea14cb2b01	-	-
 iso	(none) rules.compute_addresses	b2ca184bc4398399	-	-
 iso	(none) rules.constant_logic	10ea64df20448f11	-	-
+iso	(none) rules.giving_by_reference	70a8df3be9975209	-	-
 iso	(none) rules.hp_octal_literals	b2ca184bc4398399	-	-
 iso	(none) rules.implicit_items	24c921276df37751	-	-
 iso	(none) rules.keys_qualified_by_file	b2ca184bc4398399	-	-

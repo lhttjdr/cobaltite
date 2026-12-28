@@ -90,6 +90,9 @@ pub struct Rules {
     pub numeric_arguments: Option<NumericArguments>,
     /// What CALL does with the figurative constant NULL as an argument.
     pub null_arguments: Option<NullArguments>,
+    /// The item after GIVING of a CALL is passed by reference, as an argument of USING is: the program can read it and give
+    /// it a value. RETURNING and GIVING of Micro Focus are in [`Settings`](crate::options::Settings).
+    pub giving_by_reference: Option<bool>,
     /// What can be moved to what.
     pub moves: Pairs,
     /// What can be compared. The order of the two does not matter.
