@@ -8,7 +8,7 @@ owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
 branch: t0911-procobol-sqlca
 depends: [T0870]
-claims: [crates/cobaltite-description/src/sql/oracle.rs, crates/cobaltite-description/src/sql/to_database.rs, crates/cobaltite-description/src/sql.rs, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, vendor/oracle, design/cases/procobol-host-variables.tsv]
+claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
 size: M
 estimate_h: 5
 progress: 35
@@ -53,5 +53,7 @@ Also answers without a database
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
+- 2026-12-29 03:07 Related suites: rules, description and Java pass but for five tests of numbers too large (corrected, to run again). Rows of review points 6 to 21 corrected; FOR of 0 is told by 8.0.5, 10-12 (no rows), so PHV060 and PHV161 are defects. Each defect row has a program and a test which fails when it holds; design page written. Database suites to run again on the current sources (databases restarted 03:04)
+- 2026-12-29 03:15 All-blank PIC N is stored as NULL, not as one blank (4-30): PHV186 is a defect, for T0912. Other findings of the database run corrected in the test programs; whole run again
 
 ## Result

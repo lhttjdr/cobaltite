@@ -1,0 +1,7 @@
+id: delete
+page: GUID-CC6EB3B8-9236-43BD-84E4-253E0507C54E DELETE
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] [ FOR { :host_integer | integer } ] DELETE [ FROM ]
+  { "(" subquery ")" | [ schema ~ "." ~ ] { table | view } [ "@" ~ db_link | PARTITION "(" part_name ")" ] }
+  [ alias ] [ WHERE { condition | CURRENT OF cursor } ] [ dml_returning_clause ] END-EXEC

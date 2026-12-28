@@ -1,0 +1,5 @@
+id: lobopen
+page: GUID-E3A47A05-EA09-4B65-9C64-038FA3DC7B70 LOB OPEN
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB OPEN :src [ READ ONLY | READ WRITE ] END-EXEC

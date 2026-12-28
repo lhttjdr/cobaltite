@@ -45,3 +45,7 @@ A.cbl in the root is the first program, sub/B.cbl the other file. Each case runs
 | 10 | UTP006, UTP028, UTP009 | CALL of OpenTP1 in B | own | not compiled | n/a |
 | 11 | UTP008, UTP010, UTP011 | service program in sub, served | own of the service program | not compiled | n/a |
 | 12 | run-time configuration, command line | no statement | first program | first program | n/a |
+
+## Log
+
+- 2026-12-29 02:52 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted, on 631d65196; the first compile showed three findings, corrected and not compiled again. Waits for a place on machine C.

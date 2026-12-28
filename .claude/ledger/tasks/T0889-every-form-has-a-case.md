@@ -2,7 +2,7 @@
 id: T0889
 title: Every form of a syntax diagram has a row in the case tables
 short: 语法形式全覆盖
-state: review
+state: running
 priority: high
 owner: docs-writer
 worktree: ../koopa-rs-t0889-every-form
@@ -11,9 +11,9 @@ depends: [T0873]
 claims: [design/open-forms, design/README.md, crates/cobaltite-rules/tests/every_form.rs and design_cases.rs, crates/cobaltite-parser/tests/diagrams.rs, common/diagram.rs, diagrams/procobol, tools/dev/precheck.py]
 size: M
 estimate_h: 3
-actual_min: 32
+actual_min: 38
 progress: 100
-updated: 2026-12-29 02:42
+updated: 2026-12-29 03:03
 commits: [ea62e4c7d, 123b6d372]
 ---
 
@@ -39,12 +39,15 @@ Cases were missed because the author lists them from memory. The forms are in th
 - 2026-12-29 01:45 → 2026-12-29 01:54 docs-writer: 9 min (then T0873, return)
 - 2026-12-29 02:12 → 2026-12-29 02:22 docs-writer: 11 min
 - 2026-12-29 02:29 → 2026-12-29 02:41 docs-writer: 12 min (return of review 1)
+- 2026-12-29 02:51 → 2026-12-29 02:53 docs-writer (return of review 2, written without a build)
 
 ## Cases
 
 In the unit tests of every_form.rs and precheck_test.py.
 
 ## Log
+- 2026-12-29 02:53 docs-writer: point a and b of review 2 written, not compiled, not committed: every operand name of the three books has classes or a reason in tests/every_form/without-classes.txt, which a test holds (`every_operand_has_classes_or_a_reason`). Left: one run on the pool which writes the lists, tests, commit, precheck.
+- Known limits of precheck (review 2): `lost`: if one parent renames a diagram and the other answers a form of it, a row lost in that merge is not found, as the names are compared as they are. `reopened`: in a redrawn diagram an answered form can go back on the list when another one leaves it, as only the number is compared; `lost` covers this for merges only.
 - 2026-12-29 docs-writer: 123b6d372 answers review 1; precheck.sh on i-07ff7ea71a070f35c ok (249 s).
 - 2026-12-29 docs-writer: ea62e4c7d on top of T0873 (01434891b). Pool i-039d74b59e1fcab2b was full (96 GB) at 02:15; removed the build folder of T0873 there. every_form, design_cases, manual_pages, docs_contents, diagrams: 0 failed; precheck.sh ok (195 s).
 
@@ -129,3 +132,35 @@ T0889, may follow
 
 Needs: PM to decide who puts 4b into the ec2-round skill. Proposed line for cases.md, Tools and tests: "A list that may only get shorter: what if a merge loses the answer, the thing behind a key changes, or the entry leaves with a row that shows nothing?"
 Details: this message; the task files are not changed.
+
+## Review 2 (RETURN)
+
+T0889 second review of 123b6d372: **RETURN**, for one remaining gap in point 1. Points 2 to 8 are met. I found nothing that the correction breaks.
+I only read: no build, `every_form` not run by me. Run here: `precheck_test.py` 19/19 and a name scan over all diagrams. The lists hold 7714 keys, none twice, as the task file says. `git merge-tree` with main shows no conflict.
+
+**Before the merge**
+1. `crates/cobaltite-rules/tests/every_form.rs:151-179` (`classes`): two kinds of data operand still have no classes, and `design/README.md` gives no reason. Once the lists are on main, precheck refuses these forms as growth. I missed both in the first review.
+   - a. **`argument-1`** of the intrinsic functions, in 68 Micro Focus diagrams (for example GUID-089C6A29).
+     - `FUNCTION f (T(1))`, a qualified and a reference-modified argument are on no list. The test of the diagrams itself writes an identifier there (`diagrams.rs:957`).
+     - Add the identifier classes, or have the README say why not.
+   - b. **`event-`, `monitor-`, `mutex-`, `semaphore-`, `thread-`, `procedure-pointer-1` and `pointer-1`**: 23 operands in 16 diagrams (SET formats 10 to 17, START, WAIT, CALL, MOVE format 3, pointer dereferencing).
+     - Only `pointer-name` and `procedure-pointer-name` match (`:166`).
+     - HRLHLHPDFC03 (VC 9.0 ja) says each `event-pointer-1`, `monitor-pointer-1` and `mutex-pointer-1` must be defined as a data item, as it says of `procedure-pointer-name-1`. `diagrams.rs:970,1250` treats `procedure-pointer` and `pointer` like their `-name` forms.
+     - Add the same two classes.
+   - To do: extend the match, a line each in `forms_of_a_diagram` and the README table, then write the lists. This needs one short pool run. The third look can be limited to that diff.
+
+**The points of review 1**
+- 1: met for all I named: `select_a` has `:host_variable (qualified)`, `(group)` and `(table)`; the OpenESQL expressions, other identifiers and condition names have classes. Open: the above.
+- 2: met. A row needs a test, or `defect` with a `yes`; both of my cases are in the unit tests.
+- 3: met. `notes` names the rows of a changed diagram.
+- 4: met. a: `lost` compares each merge with its parents. b: the ec2-round skill has the line. c: both tests are in the step `rules`.
+- 5 to 8: met. Renames are followed, vanished forms are named, the README tells of `{| a | b |}`, and the count line is gone.
+
+**May follow**
+- `precheck.py:371` (`lost`): if one parent renames a diagram and the other answers a form of it, a row lost in that merge is not found, as the names are compared as they are (simulated).
+- `precheck.py:353` (`reopened`): in a redrawn diagram an answered form can go back on the list when another one leaves it, as only the number is compared (simulated). `lost` covers this for merges only.
+- `precheck.sh`: if the notes cannot be made, the exit code is right, but the block for the report was already printed with "ok".
+- Nothing runs `precheck_test.py`: no script, test or workflow calls it. The step `rules` or CI could.
+
+Needs: the author adds 1a and 1b. For `cases.md`, Tools and tests: "A list of kinds in a match: go through every name which occurs in the data, not only those which the review named."
+Details: this message; the task file is not changed. The scan is `/tmp/claude-1000/s/124976812947/scratchpad/names.py`, its result `/tmp/claude-1000/s/124976812947/scratchpad/names.txt`.

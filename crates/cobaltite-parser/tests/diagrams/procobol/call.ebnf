@@ -1,0 +1,6 @@
+id: call
+page: GUID-C5814720-95DF-45AB-89D0-9A355D03F040 CALL
+versions: 12.2-26
+---
+EXEC SQL CALL [ schema ~ "." ~ ] [ pkg ~ "." ~ ] st_proc [ "@" ~ db_link ]
+  "(" expr [ "," expr ] ... ")" [ INTO :ret_var [ [ INDICATOR ] :ret_ind ] ] END-EXEC

@@ -2,18 +2,18 @@
 id: T0698
 title: Rules as data - overlays by user files, rules --why, unlisted patches (step 13)
 short: 用户规则文件
-state: ready-to-merge
+state: running
 worktree: ../koopa-rs-t0698-rules-overlays
 branch: t0698-rules-overlays
 priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.6
-actual_min: 74
-progress: 100
+actual_min: 126
+progress: 60
 started: 2026-12-29 00:41
-commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8]
-updated: 2026-12-29 02:27
+commits: [9089ead09, b32cc5c6f, fed083380, a5d07465b, 222a804a8, 631d65196]
+updated: 2026-12-29 02:52
 depends: [T0690, T0853]
 ---
 
@@ -24,6 +24,7 @@ Step 13: a user adds releases, statements and directives in the same format; cob
 ## Time
 
 - 2026-12-29 00:41 → 01:55 runtime-engineer (74 min)
+- 2026-12-29 02:00 → 02:52 runtime-engineer (52 min, partly with T0877)
 
 ## Cases
 
@@ -65,6 +66,8 @@ Design, as far as the code of today decides it:
 - 2026-12-29 01:55 runtime-engineer: precheck of a5d07465b against 288011fba ok (727 s); against f00c13e53 only the text step fails, on docs/{zh,ja}/evidence: b32cc5c6f takes back what a7525441f..f00c13e53 (T0853) changed there. progress 100, state review.
 - 2026-12-29 01:59 rules-reviewer: RETURN (9089ead09, b32cc5c6f, fed083380; read, not run). Before the merge: names.words under since is taken for the wrong release on the command line; own_release and the patch warning stay when a later file extends a built-in one; evidence of the built-in value is lost below a since of the user; --why says of values "has it" or "does not have it" where the file or the pages do not. 9089ead09 is right. Details in the report to the PM.
 - 2026-12-29 02:27 runtime-engineer: points 1 to 4 of review 1 are 222a804a8 (on a5d07465b), ready for batch 291; points 5 to 10 follow as a second commit. precheck of 222a804a8 against a5d07465b ok (284 s): 31, 15 and 147 passed, 0 failed. `COBALTITE_GOLDEN=full cargo test -p cobaltite-rules -p cobaltite-project`: 368 passed (29 binaries). cobaltite-cli `--test rules settings project unspecified check_for guide_versions guide_directives user_rules`: all passed (one wrong expectation in the new test corrected, user_rules 7 of 7 after it). Whole workspace, golden of cli and NIST not run. Run on i-066288a22ad88002b: the disk of i-039d74b59e1fcab2b was full (96 GB; t-batch291 21 GB, t-t0859 15 GB, t-t0854 9.5 GB).
+- 2026-12-29 02:48 runtime-engineer: points 5 to 11 are 631d65196 (on 222a804a8). user_rules 11, user_rule_files 16, unit_test 16, json 25, copybooks 12, lsp server 27 passed, 0 failed; before point 11 `COBALTITE_GOLDEN=full -p cobaltite-rules -p cobaltite-project` and the settings, project and guide tests: 456 passed, 1 failed (a wrong expectation of the new test, corrected). Its precheck is running on i-066288a22ad88002b; nothing else is started there.
+- 2026-12-29 02:52 runtime-engineer: precheck of 631d65196 against 222a804a8 ok (512 s): 31, 47, 27, 151 and 35 passed, 0 failed. State review for this commit, for batch 293; 222a804a8 stays passed for 291.
 
 ## Result
 
@@ -72,7 +75,7 @@ Design, as far as the code of today decides it:
 - Changes for old rule files: a value equal to that of the last release now stays at older ones; `syntax` with a version in a file gives the other rules the values of that release. `cobaltite rules` shows the values of the release asked for.
 - options_dump: 48 rows changed, all only in the value text of `rules.known` at older releases (compared with the text of 9089ead09 for P64, INTLEVEL, IBMCOMP, DIALECT).
 - Other than the design: a user's release is its built-in ancestor for the code, without level or words of its own; of a known directive a file says only which releases have it.
-- Not covered: rule file which is not UTF-8 has no test; the language server does not show the patch warning; --why not with --project; no whole workspace test run.
+- Not covered: the language server does not show the patch warning; --why not with --project; whole workspace, golden of cli and NIST not run.
 
 ## Review 1 (RETURN, fed083380)
 

@@ -8,12 +8,12 @@ branch: t0909-undefined
 priority: high
 owner: docs-writer
 depends: [T0873, T0670]
-claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL]
+claims: [crates/cobaltite-rules/unspecified/sql.toml, SQLERRD in sql.rs of cobaltite-description and CobolSql.java (T0911 has them too: only the rows below), crates/cobaltite-plsql, crates/cobaltite-rules/src/options.rs and directives/MF.toml: INTLEVEL, crates/cobaltite-native, crates/cobaltite-llvm, unknown.rs and undefined.rs and hostfd.rs of crates/cobaltite-ir, crates/cobaltite-runtime/src/undefined.rs, crates/cobaltite-rules/unspecified/files.toml: UFI041]
 size: M
 estimate_h: 4
-actual_min: 20
-progress: 25
-updated: 2026-12-29 02:49
+actual_min: 45
+progress: 80
+updated: 2026-12-29 03:19
 ---
 
 ## Brief
@@ -39,8 +39,13 @@ SQLERRD(3), Pro*COBOL Programmer's Guide 10.2, 8-9 (run, compiled, Java):
 | 4 | table operation fails, the answer has `row-count` / has none | the rows / ends, the answer needs it |
 | 5 | CALL, CREATE TABLE AS SELECT, EXPLAIN PLAN end well | USQ119, as 1 |
 | 6 | other definition statements, LOCK, SET, GRANT | 0 (process no rows) |
-| 7 | a compiled program reads SQLERRD(3) in 1 or 5 | stops at the statement, exit 3 |
+| 7 | a compiled program reads SQLERRD(3) in 1 or 5 | ends at the look, as run, exit 3 |
 | 8 | a compiled program reads another field, or only sets SQLERRD(3) | goes on |
+| 8a | `IF SQLCODE = 0` around the look, and the statement fails (run, compiled) | goes on at the default |
+| 8b | MOVE SQLCA or CALL USING SQLCA after the failure, no look | goes on |
+| 8c | the same, a look in the copy or in the called program | ends there |
+| 8d | DISPLAY SQLCA, IF SQLCA = ... after the failure | ends there |
+| 8e | a new statement ends well, or the program sets the field, then a look | its value |
 
 INTO targets (LR 23, 7-2, 14-157), planned as UPL002, `measured` as-left:
 
@@ -51,14 +56,29 @@ INTO targets (LR 23, 7-2, 14-157), planned as UPL002, `measured` as-left:
 | 11 | FETCH INTO, EXECUTE IMMEDIATE INTO, RETURNING INTO of no row, BULK COLLECT | as 9, by the page of each |
 | 12 | the target is a record, a field, an element, a host variable | as 9 |
 
+HOSTFD, READ of a shorter record (HRLHLHPDFB02), UFI041:
+
+| # | Situation | Expected |
+| --- | --- | --- |
+| 13 | the rest is looked at (item, record, condition) | ends, UFI041; `unguaranteed`: spaces with a warning |
+| 14 | the record alone; the rest after a MOVE to it; READ of a whole record; READ INTO; a line file | goes on |
+| 15 | UFI039 and UFI040 accepted, UFI041 not, and a statement which is not followed | refused before the run, as with the other two |
+
 INTLEVEL: row RAD-044 of design/cases. FORALL (PLS-107, PLS-028) is dropped here: it is number 5 of T0907 (PM).
 
 ## Time
 - 2026-12-29 02:23 → 2026-12-29 02:29 docs-writer: 6 min
 - 2026-12-29 02:35 → 2026-12-29 02:49 docs-writer: 14 min (no machine after)
-- 2026-12-29 02:48 → (open) docs-writer
+- 2026-12-29 02:53 → 2026-12-29 03:03 docs-writer: 10 min (no machine)
+- 2026-12-29 03:04 → 2026-12-29 03:19 docs-writer: 15 min (no machine)
 
 ## Log
+- 2026-12-29 03:19 docs-writer: decisions 1, 2 and 5 written, NOT compiled, NOT committed. Compiled programs follow SQLERRD(3) and host variables of a block (`cbl_some_not_known`, `can_arise`); UFI041; web search noted as to be done in docs/evidence. With the tests of the list below: interp and java `mf_hostfd`, cli `compile`, `guide_sqlerrd`, `two_runs record_areas`; Unspecified.java for UPL002 and UFI041.
+- Open for the PM: compiled programs still stop at the statement for SQLSTATE, SQLWARN, SQLERRD(5), SQLERRM and ORACA if they look at them anywhere, the same flaw as SQLERRD(3) had. Without HOSTFD the rest of a shorter record is still spaces without a word (run.files.rest-of-area, evidence open).
+- With T0911 the merge will meet in `tell`, `execute` and the comment on SQLERRD(3) of crates/cobaltite-description/src/sql.rs.
+- 2026-12-29 03:03 docs-writer: all three parts written in the worktree (tests, points, docs in three languages, design rows), NOT compiled since the last run of part 1, NOT committed. INTLEVEL: warning PRT003 from 2.2 Update 2 to 2.3 Update 2. INTO: point UPL002, `Value::Undefined` in cobaltite-plsql.
+- Next, on a machine: T0889 first (lists, commit, merge into this branch); then Unspecified.java again (UPL002), check, tests of cobaltite-rules, -plsql, -description, -interp (sql), -semantics (options), -lint, -java (sql, unspecified), cobaltite-cli (compile, guide_sqlerrd); options_dump hashes of INTLEVEL if they changed; precheck. With Oracle: cases_of_plsql_by_oracle (both sets), the programs of apps/cobaltite-cli/tests/oracle which show SQLERRD(3) after a failure.
+- To measure on Oracle Database Free, then as cases in sql.toml: FETCH, EXECUTE IMMEDIATE and a conversion error in the second target; a host variable of INTO after an exception.
 - 2026-12-29 02:49 docs-writer: part 1, SQLERRD(3), is in the worktree, NOT committed (on top of 123b6d372). Run on the pool: interp sql 329 of 332, Java sql 361 of 364, compile 4 of 4; the three failures of each are corrected since (two tests which expected the old value, one of mine). Open: docs (en, zh, ja), inventory, evidence, design rows, the whole of these tests again.
 
 ## Result

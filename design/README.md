@@ -6,6 +6,7 @@ How each area works inside, and every case it has to handle. People and agents r
 | --- | --- |
 | `design/<area>.md` | The design of an area: parts and files, data and states, steps and their order, decisions with their reason, what is refused and where |
 | `design/cases/<area>.tsv` | The cases of the area, one per line, each with its expected result, its source and the test that holds it |
+| `design/open-forms/<area>.txt` | The forms of the syntax diagrams which no case names yet |
 | `docs/` | What a user sees. Not repeated here: link to it |
 
 English only, as `docs/unspecified-inventory.tsv`. Conclusions only: no history, no ids of ledger tasks.
@@ -26,10 +27,69 @@ Tab-separated, with this header:
 
 `id	situation	expected	source	run	compiled	java	test	state`
 
-- `id`: the area's prefix and a number, never used again.
-- `source`: page ID of the manual, or `measured:` and the file of the measurement.
-- `run`, `compiled`, `java`: `yes`, `no` (refused there as not yet), `n/a`.
-- `test`: file and name of the test that fails when the result is wrong.
+- `id`: the area's prefix in capitals, a hyphen and a number (`FBR-012`), never used again.
+- `source`: page ID of the manual, or `measured:` and the file of the measurement (its path in the repository). A choice of our own, which no page asks for, says `ours:` and why.
+  - A page ID of Micro Focus or Rocket Software has its edition in brackets behind it, as one ID is another page in another edition: `HRLHLHPDFB03` is READ in Visual COBOL 2.3 Update 2 and RELEASE from 5.0 on. One pair of brackets is for all IDs since the pair before: `HRLHLHPDFA07, HRLHLHPDF209 (VC 11.0 ja)`, `HRLHLHPDFB03 (VC 2.3 U2 ja) is silent (UFI033)`. The names are those of the folders in `reference/micro-focus`: VC `visual-cobol`, ED `enterprise-developer`, SE `server-express`, NE `net-express`, OC `object-cobol`.
+  - A `GUID-` of Oracle has its book in the brackets: `(Oracle Globalization Support Guide 19)`.
+- `run`, `compiled`, `java`: `yes` (a named test runs it that way, or tests the code before the three ways part), `read` (known only from reading the code: no named test runs it that way), `no` (refused there as not yet), `n/a`, `not looked at`. A row `ok` or `refused` has a `yes` at least once, or `n/a` in all of these columns if it is about no program (a script, a command); a row `no-test` has no `yes`. In a row of state `defect` without a test, `yes` means that the defect was seen by hand.
+- `test`: the test that fails when the result is wrong, as `path/of/the/file.rs::name_of_the_function`; several with `; ` between them. Empty for `no-test`, and allowed to be empty for `defect` and `unsettled`.
+  - A test that runs a folder of cases is named with the file, and the case if the file has several: `…/compile.rs::compiled_programs_do_what_run_does[undefined-ibm.cbl]`, `…/cases.rs::cases[control.toml/WHILE: the condition before each pass; NULL is not TRUE]`.
+  - A script which is a test is named with a text it has at the case: `tools/oracle-pdb-test.sh::No place`.
+  - A test that runs only where something is there has a mark behind it: ` (ignored)` for `#[ignore]`, as those with a database, ` (windows)` for one only on Windows.
 - `state`: `ok`, `defect`, `no-test`, `refused`, `unsettled`.
 
+A table can have three more columns behind these, `forms	check	graph`. `check` (check and lint) and `graph` (`analyze`, and `sql`) have the words of `run`, for areas which are about them. `forms` names forms of the syntax diagrams (below) and can be empty.
+
+The expected result is what the page says, and not what the code does. Where the page says "undefined" or nothing, a value of ours is not `ok`: it is a refusal, a point of [unspecified behaviour](../docs/unspecified-behaviour.md), a `measured:` source or a `defect`. The situation has only what the named tests run; the rest is a row of its own with `no-test`.
+
+The test `design_cases` of `cobaltite-rules` checks the tables: header, ids, words of the fixed columns, a source in each row, that each page ID is in the edition named, and that the named test, file and case are there. Of the pages it checks that the files, links and page IDs they name exist, that each links its table, and that each table has a page. The editions are in `crates/cobaltite-rules/tests/pages/editions.tsv`; after new manuals in `reference/` write it with `tools/dev/editions.py`.
+
 Rows are written from the manual before the code. The list of cases that were missed before is `.claude/skills/task-work/cases.md`.
+
+## Forms
+
+Each form of a syntax diagram of Micro Focus, OpenESQL and Pro*COBOL is named by a row, or stands on a list of open forms. The test `every_form` of `cobaltite-rules` takes them from the transcribed diagrams (`crates/cobaltite-parser/tests/diagrams`, folders `mf`, `openesql` and `procobol`) and fails for a form which is on neither. What the shortest text of a diagram has is one form; each of these is one more:
+
+- each other alternative: `mf/HRLHLHPDF90AIMG:ELSE statement-2`;
+- each optional part, when it is there; that it is absent is in the shortest text. A word which changes nothing but the parse (`[ IS ]`, `[ END-READ ]`) is none;
+- a repetition, more than once: `… ...`;
+- each class of an operand, by its name in the diagram:
+
+| Operand | Classes |
+| --- | --- |
+| `identifier-1`, `numeric-identifier-1` and every other identifier, by other names too (`argument-1` of a function, `codepage`, `line-num`) | `qualified`, `subscripted`, `reference-modified` |
+| `condition-name-1` in a statement, `pointer-1`, `pointer-name-1` and the pointers to procedures, threads, events, monitors, mutexes and semaphores, `delegate-instance-1`, `param` of `DO CALL` | `qualified`, `subscripted` |
+| `data-name-1`, `record-name-1`, `screen-name-1` which an entry refers to, `procedure-name-1` | `qualified` |
+| `:host_variable`, `:hvar`, `:result_hvar` and the like | `qualified`, `group`, `table` |
+| `expr`, `column_expression`, `constant_expression`, `parm_list` | `host variable`, `host variable with an indicator`, `group`, `table` |
+| `condition`, `search_conditions`, `select_options` | `host variable`, `host variable with an indicator`, `table` |
+| `select_list` | `host variable`, `host variable with an indicator` |
+| the number of `SET OPTION` and `GET DIAGNOSTICS CONDITION`; the names of `CONNECT`, `DISCONNECT`, `SET CONNECTION`, `QUERY ODBC` and `PERSIST`, which are a literal or a host variable | `host variable` |
+
+Where a page forbids a class, its row has the refusal. Every other operand is on `crates/cobaltite-rules/tests/every_form/without-classes.txt` with its reason; the test fails for a name on neither. No classes have:
+
+- a name which the entry itself defines, a parameter of the PROCEDURE DIVISION header and the name behind `REDEFINES`: they are never qualified;
+- names of files, indexes, classes, programs and types, which are one word;
+- `arithmetic-expression-1` and `condition-1`: their operands are in the diagrams of expressions and conditions;
+- literals and numbers, and parts which have a diagram of their own;
+- host variables with one use, which a diagram names by it: the name of a connection behind `AT` of another statement than `CONNECT`, `:host_integer` of `FOR`, a locator, a descriptor, an indicator.
+
+Combinations of these are not asked for, nor several parts of `{| a | b |}` at once: a row for one which matters is written by whoever knows why it does. Not in the forms at all are types and usages of the operands, sizes and values, the rules in the text of a page, directives, and the statements of SQL and PL/SQL themselves, whose diagrams are in the books of Oracle Database.
+
+A key is the diagram (`mf/HRLHLHPDF90AIMG`), and behind a colon the shortest text of the part. A part which begins with a name has the keyword before it (`COLOR integer-3`); the same text a second time ends with `~2`. Keys are copied from the lists, where the first line of each diagram has its shortest text behind a tab.
+
+The column `forms` has the keys which a row answers, with `; ` between them, always together with `check` and `graph`. A form is answered when rows which name it say for each of `run`, `compiled`, `java`, `check` and `graph` how it goes there. `not looked at` answers nothing, and neither does a row without a test, whatever its state; only a `defect` which was seen, with `yes` at least once, needs none. A row names a form only when its test has that form in a program.
+
+An answered form has to leave its list. The lists are written by the test, on a pool machine:
+
+```
+tools/dev/pool-run.sh <machine> . 'COBALTITE_WRITE_FORMS=<area> cargo test --locked -p cobaltite-rules --test every_form 1>&2; tar -cf - design/open-forms' | tar -xf -
+```
+
+It takes answered and vanished forms from all lists, names the vanished ones, and keeps the others where they are. An open form on no list goes to the list which has its diagram, or else to that of `<area>`. A conflict in a list when branches are merged is settled in the same way: keep the rows of both sides in `design/cases`, take either side of the lines, then write the lists.
+
+`tools/dev/precheck.sh` holds the lists to these rules:
+
+- They only get shorter: a form which is open now and was not before is refused, but for the new names of a diagram which was drawn anew. So a new diagram comes with its rows. The forms of a renamed diagram count as those of its old name.
+- A merge loses no answer: a form which has its rows in either parent and is open in the merge is refused.
+- A key is a place in a diagram and can mean another form when the diagram changes (`X~2` is the second `X`). The rows whose diagram changed are named at the end, under "look at again", and so are the forms which left the lists without a row. Read each of them again and say so in the report.

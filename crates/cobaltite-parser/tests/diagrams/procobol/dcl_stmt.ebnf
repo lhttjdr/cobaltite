@@ -1,0 +1,5 @@
+id: dcl_stmt
+page: GUID-EBE6C588-7929-4336-9988-3FB83913DA40 DECLARE STATEMENT
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] DECLARE statement_name STATEMENT END-EXEC

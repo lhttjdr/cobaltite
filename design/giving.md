@@ -1,4 +1,4 @@
-# GIVING of GOBACK, EXIT PROGRAM and STOP RUN
+# What GOBACK, EXIT PROGRAM and STOP RUN give back
 
 Cases: [cases/giving.tsv](cases/giving.tsv). What a user sees: [execution.md](../docs/dialects/compatibility/execution.md), and the guide on the [status of a run](../docs/using/status.md).
 
@@ -7,7 +7,7 @@ Cases: [cases/giving.tsv](cases/giving.tsv). What a user sees: [execution.md](..
 What a program gives back with `GIVING` or `RETURNING` (the two are equivalent), to a program which called it or to the operating system.
 
 - For Micro Focus, where the values go through the system area (`ByValue::SystemArea`). The other dialects refuse the phrase when it is executed; strict mode knows what cobc 3.2 and ACUCOBOL-GT take.
-- Left to others: `RETURNING` in the header of a program (`check_returning`), methods, the convention 1024, and what the `CALL` does with the area, which is the design of `CALL`.
+- Left to others: `RETURNING` in the header of a program and what check and graph know of it ([returning-item-flow.md](returning-item-flow.md)), methods and the convention 1024.
 
 ## Parts
 
@@ -15,9 +15,10 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 | --- | --- | --- |
 | `Cobol.kg`: `returningPhrase`, `stopStatement`, `gobackStatement` | One operand; the marks are those of strict mode | all |
 | `cobaltite-ir/src/statements.rs`: `give_back`, `system_area_with`, `item_in_system_area`, `refuse_in`, `Roles` | Decides what can be given, and fills the area | run, compiled, Java |
+| `cobaltite-ir/src/calls.rs`: `system_area`, `is_of_type` | The area as a number; whether the item of the `CALL` can take what was given | run, compiled, Java |
 | `cobaltite-ir`: `End::Leave { given }`, `End::Stop { given }` | The end of the statement, with the filled place | run, compiled, Java |
-| `cobaltite-interp/src/lib.rs` | Reads the place at the end | run |
-| `cobaltite-llvm/src/emit.rs` | `@sa<n>`, the area of a program, and `@sak<n>`, which statement filled it | compiled |
+| `cobaltite-interp/src/lib.rs`: `leave`, `given_back` | Reads the place at the end, gives it to the caller | run |
+| `cobaltite-llvm/src/emit.rs` | `@sa<n>`, the area of a program, and `@sak<n>`, which statement filled it; `check_given_type`, `refuse_characters_given` | compiled |
 | `cobaltite-java/src/calls.rs`: `give_back`, `end_giving`, `never_given` | One Java statement from the operations of the IR | Java |
 | `cobaltite-semantics`: flow and uses | What follows the statement, and the use of the item | check, lint, graph |
 
@@ -33,7 +34,7 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 | `GOBACK` | area for the caller | status |
 | `EXIT PROGRAM` | area for the caller | goes on; status with `EXITPROGRAM"GOBACK"` |
 
-- The `RETURN-CODE` of the program is not changed.
+- The `RETURN-CODE` of the program is not changed. Without `GIVING` the area gets it as a `MOVE` to `COMP-5`.
 
 ## Steps
 
@@ -43,6 +44,7 @@ What a program gives back with `GIVING` or `RETURNING` (the two are equivalent),
 4. A length which is computed is compared when the statement is reached.
 5. For a caller the bytes of the item go to the area. For the system the item is moved to the area by the rules of `MOVE`.
 6. `STOP RUN`, and `GOBACK` in the first program, end the run with the value. It is taken before the files are closed, so the item can be in a record area with `HOSTFD`.
+7. When a called program comes back, the item after `GIVING` of the `CALL` needs the type and usage of what was given, or the run ends with a message (HRLHLHPDF804). Without that phrase, `RETURN-CODE` of the calling program gets it as a `MOVE`.
 
 Java knows when it translates whether a program is called. `never_given` leaves out the blocks of the other role, so `give_back` sees one way through the statement.
 

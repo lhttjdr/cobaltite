@@ -1,0 +1,6 @@
+id: openo
+page: GUID-ED79C72D-EB2D-42F4-A554-C158CCA16A8A OPEN
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] OPEN cursor
+  [ USING { DESCRIPTOR SQLDA_descriptor | :host_variable [ [ INDICATOR ] :indicator_variable ] [ "," :host_variable [ [ INDICATOR ] :indicator_variable ] ] ... } ] END-EXEC

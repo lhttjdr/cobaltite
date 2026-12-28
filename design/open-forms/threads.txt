@@ -1,0 +1,108 @@
+mf/HRLHLHPDF325IMG	THREAD-LOCAL-STORAGE SECTION .
+mf/HRLHLHPDF325IMG:SECTION record-description
+mf/HRLHLHPDF325IMG:SECTION 77-level-description-entry
+mf/HRLHLHPDFA12IMG	OPEN identifier-1
+mf/HRLHLHPDFA12IMG:OPEN identifier-1 ...
+mf/HRLHLHPDFA12IMG:identifier-1 (qualified)
+mf/HRLHLHPDFA12IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFA12IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC36IMG	SET event-pointer-1 TO TRUE
+mf/HRLHLHPDFC36IMG:SET event-pointer-1 ...
+mf/HRLHLHPDFC36IMG:FALSE
+mf/HRLHLHPDFC36IMG:event-pointer-1 (qualified)
+mf/HRLHLHPDFC36IMG:event-pointer-1 (subscripted)
+mf/HRLHLHPDFC37IMG	SET event-pointer-1 TO event-pointer-2
+mf/HRLHLHPDFC37IMG:SET event-pointer-1 ...
+mf/HRLHLHPDFC37IMG:event-pointer-1 (qualified)
+mf/HRLHLHPDFC37IMG:event-pointer-1 (subscripted)
+mf/HRLHLHPDFC37IMG:event-pointer-2 (qualified)
+mf/HRLHLHPDFC37IMG:event-pointer-2 (subscripted)
+mf/HRLHLHPDFC38IMG	SET monitor-pointer-1 TO BROWSING
+mf/HRLHLHPDFC38IMG:SET monitor-pointer-1 ...
+mf/HRLHLHPDFC38IMG:NOT
+mf/HRLHLHPDFC38IMG:READING
+mf/HRLHLHPDFC38IMG:WRITING
+mf/HRLHLHPDFC38IMG:CONVERTING FROM BROWSING
+mf/HRLHLHPDFC38IMG:WRITING~2
+mf/HRLHLHPDFC38IMG:monitor-pointer-1 (qualified)
+mf/HRLHLHPDFC38IMG:monitor-pointer-1 (subscripted)
+mf/HRLHLHPDFC39IMG	SET monitor-pointer-1 TO monitor-pointer-2
+mf/HRLHLHPDFC39IMG:SET monitor-pointer-1 ...
+mf/HRLHLHPDFC39IMG:monitor-pointer-1 (qualified)
+mf/HRLHLHPDFC39IMG:monitor-pointer-1 (subscripted)
+mf/HRLHLHPDFC39IMG:monitor-pointer-2 (qualified)
+mf/HRLHLHPDFC39IMG:monitor-pointer-2 (subscripted)
+mf/HRLHLHPDFC41IMG	SET mutex-pointer-1 TO mutex-pointer-2
+mf/HRLHLHPDFC41IMG:SET mutex-pointer-1 ...
+mf/HRLHLHPDFC41IMG:mutex-pointer-1 (qualified)
+mf/HRLHLHPDFC41IMG:mutex-pointer-1 (subscripted)
+mf/HRLHLHPDFC41IMG:mutex-pointer-2 (qualified)
+mf/HRLHLHPDFC41IMG:mutex-pointer-2 (subscripted)
+mf/HRLHLHPDFC42IMG	SET semaphore-pointer-1 UP BY integer-4
+mf/HRLHLHPDFC42IMG:SET semaphore-pointer-1 ...
+mf/HRLHLHPDFC42IMG:DOWN
+mf/HRLHLHPDFC42IMG:BY identifier-11
+mf/HRLHLHPDFC42IMG:semaphore-pointer-1 (qualified)
+mf/HRLHLHPDFC42IMG:semaphore-pointer-1 (subscripted)
+mf/HRLHLHPDFC42IMG:identifier-11 (qualified)
+mf/HRLHLHPDFC42IMG:identifier-11 (subscripted)
+mf/HRLHLHPDFC42IMG:identifier-11 (reference-modified)
+mf/HRLHLHPDFC43IMG	SET semaphore-pointer-1 TO semaphore-pointer-2
+mf/HRLHLHPDFC43IMG:SET semaphore-pointer-1 ...
+mf/HRLHLHPDFC43IMG:semaphore-pointer-1 (qualified)
+mf/HRLHLHPDFC43IMG:semaphore-pointer-1 (subscripted)
+mf/HRLHLHPDFC43IMG:semaphore-pointer-2 (qualified)
+mf/HRLHLHPDFC43IMG:semaphore-pointer-2 (subscripted)
+mf/HRLHLHPDFC44IMG	SET mutex-pointer-1 TO ON
+mf/HRLHLHPDFC44IMG:SET mutex-pointer-1 ...
+mf/HRLHLHPDFC44IMG:OFF
+mf/HRLHLHPDFC44IMG:mutex-pointer-1 (qualified)
+mf/HRLHLHPDFC44IMG:mutex-pointer-1 (subscripted)
+mf/HRLHLHPDFC45IMG	START literal-1
+mf/HRLHLHPDFC45IMG:START identifier-1
+mf/HRLHLHPDFC45IMG:START procedure-pointer-1
+mf/HRLHLHPDFC45IMG:START literal-1 ...
+mf/HRLHLHPDFC45IMG:USING identifier-2
+mf/HRLHLHPDFC45IMG:CONTENT
+mf/HRLHLHPDFC45IMG:RETURNING identifier-3
+mf/HRLHLHPDFC45IMG:INTO
+mf/HRLHLHPDFC45IMG:IDENTIFIED thread-pointer-1
+mf/HRLHLHPDFC45IMG:STATUS identifier-4
+mf/HRLHLHPDFC45IMG:EXCEPTION imperative-statement-1
+mf/HRLHLHPDFC45IMG:NOT EXCEPTION imperative-statement-2
+mf/HRLHLHPDFC45IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC45IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC45IMG:procedure-pointer-1 (qualified)
+mf/HRLHLHPDFC45IMG:procedure-pointer-1 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC45IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC45IMG:identifier-3 (qualified)
+mf/HRLHLHPDFC45IMG:identifier-3 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-3 (reference-modified)
+mf/HRLHLHPDFC45IMG:thread-pointer-1 (qualified)
+mf/HRLHLHPDFC45IMG:thread-pointer-1 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-4 (qualified)
+mf/HRLHLHPDFC45IMG:identifier-4 (subscripted)
+mf/HRLHLHPDFC45IMG:identifier-4 (reference-modified)
+mf/HRLHLHPDFC46IMG	WAIT thread-pointer-1
+mf/HRLHLHPDFC46IMG:RETURNING pointer-1
+mf/HRLHLHPDFC46IMG:INTO
+mf/HRLHLHPDFC46IMG:RETURNING identifier-1
+mf/HRLHLHPDFC46IMG:STATUS identifier-2
+mf/HRLHLHPDFC46IMG:EXCEPTION imperative-statement-1
+mf/HRLHLHPDFC46IMG:NOT EXCEPTION imperative-statement-2
+mf/HRLHLHPDFC46IMG:thread-pointer-1 (qualified)
+mf/HRLHLHPDFC46IMG:thread-pointer-1 (subscripted)
+mf/HRLHLHPDFC46IMG:pointer-1 (qualified)
+mf/HRLHLHPDFC46IMG:pointer-1 (subscripted)
+mf/HRLHLHPDFC46IMG:identifier-1 (qualified)
+mf/HRLHLHPDFC46IMG:identifier-1 (subscripted)
+mf/HRLHLHPDFC46IMG:identifier-1 (reference-modified)
+mf/HRLHLHPDFC46IMG:identifier-2 (qualified)
+mf/HRLHLHPDFC46IMG:identifier-2 (subscripted)
+mf/HRLHLHPDFC46IMG:identifier-2 (reference-modified)
+mf/HRLHLHPDFC47IMG	WAIT event-pointer-1
+mf/HRLHLHPDFC47IMG:event-pointer-1 (qualified)
+mf/HRLHLHPDFC47IMG:event-pointer-1 (subscripted)

@@ -11,9 +11,9 @@ depends: []
 claims: [cobaltite-java: main, StopRun, test harness; statements after CALL of a NULL pointer]
 size: M
 estimate_h: 2
-actual_min: 72
-progress: 80
-updated: 2026-12-29 02:32
+actual_min: 83
+progress: 85
+updated: 2026-12-29 03:12
 started: 2026-12-29 01:20
 finished: 2026-12-29 02:32
 commits: [65fcd34aa, 71cc72b95, 92a1541e1]
@@ -35,7 +35,7 @@ design/cases/calls.tsv; new rows there.
 ## Time
 
 - 2026-12-29 01:20 → 02:32 java-engineer (72 min)
-- 2026-12-29 02:43 → (open) java-engineer (review 1)
+- 2026-12-29 02:43 → 02:54 java-engineer (review 1, code written, not built)
 
 ## Log
 
@@ -45,12 +45,17 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 01:30 java-engineer: code and docs written, second run under way (progress by steps: cases, code, docs done; tests, precheck, commits left).
 - 2026-12-29 02:15 java-engineer: committed 65fcd34aa (defect 1), 71cc72b95 (defect 17), merge of main 92a1541e1. Before the commits: cobaltite-java all green but for two errors of my new tests, corrected and run again; call_cases green with all new rows in run, compiled and Java; unit_test 15/15. The first precheck stopped in its tests as the disk of the machine was full (os error 28), started again.
 - 2026-12-29 02:32 java-engineer: precheck of 92a1541e1 against 99f474689 ok (837 s): rules 31, call_cases and compile 35, interp sql 331, java lib/files_and_calls/micro_focus/objects 248, 0 failed. Not run: NIST Java, golden (batch); the other test files of cobaltite-java after the merge of main (green before it).
+- 2026-12-29 02:54 java-engineer (review 1): written, staged, uncommitted (merge of 869912824 of T0866 in progress), neither compiled nor tested as no machine is named. Point 1: `main` keeps `stop.code` whenever a program of the run can give a code. Point 2: `moves_of_given` in calls.rs moves what was given as run does, by its kind. Point 3: one `int code`. Point 4: rows calls-346 to 369. Expected values come from `run` of the main checkout's binary of 00:53 and, for GC, cobc 3.2; those of calls-351 and 352 (STOP RUN GIVING, which that binary lacks) from HRLHLHPDFC06 alone.
 
 ## Result
 
 Done: `Cobol.StopRun` has the RETURN-CODE of the program which ends the run, `main` gives it to `Cobol.ends`; GIVING of GOBACK or EXIT PROGRAM reaches the caller's RETURN-CODE also where no program names it; the harness compares the status everywhere. A CALL by an item or NULL pointer which cannot come back has nothing after it.
 
-Refused now, translated before: a CALL without GIVING of a program with GOBACK/EXIT PROGRAM GIVING of an item which is not an integer (such as X(4)), where no program names RETURN-CODE. It ended with 0 instead of what run gives; with a mention of RETURN-CODE it was refused already. Test `given_back_without_giving_of_the_call_hrlhlhpdf804`. Remedy: GIVING an item on the CALL.
+A CALL without GIVING gets characters, parts, pointers, edited, floating and scaled numbers as run does (GIV036 to 038 `yes` for Java). Not yet: a binary item of 8 bytes without a sign (RTNCODE-SIZE"8"); the run ends with a message only where it is given back. Test `given_back_without_giving_of_the_call_hrlhlhpdf804`.
+
+calls-355 to 357 are `defect`: run and Java are expected right, compiled is `wrong` (T0884).
+
+Left: check, tests of cobaltite-java, call_cases, compile, manual_pages, precheck, then the commit; NIST Java and golden (the merge brings Cobol.kg) in the batch.
 
 The tree of commit 65fcd34aa alone (without the second) was not run by itself; the two together were.
 

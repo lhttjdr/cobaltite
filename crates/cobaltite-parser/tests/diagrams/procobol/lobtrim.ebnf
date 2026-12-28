@@ -1,0 +1,5 @@
+id: lobtrim
+page: GUID-6CDE9CC1-884B-432F-BC72-6C93DC4A54E4 LOB TRIM
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] LOB TRIM :src TO :newlen END-EXEC

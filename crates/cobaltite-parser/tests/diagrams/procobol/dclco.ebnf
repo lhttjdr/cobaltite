@@ -1,0 +1,6 @@
+id: dclco
+page: GUID-2D17E92E-5215-4BF2-9196-A5B1170C5C81 DECLARE CURSOR
+versions: 12.2-26
+---
+EXEC SQL [ AT { db_name | :host_variable } ] DECLARE cursor CURSOR [ WITH HOLD ]
+  FOR { SELECT command | statement_name | block_name } END-EXEC

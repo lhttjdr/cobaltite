@@ -1,0 +1,6 @@
+id: execo
+page: GUID-BC35769B-4D33-4640-9B6D-E176D738971C EXECUTE
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] EXECUTE statement_id
+  [ USING { DESCRIPTOR SQLDA_descriptor | :host_variable [ [ INDICATOR ] :indicator_variable ] [ "," :host_variable [ [ INDICATOR ] :indicator_variable ] ] ... } ] END-EXEC

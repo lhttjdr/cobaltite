@@ -1,0 +1,5 @@
+id: allocob
+page: GUID-6D4F021D-6A86-4A04-A341-023DCC85BE3B ALLOCATE
+versions: 12.2-26
+---
+EXEC SQL ALLOCATE { :cursor_variable | :host_ptr } END-EXEC
