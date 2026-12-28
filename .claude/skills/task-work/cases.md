@@ -88,6 +88,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A script that judges results: feed it a missing result, an empty one, and one with 0 tests; each must be red.
 - A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see.
 - A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
 - A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.

@@ -2,7 +2,7 @@
 id: T0864
 title: Oracle tests - a database (PDB) per test suite, then one shared Oracle service
 short: Oracle 每套件独立库
-state: review
+state: ready-to-merge
 worktree: ../koopa-rs-t0864-oracle-per-suite
 branch: t0864-oracle-per-suite
 priority: high
@@ -10,7 +10,7 @@ owner: procobol-engineer
 size: M
 estimate_h: 1.5
 actual_min: 167
-progress: 85
+progress: 90
 started: 2026-12-29 00:12
 updated: 2026-12-29 04:21
 depends: [T0842]
@@ -116,3 +116,27 @@ Paths and lines are those of the reviewed tree.
 10. Two Linux users on one machine cannot share the lock files in /tmp: an error, or a folder of its own.
 Measure in step 2: three runs at once; memory and disk with 9 and more databases.
 
+## Review 1 (PASS)
+
+T0864 second review: RETURN, for ~/.cobaltite/ec2/pool-lane.sh only. Commit be75bccf9 itself passes; its points below may follow. By reading, plus a local run of lines 187-191 of the lane on made-up files; nothing was run against a database.
+
+**To correct before the batch: false green in pool-lane.sh:187-190**
+1. A missing or empty .raw prints `error: oracle-2.raw is not there` but does not set `e=1`. Input: no oracle-2.raw, .exit = 0. Result: `oracle_exit=0`; verdict.sh does not read "error:" lines, so it stays green. The author's trial went red only because its fake cargo killed the shell, so .exit was missing too. Point 9 is therefore only half closed.
+2. Exit 0 with no `test result` line, or with 0 tests, is green. Input: oracle-2.raw with only "running 9 tests", .exit = 0. Result: `oracle_exit=0`. The author's trial "one" shows it too: plsql, settings and sjis each "0 passed", `oracle_exit=0`. pool-merge.sh:156-159 counts only oracle-3, and verdict.sh checks for result lines only in the debug lane.
+Correction for both: set `e=1` in the else branch; for oracle-1, -2 and -sjis require a `test result` line for each binary that ran, and more than 0 tests in the suite. Try both inputs.
+
+Otherwise I found no false green: a crash, a missing .exit, a failed `create` or `drop`, a missing database ("Skipped") and a failed script test all turn it red.
+
+**The 10 points:** 1-5, 7, 8 and 10 closed. 6 closed for the slot task only (see b). 9 half closed.
+
+**Databases, containers and locks of a live run:** no way found with the default settings. The name pattern, pid plus start time, the shared lock and the end of `create` hold.
+
+**May follow**
+a. oracle-db.sh:207-212: the PDB lock is free again between `lost` and SHUTDOWN, and a PDB not yet open is not counted. A run with a higher COBALTITE_ORACLE_PROCESSES can stop the instance while another run is in `create`. Needs differing PROCESSES values; the gap between query and SHUTDOWN is older than this commit.
+b. TDB22, TDB33 and TDB34 are "ok" in the case table, but no lane runs them (slot merge, by hand). design/test-databases.md:22 does not say so.
+c. New refusals without a test or a row in the design: `the lock … cannot be read` (oracle-pdb.sh:72, oracle-db.sh:109), `<name> has no port`, `the databases of lost runs … were not dropped`. The design's lock table also omits `lost`.
+d. databases.md:402 (zh and ja :196) says the merge test runs tools/oracle-test.sh. The lane calls cargo itself; only the script test calls it, with a fake cargo. Not from this commit.
+
+**Doubt:** the script test has not run beside the real suites. It took 773 s with fake ones, and its waits end after 120 s, so on a loaded machine it could go red without a defect.
+
+**Docs:** the changed statements (own container on a free port, KEEP, 6 threads) are the same in en, zh and ja and match the code. Apart from b and c, the design and case table match it too.
