@@ -195,3 +195,5 @@ batch	task	first review	cause of each return
 294	T0983	return	RESET inside an exit program does nothing without a word; guide states the rule without it
 294	T0963	return	renumbering not done, B-NOT of a bitwise result refused, remedy does not run, points without a non-default level
 294	T0996	return	no design rows, format loses the character without a word, compile and java untested
+294	T0968	return	COMP-6"1" adds the null byte to a redefinition too, wrong data without a word; $SET RDW and others within a program still refused; refusals untested at their place
+294	T0967	return	refuses a run for a copy passed to any program; two refusals not reached by a test

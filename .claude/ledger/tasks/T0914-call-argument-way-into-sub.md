@@ -2,16 +2,16 @@
 id: T0914
 title: Data flow - the way of an argument into a program that sets it on one path and then adds to it; DAT002 lost with RETURN-CODE
 short: CALL 参数数据流遗漏
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0914-call-dataflow
 branch: t0914-call-dataflow
 depends: [T0867, T0878]
-claims: [crates/cobaltite-semantics/src/calls.rs, crates/cobaltite-semantics/src/uses.rs]
+claims: [crates/cobaltite-semantics/src/calls.rs, crates/cobaltite-semantics/src/uses.rs, docs/using/unused-values.md, apps/cobaltite-cli/tests/check_for.rs]
 size: S
 estimate_h: 2
-progress: 70
+progress: 80
 ---
 
 ## Brief
@@ -40,11 +40,15 @@ Do not apply: run, compiled, Java (they do not use this); refusals (none). The g
 ## Time
 
 - 2026-12-29 06:57 → 2026-12-29 07:00 runtime-engineer
+- 2026-12-29 08:48 → 2026-12-29 08:54 runtime-engineer
 
 ## Log
 
 - 2026-12-29 07:00 runtime-engineer: written, uncommitted, NOT built (no machine). `Effect::takes`, computed in uses.rs `taken`, `surely_sets`, `before`; `Done.reads` is now `takes`; `effect` leaves out the system area. Two tests, RIF-040 to 047, design, DAT002 in lint.md (en, zh, ja). To run: semantics, lint, backend, graph --lib, rules design_cases/manual_pages/docs_contents, cli graph and lint
 - For the merge, calls.rs: fields `takes` in `Effect` and `Does`, doc of `Done.reads`, one expression in `passed`, three lines in `settled`, `effect` (UNKNOWN, `out`, `is_needed`, the join) and `settle`. T0879 adds functions before `passed` and splits `Linker::new`; T0976 changes `headers`: no line in common
+- 2026-12-29 08:54 runtime-engineer: the three points of review 1 written, uncommitted, NOT built (no machine). `may_keep_target` in uses.rs asks `run.not-on-size-error-alone` and `run.division-by-zero`; RIF-048 to 052; guide with example and the test `item_twice_in_a_call_as_the_guide_tells_hrlhlhpdf804`. gc measured with cobc 3.2: division by zero keeps the target, NOT ON SIZE ERROR alone keeps it on overflow, without a phrase the value is cut
+- The remark was there in the binary of 2026-12-29 00:53 and was lost with 91e05e1c5 (pushed), so the guide says "nothing in some versions, DAT002 in others"
+- Patch: ~/.cobaltite/patches/batch294/t0914.patch against 6392beb6e, with one line of context (`git diff -U1`), as three lines do not apply on koopa-rs-join-graph-294; checked there with `git apply --check` and by reading the applied copy. Worktree is now on 6392beb6e. To run: as above, and cli check_for
 
 ## Result
 

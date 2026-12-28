@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A directive made valid anywhere: list every page with the same $SET line.
+- Bytes added before an item: also an item of the same kind that redefines it, and a group that starts with it.
 - A remedy that names a library routine or another form: does Cobaltite run it? Try each remedy of the guide.
 - A rule on an exit or handler: LABEL and PROGRAM each, also from inside the exit.
 - A literal with an escaped delimiter inside: every place that scans text for names must split it as the lexer does.

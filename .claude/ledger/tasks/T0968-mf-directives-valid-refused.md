@@ -2,7 +2,7 @@
 id: T0968
 title: Micro Focus directives - valid code refused, and three wrong messages
 short: MF 指令：有效代码被拒绝
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -40,3 +40,24 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
 - 2026-12-29 07:06 runtime-engineer (T0896), for a41397d589ed4ec25: rows changed: MDR-169 has `rm display"console"`, 250 `nobound noboundopt`; 146, 147, 149, 314 are now `defect` (no task yet); 282 to 284 `ok` with `dbcs"3"` and `--- encoding shift_jis`; every `stops` needs `--- told`, `told-java` where Java has its own words. Not committed yet.
 - 2026-12-29 06:48 pm: blocked: written, waits for a machine (golden full). 21 to 23 are T0993, defect 19 is T0994.
 - 2026-12-29 06:55 pm: COMP-6"1": null bytes on the left (compatibility-guide-32 and -37 of HP MPE/iX 5.0; docs/evidence/micro-focus.md in 9e6393163, branch t0993-mf-points). The refusal of PIC 9(7) becomes a result.
+
+## Review 1 (RETURN)
+
+**T0968: RETURN. T0967: RETURN.** By reading; "old binary" = main's build, run by me. Nothing of either branch has been compiled or run.
+
+**T0968**
+1. Must-fix, wrong result without a message: cobaltite-semantics/src/layout.rs:433 (and :338) adds the null byte of COMP-6"1" to redefinitions too. `05 B PIC 9(11) COMP-6. 05 C REDEFINES B PIC 9(11) COMP-6.` puts B at 1 and C at 2, so C reads shifted bytes and the group grows. compatibility-guide-32: the redefinition of the item alone starts at the item. Correct or refuse it, also for `C` as a group which starts with such an item; row and test (MDR-443 has only `PIC X(5)`).
+2. Must-fix, valid code still refused: `$SET RDW` within a program ("not before the first program", old binary; the branch does not change it). HRCDRHCDIR95 has "$SET: 任意". The same for RESTRICT-GOTO, DECLARE and NOBWZSTAR. No row has them, while design/mf-directives.md says only directives behind their page's place are refused. Do them, or give them `defect` rows and a task. My sweep of the 119 "任意" pages of VC 11.0 stopped at CASE, so go through the rest.
+3. Must-fix, refusal without a test at its place: COMP-6"1" of 11 digits or more as the record of a file (layout.rs:180). More than 18 digits is only tested as layout `?`, not by its message in a run. IDXFORMAT at SORT/MERGE (sorting.rs:47, 58): I saw no test of the new SELECT/statement mismatch there.
+4. Minor: the null byte is set at the start only in the program's own storage, not in file records, EXTERNAL or LOCAL-STORAGE; say so or refuse. MDR-217, 250, 342, 439 are `ok` with Java `no` (told in the guide).
+5. No fault found: MFSYNC, COMP-6"2"/"3", BOUNDOPT digits, FDCLEAR, CONSTANT, EXTEND 35, compatibility README in 3 languages. Not checked: BOUND, MFSYNC and COMP-6"1" by release/LEVEL; zh/ja of the guide line by line.
+
+**T0967**
+1. Must-fix: java/src/lib.rs:563 and llvm/src/emit.rs:577 refuse the whole run for STICKY-LINKAGE"1" + parameters + ENTRY as soon as any program passes any copy. MAIN calls SUB and ENT, then `CALL "PRT" USING "hello"`: the old binary runs and compiles it correctly (a/ent/hello) and translates it to Java. Look only at copies passed to that program; otherwise tell it in directive-results.md (3 languages), which does not name it.
+2. Must-fix: no test reaches these two refusals for "1" (compile.rs:1803 has only "2").
+3. Doubt: with `last` given, compiled code checks each subscript singly; try a table of tables as an SQL host array in run and compiled. MDR-131 stays a defect in Java (told).
+4. CASE (T0997) and KEYCHECK have no code here, so nothing contradicts T0695. At that merge these go out of date: MDR-220, 221, 330, 353, 354, FILES-040 to 042, 284, 285, design/mf-directives.md:63, design/files.md:66, options.md:263-266, compatibility/README.md:146, Java's NO_KEY_CHECK.
+
+**Conflicts** (trial merge of the uncommitted files): directive_cases.rs 1, directive_cases.txt 2, interp lib.rs 1, llvm emit.rs 2, native lib.rs 2, runtime statements.rs 1, mf-directives.tsv 6, mf-directives.md 1; docs and Java merge clean. By meaning: T0967's `composite_limit` ignores NOBOUND, so a place with T0968's `reach` must skip it in run and compiled; RDW's per-subscript upper check contradicts the composite rule. Add a row for a table of tables with NOBOUND and with RDW.
+
+**cases.md**: "bytes added before an item: also try an item of the same kind that redefines it"; "a directive made valid anywhere: list every page with the same $SET line".

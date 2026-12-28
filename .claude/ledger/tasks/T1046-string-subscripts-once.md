@@ -2,7 +2,7 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1046-string-subscripts
 branch: t1046-string-subscripts
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
-progress: 25
+progress: 50
 batch: 294
 ---
 
@@ -43,10 +43,11 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
 ## Log
 
 - 2026-12-29 08:51 runtime-engineer: pages read, cobc 3.2 measured, table written.
+- 2026-12-29 08:54 runtime-engineer: paused for T0983 and T0963. Uncommitted, nothing compiled: rule run.string-subscripts (once, in-turn), PROBE68 with outputs of cobc, `held.rs` of cobaltite-ir (hidden items before the statement), interp, llvm, java strings.rs. Not yet: options_dump hashes, tests, design rows, docs. T1054 uses held.rs too.
 
 ## Time
 
-- 2026-12-29 08:38 → (open) runtime-engineer
+- 2026-12-29 08:38 → 08:54 runtime-engineer
 
 ## Result
 

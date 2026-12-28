@@ -2,7 +2,7 @@
 id: T0967
 title: Micro Focus directives - wrong results without a message: RETURN-CODE by reference, INIT-BY-TYPE, CASE, KEYCHECK
 short: MF 指令：悄悄出错的结果
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -56,3 +56,7 @@ Taken in too: defects 17 (INIT-BY-TYPE, MDR-113, 114) and 18 (NOIOCONV with WRIT
 - 3 (CASE on UNIX) is T0997: researched first, needs the platform like P64.
 - 4 and 25 (KEYCHECK, NOKEYCHECK) go to T0695, which decides the format of our indexed files; the rows stay `defect` until then.
 - T0967 ends with 1, 2, 5, 6, 17. It waits for a machine: directive_cases, interp, java, llvm, compile, call_cases, guide test, precheck.
+
+## Review 1
+
+Return by reading; points under **T0967** and Conflicts in `tasks/T0968-mf-directives-valid-refused.md`, last review.
