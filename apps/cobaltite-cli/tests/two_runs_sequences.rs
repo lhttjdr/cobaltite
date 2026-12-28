@@ -72,6 +72,8 @@ enum Step {
     Open(File, Kind),
     Close(File),
     Rewrite(File, u8),
+    /// REWRITE with the value of the beginning, which the record can have already: then the data file can stay as it was.
+    Back(File, u8),
     Write(File, u8),
     /// Without a lock.
     Read(File, u8),
@@ -145,7 +147,7 @@ struct Programs {
 
 impl Programs {
     fn new() -> Programs {
-        let place = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-runs-sequences-{}", std::process::id()));
+        let place = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("two-runs-sequences-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
         let _ = fs::remove_dir_all(&place);
         for org in [Org::Relative, Org::Indexed] {
             let folder = place.join(format!("{org:?}"));
@@ -286,7 +288,7 @@ impl Model {
                 !self.open.contains_key(&f) && !(f.1 == 'L' && self.pending && !has_its_records) && !self.open.iter().any(|(g, o)| differs(g, o))
             }
             Step::Close(f) => self.open.contains_key(&f),
-            Step::Rewrite(f, n) => writer(&f) && succeeds(&f, self.data.contains_key(&n) && !others(&f, n)),
+            Step::Rewrite(f, n) | Step::Back(f, n) => writer(&f) && succeeds(&f, self.data.contains_key(&n) && !others(&f, n)),
             Step::Write(f, n) => writer(&f) && succeeds(&f, !self.data.contains_key(&n)),
             Step::Read(f, n) | Step::Lock(f, n) => {
                 let is_lock = matches!(step, Step::Lock(..));
@@ -322,7 +324,7 @@ impl Model {
                 }
                 "00".into()
             }
-            Step::Rewrite(f, n) | Step::Write(f, n) => {
+            Step::Rewrite(f, n) | Step::Back(f, n) | Step::Write(f, n) => {
                 let is_new = matches!(step, Step::Write(..));
                 if is_new == self.data.contains_key(&n) {
                     return if is_new { "22" } else { "23" }.into();
@@ -373,13 +375,15 @@ struct Bench<'a> {
     runs: [Option<Process>; 3],
     /// The data file with one record and with two.
     data: [Vec<u8>; 2],
+    /// The step whose run removes the file beside the data and is taken for killed before it marks the removed file: the mark is taken away.
+    unmarks: Option<usize>,
 }
 
 impl<'a> Bench<'a> {
     fn new(programs: &'a Programs, org: Org, ways: [Way; 3]) -> Bench<'a> {
         let folder = programs.place.join(format!("bench-{}", NEXT.fetch_add(1, Ordering::Relaxed))).join("data-of-it");
         fs::create_dir_all(&folder).unwrap();
-        let mut bench = Bench { programs, folder, org, ways, runs: [None, None, None], data: Default::default() };
+        let mut bench = Bench { programs, folder, org, ways, runs: [None, None, None], data: Default::default(), unmarks: None };
         fs::write(bench.folder.join("data"), b"").unwrap();
         for n in 1..=2 {
             for step in [Step::Open((0, 'F'), Kind::Alone), Step::Write((0, 'F'), n), Step::Close((0, 'F'))] {
@@ -396,7 +400,7 @@ impl<'a> Bench<'a> {
             Step::Open(f, Kind::All) => ("OA", f, 1),
             Step::Open(f, Kind::Writes | Kind::Alone) => ("OB", f, 1),
             Step::Close(f) => ("C ", f, 1),
-            Step::Rewrite(f, n) => ("RW", f, n),
+            Step::Rewrite(f, n) | Step::Back(f, n) => ("RW", f, n),
             Step::Write(f, n) => ("WR", f, n),
             Step::Read(f, n) => ("RD", f, n),
             Step::Lock(f, n) => ("RL", f, n),
@@ -425,7 +429,7 @@ impl<'a> Bench<'a> {
 
     fn does(&mut self, model: &mut Model, step: Step) -> Result<(), String> {
         model.changes += 1;
-        let value = format!("{:03}", model.changes);
+        let value = if matches!(step, Step::Back(..)) { "old".to_string() } else { format!("{:03}", model.changes) };
         let wanted = model.does(step, &value);
         let told = self.tells(step, &value);
         if told == wanted { Ok(()) } else { Err(format!("{step:?} gave `{told}` and not `{wanted}`")) }
@@ -433,8 +437,13 @@ impl<'a> Bench<'a> {
 
     fn checked(&mut self, records: u8, steps: &[Step]) -> Result<(), String> {
         let mut model = Model::new(records);
-        for &step in steps {
+        for (i, &step) in steps.iter().enumerate() {
+            let side = if self.unmarks == Some(i) { Some(fs::File::options().write(true).open(self.folder.join("data.cobaltite-records")).unwrap()) } else { None };
             self.does(&mut model, step)?;
+            if let Some(mut side) = side {
+                assert!(!self.folder.join("data.cobaltite-records").exists(), "{step:?} has to remove it");
+                side.write_all(b"c").unwrap();
+            }
         }
         let open: Vec<File> = model.open.keys().copied().collect();
         for &f in &open {
@@ -602,13 +611,18 @@ fn by_chance(random: &mut Random, cast: &Cast) -> Vec<Step> {
             0 => turn(&model, one).map_or_else(Vec::new, |steps| steps[..1].to_vec()),
             1..=6 => turn(&model, one).unwrap_or_else(|| vec![Step::Open(one.0, one.1)]),
             7 => vec![Step::Read(one.0, n)],
-            8 => vec![Step::Rewrite(one.0, n)],
+            8 => vec![if random.below(2) == 0 { Step::Rewrite(one.0, n) } else { Step::Back(one.0, n) }],
             9 if records > 1 => vec![Step::Write(one.0, n)],
             10 => vec![Step::Lock(one.0, n)],
             11 if ends => vec![if random.below(2) == 0 { Step::Stop(one.0 .0) } else { Step::Kill(one.0 .0) }],
             _ => vec![],
         };
+        let is_back = random.below(4) == 0;
         for step in next {
+            let step = match step {
+                Step::Rewrite(f, n) if is_back => Step::Back(f, n),
+                step => step,
+            };
             if model.can_do(step) {
                 model.does(step, "");
                 steps.push(step);
@@ -663,11 +677,25 @@ fn known() -> Vec<(u8, Vec<Step>)> {
                 &[Open(g, Readers), Close(f), Close((1, 'F')), Open(third, All), Close(g), Open(writer, Writes), Rewrite(writer, 2)],
             ),
         ),
+        // The last user has put the changes into the data file, which has the same bytes as before: one is no change, and two take each other back.
+        (1, then(&unchanged(&[Back(writer, 1)]), &[Open((2, 'H'), Writes), Rewrite((2, 'H'), 1)])),
+        (1, then(&unchanged(&[Rewrite(writer, 1), Back(writer, 1)]), &[Open((2, 'H'), Writes), Rewrite((2, 'H'), 1)])),
     ]
+}
+
+/// The second run changes the record so and is the last user of the file beside the data, while the first one has read that and is no user; then this one is a user
+/// again.
+fn unchanged(changes: &[Step]) -> Vec<Step> {
+    use Kind::*;
+    use Step::*;
+    let (f, g, reader, writer) = ((0, 'F'), (0, 'G'), (1, 'F'), (1, 'H'));
+    [&[Open(reader, All), Open(writer, Writes)], changes, &[Close(writer), Open(g, Readers), Close(reader), Open(f, All), Close(g)]].concat()
 }
 
 /// After so many the test ends.
 const ENOUGH: usize = 20;
+/// So many by the seed are done, however long all orders took.
+const LEAST: u64 = 500;
 
 #[test]
 fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs010() {
@@ -679,7 +707,6 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
     let programs = Programs::new();
     // The first compiled program can have to wait for its runtime, which is built then.
     let end = (!is_long).then(|| Instant::now() + Duration::from_secs(50));
-    let is_over = || end.is_some_and(|end| Instant::now() > end);
     let mut every: Vec<(Org, Way, Cast)> = Vec::new();
     for org in [Org::Relative, Org::Indexed] {
         for way in [Way::Run, Way::Java] {
@@ -687,6 +714,8 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
         }
     }
     let (next, in_order, group, chance) = (AtomicUsize::new(0), AtomicU64::new(0), AtomicU64::new(0), AtomicU64::new(0));
+    // Also a slow machine, on which all orders take the whole time, does some by the seed.
+    let is_over = || end.is_some_and(|end| Instant::now() > end) && chance.load(Ordering::Relaxed) >= LEAST;
     let failed: Mutex<Vec<Failure>> = Mutex::new(Vec::new());
     let goes_on = || failed.lock().unwrap().len() < ENOUGH;
     let check = |bench: &mut Bench, records: u8, steps: &[Step]| {
@@ -697,12 +726,14 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
         }
     };
     for org in [Org::Relative, Org::Indexed] {
-        for way in ways() {
-            let mut bench = Bench::new(&programs, org, [way; 3]);
+        // Each run in the same way, and in two ways in turn.
+        let mixed = [[Way::Run, Way::Java, Way::Run], [Way::Java, Way::Run, Way::Java]];
+        for ways in ways().into_iter().map(|way| [way; 3]).chain(mixed) {
+            let mut bench = Bench::new(&programs, org, ways);
             for (records, steps) in known().into_iter().filter(|(_, steps)| org == Org::Relative || steps.iter().all(|s| !format!("{s:?}").contains('L'))) {
                 assert!(is_possible(records, &steps), "{steps:?}");
                 if let Err(why) = bench.check(records, &steps) {
-                    failed.lock().unwrap().push(Failure { org, ways: [way; 3], records, steps, why });
+                    failed.lock().unwrap().push(Failure { org, ways, records, steps, why });
                 }
             }
         }
@@ -755,9 +786,44 @@ fn every_order_of_open_change_and_close_of_three_runs_hrlhlhcpro01u019_hrlhlhpdf
             });
         }
     });
+    assert!(!failed.lock().unwrap().is_empty() || chance.load(Ordering::Relaxed) >= wanted.min(LEAST), "no order by the seed was done");
     println!("{} sequences: all of up to {turns} turns ({}), and {} by the seed {seed}", in_order.load(Ordering::Relaxed) + chance.load(Ordering::Relaxed), in_order.into_inner(), chance.into_inner());
     let mut failed = failed.into_inner().unwrap();
     failed.sort_by_key(|f| f.steps.len());
     let texts: Vec<String> = failed.iter().take(12).map(|f| format!("{:?} {:?} with {} record(s): {:?}: {}", f.org, f.ways, f.records, f.steps, f.why)).collect();
     assert!(failed.is_empty(), "{} failed; the shortest ones:\n{}", failed.len(), texts.join("\n"));
+}
+
+/// The last user of the file beside the data is killed after it has put the changes into the data file and removed that one, and before the mark which tells it to who
+/// still has the removed file. Changes of others are not lost by it, and an OPEN is not refused (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[cfg(unix)]
+#[test]
+fn a_run_killed_before_it_marks_the_removed_file_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    use Kind::*;
+    use Step::*;
+    let programs = Programs::new();
+    let (f, g, h, reader, writer, third) = ((0, 'F'), (0, 'G'), (0, 'H'), (1, 'F'), (1, 'H'), (2, 'F'));
+    let after = [Open((2, 'H'), Writes), Rewrite((2, 'H'), 1)];
+    let orders = [
+        // The CLOSE of G, which is no user any more, leaves the file which has the name now to the third run.
+        vec![
+            Open(f, All), Open(h, Writes), Rewrite(h, 1), Open(reader, All), Open(writer, Writes), Rewrite(writer, 1), Close(writer), Close(h), Open(g, Readers), Close(f), Close(reader), Open(third, All), Close(g),
+            Open(writer, Writes), Rewrite(writer, 2),
+        ],
+        // The changes left the data file as it was.
+        [unchanged(&[Back(writer, 1)]), after.to_vec()].concat(),
+        [unchanged(&[Rewrite(writer, 1)]), after.to_vec()].concat(),
+    ];
+    for org in [Org::Relative, Org::Indexed] {
+        for ways in ways().into_iter().map(|way| [way; 3]).chain([[Way::Run, Way::Java, Way::Run], [Way::Java, Way::Run, Way::Java]]) {
+            for steps in &orders {
+                assert!(is_possible(2, steps), "{steps:?}");
+                let mut bench = Bench::new(&programs, org, ways);
+                bench.unmarks = steps.iter().position(|s| *s == Close(reader));
+                if let Err(why) = bench.check(2, steps) {
+                    panic!("{org:?} {ways:?}: {steps:?}: {why}");
+                }
+            }
+        }
+    }
 }

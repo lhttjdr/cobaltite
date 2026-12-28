@@ -32,6 +32,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashSet};
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -666,14 +667,36 @@ fn identity(path: &Path) -> Option<Identity> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
         Err(_) => return Some(Identity { number: None, made: None }),
     };
-    let number = winapi_util::file::information(&file).ok().map(|i| (i.volume_serial_number(), i.file_index()));
-    // An index of only zeros or only ones is none.
-    Some(Identity { number: number.filter(|n| !matches!(n.1, 0 | u64::MAX)), made: file.metadata().and_then(|m| m.created()).ok() })
+    identity_of(&file)
 }
 
 #[cfg(not(any(unix, windows)))]
 fn identity(path: &Path) -> Option<Identity> {
     path.exists().then_some(Identity { number: None, made: None })
+}
+
+/// Whether the file at `path` is the open one: `None` if no file is there, or if it is not known.
+pub(crate) fn is_at(file: &File, path: &Path) -> Option<bool> {
+    are_one(identity_of(file)?, identity(path)?)
+}
+
+#[cfg(unix)]
+fn identity_of(file: &File) -> Option<Identity> {
+    use std::os::unix::fs::MetadataExt;
+    let is = file.metadata().ok()?;
+    Some(Identity { number: Some((is.dev(), is.ino())), made: None })
+}
+
+#[cfg(windows)]
+fn identity_of(file: &File) -> Option<Identity> {
+    let number = winapi_util::file::information(file).ok().map(|i| (i.volume_serial_number(), i.file_index()));
+    // An index of only zeros or only ones is none.
+    Some(Identity { number: number.filter(|n| !matches!(n.1, 0 | u64::MAX)), made: file.metadata().and_then(|m| m.created()).ok() })
+}
+
+#[cfg(not(any(unix, windows)))]
+fn identity_of(_: &File) -> Option<Identity> {
+    None
 }
 
 /// Whether two files are one: `None` if that is not known.

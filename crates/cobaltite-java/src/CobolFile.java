@@ -4034,7 +4034,7 @@ class CobolFile {
             }
             try {
                 byte[] start = start();
-                return start.length > 0 && start[0] == 'x' || !Files.exists(path) || file != null && !file.equals(fileAt(path));
+                return isMarked(start) || !Files.exists(path) || file != null && !file.equals(fileAt(path));
             } catch (IOException e) {
                 return true;
             }
@@ -4042,8 +4042,28 @@ class CobolFile {
 
         /** As `is_removed` there. With the gate. */
         boolean wasRemoved() throws IOException {
-            byte[] start = start();
+            if (isMarked(start())) {
+                return true;
+            }
+            Object there = members == 0 && file != null ? fileAt(path) : null;
+            return there != null && !there.equals(file);
+        }
+
+        private static boolean isMarked(byte[] start) {
             return start.length > 0 && start[0] == 'x';
+        }
+
+        /** As `is_saved` there. */
+        static boolean isSaved(FileChannel channel, long[] now) {
+            try {
+                if (isMarked(readStart(channel))) {
+                    return true;
+                }
+                Header header = readHeader(channel);
+                return header != null && (header.b[0] != 0 || header.b[1] != 0) && Arrays.equals(header.b, now);
+            } catch (IOException e) {
+                return false;
+            }
         }
 
         /** While this is there the run has the gate. */

@@ -215,9 +215,10 @@ impl RunRecords {
         write_at(&self.file, b"x", 0)
     }
 
-    /// Whether its last user has removed it, while this run was none. With the gate.
+    /// Whether its last user has removed it, while this run was none. With the gate. One which was killed before the mark is found by the name, if other runs
+    /// have made a file there since.
     pub(crate) fn is_removed(&self) -> bool {
-        self.start().is_ok_and(|start| start.first() == Some(&b'x'))
+        self.start().is_ok_and(|start| start.first() == Some(&b'x')) || self.members.get() == 0 && crate::one_path::is_at(&self.file, &self.path) == Some(false)
     }
 
     /// Takes the gate, for this run alone or together with others who only look, and waits for it.
@@ -532,6 +533,12 @@ pub(crate) fn write_header(file: &File, (description, a, b): &Header) -> io::Res
     out.extend(b.0.to_be_bytes());
     out.extend(b.1.to_be_bytes());
     write_at(file, &out, 16)
+}
+
+/// Whether the last user of the file has put its changes into the data file, whose state is `now`: it has marked the file, which it removed then, or was killed
+/// before that and has only told the state with the changes. `now` can be the state before the changes too.
+pub(crate) fn is_saved(file: &File, now: (u64, u64)) -> bool {
+    read_start(file).is_ok_and(|start| start.first() == Some(&b'x')) || matches!(read_header(file), Ok(Some((_, _, b))) if b != (0, 0) && b == now)
 }
 
 /// Makes the file one of version 2; the header has to be there already.

@@ -935,11 +935,11 @@ impl KeyedFile {
     }
 
     /// This run was no user of the side file since `store` read it, and becomes one again. Meanwhile the last user can have put the changes into the data file,
-    /// whose state is `now`: then this begins with that file, whose records are those in the store, as nobody could change one while a description of
-    /// this run had it open and shared it with readers only. Else the changes go on from where they were read to.
+    /// whose state is `now`, the same as before if they took each other back: then this begins with that file, whose records are those in the store, as nobody
+    /// could change one while a description of this run had it open and shared it with readers only. Else the changes go on from where they were read to.
     fn move_ledger(&mut self, open: &mut Open, store: &Rc<Store>, mode: OpenMode, now: (u64, u64), data_order: Vec<Vec<u8>>) -> Option<Status> {
         let (Some(runs), Some(mut ledger)) = (self.runs.clone(), store.ledger.take()) else { return None };
-        if ledger.base != now {
+        if ledger.base != now || run_records::is_saved(ledger.file(), now) {
             return self.setup_ledger(open, store, now, data_order, mode);
         }
         ledger.side = Side::Shared(runs.clone());
@@ -950,7 +950,7 @@ impl KeyedFile {
         let moved = runs.turn(true).and_then(|_turn| {
             self.sync_with(open, &mut ledger, true)?;
             match ledger.had_entries && !ledger.has_header {
-                // The last user puts them into the data file before it removes the side file.
+                // The last user would have put them into the data file, and told it in the side file.
                 true => Err(io::Error::other("they are gone, as something else removed the file")),
                 false => Ok(()),
             }

@@ -711,11 +711,11 @@ final class KeyedFile extends CobolFile {
 
     /**
      * As `move_ledger` there: the changes which were read go on in the side file which this OPEN has joined, or this begins with the data file, whose state is
-     * `now`, if the last user of the side file has put them into it.
+     * `now`, if the last user of the side file has put them into it. That can be the state before them too, if they took each other back.
      */
     private boolean moveLedger(Mode newMode, long[] now) {
         Ledger old = kept.ledger;
-        if (!Arrays.equals(old.base, now)) {
+        if (!Arrays.equals(old.base, now) || RunRecords.isSaved(old.channel, now)) {
             kept.ledger = null;
             if (!setupLedger(now, newMode)) {
                 kept.ledger = old;
@@ -728,7 +728,7 @@ final class KeyedFile extends CobolFile {
             Ledger l = new Ledger(old, turn.runs);
             syncEntries(l, true);
             if (l.hadEntries && !l.hasHeader) {
-                // The last user puts them into the data file before it removes the side file.
+                // The last user would have put them into the data file, and told it in the side file.
                 throw new IOException("they are gone, as something else removed the file");
             }
             l.runs.hold();
