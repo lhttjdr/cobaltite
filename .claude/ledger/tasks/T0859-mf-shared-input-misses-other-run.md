@@ -1,7 +1,7 @@
 ---
 id: T0859
 title: Micro Focus - a second SELECT of one keyed file can miss the changes of another run and read old records
-state: review
+state: running
 worktree: ../koopa-rs-t0859-keyed-second-select
 branch: t0859-keyed-second-select
 priority: high
@@ -71,6 +71,8 @@ Does not apply:
 - 2026-12-29 00:18 runtime-engineer: the new tests are green in all pairs. The session scratchpad is shared: T0853 and I both wrote p.sh there, so one filtered two_runs run of mine went to its machine i-062e733718aeab4a7 in ~/t0853; it had ended when I went to stop it.
 
 - 2026-12-29 00:42 runtime-engineer: case table by cases.md; four tests more, all green with the fix, three of them red with the old runtime.
+
+- 2026-12-29 00:52 rules-reviewer: RETURN (first round, 6f3b5353c; by reading, not run). (1) Java CobolFile.java:4101 `join` takes the RunRecords in JOINED which only G's ledger holds, also when another run has removed the side file: F reads old records, status 00. Run 1 (Java): OPEN INPUT SHARING ALL F, OPEN INPUT G; run 3: OPEN INPUT SHARING ALL; run 1: CLOSE F; run 3: CLOSE; run 1: OPEN F again, CLOSE G; run 2: I-O REWRITE, CLOSE; run 1: READ F. Rust joins anew (Moves). (2) Longer records, G first: the refusal is not needed (keyed.rs:994, KeyedFile.java:554 take the length of the store and not of F); CLOSE F without a READ gives 30 and "changes are lost" for an INPUT file; G opened again, CLOSE F, OPEN F is "internal error" in Rust and 00 in Java. (3) "they are gone" is reached when the side file is removed by hand. EXTEND 9/065: supported by table 2 of HRLHLHPDFA07. Gates: one at a time, no two orders.
 
 ## Result
 

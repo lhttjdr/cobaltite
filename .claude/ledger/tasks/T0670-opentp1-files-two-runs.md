@@ -8,9 +8,9 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.5
-progress: 10
+progress: 95
 started: 2026-12-29 00:29
-updated: 2026-12-29 00:31
+updated: 2026-12-29 00:51
 claims: [cobaltite-description opentp1/data.rs, opentp1.rs of cobaltite-cli/tests, opentp1 parts of docs/using/input and compatibility]
 depends: [T0609]
 ---
@@ -63,6 +63,19 @@ What is locked: the file of the host, by the lock of T0844 (`<name>.cobaltite-lo
 | 16 | folder where no lock can be made, single run | - | reads as today; an update goes on with a warning, as T0844 does |
 | 17 | undo of a commit: the old table cannot be put back | - | the copy `<name>.<process>.old` stays and the message names it |
 
+Rows added after the reviewer's look (his point in brackets):
+
+| # | Case | Expected |
+| --- | --- | --- |
+| 18 | [1] the old table is taken back on a full disk | it has a second name (hard link, else a copy made before any file is changed), so taking back writes nothing |
+| 19 | [2] blocks or records changed in place cannot be put back | the message and the guide say there is no copy |
+| 20 | [3] killed during the commit | what stays, an empty lock and `.new`, hinders nobody (the test makes that state itself; the moment cannot be hit) |
+| 21 | [4] MF OPEN INPUT beside FCHR / beside MFY | 00 / 9/065; other dialects take no lock: guide |
+| 22 | [5] second run starts while a part of a record is in the table | not refused at the start, read at its first use; damaged without another run: refused at the start |
+| 23 | [6] refused after a change of another file; X and Y in opposite orders | X as before, blocks of recoverable = false stay; one is refused, the other goes on |
+| 24 | [7] normal end with an open transaction, second run at that moment | refused, or finds the new record; never the old one |
+| 25 | [8] OPEN 'B', STAT, CLOS, STRT, END beside a writer; one file by another logical name, a link, as DAM and TAM | go on; the same lock |
+
 compile and Java refuse `[opentp1]` before the start: does not apply (tests exist). Programs of today which stop: two runs at once on one file of which one updates. Hard links: two names, two locks (as T0844); the guide says so.
 
 ## Log
@@ -70,3 +83,4 @@ compile and Java refuse `[opentp1]` before the start: does not apply (tests exis
 - 2026-12-26 12:13 pm: created from the review of T0609.
 - 2026-12-26 12:38 pm: T0676 brings a lock between separate runs; use the same one here.
 - 2026-12-29 00:31 runtime-engineer: case table stands (from reading the code; progress 10 % = table of the steps table, code, tests, docs).
+- 2026-12-29 00:51 runtime-engineer: all 8 points taken in; committed 385ff539e. Pool machine: opentp1 86/86, two_runs 80/80, runtime one_path 18/18 and run_lock 9/9, description opentp1 1/1, manual_pages 3/3, check --workspace --tests 0 warnings. Running: the new tests against the code without the lock.

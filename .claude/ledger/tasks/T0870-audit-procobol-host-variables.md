@@ -28,8 +28,10 @@ Area: Pro*COBOL static and dynamic SQL against a real Oracle database: input and
 ## Defects
 
 ## Time
+- 2026-12-29 00:51 → (open) procobol-engineer
 
 ## Log
+- 2026-12-29 00:51 procobol-engineer: started
 
 ## Result
 

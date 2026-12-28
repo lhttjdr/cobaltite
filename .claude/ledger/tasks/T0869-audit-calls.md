@@ -9,7 +9,9 @@ owner: runtime-engineer
 size: M
 estimate_h: 2.0
 actual_min: 0
-progress: 0
+progress: 2
+started: 2026-12-29 00:51
+updated: 2026-12-29 00:51
 depends: []
 claims: [design/cases/calls.tsv]
 ---
@@ -28,6 +30,7 @@ Area: Micro Focus and Pro*COBOL programs: CALL literal and by name, USING BY REF
 ## Defects
 
 ## Time
+- 2026-12-29 00:51 → (open) runtime-engineer
 
 ## Log
 
