@@ -108,6 +108,7 @@ design/cases/three-ways.tsv of the branch
 - 2026-12-29 02:51 runtime-engineer: findings sorted; nothing committed, as the last changes are not compiled. Needs a machine: a build, a full run (about 15 min on a loaded machine), corrections of the tables, precheck.
 - 2026-12-29 03:50 runtime-engineer: 247fa695b taken in; full run on i-0a94cfdbb3aaaaa7b: 35354 programs, 90 lines missing (new programs, crashes of the translator which the workers hid). Defects 36 to 40.
 - 2026-12-29 04:05 runtime-engineer: tables complete; each worker is kept on one processor with all it starts; sample and unit tests pass; last full run started.
+- 2026-12-29 04:27 runtime-engineer: folders cobol/ and java/ made for each program (files in them are compared too); 16 programs at once in all (COBALTITE_TEST_JOBS); ps: 19 cobaltite in all on the machine during a run of 162 programs. At load 181, 113 of 145 cobaltite processes were of two_runs of another task, 31 of three_ways. Last full run started.
 
 ## Result
 Runner, tables and design page are in the worktree, not committed. Findings: "## Defects". Left: build, full run, corrections of the tables, precheck; then two commits (programs of the tests, generated programs).

@@ -9,10 +9,10 @@ priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 167
+actual_min: 169
 progress: 90
 started: 2026-12-29 00:12
-updated: 2026-12-29 04:21
+updated: 2026-12-29 04:27
 depends: [T0842]
 claims: [tools/oracle-test.sh, tools/oracle-db.sh, ~/.cobaltite/ec2/pool-lane.sh, ~/.cobaltite/ec2/pool-merge.sh]
 ---
@@ -67,6 +67,7 @@ Not tried: a process id used again by another process; a run on a machine other 
 - 2026-12-29 00:12 → 2026-12-29 01:59 procobol-engineer (107 min)
 - 2026-12-29 02:58 → 2026-12-29 03:02 procobol-engineer (4 min)
 - 2026-12-29 03:25 → 2026-12-29 04:21 procobol-engineer (56 min)
+- 2026-12-29 04:25 → 2026-12-29 04:27 procobol-engineer (2 min)
 
 ## Log
 
@@ -78,6 +79,7 @@ Not tried: a process id used again by another process; a run on a machine other 
 - 2026-12-29 02:02 rules-reviewer: first review of step 1 (58067c981, a88274c9e, pool-lane.sh): PASS for batch 291, by reading, nothing was run against a database. No way found to drop a database of a live run, nor to a false green of the lane; 10 points may follow (report to the PM).
 - 2026-12-29 03:01 procobol-engineer: branch moved to 566d72cbb; ~/t-t0897-audit-procobol and ~/t-t0864-oracle-per-suite deleted on i-066288a22ad88002b (78 -> 70 % used). The 10 points of the review are written, not committed: nothing was run yet, only `bash -n`. Point 9 and the lane's call of oracle-pdb-test.sh (6) are in a copy of pool-lane.sh, scratchpad t0864b/pool-lane.sh, as pool-merge.sh runs; the measurement is t0864b/measure.sh. Waiting for the machine.
 - 2026-12-29 04:21 procobol-engineer: review points of step 1 done, commit be75bccf9 (on main 48bd6cb2c), precheck ok; pool-lane.sh with the script test put in place 04:20, no merge test running, the old one is pool-lane.sh.before-step2. My merge-slot containers, ~/t0864-lane and the folders of the task on i-0cd464944c086fd77 are removed. Progress 85: the measurement is open.
+- 2026-12-29 04:27 procobol-engineer: pool-lane.sh and pool-merge.sh corrected and in place at 04:26, no merge test running; old ones *.before-results. A suite is green only with exit 0, a result of each binary which started, and more than 0 tests; 13 made-up bad results red, the good one green (11 of them were judged wrongly by the old lane), verdict.sh and the check of pool-merge.sh agree. oracle-pdb-test.sh runs after the suites, only where the tree differs from main in tools/oracle-*.sh. Not run on a machine. Trials: scratchpad t0864c/trial.sh. Points (a) to (d) of the review are open, for the next branch.
 
 ## Result
 
