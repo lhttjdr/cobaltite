@@ -8,8 +8,15 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 - Each directive and each of its values, whether executed or refused.
 - Every refusal where it happens: a test drives a program to the refusing place and checks its message (and code, for a registered unspecified point, at the default and at a non-default level). A registry or table test alone does not count. A place no program can reach is not a refusal: remove it, or make it an internal error with a comment, and retire its code.
 - Every ✔ in `docs/dialects/compatibility/README.md`. A claim only in the docs is not done.
+- A test compares everything a user can see: output, messages, exit status, files written; and it runs the program in each way that supports it (run, compiled, Java), not in one.
+- Nothing is lost without a word: what an analysis (graph, check, lint) does not know is told in its output (`unknown`), and a test says so.
+- An expected result comes from the page or a measurement, never from our own output.
 - No one-off checks by eye: write them as specs or cases that run with `cargo test`.
 - Docs that cite a page ID: run `cargo test -p cobaltite-rules --test manual_pages`; `cited_pages_are_tested` fails if no test names the page.
+
+## Detailed design
+
+- `design/` holds the detailed design (詳細設計): a page and a case table for each area, format in `design/README.md`. A change of behaviour changes them in the same commit; each row of a table names its test.
 
 ## Which tests to run
 
@@ -32,4 +39,5 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 
 ## Before reporting
 
+- Run `tools/dev/precheck.sh [<base>]` on the committed branch and correct what it finds. It checks the diff only by its words: a refusal whose words some test has may still have no test at its place, and a rule changed in Rust and not in Java is not found.
 - Self-check the diff as the reviewer will: every refusal added or moved has a test at its place; nothing runs or prints before a refusal; every claim in the docs has a test; zh and ja changed with en. Most review returns of 2026-12-24 were refusals tested only through the registry.

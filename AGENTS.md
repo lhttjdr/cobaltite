@@ -26,6 +26,7 @@ The folder is still called `koopa-rs`. The project is called **Cobaltite**.
 | `reference/` | Vendor manuals and standards: the evidence for every claim |
 | `testdata/koopa` | Koopa's grammar tests |
 | `tools/` | Golden-file generators, the AI-loop drill, database helper scripts |
+| `design/` | Detailed design: how each area works and its table of cases |
 | `docs/` | Docs in English, with translations in `docs/zh` and `docs/ja` |
 | `vendor/oracle` | A patched copy of the `oracle` crate, outside the workspace |
 
@@ -76,7 +77,7 @@ COBALTITE_GOLDEN=full cargo test --locked --release   # the whole COBOL 85 suite
 ### Docs
 
 - Docs are in three languages. A change to `docs/X.md` goes to `docs/zh/X.md` and
-  `docs/ja/X.md` in the same commit.
+  `docs/ja/X.md` in the same commit. `docs/evidence/` and `design/` are English only.
 - In Chinese and Japanese text, put a half-width space between CJK characters and
   Latin letters, digits or code.
 - Put the conclusion first, then the evidence as a list, one subject per

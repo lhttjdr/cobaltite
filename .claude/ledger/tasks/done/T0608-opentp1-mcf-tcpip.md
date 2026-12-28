@@ -7,7 +7,7 @@ size: M
 estimate_h: 3
 actual_min: 274
 progress: 100
-state: review
+state: merged
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0608-opentp1-mcf
 branch: t0608-opentp1-mcf
 depends: T0607

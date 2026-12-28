@@ -1,7 +1,7 @@
 ---
 id: T0690
 title: Rules as data - the directives and their versions into rule files; options.rs split by vendor
-state: blocked
+state: merged
 priority: high
 owner: runtime-engineer
 size: L

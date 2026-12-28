@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# precheck.sh [--no-tests] [<base>]
+#
+# What a review would return and a machine can find, before a commit goes to review. It looks at the
+# commits since <base> (default main; for a branch cut from a batch, the commit it was cut from), and
+# tells only of what they add. Run it in the worktree, with everything committed:
+#   tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+#
+#   commit   nothing is left uncommitted: what is checked is what the reviewer gets
+#   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;
+#            ledger ids, dates and CJK spacing in the docs; the totals and new rows of the inventory of refusals
+#   check    cargo check of the workspace without warnings
+#   clippy   correctness and suspicious; `_` in a match which goes through Operation, End or Condition of the IR
+#            (name the variants, or put #[allow(clippy::wildcard_enum_match_arm)] with the reason there)
+#   rules    the tests which read the code and docs: dialect_questions, docs_contents, manual_pages, unspecified, old_names
+#   tests    the changed test files, and the unit tests of the changed crates; --no-tests leaves them out
+#
+# The block at its end goes into the report: the commit, the state of each step and the counts of the tests.
+set -uo pipefail
+tests=1
+if [ "${1:-}" = --no-tests ]; then tests=0; shift; fi
+base=${1:-main}
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$(git rev-parse --show-toplevel)" || exit 2
+git merge-base "$base" HEAD >/dev/null || { echo "precheck: no common commit with $base" >&2; exit 2; }
+cargo=(cargo)
+if command -v mise >/dev/null; then cargo=(mise exec -- cargo); fi
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+failed=()
+commit=$(git rev-parse --short=9 HEAD)
+report=()
+
+# step <name> <command…>: runs it, shows what it printed only if it fails.
+step() {
+  local name=$1 start=$SECONDS state=ok
+  shift
+  "$@" >"$out/$name" 2>&1 || { state=FAILED; failed+=("$name"); }
+  printf '%-8s %-6s %4d s\n' "$name" "$state" $((SECONDS - start))
+  report+=("$name $state")
+  if [ "$state" = FAILED ]; then tail -n 60 "$out/$name" | sed 's/^/  /'; fi
+  [ "$state" = ok ]
+}
+
+committed() {
+  local left
+  left=$(git status --porcelain -- . ':!.claude/ledger') && [ -z "$left" ] || { echo "not committed:"; echo "$left"; return 1; }
+}
+
+check() {
+  "${cargo[@]}" check --locked --workspace --tests --message-format=short >"$out/check.log" 2>&1
+  local code=$?
+  # cargo repeats the warnings of what it does not build again.
+  if grep -E '(: |^)(warning|error)(\[|:)' "$out/check.log"; then return 1; fi
+  if [ $code != 0 ]; then tail -n 30 "$out/check.log"; fi
+  return $code
+}
+
+clippy() {
+  "${cargo[@]}" clippy --locked --workspace --message-format=json -- -A clippy::all -W clippy::correctness -W clippy::suspicious \
+    -W clippy::wildcard_enum_match_arm >"$out/clippy.json" 2>"$out/clippy.log" || { tail -n 30 "$out/clippy.log"; return 1; }
+  python3 "$here/precheck.py" clippy "$base" <"$out/clippy.json"
+}
+
+# cargo test, with only the lines which tell of a failure; a binary which crashes prints no FAILED.
+tested() {
+  "${cargo[@]}" test --locked --no-fail-fast "$@" >"$out/tested.log" 2>&1
+  local code=$?
+  # What a panic says is in the lines after it.
+  awk '/panicked at/ { n = 5 } /FAILED|^error|overflow|signal:/ || n > 0 { print substr($0, 1, 600) } { n-- }' "$out/tested.log"
+  awk -v what="cargo test $*" '/^test result:/ { p += $4; f += $6; i += $8; n++ }
+    END { printf "%s: %d passed, %d failed, %d ignored (%d binaries)\n", what, p, f, i, n }' "$out/tested.log" >>"$out/counts"
+  return $code
+}
+
+changed_tests() {
+  local crate options code=0
+  while read -r crate options; do
+    [ -n "$options" ] || continue
+    # shellcheck disable=SC2086 # the options are words
+    tested -p "$crate" $options || code=1
+  done < <(python3 "$here/precheck.py" crates "$base")
+  return $code
+}
+
+step commit committed
+step text python3 "$here/precheck.py" text "$base"
+# What does not compile fails the rest too.
+if step check check; then
+  step clippy clippy
+  step rules tested -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names
+  if [ $tests = 1 ]; then step tests changed_tests; fi
+fi
+result=ok
+if [ ${#failed[@]} != 0 ]; then result="FAILED: ${failed[*]}"; fi
+echo
+echo "precheck of $commit against $(git rev-parse --short=9 "$(git merge-base "$base" HEAD)"): $result ($SECONDS s)"
+printf -v steps '%s, ' "${report[@]}"
+echo "  ${steps%, }"
+if [ $tests = 0 ]; then echo "  without the tests of the changed crates (--no-tests)"; fi
+if [ -f "$out/counts" ]; then sed 's/^/  /' "$out/counts"; fi
+[ "$result" = ok ]

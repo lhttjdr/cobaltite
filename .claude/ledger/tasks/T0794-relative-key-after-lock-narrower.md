@@ -1,8 +1,10 @@
 ---
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
-state: planned
-priority: medium
+state: running
+worktree: ../koopa-rs-t0794-relative-key-doubt
+branch: t0794-relative-key-doubt
+priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
@@ -18,6 +20,8 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 
 ## Time
 
+- 2026-12-29 00:49 → (open) runtime-engineer
+
 ## Log
 
 - 2026-12-27 03:47 pm: created from the second review of T0672.
@@ -25,3 +29,12 @@ By default a READ NEXT loop over a relative file with a RELATIVE KEY stops at a 
 ## Result
 
 ## Notes for others
+
+Design, by reading the code on 6f3b5353c; no code written. Case table: design/cases/relative-key-after-lock.tsv in the worktree (not committed, all rows no-test).
+
+- A new cause in `Marks` (item, file name) whose use asks UFI037 with the policy, as `Cause::Opened` does for UFI040. `forget_reads` keeps it, `defines` clears it. Set only if the item has another number; an equal number never clears it. A group MOVE carries it like a mark of READ. Message: "{name} is used, but READ NEXT or PREVIOUS of the file {file} came to a locked record (9/068), and no page tells whether its RELATIVE KEY has the number of that record".
+- `Program.followed_numbers`, computed in IR lower.rs before `watched`: the file is relative, can lock and has READ NEXT/PREVIOUS; the number is in own storage, without subscript, not in GLOBAL, EXTERNAL, LOCAL-STORAGE, RETURNING, a record area or storage whose address is taken; not touched by operations whose uses are not checked (screen, print, CICS, DLI, XML: `operation_places`, `special_operation_places`, `special_end_places` in hostfd.rs); no by-reference call while a program of the run takes the address of a LINKAGE item (`l.unknown.addressed`: check that it is there before lowering). All others stay refused at the READ.
+- `used()` has to take the places of `file_uses` too (READ by key, START, non-sequential WRITE/REWRITE/DELETE, DEPENDING ON, ADVANCING, ASSIGN, LINAGE).
+- `has_tracked`/`watched` include these numbers, which turns off inlining for the run. Java: the record of the number becomes an Area (areas.rs), own point constant beside `Undefined.point`. CANCEL has to `defines` the storage of the program in interp (`unload`) and native (`forget_program`).
+- Places: interp files.rs:184-196, 494-542; native lib.rs:1618-1638, 1810-1850; record_locks.rs:107-116; KeyedFile.java:1304, CobolFile.java:830; emitter files.rs `declare_points_of_locks`, `read`, `locking_read`, undefined.rs `undefined_before` (returns early for READ).
+- Tests that change: mf_record_locks/cases.rs:622, compile.rs:761, two_runs.rs `unsettled_locks_of_another_run_keyed…`; docs: unspecified-behaviour.md, compatibility/execution.md, using/input/README.md.
