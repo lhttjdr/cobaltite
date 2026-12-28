@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 20);
+    assert_eq!(manifest["format"], 21);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1636,7 +1636,8 @@ fn units_plain_and_gzip_graph() {
 /// which ASSIGN gives as words (format 18); format 18, whose ids of methods did not tell the type after AS, nor the
 /// parameters in the header of the method, nor the interface after FOR,
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
-/// another one by WITH DATA (HRLHLHOOXT02, format 20).
+/// another one by WITH DATA (HRLHLHOOXT02, format 20); and format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
+/// format 21).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1644,14 +1645,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 20") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 21") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -2358,6 +2359,129 @@ fn names_which_are_no_columns() {
         ("SELECT A INTO :X FROM T1 WHERE B IN (SELECT K FROM T2)", &["READS column:T1.A", "READS column:T1.B", "READS table:T1", "READS table:T2"]),
     ];
     columns_of_statements("no-column", &cases);
+}
+
+/// The item after RETURNING of a CALL of Micro Focus is passed to the called program, whose item it is (HRLHLHDPF602), with the
+/// call convention 1024 as the first parameter (HHMXCHMIXL19 of Visual COBOL 11.0): `update`, the writes before it reach the
+/// CALL, and PASSES joins it with the item of RETURNING in the header, both ways. A program without RETURNING there has no such
+/// item (HRLHLHPDF804). For IBM it is `write`, without PASSES.
+#[test]
+fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-returning-{}", std::process::id()));
+    let out = root.join("out");
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    for (dialect, set, header, is_passed, is_joined) in [
+        ("mf", "", " USING M RETURNING L", true, true),
+        ("mf", first, " USING M RETURNING L", true, true),
+        ("mf", "", " USING M", true, false),
+        ("mf", first, " USING M", true, false),
+        ("ibm", "", " USING M RETURNING L", false, false),
+    ] {
+        let case = format!("{dialect} {set}{header}");
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let program = |name: &str, header: &str, statements: &str| {
+            format!(
+                "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\n01 A PIC 9(5).\n\
+                 LINKAGE SECTION.\n01 L PIC 9(5).\n01 M PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}"
+            )
+        };
+        std::fs::write(root.join("src/w.cbl"), program("W", "", "    MOVE 5 TO R.\n    CALL 'SUB' USING A RETURNING R.\n    DISPLAY R.\n    STOP RUN.\n")).unwrap();
+        std::fs::write(root.join("src/sub.cbl"), program("SUB", header, "    MOVE M TO R.\n    GOBACK.\n")).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let uses: Vec<&str> = graph
+            .iter()
+            .filter(|v| v["label"] == "USES" && v["start"]["id"] == "statement:W//#2" && v["end"]["id"] == "data:W/R")
+            .map(|v| v["properties"]["access"].as_str().unwrap())
+            .collect();
+        assert_eq!(uses, [if is_passed { "update" } else { "write" }], "{case}");
+        // The writes which reach a statement, through the Definitions.
+        let reach = |read: &str| -> Vec<String> {
+            let sets: Vec<&serde_json::Value> =
+                graph.iter().filter(|v| v["label"] == "REACHES" && v["end"]["id"] == read && v["start"]["id"].as_str().unwrap().contains("W/R")).map(|v| &v["start"]["id"]).collect();
+            let all: std::collections::BTreeSet<&str> =
+                graph.iter().filter(|v| v["label"] == "DEFINES_INTO" && sets.contains(&&v["end"]["id"])).map(|v| v["start"]["id"].as_str().unwrap()).collect();
+            all.into_iter().map(String::from).collect()
+        };
+        let before: &[&str] = if is_passed { &["statement:W//#1"] } else { &[] };
+        assert_eq!(reach("statement:W//#2"), before, "{case}");
+        // The CALL may leave the item as it was.
+        assert_eq!(reach("statement:W//#3"), ["statement:W//#1", "statement:W//#2"], "{case}");
+        let mut passes: Vec<String> = graph
+            .iter()
+            .filter(|v| v["label"] == "PASSES")
+            .map(|v| format!("{} {} {} {} {} {}", v["start"]["id"], v["end"]["id"], v["properties"]["order"], v["properties"]["passing"], v["properties"]["back"], v["properties"]["statement"]).replace('"', ""))
+            .collect();
+        passes.sort();
+        let mut expected = vec!["data:SUB/M data:W/A 1 reference true statement:W//#2", "data:W/A data:SUB/M 1 reference null statement:W//#2"];
+        if is_joined {
+            expected.extend(["data:SUB/L data:W/R 0 returning true statement:W//#2", "data:W/R data:SUB/L 0 returning null statement:W//#2"]);
+        }
+        expected.sort();
+        assert_eq!(passes, expected, "{case}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// PASSES for the item after RETURNING of a CALL of Micro Focus is there only where it is known that the two items are one
+/// (HRLHLHDPF602): both have RETURNING, and one call convention, else "the COBOL system may become corrupt" (HRLHLHPDF804). An
+/// item which is an argument too has an edge to each parameter; of two programs of one name only that with RETURNING has one.
+#[test]
+fn passes_of_the_item_after_returning_hrlhlhdpf602_hrlhlhpdf804() {
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    let program = |set: &str, name: &str, header: &str, statements: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\nLINKAGE SECTION.\n\
+             01 L PIC 9(5).\n01 M PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}"
+        )
+    };
+    let main = |set: &str, phrases: &str| program(set, "W", "", &format!("    CALL 'SUB' {phrases}.\n    STOP RUN.\n"));
+    let sub = |set: &str, header: &str| program(set, "SUB", header, "    GOBACK.\n");
+    let returned = ["L>R 0 returning", "R>L 0 returning"];
+    for (sources, expected) in [
+        (vec![main("", "RETURNING R"), sub("", " RETURNING L")], returned.to_vec()),
+        (vec![main("", "GIVING R"), sub("", " GIVING L")], returned.to_vec()),
+        (vec![main(first, "RETURNING R"), sub("", " RETURNING L")], vec![]),
+        (vec![main("", "RETURNING R"), sub(first, " RETURNING L")], vec![]),
+        (vec![main("", "USING R RETURNING R"), sub("", " USING M RETURNING L")], vec!["L>R 0 returning", "M>R 1 reference", "R>L 0 returning", "R>M 1 reference"]),
+        (vec![main("", "RETURNING R"), sub("", " RETURNING L"), sub("", " USING M")], returned.to_vec()),
+    ] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-passes-returning-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let out = root.join("out");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        for (i, source) in sources.iter().enumerate() {
+            std::fs::write(root.join(format!("src/p{i}.cbl")), source).unwrap();
+        }
+        analyze(&root, &out);
+        let item = |v: &serde_json::Value| v["id"].as_str().unwrap().rsplit('/').next().unwrap().to_string();
+        let mut passes: Vec<String> = json_lines(&out.join("graph.ndjson"))
+            .iter()
+            .filter(|v| v["label"] == "PASSES")
+            .map(|v| format!("{}>{} {} {}", item(&v["start"]), item(&v["end"]), v["properties"]["order"], v["properties"]["passing"].as_str().unwrap()))
+            .collect();
+        passes.sort();
+        assert_eq!(passes, expected, "{sources:?}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
+/// INTERVAL is the name of a column where it begins no literal: it is no reserved word of Oracle (appendix E of the SQL Language
+/// Reference 26, 19 and 11.2) nor of Db2 ("Reserved words" of SC27-8859-02, page 2385), whose ADMIN_TASK_LIST gives a column
+/// INTERVAL (page 674).
+#[test]
+fn a_column_named_interval() {
+    let cases: [(&str, &[&str]); 4] = [
+        ("UPDATE T1 SET A = INTERVAL WHERE K = 1", &["READS column:T1.INTERVAL", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+        ("UPDATE T1 SET INTERVAL = A + INTERVAL", &["READS column:T1.A", "READS column:T1.INTERVAL", "WRITES column:T1.INTERVAL", "WRITES table:T1"]),
+        ("SELECT INTERVAL INTO :X FROM T1 WHERE T1.INTERVAL > 5", &["READS column:T1.INTERVAL", "READS table:T1"]),
+        // The literal ("Interval Literals", chapter 2 of the SQL Language Reference 26).
+        ("UPDATE T1 SET A = B + INTERVAL '1' DAY WHERE K = 1", &["READS column:T1.B", "READS column:T1.K", "WRITES column:T1.A", "WRITES table:T1"]),
+    ];
+    columns_of_statements("interval", &cases);
 }
 
 /// The columns which a query takes from another one, in FROM, WITH and USING: what its list names is found in it, what `*`
@@ -3114,7 +3238,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(20));
+        assert_eq!(manifest["format"], serde_json::json!(21));
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
@@ -3417,5 +3541,50 @@ fn refused_directive_that_stops_a_copy_is_told_10_2_2_1_2() {
     assert_eq!((&edge["properties"]["line"], &edge["properties"]["column"]), (&serde_json::json!(5), &serde_json::json!(8)), "{edge}");
     for dir in [&root, &out] {
         let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+/// Each PASSES edge has an id of its own, also where a program passes its own parameter to itself, by USING or, with Micro Focus,
+/// by RETURNING (HRLHLHDPF602), and where a CALL can go to two entries of one program.
+#[test]
+fn ids_of_passes_are_unique_hrlhlhdpf602() {
+    let program = |name: &str, header: &str, statements: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(5).\n01 W PIC X(4).\nLINKAGE SECTION.\n\
+             01 L PIC 9(5).\nPROCEDURE DIVISION{header}.\n{statements}"
+        )
+    };
+    let itself = |passing: &str, order: usize| -> Vec<String> {
+        let edge = |back: &str| format!("data:SUB/L PASSES[statement:SUB//#1#{order}{back}] data:SUB/L {passing}{}", if back.is_empty() { "" } else { " back" });
+        vec![edge("<"), edge("")]
+    };
+    for (sources, expected) in [
+        (vec![program("SUB", " RETURNING L", "    CALL 'SUB' RETURNING L.\n    GOBACK.\n")], itself("returning", 0)),
+        (vec![program("SUB", " USING L", "    CALL 'SUB' USING L.\n    GOBACK.\n")], itself("reference", 1)),
+        (
+            vec![
+                program("MAIN", "", "    MOVE 'E1' TO W.\n    IF R = 1 MOVE 'E2' TO W.\n    CALL W USING R.\n    STOP RUN.\n"),
+                program("SUB", "", "    GOBACK.\n    ENTRY 'E1' USING L.\n    GOBACK.\n    ENTRY 'E2' USING L.\n    GOBACK.\n"),
+            ],
+            vec!["data:MAIN/R PASSES data:SUB/L reference".to_string(), "data:SUB/L PASSES data:MAIN/R reference back".to_string()],
+        ),
+    ] {
+        let root = std::env::temp_dir().join(format!("cobaltite-graph-passes-ids-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let out = root.join("out");
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+        for (i, source) in sources.iter().enumerate() {
+            std::fs::write(root.join(format!("src/p{i}.cbl")), source).unwrap();
+        }
+        analyze(&root, &out);
+        let mut passes: Vec<String> = json_lines(&out.join("graph.ndjson"))
+            .iter()
+            .filter(|v| v["label"] == "PASSES")
+            .map(|v| format!("{} {}{}", v["properties"]["id"].as_str().unwrap(), v["properties"]["passing"].as_str().unwrap(), if v["properties"]["back"] == true { " back" } else { "" }))
+            .collect();
+        passes.sort();
+        assert_eq!(passes, expected, "{sources:?}");
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

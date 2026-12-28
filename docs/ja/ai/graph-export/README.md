@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 20）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 21）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 20。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 21。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -217,7 +217,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `ASSIGNED_TO` | FileDescription | File | | プログラム |
 | `COPIES` | Program | Copybook | COPY 文の位置（`file`、`line`、`column`。copybook の中なら `copy` も） | プログラム |
 | `CALLS` | Statement | Program、Routine | `static`（呼び先がリテラルなら true）、`via`（`call`、`link`、`xctl`、`start`） | links |
-| `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID） | links |
+| `PASSES` | DataItem | DataItem | `order`、`passing`（`reference`、`content`、`value`、`commarea`、`returning`）、`statement`（CALL の ID） | links |
 | `STARTS` | Statement | Transaction | | プログラム |
 | `RUNS` | Transaction | Program | | links |
 
@@ -269,6 +269,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 
 - `USES` は各文を、その文が読み書きする各データ項目につなぐ。使用の解析が見つけたもの（`Program::uses`）である：
   - 書かれる項目：MOVE（CORRESPONDING も含め、項目ごとに 1 本）、COMPUTE などの算術文、INITIALIZE（それが指す項目）、READ INTO、RETURN INTO、ACCEPT、STRING と UNSTRING の受け側、SET、CALL BY REFERENCE の実引数（`update`：呼ばれたプログラムが読み書きするかもしれない。ただし IBM MQ の呼び出しがパラメーターの方向を示すときはそれに従う。[IBM MQ](#ibm-mq)）。
+  - CALL の RETURNING または GIVING の後の項目は `write`。Micro Focus では `update`。呼ばれるプログラムの見出しの項目がその記憶域を使い（HRLHLHDPF602）、呼び出し規約 1024 では最初のパラメーターになる（HHMXCHMIXL19）ので、プログラムはそれを読むことも、そのままにすることもできる。
   - WRITE FROM と REWRITE FROM は FROM の項目を読み、レコードを書く。
   - `length`：項目の長さだけを使う。`any`：そのアドレスを使う、またはファイルのキーである。
   - 暗黙の使用（FILE STATUS、SQLCODE と SQLCA、CRT STATUS、ファイルのキー）は `implicit: true` を持つ。
@@ -313,8 +314,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - **CALL：**
   - `CALLS` は CALL 文から呼ばれるプログラムへ向かう。`static`（字面の呼び先なら true）と `via`（`call`、`link`、`xctl`、`start`）を持つ。
   - `PASSES` は各実引数から、呼ばれるプログラムまたは ENTRY の USING の同じ位置の仮引数へ向かう。`order`（1 から）、`passing`（`reference`、`content`、`value`、`commarea`）、`statement`（CALL の ID）を持つ。
+  - Micro Focus では、CALL の RETURNING または GIVING の後の項目と、呼ばれるプログラムの見出しの RETURNING の項目も `PASSES` で双方向につなぐ。`order` は 0、`passing` は `returning`。見出しに RETURNING のないプログラムにはこの辺がない：項目はその RETURN-CODE か、GOBACK GIVING が指すものを受け取る（HRLHLHPDF804）。呼び出し規約が異なるプログラムの間にもない。そのときプログラムが何を受け取るかを述べる資料がないため。
   - BY REFERENCE の実引数と COMMAREA は双方向に渡る。返りの辺は `back: true` を持つ。
-  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。
+  - 1 つの文が複数の CALLS 辺に、または 1 組の項目が複数の PASSES 辺に現れるとき、ID は角括弧で区別する：`PASSES[<文の ID>#<order>]`。プログラムが自分の仮引数を自分自身に渡すとき、返りの辺は番号の後に `<` を付ける：`PASSES[<文の ID>#<order><]`。
   - どの単位にもない呼び先は `found: false` の `Program` になり、CALLS 辺は出さず、その文は `unknown` に `not-found` を持つ。
   - 複数のプログラムがその名前で入れるとき（プロジェクトの複数のファイルにある同じ PROGRAM-ID のプログラム、[プログラムの名前](#プログラムの名前) を参照、または複数のプログラムの同じ ENTRY 名）は、そのそれぞれへの CALLS 辺に `ambiguous: true` を付け、それぞれの USING への PASSES も書く：実行単位がどれをロードするかはビルドとロードの方法により、ソースからはわからない。
 - **ファイル：**

@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 20)
+# Graph export: control flow and data flow as JSON lines (format 21)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 20. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 21. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -314,7 +314,7 @@ The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of
 | `ASSIGNED_TO` | FileDescription | File | | the program |
 | `COPIES` | Program | Copybook | the position of the COPY statement (`file`, `line`, `column`, `copy` for one in a copybook) | the program |
 | `CALLS` | Statement | Program, Routine | `static` (true for a literal target), `via` (`call`, `link`, `xctl`, `start`) | links |
-| `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`), `statement` (the id of the CALL) | links |
+| `PASSES` | DataItem | DataItem | `order`, `passing` (`reference`, `content`, `value`, `commarea`, `returning`), `statement` (the id of the CALL) | links |
 | `STARTS` | Statement | Transaction | | the program |
 | `RUNS` | Transaction | Program | | links |
 
@@ -387,6 +387,9 @@ How the edges are made:
     receiving items of STRING and UNSTRING, SET, and the arguments of CALL BY REFERENCE (`update`:
     the called program may read and write them), except where a call of IBM MQ gives the direction
     of the parameter ([IBM MQ](#ibm-mq));
+  - the item after RETURNING or GIVING of a CALL is `write`; of Micro Focus it is `update`, as the item in the
+    header of the called program has its storage (HRLHLHDPF602), or is the first parameter with the call
+    convention 1024 (HHMXCHMIXL19): the program can read it, or leave it as it was;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - `length`: only the length of the item matters; `any`: its address is used, or it is the key of
     a file;
@@ -470,9 +473,14 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
   - `PASSES` goes from each actual argument to the formal parameter of the same place in the USING of
     the program or ENTRY called, with `order` (from 1), `passing` (`reference`, `content`, `value`,
     `commarea`) and `statement` (the id of the CALL);
+  - of Micro Focus, `PASSES` also joins the item after RETURNING or GIVING of the CALL with that in the header of the
+    program called, both ways, with `order` 0 and `passing` `returning`. A program without RETURNING in its
+    header has none: the item gets its RETURN-CODE, or what GOBACK GIVING names (HRLHLHPDF804).
+    Programs with different call conventions have none either, as no page tells what the program gets then;
   - BY REFERENCE arguments and COMMAREA are passed both ways: the return edge has `back: true`;
   - where a statement is in several CALLS edges, or a pair of items in several PASSES edges, the id
-    has it in brackets: `PASSES[<statement id>#<order>]`;
+    has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
+    has `<` after the order: `PASSES[<statement id>#<order><]`;
   - a program called that no unit has is a `Program` with `found: false`; the CALLS edge is left
     out and the statement has `unknown`: `not-found`;
   - a name which more than one program enters (two programs of one PROGRAM-ID in the files of the
