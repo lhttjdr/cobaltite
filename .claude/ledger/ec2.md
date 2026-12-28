@@ -756,3 +756,9 @@ stale: check with `pgrep` before trusting them.
   - Merged tree of all 9: 5fdac5d398eaa7028304102c54f6fac49d189213 in C:/Users/lhttjdr/Workspace/koopa-rs-batch290 (branch batch290); build script and EC2 command list in C:/Users/lhttjdr/.cobaltite/patches/batch290/ (README.txt, EC2.txt).
   - Left: on EC2 the list (probe-7 first in both Oracle containers for T0842, Oracle cases, options_dump write/copy/check, Unspecified.java write/copy/check, win.sh tests, full-merge4.sh with COBALTITE_WRITE_OVERVIEW=1 since T0599 changed Cobol.kg); authors commit on their branches when green; merge-tester merges, pushes, closes batch 290.
   - ec2.sh is the peer session's incremental version (bare repo ~/standard-85/w/ec2.git on the box; sync.lock). The idle check on the box stops it after 7 min without cargo or an ssh login: start a build at once after `up`.
+
+## Dev machine (devbox) — EC2 via instance role
+- The devbox runs as IAM role `devbox-instance` (account 007066903008, region ap-northeast-1).
+- Needed to run `box.sh up/down/status` from the devbox: `ec2:DescribeInstances`, `DescribeInstanceStatus`, `DescribeSpotInstanceRequests`, `DescribeSecurityGroups`, `DescribeSubnets`, `DescribeVpcs`, `DescribeImages`, `StartInstances`, `StopInstances`, `CreateTags`, `AuthorizeSecurityGroupIngress`, `RevokeSecurityGroupIngress`, `RunInstances`, `RequestSpotInstances`, `CancelSpotInstanceRequests`, `CreateSecurityGroup`, `iam:PassRole` (for the Spot request role if any), and `ce:GetCostAndUsage` for the bill.
+- Policy document prepared at `~/.cobaltite/ec2/devbox-ec2-policy.json` (attach it to the role `devbox-instance` in the AWS console: IAM → Roles → devbox-instance → Permissions → Add permissions → Create inline policy → JSON).
+- Existing EC2 box: instance i-07551972fe8713faa (cobaltite-build, Spot persistent), key ~/.cobaltite/ec2/key.pem.
