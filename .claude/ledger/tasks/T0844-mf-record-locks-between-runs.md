@@ -1,19 +1,19 @@
 ---
 id: T0844
 title: Micro Focus - locks for records between two runs (processes), for record sequential, relative and indexed files
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3
-actual_min: 456
-progress: 85
+actual_min: 487
+progress: 95
 depends: [T0674]
-updated: 2026-12-28 22:45
+updated: 2026-12-28 23:20
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0844-record-locks
 branch: t0844-record-locks
 claims: [record locks in the runtimes, two_runs.rs]
-commits: [b1fb5d8e9, ca0aadf00, c9dda8ef3]
+commits: [b1fb5d8e9, ca0aadf00, c9dda8ef3, d7aaaaad0, 01796c94a, 7f4ea46b1]
 ---
 
 ## Brief
@@ -36,6 +36,7 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 - 2026-12-28 04:53 → 05:32 runtime-engineer (second look fixes; still blocked: needs EC2)
 - 2026-12-28 21:22 → 22:21 java agent of batch 290 (40 min; the other 19 min are in T0707)
 - 2026-12-28 21:22 → 22:45 runtime-engineer (batch 290: test failures)
+- 2026-12-28 22:49 → 23:20 runtime-engineer (batch 290: the 6 points of the review)
 
 ## Log
 
@@ -100,10 +101,11 @@ Also here, from the review of T0674 (point 4): a writer with SHARING WITH READ O
 
 - 2026-12-28 11:15 runtime-engineer: EC2 on the second start: cargo check --locked --workspace --tests EXIT=0, 0 warnings after fixing 7 test compile errors (two_runs ways/types). Box stopped again by PM before the test list; patch renewed (5b312ae15 tree), nothing committed. Waiting for box up.
 - 2026-12-28 22:45 runtime-engineer: batch 290. d7aaaaad0: CLOSE with side file, lost changes of other runs (sync_entries), header_and_entries. Pool: runtime 215/215, two_runs 78/78, json 25, unit_test 15, mf_record_locks run 41 and Java 41, micro_focus 129 (log ~/.cobaltite/patches/batch290/pool/locks-p2.log).
-- Not committed, one piece: one_path.rs (UFI025 told by marks), two_runs.rs, execution.md (en/zh/ja) and ~/.cobaltite/patches/batch290/T0844-java-CobolFile.patch (Entry.bytes 8 bytes too long; isMarkedBy inverted; the marks). two_runs is red without the Java patch.
+- Committed as 01796c94a, one piece: one_path.rs (UFI025 told by marks), two_runs.rs, execution.md (en/zh/ja) and ~/.cobaltite/patches/batch290/T0844-java-CobolFile.patch (Entry.bytes 8 bytes too long; isMarkedBy inverted; the marks). two_runs is red without the Java patch.
 - Golden: the sources of KOOPA_JAVA need CR LF. Same test program: LF clone 3 failed, CR LF clone 3 passed (COBALTITE_GOLDEN=full).
 
 - 2026-12-28 22:49 pm: d7aaaaad0 + 01796c94a reviewed: RETURN. A run whose INPUT description is closed last leaves the data file old (regression against main); crash order of header and cut; 4 small points. Sent to the author.
+- 2026-12-28 23:20 runtime-engineer: 7f4ea46b1 has the 6 points. 1: `was_writable` of the store, by which the last CLOSE of the run writes; two_runs a_reader_of_the_run_which_is_closed_last (fails without it). 2: `begin_again` cuts, then writes the header; unit test stops between, Java probe `between`, two_runs a_data_file_which_has_the_changes_beside_it_already. sync_with, state after the changes: no run comes there, said in a comment. 3, 4: `has_mark` with the gate and without marks of this run; no test forces the race. 5: case in records_which_two_runs_cannot_share. 6: docs. Clean checkout on the pool all green, log ~/.cobaltite/patches/batch290/pool/locks-7f4ea46b1.log.
 
 - 2026-12-28 23:11 pm: 7f4ea46b1 re-reviewed: PASS.
 

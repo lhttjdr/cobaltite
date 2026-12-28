@@ -6,13 +6,13 @@ priority: high
 owner: runtime-engineer
 size: L
 estimate_h: 3.5
-actual_min: 333
+actual_min: 348
 progress: 100
 started: 2026-12-27 19:49
 worktree: C:/Users/lhttjdr/Workspace/koopa-rs-t0707-mf-hostfd
 branch: t0707-mf-hostfd
 depends: [T0689, T0690]
-updated: 2026-12-28 23:05
+updated: 2026-12-28 23:20
 claims: [HOSTFD: rules settings and effects, cobaltite-ir, cobaltite-runtime, cobaltite-interp, cobaltite-native and cobaltite-llvm, cobaltite-java, tests, docs (en, zh, ja)]
 ---
 
@@ -29,6 +29,7 @@ Row d of the table in section 4 of tasks/T0692-mf-entcobol-four-directives.md (w
 - 2026-12-28 11:10 → 2026-12-28 11:32 runtime-engineer (22 min)
 - 2026-12-28 21:22 → 2026-12-28 22:21 java agent of batch 290 (19 min; the other 40 min are in T0844)
 - 2026-12-28 21:20 → 23:05 runtime-engineer (about 60 min of it; the rest is in T0608)
+- 2026-12-28 23:05 → 23:20 runtime-engineer (15 min)
 
 ## Log
 
@@ -110,4 +111,5 @@ Code first, written in `C:/Users/lhttjdr/.cobaltite/patches/T0707.patch` on main
 - Commits on `batch290`: 5c7839e27 (GLOBAL fields and condition-names, carry rule of MOVE, fixtures, PCW list 98 to 89), 8911ba963 (review return, 4 points).
 - 8911ba963: `forgetting_uses` checks what Outside, CANCEL, SORT of a table, SET UP/DOWN BY, FREE and ALLOCATE read; LENGTH OF and FUNCTION LENGTH of a GLOBAL field of fixed length are allowed in an inner program; tests for a second 01, REDEFINES and two levels; compiled fixture hostfd-environment-mf; docs example CANCEL instead of STRING. Java refuses SORT of a table and the environment statements before the marks are looked for (the translator panicked there).
 - Tests on the pool (adc9d1399 + this change): interp mf_hostfd 10/10, options 38/38; java mf_hostfd 11/11, files_and_calls 23/23; cobaltite-ir 4/4; manual_pages 3/3; cli compile 34/34; no warnings in the workspace.
-- Open: FREE and ALLOCATE have no case in cases.rs. ACCEPT item FROM ARGUMENT-VALUE which fails leaves its item as it is, but its marks are forgotten, so UFI040 can be missed after it. SET P TO Q with undefined bytes in Q is not checked (HOSTFD refuses it at lowering unless both points are unguaranteed; the gap is for the marks of a short READ).
+- 36c34e871 (23:20): SET of pointers, object references and ENTRY checks what it reads; ACCEPT FROM ARGUMENT-VALUE which fails keeps the marks; cases for ALLOCATE and FREE. Defect found by them: after ALLOCATE RETURNING FP, `run` still took FP as unfilled (Java did not); fixed. Pool: 1810 passed, 0 failed (whole cobaltite-interp and cobaltite-ir, java pointers and objects, manual_pages, cli compile); java mf_hostfd 13/13, files_and_calls 23/23; no warnings.
+- Open: none.
