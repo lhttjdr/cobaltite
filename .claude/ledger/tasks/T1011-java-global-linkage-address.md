@@ -12,9 +12,9 @@ branch: t1011-java-based-storage
 depends: [T0883]
 claims: [crates/cobaltite-java/src/sharing.rs]
 progress: 80
-actual_min: 26
+actual_min: 30
 batch: 294
-updated: 2026-12-29 08:05
+updated: 2026-12-29 08:13
 ---
 
 ## Brief
@@ -29,11 +29,13 @@ Finding 5 of the second review of T0883: glob.cbl, ptr2.cbl, ptr2s.cbl make coba
 - To look at once it compiles: the words of the refusals of CALLS-483 and 484, and the generated Java of a GLOBAL based record in a contained program, which the panic hid until now.
 
 - 2026-12-29 08:05 On batch293, not compiled. `OuterBased` in nest.rs, `owner` and `element_of` is that of T0953; my own arm in `owner` fell away. Mine now: ADDRESS OF a GLOBAL based record in a contained program, and passing it to a parameter whose address is used, refused by name; a part of such a record is read alone, as in its own program. Rows CALLS-505 to 516 with `run` as expected: 505 (numbers, silently wrong before), 506 (nogl.cbl), 507 to 510, pointers in a table, EXTERNAL, redefined, ALLOCATE, of a parameter, SQLADR. Patch: ~/.cobaltite/patches/batch294/t1011-on-t0883-on-batch293.patch.
+- 2026-12-29 08:12 The three points of review 2 done, not compiled: not_yet.tsv has narrower texts (piece_code; ADDRESS OF of the GLOBAL record on its own line; ENTRY not given), CALLS-483, 484 and 507 are `ok` with java `no` as TLK-007. Patch renewed; it rebuilds tree d169f34cd on the T0883 patch. To see in the full three_ways run: whether a program reaches "which is in another program" of SET TO ENTRY, which the old broad line also took.
 
 ## Time
 
 - 2026-12-29 07:28 → 2026-12-29 07:44 java-engineer (6 of these minutes were T0883)
 - 2026-12-29 07:50 → 08:05 java-engineer (review 1 and the merge with batch293, half of it T0883)
+- 2026-12-29 08:09 → 08:13 java-engineer (points of review 2)
 
 ## Result
 

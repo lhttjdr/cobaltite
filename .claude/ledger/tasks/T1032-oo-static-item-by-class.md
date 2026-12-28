@@ -2,7 +2,7 @@
 id: T1032
 title: Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses
 short: MF：C::N 静态项 check 误报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2

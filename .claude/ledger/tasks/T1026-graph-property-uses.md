@@ -2,7 +2,7 @@
 id: T1026
 title: Graph: uses through SELF::N, a subscripted object, and the statements of GETTER and SETTER
 short: 图：属性读写遗漏与多报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
