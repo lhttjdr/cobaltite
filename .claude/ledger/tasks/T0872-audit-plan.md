@@ -1,7 +1,7 @@
 ---
 id: T0872
 title: Audit of finished work - plan of the other areas
-state: planned
+state: running
 priority: high
 owner: pm
 size: M
@@ -14,21 +14,17 @@ claims: [design/cases/plan.tsv]
 
 ## Brief
 
-Asked by the user on 2026-12-29: finished work was reviewed without a list of cases, so defects may be left. Design after the fact: a case table of the area, and every row run, not read.
+Asked by the user on 2026-12-29: finished work was reviewed without a list of cases, so defects may be left; all other areas are audited too ("肯定需要"), and it must not happen again. Areas: T0891 to T0904. Tools against a repetition: T0887 (three ways compared), T0888 (graph against a run), T0889 (every form has a row).
 
-Area: order by risk (silent wrong results times use) after the yield of T0869 to T0871: files and locks between runs; MOVE, arithmetic and number formats; STRING, UNSTRING, INSPECT; tables, OCCURS DEPENDING, SEARCH, SORT; COPY, REPLACE and conditional compilation; directives and dialects; PL/SQL interpreter; OpenTP1; OpenESQL; CICS and DL/I; screens; Java parity by random programs; formatter keeps the meaning; lint false hits.
+## How an audit is done
 
-1. Write the table from the manual, not from the code: `design/cases/plan.tsv` with the columns id, form or situation, expected result, page ID (or measured: file), test, state (ok, defect, no test, refused, unsettled). Dimensions: .claude/skills/task-work/cases.md. About 60 to 120 rows; rows whose failure is silent (wrong value, wrong data, wrong status) come first.
-2. Look for the test of each row. A row without one is run as a small program: run, compiled, Java; they must agree with the page and with each other.
-3. Defects: note input, output, expected result and page. Do not fix them here: the PM makes tasks. A row without a test and without a defect gets a test.
-4. Report the yield: rows, rows without a test, defects by severity (silent wrong result; valid code refused; wrong message), and where else the same mistake is likely.
-
-## Defects
-
-## Time
-
-## Log
+1. The table from the manual, not from the code: `design/cases/<area>.tsv` and a page `design/<area>.md` (format: design/README.md). Dimensions: .claude/skills/task-work/cases.md. Rows whose failure is silent first (wrong value, data, status).
+2. Each expected result has its page ID, opened and read; or "measured" with the file (Oracle Database Free, cobc for GnuCOBOL dialects); or `unsettled`. Never the output of our own program.
+3. Every row is run as a small program: run, compiled, Java, and check, lint, graph where they read the form. Output, messages, exit status and files are compared.
+4. One test file runs all rows. A row marked `defect` which holds fails it, and so do a missing program and a row without an expectation. Two rows with the same statement expect the same.
+5. Defects under "## Defects" of the task file: program, output, expected result, page; by severity (silent wrong result; valid code refused; wrong message), and where else the same mistake is likely. They are not corrected in the audit.
+6. A reviewer checks the expected results before a correction begins.
 
 ## Result
 
-## Notes for others
+Yield so far: T0869 232 rows, 17 defects; T0871 261 rows, 25 defects.

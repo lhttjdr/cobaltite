@@ -54,13 +54,21 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 ### Reviewer's look at the table, 2026-12-29 00:37 (rows to add or change)
 
 1. Rows 2, 3 against 12: PICX=VARCHAR2, X(32767), AL32UTF8: 32765 to 32767 bytes fit the item, the bind has 32764 -> ORA-06502; JA16SJIS likewise at 32767 (bind 32766). Pages: whole (10.2, 4-8; 26, 6.1.3.2). Limit the rows, add this one for db and interp, tell it in the guide.
+   - Answer: taken. db, interp and Java alike: PLB011, `a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd`; told in interpreters.md. A bind by bytes could give the last 3: open.
 2. Row 20, nested dynamic block: `EXECUTE IMMEDIATE 'BEGIN :a := RPAD(''x'',20000); END;' USING OUT :T`, T 32000, JA16SJIS: the diff clears bind_sizes, falls back to 16382. T0626 measured the size of the own bind for a dynamic statement (evidence/sql.md:1081); a nested block is to be measured.
+   - Answer: measured: the size is that of the variable (a parameter: of its argument; CHAR only OUT 2000 bytes, NCHAR 1000 characters; a host variable: of its bind), not 32767. PLB019 to PLB021.
 3. Rows 5, 8, 9: the readme line (9905110) names no type and speaks of a string; it does not settle RAW. RAW: a registered point or another source.
+   - Answer: another source: "RAW data is like CHAR data, except that Oracle assumes nothing about the meaning ... and does no character set conversions" (Guide 10.2, 4-6; 19c, 4.1.2.15; 8.0.5 to 26). No point: the database path cannot see a longer value within the block, so a point would have no place. Row 9 stays refused.
 4. Row 19: boundaries of IN text 32764/32765 (AL32UTF8), 32766/32767 (JA16SJIS), 32767/32768 (US7ASCII); RAW over 32767 (refused by the diff, no row): measure.
+   - Answer: measured as you wrote them, UTF8 and JA16EUC 32766/32767, RAW 32767/32768: `a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570`, PLB016.
 5. NLS_LANG UTF8, JA16EUC, JA16EUCTILDE with declared lengths over 24573 (bind 32766): measure at both databases.
+   - Answer: measured, the formula holds: PLB012.
 6. The larger values used in SQL inside the block: INSERT into VARCHAR2(4000) and CLOB: interp against db.
+   - Answer: measured the same (4000 and 4001 into VARCHAR2(4000): ORA-12899 from 4001; CLOB whole): PLB022.
 7. Row 17: tables of CHAR (2000/2001 characters, and a larger declared length).
+   - Answer: measured the same: PLB013.
 8. Rows 12 to 15: assert the byte limits, not only that interp equals Oracle.
+   - Answer: done: the byte limits are written in the test, for both databases.
 
 ## Time
 - 2026-12-29 00:11 → (open) procobol-engineer
@@ -72,3 +80,4 @@ For T0659 and T0570. "RN" is the Pro\*COBOL release notes 12.1 to 23, "Bugs Fixe
 - 2026-12-26 15:28 procobol-engineer: correction to the text part of the line above (VARCHAR2(4) of the probe is 4 characters, so 5 bytes fitted): a text of one byte more than the bind has is ORA-06502 (character string buffer too small) where NLS_LANG is the set of the database (17 bytes into 16, AL32UTF8), as for RAW; with NLS_LANG=JA16SJIS at AL32UTF8 (9 bytes into 8) no error, the block reads 9. Pinned by a_raw_bind_of_a_block_t0526; docs/evidence/sql.md#procobol-raw-bind-of-a-block-t0526.
 - 2026-12-29 00:32 procobol-engineer: evidence settles it, no point needed: release notes 12.1 to 23, "Pro*COBOL no longer returns ORA-6502 with PL/SQL bind (9905110)", and Guide 6.1.3.2. The larger binds stay; docs, evidence and tests to follow.
 - 2026-12-29 00:32 procobol-engineer: case table stands (## Cases, T0659 and T0570 together). Product code of T0570 was partly written before it (sizes.rs, interpreted.rs), adjusted to the table.
+- 2026-12-29 01:24 procobol-engineer: the reviewer's 8 points measured and answered (## Cases); the final table is design/cases/plsql-binds.tsv. The machine i-05e0c71f4d977f67c died at 00:59 (memory), going on on i-066288a22ad88002b.
