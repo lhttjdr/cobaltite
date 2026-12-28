@@ -47,3 +47,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 5. The whole workspace's tests from the seed against pool-lane.sh: the same counts, no new "Skipped".
 
 ## Result
+
+## What the user wants to know
+
+How much repeated compiling goes away, total time and cost, before and after; the number of machines (4, at most 7 by the quota) is decided on that.
