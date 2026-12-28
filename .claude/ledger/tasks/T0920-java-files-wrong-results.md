@@ -11,7 +11,7 @@ depends: [T0894]
 claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), got_record of cobaltite-ir files.rs, options.md and java.md (three languages), file_cases.rs/.txt, design/cases/files.tsv, design/files.md]
 size: M
 estimate_h: 4
-progress: 70
+progress: 75
 started: 2026-12-29 02:28
 updated: 2026-12-29 02:42
 ---
@@ -49,3 +49,9 @@ Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLH
 - 2026-12-29 02:42 runtime-engineer: two states kept for two commits, in scratchpad/t0920/genA (part A, 277 rows) and gen (with B to F, 295 rows). The test now compares the files which the three ways leave, in every row.
 
 ## Result
+
+## Added by the PM (for the resume)
+
+- The two states for the commits are saved in ~/.cobaltite/patches/batch292/t0920/ (genA, gen).
+- Files with records of several lengths written by Java before: they must not be read wrongly. They are recognised and refused with a message that names the remedy (test), and the docs say it; reading both formats is better if it is small.
+- SORT file whose RECORD clause is longer than its records, refused by Java (row return-into-varying): take it in if small, else name it for T0922.

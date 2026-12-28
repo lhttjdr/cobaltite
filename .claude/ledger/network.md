@@ -3,7 +3,7 @@
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 数据流：文件、PERFORM（4 h） → 数据流：Pro*COBOL、跨程序（4 h） → 数据流：重叠、INITIALIZE（4 h） → 数据流：CICS、报表（3 h），共 **15 h**。
-- 未完成 95 个，剩余估计 174.2 h；有先后关系的 64 个，独立的 31 个。
+- 未完成 95 个，剩余估计 170.6 h；有先后关系的 64 个，独立的 31 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -27,11 +27,11 @@
 | [T0913](tasks/T0913-procobol-bind-forms.md) | Pro*COBOL 变量写法 | 未开始 | 5 h | 9.6 h | 14.6 h | 10 h | 15 h | 0.4 h | T0870, T0912 |
 | [T0870](tasks/T0870-audit-procobol-host-variables.md) | 补查：宿主变量 | 进行中 | 0.3 h | 0 h | 0.3 h | 0.5 h | 0.8 h | 0.5 h |  |
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL 状态区与行内错误 | 进行中 | 3.3 h | 0.3 h | 3.6 h | 0.8 h | 4 h | 0.5 h | T0870 |
-| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 待合并 | 0 h | 0 h | 0 h | 0.8 h | 0.8 h | 0.8 h |  |
-| [T0894](tasks/T0894-audit-files.md) | 补查：文件 | 进行中 | 0 h | 0 h | 0 h | 0.8 h | 0.8 h | 0.8 h | T0670（排队） |
-| [T0920](tasks/T0920-java-files-wrong-results.md) | Java 文件读写错误结果 | 进行中 | 1.2 h | 0 h | 1.2 h | 0.8 h | 2 h | 0.8 h | T0894 |
-| [T0921](tasks/T0921-mf-files-use-advancing-open.md) | MF 文件声明部分与写入 | 未开始 | 6 h | 1.2 h | 7.2 h | 2 h | 8 h | 0.8 h | T0894, T0920 |
-| [T0922](tasks/T0922-mf-files-refused-forms.md) | MF 被拒绝的文件写法 | 未开始 | 7 h | 7.2 h | 14.2 h | 8 h | 15 h | 0.8 h | T0894, T0919, T0921 |
+| [T0670](tasks/T0670-opentp1-files-two-runs.md) | OpenTP1 两个程序同时运行 | 待合并 | 0 h | 0 h | 0 h | 1 h | 1 h | 1 h |  |
+| [T0894](tasks/T0894-audit-files.md) | 补查：文件 | 进行中 | 0 h | 0 h | 0 h | 1 h | 1 h | 1 h | T0670（排队） |
+| [T0920](tasks/T0920-java-files-wrong-results.md) | Java 文件读写错误结果 | 进行中 | 1 h | 0 h | 1 h | 1 h | 2 h | 1 h | T0894 |
+| [T0921](tasks/T0921-mf-files-use-advancing-open.md) | MF 文件声明部分与写入 | 未开始 | 6 h | 1 h | 7 h | 2 h | 8 h | 1 h | T0894, T0920 |
+| [T0922](tasks/T0922-mf-files-refused-forms.md) | MF 被拒绝的文件写法 | 未开始 | 7 h | 7 h | 14 h | 8 h | 15 h | 1 h | T0894, T0919, T0921 |
 | [T0859](tasks/T0859-mf-shared-input-misses-other-run.md) | 索引文件第二个 SELECT | 卡住 | 0.1 h | 0 h | 0.1 h | 2.3 h | 2.4 h | 2.3 h |  |
 | [T0875](tasks/T0875-flaky-two-files-one-path.md) | 偶尔失败的 Java 测试 | 进行中 | 0.6 h | 0.1 h | 0.7 h | 2.4 h | 3 h | 2.3 h | T0859, T0670 |
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | MF 索引文件键不一致时应报 39 | 未开始 | 5 h | 0.7 h | 5.7 h | 3 h | 8 h | 2.3 h | T0894, T0859, T0875 |
@@ -46,9 +46,6 @@
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 10 h | 15 h | 7 h | T0717, T0718, T0873 |
 | [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 未开始 | 3 h | 5 h | 8 h | 12 h | 15 h | 7 h | T0927 |
 | [T0718](tasks/T0718-docs-evidence-inventory-ids.md) | 证据记录精简 | 未开始 | 2 h | 0 h | 2 h | 8 h | 10 h | 8 h |  |
-| [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 8 h | 8 h | 8 h |  |
-| [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 4 h | 0 h | 4 h | 8 h | 12 h | 8 h | T0869 |
-| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 4 h | 7 h | 12 h | 15 h | 8 h | T0885 |
 | [T0888](tasks/T0888-data-flow-against-the-run.md) | 数据流和实际运行对照 | 进行中 | 0 h | 0 h | 0 h | 8.3 h | 8.3 h | 8.3 h |  |
 | [T0891](tasks/T0891-audit-move-arithmetic.md) | 补查：MOVE 和算术 | 进行中 | 0 h | 0 h | 0 h | 8.5 h | 8.5 h | 8.5 h |  |
 | [T0915](tasks/T0915-mf-numeric-wrong-results.md) | MF 数值错误结果和比较 | 进行中 | 1.5 h | 0 h | 1.5 h | 8.5 h | 10 h | 8.5 h | T0891 |
@@ -65,6 +62,9 @@
 | [T0882](tasks/T0882-java-exit-status.md) | Java 退出码 | 进行中 | 0 h | 0 h | 0 h | 11 h | 11 h | 11 h |  |
 | [T0883](tasks/T0883-java-arguments-by-reference.md) | Java 参数共用内存 | 进行中 | 4 h | 0 h | 4 h | 11 h | 15 h | 11 h | T0882 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | 手册说未定义却给了值 | 进行中 | 4 h | 0 h | 4 h | 11 h | 15 h | 11 h | T0873, T0670 |
+| [T0869](tasks/T0869-audit-calls.md) | 补查：CALL | 审查或修改 | 0 h | 0 h | 0 h | 11.4 h | 11.4 h | 11.4 h |  |
+| [T0885](tasks/T0885-call-valid-code-refused.md) | CALL 正确写法被拒绝 | 进行中 | 0.6 h | 0 h | 0.6 h | 11.4 h | 12 h | 11.4 h | T0869 |
+| [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL 同名参数、CHAIN | 未开始 | 3 h | 0.6 h | 3.6 h | 12 h | 15 h | 11.4 h | T0885 |
 | [T0889](tasks/T0889-every-form-has-a-case.md) | 语法形式全覆盖 | 审查或修改 | 0 h | 0 h | 0 h | 12 h | 12 h | 12 h | T0873 |
 | [T0917](tasks/T0917-audit-data-program-structure.md) | 补查：数据定义和程序结构 | 未开始 | 3 h | 0 h | 3 h | 12 h | 15 h | 12 h | T0889 |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 未开始 | 1 h | 2 h | 3 h | 14 h | 15 h | 12 h | T0659, T0906 |
