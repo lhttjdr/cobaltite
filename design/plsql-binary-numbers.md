@@ -44,3 +44,4 @@ None here.
 
 - EXP, SIN and COSH have another last digit than Oracle's for a few values, as its own algorithm is not known.
 - The last digits were measured on x86-64 with Linux only. The crates compute them without the system, but no other processor was measured.
+- A constant of a package never counts as computed by the compiler, so `-5d * PKG.K` in an initial value keeps the sign of a zero. What Oracle does there was not measured.
