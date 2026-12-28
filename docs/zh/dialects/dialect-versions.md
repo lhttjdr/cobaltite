@@ -287,7 +287,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `DBCS` 的页面对 Net Express 5.1 和 REUZE Developer 6.0d（Windows）给出 `DBCS"3"`，对 Server Express（UNIX）给出 `NODBCS`（rhcdir2i）；2.1 至 4.0 的页面在所有平台上给出 `NODBCS`；5.0 起 Windows 为 `DBCS"3"`、UNIX 为 `NODBCS`（HRCDRHCDIR2I）。在 UNIX 上，以及 2.1 至 4.0 在所有平台上，这与 `DIALECT"MF"` 矛盾：即 unspecified-behaviour.md 的点 `UDI007`。
   - 级别 12 之前：UNIX 上的级别 11 为 `NODBCS`，因为那里默认的 `DIALECT"ANS85"` 也有它；Windows 上的级别 11 和所有平台上的级别 8 至 10 为 `UDI007`，因为 `MF` 的默认值设置 `DBCS"3"`（cyadir；System Reference Volume 2，B2433-90046；Net Express 3.0 和 3.1 的 mcdire）；级别 7 及以前被拒绝。
 - 2.1 到 2.3 Update 2 的默认值按它们自己的页面（T0399；测试在 `options.rs` 和 cobaltite-interp 的 `micro_focus_defaults.rs`）：
-  - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；`DIALECT"ENTCOBOL"` 带来的 `PRESERVECASE` 不会出现，因为这里拒绝该方言；
+  - 到 2.3 为止为 `NOPRESERVECASE`，2.3 Update 1 起为 `PRESERVECASE`（HRCDRHCDIRC9）；使用 `DIALECT"ENTCOBOL"` 时每个版本都是 `PRESERVECASE`，除非给出 `NOPRESERVECASE`；
   - 到 2.3 Update 2 为止为 `NOFASTINIT`，3.0 起为 `FASTINIT`（GUID-4ADDAE29）；级别 16 之前按 `NOFASTINIT`（到级别 12 为止 cyadir 中没有 `FASTINIT`，级别 13 到 15 取 12 和 16 都有的；见 evidence/micro-focus.md）；
   - 到 2.3 Update 1 为止为 `SOURCE-ENCODING"OEM"`，2.3 Update 2 起为 `"ANSI"`（GUID-8D8BB85B）；
   - 2.2 和 2.2 Update 1 中 `ARITHMETIC` 不能写在任何 `$SET` 中（"$SET: 不可"，HRCDRHCDIR1A）。
@@ -295,8 +295,8 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `DIALECT"MF"` 从 3.0 起才设定 `FASTINIT`（HRCDRHCDIRB7），因此在 2.1 到 2.3 Update 2 中，它之前的 `FASTINIT` 或 `NOFASTINIT` 保持不变；在 2.1 到 2.2 Update 1 中它还设定默认值 `COMP5-BYTE-ORDER"NATIVE"`，不改变任何东西（HRCDRHCDIRCD）；
   - `DIALECT"ANS85"` 到 4.0 为止设定 `COMS85`（HRCDRHCDIRB0），在每个版本中都被接受；从级别 13 起，带通信模块的程序不论有没有它都被拒绝（COBCH1895）；
   - `DIALECT"DOSVS"` 在 2.1 和 2.2 中被拒绝：它们的 DIALECT 页面链接到不存在的 HRCDRHCDIRB4，也没有 GUID-890698BF；
-  - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等），但因为设定 `INDD`，在所有级别仍被拒绝；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
-  - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受，而该方言无论用哪个名称都因设定 `INDD` 和 `OUTDD` 被拒绝；在其他级别，`COB370` 因名称被拒绝；
+  - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等）。其中 VS COBOL II 第 3 版及以后的方言（`MVS` 除外）按各版本的列表运行（[具体做法](compatibility/option-effects.md#可以运行的大型机方言)）：决定 `DISPLAY` 如何显示其符号的 `DISPSIGN` 从 4.0 起存在；到 2.2 Update 1 为止，`VSC23`、`VSC24` 和 `COBOL370` 到 `COBOL372` 的列表中 `STICKY-LINKAGE` 没有值；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
+  - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受；在其他级别，`COB370` 因名称被拒绝；
   - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
   - `SSRANGE"3"` 从引入它的 3.0 起接受（12.0 的 Cumulative Changes）。3.0 之前是否有 `SSRANGE"2"` 是点 `UDI073`：到 2.3 Update 2 为止页面只列出 `"1"`（HRCDRHCDIR6Q），但 3.0 的变更列表只把 `"3"` 称为新增；
   - `COMP-6"3"` 从 2.2 Update 2 起接受，该版本的 `ACU` 列表最先提到它（GUID-338E190E）；COMP-6 的页面从 5.0 起才有它（HRCDRHCDIR21）。此前是否有它是点 `UDI074`。两个点默认都拒绝，`unguaranteed` 接受该值并给出警告（[证据](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)）；
@@ -304,7 +304,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`，2026
   - `PROTECT-LINKAGE` 在所有级别被拒绝；5.0 起在 UNIX 上的理由是那里不支持它（HRCDRHCDIR5A）；
   - `IDXFORMAT"16"` 从 6.0 起只作注释，页面没有说明文件此时的格式（HRCDRHCDIR3N）：用它打开索引文件在所有级别被拒绝。
   - 测试：`options.rs` 中的 `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`，`mf_run_time_directives.rs` 中的 `index_format_hrcdrhcdir3n`。
-- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（T0420；`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；其他方言在那里仍因其设定的内容被拒绝：
+- 级别 16 之前，`DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品手册中的列表（T0420；`options.rs` 中的测试 `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` 和 cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0`；[证据](../evidence/micro-focus.md#mf-dialect-before-16)）；大型机方言在那里被拒绝：
   - 级别 13 到 15、单独的级别 12 和 Net Express 5.1：Server Express 5.1、5.1 WrapPack 2、Net Express 5.1 WrapPack 1 和 REUZE Developer 6.0d 的联机帮助，与 2.1 的列表逐字相同（HRCDRHCDIRB7、B0）。`DIALECT"MF"` 重新设定默认值，不设定 `FASTINIT`；`DIALECT"ANS85"` 在这些级别都被接受；
   - Server Express 4.0、4.0 SP1、4.0 SP2 和 5.0，Net Express 4.0 和 5.0：Server Express 4.0、4.0 SP2、5.0 和 Net Express 5.0 的联机帮助，列表相同，但多 `NOAMODE`，没有 `COMP5-BYTE-ORDER"NATIVE"` 和 `DPC-IN-SUBSCRIPT`；两个方言都被接受；
   - 级别 11（Server Express 2.0 和 2.2）：cyadir 的表。有无 `DIALECT"MF"`，程序的行为都相同：其中的 `NOAPOST` 就是表中也有的 `QUOTE`，单独给出的 `NOAPOST` 被拒绝，因为 `APOST` 的页没有 `NO` 形式（测试 `quote_with_dialect_mf_of_level_11_cyadir`）。其中的 `MF"11"` 不是默认值（默认为 `MF"10"`），但不改变任何行为，因为无论有没有它，这些产品都按级别 11 的保留字读取（[证据](../evidence/micro-focus.md#mf-dialect-before-16)）。`DIALECT"ANS85"` 设定 `CURRENT-DATE"MMDDYYYY"`，因此被拒绝。Net Express 3.0 和 3.1 这里没有指令手册，被拒绝；

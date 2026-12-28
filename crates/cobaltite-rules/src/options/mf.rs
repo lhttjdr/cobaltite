@@ -307,9 +307,22 @@ pub(crate) fn old_dialect_list(dialect: &str, rules: &Rules) -> Option<Result<&'
     }
 }
 
+/// [MF] Whether a dialect, by its name in `directive-sets/MF.toml`, is one of the IBM mainframe: those whose pages set
+/// CHARSET"EBCDIC" for an IBM compiler (HRCDRHCDIR2P; not BS2000, of Siemens).
+pub(crate) fn is_mainframe_dialect(name: &str) -> bool {
+    matches!(
+        name,
+        "OSVS" | "DOSVS" | "VSC21" | "VSC22" | "VSC23" | "VSC24" | "COBOL370" | "COBOL371" | "COBOL372" | "ENTCOBOL" | "MVS" | "OS390"
+    )
+}
+
+/// [MF] Why the dialects of the mainframe are refused at levels 11 to 15, whatever they set in the last book.
+pub(crate) const MAINFRAME_DIALECT_BEFORE_16: &str = "as only the lists of 2.1 and later (HRCDRHCDIR2P) are carried out here: of what the books of \
+     levels 11 to 15 say it sets (cyadir of Server Express 2.0 and 2.2 SP1, rhcdirb3 to bc of REUZE Developer 6.0d) only what the grammars read is taken";
+
 /// [MF] The book of the dialects for the product of the rules, by the release from which on it counts; `None` where the last
 /// one counts: from level 21 on, for `MF` alone, and before level 16, where DIALECT"MF" and "ANS85" follow
-/// [`old_dialect_list`] and the other dialects are refused for what they set.
+/// [`old_dialect_list`] and those of the mainframe are refused.
 pub(crate) fn dialect_book(rules: &Rules) -> Option<&'static str> {
     directive_sets::micro_focus().changed_book(release_of_micro_focus(rules))
 }
@@ -554,6 +567,9 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("comp_overflow_undefined", SettingValue::Bool(b)) => Some(Effect::CompOverflow(b)),
         ("converts_file_status", SettingValue::Bool(b)) => Some(Effect::ConvertsFileStatus(b)),
         ("hostfd", SettingValue::Bool(b)) => Some(Effect::HostFd(b)),
+        ("indd", SettingValue::Bool(false)) => Some(Effect::InDd(None)),
+        ("outdd", SettingValue::Bool(false)) => Some(Effect::OutDd(None)),
+        ("display_sign_separate", SettingValue::Bool(b)) => Some(Effect::DisplaySignSeparate(b)),
         ("declare_in_local_storage", SettingValue::Bool(b)) => Some(Effect::DeclareInLocalStorage(b)),
         ("default_returning_first", SettingValue::Bool(b)) => Some(Effect::DefaultCalls(Some(b))),
         ("default_returning_first", SettingValue::Text("none")) => Some(Effect::DefaultCalls(None)),
@@ -635,9 +651,9 @@ pub(crate) fn knows_setting(key: &str) -> bool {
             | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
-            | "detects_locks" | "display_at" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
+            | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"
             | "file_share" | "file_type" | "flag" | "flag_as" | "flag_cd" | "flag_std" | "folds_call_names"
-            | "host_num_compare" | "host_num_move" | "hostfd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
+            | "host_num_compare" | "host_num_move" | "hostfd" | "indd" | "outdd" | "ignores_cancel" | "ignores_exec" | "init_by_type" | "init_pointers_given"
             | "initial_one" | "iso_switches" | "length_from_catalog" | "maps_names" | "mf_alone" | "ms" | "n_is_dbcs"
             | "names_printer_files" | "native_ebcdic" | "native_floats" | "next_sentence_continues" | "no_mf" | "old_blank_line"
             | "open_esql" | "osvs" | "perform_depth" | "preserves_case" | "print_extension" | "record_words" | "restricts_go_to" | "retries_locks"
@@ -647,12 +663,42 @@ pub(crate) fn knows_setting(key: &str) -> bool {
     )
 }
 
+/// Whether the value of INDD or OUTDD is right: the name of the file, the size of its records and L or R (HRCDRHCDIR3O, 4Z).
+/// Up to level 12 also A or E, the character set (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1). The page of
+/// INDD has only the name from REUZE Developer 6.0d to 2.3 Update 1. The dialects of 2.2 Update 2 to 2.3 Update 1 set the size and the
+/// kind all the same (HRCDRHCDIRB5); those of 2.1 to 2.2 Update 1 set INDD without a value, so there only the name is taken.
+fn file_of_statement(s: &Setting, given: &Rules) -> Result<(), &'static str> {
+    let Some(value) = s.argument() else { return if s.arguments.is_empty() { Ok(()) } else { Err("as it has one value (HRCDRHCDIR3O, HRCDRHCDIR4Z)") } };
+    let parts: Vec<&str> = value.split_whitespace().collect();
+    let has_characters = given.mf_level().is_some_and(|level| level <= 12);
+    let is_right = match parts.as_slice() {
+        [] => false,
+        [_, rest @ ..] => {
+            rest.len() <= 2 + has_characters as usize
+                && rest.first().is_none_or(|size| size.parse::<u32>().is_ok_and(|n| n > 0))
+                && rest.get(1).is_none_or(|kind| matches!(kind.to_ascii_uppercase().as_str(), "L" | "R"))
+                && rest.get(2).is_none_or(|characters| matches!(characters.to_ascii_uppercase().as_str(), "A" | "E"))
+        }
+    };
+    let has_only_name = s.name.eq_ignore_ascii_case("INDD") && given.mf_level().is_some_and(|level| (14..=17).contains(&level));
+    match is_right {
+        true if has_only_name && parts.len() > 1 => Err("as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)"),
+        true => Ok(()),
+        false => Err("as its value is the name of a file, then the size of its records, a number, and then L or R (HRCDRHCDIR3O, HRCDRHCDIR4Z)"),
+    }
+}
+
 /// The forms of `directives/MF.toml` whose effect computes in Rust, by the code which they name.
 pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
     match code {
         "default-calls" => match call_convention_of_micro_focus(s.argument().unwrap_or_default(), given) {
             Ok(first) => Effect::DefaultCalls(Some(first)),
             Err(why) => Refused(why),
+        },
+        "file-of-accept" | "file-of-display" => match file_of_statement(s, given) {
+            Err(why) => Refused(why),
+            Ok(()) if code == "file-of-accept" => Effect::InDd(Some(s.text.clone())),
+            Ok(()) => Effect::OutDd(Some(s.text.clone())),
         },
         "sourcetabstop" => {
             let n = s.argument().unwrap_or_default();
@@ -960,6 +1006,9 @@ pub(crate) fn by_code(code: &str, s: &Setting, given: &Rules) -> Effect {
                 };
             }
             let all = directive_sets::micro_focus();
+            if is_mainframe_dialect(micro_focus_dialect_name(dialect)) && !all.has_each_dialect(release_of_micro_focus(given)) {
+                return Refused(MAINFRAME_DIALECT_BEFORE_16);
+            }
             if let Some(why) = dialect_book(given).and_then(|book| all.untold(micro_focus_dialect_name(dialect), book)) {
                 return Refused(why);
             }
@@ -982,7 +1031,7 @@ pub(crate) fn knows_code(code: &str) -> bool {
         code,
         "alphabet-start" | "assign-printer" | "checkrefmod" | "cics-ecm" | "comp-binary" | "comp-unpacked" | "copy-ext"
             | "copy-path" | "currency-sign" | "default-calls" | "defaultbyte" | "display-at" | "displaypicu" | "flag"
-            | "flag-as" | "flag-std" | "ibmcomp" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
+            | "flag-as" | "flag-std" | "ibmcomp" | "file-of-accept" | "file-of-display" | "identifier-len" | "idxformat" | "intlevel" | "litval-size"
             | "method-default" | "mf-level" | "mfsync" | "no-cobol370" | "no-ibmcomp" | "no-p64" | "ooctrl" | "p64"
             | "print-ext" | "protect-linkage" | "prototype" | "report-line" | "sourcetabstop" | "sql" | "symbol-start"
             | "syspunch" | "trunc-call-name" | "trunc-copy" | "trunc-inc" | "truncallname" | "dialect"

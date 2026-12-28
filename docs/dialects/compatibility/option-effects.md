@@ -126,14 +126,12 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `EXEC CICS` run in EBCDIC, with the EIB ([CICS](../../execution/cics.md#charsetebcdic)). Java refuses `CHARSET"EBCDIC"`. `NATIVE"EBCDIC"` without it is refused, as it would
     compare ASCII characters in the order of EBCDIC; `CHARSET"ASCII"` sets `NATIVE"ASCII"` at once (HRCDRHCDIR4I).
   - The dialects which set it (`DIALECT"OSVS"`, `"DOSVS"`, `"VSC21"` to `"VSC24"`, `"COBOL370"` to `"COBOL372"`,
-    `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages, and are refused with the
-    first of them which is not supported, as any `DIALECT`: `NOANS85` for `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`.
-    A dialect is taken only when every directive of its page is (HRCDRHCDIR2P). Checked one by one (2026-12-17; the
-    test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs pins the lists): `ACU`, `ANS85` and `MF`
-    are taken. The others are kept refused by these directives (see below for why each is refused and what was searched):
-    - The cheapest of them, `"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and
-      `"OS390"`: by `INDD` and `OUTDD` (HRCDRHCDIRB3, B5, B9, BC). In 2.1 to 2.2 Update 1 also by
-      `STICKY-LINKAGE` without a value, which its page does not have (HRCDRHCDIR6S), but not for `"ENTCOBOL"` and `"OS390"`.
+    `"ENTCOBOL"`, `"MVS"`, `"OS390"` and `"BS2000"`) set the directives of their pages. A dialect is taken only when every
+    directive of its page is (HRCDRHCDIR2P); else it is refused with the first of them which is not supported: `NOANS85` for
+    `DIALECT"OSVS"`, `FLAGAS"S"` for `DIALECT"MVS"`. The test `micro_focus_dialects_and_what_keeps_them_refused` in options.rs
+    pins the lists. `ACU`, `ANS85` and `MF` are taken, and from 2.1 on
+    [`"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and `"OS390"`](#dialects-of-the-mainframe-which-run). The others
+    are kept refused by these directives (see below for why each is refused and what was searched):
 
     - `FCDCAT`, which the pages of the mainframe dialects have (that of `"ENTCOBOL"` from 2.3 Update 1 on, the others from 3.0
       on), is left out of the lists here: it acts only through the catalog of Enterprise Server (GUID-9803B53C), which is not
@@ -648,8 +646,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`), `DISPSIGN` (the dialects of the
-    mainframe), `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
+    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`),
+    `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
     `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
@@ -964,8 +962,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - Statements which reach the area in ways which are not followed are refused before anything runs, unless both points are `unguaranteed`: `ADDRESS OF` an item there, `UNSTRING` into one, `CALL` of one BY REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file of a program around this one used in a program inside it, items which the SELECT and FD clauses name in it (FILE STATUS, the RELATIVE KEY, RECORD DEPENDING ON, LINAGE, the item which ASSIGN names), and host variables of DECLARE CURSOR.
   - `measured` refuses both points, as no source may be measured for Micro Focus.
   - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
-- Refused for Micro Focus: `INDD` and `OUTDD` (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1), which
-  make `ACCEPT` and `DISPLAY` read and write a file, as no version tells when the file is opened and closed, nor what
+- `INDD` and `OUTDD` of Micro Focus (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)
+  make `ACCEPT` and `DISPLAY` read and write a file. The directives are taken, and [the statements which would use the file are
+  refused](#dialects-of-the-mainframe-which-run) (`UDI030`), as no version tells when the file is opened and closed, nor what
   happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
 - `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, in Japanese; HRLHLPDF603S005 of Enterprise Developer 2.1, in English, quoted below, and of Visual COBOL 8.0, in Japanese):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
@@ -1171,3 +1170,34 @@ cobc 3.2 (measured; also with `GC+ACU` and `GC+RM`; test `comp_1_of_a_group_is_t
 (the rule `storage.comp-1`, `"float"` or `"binary-short"`). `ASSIGN"EXTERNAL"` and `ASSIGN"DYNAMIC"` count for the
 names in the `ASSIGN` clauses after them, also in the same program, even between `ASSIGN` and the name, and for the
 programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item where it is not declared.
+
+## Dialects of the mainframe which run
+
+`DIALECT"VSC23"`, `"VSC24"`, `"COBOL370"` to `"COBOL372"`, `"ENTCOBOL"` and `"OS390"` run from 2.1 on, with the list of their page in each version (HRCDRHCDIRB3, B5, B9, BC). What the user has to change is in the [guide](../../using/directives.md#dialects-of-the-mainframe).
+
+| What they set | What is done |
+| --- | --- |
+| `INDD`, `OUTDD` (HRCDRHCDIR3O, 4Z) | `ACCEPT` without `FROM` or from `SYSIN`, and `DISPLAY` without `UPON` or upon `SYSOUT`, are refused before anything runs, at every level of the policy (`UDI030`). Other devices do not use the files. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
+| `STICKY-LINKAGE` without a value (HRCDRHCDIR6S): 2.1 to 2.2 Update 1, not `"ENTCOBOL"` and `"OS390"` | A program with parameters is refused (`UDI075`), as its page has only `"1"` and `"2"`, until one of them comes after `DIALECT`. |
+| `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
+| `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
+| For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
+| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`. |
+| `HOSTFD` (HRCDRHCDIR8S), in the versions whose page has it | As by itself: the record area is there only while the file is open. |
+| `FCDCAT` | Left out, see above. |
+
+`DISPSIGN` (GUID-D16C5A95), from 4.0 on (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63), counts only with a dialect of the IBM mainframe:
+
+| Value | What `DISPLAY` shows |
+| --- | --- |
+| `"COMPAT"`, the default | The sign as on the mainframe, as `DISPSIGN(COMPAT)` of IBM: in the last digit, -12 in `PIC S9(3)` as `01K`. `cobaltite java` refuses it, as it translates neither `CHARSET"EBCDIC"` nor `SIGN"EBCDIC"`; a `SEPARATE` sign is shown. |
+| `"SEP"` | The sign in front: `-012`, `+012`. `cobaltite java` refuses a number with a sign. |
+
+- `COMP` has one digit more than its picture, as these dialects set `NOTRUNC`.
+- Refused at every level of the policy: `"COMPAT"` of a signed number with `SIGN"ASCII"` (`UDI076`), whose byte is not the letter of the mainframe, also of `COMP`, `COMP-3` and `COMP-5`, which are converted to `USAGE DISPLAY` first (HRLHLHPDF80D), but not of a separate sign; `"SEP"` of `SIGN TRAILING SEPARATE` (`UDI077`), as the page has the sign always in front and the Cumulative Changes (p. 28) have it where the data definition has it.
+- Before 4.0 and without such a dialect the sign is separate (HRLHLHPDF80D).
+- `DISPSIGN` with any other value is refused.
+
+At levels 11 to 15 all dialects of the mainframe are refused, as only the lists of 2.1 and later are carried out.
+
+Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`.

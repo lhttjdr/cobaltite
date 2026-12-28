@@ -659,6 +659,16 @@ fn program<'a>(
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
     crate::hostfd::refuse_select_items(l);
+    // [MF] STICKY-LINKAGE without a value, as DIALECT sets it from 2.1 to 2.2 Update 1.
+    if l.program.settings.links_untold && !l.parameters.is_empty() {
+        let place = format!(
+            "not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT\"{}\" of this release sets: its page has only \
+             \"1\" and \"2\", which differ in a parameter which the caller leaves out (HRCDRHCDIR6S); give STICKY-LINKAGE\"1\" or \"2\" after DIALECT",
+            l.program.settings.mf_dialect
+        );
+        let text = crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI075", &l.program.settings.rules.unspecified), &place);
+        l.fail(Error { position: position(&p.node), text });
+    }
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
     let flags = l.program.settings.flags;
@@ -2352,7 +2362,7 @@ impl<'a> Lowerer<'a> {
     /// the end. Those of `SIGN` count for COMP-2 with COMP2"DECIMAL" too: they are the options
     /// `-Dca` to `-Dcv` of ACUCOBOL-GT (GUID-B64330E4 and HRCDRHCDIR61, Visual COBOL 8.0, have the
     /// same words for them), which set its signs (5-70 of its Reference Manual of 8.1.3).
-    fn signs(&self, repr: Repr) -> Signs {
+    pub(crate) fn signs(&self, repr: Repr) -> Signs {
         use cobaltite_rules::EmbeddedSign as E;
         if !matches!(repr, Repr::Zoned(_) | Repr::Packed | Repr::Decimal) {
             return Signs::Ascii;

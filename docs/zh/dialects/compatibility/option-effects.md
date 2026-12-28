@@ -48,8 +48,7 @@
   - 编辑项按 ASCII 的方式生成后再转换：符号、小数点、空格、货币符号、星号和插入的字符都是 EBCDIC，从编辑项 `MOVE` 时也按此读取。
   - 内部函数处理相同的 ASCII 字符并给出 EBCDIC 字符，例如 `UPPER-CASE`、`NUMVAL` 和 `CURRENT-DATE`；`ORD`、`CHAR`、`MAX`、`MIN`、`ORD-MAX` 和 `ORD-MIN` 取字节本身，按 EBCDIC 的顺序（`ORD("A")` 是 194），`HEX-OF` 和 `BIT-OF` 以及 `HEX-TO-CHAR` 和 `BIT-TO-CHAR` 的结果也是如此。`NUMVAL-C` 的货币符号是程序的货币符号，和字面量一样是 EBCDIC。
   - 目前拒绝并给出原因的有：national 项和 DBCS 项（包括 `NATIONAL-OF` 和 `DISPLAY-OF`），程序得到命令行时的 `COMMAND-LINE-LINKAGE`（没有手册说明命令行是否转换，见[证据](../../evidence/micro-focus.md#micro-focus-command-line-linkage-with-charsetebcdic)），Micro Focus 对 `ACCEPT` 和 `DISPLAY` 的扩展（8.11.2 说对 EBCDIC 数据不支持），屏幕，通信模块，`EXEC SQL`，读取输入描述或写到输出的 `EXEC CICS` 命令，`EXEC DLI`，XML 和 JSON，对象和调试。`EXEC CICS` 的其他命令连同 EIB 以 EBCDIC 运行（[CICS](../../execution/cics.md#charsetebcdic)）。Java 拒绝 `CHARSET"EBCDIC"`。没有它的 `NATIVE"EBCDIC"` 被拒绝，因为那会按 EBCDIC 顺序比较 ASCII 字符；`CHARSET"ASCII"` 立即设定 `NATIVE"ASCII"`（HRCDRHCDIR4I）。
-  - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，并和所有 `DIALECT` 一样，以其中第一个不支持的指令为由被拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `FLAGAS"S"`。只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P）。逐一检查的结果（2026-12-17；由 options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定）：`ACU`、`ANS85` 和 `MF` 被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
-    - 其中最接近的 `"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`：因 `INDD` 和 `OUTDD`（HRCDRHCDIRB3、B5、B9、BC）。2.1 至 2.2 Update 1 还因不带值的 `STICKY-LINKAGE`，其页面没有这种形式（HRCDRHCDIR6S）；`"ENTCOBOL"` 和 `"OS390"` 除外。
+  - 设定它的方言（`DIALECT"OSVS"`、`"DOSVS"`、`"VSC21"` 到 `"VSC24"`、`"COBOL370"` 到 `"COBOL372"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"` 和 `"BS2000"`）设定其页面上的指令，只有其页面上的每个指令都被支持时才接受该方言（HRCDRHCDIR2P），否则以其中第一个不支持的指令为由拒绝：`DIALECT"OSVS"` 是 `NOANS85`，`DIALECT"MVS"` 是 `FLAGAS"S"`。options.rs 中的测试 `micro_focus_dialects_and_what_keeps_them_refused` 固定这些列表。`ACU`、`ANS85` 和 `MF` 被接受，[`"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"`](#可以运行的大型机方言) 从 2.1 起被接受。其余的因以下指令被拒绝（各自的拒绝理由和搜索记录见下文）：
 
     - 大型机方言的页面上有 `FCDCAT`（`"ENTCOBOL"` 从 2.3 Update 1 起，其余从 3.0 起），这里的列表省略了它：它只通过 Enterprise Server 的目录起作用（GUID-9803B53C），而这里没有该目录。单独给出时它被拒绝。
     - 页面上的两处笔误按相邻版本在同一位置的指令理解：`"ENTCOBOL"`（2.2 Update 2 和 2.3）的 `NONSYMBOL"NATIONAL"` 理解为 `NSYMBOL"NATIONAL"`，`"VSC23"` 和 `"VSC24"`（2.2 Update 2 至 2.3 Update 2）的 `COPYCOMMENT"7"` 理解为 `COPYLISTCOMMENT"7"`。
@@ -202,7 +201,7 @@
   - `FILETYPE"21"`（HRCDRHCDIR37）从 2.2 Update 2 起接受（[execution.md](execution.md#micro-focus-的文件处理器配置)）。测试：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456` 和 `filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java），以及 `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf` 和 `filetype-0-extfh-mf`（cobaltite-cli 编译测试）。
 - Visual COBOL 11.0 指令字母顺序列表（HRCDRHCDIR0W）中其余的 111 个指令，此前没有理由就被拒绝，现已逐个按其页面处理（2026-12-17；options.rs 中的测试 `micro_focus_rest_of_the_list` 固定了每一个，其默认值都接受）：
   - 已实现的有 `OLDNEXTSENTENCE`（HRCDRHCDIR4Q），使 `NEXT SENTENCE` 与 `CONTINUE` 相同；`ALPHASTART"0"`（HRCDRHCDIR15），使 `ALPHABET` 子句中的数字从 0 开始数字符，66 即 `B`（自 T0507 起 255 以内的任何数都接受，见 [options.md](options.md)）；`OLDBLANKLINE`（HRCDRHCDIR4O），使屏幕节的 `BLANK LINE` 像 `ERASE EOL` 一样只清除该项右边的部分。
-  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `SHARE-OUTDD`（多个线程写 `OUTDD`）、`DISPSIGN`（大型机的方言）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
+  - 不起作用而接受的有：页面说只用于 .NET 或 JVM COBOL 的指令（`ILGEN` 及其他 `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）的 `NO` 形式，不带 `NO` 时拒绝，因为这里的程序不编译为这种代码；用于目标代码、中间代码或供 Java 调用程序的类的 `FASTLINK`、`FIXOPT`、`INTLEVEL`（位数除外，见上文）、`LOCALCOUNT`、`PROGID-INT-NAME` 和 `JAVA-CALLABLE`；以及只对本来就拒绝的功能起作用的 `SHARE-OUTDD`（多个线程写 `OUTDD`）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（国家字符项）和 `DATA`（`AMODE`）。
   - 拒绝并给出理由的有：页面不允许写在源程序中的 `WB`、`WB2`、`WB3` 和 `LNKALIGN`；从文件读取指令的 `USE`；`"EXTSM"` 以外的 `CALLSORT`；`"0"` 以外的 `DATACOMPRESS` 和 `KEYCOMPRESS`，不带值和 `"2"` 的 `IDXFORMAT`（其余 `"0"` 和 `"8"` 以外的值在打开索引文件处被拒绝，见 [execution.md](execution.md#micro-focus-的文件处理器配置)），以及 `IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` 和 `"2"`、`FCDREG`，因为这里文件不以这些形式或带这些块保存；`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"` 和 `OLDCOPY`，因为这里不这样读源程序（`LIBRARIAN`、`PANVALET` 以及自 T0226 起的 `DIRECTIVES-IN-COMMENTS` 被接受，见上文）；不带数或大于 255 的 `SYMBSTART`（`"0"` 自 2026-12-22 起接受，其他数自 T0496 起接受）；`CURRENT-DATE"DDMMYY"`，因为特殊寄存器 `CURRENT-DATE` 不受支持；用于 CICS 的 `CALL-RECOVERY` 和 `DATA-CONTEXT`；以及页面说明不足或其行为这里没有实现的 `CMPR2`、`DE-EDIT"1"`、`"0"` 和 `"1024"` 以外的 `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外的 `LINKALIAS`、大于 `"4"` 或地址为 8 字节时的 `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE` 和 `SIGN-FIXUP`（`RWHARDPAGE` 自 T0217 起接受）。
 - `HOSTARITHMETIC` 在任何位置被接受，`NATIVE-FLOATING-POINT` 在第一个程序之前被接受（2026-12-22）。
   - `HOSTARITHMETIC`（Visual COBOL 8.0 和 11.0 的 HRCDRHCDIR8C；Server Express 4.0 SP2 的 cyadir，文字相同）设定规则 `run.size-error-decimal = "host-arithmetic"`（2026-12-22 起）。没有 `ON SIZE ERROR` 时，对 `DISPLAY` 或 `COMP-3` 目标过大的结果丢掉高位数字；有它时目标不变。
@@ -327,7 +326,7 @@
   - 以不跟踪的方式访问记录区的语句在执行任何内容之前拒绝，除非两个点都是 `unguaranteed`：对其中数据项取 `ADDRESS OF`、`UNSTRING` 到其中数据项、按引用 `CALL` 其中数据项、带其中数据项的屏幕、EXEC CICS、EXEC DLI、INVOKE、XML 或 JSON 语句、包含程序中使用的外层程序的 GLOBAL 文件、SELECT 和 FD 子句在其中命名的数据项（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN 命名的数据项），以及其中的 DECLARE CURSOR 宿主变量。
   - 因为没有可为 Micro Focus 测量的来源，`measured` 拒绝这两个点。
   - 测试：options.rs 的 `record_areas_while_open_hrcdrhcdir8s`，cobaltite-interp 和 cobaltite-java 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`，以及编译测试 `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-unguaranteed-mf` 和 `hostfd-status-mf`。
-- Micro Focus 拒绝：`INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），它们使 `ACCEPT` 和 `DISPLAY` 读写一个文件，因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
+- Micro Focus 的 `INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir）使 `ACCEPT` 和 `DISPLAY` 读写一个文件。指令本身被接受，[会用到该文件的语句被拒绝](#可以运行的大型机方言)（`UDI030`），因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
 - Micro Focus 的 `ARITHMETIC"OSVS"`：OS/VS COBOL 的中间结果（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “are documented in appendices of the IBM VS COBOL for OS/VS manual”，即 IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983）的附录 D “Intermediate Results”，第 419 至 421 页。附录没有说明的情况一律拒绝。cobaltite-interp 的 `micro_focus.rs` 中的测试 `os_vs_arithmetic` 固定了下面每一点。
   - 小数点前的位数：取中间结果可能的最大值的位数。数据项按其图像的值计（9V99 为 9.99），文字按其本身的值计，除数按其不为零的最小值计（第 420 页）。所以 `L PIC 9(18)` 时 `L * 1` 有 18 位，而 VS COBOL II 算作 19 位。
@@ -410,3 +409,34 @@
 - 被拒绝的是 `ARITH(EXTEND)` 下其他的浮点运算，包括与浮点字面量的比较，它以 128 位的十六进制浮点计算（6.4 版 Programming Guide 中的 "Intermediate results and arithmetic precision" 和 "Floating-point data and intermediate results"）。对此手册没有说明：每次运算的结果有多少位十六进制数字，以及如何舍入到这些位数；定点数据项从这样的数中获得多少位数字（"Conversions and precision" 对 `COMP-1` 给出 9 位、对 `COMP-2` 给出 18 位，对扩展精度则没有说明）；以及 `SQRT` 和 `LOG` 等浮点函数在扩展精度下的结果。在 `ARITH(COMPAT)` 下，运算结果取最接近的可表示数，如上文所述；而扩展精度下的函数需要的不止于此。
 
 用 cobc 3.2 探明的情况：它接受 `$SET` 和 `>>SET` 之后的任何名称，而它不认识的名称，例如 `TRUNC`、`APOST` 和 `IBMCOMP`，不起作用。它忽略 `CBL`、`PROCESS` 和 `>>PROPAGATE`，并给出警告。我们也这样做。因此 `CBL` 或 `PROCESS` 行中的 `DEFINE` 不会给 `>>DEFINE … AS PARAMETER` 提供值（用 `-std=default`、`ibm` 和 `mf` 实测；测试 `gnucobol_ignores_define_in_cbl_cobc_3_2_measured`）。读取器按给它的方言跳过该 `DEFINE` 以及 `NODEFINE`。以库方式调用时，若解析时没有给方言，或给的方言与规则所针对的不同，程序会被拒绝，而不是在它们被另作处理的情况下运行：GnuCOBOL 的规则下它们已生效时，IBM 的规则下它们被忽略时（6.4 版 Programming Guide，SC27-8714-03，第 360-361 页；测试 `define_in_cbl_read_otherwise_refused_cobc_3_2_measured_sc27_8714_03_pp_360_361`）。我们不支持而它支持的内容会被拒绝：`ASSIGN` 的其他值，以及处理程序不是 `EXTFH` 的 `CALLFH`，此时每条文件语句都以 FCD3 调用该程序（GnuCOBOL 3.2 手册只有 "-fcallfh=name specifies name to be used for I/O as external provided EXTFH interface module"）。单独的 `CALLFH` 和 `CALLFH"EXTFH"` 被接受，因为 cobc 3.2 生成的代码与没有它们时相同（用 `-C` 实测）。`REMOVE` 被拒绝，因为 cobc 3.2 遇到任何 `REMOVE` 都会中止（在 Windows 上状态为 127，在 Linux 上为浮点异常）；见 [evidence.md](../../evidence/README.md#ibm-numcheck-arith-extend-gnucobol-callfh-remove)。`ADDRSV`、`ADDSYN`、`MAKESYN` 和 `OVERRIDE` 从其所在位置起改变保留字，在拷贝簿中以及对其后的程序也是如此。`COMP1"BINARY"` 使 `COMP-1` 成为与 `BINARY-SHORT SIGNED` 相同的数据项，其 PICTURE 不起作用；此时 `COMP-1` 组中带有 `PICTURE` 的数据项是错误，与 cobc 3.2 相同（实测；`GC+ACU` 和 `GC+RM` 也是如此；测试 `comp_1_of_a_group_is_that_of_its_items_lrm_p141_p142`）；文件中最后一个 `COMP1` 对整个文件有效，无论它在何处（规则 `storage.comp-1`，`"float"` 或 `"binary-short"`）。`ASSIGN"EXTERNAL"` 和 `ASSIGN"DYNAMIC"` 对其后 `ASSIGN` 子句中的名称有效，在同一程序中也是如此，即使位于 `ASSIGN` 与名称之间，对其后的程序也有效。在 `ASSIGN"EXTERNAL"` 之后，这样的名称在未声明之处不会成为数据项。
+
+## 可以运行的大型机方言
+
+`DIALECT"VSC23"`、`"VSC24"`、`"COBOL370"` 至 `"COBOL372"`、`"ENTCOBOL"` 和 `"OS390"` 从 2.1 起可以运行，按各版本页面的列表设定指令（HRCDRHCDIRB3、B5、B9、BC）。用户需要改什么见[指南](../../using/directives.md#大型机方言)。
+
+| 设定的指令 | 做法 |
+| --- | --- |
+| `INDD`、`OUTDD`（HRCDRHCDIR3O、4Z） | 不带 `FROM` 或来自 `SYSIN` 的 `ACCEPT`，以及不带 `UPON` 或写到 `SYSOUT` 的 `DISPLAY`，在任何东西执行之前拒绝，策略的每个级别都是如此（`UDI030`）。其他设备不使用这些文件。`DIALECT` 后面的 `NOINDD` 和 `NOOUTDD` 会取消它们，写在前面则不起作用。 |
+| 不带值的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：2.1 至 2.2 Update 1，`"ENTCOBOL"` 和 `"OS390"` 除外 | 带参数的程序被拒绝（`UDI075`），因为其页面只有 `"1"` 和 `"2"`；在 `DIALECT` 后面写上其中一个即可。 |
+| `"ENTCOBOL"` 的 `PRESERVECASE`：到 2.3 为止的默认值（HRCDRHCDIRC9） | `XML GENERATE` 的名称保留大小写，除非在 `DIALECT` 之前或之后给出 `NOPRESERVECASE`。 |
+| `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 与单独给出时相同。 |
+| 对于 `cobaltite java` | 那里拒绝 `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE` 和 `NOTRUNC`，以及同名方言的 `ARITHMETIC"ENTCOBOL"` 和 `"OS390"`。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC`，这两个方言再加 `ARITHMETIC"VSC2"`，就可以翻译。 |
+| `FDCLEAR`（HRCDRHCDIR35），连同 `DEFAULTBYTE"0"` | 每次 `WRITE` 之后记录区是 `LOW-VALUES`。 |
+| `HOSTFD`（HRCDRHCDIR8S），在页面上有它的版本中 | 与单独给出时一样：记录区只在文件打开期间存在。 |
+| `FCDCAT` | 省略，见上文。 |
+
+`DISPSIGN`（GUID-D16C5A95）从 4.0 起存在（从 Server Express 到 Visual COBOL 12.0 的 Cumulative Changes，第 63 页），只在使用 IBM 大型机方言时起作用：
+
+| 值 | `DISPLAY` 显示什么 |
+| --- | --- |
+| `"COMPAT"`，默认值 | 与大型机一样显示符号，同 IBM 的 `DISPSIGN(COMPAT)`：符号在最后一位数字里，`PIC S9(3)` 的 -12 显示为 `01K`。`cobaltite java` 拒绝它，因为 `CHARSET"EBCDIC"` 和 `SIGN"EBCDIC"` 都不翻译；`SEPARATE` 的符号可以显示。 |
+| `"SEP"` | 符号在前面：`-012`、`+012`。`cobaltite java` 拒绝带符号的数。 |
+
+- `COMP` 比其 PICTURE 多显示一位数字，因为这些方言设定 `NOTRUNC`。
+- 策略的每个级别都拒绝的有：使用 `SIGN"ASCII"` 时带符号的数的 `"COMPAT"`（`UDI076`），因为它的字节不是大型机的那个字母，`COMP`、`COMP-3` 和 `COMP-5` 也一样，它们先转换为 `USAGE DISPLAY`（HRLHLHPDF80D），但单独的符号除外；`SIGN TRAILING SEPARATE` 的 `"SEP"`（`UDI077`），因为页面说符号总在前面，而 Cumulative Changes（第 28 页）说位置取决于数据定义。
+- 4.0 之前，以及没有这类方言时，符号是单独的字符（HRLHLHPDF80D）。
+- `DISPSIGN` 的其他值被拒绝。
+
+在级别 11 至 15，所有大型机方言都被拒绝，因为这里只实现了 2.1 及以后的列表。
+
+测试：cobaltite-interp 的 `micro_focus_dialects.rs` 中的 `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95` 和 `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`，cobaltite-java 的 `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`，以及编译后的程序 `entcobol-mf` 和 `entcobol-sep-mf`，以及 `compile.rs` 中的 `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`。
