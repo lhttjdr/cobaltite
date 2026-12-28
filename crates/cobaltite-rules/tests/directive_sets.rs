@@ -55,6 +55,15 @@ fn parse(text: &str) -> Result<DirectiveSets, cobaltite_rules::RuleError> {
     DirectiveSets::parse("directive-sets/MF.toml", text)
 }
 
+/// A file with CR LF, as a checkout on Windows has it, gives the same lists as with LF, also where a list has several lines.
+#[test]
+fn a_file_with_cr_lf_gives_the_same_lists() {
+    let lines = GOOD.replace("sets = 'ADV ALIGN\"1 2\" BOUND'", "sets = '''ADV ALIGN\"1 2\"\n    BOUND'''").replace("remove = 'BOUND'", "remove = \"\"\"\nBOUND\n\"\"\"");
+    let all = parse(&lines).unwrap();
+    assert_eq!(all.dialect("MF").unwrap().sets, "ADV ALIGN\"1 2\"\n    BOUND");
+    assert_eq!(parse(&lines.replace('\n', "\r\n")).unwrap(), all);
+}
+
 #[test]
 fn a_file_of_directive_sets() {
     let all = parse(GOOD).unwrap();

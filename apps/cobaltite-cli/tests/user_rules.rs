@@ -4,12 +4,17 @@
 
 use std::path::PathBuf;
 use std::process::Command;
+use std::sync::LazyLock;
 
-const PAGES: [&str; 3] = [
-    include_str!("../../../docs/using/rule-files.md"),
-    include_str!("../../../docs/zh/using/rule-files.md"),
-    include_str!("../../../docs/ja/using/rule-files.md"),
-];
+/// The guide in its three languages, with LF also where the checkout has CR LF.
+static PAGES: LazyLock<[String; 3]> = LazyLock::new(|| {
+    [
+        include_str!("../../../docs/using/rule-files.md"),
+        include_str!("../../../docs/zh/using/rule-files.md"),
+        include_str!("../../../docs/ja/using/rule-files.md"),
+    ]
+    .map(|page| page.replace("\r\n", "\n"))
+});
 const PROGRAM: &str = "      $SET OUR-TRACE\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. PROG.\n       PROCEDURE DIVISION.\n           DISPLAY QUOTE.\n           STOP RUN.\n";
 
 /// The parts of a page between ``` with this language.
@@ -26,7 +31,7 @@ impl Folder {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let f = Folder(dir);
-        f.write("our.toml", blocks(PAGES[0], "toml")[0]);
+        f.write("our.toml", blocks(&PAGES[0], "toml")[0]);
         f.write("PROG.cbl", PROGRAM);
         f
     }
@@ -70,17 +75,17 @@ impl Drop for Folder {
 #[test]
 fn the_example_of_the_guide() {
     for language in ["toml", "sh"] {
-        assert!(blocks(PAGES[0], language).len() == 2 && PAGES.iter().all(|p| blocks(p, language) == blocks(PAGES[0], language)), "{language}");
+        assert!(blocks(&PAGES[0], language).len() == 2 && PAGES.iter().all(|p| blocks(p, language) == blocks(&PAGES[0], language)), "{language}");
     }
     let f = Folder::new("guide");
-    let [run, why] = blocks(PAGES[0], "sh")[..] else { panic!() };
+    let [run, why] = blocks(&PAGES[0], "sh")[..] else { panic!() };
     assert_eq!(f.passes(run.trim().strip_prefix("cobaltite ").unwrap()), ("'\n".to_string(), String::new()));
     let (text, _) = f.passes(why.trim().strip_prefix("cobaltite ").unwrap());
     let path = std::fs::canonicalize(f.0.join("our.toml")).unwrap();
     assert!(text.starts_with("For MF:VC-2.3-U2-OURS:\n\nrun.quote = \"apostrophe\"\n  evidence: -\n  from ") && text.contains(&format!("{}:12, from VC-2.3-U2-OURS on\n    Our handbook, page 7.\n", path.display())), "{text}");
     assert!(text.contains("  in place of \"quotation-mark\" from MF-run:"), "{text}");
     // In a project.
-    f.write("cobaltite.toml", blocks(PAGES[0], "toml")[1]);
+    f.write("cobaltite.toml", blocks(&PAGES[0], "toml")[1]);
     assert_eq!(f.passes("run --project . PROG.cbl"), ("'\n".to_string(), String::new()));
     // The release from which it comes, with the same file.
     assert_eq!(f.passes("run --rules our.toml --dialect MF:VC-2.3-U2 PROG.cbl").0, "\"\n");
@@ -374,7 +379,7 @@ fn a_directive_of_a_user_in_a_directive_file() {
 #[test]
 fn lint_flow_analyze_and_format_with_a_rule_file() {
     let f = Folder::new("readers");
-    f.write("cobaltite.toml", blocks(PAGES[0], "toml")[1]);
+    f.write("cobaltite.toml", blocks(&PAGES[0], "toml")[1]);
     f.write("wrong.toml", "format = 1\nname = 'wrong'\nextends = ['MF']\n[run]\nquot = 'x'\n");
     for command in ["lint", "flow", "format --check", "analyze --compress none -o graph"] {
         let of_parent = f.passes(&format!("{command} --dialect MF:VC-2.3-U2 PROG.cbl"));
