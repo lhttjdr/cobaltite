@@ -78,6 +78,7 @@ A batch does not wait for one late task: it moves to the next.
 | 32 | T1020 library routines told (patches/T1020/main.patch and java-calls.patch on 6297cc619, one commit) | a8fb373d7f383db37 | after row 22 (calls.rs); list in the Result |
 | 33 | T0940 (patches/batch294/t0940-on-batch293.patch on ec3a4f9c3; conflicts with row 21 in emit.rs, meta.rs VERSION, calls.tsv) | a2070999b06986733 | after row 21; three_ways in full |
 | 34 | T0991 ACCEPT TIME-OUT (patches/T0991.patch on 13ddc242c) | a7be1d6f5ce35482e | golden full (Cobol.kg); list in the log |
+| 35 | T0961 (patches/batch294/t0961.patch on 6392beb6e); being joined with rows 21 and 33 into one tree on batch293 | a2070999b06986733 | with row 21 |
 
 Delete a row when its task is committed.
 

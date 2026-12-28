@@ -2,7 +2,7 @@
 id: T0961
 title: run - an error after a method called by the class library has the wrong position
 short: run：类库回调后错误位置不对
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
