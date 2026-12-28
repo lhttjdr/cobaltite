@@ -1,0 +1,7 @@
+[project]
+name="ora"
+sources=["src"]
+[source]
+format="free"
+dialect="mf"
+sql="oracle"
