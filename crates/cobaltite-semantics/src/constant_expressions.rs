@@ -194,8 +194,9 @@ impl Evaluation<'_> {
     }
 
     /// [MF] Whether AND, OR, EXCLUSIVE OR or NOT is beside another operator with LEVEL78-PREC, outside the parentheses in
-    /// the expression: no page tells which of them comes first, the point UDT059. `NOT` belongs to the operand after it where
-    /// all operators are the same.
+    /// the expression: no page tells which of them comes first, the point UDT059. Not where all operators are the same and `NOT`
+    /// is before the last operand alone; with an operator after its operand, as in `6 AND NOT 3 AND 5`, it can be that of `3` or of
+    /// `3 AND 5`.
     fn is_untold(&self) -> bool {
         if !self.operators.in_normal_order {
             return false;
@@ -204,16 +205,19 @@ impl Evaluation<'_> {
             Some(Piece::Word(w)) => Some(w.as_str()),
             _ => None,
         };
-        let (mut depth, mut has_logical, mut met) = (0, false, Vec::new());
+        let (mut depth, mut has_logical, mut has_not, mut met) = (0, false, false, Vec::new());
         for i in self.at..self.pieces.len() {
             match word(i) {
                 Some("(") => depth += 1,
                 Some(")") if depth == 0 => break,
                 Some(")") => depth -= 1,
                 _ if depth > 0 => {}
-                Some("NOT") => has_logical = true,
+                Some("NOT") => (has_logical, has_not) = (true, true),
                 Some("OR") if i > 0 && word(i - 1) == Some("EXCLUSIVE") => {}
                 Some(op) if self.operators.has(op) => {
+                    if has_not {
+                        return true;
+                    }
                     has_logical |= rank(op) == 0;
                     met.push(op);
                 }

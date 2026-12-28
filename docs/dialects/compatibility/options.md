@@ -331,7 +331,7 @@ Changed by this test:
 
 - The order (3vJulV6IiNNG6rwOOvyK~w): `**`, then `*` and `/`, `+` and `-`, `B-AND`, `B-XOR`, `B-OR`; those alike from left to right, parentheses first. The numbers stay integers, so `7 / 2 * 2` is 6.
 - "$SET: Any": each level 78 has the setting of the `$SET` lines before it.
-- `AND`, `OR`, `EXCLUSIVE OR` or `NOT` beside another operator is refused where the constant is used, as no page ranks them: the point `UDT059` ([what to do](../../using/directives.md#operators-of-level-78-with-level78-prec)).
+- `AND`, `OR`, `EXCLUSIVE OR` or `NOT` beside another operator, or an operator after the operand of `NOT` (`6 AND NOT 3 AND 5`), is refused where the constant is used, as no page ranks them: the point `UDT059` ([what to do](../../using/directives.md#operators-of-level-78-with-level78-prec)).
 - Before 11.0 both forms are refused, as those versions have no such directive.
 - Tests: `level_78_*` in interp micro_focus.rs, `level_78_in_normal_order_chq1747658133654` in cobaltite-java micro_focus.rs, `level-78-order-mf.cbl` in cobaltite-cli compile.
 

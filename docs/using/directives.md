@@ -427,6 +427,7 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 66 3
 ```
 
+- **`NOT` with an operator after its operand** is refused too, as in `6 AND NOT 3 AND 5`: `NOT` can be that of `3` or of `3 AND 5`. Write `(6 AND NOT 3) AND 5`.
 - **Without the directive,** the default, all operators go from left to right, and the program is taken: `PAGE-LINES` is then 132. To set that for the constants after a line, write
 
 ```

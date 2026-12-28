@@ -750,7 +750,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では、何も実行する前にサブクラスの `METHOD-ID` の位置で拒否します。`OVERRIDE` があっても同じです。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は、ほかのメソッドと同じくオブジェクトのクラスのメソッドを実行し、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#private)。
-- `UDT059`（MF）：`LEVEL78-PREC` のもとで、レベル 78 の `VALUE` の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、どちらが先か。「normal arithmetic rules (BODMAS)」（chq1747658133654）にも算術式の順序（3vJulV6IiNNG6rwOOvyK~w）にもこの四つはありません（[証拠](../evidence/micro-focus.md#mf-level78-prec)）。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。式の中にそのうちの一種類だけがあるとき、または先に計算する部分を括弧で囲んだときは対象外です。
+- `UDT059`（MF）：`LEVEL78-PREC` のもとで、レベル 78 の `VALUE` の中で `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、どちらが先か。「normal arithmetic rules (BODMAS)」（chq1747658133654）にも算術式の順序（3vJulV6IiNNG6rwOOvyK~w）にもこの四つはありません（[証拠](../evidence/micro-focus.md#mf-level78-prec)）。値が記録されていないので、定数を使う箇所（手続き部、および PICTURE、OCCURS、VALUE 句）でどのレベルでも拒否します。`NOT` の作用対象の後にさらに演算子があるとき、たとえば `6 AND NOT 3 AND 5` も同じで、`NOT` は `3` にも `3 AND 5` にも掛かりえます。式全体で演算子が一種類で `NOT` が最後の作用対象の前にだけあるとき、または先に計算する部分を括弧で囲んだときは対象外です。
 - `UNC020`（台帳 T0431、MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

@@ -322,7 +322,7 @@ Visual COBOL 11.0 中有语法图的 369 个指令（连同同义词共 376 个�
 
 - 次序（3vJulV6IiNNG6rwOOvyK~w）：先 `**`，再 `*` 和 `/`、`+` 和 `-`、`B-AND`、`B-XOR`、`B-OR`；同级从左到右，括号优先。数仍是整数，所以 `7 / 2 * 2` 是 6。
 - “$SET: Any”：每个 78 级采用它之前的 `$SET` 行的设置。
-- `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列时，在使用该常量的地方拒绝，因为没有页面给它们排序：即点 `UDT059`（[怎么办](../../using/directives.md#使用-level78-prec-时-78-级的运算符)）。
+- `AND`、`OR`、`EXCLUSIVE OR` 或 `NOT` 与另一种运算符并列，或 `NOT` 的操作数后面还有运算符（`6 AND NOT 3 AND 5`）时，在使用该常量的地方拒绝，因为没有页面给它们排序：即点 `UDT059`（[怎么办](../../using/directives.md#使用-level78-prec-时-78-级的运算符)）。
 - 11.0 之前两种形式都拒绝，因为那些版本没有该指令。
 - 测试：interp micro_focus.rs 的 `level_78_*`、cobaltite-java micro_focus.rs 的 `level_78_in_normal_order_chq1747658133654`、cobaltite-cli compile 的 `level-78-order-mf.cbl`。
 

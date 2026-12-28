@@ -511,6 +511,7 @@ fn copydir_before_copypath_nge1742953117033() {
         ("RT.cpy", "root"),
         ("d1/RT.cpy", "d1"),
         ("s/SAME.cpy", "same"),
+        ("s/L/KEEP.cpy", "keep"),
     ] {
         f.write(path, &item(tag));
     }
@@ -519,6 +520,7 @@ fn copydir_before_copypath_nge1742953117033() {
     }
     f.write("s/PLIB.cbl", &program("", "COPY LIB OF L"));
     f.write("s/PONEOFL.cbl", &program("", "COPY ONE OF L"));
+    f.write("s/PKEEP.cbl", &program("", "COPY KEEP OF L"));
     f.write("s/PBOTH.cbl", &program("", "COPY BOTH OF L"));
     f.write("s/PSUB.cbl", &program("", "COPY \"sub/BOOK.cpy\""));
     let ran = |options: &[&str], name: &str| {
@@ -564,9 +566,28 @@ fn copydir_before_copypath_nge1742953117033() {
     assert_eq!(given("COPYDIR\"s\"", &[], "SAME"), ok("same"));
     assert_eq!(given("COPYDIR\"./inc\"", &["-I", "inc"], "INC"), ok("inc"));
 
-    // The library is no folder under them, as under COPYPATH; where one is there, it is not known.
+    // One folder which is a copybook path and in COBCPY or COPYPATH too: the order against the copybook path is not told all the same.
+    let c1 = f.0.join("c1").display().to_string();
+    let c1 = c1.as_str();
+    let of_c1 = format!("COPYDIR\"d1\" COPYPATH\"{c1}\"");
+    for (directives, more) in [
+        ("COPYDIR\"d1\"", &["-I", "c1", "--cobcpy", "c1"][..]),
+        ("COPYDIR\"d1\"", &["-I", c1, "--cobcpy", c1]),
+        ("COPYDIR\"d1\"", &["-I", "c1", "--cobcpy", c1]),
+        ("COPYDIR\"d1\" COPYPATH\"c1\"", &["-I", "c1"]),
+        (of_c1.as_str(), &["-I", c1]),
+    ] {
+        let in_both = |name: &str| ran(&[&["MF", "--directives", directives][..], more].concat(), name);
+        refused(in_both("PATH"), &["COPY PATH: not supported:", "c1/PATH.cpy", "d1/PATH.cpy", place]);
+        assert_eq!(in_both("ONLY"), ok("c1"), "{directives} {more:?}");
+    }
+
+    // Whether the library is a folder under them is not known: refused where one of them has the copybook, right in it or in the library.
     assert_eq!(given("COPYDIR\"d1\"", &[], "ONEOFL").map_err(|e| e.contains("whether the library of COPY is a folder under those of COPYDIR")), Err(true));
     refused(given("COPYDIR\"d1\"", &[], "BOTH"), &["d1/BOTH.cpy", "d1/L/BOTH.cpy", "no page tells whether the library of COPY is a folder under those of COPYDIR"]);
+    for folder in ["COPYDIR\"d1\"", "COPYDIR\"s\""] {
+        assert_eq!(given(folder, &[], "KEEP"), ok("keep"), "{folder}");
+    }
     refused(given("COPYDIR\"d1\"", &[], "LIB"), &["d1/L/LIB.cpy", "no page tells whether the library of COPY is a folder under those of COPYDIR"]);
     // A name with a folder is looked for only there (HHBUCHCOMP0D).
     refused(given("COPYDIR\"d1\"", &[], "SUB"), &["a name with a folder is looked for only in that folder"]);
@@ -611,6 +632,14 @@ fn copydir_before_copypath_nge1742953117033() {
     ] {
         refused(given(directives, &[], "SAME"), &["COPYDIR", reason, "nge1742953117033"]);
     }
+    // `java` reads the same copybooks as `run` (compiled programs: tests/compile/copydir-mf.cbl), and writes nothing where it is refused.
+    let java = |more: &[&str], name: &str| run_in(&f.0, &[&["java", "--preprocess", "--dialect", "MF"][..], more].concat(), Path::new(&format!("s/P{name}.cbl")));
+    let (of_dir, messages, code) = java(&["--directives", "COPYDIR\"d1\"", "--cobcpy", "c1"], "PATH");
+    assert!(code == Some(0) && of_dir.contains("class "), "{code:?} {messages}");
+    assert_eq!(of_dir, java(&["-I", "d1"], "PATH").0);
+    assert_ne!(of_dir, java(&["-I", "c1"], "PATH").0);
+    let (out, messages, code) = java(&["--directives", "COPYDIR\"d1\""], "OWN");
+    assert!(code != Some(0) && out.is_empty() && messages.contains(place), "{code:?} {out} {messages}");
     // Before 11.0 it is no directive.
     for version in ["MF:VC-10.0", "MF:VC-2.1"] {
         let result = ran(&[version, "--rules", "MF", "--directives", "COPYDIR\"d1\""], "ONE").unwrap_err();
@@ -631,6 +660,18 @@ fn copydir_for_sql_include_hrdbrhesql0j_nge1742953117033() {
     // Pro*COBOL reads its INCLUDE itself, before the compiler with its directives.
     let (out, messages, code) = ran("oracle", "COPYDIR\"d1\"");
     assert!(code != Some(0) && out.is_empty() && messages.contains("BOOK"), "{code:?} {out} {messages}");
+    // Another file beside the program, or in a copybook path: no page tells which comes first (UCB012).
+    let place = "no page tells whether the folders of COPYDIR come before the folder of the program and the copybook paths";
+    let refused = |more: &[&str], other: &str| {
+        let args = [&["run", "--preprocess", "--dialect", "MF", "--sql", "openesql", "--directives", "COPYDIR\"d1\""][..], more].concat();
+        let (out, messages, code) = run_in(&f.0, &args, Path::new("s/P.cbl"));
+        let is_told = ["EXEC SQL INCLUDE BOOK: not supported:", other, "d1/BOOK.cpy", place].iter().all(|p| messages.contains(p));
+        assert!(code != Some(0) && out.is_empty() && is_told, "{more:?}: {code:?} {out} {messages}");
+    };
+    refused(&["-I", "c1"], "c1/BOOK.cpy");
+    f.write("s/BOOK.cpy", &item("s"));
+    refused(&[], "s/BOOK.cpy");
+    std::fs::remove_file(f.0.join("s/BOOK.cpy")).unwrap();
     // With COPYSEARCH"RM" too.
     let (out, messages, code) = ran("openesql", "COPYSEARCH\"RM\" COPYDIR\"d1\"");
     assert!(code != Some(0) && out.is_empty() && messages.contains("looks in those of COPYDIR too"), "{code:?} {out} {messages}");

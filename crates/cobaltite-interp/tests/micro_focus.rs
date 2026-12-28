@@ -788,14 +788,16 @@ fn level_78_prec_between_the_constants_chq1747658133654() {
 }
 
 /// The point UDT059: with LEVEL78-PREC, AND, OR, EXCLUSIVE OR or NOT beside another operator is refused at every level where the
-/// constant is used, as no page ranks them (chq1747658133654, 3vJulV6IiNNG6rwOOvyK~w); so is a constant which names it. Alone
-/// or in parentheses they are taken, and without the directive they go from left to right.
+/// constant is used, as no page ranks them (chq1747658133654, 3vJulV6IiNNG6rwOOvyK~w); so is a constant which names it, and one with
+/// an operator after the operand of NOT, which can be that of all what follows. Alone or in parentheses they are taken, and without the directive they go from left to right.
 #[test]
 fn level_78_logical_operators_in_normal_order_are_the_point_udt059_chq1747658133654() {
-    let taken = ["6 AND 3 AND 2", "6 AND NOT 3", "4 OR 2 OR 1", "6 EXCLUSIVE OR 3 EXCLUSIVE OR 1", "(6 AND 3) + 1", "6 AND (3 + 1)"];
+    let taken = ["6 AND 3 AND 2", "6 AND NOT 3", "4 OR 2 OR 1", "6 EXCLUSIVE OR 3 EXCLUSIVE OR 1", "(6 AND 3) + 1", "6 AND (3 + 1)", "20 + NOT 3", "(6 AND NOT 3) AND 5"];
     for options in ["", "LEVEL78-PREC"] {
-        assert_eq!(constants_at("MF:VC-11.0", options, &taken), "2 4 7 4 3 4", "{options}");
+        assert_eq!(constants_at("MF:VC-11.0", options, &taken), "2 4 7 4 3 4 16 4", "{options}");
     }
+    let after_not = ["20 + NOT 3 + 2", "20 - NOT 3 - 2", "6 AND NOT 3 AND 5"];
+    assert_eq!(constants_at("MF:VC-11.0", "", &after_not), "18 22 4");
     // The picture has a constant-expression in the parentheses (GUID-B76959B4).
     let inside = ["(NEXT + 1) * 2", "(6 AND 3) * (5 OR 2)", "1 + (6 AND NOT 3)", "((6 EXCLUSIVE OR 3) + 1) * 2", "(START OF B + 1) * 2"];
     for options in ["", "LEVEL78-PREC"] {
@@ -804,9 +806,10 @@ fn level_78_logical_operators_in_normal_order_are_the_point_udt059_chq1747658133
         assert_eq!(shown(lowered_at(&source, "MF:VC-11.0")), "10 14 5 12 8\n", "{options}");
     }
     let mixed = ["6 AND 3 + 1", "1 + 6 OR 3", "6 AND 3 OR 1", "6 EXCLUSIVE OR 3 AND 1", "1 + NOT 3 * 2", "2 * (6 AND 3 + 1)", "6 B-AND 3 AND 2"];
+    let mixed: Vec<&str> = mixed.into_iter().chain(after_not).collect();
     let point = "(UDT059 unspecified.data.constant-logical-order-mf, unknown:";
     for levels in [&[][..], &["unguaranteed"], &["measured"]] {
-        for value in mixed {
+        for value in &mixed {
             for (more, use_, name, clause) in [
                 ("", "DISPLAY K.", "K", ""),
                 ("78 K2 VALUE K + 1.", "DISPLAY K2.", "K2", ""),

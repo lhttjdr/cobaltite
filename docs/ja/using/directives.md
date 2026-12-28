@@ -429,6 +429,7 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 66 3
 ```
 
+- **`NOT` の作用対象の後に演算子があるとき**も拒否します。たとえば `6 AND NOT 3 AND 5` では、`NOT` は `3` にも `3 AND 5` にも掛かりえます。`(6 AND NOT 3) AND 5` と書いてください。
 - **この指令がないとき**（既定）は、すべての演算子を左から右へ計算し、プログラムは受け入れられます。`PAGE-LINES` は 132 になります。ある行より後の定数をそうするには、次のように書きます。
 
 ```

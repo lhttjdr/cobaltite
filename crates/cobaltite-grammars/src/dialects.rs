@@ -253,9 +253,6 @@ pub struct WordDirectives {
     pub jvmgen: bool,
 }
 
-/// Recorded among the variables of [`cobaltite_core::inputs`] where a copybook is looked for with a list of COPYDIR.
-pub const COPY_DIRS_USED: &str = "COPYDIR=";
-
 /// What COPYPATH of Micro Focus gives (HRCDRHCDIRCQ).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyPath {
@@ -1527,11 +1524,6 @@ impl Dialect {
                     true => self.word_directives.copy_dirs.lines().flat_map(|folder| copy_path_folders(folder, self.version, self.platform)).collect(),
                     false => Vec::new(),
                 };
-                if !copy_dirs.is_empty() {
-                    // A $SET in the source can name them, which the settings do not show: the key of the index cache asks this
-                    // (cobaltite-cli index_cache.rs; no variable has `=`).
-                    cobaltite_core::inputs::variable(COPY_DIRS_USED);
-                }
                 if search == Some("RM") {
                     return Later { copy_dirs, ..Later::default() };
                 }

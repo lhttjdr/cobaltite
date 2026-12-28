@@ -281,6 +281,11 @@ pub struct Later {
     pub copy_dirs: Vec<PathBuf>,
 }
 
+/// Before each folder of COPYDIR in which a copybook was looked for, among the variables of [`cobaltite_core::inputs`] (no variable
+/// has `=`). A $SET in the source can name it, which the settings do not show, and the key of the index cache asks for it, as a
+/// copybook there can have the extension of programs (cobaltite-cli index_cache.rs).
+pub const COPY_DIR_USED: &str = "COPYDIR=";
+
 /// Why COPYDIR has more than one reading ([`readings_with_copy_dirs`]).
 const COPYDIR_PLACE: &str = "no page tells whether the folders of COPYDIR come before the folder of the program and the copybook paths, or only before those of COPYPATH and COBCPY (nge1742953117033, HHBUCHCOMP0D)";
 const COPYDIR_LIBRARY: &str = "no page tells whether the library of COPY is a folder under those of COPYDIR (nge1742953117033, HHBUCHCOMP0D)";
@@ -336,20 +341,26 @@ pub(crate) fn arranged(
         .collect();
     let copy_dirs: Vec<PathBuf> = later.copy_dirs.iter().map(current).collect();
     let joined = |parts: [&[Stop]; 3]| -> Vec<Stop> { parts.concat().into_iter().chain(built_in.iter().cloned()).collect() };
-    let orders = |later_stops: &[Stop]| -> Vec<Reading> {
+    // Each with the index of the first later folder, or where it would be. Not found by the folders themselves: one of them can be a
+    // copybook path too.
+    let last = first.len() + paths.len();
+    let orders = |later_stops: &[Stop]| -> Vec<(Reading, usize)> {
         match later.order {
-            PathsOrder::AfterFirst => vec![(joined([&first, &paths, later_stops]), None)],
-            PathsOrder::BeforeFirst => vec![(joined([&paths, &first, later_stops]), None)],
-            PathsOrder::NotKnown(why) => vec![(joined([&first, &paths, later_stops]), None), (joined([&first, later_stops, &paths]), Some(why))],
+            PathsOrder::AfterFirst => vec![((joined([&first, &paths, later_stops]), None), last)],
+            PathsOrder::BeforeFirst => vec![((joined([&paths, &first, later_stops]), None), last)],
+            PathsOrder::NotKnown(why) => {
+                vec![((joined([&first, &paths, later_stops]), None), last), ((joined([&first, later_stops, &paths]), Some(why)), first.len())]
+            }
         }
     };
     let mut readings = orders(&later_stops);
     if let Some(why) = later.or_none {
-        readings.extend(orders(&[]).into_iter().map(|(stops, _)| (stops, Some(why))));
+        readings.extend(orders(&[]).into_iter().map(|((stops, _), at)| ((stops, Some(why)), at)));
     }
-    if !copy_dirs.is_empty() {
-        readings = readings_with_copy_dirs(&readings, &copy_dirs, &later_stops, library_name);
-    }
+    let readings = match copy_dirs.is_empty() {
+        true => readings.into_iter().map(|(reading, _)| reading).collect(),
+        false => readings_with_copy_dirs(&readings, &copy_dirs, library_name),
+    };
     // The same stops are one reading.
     let mut distinct: Vec<Reading> = Vec::new();
     for reading in readings {
@@ -360,23 +371,23 @@ pub(crate) fn arranged(
     distinct
 }
 
-/// The readings with the folders of COPYDIR: right before the later folders, or before all; as they are, as those of COBCPY (table
-/// 6-1 of the Compiler chapter of Server Express 4.0 SP2), or with the library as a folder under them. A place in between gives
-/// what one of these two gives.
-fn readings_with_copy_dirs(readings: &[Reading], copy_dirs: &[PathBuf], later: &[Stop], library_name: Option<&str>) -> Vec<Reading> {
+/// The readings, each given with the index of its later folders, with the folders of COPYDIR: right before those, or before all; as
+/// they are, as those of COBCPY (table 6-1 of the Compiler chapter of Server Express 4.0 SP2), or with the library as a folder under
+/// them. A place in between gives what one of these two gives.
+fn readings_with_copy_dirs(readings: &[(Reading, usize)], copy_dirs: &[PathBuf], library_name: Option<&str>) -> Vec<Reading> {
     let library = library_name.map_or(0, |l| parts_of(Path::new(l)));
     let stops = |folders: Vec<PathBuf>, library: usize| -> Vec<Stop> { folders.into_iter().map(|folder| Stop { folder, first: false, library }).collect() };
     let mut dirs = vec![(stops(copy_dirs.to_vec(), 0), None)];
     if library_name.is_some() {
         dirs.push((stops(util::offset_paths(library_name, copy_dirs), library), Some(COPYDIR_LIBRARY)));
     }
+    for stop in dirs.iter().flat_map(|(stops, _)| stops) {
+        cobaltite_core::inputs::variable(&format!("{COPY_DIR_USED}{}", stop.folder.display()));
+    }
     let mut out = Vec::new();
-    for (stops, why) in readings {
-        // The later folders, or where they would be: before the built-in copybooks.
-        let end = stops.iter().position(|s| cobaltite_copybooks::is_built_in(&s.folder)).unwrap_or(stops.len());
-        let at = (0..end).find(|&i| !later.is_empty() && stops[i..end].starts_with(later)).unwrap_or(end);
+    for ((stops, why), at) in readings {
         for (dirs, of_library) in &dirs {
-            out.push(([&stops[..at], dirs, &stops[at..]].concat(), why.or(*of_library)));
+            out.push(([&stops[..*at], dirs, &stops[*at..]].concat(), why.or(*of_library)));
             out.push(([dirs, &stops[..]].concat(), why.or(*of_library).or(Some(COPYDIR_PLACE))));
         }
     }

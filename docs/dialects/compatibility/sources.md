@@ -327,7 +327,7 @@ No page places COPYDIR against the other folders ([search record](../../evidence
 | Not told | Taken | Refused |
 | --- | --- | --- |
 | Whether the list comes before the folder of the program and the copybook paths, or only before COPYPATH and COBCPY | The copybook is in one of them alone, or both are the same file | They have different files |
-| Whether the library of `COPY X OF LIB` is a folder under those of COPYDIR | `X` right in the folder of COPYDIR, as for COBCPY | `LIB/X` there |
+| Whether the library of `COPY X OF LIB` is a folder under those of COPYDIR | No folder of COPYDIR has `X` or `LIB/X`, or it is the same file either way | One has it, and it would not be the same file either way |
 | Whether `COPYSEARCH"RM"`, which looks in the current folder, looks in them | No folder of COPYDIR has it, or the same file | One has it, and the current folder none or another file |
 
 Refused where the directive stands: a `$` in the folder, as its page does not tell whether an environment variable can be there; more than one folder (`COPYDIR"a;b"`), as it "Specifies a single directory"; none (`COPYDIR""`); and COPYDIR and NOCOPYDIR before 11.0, which do not have them.

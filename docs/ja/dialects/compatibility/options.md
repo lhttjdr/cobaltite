@@ -322,7 +322,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 
 - 順序（3vJulV6IiNNG6rwOOvyK~w）：`**`、`*` と `/`、`+` と `-`、`B-AND`、`B-XOR`、`B-OR`。同じ順位は左から右へ、括弧の中が先です。数は整数のままなので、`7 / 2 * 2` は 6 です。
 - 「$SET: Any」：各レベル 78 は、その前にある `$SET` の行の設定に従います。
-- `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶときは、順位を述べたページがないので、定数を使う箇所で拒否します。点 `UDT059` です（[対処](../../using/directives.md#level78-prec-とレベル-78-の演算子)）。
+- `AND`、`OR`、`EXCLUSIVE OR`、`NOT` が別の演算子と並ぶとき、または `NOT` の作用対象の後に演算子があるとき（`6 AND NOT 3 AND 5`）は、順位を述べたページがないので、定数を使う箇所で拒否します。点 `UDT059` です（[対処](../../using/directives.md#level78-prec-とレベル-78-の演算子)）。
 - 11.0 より前の版にはこの指令がないので、どちらの形も拒否します。
 - テスト：interp micro_focus.rs の `level_78_*`、cobaltite-java micro_focus.rs の `level_78_in_normal_order_chq1747658133654`、cobaltite-cli compile の `level-78-order-mf.cbl`。
 

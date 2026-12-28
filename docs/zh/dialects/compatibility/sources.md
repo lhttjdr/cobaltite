@@ -209,7 +209,7 @@
 | 未说明的地方 | 接受 | 拒绝 |
 | --- | --- | --- |
 | 列表先于程序所在的文件夹和副本路径，还是只先于 COPYPATH 和 COBCPY | 只有其中一处有该副本，或两处是同一个文件 | 两处的文件不同 |
-| `COPY X OF LIB` 的库是否是 COPYDIR 各文件夹下的子文件夹 | `X` 直接在 COPYDIR 的文件夹中，与 COBCPY 相同 | 那里有 `LIB/X` |
+| `COPY X OF LIB` 的库是否是 COPYDIR 各文件夹下的子文件夹 | COPYDIR 的文件夹中既没有 `X` 也没有 `LIB/X`，或两种情况下是同一个文件 | 其中有，而两种情况下不是同一个文件 |
 | 只查当前文件夹的 `COPYSEARCH"RM"` 是否查找它们 | COPYDIR 的文件夹中没有该副本，或是同一个文件 | 其中有该副本，而当前文件夹中没有或是另一个文件 |
 
 在指令处拒绝的有：文件夹中含 `$`，因为其页没有说明那里能否写环境变量；多个文件夹（`COPYDIR"a;b"`），因为它 "Specifies a single directory"；没有文件夹（`COPYDIR""`）；以及 11.0 之前的 COPYDIR 和 NOCOPYDIR，那些版本没有它们。

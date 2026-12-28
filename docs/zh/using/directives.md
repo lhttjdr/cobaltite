@@ -429,6 +429,7 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 66 3
 ```
 
+- **`NOT` 的操作数后面还有运算符时**也会被拒绝，如 `6 AND NOT 3 AND 5`：`NOT` 可以只作用于 `3`，也可以作用于 `3 AND 5`。请写成 `(6 AND NOT 3) AND 5`。
 - **不使用该指令时**（默认），所有运算符从左到右计算，程序会被接受，`PAGE-LINES` 则为 132。要让某一行之后的常量这样计算，请写
 
 ```
