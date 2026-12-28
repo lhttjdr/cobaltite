@@ -56,6 +56,8 @@ pub struct Used {
     pub is_count: bool,
     /// Not by itself, but by a program which it called.
     pub is_below: bool,
+    /// By its GLOBAL name in the program which was called: the statement does not pass it.
+    pub is_global: bool,
 }
 
 /// A statement read what the other one was the last to write.
@@ -210,14 +212,15 @@ impl Recorder {
         Some(Named { program: found.program, item: found.item, name: found.name.clone(), area: found.area, at: at.start - found.base..at.end - found.base })
     }
 
-    /// The bytes as the program of a level can name them: as the statement of this level has them, or as
+    /// The bytes as the program of a level can name them: as the statement of this level has them, or (`true`) as
     /// a statement below it which uses data of this program (GLOBAL).
-    fn named_from(&self, level: usize, at: &Range<usize>) -> Option<Named> {
+    fn named_from(&self, level: usize, at: &Range<usize>) -> Option<(Named, bool)> {
         let top = self.levels.len() - 1;
         if let Some(named) = self.named(level, at) {
-            return Some(named);
+            return Some((named, false));
         }
-        self.named(top, at).filter(|n| n.program == self.levels[level].program && self.levels[top].program != n.program)
+        let is_of_this = |n: &Named| n.program == self.levels[level].program && self.levels[top].program != n.program;
+        self.named(top, at).filter(is_of_this).map(|n| (n, true))
     }
 
     /// Whether to go on.
@@ -237,8 +240,8 @@ impl Recorder {
             let is_below = level + 1 < self.levels.len();
             let site = self.levels[level].site as usize;
             match self.named_from(level, &at) {
-                Some(named) => {
-                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below });
+                Some((named, is_global)) => {
+                    self.uses.insert(Used { site, named, writes: true, is_count: false, is_below, is_global });
                 }
                 None if !is_below => {
                     self.without_place.insert((site, true));
@@ -287,13 +290,13 @@ impl Recorder {
             if of_this.is_some_and(|n| n.execution == execution) {
                 return;
             }
-            let Some(named) = self.named_from(level, &at) else {
+            let Some((named, is_global)) = self.named_from(level, &at) else {
                 if !is_below {
                     self.without_place.insert((reader, false));
                 }
                 continue;
             };
-            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below });
+            self.uses.insert(Used { site: reader, named: named.clone(), writes: false, is_count: self.is_counting, is_below, is_global });
             // What the program got from the one which called it is a flow there.
             let is_active = |n: &Node| self.levels.iter().any(|l| l.activation == n.activation);
             let from = of_this.map(|n| (n, false)).or(of_earlier.filter(|n| !is_active(n)).map(|n| (n, true)));

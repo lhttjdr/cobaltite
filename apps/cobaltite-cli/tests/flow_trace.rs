@@ -56,6 +56,9 @@ const REFUSED: &[&str] = &[
     "sql-oracle-comp-refused-mf",
 ];
 
+/// They run, but all they use is what the recorder has no item for: registers, literals, the EIB.
+const NOTHING_TO_COMPARE: [&str; 4] = ["cics-abcode-ibm", "cics-unspecified-ibm", "exit-goes-back-giving-mf", "unit-routine-alone-mf"];
+
 fn words(programs: &str, name: &str, extension: &str) -> Vec<String> {
     let text = fs::read_to_string(Path::new(programs).join(format!("{name}.{extension}"))).unwrap_or_default();
     text.split_whitespace().map(|w| w.replace("{programs}", programs)).collect()
@@ -109,11 +112,13 @@ fn the_graph_has_what_the_runs_show() {
     for ((_, name), result) in all.iter().zip(results) {
         match result {
             Ok(_) if REFUSED.contains(&name.as_str()) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
+            Ok(_) if NOTHING_TO_COMPARE.contains(&name.as_str()) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
             Ok((findings, counts)) => {
                 total.add(&counts);
                 found.insert(name.clone(), findings);
             }
             Err(Unusable::Missing | Unusable::Empty) if REFUSED.contains(&name.as_str()) => {}
+            Err(Unusable::Empty) if NOTHING_TO_COMPARE.contains(&name.as_str()) => {}
             Err(why) => wrong.push(format!("{name}: there is nothing to compare: {why:?}")),
         }
     }
@@ -198,6 +203,9 @@ fn a_record_with_nothing_to_compare_is_found() {
         flow::compare(&file).unwrap_err()
     };
     assert_eq!(with("uses", json!([])), Unusable::Empty);
+    // Something was used, but nothing which can be compared.
+    let of = json!({ "program": 0, "item": null, "name": "(times)", "area": "Own", "from": 0, "to": 1 });
+    assert_eq!(with("uses", json!([{ "site": 0, "of": of, "writes": true, "count": false, "below": false, "global": false }])), Unusable::Empty);
     assert_eq!(with("cut", json!(true)), Unusable::Cut);
     fs::remove_file(&file).unwrap();
     assert_eq!(flow::compare(&file).unwrap_err(), Unusable::Missing);
@@ -217,6 +225,22 @@ fn a_lost_read_of_a_count_is_found() {
     assert_eq!(wrong.len(), 2, "{wrong:?}");
     for (verb, place) in [("MOVE", "N at 12:12"), ("DISPLAY", "N at 13:12")] {
         assert!(wrong.iter().any(|w| w.contains(&format!("read\t-\t{verb}\t")) && w.ends_with(place)), "{wrong:?}");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The lines for GLOBAL items do not cover an argument which the CALL passes.
+#[test]
+fn a_lost_argument_is_found() {
+    let (work, file) = small("argument", "argument");
+    assert_eq!(wrong_in("argument", &file), [""; 0]);
+    let all = fs::read_to_string(&file).unwrap();
+    let call = all.lines().map(|l| serde_json::from_str::<Value>(l).unwrap()).find(|l| l["properties"]["verb"] == "CALL").unwrap()["id"].clone();
+    changed(&file, &all, |l| l["label"] != "USES" || l["start"]["id"] != call);
+    let wrong = wrong_in("argument", &file);
+    assert_eq!(wrong.len(), 2, "{wrong:?}");
+    for edge in ["read", "write"] {
+        assert!(wrong.iter().any(|w| w.contains(&format!("{edge}\t-\tCALL\t-\tbelow:working-storage\tA at 10:12"))), "{wrong:?}");
     }
     fs::remove_dir_all(&work).unwrap();
 }
@@ -251,6 +275,14 @@ fn what_the_graph_tells_is_counted_as_told() {
     let (wrong, count) = told("REACHES", "Statement", "unknown", alter());
     assert!(wrong == 0 && count >= reaches, "{wrong} wrong, {count} told");
     assert_eq!(told("USES", "Statement", "unknown", alter()), (uses, 0));
+    // A program which is not analysed has no statements.
+    changed(&file, &all, |l| {
+        if l["labels"][0] == "Program" {
+            l["properties"]["analysed"] = json!(false);
+        }
+        l["labels"][0] != "Statement"
+    });
+    assert!(wrong_in("edges", &file).is_empty() && flow::compare(&file).unwrap().1.told >= uses);
     // Another reason tells nothing of these edges.
     assert_eq!(told("USES", "Statement", "unknown", json!(["assign"])), (uses, 0));
     fs::remove_dir_all(&work).unwrap();

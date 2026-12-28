@@ -57,11 +57,14 @@ What the recorder has no item for, printed as `skipped`:
 | --- | --- |
 | `no place` | The registers which EXIT, GOBACK and STOP read and write; results of INVOKE and the copy of an object; the EIB which EXEC CICS writes; the interface block of EXEC DLI; the pointer of a based item, read by each statement which uses the item; pointers of ALLOCATE; some results of CALL |
 | `no item` | What the interpreter has for itself: counters of PERFORM TIMES and SEARCH, defaults of section parameters, the state of a report, the length of a record, copies of arguments BY CONTENT, lines of a screen, literals |
+| `no use for what reaches a read` | What was written under another name than the one it is read by, across programs (EXTERNAL, LINKAGE), or by a statement which has it under `no place`: no `USES` of the writer was looked for, so its `REACHES` is not either |
 | `of the caller` | The item after RETURNING of an INVOKE, written while the method ends |
 
 Some lines of `known.tsv` cover more than their cause, so that a new defect of the same kind would not be seen:
 
-- `depending-on` for SEARCH: also a lost read of an item which its WHEN names.
+- `depending-on` for SEARCH: also a lost read of an item which its WHEN names; for MOVE in `registers-rm`: each lost read of a MOVE there.
+- `sql-locators`: the read of any host variable which the graph has as written only.
+- `declarative-status`: any FILE STATUS of an I/O statement whose way to a read is ended wrongly.
 - `reports`: any item in the programs which it names.
 
 The causes of `known.tsv`, each not yet right in the graph:
@@ -74,7 +77,7 @@ The causes of `known.tsv`, each not yet right in the graph:
 | `later-call` | What one call of a program leaves for the next |
 | `file-keys` | Keys, RECORD DEPENDING ON and LINAGE items are `any`: no flow |
 | `declarative-status` | The status which the I/O statement gives the declarative |
-| `global-across-call` | GLOBAL and EXTERNAL items used by a called program |
+| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
 | `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |
 | `depending-on`, `after-a-table` | The number of occurrences as read, also by COUNT OF (RM/COBOL); that a move to such a group leaves what is behind its present end; that what is behind the table moves |
 | `initialize` | That INITIALIZE leaves FILLER and pointers |

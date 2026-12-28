@@ -11,8 +11,8 @@ later-call	reaches	later-call	*	*	*	*	later-call
 file-keys	read	any|any+write	READ|WRITE|REWRITE|DELETE|START|OPEN	-	working-storage|file|linkage	*	relative
 file-keys	write	any	READ|WRITE	-	working-storage|linkage	*	relative
 declarative-status	reaches	ended	DISPLAY|IF|MOVE	OPEN|CLOSE|READ|WRITE|REWRITE|DELETE	working-storage	*	declarative-status
-global-across-call	read	-	CALL	-	below:working-storage|below:linkage|below:file	*	global-call
-global-across-call	write	-	CALL	-	below:working-storage|below:linkage|below:file	*	global-call
+global-across-call	read	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
+global-across-call	write	-	CALL	-	global:working-storage|global:linkage|global:file	*	global-call
 depending-on	read	-	*	-	count|below:count	*	depending-on
 depending-on	read	write	EXEC SQL|READ	-	count	*	sql-places-ibm
 depending-on	reaches	ended	DISPLAY|MOVE|SEARCH	MOVE	working-storage	depending-on|odo	depending-on

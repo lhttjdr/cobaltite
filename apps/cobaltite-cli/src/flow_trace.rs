@@ -47,7 +47,7 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
     }
     let programs: Vec<Value> = all.programs.iter().enumerate().map(|(i, p)| json!({ "id": all.ids[i], "items": items(&p.data, &ids[i]), "index_names": index_names[i] })).collect();
     let sites: Vec<Value> = flow.sites.iter().map(|(program, p)| site(all, *program, p)).collect();
-    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, &ids), "writes": u.writes, "count": u.is_count, "below": u.is_below })).collect();
+    let uses: Vec<Value> = flow.uses.iter().map(|u| json!({ "site": u.site, "of": named(&u.named, &ids), "writes": u.writes, "count": u.is_count, "below": u.is_below, "global": u.is_global })).collect();
     let reaches: Vec<Value> = flow.reaches.iter().map(|r| json!({ "writer": r.writer, "reader": r.reader, "of": named(&r.named, &ids), "later": r.is_later_call })).collect();
     let without_place: Vec<Value> = flow.without_place.iter().map(|(site, writes)| json!({ "site": site, "writes": writes })).collect();
     writeln!(out, "{}", json!({ "type": "run", "programs": programs, "sites": sites, "uses": uses, "reaches": reaches, "without_place": without_place, "cut": flow.is_cut }))?;

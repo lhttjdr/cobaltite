@@ -76,8 +76,8 @@ pub struct Finding {
     pub verb: String,
     pub writer: String,
     /// What it is: the section of the item, `count` if it was read only for the number of occurrences of a table, or `index`, `address` or `register` for
-    /// what is no item. With `below:` before it
-    /// if a program which the statement called used it.
+    /// what is no item. With `below:` before it if a program which the statement called used it, and for an item
+    /// `global:` if that one used it by its GLOBAL name, so that the statement does not pass it.
     pub kind: String,
     /// The item and the places, to look at.
     pub example: String,
@@ -101,7 +101,7 @@ pub struct Counts {
 pub enum Unusable {
     /// The run left no record.
     Missing,
-    /// No statement of it read or wrote anything.
+    /// No statement of it read or wrote anything which can be compared.
     Empty,
     /// It was too long to be recorded to its end.
     Cut,
@@ -303,12 +303,15 @@ impl Compared<'_> {
         self.g.uses.get(statement).into_iter().flatten().filter(|(item, _)| self.covers(item, b)).map(|(_, access)| access.as_str()).collect()
     }
 
-    /// `is_count`: it was read only for the number of occurrences of a table.
-    fn kind(&self, b: &Bytes, is_count: bool, below: bool) -> Option<String> {
+    /// `is_count`: it was read only for the number of occurrences of a table. `below` and `global`: see [`Finding::kind`].
+    fn kind(&self, b: &Bytes, is_count: bool, below: bool, global: bool) -> Option<String> {
         let item = b.item.clone().or_else(|| self.extents.keys().filter(|i| self.covers(i, b)).min().cloned());
         let kind = match item {
             _ if is_count => "count".to_string(),
-            Some(item) => self.g.sections.get(&item).cloned().unwrap_or_default(),
+            Some(item) => {
+                let section = self.g.sections.get(&item).cloned().unwrap_or_default();
+                return Some(if global { format!("global:{section}") } else if below { format!("below:{section}") } else { section });
+            }
             None if b.name.starts_with("ADDRESS OF ") => "address".to_string(),
             None if self.index_names[b.program].contains(&b.name) => "index".to_string(),
             None if REGISTERS.iter().any(|r| b.name.starts_with(r)) => "register".to_string(),
@@ -327,9 +330,6 @@ pub fn compare(file: &Path) -> Outcome {
     assert_eq!(run["type"], "run", "{}: it does not end with the record of the run", file.display());
     if run["cut"] != false {
         return Err(Unusable::Cut);
-    }
-    if run["uses"].as_array().unwrap().is_empty() {
-        return Err(Unusable::Empty);
     }
     let (mut extents, mut index_names) = (HashMap::new(), Vec::new());
     for (i, p) in run["programs"].as_array().unwrap().iter().enumerate() {
@@ -373,7 +373,7 @@ pub fn compare(file: &Path) -> Outcome {
             skipped.insert(("of the caller", writes, site(&u["site"])));
             continue;
         }
-        let Some(kind) = c.kind(&b, u["count"] == true, u["below"] == true) else {
+        let Some(kind) = c.kind(&b, u["count"] == true, u["below"] == true, u["global"] == true) else {
             skipped.insert(("no item", writes, site(&u["site"])));
             continue;
         };
@@ -400,6 +400,15 @@ pub fn compare(file: &Path) -> Outcome {
         let has = if instead.is_empty() { "-".into() } else { instead };
         found.insert(Finding { edge, has, verb: s.verb.clone(), writer: "-".into(), kind, example });
     }
+    // Also if there are some, but none could be compared.
+    if counts.uses == 0 {
+        return Err(Unusable::Empty);
+    }
+    // Where each statement wrote, as far as it is known.
+    let mut written: HashMap<usize, Vec<Bytes>> = HashMap::new();
+    for u in c.run["uses"].as_array().unwrap().iter().filter(|u| u["writes"] == true) {
+        written.entry(site(&u["site"])).or_default().push(bytes(&u["of"]));
+    }
     let mut shown: HashSet<(String, String, String)> = HashSet::new();
     for r in c.run["reaches"].as_array().unwrap() {
         let of = |k: &str| &sites[site(&r[k])];
@@ -407,7 +416,7 @@ pub fn compare(file: &Path) -> Outcome {
         let ((Some(reader), at), (Some(writer), from)) = (of("reader"), of("writer")) else { continue };
         let b = bytes(&r["of"]);
         // What is no item is counted with the USES.
-        let Some(kind) = c.kind(&b, false, false) else { continue };
+        let Some(kind) = c.kind(&b, false, false, false) else { continue };
         counts.reaches += 1;
         let edges: Vec<&(String, String)> = c.g.reaches.get(&reader.id).into_iter().flatten().filter(|(item, w)| *w == writer.id && c.covers(item, &b)).collect();
         if !edges.is_empty() {
@@ -416,6 +425,11 @@ pub fn compare(file: &Path) -> Outcome {
         }
         // Without the USES there can be no REACHES: that is one defect, not two.
         if !has(reader, &b, false).0 || !has(writer, &b, true).0 {
+            // A CALL for what the called program wrote by a name of its own (EXTERNAL): no USES was looked for.
+            let is_same = |w: &Bytes| w.program == b.program && w.area == b.area && w.from < b.to && b.from < w.to;
+            if !written.get(&site(&r["writer"])).is_some_and(|all| all.iter().any(is_same)) {
+                skipped.insert(("no use for what reaches a read", true, site(&r["writer"])));
+            }
             continue;
         }
         if is_told(reader, &b) || is_told(writer, &b) || c.g.altered.contains(program_of(&reader.id)) {
