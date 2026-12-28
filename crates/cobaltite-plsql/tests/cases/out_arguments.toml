@@ -2269,3 +2269,35 @@ BEGIN
 END;"""
 error = 6550
 message = ["ORA-06550: line 4, column 5:", "PLS-00363: expression '%FOUND' cannot be used as an assignment target", "ORA-06550: line 4, column 3:", "PL/SQL: Statement ignored", "Help: https://docs.oracle.com/error-help/db/ora-06550/"]
+
+[[case]]
+name = "a parameter OUT of RAW has the bytes of its argument"
+manual = "LR 23, ch. 8, Formal Parameters of Constrained Subtypes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  V RAW(20);
+  PROCEDURE Q(Y OUT RAW, N NUMBER) IS BEGIN Y := UTL_RAW.CAST_TO_RAW(RPAD('a', N, 'b')); END;
+  PROCEDURE P(X OUT RAW, N NUMBER) IS BEGIN X := UTL_RAW.CAST_TO_RAW(RPAD('a', N, 'b')); Q(X, N); END;
+BEGIN
+  P(V, 20);
+  :1 := UTL_RAW.LENGTH(V);
+  BEGIN P(V, 21); :2 := 'kept'; EXCEPTION WHEN VALUE_ERROR THEN :2 := 'too long ' || UTL_RAW.LENGTH(V); END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "20" }, { value = "too long 20" }]
+
+[[case]]
+name = "a parameter IN OUT of RAW has the bytes of its argument"
+manual = "LR 23, ch. 8, Formal Parameters of Constrained Subtypes; measured on Oracle Free 23.26.4"
+block = """
+DECLARE
+  V RAW(20);
+  PROCEDURE Q(Y IN OUT RAW, N NUMBER) IS BEGIN Y := UTL_RAW.CAST_TO_RAW(RPAD('a', N, 'b')); END;
+  PROCEDURE P(X IN OUT RAW, N NUMBER) IS BEGIN X := UTL_RAW.CAST_TO_RAW(RPAD('a', N, 'b')); Q(X, N); END;
+BEGIN
+  P(V, 20);
+  :1 := UTL_RAW.LENGTH(V);
+  BEGIN P(V, 21); :2 := 'kept'; EXCEPTION WHEN VALUE_ERROR THEN :2 := 'too long ' || UTL_RAW.LENGTH(V); END;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "20" }, { value = "too long 20" }]

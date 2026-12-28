@@ -277,7 +277,7 @@ COPY 语句中常量的小数点是句点，有 DECIMAL-POINT IS COMMA 时也一
 
 | 方言 | 可写内容 | 依据 |
 | --- | --- | --- |
-| `MF` | 整数、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908 |
+| `MF` | 整数、`ZERO`、标识符、`ADDRESS OF` | GOBACK，HRLHLHPDF908；`H"nn"` 是数字常量，HRLHLHCLANU014F002；`ZERO` 代替数字常量，HRLHLHCLANU014F004；例子中有 0，GUID-3F646409 |
 | `ACU` | 数字常量或数据项，可带或不带 `RETURNING`、`GIVING`；没有 `RAISING` | ACUCOBOL-GT 8.1.3 Reference Manual，p. 6-229，语法规则 2 |
 | `GC` | 任意类别的常量、表意常量、标识符；`RAISING` | cobc 3.2，2026-12-23 实测 |
 | `RM` | 没有该短语，也没有 `RAISING` | RM/COBOL 12 Language Reference Manual，p. 328 |
@@ -294,3 +294,9 @@ cobc 3.2 对 `GOBACK RETURNING` 的处理（`GIVING` 相同）：
 | `GOBACK 1`（无关键字） | 拒绝，`-std=acu` 下也一样 |
 
 不指定方言时，解析器仍像 Koopa 一样在此接受表达式，现在也像 GnuCOBOL 一样接受字母数字常量或表意常量（`GOBACK GIVING "foo"`）；Hitachi 没有标记，因此对它不报告任何常量。NetCOBOL 根本没有 `GOBACK` 这一点尚未报告。测试：`crates/cobaltite-parser/tests/dialects.rs` 中的 `goback_gives_one_operand`。
+
+对 `MF` 和 `GC`，`EXIT PROGRAM` 和 `STOP RUN` 在 `GIVING` 和 `RETURNING` 之后接受相同的操作数：
+
+- `MF`：HRLHLHPDF907 和 HRLHLHPDFC06。语法图在每个级别都给 `ADDRESS OF` 的 `OF` 加了下划线（HRLHLHPDF911IMG、HRLHLHPDFC20IMG），所以严格模式报告不带它的 `ADDRESS`。`STOP RUN` 的整数之后还可以有 `SIZE`。
+- `GC`：cobc 3.2 在这三个语句之后都接受任意类别的常量和 `ZERO`，不接受 `SIZE`。
+- 测试：同一文件中的 `exit_program_gives_one_operand_hrlhlhpdf907` 和 `stop_run_gives_one_operand_hrlhlhpdfc06`。

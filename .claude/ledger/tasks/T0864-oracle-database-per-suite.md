@@ -1,6 +1,7 @@
 ---
 id: T0864
 title: Oracle tests - a database (PDB) per test suite, then one shared Oracle service
+short: Oracle 每套件独立库
 state: running
 worktree: ../koopa-rs-t0864-oracle-per-suite
 branch: t0864-oracle-per-suite
@@ -8,10 +9,10 @@ priority: high
 owner: procobol-engineer
 size: M
 estimate_h: 1.5
-actual_min: 0
-progress: 60
+actual_min: 111
+progress: 75
 started: 2026-12-29 00:12
-updated: 2026-12-29 00:12
+updated: 2026-12-29 03:02
 depends: [T0842]
 claims: [tools/oracle-test.sh, tools/oracle-db.sh, ~/.cobaltite/ec2/pool-lane.sh, ~/.cobaltite/ec2/pool-merge.sh]
 ---
@@ -63,7 +64,8 @@ Not tried: a process id used again by another process; a run on a machine other 
 
 ## Time
 
-- 2026-12-29 00:12 → (open) procobol-engineer
+- 2026-12-29 00:12 → 2026-12-29 01:59 procobol-engineer (107 min)
+- 2026-12-29 02:58 → 2026-12-29 03:02 procobol-engineer
 
 ## Log
 
@@ -71,7 +73,34 @@ Not tried: a process id used again by another process; a run on a machine other 
 - 2026-12-29 00:29 procobol-engineer: PDB from PDB$SEED takes 8 s (5 create, 3 open and users) once the seed is in memory, a clone of a template the same, so no template; the first on a new machine 34 s (AL32UTF8) and 130 s (JA16SJIS), as the disk is still loaded from the image. tools/oracle-pdb.sh and its test written, green on both services; docs en/zh/ja; two whole runs at once on one pair of services running.
 - 2026-12-29 01:10 procobol-engineer: two whole runs at once on one pair of services green (each 107+14+69+9+9 passed, 0 refusals, processes 177 of 400, 1342 and 1345 s; no PDB left). My mistake: all lanes of the full test on one machine, with a second pair of services I had started there, used up the memory of i-05e0c71f4d977f67c (load 1400, 2.8 GB left at 00:59), which T0570 shared; that run gave no result.
 - 2026-12-29 01:32 procobol-engineer: commit of step 1 and merge of main cc09d13a7; precheck in the pool ok (6 of 6); oracle-pdb-test.sh ok in AL32UTF8 (206 s) and JA16SJIS (90 s) on a pair of services of my own (slot merge, i-066288a22ad88002b): a restart of the shared pair was refused by the permission check while T0570 tested, rightly. Trial of the Oracle lane runs there.
+- 2026-12-29 01:58 procobol-engineer: 12 tests at once in a suite and 6 programs in a test (commit a88274c9e); precheck ok, oracle-pdb-test.sh merge ok (215 s). New Oracle lane alone (all 208 tests, four suites side by side, 12 threads shared) on i-066288a22ad88002b beside other tasks: green, 715 s with build, load about 40 and 48 GB free. A lane stopped by SIGTERM before it left its databases, and the next run dropped them. pool-lane.sh put in place at 01:58, no merge test running; the old one is pool-lane.sh.before-pdb.
+- 2026-12-29 02:02 rules-reviewer: first review of step 1 (58067c981, a88274c9e, pool-lane.sh): PASS for batch 291, by reading, nothing was run against a database. No way found to drop a database of a live run, nor to a false green of the lane; 10 points may follow (report to the PM).
+- 2026-12-29 03:01 procobol-engineer: branch moved to 566d72cbb; ~/t-t0897-audit-procobol and ~/t-t0864-oracle-per-suite deleted on i-066288a22ad88002b (78 -> 70 % used). The 10 points of the review are written, not committed: nothing was run yet, only `bash -n`. Point 9 and the lane's call of oracle-pdb-test.sh (6) are in a copy of pool-lane.sh, scratchpad t0864b/pool-lane.sh, as pool-merge.sh runs; the measurement is t0864b/measure.sh. Waiting for the machine.
 
 ## Result
 
+Step 1 is ready for review: commits 58067c981, cc09d13a7 (merge of main), a88274c9e.
+- Not tried: the whole split full test with the new lane (one attempt on one machine ran out of memory, no result), so the next batch is its first; the new lane with a tree that has no tools/oracle-pdb.sh.
+- Step 2 is not begun. Port 1521 is closed between pool machines (tried from i-05e0c71f4d977f67c to two others): one service for all machines needs a change of the security group in the rdp repository, which is the user's. Without it: two services against one on one machine.
+
+
 ## Notes for others
+
+## Decision of the PM on step 2
+
+After batch 291: two services against one on a single machine first (no change of the network needed). Only if one service is fast enough there, the user is asked to open port 1521 between the machines of the pool. No tunnel around the closed port.
+
+## Added by the PM: from the review of step 1 (a88274c9e, passed), to do with step 2
+Paths and lines are those of the reviewed tree.
+1. oracle-test.sh:49-51: `COBALTITE_ORACLE_SUITES` with a newline, a tab or only blanks runs no test and exits 0. A run that selects nothing fails.
+2. oracle-test.sh:61: two runs without `COBALTITE_ORACLE_KEEP=1` both want port 1521; oracle-db.sh:39 says they do not disturb each other.
+3. oracle-test.sh:81, oracle-pdb.sh:99-111: `create` in the background outlives a run ended by SIGTERM or Ctrl-C and makes databases for it.
+4. oracle-db.sh:195-197: databases of a lost run block the restart for PROCESSES; only the later `create` drops them.
+5. Tests missing: "there is no process <pid>" (oracle-pdb.sh:98, :142; also a row); TDB08 with a live pid and another start time; TDB16 with JA16SJIS; TDB20 message and "nothing started"; `COBALTITE_ORACLE_JA16SJIS=start`.
+6. No lane runs oracle-pdb-test.sh.
+7. databases.md:440 and line 229 in zh and ja say "up to 16 threads"; it is 6.
+8. oracle-pdb.sh:85-88: match the whole name pattern, not `CBL_R...`.
+9. ~/.cobaltite/ec2/pool-lane.sh:179: list the expected .raw files instead of those that exist.
+10. Two Linux users on one machine cannot share the lock files in /tmp: an error, or a folder of its own.
+Measure in step 2: three runs at once; memory and disk with 9 and more databases.
+

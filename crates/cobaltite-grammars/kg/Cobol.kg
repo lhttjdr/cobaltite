@@ -6457,7 +6457,7 @@ def exitStatement =
     # [MF] Only formats 1 and 4 are not Micro Focus, the standard of 2002 or .NET, and GIVING
     # after EXIT PROGRAM is Micro Focus (HRLHLHPDF907 of Enterprise Developer 11.0).
     # [ACU] EXIT PROGRAM with a value alone (format 2, p. 6-227).
-    ( (endpoint : PROGRAM) [exitGiving | %only(ACU) returningPhrase : (integer | identifier)]        # STD.BK
+    ( (endpoint : PROGRAM) [exitGiving | %only(ACU) returningPhrase : (identifier | integer | numericLiteral)]        # STD.BK
     | [ endpoint :
       ( %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) PARAGRAPH          # STD.BK
       | %except(IBM<5.2 ILE ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) SECTION            # STD.BK; Fujitsu V10.2 p. 283, V12.2 p. 298
@@ -6479,8 +6479,23 @@ end
 
 def returningPhrase =
     # [ACU] The value is a numeric literal or item (EXIT PROGRAM, format 2, p. 6-227).
+    # The identifier comes before the integer, which takes a name alone as a constant and would leave
+    # its qualifiers, subscripts or reference modification unread.
+    # [GnuCOBOL] cobc 3.2 takes an identifier with any of these (measured 2026-12-29).
     (GIVING | RETURNING)
-    (integer | addressOf | %only(MF ACU) identifier)      # Micro Focus: HRLHLHPDF907
+    # [MF] OF is underlined at every level (HRLHLHPDF911IMG, lrpdf911 and lhpdf911).
+    # [MF] ZERO stands for a numeric literal (HRLHLHCLANU014F004), and 0 can be the integer, as in the example `goback
+    # returning 0` (GUID-3F646409 of Enterprise Developer 11.0). Another literal
+    # is neither an identifier nor an integer (HRLHLHPDF907); cobc 3.2 takes them all (measured 2026-12-29).
+    ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
+    | (%not (ADDRESS (%not OF))) addressOf
+    | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002)
+    | %only(MF ACU GC) identifier
+    | %only(MF GC) zero
+    | integer
+    | %only(ACU GC) numericLiteral
+    | %only(GC) literal
+    )      # Micro Focus: HRLHLHPDF907
 end
 
 # Refs:
@@ -6527,7 +6542,9 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           # HRLHLHPDF912IMG of 5.0 to 11.0 does not.
           ( ( %except(ACU MF<20) (%at (ADDRESS (%not OF))) addressOf
             | %except(ACU) (%not (ADDRESS (%not OF))) addressOf
+            | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
             | identifier
+            | %except(ACU) zero      # [MF] as in returningPhrase
             | integer
             ) (%not moreArithmeticOp)
           | %except(MF) numericLiteral (%not moreArithmeticOp)
@@ -7836,9 +7853,15 @@ def stopStatement =
     ( ( endpoint : RUN )
       [ # MF
         %except(IBM ILE TANDEM ISO ICONMF) ( GIVING | RETURNING )
-        ( addressOf
+        # [MF] OF is underlined at every level, and an identifier or an integer follows (HRLHLHPDFC20IMG,
+        # HRLHLHPDFC06), or ZERO, as in returningPhrase; cobc 3.2 takes every literal (measured 2026-12-29).
+        ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
+        | (%not (ADDRESS (%not OF))) addressOf
+        | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
         | identifier
-        | integer [SIZE [IS] integer]
+        | %only(MF GC) zero
+        | integer [%except(GC) SIZE [IS] integer]      # cobc 3.2 has no SIZE (measured 2026-12-29)
+        | %only(GC) literal
         )
 
       | # STD.BK

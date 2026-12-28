@@ -1648,13 +1648,13 @@ fn a_text_bind_cut_by_the_interpreter_usq056() {
         "   05 SQLEXT PIC X(8).",
         "01 USR PIC X(10) VALUE \"COBALTITE\".",
         "01 PWD PIC X(10) VALUE \"COBALTITE\".",
-        "01 TXT PIC X(9000).",
+        "01 TXT PIC X(8191).",
         "PROCEDURE DIVISION.",
         "    EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.",
         "    EXEC SQL EXECUTE BEGIN INSERT INTO CBL_USQ056 VALUES (1);",
         "    :TXT := RPAD('a', 8192, 'b'); END;",
         "    END-EXEC.",
-        "    DISPLAY \"GIVEN \" TXT(8190:3) \"|\".",
+        "    DISPLAY \"GIVEN \" TXT(8189:3) \"|\".",
         "    EXEC SQL COMMIT WORK RELEASE END-EXEC.",
         "    STOP RUN.",
     ];
@@ -1690,7 +1690,7 @@ fn a_text_bind_cut_by_the_interpreter_usq056() {
     assert!(errors.contains("a value of 8192 bytes") && errors.contains("USQ056 unspecified.sql.block-text-bind-cut"), "{}", shown(&refused));
     assert_eq!(kept(), 0);
     let measured = run(Some("USQ056=measured"));
-    assert_eq!(String::from_utf8_lossy(&measured.stdout), "GIVEN bb |\n", "{}", shown(&measured));
+    assert_eq!(String::from_utf8_lossy(&measured.stdout), "GIVEN bbb|\n", "{}", shown(&measured));
     assert!(measured.status.success() && String::from_utf8_lossy(&measured.stderr).contains("USQ056"), "{}", shown(&measured));
     assert_eq!(kept(), 1);
     db.execute(&"DROP TABLE CBL_USQ056".into(), &mut []).unwrap();
@@ -5785,6 +5785,163 @@ fn queries_with_the_database(what: &str, queries: &[(&[&str], i32)]) {
     .into_iter()
     .flatten()
     .collect();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0659, T0570: a block gives a host variable a value longer than its item, reads it back, and gives it another. Pro*COBOL does
+/// not bind it with the size of the item, for which Oracle gives ORA-06502 (cobaltite-description,
+/// `a_raw_bind_of_a_block_t0526`): "Pro*COBOL no longer returns ORA-6502 with PL/SQL bind (9905110)" (Release Notes 12.1 to 23,
+/// "Bugs Fixed in Pro*COBOL Release 12.1"), and "PL/SQL does not raise an exception when a truncated string value is assigned to a
+/// host variable", whose indicator gets the original length (Programmer's Guide 26, 6.1.3.2). So the block reads the whole value, and
+/// the host variable gets the last one: a PIC X with PICX=VARCHAR2 given, given again, and read and given (IN OUT), a VARCHAR
+/// whose length field is the declared length (6-1), an element of a host table (6-10), a RAW, a PIC X of 30000 bytes at 24573,
+/// 24574 and 30000, and Kanji (X'8ABF' of JA16SJIS) cut to whole characters.
+///
+/// Through `run` and a compiled program, each with the database and with the interpreter of PL/SQL beside it, and in Java with the
+/// database (the interpreter is not in Java), with NLS_LANG in JA16SJIS and AL32UTF8 at both databases: all print the same.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_longer_value_read_back_in_a_block_6_1_3_2() {
+    let mut databases = vec![("AL32UTF8", std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database"))];
+    match std::env::var("COBALTITE_ORACLE_JA16SJIS") {
+        Ok(at) => databases.push(("JA16SJIS", at)),
+        Err(_) => eprintln!("Skipped: no database in JA16SJIS (COBALTITE_ORACLE_JA16SJIS), see tools/oracle-db.sh"),
+    }
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0659-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = [
+        "01 TXT PIC X(4) VALUE \"ab\".",
+        "01 TI PIC S9(4) COMP-5 VALUE 0.",
+        "01 N PIC S9(9) COMP-5 VALUE 0.",
+        "01 VC.",
+        "   49 VC-LEN PIC S9(4) COMP-5 VALUE 4.",
+        "   49 VC-ARR PIC X(4) VALUE \"abcd\".",
+        "01 TT PIC X(4) OCCURS 2 VALUE \"zz\".",
+        "01 RW PIC X(4) VALUE \"0000\".",
+        "    EXEC SQL VAR RW IS RAW(4) END-EXEC.",
+        "01 BIG PIC X(30000) VALUE \"q\".",
+        "01 KJ PIC X(5) VALUE SPACES.",
+    ];
+    let shown_line = |tag: &str, item: &str| vec!["    MOVE SQLCODE TO CODE.".to_string(), format!("    DISPLAY \"{tag} [\" {item} \"] \" TI \" \" N CODE.")];
+    let block = |lines: &[&str]| {
+        let mut all = vec!["    EXEC SQL EXECUTE BEGIN".to_string()];
+        all.extend(lines.iter().map(|l| format!("      {l}")));
+        all.push("    END; END-EXEC.".to_string());
+        all
+    };
+    let mut statements = Vec::new();
+    // Given a longer value at the end: cut, with its length in the indicator.
+    statements.extend(block(&[":TXT:TI := 'abcdefg'; :N := LENGTHB(:TXT:TI);"]));
+    statements.extend(shown_line("LONGER", "TXT"));
+    // Given a longer one, then one which fits.
+    statements.extend(block(&[":TXT:TI := 'abcdefgh'; :N := LENGTHB(:TXT:TI);", ":TXT:TI := 'xy';"]));
+    statements.extend(shown_line("SHORTER", "TXT"));
+    // Read and given.
+    statements.extend(block(&[":TXT:TI := :TXT:TI || '1234'; :N := LENGTHB(:TXT:TI);"]));
+    statements.extend(shown_line("INOUT", "TXT"));
+    statements.push("    MOVE 0 TO TI.".to_string());
+    statements.extend(block(&[":VC := 'abcdefghi'; :N := LENGTHB(:VC); :VC := 'wxyz';"]));
+    statements.extend(shown_line("VARCHAR", "VC-ARR"));
+    statements.extend(block(&[":TT(1) := 'abcdefghij'; :N := LENGTHB(:TT(1));", ":TT(1) := 'uv'; :TT(2) := :TT(1) || 'w';"]));
+    statements.extend(shown_line("TABLE", "TT(1) TT(2)"));
+    statements.extend(block(&[":RW := HEXTORAW('3132333435');", ":N := UTL_RAW.LENGTH(:RW);", ":RW := HEXTORAW('36373839');"]));
+    statements.extend(shown_line("RAW", "RW"));
+    for n in [24573, 24574, 30000] {
+        statements.extend(block(&[&format!(":BIG := RPAD('a', {n}, 'b'); :N := LENGTHB(:BIG);")]));
+        statements.extend(shown_line("BIG", &format!("BIG({}:2)", n - 1)));
+    }
+    // Three characters of UNISTR are cut to those which fit the 5 bytes: two in JA16SJIS, one in AL32UTF8.
+    statements.extend(block(&[":KJ:TI := UNISTR('\\6F22\\6F22\\6F22');", ":N := LENGTH(:KJ:TI);"]));
+    statements.extend(["    IF KJ = X\"8ABF8ABF20\" OR X\"E6BCA22020\"".to_string(), "      DISPLAY \"KANJI \" TI \" \" N.".to_string()]);
+    let mut hosts = vec!["01 CODE PIC -9(9)."];
+    hosts.extend(data);
+    let source = work.join("t0659.cbl");
+    fs::write(&source, t0535_program("T0659", &hosts, &statements)).unwrap();
+    let options = ["--precompiler-option", "PICX=VARCHAR2", "--precompiler-option", "VARCHAR=YES"].map(String::from);
+    let program = work.join("t0659");
+    let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(compiled.status.success(), "{}", shown(&compiled));
+    let mut wrong = Vec::new();
+    for (at, connect) in &databases {
+        for set in ["JA16SJIS", "AL32UTF8"] {
+            let printed = format!(
+                "BEFORE\nLONGER [abcd] 00007 0000000007 000000000\nSHORTER [xy  ] 00000 0000000008 000000000\nINOUT [xy12] 00006 0000000006 000000000\n\
+                 VARCHAR [wxyz] 00000 0000000009 000000000\nTABLE [uv  uvw ] 00000 0000000010 000000000\nRAW [6789] 00000 0000000005 000000000\n\
+                 BIG [bb] 00000 0000024573 000000000\nBIG [bb] 00000 0000024574 000000000\nBIG [bb] 00000 0000030000 000000000\nKANJI {} 0000000003\n",
+                if set == "JA16SJIS" { "00006" } else { "00009" }
+            );
+            for plsql in ["database", "interpreter"] {
+                let database = work.join(format!("{at}-{set}-{plsql}.toml"));
+                fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.{set}\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{connect}\"\nplsql = \"{plsql}\"\n")).unwrap();
+                let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&options).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+                let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+                let mut ways = vec![("run", run), ("compiled", executed)];
+                if plsql == "database" {
+                    let jars = [jdbc::ojdbc(), jdbc::orai18n()];
+                    ways.push(("Java", java_one_with(&format!("t0659-{at}-{set}"), &source, &options, &database, &work, None, &jars).unwrap()));
+                }
+                for (how, o) in ways {
+                    if !o.status.success() || String::from_utf8_lossy(&o.stdout) != printed {
+                        wrong.push(format!("{at} {set} {plsql} {how}, not:\n{printed}{}", shown(&o)));
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// T0570: at the ends of the 32767 bytes of a VARCHAR2 of PL/SQL (OCI Programmer's Guide 19c, GUID-2A4C92CD), with NLS_LANG in the set
+/// of the database, AL32UTF8. A PIC X(32767) with PICX=VARCHAR2 gets 32764 bytes, the 8191 characters of its bind, and a value of
+/// 32765 is ORA-06502, in run, a compiled program and Java, and by the interpreter as by the database. A PIC X of 40000 bytes full
+/// of text is a LONG for Oracle: with `plsql = "interpreter"` run and a compiled program refuse the block before it runs, and the
+/// example of docs/using/input/interpreters.md, `plsql = "database"`, runs it (Java refuses it there, as not supported yet).
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn a_text_at_the_most_of_a_varchar2_of_plsql_guid_2a4c92cd() {
+    let connect = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-t0570-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let options = ["--precompiler-option", "PICX=VARCHAR2"].map(String::from);
+    let hosts = ["01 CODE PIC -9(9).", "01 N PIC S9(9) COMP-5 VALUE 0.", "01 BIG PIC X(32767) VALUE \"q\".", "01 LNG PIC X(40000) VALUE ALL \"a\"."];
+    let mut most = Vec::new();
+    for n in [32764, 32765] {
+        most.extend([format!("    EXEC SQL EXECUTE BEGIN :BIG := RPAD('a', {n}, 'b');"), "    END; END-EXEC.".into(), "    MOVE SQLCODE TO CODE.".into(), "    DISPLAY BIG(32763:3) \"|\" CODE.".into()]);
+    }
+    let long = ["    EXEC SQL EXECUTE BEGIN", "      IF :LNG IS NULL THEN :N := 1; ELSE :N := 2; END IF;", "    END; END-EXEC.", "    DISPLAY N."].map(String::from).to_vec();
+    let mut wrong = Vec::new();
+    for (name, statements) in [("most", most), ("long", long)] {
+        let source = work.join(format!("{name}.cbl"));
+        fs::write(&source, t0535_program("T0570", &hosts, &statements)).unwrap();
+        let program = work.join(name);
+        let compiled = cobaltite().args(["compile", "--dialect", "ibm", "--sql", "oracle"]).args(native::options().unwrap_or_else(|why| panic!("{why}"))).args(&options).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{}", shown(&compiled));
+        for plsql in ["database", "interpreter"] {
+            let database = work.join(format!("{name}-{plsql}.toml"));
+            fs::write(&database, format!("format = 1\nenvironment = {{ NLS_LANG = \"AMERICAN_AMERICA.AL32UTF8\" }}\n\n[database]\nkind = \"oracle:23\"\nconnect = \"{connect}\"\nplsql = \"{plsql}\"\n")).unwrap();
+            let run = cobaltite().args(["run", "--dialect", "ibm", "--sql", "oracle"]).args(&options).arg("--input").arg(&database).arg(&source).current_dir(&work).output().unwrap();
+            let executed = Command::new(&program).env("COBALTITE_INPUT", &database).current_dir(&work).output().unwrap();
+            let mut ways = vec![("run", run), ("compiled", executed)];
+            if plsql == "database" {
+                ways.push(("Java", java_one_with(&format!("t0570-{name}"), &source, &options, &database, &work, None, &[jdbc::ojdbc(), jdbc::orai18n()]).unwrap()));
+            }
+            for (how, o) in ways {
+                // What it prints, and why it ends, where the block is refused.
+                let (printed, refused) = match (name, plsql, how) {
+                    ("most", ..) => ("BEFORE\nbb |000000000\nbb |-000006502\n", None),
+                    (_, "database", "run" | "compiled") => ("BEFORE\n0000000002\n", None),
+                    (_, _, "Java") => ("BEFORE\n", Some("32767 bytes")),
+                    _ => ("BEFORE\n", Some("not supported yet in PL/SQL: the value of the text bind variable 1 of a block of PL/SQL or CALL has 40000 bytes")),
+                };
+                let as_expected = o.status.success() == refused.is_none() && refused.is_none_or(|why| String::from_utf8_lossy(&o.stderr).contains(why));
+                if !as_expected || String::from_utf8_lossy(&o.stdout).replace("| ", "|") != printed {
+                    wrong.push(format!("{name} {plsql} {how}, not:\n{printed}{refused:?}\n{}", shown(&o)));
+                }
+            }
+        }
+    }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
     let _ = fs::remove_dir_all(&work);
 }

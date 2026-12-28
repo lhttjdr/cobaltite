@@ -4,6 +4,15 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A refusal for a program that is called: a CALL by item or pointer has every visible program as a target; is a program refused for one that it never calls that way?
+- What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
+- Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
+- A directive that "reverses" or "changes" a rule: read the directive's page as well as the statement's; if they disagree, the row is `unsettled`.
+- A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.
+- A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
+- What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
+- A numeric literal also as H"nn", and as a level 78 with that value.
+- A rule that joins several places of a CALL: which value arrives only after the program ends (RETURN-CODE), and which places share a record but not the bytes (T(1) and T(2), two fields).
 - The program is called by another one, or it is the first program of the run: is an operand read at all?
 - The statement ends well, ends with a status or exception, or is not reached.
 - Item: plain, qualified (`OF`), subscripted (constant and item, out of range), reference modified, group, level 78, figurative constant, in LINKAGE, in a REDEFINES.
@@ -15,13 +24,19 @@ Every line comes from a review return. Go through the common part and the part o
 - Something that the run cannot know (platform, a setting of the user's system): is it told, or does the run go on in silence?
 - Every version and product of a level, not only the newest; the first version that has the feature and the one before it.
 - Kanji: Shift_JIS, EUC, UTF-8; characters against bytes.
+- A command that removes or overwrites: what if the user names a folder or file that is not ours (the project, the base, a parent, through a link)? Only what we wrote ourselves is removed.
 - A statement that does nothing in some situation (first program, not called): are all checks written before it (left out, unknown, undefined, HOSTFD) left out too, in Java as well?
 - A case table with expected results: two rows with the same statement expect the same; a row marked `defect` fails today, and the test fails when it holds or when its program is missing. Every row has its program in the repository, and a test ties the ids of both, both ways.
+- A page that says "undefined", or says nothing, cannot support an `ok` row: a registered point, `measured:` or `defect`. A Micro Focus page ID is given with its edition: the same ID is another page in another release.
 - One item passed twice in a CALL (USING and RETURNING, USING A A): the parameters are one storage; what is written through one is read through the other.
 - A rule on names: the page of the scope as well as that of the statement, with the exceptions (recursive, COMMON, external name).
 
 ## Files and locks
 
+- A statement that performs procedures and does I/O itself (SORT, MERGE): in which order do its own I/O, the USE procedure and the INPUT/OUTPUT PROCEDURE run, and does a write in each reach the next?
+- "No page tells" for a status: read the list of run-time errors too (emrunt, COBRTnnn), and whether the error is fatal or recoverable in that edition.
+- A conversion rule (INTO, FROM): fixed and VARYING records, the directive that turns it off, RETURN and RELEASE, each from its own page.
+- A reader without a clause is not counted among the users of a file: what does the last CLOSE of another run do beside it? A description that changes its kind (INPUT, then I-O), and several record lengths in one run.
 - What is read again once a lock is had: is every check made before it (size, number of blocks, key) made again with the new value?
 - A change that lifts a refusal: every form that was refused before is a row.
 - Two descriptions (SELECT) of one file in one program; opened and closed in both orders; the INPUT one closed last.
@@ -34,6 +49,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A shared function changed for Oracle also serves ODBC (OpenESQL) and Db2: a case for what they send and accept
+- Before a row says no page gives an error code: look the message up in every Database Error Messages book in reference/ (SQL-02nnn are in it)
+- Two size checks one after the other (client set, database set): a value over both limits gets the message of the right one.
+- Another page of the same guide (sample programs, tables of errors, readme) may contradict the page cited; flags of an array may be counted from 0 or from 1. SQLCODE and SQLSTATE are stated beside every warning.
+- What the database writes into an item (FETCH, RETURNING, OUT) is not a MOVE: NULL, JUSTIFIED, STRING, floating point, extra decimals; and rows before a failed row of a host table are kept.
+- A size limit in the bytes of the database set as well as of NLS_LANG (half-width katakana: 1 byte in Shift_JIS, 3 in UTF-8).
+- A refusal or point for a scalar bind: is the host table of the same type under it too?
 - Both character sets of the database; optimizer levels when a conversion is concerned.
 - Each error number measured for the form itself, not for its neighbour. "Measured" names the probe and its line.
 - IN, OUT, IN OUT; arrays; indicators; the refusal names the argument that is wrong, not the first one of its type.
@@ -41,11 +63,24 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A name that does not resolve (its COPY is missing, or it is ambiguous) is told as unknown at every place that looks it up
+- A syntax marked for one dialect only (%only) is also tried in strict mode of every other dialect that takes it; cobc measured, not assumed
+- A rule for zoned items: also binary and packed items, which are converted to DISPLAY before they are shown or moved.
+- A directive sets again what a user's rule file has set: does every directive do that, or only the one which means the rule?
+- One folder or file given in two roles (copybook path and COBCPY or COPYPATH), spelled alike and differently.
+- What is told of a value (evidence, warning, origin) belongs to the file and release that gave it: ask at a release before the user's `since`, and after a second file that extends a built-in one.
 - `X` and `NOX`; without a value, with `()`, with `""`; as `$SET`, on the command line and in a directive file.
 - A rule file is read by the program before the review: a file that does not parse is no work done.
 - Which other rules use the grammar rule, and who reads the changed node: names, uses, flow, IR, Java, native, graph, lint, strict mode.
 
 ## Tools and tests
 
+- A list of kinds in a match: go through every name which occurs in the data, not only those which the review named
+- A comparison counts what it skips (no partner, no name, empty input); a mutation which removes the partner itself, not only the edge, must fail.
+- A refusal row names words only its own message has; a way that refuses for another reason is `no`, not `yes`.
+- A list of files that may be removed (journal, manifest): only names this run can write, exactly; a file of the user under such a name after an unfinished run; an edited list.
+- A list that may only get shorter: what if a merge loses the answer, the thing behind a key changes, or the entry leaves with a row that shows nothing?
+- A row whose page names an error number looks for the number, not for a word of the message.
+- A list given by the user (suites, parts): empty, only blanks, other separators. A run that selects nothing fails.
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.

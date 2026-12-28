@@ -1062,6 +1062,30 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE 'abcde'", one, by_one, "GOBACK.", "'abcde' cannot be passed BY VALUE, as it has more than 4 bytes");
     refused("CALL 'SUB' USING BY VALUE T", "01 L PIC X(5).", by_one, "GOBACK.", "the parameter L is BY VALUE, and so has to have at most 4 bytes");
     refused("CALL 'SUB' USING BY VALUE 1", one, by_one, "GOBACK GIVING E.", "E after GIVING has to have the 4 bytes of the system area");
+    // "identifier-1 must describe the same number of character positions" as the system area (HRLHLHPDF907), also with reference modification,
+    // and is no literal but ZERO (HRLHLHCLANU014F004).
+    for statement in ["GOBACK", "EXIT PROGRAM"] {
+        for (operand, text) in [
+            ("E(1:3)", "E(1:3) after GIVING has to have the 4 bytes of the system area"),
+            ("E(1:5)", "E(1:5) after GIVING has to have the 4 bytes of the system area"),
+            ("E(3:)", "E(3:) after GIVING has to have the 4 bytes of the system area"),
+            ("L(1:4)", "L has no characters to take a part of"),
+            ("SPACE", "SPACE after GIVING is neither an identifier nor an integer"),
+            ("'abcd'", "'abcd' after GIVING is neither an identifier nor an integer"),
+            ("ALL 'a'", "ALL 'a' after GIVING is neither an identifier nor an integer"),
+            ("1.5", "1.5 after GIVING is neither an identifier nor an integer"),
+            ("3000000000", "3000000000 does not fit in the 4 bytes of the system area"),
+            ("NULL", "not supported"),
+        ] {
+            refused("CALL 'SUB' USING BY VALUE 1", one, by_one, &format!("{statement} GIVING {operand}."), text);
+        }
+    }
+    // Up to the end of an item whose length changes (HRLHLHPDF907 tells of one number of character positions).
+    let varies = "01 VN PIC 9.\n01 V.\n   05 VT PIC X OCCURS 1 TO 8 DEPENDING ON VN.";
+    refused("CALL 'SUB' USING BY VALUE 1", varies, "USING V VN", "GOBACK GIVING V(3:).", "not supported: V(3:) after GIVING, whose length depends on an OCCURS DEPENDING ON");
+    // As every national item of Micro Focus.
+    let national = "01 U PIC N(4) USAGE NATIONAL.";
+    refused("CALL 'SUB' USING BY VALUE 1", national, "USING U", "GOBACK GIVING U(1:2).", "not supported: U, and other items with USAGE NATIONAL or DISPLAY-1, as they are only for IBM");
     let gives = "01 L PIC S9(9) COMP-5.\n01 R2 PIC S9(9) COMP-5.";
     refused("CALL 'SUB' USING BY VALUE 1", gives, "USING BY VALUE L RETURNING R2", "GOBACK GIVING 1.", "a program with RETURNING in its header cannot give back anything else");
 
@@ -1075,6 +1099,45 @@ fn by_value_and_giving() {
     refused("CALL 'SUB' USING BY VALUE B SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not B");
     refused("CALL 'SUB' USING BY VALUE 'ab' SIZE 2", one, by_one, "GOBACK.", "SIZE can only follow a numeric literal, and not 'ab'");
     refused("CALL 'SUB' USING BY REFERENCE C SIZE 2", one, "USING L", "GOBACK.", "not supported");
+}
+
+/// A section used as a function (GUID-7241BE36) in what EXIT PROGRAM, GOBACK and STOP RUN give back.
+#[test]
+fn giving_of_a_section_as_a_function_refused_guid_7241be36() {
+    let section = "SF SECTION (I1 AS BINARY-LONG) RETURNING R1 AS BINARY-LONG.\nCOMPUTE R1 = I1 + 1.";
+    for (statement, verb) in [("EXIT PROGRAM", "EXIT"), ("GOBACK", "GOBACK"), ("STOP RUN", "STOP")] {
+        for operand in ["SF(1)", "T(SF(1))"] {
+            let text = format!("not supported: the section SF as a function in {verb}, which can take its value more than once or not at all");
+            refused("01 G.\n   05 T PIC S9(9) COMP-5 OCCURS 3.", &format!("{statement} GIVING {operand}.\n{section}"), &text);
+        }
+    }
+}
+
+/// HRLHLHPDFC06: what follows GIVING of STOP RUN has the size of the system area and the type and usage which the system expects, "typically"
+/// S9(9) COMP-5. What it gets of another usage the page does not tell, so nothing runs; nor what SIZE does, which only the picture has (HRLHLHPDFC20IMG).
+#[test]
+fn stop_run_giving_refused_hrlhlhpdfc06() {
+    let data = "01 X PIC X(4).\n01 D PIC S9(4).\n01 B PIC S9(9) COMP.\n01 P PIC S9(7) COMP-3.\n01 A USAGE POINTER.\n01 S PIC S9(4) COMP-5.\n01 W PIC X(9).";
+    let status = "after GIVING as the status of the run, as it is not COMP-5";
+    for (operand, text) in [
+        ("X", format!("X {status}")),
+        ("X(1:4)", format!("X(1:4) {status}")),
+        ("D", format!("D {status}")),
+        ("B", format!("B {status}")),
+        ("P", format!("P {status}")),
+        ("A", format!("A {status}")),
+        ("ADDRESS OF X", format!("ADDRESS OF X {status}")),
+        ("S", "S after GIVING has to have the 4 bytes of the system area".into()),
+        ("SPACE", "SPACE after GIVING is neither an identifier nor an integer".into()),
+        ("'abcd'", "'abcd' after GIVING is neither an identifier nor an integer".into()),
+        ("1.5", "1.5 after GIVING is neither an identifier nor an integer".into()),
+        ("3000000000", "3000000000 does not fit in the 4 bytes of the system area".into()),
+        ("7 SIZE 2", "not supported: STOP RUN GIVING 7 SIZE 2".into()),
+        ("NULL", "not supported".into()),
+    ] {
+        refused(data, &format!("DISPLAY 'A' STOP RUN GIVING {operand}."), &text);
+        refused(data, &format!("DISPLAY 'A' STOP RUN RETURNING {operand}."), &text.replace("STOP RUN GIVING", "STOP RUN RETURNING"));
+    }
 }
 
 /// HRLHLHPDF804: a numeric literal BY VALUE is COMP-5 of its bytes, those of SIZE or of the system area, and is not converted.

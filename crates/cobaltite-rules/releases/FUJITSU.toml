@@ -5,7 +5,10 @@ format = 1
 vendor = "FUJITSU"
 latest = "13"
 
+# rules/FUJITSU.toml is the COBOL文法書 of NetCOBOL V10.2 (B1WD-1361-03Z0): 1.3.5, 5.4.12 and 5.4.15 there give its sizes and
+# boundaries (BINARY 2, 4, 8 bytes; INDEX and POINTER 4; SYNCHRONIZED on 2 and 4 bytes, COMP-1 4, COMP-2 8).
 [release."10.2"]
+checked = { storage = "B1WD-1361-03Z0, 1.3.5, 5.4.12 and 5.4.15" }
 
 [release."10.4"]
 parent = "10.2"

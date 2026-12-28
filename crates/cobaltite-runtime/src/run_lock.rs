@@ -257,6 +257,22 @@ impl RunLock {
         }
         Ok(self.held.get() == Held::Alone)
     }
+
+    /// The same, tried up to `tries` times, as others can have the lock for a moment only.
+    pub fn wait_to_strengthen(&self, tries: usize) -> io::Result<bool> {
+        for tried in 1..=tries {
+            if self.strengthen()? {
+                return Ok(true);
+            }
+            if !self.is_held() {
+                break;
+            }
+            if tried < tries {
+                std::thread::sleep(PAUSE);
+            }
+        }
+        Ok(false)
+    }
 }
 
 impl Drop for RunLock {
