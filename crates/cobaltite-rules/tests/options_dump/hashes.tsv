@@ -761,6 +761,9 @@ mf	(none) rules.known.run.files.external-after-cancel.value	5b67087635405a6e	-	-
 mf	(none) rules.known.run.files.external-names.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.files.external-names.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.files.external-names.value	8d8ccca02a20bf98	-	-
+mf	(none) rules.known.run.files.into-with-varying.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.files.into-with-varying.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.files.into-with-varying.value	1903312c6dff87ec	-	-
 mf	(none) rules.known.run.files.length-of-record.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.files.length-of-record.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.files.length-of-record.value	0612ccea9fcf111c	-	-
@@ -1136,6 +1139,7 @@ mf	(none) rules.run.has_gnucobol_statuses	7fe82d2660d282c8	-	-
 mf	(none) rules.run.has_lilian_dates	7fe82d2660d282c8	-	-
 mf	(none) rules.run.inherits_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.inspects_by_phrase	7fe82d2660d282c8	-	-
+mf	(none) rules.run.into_with_varying	22ce82d43faafb6a	-	-
 mf	(none) rules.run.invalid_zoned	e9468861d971732c	-	-
 mf	(none) rules.run.is_little_endian	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.length_digits	53f5fb02154a1d0c	-	-
@@ -5708,6 +5712,9 @@ ibm	(none) rules.known.run.files.external-names.value	90967fe87ee2c12d	-	-
 ibm	(none) rules.known.run.files.first-declarative.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.files.first-declarative.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.files.first-declarative.value	2eea67081afd9b6d	-	-
+ibm	(none) rules.known.run.files.into-with-varying.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.files.into-with-varying.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.files.into-with-varying.value	e70e55e1db6592e5	-	-
 ibm	(none) rules.known.run.files.length-of-record.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.files.length-of-record.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.files.length-of-record.value	f1aee52a6882cd3d	-	-
@@ -6056,6 +6063,7 @@ ibm	(none) rules.run.has_gnucobol_statuses	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.has_lilian_dates	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.inherits_collation	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.inspects_by_phrase	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.into_with_varying	28a4b1959b3e27b5	-	-
 ibm	(none) rules.run.invalid_zoned	91125394593a38dd	-	-
 ibm	(none) rules.run.is_little_endian	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.length_digits	a7940d1c516d9235	-	-
@@ -8460,6 +8468,9 @@ gc	(none) rules.known.run.files.external-names.value	9e7dbec337ec6572	-	-
 gc	(none) rules.known.run.files.first-declarative.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.files.first-declarative.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.files.first-declarative.value	4526c1d2a516ff0f	-	-
+gc	(none) rules.known.run.files.into-with-varying.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.files.into-with-varying.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.files.into-with-varying.value	6521bf12d8d0b3c4	-	-
 gc	(none) rules.known.run.files.length-of-record.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.files.length-of-record.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.files.length-of-record.value	867c189d014cae18	-	-
@@ -8832,6 +8843,7 @@ gc	(none) rules.run.has_gnucobol_statuses	1c838d37962d7bc8	-	-
 gc	(none) rules.run.has_lilian_dates	9697c4fe52570ad1	-	-
 gc	(none) rules.run.inherits_collation	9697c4fe52570ad1	-	-
 gc	(none) rules.run.inspects_by_phrase	1c838d37962d7bc8	-	-
+gc	(none) rules.run.into_with_varying	d9105a83c9f63c89	-	-
 gc	(none) rules.run.invalid_zoned	b370f5cb8098681c	-	-
 gc	(none) rules.run.is_little_endian	1c838d37962d7bc8	-	-
 gc	(none) rules.run.length_digits	838ebca25ce7defa	-	-
@@ -10107,6 +10119,9 @@ iso	(none) rules.known.run.files.external-names.value	ba0ae42bd5703ffd	-	-
 iso	(none) rules.known.run.files.first-declarative.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.files.first-declarative.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.files.first-declarative.value	f414b97ed7b1f175	-	-
+iso	(none) rules.known.run.files.into-with-varying.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.run.files.into-with-varying.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.files.into-with-varying.value	ee6da940277774e5	-	-
 iso	(none) rules.known.run.files.length-of-record.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.files.length-of-record.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.files.length-of-record.value	48bccadcd40040c9	-	-
@@ -10479,6 +10494,7 @@ iso	(none) rules.run.has_gnucobol_statuses	b2ca184bc4398399	-	-
 iso	(none) rules.run.has_lilian_dates	b2ca184bc4398399	-	-
 iso	(none) rules.run.inherits_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.inspects_by_phrase	b2ca184bc4398399	-	-
+iso	(none) rules.run.into_with_varying	852fec3f39f64f35	-	-
 iso	(none) rules.run.invalid_zoned	2b02287f9bc17809	-	-
 iso	(none) rules.run.is_little_endian	0072fde69a35dad5	-	-
 iso	(none) rules.run.length_digits	24c921276df37751	-	-

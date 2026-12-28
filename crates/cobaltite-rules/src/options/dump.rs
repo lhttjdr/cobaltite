@@ -249,7 +249,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         debugs_all has_communication assigns_to_items reads_configuration variable_contents record_header
         rest_of_area writes_without_line lines_of_micro_focus missing_for_update cuts_lengths has_gnucobol_statuses
         closed_files_have_modes finds_files_before_modes external_files_have_case cancel_closes_externals same_area
-        advancing_names pages_have_whole_lines record_lengths reports sorts_without_files shares_sort_return
+        advancing_names pages_have_whole_lines record_lengths into_with_varying reports sorts_without_files shares_sort_return
         sorts_whole_area sort_sets_status returns_after_end sorts_tables_by_collation
     );
     for (key, known) in &after.known {

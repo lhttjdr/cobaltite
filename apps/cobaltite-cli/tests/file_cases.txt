@@ -8603,3 +8603,304 @@ open i-o f if s(1:1) = "3" or "9" display "fails" else display s end-if
 goback.
 --- out
 fails
+=== files-303 into-varying-ibm: IBM: READ INTO of a numeric record in a file with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(4).
+working-storage section.
+01 n pic 9(4).
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234  .
+=== files-304 into-varying-rel-ibm: IBM: the same, relative, into an edited item (Enterprise COBOL 6.5 READ, RETURN)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential relative key n.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(3)v9.
+working-storage section.
+01 n pic 9(4).
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+0123  .
+=== files-305 return-into-varying-ibm: IBM: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (Enterprise COBOL 6.5 READ, RETURN)
+--- status 0 dialect IBM run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w record varying in size to 4.
+01 w1 pic 9(4).
+working-storage section.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+sort w on ascending key w1 input procedure p2 output procedure p3.
+stop run.
+p2.
+move 250 to w1.
+release w1.
+p3.
+return w into x at end continue end-return.
+display x-x ".".
+--- out
+0250  .
+=== files-306 into-varying-iso-1985: ISO:1985: READ INTO of a numeric record in a file with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(4).
+working-storage section.
+01 n pic 9(4).
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+1234  .
+=== files-307 into-varying-rel-iso-1985: ISO:1985: the same, relative, into an edited item (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential relative key n.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(3)v9.
+working-storage section.
+01 n pic 9(4).
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+0123  .
+=== files-308 return-into-varying-iso-1985: ISO:1985: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move (X3.23-1985)
+--- status 0 dialect ISO:1985 run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w record varying in size to 4.
+01 w1 pic 9(4).
+working-storage section.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+sort w on ascending key w1 input procedure p2 output procedure p3.
+stop run.
+p2.
+move 250 to w1.
+release w1.
+p3.
+return w into x at end continue end-return.
+display x-x ".".
+--- out
+0250  .
+=== files-309 into-varying-gc: GC: READ INTO of a numeric record in a file with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(4).
+working-storage section.
+01 n pic 9(4).
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 1234 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+001234.
+=== files-310 into-varying-rel-gc: GC: the same, relative, into an edited item: the record counts as characters (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization relative access sequential relative key n.
+data division.
+file section.
+fd f record varying from 2 to 6.
+01 r pic 9(3)v9.
+working-storage section.
+01 n pic 9(4).
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+123.00.
+=== files-311 return-into-varying-gc: GC: RETURN INTO of a numeric record of an SD with RECORD VARYING: as from other files (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select w assign to "w.dat".
+data division.
+file section.
+sd w record varying in size to 4.
+01 w1 pic 9(4).
+working-storage section.
+01 x pic 9(6).
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+sort w on ascending key w1 input procedure p2 output procedure p3.
+stop run.
+p2.
+move 250 to w1.
+release w1.
+p3.
+return w into x at end continue end-return.
+display x-x ".".
+--- out
+000250.
+=== files-312 into-fixed-gc: GC: READ INTO of a numeric record with decimals, no RECORD clause: the record counts as characters (cobc 3.2)
+--- status 0 dialect GC run wrong compiled wrong java wrong
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r pic 9(3)v9.
+working-storage section.
+01 n pic 9(4).
+01 x pic zz9.99.
+01 x-x redefines x pic x(6).
+procedure division.
+p1.
+open output f.
+move 1 to n.
+move 12.3 to r.
+write r.
+close f.
+open input f.
+read f into x.
+display x-x ".".
+close f.
+stop run.
+--- out
+123.00.

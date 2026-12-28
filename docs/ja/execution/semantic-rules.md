@@ -537,6 +537,10 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
 - `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
   - `"by-records"`：`"all-records"` と同じですが、数が 1 つの `RECORD CONTAINS` は、異なる長さで記述されたレコードを同じ長さにしません（`RECMODE"OSVS"`、HRCDRHCDIR5H）。
+- `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
+  - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
+  - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
+  - `"move"`：句のないファイルと同じです（GnuCOBOL、cobc 3.2 で実測）。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
@@ -692,6 +696,7 @@ cobaltite probe out.txt --dialect GC -o our.toml
 - `accept` のための `PROBE32` は入力を 1 行読み、それは `5` でなければなりません。
 - `PROBE33` から `PROBE44` は `run.files` と、ファイルを使う `SORT` のためのものです。必要なファイル `PROBEF1`、`PROBEF2`、`PROBEX1` を作るので、空のフォルダで実行してください。`PROBENO` は存在してはなりません。z/OS のようにプログラムの外でファイルに名前を割り当てる必要があるところでは、`PROBENO` 以外のすべてにそれが必要です。`PROBEX1` は索引ファイルで、代替キーを持ちます。`PROBE50` も `PROBEX1` を作り、`PROBEX2` を指定しますが、それは開きません。
 - `PROBE61` は `files.missing-for-update` のためのもので、`PROBEN2` を `I-O` で、`PROBEN3` を `EXTEND` で開きます。これらは存在してはならず、そのため z/OS で名前を割り当てる必要もありません。ファイルが `OPTIONAL` として扱われる場合には、それらを作ります。
+- `PROBE64` は `files.into-with-varying` のためのもので、`PROBEN4` を作ります。
 - ファイルを開けないプログラムは `NOT MEASURED` と `FILE STATUS` を表示し、その規則は測定されなかったものに含まれます。z/OS では `files.length-of-record` と `files.write-without-advancing` でそうなることが予想されます：それらのプログラムはファイルを 1 バイトのレコードとして読み直しますが、それはファイルが単なるバイトであるところでしか動きません。
 - `files.status` は三つの場合から調べますが、それはもっと多くの場合を決めます：書き込み時と読み込み時の重複した代替キー、および存在しないレコードの `REWRITE` です。大きすぎるレコードや存在しないファイルに対するコードは試しません。`files.external-after-cancel` は `CANCEL` を試し、`INITIAL` プログラムの終了は試しません。
 

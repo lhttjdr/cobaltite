@@ -301,3 +301,13 @@ files-299	OPEN EXTEND of a file which may only be read: 37 (HRLHLPDF613U907) and
 files-300	OPEN I-O, line sequential, of a file which may only be read: 37 (HRLHLPDF613U907) and 9/021 (emrunt) both fit	unsettled: no page tells it; the three ways do the same	HRLHLPDF613U907 emrunt	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	unsettled
 files-301	OPEN I-O of an indexed file which may only be read fails: 37 (HRLHLPDF613U907) or 9/021 (emrunt)	status 0, shown: fails (wrong in: run, compiled, java)	HRLHLPDF613U907 emrunt	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
 files-302	the same, relative	status 0, shown: fails (wrong in: run, compiled, java)	HRLHLPDF613U907 emrunt	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect
+files-303	IBM: READ INTO of a numeric record in a file with RECORD VARYING: a group move	status 0, shown: 1234  .	Enterprise COBOL 6.5 READ, RETURN	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-304	IBM: the same, relative, into an edited item	status 0, shown: 0123  .	Enterprise COBOL 6.5 READ, RETURN	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-305	IBM: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move	status 0, shown: 0250  .	Enterprise COBOL 6.5 READ, RETURN	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-306	ISO:1985: READ INTO of a numeric record in a file with RECORD VARYING: a group move	status 0, shown: 1234  .	X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-307	ISO:1985: the same, relative, into an edited item	status 0, shown: 0123  .	X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-308	ISO:1985: RETURN INTO of a numeric record of an SD with RECORD VARYING: a group move	status 0, shown: 0250  .	X3.23-1985	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-309	GC: READ INTO of a numeric record in a file with RECORD VARYING: as from other files	status 0, shown: 001234.	cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-310	GC: the same, relative, into an edited item: the record counts as characters	status 0, shown: 123.00.	cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-311	GC: RETURN INTO of a numeric record of an SD with RECORD VARYING: as from other files	status 0, shown: 000250.	cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	ok
+files-312	GC: READ INTO of a numeric record with decimals, no RECORD clause: the record counts as characters	status 0, shown: 123.00. (wrong in: run, compiled, java)	cobc 3.2	yes	yes	yes	apps/cobaltite-cli/tests/file_cases.rs file_cases	defect

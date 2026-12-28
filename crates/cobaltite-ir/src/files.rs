@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{FirstValue, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
+use cobaltite_rules::{FirstValue, IntoWithVarying, MissingForUpdate, RecordHeader, RecordLengths, VariableContents};
 use cobaltite_runtime::files::Mapping;
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock, RecordLocks};
@@ -1284,9 +1284,8 @@ impl Lowerer<'_> {
     pub fn got_record(&mut self, file: FileId, into: Option<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
         if let Some((to, node)) = into {
             let (program, description) = self.described(file);
-            // The RECORD clause means nothing for lines (HRLHLHPDF40I).
             let has_lines = matches!(&self.files[file], Some(f) if matches!(f.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing));
-            let is_as_described = self.is_micro_focus() && has_lines;
+            let is_as_described = has_lines && self.rules.into_with_varying == IntoWithVarying::GroupExceptLines;
             let from = match (description.records.as_slice(), &self.files[file]) {
                 // Only what was read.
                 (_, Some(File { record, length_read: Some(length), .. })) => {
@@ -1310,10 +1309,15 @@ impl Lowerer<'_> {
                 // That is an error already.
                 (_, None) => return Ok(()),
             };
-            // Micro Focus: a move of groups where the RECORD clause has VARYING (RETURN, HRLHLHPDFB04; READ, X3.23-1985
-            // VII-45, general rule 8b). With NOIOCONV READ INTO is always one (HRCDRHCDIR3U), but not RETURN INTO.
             let clause = self.described(file).1.description.as_ref().and_then(|d| d.child_named("recordClause"));
-            let says_varying = self.is_micro_focus() && !has_lines && clause.is_some_and(|c| upper(&c).contains("VARYING"));
+            let says_varying = match clause.filter(|c| upper(c).contains("VARYING")) {
+                Some(clause) => {
+                    self.needs("run.files.into-with-varying", &clause)?;
+                    !is_as_described && self.rules.into_with_varying != IntoWithVarying::Move
+                }
+                None => false,
+            };
+            // NOIOCONV of Micro Focus: READ INTO is a move of groups (HRCDRHCDIR3U); not RETURN INTO.
             let is_converted = self.program.settings.flags.io_conv || self.described(file).1.is_sort_file;
             let (from, to) = match says_varying || !is_converted {
                 true => (as_group(from), as_group(to)),
