@@ -22,6 +22,18 @@
 
 use serde::{Deserialize, Serialize};
 
+/// How many PERFORMs of one program can be active, where one which was left by a GO TO stays active: with more the run
+/// ends, before the memory does. Micro Focus gives no number for programs compiled to machine code, "The maximum for .gnt
+/// code depends on the amount of memory allocated by your operating system environment", and 100 for `.int` code
+/// (4.2.6 of prlimi, Server Express 2.0).
+pub const MOST_PERFORMS: usize = 10_000_000;
+
+/// The run-time error 154 of Micro Focus, which "usually results if you have used GO TO to jump out of the range of a
+/// PERFORM" (emrunt of Server Express 2.0).
+pub fn too_deep() -> String {
+    format!("PERFORM nested too deeply: {MOST_PERFORMS} of them have not come back; a GO TO out of the range of a PERFORM leaves it active (error 154)")
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Buckets {
     /// How many PERFORMs which end at the same place can be active at once.

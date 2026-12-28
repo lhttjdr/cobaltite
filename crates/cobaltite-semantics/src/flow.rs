@@ -439,6 +439,11 @@ impl Builder<'_> {
         self.flow.procedures[procedure].0
     }
 
+    /// [MF] OLDNEXTSENTENCE: NEXT SENTENCE there does what CONTINUE does (HRCDRHCDIR4Q).
+    fn next_sentence_continues(&self, node: &Rc<Tree>) -> bool {
+        self.p.old_next_sentences.contains(&(Rc::as_ptr(node) as usize))
+    }
+
     /// The procedures which a `procedureName` can mean.
     fn procedures(&mut self, name: &Rc<Tree>) -> Vec<usize> {
         let found = name.child_named("name").and_then(|n| self.names.get(&Rc::as_ptr(&n)).cloned());
@@ -706,7 +711,7 @@ impl Builder<'_> {
                         "when" if !c.has_child("nestedStatements") => {
                             whens += 1;
                             // SEARCH ALL can have neither statements nor NEXT SENTENCE.
-                            let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE");
+                            let goes_on = !text_of(&c).to_uppercase().ends_with("SENTENCE") || self.next_sentence_continues(&c);
                             self.link(step, if goes_on { after } else { context.next_sentence }, Case::When(whens));
                         }
                         "when" => {
@@ -742,6 +747,7 @@ impl Builder<'_> {
                 self.link(step, context.next_sentence, Case::False);
                 self.link(step, after, Case::False);
             }
+            "nextSentenceStatement" if self.next_sentence_continues(&s) => self.link(step, after, Case::Next),
             "nextSentenceStatement" => self.link(step, context.next_sentence, Case::Next),
             "performStatement" => self.perform(&s, step, after, context),
             "goToStatement" => {

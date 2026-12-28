@@ -1,4 +1,4 @@
-=== control-001 relational operators in words (HRLHLHPDF60A)
+=== CTL-001 relational operators in words (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -48,7 +48,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTFTTFTFTTF
-=== control-002 relational operators in signs (HRLHLHPDF60A)
+=== CTL-002 relational operators in signs (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -92,7 +92,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTTFFTFTF
-=== control-003 = TO, > THAN and < THAN (HRLHLHPDF60A)
+=== CTL-003 = TO, > THAN and < THAN (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -115,7 +115,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFT
-=== control-004 NOT before >= and <= negates the relation (HRLHLHPDF60A HRLHLHPDF60Q)
+=== CTL-004 NOT before >= and <= negates the relation (HRLHLHPDF60A, HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -141,7 +141,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 FTFT
-=== control-005 numbers of other usages and sizes by their value (HRLHLHPDF60B)
+=== CTL-005 numbers of other usages and sizes by their value (HRLHLHPDF60B (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -183,7 +183,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTTFTTT
-=== control-006 zero is one value whatever its sign (HRLHLHPDF60B)
+=== CTL-006 zero is one value whatever its sign (HRLHLHPDF60B (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -212,7 +212,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFTF
-=== control-007 the shorter operand is extended by spaces (HRLHLHPDF60C)
+=== CTL-007 the shorter operand is extended by spaces (HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -246,7 +246,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTTFT
-=== control-008 an integer against an alphanumeric item or literal is as if moved (HRLHLHPDF60C)
+=== CTL-008 an integer against an alphanumeric item or literal is as if moved (HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -289,7 +289,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTTTTTF
-=== control-009 figurative constants take the size of the other operand (HRLHLHPDF60C)
+=== CTL-009 figurative constants take the size of the other operand (HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -329,7 +329,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTFTTTT
-=== control-010 a numeric-edited item is alphanumeric (HRLHLHPDF60B HRLHLHPDF60C)
+=== CTL-010 a numeric-edited item is alphanumeric (HRLHLHPDF60B, HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -355,7 +355,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFF
-=== control-011 a group is compared as characters (HRLHLHPDF60A)
+=== CTL-011 a group is compared as characters (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -382,7 +382,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTT
-=== control-012 a nonnumeric literal in parentheses (HRLHLHPDF60A)
+=== CTL-012 a nonnumeric literal in parentheses (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -400,7 +400,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TT
-=== control-013 an integer of another usage against characters is as if moved to DISPLAY (HRLHLHPDF60C)
+=== CTL-013 an integer of another usage against characters is as if moved to DISPLAY (HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -429,7 +429,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTFT
-=== control-014 a number with decimals cannot be compared with an alphanumeric item (HRLHLHPDF60C)
+=== CTL-014 a number with decimals cannot be compared with an alphanumeric item (HRLHLHPDF60C (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -446,8 +446,8 @@ END PROGRAM M.
 --- out
 
 --- told
-integer
-=== control-015 arithmetic expressions as operands (HRLHLHPDF60A)
+only an integer
+=== CTL-015 arithmetic expressions as operands (HRLHLHPDF60A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -482,7 +482,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFTTTT
-=== control-016 an index-name by its occurrence number (HRLHLHPDF60D)
+=== CTL-016 an index-name by its occurrence number (HRLHLHPDF60D (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -518,7 +518,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFTTT
-=== control-017 sign condition (HRLHLHPDF60K)
+=== CTL-017 sign condition (HRLHLHPDF60K (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -563,7 +563,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFTFFTFTT
-=== control-018 sign condition of an expression (HRLHLHPDF60K)
+=== CTL-018 sign condition of an expression (HRLHLHPDF60K (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -598,7 +598,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTFTTFT
-=== control-019 NUMERIC of an alphanumeric item (HRLHLHPDF60H)
+=== CTL-019 NUMERIC of an alphanumeric item (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -631,7 +631,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFFFTF
-=== control-020 NUMERIC and the sign of a DISPLAY item (HRLHLHPDF60H)
+=== CTL-020 NUMERIC and the sign of a DISPLAY item (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -666,7 +666,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTFT
-=== control-021 NUMERIC of binary items (HRLHLHPDF60H)
+=== CTL-021 NUMERIC of binary items (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -692,7 +692,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTF
-=== control-022 NUMERIC of packed items (HRLHLHPDF60H)
+=== CTL-022 NUMERIC of packed items (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -719,7 +719,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFF
-=== control-023 ALPHABETIC, -LOWER and -UPPER (HRLHLHPDF60H)
+=== CTL-023 ALPHABETIC, -LOWER and -UPPER (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -769,7 +769,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFFTTFTTTFT
-=== control-024 a class of SPECIAL-NAMES (HRLHLHPDF60H)
+=== CTL-024 a class of SPECIAL-NAMES (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -799,7 +799,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTF
-=== control-025 the class of a part of an item, and of a subscripted one (HRLHLHPDF60H)
+=== CTL-025 the class of a part of an item, and of a subscripted one (HRLHLHPDF60H (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -830,8 +830,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTTF
-=== control-026 the class of a group of length zero (HRLHLHPDF60H)
---- status 0 dialect MF run wrong compiled wrong java wrong
+=== CTL-026 the class of a group of length zero: two pages contradict each other (HRLHLHPDF60H, HRCDRHCDIR7G (ED 2.1 ja))
+--- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -840,24 +840,17 @@ WORKING-STORAGE SECTION.
 01 G.
  05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.
 PROCEDURE DIVISION.
-IF G ALPHABETIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NOT ALPHABETIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NUMERIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NOT NUMERIC
+DISPLAY "a" WITH NO ADVANCING IF G ALPHABETIC
 DISPLAY "T" WITH NO ADVANCING ELSE
 DISPLAY "F" WITH NO ADVANCING END-IF 
 STOP RUN.
 END PROGRAM M.
 --- out
-FTFT
-=== control-027 the same with ZEROLENGTHFALSE is reversed (HRLHLHPDF60H)
---- status 0 dialect MF run yes compiled yes java yes
+a
+--- told
+a class condition for G, a group which has the length 0 (UDT060
+=== CTL-027 the same with ZEROLENGTHFALSE and NOT (HRLHLHPDF60H, HRCDRHCDIR7G (ED 2.1 ja))
+--- status stops dialect MF run yes compiled yes java yes
 $SET ZEROLENGTHFALSE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -867,23 +860,16 @@ WORKING-STORAGE SECTION.
 01 G.
  05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.
 PROCEDURE DIVISION.
-IF G ALPHABETIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NOT ALPHABETIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NUMERIC
-DISPLAY "T" WITH NO ADVANCING ELSE
-DISPLAY "F" WITH NO ADVANCING END-IF 
-IF G NOT NUMERIC
+DISPLAY "a" WITH NO ADVANCING IF G NOT NUMERIC
 DISPLAY "T" WITH NO ADVANCING ELSE
 DISPLAY "F" WITH NO ADVANCING END-IF 
 STOP RUN.
 END PROGRAM M.
 --- out
-TFTF
-=== control-028 ALPHABETIC of a numeric item cannot be used (HRLHLHPDF60H)
+a
+--- told
+a class condition for G, a group which has the length 0 (UDT060
+=== CTL-028 ALPHABETIC of a numeric item cannot be used (HRLHLHPDF60H (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -899,8 +885,8 @@ END PROGRAM M.
 --- out
 
 --- told
-N
-=== control-029 ALPHABETIC-UPPER of a numeric item cannot be used (HRLHLHPDF60H)
+N cannot have this class condition
+=== CTL-029 ALPHABETIC-UPPER of a numeric item cannot be used (HRLHLHPDF60H (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -916,8 +902,8 @@ END PROGRAM M.
 --- out
 
 --- told
-N
-=== control-030 NUMERIC of an alphabetic item cannot be used (HRLHLHPDF60H)
+N cannot have this class condition
+=== CTL-030 NUMERIC of an alphabetic item cannot be used (HRLHLHPDF60H (ED 2.1 en))
 --- status stops dialect MF run wrong compiled wrong java wrong
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -933,8 +919,8 @@ END PROGRAM M.
 --- out
 
 --- told
-N
-=== control-031 NUMERIC of a COMP-2 item cannot be used (HRLHLHPDF60H)
+N cannot have this class condition
+=== CTL-031 NUMERIC of a COMP-2 item cannot be used (HRLHLHPDF60H (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -950,8 +936,8 @@ END PROGRAM M.
 --- out
 
 --- told
-N
-=== control-032 condition-names with a value, a list, a range and both, at the ends (HRLHLHPDF60I)
+is in floating point
+=== CTL-032 condition-names with a value, a list, a range and both, at the ends (HRLHLHPDF60I (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -996,7 +982,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTFFFTFFTTFTF
-=== control-033 alphanumeric condition-names compare as a relation (HRLHLHPDF60I HRLHLHPDF60C)
+=== CTL-033 alphanumeric condition-names compare as a relation (HRLHLHPDF60I, HRLHLHPDF60C (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1031,7 +1017,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTFTFTFT
-=== control-034 condition-names of signed, scaled and packed items (HRLHLHPDF60I HRLHLHPDF60B)
+=== CTL-034 condition-names of signed, scaled and packed items (HRLHLHPDF60I, HRLHLHPDF60B (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1065,7 +1051,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TTTTFTFF
-=== control-035 a condition-name of a group, of a table element, and qualified (HRLHLHPDF60I)
+=== CTL-035 a condition-name of a group, of a table element, and qualified (HRLHLHPDF60I (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1103,7 +1089,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TFTTFT
-=== control-036 SET condition-name TO TRUE takes the first literal (HRLHLHPDFC03)
+=== CTL-036 SET condition-name TO TRUE takes the first literal (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1125,7 +1111,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 01014005
-=== control-037 SET of several condition-names is as one SET each, in order (HRLHLHPDFC03)
+=== CTL-037 SET of several condition-names is as one SET each, in order (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1145,8 +1131,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 2Q  .
-=== control-038 SET TO TRUE places the literal by the rules of VALUE: JUSTIFIED does not count (HRLHLHPDFC03 HRLHLHPDF40R)
---- status 0 dialect MF run wrong compiled wrong java wrong
+=== CTL-038 SET TO TRUE places the literal by the rules of VALUE: JUSTIFIED does not count (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1162,8 +1148,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 [A  ]
-=== control-039 SET TO TRUE of an item with BLANK WHEN ZERO, which is numeric-edited, with a nonnumeric literal (HRLHLHPDFC03 HRLHLHPDF40R HRLHLHPDF404)
---- status 0 dialect MF run wrong compiled no java no
+=== CTL-039 SET TO TRUE of an item with BLANK WHEN ZERO, which is numeric-edited, with a nonnumeric literal (HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1177,7 +1163,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 000
-=== control-040 SET TO TRUE of a condition-name of a numeric-edited item with a numeric literal (HRLHLHPDFC03 HRLHLHPDF40R)
+=== CTL-040 SET TO TRUE of a condition-name of a numeric-edited item with a numeric literal (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1194,7 +1180,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 [  5]
-=== control-041 SET TO TRUE of a signed, a packed and a table element (HRLHLHPDFC03)
+=== CTL-041 SET TO TRUE of a signed, a packed and a table element (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1219,7 +1205,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 TT002
-=== control-042 SET condition-name TO FALSE takes the literal of the FALSE phrase (HRLHLHPDFC03 HRLHLHPDF40R)
+=== CTL-042 SET condition-name TO FALSE takes the literal of the FALSE phrase (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1237,7 +1223,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 NFY
-=== control-043 SET condition-names TO TRUE and TO FALSE in one statement (HRLHLHPDFC03)
+=== CTL-043 SET condition-names TO TRUE and TO FALSE in one statement (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1255,7 +1241,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 YN
-=== control-044 SET TO FALSE without a FALSE phrase is not allowed (HRLHLHPDFC03)
+=== CTL-044 SET TO FALSE without a FALSE phrase is not allowed (HRLHLHPDFC03 (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1271,8 +1257,8 @@ END PROGRAM M.
 --- out
 
 --- told
-FALSE
-=== control-045 the status of a switch, set by its mnemonic-name (HRLHLHPDF60J HRLHLHPDFC03)
+SET YES TO FALSE
+=== CTL-045 the status of a switch, set by its mnemonic-name, all off at the start (HRLHLHPDF60J, HRLHLHPDFC03 (ED 2.1 en), Programmable Switches of the COBOL System Reference, volume 2 (COBOL for UNIX 5.0))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1301,7 +1287,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 FTTFFF
-=== control-046 a > b AND NOT < c OR d (HRLHLHPDF60Q)
+=== CTL-046 a > b AND NOT < c OR d (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1330,7 +1316,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 056 0289
-=== control-047 a NOT EQUAL b OR c (HRLHLHPDF60Q)
+=== CTL-047 a NOT EQUAL b OR c (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1359,7 +1345,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 072 0105
-=== control-048 NOT a = b OR c (HRLHLHPDF60Q)
+=== CTL-048 NOT a = b OR c (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1388,7 +1374,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 063 0696
-=== control-049 NOT (a GREATER b OR < c) (HRLHLHPDF60Q)
+=== CTL-049 NOT (a GREATER b OR < c) (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1417,7 +1403,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 030 0417
-=== control-050 NOT (a NOT > b AND c AND NOT d) (HRLHLHPDF60Q)
+=== CTL-050 NOT (a NOT > b AND c AND NOT d) (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1446,7 +1432,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 075 0871
-=== control-051 x > a OR y AND z (HRLHLHPDF60Q)
+=== CTL-051 x > a OR y AND z (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1475,7 +1461,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 033 0354
-=== control-052 x > a OR (y AND z) (HRLHLHPDF60Q)
+=== CTL-052 x > a OR (y AND z) (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1504,7 +1490,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 033 0354
-=== control-053 x > (a OR y) AND z (HRLHLHPDF60Q)
+=== CTL-053 x > (a OR y) AND z (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1533,7 +1519,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 021 0503
-=== control-054 x (= a OR > b) (HRLHLHPDF60Q)
+=== CTL-054 x (= a OR > b) (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1562,7 +1548,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 045 0863
-=== control-055 x = a AND (> b OR < z) (HRLHLHPDF60Q)
+=== CTL-055 x = a AND (> b OR < z) (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1591,8 +1577,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 017 0110
-=== control-056 a EQUAL b OR NOT GREATER OR EQUAL c OR d (HRLHLHPDF60Q)
---- status 0 dialect MF run wrong compiled wrong java wrong
+=== CTL-056 a EQUAL b OR NOT GREATER OR EQUAL c OR d (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1620,8 +1606,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 073 0706
-=== control-057 a EQUAL b OR NOT >= c OR d (HRLHLHPDF60Q)
---- status 0 dialect MF run wrong compiled wrong java wrong
+=== CTL-057 a EQUAL b OR NOT >= c OR d (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1649,7 +1635,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 073 0706
-=== control-058 an operator which is left out is the last one, over a full relation between (HRLHLHPDF60Q)
+=== CTL-058 an operator which is left out is the last one, over a full relation between (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1678,8 +1664,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 031 0183
-=== control-059 NOT <= as an abbreviation negates the relation and is not taken over (HRLHLHPDF60Q)
---- status 0 dialect MF run wrong compiled wrong java wrong
+=== CTL-059 NOT <= as an abbreviation negates the relation and is not taken over (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1707,7 +1693,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 073 0000
-=== control-060 expressions as subject and objects (HRLHLHPDF60Q)
+=== CTL-060 expressions as subject and objects (HRLHLHPDF60Q (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1736,7 +1722,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 043 0392
-=== control-061 c1 OR NOT c2 AND c3 without parentheses (HRLHLHPDF60P)
+=== CTL-061 c1 OR NOT c2 AND c3 without parentheses (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1765,7 +1751,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 039 0026
-=== control-062 (c1 OR (NOT c2)) AND c3 (HRLHLHPDF60P)
+=== CTL-062 (c1 OR (NOT c2)) AND c3 (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1794,7 +1780,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 021 0461
-=== control-063 AND before OR on both sides (HRLHLHPDF60P)
+=== CTL-063 AND before OR on both sides (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1823,7 +1809,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 017 0362
-=== control-064 NOT of a combined condition (HRLHLHPDF60P)
+=== CTL-064 NOT of a combined condition (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1852,7 +1838,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 032 0751
-=== control-065 nested parentheses (HRLHLHPDF60P)
+=== CTL-065 nested parentheses (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1881,7 +1867,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 017 0026
-=== control-066 parentheses around an arithmetic expression and around a condition (HRLHLHPDF60P)
+=== CTL-066 parentheses around an arithmetic expression and around a condition (HRLHLHPDF60P (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1910,7 +1896,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 009 0591
-=== control-067 conditions are evaluated only if they are needed: a subscript out of the table is not (HRLHLHPDF60Q001)
+=== CTL-067 conditions are evaluated only if they are needed: a subscript out of the table is not (HRLHLHPDF60Q001 (ED 2.1 en), ANSI X3.23-1985, VI-62)
 --- status 0 dialect MF run yes compiled yes java yes
 $SET BOUND
 IDENTIFICATION DIVISION.
@@ -1931,7 +1917,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 FT4
-=== control-068 an abbreviation after a condition-name is not allowed: the insertion ends there (HRLHLHPDF60Q)
+=== CTL-068 an abbreviation after a condition-name is not allowed: the insertion ends there (HRLHLHPDF60Q (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1948,7 +1934,9 @@ STOP RUN.
 END PROGRAM M.
 --- out
 
-=== control-069 ELSE belongs to the nearest IF which has none (HRLHLHPDF90A)
+--- told
+ends at a complete simple condition
+=== CTL-069 ELSE belongs to the nearest IF which has none (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1977,7 +1965,7 @@ DISPLAY "l" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 bcgil
-=== control-070 END-IF ends the nearest IF which has not ended (HRLHLHPDF90A)
+=== CTL-070 END-IF ends the nearest IF which has not ended (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -1999,7 +1987,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 cdf
-=== control-071 a chain of ELSE IF (HRLHLHPDF90A)
+=== CTL-071 a chain of ELSE IF (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2019,7 +2007,7 @@ DISPLAY "f" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 cef
-=== control-072 NEXT SENTENCE with END-IF goes past the next period, not past END-IF (HRLHLHPDF90A)
+=== CTL-072 NEXT SENTENCE with END-IF goes past the next period, not past END-IF (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2038,7 +2026,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 d
-=== control-073 ELSE NEXT SENTENCE (HRLHLHPDF90A)
+=== CTL-073 ELSE NEXT SENTENCE (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2057,7 +2045,7 @@ DISPLAY "e" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 cde
-=== control-074 NEXT SENTENCE within an in-line PERFORM leaves it for the next sentence (HRLHLHPDF90A)
+=== CTL-074 NEXT SENTENCE within an in-line PERFORM leaves it for the next sentence (HRLHLHPDF90A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2077,7 +2065,7 @@ DISPLAY I WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 1x2z2
-=== control-075 NEXT SENTENCE in the last sentence of a performed paragraph comes back (HRLHLHPDF90A HRLHLHPDFB01)
+=== CTL-075 NEXT SENTENCE in the last sentence of a performed paragraph comes back (HRLHLHPDF90A, HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2098,8 +2086,8 @@ DISPLAY "s" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 ppm
-=== control-076 NEXT SENTENCE with OLDNEXTSENTENCE is as CONTINUE (HRCDRHCDIR4Q)
---- status 0 dialect MF run yes compiled yes java wrong
+=== CTL-076 NEXT SENTENCE with OLDNEXTSENTENCE is as CONTINUE (HRCDRHCDIR4Q (ED 2.1 ja))
+--- status 0 dialect MF run yes compiled yes java yes
 $SET OLDNEXTSENTENCE
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2116,7 +2104,7 @@ DISPLAY "c" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 bc
-=== control-077 CONTINUE has no effect (HRLHLHPDF80A)
+=== CTL-077 CONTINUE has no effect (HRLHLHPDF80A (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2133,7 +2121,7 @@ DISPLAY "c" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 bc
-=== control-078 literals, one WHEN after another, OTHER (HRLHLHPDF903)
+=== CTL-078 literals, one WHEN after another, OTHER (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2155,7 +2143,7 @@ DISPLAY "o" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abbo
-=== control-079 no WHEN selected and no OTHER (HRLHLHPDF903)
+=== CTL-079 no WHEN selected and no OTHER (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2174,7 +2162,7 @@ DISPLAY "b" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 b
-=== control-080 only the first WHEN which fits is executed, also if it changes the subject (HRLHLHPDF903)
+=== CTL-080 only the first WHEN which fits is executed, also if it changes the subject (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2194,7 +2182,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 ac
-=== control-081 ranges, their ends, and NOT with a value and a range (HRLHLHPDF903)
+=== CTL-081 ranges, their ends, and NOT with a value and a range (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2219,7 +2207,7 @@ DISPLAY "d" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 aabbcd
-=== control-082 ALSO, ANY and OTHER (HRLHLHPDF903)
+=== CTL-082 ALSO, ANY and OTHER (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2242,7 +2230,7 @@ DISPLAY "d" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abcd
-=== control-083 TRUE with conditions and condition-names (HRLHLHPDF903)
+=== CTL-083 TRUE with conditions and condition-names (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2265,7 +2253,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-084 FALSE as the subject (HRLHLHPDF903)
+=== CTL-084 FALSE as the subject (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2286,7 +2274,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 acb
-=== control-085 a condition as the subject (HRLHLHPDF903)
+=== CTL-085 a condition as the subject (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2309,7 +2297,7 @@ DISPLAY "d" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abcd
-=== control-086 arithmetic expressions as subject and object (HRLHLHPDF903)
+=== CTL-086 arithmetic expressions as subject and object (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2330,7 +2318,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-087 a relation without its subject (HRLHLHPDF903)
+=== CTL-087 a relation without its subject (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2357,7 +2345,7 @@ DISPLAY "f" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abcdef
-=== control-088 a relation without its subject and an abbreviation after it (HRLHLHPDF903)
+=== CTL-088 a relation without its subject and an abbreviation after it (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2379,7 +2367,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abbc
-=== control-089 a class and a sign without the operand (HRLHLHPDF903)
+=== CTL-089 a class and a sign without the operand (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2405,7 +2393,7 @@ DISPLAY "e" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abcde
-=== control-090 a class and a sign without the operand, after IS (HRLHLHPDF903)
+=== CTL-090 a class and a sign without the operand, after IS (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2427,7 +2415,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-091 NOT and a class without the operand (HRLHLHPDF903)
+=== CTL-091 NOT and a class without the operand (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2446,7 +2434,7 @@ DISPLAY "b" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 ba
-=== control-092 NOT and a sign without the operand (HRLHLHPDF903)
+=== CTL-092 NOT and a sign without the operand (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2465,7 +2453,7 @@ DISPLAY "b" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 ab
-=== control-093 IS NOT and a class and a sign without the operand (HRLHLHPDF903)
+=== CTL-093 IS NOT and a class and a sign without the operand (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run wrong compiled no java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2486,7 +2474,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-094 alphanumeric values and ranges compare as a relation (HRLHLHPDF903)
+=== CTL-094 alphanumeric values and ranges compare as a relation (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2510,7 +2498,7 @@ DISPLAY "d" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abbdc
-=== control-095 ZERO has the class of the subject (HRLHLHPDF903)
+=== CTL-095 ZERO has the class of the subject (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2531,7 +2519,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-096 a literal as the subject and items as objects (HRLHLHPDF903)
+=== CTL-096 a literal as the subject and items as objects (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2552,7 +2540,7 @@ DISPLAY "c" WITH NO ADVANCING END-EVALUATE.
 END PROGRAM M.
 --- out
 abc
-=== control-097 a nested EVALUATE, ended by its END-EVALUATE and by the next WHEN of the outer one (HRLHLHPDF903 HRLHLHCLANU058)
+=== CTL-097 a nested EVALUATE, ended by its END-EVALUATE and by the next WHEN of the outer one (HRLHLHPDF903, HRLHLHCLANU058 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2581,7 +2569,7 @@ DISPLAY "m" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 cdfhjlm
-=== control-098 subject and objects with subscripts and parts (HRLHLHPDF903)
+=== CTL-098 subject and objects with subscripts and parts (HRLHLHPDF903 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2601,7 +2589,7 @@ DISPLAY "e" WITH NO ADVANCING END-EVALUATE STOP RUN.
 END PROGRAM M.
 --- out
 cd
-=== control-099 as many objects as subjects are needed (HRLHLHPDF903)
+=== CTL-099 as many objects as subjects are needed (HRLHLHPDF903 (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2616,7 +2604,9 @@ DISPLAY "a" WITH NO ADVANCING END-EVALUATE STOP RUN.
 END PROGRAM M.
 --- out
 
-=== control-100 a paragraph, a section, and THRU, then falling through all of them (HRLHLHPDFB01)
+--- told
+this needs 2 values, not 1
+=== CTL-100 a paragraph, a section, and THRU, then falling through all of them (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2648,7 +2638,7 @@ DISPLAY "t" WITH NO ADVANCING. STOP RUN.
 END PROGRAM M.
 --- out
 p/qr/pqrs/pqr/pqrst
-=== control-101 TIMES: zero, negative, and an item which the statements change (HRLHLHPDFB01)
+=== CTL-101 TIMES: zero, negative, and an item which the statements change (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2668,7 +2658,7 @@ DISPLAY "p" WITH NO ADVANCING MOVE 9 TO N.
 END PROGRAM M.
 --- out
 pppTxx
-=== control-102 UNTIL with the test before and after (HRLHLHPDFB01)
+=== CTL-102 UNTIL with the test before and after (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2689,7 +2679,7 @@ DISPLAY "p" WITH NO ADVANCING ADD 1 TO I.
 END PROGRAM M.
 --- out
 /pp/p/0809
-=== control-103 VARYING: the value after the end, and with a condition which holds at once (HRLHLHPDFB01)
+=== CTL-103 VARYING: the value after the end, and with a condition which holds at once (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2714,7 +2704,7 @@ DISPLAY I WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 010203/04/07010203/0307/07
-=== control-104 VARYING downwards and by a fraction (HRLHLHPDFB01)
+=== CTL-104 VARYING downwards and by a fraction (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2733,7 +2723,7 @@ DISPLAY "F" WITH NO ADVANCING END-IF  STOP RUN.
 END PROGRAM M.
 --- out
 xxxTyyyT
-=== control-105 AFTER: the inner item goes through its cycle for each value, and what is left (HRLHLHPDFB01)
+=== CTL-105 AFTER: the inner item goes through its cycle for each value, and what is left (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2757,7 +2747,7 @@ DISPLAY " " WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 0101 0102 0201 0202 0301/0101 0102 0201 0202 0202
-=== control-106 AFTER from the item of VARYING takes the new value of it (HRLHLHPDFB01)
+=== CTL-106 AFTER from the item of VARYING takes the new value of it (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2781,7 +2771,7 @@ DISPLAY " " WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 0101 0102 0103 0202 0203 0303 0404/0101 0102 0103 0202 0203 0303 0303
-=== control-107 AFTER twice (HRLHLHPDFB01)
+=== CTL-107 AFTER twice (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2804,7 +2794,7 @@ DISPLAY " " WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 010108 010109 010208 010209 020108 020109 020208 020209 030108
-=== control-108 AFTER in an in-line PERFORM (HRLHLHPDFB01)
+=== CTL-108 AFTER in an in-line PERFORM (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2820,7 +2810,7 @@ DISPLAY J WITH NO ADVANCING END-PERFORM STOP RUN.
 END PROGRAM M.
 --- out
 01020102
-=== control-109 the outer condition holds at once: nothing is executed, the inner item has its first value (HRLHLHPDFB01)
+=== CTL-109 the outer condition holds at once: nothing is executed, the inner item has its first value (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2839,7 +2829,7 @@ DISPLAY "p" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 0507
-=== control-110 what the statements change of the items of VARYING, BY and FROM counts (HRLHLHPDFB01)
+=== CTL-110 what the statements change of the items of VARYING, BY and FROM counts (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2861,8 +2851,8 @@ DISPLAY J WITH NO ADVANCING MOVE 3 TO F END-PERFORM STOP RUN.
 END PROGRAM M.
 --- out
 010305/010306/01020303
-=== control-111 the subscript of the item of VARYING is evaluated each time (HRLHLHPDFB01)
---- status 0 dialect MF run yes compiled yes java wrong
+=== CTL-111 the subscript of the item of VARYING is evaluated each time (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2878,7 +2868,7 @@ DISPLAY G WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 100 110 120 130
-=== control-112 the subscripts in the condition are evaluated each time (HRLHLHPDFB01)
+=== CTL-112 the subscripts in the condition are evaluated each time (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2895,7 +2885,7 @@ DISPLAY I WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 1234
-=== control-113 an index in VARYING, from an item, and an item from an index (HRLHLHPDFB01)
+=== CTL-113 an index in VARYING, from an item, and an item from an index (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2913,7 +2903,7 @@ DISPLAY T(X) WITH NO ADVANCING END-PERFORM STOP RUN.
 END PROGRAM M.
 --- out
 523443
-=== control-114 UNTIL EXIT, left by EXIT PERFORM and by GO TO (HRLHLHPDFB01 HRLHLHPDF907)
+=== CTL-114 UNTIL EXIT, left by EXIT PERFORM and by GO TO (HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2933,7 +2923,7 @@ DISPLAY I WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 010203/06
-=== control-115 EXIT PERFORM CYCLE goes on with the next value (HRLHLHPDFB01 HRLHLHPDF907)
+=== CTL-115 EXIT PERFORM CYCLE goes on with the next value (HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2952,7 +2942,7 @@ DISPLAY K WITH NO ADVANCING END-PERFORM STOP RUN.
 END PROGRAM M.
 --- out
 010304/01030203
-=== control-116 EXIT PERFORM is of the nearest in-line PERFORM (HRLHLHPDFB01 HRLHLHPDF907)
+=== CTL-116 EXIT PERFORM is of the nearest in-line PERFORM (HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2970,7 +2960,7 @@ DISPLAY "/" WITH NO ADVANCING END-PERFORM STOP RUN.
 END PROGRAM M.
 --- out
 0101/0102/
-=== control-117 EXIT PERFORM outside an in-line PERFORM is not allowed (HRLHLHPDF907)
+=== CTL-117 EXIT PERFORM outside an in-line PERFORM is not allowed (HRLHLHPDF907 (ED 2.1 en))
 --- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2986,7 +2976,9 @@ P. EXIT PERFORM.
 END PROGRAM M.
 --- out
 
-=== control-118 EXIT PARAGRAPH, also out of an in-line PERFORM, and in a paragraph no PERFORM executes (HRLHLHPDF907)
+--- told
+there is nothing here for EXIT PERFORM
+=== CTL-118 EXIT PARAGRAPH, also out of an in-line PERFORM, and in a paragraph no PERFORM executes (HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3012,7 +3004,7 @@ T. STOP RUN.
 END PROGRAM M.
 --- out
 pxrs/pxrs
-=== control-119 EXIT SECTION goes to the end of the section, before what comes back from it (HRLHLHPDF907)
+=== CTL-119 EXIT SECTION goes to the end of the section, before what comes back from it (HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3040,7 +3032,7 @@ DISPLAY "u" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 a/cu
-=== control-120 EXIT has no effect, also not alone in its sentence or paragraph (HRLHLHPDF907)
+=== CTL-120 EXIT has no effect, also not alone in its sentence or paragraph (HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3064,7 +3056,7 @@ DISPLAY "r" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 abc/abc/
-=== control-121 EXIT PROGRAM in a program which no other called goes on (HRLHLHPDF907)
+=== CTL-121 EXIT PROGRAM in a program which no other called goes on (HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3082,7 +3074,7 @@ DISPLAY "d" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 abd
-=== control-122 GO TO within, out of and back into the range of a PERFORM (HRLHLHPDFB01)
+=== CTL-122 GO TO within, out of and back into the range of a PERFORM (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3110,7 +3102,7 @@ DISPLAY "t" WITH NO ADVANCING ADD 1 TO I GO TO P.
 END PROGRAM M.
 --- out
 ptpqr/
-=== control-123 a paragraph within THRU which is performed too: the inner end counts, then the outer (HRLHLHPDFB01)
+=== CTL-123 a paragraph within THRU which is performed too: the inner end counts, then the outer (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3134,7 +3126,7 @@ DISPLAY "s" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 pqqrq/
-=== control-124 two PERFORMs with the same end (HRLHLHPDFB01)
+=== CTL-124 two PERFORMs with the same end (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3157,8 +3149,8 @@ DISPLAY "r" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 pqxq/
-=== control-125 a paragraph which performs itself (HRLHLHPDFB01)
---- status 0 dialect MF run wrong compiled wrong java yes
+=== CTL-125 a paragraph which performs itself (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3179,8 +3171,8 @@ DISPLAY "q" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 aaabbb/03
-=== control-126 two paragraphs which perform each other (HRLHLHPDFB01)
---- status 0 dialect MF run wrong compiled wrong java yes
+=== CTL-126 two paragraphs which perform each other (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3203,7 +3195,7 @@ DISPLAY "r" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 acacabdbdb/
-=== control-127 out of an inner PERFORM to the end of an outer one: only the innermost end is recognised (HRLHLHPDFB01 HRCDRHCDIR53)
+=== CTL-127 out of an inner PERFORM to the end of an outer one: only the innermost end is recognised (HRLHLHPDFB01, HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3228,7 +3220,7 @@ DISPLAY "d" WITH NO ADVANCING GO TO C.
 END PROGRAM M.
 --- out
 pdce
-=== control-128 the same with PERFORM-TYPE"OSVS": the end which is reached comes back (HRCDRHCDIR53)
+=== CTL-128 the same with PERFORM-TYPE"OSVS": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"OSVS"
 IDENTIFICATION DIVISION.
@@ -3254,7 +3246,7 @@ DISPLAY "d" WITH NO ADVANCING GO TO C.
 END PROGRAM M.
 --- out
 pdc/
-=== control-129 the same with PERFORM-TYPE"RM": the end which is reached comes back (HRCDRHCDIR53)
+=== CTL-129 the same with PERFORM-TYPE"RM": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"RM"
 IDENTIFICATION DIVISION.
@@ -3280,7 +3272,7 @@ DISPLAY "d" WITH NO ADVANCING GO TO C.
 END PROGRAM M.
 --- out
 pdc/
-=== control-130 the same with PERFORM-TYPE"COBOL370": the end which is reached comes back (HRCDRHCDIR53)
+=== CTL-130 the same with PERFORM-TYPE"COBOL370": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"COBOL370"
 IDENTIFICATION DIVISION.
@@ -3306,7 +3298,7 @@ DISPLAY "d" WITH NO ADVANCING GO TO C.
 END PROGRAM M.
 --- out
 pdc/
-=== control-131 the same with PERFORM-TYPE"ENTCOBOL": the end which is reached comes back (HRCDRHCDIR53)
+=== CTL-131 the same with PERFORM-TYPE"ENTCOBOL": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"ENTCOBOL"
 IDENTIFICATION DIVISION.
@@ -3332,8 +3324,8 @@ DISPLAY "d" WITH NO ADVANCING GO TO C.
 END PROGRAM M.
 --- out
 pdc/
-=== control-132 PERFORM-TYPE"RM": two PERFORMs with the same end do not come back rightly, which is refused (HRCDRHCDIR53)
---- status stops dialect MF run yes compiled yes java yes
+=== CTL-132 PERFORM-TYPE"RM": two PERFORMs with the same end do not come back rightly, which is refused (HRCDRHCDIR53 (ED 2.1 ja))
+--- status stops dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"RM"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3356,7 +3348,9 @@ DISPLAY "r" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 p
-=== control-133 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back (HRCDRHCDIR53)
+--- told
+than the 1 which PERFORM-TYPE lets come back
+=== CTL-133 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back (HRCDRHCDIR53 (ED 2.1 ja))
 --- status 0 dialect MF run yes compiled yes java no
 $SET PERFORM-TYPE"OSVS"
 IDENTIFICATION DIVISION.
@@ -3380,7 +3374,7 @@ DISPLAY "r" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 pqxq/
-=== control-134 the end of a section and that of its last paragraph with two PERFORMs (HRLHLHPDFB01)
+=== CTL-134 the end of a section and that of its last paragraph with two PERFORMs (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3406,7 +3400,7 @@ DISPLAY "t" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 abxb/b/
-=== control-135 an in-line PERFORM ended by a period, and one with no statement (HRLHLHPDFB01)
+=== CTL-135 an in-line PERFORM ended by a period, and one with no statement (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3424,7 +3418,7 @@ DISPLAY I WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 aa05
-=== control-136 PERFORM of one in-line set once (HRLHLHPDFB01)
+=== CTL-136 PERFORM of one in-line set once (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3442,7 +3436,7 @@ DISPLAY "c" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 ac
-=== control-137 an empty paragraph, and one after END of the performed one (HRLHLHPDFB01)
+=== CTL-137 an empty paragraph, and one after END of the performed one (HRLHLHPDFB01 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3463,7 +3457,7 @@ DISPLAY "r" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 q/
-=== control-138 GO TO DEPENDING ON: each value, 0, one too many and a negative one (HRLHLHPDF909)
+=== CTL-138 GO TO DEPENDING ON: each value, 0, one too many and a negative one (HRLHLHPDF909 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3484,7 +3478,7 @@ PX. EXIT.
 END PROGRAM M.
 --- out
 --abc-
-=== control-139 GO TO DEPENDING ON with one name and a binary item (HRLHLHPDF909)
+=== CTL-139 GO TO DEPENDING ON with one name and a binary item (HRLHLHPDF909 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3500,7 +3494,7 @@ DISPLAY "q" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 xqq
-=== control-140 GO TO without a name which no ALTER changed is as CONTINUE (HRLHLHPDF909)
+=== CTL-140 GO TO without a name which no ALTER changed is as CONTINUE (HRLHLHPDF909 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java no
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3521,7 +3515,7 @@ DISPLAY "r" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 /q
-=== control-141 ALTER of a GO TO, twice, and of one without a name (HRLHLHPDF803 HRLHLHPDF909)
+=== CTL-141 ALTER of a GO TO, twice, and of one without a name (HRLHLHPDF803, HRLHLHPDF909 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3545,7 +3539,7 @@ PX. IF I = 5 STOP RUN ELSE ADD 1 TO I.
 END PROGRAM M.
 --- out
 abbaba
-=== control-142 ALTER from another section, and to a section (HRLHLHPDF803)
+=== CTL-142 ALTER from another section, and to a section (HRLHLHPDF803 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3567,7 +3561,7 @@ DISPLAY "s" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 s
-=== control-143 a procedure-name which is a paragraph of two sections, plain and with OF (HRLHLHPDF601)
+=== CTL-143 a procedure-name which is a paragraph of two sections, plain and with OF (HRLHLHPDF601 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3588,7 +3582,7 @@ DISPLAY "t" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 tss
-=== control-144 paragraphs before the first section (HRLHLHPDF601)
+=== CTL-144 paragraphs before the first section (HRLHLHPDF601 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3610,7 +3604,7 @@ ADD 1 TO I.
 END PROGRAM M.
 --- out
 asbs
-=== control-145 EXIT PROGRAM out of a PERFORM: its range has ended for the next call (HRLHLHPDF907)
+=== CTL-145 EXIT PROGRAM out of a PERFORM: its range has ended for the next call (HRLHLHPDF907 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3635,7 +3629,7 @@ DISPLAY "s" WITH NO ADVANCING EXIT PROGRAM.
 END PROGRAM S.
 --- out
 ps/pqs/
-=== control-146 the end of the source in the last paragraph of a PERFORM, and without one (HRLHLHPDFB01 HRLHLHCLANU056)
+=== CTL-146 the end of the source in the last paragraph of a PERFORM, and without one (HRLHLHPDFB01, HRLHLHCLANU056 (ED 2.1 en))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3657,3 +3651,642 @@ DISPLAY "p" WITH NO ADVANCING.
 END PROGRAM M.
 --- out
 p/qp
+=== CTL-147 left by GO TO, performed again, and then fallen into: control comes back to the one which is still active (HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. ADD 1 TO I PERFORM P
+DISPLAY "m" WITH NO ADVANCING IF I = 2 GO TO P END-IF
+DISPLAY "z" WITH NO ADVANCING STOP RUN.
+P.
+DISPLAY "p" WITH NO ADVANCING IF I = 1 GO TO M END-IF
+DISPLAY "e" WITH NO ADVANCING.
+Q.
+DISPLAY "q" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+ppempempeq
+=== CTL-148 the end of an outer PERFORM is not recognised while one which a GO TO left is still active (HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM O
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+O. ADD 1 TO I PERFORM P
+DISPLAY "o" WITH NO ADVANCING.
+X.
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+P.
+DISPLAY "p" WITH NO ADVANCING IF I = 1 GO TO O END-IF
+DISPLAY "e" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+ppeox
+=== CTL-149 a PERFORM left by GO TO 4999 times (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(4) VALUE 0.
+PROCEDURE DIVISION.
+M. PERFORM P.
+DISPLAY C WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO C IF C < 5000 GO TO M.
+END PROGRAM M.
+--- out
+5000
+=== CTL-150 a PERFORM TIMES left by GO TO and executed again counts from the start (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P 3 TIMES
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "p" WITH NO ADVANCING IF I = 2 GO TO M END-IF
+DISPLAY "e" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+peppepepe/
+=== CTL-151 THRU performs itself (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P THRU Q
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "p" WITH NO ADVANCING.
+Q.
+DISPLAY "q" WITH NO ADVANCING IF I < 3 PERFORM P THRU Q END-IF
+DISPLAY "r" WITH NO ADVANCING.
+X.
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+pqpqpqrrr/
+=== CTL-152 a section performs itself (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M SECTION. M1. PERFORM S
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+S SECTION. S1. ADD 1 TO I
+DISPLAY "s" WITH NO ADVANCING IF I < 3 PERFORM S.
+S2.
+DISPLAY "t" WITH NO ADVANCING.
+X SECTION. X1.
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+sssttt/
+=== CTL-153 TIMES within itself: each has a count of its own (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P
+DISPLAY "/" WITH NO ADVANCING
+DISPLAY I WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "a" WITH NO ADVANCING IF I < 4 PERFORM P 2 TIMES END-IF
+DISPLAY "b" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+aaaababbabbabb/07
+=== CTL-154 VARYING within itself: the item is the same one (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P
+DISPLAY "/" WITH NO ADVANCING
+DISPLAY I WITH NO ADVANCING
+DISPLAY J WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "a" WITH NO ADVANCING IF I < 3 PERFORM P VARYING J FROM 1 BY 1 UNTIL J > 2 END-IF
+DISPLAY "b" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+aaababbb/0404
+=== CTL-155 a paragraph which performs itself with PERFORM-TYPE"OSVS" (HRCDRHCDIR53 (ED 2.1 ja))
+--- status stops dialect MF run yes compiled yes java no
+$SET PERFORM-TYPE"OSVS"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "a" WITH NO ADVANCING IF I < 3 PERFORM P END-IF
+DISPLAY "b" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+aa
+--- told
+executed again before it came back
+=== CTL-156 a paragraph which performs itself with PERFORM-TYPE"RM" (HRCDRHCDIR53 (ED 2.1 ja))
+--- status stops dialect MF run yes compiled yes java no
+$SET PERFORM-TYPE"RM"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9(2) VALUE 0.
+01 J PIC 9(2) VALUE 0.
+01 K PIC 9(2) VALUE 0.
+01 N PIC S9(2) VALUE 3.
+PROCEDURE DIVISION.
+M. PERFORM P
+DISPLAY "/" WITH NO ADVANCING STOP RUN.
+P. ADD 1 TO I
+DISPLAY "a" WITH NO ADVANCING IF I < 3 PERFORM P END-IF
+DISPLAY "b" WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+a
+--- told
+than the 1 which PERFORM-TYPE lets come back
+=== CTL-157 a partial expression in WHEN with OR NOT >= and an object after it (HRLHLHPDF60Q, HRLHLHPDF903 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+EVALUATE A WHEN = 5 OR NOT >= 0 OR 0
+DISPLAY "T" WITH NO ADVANCING WHEN OTHER
+DISPLAY "F" WITH NO ADVANCING END-EVALUATE STOP RUN.
+END PROGRAM M.
+--- out
+T
+=== CTL-158 the same in WHEN of SEARCH (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "527".
+ 05 T PIC 9 OCCURS 3 INDEXED BY X.
+PROCEDURE DIVISION.
+SET X TO 1 SEARCH T AT END
+DISPLAY "e" WITH NO ADVANCING WHEN T(X) = 9 OR NOT >= 3 OR 7
+DISPLAY T(X) WITH NO ADVANCING END-SEARCH STOP RUN.
+END PROGRAM M.
+--- out
+2
+=== CTL-159 the same in UNTIL (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 0.
+PROCEDURE DIVISION.
+PERFORM UNTIL A = 9 OR NOT >= 0 OR 3 ADD 1 TO A END-PERFORM
+DISPLAY A WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+03
+=== CTL-160 NOT before the operators in words LESS or GREATER THAN OR EQUAL TO (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF A = 9 OR NOT LESS THAN OR EQUAL TO 5 OR 7
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT GREATER THAN OR EQUAL TO 5 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT LESS THAN 5 OR 7
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT LESS THAN 6 OR 7
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+TTTF
+=== CTL-161 NOT with the subject written before >= and <=, and before > and = (HRLHLHPDF60Q, HRLHLHPDF60A (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF A NOT >= 5 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A NOT <= 5 OR 7
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A NOT > 4 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A NOT = 5 OR 5
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+TTFF
+=== CTL-162 NOT before <>, EXCEEDS, EQUALS and UNEQUAL, which are not among those it is part of (HRLHLHPDF60Q (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF A = 9 OR NOT <> 7 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT EXCEEDS 4 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT EQUALS 5 OR 5
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF A = 9 OR NOT UNEQUAL TO 7 OR 3
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+TTTT
+=== CTL-163 the condition is true after SET TO TRUE of a JUSTIFIED item (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) JUSTIFIED RIGHT.
+ 88 XA VALUE "A".
+PROCEDURE DIVISION.
+SET XA TO TRUE IF XA
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF IF X = "A"
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY X WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+TT[A  ]
+=== CTL-164 SET TO TRUE of edited items with nonnumeric literals and figurative constants: as written (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E PIC ZZ9.
+ 88 E7 VALUE "7".
+ 88 ES VALUE SPACES.
+ 88 EZ VALUE ZEROS.
+01 F PIC XXBXX.
+ 88 FA VALUE "ABCD".
+PROCEDURE DIVISION.
+SET E7 TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY E WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING SET ES TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY E WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING SET EZ TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY E WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING SET FA TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY F WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+[7  ][   ][000][ABCD ]
+=== CTL-165 SET TO TRUE of an item with BLANK WHEN ZERO with a numeric literal which is not 0 (HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E PIC ZZ9 BLANK WHEN ZERO.
+ 88 E0 VALUE 0.
+ 88 E5 VALUE 5.
+PROCEDURE DIVISION.
+SET E5 TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY E WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+[  5]
+=== CTL-166 the same with 0: the page has it moved and independent of BLANK WHEN ZERO (HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E PIC ZZ9 BLANK WHEN ZERO.
+ 88 E0 VALUE 0.
+ 88 E5 VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY "a" WITH NO ADVANCING SET E0 TO TRUE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY E WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061
+=== CTL-167 SET TO FALSE of a JUSTIFIED item places the literal of the FALSE phrase from the left (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled no java no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) JUSTIFIED RIGHT.
+ 88 XA VALUE "A" FALSE "B".
+PROCEDURE DIVISION.
+SET XA TO FALSE
+DISPLAY "[" WITH NO ADVANCING
+DISPLAY X WITH NO ADVANCING
+DISPLAY "]" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+[B  ]
+=== CTL-168 ELSE NEXT SENTENCE with OLDNEXTSENTENCE (HRCDRHCDIR4Q (ED 2.1 ja))
+--- status 0 dialect MF run yes compiled yes java yes
+$SET OLDNEXTSENTENCE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF A = 9
+DISPLAY "a" WITH NO ADVANCING ELSE NEXT SENTENCE END-IF
+DISPLAY "b" WITH NO ADVANCING.
+DISPLAY "c" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+bc
+=== CTL-169 WHEN of SEARCH with NEXT SENTENCE and OLDNEXTSENTENCE (HRCDRHCDIR4Q, HRLHLHPDFC01 (ED 2.1 ja))
+--- status 0 dialect MF run yes compiled yes java yes
+$SET OLDNEXTSENTENCE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "527".
+ 05 T PIC 9 OCCURS 3 INDEXED BY X.
+PROCEDURE DIVISION.
+SET X TO 1 SEARCH T WHEN T(X) = 2 NEXT SENTENCE END-SEARCH
+DISPLAY "b" WITH NO ADVANCING.
+DISPLAY "c" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+bc
+=== CTL-170 the same without OLDNEXTSENTENCE (HRLHLHPDFC01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "527".
+ 05 T PIC 9 OCCURS 3 INDEXED BY X.
+PROCEDURE DIVISION.
+SET X TO 1 SEARCH T WHEN T(X) = 2 NEXT SENTENCE END-SEARCH
+DISPLAY "b" WITH NO ADVANCING.
+DISPLAY "c" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+c
+=== CTL-171 OLDNEXTSENTENCE set and reset between sentences counts for those after it (HRCDRHCDIR4Q (ED 2.1 ja))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF A = 5 NEXT SENTENCE END-IF
+DISPLAY "b" WITH NO ADVANCING.
+$SET OLDNEXTSENTENCE
+IF A = 5 NEXT SENTENCE END-IF
+DISPLAY "c" WITH NO ADVANCING.
+$SET NOOLDNEXTSENTENCE
+IF A = 5 NEXT SENTENCE END-IF
+DISPLAY "d" WITH NO ADVANCING.
+DISPLAY "e" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+ce
+=== CTL-172 VARYING, FROM and BY with table elements (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "000102".
+ 05 T PIC 9(2) OCCURS 3.
+PROCEDURE DIVISION.
+PERFORM P VARYING T(1) FROM T(2) BY T(3) UNTIL T(1) > 5
+DISPLAY "/" WITH NO ADVANCING
+DISPLAY T(1) WITH NO ADVANCING STOP RUN.
+P.
+DISPLAY T(1) WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+010305/07
+=== CTL-173 AFTER with a table element (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "0000".
+ 05 T PIC 9(2) OCCURS 2.
+PROCEDURE DIVISION.
+PERFORM P VARYING T(1) FROM 1 BY 1 UNTIL T(1) > 2 AFTER T(2) FROM 1 BY 1 UNTIL T(2) > 2
+DISPLAY "/" WITH NO ADVANCING
+DISPLAY T(1) WITH NO ADVANCING
+DISPLAY T(2) WITH NO ADVANCING STOP RUN.
+P.
+DISPLAY T(1) WITH NO ADVANCING
+DISPLAY T(2) WITH NO ADVANCING.
+END PROGRAM M.
+--- out
+0101010202010202/0301
+=== CTL-174 the class of a group with OCCURS DEPENDING ON which has a length (HRLHLHPDF60H (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 2.
+01 G.
+ 05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.
+PROCEDURE DIVISION.
+MOVE "AB" TO G IF G ALPHABETIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF IF G NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF IF G NOT NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF  STOP RUN.
+END PROGRAM M.
+--- out
+TFT
+=== CTL-175 NUMERIC of a group with signed items (HRLHLHPDF60H (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 S PIC S9 VALUE 5.
+ 05 U PIC S9 VALUE 6.
+01 H.
+ 05 S2 PIC S9 VALUE 5.
+ 05 C PIC X VALUE "A".
+PROCEDURE DIVISION.
+IF G NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF H NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+TF
+=== CTL-176 a class-name with a numeric item cannot be used (HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run wrong compiled wrong java wrong
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+    CLASS HEX IS "0" THRU "9".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+IF N IS HEX
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+N cannot have this class condition
+=== CTL-177 a negative packed item against characters is without its sign (HRLHLHPDF60C (ED 2.1 en))
+--- status 0 dialect MF run wrong compiled no java no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC S9(3) COMP-3 VALUE -5.
+01 X PIC X(3) VALUE "005".
+PROCEDURE DIVISION.
+IF P = X
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+IF P = "00u"
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF 
+STOP RUN.
+END PROGRAM M.
+--- out
+TF
+=== CTL-178 PERFORMs left by GO TO without end (HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+DISPLAY "a" WITH NO ADVANCING.
+L. PERFORM P STOP RUN.
+P. GO TO L.
+END PROGRAM M.
+--- out
+a
+--- told
+a GO TO out of the range of a PERFORM leaves it active (error 154)
+=== CTL-179 a PERFORM left by GO TO 299999 times, which takes as long each time (HRLHLHPDFB01 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(6) VALUE 0.
+PROCEDURE DIVISION.
+L. ADD 1 TO N PERFORM P
+DISPLAY N WITH NO ADVANCING STOP RUN.
+P. IF N < 300000 GO TO L.
+END PROGRAM M.
+--- out
+300000

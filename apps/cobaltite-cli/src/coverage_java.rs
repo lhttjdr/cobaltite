@@ -105,7 +105,7 @@ fn successors(end: &End) -> Option<Vec<BlockId>> {
         End::Call { then, otherwise, .. } => std::iter::once(*then).chain(*otherwise).collect(),
         End::Cics { then, .. } | End::Dli { then, .. } => vec![*then],
         End::Leave { or, .. } => or.iter().copied().collect(),
-        End::Stop => Vec::new(),
+        End::Stop { .. } => Vec::new(),
         End::Altered { .. } | End::Debug { .. } | End::XmlEvent(_) | End::Invoke(_) => return None,
     })
 }

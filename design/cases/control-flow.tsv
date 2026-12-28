@@ -1,147 +1,180 @@
 id	situation	expected	source	run	compiled	java	test	state
-control-001	relational operators in words	status 0, shown: TFTFTTFTFTTF	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-001	ok
-control-002	relational operators in signs	status 0, shown: TFTTFFTFTF	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-002	ok
-control-003	= TO, > THAN and < THAN	status 0, shown: TFT	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-003	ok
-control-004	NOT before >= and <= negates the relation	status 0, shown: FTFT	HRLHLHPDF60A HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-004	ok
-control-005	numbers of other usages and sizes by their value	status 0, shown: TTTTFTTT	HRLHLHPDF60B	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-005	ok
-control-006	zero is one value whatever its sign	status 0, shown: TTFTF	HRLHLHPDF60B	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-006	ok
-control-007	the shorter operand is extended by spaces	status 0, shown: TTTTFT	HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-007	ok
-control-008	an integer against an alphanumeric item or literal is as if moved	status 0, shown: TFTTTTTF	HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-008	ok
-control-009	figurative constants take the size of the other operand	status 0, shown: TFTFTTTT	HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-009	ok
-control-010	a numeric-edited item is alphanumeric	status 0, shown: TTFF	HRLHLHPDF60B HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-010	ok
-control-011	a group is compared as characters	status 0, shown: TFTT	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-011	ok
-control-012	a nonnumeric literal in parentheses	status 0, shown: TT	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-012	ok
-control-013	an integer of another usage against characters is as if moved to DISPLAY	status 0, shown: TTTFT	HRLHLHPDF60C	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-013	defect
-control-014	a number with decimals cannot be compared with an alphanumeric item	refused before anything runs, told: integer	HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-014	refused
-control-015	arithmetic expressions as operands	status 0, shown: TTFTTTT	HRLHLHPDF60A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-015	ok
-control-016	an index-name by its occurrence number	status 0, shown: TTFTTT	HRLHLHPDF60D	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-016	ok
-control-017	sign condition	status 0, shown: TTFTFFTFTT	HRLHLHPDF60K	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-017	ok
-control-018	sign condition of an expression	status 0, shown: TTFTTFT	HRLHLHPDF60K	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-018	ok
-control-019	NUMERIC of an alphanumeric item	status 0, shown: TFFFTF	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-019	ok
-control-020	NUMERIC and the sign of a DISPLAY item	status 0, shown: TFTFT	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-020	ok
-control-021	NUMERIC of binary items	status 0, shown: TTTF	HRLHLHPDF60H	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-021	defect
-control-022	NUMERIC of packed items	status 0, shown: TFF	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-022	ok
-control-023	ALPHABETIC, -LOWER and -UPPER	status 0, shown: TFFTTFTTTFT	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-023	ok
-control-024	a class of SPECIAL-NAMES	status 0, shown: TFTF	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-024	ok
-control-025	the class of a part of an item, and of a subscripted one	status 0, shown: TFTTF	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-025	ok
-control-026	the class of a group of length zero	status 0, shown: FTFT	HRLHLHPDF60H	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-026	defect
-control-027	the same with ZEROLENGTHFALSE is reversed	status 0, shown: TFTF	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-027	ok
-control-028	ALPHABETIC of a numeric item cannot be used	refused before anything runs, told: N	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-028	refused
-control-029	ALPHABETIC-UPPER of a numeric item cannot be used	refused before anything runs, told: N	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-029	refused
-control-030	NUMERIC of an alphabetic item cannot be used	refused before anything runs, told: N	HRLHLHPDF60H	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-030	defect
-control-031	NUMERIC of a COMP-2 item cannot be used	refused before anything runs, told: N	HRLHLHPDF60H	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-031	refused
-control-032	condition-names with a value, a list, a range and both, at the ends	status 0, shown: TTTFFFTFFTTFTF	HRLHLHPDF60I	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-032	ok
-control-033	alphanumeric condition-names compare as a relation	status 0, shown: TTTFTFTFT	HRLHLHPDF60I HRLHLHPDF60C	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-033	ok
-control-034	condition-names of signed, scaled and packed items	status 0, shown: TTTTFTFF	HRLHLHPDF60I HRLHLHPDF60B	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-034	ok
-control-035	a condition-name of a group, of a table element, and qualified	status 0, shown: TFTTFT	HRLHLHPDF60I	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-035	ok
-control-036	SET condition-name TO TRUE takes the first literal	status 0, shown: 01014005	HRLHLHPDFC03	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-036	ok
-control-037	SET of several condition-names is as one SET each, in order	status 0, shown: 2Q  .	HRLHLHPDFC03	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-037	ok
-control-038	SET TO TRUE places the literal by the rules of VALUE: JUSTIFIED does not count	status 0, shown: [A  ]	HRLHLHPDFC03 HRLHLHPDF40R	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-038	defect
-control-039	SET TO TRUE of an item with BLANK WHEN ZERO, which is numeric-edited, with a nonnumeric literal	status 0, shown: 000	HRLHLHPDFC03 HRLHLHPDF40R HRLHLHPDF404	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-039	defect
-control-040	SET TO TRUE of a condition-name of a numeric-edited item with a numeric literal	status 0, shown: [  5]	HRLHLHPDFC03 HRLHLHPDF40R	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-040	ok
-control-041	SET TO TRUE of a signed, a packed and a table element	status 0, shown: TT002	HRLHLHPDFC03	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-041	ok
-control-042	SET condition-name TO FALSE takes the literal of the FALSE phrase	status 0, shown: NFY	HRLHLHPDFC03 HRLHLHPDF40R	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-042	defect
-control-043	SET condition-names TO TRUE and TO FALSE in one statement	status 0, shown: YN	HRLHLHPDFC03	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-043	defect
-control-044	SET TO FALSE without a FALSE phrase is not allowed	refused before anything runs, told: FALSE	HRLHLHPDFC03	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-044	refused
-control-045	the status of a switch, set by its mnemonic-name	status 0, shown: FTTFFF	HRLHLHPDF60J HRLHLHPDFC03	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-045	ok
-control-046	a > b AND NOT < c OR d	status 0, shown: 056 0289	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-046	ok
-control-047	a NOT EQUAL b OR c	status 0, shown: 072 0105	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-047	ok
-control-048	NOT a = b OR c	status 0, shown: 063 0696	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-048	ok
-control-049	NOT (a GREATER b OR < c)	status 0, shown: 030 0417	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-049	ok
-control-050	NOT (a NOT > b AND c AND NOT d)	status 0, shown: 075 0871	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-050	ok
-control-051	x > a OR y AND z	status 0, shown: 033 0354	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-051	ok
-control-052	x > a OR (y AND z)	status 0, shown: 033 0354	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-052	ok
-control-053	x > (a OR y) AND z	status 0, shown: 021 0503	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-053	ok
-control-054	x (= a OR > b)	status 0, shown: 045 0863	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-054	ok
-control-055	x = a AND (> b OR < z)	status 0, shown: 017 0110	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-055	ok
-control-056	a EQUAL b OR NOT GREATER OR EQUAL c OR d	status 0, shown: 073 0706	HRLHLHPDF60Q	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-056	defect
-control-057	a EQUAL b OR NOT >= c OR d	status 0, shown: 073 0706	HRLHLHPDF60Q	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-057	defect
-control-058	an operator which is left out is the last one, over a full relation between	status 0, shown: 031 0183	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-058	ok
-control-059	NOT <= as an abbreviation negates the relation and is not taken over	status 0, shown: 073 0000	HRLHLHPDF60Q	wrong	wrong	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-059	defect
-control-060	expressions as subject and objects	status 0, shown: 043 0392	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-060	ok
-control-061	c1 OR NOT c2 AND c3 without parentheses	status 0, shown: 039 0026	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-061	ok
-control-062	(c1 OR (NOT c2)) AND c3	status 0, shown: 021 0461	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-062	ok
-control-063	AND before OR on both sides	status 0, shown: 017 0362	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-063	ok
-control-064	NOT of a combined condition	status 0, shown: 032 0751	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-064	ok
-control-065	nested parentheses	status 0, shown: 017 0026	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-065	ok
-control-066	parentheses around an arithmetic expression and around a condition	status 0, shown: 009 0591	HRLHLHPDF60P	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-066	ok
-control-067	conditions are evaluated only if they are needed: a subscript out of the table is not	status 0, shown: FT4	HRLHLHPDF60Q001	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-067	ok
-control-068	an abbreviation after a condition-name is not allowed: the insertion ends there	refused before anything runs	HRLHLHPDF60Q	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-068	refused
-control-069	ELSE belongs to the nearest IF which has none	status 0, shown: bcgil	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-069	ok
-control-070	END-IF ends the nearest IF which has not ended	status 0, shown: cdf	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-070	ok
-control-071	a chain of ELSE IF	status 0, shown: cef	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-071	ok
-control-072	NEXT SENTENCE with END-IF goes past the next period, not past END-IF	status 0, shown: d	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-072	ok
-control-073	ELSE NEXT SENTENCE	status 0, shown: cde	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-073	ok
-control-074	NEXT SENTENCE within an in-line PERFORM leaves it for the next sentence	status 0, shown: 1x2z2	HRLHLHPDF90A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-074	ok
-control-075	NEXT SENTENCE in the last sentence of a performed paragraph comes back	status 0, shown: ppm	HRLHLHPDF90A HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-075	ok
-control-076	NEXT SENTENCE with OLDNEXTSENTENCE is as CONTINUE	status 0, shown: bc	HRCDRHCDIR4Q	yes	yes	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-076	defect
-control-077	CONTINUE has no effect	status 0, shown: bc	HRLHLHPDF80A	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-077	ok
-control-078	literals, one WHEN after another, OTHER	status 0, shown: abbo	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-078	ok
-control-079	no WHEN selected and no OTHER	status 0, shown: b	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-079	ok
-control-080	only the first WHEN which fits is executed, also if it changes the subject	status 0, shown: ac	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-080	ok
-control-081	ranges, their ends, and NOT with a value and a range	status 0, shown: aabbcd	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-081	ok
-control-082	ALSO, ANY and OTHER	status 0, shown: abcd	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-082	ok
-control-083	TRUE with conditions and condition-names	status 0, shown: abc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-083	ok
-control-084	FALSE as the subject	status 0, shown: acb	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-084	ok
-control-085	a condition as the subject	status 0, shown: abcd	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-085	ok
-control-086	arithmetic expressions as subject and object	status 0, shown: abc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-086	ok
-control-087	a relation without its subject	status 0, shown: abcdef	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-087	ok
-control-088	a relation without its subject and an abbreviation after it	status 0, shown: abbc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-088	ok
-control-089	a class and a sign without the operand	status 0, shown: abcde	HRLHLHPDF903	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-089	defect
-control-090	a class and a sign without the operand, after IS	status 0, shown: abc	HRLHLHPDF903	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-090	defect
-control-091	NOT and a class without the operand	status 0, shown: ba	HRLHLHPDF903	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-091	defect
-control-092	NOT and a sign without the operand	status 0, shown: ab	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-092	ok
-control-093	IS NOT and a class and a sign without the operand	status 0, shown: abc	HRLHLHPDF903	wrong	no	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-093	defect
-control-094	alphanumeric values and ranges compare as a relation	status 0, shown: abbdc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-094	ok
-control-095	ZERO has the class of the subject	status 0, shown: abc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-095	ok
-control-096	a literal as the subject and items as objects	status 0, shown: abc	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-096	ok
-control-097	a nested EVALUATE, ended by its END-EVALUATE and by the next WHEN of the outer one	status 0, shown: cdfhjlm	HRLHLHPDF903 HRLHLHCLANU058	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-097	ok
-control-098	subject and objects with subscripts and parts	status 0, shown: cd	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-098	ok
-control-099	as many objects as subjects are needed	refused before anything runs	HRLHLHPDF903	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-099	refused
-control-100	a paragraph, a section, and THRU, then falling through all of them	status 0, shown: p/qr/pqrs/pqr/pqrst	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-100	ok
-control-101	TIMES: zero, negative, and an item which the statements change	status 0, shown: pppTxx	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-101	ok
-control-102	UNTIL with the test before and after	status 0, shown: /pp/p/0809	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-102	ok
-control-103	VARYING: the value after the end, and with a condition which holds at once	status 0, shown: 010203/04/07010203/0307/07	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-103	ok
-control-104	VARYING downwards and by a fraction	status 0, shown: xxxTyyyT	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-104	ok
-control-105	AFTER: the inner item goes through its cycle for each value, and what is left	status 0, shown: 0101 0102 0201 0202 0301/0101 0102 0201 0202 0202	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-105	ok
-control-106	AFTER from the item of VARYING takes the new value of it	status 0, shown: 0101 0102 0103 0202 0203 0303 0404/0101 0102 0103 0202 0203 0303 0303	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-106	ok
-control-107	AFTER twice	status 0, shown: 010108 010109 010208 010209 020108 020109 020208 020209 030108	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-107	ok
-control-108	AFTER in an in-line PERFORM	status 0, shown: 01020102	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-108	ok
-control-109	the outer condition holds at once: nothing is executed, the inner item has its first value	status 0, shown: 0507	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-109	ok
-control-110	what the statements change of the items of VARYING, BY and FROM counts	status 0, shown: 010305/010306/01020303	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-110	ok
-control-111	the subscript of the item of VARYING is evaluated each time	status 0, shown: 100 110 120 130	HRLHLHPDFB01	yes	yes	wrong	apps/cobaltite-cli/tests/control_cases.rs control_cases control-111	defect
-control-112	the subscripts in the condition are evaluated each time	status 0, shown: 1234	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-112	ok
-control-113	an index in VARYING, from an item, and an item from an index	status 0, shown: 523443	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-113	ok
-control-114	UNTIL EXIT, left by EXIT PERFORM and by GO TO	status 0, shown: 010203/06	HRLHLHPDFB01 HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-114	ok
-control-115	EXIT PERFORM CYCLE goes on with the next value	status 0, shown: 010304/01030203	HRLHLHPDFB01 HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-115	ok
-control-116	EXIT PERFORM is of the nearest in-line PERFORM	status 0, shown: 0101/0102/	HRLHLHPDFB01 HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-116	ok
-control-117	EXIT PERFORM outside an in-line PERFORM is not allowed	refused before anything runs	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-117	refused
-control-118	EXIT PARAGRAPH, also out of an in-line PERFORM, and in a paragraph no PERFORM executes	status 0, shown: pxrs/pxrs	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-118	ok
-control-119	EXIT SECTION goes to the end of the section, before what comes back from it	status 0, shown: a/cu	HRLHLHPDF907	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-119	ok
-control-120	EXIT has no effect, also not alone in its sentence or paragraph	status 0, shown: abc/abc/	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-120	ok
-control-121	EXIT PROGRAM in a program which no other called goes on	status 0, shown: abd	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-121	ok
-control-122	GO TO within, out of and back into the range of a PERFORM	status 0, shown: ptpqr/	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-122	ok
-control-123	a paragraph within THRU which is performed too: the inner end counts, then the outer	status 0, shown: pqqrq/	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-123	ok
-control-124	two PERFORMs with the same end	status 0, shown: pqxq/	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-124	ok
-control-125	a paragraph which performs itself	status 0, shown: aaabbb/03	HRLHLHPDFB01	wrong	wrong	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-125	defect
-control-126	two paragraphs which perform each other	status 0, shown: acacabdbdb/	HRLHLHPDFB01	wrong	wrong	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-126	defect
-control-127	out of an inner PERFORM to the end of an outer one: only the innermost end is recognised	status 0, shown: pdce	HRLHLHPDFB01 HRCDRHCDIR53	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-127	ok
-control-128	the same with PERFORM-TYPE"OSVS": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-128	ok
-control-129	the same with PERFORM-TYPE"RM": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-129	ok
-control-130	the same with PERFORM-TYPE"COBOL370": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-130	ok
-control-131	the same with PERFORM-TYPE"ENTCOBOL": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-131	ok
-control-132	PERFORM-TYPE"RM": two PERFORMs with the same end do not come back rightly, which is refused	stops, shown: p	HRCDRHCDIR53	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-132	refused
-control-133	PERFORM-TYPE"OSVS": two PERFORMs with the same end come back	status 0, shown: pqxq/	HRCDRHCDIR53	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-133	ok
-control-134	the end of a section and that of its last paragraph with two PERFORMs	status 0, shown: abxb/b/	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-134	ok
-control-135	an in-line PERFORM ended by a period, and one with no statement	status 0, shown: aa05	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-135	ok
-control-136	PERFORM of one in-line set once	status 0, shown: ac	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-136	ok
-control-137	an empty paragraph, and one after END of the performed one	status 0, shown: q/	HRLHLHPDFB01	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-137	ok
-control-138	GO TO DEPENDING ON: each value, 0, one too many and a negative one	status 0, shown: --abc-	HRLHLHPDF909	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-138	ok
-control-139	GO TO DEPENDING ON with one name and a binary item	status 0, shown: xqq	HRLHLHPDF909	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-139	ok
-control-140	GO TO without a name which no ALTER changed is as CONTINUE	status 0, shown: /q	HRLHLHPDF909	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs control_cases control-140	ok
-control-141	ALTER of a GO TO, twice, and of one without a name	status 0, shown: abbaba	HRLHLHPDF803 HRLHLHPDF909	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-141	ok
-control-142	ALTER from another section, and to a section	status 0, shown: s	HRLHLHPDF803	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-142	ok
-control-143	a procedure-name which is a paragraph of two sections, plain and with OF	status 0, shown: tss	HRLHLHPDF601	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-143	ok
-control-144	paragraphs before the first section	status 0, shown: asbs	HRLHLHPDF601	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-144	ok
-control-145	EXIT PROGRAM out of a PERFORM: its range has ended for the next call	status 0, shown: ps/pqs/	HRLHLHPDF907	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-145	ok
-control-146	the end of the source in the last paragraph of a PERFORM, and without one	status 0, shown: p/qp	HRLHLHPDFB01 HRLHLHCLANU056	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs control_cases control-146	ok
+CTL-001	relational operators in words	status 0, shown: TFTFTTFTFTTF	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-002	relational operators in signs	status 0, shown: TFTTFFTFTF	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-003	= TO, > THAN and < THAN	status 0, shown: TFT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-004	NOT before >= and <= negates the relation	status 0, shown: FTFT	HRLHLHPDF60A, HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-005	numbers of other usages and sizes by their value	status 0, shown: TTTTFTTT	HRLHLHPDF60B (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-006	zero is one value whatever its sign	status 0, shown: TTFTF	HRLHLHPDF60B (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-007	the shorter operand is extended by spaces	status 0, shown: TTTTFT	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-008	an integer against an alphanumeric item or literal is as if moved	status 0, shown: TFTTTTTF	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-009	figurative constants take the size of the other operand	status 0, shown: TFTFTTTT	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-010	a numeric-edited item is alphanumeric	status 0, shown: TTFF	HRLHLHPDF60B, HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-011	a group is compared as characters	status 0, shown: TFTT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-012	a nonnumeric literal in parentheses	status 0, shown: TT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-013	an integer of another usage against characters is as if moved to DISPLAY	status 0, shown: TTTFT	HRLHLHPDF60C (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-014	a number with decimals cannot be compared with an alphanumeric item	refused before anything runs, told: only an integer	HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-015	arithmetic expressions as operands	status 0, shown: TTFTTTT	HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-016	an index-name by its occurrence number	status 0, shown: TTFTTT	HRLHLHPDF60D (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-017	sign condition	status 0, shown: TTFTFFTFTT	HRLHLHPDF60K (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-018	sign condition of an expression	status 0, shown: TTFTTFT	HRLHLHPDF60K (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-019	NUMERIC of an alphanumeric item	status 0, shown: TFFFTF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-020	NUMERIC and the sign of a DISPLAY item	status 0, shown: TFTFT	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-021	NUMERIC of binary items	status 0, shown: TTTF	HRLHLHPDF60H (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-022	NUMERIC of packed items	status 0, shown: TFF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-023	ALPHABETIC, -LOWER and -UPPER	status 0, shown: TFFTTFTTTFT	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-024	a class of SPECIAL-NAMES	status 0, shown: TFTF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-025	the class of a part of an item, and of a subscripted one	status 0, shown: TFTTF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-026	the class of a group of length zero: two pages contradict each other	stops, shown: a, told: a class condition for G, a group which has the length 0 (UDT060	HRLHLHPDF60H, HRCDRHCDIR7G (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	unsettled
+CTL-027	the same with ZEROLENGTHFALSE and NOT	stops, shown: a, told: a class condition for G, a group which has the length 0 (UDT060	HRLHLHPDF60H, HRCDRHCDIR7G (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	unsettled
+CTL-028	ALPHABETIC of a numeric item cannot be used	refused before anything runs, told: N cannot have this class condition	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-029	ALPHABETIC-UPPER of a numeric item cannot be used	refused before anything runs, told: N cannot have this class condition	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-030	NUMERIC of an alphabetic item cannot be used	refused before anything runs, told: N cannot have this class condition	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-031	NUMERIC of a COMP-2 item cannot be used	refused before anything runs, told: is in floating point	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-032	condition-names with a value, a list, a range and both, at the ends	status 0, shown: TTTFFFTFFTTFTF	HRLHLHPDF60I (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-033	alphanumeric condition-names compare as a relation	status 0, shown: TTTFTFTFT	HRLHLHPDF60I, HRLHLHPDF60C (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-034	condition-names of signed, scaled and packed items	status 0, shown: TTTTFTFF	HRLHLHPDF60I, HRLHLHPDF60B (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-035	a condition-name of a group, of a table element, and qualified	status 0, shown: TFTTFT	HRLHLHPDF60I (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-036	SET condition-name TO TRUE takes the first literal	status 0, shown: 01014005	HRLHLHPDFC03 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-037	SET of several condition-names is as one SET each, in order	status 0, shown: 2Q  .	HRLHLHPDFC03 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-038	SET TO TRUE places the literal by the rules of VALUE: JUSTIFIED does not count	status 0, shown: [A  ]	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-039	SET TO TRUE of an item with BLANK WHEN ZERO, which is numeric-edited, with a nonnumeric literal	status 0, shown: 000	HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-040	SET TO TRUE of a condition-name of a numeric-edited item with a numeric literal	status 0, shown: [  5]	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-041	SET TO TRUE of a signed, a packed and a table element	status 0, shown: TT002	HRLHLHPDFC03 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-042	SET condition-name TO FALSE takes the literal of the FALSE phrase	status 0, shown: NFY	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-043	SET condition-names TO TRUE and TO FALSE in one statement	status 0, shown: YN	HRLHLHPDFC03 (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-044	SET TO FALSE without a FALSE phrase is not allowed	refused before anything runs, told: SET YES TO FALSE	HRLHLHPDFC03 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-045	the status of a switch, set by its mnemonic-name, all off at the start	status 0, shown: FTTFFF	HRLHLHPDF60J, HRLHLHPDFC03 (ED 2.1 en), Programmable Switches of the COBOL System Reference, volume 2 (COBOL for UNIX 5.0)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-046	a > b AND NOT < c OR d	status 0, shown: 056 0289	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-047	a NOT EQUAL b OR c	status 0, shown: 072 0105	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-048	NOT a = b OR c	status 0, shown: 063 0696	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-049	NOT (a GREATER b OR < c)	status 0, shown: 030 0417	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-050	NOT (a NOT > b AND c AND NOT d)	status 0, shown: 075 0871	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-051	x > a OR y AND z	status 0, shown: 033 0354	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-052	x > a OR (y AND z)	status 0, shown: 033 0354	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-053	x > (a OR y) AND z	status 0, shown: 021 0503	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-054	x (= a OR > b)	status 0, shown: 045 0863	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-055	x = a AND (> b OR < z)	status 0, shown: 017 0110	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-056	a EQUAL b OR NOT GREATER OR EQUAL c OR d	status 0, shown: 073 0706	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-057	a EQUAL b OR NOT >= c OR d	status 0, shown: 073 0706	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-058	an operator which is left out is the last one, over a full relation between	status 0, shown: 031 0183	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-059	NOT <= as an abbreviation negates the relation and is not taken over	status 0, shown: 073 0000	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-060	expressions as subject and objects	status 0, shown: 043 0392	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-061	c1 OR NOT c2 AND c3 without parentheses	status 0, shown: 039 0026	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-062	(c1 OR (NOT c2)) AND c3	status 0, shown: 021 0461	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-063	AND before OR on both sides	status 0, shown: 017 0362	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-064	NOT of a combined condition	status 0, shown: 032 0751	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-065	nested parentheses	status 0, shown: 017 0026	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-066	parentheses around an arithmetic expression and around a condition	status 0, shown: 009 0591	HRLHLHPDF60P (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-067	conditions are evaluated only if they are needed: a subscript out of the table is not	status 0, shown: FT4	HRLHLHPDF60Q001 (ED 2.1 en), ANSI X3.23-1985, VI-62	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-068	an abbreviation after a condition-name is not allowed: the insertion ends there	refused before anything runs, told: ends at a complete simple condition	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-069	ELSE belongs to the nearest IF which has none	status 0, shown: bcgil	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-070	END-IF ends the nearest IF which has not ended	status 0, shown: cdf	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-071	a chain of ELSE IF	status 0, shown: cef	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-072	NEXT SENTENCE with END-IF goes past the next period, not past END-IF	status 0, shown: d	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-073	ELSE NEXT SENTENCE	status 0, shown: cde	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-074	NEXT SENTENCE within an in-line PERFORM leaves it for the next sentence	status 0, shown: 1x2z2	HRLHLHPDF90A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-075	NEXT SENTENCE in the last sentence of a performed paragraph comes back	status 0, shown: ppm	HRLHLHPDF90A, HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-076	NEXT SENTENCE with OLDNEXTSENTENCE is as CONTINUE	status 0, shown: bc	HRCDRHCDIR4Q (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-077	CONTINUE has no effect	status 0, shown: bc	HRLHLHPDF80A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-078	literals, one WHEN after another, OTHER	status 0, shown: abbo	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-079	no WHEN selected and no OTHER	status 0, shown: b	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-080	only the first WHEN which fits is executed, also if it changes the subject	status 0, shown: ac	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-081	ranges, their ends, and NOT with a value and a range	status 0, shown: aabbcd	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-082	ALSO, ANY and OTHER	status 0, shown: abcd	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-083	TRUE with conditions and condition-names	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-084	FALSE as the subject	status 0, shown: acb	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-085	a condition as the subject	status 0, shown: abcd	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-086	arithmetic expressions as subject and object	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-087	a relation without its subject	status 0, shown: abcdef	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-088	a relation without its subject and an abbreviation after it	status 0, shown: abbc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-089	a class and a sign without the operand	status 0, shown: abcde	HRLHLHPDF903 (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-090	a class and a sign without the operand, after IS	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-091	NOT and a class without the operand	status 0, shown: ba	HRLHLHPDF903 (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-092	NOT and a sign without the operand	status 0, shown: ab	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-093	IS NOT and a class and a sign without the operand	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-094	alphanumeric values and ranges compare as a relation	status 0, shown: abbdc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-095	ZERO has the class of the subject	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-096	a literal as the subject and items as objects	status 0, shown: abc	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-097	a nested EVALUATE, ended by its END-EVALUATE and by the next WHEN of the outer one	status 0, shown: cdfhjlm	HRLHLHPDF903, HRLHLHCLANU058 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-098	subject and objects with subscripts and parts	status 0, shown: cd	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-099	as many objects as subjects are needed	refused before anything runs, told: this needs 2 values, not 1	HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-100	a paragraph, a section, and THRU, then falling through all of them	status 0, shown: p/qr/pqrs/pqr/pqrst	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-101	TIMES: zero, negative, and an item which the statements change	status 0, shown: pppTxx	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-102	UNTIL with the test before and after	status 0, shown: /pp/p/0809	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-103	VARYING: the value after the end, and with a condition which holds at once	status 0, shown: 010203/04/07010203/0307/07	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-104	VARYING downwards and by a fraction	status 0, shown: xxxTyyyT	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-105	AFTER: the inner item goes through its cycle for each value, and what is left	status 0, shown: 0101 0102 0201 0202 0301/0101 0102 0201 0202 0202	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-106	AFTER from the item of VARYING takes the new value of it	status 0, shown: 0101 0102 0103 0202 0203 0303 0404/0101 0102 0103 0202 0203 0303 0303	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-107	AFTER twice	status 0, shown: 010108 010109 010208 010209 020108 020109 020208 020209 030108	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-108	AFTER in an in-line PERFORM	status 0, shown: 01020102	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-109	the outer condition holds at once: nothing is executed, the inner item has its first value	status 0, shown: 0507	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-110	what the statements change of the items of VARYING, BY and FROM counts	status 0, shown: 010305/010306/01020303	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-111	the subscript of the item of VARYING is evaluated each time	status 0, shown: 100 110 120 130	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-112	the subscripts in the condition are evaluated each time	status 0, shown: 1234	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-113	an index in VARYING, from an item, and an item from an index	status 0, shown: 523443	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-114	UNTIL EXIT, left by EXIT PERFORM and by GO TO	status 0, shown: 010203/06	HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-115	EXIT PERFORM CYCLE goes on with the next value	status 0, shown: 010304/01030203	HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-116	EXIT PERFORM is of the nearest in-line PERFORM	status 0, shown: 0101/0102/	HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-117	EXIT PERFORM outside an in-line PERFORM is not allowed	refused before anything runs, told: there is nothing here for EXIT PERFORM	HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-118	EXIT PARAGRAPH, also out of an in-line PERFORM, and in a paragraph no PERFORM executes	status 0, shown: pxrs/pxrs	HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-119	EXIT SECTION goes to the end of the section, before what comes back from it	status 0, shown: a/cu	HRLHLHPDF907 (ED 2.1 en)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-120	EXIT has no effect, also not alone in its sentence or paragraph	status 0, shown: abc/abc/	HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-121	EXIT PROGRAM in a program which no other called goes on	status 0, shown: abd	HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-122	GO TO within, out of and back into the range of a PERFORM	status 0, shown: ptpqr/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-123	a paragraph within THRU which is performed too: the inner end counts, then the outer	status 0, shown: pqqrq/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-124	two PERFORMs with the same end	status 0, shown: pqxq/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-125	a paragraph which performs itself	status 0, shown: aaabbb/03	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-126	two paragraphs which perform each other	status 0, shown: acacabdbdb/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-127	out of an inner PERFORM to the end of an outer one: only the innermost end is recognised	status 0, shown: pdce	HRLHLHPDFB01, HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-128	the same with PERFORM-TYPE"OSVS": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-129	the same with PERFORM-TYPE"RM": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-130	the same with PERFORM-TYPE"COBOL370": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-131	the same with PERFORM-TYPE"ENTCOBOL": the end which is reached comes back	status 0, shown: pdc/	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-132	PERFORM-TYPE"RM": two PERFORMs with the same end do not come back rightly, which is refused	stops, shown: p, told: than the 1 which PERFORM-TYPE lets come back	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-133	PERFORM-TYPE"OSVS": two PERFORMs with the same end come back	status 0, shown: pqxq/	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-134	the end of a section and that of its last paragraph with two PERFORMs	status 0, shown: abxb/b/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-135	an in-line PERFORM ended by a period, and one with no statement	status 0, shown: aa05	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-136	PERFORM of one in-line set once	status 0, shown: ac	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-137	an empty paragraph, and one after END of the performed one	status 0, shown: q/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-138	GO TO DEPENDING ON: each value, 0, one too many and a negative one	status 0, shown: --abc-	HRLHLHPDF909 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-139	GO TO DEPENDING ON with one name and a binary item	status 0, shown: xqq	HRLHLHPDF909 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-140	GO TO without a name which no ALTER changed is as CONTINUE	status 0, shown: /q	HRLHLHPDF909 (ED 2.1 en)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-141	ALTER of a GO TO, twice, and of one without a name	status 0, shown: abbaba	HRLHLHPDF803, HRLHLHPDF909 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-142	ALTER from another section, and to a section	status 0, shown: s	HRLHLHPDF803 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-143	a procedure-name which is a paragraph of two sections, plain and with OF	status 0, shown: tss	HRLHLHPDF601 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-144	paragraphs before the first section	status 0, shown: asbs	HRLHLHPDF601 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-145	EXIT PROGRAM out of a PERFORM: its range has ended for the next call	status 0, shown: ps/pqs/	HRLHLHPDF907 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-146	the end of the source in the last paragraph of a PERFORM, and without one	status 0, shown: p/qp	HRLHLHPDFB01, HRLHLHCLANU056 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-147	left by GO TO, performed again, and then fallen into: control comes back to the one which is still active	status 0, shown: ppempempeq	HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-148	the end of an outer PERFORM is not recognised while one which a GO TO left is still active	status 0, shown: ppeox	HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-149	a PERFORM left by GO TO 4999 times	status 0, shown: 5000	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-150	a PERFORM TIMES left by GO TO and executed again counts from the start	status 0, shown: peppepepe/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-151	THRU performs itself	status 0, shown: pqpqpqrrr/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-152	a section performs itself	status 0, shown: sssttt/	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-153	TIMES within itself: each has a count of its own	status 0, shown: aaaababbabbabb/07	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-154	VARYING within itself: the item is the same one	status 0, shown: aaababbb/0404	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-155	a paragraph which performs itself with PERFORM-TYPE"OSVS"	stops, shown: aa, told: executed again before it came back	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-156	a paragraph which performs itself with PERFORM-TYPE"RM"	stops, shown: a, told: than the 1 which PERFORM-TYPE lets come back	HRCDRHCDIR53 (ED 2.1 ja)	yes	yes	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-157	a partial expression in WHEN with OR NOT >= and an object after it	status 0, shown: T	HRLHLHPDF60Q, HRLHLHPDF903 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-158	the same in WHEN of SEARCH	status 0, shown: 2	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-159	the same in UNTIL	status 0, shown: 03	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-160	NOT before the operators in words LESS or GREATER THAN OR EQUAL TO	status 0, shown: TTTF	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-161	NOT with the subject written before >= and <=, and before > and =	status 0, shown: TTFF	HRLHLHPDF60Q, HRLHLHPDF60A (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-162	NOT before <>, EXCEEDS, EQUALS and UNEQUAL, which are not among those it is part of	status 0, shown: TTTT	HRLHLHPDF60Q (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-163	the condition is true after SET TO TRUE of a JUSTIFIED item	status 0, shown: TT[A  ]	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-164	SET TO TRUE of edited items with nonnumeric literals and figurative constants: as written	status 0, shown: [7  ][   ][000][ABCD ]	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-165	SET TO TRUE of an item with BLANK WHEN ZERO with a numeric literal which is not 0	status 0, shown: [  5]	HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-166	the same with 0: the page has it moved and independent of BLANK WHEN ZERO	refused before anything runs, told: which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061	HRLHLHPDFC03, HRLHLHPDF40R, HRLHLHPDF404 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	unsettled
+CTL-167	SET TO FALSE of a JUSTIFIED item places the literal of the FALSE phrase from the left	status 0, shown: [B  ]	HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-168	ELSE NEXT SENTENCE with OLDNEXTSENTENCE	status 0, shown: bc	HRCDRHCDIR4Q (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-169	WHEN of SEARCH with NEXT SENTENCE and OLDNEXTSENTENCE	status 0, shown: bc	HRCDRHCDIR4Q, HRLHLHPDFC01 (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-170	the same without OLDNEXTSENTENCE	status 0, shown: c	HRLHLHPDFC01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-171	OLDNEXTSENTENCE set and reset between sentences counts for those after it	status 0, shown: ce	HRCDRHCDIR4Q (ED 2.1 ja)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-172	VARYING, FROM and BY with table elements	status 0, shown: 010305/07	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-173	AFTER with a table element	status 0, shown: 0101010202010202/0301	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-174	the class of a group with OCCURS DEPENDING ON which has a length	status 0, shown: TFT	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-175	NUMERIC of a group with signed items	status 0, shown: TF	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok
+CTL-176	a class-name with a numeric item cannot be used	refused before anything runs, told: N cannot have this class condition	HRLHLHPDF60H (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-177	a negative packed item against characters is without its sign	status 0, shown: TF	HRLHLHPDF60C (ED 2.1 en)	yes	no	no	apps/cobaltite-cli/tests/control_cases.rs::control_cases	defect
+CTL-178	PERFORMs left by GO TO without end	stops, shown: a, told: a GO TO out of the range of a PERFORM leaves it active (error 154)	HRLHLHPDFB01, HRLHLHDRMF01U919 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	refused
+CTL-179	a PERFORM left by GO TO 299999 times, which takes as long each time	status 0, shown: 300000	HRLHLHPDFB01 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/control_cases.rs::control_cases	ok

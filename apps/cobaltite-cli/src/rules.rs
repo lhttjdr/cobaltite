@@ -11,7 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_parser::CodeTarget;
 use cobaltite_rules::oracle::{in_force, OracleOptions};
 use cobaltite_rules::oracle_config::Source;
-use cobaltite_rules::Known;
+use cobaltite_rules::{Has, Known};
 use serde_json::{json, Value};
 
 use crate::reading::{Failed, Reading, Shared};
@@ -60,6 +60,9 @@ pub fn cmd_rules(o: &Options) -> ExitCode {
 /// What is printed, and the exit code.
 fn shown(o: &Options) -> Result<(String, u8), Failed> {
     let of_project = o.project.is_some();
+    if let Some(key) = &o.why {
+        return why(o, key).map(|text| (text, output::exit::SUCCESS)).map_err(|text| Failed(text, output::exit::USAGE));
+    }
     if !of_project && !o.storage_known {
         return Err(Failed(storage_unknown(o).to_string(), output::exit::USAGE));
     }
@@ -93,6 +96,108 @@ fn shown(o: &Options) -> Result<(String, u8), Failed> {
         }
     }
     Ok((text, code))
+}
+
+/// `--why`: where the value of a rule, of each rule of a section, or a directive is from.
+fn why(o: &Options, key: &str) -> Result<String, String> {
+    if o.project.is_some() {
+        return Err("--why cannot be used together with --project, whose files can have different rules: give --dialect and --rules.".into());
+    }
+    if let Some(source) = o.args.first() {
+        return Err(format!("rules --why takes no sources: {source}"));
+    }
+    let section = format!("{key}.");
+    let missing = o.rules.missing();
+    let mut keys = o.rules.keys_in_files();
+    keys.extend(o.rules.known.keys().map(String::as_str));
+    keys.extend(missing.iter().copied());
+    keys.retain(|k| *k == key || k.starts_with(&section));
+    let directives = if keys.is_empty() { o.rules.directive_origins(key) } else { Vec::new() };
+    if keys.is_empty() && directives.is_empty() {
+        return Err(format!("--why {key}: no rule, no section of rules and no directive of which a rule file says anything. `cobaltite rules` lists the rules."));
+    }
+    if !keys.is_empty() && !o.storage_known {
+        return Err(storage_unknown(o).to_string());
+    }
+    let release = o.rules.full_release().unwrap_or_else(|| o.rules.name.clone());
+    // Whether the pages on storage of this release were read: only for a version, and only what `storage` has depends on it.
+    let checked = o.rules.syntax.as_deref().filter(|s| s.contains(':') && keys.iter().any(|k| k.starts_with("storage."))).map(cobaltite_rules::storage_checked);
+    if o.json {
+        let mut all: Vec<Value> = keys.iter().map(|key| rule_json(o, key)).collect();
+        all.extend(directives.first().map(|first| {
+            let from = directives.iter().map(|d| {
+                let values = d.values.iter().map(|(value, has)| has_json(json!({ "value": value }), has)).collect::<Vec<_>>();
+                has_json(json!({ "file": d.file, "line": d.line, "page": d.page, "values": values }), &d.has)
+            });
+            json!({ "directive": first.name, "from": from.collect::<Vec<_>>() })
+        }));
+        let document = json!({ "version": output::VERSION, "command": "rules", "release": release, "storage_checked": checked, "why": all, "exit": output::exit::SUCCESS });
+        return Ok(format!("{document}\n"));
+    }
+    let mut text = format!("For {release}:\n");
+    if checked == Some(false) {
+        text += "The pages on storage of this release were not read: no difference is known, and it is not checked.\n";
+    }
+    for key in keys {
+        let known = o.rules.known.get(key);
+        text += &match known {
+            Some(k) => format!("\n{key} = {}\n  evidence: {}\n", k.value, k.evidence.map_or("-", |e| e.name())),
+            None => format!("\n{key}: no value\n"),
+        };
+        let from = o.rules.origins(key);
+        if from.is_empty() {
+            text += "  no file says it\n";
+        }
+        for (i, f) in from.iter().enumerate() {
+            let since = f.since.as_ref().map(|s| format!(", from {s} on")).unwrap_or_default();
+            let under = if i == 0 { String::new() } else { format!("in place of {} ", f.value) };
+            text += &format!("  {under}from {}:{}{since}\n", f.file, f.line);
+            if !f.comment.is_empty() {
+                text += &format!("    {}\n", f.comment);
+            }
+        }
+    }
+    if let Some(first) = directives.first() {
+        text += &format!("\n{}\n", first.name);
+    }
+    for d in &directives {
+        text += &format!("  from {}:{}: {}\n", d.file, d.line, has_text(&d.has));
+        if let Some(page) = d.page {
+            text += &format!("    page: {page}\n");
+        }
+        for (value, has) in &d.values {
+            text += &format!("    \"{value}\": {}\n", has_text(has));
+        }
+    }
+    Ok(text)
+}
+
+fn has_text(has: &Has) -> String {
+    match has {
+        Has::Yes => "this release has it".to_string(),
+        Has::No("") => "this release does not have it".to_string(),
+        Has::No(why) => format!("this release does not have it, {why}"),
+        Has::Untold(code, why) => format!("no page tells whether this release has it ({code}), {why}"),
+        Has::NotSaid => "the file does not say whether this release has it".to_string(),
+    }
+}
+
+/// `of` with `has`, `missing`, `untold` and `point`.
+fn has_json(mut of: Value, has: &Has) -> Value {
+    let (is_there, missing, untold, point) = match *has {
+        Has::Yes => (Some(true), None, None, None),
+        Has::No(why) => (Some(false), Some(why), None, None),
+        Has::Untold(code, why) => (None, None, Some(why), Some(code)),
+        Has::NotSaid => (None, None, None, None),
+    };
+    (of["has"], of["missing"], of["untold"], of["point"]) = (json!(is_there), json!(missing), json!(untold), json!(point));
+    of
+}
+
+fn rule_json(o: &Options, key: &str) -> Value {
+    let known = o.rules.known.get(key);
+    let from: Vec<Value> = o.rules.origins(key).iter().map(|f| json!({ "value": f.value, "file": f.file, "line": f.line, "since": f.since, "comment": f.comment })).collect();
+    json!({ "key": key, "value": known.map(|k| &k.value), "evidence": known.and_then(|k| k.evidence).map(|e| e.name()), "from": from })
 }
 
 fn rules_text(o: &Options) -> String {

@@ -1,0 +1,6 @@
+id: alldesc
+page: GUID-4B789A4D-191C-4EA5-8C0F-8273438FF82A ALLOCATE DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] ALLOCATE DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" }
+  [ WITH MAX integer ] END-EXEC

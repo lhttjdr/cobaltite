@@ -10,7 +10,7 @@ use cobaltite_ir::{externals, Advance, Closing, Condition, Declarative, End, Exp
 use cobaltite_runtime::connection::{self, Connection};
 use cobaltite_runtime::files::{self, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::record_locks::ReadLock;
+use cobaltite_runtime::record_locks::{self, ReadLock};
 use cobaltite_runtime::Decimal;
 
 use cobaltite_runtime::sorting::Work as Sort;
@@ -33,10 +33,22 @@ pub(crate) struct Connector<'a> {
 pub(crate) struct OpenFile {
     path: PathBuf,
     mode: OpenMode,
-    /// `Connection::is_shared_by_mode`.
-    by_mode: bool,
+    /// `Connection::looks_at_run_units`.
+    is_told: bool,
     /// The process, for messages.
     holder: String,
+}
+
+/// For messages of the runtime which name another file of the run unit.
+const OF_PROCESS: &str = "a file of another process of the run (PCBL0114, (9))";
+
+/// What the runtime says of a lock, with the process where another process of OpenTP1 has it: that is a run unit of its own (PCBL0114, (9)), and goes on
+/// only when this one gives back control.
+fn told_of_lock(why: String) -> String {
+    if !record_locks::is_locked_elsewhere() {
+        return why;
+    }
+    why.replace("another file of the same run unit", OF_PROCESS).replace("another file of the run unit", OF_PROCESS)
 }
 
 /// The file at a path, whatever the path looks like.
@@ -191,7 +203,7 @@ impl<'a> Machine<'a> {
         if file.keyed.as_ref().is_none_or(|k| k.number.is_none()) || is_there() {
             return Ok(());
         }
-        cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(Problem::Text)
+        cobaltite_runtime::record_locks::check_number_of_locked(&file.name, &program.unspecified).map_err(|why| Problem::Text(told_of_lock(why)))
     }
 
     /// Sets the RELATIVE KEY.
@@ -437,14 +449,14 @@ impl<'a> Machine<'a> {
             None => "the run itself".to_string(),
         };
         let open = self.files.iter().filter(|c| c.connection.opened.is_open()).filter_map(|c| c.opened_at.as_ref().map(|at| (c, at)));
-        open.map(|(c, (path, mode))| OpenFile { path: path.clone(), mode: *mode, by_mode: c.connection.is_shared_by_mode(), holder: holder.clone() }).collect()
+        open.map(|(c, (path, mode))| OpenFile { path: path.clone(), mode: *mode, is_told: c.connection.looks_at_run_units(), holder: holder.clone() }).collect()
     }
 
     /// Before OPEN: refuses a DAM file or TAM table of OpenTP1, and a file which another process of the run has open, those
     /// of the service groups of OpenTP1 (PCBL0114, (9)), unless both only read. An indexed or relative file is in the memory
     /// of the process which has it open, and written at CLOSE, and the output of a sequential one is kept back, so that
-    /// one of them would lose what the other wrote. With Micro Focus such an OPEN has the status 9/065, which it finds itself,
-    /// unless the files have locks for their records (HRLHLHCPRO01U019, HRLHLHPDFA07).
+    /// one of them would lose what the other wrote. The OPEN of Micro Focus finds itself what comes of it, as between two files of one
+    /// run unit: the status 9/065, or locks for records in the store which both have (HRLHLHCPRO01U019, HRLHLHPDFA07).
     fn not_open_elsewhere(&self, id: FileId, path: &Path, mode: OpenMode) -> Result1<()> {
         let c = &self.files[self.home_at(id)].connection;
         // Nothing is opened then; the status says so.
@@ -463,8 +475,8 @@ impl<'a> Machine<'a> {
             return Ok(());
         }
         let this = real(path);
-        let by_mode = c.is_shared_by_mode();
-        let conflicts = |f: &&OpenFile| !(mode == OpenMode::Input && f.mode == OpenMode::Input) && !(by_mode && f.by_mode) && real(&f.path) == this;
+        let is_told = c.looks_at_run_units();
+        let conflicts = |f: &&OpenFile| !(mode == OpenMode::Input && f.mode == OpenMode::Input) && !(is_told && f.is_told) && real(&f.path) == this;
         let Some(other) = others.iter().find(conflicts) else { return Ok(()) };
         let name = &self.programs[self.current.program].files[id].name;
         Err(Problem::Text(format!(
@@ -783,7 +795,7 @@ impl<'a> Machine<'a> {
         let programs = self.programs;
         let name = &programs[self.current.program].files[id].name;
         match self.file(id).refused_change(name, statement) {
-            Some(why) => Err(Problem::Text(why)),
+            Some(why) => Err(Problem::Text(told_of_lock(why))),
             None => Ok(()),
         }
     }

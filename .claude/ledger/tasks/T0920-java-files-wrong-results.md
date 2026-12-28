@@ -4,14 +4,16 @@ title: Java - files: RECORD VARYING, READ INTO of numbers and groups, SAME RECOR
 short: Java 文件读写错误结果
 state: running
 priority: high
-owner: java-engineer
+owner: runtime-engineer
 worktree: ../koopa-rs-t0920-java-files
 branch: t0920-java-files
 depends: [T0894]
-claims: []
+claims: [cobaltite-java files.rs, keyed.rs, texts.rs, the record format of KeyedFile.java (not locks or side files), got_record of cobaltite-ir files.rs, options.md and java.md (three languages), file_cases.rs/.txt, design/cases/files.tsv, design/files.md]
 size: M
 estimate_h: 4
-progress: 0
+progress: 75
+started: 2026-12-29 02:28
+updated: 2026-12-29 02:42
 ---
 
 ## Brief
@@ -20,8 +22,38 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 
 ## Cases
 
+Expected results from the pages of T0894 (HRLHLHPDFB02 READ INTO is a MOVE; HRLHLHPDFB04 RETURN INTO; HRLHLHPDFA02 MOVE; HRLHLHPDF40I; HRLHLHPDF20A; HRLHLHPDFC0E). Each a row of design/cases/files.tsv, three ways.
+
+| # | Case | Expected |
+| --- | --- | --- |
+| 1 | READ INTO of a number: zoned, decimals, signed, SIGN SEPARATE, COMP-3, COMP; sequential, line sequential, relative, indexed, READ KEY | as MOVE record TO item |
+| 2 | target numeric edited, alphanumeric, JUSTIFIED, COMP-3, group, subscripted | as MOVE |
+| 3 | record edited (numeric, alphanumeric), JUSTIFIED, group; used only by READ INTO or WRITE FROM ("passing"), and used elsewhere too | the same in both |
+| 4 | group record into a numeric item, zoned, COMP-3, signed: bytes as they are | group move |
+| 5 | record with OCCURS DEPENDING ON; RECORD VARYING without DEPENDING ON, READ INTO | only as long as the record |
+| 6 | RETURN INTO of 1, 2 and 4 | the same |
+| 7 | WRITE, REWRITE, RELEASE FROM number to edited, edited, JUSTIFIED, number record | as MOVE, then the statement |
+| 8 | RECORD VARYING, and records of several lengths without the clause: indexed, relative; READ NEXT, KEY, PREVIOUS, REWRITE longer and shorter, closed and opened again; alternate keys | length of the record |
+| 9 | the file of 8 written by run and read by Java, and the other way; records of 4095 bytes and more | the same bytes |
+| 10 | SAME RECORD AREA: READ of a file whose record is not named; records of other lengths; READ INTO and WRITE FROM with it; three files | what was read is in all |
+
 ## Time
+
+- 2026-12-29 02:28 → (open) runtime-engineer
 
 ## Log
 
+- 2026-12-29 02:29 runtime-engineer: case table stands. Causes: READ INTO uses the characters read, not the item (set_record, files.rs); records which only FROM or INTO name are kept as text, edited ones too (find_passing_records); a file whose own records are not named does not fill the shared area (find_files); KeyedFile.java does not know the records of Micro Focus with headers, so an indexed file with records of several lengths has another format on the disk than that of run.
+- 2026-12-29 02:42 runtime-engineer: code and rows of defects 2, 3, 4, 7, 11 written. First run (258 rows, before the review): every row which was wrong in Java holds; 4 rows differed: three because the test compiled the Java runtime without CobolSort, one because my program was wrong. Both corrected since.
+- 2026-12-29 02:42 runtime-engineer: review of T0894 taken in. A1 holds: run made a numeric move for RECORD VARYING and stopped with error 163 (READ INTO and RETURN INTO), also for line sequential files with the clause. Corrected in got_record (cobaltite-ir), so for the three ways. Not built or tested yet: the pool machine went down.
+- 2026-12-29 02:42 runtime-engineer: two states kept for two commits, in scratchpad/t0920/genA (part A, 277 rows) and gen (with B to F, 295 rows). The test now compares the files which the three ways leave, in every row.
+
+- 2026-12-29 03:10 runtime-engineer: machine i-0cd464944c086fd77; batch 291 (0f9732ca3) merged in; first run of file_cases with 295 rows.- 2026-12-29 03:16 runtime-engineer: file_cases with 295 rows: 294 hold, also with the files compared byte for byte. One differs: OPEN I-O of a sequential file which may only be read is 30 in Java, 37 in run; corrected, with rows for EXTEND and the other organizations. Older Java files with records of several lengths: status 39 and a warning which names docs/using/java-files.md (new page, en/zh/ja, its example is tested), in the three ways. The SORT refusal stays: for T0922.
+
 ## Result
+
+## Added by the PM (for the resume)
+
+- The two states for the commits are saved in ~/.cobaltite/patches/batch292/t0920/ (genA, gen).
+- Files with records of several lengths written by Java before: they must not be read wrongly. They are recognised and refused with a message that names the remedy (test), and the docs say it; reading both formats is better if it is small.
+- SORT file whose RECORD clause is longer than its records, refused by Java (row return-into-varying): take it in if small, else name it for T0922.

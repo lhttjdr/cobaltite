@@ -991,7 +991,7 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
 - ARITHMETIC: "$SET: 不可" in 2.2 and 2.2 Update 1 (HRCDRHCDIR1A), "初期" in 2.1 and from 2.2 Update 2 on. Before 2.1 it is "$SET: No" throughout: the System Reference of 1994, cyadir of Object COBOL 4.1, Object COBOL Developer Suite 4.1.40 and 4.2 and Server Express 1.0, 2.0, 2.0.11 SP1 and 2.2 SP1, and "$SET 不可" in that of 4.0 SP2, 5.0 and 5.1, and "$SET: No" in rhcdir1a of REUZE Developer 6.0d (level 14) and HRCDRHCDIR1A of Studio Enterprise Edition 6.0 SP1 (level 15). No page of level 13 is here: it is taken as 12 and 14. No page tells what the compiler does with one. Followed by product.
 - Values that the pages of 2.3 do not have, refused by product since T0400: NO-SOURCETABSTOP (HRCDRHCDIRCE, from 2.3 Update 1), the dialect and mode values of SIGN (HRCDRHCDIR61, from 2.3 Update 1), COMP"opt" (HRCDRHCDIR1Z, from 2.3 Update 2), RECMODE"RMCOBOL" (HRCDRHCDIR5H, from 2.3 Update 1), CHECKDIV"ACOS" and "ISO2002" (HRCDRHCDIR1U, from 4.0), DIALECT"ACU" (HRCDRHCDIR2P, from 2.3 Update 1), NOPRINT-EXT (HRCDRHCDIR58, from 2.3 Update 1).
 - INDD (HRCDRHCDIR3O) and USE (HRCDRHCDIR74) gain forms in 2.3 Update 2; Cobaltite refuses both in every form.
-- The sets of DIALECT (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS) follow each product since T0401. The item lists of the Japanese pages of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2, 3.0, 4.0 and 5.0 to 10.0 were compared with those of 11.0, item by item (`MF_DIALECT_CHANGES` in `options.rs`):
+- The sets of DIALECT (HRCDRHCDIRB0 to HRCDRHCDIRBC, GUID-890698BF for DOSVS) follow each product since T0401. The item lists of the Japanese pages of 2.1, 2.2, 2.2 Update 1, 2.2 Update 2, 2.3, 2.3 Update 1, 2.3 Update 2, 3.0, 4.0 and 5.0 to 10.0 were compared with those of 11.0, item by item (`[[differs]]` in `directive-sets/MF.toml`):
   - 2.1 to 2.3 Update 2: ALIGN without OPT; no FASTINIT in MF; COMS85 in ANS85 and most mainframe dialects; HOSTNUMMOVE"2" and HOSTNUMCOMPARE"2"; RECMODE"COB370" and PERFORM-TYPE"COB370"; NOEXTINDEX and NOOLDSTRSUB, and NOFLAGCD in MF; no TRUNCCALLNAME"8" in ANS85.
   - 2.1 to 2.2 Update 1 besides: COMP5-BYTE-ORDER"NATIVE" (MF, ENTCOBOL, OS390, BS2000), INDD, OUTDD and STICKY-LINKAGE without a value, FLAGCD"W"; 2.3 Update 1 adds TRUNCCALLNAME"8" and HOSTFD to ENTCOBOL and HOSTFD to DOSVS.
   - 3.0 and 4.0: COMS85 still in ANS85 and the mainframe dialects, HOSTNUMMOVE"2", NOEXTINDEX; 5.0: no COMS85; 6.0 to 10.0 are 11.0.
@@ -1173,7 +1173,7 @@ Every picture of the Japanese Language References of 2.3, 2.3 Update 1 and 2.3 U
 
 ## Micro Focus: DIALECT"MF" and "ANS85" before level 16 (T0420, 2026-12-25)
 
-Below level 16, `DIALECT"MF"` and `DIALECT"ANS85"` follow the lists of the online help of each product. This answers the "May change" paragraph of T0424 above and the [search for the lists of levels 13 to 15](#mf-directives-13-15). Code: `old_dialect_book` in `options.rs`. Tests: `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` (cobaltite-rules) and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` (cobaltite-interp).
+Below level 16, `DIALECT"MF"` and `DIALECT"ANS85"` follow the lists of the online help of each product. This answers the "May change" paragraph of T0424 above and the [search for the lists of levels 13 to 15](#mf-directives-13-15). The lists: `[[list]]` in `directive-sets/MF.toml`. Tests: `micro_focus_dialects_before_16_rhcdirb7_rhcdirb0` (cobaltite-rules) and `dialect_mf_and_ans85_before_level_16_rhcdirb7_rhcdirb0` (cobaltite-interp).
 
 | Levels and products | Book | What the dialects do |
 | --- | --- | --- |
@@ -1366,7 +1366,7 @@ Both dialects are fully defined as lists of directives, and their pages describe
 | ED and VC 6.0 to 11.0 | as 4.0 | HRCDRHCDIRB1, B2 of 11.0 (ED also has `FCDCAT`; the Visual COBOL 6.0 readme lists fix #26440, "the entries of TRUNC, BS2000-OFFLOAD and INFORETURN" corrected) |
 | ED 12.0 (English) | byc1742952256386: as 11.0 | oby1742953110336, ufl1742953110410: 11.0 with Rocket names (`ARITHMETIC"ROCKET"`, `PERFORM-TYPE"ROCKET"`, `NOLANGLEVEL`, `NOALTCOMMENT`) |
 
-The RM list of 3.0 to 12.0: `ALIGN"4 FIXED"`, `ASSIGN-PRINTER""`, `COMP"UNPACKED"`, `COMP1"BINARY"`, `COMP2"DECIMAL"`, `COMP-5"1"`, `COMP-6"3"`, `COPYSEARCH"RM"`, `COPYEXT",cbl,CBL"`, `DEFAULTCALLS"1024"`, `DISPLAY"CRT"`, `NOFASTINIT`, `FILETYPE"21"`, `FILESHARE`, `IBMCOMP`, `IDXFORMAT"21"`, `NOOLDINDEX`, `NOOPTIONAL-FILE`, `PARAMCOUNTCHECK`, `PERFORM-TYPE"RM"`, `RECMODE"RMCOBOL"`, `RETRYLOCK`, `RM"ANSI"`, `SEQUENTIAL"RECORD"`, `SIGN"TRAILING"`, `SIGN"EBCDIC"`, `NOTRUNC`. The BS2000 lists of 2.1 to 11.0 are already in `MF_DIALECTS` and `DIALECT_DELTAS` of `options.rs` (T0401); those of levels 11 to 15 are not used, as the dialect is refused there anyway.
+The RM list of 3.0 to 12.0: `ALIGN"4 FIXED"`, `ASSIGN-PRINTER""`, `COMP"UNPACKED"`, `COMP1"BINARY"`, `COMP2"DECIMAL"`, `COMP-5"1"`, `COMP-6"3"`, `COPYSEARCH"RM"`, `COPYEXT",cbl,CBL"`, `DEFAULTCALLS"1024"`, `DISPLAY"CRT"`, `NOFASTINIT`, `FILETYPE"21"`, `FILESHARE`, `IBMCOMP`, `IDXFORMAT"21"`, `NOOLDINDEX`, `NOOPTIONAL-FILE`, `PARAMCOUNTCHECK`, `PERFORM-TYPE"RM"`, `RECMODE"RMCOBOL"`, `RETRYLOCK`, `RM"ANSI"`, `SEQUENTIAL"RECORD"`, `SIGN"TRAILING"`, `SIGN"EBCDIC"`, `NOTRUNC`. The BS2000 lists of 2.1 to 11.0 are already in `directive-sets/MF.toml`; those of levels 11 to 15 are not used, as the dialect is refused there anyway.
 
 ### What DIALECT"RM" changes
 
@@ -1632,3 +1632,29 @@ Where it was looked for:
 - Seen only in the results of a search, not opened: `NO ADVANCING` with `OUTDD` (Net Express 5.1 WrapPack 7), SYSOUT "without truncation" (Enterprise Developer 4.0, fix 1109429), `HOSTFD` not with `JVMGEN` (Enterprise Developer 3.0).
 - The web in English and Japanese: `OUTDD` with SYSOUT, truncated, wrapped, 121 R, 132 L, `NO ADVANCING`, `EXTEND`, COBRT226; `INDD` with `ACCEPT` and end of file; `HOSTFD` with 114; `COBFSTATCONV` with hoststat; `ODOOSVS`; `NOANS85`; `HOST-NUMMOVE"2"`. Bing in English, Japanese and Chinese gave nothing on the subject. Google asked for a captcha and DuckDuckGo gave a challenge.
 - No answer: supportline (timeout), the PDFs of microfocus.com (404), community.microfocus.com (sign-in), portal.microfocus.com (closed), the Wayback Machine for the release notes of Enterprise Developer 3.0 and 4.0 and of COBOL Server 2.3 Update 2 (404).
+
+<a id="mf-class-of-empty-group"></a>
+## Micro Focus: a class condition of a group of length 0
+
+The pages contradict each other, so it is refused ([UDT060](../unspecified-behaviour.md#registered-points)).
+
+- Class Condition (HRLHLHPDF60H): without `NOT` "the result of the class test is always false" for a zero-length group item, with `NOT` "always true", and `ZEROLENGTHFALSE` reverses the truth value.
+- `ZEROLENGTHFALSE` (HRCDRHCDIR7G; in English rhcdir7g.htm of the 6.0 copy, and cyadir of Object COBOL 4.1): it "changes the way that class tests involving zero-length items are carried out". When it is set, "all comparisons ... return false; when it is not set, they all return true. For conformance to ANSI you must set" it. Its comment names comparisons only.
+- ISO/IEC FCD 1989:2001, class condition, general rules 1 and 2: false without `NOT`. So by the page of the directive this is the result with it, and by the page of the condition the one without it.
+
+<a id="mf-set-zero-with-blanks"></a>
+## Micro Focus: SET of a condition-name with the literal 0 for an item with BLANK WHEN ZERO
+
+One page has two sentences which give different results, so it is refused by default ([UDT061](../unspecified-behaviour.md#registered-points)).
+
+- The VALUE Clause (HRLHLHPDF40R): for a numeric-edited item a numeric literal gives "the same as if the numeric literal were moved", and "initialization takes place independent of any BLANK WHEN ZERO or JUSTIFIED clause".
+- The SET Statement (HRLHLHPDFC03) refers to the rules of the `VALUE` clause. The BLANK WHEN ZERO Clause (HRLHLHPDF404) does not name `VALUE`.
+- RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
+
+<a id="mf-control-flow-messages"></a>
+## Micro Focus: compiler messages on conditions
+
+Two messages of which only the title is published. They do not decide what the compiler accepts, as no severity is given.
+
+- COBCH0379, "Non-DISPLAY numeric data cannot be compared with alphanumeric data" (message lists of Enterprise Developer 7.0 and 8.0 in English; those of 10.0 and 11.0 in Japanese name an alphanumeric literal). Comparison of Nonnumeric Operands (HRLHLHPDF60C, from Object COBOL 4.1 to Enterprise Developer 10.0) has a numeric integer operand treated as if it were moved, and names no usage.
+- COBCH0658, "NUMERIC class test on ALPHABETIC item" (the same lists; the Japanese ones name an alphanumeric item). Class Condition (HRLHLHPDF60H) does not allow the test.

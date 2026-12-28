@@ -177,7 +177,8 @@ impl Lowerer<'_> {
     fn found(&mut self, when: &Rc<Tree>, after: BlockId, context: Context) {
         match when.child_named("nestedStatements") {
             None => {
-                let to = if upper(when).ends_with("SENTENCE") { context.next_sentence } else { after };
+                let continues = self.program.old_next_sentences.contains(&(Rc::as_ptr(when) as usize));
+                let to = if upper(when).ends_with("SENTENCE") && !continues { context.next_sentence } else { after };
                 self.end(End::Jump(to), when, after);
             }
             body => self.body(self.current, body, after, when, context),

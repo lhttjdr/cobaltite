@@ -158,10 +158,35 @@ title = "Visual COBOL and Enterprise Developer 2.3 Update 2"
 | `title` | 消息中使用的产品名 |
 | `stands-for` | 只是该发行版（该级别的最后一个）的另一个名字：`MF:LEVEL-18` 就是 `MF:VC-2.3-U2`，自 2.3 起成立的规则对它也成立 |
 | `was` | 该发行版以前的名字。不接受它：用到它时，消息给出新名字 |
+| `checked = { storage = "pages" }` | 按这些页面，已知该方言的内置存储规则在该发行版成立。没有它时，`layout`、`run` 和 `rules` 拒绝该发行版，除非用 `--rules` 给出规则 |
 
 - 先后由 `parent` 决定，而不是由数字决定：Net Express 和 Server Express 都来自 Object COBOL 4.1。
 - 文件开头的 `latest` 是单独的 `MF` 所表示的发行版。
+- 文件开头的 `patches = ["WP", "HF", "PU"]`：`NE-5.1-WP7` 这样的名字，即已列出的发行版后面加上其中之一和数字，按该发行版处理，并给出警告。改变了什么的补丁应有自己的发行版。
 - 以下都是错误，并给出行号（`tests/releases.rs`）：未知的键，不在前面的 `parent`，重复的名字，与文件名不符的 `vendor`，有 `level` 而没有 `words`，`was` 是另一个发行版的名字，以及 `stands-for` 不是该级别的最后一个发行版。
+
+#### 各发行版的规则
+
+规则文件用 `since` 说明并非在所有发行版都相同的规则。文件中的 `vendor` 说明它指的是哪个厂商的发行版。上面的值是第一个发行版的值：
+
+```toml
+vendor = "MF"
+
+[storage]
+bit = "unknown"
+
+[since."level 14".storage]
+bit = "packed"
+
+[since."NE-3.0".run]
+size-error-bytes = "notrunc-cut"
+```
+
+- `since` 的键与[指令](#各发行版的指令)中的含义相同：从该发行版起，对所有来自它的发行版成立，直到下一个含有该规则的 `since`；`level 14` 是该级别及以上的所有发行版。
+- 单独的 `MF`，以及扩展 `MF` 的文件，取最后一个发行版的值。
+- `--dialect` 或 `syntax`（包括规则文件中的 `syntax`）中的版本使这些规则取该版本的值。规则文件不用 `since` 给出的值，以及选项给出的值，保持不变。
+- 以下是错误，并给出行号（测试在 `src/file.rs`）：有 `since` 而无 `vendor`，或有 `vendor` 而无 `since`；未知的发行版、规则或值；`since` 不按发行版的顺序；规则没有第一个发行版的值；其中含有 `name`、`syntax` 或 `platform`。
+- 用户的文件也可以使用 `since`、`[release]` 和 `[directive]`，它们优先于内置文件（[指南](../using/rule-files.md)；`tests/user_rule_files.rs`）。那里的规则不必有第一个发行版的值：没有时，在第一个 `since` 之前，前面的文件所说的成立。对代码和内置文件来说，用户的发行版就是它所来自的内置发行版。
 
 #### 各发行版的指令
 
@@ -243,6 +268,44 @@ since."VC-3.0" = { has = true }
 
 - `src/options/dump.rs` 把每个选项在每个发行版下的作用的哈希值与原来的值进行比较。它的开头说明了省略了哪些选项、平台和策略的组合。
 - `tests/dialect_questions.rs` 列出代码中仍在询问方言的地方。这个列表只能缩短。
+
+#### 设置其他指令的指令
+
+`DIALECT` 的每个方言在各发行版设置什么，以及 `ACU`、`RM`、`NORM` 和 `MS` 设置什么，都写在 [directive-sets](../../../crates/cobaltite-rules/directive-sets) 中，每个厂商一个文件；目前只有 Micro Focus。文件开头说明了每个键。
+
+```toml
+books = ["NE-3.0", "SX-2.0", "...", "VC-5.0", "VC-6.0"]
+each-dialect-from = "VC-2.1"
+
+[dialect.ACU]
+page = "GUID-04C1CFF2-F851-4315-8425-CD03165272E6"
+rules = { "names.keys-qualified-by-file" = true }
+sets = '''ACU ACUCOMMENT ACUSYNC ... TRUNC"ACU"'''
+
+[[differs]]
+dialects = ["ANS85"]
+at = ["VC-5.0"]
+remove = '''...'''
+add = '''...'''
+```
+
+| 键 | 含义 |
+| --- | --- |
+| `books` | 从这些发行版起，方言的页面有所不同；一个发行版的“书”是它所来自的最后一个 |
+| `each-dialect-from` | 第一个包含每个方言列表的书 |
+| `other-directives` | 列表中有、而 `directives` 的文件没有的指令 |
+| `[directive.<名字>]` | 一个指令设置什么，及其页面 |
+| `[dialect.<名字>]` | 按最后一本书，一个方言设置什么；顺序与页面相同，因为后面的项覆盖前面的项 |
+| `also`、`called` | 方言的其他名字：始终有效，或只在某些书中有效 |
+| `rules` | 方言在列表之外设置的规则；其他任何方言都把它们恢复为 `[without-dialect]` 的值 |
+| `instead` | 列表中的某个指令在该方言中设置的规则，代替它单独使用时的作用 |
+| `[[differs]]` | 某些书的列表与最后一本的差别：`remove` 和 `add` |
+| `[[list]]` | 完整的列表，用于 `each-dialect-from` 之前的书；带 `only-grammars = true` 时只用于文法读取的内容 |
+| `[[untold]]` | 在某些书中因没有页面给出列表而被拒绝的方言，以及理由 `why` |
+| `[grammars]` | 设置拒绝该方言时，文法读取哪本书的列表 |
+
+- 列表不同的新发行版只需在 `books` 末尾加一项，并为它前面的那本书写 `[[differs]]`，不用改 Rust。
+- 以下都是错误，能指明位置时给出行号（`tests/directive_sets.rs`）：未知的键、发行版、规则或值；`books` 不按发行版的顺序；重复的方言；`[[differs]]`、`[[untold]]` 或 `[[list]]` 中有文件没有的方言，或不能写在那里的书；同一方言在同一本书中有两个列表或两个理由；有供设置使用的 `[[list]]` 的方言，在 `each-dialect-from` 之前的另一本书中既没有列表也没有 `[[untold]]`；`directives` 的文件和 `other-directives` 都没有的指令，以及 `other-directives` 中没有列表用到的指令；`[without-dialect]` 没有恢复的规则；`instead` 中有列表所没有的指令。
 
 ## 移动和比较
 
@@ -415,7 +478,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 运行时规则
 
-程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 69 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
+程序在执行时做什么，写在 `run`、`run.files` 和 `run.sort` 这几个节中：共 72 条规则，例如 `inspect = "by-phrase"` 或 `"by-position"`。有两个文件包含全部规则，即 [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) 和 [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml)，方言 `IBM` 和 `GC` 分别扩展它们。每条规则的含义在 [run.rs](../../../crates/cobaltite-rules/src/run.rs) 中说明。
 
 ### 源程序中的选项
 
@@ -440,7 +503,7 @@ Micro Focus 源程序外的指令先于源程序中的指令：`cobol.dir`、`co
 
 ### Micro Focus
 
-`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 69 条中的 66 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
+`MF` 所扩展的 [MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 包含 72 条中的 69 条，大多来自 Visual COBOL 8.0 的手册，并采用其默认指令。
 
 - 每条都注明了所在的页。
 - 其余 3 条未知，文件中说明了原因；只部分已知的 `display-numbers` 也一样，文件中说明了原因。依赖于这些规则的程序很少。这些程序会被拒绝（报错），并指出规则的名称，其他程序则全部执行。
@@ -607,7 +670,7 @@ byte-order = "big-endian"
 
 **请先查看你的编译器的许可证**：它是否允许这样做，以及结果是否可以公开。我们只用 GnuCOBOL 执行这些程序，也用其 `-std=ibm` 和 `-std=mf`。对于 IBM、Micro Focus、Fujitsu 和 Hitachi 的编译器，我们[不这样做](../dialects/compatibility/README.md#不做比较的编译器)，这些编译器的内置规则只来自文档。
 
-第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 69 条规则中的 47 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
+第一类**已完成**，涵盖大多数编译器都有的用法的大小和对齐。第二类也已完成，涵盖 `run`、`run.files` 和 `run.sort` 中 72 条规则中的 49 条（不包括手工测量的 `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同样手工测量的 `files.variable-contents`、用 cobc 3.2 手工测量的四条长度错误规则 `size-error-decimal`、`size-error-binary`、`size-error-bytes` 和 `not-on-size-error-alone`，以及 `zoned-moves`（见 GC-run.toml），以及 Micro Focus 的四条 `comp-5`、`comp-5-moves`、`screens` 和 `configuration`，还有其语句另行测量的 `json-and-xml`；`pointers` 来自 IBM 的手册和运行 cobc 3.2 的结果）；第三类也已完成，涵盖移动和比较：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

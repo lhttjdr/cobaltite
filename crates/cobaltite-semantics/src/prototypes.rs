@@ -1262,6 +1262,43 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
     Some(format!("its call convention is {number}, and that of the prototype {}", s.convention.text()))
 }
 
+/// [MF] Whether a CALL has the call convention 1024, with which the item after RETURNING or GIVING is the first parameter,
+/// BY REFERENCE (HHMXCHMIXL19 of Visual COBOL 11.0): that which its mnemonic name names (HRLHLHPDF804), else that of its
+/// prototype (HRLHLHDPF602), else that of DEFAULTCALLS, which without a value is that of the header (HRCDRHCDIR2M). `None` for
+/// a convention which is refused where the CALL is lowered.
+pub(crate) fn returning_is_first(model: &Model, id: ProgramId, call: &Rc<Tree>) -> Option<bool> {
+    let p = &model.programs[id];
+    if !p.settings.passes_returning {
+        return Some(false);
+    }
+    if let Some(own) = call.child_named("mnemonicName") {
+        return names_first(model, id, &own);
+    }
+    if let Some(prototyped) = p.prototyped.get(&(Rc::as_ptr(call) as usize)) {
+        return Some(prototyped.returning_is_first);
+    }
+    p.settings.default_returning_first.map_or_else(|| header_is_first(model, id), Some)
+}
+
+/// [MF] The same of the PROCEDURE DIVISION header of a program (HRLHLHDPF602).
+pub(crate) fn header_is_first(model: &Model, id: ProgramId) -> Option<bool> {
+    let p = &model.programs[id];
+    if !p.settings.passes_returning {
+        return Some(false);
+    }
+    let header = first_below(&p.node, "procedureDivision").and_then(|d| d.child_named("header"));
+    match header.and_then(|h| h.child_named("mnemonicName")) {
+        Some(name) => names_first(model, id, &name),
+        None => Some(p.settings.default_returning_first.unwrap_or(false)),
+    }
+}
+
+fn names_first(model: &Model, id: ProgramId, name: &Rc<Tree>) -> Option<bool> {
+    let word = name_of(name);
+    let (_, number) = conventions_of(model, id).into_iter().find(|(n, _)| *n == word)?;
+    call_convention_of_micro_focus(&number, &model.programs[id].settings.rules).ok()
+}
+
 /// How the CALL in which `node` is an argument uses it, if its call prototype tells how it is passed; `found`, which the
 /// phrase before it tells, for anything else.
 pub(crate) fn access(p: &Program, node: &Rc<Tree>, found: Access) -> Access {

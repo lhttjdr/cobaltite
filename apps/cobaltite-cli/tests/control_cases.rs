@@ -3,8 +3,9 @@
 //! the same status, and tell the same where the program is refused.
 //!
 //! A case starts with `=== <id> <what it is> (<pages>)`. The line after it has the status (`stops`: refused, nothing is shown), the
-//! dialect, and for each of the three ways `yes`, `no` (a valid program which that way refuses, not yet) or `wrong` (a known
-//! defect: the test fails if the case holds, and who corrects it writes `yes`). `--- told` is a part of the message.
+//! dialect, and for each of the three ways `yes`, `no` (that way refuses a valid program, or refuses for another reason than the
+//! row) or `wrong`. Both are known defects: the test fails if the case holds, and who corrects it writes `yes`. `--- told` is a
+//! part of the message, words which only the refusal of the row has.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -52,7 +53,9 @@ fn cases() -> Vec<Case> {
 }
 
 fn shown(o: &Output) -> String {
-    format!("{:?}\n{}{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+    // Java can end with a trace of thousands of lines.
+    let text = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    format!("{:?}\n{}", o.status.code(), text.lines().take(30).collect::<Vec<_>>().join("\n"))
 }
 
 /// Whether the program did what the case has.
@@ -140,7 +143,7 @@ fn control_cases() {
                 None => continue,
                 Some(Did::Ran(o)) => (if fits(case, &o) { "yes" } else { "wrong" }, o),
                 // `run` can stop only where it comes to the place, after what it showed; here nothing is executed at all.
-                Some(Did::Refused(o)) if case.status.is_none() => (if case.told.as_ref().is_none_or(|t| shown(&o).contains(t.as_str())) { "yes" } else { "wrong" }, o),
+                Some(Did::Refused(o)) if case.status.is_none() => (if case.told.as_ref().is_none_or(|t| shown(&o).contains(t.as_str())) { "yes" } else { "no" }, o),
                 Some(Did::Refused(o)) => ("no", o),
             };
             if found != mark {
@@ -172,12 +175,15 @@ fn rows_and_programs() {
     let mut programs = BTreeMap::new();
     for case in cases() {
         let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
-        assert_eq!(row[4..7], case.marks, "{}", case.id);
+        // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
+        let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
+        assert_eq!(row[4..7], ways, "{}", case.id);
         assert!(case.marks.iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
-        assert!(row[7].ends_with(&format!("control_cases {}", case.id)), "{}", case.id);
+        assert_eq!(row[7], "apps/cobaltite-cli/tests/control_cases.rs::control_cases", "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
-        let is_wrong = case.marks.iter().any(|m| m == "wrong");
-        assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()) && (row[8] == "defect") == is_wrong, "{}: {}", case.id, row[8]);
+        let is_defect = case.marks.iter().any(|m| m != "yes");
+        assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()) && (row[8] == "defect") == is_defect, "{}: {}", case.id, row[8]);
+        assert!(case.status.is_some() || case.told.as_ref().is_some_and(|t| t.split_whitespace().count() > 1), "{}: a refusal needs words of its own message", case.id);
         if let Some(other) = programs.insert(case.source, case.id.clone()) {
             panic!("{other} and {} are one program", case.id);
         }

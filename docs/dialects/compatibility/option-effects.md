@@ -640,7 +640,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
   without a reason, each from its page (2026-12-17; the test `micro_focus_rest_of_the_list` in options.rs pins each,
   and their defaults are taken):
-  - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does; with `ALPHASTART"0"`
+  - Done: with `OLDNEXTSENTENCE` (HRCDRHCDIR4Q) `NEXT SENTENCE` does what `CONTINUE` does, from
+    the `$SET` on which sets it; with `ALPHASTART"0"`
     (HRCDRHCDIR15) the numbers in an `ALPHABET` clause count the characters from 0, so that 66 is `B` (any number
     up to 255 since T0507, see [options.md](options.md)); with
     `OLDBLANKLINE` (HRCDRHCDIR4O) `BLANK LINE` of the screen section clears what is right of the item, as `ERASE EOL`.
@@ -703,7 +704,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, as for `INDD`; and
     `EARLY-RELEASE`, which does not tell which syntax it adds.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
-  item of length 0 and a figurative constant, are false, whatever the relation.
+  item of length 0 and a figurative constant, are false, whatever the relation. A class condition of a
+  group which has the length 0 is refused with it and without it
+  ([UDT060](../../unspecified-behaviour.md#registered-points)).
 - `ADV` of Micro Focus "has no effect unless FILETYPE"11" is set" (HRCDRHCDIR7J of Visual COBOL 8.0 and 11.0; cyadir of
   Object COBOL 4.1 and Server Express 1.0 and 2.0), and `FILETYPE"11"` is refused, so it is taken without effect.
 - `AREACHECK` of Micro Focus (HRCDRHCDIR8F; cyadir of Server Express 2.0): a word of the procedure division which starts a
@@ -768,7 +771,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   of range does, and pointers cannot go up or down with it, as one could point to them.
 - `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
   is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
-  `RETURNING` too, instead of going on to the next statement. With `RM` a called program closes its files as before.
+  `RETURNING` too, instead of going on to the next statement, in `run`, compiled programs and Java. With `RM` a called program closes its files as before.
 - `RESTRICT-GOTO` of Micro Focus (GUID-52D8FC04): a `GO TO` to a paragraph or section out of the section it is in is
   an error.
 - `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not

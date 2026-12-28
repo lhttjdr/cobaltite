@@ -1,5 +1,5 @@
-//! Lists the files of `releases` and `directives` for `src/releases.rs` and `src/directive_files.rs`, so that none has to
-//! be named in the code.
+//! Lists the files of `releases`, `directives` and `directive-sets` for `src/releases.rs`, `src/directive_files.rs` and
+//! `src/directive_sets.rs`, so that none has to be named in the code.
 
 use std::path::{Path, PathBuf};
 use std::{env, fs};
@@ -8,6 +8,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     list("releases", "release_files.rs");
     list("directives", "directive_files.rs");
+    list("directive-sets", "directive_set_files.rs");
 }
 
 /// Writes `out`, which has the constant `FILES`: the name of each file of `folder` without its ending, and its text.

@@ -12,7 +12,7 @@ pub(crate) use std::sync::Arc;
 pub(crate) use toml_edit::Value;
 
 #[allow(unused_imports)]
-pub(crate) use crate::directive_files;
+pub(crate) use crate::{directive_files, directive_sets};
 #[allow(unused_imports)]
 pub(crate) use crate::directive_files::{InSource, Outcome, SettingValue};
 #[allow(unused_imports)]
@@ -32,7 +32,7 @@ pub(crate) use gnucobol::{ASSIGN_DYNAMIC, ASSIGN_EXTERNAL, GNUCOBOL_ASSIGN_DYNAM
 #[allow(unused_imports)]
 pub(crate) use ibm::{CICS_NO_FORMS, CICS_WITHOUT_EFFECT, IBM_WITHOUT_EFFECT, NUMCHECK_BINARY, NUMCHECK_ZONED, cics_ecm, cics_translator, ibm, ibm_currency, is_ibm_currency_refused, is_picture_symbol, numcheck_ends, other, without_no, zero_lengths};
 #[allow(unused_imports)]
-pub(crate) use mf::{ACU_SETS, ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, CYADIR_DIALECTS, DIALECT_WITHOUT_BOOK_NE_3, DOSVS_WITHOUT_PAGE, DialectBook, MF_11_WITHOUT_BOOK_NE_3, MF_DIALECTS, MF_DIALECT_CHANGES, MF_OLD_DIALECTS, MS_SETS, NORM, OOCTRL_MINUS_F, OOCTRL_PLUS_G, OldDialectBook, RETURN_CODE_8_BEFORE_16, RM_ANSI_SETS, RM_SETS, SYMBSTART_ABOVE_255, WITHOUT_DIALECT_RULES, binary_sizes, by_code, byte_text, checkrefmod_refused, cob370_of_2x, copy_path_without_effect, default_form, dialect_book, dialect_changes, dialect_rules, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_book, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
+pub(crate) use mf::{ALPHASTART_ABOVE_255, CHECKREFMOD_UNTOLD, MF_11_WITHOUT_BOOK_NE_3, OOCTRL_MINUS_F, OOCTRL_PLUS_G, RETURN_CODE_8_BEFORE_16, SYMBSTART_ABOVE_255, binary_sizes, by_code, byte_text, checkrefmod_refused, copy_path_without_effect, default_form, dialect_book, eight_byte_procedure_pointers, has_long_binaries, in_source, intlevel, intlevel_counts, is_long_intlevel, is_mixed, is_net_express_3, late_initial, level_of_micro_focus, micro_focus, micro_focus_dialect, micro_focus_dialect_name, micro_focus_dialect_of, missing_at_level, object_controls, old_dialect_list, only_up_to_level_12, outcome_effect, p64_return_code, p64_unknown_why, product_before, prototype_check, release_of_micro_focus, retries_unless_rm, rule, rules, sees_record_locks, set_by, setting_effect, value_missing_at_level, value_untold_at_level, without_hyphens};
 #[allow(unused_imports)]
 pub(crate) use openesql::{ESQLVERSION_TAKEN_BACK, cursor_type, open_esql, written_delimiter, written_value};
 #[allow(unused_imports)]
@@ -41,7 +41,7 @@ pub(crate) use reading::{APOSTROPHES, CALL_CONVENTION_1024_CAME_WITH_2_1, CALL_C
 pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
-pub use mf::{ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, RM_WORD_STORAGE, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at};
+pub use mf::{ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
@@ -1375,17 +1375,17 @@ mod tests {
             settings
         };
         let books = [
-            ("MF:VC-2.1", DialectBook::Ed21To22),
-            ("MF:LEVEL-16", DialectBook::Ed21To22),
-            ("MF:VC-2.2-U1", DialectBook::Ed22U1),
-            ("MF:VC-2.2-U2", DialectBook::Ed22U2To23),
-            ("MF:VC-2.3", DialectBook::Ed22U2To23),
-            ("MF:VC-2.3-U1", DialectBook::Ed23U1To23U2),
-            ("MF:LEVEL-18", DialectBook::Ed23U1To23U2),
-            ("MF:VC-3.0", DialectBook::Ed30),
-            ("MF:VC-4.0", DialectBook::Ed40),
-            ("MF:LEVEL-19", DialectBook::Ed40),
-            ("MF:VC-5.0", DialectBook::Ed50),
+            ("MF:VC-2.1", "VC-2.1"),
+            ("MF:LEVEL-16", "VC-2.1"),
+            ("MF:VC-2.2-U1", "VC-2.2-U1"),
+            ("MF:VC-2.2-U2", "VC-2.2-U2"),
+            ("MF:VC-2.3", "VC-2.2-U2"),
+            ("MF:VC-2.3-U1", "VC-2.3-U1"),
+            ("MF:LEVEL-18", "VC-2.3-U1"),
+            ("MF:VC-3.0", "VC-3.0"),
+            ("MF:VC-4.0", "VC-4.0"),
+            ("MF:LEVEL-19", "VC-4.0"),
+            ("MF:VC-5.0", "VC-5.0"),
         ];
         for (syntax, book) in books {
             assert_eq!(dialect_book(&rules(syntax)), Some(book), "{syntax}");
@@ -1393,19 +1393,25 @@ mod tests {
         for syntax in ["MF:VC-6.0", "MF:VC-10.0", "MF:LEVEL-24", "MF", "MF:LEVEL-12", "MF:LEVEL-15"] {
             assert_eq!(dialect_book(&rules(syntax)), None, "{syntax}");
         }
-        // Each change names known dialects, and each item it removes is in the list of 11.0 but FCDCAT, which that list
-        // leaves out; no list loses an item without the page saying so.
-        for (books, dialects, _) in MF_DIALECT_CHANGES {
-            for dialect in *dialects {
-                let all: Vec<String> = settings(micro_focus_dialect(dialect).unwrap()).unwrap().iter().map(|s| without_hyphens(&s.text)).collect();
-                for book in *books {
-                    for (is_added, item) in dialect_changes(*book, dialect) {
-                        assert!(is_added || item == "FCDCAT" || all.contains(&item), "{dialect} {book:?}: -{item}");
-                        assert!(settings(&item).is_ok_and(|s| s.len() == 1), "{dialect} {book:?}: {item}");
-                    }
+        // Each item which a change removes is in the last list but FCDCAT, which that list leaves out; no list loses an item
+        // without the page saying so.
+        let sets = directive_sets::micro_focus();
+        let mut changed = 0;
+        for dialect in sets.dialects() {
+            let all: Vec<String> = settings(dialect.sets).unwrap().iter().map(|s| without_hyphens(&s.text)).collect();
+            for book in ["VC-2.1", "VC-2.2-U1", "VC-2.2-U2", "VC-2.3-U1", "VC-3.0", "VC-4.0", "VC-5.0"] {
+                let change = sets.changes(dialect.name, book);
+                changed += usize::from(change != Default::default());
+                for item in &change.remove {
+                    assert!(*item == "FCDCAT" || all.iter().any(|i| i == item), "{} {book}: -{item}", dialect.name);
+                }
+                for item in change.remove.iter().chain(&change.add) {
+                    assert!(settings(item).is_ok_and(|s| s.len() == 1), "{} {book}: {item}", dialect.name);
                 }
             }
         }
+        // 16 dialects in seven books, DOSVS in all but that of 2.1 and 2.2, and RM in that of 2.3 Update 1.
+        assert_eq!(changed, 16 * 7 + 6 + 1);
         let list = |dialect: &str, syntax: &str| micro_focus_dialect_of(dialect, &rules(syntax)).unwrap().split_whitespace().map(String::from).collect::<Vec<_>>();
         for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-18"] {
             let mf = list("MF", syntax);
@@ -1448,7 +1454,7 @@ mod tests {
             assert_eq!(taken(syntax, "DIALECT\"ANS85\"").call_names_cut, Some(8), "{syntax}");
         }
         // DOSVS has no page in 2.1 and 2.2; from 2.2 Update 1 on it is refused as it sets NOANS85, as at 11.0.
-        let dosvs = format!("not supported: the option DIALECT\"DOSVS\", {DOSVS_WITHOUT_PAGE}");
+        let dosvs = format!("not supported: the option DIALECT\"DOSVS\", {}", "as the page of what it sets is not in the books of Enterprise Developer 2.1 and 2.2: their page of DIALECT (HRCDRHCDIR2P) links HRCDRHCDIRB4, which is not there, nor is GUID-890698BF, the page of DOSVS from 2.2 Update 1 on");
         for syntax in ["MF:VC-2.1", "MF:VC-2.2", "MF:LEVEL-16"] {
             assert_eq!(refused(syntax, "DIALECT\"DOSVS\""), [dosvs.clone()], "{syntax}");
             assert_eq!(applied(syntax, "DIALECT\"DOSVS\"", Place::Outside).1, [dosvs.clone()], "{syntax}");
@@ -1459,6 +1465,7 @@ mod tests {
         // COB370 to COB372, the names on their page in 2.1 to 2.3 Update 2, and COBOL370 to COBOL372, those of the list of
         // DIALECT there, give the same list, which is refused by either name as it sets INDD; the lists of 3.0 and later have
         // HOSTFD before it.
+        let sets_of_file = sets;
         let sets = |line: &str, item: &str| format!("not supported: the option {line}, as it sets {item}: not supported: the option {item}, as ");
         for syntax in ["MF:VC-2.1", "MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:LEVEL-16", "MF:LEVEL-17", "MF:LEVEL-18"] {
             for (old, new) in [("COB370", "COBOL370"), ("COB371", "COBOL371"), ("COB372", "COBOL372")] {
@@ -1467,7 +1474,8 @@ mod tests {
                     let all = refused(syntax, &line);
                     assert!(all.len() == 1 && all[0].starts_with(&sets(&line, item)), "{syntax}: {all:?}");
                 }
-                assert_eq!(cob370_of_2x(&old.to_lowercase()), Some(new));
+                let called = sets_of_file.called(&old.to_lowercase(), release_of_micro_focus(&rules(syntax)));
+                assert_eq!(called.map(|d| d.name), Some(new));
             }
         }
         for syntax in ["MF:VC-3.0", "MF:LEVEL-19", "MF:VC-5.0", "MF", "MF:LEVEL-12"] {
@@ -1542,7 +1550,8 @@ mod tests {
     /// level 12.
     #[test]
     fn micro_focus_dialects_before_16_rhcdirb7_rhcdirb0() {
-        use OldDialectBook::*;
+        const WITHOUT_BOOK: &str = "as no book of the directives of Net Express 3.0 or 3.1 was found: none in reference/micro-focus, none among the 20 books of Net Express 3.0 J and the 16 of 4.0 J listed by support/manuals.asp of amc, and none by the searches with a browser of T0435 (Yahoo! JAPAN in English, Japanese and Chinese, the Wayback Machine, archive.org, docs.rocketsoftware.com); and the books of level 11 (cyadir of Server Express 2.0 and 2.2 SP1) differ in what it sets";
+        let sets = directive_sets::micro_focus();
         let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         let applied = |syntax: &str, line: &str| {
             let mut settings = Settings::new(rules(syntax));
@@ -1554,7 +1563,7 @@ mod tests {
             all.sort();
             all
         };
-        let old = |book: OldDialectBook, dialect: &str| MF_OLD_DIALECTS.iter().find(|(b, d, _)| *b == book && *d == dialect).map(|(.., list)| *list).unwrap();
+        let old = |book: &str, dialect: &str| sets.list(dialect, book).unwrap();
         let differ = |a: &str, b: &str| {
             let (a, b) = (sorted(a), sorted(b));
             (a.iter().filter(|i| !b.contains(i)).cloned().collect::<Vec<_>>(), b.iter().filter(|i| !a.contains(i)).cloned().collect::<Vec<_>>())
@@ -1562,44 +1571,50 @@ mod tests {
 
         // The book of each product and level; a level alone stands for its latest product.
         let books = [
-            ("MF:SX-2.0", Se20),
-            ("MF:SX-2.2", Se22),
-            ("MF:LEVEL-11", Se22),
-            ("MF:NE-4.0", Se40To50),
-            ("MF:SX-4.0-SP1", Se40To50),
-            ("MF:SX-4.0-SP2", Se40To50),
-            ("MF:NE-5.0", Se40To50),
-            ("MF:SX-5.0", Se40To50),
-            ("MF:NE-5.1", Se51),
-            ("MF:LEVEL-12", Se51),
-            ("MF:LEVEL-13", Se51),
-            ("MF:LEVEL-14", Se51),
-            ("MF:LEVEL-15", Se51),
+            ("MF:SX-2.0", "SX-2.0"),
+            ("MF:SX-2.2", "SX-2.2"),
+            ("MF:LEVEL-11", "SX-2.2"),
+            ("MF:NE-4.0", "NE-4.0"),
+            ("MF:SX-4.0-SP1", "SX-4.0-SP1"),
+            ("MF:SX-4.0-SP2", "SX-4.0-SP1"),
+            ("MF:NE-5.0", "NE-4.0"),
+            ("MF:SX-5.0", "SX-4.0-SP1"),
+            ("MF:NE-5.1", "NE-5.1"),
+            ("MF:LEVEL-12", "NE-5.1"),
+            ("MF:LEVEL-13", "NE-5.1"),
+            ("MF:LEVEL-14", "NE-5.1"),
+            ("MF:LEVEL-15", "NE-5.1"),
         ];
-        for (syntax, book) in books {
-            assert_eq!(old_dialect_book(&rules(syntax)), Ok(Some(book)), "{syntax}");
+        for dialect in ["MF", "ANS85"] {
+            for (syntax, book) in books {
+                assert_eq!(old_dialect_list(dialect, &rules(syntax)), Some(Ok(old(book, dialect))), "{syntax}");
+            }
+            for syntax in ["MF:LEVEL-16", "MF:VC-2.1", "MF:LEVEL-18", "MF:VC-5.0", "MF"] {
+                assert_eq!(old_dialect_list(dialect, &rules(syntax)), None, "{syntax}");
+            }
+            for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
+                assert_eq!(old_dialect_list(dialect, &rules(syntax)), Some(Err(WITHOUT_BOOK)), "{syntax}");
+            }
+            for syntax in ["MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-10", "MF:LEVEL-1"] {
+                assert_eq!(old_dialect_list(dialect, &rules(syntax)), Some(Err(why("dialect-came-with-level-11"))), "{syntax}");
+            }
+            assert_eq!(old("NE-4.0", dialect), old("SX-4.0-SP1", dialect));
         }
-        for syntax in ["MF:LEVEL-16", "MF:VC-2.1", "MF:LEVEL-18", "MF:VC-5.0", "MF"] {
-            assert_eq!(old_dialect_book(&rules(syntax)), Ok(None), "{syntax}");
-        }
-        for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
-            assert_eq!(old_dialect_book(&rules(syntax)), Err(DIALECT_WITHOUT_BOOK_NE_3), "{syntax}");
-        }
-        for syntax in ["MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-10", "MF:LEVEL-1"] {
-            assert_eq!(old_dialect_book(&rules(syntax)), Err(why("dialect-came-with-level-11")), "{syntax}");
-        }
+        // The others are only for the grammars.
+        assert_eq!(old_dialect_list("OSVS", &rules("MF:SX-2.2")), None);
+        assert!(sets.list("OSVS", "SX-2.2").is_none() && sets.list_for_grammars("OSVS", "SX-2.2").is_ok());
 
         // The lists against each other: 5.1 is 2.1 word for word (HRCDRHCDIRB7, B0); 4.0 to 5.0 have NOAMODE and lack
         // COMP5-BYTE-ORDER"NATIVE" and DPC-IN-SUBSCRIPT; Server Express 2.0 has NOAMODE, and NESTCALL in ANS85, besides 2.2 SP1.
         for dialect in ["MF", "ANS85"] {
-            assert_eq!(sorted(old(Se51, dialect)), sorted(micro_focus_dialect_of(dialect, &rules("MF:VC-2.1")).unwrap()), "{dialect}");
+            assert_eq!(sorted(old("NE-5.1", dialect)), sorted(micro_focus_dialect_of(dialect, &rules("MF:VC-2.1")).unwrap()), "{dialect}");
         }
-        assert_eq!(differ(old(Se40To50, "MF"), old(Se51, "MF")), (vec!["NOAMODE".to_string()], vec!["COMP5BYTEORDER\"NATIVE\"".to_string()]));
-        assert_eq!(differ(old(Se40To50, "ANS85"), old(Se51, "ANS85")), (vec!["NOAMODE".to_string()], vec!["DPCINSUBSCRIPT".to_string()]));
-        assert_eq!(differ(old(Se20, "MF"), old(Se22, "MF")), (vec!["NOAMODE".to_string()], vec![]));
-        assert_eq!(differ(old(Se20, "ANS85"), old(Se22, "ANS85")), (vec!["NESTCALL".to_string(), "NOAMODE".to_string()], vec![]));
-        assert_eq!((settings(old(Se22, "MF")).unwrap().len(), settings(old(Se22, "ANS85")).unwrap().len()), (66, 77));
-        assert_eq!((settings(old(Se51, "MF")).unwrap().len(), settings(old(Se51, "ANS85")).unwrap().len()), (104, 80));
+        assert_eq!(differ(old("NE-4.0", "MF"), old("NE-5.1", "MF")), (vec!["NOAMODE".to_string()], vec!["COMP5BYTEORDER\"NATIVE\"".to_string()]));
+        assert_eq!(differ(old("NE-4.0", "ANS85"), old("NE-5.1", "ANS85")), (vec!["NOAMODE".to_string()], vec!["DPCINSUBSCRIPT".to_string()]));
+        assert_eq!(differ(old("SX-2.0", "MF"), old("SX-2.2", "MF")), (vec!["NOAMODE".to_string()], vec![]));
+        assert_eq!(differ(old("SX-2.0", "ANS85"), old("SX-2.2", "ANS85")), (vec!["NESTCALL".to_string(), "NOAMODE".to_string()], vec![]));
+        assert_eq!((settings(old("SX-2.2", "MF")).unwrap().len(), settings(old("SX-2.2", "ANS85")).unwrap().len()), (66, 77));
+        assert_eq!((settings(old("NE-5.1", "MF")).unwrap().len(), settings(old("NE-5.1", "ANS85")).unwrap().len()), (104, 80));
 
         // Levels 12 to 15: DIALECT"MF" sets the defaults again, as at level 16; it has no FASTINIT.
         for syntax in ["MF:LEVEL-12", "MF:NE-5.1", "MF:SX-4.0-SP2", "MF:SX-5.0", "MF:NE-4.0", "MF:LEVEL-13", "MF:LEVEL-15"] {
@@ -1638,7 +1653,7 @@ mod tests {
         }
         for syntax in ["MF:NE-3.0", "MF:NE-3.1"] {
             for line in ["DIALECT\"MF\"", "DIALECT\"ANS85\""] {
-                assert_eq!(applied(syntax, line).1, [format!("not supported: the option {line}, {DIALECT_WITHOUT_BOOK_NE_3}")], "{syntax}");
+                assert_eq!(applied(syntax, line).1, [format!("not supported: the option {line}, {WITHOUT_BOOK}")], "{syntax}");
             }
         }
         // Up to level 10 no DIALECT at all, from outside the source too.
@@ -2291,13 +2306,15 @@ mod tests {
         }
         assert_eq!(refusals(Dialect::MicroFocus, Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0]);
         // Each list is directives, and each dialect is known once.
-        for (i, (dialect, directives)) in MF_DIALECTS.iter().enumerate() {
-            assert!(settings(directives).is_ok_and(|all| !all.is_empty()), "{dialect}");
-            assert!(MF_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
+        let sets = directive_sets::micro_focus();
+        for dialect in sets.dialects() {
+            assert!(settings(dialect.sets).is_ok_and(|all| !all.is_empty()), "{}", dialect.name);
         }
-        for (i, (dialect, directives)) in CYADIR_DIALECTS.iter().enumerate() {
-            assert!(settings(directives).is_ok_and(|all| all.len() >= 40), "{dialect}");
-            assert!(CYADIR_DIALECTS[..i].iter().all(|(d, _)| d != dialect), "{dialect}");
+        for dialect in ["BS2000", "BS2000-OFFLOAD", "ISO2000", "VSC24", "VSC23", "VSC22", "VSC21", "OSVS", "DOSVS", "COBOL370"] {
+            assert!(settings(sets.list_for_grammars(dialect, "SX-2.2").unwrap()).is_ok_and(|all| all.len() >= 40), "{dialect}");
+        }
+        for directive in ["ACU", "NORM", "RM", "RM\"ANSI\"", "MS"] {
+            assert!(settings(sets.of_directive(directive)).is_ok_and(|all| all.len() >= 2), "{directive}");
         }
     }
 
@@ -2735,10 +2752,10 @@ mod tests {
             // What keeps a program with it from running is told by cobaltite-ir.
             ("RM", vec![]),
         ];
-        assert_eq!(wanted.iter().map(|(d, _)| *d).collect::<Vec<_>>(), MF_DIALECTS.iter().map(|(d, _)| *d).collect::<Vec<_>>());
-        for ((dialect, directives), (_, refused)) in MF_DIALECTS.iter().zip(wanted) {
+        assert_eq!(wanted.iter().map(|(d, _)| *d).collect::<Vec<_>>(), directive_sets::micro_focus().dialects().iter().map(|d| d.name).collect::<Vec<_>>());
+        for (of_file, (dialect, refused)) in directive_sets::micro_focus().dialects().iter().zip(wanted) {
             let (mut parts, mut part, mut quoted) = (Vec::new(), String::new(), false);
-            for c in directives.chars() {
+            for c in of_file.sets.chars() {
                 quoted ^= c == '"';
                 if c.is_whitespace() && !quoted {
                     parts.extend((!part.is_empty()).then(|| std::mem::take(&mut part)));
@@ -3119,7 +3136,8 @@ mod tests {
         assert!(set("SPZERO").spaces_zero && !set("SPZERO NOSPZERO").spaces_zero && !set("NOSPZERO").spaces_zero);
         assert!(!Settings::new(Rules::of(Dialect::MicroFocus)).spaces_zero);
         for place in [Place::InProgram, Place::BetweenPrograms] {
-            for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO"] {
+            // OLDNEXTSENTENCE as well (HRCDRHCDIR4Q), see `Program::old_next_sentences` of cobaltite-semantics.
+            for line in ["SPZERO", "NOSPZERO", "SPZERO NOSPZERO", "OLDNEXTSENTENCE", "NOOLDNEXTSENTENCE", "OLD-NEXT-SENTENCE"] {
                 assert_eq!(refusals(Dialect::MicroFocus, Line::Set(line.into()), place), [""; 0], "{line} {place:?}");
             }
         }
@@ -3143,6 +3161,10 @@ mod tests {
         // HRCDRHCDIR8B: the byte order of national items, which are refused for Micro Focus.
         assert_eq!(mf("UNICODE\"PORTABLE\" UNICODE\"NATIVE\""), [""; 0]);
         refused("UNICODE\"UTF8\"", "");
+        // HRLHLHDPF602: the item of RETURNING in a header has the storage of that of the CALL, only told by Micro Focus.
+        for (dialect, passes) in [(Dialect::MicroFocus, true), (Dialect::Ibm, false), (Dialect::GnuCobol, false), (Dialect::Fujitsu, false)] {
+            assert_eq!(Settings::new(Rules::of(dialect)).passes_returning, passes);
+        }
         // HRCDRHCDIR6V: SWITCH-TYPE"1", the default, gives each program its own switches; with "2" all share them (T0216).
         assert!(set("SWITCH-TYPE\"1\"").own_switches && !Settings::new(Rules::of(Dialect::Ibm)).own_switches);
         let iso = set("SWITCH-TYPE\"2\"");

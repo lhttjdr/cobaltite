@@ -277,6 +277,8 @@ fn values() {
 fn values_of_conditions() {
     check_item("01 A PIC 9.\n 88 C VALUE 1 2 THRU 5.\n01 B PIC XX.\n 88 D VALUE 'A' 'AB' SPACES.", &[]);
     check_item("01 A PIC 9.\n 88 C VALUE 'X'.", &["A is numeric, but 'X', a value of C, is not a number"]);
+    // With BLANK WHEN ZERO it is numeric-edited (HRLHLHPDF404).
+    check_item("01 A PIC 9(3) BLANK WHEN ZERO.\n 88 C VALUE '000' SPACES.", &[]);
     check_item("01 A PIC X.\n 88 C VALUE 'XY'.", &["~A cannot have the value 'XY' of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 10.", &["~A cannot have the value 10 of C"]);
     check_item("01 A PIC 9.\n 88 C VALUE 5 THRU 99.", &[]);

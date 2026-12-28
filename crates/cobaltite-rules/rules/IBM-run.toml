@@ -52,6 +52,15 @@ integer-dates = "ansi"
 program-names = "ibm-compat"
 inspect = "by-position"
 search-varying = "by-one"
+# "NOT in any other position is considered a logical operator", and is "not propagated through the abbreviated
+# combined relation condition" (Language Reference of 6.4, p. 287 and rule 3 of p. 288); no relational operator is a
+# NOT with >=, <= or their words (p. 273).
+abbreviated-not = "before-simple-operators"
+# The value "is placed in its conditional variable according to the rules of the VALUE clause" (Format 4 of SET, p. 443 of
+# the Language Reference of 6.4), whose initial settings JUSTIFIED does not affect (p. 198).
+set-condition = "as-value"
+# A PERFORM must not be executed within itself; what one left by a GO TO does is not told.
+performs-left = "end-when-repeated"
 accept = "characters"
 # There are no such phrases, and no SCREEN SECTION.
 screens = "none"
@@ -145,6 +154,9 @@ tables = "native"
 "run.program-names" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.abbreviated-not" = "manual"
+"run.set-condition" = "manual"
+"run.performs-left" = "open"
 "run.accept" = "manual"
 "run.screens" = "manual"
 "run.environment" = "manual"

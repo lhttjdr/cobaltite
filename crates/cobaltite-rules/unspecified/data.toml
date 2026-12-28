@@ -175,5 +175,24 @@ values = ["subclass"]
 value = "subclass"
 why = "the method is found by its name from the class of the object on, as any other method, so that of the subclass is executed; no page of Micro Focus tells whether a PRIVATE one is"
 
+[UDT060]
+name = "unspecified.data.class-of-empty-group-mf"
+class = "unknown"
+scope = "MF"
+what = "whether a class condition of a group which has the length 0 is true"
+searched = "Class Condition (HRLHLHPDF60H) tells that it is false without NOT and true with it, and that ZEROLENGTHFALSE reverses both; the page of ZEROLENGTHFALSE (HRCDRHCDIR7G) changes the way of class tests of items of length 0, and has all comparisons true without the directive and false with it, which conformance to ANSI needs: the two contradict each other in all versions here; docs/evidence/micro-focus.md#mf-class-of-empty-group"
+
+[UDT061]
+name = "unspecified.data.set-zero-with-blanks-mf"
+class = "unknown"
+scope = "MF"
+what = "what SET condition-name TO TRUE gives to a numeric-edited item with BLANK WHEN ZERO if the value is the numeric literal 0"
+searched = "The VALUE Clause (HRLHLHPDF40R) tells that a numeric literal gives the same as if it were moved to the numeric-edited item, which would be spaces, and that initialization is independent of any BLANK WHEN ZERO clause; The SET Statement (HRLHLHPDFC03) and The BLANK WHEN ZERO Clause (HRLHLHPDF404) do not decide between them; docs/evidence/micro-focus.md#mf-set-zero-with-blanks"
+values = ["spaces"]
+
+[UDT061.unguaranteed]
+value = "spaces"
+why = "the literal is moved, and BLANK WHEN ZERO counts for a MOVE, as RM/COBOL tells for the same case (The VALUE Clause, rule 3 of the Language Reference of version 12); no page of Micro Focus tells which of its two sentences is the exception"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

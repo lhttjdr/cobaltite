@@ -41,6 +41,7 @@ use cobaltite_ir::{
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
 use cobaltite_runtime::functions::Now;
+use cobaltite_runtime::performs::{too_deep, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
@@ -426,8 +427,8 @@ struct Frame<'a> {
     /// Where what each call of the program has of its own is, LOCAL-STORAGE and the like: as
     /// `base`, unless the program was called again before it came back.
     local: usize,
-    /// What [`Operation::SaveFrame`] kept, with the frame.
-    saved: Vec<(usize, Vec<u8>)>,
+    /// What [`Operation::SaveFrame`] kept, with the frame and how many PERFORMs were active.
+    saved: Vec<(usize, usize, Vec<u8>)>,
     /// [MF] The INVOKE to execute again when this frame, the initialization of a class,
     /// comes back (11.4.2).
     again: Option<&'a cobaltite_ir::Invoke>,
@@ -666,7 +667,7 @@ impl<'a> Machine<'a> {
                 None => match self.next_task().map_err(|p| p.at(id, &block.end_position))? {
                     Some(entry) => at = entry,
                     None => {
-                        self.has_stopped = matches!(block.end, End::Stop);
+                        self.has_stopped = matches!(block.end, End::Stop { .. });
                         break;
                     }
                 },
@@ -1556,11 +1557,16 @@ impl<'a> Machine<'a> {
                     self.current.performs.push(Performed { by: at, last, then, debugs: None });
                     return Ok(Some(first));
                 }
-                // If this one is still active it was left by a GO TO, as a
+                // If this one is still active it was left by a GO TO, where a
                 // PERFORM must not be executed within itself. So all since
                 // then were left as well.
-                if let Some(i) = self.current.performs.iter().position(|p| p.by == at && !again) {
+                // With `again` nothing is looked for: the search would take longer with each which is active.
+                let left = if again { None } else { self.current.performs.iter().position(|p| p.by == at) };
+                if let Some(i) = left {
                     self.current.performs.truncate(i);
+                }
+                if again && self.current.performs.len() >= MOST_PERFORMS {
+                    return Err(Problem::Text(too_deep()));
                 }
                 self.current.performs.push(Performed { by: at, last, then, debugs: None });
                 first
@@ -1642,8 +1648,9 @@ impl<'a> Machine<'a> {
                 // The service program of OpenTP1 came back, and not one which it called.
                 return Ok(then.filter(|_| self.serving != Some(self.callers.len())));
             }
-            End::Stop => {
+            End::Stop { ref given } => {
                 self.stops_service()?;
+                self.given = given.as_ref();
                 return Ok(None);
             }
         }))
@@ -1897,13 +1904,15 @@ impl<'a> Machine<'a> {
                 for r in &programs[self.current.program].frames[*n] {
                     kept.extend_from_slice(&self.memory[base + r.start..base + r.end]);
                 }
-                self.current.saved.push((*n, kept));
+                let depth = self.current.performs.len();
+                self.current.saved.push((*n, depth, kept));
             }
             // What was kept by a PERFORM which did not come back is left.
             Operation::RestoreFrame(n) => {
                 let (base, programs) = (self.current.base, self.programs);
-                while let Some((m, kept)) = self.current.saved.pop() {
-                    if m != *n {
+                let active = self.current.performs.len();
+                while let Some((m, depth, kept)) = self.current.saved.pop() {
+                    if m != *n || depth > active {
                         continue;
                     }
                     let mut at = 0;
@@ -2334,6 +2343,7 @@ impl<'a> Machine<'a> {
             Condition::Characters(p, all) => statements::in_class(&self.memory[self.range(p)?], all),
             Condition::Switch(number, on) => self.switch(*number)? == *on,
             Condition::Debugging => self.debugs()?,
+            Condition::Called => self.callers.len() != self.cics.depth(),
             Condition::Failed => self.outcome == Outcome::Failed,
             Condition::Succeeded => self.outcome == Outcome::Succeeded,
             Condition::Sql(outcome) => self.sql.ended_if_known(*outcome).map_err(Problem::Text)?,

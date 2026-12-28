@@ -117,6 +117,8 @@ fn mistakes_in_a_file_of_releases() {
         ("format = 2\n".to_string(), "this file has format 2, for which a newer version of Cobaltite is needed", Some(1)),
         ("format = 1\nvendor = 'X'\n".to_string(), "a file of releases must have latest", None),
         (head.to_string(), "a file of releases must have releases", None),
+        (body("patches = 'HF'\n[release.'1']\n"), "patches must be a list of letters, as [\"WP\"]", Some(4)),
+        (body("patches = ['H1']\n[release.'1']\n"), "patches must be a list of letters, as [\"WP\"]", Some(4)),
         (body("parts = ['U']\n[release.'1']\n"), "a file of releases has no parts", Some(4)),
         (body("[release.'1']\nlevl = 1\n"), "a release has no levl", Some(5)),
         (body("[release.'1']\nlevel = 'x'\n"), "level of 1 must be a number", Some(5)),
@@ -140,6 +142,11 @@ fn mistakes_in_a_file_of_releases() {
         (body("[release.'1']\n[release.'2']\nparent = '1'\nwas = '1'\n"), "2 was 1, which is a name of another release", Some(5)),
         (body("[release.'1']\nwas = 'a'\n[release.'2']\nparent = '1'\nwas = 'A'\n"), "2 was A, which is a name of another release", Some(6)),
         (body("[release.'1']\nwas = 1\n"), "was of 1 must be a text", Some(5)),
+        // The pages which were read.
+        (body("[release.'1']\nchecked = 'p'\n"), "checked of 1 must be a table", Some(5)),
+        (body("[release.'1']\nchecked = { words = 'p' }\n"), "checked of 1 has no words", Some(5)),
+        (body("[release.'1']\nchecked = { storage = true }\n"), "storage of checked of 1 must be a text", Some(5)),
+        (body("[release.'1']\n[release.'L']\nstands-for = '1'\nchecked = { storage = 'p' }\n"), "L stands for another release, so it has only a level", Some(5)),
     ] {
         let e = Vendor::parse("X.toml", &text).unwrap_err();
         assert_eq!((e.message.as_str(), e.line, e.file.as_str()), (message, line, "X.toml"), "{text}");
@@ -148,4 +155,31 @@ fn mistakes_in_a_file_of_releases() {
     let e = Vendor::parse("X.toml", &body("[release.'1']\n[release.'2']\nparent = '1'\n[release.'2']\nparent = '1'\n")).unwrap_err();
     assert!(e.message.contains("duplicate"), "{e}");
     assert_eq!(e.line, Some(7));
+}
+
+/// The releases whose storage pages were read: 2.1 to 2.3 Update 2 (HRCDRHCDIR61, HRCDRHCDIR1T, HRCDRHCDIR83, HRLHLHPDF40N,
+/// HRLHLHPDF40Q, HRLHLHCLANU935), 11.0 and 12.0 of Micro Focus, 6.4 of IBM, and V10.2 of Fujitsu (B1WD-1361-03Z0). A level is
+/// none of them by its own name; the grammars give its product. The message on another version lists them.
+#[test]
+fn storage_is_checked_at_the_releases_whose_pages_were_read_hrcdrhcdir61_hrlhlhclanu935() {
+    use cobaltite_rules::{storage_checked, storage_unknown};
+    let checked = [
+        "MF:VC-2.1", "MF:VC-2.2", "MF:VC-2.2-U1", "MF:VC-2.2-U2", "MF:VC-2.3", "MF:VC-2.3-U1", "MF:VC-2.3-U2", "MF:VC-11.0", "MF:VC-12.0", "IBM:6.4", "FUJITSU:10.2",
+    ];
+    for v in vendors() {
+        for release in v.releases() {
+            let name = format!("{}:{}", v.name, release.name);
+            assert_eq!(storage_checked(&name), checked.contains(&name.as_str()), "{name}");
+            assert_eq!(storage_checked(&name.to_lowercase()), checked.contains(&name.as_str()), "{name}");
+        }
+        assert!(storage_checked(v.name));
+    }
+    assert!(!storage_checked("MF:2.4") && !storage_checked("GC:3.2") && storage_checked("GC"));
+    assert_eq!(
+        storage_unknown("Visual COBOL 3.0", "MF:VC-3.0", "--rules"),
+        "The storage rules of Visual COBOL 3.0 are not known: give them with --rules, as a rule file or the built-in rules of a dialect (IBM, MF, FUJITSU, \
+         FUJITSU64, HITACHI, HITACHI64, GC, ISO1985, RM). The built-in ones are known to hold only at MF:VC-2.1, MF:VC-2.2, MF:VC-2.2-U1, MF:VC-2.2-U2, \
+         MF:VC-2.3, MF:VC-2.3-U1, MF:VC-2.3-U2, MF:VC-11.0, MF:VC-12.0, IBM:6.4, FUJITSU:10.2, whose storage pages were read."
+    );
+    assert!(storage_unknown("GnuCOBOL", "GC:3.2", "--rules").ends_with("ISO1985, RM)."));
 }

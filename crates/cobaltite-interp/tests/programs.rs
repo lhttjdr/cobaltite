@@ -115,6 +115,37 @@ fn abbreviated_conditions() {
     test("N IS POSITIVE AND NOT I IS ZERO", 5, true);
 }
 
+/// NOT before `>=` in an abbreviated condition, by dialect (run.abbreviated-not): a logical operator, which the next object does
+/// not take over, for Micro Focus (HRLHLHPDF60Q) and IBM (Language Reference of 6.4, pp. 287, 288); part of the operator for
+/// RM/COBOL (message 0066) and GnuCOBOL (measured, PROBE64). NOT before `>` is part of it for all.
+#[test]
+fn not_in_abbreviated_conditions_by_dialect_hrlhlhpdf60q() {
+    use cobaltite_semantics::Dialect;
+    for (dialect, expected) in [(Dialect::MicroFocus, "YN"), (Dialect::Ibm, "YN"), (Dialect::Rm, "NN"), (Dialect::GnuCobol, "NN")] {
+        let shows = |condition: &str| {
+            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 5.\nPROCEDURE DIVISION.\nMAIN-P.\n    IF {condition} DISPLAY 'Y' ELSE DISPLAY 'N' END-IF.\n    STOP RUN.\n");
+            let mut out = Vec::new();
+            run(&lowered_by(&source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+            String::from_utf8(out).unwrap().trim_end().to_string()
+        };
+        assert_eq!(shows("N = 9 OR NOT >= 5 OR 3") + &shows("N = 9 OR NOT > 4 OR 3"), expected, "{dialect:?}");
+    }
+}
+
+/// SET condition-name TO TRUE of a JUSTIFIED item, by dialect (run.set-condition): by the rules of VALUE for Micro Focus
+/// (HRLHLHPDFC03, HRLHLHPDF40R), IBM (Language Reference of 6.4, pp. 198, 443) and RM/COBOL (Format 4 of SET), and a MOVE for
+/// GnuCOBOL (measured, PROBE65).
+#[test]
+fn set_to_true_of_a_justified_item_by_dialect_hrlhlhpdfc03() {
+    use cobaltite_semantics::Dialect;
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC X(3) JUSTIFIED RIGHT.\n 88 XA VALUE 'A'.\nPROCEDURE DIVISION.\nMAIN-P.\n    SET XA TO TRUE\n    DISPLAY '[' X ']'.\n    STOP RUN.\n";
+    for (dialect, expected) in [(Dialect::MicroFocus, "[A  ]\n"), (Dialect::Ibm, "[A  ]\n"), (Dialect::Rm, "[A  ]\n"), (Dialect::GnuCobol, "[  A]\n")] {
+        let mut out = Vec::new();
+        run(&lowered_by(source, dialect).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        assert_eq!(String::from_utf8(out).unwrap(), expected, "{dialect:?}");
+    }
+}
+
 /// Words of the statement itself, which go on on the next line.
 #[test]
 fn continued_words() {

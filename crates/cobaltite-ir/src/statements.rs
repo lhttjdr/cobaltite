@@ -15,6 +15,7 @@ use crate::lower::Lowerer;
 use crate::national::{as_bytes, display_of};
 use crate::operands::{Name, as_number, binary, decimals, has_floating, is_floating, shape, Value};
 use crate::rules::most_digits;
+use crate::sections::Kept;
 use crate::syntax::{error, nodes, only, only_of, parts, position, text_of, unsupported, upper, Result};
 use crate::*;
 
@@ -173,7 +174,7 @@ impl Lowerer<'_> {
 
     pub fn block(&mut self) -> BlockId {
         let spaces_zero = self.spaces_zero.unwrap_or(false);
-        self.blocks.push(Block { operations: Vec::new(), end: End::Stop, end_position: Position::default(), segment: self.segment, spaces_zero });
+        self.blocks.push(Block { operations: Vec::new(), end: End::Stop { given: None }, end_position: Position::default(), segment: self.segment, spaces_zero });
         self.blocks.len() - 1
     }
 
@@ -471,7 +472,18 @@ impl Lowerer<'_> {
         let outer = std::mem::replace(&mut self.mentions, mentions);
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
+        // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
+        // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
+        let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
+        let goes_on = (gives && !self.program.settings.exit_program_goes_back).then(|| {
+            let (called, next) = (self.block(), self.block());
+            self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
+            next
+        });
         let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        if let Some(next) = goes_on {
+            self.end(End::Jump(next), &s, next);
+        }
         self.sections.values = values;
         self.mentions = outer;
         done
@@ -514,7 +526,7 @@ impl Lowerer<'_> {
             "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             // With OLDNEXTSENTENCE of Micro Focus it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.settings.next_sentence_continues => Ok(()),
+            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())
@@ -573,7 +585,7 @@ impl Lowerer<'_> {
             "jsonParseStatement" => self.parse_json(&s, context),
             "xmlParseStatement" => self.parse_xml(&s, context),
             "stopStatement" if upper(&s) == "STOP RUN" => {
-                self.leave(End::Stop, &s);
+                self.leave(End::Stop { given: None }, &s);
                 Ok(())
             }
             // [RM] STOP RUN with an integer data item or literal stores it in RETURN-CODE (HRLHLHDRMF01U922; RM/COBOL
@@ -605,7 +617,17 @@ impl Lowerer<'_> {
                 };
                 let target = self.return_code.clone();
                 self.add(Operation::Move { from, to: vec![target] }, &s);
-                self.leave(End::Stop, &s);
+                self.leave(End::Stop { given: None }, &s);
+                Ok(())
+            }
+            // [MF] What GIVING or RETURNING names is in the system area, which the system gets (HRLHLHPDFC06), also from
+            // a program with RETURNING in its header: it does not come back.
+            "stopStatement" if self.rules.by_value == ByValue::SystemArea && stop_run_gives(&s).is_some() => {
+                let Some(phrase) = stop_run_gives(&s) else { return unsupported(&s) };
+                // SIZE of an integer is in the picture HRLHLHPDFC20IMG, but no rule of the page tells what it does.
+                let [given] = phrase.as_slice() else { return unsupported(&s) };
+                let given = self.system_area_with(given, &s, true)?;
+                self.leave(End::Stop { given: Some(given) }, &s);
                 Ok(())
             }
             "stopStatement" => match parts(&s).as_slice() {
@@ -1120,7 +1142,7 @@ impl Lowerer<'_> {
         if let Some(i) = self.condition_name(target) {
             let first = self.condition_values(i)?.into_iter().next();
             let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
-            let place = self.conditional_variable(target, i)?;
+            let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
                 self.fits_bits(&first.low, *bits, target)?;
@@ -1131,6 +1153,12 @@ impl Lowerer<'_> {
             if matches!(*place.kind, Kind::Dbcs(Some(_), ..)) && (first.dbcs || matches!(first.low, Operand::Figurative(Figurative::Space))) {
                 self.add(Operation::Move { from: first.low, to: vec![place] }, s);
                 return Ok(());
+            }
+            if self.rules.sets_like_value {
+                self.zero_with_blanks(&place, &first.low, target)?;
+                if let Some(kind) = kind_for_value(&place.kind, &first.low) {
+                    place.kind = Rc::new(kind);
+                }
             }
             check_move(&first.low, &place.name, &place.kind, target)?;
             if place.kind.is_national() {
@@ -1146,6 +1174,20 @@ impl Lowerer<'_> {
         let value = self.number_of(self.value(value)?, value)?;
         self.assign(place, value, s);
         Ok(())
+    }
+
+    /// [MF] The numeric literal 0 for a numeric-edited item with BLANK WHEN ZERO: "the same as if the numeric literal were
+    /// moved", and "independent of any BLANK WHEN ZERO", both of the VALUE clause (HRLHLHPDF40R).
+    fn zero_with_blanks(&self, place: &Place, literal: &Operand, node: &Rc<Tree>) -> Result<()> {
+        let is_zero = matches!(literal, Operand::Number(n, _) if n.is_zero()) && matches!(*place.kind, Kind::Edited(_) | Kind::NationalEdited(_));
+        let is_blank = || place.item.is_some_and(|i| self.owner(place).program.items[i].blank_when_zero);
+        if !is_zero || !self.program.settings.rules.has_point("UDT061") || !is_blank() {
+            return Ok(());
+        }
+        // The place has the name of the condition.
+        let name = place.item.and_then(|i| self.owner(place).program.items[i].name.as_deref()).unwrap_or("FILLER");
+        let what = format!("not supported: SET of a condition-name of {name}, which has BLANK WHEN ZERO, with the numeric literal 0");
+        self.decide("UDT061", &what).map(|_| ()).or_else(|text| error(node, text))
     }
 
     /// What DISPLAY shows of an item, or of what a function gives.
@@ -1860,6 +1902,12 @@ impl Lowerer<'_> {
 
     // -- PERFORM and jumps ---------------------------------------------------
 
+    /// Whether a PERFORM is active until the end of its range is reached, also when it was left by a GO TO and is
+    /// executed again (run.performs-left). A PERFORM-TYPE of Micro Focus other than "MF" has its own rules for that.
+    pub fn performs_stay(&self) -> bool {
+        self.rules.performs_stay && self.program.settings.perform_depth.is_none()
+    }
+
     /// Those for debugging are only for each other.
     pub fn procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         let found = self.any_procedure(node)?;
@@ -1869,7 +1917,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn any_procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
+    pub(crate) fn any_procedure(&self, node: &Rc<Tree>) -> Result<ProcedureId> {
         match self.definition(&*part(node, "name")?)? {
             Some(Definition::Procedure(i)) => Ok(i),
             _ => error(node, format!("{} is not a section or paragraph", text_of(node))),
@@ -1930,7 +1978,7 @@ impl Lowerer<'_> {
                 if let Some(frame) = frame {
                     l.add(Operation::SaveFrame(frame), s);
                 }
-                l.end(End::Perform { first: l.starts[first], last, then: again, again: false }, s, again);
+                l.end(End::Perform { first: l.starts[first], last, then: again, again: l.performs_stay() }, s, again);
                 l.back_at(s);
                 if let Some(frame) = frame {
                     l.add(Operation::RestoreFrame(frame), s);
@@ -1964,7 +2012,17 @@ impl Lowerer<'_> {
                 let condition = Condition::Numbers(some.clone(), Relation::Greater, Expression::Number(Decimal::ZERO));
                 self.cases = Some(Cases::both("loop", "loop-exit"));
                 self.end(End::Branch { condition, yes: start, no: after }, s, start);
+                // "The number of times specified by ... the initial value ... for that execution" (HRLHLHPDFB01): one
+                // which is executed within itself has a count of its own.
+                let is_within_itself = self.performs_stay() && context.procedure.is_some_and(|p| self.can_come_to(s, p));
+                let count = is_within_itself.then(|| self.frame_of(Kept::Count(left.address..left.address + left.size)));
+                if let Some(count) = count {
+                    self.add(Operation::SaveFrame(count), s);
+                }
                 round(self);
+                if let Some(count) = count {
+                    self.add(Operation::RestoreFrame(count), s);
+                }
                 self.assign(left, binary(Operator::Subtract, some, Expression::Number(Decimal::new(1, 0))), s);
                 self.end(End::Jump(test), s, after);
             }
@@ -2197,6 +2255,18 @@ impl Lowerer<'_> {
         if self.returning.is_some() || self.returning_is_first && self.has_giving {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
+        self.system_area_with(given, s, false)
+    }
+
+    /// The system area with what follows GIVING or RETURNING of GOBACK, EXIT PROGRAM or STOP RUN (`is_stop`). The status of
+    /// the run needs an item "of the type and usage that is expected by the operating system", typically S9(9) COMP-5
+    /// (HRLHLHPDFC06). What the system gets of another one is not told: STOP RUN takes only COMP-5, and GOBACK gives a part
+    /// of an item or a pointer only to a program which called it.
+    fn system_area_with(&mut self, given: &Rc<Tree>, s: &Tree, is_stop: bool) -> Result<Place> {
+        self.needs("run.by-value", given)?;
+        if self.is_method() {
+            return unsupported(s);
+        }
         // The area has the size of an address (HRLHLHPDF804), and is COMP-5 of that size,
         // whatever the picture of RETURN-CODE.
         let Some(size) = self.address_size() else { return error(given, "the length of addresses is not known") };
@@ -2206,9 +2276,26 @@ impl Lowerer<'_> {
             _ => return error(given, format!("not supported: a system area of {size} bytes")),
         };
         let area = Place { kind: Rc::new(Kind::Number(self.native(digits))), ..self.temporary(&text_of(given), size) };
+        // The formats have an identifier or an integer here, a numeric literal without decimals (HRLHLHNOTN), also H"nn"
+        // (HRLHLHCLANU014F002).
+        let neither = |given: &Rc<Tree>| error(given, format!("{} after GIVING is neither an identifier nor an integer (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06)", text_of(given)));
+        if given.is_node_named("numericLiteral") {
+            return neither(given);
+        }
         let from = match self.value(given)? {
+            // An item of USAGE POINTER, by its bytes as every item.
+            Value::Address(Address::In(p)) => Value::Operand(Operand::Item(p)),
+            // ZERO stands for a literal also where only a numeric one can be (HRLHLHCLANU014F004), and 0 is taken in
+            // the example `goback returning 0` (GUID-3F646409).
+            Value::Operand(Operand::Figurative(Figurative::Zero)) => Value::Operand(Operand::Number(Decimal::new(0, 0), 1)),
+            other => other,
+        };
+        let from = match from {
             // SET of the area, as USAGE POINTER, to the address.
             Value::Address(at @ Address::Of(_)) => {
+                if is_stop {
+                    return error(given, no_status(&text_of(given)));
+                }
                 let pointer = Pointer { is_little: self.rules.has_little_pointers(), of_program: false };
                 let area = Place { kind: Rc::new(Kind::Pointer(pointer)), ..area };
                 self.point(vec![area.clone()], at, given, s)?;
@@ -2226,18 +2313,30 @@ impl Lowerer<'_> {
                 Operand::Number(n, digits)
             }
             Value::Operand(Operand::Item(p)) => {
-                if p.part.is_some() {
-                    return error(given, format!("not supported: {} after GIVING", text_of(given)));
-                }
                 // It is moved to the area as if this were its description: its bytes. A
                 // pointer as well, as SET of the area would be.
-                if p.size != area.size {
-                    return error(given, format!("{} after GIVING has to have the {} bytes of the system area", p.name, area.size));
+                let name = if p.part.is_some() { text_of(given) } else { p.name.clone() };
+                let wrong = format!("{name} after GIVING has to have the {} bytes of the system area", area.size);
+                let is_comp_5 = crate::is_of_type(&p.kind, &area.kind, self.rules.is_little_endian);
+                if is_stop && !is_comp_5 {
+                    return error(given, no_status(&name));
+                }
+                if !is_stop && (p.part.is_some() || matches!(*p.kind, Kind::Pointer(_))) {
+                    let text = no_status(&name);
+                    self.when(Condition::Not(Box::new(Condition::Called)), s, |l| l.add(Operation::Fail(text), s));
+                }
+                match given_size(&p, area.size) {
+                    Some(GivenSize::Fits) => {}
+                    Some(GivenSize::Wrong) => return error(given, wrong),
+                    // Only known when it is executed.
+                    Some(GivenSize::Unless(condition)) => self.when(condition, s, |l| l.add(Operation::Fail(wrong), s)),
+                    None => return error(given, format!("not supported: {name} after GIVING, whose length depends on an OCCURS DEPENDING ON")),
                 }
                 let bytes = Place { kind: Rc::new(Kind::Text), ..area.clone() };
                 self.add(Operation::Move { from: Operand::Item(Place { kind: Rc::new(Kind::Text), ..p.clone() }), to: vec![bytes] }, s);
                 return Ok(Place { kind: p.kind, ..area });
             }
+            Value::Operand(Operand::Figurative(_) | Operand::Text(_) | Operand::Number(..)) => return neither(given),
             _ => return unsupported(given),
         };
         self.add(Operation::Move { from, to: vec![area.clone()] }, s);
@@ -2268,8 +2367,8 @@ impl Lowerer<'_> {
             if !upper(s).starts_with("EXIT PROGRAM ") {
                 return unsupported(s);
             }
-            // A program which was not called goes on.
-            let given = self.give_back(&only(&phrase)?, s)?;
+            let given = only(&phrase)?;
+            let given = self.give_back(&given, s)?;
             self.exit_program(Some(given), s);
             return Ok(());
         }
@@ -2439,6 +2538,53 @@ fn rm_stop_run_operand(s: &Rc<Tree>) -> Option<Rc<Tree>> {
     }
 }
 
+/// [MF] What follows GIVING or RETURNING of STOP RUN: the operand, and the integer of SIZE if there is one.
+fn stop_run_gives(s: &Rc<Tree>) -> Option<Vec<Rc<Tree>>> {
+    match parts(s).as_slice() {
+        [Part::Word(stop), Part::Node(endpoint), Part::Word(giving), rest @ ..]
+            if stop == "STOP" && endpoint.name() == Some("endpoint") && upper(endpoint).trim() == "RUN" && matches!(giving.as_str(), "GIVING" | "RETURNING") =>
+        {
+            Some(rest.iter().filter_map(|p| if let Part::Node(n) = p { Some(n.clone()) } else { None }).collect())
+        }
+        _ => None,
+    }
+}
+
+/// The refusal of an item which is not COMP-5 as the status of the run.
+fn no_status(name: &str) -> String {
+    format!("not supported: {name} after GIVING as the status of the run, as it is not COMP-5 and the page does not tell what the system gets of it (HRLHLHPDFC06)")
+}
+
+/// Whether an item after GIVING has the bytes of the system area ("identifier-1 must describe the same number of
+/// character positions as is required to hold the return value in the system area", HRLHLHPDF907, HRLHLHPDFC06).
+enum GivenSize {
+    Fits,
+    Wrong,
+    /// It has not if this condition holds.
+    Unless(Condition),
+}
+
+/// None: with reference modification up to the end of an item whose length changes.
+fn given_size(p: &Place, wanted: usize) -> Option<GivenSize> {
+    let known = |fits| Some(if fits { GivenSize::Fits } else { GivenSize::Wrong });
+    let Some(part) = &p.part else { return known(p.size == wanted) };
+    if wanted % part.width != 0 {
+        return known(false);
+    }
+    // In characters. Without a length the part goes up to the end, so its start tells it.
+    let wanted = (wanted / part.width) as i128;
+    let (counted, right) = match &part.length {
+        Some(length) => (length, wanted),
+        None if !p.has_fixed_length() => return None,
+        None => (&part.start, (p.size / part.width) as i128 - wanted + 1),
+    };
+    match counted {
+        Expression::Number(n) => known(n.to_integer().is_some_and(|n| n as i128 == right)),
+        _ if right < 1 => known(false),
+        _ => Some(GivenSize::Unless(Condition::Numbers(counted.clone(), Relation::NotEqual, Expression::Number(Decimal::new(right, 0))))),
+    }
+}
+
 /// Whether the sending item or literal can be moved to the receiving item.
 pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -> Result<()> {
     let target_is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
@@ -2522,5 +2668,19 @@ fn numbered(c: &mut Condition, decision: usize, within: Option<usize>, out: &mut
             numbered(b, decision, within, out);
         }
         _ => {}
+    }
+}
+
+/// As what an item of `kind` takes `literal` by the rules of the VALUE clause, if not as by a MOVE (run.set-condition):
+/// JUSTIFIED does not count, and an edited item takes a nonnumeric literal or a figurative constant as it is written. A
+/// numeric literal is edited.
+fn kind_for_value(kind: &Kind, literal: &Operand) -> Option<Kind> {
+    let is_numeric = matches!(literal, Operand::Number(..));
+    match kind {
+        Kind::RightText => Some(Kind::Text),
+        Kind::RightNational => Some(Kind::National),
+        Kind::Edited(_) if !is_numeric => Some(Kind::Text),
+        Kind::NationalEdited(_) if !is_numeric => Some(Kind::National),
+        _ => None,
     }
 }

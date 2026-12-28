@@ -239,7 +239,7 @@ HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚
     - 对于其他过程或函数的参数，若长度字段小于数据部分，Cobaltite 在块执行之前询问数据库：`DBMS_SQL.PARSE` 只编译块而不执行，编译时宿主变量的位置换成表达式，只有 `IN` 参数接受表达式（PL/SQL Packages and Types Reference 19，GUID-9723D6EA）。
     - 这样判断不了的：`OUT` 和 `IN OUT` 参数、带有宿主表或游标变量的块，以及 PL/SQL 解释器。这时这种 `VARRAW` 在块之后是 `USQ078`，除非块给它的字节数与其数据部分相同。在带有宿主表的块中，作为调用参数且长度为 0 的 `VARRAW` 由 Java 以单独的消息拒绝，而不是 `USQ078`，因为驱动对它给出 `NULL`（T0662）。
     - Java 在调用之后拒绝 `CALL` 的 `IN` 参数，每种宿主变量都如此，因为驱动对它给出 `NULL`。
-  - 在块内部，比宿主变量长的值可以完整读回：Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定；没有页面说明 Pro\*COBOL 用多大（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)，T0659）。
+  - 在块内部，比宿主变量长的值会完整读回，不会出现 ORA-06502；块之后再给它较短的值时，宿主变量得到那个较短的值。Cobaltite 以 32767 字节绑定 RAW，以至少 8191 个字符绑定文本，而不是以数据项的大小绑定（[证据](../../evidence/sql.md#procobol-raw-bind-of-a-block-t0526)）。
   - 块中超过 32767 字节的 `LONG RAW` 作为 LONG RAW 发送，PL/SQL 不把它当作 RAW（ORA-06502，在 Oracle Database Free 23.26.4 上实测）。Java 在发送块之前拒绝它。
   - 块中的 `RAW`、`VARRAW` 或 `LONG VARRAW` 宿主表是 RAW 的 PL/SQL 表，与表 6-1（10.2，6-11）一致，也可以用 `ARRAYLEN`（T0656）。每个元素取得其字节，拒绝和保留的规则同上。
     - 是否只读取是按整个表判断的。块读取某个元素又给一个元素赋值时，所有元素都会返回：字节数少于其数据部分的另一个 `VARRAW` 元素是 `USQ078`；长度为 0 的元素是 NULL，没有指示变量时为 ORA-01405。两者都发生在块执行之后。

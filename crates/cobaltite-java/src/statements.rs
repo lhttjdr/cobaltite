@@ -229,6 +229,10 @@ impl<'a> Translator<'a> {
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        // Nothing of the operand is evaluated, so nothing of it is checked.
+        if self.goes_on(s) {
+            return self.statement_itself(s);
+        }
         self.given_before(s);
         self.reach_before(s)?;
         self.undefined_before(s)?;
@@ -283,6 +287,8 @@ impl<'a> Translator<'a> {
                     self.method.line("CobolFile.freeAllRecords();");
                 }
             }
+            // [MF] OLDNEXTSENTENCE: it does what CONTINUE does (HRCDRHCDIR4Q).
+            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => {}
             "nextSentenceStatement" => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
@@ -303,7 +309,8 @@ impl<'a> Translator<'a> {
             "callStatement" => return self.call_program(s),
             "invokeStatement" => return self.invoke(s),
             "cancelStatement" => self.cancel(s)?,
-            "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s, true),
+            "gobackStatement" if upper(s) != "GOBACK" => return self.give_back(s),
+            "stopStatement" if self.stop_gives(s) => return self.give_back(s),
             "gobackStatement" if self.is_called() => return Ok(self.go_back()),
             "stopStatement" if self.pauses(s) => self.pause(s)?,
             "stopStatement" | "gobackStatement" => {
@@ -1724,6 +1731,23 @@ impl<'a> Translator<'a> {
         }
     }
 
+    /// Whether a STOP RUN has GIVING or RETURNING of Micro Focus (HRLHLHPDFC06).
+    fn stop_gives(&self, s: &Rc<Tree>) -> bool {
+        self.ends.get(&key(&position(s))).into_iter().flatten().any(|e| matches!(e, End::Stop { given: Some(_) }))
+    }
+
+    /// EXIT PROGRAM GIVING in the program which runs first goes on, and evaluates nothing (HRLHLHPDF907), but with
+    /// EXITPROGRAM"GOBACK" (GUID-4C982429).
+    pub(crate) fn goes_on(&self, s: &Rc<Tree>) -> bool {
+        s.is_node_named("exitStatement") && s.has_child("returningPhrase") && !self.exit_program_leaves()
+    }
+
+    /// Whether EXIT PROGRAM does not go on: in a program which was called, and with EXITPROGRAM"GOBACK" of Micro
+    /// Focus also in the one which runs first, where it is GOBACK, which ends the run (GUID-4C982429, HRLHLHPDF908).
+    pub(crate) fn exit_program_leaves(&self) -> bool {
+        self.is_called() || self.program.exit_program_goes_back
+    }
+
     /// Back to the program which called this one.
     pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;
@@ -1733,7 +1757,7 @@ impl<'a> Translator<'a> {
 
     fn exit(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         if s.has_child("returningPhrase") {
-            return self.give_back(s, false);
+            return self.give_back(s);
         }
         let what = upper(s);
         match what.as_str() {
@@ -1741,6 +1765,7 @@ impl<'a> Translator<'a> {
                 self.close_on_exit();
                 return Ok(self.go_back());
             }
+            "EXIT PROGRAM" if self.exit_program_leaves() => return Ok(self.end_run()),
             "EXIT METHOD" => return Ok(self.go_back()),
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
@@ -1827,7 +1852,9 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        if is_again && s.has_child("procedureName") {
+        let stays = self.ir.rules.performs_stay;
+        self.nests |= is_again && stays;
+        if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
         }
         let Some(phrase) = phrase else {
@@ -1846,9 +1873,10 @@ impl<'a> Translator<'a> {
                 };
                 let count = literal(value);
                 // In COBOL the loop has one counter, also if it is executed
-                // again before it has ended.
+                // again before it has ended; with Micro Focus the number is
+                // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again {
+                let header = if is_again && !stays {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
@@ -2000,7 +2028,9 @@ impl<'a> Translator<'a> {
             return self.no("PERFORM VARYING with an item which a shorter record can leave undefined");
         }
         let until = self.condition(v)?;
-        let is_local = v.child_named("identifier").is_some_and(|i| {
+        // Not an element of a table whose subscript is one.
+        let is_variable = !self.path(target)?.contains(['.', '[']);
+        let is_local = is_variable && v.child_named("identifier").is_some_and(|i| {
             self.defined_in(&i).iter().any(|d| self.fields.locals.contains(d))
         });
         let assigned = self.assignment(target, from, false)?;

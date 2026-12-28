@@ -43,9 +43,10 @@ pub fn ran_in(dir: &std::path::Path, sources: &[String], syntax: &str, levels: &
     Ran { out: shown.lines().map(str::trim_end).collect::<Vec<_>>().join(" ").trim_end().to_string(), ended, noticed }
 }
 
-/// GIVING of GOBACK and of EXIT PROGRAM with an item of the record area ends the run in Java with the words of the interpreter, also where the
+/// GIVING of GOBACK with an item of the record area ends the run in Java with the words of the interpreter, also where the
 /// item is qualified, before OPEN (UFI039) and where nothing has filled it since (UFI040): the bytes go through the system area, which has the
-/// name as it is written (HRLHLHPDF907, HRCDRHCDIR8S).
+/// name as it is written (HRLHLHPDF907, HRCDRHCDIR8S). EXIT PROGRAM in this program, which was not called, reads nothing and goes on
+/// (HRLHLHPDF907, format 4); in one which was called it is in `cases`.
 #[test]
 fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
@@ -53,7 +54,7 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
     rules.syntax = Some("MF:VC-2.3-U2".to_string());
     let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-hostfd-giving-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB")].into_iter().enumerate() {
+    for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB"), ("EXIT PROGRAM GIVING", "FB OF FR")].into_iter().enumerate() {
         for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F ", "UFI040")] {
             let source = format!(
                 "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
@@ -61,6 +62,14 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
                  01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
                 dir.display()
             );
+            if statement.starts_with("EXIT") {
+                let shown = source.replace("STOP RUN.", "DISPLAY 'ON' STOP RUN.");
+                common::with_rules(rules.clone(), || {
+                    assert_eq!(common::interpreted_by(&[shown.clone()], Dialect::MicroFocus), "ON\n", "{statement} {item}");
+                    common::check_groups_by(&format!("mf-hostfd-exit-{n}-{code}"), &[vec![shown.clone()]], &[], Dialect::MicroFocus);
+                });
+                continue;
+            }
             let ours = common::with_rules(rules.clone(), || common::interpreted_failure(&[source.clone()], Dialect::MicroFocus));
             assert!(ours.contains(code), "{statement} {item}: {ours}");
             let theirs = common::with_rules(rules.clone(), || common::java_failures(&format!("mf-hostfd-giving-{n}-{code}"), &[vec![source.clone()]], Dialect::MicroFocus));
@@ -77,6 +86,27 @@ fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
         // EXIT PROGRAM goes on in the program which runs first (HRLHLHPDF908), so there it is the code of STOP RUN.
         let code = if statement.starts_with("GOBACK") { 5 } else { 0 };
         common::with_rules(rules.clone(), || common::check_exit_code(&format!("mf-hostfd-giving-filled-{n}"), &source, Dialect::MicroFocus, code));
+    }
+    // STOP RUN GIVING takes its item before the implicit CLOSE (HRLHLHPDFC06) which ends the record area; so does GOBACK in this program.
+    let source = |open: &str, statement: &str| {
+        format!(
+            "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+             01 FR.\n 05 FA PIC X(3).\n 05 FB PIC S9(9) COMP-5.\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open} DISPLAY 'A' {statement}.\nEND PROGRAM T.\n",
+            dir.display()
+        )
+    };
+    for (n, statement) in ["STOP RUN GIVING FB OF FR", "GOBACK GIVING FB"].into_iter().enumerate() {
+        common::with_rules(rules.clone(), || {
+            common::check_exit_code(&format!("mf-hostfd-stop-{n}"), &source("OPEN OUTPUT F MOVE 6 TO FB", statement), Dialect::MicroFocus, 6);
+            for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F", "UFI040")] {
+                let group = [source(open, statement)];
+                let ours = common::interpreted_failure(&group, Dialect::MicroFocus);
+                assert!(ours.contains(code), "{statement}: {ours}");
+                let theirs = common::java_failures(&format!("mf-hostfd-stop-{n}-{code}"), &[group.to_vec()], Dialect::MicroFocus);
+                assert!(theirs.contains(ours.trim_end()), "{statement}:\n{ours}\nin Java:\n{theirs}");
+            }
+        });
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -1,0 +1,7 @@
+id: getdesc
+page: GUID-3C1D2E6D-5114-4CFA-822D-8D59038ABE7F GET DESCRIPTOR
+versions: 12.2-26
+---
+EXEC SQL [ FOR { integer | :array_size } ] GET DESCRIPTOR [ GLOBAL | LOCAL ] { :descriptor_name | "'" ~ descriptor-name ~ "'" }
+  { VALUE { :host_integer | integer } :host_var = item_name [ "," :host_var = item_name ] ...
+  | :host_var = COUNT } END-EXEC

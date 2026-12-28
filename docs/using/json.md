@@ -531,3 +531,33 @@ The rules of the dialect, and with Pro\*COBOL the options in force ([Which optio
 - `options`: `value` is `null` for an option without a value and a default. `source`: `default`, `file` with `file` and `line`, `project`, `command-line` or `cobsql`. `by_mode`: the value of MODE, where MODE gives the value; `source` is that of MODE. `unspecified`: the point, such as `USQ080`, which the run meets in place of a value, as the pages disagree on it; `value` then is `null`.
 - `files`: the sources given; without `--project` only with Pro\*COBOL. `inline`: their `EXEC ORACLE OPTION`, with `position` as [above](#positions).
 - `exit`: 1 where a source could not be parsed, so that `inline` may lack some; 0 otherwise.
+
+### The document of rules --why
+
+`cobaltite rules --why run.quote --json` ([your own rule files](rule-files.md#where-a-value-is-from)):
+
+```json
+{
+  "version": 1,
+  "command": "rules",
+  "release": "MF:VC-2.3-U2-OURS",
+  "storage_checked": null,
+  "why": [
+    {
+      "key": "run.quote",
+      "value": "\"apostrophe\"",
+      "evidence": null,
+      "from": [
+        { "value": "\"apostrophe\"", "file": "/work/our.toml", "line": 12, "since": "VC-2.3-U2-OURS", "comment": "Our handbook, page 7." },
+        { "value": "\"quotation-mark\"", "file": "MF-run", "line": 247, "since": null, "comment": "" }
+      ]
+    }
+  ],
+  "exit": 0
+}
+```
+
+- `release`: the release for which the values are, by the name of the rule file which adds it.
+- `storage_checked`: whether the pages on storage of that release were read; `null` for a key outside `storage`, and without a version.
+- `why`: one entry for a rule, and one for each rule of a section. `value` is `null` for a rule without a value. `from`: what each file says, the one which counts first; `since` is the release from which on it says it, and `comment` that of the file beside the value.
+- A directive has `directive` in place of `key`, and in `from`: `file`, `line`, `page`, `has` (`null` where the file does not say it), `missing` (why the release does not have it) and `values`. Where no page tells whether the release has it, `has` is `null`, `untold` is what is not told and `point` the code which decides ([unspecified behaviour](../unspecified-behaviour.md)); else both are `null`. Each of `values` has `value` and the same `has`, `missing`, `untold` and `point`.

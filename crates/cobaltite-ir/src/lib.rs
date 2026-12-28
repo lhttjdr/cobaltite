@@ -233,8 +233,11 @@ pub struct Program {
     /// Server Express 4.0 SP2). They are in the memory of the paragraph itself.
     pub shared: Vec<Range<usize>>,
     /// What [`Operation::SaveFrame`] keeps: the locals of parameterized sections, and what
-    /// their statements use.
+    /// their statements use; or how often a PERFORM with TIMES is still executed, see `count_frames`.
     pub frames: Vec<Vec<Range<usize>>>,
+    /// Those of `frames` which keep the count of a PERFORM with TIMES whose range can come to it again: the count is
+    /// that of each execution of the PERFORM (HRLHLHPDFB01).
+    pub count_frames: Vec<usize>,
     pub blocks: Vec<Block>,
     /// [MF] HOSTFD (HRCDRHCDIR8S): the file and position of each WRITE and REWRITE, whose implicit MOVE
     /// (FROM) and FILL (FDCLEAR) at that position reach the record area of that file, not as a use of it.
@@ -728,7 +731,7 @@ pub enum End {
     Switch { on: Expression, targets: Vec<BlockId>, otherwise: BlockId },
     /// Goes to `first`, and to `then` from the end of the procedure `last`.
     /// `again`: it can be executed within itself, as a parameterized section can perform
-    /// itself; so what is active is not left by it.
+    /// itself, and any procedure with [`Rules::performs_stay`]; so what is active is not left by it.
     Perform { first: BlockId, last: ProcedureId, then: BlockId, again: bool },
     /// USE FOR DEBUGGING: puts the occurrence numbers into these places, and goes to
     /// `first`, and to `then` from the end of the section `last`. After that the
@@ -763,8 +766,9 @@ pub enum End {
     /// program, which it does not change (HRLHLHPDF907). Its kind is the type and usage
     /// which it has for the program which called (HRLHLHPDF804).
     Leave { or: Option<BlockId>, given: Option<Place> },
-    /// Ends all programs.
-    Stop,
+    /// Ends all programs. With `given`, GIVING of STOP RUN of Micro Focus, the system gets that system area,
+    /// and not the RETURN-CODE (HRLHLHPDFC06).
+    Stop { given: Option<Place> },
 }
 
 /// RETURNING in a CALL. RETURN-CODE is then not that of the program which was called.
@@ -1184,6 +1188,9 @@ pub enum Condition {
     /// this number in [`Program::parameters`] got no argument from the CALL which activated the program: OMITTED, a
     /// trailing argument left out, or a parameter which was itself omitted, passed on BY REFERENCE.
     Omitted(usize),
+    /// Whether the program was called: EXIT PROGRAM in the one which runs first goes on (HRLHLHPDF907), and so
+    /// evaluates nothing of its GIVING.
+    Called,
     /// [MF] The instance-of condition (HRLHLHPDF60M): whether the object which `object` refers to is one of `class`,
     /// by the file which CLASS-CONTROL gives it, in lower case; `None` for NIL. FACTORY tests the class object, ONLY
     /// leaves out the subclasses.

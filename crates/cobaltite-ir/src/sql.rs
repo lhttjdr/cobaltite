@@ -1114,9 +1114,9 @@ impl Lowerer<'_> {
             let yes = self.block();
             self.end(End::Branch { condition, yes, no: next }, exec, yes);
             let end = match (action, label) {
-                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next, again: false },
+                (WheneverAction::Perform(_), Some(to)) => End::Perform { first: self.starts[to], last: to, then: next, again: self.performs_stay() },
                 (WheneverAction::Call(call), _) => self.whenever_call(&call, next)?,
-                _ => End::Stop,
+                _ => End::Stop { given: None },
             };
             self.end(end, exec, next);
         }

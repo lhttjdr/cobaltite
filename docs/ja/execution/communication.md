@@ -182,7 +182,7 @@ TCP 用です。送信するものはすべて、先頭に長さを 4 バイト�
 <a id="ibm-mq-against-a-real-queue-manager"></a>
 ## 実際のキュー・マネージャーによる IBM MQ の検証
 
-Cobaltite 自身の MQI は、書かれた後、実際の IBM MQ キュー・マネージャーで検証します。PL/SQL のインタープリターを Oracle Database Free で検証するのと同じです。モード `"ibm-mq"` は呼び出しをキュー・マネージャーに渡し、テストは同じプログラムを両方で実行して比べます。キュー・マネージャーは、EC2 のビルドマシン上のコンテナで動く IBM MQ Advanced for Developers です。構成は 2026-12-22 から、モード `"ibm-mq"` は 2026-12-23 から作られ、テストされています（[できているもの](#ibm-mq-what-is-built)、[モード](#ibm-mq-the-mode-ibm-mq)）。Cobaltite 自身の MQI はまだです。
+モード `"ibm-mq"` は呼び出しを実際の IBM MQ キュー・マネージャーに渡します（[モード](#ibm-mq-the-mode-ibm-mq)）。テストには、ビルドマシン上のコンテナで動く IBM MQ Advanced for Developers を使います（[できているもの](#ibm-mq-what-is-built)）。Cobaltite 自身の MQI はまだなく、作るときはこのキュー・マネージャーで検証します。
 
 - 現代的なブローカー（RabbitMQ、Kafka、Artemis）は後でトランスポートになることはあっても、MQ の振る舞いの根拠にはなりません。
 - 仕様は IBM MQ のマニュアルのままです。キュー・マネージャーとの違いは Cobaltite の欠陥であり、そこから規則を取るのではありません。

@@ -465,3 +465,37 @@ fn execute_immediate_of_pro_cobol() {
     check_for("A. EXEC SQL EXECUTE IMMEDIATE DELETE FROM T1 WHERE C = 1 END-EXEC.", &[], "A>T1", true);
     check_for("A. MOVE 'DELETE FROM T2' TO Q. EXEC SQL EXECUTE IMMEDIATE Q END-EXEC.", &[], "A>T2", true);
 }
+
+/// [MF] The item after RETURNING of a CALL has the storage of that of the header (HRLHLHDPF602), or is the first parameter
+/// (HHMXCHMIXL19): what a program does which is known tells the way of the data; one without RETURNING in its header gives it a
+/// value (HRLHLHPDF804). Of a program which is not known, and in other dialects, see the first and the last case.
+#[test]
+fn item_after_returning_hrlhlhdpf602_hhmxchmixl19() {
+    let main = |set: &str| {
+        format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 R PIC 9(4).\nPROCEDURE DIVISION.\nA.\n    CALL 'SUB' RETURNING R.\n    STOP RUN.\nEND PROGRAM T.\n")
+    };
+    let sub = |header: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SUB.\nDATA DIVISION.\nLINKAGE SECTION.\n01 L PIC 9(4).\nPROCEDURE DIVISION{header}.\n    {statement}\n    GOBACK.\nEND PROGRAM SUB.\n")
+    };
+    let first = "$SET DEFAULTCALLS\"1024\"\n";
+    // Reads (from the program), writes (to it), unsure.
+    for (dialect, set, called, expected) in [
+        (Dialect::MicroFocus, "", String::new(), (true, true, true)),
+        (Dialect::MicroFocus, first, String::new(), (true, true, true)),
+        (Dialect::MicroFocus, "", sub(" RETURNING L", "MOVE 1 TO L."), (true, false, false)),
+        (Dialect::MicroFocus, "", sub(" RETURNING L", "DISPLAY L."), (false, true, false)),
+        (Dialect::MicroFocus, first, sub(" RETURNING L", "ADD 1 TO L. DISPLAY L."), (true, true, false)),
+        (Dialect::MicroFocus, "", sub(" RETURNING L", "CONTINUE."), (false, false, false)),
+        (Dialect::MicroFocus, "", sub("", "MOVE 1 TO RETURN-CODE."), (true, false, false)),
+        // With 1024 no page tells what a program without RETURNING gets; the item can keep its value where L gets one on some paths.
+        (Dialect::MicroFocus, first, sub("", "MOVE 1 TO RETURN-CODE."), (true, true, true)),
+        (Dialect::MicroFocus, "", sub(" RETURNING L", "IF RETURN-CODE = 1 MOVE 1 TO L."), (true, false, false)),
+        (Dialect::Ibm, "", String::new(), (true, false, false)),
+    ] {
+        let m = analyze(&parse(&format!("{}{called}", main(set))), Options::of(dialect));
+        let passed = calls::passed(&m, others());
+        let d = dataflow::analyze(&m.programs, 0, &Context { passed: &passed[0], parse_sql: &parse_sql, executed: &[], oracle: false, varchar: m.oracle.varchar });
+        let [t] = &d.transfers[..] else { panic!("{:?}", d.transfers) };
+        assert_eq!((t.reads, t.writes, t.unsure), expected, "{set}{called}");
+    }
+}

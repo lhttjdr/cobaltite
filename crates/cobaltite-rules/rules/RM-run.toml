@@ -110,6 +110,13 @@ quote = "quotation-mark"
 inspect = "by-position"
 # An identifier after VARYING which is not an index goes up by 1 with the index (LRM p. 398, rule 8b).
 search-varying = "by-one"
+# NOT before >= and <= and their words is taken as < and > (message 0066, LRM).
+abbreviated-not = "before-any-operator"
+# "the literal in the VALUE clause associated with condition-name-1 is placed in the conditional variable according to the
+# rules for the VALUE clause" (LRM, Format 4 of SET), and editing has "no effect on initialization" there (LRM, VALUE).
+set-condition = "as-value"
+# What a PERFORM left by a GO TO does when it is executed again is not told.
+performs-left = "end-when-repeated"
 # There is no BY VALUE (LRM pp. 279, 281). GIVING of CALL and of the header is one more argument BY
 # REFERENCE, which either program can leave out (pp. 190-191, 283).
 by-value = "giving-by-reference"
@@ -197,6 +204,9 @@ return-after-end = "error"
 "run.quote" = "manual"
 "run.inspect" = "manual"
 "run.search-varying" = "manual"
+"run.abbreviated-not" = "manual"
+"run.set-condition" = "manual"
+"run.performs-left" = "open"
 "run.by-value" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"

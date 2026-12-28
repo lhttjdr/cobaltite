@@ -36,6 +36,12 @@ fn falling_through() {
     check("A. MOVE 1 TO N.\nB. MOVE 2 TO N.", &[]);
     check("A. MOVE 1 TO N. STOP RUN.\nB. MOVE 2 TO N.", &["B"]);
     check("A. MOVE 1 TO N. GOBACK.\nB. MOVE 2 TO N.", &["B"]);
+    // With a phrase as without it (HRLHLHPDFC06, HRLHLHPDF908).
+    for phrase in ["GIVING N", "RETURNING E(I)", "GIVING ZERO", "GIVING 7"] {
+        check(&format!("A. MOVE 1 TO N. STOP RUN {phrase}.\nB. MOVE 2 TO N."), &["B"]);
+        check(&format!("A. MOVE 1 TO N. GOBACK {phrase}.\nB. MOVE 2 TO N."), &["B"]);
+        check(&format!("A. MOVE 1 TO N. EXIT PROGRAM {phrase}.\nB. MOVE 2 TO N."), &[]);
+    }
     check("A. STOP 'WAIT'.\nB. MOVE 2 TO N.", &[]);
     // It does nothing in a main program.
     check("A. EXIT PROGRAM.\nB. MOVE 2 TO N.", &[]);
@@ -194,4 +200,25 @@ fn charts_of_sections() {
     drawn("S SECTION.\nA. MOVE 1 TO N.\nB. MOVE 1 TO N.\nT SECTION.\nC. STOP RUN.", "S+A A+B B+T T+C ^S C$");
     drawn("S SECTION.\nA. PERFORM T. STOP RUN.\nT SECTION.\nB. EXIT SECTION.\nC. EXIT.\nU SECTION.\nD. EXIT.", "S+A A>T T+B U+D? ^S A$ C? U? D?");
     drawn("S SECTION.\nA. IF N = 1 EXIT SECTION. STOP RUN.\nB. EXIT.\nT SECTION.\nC. GOBACK.", "S+A A+T B+T? T+C ^S A$ B? C$");
+}
+
+/// [MF] OLDNEXTSENTENCE: NEXT SENTENCE does what CONTINUE does, in an IF and in a WHEN of SEARCH, after the `$SET` which sets
+/// it ("$SET: Any", HRCDRHCDIR4Q): so what follows it in the sentence is executed.
+#[test]
+fn old_next_sentence_hrcdrhcdir4q() {
+    let never = |procedure: &str| {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 0.\n01 TB.\n  05 E PIC 9 OCCURS 5 INDEXED BY I.\n\
+             PROCEDURE DIVISION.\n{procedure}\n"
+        );
+        let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        m.programs[0].issues.iter().filter(|i| i.text.ends_with("never executed")).map(|i| text_of(&i.node)).collect::<Vec<_>>()
+    };
+    let sentence = "IF N = 1 NEXT SENTENCE ELSE STOP RUN END-IF MOVE 1 TO N.";
+    let search = "SEARCH E AT END STOP RUN WHEN E (I) = 1 NEXT SENTENCE END-SEARCH MOVE 2 TO N.";
+    assert_eq!(never(&format!("A. {sentence}\nB. {search}\nC. MOVE 3 TO N.")), ["MOVE 1 TO N", "MOVE 2 TO N"]);
+    assert_eq!(never(&format!("A.\n$SET OLDNEXTSENTENCE\n{sentence}\nB. {search}\nC. MOVE 3 TO N.")), [""; 0]);
+    assert_eq!(never(&format!("A.\n$SET OLDNEXTSENTENCE\n{sentence}\nB.\n$SET NOOLDNEXTSENTENCE\n{search}\nC. MOVE 3 TO N.")), ["MOVE 2 TO N"]);
 }

@@ -25,8 +25,9 @@ pub use ids::program_ids;
 pub use calls::{links, shared};
 use control::{control, Cfg};
 
-/// The version of the format, part of the key of a unit.
-pub const FORMAT: u32 = 20;
+/// The version of the format, part of the key of a unit. It rises when a shape or a value is new, not when a result is
+/// corrected: the key has the hash of the executable too.
+pub const FORMAT: u32 = 21;
 
 /// How the path of a copybook which comes with cobaltite begins, as `<builtin>/oracle/SQLCA.cpy`.
 const BUILT_IN: &str = "<builtin>";

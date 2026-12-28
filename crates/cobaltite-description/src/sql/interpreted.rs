@@ -12,6 +12,7 @@ use cobaltite_plsql_base::{Answered, Bind, BindKind, Failed};
 
 use super::database::{self, Bound, Chars, Database, Described, LobData, LobDone, LobInto, LobOp, Returning, Scroll, TableKind};
 use super::nls::Charset;
+use super::sizes::{given_chars, long_element, plsql_bytes, table_size, text_bind, widest, DPI_MAX_BASIC_BUFFER_SIZE};
 use crate::{words, Cell, Description, Value};
 
 /// The database of `[database]` for the statements of SQL of a block, with the cursors which the
@@ -669,8 +670,9 @@ pub struct Interpreted {
     /// UTF-8 (`database::Texts`).
     client: Program,
     /// Where NLS_LANG is not the database character set, the bytes in NLS_LANG beyond which Oracle
-    /// cuts a value which a block gives a text bind variable ([`text_bind`]).
-    text_cut: Option<u32>,
+    /// cuts a value which the block gives each of its bind variables ([`Interpreted::bind_sizes`]), and
+    /// whether it is a host table of CHAR, whose elements are padded to the bytes of PL/SQL.
+    text_cuts: Vec<Option<(u32, bool)>>,
     /// The first cut of [`Interpreted::text_given_cut`] since [`Database::text_cut`] took the last.
     cut_taken: Option<(usize, u32)>,
 }
@@ -679,7 +681,7 @@ impl Interpreted {
     /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
     /// checked against Oracle AI Database 26ai Free, release 23.26.
     pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
-        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764, ..Options::default() }, out_char: None, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cut: None, cut_taken: None }
+        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764, ..Options::default() }, out_char: None, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cuts: Vec::new(), cut_taken: None }
     }
 
     /// With the texts of the program in the character set `client`, that of NLS_LANG, or in
@@ -743,13 +745,96 @@ impl Interpreted {
     fn database_charset(&mut self) -> database::Answered<()> {
         let (client, database) = self.charsets();
         self.options.charset = database_charset(&database)?;
-        (self.options.text_bind, self.text_cut) = text_bind(client, &database).unwrap_or((32767, None));
+        self.options.text_bind = text_bind(client, &database).map_or(32767, |(plsql, _)| plsql);
+        self.options.bind_sizes.clear();
+        self.text_cuts.clear();
         self.cut_taken = None;
         Ok(())
     }
 
-    /// A block (or CALL) `text` which may give a value to one of its text bind variables (`text[i]`
-    /// for the bind i; `given_values` of to_database.rs), at a database in a character set for which
+    /// The sizes of the text bind variables and of the host tables of texts of a block or CALL, before it
+    /// runs, as the database path binds them (`Oracle::bind_one`, `Oracle::execute_block`): a text by its
+    /// value and the declared length of its host variable ([`given_chars`]; Pro*COBOL Programmer's Guide
+    /// 10.2, VARCHAR2 on 4-7 and 4-8), the elements of a host table by the longest of them and theirs
+    /// ([`table_size`]), an element which is too long being refused with the same message; and what PL/SQL
+    /// has for them ([`plsql_bytes`]). 0 for the others, and at a database in a set which
+    /// is not measured. A text or a RAW which goes with more than 32767 bytes is refused ([`long_bind`]), and
+    /// so is one which has more in the database character set ([`Interpreted::grown`]).
+    fn bind_sizes<'b>(&mut self, binds: impl Iterator<Item = Texts<'b>>) -> database::Answered<()> {
+        let (client, database) = self.charsets();
+        let widest = widest(client);
+        for (i, b) in binds.enumerate() {
+            self.grown(i + 1, &b)?;
+            let char = matches!(b, Texts::Table(TableKind::Char, ..));
+            let sized = match b {
+                Texts::One(b) if b.kind == BindKind::Text => {
+                    let bytes = given_chars(b, widest) * widest;
+                    if bytes > DPI_MAX_BASIC_BUFFER_SIZE {
+                        return Err(long_bind("text", i + 1, b.value.as_ref().map_or(0, |v| v.0.len())));
+                    }
+                    plsql_bytes(bytes, client, &database)
+                }
+                Texts::One(b) if matches!(b.kind, BindKind::Char(_)) => match b.value.as_ref().map_or(0, |v| v.0.len()) {
+                    bytes if bytes > DPI_MAX_BASIC_BUFFER_SIZE as usize => return Err(long_bind("CHARF", i + 1, bytes)),
+                    _ => None,
+                },
+                // Two hexadecimal characters for each byte.
+                Texts::One(b) if b.kind == BindKind::Raw => match b.value.as_ref().map_or(0, |v| v.0.len() / 2) {
+                    bytes if bytes > DPI_MAX_BASIC_BUFFER_SIZE as usize => return Err(long_bind("RAW", i + 1, bytes)),
+                    _ => None,
+                },
+                Texts::Table(kind, elements, declared) => {
+                    let chars = table_size(kind, elements, declared, widest)
+                        .map_err(|(j, bytes, most)| database::Failed::Refused(long_element(kind, i + 1, j + 1, bytes, most)))?;
+                    match kind {
+                        TableKind::Varchar2 | TableKind::Char => plsql_bytes(chars * widest, client, &database),
+                        _ => None,
+                    }
+                }
+                Texts::One(_) | Texts::None => None,
+            };
+            let (plsql, cut) = sized.unwrap_or((0, None));
+            self.options.bind_sizes.push((plsql, false));
+            self.text_cuts.push(cut.map(|n| (n, char)));
+        }
+        Ok(())
+    }
+
+    /// Refuses the text bind variable or host table of texts `b`, the `i`th (from 1), with a value of at most the
+    /// 32767 bytes of a VARCHAR2 of PL/SQL in NLS_LANG but of more in the database character set, as 10923
+    /// half-width katakana of JA16SJIS, 32769 bytes of AL32UTF8. Oracle Database Free 23.26.4 refuses the bind
+    /// of the database path before the block runs, ORA-01460 for a text and an element of a host table. Java
+    /// refuses the text too (`CobolDatabase.convertedOver`).
+    fn grown(&self, i: usize, b: &Texts<'_>) -> database::Answered<()> {
+        let (client, database) = self.charsets();
+        if database.eq_ignore_ascii_case(client) {
+            return Ok(());
+        }
+        let (what, values) = match b {
+            Texts::One(b) if matches!(b.kind, BindKind::Text | BindKind::Char(_)) => (format!("the value of the text bind variable {i}"), std::slice::from_ref(&b.value)),
+            Texts::Table(TableKind::Varchar2 | TableKind::Char | TableKind::Charf(_), elements, _) => (String::new(), *elements),
+            _ => return Ok(()),
+        };
+        let Ok(set) = Charset::of(&database) else { return Ok(()) };
+        for (j, value) in values.iter().enumerate() {
+            let Some(value) = value.as_ref().filter(|v| v.0.len() <= DPI_MAX_BASIC_BUFFER_SIZE as usize) else { continue };
+            // A character which the set does not have is refused where its bytes count (`round_trip`).
+            let Ok(bytes) = set.encode(&self.client.text(value)?) else { continue };
+            if bytes.len() > DPI_MAX_BASIC_BUFFER_SIZE as usize {
+                let what = if what.is_empty() { format!("the element {} of the host table of the bind variable {i}", j + 1) } else { what };
+                return Err(database::Failed::Refused(format!(
+                    "not supported yet in PL/SQL: {what} of a block of PL/SQL or CALL has {} bytes in the character set of the database, {database}, \
+                     more than the 32767 of a VARCHAR2 of PL/SQL (PL/SQL Language Reference 19, \"VARCHAR2 Data Type\"), for which Oracle refuses \
+                     the bind (ORA-01460)",
+                    bytes.len()
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// A block (or CALL) `text` which may give a value to one of its text bind variables or host
+    /// tables of texts (`text[i]` for the bind i; `given_values` of to_database.rs), at a database in a character set for which
     /// [`text_bind`] has no measured size: refused before it runs. A block which only
     /// reads them runs: the value which comes is within the bind which the client makes.
     fn text_given_unsized(&self, text: &str, texts: &[bool]) -> database::Answered<()> {
@@ -762,37 +847,45 @@ impl Interpreted {
             return Ok(());
         }
         Err(database::Failed::Refused(format!(
-            "not supported yet in PL/SQL: a text bind variable which the block may give a value, with NLS_LANG in {client} and a database \
+            "not supported yet in PL/SQL: a text bind variable or host table which the block may give a value, with NLS_LANG in {client} and a database \
              in {database}: the bytes which Oracle gives PL/SQL for it, which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD), \
              are measured only at a database in AL32UTF8 or JA16SJIS (T0455)"
         )))
     }
 
-    /// A value which a block gave a text bind variable, in the bytes of NLS_LANG, longer than the
-    /// bind of the client where NLS_LANG is not the database character set ([`text_bind`]): cut to
-    /// the whole characters within its bytes, as Oracle Database Free 23.26.4 gives it back,
-    /// without an error, which no manual tells (OCI Programmer's Guide 19c, GUID-2A4C92CD). The
-    /// first such cut is kept for [`Database::text_cut`], where USQ056 decides
-    /// (`to_database::usq056_after`): refused by default, as Oracle did with `measured`.
-    fn text_given_cut(&mut self, text: &str, binds: Vec<Option<&mut database::Bind>>) -> database::Answered<()> {
-        let Some(cut) = self.text_cut else { return Ok(()) };
+    /// A value which a block gave a text bind variable or an element of a host table, in the bytes of
+    /// NLS_LANG, longer than the bind of the client where NLS_LANG is not the database character set
+    /// ([`Interpreted::bind_sizes`]): cut to the whole characters within its bytes, as Oracle Database
+    /// Free 23.26.4 gives it back, without an error, which no manual tells (OCI Programmer's Guide 19c,
+    /// GUID-2A4C92CD). `binds`: the values of each bind variable. The first such cut is kept for
+    /// [`Database::text_cut`], where USQ056 decides (`to_database::usq056_after`): refused by default,
+    /// as Oracle did with `measured`.
+    fn text_given_cut(&mut self, text: &str, binds: Vec<&mut [Option<Chars>]>) -> database::Answered<()> {
+        if self.text_cuts.iter().all(Option::is_none) {
+            return Ok(());
+        }
         let p = self.client;
         let given = super::to_database::given_values(text);
-        for (i, b) in binds.into_iter().enumerate() {
-            let Some(b) = b.filter(|b| b.kind == BindKind::Text && given.get(i).copied().unwrap_or(true)) else { continue };
-            let Some(value) = b.value.as_mut().filter(|v| v.0.len() > cut as usize) else { continue };
-            let long = value.0.len();
-            let (mut kept, mut bytes) = (String::new(), 0);
-            for c in p.text(value)?.chars() {
-                let n = p.chars(c.encode_utf8(&mut [0; 4]), "a value")?.0.len();
-                if bytes + n > cut as usize {
-                    break;
+        for (i, values) in binds.into_iter().enumerate() {
+            let Some((cut, char)) = self.text_cuts.get(i).copied().flatten().filter(|_| given.get(i).copied().unwrap_or(true)) else { continue };
+            for value in values.iter_mut().flatten().filter(|v| v.0.len() > cut as usize) {
+                let long = value.0.len();
+                let (mut kept, mut bytes) = (String::new(), 0);
+                for c in p.text(value)?.chars() {
+                    let n = p.chars(c.encode_utf8(&mut [0; 4]), "a value")?.0.len();
+                    if bytes + n > cut as usize {
+                        break;
+                    }
+                    kept.push(c);
+                    bytes += n;
                 }
-                kept.push(c);
-                bytes += n;
+                let kept = p.chars(&kept, "a value")?;
+                // Of a CHAR the blanks which pad it are no loss.
+                if !char || value.0[kept.0.len()..].iter().any(|&b| b != b' ') {
+                    self.cut_taken.get_or_insert((long, cut));
+                }
+                *value = kept;
             }
-            *value = p.chars(&kept, "a value")?;
-            self.cut_taken.get_or_insert((long, cut));
         }
         Ok(())
     }
@@ -831,6 +924,8 @@ impl Interpreted {
                     let block = call_block(text)?;
                     let order = bind_order(&block, binds.len());
                     let mut local: Vec<Bind> = order.iter().map(|&i| binds[i].clone()).collect();
+                    let sizes = &self.options.bind_sizes;
+                    self.options.bind_sizes = order.iter().map(|&i| sizes.get(i).copied().unwrap_or_default()).collect();
                     let result = match self.inner.as_mut() {
                         Some(inner) => cobaltite_plsql::run(&block, &mut local, &mut Inner::new(&mut **inner), session, &self.options),
                         None => cobaltite_plsql::run(&block, &mut local, answers, session, &self.options),
@@ -869,48 +964,33 @@ impl Interpreted {
     }
 }
 
-/// The bytes of the bind of the client for a text bind variable: 8191 characters of NLS_LANG
-/// `client` ([`text_bind`]); `None` for a set which is not measured. Also for what the database
-/// path checks after a block (oracle.rs, `Oracle::cut_given`, USQ056).
-pub(super) fn client_bind(client: &str) -> Option<u32> {
-    Some(match client.trim().to_ascii_uppercase().as_str() {
-        "AL32UTF8" => 32764,
-        "UTF8" | "JA16EUC" | "JA16EUCTILDE" => 24573,
-        "JA16SJIS" | "JA16SJISTILDE" => 16382,
-        "US7ASCII" => 8191,
-        _ => return None,
-    })
+/// A bind variable of a block, for [`Interpreted::bind_sizes`].
+enum Texts<'b> {
+    One(&'b database::Bind),
+    /// A host table: its kind, elements and declared length (`Bound::Table`).
+    Table(TableKind, &'b [Option<Chars>], u32),
+    None,
 }
 
-/// The bytes which the database path makes PL/SQL give a text bind variable, a VARCHAR2 of
-/// `TEXT_BIND` (8191) characters of the client (sql/oracle.rs), and where NLS_LANG (`client`) is
-/// not the database character set, the bytes in NLS_LANG to which Oracle cuts a value which the
-/// block gives it. The OCI guide leaves the size open (OCI Programmer's Guide 19c, GUID-2A4C92CD);
-/// measured on Oracle Database Free 23.26.4 at a database in AL32UTF8 and one in JA16SJIS, with
-/// NLS_LANG in each set of [`Charset`] (`the_size_of_a_text_bind_in_each_character_set_t0455`,
-/// sql/oracle.rs):
-/// - The client binds 8191 characters of its set: 32764 bytes in AL32UTF8, 24573 in UTF8, JA16EUC
-///   and JA16EUCTILDE, 16382 in JA16SJIS and JA16SJISTILDE, 8191 in US7ASCII.
-/// - NLS_LANG in the database character set: PL/SQL has those bytes (32764 in AL32UTF8, 16382 in
-///   JA16SJIS), and a longer value is ORA-06502, as `RPAD('a', 16383)` in JA16SJIS.
-/// - NLS_LANG in another set: PL/SQL has those bytes times 3 at a database in AL32UTF8, times 2 at
-///   one in JA16SJIS, at most 32767 (24573 for US7ASCII at AL32UTF8, 16382 for US7ASCII and 32764
-///   for JA16SJISTILDE at JA16SJIS, else 32767); a longer value is ORA-06502, and a value longer
-///   than the bind of the client comes back cut to it without an error (`RPAD('a', 8192)` gives
-///   8191 bytes in US7ASCII).
-///
-/// `None` for a database in another set, which is not measured.
-pub(super) fn text_bind(client: &str, database: &str) -> Option<(u32, Option<u32>)> {
-    let at_client = client_bind(client)?;
-    let times: u32 = match database.trim().to_ascii_uppercase().as_str() {
-        "AL32UTF8" => 3,
-        "JA16SJIS" => 2,
-        _ => return None,
-    };
-    if client.trim().eq_ignore_ascii_case(database.trim()) {
-        Some((at_client, None))
-    } else {
-        Some(((at_client * times).min(32767), Some(at_client)))
+/// The refusal of a bind variable `i` (from 1) whose value has `bytes` bytes and goes with more than the
+/// 32767 of a VARCHAR2 or RAW of PL/SQL: PL/SQL takes it as a LONG, which the interpreter does not have.
+/// Oracle Database Free 23.26.4 gives ORA-22998 for LENGTHB of such a text and PLS-00382 for a number or a
+/// DATE put into it, and lets the block make it longer than 32767 bytes (T0570). Java refuses it too
+/// (`CobolDatabase.sendable`).
+fn long_bind(what: &str, i: usize, bytes: usize) -> database::Failed {
+    database::Failed::Refused(format!(
+        "not supported yet in PL/SQL: the value of the {what} bind variable {i} of a block of PL/SQL or CALL has {bytes} bytes, so that it goes \
+         with more than the 32767 bytes of a VARCHAR2 or RAW of PL/SQL (OCI Programmer's Guide 19c, GUID-2A4C92CD), and Oracle takes it as a \
+         LONG, which the interpreter of PL/SQL does not have; plsql = \"database\" of [database] runs the block in the database"
+    ))
+}
+
+/// The values of a bind variable of a block, of a host table those of its elements.
+fn values_of(b: &mut Bound) -> &mut [Option<Chars>] {
+    match b {
+        Bound::One(b) => std::slice::from_mut(&mut b.value),
+        Bound::Table { elements, .. } => elements,
+        Bound::Cursor(_) => &mut [],
     }
 }
 
@@ -1100,6 +1180,7 @@ impl Database for Interpreted {
             self.charf_given_unsized(&text, &charf)?;
             let texts: Vec<bool> = binds.iter().map(|b| b.kind == BindKind::Text).collect();
             self.text_given_unsized(&text, &texts)?;
+            self.bind_sizes(binds.iter().map(Texts::One))?;
         }
         let mut local: Vec<Bind> = binds.iter().map(|b| p.bind_in(b)).collect::<database::Answered<_>>()?;
         let done = self.run_answered(&text, &mut local, answers).map_err(|f| p.failed_out(f));
@@ -1107,7 +1188,7 @@ impl Database for Interpreted {
             *b = p.bind_out(l)?;
         }
         if done.is_ok() && (super::is_plsql_block(&text) || matches!(stored_statement(&text), Some(Stored::Call))) {
-            self.text_given_cut(&text, binds.iter_mut().map(Some).collect())?;
+            self.text_given_cut(&text, binds.iter_mut().map(|b| std::slice::from_mut(&mut b.value)).collect())?;
         }
         done
     }
@@ -1136,8 +1217,20 @@ impl Database for Interpreted {
             })
             .collect();
         self.charf_given_unsized(&text, &charf)?;
-        let texts: Vec<bool> = binds.iter().map(|b| matches!(b, Bound::One(b) if b.kind == BindKind::Text)).collect();
+        let texts: Vec<bool> = binds
+            .iter()
+            .map(|b| match b {
+                Bound::One(b) => b.kind == BindKind::Text,
+                Bound::Table { kind, .. } => matches!(kind, TableKind::Varchar2 | TableKind::Char),
+                Bound::Cursor(_) => false,
+            })
+            .collect();
         self.text_given_unsized(&text, &texts)?;
+        self.bind_sizes(binds.iter().map(|b| match b {
+            Bound::One(b) => Texts::One(b),
+            Bound::Table { kind, elements, declared } => Texts::Table(*kind, elements, *declared),
+            Bound::Cursor(_) => Texts::None,
+        }))?;
         let mut given = Vec::new();
         for b in binds.iter() {
             given.push(match b {
@@ -1172,7 +1265,7 @@ impl Database for Interpreted {
                 _ => {}
             }
         }
-        self.text_given_cut(&text, binds.iter_mut().map(|b| if let Bound::One(b) = b { Some(b) } else { None }).collect())?;
+        self.text_given_cut(&text, binds.iter_mut().map(values_of).collect())?;
         Ok(1)
     }
 
@@ -1621,16 +1714,127 @@ mod tests {
         assert!(cut(&mut db, r, 32766, 32764, 32763));
         // A database in JA16EUC, not measured.
         let euc = Some(Charset::Euc { tilde: false });
-        let not_sized = "not supported yet in PL/SQL: a text bind variable which the block may give a value, with NLS_LANG in JA16EUC and a database in JA16EUC";
+        let not_sized = "not supported yet in PL/SQL: a text bind variable or host table which the block may give a value, with NLS_LANG in JA16EUC and a database in JA16EUC";
         let mut db = Interpreted::new(Some(Box::new(InSet("JA16EUC"))), 23).with_client(euc);
         let e = given(&mut db, euc, &rpad(1)).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
         let mut binds = [Bound::One(database::Bind { value: None, kind: BindKind::Text, declared: 0 })];
         let e = db.execute_block(&Chars::utf8(&rpad(1)), &mut binds).unwrap_err();
         assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{e:?}");
+        // An element of a host table too, but a block which only reads one runs.
+        for kind in [TableKind::Varchar2, TableKind::Char] {
+            let table = || Bound::Table { kind, elements: vec![Some(Chars::utf8("abc")), None], declared: 9000 };
+            let e = db.execute_block(&Chars::utf8("BEGIN :1(1) := RPAD('a', 8001); END;"), &mut [table()]).unwrap_err();
+            assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(not_sized)), "{kind:?}: {e:?}");
+            let mut binds = [table(), Bound::One(database::Bind { value: None, kind: BindKind::Number, declared: 0 })];
+            db.execute_block(&Chars::utf8("DECLARE N NUMBER := INSTR(:1(1), 'c'); BEGIN :2 := N; END;"), &mut binds).unwrap();
+            assert!(matches!(&binds[1], Bound::One(b) if b.value == Some(Chars::utf8("3"))));
+        }
         let mut binds = [database::Bind { value: Some(Chars::utf8("abc")), kind: BindKind::Text, declared: 0 }, database::Bind { value: None, kind: BindKind::Number, declared: 0 }];
         db.execute(&Chars::utf8("DECLARE N NUMBER := LENGTH(:1); BEGIN :2 := N; END;"), &mut binds).unwrap();
         assert_eq!(binds[1].value, Some(Chars::utf8("3")));
+    }
+
+    /// Each bind variable has its own size, by its value and the declared length of its host variable, as the database path
+    /// binds it (`given_chars`, `table_size`; Pro*COBOL Programmer's Guide 10.2, VARCHAR2 on 4-8, 6-10 to 6-13): at NLS_LANG
+    /// and a database in JA16SJIS the values at and above it, in ASCII and in U+30A2 (X'8341'), beside a bind of 8191
+    /// characters; the binds of a CALL, which names them in another order; and a block of EXECUTE IMMEDIATE, whose binds are not
+    /// those of the block around it. In another set a longer value is cut, an element of a host table too (USQ056).
+    #[test]
+    fn each_bind_has_its_own_size_4_8() {
+        let sjis = Some(Charset::ShiftJis { tilde: false });
+        let text = |declared: u32| database::Bind { value: Some(Chars::utf8("a")), kind: BindKind::Text, declared };
+        let lengths = |binds: &[database::Bind]| binds.iter().map(|b| b.value.as_ref().map_or(0, |c| c.0.len())).collect::<Vec<_>>();
+        let in_sjis = |s: &str| Chars(Charset::ShiftJis { tilde: false }.encode(s).unwrap());
+        let mut db = Interpreted::new(Some(Box::new(InSet("JA16SJIS"))), 23).with_client(sjis);
+        for (n, fits) in [(16383, true), (24573, true), (24574, true), (32766, true), (32767, false)] {
+            let mut binds = [text(0), text(20000)];
+            let r = db.execute(&in_sjis(&format!("BEGIN :1 := 'x'; :2 := RPAD('a', {n}); END;")), &mut binds);
+            match r {
+                Ok(_) => assert!(fits && lengths(&binds) == [1, n], "{n}: {:?}", lengths(&binds)),
+                Err(e) => assert!(!fits && matches!(&e, database::Failed::Database { code: 6502, .. }), "{n}: {e:?}"),
+            }
+        }
+        let kanji = |n: usize| in_sjis(&format!("BEGIN :1 := REPLACE(RPAD('a', {n}, 'a'), 'a', '\u{30A2}'); END;"));
+        let mut binds = [text(16383)];
+        db.execute(&kanji(16383), &mut binds).unwrap();
+        assert_eq!(lengths(&binds), [32766]);
+        assert!(matches!(db.execute(&kanji(8192), &mut [text(16382)]), Err(database::Failed::Database { code: 6502, .. })));
+        // The second bind first in the block which the CALL makes.
+        db.execute(&in_sjis("CREATE PROCEDURE GIVES(A IN OUT VARCHAR2, B IN OUT VARCHAR2) IS BEGIN A := RPAD('a', 20000); B := 'q'; END;"), &mut []).unwrap();
+        let mut binds = [text(0), text(20000)];
+        db.execute(&in_sjis("CALL GIVES(:2, :1)"), &mut binds).unwrap();
+        assert_eq!(lengths(&binds), [1, 20000]);
+        assert!(matches!(db.execute(&in_sjis("CALL GIVES(:1, :2)"), &mut [text(0), text(20000)]), Err(database::Failed::Database { code: 6502, .. })));
+        let mut binds = [database::Bind { value: None, kind: BindKind::Number, declared: 0 }, text(20000)];
+        db.execute(&in_sjis("DECLARE V VARCHAR2(20); BEGIN :1 := 1; EXECUTE IMMEDIATE 'BEGIN :1 := ''inner''; END;' USING OUT V; :2 := V; END;"), &mut binds).unwrap();
+        assert_eq!(lengths(&binds), [1, 5]);
+        // Its own binds have the length of their variables, not the 16382 of a short bind of the client: also of a field, and of a
+        // parameter, which has that of its argument; a CHAR which is only OUT has 2000 bytes. A longer value is ORA-06502 also
+        // where a shorter one follows.
+        for (declared, variable, mode, most) in [
+            ("V VARCHAR2(20)", "V", "OUT", 20),
+            ("V VARCHAR2(20)", "V", "IN OUT", 20),
+            ("TYPE R IS RECORD (F VARCHAR2(20)); V R", "V.F", "IN OUT", 20),
+            ("V CHAR(20)", "V", "IN OUT", 20),
+            ("V CHAR(20)", "V", "OUT", 2000),
+            ("V NCHAR(20)", "V", "OUT", 1000),
+        ] {
+            for (n, fits) in [(most, true), (most + 1, false)] {
+                let r = db.execute(&in_sjis(&format!("DECLARE {declared}; BEGIN EXECUTE IMMEDIATE 'BEGIN :a := RPAD(''x'', {n}); :a := ''y''; END;' USING {mode} {variable}; :1 := 'z'; END;")), &mut [text(0)]);
+                assert!(if fits { r.is_ok() } else { matches!(r, Err(database::Failed::Database { code: 6502, .. })) }, "{declared} {mode} {n}: {r:?}");
+            }
+        }
+        for (n, fits) in [(20, true), (21, false)] {
+            let r = db.execute(&in_sjis(&format!("DECLARE V VARCHAR2(20); PROCEDURE P(X IN OUT VARCHAR2) IS BEGIN EXECUTE IMMEDIATE 'BEGIN :a := RPAD(''x'', {n}); :a := ''y''; END;' USING OUT X; END; BEGIN P(V); :1 := V; END;")), &mut [text(0)]);
+            assert!(if fits { r.is_ok() } else { matches!(r, Err(database::Failed::Database { code: 6502, .. })) }, "{n}: {r:?}");
+        }
+        let mut binds = [text(32000)];
+        db.execute(&in_sjis("BEGIN EXECUTE IMMEDIATE 'BEGIN :a := RPAD(''x'', 20000); END;' USING OUT :1; END;"), &mut binds).unwrap();
+        assert_eq!(lengths(&binds), [20000]);
+        // Elements of a host table: 16000 bytes, or 32766 by the declared length.
+        let mut element = |declared: u32, n: usize| {
+            let mut binds = [Bound::Table { kind: TableKind::Varchar2, elements: vec![None, None], declared }];
+            let done = db.execute_block(&in_sjis(&format!("BEGIN :1(1) := RPAD('a', {n}); END;")), &mut binds);
+            done.map(|_| if let Bound::Table { elements, .. } = &binds[0] { elements[0].as_ref().map_or(0, |c| c.0.len()) } else { 0 })
+        };
+        assert_eq!([element(0, 16000), element(20000, 16001), element(20000, 32766)], [Ok(16000), Ok(16001), Ok(32766)]);
+        assert!([element(0, 16001), element(20000, 32767)].iter().all(|r| matches!(r, Err(database::Failed::Database { code: 6502, .. }))));
+        // NLS_LANG in US7ASCII at AL32UTF8: cut to the 8000 bytes of the element, which PL/SQL has three times.
+        let mut db = Interpreted::new(None, 23).with_client(Some(Charset::UsAscii));
+        let mut binds = [Bound::Table { kind: TableKind::Varchar2, elements: vec![None, None], declared: 0 }];
+        db.execute_block(&Chars::utf8("BEGIN :1(1) := 'x'; :1(2) := RPAD('a', 24000); END;"), &mut binds).unwrap();
+        assert!(matches!(&binds[0], Bound::Table { elements, .. } if elements[1].as_ref().is_some_and(|c| c.0.len() == 8000)));
+        assert_eq!(db.text_cut(), Some((24000, 8000)));
+        assert!(matches!(db.execute_block(&Chars::utf8("BEGIN :1(1) := RPAD('a', 24001); END;"), &mut binds), Err(database::Failed::Database { code: 6502, .. })));
+        // An element of a table of CHAR is padded to the 6000 bytes of PL/SQL and cut to the 2000 of the client: a point only
+        // where more than blanks go.
+        for (n, cut) in [(2000, None), (2001, Some((6000, 2000)))] {
+            let mut binds = [Bound::Table { kind: TableKind::Char, elements: vec![None], declared: 0 }];
+            db.execute_block(&Chars::utf8(&format!("BEGIN :1(1) := RPAD('a', {n}, 'b'); END;")), &mut binds).unwrap();
+            assert!(matches!(&binds[0], Bound::Table { elements, .. } if elements[0].as_ref().is_some_and(|c| c.0.len() == 2000)));
+            assert_eq!(db.text_cut(), cut);
+        }
+    }
+
+    /// A text or a RAW which goes with more than the 32767 bytes of a VARCHAR2 or RAW of PL/SQL is a LONG for Oracle (OCI
+    /// Programmer's Guide 19c, GUID-2A4C92CD), with ORA-22998 for LENGTHB (oracle.rs,
+    /// `a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570`): refused before the block, at 32765 bytes in
+    /// AL32UTF8, whose 8192 characters have 32768, and at 32768 in US7ASCII; a RAW at 32768.
+    #[test]
+    fn a_value_which_goes_as_a_long_is_refused_guid_2a4c92cd() {
+        let run = |client: Option<Charset>, kind: BindKind, value: Vec<u8>| {
+            let mut binds = [database::Bind { value: Some(Chars(value)), kind, declared: 0 }];
+            Interpreted::new(None, 23).with_client(client).execute(&Chars::utf8("BEGIN IF :1 IS NULL THEN NULL; END IF; END;"), &mut binds)
+        };
+        for (client, kind, most) in [(None, BindKind::Text, 32764), (Some(Charset::UsAscii), BindKind::Text, 32767), (Some(Charset::ShiftJis { tilde: false }), BindKind::Text, 32766), (None, BindKind::Raw, 32767)] {
+            let value = |n: usize| if kind == BindKind::Raw { b"61".repeat(n) } else { b"a".repeat(n) };
+            run(client, kind, value(most)).unwrap_or_else(|e| panic!("{kind:?} {most}: {e:?}"));
+            let what = if kind == BindKind::Raw { "RAW" } else { "text" };
+            let e = run(client, kind, value(most + 1)).unwrap_err();
+            let why = format!("not supported yet in PL/SQL: the value of the {what} bind variable 1 of a block of PL/SQL or CALL has {} bytes, so that it goes with more than the 32767", most + 1);
+            assert!(matches!(&e, database::Failed::Refused(m) if m.starts_with(&why) && m.ends_with("plsql = \"database\" of [database] runs the block in the database")), "{e:?}");
+        }
     }
 
     /// The database character sets in which the interpreter counts the bytes of CHAR and VARCHAR2

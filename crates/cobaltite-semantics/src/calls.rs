@@ -48,6 +48,16 @@ pub struct Call<P = Rc<Tree>> {
     pub place: P,
     /// `None` if these are not known.
     pub arguments: Option<Vec<Argument<P>>>,
+    /// [MF] The name of the item after RETURNING or GIVING, which is passed by reference: the item of RETURNING in the header
+    /// has the storage of this one (HRLHLHDPF602), with the call convention 1024 as the first parameter (HHMXCHMIXL19). A
+    /// program without RETURNING in its header gives it a value (HRLHLHPDF804). Its [`ArgumentId`] is [`RETURNED`].
+    pub returned: Option<P>,
+    /// [MF] It has RETURNING or GIVING, of an item or of anything else, as ADDRESS OF.
+    pub has_returning: bool,
+    /// The places of two arguments, or [`RETURNED`], which are passed by reference and share storage: `USING A A`.
+    pub(crate) shared: Vec<(usize, usize)>,
+    /// [MF] Whether its call convention is 1024. `None` for one which cannot be executed.
+    pub returning_is_first: Option<bool>,
     /// What else the program can get.
     pub parcels: Vec<Parcel<P>>,
     /// The channel which it passes, if it is always the same one.
@@ -132,8 +142,11 @@ impl Form {
     }
 }
 
-/// An argument: the index of the call in its program, and its own.
+/// An argument: the index of the call in its program, and its own, or [`RETURNED`].
 pub type ArgumentId = (usize, usize);
+
+/// In an [`ArgumentId`]: the item after RETURNING, [`Call::returned`].
+pub const RETURNED: usize = usize::MAX;
 
 /// Something which is so, or which is if it is for one of the arguments with
 /// which other programs are called.
@@ -169,8 +182,12 @@ pub struct Done {
     pub writes: bool,
 }
 
-/// For the arguments of a call. `None` if it is not known.
-pub type Passed = Vec<Option<Done>>;
+/// For the arguments of a call, and for [`Call::returned`]. `None` if it is not known.
+#[derive(Clone, Debug, Default)]
+pub struct Passed {
+    pub arguments: Vec<Option<Done>>,
+    pub returned: Option<Done>,
+}
 
 /// The programs which can be called from any file, without what is in them:
 /// each says itself what others do for it. By whether CICS calls them, and by
@@ -200,6 +217,13 @@ pub struct Entry {
     pub by_cics: bool,
     /// `None` if these are not known.
     pub parameters: Option<Vec<Parameter>>,
+    /// [MF] The item of RETURNING in its header, see [`Call::returned`].
+    pub returned: Option<Parameter>,
+    /// The program has RETURNING, but its dialect does not tell what a CALL of Micro Focus gets from it.
+    pub returns_unknown: bool,
+    /// As [`Call::returning_is_first`]. `None` too where no page tells what comes back: an ENTRY with RETURNING, or one in a
+    /// program whose header has it.
+    pub returning_is_first: Option<bool>,
     /// What it takes of the data which are left for it. `None` if not all is
     /// known. Only for CICS.
     pub takes: Option<Vec<Taken>>,
@@ -224,6 +248,8 @@ pub struct Pending<P = Rc<Tree>> {
     pub(crate) if_none_reads: Vec<ArgumentId>,
     pub(crate) if_none_writes: Vec<ArgumentId>,
     pub(crate) if_needed: Option<ArgumentId>,
+    /// The item after RETURNING which gets the value: the program gives it one, and needs none.
+    pub(crate) if_set: Option<ArgumentId>,
 }
 
 /// What matters of a program to others.
@@ -267,6 +293,10 @@ impl Unit {
             text: c.text.clone(),
             place: place(&c.place),
             arguments: c.arguments.as_ref().map(|a| a.iter().map(argument).collect()),
+            returned: c.returned.as_ref().map(place),
+            has_returning: c.has_returning,
+            shared: c.shared.clone(),
+            returning_is_first: c.returning_is_first,
             parcels: c.parcels.iter().map(parcel).collect(),
             channel: c.channel.clone(),
             passes_current: c.passes_current,
@@ -282,6 +312,7 @@ impl Unit {
             if_none_reads: r.if_none_reads.clone(),
             if_none_writes: r.if_none_writes.clone(),
             if_needed: r.if_needed,
+            if_set: r.if_set,
         };
         Unit {
             parent: self.parent,
@@ -304,6 +335,12 @@ pub(crate) struct Header {
     pub by_cics: bool,
     pub step: StepId,
     pub parameters: Option<Vec<Declared>>,
+    /// See [`Entry::returned`].
+    pub returned: Option<Declared>,
+    /// See [`Entry::returns_unknown`].
+    pub returns_unknown: bool,
+    /// An ENTRY which has RETURNING, or whose program has it in the header.
+    pub is_unsettled: bool,
 }
 
 #[derive(Debug)]
@@ -337,7 +374,10 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
             Some(u) => Some(arguments(model, &targets, &u, &p.settings.rules, p.prototyped.get(&(Rc::as_ptr(&call) as usize)))),
         };
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, step });
+        let returned = returned(p, &targets, &call);
+        let has_returning = p.settings.passes_returning && call.has_child("giving");
+        let shared = shared(model, &targets, arguments.as_deref().unwrap_or_default(), returned.as_ref());
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), step });
     }
     out
 }
@@ -383,7 +423,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -752,6 +792,31 @@ fn arguments(model: &Model, targets: &HashMap<*const Tree, Target>, using: &Rc<T
     out
 }
 
+/// See [`Call::returned`]. `None` for ADDRESS OF, which is no item that the program can change.
+fn returned(p: &Program, targets: &HashMap<*const Tree, Target>, call: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let giving = call.child_named("giving").filter(|_| p.settings.passes_returning)?;
+    match named(targets, &giving.child_named("identifier")?)? {
+        (name, Target { definition: Definition::Item(_), .. }) => Some(name),
+        _ => None,
+    }
+}
+
+/// See [`Call::shared`].
+fn shared(model: &Model, targets: &HashMap<*const Tree, Target>, arguments: &[Argument], returned: Option<&Rc<Tree>>) -> Vec<(usize, usize)> {
+    let item = |name: &Rc<Tree>| match named(targets, name)?.1 {
+        Target { program, definition: Definition::Item(i), .. } => Some((program, i)),
+        _ => None,
+    };
+    let names = arguments.iter().enumerate().filter_map(|(i, a)| Some((i, a.name.as_ref()?))).chain(returned.map(|n| (RETURNED, n)));
+    let places: Vec<(usize, (ProgramId, ItemId))> = names.filter_map(|(i, n)| Some((i, item(n)?))).collect();
+    let mut out = Vec::new();
+    for (k, &(i, (program, a))) in places.iter().enumerate() {
+        let shares = |&&(_, (other, b)): &&(usize, (ProgramId, ItemId))| other == program && crate::uses::share(&model.programs[program], a, b);
+        out.extend(places[k + 1..].iter().filter(shares).map(|&(j, _)| (i, j)));
+    }
+    out
+}
+
 /// The name in an identifier, outside of its subscripts and qualifiers.
 pub(crate) fn named(targets: &HashMap<*const Tree, Target>, node: &Rc<Tree>) -> Option<(Rc<Tree>, Target)> {
     if let Some(&t) = targets.get(&Rc::as_ptr(node)) {
@@ -928,8 +993,19 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         .child_named("procedureDivision")
         .and_then(|d| d.child_named("header"))
         .and_then(|h| if h.has_child("copyStatement") { None } else { Some(h) });
+    // [MF] GIVING alone, format 3 of the header, is read as `using`.
+    let is_passed = p.settings.passes_returning;
+    let is_giving = |using: &Rc<Tree>| is_passed && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
+    let result = using.as_ref().filter(|_| is_passed).and_then(|h| {
+        let name = match h.child_named("returning") {
+            Some(returning) => returning.child_named("dataName"),
+            None => h.child_named("using").filter(is_giving).and_then(|u| first_below(&u, "dataName")),
+        };
+        name.map(|n| declared(n, false, false))
+    });
+    let returns_unknown = !is_passed && using.as_ref().is_some_and(|h| h.has_child("returning"));
     let parameters = using.and_then(|h| {
-        let Some(using) = h.child_named("using") else { return Some(Vec::new()) };
+        let Some(using) = h.child_named("using").filter(|u| !is_giving(u)) else { return Some(Vec::new()) };
         if using.has_child("repeated") || has_skipped(&using) || first_below(&using, "any").is_some() {
             return None;
         }
@@ -943,12 +1019,13 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         // Something is there which was not understood.
         if out.is_empty() { None } else { Some(out) }
     });
+    let has_returning = result.is_some();
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters });
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false });
         }
     }
     for (step, entry) in entries {
@@ -958,6 +1035,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
         let count = names.len() - usize::from(has_result && !names.is_empty());
+        let result = names.last().filter(|_| has_result && is_passed).map(|n| declared(n.clone(), false, false));
         let mut by_value = false;
         let mut parameters = Vec::new();
         for c in entry.children().into_iter().filter(|c| c.is_node()) {
@@ -968,7 +1046,8 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
                 _ => {}
             }
         }
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known) });
+        let is_unsettled = has_returning || result.is_some();
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled });
     }
     out
 }
@@ -1437,8 +1516,8 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
     model.programs.iter().map(of).collect()
 }
 
-/// The parameters of an entry, with what the program does with each.
-pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId, bool) -> (Effect, bool)) -> Entry {
+/// The parameters of an entry, with what the program does with each. `returning_is_first`: of its program.
+pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<bool>, effect: &dyn Fn(ItemId, StepId, bool) -> (Effect, bool)) -> Entry {
     let parameter = |d: &Declared| {
         let item = d.item.map(|i| &p.items[i]);
         let (effect, is_tested) = match d.item {
@@ -1455,7 +1534,7 @@ pub(crate) fn entry(p: &Program, header: &Header, effect: &dyn Fn(ItemId, StepId
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled) }
 }
 
 impl Effect {
@@ -1485,6 +1564,8 @@ struct Does {
     reads: bool,
     writes: bool,
     needs: bool,
+    /// It needs it also if other places of the call have the same storage: none of them is given a value. Not in [`Settled`].
+    is_needed: bool,
     /// See [`Effect::extent`].
     extent: u64,
     /// See [`Effect::is_guess`].
@@ -1526,10 +1607,27 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
     let l = Linker::new(&files);
     let of = |u: usize, c: usize| -> Passed {
         let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
-        let effects = arguments.map(|(a, _)| l.effect(0, u, (c, a)));
-        effects.map(|d| (!d.is_guess).then_some(Done { reads: d.reads || d.needs, writes: d.writes })).collect()
+        let done = |a: usize| {
+            let d = l.effect(0, u, (c, a));
+            (!d.is_guess).then_some(Done { reads: d.reads || d.needs, writes: d.writes })
+        };
+        Passed { arguments: arguments.map(|(a, _)| done(a)).collect(), returned: done(RETURNED) }
     };
     files[0].iter().enumerate().map(|(u, unit)| (0..unit.calls.len()).map(|c| of(u, c)).collect()).collect()
+}
+
+/// [MF] Whether it is known what a CALL and the program which it calls do with their items after RETURNING, if there are any. Not
+/// with different call conventions, by which "the COBOL system may become corrupt" (HRLHLHPDF804), nor with 1024 if only one of
+/// the two has RETURNING: no page tells which parameters the program gets then, and what the item (UCA018, UCA019).
+fn agrees<P>(call: &Call<P>, entry: &Entry) -> bool {
+    match (call.has_returning, entry.returned.is_some() || entry.returns_unknown) {
+        (false, false) => true,
+        (of_call, of_entry) => match (call.returning_is_first, entry.returning_is_first) {
+            (Some(false), Some(false)) => true,
+            (Some(true), Some(true)) => of_call && of_entry,
+            _ => false,
+        },
+    }
 }
 
 impl<'a, P: Clone> Linker<'a, P> {
@@ -1548,7 +1646,7 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     fn settled(&self, id: EntryId) -> Unit<()> {
         let mut entry = self.entry(id).clone();
-        for (i, p) in entry.parameters.iter_mut().flatten().enumerate() {
+        for (i, p) in entry.parameters.iter_mut().flatten().enumerate().chain(entry.returned.iter_mut().map(|p| (RETURNED, p))) {
             let does = self.does.get(&(id, i)).copied().unwrap_or_default();
             let so = |always: bool| Depends { always, on: Vec::new() };
             p.effect = Effect {
@@ -1606,12 +1704,16 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, extent: 0, is_guess: true };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, extent: 0, is_guess: true };
         let call = &self.files[f][u].calls[c];
         let Some(targets) = self.targets(f, u, call) else { return UNKNOWN };
-        let mut out = Does { reads: false, writes: false, needs: true, extent: u64::MAX, is_guess: false };
+        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, extent: u64::MAX, is_guess: false };
         for t in targets {
-            let does = match &self.entry(t).parameters {
+            let entry = self.entry(t);
+            let of = |a: usize| match &entry.parameters {
+                _ if !agrees(call, entry) || a == RETURNED && entry.returns_unknown => UNKNOWN,
+                // Without RETURNING in its header it gets what is in the system area when the program comes back.
+                Some(_) if a == RETURNED && self.unit(t).is_complete && entry.returned.is_none() => Does { writes: true, ..Default::default() },
                 Some(p) if self.unit(t).is_complete => match p.get(a) {
                     // It is passed another way than is expected.
                     Some(x) if x.by_value => UNKNOWN,
@@ -1619,10 +1721,15 @@ impl<'a, P: Clone> Linker<'a, P> {
                 },
                 _ => UNKNOWN,
             };
+            let mut does = of(a);
+            // The parameters of one storage are one: the value which it needs can be that which it gives another of them.
+            let others = call.shared.iter().filter_map(|&(x, y)| if x == a { Some(y) } else { Some(x).filter(|_| y == a) });
+            does.is_needed &= !others.into_iter().any(|o| of(o).writes);
             out = Does {
                 reads: out.reads | does.reads,
                 writes: out.writes | does.writes,
                 needs: out.needs & does.needs,
+                is_needed: out.is_needed & does.is_needed,
                 extent: out.extent.min(does.extent),
                 is_guess: out.is_guess | does.is_guess,
             };
@@ -1637,7 +1744,7 @@ impl<'a, P: Clone> Linker<'a, P> {
             for (f, units) in self.files.iter().enumerate() {
                 for (u, unit) in units.iter().enumerate() {
                     for (e, entry) in unit.entries.iter().enumerate() {
-                        for (i, p) in entry.parameters.iter().flatten().enumerate() {
+                        for (i, p) in entry.parameters.iter().flatten().enumerate().chain(entry.returned.iter().map(|p| (RETURNED, p))) {
                             let is = |d: &Depends, of: fn(Does) -> bool| d.always || d.on.iter().any(|&a| of(self.effect(f, u, a)));
                             let unknown = |d: &Depends| !d.always && d.on.iter().any(|&a| self.effect(f, u, a).is_guess);
                             // More than it has itself is up to the one it is passed on to.
@@ -1650,6 +1757,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 reads: is(&p.effect.reads, |d| d.reads),
                                 writes: is(&p.effect.writes, |d| d.writes),
                                 needs: is(&p.effect.needs, |d| d.needs),
+                                is_needed: is(&p.effect.needs, |d| d.is_needed),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
                                 is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };
@@ -1687,7 +1795,8 @@ impl<'a, P: Clone> Linker<'a, P> {
         for r in &unit.pending {
             let holds = r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).reads)
                 && r.if_none_writes.iter().all(|&a| !self.effect(f, u, a).writes)
-                && r.if_needed.is_none_or(|a| self.effect(f, u, a).needs);
+                && r.if_needed.is_none_or(|a| self.effect(f, u, a).is_needed)
+                && r.if_set.is_none_or(|a| self.effect(f, u, a).writes && r.if_none_reads.iter().all(|&a| !self.effect(f, u, a).needs));
             if !holds || done.contains(&r.item) || (r.is_unused && r.groups.iter().any(|g| unused.contains(g))) {
                 continue;
             }
@@ -1703,6 +1812,9 @@ impl<'a, P: Clone> Linker<'a, P> {
     /// Whether the arguments of a call fit the parameters.
     fn compare(&self, call: &Call<P>, to: EntryId, out: &mut Vec<Finding<P>>) {
         let entry = self.entry(to);
+        if !agrees(call, entry) {
+            return;
+        }
         let (Some(arguments), Some(parameters)) = (&call.arguments, &entry.parameters) else { return };
         let name = &entry.name;
         let mut report = |place: &P, id, certainty, text| out.push(Finding { id, place: place.clone(), certainty, text });

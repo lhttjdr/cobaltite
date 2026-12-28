@@ -17,7 +17,7 @@ other dialects.
 - `--dialect HITACHI` and `--dialect FUJITSU` have one rule for executing programs each, `run.communication`, from
   their manuals ([HITACHI-run.toml](../../../crates/cobaltite-rules/rules/HITACHI-run.toml),
   [FUJITSU-run.toml](../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)): neither has the communication module of the
-  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, which is not executed. The other rules are not
+  standard. Hitachi's `CD`, `SEND` and `RECEIVE` belong to OpenTP1, of which only the `CALL` interface is executed ([input.md](../../using/input/README.md#opentp1)), not these statements. The other rules are not
   known yet, so their programs are still refused, with the names of these rules.
 
 Where IBM and GnuCOBOL differ is listed in
@@ -72,16 +72,20 @@ For Micro Focus, from its Language Reference:
   rule 8, in V11.0 to V12.2; the same rule in the COBOL文法書 of V10.2, p. 262, and V10.5, p. 264), so it is refused there. COBOL2002 passes a numeric constant
   as 4 bytes in binary `BY VALUE` and `BY CONTENT` and takes none `BY REFERENCE` (25.4.5 of the 拡張仕様編, 17.1.3 of
   the 使用の手引 手引編); `BY CONTENT` it is compared with the parameter ([below](README.md#constants-as-arguments-of-call-in-cobol2002)).
-- `GOBACK` and `EXIT PROGRAM` can have `GIVING` or `RETURNING` with an integer, an item with the size of the
-  system area, or `ADDRESS OF` an item. Its value goes to the system area, and the program's own `RETURN-CODE` stays
-  as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it
-  there. A smaller item is refused: EXIT and STOP (HRLHLHPDF907, HRLHLHPDFC06) want an item with the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0; that the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has.
+- `GOBACK`, `EXIT PROGRAM` and `STOP RUN` can have `GIVING` or `RETURNING`, which are equivalent. The value goes to the system area, and the program's own `RETURN-CODE` stays as it was. Without the phrase the system area gets `RETURN-CODE`, as a `MOVE` to `COMP-5` of its size would put it there.
+  - What can follow (HRLHLHPDF907, HRLHLHPDF908, HRLHLHPDFC06): an integer, `ZERO`, which stands for a numeric literal (HRLHLHCLANU014F004), a level 78, `LENGTH OF` an item, or an item, also qualified, subscripted or with reference modification. `GOBACK` and `EXIT PROGRAM` also take `ADDRESS OF` an item and an item of `USAGE POINTER`. Another literal or figurative constant is refused.
+  - An item needs the size of the system area: EXIT and STOP want the character positions which the area needs, in Visual COBOL and Enterprise Developer 3.0 to 11.0 and in Net Express 3.0 to 4.0 and Server Express 2.0. That the value can be smaller than the area (HRLHLHPDF804) does not tell what the rest of the area then has. Where the length of a part is computed, as in `E(1:N)`, the program ends at the statement if it is another one.
+  - `STOP RUN` ends the run with the value, also in a called program and in one with `RETURNING` in its header. `GOBACK` in the program which runs first does the same (HRLHLHPDF908). Both take the value before the files are closed, so with `HOSTFD` the item can be in the record area of an open file.
+  - `EXIT PROGRAM` in the program which runs first goes on with the next statement and evaluates nothing of the operand (HRLHLHPDF907): no subscript is checked, and no parameter has to be there, unless `EXITPROGRAM"GOBACK"` makes it a `GOBACK`.
+  - As the status of the run, HRLHLHPDFC06 wants the type and usage which the operating system expects, and does not tell what it gets of others. `STOP RUN` therefore takes only a `COMP-5` item, and `GOBACK` in the program which runs first refuses a part of an item and a pointer when it is reached.
+  - `SIZE` after the integer of `STOP RUN` is refused: only the picture has it (HRLHLHPDFC20IMG).
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
   gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
+  - Not yet: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` moves them to `RETURN-CODE`; a compiled program ends there with a message, and Java refuses the program.
 - The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions (T0661):
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.
@@ -1308,7 +1312,7 @@ Two files of a run unit can have the same path open at once only if both are ope
 | EXTEND | 9/065 | 9/065 | 9/065 | 9/065 |
 
 - The rule is that of the sharing modes (HRLHLHCPRO01U019, BKFHFHSHAFS002) with the table of `OPEN` (HRLHLHPDFA07): it counts for files of one program, of other programs of the run unit, and for `SORT` and `MERGE` with `USING` and `GIVING`.
-- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING`, which can need locks for each record, such an `OPEN` between two processes is refused, but two for `INPUT`.
+- The rule is one between users of a file (BKFHFHSHAFS002), so it holds as well between the processes of a run with service programs of OpenTP1 ([input.md](../../using/input/README.md#opentp1)). With `AUTOLOCK`, `FILESHARE`, `MS`, `LOCK MODE` or `SHARING` two processes have the file together as two files of one run unit do, with [locks for each record](#locks-for-records-of-micro-focus).
 - The second byte of the status is the number 65, X"41" (BKFHFHSHAFS012). Without `FILE STATUS` and a declarative the run ends with `failed with the status 9/065`.
 - The same path is the same file on the disk: a symbolic link, a hard link, another way to write the path, and two printers without names on `LPT1` count too. A device such as `/dev/null` does not, as it holds no records.
 - After `CLOSE` of the other file, or `CANCEL` of its program, the `OPEN` succeeds. An `EXTERNAL` file is one file for all programs, so a second `OPEN` of it has the status 41. An `OPTIONAL` file which is not there is open on no file with `INPUT`; `I-O` and `EXTEND` make it, and it is then open as any other.
@@ -1363,7 +1367,7 @@ The search is in [evidence](../../evidence/README.md#mf-record-locks).
 
 ### Locks for records of Micro Focus
 
-Two relative, indexed or record sequential files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Between two runs record sequential, relative and indexed files have them ([Two runs](#two-runs-of-micro-focus-with-one-relative-or-indexed-file)). There are no locks for records between the processes of OpenTP1, and for `SORT` or `MERGE` with `USING`: a second `OPEN` which needs them is refused.
+Two relative, indexed or record sequential files of one run unit which are open together on one path lock records against each other, in `run`, in Java and in compiled programs. A `READ`, `REWRITE` or `DELETE` of a record which the other one has locked has the status 9/068 (BKFHFHSHAFS010, BKFHFHSHAFS012). Between two runs record sequential, relative and indexed files have them ([Two runs](#two-runs-of-micro-focus-with-one-relative-or-indexed-file)). The processes of OpenTP1 in `run` have them too, from the same versions on. Each is a run unit of its own (PCBL0114, (9)): `COMMIT`, `ROLLBACK` and `UNLOCK` leave the locks of the others (HRLHLHPDF808, HRLHLHPDFB06, HRLHLHPDFC0A), so `UFI036` is asked only inside one process, and a `READ` which would wait for another process is refused. There are no locks for records for `SORT` or `MERGE` with `USING`: a second `OPEN` which needs them is refused.
 
 Who locks a record, in a file which is open `I-O`; a file open `INPUT` or `EXTEND` locks none:
 
@@ -1414,7 +1418,7 @@ Limits:
   - for two of different organizations, such as a relative file beside an indexed or a sequential one.
   - for two sequential files which do not describe the records alike: one of them line sequential, only one with records of variable length, or another length of fixed records.
 - **`EXTERNAL` files.** If the programs which have the file lock its records in different ways, no page tells which counts (HRLHLHPDF409, HRLHLHPDF209). While another file has the path open too, the `OPEN` or the `CALL` which brings the second program in is refused.
-- **Record length.** A second `OPEN` of a relative or indexed file with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907).
+- **Record length.** A second `OPEN` of a relative or indexed file with another record length, or for an indexed file with other keys, has the status 39 if one of the two can write (HRLHLHPDFA07, HRLHLPDF613U907). This holds while the first is open; for a closed file with other keys see `KEYCHECK` in [options.md](options.md).
 
 What to set in a program is in [the guide](../../using/input/README.md#a-file-which-one-run-opens-twice-micro-focus).
 
@@ -1606,7 +1610,8 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
   - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
-  - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels give 39 whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
+  - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
+  - Not yet: the status 39 for a closed file whose keys were others when it was made (HRLHLHPDF209, HRLHLPDF613U907). The file does not hold its keys, so only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. Else the `OPEN` gives 00 and the records are read by the keys of the program, in `run`, compiled programs and Java.
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).

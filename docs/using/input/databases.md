@@ -407,22 +407,34 @@ minutes; the image of gvenzl has AL32UTF8 only) and keeps the container `cobalti
 1522, in `COBALTITE_ORACLE_JA16SJIS`. `tools/oracle-test.sh` starts it too with `COBALTITE_ORACLE_JA16SJIS=start`;
 without that database those tests are skipped.
 
-`COBALTITE_ORACLE_SLOT` chooses one of two sets of these containers, so that the Oracle tests of a merge and
-those of a task do not wait for each other. `tools/oracle-test.sh` holds the lock of its slot for the whole run;
-two runs on one slot take turns.
+`tools/oracle-test.sh` gives each suite databases (PDB) of its own in these containers, so no suite and no other run meets its tables. Several runs can use the same containers at once.
 
-| Slot | Containers | Ports | Lock |
-| --- | --- | --- | --- |
-| `task` (default) | `cobaltite-oracle`, `cobaltite-oracle-ja16sjis` | 1521, 1522 | `/tmp/cobaltite-oracle-task.lock` |
-| `merge` | `cobaltite-oracle-merge`, `cobaltite-oracle-merge-ja16sjis` | 1531, 1532 | `/tmp/cobaltite-oracle-merge.lock` |
+| Suite | Tests | Databases |
+| --- | --- | --- |
+| `plsql` | the cases of `cobaltite-description` | AL32UTF8, JA16SJIS |
+| `oracle` | `apps/cobaltite-cli/tests/oracle.rs` | AL32UTF8, JA16SJIS |
+| `sjis` | `apps/cobaltite-cli/tests/oracle_sjis.rs` | JA16SJIS |
+| `settings` | `apps/cobaltite-cli/tests/settings.rs` | AL32UTF8 |
 
-- Each container has its own database; the images are shared, so the second slot builds nothing.
-- The merge test uses `merge`; tasks use `task`.
+- `tools/oracle-pdb.sh` makes them before the tests, each with the users COBALTITE and SCOTT, and drops them after, also when a test fails. One takes about 8 seconds; the first on a new machine up to 2 minutes.
+- The name of a database has the process of its run. A database whose process is gone was left by a lost run, and the next run drops it; those of a run that lives stay.
+- Oracle Database Free holds 18 such databases (MAX_PDBS), one of them FREEPDB1. A run that finds too few places waits up to 20 minutes for them (`COBALTITE_ORACLE_PDB_WAIT`), then fails and names the databases that are there.
+- `COBALTITE_ORACLE_SUITES="plsql settings"` runs only those suites.
+- The suites run one after another, each with at most 12 tests at once and 6 programs at once in a test, unless `RUST_TEST_THREADS` and `COBALTITE_TEST_JOBS` are set.
+- `tools/oracle-pdb-test.sh` tests this with a container that runs.
+- `tools/oracle-db.sh` alone gives FREEPDB1, which all who use it share.
+
+`COBALTITE_ORACLE_SLOT` chooses one of two sets of containers, for more databases at once. The images are shared, so the second set builds nothing.
+
+| Slot | Containers | Ports |
+| --- | --- | --- |
+| `task` (default) | `cobaltite-oracle`, `cobaltite-oracle-ja16sjis` | 1521, 1522 |
+| `merge` | `cobaltite-oracle-merge`, `cobaltite-oracle-merge-ja16sjis` | 1531, 1532 |
 
 Each instance gets at least 400 PROCESSES (`COBALTITE_ORACLE_PROCESSES`), so that the tests running at once are not refused a CONNECT. The images have 200, and about 90 of them are background processes. When all are taken, the listener refuses CONNECT with TNS-12516; the program then goes on without a connection, and its next statement fails with ORA-01012. This happened in the merge test, on a loaded machine (T0582; measurements and sources in [the evidence](../../evidence/README.md#oracle-test-databases-connect-refused-under-load-ora-01012-after-it-t0582-2026-12-25)).
 
-- `tools/oracle-db.sh` writes PROCESSES into the spfile and starts the instance again, once for each container; the container keeps the value.
-- `tools/oracle-test.sh` ends with the TNS refusals that the listeners logged during its run, and the most processes and sessions each instance has had since it started. It reports only on the containers of its slot that run on the machine, and the report never stops the run or changes its exit code.
+- `tools/oracle-db.sh` writes PROCESSES into the spfile and starts the instance again, once for each container; the container keeps the value. It refuses this while a test run has databases there or a user of the tests is connected.
+- `tools/oracle-test.sh` ends with the TNS refusals that the listeners logged during its run, and the most processes and sessions each instance has had since it started; other runs on the same containers count there too. It reports only on the containers of its slot that run on the machine, and the report never stops the run or changes its exit code.
 
 The tests of the database run at once, not one after another. Each program of `tests/oracle` makes and drops
 its own tables (`CBL_...`), and the tests that run the programs do them on up to 16 threads, the programs

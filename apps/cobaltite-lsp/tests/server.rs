@@ -985,7 +985,7 @@ fn byte_order_mark_of_utf8_in_a_shift_jis_project_guid_8d8bb85b() {
     e.stop();
 }
 
-/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::STORAGE_CHECKED; 3.0 is not
+/// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked; 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), hover shows no offset and length but says why, and a
 /// warning tells it once for the file, as `cobaltite layout` refuses such a version (T0415, T0425). At 11.0,
 /// whose pages were read, both are as before.

@@ -27,30 +27,40 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 - A procedure is a list of blocks. `End::Perform` goes to the first block of its range and names the last procedure of it; `End::Return` at the end of each procedure goes back or on.
 - The active PERFORMs are a stack for each call of a program: which PERFORM, the last procedure, where to go on.
 - With a PERFORM-TYPE other than "MF" each end of a range is a bucket (`Buckets`), whatever is on top of the stack.
+- A PERFORM left by GO TO keeps its entry, also when it is executed again (`performs_stay`, the rule `run.performs-left`). For dialects with `end-when-repeated` it ends the entry of the same PERFORM and all after it. At 10,000,000 entries the run ends with the text of the error 154.
+- What a PERFORM keeps for its round, the count of TIMES or the locals of a parameterized section, is saved with the number of entries below it, so that what a GO TO left behind is not taken for it (`Kept`, `SaveFrame`, `RestoreFrame`).
+- `Program::old_next_sentences` has the statements and WHEN phrases after an OLDNEXTSENTENCE; the flow analysis, `run`, compiled programs and Java all ask it.
+- In Java a PERFORM is a call of a method. A program which has one that can be active within itself, or calls others, runs in a thread with a stack of 512 MB (`Cobol.nesting`); a full stack ends the run with a text for the error 154.
 - `End::Altered` reads the last ALTER of its paragraph, which stays until the program is cancelled.
 
 ## Steps
 
-1. The grammar reads a statement; NOT in an abbreviated relation is either part of its operator or a word of its own.
-2. Each condition is lowered with the last subject and operator which were written. What a combination of operands does not allow is refused here, before anything runs.
+1. The grammar reads a statement; NOT before a relational operator is in the node of the operator.
+2. Each condition is lowered with the last subject and operator which were written. Whether the NOT goes with the operator to the next object is the rule `run.abbreviated-not`. What a combination of operands does not allow is refused here, before anything runs.
 3. PERFORM pushes an entry. At the end of a procedure the entry on top is taken if it ends there; if not, control goes on to the next procedure.
 
 ## Decisions
 
-- **NOT before an abbreviated relation**: part of the operator before GREATER, >, LESS, <, EQUAL and =; a logical NOT before >=, <= and their words, so that it is not taken over by the next object (HRLHLHPDF60Q).
+- **NOT in an abbreviated condition**: part of the operator before GREATER, >, LESS, <, EQUAL and =; before all others, as >=, <=, <>, EXCEEDS and EQUALS, a logical NOT, which the next object does not take over (HRLHLHPDF60Q). Also right after the subject, `A NOT >= B OR C`: 60Q has the rule for the whole condition, and that "NOT and the next key word" are one operator (HRLHLHPDF60A) is said of one relation, whose truth is the same either way.
 - **Only the end of the innermost active PERFORM is recognised** (HRLHLHPDFB01), also if an outer one ends at the place reached. PERFORM-TYPE changes that (HRCDRHCDIR53).
+- **A GO TO out of a range takes nothing off the stack**: the PERFORMs are kept on a stack (HRLHLHDRMF01U919), and the error 154 "usually results if you have used GO TO to jump out of the range of a PERFORM" (emrunt of Server Express 2.0). So a later way to that end comes back behind the first PERFORM.
 - **A PERFORM may perform the procedure it is in** (HRLHLHPDFB01), and each of them comes back.
 - **EXIT SECTION goes behind the last paragraph** of the section, before what brings back a PERFORM which ends with that paragraph (HRLHLHPDF907).
-- **SET condition-name TO TRUE** places the first literal by the rules of VALUE: JUSTIFIED and BLANK WHEN ZERO do not count (HRLHLHPDFC03, HRLHLHPDF40R).
+- **SET condition-name TO TRUE** places the first literal by the rules of VALUE (HRLHLHPDFC03, HRLHLHPDF40R; the rule `run.set-condition`): JUSTIFIED does not count, and an edited item takes a nonnumeric literal or a figurative constant as it is written, a numeric literal as if it were moved.
+- **Conditions are evaluated from left to right, and only as far as the truth value needs it**: HRLHLHPDF60Q001 has the order and "if and when it is necessary", ANSI X3.23-1985 (VI-62) that the evaluation "terminates as soon as a truth value for it is determined".
+- **Other dialects**: IBM has the rule for NOT and that for SET too (Language Reference of 6.4, pp. 198, 287, 288, 443); RM/COBOL that for SET; GnuCOBOL neither (measured). Only Micro Focus has a page for PERFORMs which stay active.
 
 ## Refusals
 
 - Operands which the pages do not let be compared or tested: a number with decimals against characters (HRLHLHPDF60C), a numeric item with ALPHABETIC, floating point with a class condition (HRLHLHPDF60H).
 - An abbreviation after a condition-name (HRLHLHPDF60Q); fewer selection objects than subjects (HRLHLHPDF903); EXIT PERFORM outside an in-line PERFORM (HRLHLHPDF907).
+- A class condition of a group of length 0, where the program comes to it (UDT060): HRLHLHPDF60H and HRCDRHCDIR7G contradict each other.
+- SET TO TRUE with the numeric literal 0 for an item with BLANK WHEN ZERO, before the program runs (UDT061): two sentences of HRLHLHPDF40R.
 - More PERFORMs with one end than PERFORM-TYPE lets come back (HRCDRHCDIR53): only where the program comes to it, as the number depends on the way.
 
 ## Known limits
 
-- The rows with the state `defect` are wrong or refuse valid code: not yet corrected.
-- The rows with `no` for Java are refused there: EXIT SECTION, PERFORM-TYPE other than "MF", and GO TO without a name, not yet translated.
+- The rows with the state `defect` are wrong, or valid code which one of the three ways refuses: not yet corrected. With `no` only for Java they are EXIT SECTION, PERFORM-TYPE other than "MF", and GO TO without a name, not yet translated.
+- cobc 3.2 keeps PERFORMs active too, by default and with `-std=mf`, and with `-std=ibm` the first end which is reached comes back (measured). For GnuCOBOL and IBM a PERFORM executed again still ends the one before.
+- NUMERIC of an alphabetic item is executed, though HRLHLHPDF60H does not allow it; refusing it stops programs which run now.
 - What the graph says of the order of statements is not compared with these programs. Lint names no paragraph or statement as never executed whose output a row expects.

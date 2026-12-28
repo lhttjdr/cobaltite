@@ -323,7 +323,7 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.is_called() => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves() => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
@@ -983,13 +983,21 @@ impl Translator<'_> {
         if uses_rowid {
             out.push("        CobolSql.rowidUsed = true;".into());
         }
+        // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
+        let nests = self.nests || self.ir.rules.performs_stay && self.calls_others();
         if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
             out.push(format!("        {instance}.run();"));
-            return catch_failure(out, start);
+            return catch_failure(out, start, nests);
         }
         out.push(format!("        {class} program = {instance};"));
         if let Some(call) = &parameters {
             out.push(format!("        {call};"));
+        }
+        // [MF] STOP RUN GIVING, in any program of the run (HRLHLHPDFC06).
+        let stop_gives = |l: &cobaltite_ir::Program| l.blocks.iter().any(|b| matches!(b.end, cobaltite_ir::End::Stop { given: Some(_) }));
+        let is_given = stops && (self.calls_others() || self.world.all.iter().any(|(_, l)| stop_gives(l)));
+        if is_given {
+            out.push("        Integer given = null;".into());
         }
         if stops || has_files {
             out.push("        try {".into());
@@ -997,6 +1005,9 @@ impl Translator<'_> {
             if stops {
                 out.push("        } catch (Cobol.StopRun stop) {".into());
                 out.push("            // This is how the program ends.".into());
+                if is_given {
+                    out.push("            given = stop.given;".into());
+                }
             }
             if has_files {
                 out.push("        } catch (RuntimeException | Error e) {".into());
@@ -1009,6 +1020,15 @@ impl Translator<'_> {
             }
         } else {
             out.push("        program.run();".into());
+        }
+        if is_given {
+            out.push("        if (given != null) {".into());
+            out.push("            // GIVING of STOP RUN, and not RETURN-CODE.".into());
+            out.push("            if (given != 0) {".into());
+            out.push("                System.exit(given);".into());
+            out.push("            }".into());
+            out.push("            return;".into());
+            out.push("        }".into());
         }
         if gives {
             // The system gets the system area as a number.
@@ -1023,7 +1043,7 @@ impl Translator<'_> {
             out.push(format!("            System.exit({cast}program.returnCode);"));
             out.push("        }".into());
         }
-        catch_failure(out, start);
+        catch_failure(out, start, nests);
     }
 }
 
@@ -1057,7 +1077,8 @@ fn performing(node: &Rc<Tree>) -> Vec<Rc<Tree>> {
 /// Puts what catches a GOBACK from other methods into `run`, if there is any.
 /// The end of `main`, whose lines from `start` on are what the program does: a run-time error is told
 /// with where it happened in COBOL, as `cobaltite run` tells it (see `lines.rs`).
-fn catch_failure(out: &mut Vec<String>, start: usize) {
+/// With `nests` it runs with a deep stack.
+fn catch_failure(out: &mut Vec<String>, start: usize, nests: bool) {
     out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
     out.insert(start, "        try {".into());
     out.push("        } catch (RuntimeException e) {".into());
@@ -1066,6 +1087,11 @@ fn catch_failure(out: &mut Vec<String>, start: usize) {
     out.push("        } catch (ExceptionInInitializerError e) {".into());
     out.push("            Cobol.failed(e);".into());
     out.push("        }".into());
+    if nests {
+        out[start..].iter_mut().filter(|l| !l.is_empty()).for_each(|l| l.insert_str(0, "    "));
+        out.insert(start, "        Cobol.nesting(() -> {".into());
+        out.push("        });".into());
+    }
     out.push("    }".into());
 }
 

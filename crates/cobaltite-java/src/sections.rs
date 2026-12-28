@@ -69,15 +69,20 @@ impl<'a> Translator<'a> {
             }
         }
         let can_be = is_name || node.is_node_named("functionWithoutKeyword");
-        let performs = can_be && self.operations(node).iter().any(|o| matches!(o, Operation::SaveFrame(_)));
+        let performs = can_be && self.performs_section(node);
         if performs && seen.insert(key(&position(node))) {
             out.push(node.clone());
         }
     }
 
+    /// Not the count of a PERFORM with TIMES, which is a variable of its method in Java.
+    fn keeps_locals(&self, o: &Operation) -> bool {
+        matches!(o, Operation::SaveFrame(n) if !self.ir.count_frames.contains(n))
+    }
+
     /// Whether a PERFORM is one of a parameterized section.
     pub fn performs_section(&self, s: &Rc<Tree>) -> bool {
-        self.operations(s).iter().any(|o| matches!(o, Operation::SaveFrame(_)))
+        self.operations(s).iter().any(|o| self.keeps_locals(o))
     }
 
     /// The operations which the intermediate representation has for a PERFORM of a
@@ -92,7 +97,7 @@ impl<'a> Translator<'a> {
         }) else {
             return unsupported(node);
         };
-        let Some(save) = operations.iter().position(|o| matches!(o, Operation::SaveFrame(_))) else { return unsupported(node) };
+        let Some(save) = operations.iter().position(|o| self.keeps_locals(o)) else { return unsupported(node) };
         let mut at = save + 1;
         while let Some(&o) = operations.get(at) {
             let is_parameter = match o {

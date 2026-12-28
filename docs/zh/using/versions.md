@@ -42,6 +42,8 @@ cobaltite check --dialect MF:VC-2.3-U2 PROG.cbl
 
 第一个连字符之前是产品：`OC` 是 Object COBOL，`NE` 是 Net Express，`SX` 是 Server Express，`VC` 是 Visual COBOL 和 Enterprise Developer。`LEVEL` 是指令 `MFLEVEL` 的级别，有产品具有该级别时，它代表其中最新的一个：`MF:LEVEL-18` 就是 `MF:VC-2.3-U2`。不区分大小写。
 
+未列出的补丁，例如 `MF:NE-5.1-WP7` 或 `MF:VC-2.3-U2-HF07`，按它之前的发行版处理，并给出警告。如何添加补丁及其改变的内容，或添加自己的发行版，见[自己的规则文件](rule-files.md#未列出的补丁)。
+
 | 产品 | 旧名字 | 新名字 |
 | --- | --- | --- |
 | COBOL 3.2 | `MF:3.2` | `MF:COBOL-3.2` |

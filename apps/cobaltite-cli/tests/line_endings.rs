@@ -412,7 +412,9 @@ fn analyze_decides_the_line_endings_usr001() {
     assert_eq!(code, Some(0), "{out} {err}");
     assert!(err.contains("MIX.cbl:6:18: warning: this CR ends no line"), "{err}");
     assert_eq!(unit_entry(&f, "upper")["warnings"], json!([lone]));
-    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper2", "--base", f.0.join("upper").join("manifest.json").to_str().unwrap()]);
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "graph4"]);
+    assert_eq!(code, Some(0), "{out} {err}");
+    let (code, out, err) = cobaltite(&f.0, &["analyze", "--project", ".", "-o", "upper2", "--base", f.0.join("graph4").join("manifest.json").to_str().unwrap()]);
     assert!(code == Some(0) && !err.contains("this CR ends no line"), "{out} {err}");
     assert_eq!(unit_entry(&f, "upper2")["warnings"], json!([lone]));
 }

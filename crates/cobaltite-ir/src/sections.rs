@@ -27,8 +27,8 @@ use sem::ItemId;
 
 #[derive(Default)]
 pub(crate) struct Sections {
-    /// The procedures, first and last, whose locals each of [`Program::frames`] keeps.
-    pub frames: Vec<(ProcedureId, ProcedureId)>,
+    /// What each of [`Program::frames`] keeps.
+    pub frames: Vec<Kept>,
     /// What the statements of each procedure added to the memory.
     pub scratch: HashMap<ProcedureId, Range<usize>>,
     /// Where the value of a section is put while its locals are given back.
@@ -36,6 +36,15 @@ pub(crate) struct Sections {
     /// The values of sections used as functions in the statement which is lowered, by the
     /// node of the name.
     pub values: HashMap<*const Tree, Place>,
+}
+
+/// What a frame keeps.
+#[derive(Clone, PartialEq)]
+pub(crate) enum Kept {
+    /// The locals of the procedures from the first to the last one.
+    Locals(ProcedureId, ProcedureId),
+    /// How often a PERFORM with TIMES is still executed.
+    Count(Range<usize>),
 }
 
 /// What a PERFORM gives a parameter.
@@ -83,11 +92,57 @@ impl Lowerer<'_> {
 
     /// The one of [`Program::frames`] for these procedures.
     pub fn frame(&mut self, first: ProcedureId, last: ProcedureId) -> usize {
+        self.frame_of(Kept::Locals(first, last))
+    }
+
+    pub fn frame_of(&mut self, kept: Kept) -> usize {
         let frames = &mut self.sections.frames;
-        frames.iter().position(|&f| f == (first, last)).unwrap_or_else(|| {
-            frames.push((first, last));
+        frames.iter().position(|f| *f == kept).unwrap_or_else(|| {
+            frames.push(kept);
             frames.len() - 1
         })
+    }
+
+    /// The ones of [`Program::frames`] which only keep a count of TIMES.
+    pub fn count_frames(&self) -> Vec<usize> {
+        let is_count = |&i: &usize| matches!(self.sections.frames[i], Kept::Count(_));
+        (0..self.sections.frames.len()).filter(is_count).collect()
+    }
+
+    /// Whether what `node` performs can come to the procedure `to`, which `node` is in, before it has come back: by
+    /// PERFORM, SORT and MERGE, and by a GO TO, from where control goes on to all which follows. Where EXEC or an
+    /// altered GO TO goes is not looked for: they can. A declarative can be performed from anywhere.
+    pub fn can_come_to(&self, node: &Rc<Tree>, to: ProcedureId) -> bool {
+        let procedures = &self.program.procedures;
+        let mut seen = vec![false; procedures.len()];
+        let mut stack = vec![node.clone()];
+        stack.extend((0..procedures.len()).filter(|&p| self.declarative_of(Some(p)).is_some()).map(|p| procedures[p].node.clone()));
+        while let Some(node) = stack.pop() {
+            if node.name().is_some_and(|n| n.starts_with("exec")) {
+                return true;
+            }
+            let mut found: Vec<Range<usize>> = Vec::new();
+            let names: Vec<ProcedureId> =
+                nodes(&node).iter().filter(|n| n.is_node_named("procedureName")).filter_map(|n| self.any_procedure(n).ok()).collect();
+            match node.name().unwrap_or_default() {
+                "goToStatement" => found.extend(names.iter().map(|&n| n..procedures.len())),
+                _ => found.extend(names.first().zip(names.last()).map(|(&a, &b)| a.min(b)..a.max(b) + 1)),
+            }
+            for i in found.into_iter().flatten() {
+                // The paragraphs of a section are procedures of their own, after it.
+                let within = (0..procedures.len()).filter(|&p| p == i || procedures[p].section == Some(i));
+                for p in within {
+                    if self.altered.contains(&p) {
+                        return true;
+                    }
+                    if !std::mem::replace(&mut seen[p], true) {
+                        stack.push(procedures[p].node.clone());
+                    }
+                }
+            }
+            stack.extend(node.children().iter().filter(|c| c.is_node() && !c.is_node_named("sourceUnit")).cloned());
+        }
+        seen[to] || procedures[to].section.is_some_and(|s| seen[s])
     }
 
     /// The memory which each of [`Program::frames`] keeps, once all is lowered.
@@ -96,7 +151,11 @@ impl Lowerer<'_> {
         let frames = self.sections.frames.clone();
         frames
             .into_iter()
-            .map(|(first, last)| {
+            .map(|kept| {
+                let (first, last) = match kept {
+                    Kept::Locals(first, last) => (first, last),
+                    Kept::Count(range) => return vec![range],
+                };
                 let all = self.performed(first, last);
                 let mut ranges: Vec<Range<usize>> = Vec::new();
                 for local in program.locals.iter().filter(|l| l.block.is_some_and(|b| all.contains(&b)) && !self.is_kept(l)) {

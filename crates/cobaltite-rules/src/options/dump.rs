@@ -58,6 +58,8 @@ const DIALECTS: &[&str] = &[
     "ACU", "ANS85", "BS2000", "BS2000-OFFLOAD", "COBOL370", "COBOL371", "COBOL372", "COB370", "COB371", "COB372", "DOSVS", "ENTCOBOL",
     "ISO2002", "MF", "MVS", "OS390", "OSVS", "RM", "ROCKET", "SAA1", "SAA2", "VSC21", "VSC22", "VSC23", "VSC24", "NOSUCH",
 ];
+/// [MF] Names for which only the grammars have a list (`only-grammars` in `directive-sets/MF.toml`). No option is dumped after them.
+const DIALECTS_OF_GRAMMARS: &[&str] = &["ISO2000"];
 /// [MF] What a directive is given after, besides DIALECT with each of [`DIALECTS`].
 const AFTER: &[&str] = &["P64", "IBMCOMP", "ACU", "RM", "NCHAR", "INTLEVEL\"4\""];
 
@@ -191,7 +193,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks writes_through
         detects_locks retries_locks retries_unless_rm sees_record_locks index_format file_type
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
-        rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first
+        rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first passes_returning
         preserves_case cics_linkage cics_default_length cics_ecm_function declare_in_local_storage display_at
         cobsql prexml initial_given literal_value_size prototypes_are_no_programs prototype
         ; without rules flags
@@ -213,7 +215,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited
         string_computational constant_logic hp_octal_literals stop_run_number unspecified
-        ; without syntax storage words provided run known
+        ; without syntax own_release layers storage words provided run known
     );
     write_parts!(
         out, "rules.storage.", Storage, before.map(|b| &b.storage), &after.storage;
@@ -242,7 +244,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
         has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase
-        sets_varying_to_index accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
+        sets_varying_to_index negates_relations sets_like_value performs_stay accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
         dbcs_environment recursion inherits_collation numbers_by_collation numval_f_signs_after debugs_by_cause
         debugs_all has_communication assigns_to_items reads_configuration variable_contents record_header
         rest_of_area writes_without_line lines_of_micro_focus missing_for_update cuts_lengths has_gnucobol_statuses
@@ -363,7 +365,7 @@ fn row(family: &Family, releases: &Releases, option: &str, with_after: bool, kee
 }
 
 /// The settings without any option, and what depends on them, with a row for each part; and [MF] what each dialect of
-/// DIALECT sets.
+/// DIALECT sets, for the settings and for the grammars.
 fn rows_of_releases(family: &Family, releases: &Releases, with_after: bool) -> Vec<(Row, String)> {
     // By the name of the part: alone, and what is not the same under each of the conditions.
     let mut parts: BTreeMap<String, [Out; 2]> = BTreeMap::new();
@@ -406,7 +408,7 @@ fn rows_of_releases(family: &Family, releases: &Releases, with_after: bool) -> V
         all.push((row, [alone, under].into_iter().filter_map(|out| out.text).collect()));
     }
     if family.name == "mf" {
-        for dialect in DIALECTS {
+        for dialect in DIALECTS.iter().chain(DIALECTS_OF_GRAMMARS) {
             let mut out = Out::new(true);
             for (syntax, s) in &releases.plain {
                 if let Some(text) = &mut out.text {
@@ -416,6 +418,16 @@ fn rows_of_releases(family: &Family, releases: &Releases, with_after: bool) -> V
                 writeln!(out, "    {:?}", old_dialect_list(micro_focus_dialect_name(dialect), &s.rules)).unwrap();
             }
             let row = Row { family: family.name, option: format!("(list of {dialect})"), alone: hash(&out), under: "-".to_string(), after: after.clone() };
+            all.push((row, out.text.unwrap_or_default()));
+            // What the grammars read of it, which is not the same before level 16.
+            let mut out = Out::new(true);
+            for (syntax, _) in &releases.plain {
+                if let Some(text) = &mut out.text {
+                    text.push_str(&format!("{} list of {dialect} for the grammars: {syntax}\n", family.name));
+                }
+                writeln!(out, "    {:?}", micro_focus_dialect_at(dialect, syntax.strip_prefix("MF:"))).unwrap();
+            }
+            let row = Row { family: family.name, option: format!("(list of {dialect} for the grammars)"), alone: hash(&out), under: "-".to_string(), after: after.clone() };
             all.push((row, out.text.unwrap_or_default()));
         }
     }
@@ -563,10 +575,12 @@ fn lists_of_options_are_whole() {
         }
     }
     wanted.extend(directive_files::micro_focus().forms_and_defaults());
-    wanted.extend(MF_DIALECTS.iter().map(|(dialect, _)| *dialect).chain(DIALECTS.iter().copied()).map(|d| format!("DIALECT\"{d}\"")));
+    wanted.extend(directive_sets::micro_focus().dialects().iter().map(|d| d.name).chain(DIALECTS.iter().chain(DIALECTS_OF_GRAMMARS).copied()).map(|d| format!("DIALECT\"{d}\"")));
     wanted.extend(AFTER.iter().map(|a| a.to_string()));
     missing.extend(wanted.into_iter().filter(|w| !of_mf.contains(w)).map(|w| format!("mf.txt: {w}")));
-    missing.extend(MF_DIALECTS.iter().filter(|(dialect, _)| !DIALECTS.contains(dialect)).map(|(dialect, _)| format!("DIALECTS: {dialect}")));
+    missing.extend(directive_sets::micro_focus().dialects().iter().filter(|d| !DIALECTS.contains(&d.name)).map(|d| format!("DIALECTS: {}", d.name)));
+    let of_lists = directive_sets::micro_focus().names_of_lists();
+    missing.extend(of_lists.filter(|d| !DIALECTS.iter().chain(DIALECTS_OF_GRAMMARS).any(|known| known == d)).map(|d| format!("DIALECTS_OF_GRAMMARS: {d}")));
 
     let of_ibm: std::collections::BTreeSet<&str> = lines_of(OF_IBM).collect();
     let of_ibm_wanted = IBM_WITHOUT_EFFECT.iter().flat_map(|name| [name.to_string(), format!("NO{name}"), format!("{name}(1)")]);

@@ -15,6 +15,14 @@ target stopStatement;
 +[ STOP RUN RETURNING 100 SIZE IS 200 ]
 +[ STOP RUN RETURNING 100 SIZE    200 ]
 
+# Qualified, subscripted and reference-modified (Micro Focus, HRLHLHPDFC06).
++[ STOP RUN GIVING foo OF bar (I) ]
++[ STOP RUN GIVING foo (1:4) ]
+# Cobaltite: GnuCOBOL takes a literal there too (cobc 3.2, measured 2026-12-29).
++[ STOP RUN GIVING ZERO ]
++[ STOP RUN GIVING "foo" ]
++[ STOP RUN GIVING 1.5 ]
+
 
 +[ STOP RUN WITH NORMAL STATUS my-status ]
 +[ STOP RUN WITH NORMAL STATUS "success" ]

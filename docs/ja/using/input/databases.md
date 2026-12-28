@@ -197,20 +197,34 @@ Oracle Database Free 23 で `oracle` crate（OCI）を通して実測した結�
 
 JA16SJIS のデータベースは 2 つ目のコンテナで、`tests/oracle_sjis.rs` のためのものです。`COBALTITE_ORACLE_CHARSET=JA16SJIS bash tools/oracle-db.sh` は、そのマシンで最初に実行したときに oracle/docker-images からイメージを作り（30 〜 40 分ほど。gvenzl のイメージは AL32UTF8 だけ）、コンテナ `cobaltite-oracle-ja16sjis` をポート 1522 で残します。接続文字列は `COBALTITE_ORACLE_JA16SJIS` にあります。`COBALTITE_ORACLE_JA16SJIS=start` を設定すると `tools/oracle-test.sh` もこれを起動します。このデータベースがなければ、これらのテストはスキップします。
 
-`COBALTITE_ORACLE_SLOT` は、これらのコンテナの 2 つの組から 1 つを選びます。マージのテストとタスクの Oracle のテストが互いを待たないためです。`tools/oracle-test.sh` は実行の間ずっとそのスロットのロックを持ち、同じスロットの 2 つの実行は順番に行います。
+`tools/oracle-test.sh` は、これらのコンテナの中にスイートごとのデータベース（PDB）を作ります。そのため、スイートどうしも、別の実行どうしも、互いの表に触れません。複数の実行が同じコンテナを同時に使えます。
 
-| スロット | コンテナ | ポート | ロック |
-| --- | --- | --- | --- |
-| `task`（既定） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 | `/tmp/cobaltite-oracle-task.lock` |
-| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 | `/tmp/cobaltite-oracle-merge.lock` |
+| スイート | テスト | データベース |
+| --- | --- | --- |
+| `plsql` | `cobaltite-description` のケース | AL32UTF8、JA16SJIS |
+| `oracle` | `apps/cobaltite-cli/tests/oracle.rs` | AL32UTF8、JA16SJIS |
+| `sjis` | `apps/cobaltite-cli/tests/oracle_sjis.rs` | JA16SJIS |
+| `settings` | `apps/cobaltite-cli/tests/settings.rs` | AL32UTF8 |
 
-- 各コンテナは自分のデータベースを持ちます。イメージは共有なので、2 つ目のスロットのために作るものはありません。
-- マージのテストは `merge`、タスクは `task` を使います。
+- `tools/oracle-pdb.sh` がテストの前にこれらを作り、それぞれにユーザー COBALTITE と SCOTT を置きます。テストの後に消し、テストが失敗したときも消します。1 つに約 8 秒、新しいマシンでの最初の 1 つは最大 2 分かかります。
+- データベースの名前には、その実行のプロセスが入ります。プロセスがもうないデータベースは途中で失われた実行が残したもので、次の実行が消します。続いている実行のものは残ります。
+- Oracle Database Free が持てるデータベースは 18 個で（MAX_PDBS）、FREEPDB1 もその 1 つです。空きが足りない実行は最大 20 分待ち（`COBALTITE_ORACLE_PDB_WAIT`）、その後は、いまあるデータベースを示して失敗します。
+- `COBALTITE_ORACLE_SUITES="plsql settings"` は、そのスイートだけを実行します。
+- スイートは順に実行します。`RUST_TEST_THREADS` と `COBALTITE_TEST_JOBS` を設定しなければ、同時に動くのは各スイートで最大 12 のテスト、1 つのテストの中で最大 6 つのプログラムです。
+- `tools/oracle-pdb-test.sh` は、動いているコンテナでこれらをテストします。
+- `tools/oracle-db.sh` だけを実行したときの接続先は FREEPDB1 で、使う人すべてが共有します。
+
+`COBALTITE_ORACLE_SLOT` は、コンテナの 2 つの組から 1 つを選びます。より多くのデータベースを同時に使うためのものです。イメージは共有なので、2 つ目の組のために作るものはありません。
+
+| スロット | コンテナ | ポート |
+| --- | --- | --- |
+| `task`（既定） | `cobaltite-oracle`、`cobaltite-oracle-ja16sjis` | 1521、1522 |
+| `merge` | `cobaltite-oracle-merge`、`cobaltite-oracle-merge-ja16sjis` | 1531、1532 |
 
 各インスタンスの PROCESSES は 400 以上です（`COBALTITE_ORACLE_PROCESSES`）。同時に動くテストの CONNECT が拒否されないためです。イメージでは 200 で、その約 90 はバックグラウンド プロセスです。すべて使われると、リスナーは CONNECT を TNS-12516 で拒否し、プログラムは接続なしで続き、次の文が ORA-01012 で失敗します。負荷の高いマシンでのマージのテストで起きました（T0582。実測と根拠は[証拠](../../evidence/README.md#oracle-のテスト用データベース負荷の下で拒否される-connect-とその後の-ora-01012t05822026-12-25)）。
 
-- `tools/oracle-db.sh` は PROCESSES を spfile に書き、インスタンスを起動し直します。コンテナごとに 1 回で、コンテナはその値を保ちます。
-- `tools/oracle-test.sh` は最後に、実行の間にリスナーが記録した TNS の拒否と、各インスタンスが起動してから最も多かったプロセス数とセッション数を示します。このマシンで動くそのスロットのコンテナだけが対象で、この報告が実行を止めたり終了コードを変えたりすることはありません。
+- `tools/oracle-db.sh` は PROCESSES を spfile に書き、インスタンスを起動し直します。コンテナごとに 1 回で、コンテナはその値を保ちます。テストの実行がそこにデータベースを持っている間や、テストのユーザーが接続している間は、これを拒否します。
+- `tools/oracle-test.sh` は最後に、実行の間にリスナーが記録した TNS の拒否と、各インスタンスが起動してから最も多かったプロセス数とセッション数を示します。この数には、同じコンテナでの別の実行も入ります。このマシンで動くそのスロットのコンテナだけが対象で、この報告が実行を止めたり終了コードを変えたりすることはありません。
 
 データベースのテストは 1 つずつではなく同時に実行します。`tests/oracle` の各プログラムは自分の表（`CBL_...`）を作って消し、プログラムを実行するテストは最大 16 スレッドでそれを行い、表を共有するプログラム（`nothing` と `nothing-ansi`）は順に実行します。`with_the_database_and_with_the_answers` と `in_java_with_the_database` は同じプログラムをユーザー COBALTITE で実行し、互いを待ちます：`loop` と `tables` がデータベースのエラーにスキーマ名を出す（`COBALTITE.CBL_EMP_PK`）ため、このユーザーは変えられません。
 

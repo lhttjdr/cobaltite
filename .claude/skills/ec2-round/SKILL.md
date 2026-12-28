@@ -18,6 +18,9 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 
 - Tasks are tested and pass the self-check, are reviewed and corrected. A task returned late leaves the batch; the full run does not wait for it.
 - Merge the commits into one tree, run the whole workspace once as soon as it compiles, and give out all failures together.
+- A red test whose only difference is an empty `there.cobaltite-writes` is the race of T0875 until that is merged: run it again alone.
+- After the last merge, a `docs-writer` checks README and docs of the merged tree as one (`.claude/rules/git-and-merging.md`, "Docs of the whole"). Its corrections go in before the full test; without its report nothing is pushed.
+- Before the full test, `tools/dev/precheck.sh --no-tests main` on the merged tree: it is the only place that sees a list which grew or an answer which a merge lost.
 - Full test, on a clean committed tree: `POOL_KEEP=3 setsid nohup ~/.cobaltite/ec2/pool-merge.sh <worktree> > /dev/null 2>&1 < /dev/null &`, about 15 minutes; the result is the last line of `~/.cobaltite/logs/pm-latest/summary.txt`. It takes 3 of the 4 places: move the tasks to one machine first, where the next batch goes on meanwhile.
 - A small fix afterwards: a reduced rerun of what it touches, and compare the trees.
 - Main is fast-forwarded and pushed when `pm_green=yes`, the output was read, the tested tree is the pushed one apart from the ledger, and every review passed.

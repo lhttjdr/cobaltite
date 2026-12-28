@@ -37,6 +37,7 @@ use std::path::PathBuf;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
+use cobaltite_runtime::performs::{too_deep, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
@@ -2021,8 +2022,8 @@ pub struct Performs {
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
-    /// What cbl_save_frame kept: the frame, and its bytes.
-    frames: Vec<(u32, Vec<u8>)>,
+    /// What cbl_save_frame kept: the frame, how many PERFORMs were active, and its bytes.
+    frames: Vec<(u32, usize, Vec<u8>)>,
 }
 
 /// A PERFORM: the block at the end of which it is, the last procedure, and where it goes on.
@@ -2106,7 +2107,7 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
     for &(start, end) in &ctx.meta.programs[p.program as usize].frames[frame as usize] {
         kept.extend_from_slice(std::slice::from_raw_parts(memory.add(start as usize), (end - start) as usize));
     }
-    p.frames.push((frame, kept));
+    p.frames.push((frame, p.all.len(), kept));
 }
 
 /// After it: gives back what the last cbl_save_frame of the frame kept. What a PERFORM which
@@ -2115,8 +2116,8 @@ pub unsafe extern "C" fn cbl_save_frame(p: *mut Performs, memory: *const u8, fra
 pub unsafe extern "C" fn cbl_restore_frame(p: *mut Performs, memory: *mut u8, frame: u32) {
     let p = &mut *p;
     let ctx = &*p.ctx;
-    while let Some((f, kept)) = p.frames.pop() {
-        if f != frame {
+    while let Some((f, depth, kept)) = p.frames.pop() {
+        if f != frame || depth > p.all.len() {
             continue;
         }
         let mut at = 0;
@@ -2175,7 +2176,7 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
         p.push(by, last, then);
         return;
     }
-    // If this one is still active it was left by a GO TO, as a PERFORM must not be executed
+    // If this one is still active it was left by a GO TO, where a PERFORM must not be executed
     // within itself. So all since then were left as well.
     if let Some(i) = p.all.iter().position(|x| x.by == by) {
         p.cut(i);
@@ -2183,11 +2184,14 @@ pub unsafe extern "C" fn cbl_perform(p: *mut Performs, by: u32, last: u32, then:
     p.push(by, last, then);
 }
 
-/// [MF] PERFORM of a parameterized section, which can perform itself: what is active is not
-/// left by it.
+/// PERFORM of what can perform itself, see `again` of `cobaltite_ir::End::Perform`: what is active is not left by it.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_perform_again(p: *mut Performs, by: u32, last: u32, then: u32) {
-    (*p).push(by, last, then);
+    let p = &mut *p;
+    if p.all.len() >= MOST_PERFORMS {
+        (*p.ctx).fail(&too_deep());
+    }
+    p.push(by, last, then);
 }
 
 /// A declarative, after the block `by`. It is not one which is performed already.
