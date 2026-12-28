@@ -49,7 +49,7 @@ fn stop_run_integer_and_printer_device_hrlhlhdrmf01u922_lrm_p79() {
         "01 N PIC 9(3) VALUE 5.",
         "        DISPLAY \"A\"\n        STOP RUN N\n        DISPLAY \"B\"\n        STOP RUN.",
     );
-    with_rules(rules(), || check_groups_by("rm-stop-run-printer", &[vec![program]], &[], Dialect::GnuCobol));
+    with_rules(rules(), || common::check_exit_code("rm-stop-run-printer", &program, Dialect::GnuCobol, 5));
 }
 
 /// GIVING of CALL and of the header is one more argument BY REFERENCE (LRM pp. 189-191, 283),

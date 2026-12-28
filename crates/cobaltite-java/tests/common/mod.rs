@@ -327,14 +327,44 @@ fn interpreted(sources: &[String], dialect: Dialect, input: &str) -> String {
 
 /// What the interpreter displays of these programs, run from the first, and "FAILED" if it fails.
 fn interpreted_programs(programs: &[cobaltite_ir::Program], input: &str) -> String {
-    let mut out = Vec::new();
-    let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
-    let result = cobaltite_interp::run_in(programs, world);
-    let mut text: String = out.into_iter().map(char::from).collect();
-    if result.is_err() {
+    let (mut text, code) = interpreted_to_the_end(programs, input);
+    if code.is_none() {
         text.push_str("FAILED");
     }
     text
+}
+
+/// What the interpreter displays of these programs, run from the first, and the code which the system gets; none if it fails.
+fn interpreted_to_the_end(programs: &[cobaltite_ir::Program], input: &str) -> (String, Option<i32>) {
+    let mut out = Vec::new();
+    let world = cobaltite_interp::World { input: &mut input.as_bytes(), out: &mut out, errors: &mut Vec::new(), now: &now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let code = cobaltite_interp::run_in(programs, world).ok();
+    (out.into_iter().map(char::from).collect(), code)
+}
+
+/// Checks that a program displays the same in Java as with the interpreter and gives the system the same code, which is `expected`.
+/// Java runs its own `main`, as `System.exit` there ends the JVM, and with it the [`RUNNER`] before it writes anything.
+#[allow(dead_code, reason = "Not all tests need it.")]
+pub fn check_exit_code(what: &str, source: &str, dialect: Dialect, expected: i32) {
+    let sources = [source.to_string()];
+    let models = models_together(&sources, dialect).unwrap();
+    let programs = cobaltite_ir::join(models.iter().map(|m| cobaltite_ir::lower_debugging(m, cobaltite_ir::Options { utf8: is_utf8(), coverage: false }, false).unwrap()).collect());
+    let ours = interpreted_to_the_end(&programs, INPUT);
+    assert_eq!(ours.1, Some(expected), "{}", ours.0);
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{what}-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let class = translated_together(&sources, dialect).unwrap_or_else(|e| panic!("{e:?}\n{source}")).remove(0);
+    let file = format!("{}.java", class.name);
+    std::fs::write(folder.join(&file), &class.source).unwrap();
+    let runtime = runtime_classes();
+    compile_in_jvm(&folder, &[file], runtime).unwrap_or_else(|e| panic!("in {}:\n{e}", folder.display()));
+    let classpath = std::env::join_paths([folder.as_os_str(), runtime.as_os_str()]).unwrap();
+    let mut java = Command::new("java");
+    java.args(["-Xss64m"]).args(JAVA_FLAGS).arg("-cp").arg(&classpath).arg(&class.name).current_dir(&folder);
+    let ran = output_in_time(&mut java).expect("Java is needed for this test: javac and java have to be on the PATH");
+    let shown: String = ran.stdout.iter().map(|b| *b as char).collect::<String>().replace("\r\n", "\n");
+    assert_eq!((shown, ran.status.code()), ours, "in {}:\n{}", folder.display(), String::from_utf8_lossy(&ran.stderr));
+    let _ = std::fs::remove_dir_all(&folder);
 }
 
 /// [`interpreted_programs`] with what ACCEPT gets in the other tests: for programs lowered otherwise than

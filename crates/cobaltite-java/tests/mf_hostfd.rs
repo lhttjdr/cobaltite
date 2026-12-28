@@ -42,3 +42,30 @@ pub fn ran_in(dir: &std::path::Path, sources: &[String], syntax: &str, levels: &
     let noticed = codes.filter(|w| w.len() == 6 && w.starts_with("UFI")).map(str::to_string).collect();
     Ran { out: shown.lines().map(str::trim_end).collect::<Vec<_>>().join(" ").trim_end().to_string(), ended, noticed }
 }
+
+/// GIVING of GOBACK and of EXIT PROGRAM with an item of the record area ends the run in Java with the words of the interpreter, also where the
+/// item is qualified, before OPEN (UFI039) and where nothing has filled it since (UFI040): the bytes go through the system area, which has the
+/// name as it is written (HRLHLHPDF907, HRCDRHCDIR8S).
+#[test]
+fn giving_of_a_record_area_as_in_the_interpreter_hrcdrhcdir8s_hrlhlhpdf907() {
+    let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
+    rules.platform = Some(if cfg!(windows) { Platform::Windows } else { Platform::Unix });
+    rules.syntax = Some("MF:VC-2.3-U2".to_string());
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mf-hostfd-giving-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for (n, (statement, item)) in [("GOBACK GIVING", "FB"), ("GOBACK GIVING", "FB OF FR"), ("EXIT PROGRAM GIVING", "FB")].into_iter().enumerate() {
+        for (open, code) in [("", "UFI039"), ("OPEN OUTPUT F ", "UFI040")] {
+            let source = format!(
+                "$SET HOSTFD\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+                 SELECT F ASSIGN TO '{}/f.dat' ORGANIZATION SEQUENTIAL FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n\
+                 01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(4).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n{open}{statement} {item}.\nSTOP RUN.\nEND PROGRAM T.\n",
+                dir.display()
+            );
+            let ours = common::with_rules(rules.clone(), || common::interpreted_failure(&[source.clone()], Dialect::MicroFocus));
+            assert!(ours.contains(code), "{statement} {item}: {ours}");
+            let theirs = common::with_rules(rules.clone(), || common::java_failures(&format!("mf-hostfd-giving-{n}-{code}"), &[vec![source.clone()]], Dialect::MicroFocus));
+            assert!(theirs.contains(ours.trim_end()), "{statement} {item}:\n{ours}\nin Java:\n{theirs}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

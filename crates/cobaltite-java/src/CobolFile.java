@@ -3994,6 +3994,8 @@ class CobolFile {
         /** The locks on records: for each the byte of each set of doubts, or 0. */
         private final TreeMap<Long, long[]> records = new TreeMap<>();
         private int members;
+        /** What keeps the changes of the runs and reads them here, see {@link #hold}. */
+        private int holders;
 
         private RunRecords(Path path, FileChannel channel) {
             this.path = path;
@@ -4011,14 +4013,32 @@ class CobolFile {
                 }
                 release(gate);
                 gate = null;
-                if (members == 0) {
-                    JOINED.remove(path);
-                    try {
-                        channel.close();
-                    } catch (IOException e) {
-                        // The system frees what is left at the end of the run.
-                    }
-                }
+                closeIfUnused();
+            }
+        }
+
+        /**
+         * As one more `Rc` there: the file stays open until {@link #letGo}, also after the last member left. A file of the run which joins the records of
+         * another one, but which no other run can have open, is no member, and can be the last of the two which is closed.
+         */
+        void hold() {
+            holders++;
+        }
+
+        void letGo() {
+            holders--;
+            closeIfUnused();
+        }
+
+        private void closeIfUnused() {
+            if (depth > 0 || members > 0 || holders > 0) {
+                return;
+            }
+            JOINED.remove(path, this);
+            try {
+                channel.close();
+            } catch (IOException e) {
+                // The system frees what is left at the end of the run.
             }
         }
 
@@ -4052,6 +4072,8 @@ class CobolFile {
                     members--;
                     if (members == 0 && !others(Area.OPEN) && isOurs(start())) {
                         Files.delete(path);
+                        // Who holds this one still has the removed file; the next OPEN makes another one.
+                        JOINED.remove(path, runs);
                         channel.write(ByteBuffer.wrap(new byte[] {'x'}), 0);
                     }
                 } catch (IOException e) {

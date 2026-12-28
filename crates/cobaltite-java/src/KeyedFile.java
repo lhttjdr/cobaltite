@@ -576,6 +576,7 @@ final class KeyedFile extends CobolFile {
                 if (l.channel.size() > l.at && l.isWritable) {
                     RunRecords.cut(l.channel, l.at);
                 }
+                runs.hold();
                 kept.ledger = l;
                 return true;
             } catch (IOException e) {
@@ -1415,6 +1416,9 @@ final class KeyedFile extends CobolFile {
             kept.stamp = Stamp.of(realPath);
         }
         publishLocks(kept.ledger);
+        if (kept.ledger != null && kept.ledger.isShared() && isLastOfKept()) {
+            kept.ledger.runs.letGo();
+        }
         freeForRuns();
         return result;
     }
@@ -1468,6 +1472,11 @@ final class KeyedFile extends CobolFile {
         }
     }
 
+    /** At CLOSE, after this one left {@link #OPEN}: whether no other file of the run which is open has the same records. */
+    private boolean isLastOfKept() {
+        return OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept);
+    }
+
     /** CLOSE of a file with changes beside it: as `close_with_ledger` of cobaltite-runtime. */
     private String closeWithLedger(Mode was) {
         Ledger l = kept.ledger;
@@ -1485,7 +1494,7 @@ final class KeyedFile extends CobolFile {
             }
             try {
                 syncEntries(l, true);
-                boolean isLast = OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept) && !l.runs.others(RunRecords.Area.OPEN);
+                boolean isLast = isLastOfKept() && !l.runs.others(RunRecords.Area.OPEN);
                 if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries)) {
                     String saved = saveWithStateB(l);
                     if (saved.equals("00")) {
@@ -1511,7 +1520,7 @@ final class KeyedFile extends CobolFile {
             }
             return result;
         }
-        boolean isLast = OPEN.stream().noneMatch(f -> f instanceof KeyedFile k && k.kept == kept);
+        boolean isLast = isLastOfKept();
         if (isLast && was != Mode.INPUT && (isChanged || l.hadEntries || l.hasHeader)) {
             if (isChanged || l.hadEntries) {
                 String saved = saveWithStateB(l);

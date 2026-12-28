@@ -13,7 +13,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
-use cobaltite_ir::{Condition, FileId, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place};
 
 use crate::syntax::{position, Result};
 use crate::texts::quoted;
@@ -168,6 +168,26 @@ impl Translator<'_> {
         Ok(Some(all.join(" && ")))
     }
 
+    /// The sending item of the MOVE to the system area of GOBACK or EXIT PROGRAM GIVING, which is among the operations of
+    /// that statement, if the MOVE [carries](undefined::carries) the marks of its bytes.
+    fn given_from<'o>(&self, operations: &[&'o Operation], end: &End) -> Option<&'o Place> {
+        let End::Leave { given: Some(area), .. } = end else { return None };
+        operations.iter().find_map(|o| match o {
+            Operation::Move { from: Operand::Item(from), to } if to.iter().any(|t| t.area == area.area && t.address == area.address) && undefined::carries(self.ir, from, to) => Some(from),
+            _ => None,
+        })
+    }
+
+    /// `undefined::end_uses` of an end of a statement with these operations. The system area is no item of Java: what is
+    /// used is the item whose bytes it gets ([`Translator::given_from`]), under the name which the area has. A MOVE
+    /// which does not carry marks uses its item itself.
+    fn end_uses<'o>(&self, operations: &[&'o Operation], end: &'o End) -> Vec<Cow<'o, Place>> {
+        match end {
+            End::Leave { given: Some(area), .. } => self.given_from(operations, end).map(|from| Cow::Owned(Place { name: area.name.clone(), ..from.clone() })).into_iter().collect(),
+            _ => undefined::end_uses(end).into_iter().map(Cow::Borrowed).collect(),
+        }
+    }
+
     /// Before a statement: forgets the marks, or checks what its operations use. The moves which
     /// [carry](undefined::carries) bytes of the statements of [`carries_in`] do not use their sending
     /// item: the statement takes its marks, which the receiving items get after the move
@@ -181,6 +201,7 @@ impl Translator<'_> {
         }
         let operations = self.operations(s);
         let ends = self.ends.get(&key(&position(s))).cloned().unwrap_or_default();
+        let given = ends.iter().find_map(|e| self.given_from(&operations, e));
         if !operations.iter().all(|o| undefined::is_followed(o)) || !ends.iter().all(|e| undefined::end_is_followed(e)) {
             // The marks of what its operations which are not followed can change are forgotten,
             // or all if that is not known (`undefined::forgotten`).
@@ -213,7 +234,8 @@ impl Translator<'_> {
                     true => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
                     false => undefined::used(self.ir, o),
                 };
-                these.retain(|p| !set.iter().any(|s| same(s, p)));
+                // What goes to the system area is used at the end, see `end_uses`.
+                these.retain(|p| !set.iter().any(|s| same(s, p)) && !given.is_some_and(|g| std::ptr::eq(&**p, g)));
                 used.extend(these);
                 set.extend(changed(o));
             }
@@ -222,7 +244,7 @@ impl Translator<'_> {
                 // What EXEC CICS and EXEC DLI hand over (`undefined::end_sent`); Java refuses both today.
                 used.extend(ends.iter().flat_map(|e| undefined::end_sent(e)));
                 // What GOBACK or EXIT PROGRAM GIVING reads of storage (`undefined::end_uses`).
-                used.extend(ends.iter().flat_map(|e| undefined::end_uses(e)).map(Cow::Borrowed));
+                used.extend(ends.iter().flat_map(|e| self.end_uses(&operations, e)));
             }
             let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
             for line in self.check_places(&used)? {
@@ -263,7 +285,7 @@ impl Translator<'_> {
                 true => undefined::used(self.ir, o),
                 false => undefined::uses(o).into_iter().map(Cow::Borrowed).collect(),
             };
-            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))));
+            these.retain(|p| !set.iter().any(|s| same(s, &whole(p))) && !given.is_some_and(|g| std::ptr::eq(&**p, g)));
             used.extend(these);
             if let Some(from) = self.carried(o).filter(|_| is_move) {
                 takes.push(from);
@@ -271,7 +293,7 @@ impl Translator<'_> {
             set.extend(changed(o));
         }
         for e in &ends {
-            used.extend(undefined::end_uses(e).into_iter().map(Cow::Borrowed));
+            used.extend(self.end_uses(&operations, e));
         }
         let used: Vec<&Place> = used.iter().map(|p| &**p).collect();
         for line in self.check_places(&used)? {

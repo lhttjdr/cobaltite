@@ -29,13 +29,18 @@ fn check(what: &str, source: String) {
 /// `check` of a program of the tests of `cobaltite compile`, with its rules, `rules/<name>.toml`, as
 /// those tests give them, if it has some.
 fn check_fixture(what: &str, name: &str) {
+    check_with_rules_of(what, name, fixture(name));
+}
+
+/// The same of `source`, which was made from that program.
+fn check_with_rules_of(what: &str, name: &str, source: String) {
     let rules = format!("{}/../../apps/cobaltite-cli/tests/compile/rules/{name}.toml", env!("CARGO_MANIFEST_DIR"));
     match std::path::Path::new(&rules).exists() {
         true => {
             let rules = cobaltite_semantics::Rules::load(&[rules], std::path::Path::new("")).unwrap();
-            common::with_rules(rules, || check(what, fixture(name)))
+            common::with_rules(rules, || check(what, source))
         }
-        false => check(what, fixture(name)),
+        false => check(what, source),
     }
 }
 
@@ -75,8 +80,13 @@ fn characters() {
 /// which "new" made (clchar14).
 #[test]
 fn filename() {
+    // The file which it writes is in the folder of the test, and the item has its path and the X'00' after it.
+    let source = fixture("oo-filename-mf")
+        .replacen("ASSIGN TO \"made.txt\"", "ASSIGN TO \"@/made.txt\"", 1)
+        .replacen("    05 FILLER PIC X(8) VALUE \"made.txt\".\n", "    05 FILLER PIC X(400) VALUE Z\"@/made.txt\".\n", 1);
+    assert_eq!(source.matches("@/made.txt").count(), 2, "{source}");
     // With its rules: UNIX, as it writes a line sequential file (BKFHFHORGSS005).
-    check_fixture("oo-filename", "oo-filename-mf");
+    check_with_rules_of("oo-filename", "oo-filename-mf", source);
 }
 
 /// The last pages of CharacterArray and Filename which no test named, as in the interpreter
