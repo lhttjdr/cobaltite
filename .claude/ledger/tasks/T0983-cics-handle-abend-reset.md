@@ -2,7 +2,7 @@
 id: T0983
 title: CICS: HANDLE ABEND RESET after CANCEL reactivates the exit
 short: CICS：HANDLE ABEND RESET
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1
@@ -36,3 +36,4 @@ design/cases/cics-handle-abend.tsv (CHA-001 to 015), design/cics-handle-abend.md
 ## Notes for others
 
 - CHA-014: an abend in a contained program whose surrounding program has an active exit is refused; the page gives it to that exit. Not part of this task.
+- 2026-12-29 06:36 pm: blocked: written, not compiled; the pool has reached the money of 2026-12-29. Next: test and commit T0983 first, then T0963 (grammar: golden full too).
