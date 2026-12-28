@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A message page cited for a rule: is it about this construct, or about a neighbour?
 - A format number is raised: search the tests for the old number.
 - A name looked up around a statement: also from the OBJECT method to CLASS-OBJECT, and from a property.
 - A value that leaves the program (exit status, file, message) is followed to its last place in each way: run, compiled, Java, test.
@@ -179,6 +180,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A directive given without its value: what does it mean in each release?
 - A run with programs of two dialects: each message and rule goes by the program that has the statement, not by the first; a row for it in compiled runs too.
 - Before a point is called silent: is there a later edition whose page can be read (toc.json of reference/ and the vendor's mirror)?
 - A page cited for one half of a rule: does another page of the same release say the opposite?
