@@ -197,3 +197,13 @@ By reading only: nothing of the new code was compiled or run. The only runs were
 ### PM decision, 2026-12-29
 
 ODOSLIDE and CALL BY REFERENCE of a group with an item behind it: Micro Focus does not check the count (HRLHLHPDF804: the same storage); only an argument that itself lies behind the table needs it. IBM stays as it is.
+
+## Answer to review 2
+
+Same worktree; nothing compiled. Patches renewed in ~/.cobaltite/patches/batch294/: t1014-review-and-urr060-on-91538ed70.patch, all-on-a632f396f.patch.
+
+- Points 1 and 2: measured with cobc 3.2 for WRITE, REWRITE and RELEASE FROM: default, mf, rm, acu, cobol85 and cobol2014 move all; ibm, mvs and `-fodoslide` (also `$SET ODOSLIDE`) move only as much as the number says before, and the rest of the record stays. Guide in three languages, docs/evidence/README.md, rows TABLE-353 to 355 (GC), 356 to 358 (GC with the rules of ibm; the harness takes `GC+IBM`), 359 to 361 (RM, LR pp. 121, 390, 395, 438), 362 (GC with ODOSLIDE). The older binary cuts in the rows of GC and RM.
+- Decision on ODOSLIDE: `passed_whole` has no condition for Micro Focus; IBM as before. TABLE-350 (the group), 351 (an item behind the table stops), 352 (IBM stops). Java has not yet the places of ODOSLIDE, so 351 and 352 are `no` there.
+- Minor: 344 and 345 worded by their pages; 267 is `refused` and names URR060.
+
+**Affected, in addition:** WRITE, REWRITE and RELEASE FROM write all of the item under GC and RM too, but not under GC with ibm, mvs or ODOSLIDE.

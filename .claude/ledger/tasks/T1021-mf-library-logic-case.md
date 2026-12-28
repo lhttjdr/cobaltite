@@ -21,7 +21,11 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 
 ## Log
 
+- 2026-12-29 08:17 runtime-engineer: started; worktree has T1020 staged. Rows taken from the researcher's table of 08:15 (57 rows, all points of the review answered).
+
 ## Time
+
+- 2026-12-29 08:17 → (open) runtime-engineer
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T1025
 title: Micro Focus: INVOKE ... RETURNING of a part, and a part whose length is known only at run time
 short: MF：INVOKE RETURNING 部分引用
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3

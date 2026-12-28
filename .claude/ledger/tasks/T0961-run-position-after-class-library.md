@@ -2,13 +2,13 @@
 id: T0961
 title: run - an error after a method called by the class library has the wrong position
 short: run：类库回调后错误位置不对
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0961-position-after-method
+branch: t0961-position-after-method
 depends: [T0887]
 claims: [crates/cobaltite-interp]
 progress: 0

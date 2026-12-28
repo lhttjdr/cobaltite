@@ -2,7 +2,7 @@
 id: T0940
 title: Compiled programs differ from run: panic of CALL ON EXCEPTION, recursion, NULL argument, EXTERNAL file, EXEC without description
 short: 编译版与运行不一致 6 项
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 6
@@ -11,7 +11,9 @@ depends: [T0887]
 claims: [crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-interp]
 worktree: /home/demo/Workspaces/koopa-rs-t0940-compiled-as-run
 branch: t0940-compiled-as-run
-progress: 0
+progress: 70
+actual_min: 10
+batch: 294
 ---
 
 ## Brief
@@ -23,7 +25,7 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 ## Time
 
 - 2026-12-29 07:59 → 2026-12-29 08:03 grammar-engineer (paused for the return of T1025)
-- 2026-12-29 08:12 → (open) grammar-engineer
+- 2026-12-29 08:12 → 08:18 grammar-engineer
 
 ## Log
 
@@ -36,8 +38,21 @@ Done: each has a row in the case table of its area (form: design/README.md) with
   - 32: `sql_needs` in the metadata exists for SQL only; CICS and then DL/I come first in `run`. A program with DFHCOMMAREA and no EXEC CICS: `eib()` at the start (`cbl_parameters`).
   - 33: `cbl_calls` checks "called again" before the arguments; the interpreter after them (`enter_program_at`). Split the note and the check.
   - Added point (GC, RETURNING T(I) from the description): T0884's patch finds the item after the call; needs only a look there.
+- 2026-12-29 08:18: written, **not compiled, not tested, not committed** (no machine). Patch ~/.cobaltite/patches/batch294/t0940-on-batch293.patch, on ec3a4f9c3. The expected outputs of the new programs were shown by `run` of the old binary; the compiled side is by reading.
 
 ## Result
+
+- 28: done by T0953 (tests call-missing-ibm, -gc, -mf); nothing left.
+- 29: `forget_local` takes the storage of the call which came back. CALLS-530.
+- 30: GnuCOBOL passes a record without an address, or its first item, as null. CALLS-531.
+- 31: `cbl_write_begin` goes by the file as the program which writes describes it. IBM LR 6.4 p. 474 has the rule. FILES-420, 421.
+- 32: `needs` of the metadata for EXEC CICS, EXEC DLI, EXEC SQL in the order of `run`; `first_needs_cics` for DFHCOMMAREA without EXEC CICS. CALLS-534, 535. The check for the communication module now comes before it, as in `run`.
+- 33: `cbl_called_again` after the arguments; its line in messages.tsv is gone. CALLS-533.
+- 9 lines less in differences.tsv, 1 in messages.tsv. Metadata version 37 (T1025's tree has 38: take the next one when both are merged).
+
+Affected: compiled programs only, docs/using/compiled.md (en, zh, ja): CICS or DL/I without a description, and an EXTERNAL file with ADVANCING in one program only, now end the run; recursion and a null address give the result of `run`.
+
+Open: Java, IBM: a record without an address passed to a program which does not use its parameter goes on, `run` ends (CALLS-532, defect, seen by hand).
 
 ## Notes for others
 
