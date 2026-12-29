@@ -4,7 +4,7 @@ What to change or set when a program stops because two operands of a statement s
 
 Related: [behaviour no manual settles](../unspecified-behaviour.md) · [semantic rules](../execution/semantic-rules.md) · [all docs](../README.md)
 
-**The program stops before the statement changes anything: what it showed and wrote before stays.** Two cases differ, where the program stops in the middle of the statement: a receiver which an earlier receiver numbers, as in `MOVE X TO I T(I)`, when the new I puts T(I) on X (I has its new value then); and `STRING` with the point URR068 (below), when the turn of that item comes. `run`, a compiled program and Java do the same. The best remedy is [an item of its own](#use-an-item-of-its-own) between the two.
+**The program stops before the statement changes anything: what it showed and wrote before stays.** Three cases differ, where the program stops in the middle of the statement: a receiver which an earlier receiver numbers, as in `MOVE X TO I T(I)`, when the new I puts T(I) on X (I has its new value then); a later receiver of a `MOVE` to items of several kinds, such as a number and a group, as in `MOVE P TO M G`, when a `CALL` or an address puts G on P (M has its new value then; [more](move-subscripts.md#what-stops-now)); and `STRING` with the point URR068 (below), when the turn of that item comes. `run`, a compiled program and Java do the same. The best remedy is [an item of its own](#use-an-item-of-its-own) between the two.
 
 ## Which programs stop
 
