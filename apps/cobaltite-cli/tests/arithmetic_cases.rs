@@ -683,6 +683,7 @@ fn the_guide_on_bitwise_operators_hrlhlpdf603s002() {
 }
 
 /// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has: an intermediate
+/// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
 /// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
 /// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
 #[test]
@@ -695,7 +696,7 @@ fn the_guide_on_other_results() {
     let [english, chinese, japanese] = pages.map(|p| p.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, area, part, stop] = &english[..] else {
+    let [digits, products, warning, short, statuses, long, long_statuses, setting, set, wide, positions, hundreds, rest, first, one, slack, free, area, part, stop, ..] = &english[..] else {
         panic!("{english:?}")
     };
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));

@@ -18,6 +18,7 @@
 | Java：Micro Focus の [`INIT-BY-TYPE` での指標名](#指標名の最初の値) | 別の値 | 1 | 変換し直す |
 | Java：[`SYNCHRONIZED` が空けるバイト](#synchronized-が空けるバイト) | X'00' のところが空白 | `run` と同じ | 変換し直す |
 | Java：IBM メインフレームの方言で、短いレコードを読んだ後に[レコード領域の一部へ `MOVE` する](#レコード領域の残り)場合 | 残りを定義済みとして扱う | 残りを使うところで実行が止まる。`run` と同じ | レコードにあるものだけを読むか、領域全体を埋める |
+| Java：[クラスの名前が、変換後のコードが使う Java のクラスと同じになるプログラム](#java-のクラスの名前)、たとえば `SHORT`、`INTEGER`、`LOCAL-DATE` | javac がクラスを拒否 | クラスに番号が付く。`Short2` や `LocalDate2` | 番号の付いたクラスを起動する |
 
 ## 30 桁を超える途中の結果
 
@@ -309,4 +310,29 @@ ABCXY
 
 ```text
 R is used, but READ left it undefined
+```
+
+## Java のクラスの名前
+
+**プログラムのクラスが、変換後のコードが使う Java のクラスを隠す場合は、名前の後に番号が付きます。** COBOL の名前は変わりません。`CALL` とメッセージはその名前を使います。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOCAL-DATE.
+       PROCEDURE DIVISION.
+           DISPLAY 'today'
+           GOBACK.
+```
+
+変換して、番号の付いたクラスを起動します。
+
+```sh
+cobaltite java --dialect GC --classes -o out LOCAL-DATE.cbl
+java -cp out LocalDate2
+```
+
+次のように表示します。
+
+```text
+today
 ```

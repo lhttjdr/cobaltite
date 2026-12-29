@@ -241,7 +241,8 @@ class CobolFile {
     private Path openedAt;
     OpenMode openedAs;
     /** The process which the name of the file started, while it is open, or null. */
-    private Process process;
+    // In full, so that the class of a program PROCESS can have its name.
+    private java.lang.Process process;
     /** The first character of that name, and the command after it, for messages. */
     private char pipeWay;
     private String pipeCommand;
@@ -1577,10 +1578,10 @@ class CobolFile {
         private final String name;
         /** Null if it is for the files themselves. */
         private final OpenMode mode;
-        private final Runnable body;
+        private final java.lang.Runnable body;
         private boolean isRunning;
 
-        Declarative(String name, OpenMode mode, Runnable body) {
+        Declarative(String name, OpenMode mode, java.lang.Runnable body) {
             this.name = name;
             this.mode = mode;
             this.body = body;
@@ -1686,7 +1687,7 @@ class CobolFile {
     }
 
     /** It keeps the mode in which it is open already. One which was closed WITH LOCK cannot be opened. */
-    private void opening(OpenMode newMode, Runnable open) {
+    private void opening(OpenMode newMode, java.lang.Runnable open) {
         // As in cobaltite run, which finds where the file is before anything else of OPEN.
         described = Cobol.describedFile(assigned);
         // "Trap the error status of the write, then open the file again" (HRERRHRERR18).
@@ -1967,11 +1968,11 @@ class CobolFile {
         int longestWait = pipeWay == '|' ? seconds("COBALTITE_PIPE_WAIT", 0, place) : 0;
         int warnsAfter = pipeWay == '|' ? seconds("COBALTITE_PIPE_WARNING", 30, place) : 0;
         String shell = java.io.File.separatorChar == '/' ? "/bin/sh" : "sh";
-        ProcessBuilder builder = new ProcessBuilder(shell, "-c", command).redirectError(ProcessBuilder.Redirect.INHERIT);
+        java.lang.ProcessBuilder builder = new java.lang.ProcessBuilder(shell, "-c", command).redirectError(java.lang.ProcessBuilder.Redirect.INHERIT);
         if (pipeWay == '>') {
-            builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            builder.redirectOutput(java.lang.ProcessBuilder.Redirect.INHERIT);
         } else if (pipeWay == '<') {
-            builder.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            builder.redirectInput(java.lang.ProcessBuilder.Redirect.INHERIT);
         }
         // Those which the program has set, in its bytes.
         Cobol.Environment.forEach((variable, own) -> builder.environment().put(variable, own.chars().allMatch(c -> c < 0x80) ? own : programValue(variable, own)));
@@ -2076,7 +2077,7 @@ class CobolFile {
             while (size >= MOST && !isWriting && !isClosed) {
                 try {
                     wait();
-                } catch (InterruptedException e) {
+                } catch (java.lang.InterruptedException e) {
                     return false;
                 }
             }
@@ -2148,7 +2149,7 @@ class CobolFile {
             while (chunks.isEmpty() && !hasEnded) {
                 try {
                     wait(waitsOn((System.nanoTime() - start) / 1_000_000));
-                } catch (InterruptedException e) {
+                } catch (java.lang.InterruptedException e) {
                     Thread.currentThread().interrupt();
                     throw new java.io.InterruptedIOException();
                 }
@@ -2325,7 +2326,7 @@ class CobolFile {
                 // Nothing more is read.
             }
         }
-        Process ended = process;
+        java.lang.Process ended = process;
         process = null;
         input = null;
         output = null;
@@ -2334,7 +2335,7 @@ class CobolFile {
         int code;
         try {
             code = ended.waitFor();
-        } catch (InterruptedException e) {
+        } catch (java.lang.InterruptedException e) {
             Thread.currentThread().interrupt();
             return "30";
         }
@@ -3892,7 +3893,7 @@ class CobolFile {
                 try {
                     path = path.resolveSibling(Files.readSymbolicLink(path));
                     continue;
-                } catch (IOException | UnsupportedOperationException e) {
+                } catch (IOException | java.lang.UnsupportedOperationException e) {
                     // It is no link.
                 }
                 try {
@@ -3983,7 +3984,7 @@ class CobolFile {
         static void pause(long time) {
             try {
                 Thread.sleep(time);
-            } catch (InterruptedException e) {
+            } catch (java.lang.InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         }
@@ -3999,7 +4000,7 @@ class CobolFile {
             try {
                 // The other users of the data have to lock it too, and there is nothing in it.
                 Files.setPosixFilePermissions(path, PosixFilePermissions.fromString("rw-rw-rw-"));
-            } catch (IOException | UnsupportedOperationException e) {
+            } catch (IOException | java.lang.UnsupportedOperationException e) {
                 // Windows has none, or another run has removed the file.
             }
             return made;

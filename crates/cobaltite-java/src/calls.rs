@@ -126,7 +126,8 @@ impl<'a> World<'a> {
     pub fn of(all: Vec<(&'a Program, &'a ir::Program)>) -> std::result::Result<World<'a>, Vec<(usize, Error)>> {
         let mut errors = Vec::new();
         let mut out = World { parents: all.iter().map(|(p, _)| p.parent).collect(), ..World::default() };
-        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "Object", "Arrays", "Factory", "Instance"]);
+        let mut classes = names::Scope::with(&["Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "CobolUnit", "CobaltiteUnitTest", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "Unspecified", "Factory", "Instance"]);
+        names::JAVA_LANG.iter().chain(&names::IMPORTED).for_each(|n| classes.reserve(n));
         for (i, (p, lowered)) in all.iter().enumerate() {
             let name = lowered.name.clone();
             if (0..i).any(|j| out.names[j] == name && out.parents[j] == p.parent) {

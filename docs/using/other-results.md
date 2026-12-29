@@ -16,6 +16,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [an index-name with `INIT-BY-TYPE`](#the-first-value-of-an-index-name) of Micro Focus | Another value | 1 | Translate again |
 | Java: [the bytes which `SYNCHRONIZED` leaves free](#bytes-which-synchronized-leaves-free) | A space for X'00' | As with `run` | Translate again |
 | Java: a dialect of the IBM mainframe, [a `MOVE` to a part of a record area](#the-rest-of-a-record-area) after a shorter record was read | The rest was taken as defined | The run stops where the rest is used, as with `run` | Read only what the record has, or fill all of it |
+| Java: [a program whose class would have the name of one of Java](#names-of-classes-of-java) which the translation uses, such as `SHORT`, `INTEGER` or `LOCAL-DATE` | javac refused the classes | The class has a number, `Short2` or `LocalDate2` | Start the class with the number |
 
 ## More than 30 digits on the way
 
@@ -307,4 +308,29 @@ The message:
 
 ```text
 R is used, but READ left it undefined
+```
+
+## Names of classes of Java
+
+**A program whose class would hide one of Java which the translation uses gets a class with a number after the name.** The COBOL name stays: `CALL` and the messages have it.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOCAL-DATE.
+       PROCEDURE DIVISION.
+           DISPLAY 'today'
+           GOBACK.
+```
+
+Translate it and start the class with the number:
+
+```sh
+cobaltite java --dialect GC --classes -o out LOCAL-DATE.cbl
+java -cp out LocalDate2
+```
+
+It shows:
+
+```text
+today
 ```

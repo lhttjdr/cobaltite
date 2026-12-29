@@ -80,7 +80,7 @@ final class CobolSort {
     }
 
     /** From here on it gets records, which the first key orders, and the next one those which have the same. */
-    @SafeVarargs
+    @java.lang.SafeVarargs
     final void begin(Comparator<String>... keys) {
         if (order != null) {
             throw new IllegalStateException(name + " is sorted again before that came to its end");
@@ -170,7 +170,7 @@ final class CobolSort {
     }
 
     /** GnuCOBOL leaves out a file which cannot be opened. */
-    private boolean isOpened(CobolFile file, Runnable open) {
+    private boolean isOpened(CobolFile file, java.lang.Runnable open) {
         file.forSort();
         open.run();
         return isGnuCobol ? file.isGood() : isDone(file, "opening");

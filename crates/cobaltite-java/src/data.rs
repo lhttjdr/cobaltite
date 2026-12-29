@@ -10,7 +10,7 @@ use cobaltite_runtime::{move_to, Editing, Figurative, Kind, Number, Signs, Repr,
 use cobaltite_semantics::{Category, DataItem, Definition, ItemId, Section, Usage};
 
 use crate::areas::{first_of, Areas};
-use crate::names::{camel, class_name, common_prefix, without_prefix, Scope, AREA};
+use crate::names::{camel, class_name, common_prefix, without_prefix, Scope, AREA, IMPORTED, JAVA_LANG};
 use crate::nest::Program;
 use crate::stored::Format;
 use crate::syntax::{error, position, Result};
@@ -595,8 +595,9 @@ impl<'a> Translator<'a> {
             self.fields.top.reserve("leftAt");
         }
         let mut classes = Scope::with(&[
-            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "Unspecified", "String", "Math", "System", "BigDecimal", "RoundingMode", "Arrays", "Paragraph", "Object", "Objects", "Integer",
+            "Cobol", "CobolFile", "KeyedFile", "CobolSort", "CobolSwitches", "HexFloat", "Functions", "CobolSql", "CobolMarkup", "CobolDescription", "CobolDatabase", "CobolLibrary", "Unspecified", "Paragraph",
         ]);
+        JAVA_LANG.iter().chain(&IMPORTED).for_each(|n| classes.reserve(n));
         self.world.classes.iter().for_each(|c| drop(classes.add(c)));
         self.find_files(&used);
         for first in self.fields.areas.firsts() {

@@ -2137,7 +2137,7 @@ final class KeyedFile extends CobolFile {
     private String writeContent(byte[] content) {
         // Not that of a symbolic link to it, which stays one.
         Path real = realPath;
-        Path next = real.resolveSibling(real.getFileName() + "." + ProcessHandle.current().pid() + ".new");
+        Path next = real.resolveSibling(real.getFileName() + "." + java.lang.ProcessHandle.current().pid() + ".new");
         Path written = next;
         try {
             try {

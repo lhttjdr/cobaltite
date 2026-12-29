@@ -18,6 +18,7 @@
 | Java：Micro Focus 的 [`INIT-BY-TYPE` 下的索引名](#索引名的初始值) | 其他值 | 1 | 重新翻译 |
 | Java：[`SYNCHRONIZED` 空出的字节](#synchronized-空出的字节) | X'00' 处是空格 | 与 `run` 相同 | 重新翻译 |
 | Java：IBM 大型机方言，读入较短的记录后 [`MOVE` 到记录区的一部分](#记录区的其余部分) | 其余部分当作已有定义 | 使用其余部分时运行停止，与 `run` 相同 | 只读取记录中有的内容，或填满整个记录区 |
+| Java：[类名会与翻译所用的 Java 类同名的程序](#java-的类名)，例如 `SHORT`、`INTEGER` 或 `LOCAL-DATE` | javac 拒绝这些类 | 类名带数字，如 `Short2` 或 `LocalDate2` | 启动带数字的类 |
 
 ## 中间结果超过 30 位
 
@@ -309,4 +310,29 @@ ABCXY
 
 ```text
 R is used, but READ left it undefined
+```
+
+## Java 的类名
+
+**如果程序的类会遮住翻译所用的 Java 类，类名后面就加一个数字。** COBOL 名称不变：`CALL` 和消息仍用它。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. LOCAL-DATE.
+       PROCEDURE DIVISION.
+           DISPLAY 'today'
+           GOBACK.
+```
+
+翻译后启动带数字的类：
+
+```sh
+cobaltite java --dialect GC --classes -o out LOCAL-DATE.cbl
+java -cp out LocalDate2
+```
+
+显示：
+
+```text
+today
 ```

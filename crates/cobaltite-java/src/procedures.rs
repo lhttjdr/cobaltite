@@ -1095,7 +1095,7 @@ impl Translator<'_> {
                 out.push("            code = stop.code;".into());
             }
             if has_files {
-                out.push("        } catch (RuntimeException | Error e) {".into());
+                out.push("        } catch (RuntimeException | java.lang.Error e) {".into());
                 out.push("            CobolFile.closeAllAfterError();".into());
                 out.push("            throw e;".into());
             }

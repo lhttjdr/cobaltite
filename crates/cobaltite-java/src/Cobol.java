@@ -249,7 +249,7 @@ final class Cobol {
      * the one of the main thread is full after some thousands. A full one ends the run with the text of `too_deep` of
      * cobaltite_runtime::performs, which counts them.
      */
-    static void nesting(Runnable program) {
+    static void nesting(java.lang.Runnable program) {
         Throwable[] end = new Throwable[1];
         Thread thread = new Thread(null, () -> {
             try {
@@ -261,15 +261,15 @@ final class Cobol {
         thread.start();
         try {
             thread.join();
-        } catch (InterruptedException e) {
+        } catch (java.lang.InterruptedException e) {
             throw new IllegalStateException(e);
         }
-        if (end[0] instanceof StackOverflowError) {
+        if (end[0] instanceof java.lang.StackOverflowError) {
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
             System.exit(3);
         }
-        if (end[0] instanceof Error e) {
+        if (end[0] instanceof java.lang.Error e) {
             throw e;
         }
         if (end[0] instanceof RuntimeException e) {
@@ -312,7 +312,7 @@ final class Cobol {
     }
 
     /** The first program of the run, or what the test runner calls. */
-    static void counted(String program, Runnable run) {
+    static void counted(String program, java.lang.Runnable run) {
         enters(program);
         try {
             run.run();

@@ -920,6 +920,9 @@ Names of programs, entry points, methods and files are read in the encoding of t
     item after GIVING, as the interpreter does, not "the system area".
   - The variable of the object of a program which is called is not named as its class when the name has no case
     (`副`), as it hid the class.
+  - A class which would have the name of one of Java that the translation or its runtime uses by its simple name gets a
+    number: `Short2` for the program `SHORT`, `String2`, `BigDecimal2`. So do the classes of groups, and the field of an
+    item `JAVA` (test `programs_and_groups_named_as_classes_of_java`).
 - On UNIX a file name beyond ASCII goes to the file system as the bytes of the program. Java gives a path
   only as characters, which the JVM makes bytes in its encoding of file names (`sun.jnu.encoding`).
   After the filename mapping, `CobolFile` checks each part of the name which goes to the file system as it
