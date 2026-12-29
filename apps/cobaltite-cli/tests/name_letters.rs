@@ -58,9 +58,9 @@ impl Folder {
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         let folder = self.0.join("java");
         let files: Vec<String> = std::fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
-        let built = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+        let built = Command::new("javac").args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn"]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
         assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
-        let o = Command::new("java").args(["-cp", "java", "M"]).env("COBALTITE_INPUT", described).current_dir(&self.0).output().unwrap();
+        let o = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp", "java", "M"]).env("COBALTITE_INPUT", described).current_dir(&self.0).output().unwrap();
         (o.status.success(), String::from_utf8_lossy(&o.stdout).replace('\r', ""), String::from_utf8_lossy(&o.stderr).to_string())
     }
 
