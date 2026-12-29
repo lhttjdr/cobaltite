@@ -305,7 +305,7 @@ impl<'a> Scopes<'a> {
 
     /// Which of the programs with a name, `named`, a CALL in the program `from` gets to: those in `from` itself, else in the next
     /// program around it which has one that can be named there, else those which are in no other one (HRLHLHPDF804). More than one only
-    /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name (HRLHLHPDF902);
+    /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name, as `run` does it: the pages give no order;
     /// for the other dialects `run` has no ENTRY, and both are told. A contained program has no entry for CICS, which knows none of them. As
     /// `programs_named` and `find_entry` of `cobaltite_runtime::programs`.
     fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool) -> Vec<&'e Entered<'a>> {

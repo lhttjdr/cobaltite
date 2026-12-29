@@ -752,7 +752,7 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
   - which program a name stands for follows the scope of names, as in `cobaltite run` (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): first a program
-    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name (HRLHLHPDF902). One further
+    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. One further
     out counts only with COMMON, or if it is the caller itself; a contained program and what is in it find that program
     only if it is recursive for Micro Focus, always for GnuCOBOL (cobc 3.2); Enterprise COBOL allows no recursive contained program (p. 102). A program contained in another file is therefore never called from outside its container, and a
     separate program of the same name is not `ambiguous` with it. CICS LINK and XCTL reach separate programs only;

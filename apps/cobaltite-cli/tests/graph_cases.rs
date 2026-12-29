@@ -674,10 +674,10 @@ fn calls_of_the_separate_program_around_hrlhlhclanu008() {
     }
 }
 
-/// GRF-110 (HRLHLHPDF902, HRLHLHPDF804): [MF] a separate program is called before an ENTRY of its name in another one, in each order of the files; two
+/// GRF-110 (ours: as `cobaltite run`; HRLHLHPDF804 allows both names in a CALL and the pages give no order): [MF] a separate program is called before an ENTRY of its name in another one, in each order of the files; two
 /// ENTRY of the name beside it do not make it ambiguous. For IBM and GnuCOBOL, whose ENTRY `run` does not have, each is told.
 #[test]
-fn calls_of_a_program_before_an_entry_hrlhlhpdf902_hrlhlhpdf804() {
+fn calls_of_a_program_before_an_entry_as_run() {
     let main = named("MAIN", "", &(call("\"SUBP\"") + &call("\"INN\"")), "");
     let entry = |name: &str| named(name, "", &format!("GOBACK.\nENTRY \"INN\" USING C.\nDISPLAY C \">{name}/ENTRY\"."), "");
     let inn = || named("INN", "", "", "");
@@ -707,7 +707,8 @@ fn calls_by_an_item_with_two_names_hrlhlhclanu008() {
 }
 
 /// GRF-105 (HRLHLHCLANU008): a contained program with the name of a routine of the library does not hide the routine from the other programs, which `run`
-/// calls there too. GRF-106 (HRLHLHPDF902, HRLHLHPDF804): nor does it the ENTRY of its name in another program, which its container does not get.
+/// calls there too. GRF-106: nor does it the ENTRY of its name in another program, which a CALL can name (HRLHLHPDF902). Its
+/// container gets the contained one, as `cobaltite run` does: the pages give no order of a program and an ENTRY.
 #[test]
 fn routines_and_entries_with_the_name_of_a_contained_program_hrlhlhclanu008_hrlhlhpdf902() {
     let upper = |more: &str| format!("CALL \"CBL_TOUPPER\" USING ME{more}.\nDISPLAY ME.\n");
