@@ -2,7 +2,7 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: blocked
+state: planned
 priority: high
 size: M
 estimate_h: 7
@@ -12,7 +12,7 @@ branch: t1123-reads
 depends: [T1122, T0880, T1059, T1031]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
 progress: 50
-batch: 296
+batch: 298
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 - The reads of T0881 and T0924 are lines of flow/known.tsv already; a line with `reads` is added only where the first run finds more.
 - 2026-12-29 16:02 Moved onto main with T0880 (71a5ff7b3 + t0880-t0987-on-main.patch); the patch t1123-reads.patch goes on top of that one. tests/reads.rs takes COBALTITE_CASES now. Still never compiled.
 - 2026-12-29 16:10 t1123-reads.patch now goes on top of t0880-t0987-on-main.patch and t0924-t0881-on-t0880.patch, never compiled. EXEC DLI: what T0881 knows stays, the other options are undecided. T0924 took registers, communication, sql-context and section-parameters out of known.tsv, but flow_trace.rs made its graph without add_return_code, add_registers and add_areas: it calls them now, and the comparison finds a register by its name. any.tsv has 2 lines left; not-lowered.tsv has the 27 new graph cases which `run` refuses. Tests: ~/.cobaltite/patches/batch296/t0880-t0881-t1123-tests.txt. The state before is t1123-reads.before-t0881.patch.
+
+- 2026-12-29 21:12 pm: first slice (comparison of the reads, tests/reads.rs) pushed with batch 296, 62060e865. Open: the lines left in its lists of known differences.
 
 ## Time
 

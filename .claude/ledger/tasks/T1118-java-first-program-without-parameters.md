@@ -2,16 +2,16 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: planned
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: java-engineer
-worktree: ../koopa-rs-t1118-295
-branch: t1118-address-295
+worktree: ../koopa-rs-t1133-java-usings
+branch: t1133-java-usings
 depends: []
 claims: []
-progress: 0
+progress: 95
 batch: 297
 ---
 
@@ -38,11 +38,49 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - The batch had three stale expectations, red without this work: two tests of refused_when_run.rs (words of T0994) and the line address-passed.cbl of differences.tsv. Corrected in the same commit, with the message in docs/using/calls.md.
 - 2026-12-29 14:10 Committed as 82f3a2169; precheck against 82e4e6451: see its result in the report. Whole three_ways and NIST not run.
 
+- 2026-12-29 19:44 java-engineer: case table written, no code (progress 15: step 1 of code, tests, docs). CALLS-844 to 874 in the worktree, not committed. Found: the silent wrong result of the brief is gone in this tree (batch 295, `cannot_start_without`); 14 lines of differences.tsv are left with this cause and 1 with the class library, all "refused before the first statement". What is left of the task is lifting that refusal. Run tried by hand with the binary of Dec 29 00:53 on the 31 programs and about 65 more (~/.cobaltite/patches/batch297/t1133/missing/gen.py, gen2.py); Java only read.
+- 2026-12-29 19:45 java-engineer: PM decided: written here, T1125 slice 4 no longer has it; the tree koopa-rs-t1118 may be used. Code begun, no pool yet.
+
+- 2026-12-29 20:11 java-engineer: code, tests, tables, design and docs (en, zh, ja) written with points 10 to 15; nothing compiled (Rust) or run in the pool, not committed. The runtime .java files compile with javac. About 120 test programs were run with the old binary of `run` first: as the rows say; one kind follows this tree, not that binary (STRING with a function, `string-subscripts` = once). Patch: ~/.cobaltite/patches/batch297/t1133/t1118.patch.
+- 2026-12-29 21:10 java-engineer: committed alone, 32a0876a4 on cf24bf574 (branch t1133-java-usings). The last pool run (r3) ended green, 8 of 8 binaries; no pool run after it. Not run: the commands of ~/.cobaltite/patches/batch297/t1118/tomorrow.sh <machine>, and the full precheck.sh (only its text part, no finding).
+
 ## Time
 
 - 2026-12-29 13:41 → 2026-12-29 14:10 grammar-engineer (ADDRESS OF part, beside T1107, with the waits)
+- 2026-12-29 19:33 → 2026-12-29 19:44 java-engineer (11 min for both tasks) (case tables, both tasks of this worktree together)
+- 2026-12-29 19:45 → 20:11 java-engineer
+- 2026-12-29 20:12 → 20:59 java-engineer (with the pool runs)
+
+## Cases
+
+CALLS-844 to 883 (40 rows), CALLS-723, CHK-006 to 009.
+
+Rows: `design/cases/calls.tsv` CALLS-844 to 874 of the worktree. They replace CALLS-723 (to `yes`) and CHK-007 to 009 when the code is there.
+
+Way proposed: a parameter of the first program which is missing is an area without storage which knows its name, so the look at the address which `Cobol.Area` makes already ends the run where its bytes are read or written; no new test at each access. The lines `Cobol.given` stay. By hand are left: STRING (each item only without an overflow), UNSTRING (receivers without a piece, DELIMITED BY with a wrong POINTER), a division or size error (Q read or found though Java does not come to it), CALL with a part. ~/Workspaces/koopa-rs-t1118 has an uncompiled patch for most of it.
+
+What changes in the generated Java of programs which were right before: `main` of a first program loses the block with `Cobol.fail`; STRING, UNSTRING and divisions get other lines only where one of their items is a parameter of the first program. All others stay the same.
+
+Valid programs which must not be refused or change:
+
+- a first program with USING which never comes to its parameters, or only in a branch, AND, OR, WHEN, UNTIL or a phrase which is not evaluated
+- the usual test `IF ADDRESS OF T = NULL`, and SET ADDRESS OF T to storage of its own and then every use of T
+- LENGTH OF T and FUNCTION LENGTH(T)
+- the same program with `[[parameters]]` or `parm`, whole or in part
+- the same program called by another one with all arguments, and with fewer
+- MF: T passed on to a program which does not use it; GC the same with UCA001
+- a file whose FILE STATUS, RELATIVE KEY, ASSIGN or LINAGE is a parameter, never opened
+- EXIT PROGRAM GIVING of a parameter (CALLS-730)
+
+Not part of it, stays as it is: a CALL with fewer arguments whose use Java does not find (refused at the translation), the class library which calls programs (CALLS-732), a first program which is called too (CALLS-733). EXEC SQL does not apply: without a description it is refused before.
 
 ## Result
+
+Done and committed: 32a0876a4. Java goes as far as run where the first program has USING and is run without its parameters.
+
+- Green on the pool with this code: `cargo check` of cobaltite-java and cobaltite-cli (no warnings); 15 test binaries of cobaltite-java; three_ways for the programs in ~/.cobaltite/patches/batch297/t1118/three_ways-programs.txt; arithmetic_cases, call_cases, control_cases, file_cases, library_routines_java, strings_cases, table_cases, two_runs of cobaltite-cli.
+- Not run: mf_organization, mf_record_locks, micro_focus_prototypes (guide examples) of cobaltite-interp; unspecified (guide on calls) of cobaltite-cli; docs_contents, manual_pages, design_cases of cobaltite-rules; the Oracle suite. Commands: ~/.cobaltite/patches/batch297/t1118/tomorrow.sh.
+- Two defects of compiled programs found and registered as rows CALLS-889 and CALLS-890 (found.md).
 
 ## Notes for others
 
@@ -58,3 +96,5 @@ Notes:
 2. ADDRESS OF a later item or part of a missing parameter (E(2), T(2:1)) stops with "there is no address of ...", but the guide says simply NULL. The message has a test only for a LINKAGE record without an address (messages_in_source_encoding.rs:88), not for a missing parameter. One sentence and one case. C4 M0 R6 G0 U6 = 30.
 3. CALLS-748 and 749 do not run compiled ("not looked at", "read"); run them with the area's tables in the batch.
 - 2026-12-29 16:00 pm: no agent works on it; back to planned for batch 296, what is written stays as recorded above.
+
+- 2026-12-29 19:46 pm: written by the author of T1133 here, not as slice 4 of T1125; the patch in koopa-rs-t1118 may be used.

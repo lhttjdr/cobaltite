@@ -509,3 +509,5 @@ batch	task	first review	cause of each return
 296	T1130	return	IBM's OS/VS page 277 allows several DETAILs and gives the result; refused on X3.23 alone
 296	T1124	return	C: KEYFEEDBACK must truncate (IMS 10 p. 353), not stop; short KEYS area is a stop on our own reading
 296	T1125	return	LINAGE items checked at OPEN INPUT and at a WRITE which stays on its page; unlisted.tsv excuses by name; SUPPRESS
+297	T0922	return	record 0 refused though INVALID KEY pages settle it; DYNAMIC/EXTERNAL DISK, SUPPRESS on split keys and START SIZE per part missed; Java DELETE FILE beside an absent file
+297	T0922	pass	round 2: all twelve points met; four small ones handed on

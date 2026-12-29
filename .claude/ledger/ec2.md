@@ -797,3 +797,8 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-29 12:09 pm: the user allows up to 45 USD today, to be used sparingly; own line: about 37 USD. One machine i-0d52693e7ee1cfb95 (12:08): batch 294's last correction, then T1115.
 - 2026-12-29 12:34: i-0d52693e7ee1cfb95 (Spot) taken back by AWS after 87 minutes, during batch 294's last run; a new one started at once.
 - 2026-12-29 15:58 pm: batch 295 pushed (c4fe90c5e): full test on 3 machines 14:52-15:23, rerun on one 15:24-15:55. All machines are down. 37.5 USD of the day; nothing more today, batch 296 is tested on 2026-12-30 with 30 USD.
+- 2026-12-29 17:34 pm: the user allows machines again today (limit stays 45 USD, 37.5 spent): one machine compiles the joined tree of 296 (refs/join296/26).
+- 2026-12-29 17:47 pm: joined tree of 296 compiles (9 seams corrected, refs/join296/28); full test on 3 machines from refs/join296/29 (one kept after it). Expected about 1.5 USD.
+- 2026-12-29 19:49 pm: one machine for T0922's run while the last part of the full test goes on elsewhere.
+- 2026-12-29 20:39 pm: second machine i-04d00d1f5c3b0a27b for the whole comparison of batch 296 after its last correction; ended right after.
+- 2026-12-29 21:09 pm: batch 296 pushed (62060e865, 6ca964923). Last runs: i-04d00d1f5c3b0a27b 20:36-21:08, i-09b3a4dcb258c93d6 19:49-21:08 (batch 297). All machines are down. 44.1 USD of the day by the estimate (limit 45); nothing more today.

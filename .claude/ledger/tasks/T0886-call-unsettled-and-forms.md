@@ -3,18 +3,18 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: planned
+state: review
 priority: high
 owner: runtime-engineer
-worktree: ../koopa-rs-t0886-call-same-names
-branch: t0886-call-same-names
+worktree: ../koopa-rs-t0886-call-forms
+branch: t0886-call-forms
 depends: [T0885]
 claims: []
 size: M
-estimate_h: 3
-actual_min: 16
-progress: 15
-updated: 2026-12-29 06:52
+estimate_h: 5
+actual_min: 79
+progress: 80
+updated: 2026-12-29 20:45
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ Defects 8, 9 and 10 of T0869 (`tasks/T0869-audit-calls.md`, "## Defects": progra
 
 design/cases/calls.tsv; new rows there.
 
-Written before the code; expected results from the pages. All rows in run, compiled and Java.
+**Replaced by CALLS-850 to 1015 of design/cases/calls.tsv**: the ids 412 to 428 below now belong to other rows there. Written before the code; expected results from the pages. All rows in run, compiled and Java.
 
 | Row | Case | Expected | Page |
 |---|---|---|---|
@@ -65,6 +65,9 @@ Written before the code; expected results from the pages. All rows in run, compi
 
 ## Time
 - 2026-12-29 06:36 → 06:52 runtime-engineer (16 min, beside the tests of T0885)
+- 2026-12-29 19:32 → 19:51 runtime-engineer (19 min, case table)
+- 2026-12-29 20:01 → 20:35 runtime-engineer (34 min, code, tests, guide; nothing compiled)
+- 2026-12-29 20:35 → 20:45 runtime-engineer (10 min, cargo check and call_cases on i-09b3a4dcb258c93d6, guide)
 
 ## Log
 
@@ -85,9 +88,32 @@ Written before the code; expected results from the pages. All rows in run, compi
   - Two points of their own: a name twice; two parameters of which one redefines the other, with different arguments.
   - Next: the code, one commit for each defect; needs a machine.
 
+- 2026-12-29 19:51 runtime-engineer: step 1 (case table) done, no code. In the worktree, not committed: design/cases/calls.tsv (166 new rows, CALLS-850 to 1015: 123 defect, 39 no-test, 4 unsettled; 12 old rows with a new expected result: 012 072 073 436 440 441 443 444 451 452 453 455), design/calls.md (names twice, ENTRY, CHAIN, list of valid programs), docs/evidence/micro-focus.md (4 records). Checked with a script for format, editions and row ids; design_cases itself not run.
+  - "Today" is by reading the code and by the built command of 2026-12-29 00:53, which is older than the branch.
+  - RETURN-CODE: own register for Micro Focus, one register for IBM and GnuCOBOL. New points: UCA066 name twice, UCA067 with REDEFINES, UCA068 EXTERNAL after CHAIN.
+
+- 2026-12-29 20:01 runtime-engineer: table reviewed (~/.cobaltite/patches/batch297/t0886-review-table.md), decisions of the PM: point before the run where known, own RETURN-CODE as a separate program, CHAIN to T1134. Now table, code, tests, guide; no pool yet.
+
+- 2026-12-29 20:35 runtime-engineer: code, tests, Java and guide (en, zh, ja) written in the worktree. NOTHING COMPILED, RUN OR COMMITTED (no pool). The marks `yes` and `ok` in the new rows of design/cases/calls.tsv are what the cases expect, not a result.
+  - Code: crates/cobaltite-ir/src/taking.rs (which parameter gets which argument, UCA066, UCA067, names of ENTRY), crates/cobaltite-java/src/repeated.rs, entries.rs of ir, interp and llvm, return_code.rs.
+  - Rows CALLS-900 to 1033: 113 ok, 19 no-test, 2 defect (933 no warning of `check` at the header; 1006 the grammar does not take the name of a call convention with USING in ENTRY).
+  - Java refuses ENTRY USING, an item beside the one it redefines, and what only the run tells; compiled programs and Java refuse the level unguaranteed of both points.
+  - To look at, not of this task: with STICKY-LINKAGE"2" a compiled program keeps the link for an OMITTED argument (`tell_addresses` of crates/cobaltite-llvm/src/emit.rs), the interpreter gives NULL. Read, not run.
+  - Next, on a machine: cargo check, the commands of `tools/dev/tests-for.py cf24bf574`, COBALTITE_WRITE_UNSPECIFIED=1 for Unspecified.java, the results of run for the lines `Changed-results`; then one commit for each defect.
+
+- 2026-12-29 20:45 runtime-engineer: on i-09b3a4dcb258c93d6 `cargo check --locked --workspace --tests` has no error and no warning; call_cases with the 128 cases of this task: 128 as expected, table_and_cases ok. First run: 119 of 128; 8 were wrong expectations of the cases, one a defect.
+  - The defect: in Java an elementary parameter which redefines an unused item gave a class javac refuses (the command built before this branch makes the same code); corrected in `interface` of crates/cobaltite-java/src/calls.rs, CALLS-937.
+  - The guide tells that the IBM result is new and that one argument for A and B stops at B (en, zh, ja), with a test. STICKY-LINKAGE"2" and the convention name of ENTRY are in found.md.
+  - STOPPED HERE. Not run: the other commands of `tools/dev/tests-for.py cf24bf574` (guide tests, interp entries, unspecified, Java micro_focus and files_and_calls, graph, reads, docs_contents, manual_pages, design_cases), three_ways, precheck, Changed-results, COBALTITE_WRITE_UNSPECIFIED=1 for Unspecified.java. Nothing committed. One commit for the task (PM).
+
 ## Result
+
+Compiles; the 128 cases of the task pass. The other tests, precheck and the commit wait for a machine.
 
 ## Added by the review of T0869
 
 Defect 10 is a defect (review B). Rows 009 010 103 105 109 145 146 147 are allowed by the pages. The callee that reads RETURN-CODE as argument (review F).
 - 2026-12-29 16:55 pm: no code yet; after T0885 is in main.
+
+- 2026-12-29 20:02 pm: table reviewed, go with changes (batch297/t0886-review-table.md). Decided: a name twice is refused before the run where the two storages are known to differ, else at the CALL; a contained MF program has its own RETURN-CODE with the rules which hold for a separate program (HRLHLHCLANU020 speaks of a program, and a contained one is a program), told in the guide; CHAIN is T1134.
+- 2026-12-29 21:15 pm: for 2026-12-30: base is main 6ca964923; patch of the work batch297/t0886/work-2045.patch (on cf24bf574). Then the remaining tests of tests-for.py, one commit, review.

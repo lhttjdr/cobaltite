@@ -1,0 +1,88 @@
+---
+id: T1084
+title: INSPECT TALLYING ... REPLACING evaluates its subscripts late
+short: INSPECT 第三格式下标求值过晚
+state: merged
+priority: high
+size: S
+estimate_h: 1.5
+owner: runtime-engineer
+worktree: /home/demo/Workspaces/koopa-rs-strings-296
+branch: strings-296
+depends: [T1054]
+claims: [crates/cobaltite-interp]
+progress: 100
+batch: 296
+---
+
+## Brief
+
+Found in T1054: X3.23-1985 VI-99 rule 15 (and RM/COBOL) say once, before the format 1 statement; we evaluate them late. MF and IBM pages to be named; run, compiled, Java; rows and tests.
+
+## Log
+
+- 2026-12-29 10:39 runtime-engineer: cobc 3.2 measured (default, ibm, mf, cobol85: one statement after the other, late). IBM p. 360 and HRLHLHPDF90C have "only once as the first operation in the execution of the INSPECT statement" for all formats, X3.23-1985 VI-99 rule 15 for this one. Written, not compiled: `add_tally_and_replace` in held.rs, test `inspect_tallying_and_replacing_iso_vi_99_ibm_p360_mf_hrlhlhpdf90c`, INS-014 to 018, guide (en, zh, ja), design, evidence. A function after REPLACING which depends on a counter is refused.
+- 2026-12-29 10:50 runtime-engineer: example for REPLACING in the guide (en, zh, ja) with its test; the refusal names the pages of ISO and IBM too. Patch 3 made anew. Not compiled.
+
+- 2026-12-29 21:12 pm: pushed with batch 296 (62060e865, results 6ca964923).
+
+## Time
+
+- 2026-12-29 10:34 → 10:39 runtime-engineer (writing; tests to come)
+
+## Result
+
+2026-12-29 14:23 Format 3 of INSPECT evaluates once at the start (MF, IBM, ISO, RM). STF-242 to 244 are settled and right.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
+
+## Notes for others
+
+## Review 1 (PASS)
+
+**T1046: RETURN (3 points, small). T1054: PASS by reading. T1084: PASS by reading.** Both passes hold only once the stack has compiled and its tests are green; nothing of it is compiled yet.
+
+I read the three patches made at 10:50 on 48bfc4923. I ran one program with main's older binary. cobc 3.2 is also on this machine; it gave one syntax fact (T1084 below).
+
+T1046
+1. **A valid program with ordinary LINKAGE items is still refused: the last place of point 1 of the first review.**
+   - `hold_value` in `held.rs` (patch 1, line 853) asks `can_share`, not `shares`, before it refuses "a function which can have decimals ...".
+   - Program: `PROCEDURE DIVISION USING LS LA.` / `UNSTRING LS DELIMITED BY "," INTO LA L(FUNCTION NUMVAL(X):1)`, where X and L are in WORKING-STORAGE.
+   - X is not LA, so nothing changes it. By reading, IBM, ISO:1985 and MF now refuse it. Main's binary runs it with all three and shows `-b--3`.
+   - Wanted: `shares` for this refusal, and a LINKAGE row. Where the two only might be the same, leave the expression as it is.
+2. **Patch 1 does not compile its tests alone.**
+   - `string_subscripts.rs` in patch 1 calls `program(..)` (lines 473, 485, 497) and `f.show_without_java(..)` (line 440). Both are defined only in patch 2.
+   - As a commit of its own, T1046 would be red. Move the two helpers to patch 1, or commit T1046 and T1054 as one.
+3. **A new refusal of Java has no test, row or line in the design.**
+   - `after_held` in `crates/cobaltite-java/src/strings.rs`: "... of this PICTURE, which the statement changes".
+   - A program should reach it with a scaled item: `01 I PIC 9P`, then `UNSTRING ... INTO I L(I:1)` with MF.
+   - It is missing from "Refusals" in `design/string-subscripts.md` and from "What is refused" in the guide (en, zh, ja).
+
+**The points of the first review**
+- Point 1: the three refusals named there now ask `shares`, with SSC-024 to 026. Only the place above is left.
+- Point 2: the items are held with their decimals. I worked out the expected values of SSC-027 and 028, and they are right.
+- Point 3: GC refuses a function before which several items stand (SSC-031, 032).
+- SSC-015: Java no longer counts a function's arguments with `once`.
+- The guide has the subscript 0 with its message, and the source of STRING for MF.
+
+T1054
+- The refusal of GC asks `shares`, with a LINKAGE row and one by ADDRESS OF. INS-008, 009, 010 and 013 are `refused`.
+- **Note (missed before):** GC programs such as `INSPECT S TALLYING I FOR ALL "A" M FOR ALL P(I)` ran in older versions and now stop. The guide lists the case under "What is refused", but not that it ran before, nor the message. The same goes for the STRING refusal of GC and the RM refusal in T1046. Add one line each, in en, zh and ja.
+
+T1084
+- The holds come before the counting, for the item, the pattern, BEFORE, AFTER and BY. The contents are those after it. I worked out all eight lines for `once` and for GC, and they are right.
+- The refusal of a function which depends on a counter is tested in run, compile and Java. cobc 3.2 has no function after `BY` at all (syntax error), so GC needs no row.
+- **Note:** the source table of the guide names only VI-96, rule 4, for ISO. The REPLACING part rests on VI-99, rule 15: add it.
+- **Note:** for IBM and MF, `once` across both parts is a conclusion from the general sentence, as `design/string-subscripts.md` says. The guide should say so too, as it does for STRING of MF.
+
+For the run
+- All of `string_subscripts`, `compile`, `three_ways`, `flow_trace` and the Java tests, on the whole stack.
+- If the patches become separate commits, run each one's tests at its own commit.
+- Watch SSC-027 in Java: it is the only case with a held item that has decimals (`R PIC 9V9`).
+
+**Proposed for cases.md:** "A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it."
+
+2026-12-29 16:03 Brought onto main 71a5ff7b3 in koopa-rs-strings-296, staged, not committed, nothing compiled. Patch `~/.cobaltite/patches/batch296/strings-tree-on-71a5ff7b3.patch` replaces strings-tree.patch. Our cases CTL-200 to 217 are now CTL-320 to 337 (main has 200 to 300), our PROBE69 is PROBE70. To run: `~/.cobaltite/scratch-moved/t1086/run4.sh` (writes hashes.tsv and Unspecified.java anew), then golden full, NIST and what `tools/dev/tests-for.py main` names.
+
+2026-12-29 18:29 First full test of the joined tree (join296/30): the check of operands which share storage (URR061) stood before the subscripts which are kept, so it saw 0 (STF-244, CALLS-594). It now stands after them, in Java too. Patch `~/.cobaltite/patches/batch296/strings-fixes-on-join296-30.patch`, not committed; the named tests are green on i-096d382107f05f1da.

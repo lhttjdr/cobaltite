@@ -351,3 +351,8 @@ Every line comes from a review return. Go through the common part and the part o
 - The tool reports failure for a missing file, an empty output, a crashed program and a tree that is not the tested one.
 - A test fails without the fix: it was run once against the old code.
 - a comparison that counts characters: every place that trims (end of a comment, end of an EXEC line) with U+3000 and a form feed
+- A byte pattern called invalid: can a valid statement of the dialect (ADD past the picture) produce it?
+- A status point for a keyed statement: read the INVALID KEY rule of that statement's page first.
+- A key of several parts: every check which used the size of the key item.
+- A message that forbids a form elsewhere does not grant it here: was the clause already there in the edition that first has the message?
+- A page that allows a form in the header does not yet allow every use of it: read the page of the section (LINKAGE SECTION) for what may be referenced.

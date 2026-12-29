@@ -32,6 +32,8 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 03:48 → 04:48 ec2-runner, 60 min
 - 2026-12-29 12:54 → 13:11 ec2-runner (with the comparison of the closed trees)
 - 2026-12-29 13:12 → 13:20 ec2-runner (removal of the closed trees, order of the binaries)
+- 2026-12-29 17:50 → 17:56 ec2-runner (lane three_ways, limit of 900 s)
+- 2026-12-29 17:57 → 18:45 ec2-runner (debug lane over two machines, Oracle databases)
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -100,6 +102,11 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 3. Three tasks at once: time, load, memory, disk; with 2 and 3 places.
 4. `-p <crate>` and `--features oracle` from the seed: how much is built again because of other features; whether the seed needs these builds too.
 5. The whole workspace's tests from the seed against pool-lane.sh: the same counts, no new "Skipped".
+- 2026-12-29 17:54 runner: pool-lane.sh and pool-merge.sh have a lane `three_ways` (default: machine 3 beside `oracle:1/3`), longest first in the debug lane (`nice 5` below half of the longest), 900 s for a binary (three_ways 1800 s), a check that each built binary ran once over all machines, run-results.tsv from the machine that has it. Tried dry only: verdict on copies of pm-20261229-145240 (green, missing, doubled, exchanged, without the tsv, lane not ended) and the lanes with stand-in programs. Not run on a machine. Old scripts: ~/.cobaltite/patches/batch295/*.before-three-ways-lane.
+- 2026-12-29 18:45 runner: installed in ~/.cobaltite/ec2: `debug:1/2`, `debug:2/2` (shared by the cpu seconds of the last full test), default plan with 4 machines, 3 when fewer places are free; prepared Oracle databases (`pool-oracle-pack.sh`, `oracle-ready/`, 1.2 GB) started in memory. perf only with POOL_PERF=1. pool-merge.sh takes all places of pool-run.sh on its machines.
+  - Why the databases were slow: blocks of a disk new from the snapshot are read at about 28 MB/s, with 48 readers too. Data files on that disk: 58 and 84 s to unpack; in memory: both databases ready in 21 s, with three PDBs each in 31 s (machine i-04ec93c152bf9ee8f).
+  - The real lane `oracle:1/3` with them (tree b0cada526, that machine shared with runs of other tasks): databases ready after 85 s, before 295 s. Same failures as pm-20261229-174509: plsql 131/3, sjis 8/1, settings 9/0, oracle the same 4. Its times say nothing, as the machine was full.
+  - Halves by the data of pm-20261229-174509 (three_ways not counted): 11910 cpu s in 96 binaries, 14809 in 227. No binary has a floor above 375 s: file_cases 4553 cpu s with 16 threads, 285 s. Dry: missing, doubled, other list, lane not ended are not green; the 3 machine plan can be green. Old scripts: ~/.cobaltite/patches/batch295/*.before-four-machines.
 
 ## Result
 

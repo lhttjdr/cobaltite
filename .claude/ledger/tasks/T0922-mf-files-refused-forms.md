@@ -3,7 +3,7 @@ id: T0922
 title: Micro Focus - OPEN REVERSED, DELETE FILE, START WITH SIZE, split keys, SUPPRESS, LINE ADVANCING FILE, ASSIGN TO DISK
 short: MF 被拒绝的文件写法
 batch: 297
-state: blocked
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0922-refused-forms
@@ -12,7 +12,10 @@ depends: [T0894, T0919, T0921]
 claims: []
 size: M
 estimate_h: 7
-progress: 60
+progress: 95
+commits: [602b5b3c8]
+actual_min: 267
+updated: 2026-12-29 20:28
 ---
 
 ## Brief
@@ -116,8 +119,22 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 11:31 → 11:44 runtime-engineer (with T1045 and T1082)
 - 2026-12-29 11:45 → 12:06 runtime-engineer
 - 2026-12-29 12:10 → 13:52 runtime-engineer (with T1045, T1081, T1082)
+- 2026-12-29 18:13 → 19:30 runtime-engineer
+- 2026-12-29 19:37 → 19:50 runtime-engineer
+- 2026-12-29 19:50 → 20:28 runtime-engineer
 
 ## Log
+
+- 2026-12-29 20:28: 602b5b3c8 on refs/join296/47, all 12 points; tested on i-09b3a4dcb258c93d6. The results of run were compared with those of cf24bf574 alone: 43 more programs change, all told.
+- 2026-12-29 19:49: told to run on i-0ffaef6022ffedd59 only; it is not up any more (`pool.sh list` has only i-0a43f3a44aff3abcc, with the last part of the full test). Nothing ran. Blocked until a machine is named.
+- 2026-12-29 19:46: all 12 points written (code, 38 rows, a two-run test, guide, design, evidence), nothing compiled: refs/snapshots/t0922-r2 on refs/join296/47. The run is ready in `~/.cobaltite/scratch-moved/t0922/r2/run.sh`, the commit message beside it (`msg`). Waits for the end of the full test.
+- 2026-12-29 19:37: returned, round 1 of 2 (`~/.cobaltite/patches/batch297-review-T0922.md`, 12 points). Goes onto refs/join296/47; no pool until the full test of 296 has ended.
+
+- 2026-12-29 19:30: 36317d900 on refs/join296/43. The pool is closed for the full test of batch 296, so nothing further was started.
+- 2026-12-29 19:22: the machine of the first run on tree 42 went away; run again on tree 43.
+- 2026-12-29 19:07: the whole table files.tsv found what the changed cases did not: `notOptional()` of an indexed or relative file did not compile in Java.
+
+- 2026-12-29 18:14: goes on for batch 297 on refs/join296/30 (83b71b8b0).
 
 - 2026-12-29 13:52: blocked: the join of T0921 and T0990 (`koopa-rs-join-t0990-t1104-t0669`) has only throwaway commits. Progress 60: all written but row 844, nothing compiled.
 - 2026-12-29 12:45: points, rows, guide and docs written; waits for the join of T0921 and T0990, and for a place on the machine.
@@ -127,13 +144,33 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 11:32: case table written from the pages and a search of reference/micro-focus (REVERSED, DELETE FILE, key length, part record, record 0, CLOSE WITH LOCK). No code, no program run. Code waits for T0921.
 
 ## Result
-State at 12:45: code, rows, points and docs are written. Nothing is compiled or tested, nothing is committed.
 
-- **Tree:** `/home/demo/Workspaces/koopa-rs-t0922-refused-forms` on d71e71e8d (T0921 and T0990 uncompiled); snapshot b513398fb (`refs/snapshots/t0922`), patch `~/.cobaltite/patches/batch295/t0922-all-code-on-d71e71e8d.patch`. It goes on top of the join of T0921 and T0990 (`koopa-rs-join-t0990-t1104-t0669`); on f8c6d4dc7 alone it conflicts.
-- **Written:** REVERSED, DELETE FILE, START WITH SIZE, split keys, ASSIGN TO DISK, VALUE OF FILE-ID, LINE ADVANCING FILE, 9/018 for a cut last record, 9/129 for WRITE of record 0; in run, compiled and Java. Points UFI061 to UFI065, UFI067, UFI068. Rows FILES-016, 028, 033, 034, 051, 065, 103, 107, 127, 158, 165, 800 to 843 and 856 to 867. Guide, inventory, evidence, compatibility and design pages.
-- **Not written:** row 844 (graph and `check` name the parts of a split key). `Unspecified.java` has to be generated. BKMAMASCODS004 is not in `reference/`, and nothing cites it any more.
-- **Affected:** see docs/using/files.md. 9/018 instead of 04, 9/129 instead of 24; the run ends at UFI063, UFI064, UFI067 and UFI068, which ran before. VALUE OF FILE-ID beside a name in ASSIGN counts, and `check` reports it as an error; before, it was ignored.
-- **Machine**, in this order: `cargo check --locked --workspace --tests`; `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` (copy `crates/cobaltite-java/src/Unspecified.java` back); `cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test mf_organization`; `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-semantics -p cobaltite-java`.
+### Round 2
+
+Commit 602b5b3c8 in `t0922-refused-forms`, one commit on refs/join296/47 (cf24bf574). All 12 points of the review are done; rows FILES-992 to 1020 are new. Points left: UFI064, 065, 066, 067, 069. UFI063 and UFI068 are gone; they were never in main, so they are not in `[retired]`.
+
+- **Tested on the state just before the commit** (it lacked a warning's correction, three trailing spaces in files.tsv and the regenerated Unspecified.java): the whole of file_cases (30, all tables), cobaltite-runtime, semantics names and uses, interp mf_assign_printer, mf_one_path, mf_organization, mf_record_locks, micro_focus, java files_and_calls, keyed_and_sorted, mf_record_locks, micro_focus, unspecified, cli compile, graph, java_names, two_runs. Green but for design_cases (the three spaces).
+- **Tested on 602b5b3c8:** 6 file cases, the tables graph, call, control, table and directive, policy_of_file, rules, user_rules, unspecified, semantics, check_for; interp and java suites (`run2.sh`), three_ways for two programs: 30 `test result: ok`, no failure, no warning.
+- **precheck against cf24bf574 (`--no-tests`):** commit, text, check, clippy, rules ok (45 passed, 7 binaries); **results FAILED**: 1888 changed, 117 told, 1771 told by no commit.
+- **These 1771 are not from this commit:** `results_of_run` on cf24bf574 alone changes 1845 programs, on 602b5b3c8 the same 1845 and 43 more, and all 43 are told in the commit. No program of the 1845 has another result with this commit.
+- **Not run:** golden, NIST, the whole of three_ways. **Not checked:** FILES-949 (`\r\r\n` with LINE ADVANCING EXTEND) against the pages of Object COBOL 4.1.
+- **Affected** (docs/using/files.md, examples tested): WRITE of record 0 gives 9/129 and no INVALID KEY, before 24; OPEN EXTEND of a missing file with NOT OPTIONAL makes it, 05, before 35; the run ends at UFI064 and UFI067, where it went on before. UFI065, 066 and 069 stand in statements which were refused before.
+- Scripts and logs: `~/.cobaltite/scratch-moved/t0922/r2/`.
+
+### Round 1 (replaced by round 2 where they differ)
+
+Commit 36317d900 in `t0922-refused-forms`, one commit on refs/join296/43. The same change on tree 34, before the RM statuses: `refs/snapshots/t0922-on34`.
+
+**Numbers:** the rows under Cases and in the web search have old numbers. In the repository they are FILES-900 to 950, 970, 972, 973, 975 to 991 (951 to 964 belong to another task). Points: UFI063 extend-not-optional, 064 lock-and-another-select, 065 start-size-out-of-range, 066 reversed-part-record, 067 rewrite-other-length, 068 record-zero, 069 delete-file-open-elsewhere.
+
+- **Done:** REVERSED, DELETE FILE, START WITH SIZE, split keys, ASSIGN TO DISK without a name, LINE ADVANCING FILE, 9/129 for WRITE of record 0, 9/029 for DELETE FILE of an open file; in run, compiled and Java. New rule of the dialect `file-forms-of-micro-focus` (`dialects/*.toml`), as no code may ask for the dialect. VALUE OF FILE-ID, DISK FROM and 9/018 came with other tasks.
+- **RM statuses:** with FILETYPE"21" 9/029 and 9/129 are UFI061; accepted, 41 and 24 (RM/COBOL User's Guide 12, pp. 427 and 423).
+- **Tested on tree 43 (f9e73e188):** check without warnings; the changed cases with FILES-012, 013 and 951 to 964; the other tests of file_cases (29); cobaltite-runtime; semantics uses, names; interp mf_organization, mf_assign_printer, mf_one_path, mf_record_locks; java unspecified, keyed_and_sorted, files_and_calls, mf_record_locks; cli java_names, graph, compile, two_runs; cobaltite-rules. All green.
+- **36317d900** differs from f9e73e188 only in `operation_places` of `crates/cobaltite-java/src/data.rs`: the variants are named instead of `_`, which clippy asked for. Run on it: 8 cases, keyed_and_sorted, files_and_calls, green.
+- **Not run:** the whole table files.tsv on tree 43 (on tree 34: 2 of 1013 red, FILES-012 and 013, corrected and green since), golden, NIST, the whole of three_ways.
+- **precheck of f9e73e188:** commit, text, check, rules ok; clippy failed (corrected; on 36317d900 clippy is ok, the rest as before); results failed for 1771 programs which no commit tells. On tree 34 a run without this change was compared: all changes which came with it are told in the commit. On tree 43 that comparison was not made.
+- **Affected:** docs/using/files.md. WRITE of record 0 is 9/129 and no INVALID KEY, before 24; the run ends at UFI063, 064, 067 and 068, where it went on before. UFI065, 066 and 069 stand in statements which were refused before.
+- **Open:** BKMAMASCODS004 is not in `reference/`; nothing cites it.
 
 ### Web search for the open points (manual-researcher, 2026-12-29)
 
@@ -152,3 +189,56 @@ State at 12:45: code, rows, points and docs are written. Nothing is compiled or 
 - **FILES-856 to 858** (READ, REWRITE, DELETE of record 0): open. `BKMAMASCODS004` has 2/3 for START with 0 only.
 - **FILES-813** (DELETE FILE of a missing file, 35): stays an inference, no page or post has it.
 - `BKMAMASCODS004` is not in `reference/` yet: it has to be added (README, SHA256SUMS, S3) before a row names it.
+
+## Review 1 (RETURN)
+
+T0922, 36317d900, round 1: **RETURN**. Read only: nothing was run, findings are from code and pages. Paths are in /home/demo/Workspaces/koopa-rs-t0922-refused-forms. "ED" = Enterprise Developer 2.1 en.
+
+**Valid code refused**
+1. **UFI068: READ, REWRITE, DELETE of record 0** (crates/cobaltite-runtime/src/keyed.rs:3032, KeyedFile.java `decideRecordZero`). The statements' own rules settle it: "If the file does not contain such a record, the INVALID KEY condition exists" (HRLHLHPDFB02 format 4; same in HRLHLHPDFB05 format 3 and HRLHLHPDF80B). So 23 with INVALID KEY, as before. Correct: retire UFI068, FILES-975 to 977 become 23, FILES-086 needs no level, guide row out (3 languages). `WRITE` = 9/129 can stay.
+2. **`ASSIGN TO DYNAMIC DISK` / `EXTERNAL DISK` without a name** (crates/cobaltite-semantics/src/assigned.rs:203, only `word.is_empty()`). The diagrams HRLHLHPDF206IMG and 209IMG (ED) have `[EXTERNAL|DYNAMIC] DISK` alone. mf_assign_printer.rs:1101 pins the refusal of `DYNAMIC DISK`, and option-effects.md does not list it as "not yet". Correct: same name as DISK alone, rows for both words.
+3. **Java only: `DELETE FILE g` while an OPTIONAL file f that is not there is open INPUT** (CobolFile.java `canBeOnePath`, used in `deleted()`). f is in `OPEN` with `openedAt` set, `isSameFile` throws NoSuchFile, that counts as "same", so UFI069 at every level. Run gives 00 (`is_same` = `Some(false)`). Correct: skip `isNotThere()` and paths that do not exist, as `isLockedAt` does; add a row.
+4. **SUPPRESS on a split key, literal without ALL** (crates/cobaltite-ir/src/files.rs:611-622 with `fills_the_key`, :934). The literal is compared with the size of one part, not of the whole key. Parts of 2+2: `"****"` is refused (UFI057), while `"**"` is accepted and suppresses `****` (wrong result; FILES-891 refuses a short literal). Correct: pass `Key::length()`. No row has a split key with SUPPRESS.
+
+**Wrong or different result**
+5. **`START KEY = <first part of the key> WITH SIZE n`, n above that part's length but within the key.** Run and compiled replace the length and compare n bytes (`key_size` takes the whole key's length). Java cuts `wanted` to the part first, so it stops with UFI065. A literal passes lowering, then Java stops in mid-run. HRLHLHPDFC05 allows such a data-name. Correct: one limit in all three and in `size_of_key`; rows for n below, equal to and above the part.
+
+**Doubt, to be decided before round 2**
+6. **UFI063, EXTEND with NOT OPTIONAL.** HRLHLHPDF209: the phrase "has effect only when the file is opened input-output". HRLHLHPDFA07 on EXTEND: "If the file does not exist it is created". Together: as without the phrase, 05 and created (FILES-014, where the same table was already overruled). I read it as settled. At least the accepted value `status-35` contradicts HRLHLHPDF209, and `why` must say so.
+
+**Refusals and forms without a test at their place**
+7. UFI065, 066 and 069 have rows at the default only (FILES-929, 930, 908, 919); testing.md asks for a non-default level too. The registry test does not count.
+8. No program reaches: UFI064 from `DELETE FILE` (`refused_after_lock`), UFI069 by another run, `delete_device`, REVERSED on a device or pipe (`open_device`, `refuseReversedDevice`), a split-key part inside an OCCURS DEPENDING table (`first_of_part`; FILES-942 has the group around it), `ASSIGN TO LINE ADVANCING FILE` with a relative, indexed or line sequential file.
+9. Valid forms without a row: `SK SOURCE IS a b` (209IMG), qualified parts `SK = P1 OF R`, UFI063 (if kept) with an indexed or relative file, `DELETE FILE` of a missing file without FILE STATUS.
+
+**Small**
+10. UFI067 is rightly open, but its reason is wrong: HRLHLPDF613U910 does not have 44 "for it", it only leaves 45 out of the table. Visual COBOL 12.0 itself has both: 44 in gse1742952093956, 45 in xvg1742953048987. Cite these; correct "two of the three pages" in files.toml, the evidence, FILES-127 and the comments.
+11. docs/using/files.md (3 languages): "or a line in `cobaltite.toml`" has no example to copy, and the test runs only `--unspecified`.
+12. file_cases.rs:1706 names FILES-956; it is 975.
+
+Checked without a finding: REVERSED (seek, end, locks, reopen), header number 4 in Rust and Java, `reversed` reset by SORT, USE and FILE STATUS of DELETE FILE, FILES-103/978 (HRLHLHPDFC0E says it too: "not greater than"), UFI061 mapping, version tables and zh/ja present. Not checked: the 1771 results, as told; whether the pages cited from Object COBOL 4.1 for LINE ADVANCING EXTEND give `\r\r\n` (FILES-949).
+
+Proposed for cases.md: "A status point for a keyed statement: read the INVALID KEY rule of that statement's page first" and "A key of several parts: every check which used the size of the key item".
+
+## Review 2 (PASS)
+
+T0922, 602b5b3c8, round 2: **PASS with small points** (none blocks the batch). Read only: I ran nothing; the test counts are the author's (30 `test result: ok`). Worktree /home/demo/Workspaces/koopa-rs-t0922-refused-forms.
+
+**The 12 points: all met by code, rows and docs**
+- 1 Record 0: UFI068 is gone from code, tables and docs. READ, REWRITE, DELETE and START = give 23 with INVALID KEY, START > the first record (FILES-086, 975-977, 982-984). WRITE stays 9/129.
+- 2 `DYNAMIC DISK` and `EXTERNAL DISK` are as DISK alone, also with VALUE OF FILE-ID (FILES-994 to 996). GnuCOBOL and RM's own ASSIGN are not touched.
+- 3 Java skips files which are not there. Rust never enters such a file in its list (`hold` runs only if not missing), so both agree also when another SELECT makes the file later (FILES-997).
+- 4, 5 SUPPRESS and SIZE use the whole key; the limit is set in the lowering, so all three ways share it (FILES-998 to 1004).
+- 6 UFI063 is gone. EXTEND makes the file, I-O gives 35, NOOPTIONAL-FILE gives 35 (FILES-016, 979, 992, 993). The rule is the same in files.rs, keyed.rs, CobolFile.java and KeyedFile.java. Only MF has `created`, so other dialects do not change.
+- 7, 8, 9 Each has a row or test at its place (FILES-1005 to 1020; two_runs.rs for UFI069 by another run, three ways and accepted level).
+- 10, 11, 12 Sources of UFI067, the `cobaltite.toml` example (tested) and the comment are corrected; en, zh and ja agree.
+
+**Neighbours without a finding:** data use of `START KEY = part WITH SIZE` (the key is reported as `Any`, so nothing is lost).
+
+**Small, to hand on**
+1. design/cases/files.tsv and file_cases.txt, FILES-997: only sequential files. A row with an absent OPTIONAL indexed or relative file would pin `KeyedFile.isNotThere()`. By reading, it is right. (Test gap)
+2. FILES-994 to 996: only sequential files; `DYNAMIC DISK` with an indexed or relative file has no row. By reading, it is accepted (`is_keyed` leaves DISK out, crates/cobaltite-ir/src/files.rs:344). (Test gap)
+3. FILES-1019: the title says one part has a name which is there twice; in the program both have. (Wording)
+4. FILES-949 (`\r\r\n`, LINE ADVANCING with EXTEND) is still not checked against the Object COBOL 4.1 pages, as the author says. (Open doubt, not new)
+
+Left to the batch, as not run by the author: golden, NIST, the whole of three_ways.

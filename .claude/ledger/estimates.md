@@ -921,3 +921,11 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - The first rerun of what was red was green without having run: the manuals were not on the machine (two tests skip) and three_ways took a sample of 351 of 34628 programs. Seen by the seconds. It cost 15 minutes. Changed: `pool-run.sh` brings the manuals and warns, skill `ec2` says how to read a green result.
 - Actual minutes are missing in most of these tasks, so no factor is computed from them.
 - Found while batch 296 was joined: nine reviewed tasks in four worktrees and T0885 (returned three times, corrected at 07:03, never given a machine) were on no list. Cause: the list of a batch was written from reports, not from the ledger. Changed: before a batch is joined, every task in work which the list does not name is looked up (a script, 1 minute), and `progress.py` counts a batch by the tasks' own `batch:`.
+
+### Batch 296 (pushed 2026-12-29 21:08, 62060e865 and 6ca964923; 78 tasks closed, 199.3 h estimated)
+
+- Time is recorded in 17 of the 78: median factor 0.42, median |factor - 1| 0.59. The research and row tasks took 0.03 to 0.25, those with several returns 1.2 to 1.7 (T0885 1.74, T0907 1.33, T0911 1.24). Changed: a task without a closed session under "## Time" goes back to its author at the review.
+- Full test: 31 minutes on 3 machines, 20 on 4. My estimate for 4 was 12. three_ways beside an Oracle suite is the longest part (T0931 parts them).
+- The full test was green on two wrong GnuCOBOL results. The comparison of the results of run with the old command found them, and about 170 programs which were compared only as refused. Changed: every changed result gets its cause and task before the push, not after it.
+- Two tasks counted for the batch were not in it, or only in part (T1017, T1123): seen when the join list was compared with the ledger at the end. Changed: that comparison belongs before the join.
+- Case tables reviewed before the code (T0922, T0886, T0913, T1133) found wrong briefs and wrong expectations before anything was compiled. From batch 297 on this is the rule for every task with new behaviour; after a second return the PM splits the task or gives it to another author.

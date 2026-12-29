@@ -3,17 +3,17 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: planned
+state: review
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-t0913
-branch: t0913-procobol-forms
+worktree: ../koopa-rs-t0913-host-groups
+branch: t0913-host-groups
 depends: [T0870, T0912]
-claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDatabase.java, apps/cobaltite-cli/tests, design/cases/procobol-host-variables.tsv, design/procobol-host-variables.md, docs]
+claims: [SQL.kg, apps/cobaltite-cli/tests/check_for.rs, crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-interp, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/unknown.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-lint, crates/cobaltite-description, CobolSql.java, CobolDatabase.java, Unspecified.java]
 size: M
 estimate_h: 5
-actual_min: 17
-progress: 10
+actual_min: 114
+progress: 85
 ---
 
 ## Brief
@@ -95,15 +95,52 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 
 ## Time
 - 2026-12-29 → 2026-12-29 12:15 procobol-engineer: case table (12 min, within the line of T0912)
+- 2026-12-29 19:32 → 2026-12-29 19:49 procobol-engineer: rows for design/cases, step 1 of batch 297 (17 min)
+- 2026-12-29 19:55 → 2026-12-29 20:28 procobol-engineer: table after its second review, then the code, tests and guide (33 min)
+- 2026-12-29 20:28 → 21:15 procobol-engineer: compile and test without a database
 
 ## Log
 - 2026-12-29 12:15 procobol-engineer: case table written; base of the worktree renewed (joined SQL tree and step 3 of T0912, tree a95cc0b06, staged). No code yet. phv039.cbl and phv042.cbl in tests/oracle-defects have `PIC C17-A(5)` and `PIC C20-X(2)` by an error of their generator: correct them when they move
 
 - 2026-12-29 12:40 procobol-engineer: table corrected after its review (points 1 to 8) and the decisions. No code: the order is that written work gets to main first
 
+- 2026-12-29 19:49 procobol-engineer: rows PHV-268 to PHV-393 (126, all `no-test`), section "Groups, indicators, FOR and forms of host variables" of design/procobol-host-variables.md, record docs/evidence/sql.md#procobol-groups-and-for. Uncommitted in the worktree. No code. The rows replace the list under Cases where they differ. T0971 and T0912 settled none of the 17 defect rows (by reading); T0971 settled the neighbour USQ134, T1036 FOR with CURRENT OF (F13).
+  - New evidence: the PCB- messages of Database Error Messages 10.2, 55-5 to 55-14, and E-24, E-35, E-42, E-65 of the guide. It changes reviewed points: G17 (RETURNING INTO and MERGE VALUES take a group), G18 (USING takes none), F09 (FOR above the table: the table counts), F05 (release 8.0 refuses the literal; no warning before descriptors), F15 (single items: a table of one).
+  - Today's results: binary target/debug/cobaltite of 2026-12-29 00:53 with answers only; with a database and Java by reading. Nothing built, no test run, `design_cases` not run (format checked by a script).
+
+- 2026-12-29 20:28 procobol-engineer: written, NOT compiled and no test run (no pool until the PM writes), uncommitted; copy of the patch: ~/.cobaltite/scratch-moved/T0913/t0913-uncommitted-on-cf24bf574.patch
+  - Code: crates/cobaltite-ir/src/sql.rs (forms, groups, substitution), crates/cobaltite-description/src/sql.rs with to_database.rs and database.rs (FOR, USQ138, USQ139, binding), CobolSql.java, CobolDatabase.java, points USQ137 to USQ139, lint SQL009 (`lint.sql.for-literal`).
+  - Tests: 12 new and 4 changed in crates/cobaltite-interp/tests/sql/cases.rs (run and Java), unit test in database.rs, registry test, programs hostgroups and hostfor for tests/oracle. Expected values were written from the pages and by reading, so the first run can show errors of the tests too.
+  - The rows stay `no-test` and `defect` until a green run: then `python3 ~/.cobaltite/scratch-moved/T0913/rows_ok.py <worktree>` sets test and state; `defects_with_the_database` names the settled programs, which move to tests/oracle or tests/oracle-refused.
+  - No test yet: PHV-271, 324 and 367 only at the database (271 and the block of 324 are in hostgroups and hostfor; 367 is a measurement), 301, 302, 320, 351, 356, 376, 395, 401.
+  - Order in the pool: `cargo check --locked --workspace --tests`; cobaltite-rules (unspecified_sql, manual_pages, design_cases); cobaltite-lint; cobaltite-interp and cobaltite-java `--test sql`; the Oracle suites once; precheck.sh; results_of_run.
+  - Three quotations of my own comments and design were not in the guide word for word; corrected against the text of 10.2 and 8.0.5.
+  - Web search for USQ137: the cached Chromium is gone, so over HTTP only: Yahoo! JAPAN in three languages without an answer, Bing not readable.
+
+- 2026-12-29 21:15 procobol-engineer: stopped here, as the machine ends. NOT committed: two tests corrected after the last run have not run again. Work in the worktree and as ~/.cobaltite/patches/batch297/t0913/t0913-on-cf24bf574.patch (47 files; log of the run and scripts beside it).
+  - Last run without a database (that folder, run-without-database.log): check of the workspace without warnings; description, lint, rules (design_cases, manual_pages, docs_contents), runtime, semantics green; sql with run 442 of 443, sql in Java 483 of 484, check_for 28 of 29; the other tests of tests-for.py green; results_of_run passes but names 1845 changed programs against the list (none with EXEC SQL, which it leaves out). The list is of the last batch, so they are probably those of batch 296 in the base; NOT checked against the base: compare tomorrow with main after 296, where the list is new. `oracle -- refused_programs_share_no_object_with_the_others` ran 0 tests (needs the feature oracle).
+  - Red, corrected by reading only: `for_of_pro_cobol_refused_7_12_7_13` (the case with AT needed DECLARE DATABASE), `groups_and_for_of_pro_cobol_4_17_7_13_usq137` in check_for.rs (declared no SQLCA; its part with the graph has never been reached).
+  - Found by the tests: FOR with FETCH into single items was still refused; it fetches one row now (E-34, PHV-338). The message for an indicator whose PICTURE is too short is gone in Rust and Java, as an indicator which is no 2-byte binary is refused before (4-18).
+  - Rows: 65 ok and 64 refused, set before those two tests are green (PHV-332, 334 to 336, 353 to 355, 357, 358 and 401 rest on them); no-test with the reason: PHV-271, 301, 302, 324, 367.
+  - Tomorrow, base main after batch 296 (P = ~/.cobaltite/patches/batch297/t0913, W = the worktree, M = a machine which the PM names):
+    1. On the new base: `git apply --3way $P/t0913-on-cf24bf574.patch`; new points or rows of main with the numbers USQ137 to USQ139, SQL009, PHV-268 to PHV-401 would clash: look first.
+    2. `tools/dev/pool-run.sh M W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql -p cobaltite-java --test sql -p cobaltite-cli --test check_for'`, then the list of `python3 tools/dev/tests-for.py <base>` ($P/all.sh has it; the machine is in $P/run.sh).
+    3. Oracle, each with `tools/dev/pool-run.sh M W '<command>'`:
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh with_the_database_and_with_the_answers`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_java_with_the_database`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh defects_with_the_database`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh refused_with_the_database`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh samples_of_the_guide`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh statements_of_pro_cobol`
+       `COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh refused_programs_share_no_object_with_the_others`
+    4. The settled programs of oracle-defects go to tests/oracle or tests/oracle-refused, their rows to ok or refused; PHV-271 and 324 get hostgroups and hostfor as test; PHV-367: measure `PREPARE S FROM 'INSERT INTO T VALUES (:A :B)'` with EXECUTE USING one and two host variables.
+    5. One commit, `tools/dev/precheck.sh <base>`, hand over.
+
 ## Result
 
 ## Notes for others
+- PCB-00214 (JUSTIFIED is not allowed for a host variable; Error Messages 8.0.5 to 11.2) contradicts row PHV-137, which accepts it as inferred. The guide is silent. Not in this task's rows.
+- PCB-00231, PCB-00580 and PCB-00581: one item as host variable and as its own indicator, or one host variable with two different indicators in a block, are refused by Pro*COBOL and accepted here with answers.
 - A group in VALUES for OpenESQL through ODBC (`bound_odbc`) has the same gap as R1: a task of its own.
 
 - 2026-12-29 12:20 pm: case table reviewed, usable after points 1 to 4: `~/.cobaltite/patches/batch295/t0913/table-review.md`. Decided: FOR with a literal accepted with a warning naming 7-13; EXECUTE/OPEN USING :G kept (row says inferred); FOR of 0 = no row, stop at the look, registered point as proposed there.

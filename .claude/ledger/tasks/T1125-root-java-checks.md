@@ -53,7 +53,15 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-29 15:59: main 71a5ff7b3 (batch 295) merged into fc9b49957 plus the review patch, not committed (MERGE_HEAD is set in the worktree, all in the index); nothing compiled. Patches against main in ~/.cobaltite/patches/batch296/: t1125-on-main-71a5ff7b3.patch, then t1125-slice1-numbers-probe.patch (its row is TWC-044 now). At the first run: sql.rs numbers_and_names…#b03cd3f0 in differences.tsv has another hash, as its programs changed; results.tsv is that of main, so changed results of run need `Changed-results:` in the commit.
 
+- 2026-12-29 18:43: three_ways of batch 296 (tree refs/join296/30): 45 programs of known kinds have lines, 16 lines that nothing needs are out; 114 programs with defects and 13 with another first message stay without a line, list ~/.cobaltite/logs/b296-three-ways-defects.txt, outputs b296-three-ways-defects-diff.txt. The recorder marks of flow_trace and `Defined` for the program name of LINK and XCTL are in the same patch: ~/.cobaltite/patches/batch296/b296-three-ways-lines.patch.
+
+- 2026-12-29 19:12: Java and invalid digits (base refs/join296/36): ~/.cobaltite/patches/batch296/b296-java-invalid-digits.patch. The probe in three_ways/generated.rs showed older defects of Java: `ALL '1A5B'` was judged by its first character, a caller decoded what a program called put into its group, POINTER was stored though the statement did nothing, a number with a leading or separate sign was read as a number where its characters count. 75 programs agree now. Handed over: packed items with an even number of digits whose first half byte is not zero (`field_type` and `find_filled` have to give them one digit more, `Cobol.fromPacked` refuses it now).
+
 ## Time
+
+- 2026-12-29 18:44 → 2026-12-29 19:13 runtime-engineer (invalid digits in Java)
+
+- 2026-12-29 18:18 → 2026-12-29 18:44 runtime-engineer (three_ways and flow_trace of batch 296)
 
 - 2026-12-29 15:57 → 2026-12-29 15:59 runtime-engineer (main with batch 295 taken in, no machine)
 
@@ -109,3 +117,7 @@ T1125 slice 2 (567e48f39..fc9b49957): **RETURN, for points 1 and 2.** By reading
 Right: ADVANCING, RELATIVE KEY (not for sequential WRITE, REWRITE, DELETE), pointers, INVOKE object and method, names and numbers of CICS and DL/I; I found nothing only written that counts as `Defined`, beyond the UNSTRING targets, which were checked before too. CHK-013 follows p. 471. The six design points are answered.
 Java: takes the same lists, now also for GO TO DEPENDING ON and CALL. Still open and told: READ INTO E(N) (CHK-001), INVOKE (CHK-020).
 Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wide, as section 9 excepts the count before a FILE STATUS and the subscripts of GIVING and RETURNING. C2 M1 R1 G1 U2
+
+- 2026-12-29 19:46 pm: slice 4 goes to T1118 (worktree koopa-rs-t1133-java-usings); not to be done here.
+
+- 2026-12-29 20:06–20:25 runtime-engineer: batch 296, `three_ways` parts the long free-format lines of Micro Focus programs where it writes them (ids and keys stay). Patch on join 48: `~/.cobaltite/patches/batch296/three-ways-parted-on-48.patch`. 463 programs have such a line, 330 can run here, 181 of them are in results.tsv, 56 of these changed. With `cobaltite.295` the parted and the unparted text give the same for each program that runs. Two new Java differences have a line in differences.tsv (position of PERFORM VARYING; words of an OS error for a lock file).
