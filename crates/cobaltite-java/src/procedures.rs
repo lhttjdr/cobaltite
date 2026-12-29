@@ -1035,18 +1035,13 @@ impl Translator<'_> {
         }
         // A PERFORM is a call of a method, also one which stays active. A called program can have some of its own.
         let nests = self.nests || self.ir.rules.performs_stay && self.calls_others();
-        let given = self.arguments_given.as_ref().filter(|_| self.id == 0);
-        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && given.is_none() {
+        if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);
         }
         out.push(format!("        {class} program = {instance};"));
-        // Without a description of the input the first program is called without arguments.
-        match (&parameters, given) {
-            (Some(call), Some(field)) => out.push(format!("        program.{field} = {call};")),
-            (Some(call), None) => out.push(format!("        {call};")),
-            (None, Some(field)) => out.push(format!("        program.{field} = 0;")),
-            (None, None) => {}
+        if let Some(call) = &parameters {
+            out.push(format!("        {call};"));
         }
         // The system gets the system area as a number, or RETURN-CODE.
         let code = match gives {
