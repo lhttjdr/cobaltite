@@ -209,7 +209,9 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - **INSPECT TALLYING, GnuCOBOL: one phrase after the other, each with what is in storage then.** That is what cobc 3.2 does in all forms which were measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)), but for a phrase behind LEADING, which is refused:
   1. Where the item is, and how long, is found once at the start (SHS-077). `add_tally` of `held.rs` holds it where a counter changes it.
   2. For each phrase the item is read again, and then its pattern and its texts after BEFORE and AFTER, with their subscripts, lengths and functions (SHS-072, 074, 075).
-  3. ALL and CHARACTERS look in the characters which no phrase before has counted, whatever is there now (SHS-073, 095). LEADING goes on over a counted character where its pattern stands, and ends at anything else; TRAILING does the same from the end (SHS-094). Today LEADING ends at a counted character. The change is in `inspect_by_phrase`, so it holds without shared storage too, and slice 2 narrows the limit on LEADING in [inspect](inspect.md).
+  3. ALL and CHARACTERS look in the characters which no phrase before has counted, whatever is there now (SHS-073, 095). LEADING goes on over a counted character where its pattern stands, and ends at anything else; TRAILING does the same from the end (SHS-094). Today LEADING ends at a counted character.
+     - **This changes GnuCOBOL programs without shared storage too**, for TALLYING (SHS-098) and for REPLACING (SHS-099), as both use one search: `inspect_by_phrase` in `text.rs` of the runtime, for `run` and compiled programs, and `inspectByPhrase` in `Cobol.java`, behind `tallyByPhrase` and `replacingByPhrase`. Both change together.
+     - It narrows the limit on LEADING in [inspect](inspect.md).
   4. The counter gets its number at the end of the phrase, and only then the next phrase begins (SHS-076). Each `ALL "a" "b"` is two phrases.
   - `Inspecting` gets two steps for this: `read_again(text)`, and `search_next()`, which searches the last phrase alone and keeps `taken`; `inspect_by_phrase` becomes a loop over the same step. The interpreter, `cbl_inspect_again` and `cbl_inspect_next` of compiled programs, and a class in `Cobol.java` use them. Java takes them where a counter can touch what a later phrase reads, and else writes what it writes now.
   - **A phrase behind LEADING is refused where it reads what an earlier counter changes: not yet.** cobc 3.2 does not keep what LEADING has counted in one way. Mostly the last character of it can be counted again (`lead2.cbl`: 5 where 4 are left). In other statements everything counted before can be (`lea3.cbl`). It can also change the counts of a later INSPECT of the same run. LEADING as the last phrase has none of this.
@@ -270,7 +272,7 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | An address, SET ADDRESS OF | SHS-003 to 005, 012; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
 | Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
 
-Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), operands which control does not come to (SHS-058 to 065, 092, 093), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
+Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), LEADING without shared storage (SHS-098, 099), operands which control does not come to (SHS-058 to 065, 092, 093), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
 
 ## 11. The other designs which ask
 
@@ -287,7 +289,7 @@ Each can be coded and tested alone. Wrong results come first.
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
 | 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; pairs with a place which is not there are dropped | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 to 093 | programs which ran to the end stop with URR061; some which stopped run |
-| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090, 094 to 097 | the same for MF and IBM; GnuCOBOL shows what cobc shows, or refuses |
+| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090, 094 to 099 | the same for MF and IBM; GnuCOBOL shows what cobc shows, or refuses; LEADING behind another phrase counts and replaces more, also without shared storage |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
 | 4 | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs`, the graph; DFL-279 | SHS-024 to 026, 028, 031 to 036 | `check` and graph only |
 | 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
@@ -301,7 +303,8 @@ Each can be coded and tested alone. Wrong results come first.
   - [string-subscripts](string-subscripts.md): the row of INSPECT TALLYING under "Refusals", the limit on two parameters (which then holds for STRING alone), and the rows SSC-026 and INS-006;
   - `docs/using/string-subscripts.md`, in the three languages: the row of `INSPECT TALLYING` for `GC`, and "Two parameters are taken for two items";
   - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew. None of them has LEADING;
-  - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there.
+  - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there;
+  - the commit message: a line `Changed-results:` for each program of the tests whose result LEADING changes, and the guide says it for `GC`.
 - Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the order of INSPECT with the point accepted.
 
 ## 13. Known limits

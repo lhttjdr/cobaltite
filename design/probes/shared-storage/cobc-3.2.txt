@@ -46,3 +46,5 @@ cobc chr2: 222321
 cobc lea3: 144
 cobc lpa: 1213144120
 2213144122
+cobc lea5: aaabbb11
+cobc lea6: xxybbb
