@@ -63,9 +63,9 @@ Backspace と Delete は、ページの記述どおり Adis の復元バッフ�
 - ページが決めていないので拒否するもの：時間を与える句が二つ（`USC048`）、時間切れのときの `CRT STATUS`（`USC049`）、文字ごとに計り直すときの、文字を入れないキー（`USC050`）。
 - 画面の句が一つでもあれば `ACCEPT` は形式 5 です。`CONSOLE IS CRT` がなく `TIME-OUT` だけのときも、ページの例のとおり同じです。厳密モードは `WITH` のない書き方を受け入れますが、`AFTER` のない書き方は受け入れません。
 
-`SCREEN SECTION` の集団項目に書いた句は、集団の中でその句を書ける項目に効きます。文が中の一つの項目だけを指定するときも同じで、同じ句が複数あれば最も内側のものが効きます（HRLHLHPDF501、[利用ガイド](../../using/other-results.md#画面の集団項目の句)、ケース DAT-690 から DAT-708）。
+`SCREEN SECTION` の集団項目に書いた句は、集団の中でその句を書ける項目に効きます。文が中の一つの項目だけを指定するときも同じで、同じ句が複数あれば最も内側のものが効きます（HRLHLHPDF501、[利用ガイド](../../using/other-results.md#画面の集団項目の句)、ケース DAT-690 から DAT-727）。
 
-- `BLANK WHEN ZERO` は `S` のない数字項目と数字編集項目に（HRLHLHPDF506）、`JUSTIFIED` は英数字項目と英字項目に効きます（HRLHLHPDF50G）。`BLANK SCREEN` は何かを表示する前に画面を一度消去します（HRLHLHPDF505）。
+- `BLANK WHEN ZERO` は `S` のない数字項目と数字編集項目に（HRLHLHPDF506）、`JUSTIFIED` は英数字項目と英字項目に効きます（HRLHLHPDF50G）。`BLANK SCREEN` は、どの記述項にあっても、`CONTROL` の項目の語であっても、何かを表示する前に画面を一度消去します（HRLHLHPDF505、HRLHLHPDF509）。
 - カーソルがフィールドにある間、`BLANK WHEN ZERO` は働かず、ゼロを表示します（HRLHLHPDF506）。
 - 集団項目で既定で拒否するもの：`BELL`、`ERASE`、`BLANK LINE`（`USC051`）と `SIGN`（`USC052`）。それぞれのページは基本項目にだけ許し、HRLHLHPDF501 と合いません。`unguaranteed` は前の三つを集団の表示のときに一度実行し、`SIGN` を無視します。
 

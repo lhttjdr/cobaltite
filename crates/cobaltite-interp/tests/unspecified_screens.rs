@@ -194,6 +194,11 @@ fn window_syntax_when_run_bkuiuiwnsys003f002() {
     refused_when_run("USC042", WINDOW1, data, "DISPLAY WINDOW SIZE 5\nDISPLAY 'A' UPON CRT", "[]", "not supported: ACCEPT or DISPLAY without a position in a window");
     refused_when_run("USC005", WINDOW1, data, "DISPLAY WINDOW LINES 2\nDISPLAY 'A' AT 0301", "[]", "not supported: a place below the last line of a window");
     refused_when_run("USC038", WINDOW1, data, "DISPLAY 'A' AT 0101 WITH BLANK SCREEN\nDISPLAY WINDOW\nDISPLAY 'A' AT 0101 WITH BLANK LINE", "[]", "not supported: clearing a part of the screen");
+    // BLANK SCREEN of an entry, of a group around the item shown, and of its CONTROL (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509).
+    for (group, item) in [("", "BLANK SCREEN"), ("BLANK SCREEN", ""), ("CONTROL K", "")] {
+        let data = format!("01 K PIC X(12) VALUE 'BLANK SCREEN'.\nSCREEN SECTION.\n01 S {group}.\n    05 S-I LINE 1 COL 1 VALUE 'A' {item}.");
+        refused_when_run("USC038", WINDOW1, &data, "DISPLAY WINDOW\nDISPLAY S-I AT 0101", "[]", "not supported: clearing a part of the screen");
+    }
     refused_when_run("USC045", WINDOW1, data, "DISPLAY WINDOW POP-UP AREA S\nDISPLAY WINDOW POP-UP AREA T\nCLOSE WINDOW S", "[]", "not supported: CLOSE WINDOW of a window which is not the last one");
     refused_when_run("USC046", WINDOW1, data, "DISPLAY WINDOW SIZE 10 LINES 1 REVERSED\nDISPLAY 'A' AT 0101 WITH REVERSE-VIDEO", "[]", "not supported: REVERSE-VIDEO in a window with REVERSED");
     refused_when_run("USC043", WINDOW1, data, "DISPLAY WINDOW SIZE 10 LINES 1 REVERSED\nDISPLAY 'A' AT 0101 WITH HIGHLIGHT", "[]", "in a window with REVERSED");
@@ -282,14 +287,13 @@ fn lowered_dbcs(source: &str, policy: &[&str]) -> Result<Vec<cobaltite_ir::Progr
 /// depth and with OLDBLANKLINE too; accepted with a warning at `unguaranteed`. At an item the same clauses run.
 #[test]
 fn clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r() {
-    let first = "at the first elementary item in the group, or alone in an entry before it";
-    let erase = "at the first elementary item in the group, or with COLUMN in an entry before it";
-    let each = "at each elementary item in the group with S in its picture";
+    let first = "write it at the first elementary item in the group, with its LINE and COLUMN";
+    let each = "write SIGN LEADING SEPARATE or SIGN TRAILING SEPARATE at each elementary item in the group with S in its picture";
     for (clause, page, code, set, remedy) in [
         ("BELL", "HRLHLHPDF504", "USC051", "", first),
         ("BEEP", "HRLHLHPDF504", "USC051", "", first),
-        ("ERASE EOL", "HRLHLHPDF50A", "USC051", "", erase),
-        ("ERASE EOS", "HRLHLHPDF50A", "USC051", "", erase),
+        ("ERASE EOL", "HRLHLHPDF50A", "USC051", "", first),
+        ("ERASE EOS", "HRLHLHPDF50A", "USC051", "", first),
         ("BLANK LINE", "HRLHLHPDF505", "USC051", "", first),
         ("BLANK LINE", "HRLHLHPDF505", "USC051", "OLDBLANKLINE", first),
         ("SIGN LEADING SEPARATE", "HRLHLHPDF50R", "USC052", "", each),
@@ -300,7 +304,7 @@ fn clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r() {
         let inner = format!("01 N PIC S99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 {clause}.\n  10 LINE 1 COL 1 PIC 99 FROM N.");
         for (data, name) in [(outer, "S"), (inner, "FILLER")] {
             let source = source(set, "", &data, "DISPLAY S.");
-            let place = format!("not supported: {clause} at the screen group {name}, as it is allowed only with elementary items ({page}): write it {remedy} ({code} ");
+            let place = format!("not supported: {clause} at the screen group {name}, as it is allowed only with elementary items ({page}): {remedy} ({code} ");
             for policy in [&[][..], &["measured"], &[&*format!("{code}=measured")]] {
                 let errors = lowered(&source, policy).map(|p| p[0].to_string()).unwrap_err();
                 assert!(errors[0].starts_with(&place) && errors[0].ends_with("accepts it with unguaranteed)"), "{errors:?}");
@@ -308,10 +312,8 @@ fn clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r() {
             let accepted = lowered(&source, &[&format!("{code}=unguaranteed")]).unwrap_or_else(|e| panic!("{e:?}"));
             assert_eq!(accepted[0].unspecified_notices.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), [code], "{clause}");
         }
-        // SIGN without SEPARATE is not done at an item.
-        if clause == "SIGN LEADING" {
-            continue;
-        }
+        // What the message asks for; SIGN without SEPARATE is not done at an item.
+        let clause = if clause == "SIGN LEADING" { "SIGN LEADING SEPARATE" } else { clause };
         let data = format!("01 N PIC S99 VALUE 5.\nSCREEN SECTION.\n01 S.\n 05 LINE 1 COL 1 PIC S99 {}\n    FROM N {clause}.", if code == "USC052" { "" } else { "SIGN LEADING SEPARATE" });
         assert!(lowered(&source(set, "", &data, "DISPLAY S."), &[]).is_ok_and(|p| p[0].unspecified_notices.is_empty()), "{clause}");
     }

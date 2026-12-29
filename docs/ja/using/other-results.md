@@ -580,7 +580,9 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 | --- | --- | --- |
 | `JUSTIFIED` | 無視 | 英数字項目と英字項目に効く。数字項目と編集項目には効かない（HRLHLHPDF50G、HRLHLHPDF40B） |
 | `BLANK WHEN ZERO`（集団に数の項目があるとき） | 無視、その後は拒否 | `S` のない数字項目と数字編集項目に効く（HRLHLHPDF506）。`NOBWZSTAR` では `*` のある PICTURE には効かない |
-| `BLANK SCREEN`（集団の中の一つの項目を `DISPLAY` するとき） | 画面の残りがそのまま残った | 集団の `DISPLAY` と同じく、先に画面を消去する（HRLHLHPDF505） |
+| `BLANK SCREEN`（集団の中の一つの項目を `DISPLAY` するとき） | 画面の残りがそのまま残った | 集団の `DISPLAY` と同じく、先に画面を消去する（HRLHLHPDF505）。ウィンドウ構文（`DISPLAY WINDOW`）を使った後では、項目に `BLANK SCREEN` を書いたときと同じく、そこで `USC038` で止まる |
+| 最初でない集団項目や項目の `BLANK SCREEN` | それより前の記述項が表示したものが消えた | 句がどこにあっても、何かを表示する前に画面を一度消去する（HRLHLHPDF505） |
+| `CONTROL` の項目に `BLANK SCREEN` があるとき | 集団の項目ごとに画面を消去し、最後の項目だけが残った | すべての項目の前に一度消去する |
 | `PROMPT CHARACTER '*'`（項目に文字のない `PROMPT` があるとき） | `*` | 既定のプロンプト文字。ここでは空白 |
 | `BELL`、`ERASE`、`BLANK LINE` | 集団に対して一度実行 | 実行の前に拒否（`USC051`） |
 | `SIGN … SEPARATE` | 無視 | 実行の前に拒否（`USC052`） |
@@ -626,10 +628,11 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 **集団項目の `BELL`、`ERASE`、`BLANK LINE`、`SIGN` は既定で拒否します。** それぞれのページは基本項目にだけ許し、画面記述項のページは集団項目のどの句も中の項目に渡すからです（[根拠](../../evidence/micro-focus.md#mf-screen-group-clauses)）。`01 STOCK-FORM ERASE EOS.` と書くと、メッセージは次のように始まります。
 
 ```text
-not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, or with COLUMN in an entry before it (USC051
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
 ```
 
-- `BELL`、`ERASE`、`BLANK LINE` は最初の基本項目（集団の中の集団項目ではなく）か、独立した記述項に書きます。`BELL` と `BLANK LINE` は単独で記述項にできますが、`ERASE` には `05 LINE 1 COLUMN 1 ERASE EOS.` のように位置が必要です（HRLHLHPDF501）。`SIGN` は `S` のある基本項目それぞれに書きます。
+- `BELL`、`ERASE`、`BLANK LINE` は、集団の中の集団項目ではなく、最初の基本項目に書きます。`05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` `ERASE` と `BLANK LINE` はこの項目の位置から始まります。集団項目に別の `LINE` や `COLUMN` があったとき、またはなかったときは、以前に消去した範囲と違います。
+- `S` のある基本項目それぞれに `SIGN LEADING SEPARATE` か `SIGN TRAILING SEPARATE` を書きます。`SEPARATE` のない `SIGN` は、そこでも対応していません。
 - `--unspecified USC051=unguaranteed` は、集団項目そのものを表示するときに句を一度実行し、警告を出します。`--unspecified USC052=unguaranteed` は `SIGN` を無視します。
 - `--dialect ACU --rules MF` のように、ほかの方言のソースに Micro Focus の規則を使うときは、この節のことは何も当てはまりません。そのプログラムの表示は以前と同じです。
 

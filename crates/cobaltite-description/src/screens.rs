@@ -6,7 +6,7 @@
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use cobaltite_runtime::screen::program::{control_words, Blank, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
+use cobaltite_runtime::screen::program::{control_words, Blank, Clearing, Colours, Control, ControlProblem, Corner, Erase, Form as ScreenForm, Input, Levels, Parts, Piece, ScreenCall, Showing, Spot, Step, What, Window, unsettled, window_colour};
 use cobaltite_rules::unspecified::registry;
 use cobaltite_runtime::screen::{shown, Area, Encoding, Ended, Field, FieldOptions, Form, Key, Marks, Paint, Reaction, Screen, Terminal, Verb, Waited};
 use cobaltite_runtime::{Decimal, Kind};
@@ -314,8 +314,12 @@ pub trait Screens: Executes {
             let places = self.places(&s.pieces, start, screen.columns())?;
             // Where nothing is shown the next one starts there.
             let mut end = start;
-            for (p, &at) in s.pieces.iter().zip(&places) {
-                let look = self.controlled(p)?;
+            self.clear_first(&s.pieces, &mut screen)?;
+            for (p, &at) in s.pieces.iter().zip(&places).filter(|(p, _)| !matches!(p.clearing, Clearing::First { is_around: true, .. })) {
+                let mut look = self.controlled(p)?;
+                if p.clearing != Clearing::InTurn && look.blank == Some(Blank::Screen) {
+                    look.blank = None;
+                }
                 end = self.show_piece(p, &look, at, &mut screen)?.unwrap_or(end);
                 has_bell |= look.has_bell;
             }
@@ -972,6 +976,32 @@ trait Shared: Executes {
         })
     }
 
+    /// [MF] "The BLANK SCREEN clause is executed before DISPLAY of a screen data item, no matter where it appears"
+    /// (HRLHLHPDF505): once for all entries which have it, with the colours of the last one, as its colours stay the default
+    /// "until either another screen item with this combination of options is displayed (whether in the same DISPLAY
+    /// statement or another)" (HRLHLHPDF503, HRLHLHPDF50B).
+    fn clear_first(&self, pieces: &[Piece<Self::Parts>], screen: &mut Screen) -> Done<()> {
+        for p in pieces.iter().rev() {
+            let Clearing::First { has_control_of_group, .. } = p.clearing else { continue };
+            let look = self.controlled(p)?;
+            if look.blank == Some(Blank::Screen) && (!has_control_of_group || p.blank == look.blank) {
+                self.can_clear()?;
+                screen.clear_all(&self.paint(&look.colours, screen, true)?);
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
+    fn can_clear(&self) -> Done<()> {
+        if !self.on_screen().had_windows {
+            return Ok(());
+        }
+        let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
+        let decision = registry().decide("USC038", &self.on_screen().levels.policy());
+        Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))))
+    }
+
     /// What a piece is shown or typed with: that of its clauses, changed by the
     /// words in the item of its CONTROL clause (HRLHLHPDF509). Spaces leave the
     /// clauses as they are.
@@ -1030,9 +1060,7 @@ trait Shared: Executes {
                 return Ok(Some(0));
             }
             if clears {
-                let why = "as the pages tell only that DISPLAY SPACES UPON CRT then sets the window to spaces and leaves how it looks";
-                let decision = registry().decide("USC038", &self.on_screen().levels.policy());
-                return Err(Problem::Text(unsettled(decision, &format!("not supported: clearing a part of the screen when the window syntax was used, {why}"))));
+                self.can_clear()?;
             }
         }
         match look.blank {

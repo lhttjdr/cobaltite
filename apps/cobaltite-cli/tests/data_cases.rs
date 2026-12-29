@@ -372,9 +372,11 @@ fn the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501() {
         let o = cobaltite(command, "m.cbl").args(more).output().unwrap();
         assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message.trim_end()), "{}", shown(&o));
     }
-    let entry = "05 LINE 1 COLUMN 1 ERASE EOS.";
+    let entry = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.";
     assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
-    is(&refused.replace("STOCK-FORM ERASE EOS.\n", &format!("STOCK-FORM.\n          {entry}\n")), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
+    let item = "05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF.";
+    assert!(refused.contains(item));
+    is(&refused.replace("STOCK-FORM ERASE EOS.\n", "STOCK-FORM.\n").replace(item, entry), "--- screen at the end, cursor at 2,3 ---\nkg\n07\nend\n---\n");
     fs::remove_dir_all(&folder).unwrap();
 }
 

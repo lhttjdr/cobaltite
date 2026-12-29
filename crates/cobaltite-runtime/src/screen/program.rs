@@ -106,6 +106,23 @@ pub struct Piece<P: Parts> {
     /// The item of the CONTROL clause, whose words change those of the clauses
     /// when the item is shown or typed (HRLHLHPDF509).
     pub control: Option<P::Item>,
+    #[serde(default)]
+    pub clearing: Clearing,
+}
+
+/// When BLANK SCREEN of a piece clears the screen, its own or a word of the item of CONTROL.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Clearing {
+    /// When its turn comes.
+    #[default]
+    InTurn,
+    /// Micro Focus: before anything of the screen item is shown, "no matter where it appears" (HRLHLHPDF505).
+    First {
+        /// CONTROL is that of a group around it, whose own piece clears for all of the group.
+        has_control_of_group: bool,
+        /// It is a group around what is shown: nothing else of its clauses counts.
+        is_around: bool,
+    },
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

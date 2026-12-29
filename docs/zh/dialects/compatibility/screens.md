@@ -63,9 +63,9 @@ Backspace 和 Delete 按页面所述使用 Adis 的恢复缓冲区和溢出缓�
 - 页面没有定论而拒绝的情形：两个给出时间的短语（`USC048`）、超时时的 `CRT STATUS`（`USC049`），以及每输入一个字符重新计时时不输入字符的键（`USC050`）。
 - 任何屏幕短语都使 `ACCEPT` 成为格式 5，没有 `CONSOLE IS CRT` 而只有 `TIME-OUT` 时也一样，与页面的示例相同。严格模式接受没有 `WITH` 的写法，但不接受没有 `AFTER` 的写法。
 
-`SCREEN SECTION` 中组项上的子句，对组中可以有该子句的项有效，语句只指定其中一项时也一样；同一子句有多个时最内层的有效（HRLHLHPDF501；[用户指南](../../using/other-results.md#屏幕上组项的子句)；用例 DAT-690 到 DAT-708）：
+`SCREEN SECTION` 中组项上的子句，对组中可以有该子句的项有效，语句只指定其中一项时也一样；同一子句有多个时最内层的有效（HRLHLHPDF501；[用户指南](../../using/other-results.md#屏幕上组项的子句)；用例 DAT-690 到 DAT-727）：
 
-- `BLANK WHEN ZERO` 对不带 `S` 的数字项和数字编辑项有效（HRLHLHPDF506），`JUSTIFIED` 对字母数字项和字母项有效（HRLHLHPDF50G）。`BLANK SCREEN` 在显示任何内容之前清除屏幕一次（HRLHLHPDF505）。
+- `BLANK WHEN ZERO` 对不带 `S` 的数字项和数字编辑项有效（HRLHLHPDF506），`JUSTIFIED` 对字母数字项和字母项有效（HRLHLHPDF50G）。无论写在哪个条目上，或者是 `CONTROL` 数据项中的词，`BLANK SCREEN` 都在显示任何内容之前清除屏幕一次（HRLHLHPDF505、HRLHLHPDF509）。
 - 光标位于字段中时，`BLANK WHEN ZERO` 不起作用，零会显示出来（HRLHLHPDF506）。
 - 组项上默认拒绝：`BELL`、`ERASE` 和 `BLANK LINE`（`USC051`），以及 `SIGN`（`USC052`）。它们的页面只允许用于基本项，与 HRLHLHPDF501 不一致。`unguaranteed` 在显示该组时把前三个执行一次，并忽略 `SIGN`。
 

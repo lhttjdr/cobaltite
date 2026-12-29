@@ -578,7 +578,9 @@ Write `MOVE SPACES TO P` before the `INITIALIZE`, or give `rest = "spaces"` in t
 | --- | --- | --- |
 | `JUSTIFIED` | Left out | Counts for alphanumeric and alphabetic items, not for numbers and edited items (HRLHLHPDF50G, HRLHLHPDF40B) |
 | `BLANK WHEN ZERO`, with a number in the group | Left out, later refused | Counts for numbers without `S` and numeric-edited items (HRLHLHPDF506); with `NOBWZSTAR` not for a picture with `*` |
-| `BLANK SCREEN`, and `DISPLAY` of one item in the group | The rest of the screen stayed | The screen is cleared first, as with `DISPLAY` of the group (HRLHLHPDF505) |
+| `BLANK SCREEN`, and `DISPLAY` of one item in the group | The rest of the screen stayed | The screen is cleared first, as with `DISPLAY` of the group (HRLHLHPDF505). After the window syntax (`DISPLAY WINDOW`) the run stops there with `USC038`, as with `BLANK SCREEN` at the item |
+| `BLANK SCREEN` at a group or an item which is not the first | What the entries before it show was cleared | The screen is cleared once, before anything is shown, wherever the clause is (HRLHLHPDF505) |
+| `CONTROL` with `BLANK SCREEN` in its item | Each item of the group cleared the screen, so that only the last one stayed | The screen is cleared once, before all of them |
 | `PROMPT CHARACTER '*'`, and `PROMPT` without a character at an item | `*` | The default prompt character, here a space |
 | `BELL`, `ERASE`, `BLANK LINE` | Carried out once, for the group | Refused before the run (`USC051`) |
 | `SIGN … SEPARATE` | Left out | Refused before the run (`USC052`) |
@@ -624,10 +626,11 @@ To clear the screen only with the whole form, give `BLANK SCREEN` to an entry of
 **`BELL`, `ERASE`, `BLANK LINE` and `SIGN` at a group are refused by default.** Their pages allow them only for elementary items, and the page of the entries hands every clause of a group down ([evidence](../evidence/micro-focus.md#mf-screen-group-clauses)). With `01 STOCK-FORM ERASE EOS.` the message begins:
 
 ```text
-not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, or with COLUMN in an entry before it (USC051
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
 ```
 
-- Write `BELL`, `ERASE` or `BLANK LINE` at the first elementary item, and not at a group in the group, or in an entry of its own. `BELL` and `BLANK LINE` can stand there alone, `ERASE` needs a place, such as `05 LINE 1 COLUMN 1 ERASE EOS.` (HRLHLHPDF501). Write `SIGN` at each elementary item with `S`.
+- Write `BELL`, `ERASE` or `BLANK LINE` at the first elementary item, and not at a group in the group: `05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` `ERASE` and `BLANK LINE` then begin at the place of this item. If the group had another `LINE` or `COLUMN`, or none, more or less of the screen was cleared before.
+- Write `SIGN LEADING SEPARATE` or `SIGN TRAILING SEPARATE` at each elementary item with `S`. `SIGN` without `SEPARATE` is not supported there either.
 - `--unspecified USC051=unguaranteed` carries the clause out once, when the group itself is displayed, with a warning. `--unspecified USC052=unguaranteed` leaves `SIGN` out.
 - With the rules of Micro Focus for a source of another dialect, as with `--dialect ACU --rules MF`, nothing of this section holds: such a program shows what it showed before.
 

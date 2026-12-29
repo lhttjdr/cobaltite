@@ -580,7 +580,9 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 | --- | --- | --- |
 | `JUSTIFIED` | 被忽略 | 对字母数字项和字母项有效，对数字项和编辑项无效（HRLHLHPDF50G、HRLHLHPDF40B） |
 | `BLANK WHEN ZERO`，组中有数字项 | 被忽略，后来被拒绝 | 对不带 `S` 的数字项和数字编辑项有效（HRLHLHPDF506）；在 `NOBWZSTAR` 下对带 `*` 的图像无效 |
-| `BLANK SCREEN`，并且 `DISPLAY` 组中的一项 | 屏幕的其余部分保留 | 先清除屏幕，与 `DISPLAY` 该组相同（HRLHLHPDF505） |
+| `BLANK SCREEN`，并且 `DISPLAY` 组中的一项 | 屏幕的其余部分保留 | 先清除屏幕，与 `DISPLAY` 该组相同（HRLHLHPDF505）。使用过窗口语法（`DISPLAY WINDOW`）之后，运行在此以 `USC038` 停止，与 `BLANK SCREEN` 写在该项上时相同 |
+| `BLANK SCREEN` 写在不是第一个的组项或项上 | 它前面的条目所显示的内容被清除 | 无论子句写在哪里，屏幕都在显示任何内容之前清除一次（HRLHLHPDF505） |
+| `CONTROL` 的数据项中有 `BLANK SCREEN` | 组中的每一项都清除屏幕，只剩下最后一项 | 在显示所有项之前清除一次 |
 | `PROMPT CHARACTER '*'`，而项上有不带字符的 `PROMPT` | `*` | 默认的提示字符，这里是空格 |
 | `BELL`、`ERASE`、`BLANK LINE` | 对该组执行一次 | 运行之前拒绝（`USC051`） |
 | `SIGN … SEPARATE` | 被忽略 | 运行之前拒绝（`USC052`） |
@@ -626,10 +628,11 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
 **组项上的 `BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 默认被拒绝。** 它们各自的页面只允许用于基本项，而屏幕条目的页面把组项的每个子句都传给下面的项（[证据](../../evidence/micro-focus.md#mf-screen-group-clauses)）。写 `01 STOCK-FORM ERASE EOS.` 时，消息的开头是：
 
 ```text
-not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, or with COLUMN in an entry before it (USC051
+not supported: ERASE EOS at the screen group STOCK-FORM, as it is allowed only with elementary items (HRLHLHPDF50A): write it at the first elementary item in the group, with its LINE and COLUMN (USC051
 ```
 
-- 请把 `BELL`、`ERASE` 或 `BLANK LINE` 写在第一个基本项上（不是组中的组项），或写成单独的条目。`BELL` 和 `BLANK LINE` 可以单独成为条目，`ERASE` 需要位置，例如 `05 LINE 1 COLUMN 1 ERASE EOS.`（HRLHLHPDF501）。`SIGN` 请写在每个带 `S` 的基本项上。
+- 请把 `BELL`、`ERASE` 或 `BLANK LINE` 写在第一个基本项上，而不是组中的组项上：`05 F-KIND LINE 1 COLUMN 1 PIC X(5) FROM KIND-OF ERASE EOS.` 此时 `ERASE` 和 `BLANK LINE` 从该项的位置开始。如果组项原来有别的 `LINE` 或 `COLUMN`，或者没有，以前清除的范围会有所不同。
+- 请在每个带 `S` 的基本项上写 `SIGN LEADING SEPARATE` 或 `SIGN TRAILING SEPARATE`。没有 `SEPARATE` 的 `SIGN` 在那里也不支持。
 - `--unspecified USC051=unguaranteed` 在显示组项本身时执行一次该子句，并给出警告。`--unspecified USC052=unguaranteed` 忽略 `SIGN`。
 - 对其他方言的源代码使用 Micro Focus 的规则时，例如 `--dialect ACU --rules MF`，本节内容都不适用：这样的程序显示的内容与以前相同。
 

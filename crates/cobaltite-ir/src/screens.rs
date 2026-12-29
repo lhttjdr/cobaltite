@@ -30,7 +30,7 @@ const MAX_SIZE: usize = 8191;
 /// Longer numbers are typed in another way.
 const MAX_FIXED: usize = 32;
 
-pub use cobaltite_runtime::screen::program::{Blank, Erase};
+pub use cobaltite_runtime::screen::program::{Blank, Clearing, Erase};
 
 impl generic::Parts for crate::cics::InProgram {
     type Text = Operand;
@@ -109,7 +109,7 @@ struct Handed {
 }
 
 /// The clauses among [`Handed::options`] which hold for all items in a group. BLANK SCREEN clears the screen once, before anything
-/// is shown (HRLHLHPDF505), see `shown_screen`; the pages allow the others only for elementary items, see `only_for_items`.
+/// is shown (HRLHLHPDF505), see [`Clearing`]; the pages allow the others only for elementary items, see `only_for_items`.
 fn is_inherited(clause: &str) -> bool {
     !matches!(clause, "blankPhrase" | "blankClause" | "erasePhrase" | "eraseClause" | "beepPhrase" | "bellClause")
 }
@@ -1050,30 +1050,25 @@ impl<'a> Lowerer<'a> {
     /// of the entries (HRLHLHPDF501): the points USC051 and USC052. SIZE is refused in every entry.
     fn only_for_items(&self, clause: &Rc<Tree>, group: &Rc<Tree>) -> Result<()> {
         let text = upper(clause);
-        // BELL and BLANK LINE can be all that an elementary entry has, and ERASE cannot: it needs COLUMN, LINE or the like
-        // (HRLHLHPDF501).
-        let alone = "at the first elementary item in the group, or alone in an entry before it";
-        let with_column = "at the first elementary item in the group, or with COLUMN in an entry before it";
+        // With the place of the item, as BLANK LINE and ERASE begin there.
+        let first = "write it at the first elementary item in the group, with its LINE and COLUMN";
         let (page, remedy) = match clause.name().unwrap_or_default() {
-            "beepPhrase" | "bellClause" => ("HRLHLHPDF504", alone),
-            "blankPhrase" | "blankClause" if text == "BLANK LINE" => ("HRLHLHPDF505", alone),
-            "erasePhrase" | "eraseClause" => ("HRLHLHPDF50A", with_column),
-            "signClause" => ("HRLHLHPDF50R", "at each elementary item in the group with S in its picture"),
+            "beepPhrase" | "bellClause" => ("HRLHLHPDF504", first),
+            "blankPhrase" | "blankClause" if text == "BLANK LINE" => ("HRLHLHPDF505", first),
+            "erasePhrase" | "eraseClause" => ("HRLHLHPDF50A", first),
+            "signClause" => ("HRLHLHPDF50R", "write SIGN LEADING SEPARATE or SIGN TRAILING SEPARATE at each elementary item in the group with S in its picture"),
             _ => return Ok(()),
         };
         let name = group.child_named("screenName").map_or("FILLER".into(), |n| upper(&n));
-        let place = format!("not supported: {text} at the screen group {name}, as it is allowed only with elementary items ({page}): write it {remedy}");
+        let place = format!("not supported: {text} at the screen group {name}, as it is allowed only with elementary items ({page}): {remedy}");
         let decided = if clause.is_node_named("signClause") { self.decide("USC052", &place) } else { self.decide("USC051", &place) };
         decided.map(|_| ()).or_else(|text| error(clause, text))
     }
 
-    /// BLANK SCREEN of an entry, with the colours which the screen gets by it (HRLHLHPDF503, HRLHLHPDF50B).
-    fn blank_screen_of(&self, e: &Entry) -> Result<Options> {
-        let all = self.options_of(e)?;
-        Ok(match all.blank {
-            Some(Blank::Screen) => Options { blank: all.blank, colours: all.colours, control: all.control, ..Options::default() },
-            _ => Options::default(),
-        })
+    /// Whether the CONTROL clause of an entry is that of a group around it.
+    fn has_control_of_group(e: &Entry) -> bool {
+        let own = nodes(&e.node);
+        e.options.iter().any(|o| o.is_node_named("controlClause") && !own.iter().any(|n| Rc::ptr_eq(n, o)))
     }
 
     /// The entries of the record in which a screen item is, and which of them it is.
@@ -1165,13 +1160,16 @@ impl<'a> Lowerer<'a> {
         self.move_to_screen(moves, s)?;
         let mut out = Vec::new();
         // The clauses of the groups around it count for what is shown, though the statement does not name them (HRLHLHPDF501). All but
-        // BLANK SCREEN are among its own options.
+        // BLANK SCREEN are among its own options, and for that the groups have pieces of their own.
         let around = if self.is_by_pages() { self.groups_around(&record, shown.start) } else { Vec::new() };
         for i in record {
             let e = &self.screens[i];
             if !shown.contains(&i) {
-                let options = if around.contains(&i) { self.blank_screen_of(e)? } else { Options::default() };
-                out.push(Piece { size: e.size, ..piece(self.spot(e)?, What::Nothing, &options) });
+                let (options, clearing) = match around.contains(&i) {
+                    true => (self.options_of(e)?, Clearing::First { has_control_of_group: Self::has_control_of_group(e), is_around: true }),
+                    false => (Options::default(), Clearing::InTurn),
+                };
+                out.push(Piece { size: e.size, clearing, ..piece(self.spot(e)?, What::Nothing, &options) });
                 continue;
             }
             let what = match &e.content {
@@ -1181,7 +1179,11 @@ impl<'a> Lowerer<'a> {
                 Content::Work { from: None, .. } => What::Nothing,
                 Content::Work { place, .. } => What::Text { from: Operand::Item(place.clone()), size: None },
             };
-            out.push(Piece { size: e.size, ..piece(self.spot(e)?, what, &self.options_of(e)?) });
+            let clearing = match self.is_by_pages() {
+                true => Clearing::First { has_control_of_group: Self::has_control_of_group(e), is_around: false },
+                false => Clearing::InTurn,
+            };
+            out.push(Piece { size: e.size, clearing, ..piece(self.spot(e)?, what, &self.options_of(e)?) });
         }
         Ok(out)
     }
@@ -1229,7 +1231,7 @@ fn has_options(phrase: &Rc<Tree>) -> bool {
 }
 
 fn piece(spot: Spot, what: What, o: &Options) -> Piece {
-    Piece { spot, size: 0, what, colours: o.colours.clone(), blank: o.blank, erase: o.erase, has_bell: o.has_bell, control: o.control.clone() }
+    Piece { spot, size: 0, what, colours: o.colours.clone(), blank: o.blank, erase: o.erase, has_bell: o.has_bell, control: o.control.clone(), clearing: Clearing::InTurn }
 }
 
 /// BACK and FORE in place of BACKGROUND-COLOR and FOREGROUND-COLOR, which one program has: no

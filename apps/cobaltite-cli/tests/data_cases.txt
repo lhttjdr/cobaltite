@@ -9591,7 +9591,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-not supported: BELL at the screen group S, as it is allowed only with elementary items (HRLHLHPDF504): write it at the first elementary item in the group, or alone in an entry before it
+not supported: BELL at the screen group S, as it is allowed only with elementary items (HRLHLHPDF504): write it at the first elementary item in the group, with its LINE and COLUMN
 === DAT-701 ERASE EOS at the group 01 S (HRLHLHPDF501, HRLHLHPDF50A (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -9703,7 +9703,7 @@ keys = []
 ---
 --- items
 N=2
-=== DAT-706 what the refusals of DAT-700 to 703 ask for, in a group A in the group: BELL and BLANK LINE alone in an entry, ERASE EOL with COLUMN in an entry, then each at the first elementary item, and SIGN at each item with S (HRLHLHPDF501, HRLHLHPDF504, HRLHLHPDF505, HRLHLHPDF50A, HRLHLHPDF50R (ED 2.1 en))
+=== DAT-706 what the refusals of DAT-700 to 703 and 714 to 717 ask for, with groups in the group: BELL with ERASE EOL, BEEP with BLANK LINE, and ERASE EOS, each at the first elementary item, with its LINE and COLUMN; SIGN LEADING SEPARATE and SIGN TRAILING SEPARATE at each item with S (HRLHLHPDF501, HRLHLHPDF504, HRLHLHPDF505, HRLHLHPDF50A, HRLHLHPDF50R (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet (java) not supported in Java: DISPLAY S
 IDENTIFICATION DIVISION.
@@ -9714,13 +9714,11 @@ WORKING-STORAGE SECTION.
 SCREEN SECTION.
 01 S.
  05 A.
-  10 BELL.
-  10 BLANK LINE.
-  10 LINE 2 COLUMN 3 ERASE EOL.
-  10 LINE 2 COL 5 PIC S99 SIGN LEADING SEPARATE FROM N.
+  10 LINE 1 COL 3 PIC S99 SIGN LEADING SEPARATE FROM N BELL ERASE EOL.
  05 B.
-  10 LINE 3 COL 3 PIC S99 SIGN LEADING SEPARATE FROM N BELL ERASE EOL.
-  10 LINE 4 COL 3 PIC S99 SIGN LEADING SEPARATE FROM N BLANK LINE.
+  10 LINE 2 COL 3 PIC S99 SIGN TRAILING SEPARATE FROM N BEEP BLANK LINE.
+ 05 C.
+  10 LINE 3 COL 3 PIC S99 SIGN LEADING SEPARATE FROM N ERASE EOS.
 PROCEDURE DIVISION.
 DISPLAY "zzzzzzzzz" AT 0101
 DISPLAY "zzzzzzzzz" AT 0201
@@ -9733,11 +9731,10 @@ END PROGRAM M.
 format = 1
 keys = []
 --- out
---- screen at the end, cursor at 4,6 ---
-
-zz  -05
+--- screen at the end, cursor at 3,6 ---
 zz-05
-  -05
+  05-
+zz-05
 ---
 --- items
 N=2
@@ -9805,3 +9802,395 @@ END PROGRAM M.
 --- out
 --- told
 as it has items in it, and the clause
+=== DAT-710 BLANK SCREEN at the second group: DISPLAY S clears first, so what the entry before it shows stays (HRLHLHPDF501, HRLHLHPDF505 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S.
+ 05 LINE 1 COL 1 VALUE "first".
+ 05 G BLANK SCREEN.
+  10 LINE 2 COL 1 VALUE "second".
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 2,7 ---
+first
+second
+---
+--- items
+N=2
+=== DAT-711 BLANK SCREEN at 01 S, in an entry of its own and at the last item: the screen is cleared once, before all of them (HRLHLHPDF501, HRLHLHPDF505 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK SCREEN.
+ 05 LINE 1 COL 1 VALUE "first".
+ 05 BLANK SCREEN.
+ 05 LINE 2 COL 1 VALUE "second".
+ 05 LINE 3 COL 1 VALUE "third" BLANK SCREEN.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 3,6 ---
+first
+second
+third
+---
+--- items
+N=2
+=== DAT-712 01 S CONTROL K with "BLANK SCREEN" in K: cleared once for DISPLAY S, not for each item, and for DISPLAY of the item J alone (HRLHLHPDF501, HRLHLHPDF505, HRLHLHPDF509 (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC X(12) VALUE "BLANK SCREEN".
+01 Y PIC XX VALUE "ab".
+01 Z PIC X VALUE "k".
+SCREEN SECTION.
+01 S CONTROL K.
+ 05 LINE 1 COL 1 PIC XX FROM Y.
+ 05 J LINE 2 COL 1 PIC XX FROM Y.
+ 05 LINE 3 COL 1 PIC X USING Z.
+PROCEDURE DIVISION.
+DISPLAY "old" AT 0501
+DISPLAY S
+ACCEPT S
+DISPLAY "new" AT 0501
+DISPLAY J
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 3,1 ---
+ab
+ab
+k
+---
+--- screen at the end, cursor at 2,3 ---
+
+ab
+---
+--- items
+K=12 Y=2 Z=1
+=== DAT-714 SIGN LEADING at the group 01 S (HRLHLHPDF501, HRLHLHPDF50R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S SIGN LEADING.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: SIGN LEADING at the screen group S, as it is allowed only with elementary items (HRLHLHPDF50R)
+=== DAT-715 BEEP at the group 01 S (HRLHLHPDF501, HRLHLHPDF504 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BEEP.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: BEEP at the screen group S, as it is allowed only with elementary items (HRLHLHPDF504)
+=== DAT-716 ERASE EOL at the group 01 S (HRLHLHPDF501, HRLHLHPDF50A (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S ERASE EOL.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: ERASE EOL at the screen group S, as it is allowed only with elementary items (HRLHLHPDF50A)
+=== DAT-717 SIGN TRAILING SEPARATE at the group 01 S (HRLHLHPDF501, HRLHLHPDF50R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S SIGN TRAILING SEPARATE.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: SIGN TRAILING SEPARATE at the screen group S, as it is allowed only with elementary items (HRLHLHPDF50R)
+=== DAT-718 01 S AUTO PROMPT CHARACTER "*" with two items TO: both show the character, and the last one ends the ACCEPT when it is full (HRLHLHPDF501, HRLHLHPDF502, HRLHLHPDF50N (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: ACCEPT on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC XX.
+01 B PIC XX.
+SCREEN SECTION.
+01 S AUTO PROMPT CHARACTER "*".
+ 05 LINE 1 COL 1 PIC XX TO A.
+ 05 LINE 2 COL 1 PIC XX TO B.
+PROCEDURE DIVISION.
+ACCEPT S
+DISPLAY A AT 0301 B AT 0303
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["abcd"]
+--- out
+--- screen for ACCEPT 1, cursor at 1,1 ---
+**
+**
+---
+--- screen at the end, cursor at 3,5 ---
+ab
+cd
+abcd
+---
+--- items
+A=2 B=2
+=== DAT-719 01 S REQUIRED FULL with an item TO: Enter is refused while it is empty, and while it is not full (HRLHLHPDF501, HRLHLHPDF50D, HRLHLHPDF50O (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: ACCEPT on the screen
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC XX.
+SCREEN SECTION.
+01 S REQUIRED FULL.
+ 05 LINE 1 COL 1 PIC XX TO A.
+PROCEDURE DIVISION.
+ACCEPT S
+DISPLAY A AT 0201
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["{Enter}a{Enter}{Home}ab{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 1,1 ---
+---
+--- screen at the end, cursor at 2,3 ---
+ab
+ab
+---
+--- items
+A=2
+=== DAT-720 01 S SECURE with an item FROM, which it does not allow and which is shown, and an item TO, which shows nothing (HRLHLHPDF501, HRLHLHPDF50Q (ED 2.1 en))
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Y PIC XX VALUE "ab".
+01 A PIC XX.
+SCREEN SECTION.
+01 S SECURE.
+ 05 LINE 1 COL 1 PIC XX FROM Y.
+ 05 LINE 2 COL 1 PIC XX TO A.
+PROCEDURE DIVISION.
+DISPLAY S
+ACCEPT S
+DISPLAY A AT 0301
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = ["cd{Enter}"]
+--- out
+--- screen for ACCEPT 1, cursor at 2,1 ---
+ab
+---
+--- screen at the end, cursor at 3,3 ---
+ab
+
+cd
+---
+--- items
+A=2 Y=2
+=== DAT-721 01 S SECURE with an item USING, not done yet at an item either (HRLHLHPDF501, HRLHLHPDF50Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC XX.
+SCREEN SECTION.
+01 S SECURE.
+ 05 LINE 1 COL 1 PIC XX USING A.
+PROCEDURE DIVISION.
+DISPLAY S
+ACCEPT S
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: SECURE for an item of the screen with USING or FROM
+=== DAT-723 GRID at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50E (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S GRID.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: GRID
+=== DAT-724 SIZE 3 at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50S (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S SIZE 3.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: SIZE in the SCREEN SECTION
+=== DAT-725 USAGE COMP at the group 01 S, as at an item (HRLHLHPDF501, HRLHLHPDF50V (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S USAGE COMP.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: USAGE COMP
+=== DAT-727 ACU with the rules of Micro Focus: 01 S BLANK WHEN ZERO with a number below it (ours: HRLHLHPDF501 (ED 2.1 en) is about a source of Micro Focus, and the program keeps the result it has)
+--- options --dialect ACU --rules MF
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 99 VALUE 5.
+SCREEN SECTION.
+01 S BLANK WHEN ZERO.
+ 05 LINE 1 COL 1 PIC 99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not yet: BLANK WHEN ZERO of the screen group S
+=== DAT-728 GC: 01 S JUSTIFIED at a group of the Screen Section, which cobc refuses; it is left out without a word (measured: design/probes/screen-group/cobc-3.2.txt)
+--- options --dialect gc
+--- status stops run wrong compiled wrong java no check wrong graph n/a
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Y PIC XX VALUE "ab".
+SCREEN SECTION.
+01 S JUSTIFIED.
+ 05 LINE 1 COL 1 PIC X(5) FROM Y.
+PROCEDURE DIVISION.
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- told
+cannot have JUSTIFIED
+=== DAT-729 GC: 01 S SIGN LEADING SEPARATE at a group of the Screen Section with PIC S99 FROM N, to which cobc hands it down; it is left out without a word (measured: design/probes/screen-group/cobc-3.2.txt)
+--- options --dialect gc
+--- status 0 run wrong compiled wrong java no check no graph yes
+--- not yet (java) not supported in Java: DISPLAY S
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S99 VALUE -5.
+SCREEN SECTION.
+01 S SIGN LEADING SEPARATE.
+ 05 LINE 1 COL 1 PIC S99 FROM N.
+PROCEDURE DIVISION.
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- file keys.toml
+format = 1
+keys = []
+--- out
+--- screen at the end, cursor at 1,4 ---
+-05
+---
+--- items
+N=2

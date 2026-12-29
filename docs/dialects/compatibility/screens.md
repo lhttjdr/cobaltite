@@ -87,9 +87,9 @@ Backspace and Delete use the restore buffer and the overflow buffer of Adis, the
 - Not settled by the pages, and refused: two phrases which give a time (`USC048`), `CRT STATUS` when the time is over (`USC049`), and, with a new start at each character, a key which enters none (`USC050`).
 - Any phrase of the screen makes the `ACCEPT` one of format 5, also `TIME-OUT` alone without `CONSOLE IS CRT`, as in the example of the page. Strict mode takes it without `WITH`, but not without `AFTER`.
 
-A clause at a group of the `SCREEN SECTION` counts for the items in it which can have it, also when a statement names only one of them, and the innermost of several counts (HRLHLHPDF501; [guide](../../using/other-results.md#clauses-of-a-group-on-the-screen); cases DAT-690 to DAT-708):
+A clause at a group of the `SCREEN SECTION` counts for the items in it which can have it, also when a statement names only one of them, and the innermost of several counts (HRLHLHPDF501; [guide](../../using/other-results.md#clauses-of-a-group-on-the-screen); cases DAT-690 to DAT-727):
 
-- `BLANK WHEN ZERO` counts for numbers without `S` and numeric-edited items (HRLHLHPDF506), `JUSTIFIED` for alphanumeric and alphabetic ones (HRLHLHPDF50G). `BLANK SCREEN` clears the screen once, before anything is shown (HRLHLHPDF505).
+- `BLANK WHEN ZERO` counts for numbers without `S` and numeric-edited items (HRLHLHPDF506), `JUSTIFIED` for alphanumeric and alphabetic ones (HRLHLHPDF50G). `BLANK SCREEN` clears the screen once, before anything is shown, wherever the clause is, also as a word in the item of `CONTROL` (HRLHLHPDF505, HRLHLHPDF509).
 - While the cursor is in a field, `BLANK WHEN ZERO` does nothing, and the zero is shown (HRLHLHPDF506).
 - Refused by default at a group: `BELL`, `ERASE` and `BLANK LINE` (`USC051`), and `SIGN` (`USC052`). Their pages allow them only for elementary items, against HRLHLHPDF501. `unguaranteed` carries the first three out once, when the group is displayed, and leaves `SIGN` out.
 

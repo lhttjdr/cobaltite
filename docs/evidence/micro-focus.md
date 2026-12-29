@@ -3312,4 +3312,5 @@ Searched without an answer:
 - The same chapter in Object COBOL 4.1 (lrpdf5), COBOL for UNIX 5.0 (language-reference-39 to 41), Net Express 3.0 to 4.0, Server Express 1.0 to 4.0, Mainframe Express 2.5 and 3.0, Enterprise Developer 2.1 to 7.0, English and Japanese: the same sentences.
 - The messages of the compiler (emsynt of Server Express 1.0 to 4.0 SP2): none on such a clause at a group.
 - Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
-- The web, in English, Japanese and Chinese: Yahoo! JAPAN has only the manuals of other vendors and emsynt; Bing gave no usable result without a browser.
+- The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
+- X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).

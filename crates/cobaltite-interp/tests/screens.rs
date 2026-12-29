@@ -760,7 +760,8 @@ fn last_pieces_with(screen: &str, rules: std::sync::Arc<Rules>) -> Vec<String> {
         cobaltite_ir::Operation::AcceptOnScreen(form) => Some(format!("{:?}", form.fields.pieces.last().unwrap())),
         _ => None,
     });
-    all.collect()
+    // Which piece clears for CONTROL is no difference of the item: see `blank_screen_of_a_group_hrlhlhpdf501_505`.
+    all.map(|p| p.replace("has_control_of_group: true", "has_control_of_group: false")).collect()
 }
 
 /// HRLHLHPDF501: "A clause that appears in the description of a group screen item applies to all the elementary subordinate items in
@@ -840,28 +841,52 @@ fn blank_screen_of_a_group_hrlhlhpdf501_505() {
         let text = screen.text();
         assert!(!text.contains("old") && text.contains("05") && text.contains('A') == (statement == "DISPLAY S"), "{statement}: {text}");
     }
+    // Two entries: the later one gives the default colours. CONTROL of a group clears with the colours of the group, once.
+    let two = "01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S BLANK SCREEN BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2 BLANK SCREEN.";
+    let control = |k: &str, group: &str| {
+        format!("01 K PIC X(20) VALUE '{k}'.\n01 N PIC 99 VALUE 5.\nSCREEN SECTION.\n01 S CONTROL K BACKGROUND-COLOR 1.\n 05 LINE 1 COL 1 VALUE 'A'.\n 05 G {group}.\n  10 S-I LINE 2 COL 1 PIC 99 FROM N BACKGROUND-COLOR 2.")
+    };
+    let shows = |data: &str, statement: &str| {
+        let screen = window_screen("", data, &format!("DISPLAY 'old' AT 0501 {statement}")).unwrap();
+        let text = screen.text();
+        (colours_at(&screen, 5, 5).1, text.contains("old"), text.contains('A'), text.contains("05"))
+    };
+    assert_eq!(shows(two, "DISPLAY S"), (2, false, true, true));
+    assert_eq!(shows(&control("BLANK SCREEN", ""), "DISPLAY S"), (1, false, true, true));
+    assert_eq!(shows(&control("BLANK SCREEN", ""), "DISPLAY S-I"), (1, false, false, true));
+    assert_eq!(shows(&control("", ""), "DISPLAY S-I"), (0, true, false, true));
+    // The words of CONTROL change the clause of a group in it (HRLHLHPDF509).
+    assert_eq!(shows(&control("", "BLANK SCREEN"), "DISPLAY S-I"), (1, false, false, true));
+    assert_eq!(shows(&control("NO BLANK SCREEN", "BLANK SCREEN"), "DISPLAY S-I"), (0, true, false, true));
+    // The other words of CONTROL count at the item, and not at the place of the group around it.
+    assert_eq!(shows(&control("ERASE EOS", ""), "DISPLAY 'A' AT 0101 DISPLAY S-I"), (2, false, true, true));
     // The clause is ignored in ACCEPT.
     let data = "01 X PIC X VALUE 'x'.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 2 COL 1 PIC X USING X.";
     check("", data, "DISPLAY S DISPLAY 'old' AT 0501 ACCEPT S-I.", "['{Enter}']", &end("2,2", "\nx\n\n\nold\n"));
 }
 
-/// The pages are about a source of Micro Focus. With its rules for a source of another dialect (`--dialect ACU --rules MF`) a group
+/// The pages are about a source of Micro Focus. With its rules for a source of another dialect (`--dialect ACU --rules MF`, and so for RM and GC) a group
 /// hands down its options alone, and nothing is refused at it; a release of Micro Focus has the pages.
 #[test]
 fn groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501() {
     let rules = |syntax: &str| Rules::of(Dialect::MicroFocus).with_syntax(syntax);
-    let entry = |group: &str, item: &str| format!("01 S {group}.\n 05 LINE 1 COL 1 {item}.");
-    for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BELL", "PIC X(5) TO X"), ("ERASE EOL", "PIC X(5) TO X"), ("BLANK LINE", "PIC X(5) TO X"), ("SIGN LEADING SEPARATE", "PIC 99 TO N")] {
-        assert_eq!(last_pieces_with(&entry(group, item), rules("ACU")), last_pieces_with(&entry("", item), rules("ACU")), "{group}");
+    for other in ["ACU", "RM", "GC"] {
+        let entry = |group: &str, item: &str| format!("01 S {group}.\n 05 LINE 1 COL 1 {item}.");
+        for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BELL", "PIC X(5) TO X"), ("ERASE EOL", "PIC X(5) TO X"), ("BLANK LINE", "PIC X(5) TO X"), ("SIGN LEADING SEPARATE", "PIC 99 TO N")] {
+            assert_eq!(last_pieces_with(&entry(group, item), rules(other)), last_pieces_with(&entry("", item), rules(other)), "{group}");
+        }
+        assert_eq!(last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X PROMPT"), rules(other)), last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X"), rules(other)));
+        for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BLANK WHEN ZERO", "PIC 99 TO N")] {
+            assert_eq!(last_pieces_with(&entry(group, item), rules("MF:LEVEL-12")), last_pieces(&entry("", &format!("{item} {group}"))), "{group}");
+        }
+        // The zero of the current field, and BLANK SCREEN of a group around the item shown.
+        let shows_zero = |syntax: &str| last_pieces_with(&entry("", "PIC 99 TO N BLANK WHEN ZERO"), rules(syntax))[1].contains("shows_zero: true");
+        assert!(shows_zero("MF") && !shows_zero(other));
+        let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 1 COL 1 PIC 99 FROM N.";
+        let clears = |syntax: &str| lowered_with(&source("", data, "DISPLAY S-I."), rules(syntax)).unwrap()[0].to_string().contains("blank screen");
+        assert!(clears("MF") && !clears(other));
+        // BLANK SCREEN of a later entry clears when its turn comes, as it did.
+        let in_turn = |syntax: &str| last_pieces_with(&entry("", "PIC X(5) TO X BLANK SCREEN"), rules(syntax))[0].contains("clearing: InTurn");
+        assert!(!in_turn("MF") && in_turn(other));
     }
-    assert_eq!(last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X PROMPT"), rules("ACU")), last_pieces_with(&entry("PROMPT '*'", "PIC X(5) TO X"), rules("ACU")));
-    for (group, item) in [("JUSTIFIED", "PIC X(5) TO X"), ("BLANK WHEN ZERO", "PIC 99 TO N")] {
-        assert_eq!(last_pieces_with(&entry(group, item), rules("MF:LEVEL-12")), last_pieces(&entry("", &format!("{item} {group}"))), "{group}");
-    }
-    // The zero of the current field, and BLANK SCREEN of a group around the item shown.
-    let shows_zero = |syntax: &str| last_pieces_with(&entry("", "PIC 99 TO N BLANK WHEN ZERO"), rules(syntax))[1].contains("shows_zero: true");
-    assert!(shows_zero("MF") && !shows_zero("ACU"));
-    let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK SCREEN.\n 05 S-I LINE 1 COL 1 PIC 99 FROM N.";
-    let clears = |syntax: &str| lowered_with(&source("", data, "DISPLAY S-I."), rules(syntax)).unwrap()[0].to_string().contains("blank screen");
-    assert!(clears("MF") && !clears("ACU"));
 }

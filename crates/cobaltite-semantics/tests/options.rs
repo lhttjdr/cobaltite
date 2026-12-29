@@ -551,7 +551,7 @@ fn blank_when_zero_of_no_number_hrlhlhpdf404() {
     }
     // The rules of Micro Focus for a source of another dialect: the pages are not about it, and the clause is not done.
     let data = "01 N PIC 99.\nSCREEN SECTION.\n01 S BLANK WHEN ZERO.\n    05 LINE 1 COL 1";
-    for (syntax, below, count) in [("ACU", "PIC 99 FROM N", 1), ("ACU", "PIC XX FROM N", 0), ("ACU", "PIC 99 FROM N BLANK WHEN ZERO", 0), ("MF:LEVEL-12", "PIC 99 FROM N", 0)] {
+    for (syntax, below, count) in [("ACU", "PIC 99 FROM N", 1), ("RM", "PIC 99 FROM N", 1), ("GC", "PIC 99 FROM N", 1), ("ACU", "PIC XX FROM N", 0), ("ACU", "PIC 99 FROM N BLANK WHEN ZERO", 0), ("MF:LEVEL-12", "PIC 99 FROM N", 0)] {
         let rules = cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax);
         let found = parsed(&program("A", &format!("{data} {below}."), "CONTINUE"), Options { rules, ..Options::of(Dialect::MicroFocus) });
         assert!(found.len() == count && found.iter().all(|f| f.1 == CLAUSE && f.2.starts_with("not yet: BLANK WHEN ZERO of the screen group S")), "{syntax} {below} {found:?}");
