@@ -691,6 +691,34 @@ fn accept_of_an_empty_field_into_new_memory_hrlhlhdmso01u909() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Without MS a field of the screen shows what the item has, so new memory needs `MOVE SPACES TO` the item first, as
+/// docs/using/library-routines.md tells: then the ACCEPT gets its value and the run goes on (HRLHLHPDF801, HRCLRHCALL1B). MLM-044.
+#[test]
+fn accept_of_a_field_into_new_memory_after_move_spaces_hrlhlhpdf801_hrclrhcall1b() {
+    let work = work("library-memory-screen-spaces");
+    let source = "      $set sourceformat\"free\"\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 p pointer.\nlinkage section.\n\
+                  01 a pic x(6).\nprocedure division.\ncall \"CBL_ALLOC_MEM\" using p by value 6 0\nset address of a to p\nmove spaces to a\naccept a at 0101\n\
+                  if a = \"abc\" move 7 to return-code end-if\nstop run.\n";
+    fs::write(work.join("m.cbl"), source).unwrap();
+    fs::write(work.join("in.toml"), "format = 1\nkeys = [\"abc{Enter}\"]\n").unwrap();
+    let ran = command(&work, &["run", "--dialect", "MF", "--input", "in.toml", "m.cbl"]);
+    assert_eq!(ran.status.code(), Some(7), "{}", shown(&ran));
+    match native::options() {
+        Ok(options) => {
+            let mut words = vec!["compile", "--dialect", "MF", "m.cbl", "-o", "program"];
+            words.extend(options.iter().map(String::as_str));
+            let made = command(&work, &words);
+            assert!(made.status.success(), "{}", shown(&made));
+            let compiled = Command::new(work.join("program")).current_dir(&work).stdin(Stdio::null()).env("COBALTITE_INPUT", work.join("in.toml")).output().unwrap();
+            assert_eq!((compiled.status.code(), &compiled.stdout), (Some(7), &ran.stdout), "{}", shown(&compiled));
+        }
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+    }
+    let java = command(&work, &["java", "--dialect", "MF", "-o", "java", "m.cbl"]);
+    assert!(!java.status.success() && String::from_utf8_lossy(&java.stderr).contains("ACCEPT on the screen"), "{}", shown(&java));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A suite whose second test case reaches the CALL (HRCLRHCALL5R): the warning is told once before the first test case, the
 /// other one passes, and this one ends the run with exit code 42, as all that is not supported, interpreted and compiled.
 #[test]

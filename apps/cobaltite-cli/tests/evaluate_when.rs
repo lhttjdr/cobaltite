@@ -298,6 +298,22 @@ fn rm_cobol_finds_the_sender_once() {
     }
 }
 
+/// The look at a place reads the variable of the loop, which is used nowhere else: in Java it is a field and no variable of the `for`.
+/// WHN-305, WHN-306.
+#[test]
+fn the_variable_of_a_loop_is_a_field_where_a_look_reads_it_hrlhlhpdfa02_hrlhlhexam04() {
+    let cases = cases();
+    for id in ["WHN-305", "WHN-306"] {
+        let folder = Folder::new(&format!("field-{id}"));
+        fs::write(folder.0.join("m.cbl"), &cases.iter().find(|c| c.id == id).unwrap().source).unwrap();
+        fs::create_dir_all(folder.0.join("java")).unwrap();
+        let made = folder.cobaltite("java", &[options("MF", None), vec!["-o".to_string(), "java".to_string()]].concat());
+        assert!(made.status.success(), "{id}: {}", shown(&made));
+        let java = fs::read_to_string(folder.0.join("java/M.java")).unwrap();
+        assert!(java.contains("for (i = 1;") && !java.contains("int i = 1;"), "{id}: {java}");
+    }
+}
+
 /// The examples of docs/using/move-subscripts.md, the same in the three languages: the result (WHN-001 and WHN-002), the two statements
 /// instead, CORRESPONDING (WHN-020 and WHN-189) and the statements instead, the program which stops (WHN-091), and the item of its own
 /// instead. The ways out of a part behind its item are those of WHN-186 to WHN-188.

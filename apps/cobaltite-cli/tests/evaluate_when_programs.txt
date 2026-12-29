@@ -3105,3 +3105,208 @@ end program S.
 --- told
 not supported: a MOVE from P to more items after one which starts within it, as it is not known whether they get what it was or what it is then
 --- out
+=== WHN-301a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(10) value "2231567890".
+01 n1 pic 9 value 4.
+procedure division.
+call "S" using x n1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 filler pic x(4) value "----".
+linkage section.
+01 l pic x(10).
+01 n pic 9.
+procedure division using l n.
+move l(1:n) to n g
+display n g
+goback.
+end program S.
+--- out
+12231
+=== WHN-301b MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(10) value "2231567890".
+01 n1 pic 9 value 4.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using x n1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l pic x(10).
+01 n pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l n g.
+move l(1:n) to n g
+display n g
+goback.
+end program S.
+--- out
+12231
+=== WHN-303 MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 5.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 i pic 9 value 2.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of t to p
+move 1 to c(1)
+move 3 to c(2)
+move c(i) to i g
+display i g
+move 3 to i
+move c(i) to i g
+display i g
+stop run.
+end program M.
+--- told
+(UCA072 
+--- out
+33
+=== WHN-304a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 4.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 x1 pic x(4).
+01 xe pic xx/xx.
+linkage section.
+01 t.
+   02 gr.
+      03 ga pic x(2).
+      03 gb pic x(2).
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of t to p
+move "ab" to ga
+move gr to x1 xe
+display x1(1:2) xe(1:2)
+display x1
+display "after"
+stop run.
+end program M.
+--- told
+(UCA072 
+--- out
+abab
+=== WHN-304b MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pointer.
+01 sz pic x(4) comp-5 value 4.
+01 f pic x(4) comp-5 value 0.
+01 rc pic x(4) comp-5 value 0.
+01 ne pic zzz9.
+01 g.
+   02 g1 pic x(4).
+linkage section.
+01 t.
+   02 sn pic 9(4).
+01 t2 redefines t.
+   02 s1 pic xx.
+   02 s2 pic xx.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value sz f returning rc
+set address of t to p
+move "12" to s1
+display "before"
+move sn to ne g
+display "after"
+stop run.
+end program M.
+--- told
+(UCA072 
+--- out
+before
+=== WHN-305 MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 99.
+01 j pic 9.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 t.
+   02 tl pic s9(4) comp-5.
+   02 tx pic x(5).
+procedure division using t.
+perform varying i from 1 by 1 until i > 5
+move 0 to j
+move tx(i + j:1) to j g
+display j g
+end-perform
+goback.
+end program M.
+--- input
+format = 1
+parm = '135'
+--- told
+TX goes up to byte 6, but the program was called with something of 5 bytes
+--- out
+11
+33
+55
+=== WHN-306 MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 99.
+linkage section.
+01 r.
+   02 l pic x.
+   02 filler pic x(3).
+procedure division using r.
+perform varying i from 1 by 1 until i > 5
+display l(1:i)
+end-perform
+goback.
+end program M.
+--- input
+format = 1
+[[parameters]]
+name = 'R'
+value = 'abcd'
+--- told
+L goes up to byte 5, but the program was called with something of 4 bytes
+--- out
+a
+ab
+abc
+abcd
