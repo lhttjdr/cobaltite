@@ -142,9 +142,19 @@ final class Cobol {
                     place = line.substring(space + 1);
                 }
             }
+            // The class library starts a program or method through this one, which has no statement: the one which called the library.
+            if (place.equals("-") && frame.getMethodName().equals("enter") && isEntered(name)) continue;
             return place.equals("-") ? "" : place + ": ";
         }
         return "";
+    }
+
+    private static boolean isEntered(String name) {
+        try {
+            return Objects.Entered.class.isAssignableFrom(Class.forName(name));
+        } catch (ClassNotFoundException | LinkageError notThere) {
+            return false;
+        }
     }
 
     /**
@@ -194,6 +204,16 @@ final class Cobol {
             throw e;
         }
         failed(cause);
+    }
+
+    /** False, for a loop which is never entered: Java refuses the statements in one with the constant. */
+    static boolean never() {
+        return false;
+    }
+
+    /** The same value, of which Java does not know that it is a constant: it refuses the statements after a loop without an end. */
+    static boolean holds(boolean value) {
+        return value;
     }
 
     /**
@@ -248,6 +268,34 @@ final class Cobol {
      */
     static boolean isLoaded(String program) {
         return LOADED.contains(program);
+    }
+
+    /** How often each program is running, of those which a CALL, a CANCEL or the class library can meet while they are. */
+    private static final java.util.Map<String, Integer> RUNNING = new java.util.HashMap<>();
+
+    /** A CALL or the class library starts such a program. */
+    static void enters(String program) {
+        RUNNING.merge(program, 1, Integer::sum);
+    }
+
+    /** And it has come back, or ended with an error. */
+    static void leaves(String program) {
+        RUNNING.merge(program, -1, Integer::sum);
+    }
+
+    /** The first program of the run, or what the test runner calls. */
+    static void counted(String program, Runnable run) {
+        enters(program);
+        try {
+            run.run();
+        } finally {
+            leaves(program);
+        }
+    }
+
+    /** Before a CALL or CANCEL of such a program, which ends the run with this text if it is running, as in the interpreter. */
+    static void checkNotRunning(String program, String text) {
+        if (RUNNING.getOrDefault(program, 0) > 0) throw new IllegalStateException(text);
     }
 
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */
@@ -498,6 +546,13 @@ final class Cobol {
     /** For a field with JUSTIFIED RIGHT. */
     static String right(String text, int size) {
         return strip(text.length() >= size ? text.substring(text.length() - size) : " ".repeat(size - text.length()) + text);
+    }
+
+    /** The program ends if a part of the item `name`, which has `size` characters, is not within it, or has less than `least`. */
+    static void checkPartOf(String name, int start, int length, int least, int size) {
+        if (start < 1 || length < least || start > size || length > size - start + 1) {
+            throw new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters");
+        }
     }
 
     /** The part of a field of this size which starts at a position, counted from 1. */
@@ -4740,12 +4795,23 @@ final class Cobol {
         return copy;
     }
 
-    /** The address of an argument, which has to have one but with the rules of GnuCOBOL. */
+    /** The address of an argument, a parameter of the program, which has to have one but with the rules of GnuCOBOL. */
     static long argumentAt(long address, String name) {
         if (address == 0) {
             throw new IllegalStateException(name + " is used, but it has no address");
         }
         return address;
+    }
+
+    /** The record of an argument, where a pointer says, has to have storage, but with the rules of GnuCOBOL. */
+    static void hasStorage(Area record, String name) {
+        Area root = record.rootArea();
+        if (root.nowhere || root.gone) {
+            throw new IllegalStateException(name + " is used, but its address is not that of any storage, or of storage which is gone");
+        }
+        if (root.all == null) {
+            throw new IllegalStateException(name + " is used, but it has no address");
+        }
     }
 
     /** The address in the bytes of a pointer. */

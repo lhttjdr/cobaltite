@@ -1086,7 +1086,7 @@ impl<'a> Lowerer<'a> {
                 Part::Node(n) if is_returning => {
                     let place = self.any_place(&n)?;
                     if place.part.is_some() {
-                        return error(&n, format!("a part of {} cannot be after RETURNING", place.name));
+                        return error(&n, format!("a part of {} cannot be after RETURNING: identifier-4 \"Must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 364)", place.name));
                     }
                     returning_type = self.java_of(&place, &n)?;
                     returning = Returning::Item(place);
@@ -1268,10 +1268,16 @@ impl<'a> Lowerer<'a> {
                         return self.no_returning_first(&n, "INVOKE with RETURNING");
                     }
                     let place = self.any_place(&n)?;
-                    if place.part.is_some() {
-                        return error(&n, format!("a part of {} cannot be after RETURNING", place.name));
-                    }
-                    returning = Returning::Item(place);
+                    // [MF] Reference modification "is allowed anywhere an identifier referencing a data item of the class alphanumeric or
+                    // national is permitted" (HRLHLHCLANU045F005), and the page of INVOKE does not say otherwise (HRLHLHPDF90D). Of an item
+                    // with an OCCURS DEPENDING ON "the maximum length is used" (HRLHLHPDF620S007).
+                    returning = Returning::Item(match place.part.is_some() {
+                        true => {
+                            self.check_not_moved(&place, &n)?;
+                            Place { cut: None, ..place }
+                        }
+                        false => place,
+                    });
                     is_returning = false;
                 }
                 Part::Node(n) if n.is_node_named("onException") || n.is_node_named("notOnException") => {

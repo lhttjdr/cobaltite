@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{
     Advance, Area, BlockId, CicsCommand, Closing, Condition, Convention, End, Expression, FileId, Found, Given, Input, NumberCall, NumberFunction, Operand, Operation, Operator,
-    Invoked, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
+    Invoked, Part, Passing, Place, Position, Program, Reading, Relation, Returning, Start, Store, TextCall, TextFunction, Unchecked, Unit,
 };
 use cobaltite_native::{CallMeta, CdMeta, Constant, DataArea, DataMeta, FileMeta, ProgramMeta, UnitMeta, NONE, VERSION};
 use cobaltite_runtime::files::OpenMode;
@@ -33,6 +33,7 @@ const DECLARATIONS: &str = "\
 declare ptr @cbl_start(ptr, i64)
 declare void @cbl_at(ptr, i32)
 declare void @cbl_fail(ptr, i32) noreturn
+declare void @cbl_fail_number(ptr, i32, i64) noreturn
 declare void @cbl_stop(ptr, i32, ptr, i64) noreturn
 declare i32 @cbl_n_literal(ptr, i32, i64, i64, i32)
 declare i32 @cbl_n_item(ptr, i32, i32, ptr, i64, i32)
@@ -83,7 +84,7 @@ declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr)
 declare void @cbl_close(ptr, i32, ptr, i32)
 declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
 declare void @cbl_free_record_locks(ptr)
-declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
+declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
@@ -136,8 +137,10 @@ declare ptr @cbl_parameter_addresses(ptr)
 declare ptr @cbl_parameter_lengths(ptr)
 declare void @cbl_memories(ptr, ptr, ptr, i64)
 declare zeroext i1 @cbl_described(ptr, i32, ptr, i64, i32, i32)
-declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32, ptr, i64, i32, i32)
-declare void @cbl_calls(ptr, i32, i1, i1)
+declare void @cbl_described_call(ptr, i32, ptr, ptr, i64, ptr, ptr, i64, ptr, i64, i32)
+declare void @cbl_described_given(ptr, ptr, i64, i32, i32)
+declare void @cbl_calls(ptr, i32, i1)
+declare void @cbl_called_again(ptr, i32)
 declare i1 @cbl_enter(ptr, i32)
 declare ptr @cbl_activation(ptr, i32, ptr, ptr)
 declare ptr @cbl_local(ptr, i32, ptr)
@@ -292,9 +295,9 @@ pub(crate) struct Gen<'a> {
     entries: BTreeSet<(Option<u8>, BlockId)>,
     /// [MF] The entry point which the next call of a program is for, see `entries.rs`.
     entry_called: Option<usize>,
-    /// Where the item after RETURNING of an INVOKE is, for the next [`Gen::call_found_to`]: found
+    /// Where the item after RETURNING of an INVOKE is, and how many bytes it has, for the next [`Gen::call_found_to`]: found
     /// before the object of the method became the current one.
-    returning_at: Option<String>,
+    returning_at: Option<(String, String)>,
     /// [MF] Whether a program checks the object which RETURNING gave a reference: `@returned_at` then has where it is.
     checks_returned: bool,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
@@ -325,6 +328,9 @@ pub(crate) struct Gen<'a> {
     /// The place whose first subscripts are the numbers of occurrences which the function of a
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
+    /// The place whose subscripts were evaluated before, and the occurrences, from 0, which they named, and after them the offset of its
+    /// part, in bytes: see `place_held`.
+    held: Option<(*const Place, Vec<String>)>,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
     /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
@@ -409,6 +415,7 @@ impl<'a> Gen<'a> {
             markup_locators: Vec::new(),
             xml_statements: HashMap::new(),
             given_numbers: None,
+            held: None,
             inlines: inline::inlines(programs),
             in_arithmetic: false,
         }
@@ -715,7 +722,7 @@ impl<'a> Gen<'a> {
         for (g, size) in records.into_iter().enumerate() {
             let _ = writeln!(self.globals, "@x{g} = internal global [{} x i8] zeroinitializer, align 16", size.max(1));
         }
-        self.sql_needs();
+        self.needs_description();
         self.mq_refused();
         self.library_refused();
         for i in 0..programs.len() {
@@ -1118,6 +1125,59 @@ impl<'a> Gen<'a> {
         self.place_with(p, None)
     }
 
+    /// The same, with the occurrences, from 0, which its subscripts named before; without any they are evaluated now.
+    fn place_held(&mut self, p: &Place, held: Vec<String>) -> Address {
+        self.held = (!held.is_empty()).then(|| (p as *const Place, held));
+        let at = self.place(p);
+        self.held = None;
+        at
+    }
+
+    /// The occurrences, from 0, which the subscripts of the item after RETURNING of a CALL name now, for `place_held` when the program has
+    /// come back, as the interpreter's `held_subscripts`, and after them the offset of its part, and its length
+    /// in bytes if no number in the program tells it; nothing where they are evaluated only then.
+    fn held_subscripts(&mut self, returning: Option<&Returning>) -> Vec<String> {
+        let mut held = Vec::new();
+        if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
+            let name = self.text(&to.name);
+            for s in &to.subscripts {
+                held.push(self.occurrence(&s.value, s.max, name));
+            }
+            if let Some(part) = &to.part {
+                let (from, len) = self.part_in(part, &to.size.to_string(), name);
+                held.push(from);
+                if to.known_size().is_none() {
+                    held.push(len);
+                }
+            }
+        }
+        held
+    }
+
+    /// [MF] The part of the item `to` after RETURNING has `len` bytes, which is only known now: the run ends unless they are the `wanted` ones,
+    /// with `text`, in which [`cobaltite_native::NUMBER_MARK`] stands for them; `at_most`: unless they are not more.
+    fn wants_length(&mut self, len: &str, wanted: usize, at_most: bool, text: &str) {
+        let (is, no, on) = (self.value(), self.label(), self.label());
+        self.line(format!("{is} = icmp {} i64 {len}, {wanted}", if at_most { "ule" } else { "eq" }));
+        self.line(format!("br i1 {is}, label %{on}, label %{no}"));
+        self.start(&no);
+        let text = self.text(text);
+        self.line(format!("call void @cbl_fail_number(ptr %ctx, i32 {text}, i64 {len})"));
+        self.line("unreachable");
+        self.start(&on);
+    }
+
+    /// [MF] As the interpreter's `check_part_in_area`: a part whose length `held` tells has to fit into the system area (UCA022).
+    fn wants_part_in_area(&mut self, returning: Option<&Returning>, held: &[String]) {
+        let program = &self.programs[self.program];
+        if let (Some(Returning::Item(to)), Some(size)) = (returning, program.system_area) {
+            if let Some(len) = held.get(to.subscripts.len() + 1).filter(|_| to.part.is_some()) {
+                let text = cobaltite_ir::beyond_system_area(&to.name, cobaltite_native::NUMBER_MARK, size, &program.unspecified);
+                self.wants_length(len, size, true, &text);
+            }
+        }
+    }
+
     /// The same, with the number of the innermost subscript in `last` if it is given, as a
     /// number of the runtime: the occurrence which `cobaltite_runtime::sql::Occurrence` asks for.
     fn place_with(&mut self, p: &Place, last: Option<&str>) -> Address {
@@ -1168,6 +1228,20 @@ impl<'a> Gen<'a> {
         self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
     }
 
+    /// The offset and the length, in bytes, of a part of an item which has `all` bytes.
+    fn part_in(&mut self, part: &Part, all: &str, name: u32) -> (String, String) {
+        let start = self.evaluate(&part.start);
+        let length = match &part.length {
+            Some(l) => self.evaluate(l),
+            None => "0".to_string(),
+        };
+        let slot = self.alloca("i64");
+        let len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {all}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
+        let from = self.value();
+        self.line(format!("{from} = load i64, ptr {slot}"));
+        (from, len)
+    }
+
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
     /// are from there, if that is checked.
     fn within(&mut self, p: &Place, base: &str, known: Option<String>) -> Address {
@@ -1182,8 +1256,10 @@ impl<'a> Gen<'a> {
         // In the function of a statement of JSON or XML, the first `%given.count` subscripts
         // are the numbers at `%given`, as the interpreter's `within` takes them.
         let is_given = self.given_numbers == Some(p as *const Place);
+        let held = self.held.as_ref().filter(|(of, _)| *of == p as *const Place).map(|(_, all)| all.clone());
         for (i, s) in p.subscripts.iter().enumerate() {
             let n = match last {
+                _ if held.is_some() => held.as_ref().expect("they are")[i].clone(),
                 Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
                 _ if is_given => {
                     let slot = self.alloca("i64");
@@ -1233,15 +1309,11 @@ impl<'a> Gen<'a> {
             fixed = None;
         }
         if let Some(part) = &p.part {
-            let start = self.evaluate(&part.start);
-            let length = match &part.length {
-                Some(l) => self.evaluate(l),
-                None => "0".to_string(),
+            let from;
+            (from, len) = match held.as_ref().and_then(|all| all.get(count)) {
+                Some(from) => (from.clone(), held.as_ref().and_then(|all| all.get(count + 1)).cloned().unwrap_or_else(|| cobaltite_ir::returned_size(p).to_string())),
+                None => self.part_in(part, &len, name),
             };
-            let slot = self.alloca("i64");
-            len = self.call("i64", "cbl_part", &format!("ptr %ctx, i32 {start}, i32 {length}, i64 {len}, i64 {}, i1 {}, i32 {name}, ptr {slot}", part.width, part.may_be_empty));
-            let from = self.value();
-            self.line(format!("{from} = load i64, ptr {slot}"));
             let sum = self.value();
             self.line(format!("{sum} = add i64 {offset}, {from}"));
             offset = sum;
@@ -2094,7 +2166,15 @@ impl<'a> Gen<'a> {
                     self.refuse("this file");
                     return;
                 };
-                self.line(format!("call void @cbl_write_begin(ptr %ctx, i32 {index}, i32 {kind}, i32 {lines}, i1 {before})"));
+                // As this program describes the file: another one can write an EXTERNAL file with ADVANCING.
+                use cobaltite_ir::externals::PlainWrite;
+                let own = &self.programs[program];
+                let plain = match cobaltite_ir::externals::plain_write(own, &own.files[*file]) {
+                    PlainWrite::Written => cobaltite_native::PLAIN_WRITTEN,
+                    PlainWrite::Point => cobaltite_native::PLAIN_POINT,
+                    PlainWrite::Refused => cobaltite_native::PLAIN_REFUSED,
+                };
+                self.line(format!("call void @cbl_write_begin(ptr %ctx, i32 {index}, i32 {kind}, i32 {lines}, i1 {before}, i32 {plain}, i32 {program})"));
                 if let Some(l) = self.programs[program].files[*file].linage.as_ref() {
                     self.page(l);
                 }
@@ -3404,19 +3484,17 @@ impl<'a> Gen<'a> {
         let rc = self.value();
         self.line(format!("{rc} = getelementptr i8, ptr @m{of}, i64 {at}"));
         let kind = self.t.kind(&code.kind);
-        let (to, to_len, to_kind) = match item {
-            Some(to) => {
-                let a = self.place(to);
-                (a.ptr, a.len, self.t.kind(&to.kind))
-            }
-            None => ("null".to_string(), "0".to_string(), 0),
-        };
+        // What it sets can be a subscript of the item after RETURNING, which is found with those of before or of after.
+        let held = self.held_subscripts(returning);
+        self.wants_part_in_area(returning, &held);
         self.line(format!(
-            "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind}, ptr {to}, i64 {to_len}, i32 {to_kind}, i32 {item_name})",
+            "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind})",
             code.size
         ));
-        if let Some(item) = item {
-            self.returned_to(item, &to);
+        if let Some(to) = item {
+            let (a, kind) = (self.place_held(to, held), self.t.kind(&to.kind));
+            self.line(format!("call void @cbl_described_given(ptr %ctx, ptr {}, i64 {}, i32 {kind}, i32 {item_name})", a.ptr, a.len));
+            self.returned_to(to, &a.ptr);
         }
         self.line(format!("br label %b{then}"));
         self.start(&no);
@@ -3505,10 +3583,23 @@ impl<'a> Gen<'a> {
             return self.unsupported("object-oriented COBOL of IBM");
         };
         let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
-        // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class.
+        // Where the item after RETURNING is, and how many bytes it has: found once, before the INVOKE is executed the first time, as the
+        // methods which run before it is executed again can change its subscripts (`Frame::invoke_held` of the interpreter).
+        let (given, given_len, shape, given_name) = match &invoke.returning {
+            Returning::Item(to) => {
+                let a = self.place(to);
+                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
+            }
+            _ => ("null".to_string(), "0".to_string(), 0, 0),
+        };
+        // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class, and after each method which the runtime asks.
         let again = self.label();
         self.line(format!("br label %{again}"));
         self.start(&again);
+        // The method which was executed left its own position.
+        let position = self.position.clone();
+        let position = self.t.position(&position, &self.sources[self.program]);
+        self.line(format!("call void @cbl_at(ptr %ctx, i32 {position})"));
         let (kind, target, target_len, target_name) = match &invoke.target {
             Invoked::Class(c) if !is_class(c) && !is_compiled_library(c) => return self.unsupported(&format!("INVOKE of {c}, a class of the class library")),
             Invoked::Object(p) => {
@@ -3573,13 +3664,6 @@ impl<'a> Gen<'a> {
                 self.line(format!("store {} {}, ptr {at}", value.0, value.1));
             }
         }
-        let (given, given_len, shape, given_name) = match &invoke.returning {
-            Returning::Item(to) => {
-                let a = self.place(to);
-                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
-            }
-            _ => ("null".to_string(), "0".to_string(), 0, 0),
-        };
         // Where the arguments are which a method written in COBOL gets, found before cbl_invoke
         // makes its object the current one: an item of the data of the current object is that of
         // the object which invokes, as in the interpreter.
@@ -3711,7 +3795,7 @@ impl<'a> Gen<'a> {
                 self.fail(&text);
                 continue;
             }
-            self.returning_at = Some(given.clone());
+            self.returning_at = Some((given.clone(), given_len.clone()));
             self.call_found_to(id, is_program, is_program, CallArguments::Left, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         for (&k, label) in classes.iter().zip(&initializing) {
@@ -3724,7 +3808,7 @@ impl<'a> Gen<'a> {
                 true => CallArguments::Addressed(arguments, &addressed),
                 false => CallArguments::Arguments(&[]),
             };
-            self.returning_at = Some(given.clone());
+            self.returning_at = Some((given.clone(), given_len.clone()));
             self.call_found_to(*id, false, false, passed, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         // The runtime did it all.
@@ -3776,7 +3860,9 @@ impl<'a> Gen<'a> {
         let callee = &programs[id];
         let by_value = self.rules().by_value;
         let returning_at = self.returning_at.take();
-        self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
+        if by_name {
+            self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic})"));
+        }
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
         // What it gives back to an iterator method the runtime takes as it is, as it checked it.
@@ -3787,7 +3873,27 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         let is_iterate = answer_to.is_some() && callee.returning.is_some();
-        let checked = if is_sort || answer_to.is_some() { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
+        // [MF] Where a part of the item after RETURNING starts, and its length if no number tells it, count as before the call, and the
+        // length has to be right (HRLHLHPDF804), as in the interpreter's `call` and `check_returning`.
+        let mut held: Option<Vec<String>> = None;
+        // The size which such a part then has.
+        let mut known: Option<usize> = None;
+        if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
+            if to.part.is_some() && returning_at.is_none() {
+                let all = self.held_subscripts(returning);
+                self.wants_part_in_area(returning, &all);
+                held = Some(all);
+            }
+            if let (None, Ok(Some(size))) = (to.known_size(), cobaltite_ir::given_size(by_value, callee)) {
+                let len = match &returning_at {
+                    Some((_, len)) => len.clone(),
+                    None => held.as_ref().expect("it is a part")[to.subscripts.len() + 1].clone(),
+                };
+                self.wants_length(&len, size, false, &cobaltite_ir::not_of_size(by_value, callee, to, cobaltite_native::NUMBER_MARK));
+                known = Some(size);
+            }
+        }
+        let checked = if is_sort || answer_to.is_some() { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning, known).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
         if let Err(text) = checked {
             return self.fail(&text);
         }
@@ -3868,20 +3974,30 @@ impl<'a> Gen<'a> {
         if addressed.is_none() && callee.eib_parameters.iter().any(|f| !matches!(f, Some(b) if b.is_empty())) {
             self.line(format!("call void @cbl_eib_arguments(ptr %ctx, i32 {id}, ptr {ptrs}, i64 {count})"));
         }
+        // After the arguments, as the interpreter's `enter_program_at`.
+        self.line(format!("call void @cbl_called_again(ptr %ctx, i32 {id})"));
         let (count, returning) = match shared {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
                 // (HRLHLHPDF620S007).
-                let ptr = returning_at.unwrap_or_else(|| self.place(&Place { cut: None, ..to.clone() }).ptr);
+                let ptr = match (returning_at, held.take()) {
+                    (Some((ptr, _)), _) => ptr,
+                    (None, held) => self.place_held(&Place { cut: None, ..to.clone() }, held.unwrap_or_default()).ptr,
+                };
                 let (ps, ls) = (self.value(), self.value());
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
-                self.line(format!("store i64 {}, ptr {ls}", to.size));
+                self.line(format!("store i64 {}, ptr {ls}", known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 settled = Some((to, ptr));
                 ((n + 1).to_string(), Some(&Returning::Nothing))
             }
-            None => (count, returning),
+            None => {
+                if held.is_none() {
+                    held = Some(self.held_subscripts(returning));
+                }
+                (count, returning)
+            }
         };
         self.enter_program(id);
         self.line(format!("call void @cbl_caller(ptr %ctx, i32 {program})"));
@@ -3951,12 +4067,12 @@ impl<'a> Gen<'a> {
         match returning {
             // The bytes of the system area, which has the size of `to`, as check_returning wants.
             Some(Returning::Item(to)) if is_area => {
-                let a = self.place(to);
-                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));
+                let a = self.place_held(to, held.unwrap_or_default());
+                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) => {
-                let a = self.place(to);
+                let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 settled = Some((to, a.ptr));
@@ -3965,11 +4081,9 @@ impl<'a> Gen<'a> {
             // RETURN-CODE gets the system area as a MOVE of COMP-5 of its size (HRLHLHPDF804).
             None if is_area => match (area_of(callee), self.fixed(program, &programs[program].return_code)) {
                 (Some(area), Some((to_of, to))) => {
-                    self.refuse_characters_given(id);
                     let at = self.value();
                     self.line(format!("{at} = getelementptr i8, ptr @m{to_of}, i64 {to}"));
-                    let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
-                    self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+                    self.moves_area_from(id, &area);
                     let return_code = &programs[program].return_code;
                     let kind = self.t.kind(&return_code.kind);
                     self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {at}, i64 {})", return_code.size));
@@ -4004,30 +4118,40 @@ impl<'a> Gen<'a> {
         }
     }
 
-    /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, as
-    /// `cobaltite run` does (HRLHLHPDF804). `cbl_move_from` takes the area as COMP-5, which characters and pointers are not, so a
-    /// compiled program ends there. Of a number by its usage: not yet either.
-    fn refuse_characters_given(&mut self, id: usize) {
-        let callee = &self.programs[id];
-        let cases: Vec<(usize, &str)> = (callee.blocks.iter().enumerate())
-            .filter_map(|(b, block)| match &block.end {
-                End::Leave { given: Some(area), .. } if matches!(*area.kind, Kind::Text | Kind::RightText | Kind::Pointer(_)) => Some((b + 1, area.name.as_str())),
-                _ => None,
-            })
-            .collect();
+    /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, by the
+    /// description of the item after GIVING of its GOBACK or EXIT PROGRAM, which `@sak` tells, as the interpreter's `leave` does
+    /// (HRLHLHPDF804, and "according to the rules of the MOVE statement" of HRLHLHPDF907). `area` is its RETURN-CODE in the system area, which is COMP-5.
+    fn moves_area_from(&mut self, id: usize, area: &Place) {
+        let programs = self.programs;
+        let callee = &programs[id];
+        let from = |e: &mut Self, given: &Place| {
+            let (kind, name) = (e.t.kind(&given.kind), e.text(&given.name));
+            e.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+        };
+        let own = self.t.kind(&area.kind);
+        let mut cases: Vec<(usize, &Place, String)> = Vec::new();
+        for (b, block) in callee.blocks.iter().enumerate() {
+            if let End::Leave { given: Some(given), .. } = &block.end {
+                if self.t.kind(&given.kind) != own {
+                    cases.push((b + 1, given, self.label()));
+                }
+            }
+        }
         if cases.is_empty() {
-            return;
+            return from(self, area);
         }
-        let kind = self.value();
+        let (kind, other, on) = (self.value(), self.label(), self.label());
         self.line(format!("{kind} = load i32, ptr @sak{id}"));
-        let on = self.label();
-        let labels: Vec<String> = cases.iter().map(|_| self.label()).collect();
-        let arms: String = cases.iter().zip(&labels).map(|((n, _), l)| format!(" i32 {n}, label %{l}")).collect();
-        self.line(format!("switch i32 {kind}, label %{on} [{arms} ]"));
-        for ((_, name), label) in cases.iter().zip(&labels) {
+        let arms: String = cases.iter().map(|(n, _, l)| format!(" i32 {n}, label %{l}")).collect();
+        self.line(format!("switch i32 {kind}, label %{other} [{arms} ]"));
+        for (_, given, label) in &cases {
             self.start(label);
-            self.fail(&format!("not supported in a compiled program yet: {name} after GIVING, which {} gives back to a CALL without GIVING, as RETURN-CODE (HRLHLHPDF804)", callee.name));
+            from(self, given);
+            self.line(format!("br label %{on}"));
         }
+        self.start(&other);
+        from(self, area);
+        self.line(format!("br label %{on}"));
         self.start(&on);
     }
 
@@ -4112,10 +4236,12 @@ impl<'a> Gen<'a> {
         if let Some(n) = passed_on {
             return self.passed_on_argument(a, n, refused);
         }
+        // [GC] The address of an item later in the record is not null for cobc.
+        let is_first = self.rules().has_gnucobol_pointers() && a.place.address == 0;
         let present = match a.place.area {
-            Area::Parameter(n) if is_for_cics || (self.rules().has_gnucobol_pointers() && a.place.address == 0) => Some(self.parameter_if_present(n).2),
-            Area::Based(n) if is_for_cics => Some(self.has_address(self.program, n)),
-            Area::OuterBased(up, n) if is_for_cics => Some(self.has_address(self.outer(up), n)),
+            Area::Parameter(n) if is_for_cics || is_first => Some(self.parameter_if_present(n).2),
+            Area::Based(n) if is_for_cics || is_first => Some(self.has_address(self.program, n)),
+            Area::OuterBased(up, n) if is_for_cics || is_first => Some(self.has_address(self.outer(up), n)),
             _ => None,
         };
         let Some(present) = present else { return self.argument_range(a) };

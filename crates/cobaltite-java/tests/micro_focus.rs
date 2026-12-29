@@ -126,6 +126,49 @@ fn packed_without_value() {
     check_groups_by("mf-packed-without-value", &[group], &[], Dialect::MicroFocus);
 }
 
+/// The examples of docs/using/returning.md do in Java what `cobaltite run` does, which shows what the page has (HRLHLHPDF804).
+#[test]
+fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
+    let guide = include_str!("../../../docs/using/returning.md").replace('\r', "");
+    let sources: Vec<String> = guide.split("```").filter_map(|b| b.strip_prefix("cobol\n")).map(|b| b.lines().map(|l| format!("{}\n", l.trim_start())).collect()).collect();
+    assert_eq!(sources.len(), 3);
+    for (n, source) in sources.into_iter().enumerate() {
+        let shown = common::interpreted_by(&[source.clone()], Dialect::MicroFocus);
+        assert!(guide.contains(&format!("`{}`", shown.trim_end())), "{shown}");
+        check_groups_by(&format!("mf-returning-guide-{n}"), &[vec![source]], &[], Dialect::MicroFocus);
+    }
+}
+
+/// HRLHLHPDF804, HRLHLHPDF907: RETURN-CODE after a CALL without GIVING gets what the program gave back as by a MOVE, here integers
+/// of any usage. What is no integer is in `given_back_without_giving_of_the_call_hrlhlhpdf804`.
+#[test]
+fn given_back_to_return_code_hrlhlhpdf804_hrlhlhpdf907() {
+    let sources = |data: &str, procedure: &str| {
+        let main = program("RM", "01 N PIC 9 VALUE 2.\n01 E PIC -9(10).", "", "", "CALL 'RS' USING N MOVE RETURN-CODE TO E DISPLAY E MOVE 0 TO RETURN-CODE STOP RUN.");
+        vec![main + &program("RS", data, "01 N PIC 9.", " USING N", procedure)]
+    };
+    let groups: Vec<(Vec<String>, i64)> = [
+        ("01 I PIC S9(9) COMP VALUE -300.", "GOBACK GIVING I.", -300),
+        ("01 I PIC X(4) COMP-X VALUE 301.", "GOBACK GIVING I.", 301),
+        ("01 I PIC 9(4) VALUE 42.", "GOBACK GIVING I.", 42),
+        ("01 I PIC S9(3) SIGN LEADING SEPARATE VALUE -43.", "GOBACK GIVING I.", -43),
+        ("01 I PIC S9(7) COMP-3 VALUE -1234567.", "GOBACK GIVING I.", -1234567),
+        ("01 I PIC S9(9) COMP-5 VALUE -47.", "EXIT PROGRAM GIVING I.", -47),
+        ("01 G.\n   05 T PIC S9(9) COMP OCCURS 3.", "MOVE 48 TO T(2) GOBACK GIVING T(N).", 48),
+        ("01 I PIC S9(9) COMP VALUE 49.\n01 D PIC 9(4) VALUE 50.", "IF N = 1 GOBACK GIVING I ELSE GOBACK GIVING D.", 50),
+    ]
+    .into_iter()
+    .map(|(data, procedure, n)| (sources(data, procedure), n))
+    .collect();
+    for (group, n) in &groups {
+        assert_eq!(common::interpreted_by(group, Dialect::MicroFocus), format!("{}{:010}\n", if *n < 0 { '-' } else { ' ' }, n.abs()));
+    }
+    let groups: Vec<Vec<String>> = groups.into_iter().map(|(g, _)| g).collect();
+    for (k, group) in groups.into_iter().enumerate() {
+        check_groups_by(&format!("mf-given-return-code-{k}"), &[group], &[], Dialect::MicroFocus);
+    }
+}
+
 /// HRLHLHPDF804, HRLHLHPDF907: GIVING of GOBACK and EXIT PROGRAM puts a number into the
 /// system area, which the program which called gets after GIVING or RETURNING of its CALL, or
 /// else in its RETURN-CODE. A program which gives nothing puts its RETURN-CODE there.
@@ -531,6 +574,8 @@ fn given_back_without_giving_of_the_call_hrlhlhpdf804() {
         ("01 T PIC ZZZ9.", "MOVE 42 TO T GOBACK GIVING T.", Some(42)),
         ("01 T PIC 99/9.", "MOVE 123 TO T GOBACK GIVING T.", Some(123)),
         ("01 T COMP-1.", "MOVE 42 TO T GOBACK GIVING T.", Some(42)),
+        ("01 T COMP-1.", "MOVE 12.9 TO T GOBACK GIVING T.", Some(12)),
+        ("01 G.\n   05 U PIC X OCCURS 60 INDEXED BY IX.\n01 T USAGE INDEX.", "SET IX TO 52 SET T TO IX GOBACK GIVING T.", Some(52)),
         ("01 T PIC 9(4)P.", "MOVE 120 TO T GOBACK GIVING T.", Some(120)),
         ("01 T PIC 9(9) COMP-5.", "MOVE 4000000000 TO T GOBACK GIVING T.", Some(-294967296)),
         ("01 T PIC S9(9) COMP.", "MOVE 300 TO T GOBACK GIVING T.", Some(300)),
@@ -3632,6 +3677,47 @@ fn dialect_ans85_with_coms85_hrcdrhcdirb0() {
         let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
         common::with_rules(rules, || check_groups_by("mf-dialect-ans85-coms85", &[vec![program.clone()]], &[], Dialect::MicroFocus));
     }
+}
+
+/// RETURN-CODE is one storage for a program and those in it, so a contained program which uses it sees its argument change
+/// (HRLHLHPDF804): refused, as Java copies the argument. One which does not name it runs. calls-436.
+#[test]
+fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
+    let nested = |body: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE STOP RUN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\nPROCEDURE DIVISION USING A.\n{body} GOBACK.\nEND PROGRAM RCS.\nEND PROGRAM RCN.\n");
+    let refused = |sources: &[String], words: &str| {
+        let errors = translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: CALL: RCS gets RETURN-CODE BY REFERENCE{words}, and Java copies it"))), "{errors:?}");
+    };
+    let told = ", which is used or set there other than by the parameter";
+    refused(&[nested("MOVE 5 TO A DISPLAY RETURN-CODE")], told);
+    // Without its name: a CALL sets it, and STOP RUN reads it. calls-440, calls-441 and calls-443.
+    let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. RCT.\nPROCEDURE DIVISION.\nGOBACK GIVING 7.\nEND PROGRAM RCT.\n".to_string();
+    refused(&[nested("CALL 'RCT' DISPLAY A"), other.clone()], told);
+    refused(&[nested("MOVE 5 TO A CALL 'RCT'"), other], told);
+    refused(&[nested("MOVE 5 TO A STOP RUN")], told);
+    // Twice, also for a program which is not contained. calls-442.
+    let twice = |body: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. RCN.\nPROCEDURE DIVISION.\nMOVE 3 TO RETURN-CODE CALL 'RCS' USING RETURN-CODE RETURN-CODE STOP RUN.\nEND PROGRAM RCN.\n\
+        IDENTIFICATION DIVISION.\nPROGRAM-ID. RCS.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP.\n01 B PIC S9(9) COMP.\nPROCEDURE DIVISION USING A B.\n{body} GOBACK.\nEND PROGRAM RCS.\n");
+    refused(&[twice("MOVE 5 TO A DISPLAY B")], " twice");
+    check_groups_by("mf-return-code-twice-read", &[vec![twice("DISPLAY A B")]], &[], Dialect::MicroFocus);
+    check_groups_by("mf-return-code-contained", &[vec![nested("DISPLAY 'in' MOVE 0 TO A")]], &[], Dialect::MicroFocus);
+    check_groups_by("mf-return-code-read", &[vec![nested("IF RETURN-CODE = 3 DISPLAY 'three' END-IF")]], &[], Dialect::MicroFocus);
+    // The end of a further contained program reads it too, also that of the same program, called again. calls-452, calls-453.
+    let further = nested("MOVE 5 TO A CALL 'RCU' GIVING N").replace("END PROGRAM RCS.\n", "IDENTIFICATION DIVISION.\nPROGRAM-ID. RCU.\nPROCEDURE DIVISION.\nGOBACK.\nEND PROGRAM RCU.\nEND PROGRAM RCS.\n");
+    refused(&[further.replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5.\nLINKAGE SECTION.")], told);
+    let again = nested("IF N = 0 MOVE 5 TO A CALL 'RCS' USING A GIVING N END-IF").replace("PROGRAM-ID. RCS.", "PROGRAM-ID. RCS IS COMMON RECURSIVE.");
+    refused(&[again.replace("LINKAGE SECTION.", "WORKING-STORAGE SECTION.\n01 N PIC S9(9) COMP-5 VALUE 0.\nLOCAL-STORAGE SECTION.\n01 L PIC 9.\nLINKAGE SECTION.")], told);
+    // By a name in an item the program is only one which can be called: the run ends when it is, and a note tells it. calls-454
+    // is one which finds another program; this is calls-455.
+    let by_item = nested("ADD 1 TO A DISPLAY RETURN-CODE").replace("RCN.\nPROCEDURE", "RCN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X(8) VALUE 'RCS'.\nPROCEDURE");
+    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE").replace("S9(9) COMP.", "S9(9) COMP-5.");
+    assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "+000000004\nENDED WITH 4");
+    let classes = translated_together(&[by_item.clone()], Dialect::MicroFocus).unwrap();
+    let notes: Vec<String> = classes.iter().flat_map(|c| &c.notes).map(|n| n.text.clone()).collect();
+    assert!(notes.iter().any(|n| n == &format!("the run ends here if it is this program: RCS gets RETURN-CODE BY REFERENCE{told}, and Java copies it")), "{notes:?}");
+    let failures = common::java_failures("mf-return-code-by-item", &[vec![by_item]], Dialect::MicroFocus);
+    assert!(failures.contains(&format!("not supported in Java: CALL: RCS gets RETURN-CODE BY REFERENCE{told}, and Java copies it")), "{failures}");
 }
 
 /// The dialects of the IBM mainframe (HRCDRHCDIRB3, B5, B9, BC) and the signs of DISPSIGN"COMPAT" (GUID-D16C5A95): the same in

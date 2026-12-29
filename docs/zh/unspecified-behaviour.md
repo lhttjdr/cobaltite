@@ -362,6 +362,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -663,7 +664,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA020`：1024 下的 `RETURNING ADDRESS OF`：地址通过系统区返回（HRLHLHPDF804），而 1024 不使用系统区。没有级别接受它。
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
-- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
+- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
 - `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
   - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
   - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
@@ -880,6 +881,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI039`（MF）：在文件未打开时使用以 `HOSTFD` 编译的文件的记录区中的数据项。页面说明在 `OPEN` 之前或 `CLOSE` 之后访问“可能”产生 COBRT203 或 COBRT114（HRCDRHCDIR8S、HRERRHRERR4D、2B），它们只把不存在的记录区列为可能的原因之一，没有页面说明这个错误一定会出现。默认在语句执行之前拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。对未打开文件的 `READ`、`WRITE` 等语句保持状态 47、48 或 49。见[证据](evidence/micro-focus.md#mf-entcobol-directives)和[用户指南](using/input/README.md#record-areas-of-files-while-open-micro-focus)。
 - `UFI040`（MF）：使用以 `HOSTFD` 编译的文件的记录区中自成功 `OPEN` 以来没有任何内容填入的字节。没有页面说明 `OPEN` 之后记录区里有什么（HRCDRHCDIR8S）。默认在语句执行之前拒绝；`unguaranteed` 按字节的实际内容使用，如同没有 `HOSTFD`。`INITIALIZE` 不会填入 `FILLER` 字节。见同样的两处。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
+- `UFI052`（MF）：对运行单元中另一个程序用 `ADVANCING` 写的 `EXTERNAL` 记录顺序文件执行没有 `ADVANCING` 的 `WRITE`。没有页面禁止它，也没有页面说明会写入什么：只有名称和记录长度必须一致（HRLHLHPDF409），而没有该短语的 `WRITE` 的作用只对行顺序文件和列表设备有说明（HRLHLHPDFC0E）。默认在 `WRITE` 处拒绝，Java 在运行之前拒绝。`unguaranteed` 按 `AFTER ADVANCING 1 LINE` 写入记录。使用 `ASSIGN TO PRINTER` 的文件不是这种情况。测试：`apps/cobaltite-cli/tests/compile` 的 `external-advancing-mf`、`external-advancing-level-mf` 和 `external-advancing-printer-mf`，`cobaltite-java` 的 `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -1428,7 +1430,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UAR` | 12 | 4 undefined、8 unknown | 无 |
 | `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
+| `UFI` | 40 | 6 undefined、34 unknown | 1 个 GnuCOBOL |
 | `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 76 | 5 undefined、71 unknown | 无 |

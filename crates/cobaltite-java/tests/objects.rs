@@ -326,6 +326,52 @@ fn returning_of_methods_is_the_item_of_invoke_hrlhlhdpf602_hrlhlhpdf907() {
     check("returning-storage-invoke", fixture("returning-storage-invoke-mf"));
 }
 
+/// [MF] A part of an item after RETURNING of INVOKE (HRLHLHCLANU045F005, HRLHLHPDF90D), of a method written in COBOL and of "getValue" of
+/// CharacterArray (clchar0p): only it is set, and it counts as before the INVOKE (ANSI X3.23-1985, 4.3.8, page IV-18).
+#[test]
+fn part_of_the_item_after_returning_of_invoke_hrlhlhpdf90d() {
+    check("invoke-returning-part", fixture("invoke-returning-part-mf"));
+    for (name, text) in [
+        ("invoke-returning-part-far-mf", "T(8:4) is not within its 10 characters"),
+        ("invoke-returning-part-size-mf", "fill gives back L, which is not described as T"),
+        ("invoke-returning-part-short-mf", "puts 6 characters into T, which has 4"),
+        ("invoke-returning-part-number-mf", "the method \"size\" gives back PIC S9(9) COMP-5, but T is not described so"),
+        ("invoke-returning-part-object-mf", "the method \"asUppercase\" gives back an object reference, but T is not one"),
+    ] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED", "{name}");
+        check(name, fixture(name));
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains(text), "{name}: {failures}");
+    }
+}
+
+/// [MF] The item after RETURNING of INVOKE is found once, before the INVOKE (ANSI X3.23-1985, 4.3.8, page IV-18): "hash" in COBOL, which the
+/// class library asks, and the initialization of a class do not move it, nor what a method inside gives back.
+#[test]
+fn item_after_returning_of_invoke_is_found_once_ansi_1985_iv_18() {
+    for name in ["invoke-returning-asked-mf", "invoke-returning-subscript-mf"] {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+        let shown = std::fs::read_to_string(path).unwrap();
+        let expected: String = shown.lines().filter(|l| !l.starts_with("exit") && !l.starts_with('!')).map(|l| format!("{l}\n")).collect();
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), expected, "{name}");
+        check(name, fixture(name));
+    }
+}
+
+/// [MF] An error of an INVOKE which goes on after the initialization of a class or a method in COBOL which the class library called has the
+/// position of the INVOKE, in Java as in the interpreter, and not that of the end of the method.
+#[test]
+fn position_of_an_invoke_which_goes_on_after_a_method_opfwcl() {
+    for (name, line) in [("init", 15), ("sort", 24), ("finalize", 25), ("signal", 31)] {
+        let name = format!("invoke-again-position-{name}-mf");
+        let at = format!("{}:{line}:5: ", common::source_name(0));
+        let interpreted = common::interpreted_failure(&[fixture(&name)], Dialect::MicroFocus);
+        assert!(interpreted.starts_with(&at), "{name}: {interpreted}");
+        let failures = java_failures(&name, &[vec![fixture(&name)]], Dialect::MicroFocus).replace("\r\n", "\n");
+        assert!(failures.contains(&format!("{interpreted}\n")), "{name}: {interpreted}, but Java tells {failures}");
+    }
+}
+
 /// The same item after USING and RETURNING of an INVOKE (HRLHLHDPF602): one storage in Java too, but not for object
 /// references, which are copied where the method uses the parameter only before it sets what it returns, and else refused.
 #[test]
@@ -1793,4 +1839,417 @@ fn instance_of_is_not_translated_hrlhlhpdf60m() {
 ";
     let errors = refused(source);
     assert!(errors.iter().any(|e| e.contains("not supported in Java: the instance-of condition (HRLHLHPDF60M)")), "{errors:?}");
+}
+
+/// The arguments of INVOKE BY REFERENCE are the storage of the parameters (HRLHLHPDF90D), also where the method or the caller sees
+/// them by another name: one item passed twice, an EXTERNAL item, and data of the object given to another method of it.
+/// calls-430 to calls-432 of design/cases/calls.tsv.
+#[test]
+fn arguments_of_invoke_are_one_storage_hrlhlhpdf90d() {
+    let twice = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 x pic x value "a".
+procedure division.
+invoke C "both" using x x display x goback.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "both".
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+move "Z" to a display b exit method.
+end method "both".
+end class-object.
+end class C.
+"#;
+    let external = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+working-storage section.
+01 x pic x value "a".
+01 e pic x external.
+procedure division.
+move "a" to e invoke C "ext" using e display e goback.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "ext".
+working-storage section.
+01 e pic x external.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a display e exit method.
+end method "ext".
+end class-object.
+end class C.
+"#;
+    let data = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+procedure division.
+invoke C "one" goback.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+object-storage section.
+01 d pic x value "a".
+method-id. "one".
+procedure division.
+invoke self "two" using d display d exit method.
+end method "one".
+method-id. "two".
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to d display a move "Y" to a display d exit method.
+end method "two".
+end class-object.
+end class C.
+"#;
+    for (what, program, expected) in [("oo-argument-twice", twice, "Z\nZ\n"), ("oo-argument-external", external, "Z\nZ\n"), ("oo-argument-data", data, "Z\nY\nY\n")] {
+        let group = vec![vec![program.to_string()]];
+        check_groups_with(what, &group, &[], Dialect::MicroFocus, "\n");
+        assert_eq!(common::java_shown(what, &group, Dialect::MicroFocus), [expected], "{what}");
+    }
+}
+
+/// A program which is not RECURSIVE is not called again before it came back, also not by a method which it invokes: the run
+/// ends there, as in the interpreter (CALL, HRLHLHPDF804). calls-472.
+#[test]
+fn a_program_called_again_through_a_method_hrlhlhpdf804() {
+    let source = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+procedure division.
+call "P" display "after" stop run.
+end program M.
+identification division.
+program-id. P.
+environment division.
+object section.
+class-control.
+    C is class "C".
+data division.
+working-storage section.
+01 k pic 9 value 0.
+procedure division.
+if k = 1 display "again" goback end-if
+move 1 to k invoke C "one" display "p" goback.
+end program P.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "one".
+procedure division.
+display "in one" call "P" exit method.
+end method "one".
+end class-object.
+end class C.
+"#;
+    let words = "P is called again before it came back, but it is not RECURSIVE";
+    let ran = common::interpreted_by(&[source.to_string()], Dialect::MicroFocus);
+    assert_eq!(ran, "in one\nFAILED");
+    let failures = common::java_failures("oo-called-again", &[vec![source.to_string()]], Dialect::MicroFocus);
+    assert!(failures.contains(words), "{failures}");
+    // Twice in turn, and not while it is running.
+    check_groups_with("oo-called-in-turn", &[vec![source.replace("invoke C \"one\"", "display \"no\"").replace("call \"P\" display", "call \"P\" call \"P\" display")]], &[], Dialect::MicroFocus, "\n");
+}
+
+/// [MF] An entryCallback (clentr08) for a program which is running, or for one which calls or cancels it: the run ends there as in
+/// the interpreter, also if it is the first program (CALL, HRLHLHPDF804). calls-499, calls-500, calls-501, calls-503.
+#[test]
+fn a_program_entered_again_by_the_class_library_hrlhlhpdf804_clentr08() {
+    let program = |main: &str, entered: &str, more: &str| {
+        format!(
+            "$set ooctrl(-w)\n{main}identification division.\nprogram-id. P.\nenvironment division.\nobject section.\nclass-control.\n    \
+             entryCallback is class \"entrycll\".\ndata division.\nworking-storage section.\n01 k pic 9 value 0.\n01 e object reference.\n\
+             procedure division.\nif k = 1 display \"again\" goback end-if\nmove 1 to k\ninvoke entryCallback \"new\" using \"{entered}\" returning e\n\
+             invoke e \"invoke\" display \"p\" goback.\nend program P.\n{more}"
+        )
+    };
+    let main = "identification division.\nprogram-id. M.\nprocedure division.\ncall \"P\" display \"after\" stop run.\nend program M.\n";
+    let q = |does: &str| format!("identification division.\nprogram-id. Q.\nprocedure division.\ndisplay \"q\" {does} goback.\nend program Q.\n");
+    let again = "P is called again before it came back, but it is not RECURSIVE";
+    for (what, source, shown, words) in [
+        ("oo-entered-again", program(main, "P", ""), "FAILED", again),
+        ("oo-entered-calls", program(main, "Q", &q("call \"P\"")), "q\nFAILED", again),
+        ("oo-entered-cancels", program(main, "Q", &q("cancel \"P\"")), "q\nFAILED", "P is cancelled before it came back"),
+        ("oo-entered-first", program("", "P", ""), "FAILED", again),
+    ] {
+        let sources = [source];
+        assert_eq!(common::interpreted_by(&sources, Dialect::MicroFocus), shown, "{what}");
+        let failure = common::interpreted_failure(&sources, Dialect::MicroFocus);
+        assert!(failure.contains(words), "{what}: {failure}");
+        let (out, failures) = common::java_ran(what, &sources, Dialect::MicroFocus);
+        assert_eq!(out, shown, "{what}");
+        assert!(failures.contains(words), "{what}: {failures}");
+    }
+    // One which is not running is called, twice in turn.
+    let twice = program(main, "Q", &q("")).replace("call \"P\" display", "call \"P\" cancel \"P\" call \"P\" display");
+    check_groups_with("oo-entered-in-turn", &[vec![twice.clone()]], &[], Dialect::MicroFocus, "\n");
+    assert_eq!(common::java_shown("oo-entered-in-turn", &[vec![twice]], Dialect::MicroFocus), ["q\np\nq\np\nafter\n"]);
+}
+
+/// [MF] A program with LOCAL-STORAGE is RECURSIVE: an entryCallback for it while it is running has that and the parameters of its own,
+/// and what it sets of its argument comes back (clentr08, HRLHLHPDF804). calls-502.
+#[test]
+fn a_recursive_program_entered_by_the_class_library_has_a_frame_of_its_own_hrlhlhpdf804_clentr08() {
+    let source = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x object reference.
+procedure division.
+call "P" using x
+if x = null display "after null" else display "after set" end-if
+stop run.
+end program M.
+identification division.
+program-id. P.
+environment division.
+object section.
+class-control.
+    entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 e object reference.
+01 f object reference.
+local-storage section.
+01 l pic 9 value 5.
+linkage section.
+01 a object reference.
+procedure division using a.
+add 1 to k
+if a = null display k " " l " null" else display k " " l " set" end-if
+if k > 1 set a to null move 9 to l goback end-if
+move 7 to l
+invoke entryCallback "new" using "P" returning e
+set f to e
+invoke e "invoke" using f
+if a = null display k " " l " null" else display k " " l " set" end-if
+if f = null display "f null" else display "f set" end-if
+goback.
+end program P.
+"#;
+    let group = [vec![source.to_string()]];
+    check_groups_with("oo-entered-recursive", &group, &[], Dialect::MicroFocus, "\n");
+    assert_eq!(common::java_shown("oo-entered-recursive", &group, Dialect::MicroFocus), ["1 5 null\n2 5 set\n2 7 null\nf null\nafter null\n"]);
+}
+
+/// An object reference is no storage which Java can share: where the program or method can tell, a CALL is refused, and an INVOKE, or
+/// a CALL of a name in an item, when it is made, as what is called is only known then. calls-433, calls-434, calls-446, calls-447, calls-463.
+#[test]
+fn object_references_given_twice_are_refused_hrlhlhpdf804() {
+    let call = r#"identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x object reference.
+01 y pic x.
+procedure division.
+call "S" using x x goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a object reference.
+01 b object reference.
+procedure division using a b.
+set a to null if b = null display "null" end-if goback.
+end program S.
+"#;
+    let errors = translated_together(&[call.to_string()], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("CALL: S gets X, an object reference which something else there is too, and Java copies it")), "{errors:?}");
+    // By a name in an item the run ends when the program is called. calls-463.
+    let by_item = call.replace("01 y pic x.", "01 y pic x value \"S\".").replace("call \"S\"", "call y");
+    assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "null\n");
+    let failures = common::java_failures("oo-reference-by-item", &[vec![by_item]], Dialect::MicroFocus);
+    assert!(failures.contains("not supported in Java: CALL: S gets X, an object reference which something else there is too, and Java copies it"), "{failures}");
+    let invoke = r#"identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    K is class "k"
+    Base is class "base".
+data division.
+working-storage section.
+01 o object reference.
+01 x object reference.
+procedure division.
+invoke K "new" returning o
+set x to K
+invoke o "two" using x x
+stop run.
+end program M.
+class-id. K inherits from Base.
+object section.
+class-control.
+    K is class "k"
+    Base is class "base".
+object.
+method-id. "two".
+linkage section.
+01 a object reference.
+01 b object reference.
+procedure division using a b.
+set a to null
+if b = null display "same" else display "copy" end-if
+exit method.
+end method "two".
+end object.
+end class K.
+"#;
+    let failures = common::java_failures("oo-reference-twice", &[vec![invoke.to_string()]], Dialect::MicroFocus);
+    assert!(failures.contains("gets X, an object reference which something else there is too, and Java copies it"), "{failures}");
+    // A method which another one invokes changes the object reference by its name; and RETURN-CODE, which is no item, twice.
+    // calls-446 and calls-447.
+    let further = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+data division.
+procedure division.
+invoke C "one" goback.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+object-storage section.
+01 d object reference.
+method-id. "one".
+procedure division.
+set d to C invoke self "two" using d exit method.
+end method "one".
+method-id. "two".
+linkage section.
+01 a object reference.
+procedure division using a.
+invoke self "three" if a = null display "null" else display "kept" end-if exit method.
+end method "two".
+method-id. "three".
+procedure division.
+set d to null exit method.
+end method "three".
+end class-object.
+end class C.
+"#;
+    let code = r#"$set ooctrl(-w)
+identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    C is class "C".
+data division.
+procedure division.
+move 3 to return-code invoke C "two" using return-code return-code goback.
+end program M.
+class-id. C inherits from Base.
+object section.
+class-control.
+    C is class "C" Base is class "base".
+class-object.
+method-id. "two".
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+procedure division using a b.
+move 5 to a display b exit method.
+end method "two".
+end class-object.
+end class C.
+"#;
+    for (source, shown, words) in [
+        (further, "null\n", "gets D, an object reference which something else there is too, and Java copies it"),
+        (code, "+0000000005\nENDED WITH 5", "gets RETURN-CODE BY REFERENCE twice, and Java copies it"),
+    ] {
+        assert_eq!(common::interpreted_by(&[source.to_string()], Dialect::MicroFocus), shown);
+        let failures = common::java_failures("oo-given-further", &[vec![source.to_string()]], Dialect::MicroFocus);
+        assert!(failures.contains("not supported in Java: INVOKE: ") && failures.contains(words), "{failures}");
+    }
+    // Two references which are not the same item.
+    let two = invoke.replace("using x x", "using x o").replace("set x to K", "move 1 to return-code move 0 to return-code");
+    check_groups_with("oo-reference-two", &[vec![two]], &[], Dialect::MicroFocus, "\n");
+}
+
+/// A method which the class library calls and which never sets its item of RETURNING leaves the one of INVOKE as it is (HRLHLHDPF602),
+/// which Java does not do yet: the run ends there. calls-435.
+#[test]
+fn returning_never_set_for_the_class_library_hrlhlhdpf602() {
+    let program = r#"identification division.
+program-id. M.
+environment division.
+object section.
+class-control.
+    K is class "k" Base is class "base" Callback is class "callback".
+data division.
+working-storage section.
+01 g object reference.
+01 c object reference.
+01 r object reference.
+procedure division.
+invoke K "new" returning g
+set r to g
+invoke Callback "new" using g "mute" returning c
+invoke c "invoke" returning r
+if r = null display "null" else display "kept" end-if
+stop run.
+end program M.
+class-id. K inherits from Base.
+object section.
+class-control.
+    K is class "k" Base is class "base".
+object.
+method-id. "mute".
+linkage section.
+01 a object reference.
+procedure division returning a.
+display "mute" exit method.
+end method "mute".
+end object.
+end class K.
+"#;
+    assert_eq!(common::interpreted_by(&[program.to_string()], Dialect::MicroFocus), "mute\nkept\n");
+    let failures = common::java_failures("oo-returning-unset", &[vec![program.to_string()]], Dialect::MicroFocus);
+    assert!(failures.contains("not supported in Java: mute gives A back to the class library, but never sets it"), "{failures}");
 }

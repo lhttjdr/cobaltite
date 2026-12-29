@@ -288,7 +288,7 @@ cobc 3.2 对 `GOBACK RETURNING` 的处理（`GIVING` 相同）：
 
 | 操作数 | cobc 3.2 |
 | --- | --- |
-| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`H"07"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 接受 |
 | `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒绝：“syntax error” |
 | `ADDRESS OF A`、指针 | 能解析，随后作为送往 `RETURN-CODE` 的 `MOVE` 被拒绝 |
 | `GOBACK 1`（无关键字） | 拒绝，`-std=acu` 下也一样 |

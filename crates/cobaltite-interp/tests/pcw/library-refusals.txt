@@ -1,6 +1,5 @@
 base.cbl:123:31: INVOKE ... AS sends a message to data, but ANOBJECT is an object reference
 base.cbl:268:31: not supported: setting the address of RESULT, which is after RETURNING
-base.cbl:299:48: a part of DESCRIPTION cannot be after RETURNING
 base.cbl:524:27: AHASHVALUE after RETURNING must have level 01 or 77, and no REDEFINES
 base.cbl:526:62: not supported: RESULT, as it does not have storage of its own, nor is it a parameter
 base.cbl:529:16: not supported: HASHRESULT, as it does not have storage of its own, nor is it a parameter
@@ -8,8 +7,6 @@ base.cbl:531:40: not supported: AHASHVALUE, as it does not have storage of its o
 base.cbl:530:15: not supported: AHASHVALUE, as it does not have storage of its own, nor is it a parameter
 collectn.cbl:234:51: not supported: DEPENDENT here
 collectn.cbl:516:47: not supported: DEPENDENT here
-collectn.cbl:1280:28: a part of LNKREALSTRING cannot be after RETURNING
-collectn.cbl:1284:28: a part of LNKREALSTRING cannot be after RETURNING
 intrnsic.cbl:129:25: not supported: INTRINSIC here
 associtn.cbl:49:16: KEYTEMPLATE is not defined
 associtn.cbl:50:16: DATATEMPLATE is not defined
@@ -18,8 +15,6 @@ associtn.cbl:51:40: KEYSIZE is not defined
 associtn.cbl:52:40: DATASIZE is not defined
 associtn.cbl:53:40: STORAGEREQUIREMENTS is not defined
 associtn.cbl:54:16: OBJECTREFERENCESIZE is not defined
-associtn.cbl:405:34: a part of INSTANCEDATA cannot be after RETURNING
-associtn.cbl:412:38: a part of INSTANCEDATA cannot be after RETURNING
 guibase.cbl:46:45: THEEVENT is not defined
 guibase.cbl:47:35: THEEVENT is not an object reference, NULL or SELF
 guibase.cbl:339:21: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
@@ -38,11 +33,8 @@ guibase.cbl:1215:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call 
 guibase.cbl:1222:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
 guibase.cbl:1242:17: not supported: CALL-CONVENTION 2 IS WINAPI, as of the call conventions only 0 and 1024 are supported here: the bits 0 to 3, 6, 8 and 9 tell how machine code passes and removes parameters, how names are linked, and that RETURN-CODE is not updated (HRCDRHCDIR2M, HHMXCHMIXL19)
 guibase.cbl:1249:12: a method ends with EXIT METHOD or GOBACK, not EXIT PROGRAM
-behavior.cbl:657:49: a part of LSCLASSDESCRIPTION cannot be after RETURNING
 callback.cbl:221:31: not supported: setting the address of BLOCKEVAL, which is after RETURNING
-chararry.cbl:573:21: a part of LNKWORKINGSTRING1 cannot be after RETURNING
 chararry.cbl:1075:57: (2 : lsSize) is not within lnkRealValue, which has 1 character
-chararry.cbl:1075:45: a part of LNKREALVALUE cannot be after RETURNING
 comp5.cbl:33:22: STORAGEREQUIREMENTS is not defined
 comp5.cbl:34:19: SELF is only in an instance method, the object it was invoked on
 compasoc.cbl:21:16: KEYTEMPLATE is not defined

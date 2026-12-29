@@ -1,0 +1,3 @@
+OPEN
+not supported: writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052 unspecified.files.external-advancing-in-one-program
+!END

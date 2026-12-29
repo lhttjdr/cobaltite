@@ -486,6 +486,16 @@ fn nonnumeric_items_beyond_the_system_area_uca022_hrlhlhdpf602() {
         let main = program("MAIN", "", &data, "", &format!("    DISPLAY 'start'\n    CALL {call} R\n    STOP RUN."));
         refused_at(&[&main, &sub], "", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
     }
+    // The length of a part is known only at the CALL (HRLHLHCLANU045F005): it is refused there, before the program is entered.
+    let data = "WORKING-STORAGE SECTION.\n01 R PIC X(8) VALUE 'first'.\n01 L PIC 9 VALUE 5.\n01 NAM PIC X(8) VALUE 'GIVES'.";
+    let gives = program("GIVES", "", "WORKING-STORAGE SECTION.\n01 K PIC X(4) VALUE 'four'.", "", "    DISPLAY 'called'\n    GOBACK GIVING K.");
+    for name in ["'GIVES'", "NAM"] {
+        let main = program("MAIN", "", data, "", &format!("    DISPLAY 'start'\n    CALL {name} GIVING R(2:L)\n    STOP RUN."));
+        refused_at(&[&main, &gives], "start\n", BEYOND, "UCA022", &["unguaranteed", "UCA022=measured"]);
+    }
+    // Without the program ON EXCEPTION is executed, and nothing is refused.
+    let main = program("MAIN", "", data, "", "    CALL 'NOSUCH' GIVING R(2:L) ON EXCEPTION DISPLAY 'none' END-CALL\n    STOP RUN.");
+    assert_eq!(shown(lowered(&[&main], &[])), "none\n");
 }
 
 /// HRLHLHPDF620S008: an object reference of the header comes back in one of the CALL. With 1024 it is the first parameter

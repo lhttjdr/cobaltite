@@ -23,6 +23,7 @@ mod lines;
 pub mod smap;
 mod data;
 mod encoded;
+mod executed;
 mod files;
 mod filled;
 mod functions;
@@ -678,7 +679,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     if options.unit_test && errors.is_empty() {
         let uses_files = out.iter().any(|c| c.uses_files);
-        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
+        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files, world.sharing.running.is_counted(0)));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -848,6 +849,9 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// The CALL which is translated finds the program by a name in an item: what cannot be done ends the run there, as the
+    /// program is only one which it can be for.
+    by_item: bool,
     /// [MF] Where the item after RETURNING of the call which was made last is, whose subscripts were read before the call
     /// (`give_returning`).
     returned_at: Option<cobaltite_ir::Place>,
@@ -940,6 +944,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            by_item: false,
             returned_at: None,
             inherited: HashSet::new(),
         }

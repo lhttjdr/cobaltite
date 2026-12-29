@@ -41,6 +41,7 @@ program is refused, or ends with an error at the `CALL`.
 | The parameter | `BY VALUE` as well, with the same size and kind | `BY VALUE` as well, and `COMP-5`, which can be shorter, or the same `COMP-1` or `COMP-2` |
 | Numeric literals `BY REFERENCE` or `BY CONTENT` | refused | `COMP-5` items of 4 bytes, or of 8 if they have decimals or are larger |
 | `CALL ... RETURNING` | the item after `RETURNING` in the header of the other program, which needs the same description | the `RETURN-CODE` of the other program |
+| The item, if the program changes a subscript of it | the one which it names when the program has come back: the value is moved by the rules of `MOVE`, by which subscripts and lengths are "evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4 Language Reference, pp. 323 and 401) | the one which it names when the program has come back |
 | `RETURNING` in the header | in programs which are called and not nested | refused: cobc gives the item no storage, and using it crashes |
 
 For RM/COBOL (`by-value = "giving-by-reference"`, Language Reference Manual of RM/COBOL 12, pp. 189-191
@@ -48,8 +49,9 @@ and 283): there is no `BY VALUE`. `GIVING` or `RETURNING` of the `CALL` and of t
 `BY REFERENCE`, after those of `USING`; in the header it can also be before `USING`, and its item has level 01 or 77
 in the `LINKAGE SECTION`, without `REDEFINES`. If the `CALL` has fewer arguments of `USING`, the item still goes
 to that of `GIVING`. If the header has no `GIVING`, the item of the `CALL` is not changed; if the `CALL` has none,
-that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. Tested in the interpreter and in
-compiled programs (`giving-rm` in `apps/cobaltite-cli/tests/compile`); Java refuses RM/COBOL.
+that of the header can only be the operand of `ADDRESS OF`, which is `NULL`. This is
+not executed yet: `run` and compiled programs refuse every `CALL` for RM/COBOL, as no manual tells whether the case of
+the letters of a program name counts (`URR042`), and `ADDRESS OF`, as there is no rule for `run.pointers`. Java refuses RM/COBOL.
 
 For Micro Focus, from its Language Reference:
 
@@ -83,11 +85,13 @@ For Micro Focus, from its Language Reference:
   - `SIZE` after the integer of `STOP RUN` is refused: only the picture has it (HRLHLHPDFC20IMG).
 - `CALL ... GIVING` (or `RETURNING`, with or without `INTO`) needs an item with the size of the system area if the
   other program has no `RETURNING` in its header, and gets the bytes of the area. Without `GIVING`, `RETURN-CODE`
-  gets the area as a `MOVE` of `COMP-5` of its size. When the program comes back, the item
+  gets it as a `MOVE` of what the program gave back, of whatever usage. When the program comes back, the item
   needs the type and usage of what it gave back: `COMP-5` for an integer or `RETURN-CODE`, `USAGE POINTER`
   for `ADDRESS OF`, else those of the item after `GIVING`. Of numbers only the usage counts. Otherwise the run
   stops with an error. `COMP-5` and `COMP-X` are told apart by the order of their bytes, so not on a machine with the highest byte first. With a program which has `RETURNING` both items need the same description, as for IBM.
-  - Not yet in a compiled program: characters, a part of an item, an item of `USAGE POINTER` or `ADDRESS OF` which come back to a `CALL` without `GIVING`. `run` and Java move them to `RETURN-CODE`; a compiled program ends there with a message.
+  - Characters which come back to a `CALL` without `GIVING`, those of a part of an item, a pointer or an address too, have to be a number. If not, the run ends with error 163. Not yet: Java refuses a program which gives back an object reference, as that has no bytes there.
+  - The item after `GIVING` is the one which its subscripts name before the `CALL`, whatever the program does to them: ANSI X3.23-1985, 4.3.8, page IV-18 ([evidence](../../evidence/README.md#subscript-of-returning)). `run`, compiled programs and Java do the same. If the program sets the address of an item of the `LINKAGE SECTION`, the value goes to where the item is after the `CALL`. If the program has `RETURNING` in its header, the item is the storage of the header's item from the `CALL` on (HRLHLHDPF602): the value goes to where it was at the `CALL`, and without an address the run ends there. Java refuses programs which pass `ADDRESS OF` such an item, not yet.
+  - The item after `GIVING` or `RETURNING` can be a part of an item, as `T(2:4)`: reference modification is allowed wherever an alphanumeric item is (HRLHLHCLANU045F005). Only the part is set, and where it starts counts before the `CALL`. The part needs the size of what is given back. Where an item or an expression tells its length, that counts before the `CALL` too: with another size, or beyond the end of the item, the run ends there, before the program. After `RETURNING` of `INVOKE` a part is the same (HRLHLHPDF90D), also for the methods of the class library, which can give less than the part has. For `INVOKE` the item is found once, before a class is initialized and before the class library asks a method such as "hash". IBM allows a part neither for `CALL` nor for `INVOKE` (Enterprise COBOL 6.4 Language Reference, pp. 323 and 364), and cobc 3.2 does not for `CALL`.
 - The item of `RETURNING` in the header of a program or method is the storage of the item after `RETURNING` of the `CALL` or `INVOKE`: "the storage for the returning item is allocated in the activating source unit" (HRLHLHDPF602; HRLHLHPDF307 in older versions; [evidence](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)). This is so for numbers and other items, in all versions:
   - The called program finds the value which the item had, also in a second call and in a recursive one. If it does not set the item, that stays as it is.
   - What it puts there is there at once, also under another name: the same item after `USING`, or data of the object which a method uses.

@@ -205,6 +205,11 @@ pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Pl
 
 /// The places in the parts of the program which can be translated.
 pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
+    places_in(p, &p.blocks.iter().collect::<Vec<_>>())
+}
+
+/// The same with only these blocks of it.
+pub(crate) fn places_in<'p>(p: &'p cobaltite_ir::Program, blocks: &[&'p cobaltite_ir::Block]) -> Vec<&'p Place> {
     let mut out = Vec::new();
     p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     // The item with the name of a file.
@@ -213,7 +218,7 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     for l in p.files.iter().filter_map(|f| f.linage.as_ref()) {
         [&l.lines, &l.top, &l.bottom].into_iter().chain(&l.footing).for_each(|e| expression(e, &mut out));
     }
-    for b in &p.blocks {
+    for b in blocks {
         b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
         end_places(&b.end, &mut out);
     }
@@ -541,6 +546,20 @@ impl<'a> Translator<'a> {
             if let Some(record) = p.own_items.clone().find(is_it) {
                 self.fields.externals.entry(record).or_insert(n);
                 bases.entry(record).or_insert(None);
+                used.insert(record);
+            }
+        }
+        // What is read into the record of an EXTERNAL file is there for the other programs with it, also if this one does not name the record.
+        for (id, l) in self.programs_below() {
+            for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
+                let Operation::Read { file, .. } = o else { continue };
+                let (owner, file) = self.home_of(id, *file);
+                if owner != self.id || self.ir.files[file].external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
+                    continue;
+                }
+                let (Some(&record), Area::External(n)) = (p.files[file].records.first(), self.ir.files[file].record.area) else { continue };
+                self.fields.externals.insert(record, n);
+                bases.insert(record, None);
                 used.insert(record);
             }
         }

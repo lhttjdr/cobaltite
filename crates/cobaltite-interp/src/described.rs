@@ -387,6 +387,9 @@ impl Machine<'_> {
         // LINK and XCTL (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 38-39; see `eib::outside`).
         let by_reference = arguments.iter().filter(|a| matches!(a.passing, Passing::Reference));
         let reached = by_reference.map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
+        // What it sets can be a subscript of the item after RETURNING.
+        let held = self.held_subscripts(returning)?;
+        self.check_part_in_area(returning, &held)?;
         for (item, value) in sets {
             let (_, d, range) = self.named(item)?;
             if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {
@@ -396,7 +399,10 @@ impl Machine<'_> {
             self.give_in_source(&item.text, &kind, range, value)?;
         }
         match (returning, returns) {
-            (Some(Returning::Item(to)), Some(value)) => self.give_in_source(&to.name, &to.kind, self.range(to)?, value)?,
+            (Some(Returning::Item(to)), Some(value)) => {
+                let range = self.range_at(to, &held)?;
+                self.give_in_source(&to.name, &to.kind, range, value)?
+            }
             (Some(_), _) => {}
             (None, _) => {
                 let code = &self.programs[self.current.program].return_code;

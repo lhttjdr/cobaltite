@@ -230,6 +230,15 @@ impl Ctx {
         self.cics.eib.ok_or_else(|| Problem::Text("the program needs CICS, but there is no `cics` in the description of the input".into()))
     }
 
+    /// Whether there is an EIB if the first program has one, also without EXEC CICS, as for DFHCOMMAREA: the interpreter
+    /// finds it when it loads the program.
+    pub(crate) fn first_needs_cics(&self) -> Result<(), String> {
+        match self.meta.programs[0].externals.iter().any(|e| e.1 == EIB_NAME) {
+            true => self.eib().map(|_| ()).map_err(text_of_problem),
+            false => Ok(()),
+        }
+    }
+
     /// Whether what program `id` uses of the EIB is known.
     pub(crate) fn needs_eib(&self, id: usize) -> Result<(), Problem> {
         let program = &self.meta.programs[id];

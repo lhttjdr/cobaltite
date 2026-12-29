@@ -1200,7 +1200,7 @@ end program S.
 --- out
 1 2 9
 === calls-057 pa-order-changed: USING I T(I): the occurrence is that of the time of the CALL (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1720,7 +1720,7 @@ end program S.
 --- told
 S gives back y, but X after RETURNING does not have its type and usage
 === calls-089 re-to-return-code: RETURNING a COMP item without GIVING: RETURN-CODE has its value (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1738,7 +1738,7 @@ end program S.
 --- out
 +000000300
 === calls-090 re-display-to-return-code: RETURNING a DISPLAY item without GIVING: a MOVE to the system area (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -1914,7 +1914,7 @@ end program S.
 --- out
 +000000009
 === calls-099 re-same-as-argument: GIVING the item which is also an argument BY REFERENCE: the value given comes last (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2187,7 +2187,7 @@ end program S.
 --- told
 the EXTERNAL record E has 5 bytes in S, but 3 bytes in the program before
 === calls-118 ex-as-argument: EXTERNAL item passed and used by its own name in the callee: one storage (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2732,7 +2732,7 @@ end program S.
 --- out
 xyzxyz
 === calls-151 ja-external-part: Part of an EXTERNAL group as argument, changed through the external record (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2758,7 +2758,7 @@ end program S.
 --- out
 xZ
 === calls-152 ja-external-number: An EXTERNAL number as argument, changed through its own name, then the caller reads it (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2780,7 +2780,7 @@ end program S.
 --- out
 007007
 === calls-153 ja-external-deeper: An EXTERNAL item as argument which a program further down changes (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2836,7 +2836,7 @@ end program T.
 --- out
 Z
 === calls-155 ja-external-written-parameter: The callee writes its parameter, a program below reads the EXTERNAL item (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2910,7 +2910,7 @@ end program M.
 --- out
 ZZ
 === calls-158 ja-subscript-changed-global: T(I) as argument where the callee changes I, a GLOBAL item (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2932,7 +2932,7 @@ end program M.
 --- out
 1Z3 3
 === calls-159 ja-subscript-changed-number: I T(I) with numbers in COMP-5 (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2981,7 +2981,7 @@ end program S.
 --- out
 1Z3 9
 === calls-162 ja-giving-same-element: GIVING an item which is in a group that is an argument (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3134,7 +3134,7 @@ end program S.
 --- out
 
 === calls-170 cc-status-comp: GOBACK GIVING a COMP item in a called program, the caller ends the run (HRLHLHPDF907)
---- status 3 dialect MF compiled wrong java yes
+--- status 3 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3152,7 +3152,7 @@ end program S.
 --- out
 
 === calls-171 cc-exit-program-comp: EXIT PROGRAM GIVING a COMP item: RETURN-CODE (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3170,7 +3170,7 @@ end program S.
 --- out
 +000000300
 === calls-172 cc-compx: GOBACK GIVING an X(4) COMP-X item: RETURN-CODE (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3222,7 +3222,7 @@ end program S.
 --- out
 +000000300
 === calls-176 cc-by-name: GOBACK GIVING a COMP item, CALL of a name in an item (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3242,7 +3242,7 @@ end program S.
 --- out
 +000000300
 === calls-177 cc-packed-4: GOBACK GIVING a COMP-3 item of 4 bytes: a MOVE to the system area (HRLHLHPDF907)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3631,7 +3631,7 @@ end program S.
 --- out
 a b c d 
 === calls-198 rd-argument: RETURN-CODE as argument BY REFERENCE: the end of the callee sets it again, to its own RETURN-CODE (HRLHLHPDF804)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3815,7 +3815,7 @@ end program S.
 --- out
 +0000000001+0000000009
 === calls-208 ex2-by-name: An EXTERNAL item as argument of a CALL of a name in an item (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3838,7 +3838,7 @@ end program S.
 --- out
 ZZ
 === calls-209 ex2-passed-on: A parameter which is EXTERNAL data, passed on to a program which changes it by its EXTERNAL name (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3868,7 +3868,7 @@ end program T.
 --- out
 ZZ
 === calls-210 ex2-group: An EXTERNAL group as argument, one item changed by name, another through the parameter (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -3893,7 +3893,7 @@ end program S.
 --- out
 1YZ
 === calls-211 ex2-file-record: The record of an EXTERNAL file as argument, the callee reads the next record (HRLHLHPDF409)
---- status 0 dialect MF compiled yes java wrong
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 environment division.
@@ -4246,7 +4246,7 @@ end program S.
 --- out
 
 === calls-227 di-external-ibm: An EXTERNAL item as argument which the callee changes by name, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4273,7 +4273,7 @@ end program S.
 --- out
 ZZ
 === calls-228 di-subscript-ibm: USING I T(I), IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 95)
---- status 0 dialect IBM compiled yes java wrong
+--- status 0 dialect IBM compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4336,7 +4336,7 @@ end program S.
 --- out
 
 === calls-231 di-external-gc: An EXTERNAL item as argument which the callee changes by name, GC (measured)
---- status 0 dialect GC compiled yes java wrong
+--- status 0 dialect GC compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4363,7 +4363,7 @@ end program S.
 --- out
 ZZ
 === calls-232 di-subscript-gc: USING I T(I), GC (measured)
---- status 0 dialect GC compiled yes java wrong
+--- status 0 dialect GC compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5117,7 +5117,7 @@ end program B.
 in A
 x
 === calls-355 sg-two-displays: One program gives items of USAGE DISPLAY with other PICTUREs to a CALL without GIVING (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5138,7 +5138,7 @@ end program S.
 +000001234
 -000000012
 === calls-356 sg-comp5-scaled: A CALL without GIVING gets COMP-5 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5156,7 +5156,7 @@ end program S.
 --- out
 +000000012
 === calls-357 sg-comp3-scaled: A CALL without GIVING gets COMP-3 with decimals: RETURN-CODE has the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -5455,7 +5455,7 @@ end program S.
 --- out
 +000000000000000007
 === calls-371 sg-p64-comp: A CALL without GIVING gets COMP of 8 bytes without a sign (P64) (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5512,7 +5512,7 @@ end program S.
 --- out
 -000000000000000002
 === calls-374 sg-p64-over: A CALL without GIVING gets 8 bytes of COMP-X over 2 ** 63 (P64): the low bits (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5531,7 +5531,7 @@ end program S.
 --- out
 -223372036854775803
 === calls-375 sg-p64-scaled-comp-5: A CALL without GIVING gets COMP-5 of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5550,7 +5550,7 @@ end program S.
 --- out
 +100000000000000000
 === calls-376 sg-p64-scaled-comp: A CALL without GIVING gets COMP of 8 bytes with decimals and no sign (P64): the integer (HRLHLHPDF804)
---- status 0 dialect MF compiled wrong java yes
+--- status 0 dialect MF compiled yes java yes
 $set p64
 identification division.
 program-id. M.
@@ -5568,3 +5568,2548 @@ compute t = 1234567890123456.75 goback giving t.
 end program S.
 --- out
 +001234567890123456
+=== calls-401 java-index-global: T(J) as argument where the callee sets the GLOBAL index-name J (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g global value "123".
+ 05 t pic x occurs 3 indexed by j.
+procedure division.
+set j to 2 call "S" using t(j) display g goback.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+set j to 3 move "Z" to a goback.
+end program S.
+end program M.
+--- out
+1Z3
+=== calls-402 java-subscript-sum: USING I T(I + 1), the callee changes I (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 g value "123".
+ 05 t pic x occurs 3.
+procedure division.
+call "S" using i t(i + 1) display g i goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 b pic 9.
+01 a pic x.
+procedure division using b a.
+move 2 to b move "Z" to a goback.
+end program S.
+--- out
+1Z32
+=== calls-403 java-subscript-nested: USING I T(U(I)), the callee changes I (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 g value "123".
+ 05 t pic x occurs 3.
+01 h value "231".
+ 05 u pic 9 occurs 3.
+procedure division.
+call "S" using i t(u(i)) display g i goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 b pic 9.
+01 a pic x.
+procedure division using b a.
+move 2 to b move "Z" to a goback.
+end program S.
+--- out
+1Z32
+=== calls-404 java-subscript-external: T(I) as argument where the callee changes the EXTERNAL item I (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 external.
+01 g value "123".
+ 05 t pic x occurs 3.
+procedure division.
+move 2 to i call "S" using t(i) display g i goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 external.
+linkage section.
+01 a pic x.
+procedure division using a.
+move 3 to i move "Z" to a goback.
+end program S.
+--- out
+1Z33
+=== calls-405 java-same-record-area: Records of two files in SAME RECORD AREA as arguments: one storage (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f1.dat" organization line sequential.
+select g assign to "g1.dat" organization line sequential.
+i-o-control.
+same record area for f g.
+data division.
+file section.
+fd f.
+01 fr pic x(3).
+fd g.
+01 gr pic x(3).
+procedure division.
+open output f open output g
+move "one" to fr call "S" using fr gr display gr close f g goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 b pic x(3).
+procedure division using a b.
+move "two" to a display b goback.
+end program S.
+--- out
+two
+two
+=== calls-406 java-recursive-ws: WORKING-STORAGE of a recursive program as argument of its own CALL (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" using "q" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 w pic x value "a".
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic x.
+procedure division using a.
+add 1 to n if n = 1 call "R" using w display w else move "Z" to w display a no advancing end-if goback.
+end program R.
+--- out
+ZZ
+=== calls-407 java-recursive-twice: One item passed twice between two programs which call each other (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 w pic x value "a".
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n if n = 1 call "T" using w w display w end-if goback.
+end program R.
+identification division.
+program-id. T recursive.
+data division.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+move "Q" to a display b no advancing call "R" goback.
+end program T.
+--- out
+QQ
+=== calls-408 java-recursive-through: WORKING-STORAGE as argument, changed when the program is called again further down (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 w pic x value "a".
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n if n = 1 call "T" using w display w else move "Z" to w end-if goback.
+end program R.
+identification division.
+program-id. T recursive.
+data division.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "R" display a no advancing goback.
+end program T.
+--- out
+ZZ
+=== calls-409 java-recursive-external: The same with an EXTERNAL item (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 e pic x external.
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n if n = 1 move "a" to e call "T" using e display e else move "Z" to e end-if goback.
+end program R.
+identification division.
+program-id. T recursive.
+data division.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "R" display a no advancing goback.
+end program T.
+--- out
+ZZ
+=== calls-410 java-recursive-giving: GIVING of an item which is an argument too, between recursive programs (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+call "R" goback.
+end program M.
+identification division.
+program-id. R recursive.
+data division.
+working-storage section.
+01 x pic s9(9) comp-5 value 1.
+01 n pic 9 value 0.
+local-storage section.
+01 l pic x.
+procedure division.
+add 1 to n if n = 1 call "T" using x giving x display x end-if goback.
+end program R.
+identification division.
+program-id. T recursive.
+data division.
+local-storage section.
+01 l pic x.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+call "R" move 9 to a goback giving 7.
+end program T.
+--- out
++0000000007
+=== calls-411 java-external-three-levels: An EXTERNAL item passed on twice and changed by its name at the end (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x external.
+procedure division.
+move "a" to e call "N" using e display e goback.
+end program M.
+identification division.
+program-id. N.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "S" using a display a goback.
+end program N.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "T" display a move "Y" to a goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 e pic x external.
+procedure division.
+display e move "Z" to e goback.
+end program T.
+--- out
+a
+Z
+Y
+Y
+=== calls-412 java-external-numbers: EXTERNAL COMP-3 and COMP items as arguments, changed by name and as parameters (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e external.
+ 05 n pic s9(7) comp-3.
+ 05 k pic s9(4) comp.
+01 r pic 9(7).
+procedure division.
+move 1 to n move 2 to k call "S" using n k move n to r display r move k to r display r goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e external.
+ 05 n pic s9(7) comp-3.
+ 05 k pic s9(4) comp.
+01 r pic 9(7).
+linkage section.
+01 a pic s9(7) comp-3.
+01 b pic s9(4) comp.
+procedure division using a b.
+add 5 to n add 6 to a add 7 to k add 8 to b move a to r display r move b to r display r move n to r display r goback.
+end program S.
+--- out
+0000012
+0000017
+0000012
+0000012
+0000017
+=== calls-413 java-external-both: A parameter which is an EXTERNAL item and that item passed on together (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x external.
+procedure division.
+move "a" to e call "S" using e display e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic x external.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "T" using a e display a goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+move "Z" to a display b goback.
+end program T.
+--- out
+Z
+Z
+Z
+=== calls-414 java-external-case: The name of the EXTERNAL item in other case in the callee (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 E-e pic x external.
+procedure division.
+move "a" to E-e call "S" using E-e display E-e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 E-E pic x external.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to E-E display a goback.
+end program S.
+--- out
+Z
+Z
+=== calls-415 java-external-content: An EXTERNAL item BY CONTENT: the parameter is a copy (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x external.
+procedure division.
+move "a" to e call "S" using by content e display e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic x external.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a display e move "Y" to e display a goback.
+end program S.
+--- out
+a
+Z
+Y
+=== calls-416 java-external-other-items: Part of an EXTERNAL record as argument, which the callee describes as one item (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e external.
+ 05 x pic x.
+ 05 y pic x.
+procedure division.
+move "ab" to e call "S" using y display e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e external.
+ 05 f pic xx.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "PQ" to f display a move "Z" to a display f goback.
+end program S.
+--- out
+Q
+PZ
+PZ
+=== calls-417 java-external-giving: An EXTERNAL item as argument and after GIVING (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic s9(9) comp-5 external.
+procedure division.
+move 1 to e call "S" using e giving e display e goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic s9(9) comp-5 external.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 4 to e display a goback giving 7.
+end program S.
+--- out
++0000000004
++0000000007
+=== calls-418 java-giving-in-group: GIVING of an item in a group which is an argument, the rest of the group is changed (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+ 05 x pic s9(9) comp-5 value 1.
+ 05 y pic x value "y".
+procedure division.
+call "S" using g giving x display x y goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a.
+ 05 x pic s9(9) comp-5.
+ 05 y pic x.
+procedure division using a.
+move 5 to x move "q" to y goback giving 7.
+end program S.
+--- out
++0000000007q
+=== calls-419 java-external-status: An EXTERNAL file status as argument, set by OPEN in the callee (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 st pic xx external.
+procedure division.
+move "xx" to st call "S" using st display st goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "none.dat" organization line sequential file status st.
+data division.
+file section.
+fd f.
+01 fr pic x.
+working-storage section.
+01 st pic xx external.
+linkage section.
+01 a pic xx.
+procedure division using a.
+open input f display a goback.
+end program S.
+--- out
+35
+35
+=== calls-420 java-external-and-other: One program called with an EXTERNAL item and with another one (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 e pic x external.
+01 w pic x value "w".
+procedure division.
+move "a" to e call "S" using e call "S" using w display e w goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic x external.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a display e goback.
+end program S.
+--- out
+Z
+Z
+ZZ
+=== calls-421 java-external-loop: A parameter which is an EXTERNAL item as the item of PERFORM VARYING, changed by its name in the loop (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 external.
+procedure division.
+move 1 to i call "S" using i display i goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 external.
+linkage section.
+01 a pic 9.
+procedure division using a.
+perform varying a from 1 by 1 until a > 6 display a add 1 to i end-perform goback.
+end program S.
+--- out
+1
+3
+5
+7
+=== calls-422 java-global-further: A GLOBAL item as argument, passed on together with its name (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g pic x value "a" global.
+procedure division.
+call "S" using g display g goback.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+call "T" using a g display a goback.
+end program S.
+end program M.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x.
+01 b pic x.
+procedure division using a b.
+move "Z" to a display b goback.
+end program T.
+--- out
+Z
+Z
+Z
+=== calls-423 java-return-code-giving: RETURN-CODE as argument and after GIVING (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 3 to return-code call "S" using return-code giving return-code display return-code move 0 to return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 5 to a goback giving 6.
+end program S.
+--- out
++000000006
+=== calls-424 java-return-code-read: RETURN-CODE as argument, the callee sets its own as well (HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+procedure division.
+move 3 to return-code call "S" using return-code display return-code goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 5 to a display return-code move 7 to return-code display a goback.
+end program S.
+--- out
++000000000
++0000000005
++000000007
+=== calls-425 java-endless-until: Statements after PERFORM UNTIL 1 = 2, left by GOBACK (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 0.
+procedure division.
+perform until 1 = 2 add 1 to i if i = 3 display "x" goback end-if end-perform display "no" goback.
+end program M.
+--- out
+x
+=== calls-426 java-endless-until-exit: PERFORM UNTIL 1 = 2 left by EXIT PERFORM: what follows is executed (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 0.
+procedure division.
+perform until 1 = 2 add 1 to i if i = 3 exit perform end-if end-perform display i goback.
+end program M.
+--- out
+3
+=== calls-427 java-until-true: PERFORM UNTIL 1 = 1: never entered (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 0.
+procedure division.
+perform until 1 = 1 display "no" end-perform display "on" goback.
+end program M.
+--- out
+on
+=== calls-428 java-endless-varying: Statements after PERFORM VARYING UNTIL 1 = 2 (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 0.
+procedure division.
+perform varying i from 1 by 1 until 1 = 2 if i = 3 display i goback end-if end-perform display "no" goback.
+end program M.
+--- out
+3
+=== calls-429 java-varying-true: PERFORM VARYING UNTIL 1 = 1: the item gets its first value (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 0.
+procedure division.
+perform varying i from 4 by 1 until 1 = 1 display "no" end-perform display i goback.
+end program M.
+--- out
+4
+=== calls-438 java-external-file-read: The callee reads an EXTERNAL file without a name of its record: the caller has what was read (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 fs pic xx.
+procedure division.
+open output f move "one" to fr write fr move "two" to fr write fr close f open input f read f display fr no advancing call "S" display fr close f goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 fs pic xx.
+procedure division.
+read f goback.
+end program S.
+--- out
+onetwo
+
+=== calls-439 java-external-file-read-inside: The same READ in a program which the callee contains (HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f external.
+01 fr pic x(3).
+working-storage section.
+01 fs pic xx.
+procedure division.
+open output f move "one" to fr write fr move "two" to fr write fr close f open input f read f display fr no advancing call "S" display fr close f goback.
+end program M.
+identification division.
+program-id. S.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization line sequential file status fs.
+data division.
+file section.
+fd f global external.
+01 fr pic x(3).
+working-storage section.
+01 fs pic xx global.
+procedure division.
+call "T" goback.
+identification division.
+program-id. T.
+procedure division.
+read f goback.
+end program T.
+end program S.
+--- out
+onetwo
+=== calls-440 java-return-code-by-call: RETURN-CODE as argument of a contained program, set there by a CALL without its name (HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code display return-code stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+call "T" display a goback.
+end program S.
+end program M.
+identification division.
+program-id. T.
+procedure division.
+goback giving 7.
+end program T.
+--- out
++0000000007
++000000007
+=== calls-441 java-return-code-both: The same, where the contained program changes its parameter as well (HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code display return-code stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 5 to a call "T" display a goback.
+end program S.
+end program M.
+identification division.
+program-id. T.
+procedure division.
+goback giving 7.
+end program T.
+--- out
++0000000007
++000000007
+=== calls-442 java-return-code-twice: RETURN-CODE twice as argument: one storage (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code return-code stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+01 b pic s9(9) comp-5.
+procedure division using a b.
+move 5 to a display b goback.
+end program S.
+--- out
++0000000005
+=== calls-443 java-return-code-stop: A contained program changes its parameter, which is RETURN-CODE, and ends with STOP RUN (HRLHLHPDF804 HRLHLHPDFC06)
+--- status 5 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code display "no" stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 5 to a stop run.
+end program S.
+end program M.
+--- out
+=== calls-444 java-return-code-end: The same, and ends with GOBACK: the CALL gets that RETURN-CODE, also after GIVING (HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+procedure division.
+move 3 to return-code call "S" using return-code display return-code
+call "S" using return-code giving n display n return-code stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+add 2 to a goback.
+end program S.
+end program M.
+--- out
++000000005
++0000000007+000000007
+=== calls-445 java-endless-computed: PERFORM UNTIL 1 + 1 = 3 and other conditions of literals (HRLHLHPDFB01)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9.
+procedure division.
+perform until 1 + 1 = 3 display "x" exit perform end-perform
+perform until - 2 * 3 = - 6 display "never" end-perform
+perform varying i from 1 by 1 until 6 / 4 = 1 display "divided" if i = 1 exit perform end-if end-perform
+perform until 2 ** 3 = 9 or 1 - 1 > 0 display "end" goback end-perform
+display "no" goback.
+end program M.
+--- out
+x
+divided
+end
+=== calls-448 java-global-declarative: A GLOBAL declarative around the contained program changes the argument, when an OPEN there fails (HRLHLHPDFC0C HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 x pic 9(4) value 1.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err " x
+    perform e2.
+e-end.
+    exit.
+e2.
+    add 10 to x.
+end declaratives.
+p section.
+p1.
+    call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a open input f display "inner " a goback.
+end program S.
+end program M.
+--- out
+in err 0005
+inner 0025
+after 0025
+=== calls-449 java-global-declarative-calls: The GLOBAL declarative calls a program, which changes the argument by its EXTERNAL name (HRLHLHPDFC0C HRLHLHPDF409)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 x pic 9(4) external.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    call "E".
+end declaratives.
+p section.
+p1.
+    move 1 to x call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a open input f display "inner " a goback.
+end program S.
+end program M.
+identification division.
+program-id. E.
+data division.
+working-storage section.
+01 x pic 9(4) external.
+procedure division.
+display "in e " x add 10 to x goback.
+end program E.
+--- out
+in e 0005
+inner 0015
+after 0015
+=== calls-450 java-global-declarative-subscript: The GLOBAL declarative changes the subscript of the argument: the element is that of the time of the CALL (HRLHLHPDFC0C HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 t value "123".
+05 e pic x occurs 3.
+01 i pic 9 value 1.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    move 3 to i.
+end declaratives.
+p section.
+p1.
+    call "S" using e(i) display t i stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a open input f goback.
+end program S.
+end program M.
+--- out
+Z233
+=== calls-451 java-return-code-declarative: RETURN-CODE as argument of a contained program whose GLOBAL declarative sets it (HRLHLHPDFC0C HRLHLHPDF804)
+--- status 7 dialect MF compiled yes java no
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    move 7 to return-code.
+end declaratives.
+p section.
+p1.
+    move 3 to return-code call "S" using return-code stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+open input f display a goback.
+end program S.
+end program M.
+--- out
++0000000007
+=== calls-452 java-return-code-again: RETURN-CODE as argument of a contained program which calls itself with GIVING after it changed its parameter (HRLHLHPDF804)
+--- status 5 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code display "end " return-code stop run.
+identification division.
+program-id. S is common recursive.
+data division.
+working-storage section.
+01 depth pic 9 value 0.
+01 n pic s9(9) comp-5.
+local-storage section.
+01 l pic 9 value 0.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+add 1 to depth
+if depth = 1 move 5 to a call "S" using a giving n display "n " n end-if
+goback.
+end program S.
+end program M.
+--- out
+n +0000000005
+end +000000005
+=== calls-453 java-return-code-further: The contained program changes its parameter, which is RETURN-CODE, and calls a further contained program with GIVING (HRLHLHPDF804)
+--- status 5 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic s9(9) comp-5.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+move 5 to a call "T" giving n display n goback.
+identification division.
+program-id. T.
+procedure division.
+goback.
+end program T.
+end program S.
+end program M.
+--- out
++0000000005
+=== calls-454 java-return-code-by-item: CALL of a name in an item with RETURN-CODE, which finds another program than the contained one that uses it (HRLHLHPDF804)
+--- status 3 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p pic x(8) value "OUTER".
+procedure division.
+move 3 to return-code call p using return-code stop run.
+identification division.
+program-id. INNER.
+data division.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using n.
+add 1 to n display return-code goback.
+end program INNER.
+end program M.
+identification division.
+program-id. OUTER.
+data division.
+linkage section.
+01 n pic s9(9) comp-5.
+procedure division using n.
+display "outer " n goback giving 3.
+end program OUTER.
+--- out
+outer +0000000003
+=== calls-456 java-return-code-read-first: The contained program only reads its parameter, which is RETURN-CODE, and then a CALL there sets RETURN-CODE (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 3 to return-code call "S" using return-code stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+display a call "T" goback.
+end program S.
+end program M.
+identification division.
+program-id. T.
+procedure division.
+display "log" goback.
+end program T.
+--- out
++0000000003
+log
+=== calls-457 java-index-name: A GLOBAL index-name as argument of a contained program which sets it (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t global.
+05 e pic 9 occurs 4 indexed by ix.
+procedure division.
+set ix to 2 call "S" using ix set ix up by 1
+if ix = 4 display "four" else display "other" end-if stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+set ix to 3 display a goback.
+end program S.
+end program M.
+--- out
++0000000003
+four
+=== calls-458 java-json-code: JSON-CODE as argument of a contained program whose JSON PARSE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 49)
+--- status 0 dialect IBM compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+move 0 to json-code call "S" using json-code stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic x(3) value "{x}".
+01 r.
+05 v pic 9.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+json parse t into r on exception continue end-json
+if a = 0 display "zero" else display "set" end-if goback.
+end program S.
+end program M.
+--- out
+set
+=== calls-459 java-linage-counter: LINAGE-COUNTER as argument of a contained program whose WRITE changes it (HRLHLHPDF40E HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "lin.dat" organization sequential.
+data division.
+file section.
+fd f global linage 20.
+01 r pic x(6).
+procedure division.
+open output f call "S" using linage-counter close f stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "x" to r write r after advancing 3 lines
+if a = x"0004" display "4" else display "other" end-if goback.
+end program S.
+end program M.
+--- out
+4
+=== calls-460 java-linage-subscript: An argument with LINAGE-COUNTER as subscript, which a WRITE in the contained program changes (HRLHLHPDF40E HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "lin.dat" organization sequential.
+data division.
+file section.
+fd f global linage 20.
+01 r pic x(6).
+working-storage section.
+01 t value "12345".
+05 e pic x occurs 5.
+procedure division.
+open output f call "S" using e(linage-counter) close f display t stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a move "x" to r write r after advancing 3 lines goback.
+end program S.
+end program M.
+--- out
+Z2345
+=== calls-461 java-global-declarative-ibm: A GLOBAL declarative around the contained program changes the argument, when an OPEN there fails, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 735)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 x pic 9(4) value 1.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err " x
+    perform e2.
+e-end.
+    exit.
+e2.
+    add 10 to x.
+end declaratives.
+p section.
+p1.
+    call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a open input f display "inner " a goback.
+end program S.
+end program M.
+--- out
+in err 0005
+inner 0025
+after 0025
+=== calls-464 java-declarative-again: The GLOBAL declarative calls the program which is running and is not RECURSIVE (HRLHLHPDFC0C HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err" call "S".
+end declaratives.
+p section.
+p1.
+    call "S" display "after" stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+procedure division.
+if k = 1 display "again" goback end-if
+move 1 to k open input f display "inner" goback.
+end program S.
+end program M.
+--- out
+in err
+--- told
+S is called again before it came back, but it is not RECURSIVE
+=== calls-465 java-declarative-cancel: The GLOBAL declarative cancels the program which is running (HRLHLHPDFC0C HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err" cancel "S".
+end declaratives.
+p section.
+p1.
+    call "S" display "after" stop run.
+identification division.
+program-id. S.
+procedure division.
+open input f display "inner" goback.
+end program S.
+end program M.
+--- out
+in err
+--- told
+S is cancelled before it came back
+=== calls-466 java-declarative-not-running: The same declarative, performed for an OPEN of its own program: S is not running, and is called and cancelled (HRLHLHPDFC0C HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 done pic 9 value 0 global.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    move 1 to done call "S" cancel "S" call "S".
+end declaratives.
+p section.
+p1.
+    open input f display "after" stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+procedure division.
+if done = 0 open input f end-if
+add 1 to k display "inner " k goback.
+end program S.
+end program M.
+--- out
+inner 1
+inner 1
+after
+=== calls-467 java-declarative-recursive: The GLOBAL declarative calls the running program, which is RECURSIVE, with another argument: each call has its own parameter (HRLHLHPDFC0C HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 x pic 9(4) value 1.
+01 y pic 9(4) value 7.
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err " x call "S" using y.
+end declaratives.
+p section.
+p1.
+    call "S" using x display "after " x " " y stop run.
+identification division.
+program-id. S recursive.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+local-storage section.
+01 l pic 9 value 0.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+add 1 to l
+if k = 1 add 1 to a display "again " l " " a goback end-if
+move 1 to k move 5 to a open input f display "inner " l " " a goback.
+end program S.
+end program M.
+--- out
+in err 0005
+again 1 0008
+inner 1 0005
+after 0005 0008
+=== calls-468 java-linage-two-files: LINAGE-COUNTER of one file as argument of a contained program which writes another file (HRLHLHPDF40E HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "lin.dat" organization sequential.
+    select g assign to "lin2.dat" organization sequential.
+data division.
+file section.
+fd f global linage 20.
+01 r pic x(6).
+fd g global linage 20.
+01 rg pic x(6).
+procedure division.
+open output f g call "S" using linage-counter of f close f g stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move "x" to rg write rg after advancing 3 lines
+if a = x"0001" display "one" else display "other" end-if goback.
+end program S.
+end program M.
+--- out
+one
+=== calls-469 java-linage-changed: LINAGE-COUNTER as argument of a program which changes its parameter (HRLHLHPDF40E HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "lin.dat" organization sequential.
+data division.
+file section.
+fd f linage 20.
+01 r pic x(6).
+procedure division.
+open output f call "S" using linage-counter display linage-counter close f stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(2).
+procedure division using a.
+move x"0009" to a goback.
+end program S.
+--- out
+09
+=== calls-470 java-declarative-cancel-item: The GLOBAL declarative cancels the running program by a name in an item (HRLHLHPDFC0C HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+working-storage section.
+01 n pic x(8) value "S".
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err" cancel n.
+end declaratives.
+p section.
+p1.
+    call "S" display "after" stop run.
+identification division.
+program-id. S.
+procedure division.
+open input f display "inner" goback.
+end program S.
+end program M.
+--- out
+in err
+--- told
+S is cancelled before it came back
+=== calls-471 java-declarative-again-pointers: The GLOBAL declarative calls the running program, which is RECURSIVE and uses pointers (HRLHLHPDFC0C HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "none.dat" organization sequential.
+data division.
+file section.
+fd f global.
+01 r pic x(6).
+procedure division.
+declaratives.
+err section.
+    use global after standard error procedure on f.
+e1.
+    display "in err" call "S".
+end declaratives.
+p section.
+p1.
+    call "S" display "after" stop run.
+identification division.
+program-id. S recursive.
+data division.
+working-storage section.
+01 q usage pointer.
+local-storage section.
+01 l pic 9 value 0.
+procedure division.
+set q to null open input f display "inner" goback.
+end program S.
+end program M.
+--- out
+in err
+--- told
+not supported: S is called again before it came back, and it uses pointers
+=== calls-473 java-json-status: JSON-STATUS as argument of a contained program whose JSON PARSE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 50)
+--- status 0 dialect IBM compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+call "S" using json-status stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic x(9) value '{"w":"b"}'.
+01 r.
+05 v pic x.
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+json parse t into r end-json
+if a = 0 display "zero" else display "set" end-if goback.
+end program S.
+end program M.
+--- out
+set
+=== calls-474 java-xml-code: XML-CODE as argument of a contained program whose XML GENERATE sets it (Enterprise COBOL 6.4 Language Reference, PDF p. 56)
+--- status 0 dialect IBM compiled yes java no
+identification division.
+program-id. M.
+procedure division.
+call "S" using xml-code stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 t pic x(3).
+01 r.
+05 v pic x value "a".
+linkage section.
+01 a pic s9(9) comp-5.
+procedure division using a.
+xml generate t from r on exception continue end-xml
+if a = 0 display "zero" else display "set" end-if goback.
+end program S.
+end program M.
+--- out
+set
+=== calls-475 global-based: A GLOBAL record of LINKAGE with SET ADDRESS, whose storage a contained program also gets as its argument (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+end program M.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-476 global-based-deeper: The same, used in a program which the called one contains (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a call "T" display "a " a goback.
+identification division.
+program-id. T.
+data division.
+procedure division.
+display "b " b add 1 to b goback.
+end program T.
+end program S.
+end program M.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-477 global-based-ibm: The same as the first, IBM (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" using x display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+end program M.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-478 global-based-alone: A contained program changes a GLOBAL record of LINKAGE with SET ADDRESS, without arguments (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+add 1 to b goback.
+end program S.
+end program M.
+--- out
+after 0002
+=== calls-479 global-based-subscript: The GLOBAL record is the subscript of the argument, and the contained program changes it (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+01 t value "12345".
+05 e pic x occurs 5.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" using e(b) display t " " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+procedure division using a.
+move "Z" to a add 2 to b goback.
+end program S.
+end program M.
+--- out
+Z2345 0003
+=== calls-480 global-based-part: The argument is a part of what the GLOBAL record is (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 f1 pic x(3) value "abc".
+05 f2 pic x(3) value "def".
+linkage section.
+01 b global.
+05 b1 pic x(3).
+05 b2 pic x(3).
+procedure division.
+set address of b to address of g call "S" using f2 display "after " g stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+procedure division using a.
+move "xyz" to b2 display "a " a move "123" to a display "b " b goback.
+end program S.
+end program M.
+--- out
+a xyz
+b abc123
+after abc123
+=== calls-481 global-based-argument: The contained program passes the GLOBAL record on (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "T" using b display "b " b goback.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+add 1 to a goback.
+end program T.
+end program S.
+end program M.
+--- out
+b 0002
+after 0002
+=== calls-482 global-based-unset: The contained program uses the GLOBAL record which has no address (HRLHLHPDFC03 HRLHLHPDF804)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+if x = 2 set address of b to address of x end-if display "start" call "S" stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display "in" add 1 to b goback.
+end program S.
+end program M.
+--- out
+start
+in
+--- told
+ is used, but it has no address
+=== calls-483 global-based-set: SET ADDRESS OF the GLOBAL record in the contained program (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+01 y pic 9(4) value 9 global.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "b " b " x " x stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+set address of b to address of y add 1 to b goback.
+end program S.
+end program M.
+--- out
+b 0010 x 0001
+=== calls-484 global-based-address: ADDRESS OF the GLOBAL record in the contained program (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 q usage pointer.
+procedure division.
+set q to address of b if q = null display "null" else display "set" end-if goback.
+end program S.
+end program M.
+--- out
+set
+after 0001
+=== calls-485 pointer-argument: An item and its address as arguments: SET ADDRESS OF makes a record of the called program the same storage (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using x p display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-486 pointer-argument-sticky: The same with STICKY-LINKAGE"2" (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+$set sticky-linkage"2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using x p display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-487 pointer-further: The address is passed on to a further program, which changes the item (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using x p display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+procedure division using a q.
+move 5 to a call "T" using q display "a " a goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using q.
+set address of b to q display "b " b add 1 to b goback.
+end program T.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-488 pointer-subscript: The address of the subscript of the argument, which the called program changes there (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 p usage pointer.
+01 t value "12345".
+05 e pic x occurs 5.
+procedure division.
+set p to address of i call "S" using e(i) p display t " " i stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x.
+01 q usage pointer.
+01 b pic 9.
+procedure division using a q.
+set address of b to q add 2 to b move "Z" to a goback.
+end program S.
+--- out
+Z2345 3
+=== calls-489 pointer-both: An item and a record which is there by SET ADDRESS OF as two arguments (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4).
+procedure division.
+set address of b to address of x call "S" using x b display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 c pic 9(4).
+procedure division using a c.
+move 5 to a display "c " c add 1 to c display "a " a goback.
+end program S.
+--- out
+c 0005
+a 0006
+after 0006
+=== calls-490 pointer-group: A group as argument, and the address of an item in it (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 f1 pic x(3) value "abc".
+05 f2 pic x(3) value "def".
+01 p usage pointer.
+procedure division.
+set p to address of f2 call "S" using g p display "after " g stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(6).
+01 q usage pointer.
+01 b pic x(3).
+procedure division using a q.
+set address of b to q move "xyz" to b display "a " a move "123456" to a display "b " b goback.
+end program S.
+--- out
+a abcxyz
+b 456
+after 123456
+=== calls-491 pointer-part: An item of a group as argument, and the address of the group (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+05 f1 pic x(3) value "abc".
+05 f2 pic x(3) value "def".
+01 p usage pointer.
+procedure division.
+set p to address of g call "S" using f2 p display "after " g stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic x(3).
+01 q usage pointer.
+01 b pic x(6).
+procedure division using a q.
+set address of b to q move "xyz123" to b display "a " a move "456" to a display "b " b goback.
+end program S.
+--- out
+a 123
+b xyz456
+after xyz456
+=== calls-492 pointer-kept: The called program keeps the address in WORKING-STORAGE (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using p x call "S" using p x display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k usage pointer.
+linkage section.
+01 q usage pointer.
+01 a pic 9(4).
+01 b pic 9(4).
+procedure division using q a.
+set k to q set address of b to k add 1 to a display "b " b goback.
+end program S.
+--- out
+b 0002
+b 0003
+after 0003
+=== calls-493 pointer-elsewhere: The address is that of another item: the argument is not changed there (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+01 y pic 9(4) value 7.
+procedure division.
+set p to address of y call "S" using x p display "after " x y stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0007
+a 0005
+after 00050008
+=== calls-494 pointer-external: An EXTERNAL item and its address as arguments (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) external.
+01 p usage pointer.
+procedure division.
+move 1 to x set p to address of x call "S" using x p display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-495 pointer-binary: A COMP item and its address as arguments (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic s9(9) comp value 1.
+01 p usage pointer.
+procedure division.
+set p to address of i call "S" using i p display "after " i stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic s9(9) comp.
+01 q usage pointer.
+01 b pic s9(9) comp.
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 000000005
+a 000000006
+after 000000006
+=== calls-496 pointer-contained: An item and its address as arguments of a contained program (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using x p display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+end program M.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-497 pointer-divide: DIVIDE into a record which is the dividend by SET ADDRESS OF: the remainder is that of the first value (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 17.
+01 r pic 9(4).
+linkage section.
+01 b pic 9(4).
+procedure division.
+set address of b to address of x divide x by 5 giving b remainder r display x r stop run.
+end program M.
+--- out
+00030002
+=== calls-498 pointer-argument-gc: An item and its address as arguments: SET ADDRESS OF makes a record of the called program the same storage, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+set p to address of x call "S" using x p display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-505 global-based-beside-numbers: A contained program with numbers of its own changes a GLOBAL record of LINKAGE with SET ADDRESS (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z1 pic 9(4) value 7.
+01 z2 pic 9(4) value 7.
+01 z3 pic 9(4) value 7.
+01 z4 pic 9(4) value 7.
+01 z5 pic 9(4) value 7.
+01 z6 pic 9(4) value 7.
+procedure division.
+add 1 to b display z1 z2 z3 z4 z5 z6 goback.
+end program S.
+end program M.
+--- out
+000700070007000700070007
+after 0002
+=== calls-506 global-based-beside-text: The same, where the contained program has text items (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z1 pic x(3) value "abc".
+01 z2 pic x(3) value "abc".
+01 z3 pic x(3) value "abc".
+01 z4 pic x(3) value "abc".
+01 z5 pic x(3) value "abc".
+01 z6 pic x(3) value "abc".
+procedure division.
+add 1 to b display z1 z5 goback.
+end program S.
+end program M.
+--- out
+abcabc
+after 0002
+=== calls-507 global-based-address-passed: The contained program passes the GLOBAL record on, and the called program uses the address of its parameter (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+call "T" using b display "b " b goback.
+identification division.
+program-id. T.
+data division.
+working-storage section.
+01 q usage pointer.
+linkage section.
+01 a pic 9(4).
+procedure division using a.
+set q to address of a if q = null display "null" else display "set" end-if add 1 to a goback.
+end program T.
+end program S.
+end program M.
+--- out
+set
+b 0002
+after 0002
+=== calls-508 global-based-short: A contained program uses a part of the GLOBAL record, which is longer than the storage it is in (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(3) value "abc".
+linkage section.
+01 b pic x(9) global.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+procedure division.
+display b(1:2) move "Z" to b(2:1) display b(3:1) goback.
+end program S.
+end program M.
+--- out
+ab
+c
+after aZc
+=== calls-509 global-based-items: A contained program uses an item of the GLOBAL record, and a part of it (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(6) value "abcdef".
+linkage section.
+01 b global.
+05 b1 pic x(3).
+05 b2 pic x(3).
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 z1 pic x(3).
+01 z2 pic x(3).
+01 z3 pic x(3).
+01 z4 pic x(3).
+procedure division.
+move "Z" to b2(2:1) display b2(1:2) " " b1 goback.
+end program S.
+end program M.
+--- out
+dZ abc
+after abcdZf
+=== calls-510 global-based-initialize: INITIALIZE REPLACING of an occurrence in the GLOBAL record, in a contained program (HRLHLHPDFC03 HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x value "123456".
+05 xx pic x occurs 6.
+linkage section.
+01 b global.
+05 t occurs 3.
+10 b1 pic x.
+10 b2 pic x.
+procedure division.
+set address of b to address of x call "S" display "after " x stop run.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 v pic x value "Q".
+procedure division.
+initialize t(2) replacing alphanumeric data by v goback.
+end program S.
+end program M.
+--- out
+after 12QQ56
+=== calls-511 pointer-in-table: The address of an argument is in a table of pointers (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 t.
+05 p usage pointer occurs 3.
+01 i pic 9 value 2.
+procedure division.
+set p(i) to address of x call "S" using x p(i) display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-512 pointer-in-external: The address of an argument is in an EXTERNAL pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer external.
+procedure division.
+set p to address of x call "S" using x display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 p usage pointer external.
+linkage section.
+01 a pic 9(4).
+01 b pic 9(4).
+procedure division using a.
+set address of b to p move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-513 pointer-redefined: The address of an argument is moved as the characters of a pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 g.
+05 p usage pointer.
+05 pt redefines p pic x(8).
+01 h.
+05 q usage pointer.
+05 qt redefines q pic x(8).
+procedure division.
+set p to address of x move pt to qt call "S" using x q display "after " x stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-514 pointer-allocated: The argument is storage of ALLOCATE, and its address is passed too (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage pointer.
+linkage section.
+01 b pic 9(4).
+procedure division.
+allocate 4 characters returning p set address of b to p move 1 to b call "S" using b p display "after " b stop run.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+after 0006
+=== calls-515 pointer-of-parameter: A program passes its parameter on, and the address of it (Enterprise COBOL 6.4 Language Reference, PDF p. 348)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1.
+01 p usage pointer.
+procedure division.
+call "R" using x display "after " x stop run.
+end program M.
+identification division.
+program-id. R.
+data division.
+working-storage section.
+01 p usage pointer.
+linkage section.
+01 r pic 9(4).
+procedure division using r.
+set p to address of r call "S" using r p display "r " r goback.
+end program R.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 a pic 9(4).
+01 q usage pointer.
+01 b pic 9(4).
+procedure division using a q.
+set address of b to q move 5 to a display "b " b add 1 to b display "a " a goback.
+end program S.
+--- out
+b 0005
+a 0006
+r 0006
+after 0006

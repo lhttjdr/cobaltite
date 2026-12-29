@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 37;
+pub const VERSION: u32 = 40;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -40,9 +40,9 @@ pub struct Meta {
     pub external_files: Vec<Vec<Vec<Option<String>>>>,
     /// Each EXEC SQL statement.
     pub sql: Vec<crate::sql::SqlMeta>,
-    /// If a program has EXEC SQL: the position of the first statement, and why the run needs a
-    /// description of the input.
-    pub sql_needs: Option<(u32, String)>,
+    /// If a program has EXEC CICS, EXEC DLI or EXEC SQL: the position of the statement which
+    /// `cobaltite run` tells of, and why the run needs a description of the input.
+    pub needs: Option<(u32, String)>,
     /// Each CALL of the MQI by a literal which a description with `[mq]` refuses before the run
     /// starts, in the order of the programs: its position, the name called, and why
     /// (`cobaltite_description::mq::refused_before`). Calls of programs of the run and of their

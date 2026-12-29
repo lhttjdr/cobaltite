@@ -1112,7 +1112,7 @@ fn exit_program_gives_one_operand_hrlhlhpdf907() {
             assert!(!complains(&exit(&format!("{phrase} ZERO")), dialect), "{dialect}: {phrase} ZERO");
         }
         // OF is underlined in the picture; and cobc 3.2 takes every literal (measured 2026-12-29).
-        for operand in ["\"1\"", "1.5"] {
+        for operand in ["\"1\"", "1.5", "H\"07\""] {
             assert!(!complains(&exit(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
         }
         // H"nn" is a numeric literal of Micro Focus (HRLHLHCLANU014F002).
@@ -1148,7 +1148,7 @@ fn stop_run_gives_one_operand_hrlhlhpdfc06() {
         }
         // cobc 3.2 has no SIZE (measured 2026-12-29).
         assert!(complains(&stop(&format!("{phrase} 1 SIZE 2")), "GC"), "GC: {phrase} 1 SIZE 2");
-        for operand in ["\"1\"", "1.5"] {
+        for operand in ["\"1\"", "1.5", "H\"07\""] {
             assert!(!complains(&stop(&format!("{phrase} {operand}")), "GC"), "GC: {phrase} {operand}");
         }
     }
@@ -1180,7 +1180,7 @@ fn goback_gives_one_operand() {
             assert!(!complains(&source, "HITACHI"), "HITACHI: {phrase} {expression}");
         }
         let takes = |dialect: &str, operand: &str| !complains(&goback(&format!("{phrase} {operand}")), dialect);
-        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
+        for operand in ["1", "1.5", "-1", "+1", "\"1\"", "X\"01\"", "H\"07\"", "ZERO", "A", "A(1:1)", "FUNCTION LENGTH(A)", "LENGTH OF A"] {
             assert!(takes("GC", operand), "GC: {phrase} {operand}");
         }
         for operand in ["1", "1.5", "-1", "A"] {

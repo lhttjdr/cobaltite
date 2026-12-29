@@ -401,6 +401,8 @@ fn what_is_refused() {
     let program = |s: &str| client("CLASS One", data, s);
     refused(&[&program("INVOKE One NEW USING BY VALUE 1 RETURNING A")], Dialect::Ibm, "NEW with USING");
     refused(&[&program("INVOKE One NEW")], Dialect::Ibm, "NEW needs RETURNING");
+    // Enterprise COBOL 6.4 Language Reference, p. 364.
+    refused(&[&program("INVOKE A 'm' RETURNING N(1:2)")], Dialect::Ibm, "a part of N cannot be after RETURNING: identifier-4 \"Must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 364)");
     refused(&[&program("INVOKE A NEW RETURNING A")], Dialect::Ibm, "NEW is only for a class");
     refused(&[&program("INVOKE A 'm' USING BY REFERENCE N")], Dialect::Ibm, "BY VALUE");
     refused(&[&program("INVOKE A 'm' USING BY VALUE N")], Dialect::Ibm, "N is not of a type which Java has");

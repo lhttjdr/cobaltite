@@ -7,6 +7,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
+use cobaltite_rules::unspecified::{registry, Decision};
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
@@ -32,6 +33,28 @@ const POINTS_OF_OBJECTS: [&str; 14] = [
 /// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
+
+const WITH_ADVANCING: &str = "whether it is written with ADVANCING";
+
+/// [MF] What is decided at UFI052 for `file` of `program`, which only another program writes with ADVANCING. `None`: it is no point.
+fn plain_write_decided(program: &cobaltite_ir::Program, file: &File) -> Option<Decision<'static>> {
+    use cobaltite_ir::externals::{plain_write, PlainWrite, PLAIN_WRITE};
+    (plain_write(program, file) == PlainWrite::Point).then(|| registry().decide(PLAIN_WRITE, &program.unspecified))
+}
+
+/// Whether `program` does nothing with its record sequential `file` of fixed length but to write it: what else it does is
+/// refused by the interpreter where it is reached, as the file is written with ADVANCING. Not where `is_global`,
+/// as a program in it can use it too.
+fn only_writes(program: &cobaltite_ir::Program, file: &File, is_global: bool) -> bool {
+    let is_it = |f: FileId| std::ptr::eq(&program.files[f], file);
+    let writes = |o: &Operation| match o {
+        Operation::Open { file, mode, .. } => !is_it(*file) || matches!(mode, OpenMode::Output | OpenMode::Extend),
+        Operation::SortUsing { from, .. } => !is_it(*from),
+        Operation::SortGiving { to, .. } => !is_it(*to),
+        _ => true,
+    };
+    file.organization == Organization::Fixed && !is_global && program.blocks.iter().flat_map(|b| &b.operations).all(|(o, _)| writes(o))
+}
 
 impl Translator<'_> {
     /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
@@ -231,7 +254,6 @@ impl Translator<'_> {
     /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
     /// translated: three strings of Java.
     pub fn decided_point(&self, code: &str) -> String {
-        use cobaltite_rules::unspecified::{registry, Decision};
         let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
             Decision::Accept { notice, .. } => ("accept", notice.text),
             Decision::Refuse(r) => ("refuse", r.text),
@@ -319,8 +341,10 @@ impl Translator<'_> {
                 let node = &self.program.files[id].name_node;
                 self.fail(crate::syntax::error::<()>(node, text).unwrap_err());
             }
+            let is_printed_elsewhere = self.printed_elsewhere(id).is_some();
             let kind = match file.organization {
                 _ if file.keyed.is_some() => kind,
+                _ if is_printed_elsewhere => "print",
                 Organization::Lines => "lines",
                 Organization::Print => "print",
                 Organization::LineAdvancing => "lineAdvancing",
@@ -351,7 +375,7 @@ impl Translator<'_> {
                 (true, 0) => ".withStatus()".into(),
                 (true, level) => format!(".withStatus().stopsDespiteStatus({level})"),
             };
-            let whole = if file.organization == Organization::Fixed && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
+            let whole = if file.organization == Organization::Fixed && !is_printed_elsewhere && file.keyed.is_none() && self.ir.rules.keeps_rest_of_area() {
                 ".onlyWhole()"
             } else {
                 ""
@@ -457,24 +481,53 @@ impl Translator<'_> {
     /// An EXTERNAL file is one object, which the first program makes: what it
     /// is made with has to be the same in all of them. The interpreter finds
     /// other differences in the descriptions when a program is called.
+    /// [MF] UFI052 is asked at a WRITE of it, and these are refused before the run, as Java has one object for the file.
     fn check_external(&mut self, id: FileId) {
         let (ir, world) = (self.ir, self.world);
         let file = &ir.files[id];
         let programs = world.all.iter().map(|&(_, l)| l).filter(|l| !std::ptr::eq(*l, ir));
         let others = programs.flat_map(|l| l.files.iter().map(move |g| (l, g)));
         let mut why = None;
+        let mut refused = None;
         for (l, g) in others.filter(|(_, g)| cobaltite_ir::externals::is_same_file(ir, file, g)) {
             why = why.or(match () {
                 _ if cobaltite_ir::externals::not_same_file((l, g), (ir, file)).is_some() => Some("its description"),
                 _ if g.status.is_some() != file.status.is_some() => Some("whether it has a FILE STATUS"),
-                _ if (g.organization == Organization::Print) != (file.organization == Organization::Print) => Some("whether it is written with ADVANCING"),
+                _ if (g.organization == Organization::Print) != (file.organization == Organization::Print) => {
+                    let (plain, of_plain) = if file.organization == Organization::Print { (l, g) } else { (ir, file) };
+                    let is_global = world.all.iter().flat_map(|(_, l)| &l.files).any(|f| f.outer.is_some() && f.name.eq_ignore_ascii_case(&file.name));
+                    match plain_write_decided(plain, of_plain) {
+                        Some(Decision::Accept { .. }) if only_writes(plain, of_plain, is_global) => None,
+                        Some(Decision::Refuse(r)) => {
+                            refused = Some(r);
+                            Some(WITH_ADVANCING)
+                        }
+                        _ => Some(WITH_ADVANCING),
+                    }
+                }
                 _ => None,
             });
         }
         if let Some(what) = why {
             let text = format!("not supported in Java: the EXTERNAL file {}, as {what} is not the same in all programs", file.name);
+            let text = refused.filter(|_| what == WITH_ADVANCING).map_or(text.clone(), |r| r.with(&text));
             let node = &self.program.files[id].name_node;
             self.fail(crate::syntax::error::<()>(node, text).unwrap_err());
+        }
+    }
+
+    /// [MF] The text of UFI052 where it is accepted, for a file of this program which only another one writes with ADVANCING:
+    /// it is an object of that kind then, and each WRITE here tells the point.
+    fn printed_elsewhere(&self, id: FileId) -> Option<String> {
+        let file = &self.ir.files[id];
+        let others = self.world.all.iter().map(|&(_, l)| l).filter(|l| !std::ptr::eq(*l, self.ir)).flat_map(|l| &l.files);
+        let mut same = others.filter(|g| cobaltite_ir::externals::is_same_file(self.ir, file, g));
+        if file.organization == Organization::Print || !same.any(|g| g.organization == Organization::Print) {
+            return None;
+        }
+        match plain_write_decided(self.ir, file) {
+            Some(Decision::Accept { notice, .. }) => Some(notice.text),
+            _ => None,
         }
     }
 
@@ -964,8 +1017,9 @@ impl Translator<'_> {
             // Only those which are in the record itself say how long it is.
             let is_short = text.size < record.size || (text.varies && from.is_some());
             // The file itself adds the spaces if all records have them.
+            let printed = if matches!(o, Operation::Write { .. }) { self.printed_elsewhere(file) } else { None };
             let code = match description.organization {
-                _ if !length.is_empty() => text.full,
+                _ if !length.is_empty() || printed.is_some() => text.full,
                 Organization::Lines | Organization::Fixed => text.code,
                 _ if is_short => format!("Cobol.pad({}, {})", text.code, record.size),
                 _ => text.full,
@@ -993,6 +1047,9 @@ impl Translator<'_> {
                 return self.write_by_key(s, o, &length, &call, clear.as_deref());
             }
             let name = self.fields.files[file].clone();
+            if let Some(text) = printed {
+                self.method.line(format!("Cobol.noted({});", crate::encoded::quoted_text(&text)));
+            }
             let paged = if matches!(o, Operation::Write { .. }) { self.paged(file)? } else { String::new() };
             self.method.line(format!("{name}.{}{paged}{length}{call};", self.declaring(file)));
             if let Some(pieces) = &clear {

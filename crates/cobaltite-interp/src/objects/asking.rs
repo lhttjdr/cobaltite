@@ -197,7 +197,7 @@ impl<'a> Machine<'a> {
         self.askings.waiting.last_mut().expect("an INVOKE asks").called = Some((ask, answer));
         let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new(), false)?;
         self.current.returning = Some(answer.unwrap_or(NOTHING));
-        self.current.again = Some(invoke);
+        self.current.again = Some(self.block);
         Ok(entry)
     }
 }

@@ -14,6 +14,7 @@ java	 is not within its 	 is not within 	Java does not name the item
 java	 is too small for 	there is no room for 	Java does not name the item
 java	 is used, but 	a record is used, but 	Java does not name the item
 java	 from the address of its record on	 out of bounds for length 	Java shows the exception of its library
+java	 is not within its 	 out of bounds for length 	Java shows the exception of its library
 java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
 java	a subscript of 	: Overflow	Java shows the exception of its library
 java	the number of occurrences in 	 out of bounds for length 	Java shows the exception of its library
@@ -32,5 +33,4 @@ java	 of the same run unit has it open 	 of the same run unit has it open 	Java 
 java	File name too long (os error 36)	File name too long	Java shows the exception of its library
 compiled	 is used, but the program was called without it	 is used, but the program was called without it	compiled programs look at the operands of a comparison in the other order
 compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
-compiled	 is used, but the program was called without it	 is called again before it came back, but it is not RECURSIVE	a program which calls itself without its parameter: compiled programs look at the program first
 java	PERFORM nested too deeply: 	PERFORM or CALL nested too deeply: the stack of the Java machine is full	Java does not count the PERFORMs: its own stack is full first, at no place which it could tell
