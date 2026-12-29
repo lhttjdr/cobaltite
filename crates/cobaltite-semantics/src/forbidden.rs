@@ -266,7 +266,7 @@ fn measured_too_early(p: &Program, found: &mut Vec<Found>) {
             let Some((item, there)) = written.and_then(|i| Some((i, place(&p.items[i].node)?))) else { continue };
             let text = if there > here {
                 format!("{} has {word} OF {name}, which is described only after it (HRLHLHPDF40R): put the level 78 behind {name}", constant.name)
-            } else if word != "START" && named.item == item && is_incomplete(p, item, &entries[there + 1..here]) {
+            } else if word != "START" && is_incomplete(p, item, &entries[there + 1..here]) {
                 format!(
                     "{} has {word} OF {name}, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two",
                     constant.name
@@ -292,7 +292,7 @@ fn is_incomplete(p: &Program, group: ItemId, between: &[Rc<Tree>]) -> bool {
     let own = level(p.items[group].level);
     let completes = |entry: &Rc<Tree>| {
         let number = entry.child_named("levelNumber").and_then(|n| text_of(&n).trim().parse().ok());
-        entry.is_node_named("dataDescriptionEntry") && number.is_some_and(|n: u32| !matches!(n, 66 | 88) && level(n) <= own)
+        entry.is_node_named("dataDescriptionEntry") && number.is_some_and(|n: u32| level(n) <= own)
     };
     below(p, group).iter().any(|&i| is_written(&p.items[i])) && !between.iter().any(completes)
 }
@@ -528,12 +528,11 @@ fn gives_value(model: &Model, p: &Program, u: &Use) -> bool {
 fn is_filled_record(model: &Model, p: &Program, u: &Use) -> bool {
     const STATEMENTS: [&str; 4] = ["readStatement", "returnStatement", "writeStatement", "openStatement"];
     let item = &p.items[u.item];
-    let is_record = item.file.is_some_and(|f| p.files[f].records.contains(&u.item));
-    // The use is at the record's own name, and not where a clause names it.
+    // The use is at the name in the record's own entry, and not where a statement or a clause names it.
     let is_at_itself = Rc::ptr_eq(&u.node, item.name_node.as_ref().unwrap_or(&item.node));
     let statement = u.step.and_then(|s| model.programs[u.program].flow.steps.get(s));
     let is_of_file = statement.is_some_and(|s| matches!(&s.kind, StepKind::Statement(n) if STATEMENTS.iter().any(|k| n.has_child(k))));
-    u.implicit && is_record && is_at_itself && is_of_file
+    is_at_itself && is_of_file
 }
 
 /// An item to which INITIALIZE does not surely give a value (HRLHLHPDF90B): ALL TO VALUE leaves one without a VALUE in its own entry.

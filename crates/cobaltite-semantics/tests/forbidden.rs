@@ -139,6 +139,9 @@ fn what_constant_cannot_be_on_guid_7f6b6b3b() {
         one(&program(data, "CONTINUE"), &format!("K cannot have CONSTANT, as {words} (GUID-7F6B6B3B)"));
     }
     one(&working("01 K CONSTANT PIC X VALUE \"A\".\n01 B REDEFINES K PIC X.", "CONTINUE"), "B cannot redefine K, which is described with CONSTANT (GUID-7F6B6B3B)");
+    // USAGE of the group is told at the item, and an item of a type can have no VALUE.
+    one(&working("01 K CONSTANT USAGE COMP-2.\n 05 A.\n  10 B.", "CONTINUE"), "the USAGE of B in it is COMP-2");
+    nothing(&working("01 T TYPEDEF PIC X.\n01 K CONSTANT.\n 05 A USAGE T.", "CONTINUE"));
     // VALUE of a group, of a type, EXTERNAL, and the word in names and comments.
     nothing(&working("01 K CONSTANT VALUE \"AB\".\n 05 A PIC X.\n 05 B PIC X.\n01 L CONSTANT EXTERNAL PIC X.\n01 T TYPEDEF CONSTANT PIC X.\n01 CONSTANT-A PIC X VALUE \"A\".\n78 CONSTANT-B VALUE 1.\n01 N PIC 9 *> CONSTANT\n VALUE CONSTANT-B.", "MOVE 1 TO N\nMOVE \"B\" TO CONSTANT-A"));
 }
@@ -197,6 +200,8 @@ fn items_which_are_constant_by_their_type_hrlhlhpdf40q() {
     for statement in ["INITIALIZE V", "INITIALIZE V REPLACING ALPHANUMERIC DATA BY \"Z\""] {
         one(&of(v, statement), "not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT (HRLHLHPDF90B, HRLHLHPDF40Q): initialize the other items of V");
     }
+    // Only the group has a VALUE.
+    nothing(&of("01 V VALUE \"ABCDE\".\n 05 V1 USAGE T.\n 05 V2 PIC X(2).", "INITIALIZE V ALL TO VALUE"));
     nothing(&of(v, "INITIALIZE V2"));
     one(&of("01 U USAGE T.", "INITIALIZE U"), "U cannot be given a value, as its type T");
     one(&of("01 V.\n 05 U USAGE GT.\n 05 V2 PIC X.", "INITIALIZE V"), "V is given a value, and U, which would change,");
@@ -212,6 +217,13 @@ fn a_record_with_a_constant_by_its_type_bfc1742953038379() {
     for statements in ["OPEN INPUT F\nREAD F\nCLOSE F", "READ F INTO W", "WRITE R", "REWRITE R", "MOVE \"A\" TO V2\nWRITE R"] {
         nothing(&of(statements));
     }
+    // A record which FILE STATUS names is written as its item (ours), also by the OPEN of another file.
+    let status = of("OPEN INPUT E").replace(" SELECT F ASSIGN TO \"f\".\n", " SELECT F ASSIGN TO \"f\".\n SELECT E ASSIGN TO \"e\" FILE STATUS IS S1.\n").replace("WORKING-STORAGE SECTION.\n", "WORKING-STORAGE SECTION.\n01 T2 TYPEDEF CONSTANT PIC XX.\n").replace("FD F.\n", "FD E.\n01 E1 PIC X.\nFD F.\n01 S1 USAGE T2.\n");
+    one(&status, "S1 cannot be given a value, as its type T2");
+    // SQLCODE is written at its own name as well, but by no statement of the file.
+    let code = of("EXEC SQL COMMIT END-EXEC").replace("01 R.\n", "01 SQLCODE USAGE T3.\n01 R.\n").replace("WORKING-STORAGE SECTION.\n", "WORKING-STORAGE SECTION.\n01 T3 TYPEDEF CONSTANT PIC S9(9) COMP-5.\n");
+    let found = told_by_pro_cobol(&code);
+    assert!(found.len() == 1 && found[0].starts_with("SQLCODE cannot be given a value"), "{found:?}");
     // Another record of the file is no redefinition by its description.
     nothing(&of("MOVE W TO R").replace(" 05 V2 PIC X(2).\n", " 05 V2 PIC X(2).\n01 R2 PIC X(5).\n").replace("MOVE W TO R\n", "MOVE W TO R2\n"));
     one(&of("MOVE W TO R").replace(" 05 V2 PIC X(2).\n", " 05 V2 PIC X(2).\n01 R2 REDEFINES R PIC X(5).\n").replace("MOVE W TO R\n", "MOVE W TO R2\n"), "R2 cannot be given a value, as V1, which shares its storage");
@@ -258,6 +270,12 @@ fn places_where_uses_does_not_tell() {
         assert!(told(&source)[0].contains("(UDT073 "), "{statements}");
         assert_eq!(told_with(&source, "UDT073"), NONE, "{statements}");
     }
+    // A constant as a subscript is read; what another statement sets, and an item of a group type with CONSTANT, are no such receivers.
+    let more = |statements: &str| header("", statements).replace("01 P POINTER.\n", "01 P POINTER.\n01 GT TYPEDEF CONSTANT.\n 05 GA PIC 9(3).\n01 TB.\n 05 TE PIC 9(3) OCCURS 3.\n").replace("01 M1 PIC 9(3).", "01 M1 PIC 9(3).\n01 M2 USAGE GT.");
+    for statements in ["SET ADDRESS OF M1 TO ADDRESS OF TE(K)", "SET ADDRESS OF M2 TO ADDRESS OF K"] {
+        nothing(&more(statements));
+    }
+    assert_eq!(told_with(&more("SET ADDRESS OF M1 TO P\nSET ADDRESS OF L TO ADDRESS OF K"), "UDT073"), NONE);
     // The item has the name of a program (HRLHLHCLANU045F012); a routine which ends an address, or gives the one of another item.
     for statements in ["SET P TO ADDRESS OF PROGRAM L", "SET ADDRESS OF M1 TO ADDRESS OF PROGRAM K", "SET ADDRESS OF PROGRAM K TO NULL", "SET ADDRESS OF PROGRAM L TO NULL", "CALL \"CBL_FREE_MEM\" USING BY VALUE ADDRESS OF L", "CALL \"CBL_ALLOC_MEM\" USING ADDRESS OF M1 BY VALUE 4 0", "CALL \"S\" USING ADDRESS OF L"] {
         nothing(&header("", statements));
@@ -342,6 +360,15 @@ fn entries_which_define_new_character_positions_hrlhlhpdf40k() {
     let linkage = program("LINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 C REDEFINES A PIC X.", "CONTINUE");
     one(&linkage, "not supported: C redefines A, and the record B of the LINKAGE SECTION is between the two (HRLHLHPDF40K): put C right behind A (UDT074 ");
     assert_eq!(told_with(&linkage, "UDT074"), NONE);
+    // Below level 01 the rule is sure in LINKAGE as well.
+    one(&program("LINKAGE SECTION.\n01 G.\n 05 A PIC X.\n 05 B PIC X.\n 05 C REDEFINES A PIC X.", "CONTINUE"), "C cannot redefine A, as B, which is between the two, has storage of its own");
+    // A level 66 in the group, the records of one file, those behind a CD, and one of another section between.
+    nothing(&working("01 G.\n 05 A PIC X.\n66 R RENAMES A.\n 05 C REDEFINES A PIC X.", "CONTINUE"));
+    nothing("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN TO \"f\".\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R1 PIC X.\n01 R2 PIC X.\n01 R3 REDEFINES R1 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n");
+    nothing(&program("COMMUNICATION SECTION.\nCD CI FOR INPUT.\n01 A PIC X(87).\n01 B PIC X(87).\n01 C REDEFINES A PIC X(87).", "CONTINUE"));
+    nothing(&program("WORKING-STORAGE SECTION.\n01 A PIC X.\nLINKAGE SECTION.\n01 L PIC X.\nTHREAD-LOCAL-STORAGE SECTION.\n01 C REDEFINES A PIC X.", "CONTINUE"));
+    // The data of a class have clauses of their own.
+    nothing("CLASS-ID. C1.\nOBJECT SECTION.\nCLASS-CONTROL.\n C1 IS CLASS \"c1\".\nOBJECT-STORAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 D REDEFINES A PIC X.\nEND CLASS C1.\n");
     // Pro*COBOL: what it makes of VARYING is in the item.
     assert_eq!(told_by_pro_cobol(&working("01 V PIC X(10) VARYING.\n01 W REDEFINES V PIC X(12).", "CONTINUE")), NONE);
 }
@@ -402,6 +429,10 @@ fn names_before_their_entries_hrlhlhclanu014f005() {
     let contained = |inner: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n78 K GLOBAL VALUE 2.\nPROCEDURE DIVISION.\nSTOP RUN.\nPROGRAM-ID. N.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{inner}\nPROCEDURE DIVISION.\nEXIT PROGRAM.\nEND PROGRAM N.\nEND PROGRAM M.\n");
     nothing(&contained("01 V PIC X(K).\n01 N PIC 9 VALUE K."));
     nothing(&contained("78 J VALUE K + 1.\n01 V PIC X(J)."));
+    // One of the program around which is not GLOBAL is none for this program.
+    one(&contained("01 V PIC X(K).\n78 K VALUE 5.").replace("78 K GLOBAL", "78 K"), &format!("{TOLD}put its"));
+    // A constant in ASSIGN has its own refusal (HRLHLHPDF209).
+    nothing("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n SELECT F ASSIGN TO K.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n78 K VALUE \"f\".\nPROCEDURE DIVISION.\nSTOP RUN.\n");
     // Its own entry behind the use, and one of the program around: a point of the registry, the same at each place.
     for data in ["01 V PIC X(K).", "01 V PIC 9 VALUE K.", "01 V.\n 05 E PIC X OCCURS K.", "01 V PIC 9.\n 88 C VALUE K.", "78 J VALUE K + 1."] {
         let source = contained(&format!("{data}\n78 K VALUE 5."));

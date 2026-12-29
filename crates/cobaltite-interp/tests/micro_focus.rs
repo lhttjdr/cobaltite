@@ -3944,6 +3944,9 @@ fn level_78_of_an_xd_stays_in_it() {
     assert!(has(&into_xd, "the level 78 M is used in an XD, so it has to be described in that XD"), "{into_xd:?}");
     // That it comes later is not told besides: before the FILE SECTION it would be refused as well.
     assert!(!has(&from_storage, "before it has been described") && !has(&into_xd, "before it has been described"), "{from_storage:?} {into_xd:?}");
+    // Another name in the same value is told.
+    let both = xml_errors("78 K VALUE J + M.\n78 J VALUE 1.\n01 R PIC X.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY K");
+    assert!(has(&both, "the level 78 M is used in an XD") && has(&both, "J is used before it has been described"), "{both:?}");
     // A level 78 of the XD in the value of another one of the same XD is in its scope.
     let same = xml_errors("78 N VALUE 3.\n78 K VALUE N.\n01 R PIC X.", "01 W PIC X.", "    DISPLAY K");
     assert!(!has(&same, "level 78"), "{same:?}");
