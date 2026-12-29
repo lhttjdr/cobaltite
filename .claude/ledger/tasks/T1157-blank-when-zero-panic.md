@@ -2,7 +2,7 @@
 id: T1157
 title: MOVE to a signed or binary item with BLANK WHEN ZERO panics (PIC S99, PIC 99 COMP)
 short: BLANK WHEN ZERO：带符号或二进制数字项 MOVE 时崩溃
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -179,3 +179,16 @@ The end in `lower_as` stops no program that runs today: `Lowerer::check` (lower.
 4. **Small:** `prototypes::errors` does not leave out `check.moves.not-integer`. A valid `MOVE "1.5" TO N` (a warning today) would then be listed among the errors as soon as another data issue stops the program. Exclude it in the new end.
 Pages opened for the new cells: ILE p. 164, HPE pp. 206 and 229, X3.23 VI-30, RM p. 125 and the RM screen page, Fujitsu p. 167, FCD p. 829: they say it. Not confirmed: IBM p. 218, FCD 13.16.38, ILE p. 188, BKRFRFDATAS041 for order 0.
 Trials: /tmp/claude-1000/s/880630107846/scratchpad/t1157r2/ (comp.cbl, ptr2.cbl, ty.cbl, c3.cbl, mv.cbl, s/fa.cbl, s/gx.cbl).
+
+## Review 3 (RETURN)
+
+T1157 code 006bdfa42 + 9af34dde5: **RETURN**, to the design. Point 1 decides it. By reading, I found no fault in what the design does cover.
+1. **`*` is missing (confirmed; missed before, in the study and both design reviews).** The rule the code cites forbids `*` in the same place as S: IBM p. 195 ("without the picture symbol S or *"), RM p. 117, ILE p. 164, BKRFRFDATAS048. I measured cobc 3.2 with `-std=default` and `ibm`: "cannot have * in PICTURE string and BLANK WHEN ZERO". `PIC **9 BLANK WHEN ZERO`, MOVE 0: the old binary (12-29 23:43) shows `[     ]`-style spaces in IBM and RM and GC, and `check` is silent (tried in IBM, RM). The branch does not change that: `number_clauses.rs` only looks at `check.data.bwz-star`, which comes from NOBWZSTAR of Micro Focus. The study left `*` out as "done", but it is done for MF only.
+   - Docs: the new bullet in `docs/dialects/compatibility/README.md:939` and the first sentence of the section in `docs/using/numbers.md:372` (en, zh, ja) allow every numeric-edited item in every dialect. The bullet cites p. 195, p. 117 and cobc for it, so it is wrong.
+   - Design: decide `*` per dialect. MF stays with BWZSTAR. ISO:1985, Fujitsu and TANDEM have to be looked up. Add words, pages, rows (IBM, GC, RM; item, report, screen) and who is affected.
+2. **Small, guide row "Older versions and now" (3 languages):** it says S "crashed when a value was stored". By study section 3, `cobaltite java` did not crash: S99 gave `S05`, one character too long, and 99 COMP gave a class javac rejects. Add it.
+3. **Small, untested remedy:** no test runs `9(4)+` with the clause for RM. The old binary gives `[0005-]` and spaces, so the text is right. Add it to a row.
+**Checked, in order:** `lower_as` stops no program that ran, as `Lowerer::check` (lower.rs:637) already failed every sure issue except `check.moves.not-integer`, which the new end also leaves out. Only later statement errors go untold. Both changed tests follow the page or design: a group cannot have the clause (HRLHLHPDF404), and the old "beside USAGE" text is kept with a number type. `doubt`, `without_comma` (T1166 removes it), and one message for types, prototypes, reports and screens are right. UDT072 is tested at default and `unguaranteed`.
+**Late pages:** all four opened and they say it: IBM p. 218, FCD 13.16.38.3 rule 12, ILE p. 188, BKRFRFDATAS041. None lists S for a numeric-edited item. The coder's three design corrections are fine.
+**Not run:** no build of the branch here, so its test results are the coder's. `PIC S99, VALUE 5` still panics in MF (old binary); that is T1166.
+**Proposed line for `cases.md`:** when a page is cited for a refusal, every symbol and condition in that sentence gets a row or a "does not apply", for each dialect.
