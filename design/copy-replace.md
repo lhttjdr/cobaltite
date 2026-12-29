@@ -5,7 +5,7 @@ What the parser gets to see of the lines of a source, for Micro Focus and Pro\*C
 ## Purpose and limits
 
 - COPY with REPLACING, REPLACE, `$IF`, the `>>` directives, EXEC ORACLE IFDEF, fixed, free and variable format, continuation, tabs, debugging lines, Shift_JIS.
-- Where a copybook is found is not here: [COPYDIR](mf-copydir.md) has a page of its own.
+- Where a copybook is found is not here: [COPYDIR](mf-copydir.md) has a page of its own. So has `COPY` of 1968 with [OLDCOPY](mf-oldcopy.md).
 - All of this is done before run, compiled programs and Java part, so one way of running a program tests it.
 
 ## Parts

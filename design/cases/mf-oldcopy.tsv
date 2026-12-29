@@ -1,0 +1,62 @@
+id	situation	expected	source	run	compiled	java	test	state	forms	check	graph
+OLC-001	01 PRODUCT-CODE COPY COPYPROD., the member has 01 PROD-CD. with 05 ITEM-NAME PIC X(5) VALUE "AAAAA" and 05 ITEM-NUMBER PIC 9(5) VALUE 35; DISPLAY PRODUCT-CODE and ITEM-NAME OF PRODUCT-CODE	AAAAA00035, AAAAA	zzo1742953059363 (VC 12.0 en); cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-002	the same, DISPLAY PROD-CD	refused: PROD-CD is not defined; nothing is shown	zzo1742953059363 (VC 12.0 en), "Only the data name from the copying statement will be available"	read	read	read		no-test		read	read
+OLC-003	01 P COPY ELEM. (ELEM: 01 OLD PIC X(5) VALUE "hello".)	P is an elementary item: hello	cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-004	77 P COPY E77. (77 OLD PIC X(5) VALUE "hello".)	hello	IBM GC26-3857-3, pp. 408-409	read	read	read		no-test		read	read
+OLC-005	member of two records: 01 OLD. 05 T PIC 9 OCCURS 3 VALUE 7. 01 SECOND-ONE PIC X(3) VALUE "two".; DISPLAY P, T(2), SECOND-ONE	777, 7, two: the second record keeps its name	cmh1742952254017 (VC 12.0 en), "the corresponding data-name"	read	read	read		no-test		read	read
+OLC-006	01 Y PIC X(4) VALUE "abcd". 01 P COPY RED. (01 OLD REDEFINES Y. 05 R PIC X(4).)	P and R show abcd: REDEFINES of the member stays	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-007	01 P COPY REC. in the LINKAGE SECTION of a called program, without VALUE; the caller passes ccccc00007	F ccccc, N 00007	IBM GC26-3857-3, pp. 408-409	read	read	read		no-test		read	read
+OLC-008	FD FI. 01 P COPY REC. without VALUE; WRITE P with bbbbb00042, then READ and DISPLAY N	00042	IBM GC26-3857-3, pp. 408-409	read	read	read		no-test		read	read
+OLC-009	01 P COPY REC. in LOCAL-STORAGE	AAAAA00035	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-010	two records of one member: 01 P COPY REC. 01 Q COPY REC.; MOVE "bbbbb" TO F OF Q, DISPLAY P, Q	AAAAA00035, bbbbb00035; F alone is ambiguous	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-011	01, P and COPY ELEM on three lines, with a comment line and a blank line between	hello	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-012	two entries on one line: 01 P COPY ELEM. 01 Q COPY ELEM.	both hello	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-013	a copybook with only 01 P, and behind its COPY in the program COPY ELEM.	hello: the entry goes on from the copybook	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-014	a copybook with 01 P COPY ELEM., copied by COPY WHOLE.	hello	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-015	member which begins with a comment line, a blank line, EJECT and a $SET line	hello	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-016	member without an end of line behind its last period, 01 Q PIC X(2) VALUE "qq". on the line after COPY	P hello, Q qq	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-017	free format, program and member	hello	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-018	the member writes 1 OLD PIC X(5) VALUE "hello"., the program 01 P COPY	hello: levels are compared as numbers	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-019	01 P COPY TAG REPLACING ==:TAG:== BY ==X==. (01 :TAG:-REC. 05 :TAG:-F PIC X(5) VALUE "hello".); DISPLAY X-F OF P	hello: the name of several tokens goes whole	cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-020	the name of the member is continued: 01 OL, on the next line a hyphen in column 7 and D PIC X(5) VALUE "hello".	hello: both parts go	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-021	the name before COPY is continued: 01 PROD, on the next line a hyphen in column 7 and UCT COPY ELEM.; DISPLAY PRODUCT	hello	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-022	01 PAYROLL COPY PAYLIB REPLACING A BY PAYROLL B BY PAY-CODE C BY GROSSPAY., the member of the page with B VALUE 2, C VALUE 1.5; DISPLAY PAY-CODE, GROSSPAY, LENGTH OF PAYROLL	02+, 0000150+, 17: DEPENDING ON is PAY-CODE OF PAYROLL	IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-023	the same member, 01 PAYROLL COPY PAYLIB.	refused: B OF A is not defined, as the name in the member "has not been changed"	IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-024	01 P COPY ELEM REPLACING ==01 OLD PIC== BY ==01 NEW PIC==. and REPLACING LEADING ==OL== BY ==NE==.	hello for both: either order gives the same	cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-025	01 P COPY RED PREFIXING ZZ. with 01 Y before it; DISPLAY ZZR	abcd: R is ZZR, and Y behind REDEFINES in the entry of level 01 stays Y	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-026	01 P COPY NEST. (01 Q COPY ELEM.)	P shows hello; Q and OLD are not defined	HRLHLHCOMP02 (VC 7.0 en), COPY in the text of COPY; cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-027	01 P COPY NEST5. (01 OLD. and on the next line COPY FIVES., 05 F PIC X(5) VALUE "five!".)	five!	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-028	REPLACE ==F== BY ==G==. before the data division, 01 P COPY REC.; DISPLAY G	AAAAA: REPLACE sees the text after COPY	HRLHLHCOMP03 (VC 11.0 ja)	read	read	read		no-test		read	read
+OLC-029	with OLDCOPY, where it changes nothing: COPY REC. alone; 01 P. COPY FIVES.; 05 G COPY PICM. (PIC X(5) VALUE "hello".) in a group	AAAAA00035, five!, hello, as without it	IBM GC28-6394-6, pp. 314-315, options 1 to 5 and 10	read	read	read		no-test		read	read
+OLC-030	with OLDCOPY: a paragraph, COPY of its statements behind the name and the period	the statements run, as without it	IBM GC28-6394-6, pp. 314-315, option 10	read	read	read		no-test		read	read
+OLC-031	01 A PIC 9V99 VALUE 1.77. and then 01 P COPY ELEM.; DISPLAY A, P	177, hello: the point of 1.77 ends no sentence	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-032	$SET NOOLDCOPY, 01 X COPY PICM., $SET OLDCOPY, 01 P COPY ELEM., in one Working-Storage Section	hello for both: each counts for what is behind it	HRCDRHCDIR90 (VC 11.0 ja), "$SET: any"	read	read	read		no-test		read	read
+OLC-033	OLDCOPY in $SET before the program, in --directives, and in directives of a cobaltite.toml	hello for each	HRCDRHCDIR90 (VC 11.0 ja)	read	read	read		no-test		read	read
+OLC-034	$SET OLDCOPY DIALECT"MF" and 01 X COPY PICM.	hello: the list of the dialect has NOOLDCOPY	HRCDRHCDIRB7 (VC 11.0 ja)	read	read	read		no-test		read	read
+OLC-035	$IF OLDCOPY SET with and without $SET OLDCOPY	set; not set	HRLHLHCOMP0N (VC 11.0 ja)	read	read	read		no-test		n/a	n/a
+OLC-036	OLDCOPY with each release whose directives have it, and OLDCOPY"1"	taken for each; the form with a value is refused as today	HRCDRHCDIR90 (VC 11.0 ja)	read	read	read		no-test		read	read
+OLC-037	AUTHOR. ME and on the next line, in area B, 01 P COPY REC.	words of the comment, nothing is copied	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-038	EXEC SQL BEGIN DECLARE SECTION END-EXEC with and without a period, and 01 P COPY ELEM. behind it, for Pro*COBOL	P is an item of 5 characters	ours: DECLARE SECTION is no section of the data division	read	read	read		no-test		read	read
+OLC-039	01 P COPY MISSING. with OLDCOPY	the problem of a missing copybook as without it; not run	HRLHLHCOMP02 (VC 7.0 en)	read	read	read		no-test		read	read
+OLC-040	member with an error in its second line (05 Q PIC X(2) VALUE NOPE.)	NOPE is not defined, at line 2 of the member, with the place of COPY	ours: messages name the line which has the fault	read	read	read		no-test		read	read
+OLC-041	01 P COPY ELEM. with the dialects IBM and GC	not understood, as today: they have no OLDCOPY	ours: the directive is of Micro Focus	read	read	read		no-test		read	read
+OLC-042	01 Y PIC X(4). 01 X REDEFINES Y COPY RED., and the same with 77	refused, UDI031: R4, REDEFINES before COPY	searched: docs/evidence/micro-focus.md#mf-oldcopy; IBM GC26-3857-3, pp. 408-409 has the form	read	read	read		no-test		read	read
+OLC-043	01 COPY NAMEM. (NAMED PIC X(5).), and 01 FILLER COPY PICM.	refused, UDI031: R3, no data-name before COPY	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-044	01 X PIC X(4) COPY VAL. (VALUE "abcd".); DISPLAY "RAN"	refused, UDI031: R5; RAN is not shown, although the entry is complete without COPY	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-045	SCREEN SECTION. 01 S COPY SCR.	refused, UDI031: R1, the Screen Section	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-046	REPORT SECTION, RD, 01 D COPY GRP. (01 OLD TYPE DETAIL LINE PLUS 1. 05 COLUMN 1 PIC X VALUE "x".), and 01 COPY GRP.	refused, R2: a report group, not yet	IBM GC26-3857-3, pp. 408-409, option 2	read	read	read		no-test		read	read
+OLC-047	REPORT SECTION in a first program, 01 P COPY ELEM. in the Working-Storage Section of the one behind it	P shows hello: it is no report group	cmh1742952254017 (VC 12.0 en)	read	read	read		no-test		read	read
+OLC-048	01 X COPY M. where M has COPY ELEM., and where it has REPLACE ==A== BY ==B==. first	refused, UDI031: R6 for COPY, R7 for REPLACE	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-049	01 X COPY PICM. (PIC X(5) VALUE "hello".)	refused, UDI031: R7, the copybook begins with no entry	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-050	01 X COPY M. where M is empty, or has only comment lines; behind it 01 NEXT-ONE PIC X VALUE "n".	refused, UDI031: R7; the entry behind COPY is not taken for that of the copybook	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-051	01 X COPY FIVES. (05 F ...), 01 X COPY E77., 77 X COPY ELEM.	refused, UDI031: R8, with both levels	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-052	01 X COPY M. where M begins with 01 FILLER., and with 01 PIC X(5).	refused, UDI031: R9, no data-name in the first entry	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-053	01 X COPY ELEM REPLACING ==OLD PIC X(5)== BY ==OLD PIC X(4)==., and ==01 OLD== BY == ==.	refused, UDI031: R10 for the first; R7 for the second, as nothing is left of the entry	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-054	01 X COPY M REPLACING FILLER BY NEW. (01 FILLER PIC X(5) VALUE "hello".)	X shows hello: with either order the entry has a name	cmh1742952254017 (VC 12.0 en); IBM GC28-6394-6, pp. 314-315	read	read	read		no-test		read	read
+OLC-055	COPY O REPLACING ==P== BY ==P REDEFINES Y==. (O: 01 P COPY ELEM.)	refused, UDI031: R10, by the phrase of the statement around it	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-056	$SET PANVALET OLDCOPY, 01 X COPY M. where M begins with ++INCLUDE ELEM in column 8, and the same in a comment line	refused, UDI031: R6	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-057	R4 with UDI031=unguaranteed and with measured	refused, UDI031: at every level, with the level asked in the message	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-058	R4 and R5 with run, compile, java, check and check --json	refused, UDI031: run, compile and java end with 1, show and write nothing, and name COPY, its place and the point; check tells it as a warning	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-059	two refused statements and one which is taken, in one program	refused, UDI031: one message for each of the two, none for the third	searched: docs/evidence/micro-focus.md#mf-oldcopy	read	read	read		no-test		read	read
+OLC-060	layout, uses, lint, find copies, analyze and format of the program of OLC-001	PRODUCT-CODE with two items at 0 and 5; no finding which the program written out does not have; COPYPROD copied at its line; the statement laid out as written	zzo1742953059363 (VC 12.0 en)	n/a	n/a	n/a		no-test		read	read
+OLC-061	the program of OLC-001 compiled and in Java	as with run	zzo1742953059363 (VC 12.0 en)	n/a	read	read		no-test		read	read
