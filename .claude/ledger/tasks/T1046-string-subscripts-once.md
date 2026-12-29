@@ -49,12 +49,14 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
   - T0892's rows STF-071, 246 to 248 and T1030's A14, B18 have the late values for Micro Focus: they have to become those of `once`.
 - 2026-12-29 10:33 runtime-engineer: not committed, for batch 295. Staged in ../koopa-rs-t0963-t0983-t1046, patch ~/.cobaltite/patches/batch295/t1046-on-5b4bffc11.patch. Compiles without warnings; first run 18 failures, all corrected; second run: rules, ir, interp and java without failure as far as its log goes (cut off, /tmp was full). Still to run: cli string_subscripts, compile, flow_trace, three_ways; java again.
 - 2026-12-29 10:39 runtime-engineer: on batch294 48bfc4923 with T0963 (d43a08c87, a copy of 7009540b5): staged in ../koopa-rs-t1046-b295 with T1054 and T1084, conflict of ir/src/lib.rs solved; one patch for each in ~/.cobaltite/patches/batch295 (1, 2, 3). Rows A14 and B18 of T1030 with `once` for MF are SSC-007 and the new SSC-023 (through an address; the old binary gives 3cc- and 0010). The rows of T0892 (STF-071, 242 to 244, 246 to 248) and two paragraphs of design/strings-functions.md: patch t0892-rows-once-on-4c865f6b2.patch, to be merged with or after T1046, T1054 and T1084. Nothing of today's stack is compiled.
+- 2026-12-29 10:50 runtime-engineer: review 1 corrected, code only, not compiled: refusals ask `shares` (held.rs), ordinary LINKAGE runs (SSC-024 to 026); the items of an expression are held, with decimals (SSC-027 to 030); GC refuses a function before which several items stand (SSC-031, 032); Java no longer counts what is inside a function or subscript with `once` (SSC-015); guide: subscript 0 before the statement stops (SSC-033), source of STRING for MF. Known limits: two parameters given the same item, ODOSLIDE, NOBOUND. Patch 1 made anew. Next: machine at 11:40.
 
 ## Time
 
 - 2026-12-29 08:38 → 08:54 runtime-engineer
 - 2026-12-29 09:04 → 2026-12-29 09:10 runtime-engineer
 - 2026-12-29 09:20 → 2026-12-29 10:33 runtime-engineer (with T0963 and T0983)
+- 2026-12-29 10:41 → 2026-12-29 10:50 runtime-engineer
 
 ## Result
 

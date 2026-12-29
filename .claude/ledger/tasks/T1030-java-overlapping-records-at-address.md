@@ -105,6 +105,8 @@ Decisions asked:
 
 ## Log
 
+- 2026-12-29 10:51 committed for batch 294: 65c3ae76894c5c5e7c83be5a1d0f049cdcc1082c, one commit on dba353b5c, tree 2ae403bc0 (the tested one), branch t1030-green. Not merged yet.
+
 - 2026-12-29 08:05 Interrupted for the returns of T0883 and T1011. Worktree made on the older patches, nothing of its own in it: to be put on the T1011 tree on batch293. First comparison of run and old Java (scratch T1030/a/m.py, first.txt; GC still to run, its name is GC), with b at the address of a part of x. Other results in Java, IBM and MF: STRING whose later items or delimiter are in the target, and STRING with the pointer in the target; `MOVE x TO b y` and `MOVE b TO x y` (the source is taken again after the first target); MOVE of a function to several; MOVE of a number to an edited item at its own address, then DISPLAY of the source, which Java stops at. MF: each MOVE forward, also of groups, parts and justified items, where run stops. Same: MOVE back, UNSTRING, INSPECT, INITIALIZE as far as tried.
 - 2026-12-29 08:36 Case table written from three matrices (scratch `/home/demo/.cobaltite/scratch-moved/T1030/a`: m.py, m2.py, m3.py with compiled, m4.py; results first.txt to ninth.txt), all with the old binary. No code. Stopped for the review of the table.
 - 2026-12-29 08:38 Table accepted. Part B: values of run now, places easy to find for T1045 (the point). A11 to A13 are T1046: subscripts of STRING and UNSTRING stay as they are. C2 is done here.

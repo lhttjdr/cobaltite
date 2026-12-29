@@ -85,6 +85,8 @@ RELEASE_CURSOR=YES is T1039.
 - 2026-12-29 10:43 Found by PST-318: in Java a block with PRAGMA AUTONOMOUS_TRANSACTION itself gave ORA-06550, as the block around it (`wrapped`) made it a nested one. The pragma goes to the block around it now (`ownAutonomousPragma`), PST-343 and a Java test. PST-319 needed TYPE_CODE=ORACLE. The filter COBALTITE_STATEMENTS is one prefix: a list matches no row and is green.
 - 2026-12-29 10:43 The five pages are in reference/ and in the backup; rows of README and SHA256SUMS are in the commit.
 
+- 2026-12-29: on e75cb6586 as branch join-sql3-295, tip 251feb905 (T1024 d3ddb478b, T1036 597e50d83, T1040 251feb905): no conflict, the diffs are the same as reviewed. Not compiled or tested on this base.
+
 ## Time
 - 2026-12-29 08:41 → 08:58 docs-writer, corrections of review 2
 - 2026-12-29 08:19 → 08:39, docs-writer, code

@@ -9,8 +9,8 @@ estimate_h: 3
 owner: runtime-engineer
 worktree:
 branch:
-depends: [[T1046]]
-claims: [[crates/cobaltite-semantics, crates/cobaltite-ir]]
+depends: [T1046]
+claims: [crates/cobaltite-semantics, crates/cobaltite-ir]
 progress: 0
 batch: 295
 ---

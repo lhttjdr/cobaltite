@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1004-t1006
-branch: t1004-t1006
+worktree: ../koopa-rs-t1006-directives
+branch: t1006-directives
 depends: [T0967, T0968]
 claims: [rules of BINLIT, ACUSYNC, CURRENT-DATE; layouts]
 progress: 0
@@ -22,8 +22,11 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 ## Log
 
 - 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
+- 2026-12-29 10:54 codes UDI080 (numeric b"" as text or over 64 digits), UDI081 (ACUSYNC with MFSYNC"2"/"4" and an item of 8 bytes), UDI082 (CURRENT-DATE with four digits of the year) taken. Worktree koopa-rs-t1006-directives (branch t1006-directives, on 920245bf0 of koopa-rs-join-directives-294 with t0997-mf-research), as the table and runner of the directives are only there.
 
 ## Time
+
+- 2026-12-29 10:53 → (open) runtime-engineer
 
 ## Result
 

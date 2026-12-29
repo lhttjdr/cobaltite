@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 50
-actual_min: 56
+progress: 75
+actual_min: 146
 ---
 
 ## Brief
@@ -70,7 +70,8 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 08:16 (time counted in T0911)
 - 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
 - 2026-12-29 08:55 → 2026-12-29 09:20 procobol-engineer
-- 2026-12-29 09:23 → (open) procobol-engineer
+- 2026-12-29 09:23 → 2026-12-29 10:52 procobol-engineer
+- 2026-12-29 10:54 → (open) procobol-engineer
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
@@ -79,12 +80,17 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 09:20 Points of the last review for step 1 done (all rows checked before anything is set, USQ128). m8 to m11 ran at Oracle (oci-8 to oci-11.txt): PHV-214, 221, 222 settled, a block rounds where a fetch cuts (PHV-232), new defect PHV-231. Step 1 joined on tree 1d1f51ee9: join-sql/11-t0912.patch, commands3.txt. No Rust compiled, no COBOL program run at a database
 - 2026-12-29 09:52 Step 2 written in Rust and Java: DISPLAY rounded or cut by its type, ORA-24353, 24355, 1426, the sign of 0, NULL into VARCHAR2, STRING, JUSTIFIED, floating point, PIC N of blanks, USQ038 in the check pass. Measured first: oci-13, oci-14 (only the DISPLAY of type 91 had been measured before, and the other four are rounded)
 - 2026-12-29 10:03 Pages en, zh, ja, design and probes of step 2 written; tests without a database green but for 7 of the join (the same 7 in Java). Patches in join-sql: 12-t0911-points-and-fixes (needed by 11, which does not compile alone), 13-t0912-step2, 14-t0912-step3a (PHV-016 .5 without a 0; PHV-149 a text cut in a host table from 8.1 on)
+- 2026-12-29 10:52 Steps 1, 2 and 3a run at Oracle, by run, compiled and Java. What fails is of the join only (see Result). Logs: ~/.cobaltite/scratch-moved/t0912/log. User T0912P dropped, folders of the machine removed
 
 ## Result
 
 Steps 1, 2 and 3a (PHV-016, PHV-149) are written in Rust and Java, with pages in three languages. The tree is /home/demo/Workspaces/koopa-rs-t0912-on-join, uncommitted, on the join of 1d1f51ee9. Patches in ~/.cobaltite/patches/batch294/join-sql, to be applied in this order: 11-t0912, 12-t0911-points-and-fixes, 13-t0912-step2, 14-t0912-step3a (this one also corrects what Oracle showed in step 2, and two defects of ODPI-C for T0911). Only the tree after 12, 13 or 14 compiles.
 
-@@RESULTS@@
+Run on the machine, uncommitted tree:
+- `cargo check --workspace --tests`: no warning. interp `sql` 371 passed, java `sql` 404 passed, the same 7 fail in both: usq126, usq127, usq123, declared_in_another_program_of_the_source, host_tables_which_a_block_only_gives_values, rows_processed_by_call (usq119), static_text_with_the_codes_of_the_source. rules: only PCR-100 fails ("no edition VC 12.0)").
+- Oracle, filter with_the_database: 122 of 130 programs right by run and compiled, 128 in Java. The other 8: the panic at sql/to_database.rs:847 (`of_using` with USING DESCRIPTOR: ansicharf, ansivarmf, descvals, method4, method4mf, samecharset-bnddv; run and compiled) and USQ123 refused for a descriptor (ansifor, method4for; Java too). None is of this task; the join has a correction of `of_using`. These 8 programs have to be run again with it.
+- Oracle: cursor_for_update 3 of 3, a_longer_value_of_the_database, and the other 7 tests of the filter green.
+- Not run: precheck.sh (nothing is committed), the other Oracle suites, golden and NIST.
 
 Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
 Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
@@ -150,3 +156,37 @@ Answer (3): yes, Rust and Java test the text sent at OPEN, after CURRENT OF has 
 8. No tests for: prepared FOR UPDATE, then COMMIT and FETCH; CURRENT OF only in another program of the source; a cursor variable FOR UPDATE over COMMIT.
 
 For cases.md: "A refusal for one item of a row: also with an item before it, and in the second row of a host table."
+
+## Review 3 (RETURN)
+
+T0912, patches 12, 13 and 14, in the tree koopa-rs-t0912-on-join: **RETURN.** By reading only; I compiled and ran nothing. The tree is uncommitted. By its Result, 7 interp tests fail (the same 7 in Java), and 8 Oracle programs fail (2 of them also in Java) and are to be run again.
+
+**Your question: is each changed result told with old and new? No, none is.** `docs/using/input/sqlca.md:87-150` tells the new value only. Programs that ran on main and now give another result, without a word:
+- COMP-1 sent: .1 goes as .100000001490116, was 0.1. So `WHERE V = :C1` on a NUMBER .1 found the row and now finds none. The guide has the value but not this effect. COMP-2 sent: at most 15 digits, was up to 16 (0.09999999999999999, now 0.1).
+- NULL into PICX=VARCHAR2, `VAR IS VARCHAR2` or an SQLDA type 1 buffer: blanks, was the old text.
+- STRING and CHARZ fetched: X'00' right behind the text, was blanks with X'00' at the end.
+- JUSTIFIED: text at the left, was at the right.
+- `VAR IS CHAR` with PICX=VARCHAR2: sent without trailing blanks. PIC N of blanks: sent as one blank, was empty.
+- 1E-38 into COMP-1: now -1426.
+- FETCH LAST with an error: now the error, was "no row".
+
+Decimals into DISPLAY, .5 into PIC X, and a cut text in a host table with DBMS=V7/V8 were refused on main, so no old value there. A table "who, before, now, what to do", as `file-id.md` has, would settle this.
+
+**Confirmed, must be corrected**
+1. **COMP-2 fetched is not the nearest number at Oracle.** `sql.rs:6631` (`put_nearest`) and `sqlca.md:123` ("nearest … measured") contradict the task's own `oci-9.txt:57-59`. `SELECT 18014398509481986 INTO :D` gives `04 00 00 00 00 00 50 43` there; the nearest is `00 …`. `9.9E125` (`oci-10.txt:165`) differs too. Only .1 and other short numbers agree. We give another value with no warning. Say so in the guide, and refuse or register the numbers where it is not settled.
+2. **NULL from a block or CALL.** `give_back` (`sql.rs:7235`; Java too) never calls `null_into`. With PICX=VARCHAR2, `EXECUTE BEGIN :H:I := NULL; END;` leaves the old text, while the guide's table says blanks for "NULL, with an indicator" (4-8). Case C02 names "OUT of a block"; no row or test has it.
+3. **A number below 0 by RETURNING into `PIC 9(3)`.** `sqlca.md` says it is refused. RETURNING goes through the same `put_row` as a query (`sql.rs:2985-3010`), so an answer of -5 gives SQLCODE -24355 after the INSERT has run. PHV-245 tests CALL only. Correct the guide or the code, with a test.
+4. **`sqlca.md:95`** lists COMP-2 under ORA-01426. The code never gives it for binary COMP-2 ("COMP-2 holds each NUMBER"), and every such fetch measured rc 0.
+
+**Read as right**
+- DISPLAY rounding, colons, -24353, -24355 and the sign of 0 agree with `oci-13.txt`, and Rust and Java agree.
+- Host tables: cut from 8.1 on, refused for 8.0, tested at both.
+- USQ128 is told with its message and what to do.
+- `vendor/odpic-sys`: errors of FETCH LAST are kept. Asking the database again for a single row is safe, as the relative offset is computed before, and the only `fetch_array_size` I found is 1 (`sql/oracle.rs:556`).
+
+**Notes, not holding up**
+- `null_into` fills by `charset::local`, the SQLDA buffer and Java by ASCII blanks: different with CHARSET"EBCDIC".
+- PHV-242, 243 and 244 have only interp tests, no Oracle program.
+- An answer with `with = { C1 = 0.1 }` for a COMP-1 item may no longer match (doubt, not traced).
+
+For `cases.md`: "A measured rule ('nearest', 'cut') is checked against every line of the probe files, not only the one that led to it."

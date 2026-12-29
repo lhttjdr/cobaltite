@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A sender or receiver whose length depends on OCCURS DEPENDING ON, and whose count an earlier receiver changes
 - a guide page about a changed result has a table: in the program, older versions, now
 - a name or class which changes: did some programs with the old name work before? The guide names them
 - a rule of IBM put into a shared helper: which directives of Micro Focus (ARITHMETIC VSC2, OSVS) reach it, and does a Micro Focus page say the same
@@ -182,6 +183,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- a measured rule (nearest, cut) is checked against every line of the probe files, not only the one that led to it
 - a statement which executes through another one (OPEN of a statement which is no query): its error path counts as the execution too
 - each statement which names a connection is tried with a live, an ended and an unknown name, with and without another connection left
 - a scan of a select list that stops at the first FROM must also look for UNION, INTERSECT, MINUS and a WITH clause
@@ -224,6 +226,11 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A search below a unit: which nodes with a header of their own (operator, delegate, nested class) are not units, and do their names leak into the class
+- A ban for a kind of program (MHP, SPP): look for the page which excepts its main program
+- a value taken because another directive sets it: look at the lists of all releases, also those before the first product named, and treat equal evidence equally
+- a check on replaced text: try a match that starts before the place, and a replacement that creates the place
+- two mechanisms with names of their own (EXEC ORACLE DEFINE, CONSTANT, >>DEFINE): try a name of one in the condition of the other
 - before a reason says 'only vendor X does this', measure cobc and try the case in each dialect
 - a row about what the compiler shows looks at the compiler's output, not at that of the program
 - a limit asked of a literal operand is asked of the same value computed

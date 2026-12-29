@@ -23,6 +23,7 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 
 - 2026-12-29 10:33 runtime-engineer: code, tests, docs (en, zh, ja), design/inspect.md with INS-001 to 013 and evidence written. Compiles without warnings on the machine; no test run. Unstaged in ../koopa-rs-t1046-string-subscripts, patch ~/.cobaltite/patches/batch295/t1054-on-t1046.patch.
   - Format 3 (STF-242, STF-244) unchanged. Settled for ISO 1985 by X3.23-1985, VI-99, rule 15: once, before the format 1 statement.
+- 2026-12-29 10:50 runtime-engineer: review 1 corrected, not compiled: the refusal of GC asks `shares`, with a LINKAGE row and one by ADDRESS OF (SSC-024, 026); INS-008, 009, 010, 013 are `refused`. Patch 2 made anew.
 
 ## Time
 

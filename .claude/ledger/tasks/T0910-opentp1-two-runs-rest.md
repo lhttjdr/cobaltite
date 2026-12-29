@@ -2,11 +2,11 @@
 id: T0910
 title: OpenTP1 - four small points left from the review of two runs on one file
 short: OpenTP1 双进程文件收尾
-state: planned
+state: running
 priority: high
-owner: runtime-engineer
-worktree:
-branch:
+owner: procobol-engineer
+worktree: ../koopa-rs-t0910-dam-small
+branch: t0910-dam-small
 depends: [T0670, T0675]
 claims: [crates/cobaltite-description/src/opentp1/data.rs, crates/cobaltite-interp/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, design/opentp1-files.md]
 size: S
@@ -24,5 +24,7 @@ From the second review of e44882aa6 (passed):
 Done: tests, precheck, committed.
 
 ## Time
+
+- 2026-12-29 11:01 → (open) procobol-engineer
 
 ## Log

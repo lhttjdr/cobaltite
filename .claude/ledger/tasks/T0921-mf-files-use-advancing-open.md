@@ -2,7 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0921-mf-file-declaratives
@@ -13,7 +13,7 @@ size: M
 estimate_h: 6
 progress: 90
 started: 2026-12-29 04:17
-updated: 2026-12-29 10:50
+updated: 2026-12-29 10:56
 commits: [c2f7b4ab8, 02ff8ca15]
 actual_min: 149
 ---
@@ -43,7 +43,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
 - 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
 - 2026-12-29 06:50 → 2026-12-29 07:08 runtime-engineer (review 1, written, not compiled)
-- 2026-12-29 10:50 → (open) runtime-engineer
+- 2026-12-29 10:50 → 2026-12-29 10:56 runtime-engineer (code; T1079 and T1064 merged into this)
 
 ## Log
 
@@ -74,6 +74,16 @@ Review 1 (written, not tested; HRLHLHPDFC04, HRLHLHPDFA01, VII-51):
 - 4: OPEN of a file open in another mode: one USE for either mode runs; with one for each UFI044. Search: docs/evidence/README.md#mf-use-second-open.
 - 5, 6: guide, with a tested program for SORT and tests of its messages. 7: the `no` rows want UFI042. 8: rows 400-403, 404. New rows FILES-370 to 404.
 - Open: IBM and ISO have the same rule for SORT (XI-11, XI-19), not executed; Java refuses the file mapping of COBOL 3.2 (rows 390-393).
+
+Second round (written, not compiled, waits for a machine):
+
+- Merged with batch294 at cc1a57c89. The worktree is detached at 06bba9aa7, a throwaway commit that was never compiled and is on no branch; t0921-mf-file-declaratives is still 02ff8ca15. When green: `git commit-tree` of the tree with the parents 02ff8ca15 and the last tip of batch294, and move the branch there. Copies: ~/.cobaltite/scratch-moved/t0921/temp.id, the stash T0921-review1.
+- Row numbers: FILES-336 to 404 of the text above are now FILES-636 to 704, as batch 294 has 336 to 344 and others use up to 507. New: FILES-705 to 707.
+- UFI042: COBOL for UNIX 5.0 (system-reference-2-54) has a delimiter after every record and control characters in addition for every ADVANCING but BEFORE 1. The point stays; its accepted form is now `with-line-ends` instead of `as-printer` (rows 666 to 669).
+- COBOL 3.2 and before: every ADVANCING of a line sequential file is refused (file.1); BEFORE n runs from Object COBOL 4.1 on. Rows 705 to 707. The versions before 3.2 have no page and are taken as 3.2.
+- To weigh by the reviewer: BEFORE n on Windows writes x"0D0A" n times; no page tells whether the lines after the first are x"0D0A" or x"0A".
+- The points 18, 19, 12 and 9 "Added by the PM" are in T0947 (rows 065, 282, 283, 287).
+- To run: regenerate Unspecified.java and hashes.tsv, check --workspace --tests, rules, runtime, interp and java whole, cli file_cases, compile, unspecified, rules, three_ways; then precheck.
 
 ## Added by the PM
 

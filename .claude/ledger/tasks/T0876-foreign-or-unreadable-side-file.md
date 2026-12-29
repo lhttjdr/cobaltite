@@ -43,6 +43,7 @@ Both in run, compiled programs and Java, on relative and indexed files, each OPE
 
 - 2026-12-29 10:19 runtime-engineer: committed d8d8c5a37 on 6392beb6e. two_runs 90, opentp1 105, three_ways 11 (1 ignored), file_cases 4, Java micro_focus 144, runtime 215, description 89 passed; rules green after the edition of OTP-104 was added.
 - 2026-12-29 10:28 runtime-engineer: precheck not run yet: stopped on order, batch 295.
+- 2026-12-29 10:57 runtime-engineer: precheck of 9cad2b306 (with T0952 on top) against 6392beb6e ok; d8d8c5a37 alone has none.
 
 ## Result
 

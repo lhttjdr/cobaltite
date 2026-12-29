@@ -12,7 +12,7 @@ worktree: ../koopa-rs-t0934-procobol-refused-accepted
 branch: t0934-procobol-refused-accepted
 claims: ["cobaltite-ir/src/sql.rs: cursors, databases, inline options", "descriptors, RETURNING and dynamic blocks in cobaltite-description/src/sql.rs, sql/to_database.rs, sql/database.rs and CobolSql.java", cobaltite-java/src/procedures.rs, "rollbackStatement in SQL.kg", design/cases/procobol-statements.tsv, apps/cobaltite-cli/tests/oracle-statements]
 progress: 75
-actual_min: 77
+actual_min: 182
 updated: 2026-12-29
 ---
 
@@ -59,7 +59,8 @@ Number of host variables of USING (PST-084, PST-096): USQ123, refused at every l
 - 2026-12-29 07:50 → 2026-12-29 08:12 procobol-engineer
 - 2026-12-29 08:19 → 2026-12-29 08:35 procobol-engineer (review 1)
 - 2026-12-29 08:36 → 2026-12-29 09:06 procobol-engineer (USQ125 of review 2, 08:38 to about 08:48; the rest the join of the Pro*COBOL patches of batch 294)
-- 2026-12-29 09:08 → procobol-engineer (join: note on USQ115, tests on i-00fed5add32d3fd2d)
+- 2026-12-29 09:08 → 2026-12-29 10:51 procobol-engineer (join: note on USQ115, tests on i-00fed5add32d3fd2d)
+- 2026-12-29 10:52 → 2026-12-29 10:54 procobol-engineer (T0911 and T1016 on 09e9ae845)
 
 ## Log
 
@@ -75,6 +76,8 @@ Number of host variables of USING (PST-084, PST-096): USQ123, refused at every l
 - 2026-12-29 09:06 procobol-engineer: review 2 corrected, `~/.cobaltite/patches/t0934/review3.patch` (on the tree of T0933+T0954) and `with-t0933-t0954.patch` (on 8e8f41761). A place-holder which the block only reads gives no output; two written by the text are refused before the block; where only the result tells, the message says that the block was executed. PST-239, 269 `ok`; PST-262, 265 before the block; PST-264 for tables; new PST-270 to PST-276 (6-14, IN and OUT, INSERT rolled back, COMMIT stays). Javac passed, no Rust compiled, no test run.
 - 2026-12-29 09:06 procobol-engineer: join of T0933+T0954, T0934, T0909, T0939, T1028, T0911, T1016 on 6392beb6e: `~/.cobaltite/patches/batch294/join-sql/01-` to `07-` and `commands.txt`; worktree koopa-rs-join-sql-294, staged. The seven applied in order give the tree 1b40d86ae. Changed beyond the merge: USQ115 in compiled programs stops at the look (new test in compile.rs, PHV-098); SQLWARN2 of a CREATE which PREPARE executes is in doubt at PREPARE (PHV-172); hostchar, hostcurs, hostnum and sqlrows of tests/oracle no longer look at SQLERRD(3) where USQ118 has it unknown.
 - 2026-12-29 09:10 procobol-engineer: join: sqlca.md (en, zh, ja) has who is affected by USQ115, old and new, with an example and its test. Old is blank flags in every way of running: neither main nor batch 293 has USQ115, a compiled program which stopped at the statement was never in a batch. New tree of 01 to 07: 68ef1d65b. No newer patch of T0911 than review3; cargo check started.
+- 2026-12-29 10:51 procobol-engineer: join 01 to 05 on branch join-sql-294 at 09e9ae845 (f677f3e98, 08ee73b8d, f97f0d338, 5e69a0ea0, 09e9ae845), without T0911 and T1016. Green without a database: check, interp sql 358, Java sql, description, rules, six test files of cobaltite-cli. 60f447a44 was red (2 tests of answers with rows and an error: the rule of the description was in 06); it is in 03 now with its refusal and test. No Oracle run of this tree. 06 and 07 for batch 295: `~/.cobaltite/patches/batch294/join-sql/t0911-t1016-corrected-on-60f447a44.patch`, commits ff7dc2a24 and d0fdfff6b. The Oracle run of the whole tree was stopped, FOR UPDATE test (T0911) red, cause not known.
+- 2026-12-29 10:54 procobol-engineer: for batch 295, on no branch and not compiled: ec2df1330 (T0911) and e75cb6586 (T1016) on 09e9ae845; patch `~/.cobaltite/patches/batch294/join-sql/t0911-t1016-on-09e9ae845.patch`. By reading, the red FOR UPDATE test had three faults of its own: C4 WITH HOLD named by CURRENT OF (refused by T0934, PST-268), OPEN after a failed PREPARE, and Java started any class with a main; corrected, PHV-210 and PHV-216 too. The five join failures of T0912's report pass in 09e9ae845; usq126 and usq127 are of T1024.
 
 ## Result
 

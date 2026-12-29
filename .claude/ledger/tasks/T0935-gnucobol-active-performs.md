@@ -2,7 +2,7 @@
 id: T0935
 title: GnuCOBOL - a PERFORM left by GO TO stays active, as cobc does
 short: GnuCOBOL 未结束的 PERFORM
-state: planned
+state: running
 priority: medium
 size: S
 estimate_h: 1

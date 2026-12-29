@@ -9,8 +9,8 @@ estimate_h: 1.5
 owner: grammar-engineer
 worktree:
 branch:
-depends: [[T0916]]
-claims: [[crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics]]
+depends: [T0916]
+claims: [crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics]
 progress: 0
 batch: 295
 ---

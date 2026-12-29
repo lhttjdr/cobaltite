@@ -69,6 +69,6 @@ Your other questions
 
 ## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
 
-- Commit ea2ef2586 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- Commit ea2ef2586 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in cfb8702f1, the tip.
 - COBOL 3.2 has rows of its own, IXF-167 to 169, as Java does not translate its files. This commit alone does not compile (`cobaltite-interp/src/lib.rs:253` still asks functions which are fields now); the next one does.
 - Tests: the tip of `join-files-294`, counts in the report to the PM.

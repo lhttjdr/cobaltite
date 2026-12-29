@@ -170,6 +170,6 @@ Lines for cases.md
 
 ## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
 
-- Commit e5d7ccb55 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- Commit e5d7ccb55 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in cfb8702f1, the tip.
 - USE FOR DEBUGGING: Java leaves it out, so its READ is not refused there; case of its own (RKL-032, RKL-033) and a line in `three_ways/differences.tsv`.
 - Tests: the tip of `join-files-294`, counts in the report to the PM.

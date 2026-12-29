@@ -9,8 +9,8 @@ estimate_h: 1
 owner: runtime-engineer
 worktree:
 branch:
-depends: [[T0962]]
-claims: [[crates/cobaltite-interp, crates/cobaltite-java/src/markup.rs]]
+depends: [T0962]
+claims: [crates/cobaltite-interp, crates/cobaltite-java/src/markup.rs]
 progress: 0
 batch: 295
 ---

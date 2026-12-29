@@ -2,7 +2,7 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -12,7 +12,7 @@ branch: t1052-opentp1-tx-forbidden
 depends: []
 claims: [crates/cobaltite-description/src/opentp1, crates/cobaltite-java]
 progress: 95
-commits: [7a18c039d]
+commits: [7a18c039d, fc7c09df9, b1d38d240]
 actual_min: 28
 batch: 295
 ---
@@ -25,6 +25,7 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 
 - 2026-12-29 09:47 runtime-engineer: pages of table 4-2, all TX calls, the guide 2.3.1, 2.3.2, 3.7, 5.2 and the X/Open specification read; web searched. TX-PROTOCOL-ERROR is the status for a call in a wrong context, so it is given in an MHP; TXOPEN has none (UTP025 is widened); TXBEGIN in an MHP outside a transaction is a contradiction of the pages (UTP032); the state in another branch is UTP033.
 - 2026-12-29 10:10 runtime-engineer: committed 7a18c039d; opentp1 107 passed, rules and description green; precheck against 6392beb6e ok.
+- 2026-12-29 10:48 runtime-engineer: UTP034 added (fc7c09df9, inventory lines b1d38d240): opentp1 mcf 24 passed; the whole opentp1 suite before the correction of the new test 107 of 108; precheck of b1d38d240 against 6392beb6e ok.
 
 ## Time
 
@@ -41,7 +42,8 @@ They become OTP-095 and on of design/cases/opentp1.tsv; the rows OTS-001 to 007 
 | TXOPEN in these three places | UTP025 | PCBL0163, PCBL0184 |
 | TXBEGIN in the main program and without the attribute | UTP032 | PCBL0163, PCBL0180, PROG0195 |
 | TPCALL in an MHP | TPEPROTO, no service is executed | PCBL0163, PCBL0168 |
-| TXINFORM, TXROLLBACK in a service program of an SPP which the MHP called | as in every SPP | PCBL0163 |
+| TXINFORM and CBLDCTRN INFO in a service program of an SPP which the MHP called, and the calls which have a status there | as in every SPP | PCBL0163 |
+| BEGIN, U-ROLL, TXBEGIN, TXROLLBACK there, where they would do something, also from the main program of the MHP and below another SPP | UTP034 | PROG0059, PROG0112 against PCBL0139, PCBL0145, PCBL0163, PCBL0180, PCBL0185 |
 | TXINFORM in the branch after its own TXROLLBACK, and in the next CALL of a chained RPC | TX-ROLLBACK-ONLY | PCBL0185, PROG0062 |
 | TXINFORM in the client (root) after a branch called TXROLLBACK; TXCOMMIT | TX-ROLLBACK-ONLY; TX-ROLLBACK | PROG0060, PCBL0182 |
 | TXINFORM in a new branch of such a transaction, and in a branch between | UTP033 | PCBL0183, PCBL0185 |
@@ -52,9 +54,40 @@ They become OTP-095 and on of design/cases/opentp1.tsv; the rows OTS-001 to 007 
 
 - In an MHP the calls of TX give TX-PROTOCOL-ERROR (-05) and TPCALL gives TPEPROTO; nothing is executed and its transaction goes on. TXOPEN (UTP025) and TXBEGIN outside a transaction (UTP032) are refused at every level.
 - What a branch did to the transaction is known to the caller; TXINFORM in another branch is refused (UTP033), as no page tells it.
-- Rows OTP-095 to OTP-103; search in docs/evidence/README.md.
+- BEGIN, U-ROLL, TXBEGIN and TXROLLBACK in an SPP below an MHP are refused (UTP034), a contradiction of the guide and the pages.
+- Rows OTP-095 to OTP-103, OTP-105 and OTP-106; search in docs/evidence/README.md.
 
 ## Notes for others
 
-- CBLDCTRN (U-ROLL, or BEGIN when not joined) and TX in a service program of an SPP which an MHP calls: PROG0059 and PROG0112 forbid it, PCBL0145 and table 4-2 allow it. Not changed.
+- OTP-104 belongs to T0876.
 - The audit rows OTS-001 to 003 and 005 of design/cases/opentp1-openesql.tsv (other branches) lose "defect" at the merge: the status is TX-PROTOCOL-ERROR.
+
+## Review 1 (RETURN)
+
+By reading only; I compiled and ran nothing. **T0952: PASS. T1052: RETURN (one point, small).**
+
+**T0952, 9cad2b306 on d8d8c5a37: PASS**
+- Pages: HRLHLHPDFC06 (STOP RUN) and HRLHLHPDF805 (CANCEL) have an implicit CLOSE for each open file and no USE procedure. I read the Japanese pages of 11.0 and 10.0. So UFI020 is reached there as at CLOSE.
+- The end of the run, CANCEL, an error and two failing pipes read the same in run, compiled and Java. The policy is that of the program whose OPEN started the command. The tests cover both at every level, and the JSON document is tested for `run`.
+- The guide says who is affected, exit code 3 instead of the program's, the message and what to do. Its example is tested against all three languages.
+
+Notes, not holding up:
+1. `crates/cobaltite-interp/src/lib.rs`, `close_all(is_failed).and(close_servers(is_failed))`, and the loop in `close_servers`: if a pipe of the main program and one of an OpenTP1 service group both fail, or those of two groups, only the first refusal is told. Within one process both are (PRT-028). Exit code 3 is right. Pass on that something has already failed, as `close_retired(result)` does.
+2. No test for a pipe left open in a service group, nor for CICS LINK compiled (the author names the second).
+
+**T1052, fc7c09df9 and b1d38d240 on 7a18c039d: RETURN**
+
+The choice "call from the main program of the MHP" is not supported, and a page was missed.
+- Page: guide 3000-3-D51-A0, 3.7.1 (5), printed p. 213: "MHP でも，サービス関数の処理範囲以外（メイン関数の処理範囲）ならば，トランザクションの開始（dc_trn_begin 関数）を使えます", between dc_rpc_open and dc_mcf_mainloop, or between that and dc_rpc_close.
+- So the ban in 2.3.1 ("MHP から … 呼び出せません") is meant for the service function. 3.7.1 gives the reason: the processing of a message is always a transaction of OpenTP1. That reason does not hold for the main program.
+- Program: the main program of the MHP calls the SPP service before MAINLOOP, and the service calls `CBLDCTRN` `BEGIN` (the test's own case `in_main`). PCBL0139 allows it in an SPP. It ran at 7a18c039d and is refused now.
+- `docs/evidence/README.md:174` lists PROG0114 among the pages which "say nothing of it". If that is the page with (5), the line is wrong; check the ID.
+- Correction: in `called_by` (`crates/cobaltite-description/src/opentp1.rs:712`) set `under_mhp` only where the client executes a service program of the MHP (`mcf.is_serving()`) or is itself below one. Turn `in_main` into a case that runs, and correct OTP-105, the evidence and the design. In the guide and the point, in the three languages, say that it concerns the service program of the MHP.
+
+**The other choice, an SPP called by such an SPP: the refusal can stay, the wording cannot.**
+- Both sentences (2.3.1, 3.7.1) speak only of the SPP whose service the MHP requests. No page says whether one below it is meant, and the pages of the calls allow it.
+- `docs/unspecified-behaviour.md` writes "directly or by another SPP … The guide says that such an SPP cannot use the calls", which the guide does not say for the second. `opentp1.toml`, the guide and zh/ja join the two in the same way. Say: "for one which another SPP called, no page tells whether this holds".
+
+**Read as right:** BEGIN, U-ROLL, TXBEGIN and TXROLLBACK are refused only where they would do something, at every level. Calls with a status keep it. INFO and TXINFORM run. Nothing is refused below a SUP. The mark is set anew at each service, so a later client which is no MHP is not affected.
+
+For `cases.md`: "A ban for a kind of program (MHP, SPP): look for the page which excepts its main program."

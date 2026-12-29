@@ -9,8 +9,8 @@ estimate_h: 0.5
 owner: runtime-engineer
 worktree:
 branch:
-depends: [[T1037]]
-claims: [[crates/cobaltite-runtime/src/files.rs]]
+depends: [T1037]
+claims: [crates/cobaltite-runtime/src/files.rs]
 progress: 0
 batch: 295
 ---

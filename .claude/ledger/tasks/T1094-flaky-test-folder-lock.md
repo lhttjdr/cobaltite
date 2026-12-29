@@ -9,8 +9,8 @@ estimate_h: 0.5
 owner: runtime-engineer
 worktree:
 branch:
-depends: [[]]
-claims: [[apps/cobaltite-cli/tests/three_ways.rs]]
+depends: []
+claims: [apps/cobaltite-cli/tests/three_ways.rs]
 progress: 0
 batch: 295
 ---

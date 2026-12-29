@@ -2,17 +2,17 @@
 id: T1022
 title: Micro Focus library: byte-stream files
 short: MF 库例程：字节流文件
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1022-library-byte-files
+branch: t1022-library-byte-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
 progress: 20
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -21,7 +21,11 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 
 ## Log
 
+- 2026-12-29 10:58 runtime-engineer: worktree from batch294 (cc1a57c89); code only, no machine. The case table design/cases/mf-library-byte-streams.tsv (75 rows, reviewed twice) is the one which is built.
+
 ## Time
+
+- 2026-12-29 10:58 → (open) runtime-engineer
 
 ## Result
 

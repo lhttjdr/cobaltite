@@ -9,8 +9,8 @@ estimate_h: 2
 owner: runtime-engineer
 worktree:
 branch:
-depends: [[T1045]]
-claims: [[crates/cobaltite-interp]]
+depends: [T1045]
+claims: [crates/cobaltite-interp]
 progress: 0
 batch: 295
 ---

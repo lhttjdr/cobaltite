@@ -9,8 +9,8 @@ estimate_h: 2
 owner: manual-researcher
 worktree:
 branch:
-depends: [[T0892]]
-claims: [[crates/cobaltite-rules/rules]]
+depends: [T0892]
+claims: [crates/cobaltite-rules/rules]
 progress: 0
 batch: 295
 ---

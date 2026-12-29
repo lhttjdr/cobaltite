@@ -39,6 +39,8 @@ G = Pro*COBOL Programmer's Guide 10.2. Rows in design/cases/procobol-statements.
 - 2026-12-29 10:43 Tests of 08 to 10 (i-00fed5add32d3fd2d, on the tree of join-sql-294): check of the workspace without warnings; description, ir, interp, java, rules and five test files of the cli; Oracle PST2, PST3 and current_of. All green in the end; what was red (RETURNING into a descriptor, PST215) was of 01 to 07 and is corrected there.
 - 2026-12-29 10:43 The run of this commit by itself was stopped (load of the machine); its state is tested only with T1040 on top.
 
+- 2026-12-29: on e75cb6586 as branch join-sql3-295, tip 251feb905 (T1024 d3ddb478b, T1036 597e50d83, T1040 251feb905): no conflict, the diffs are the same as reviewed. Not compiled or tested on this base.
+
 ## Time
 
 ## Result

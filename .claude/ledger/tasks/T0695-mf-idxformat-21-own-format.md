@@ -245,6 +245,6 @@ T0695, second look by reading (tree of t0695.patch on 3c50d95ab; nothing compile
 
 ## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
 
-- Commit 478e91b04 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- Commit 478e91b04 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in cfb8702f1, the tip.
 - Corrected after the first compile: `Keyed` carries what the release says (`unchecked_as`); status after the declarative of a failed OPEN and CLOSE is 42 (IXF-030); level 10 alone is Object COBOL 4.1, 39 (IXF-062); files of COBOL 3.2 are `no` in Java. `Edition::Level10` and its texts are reached by library tests only, as the command takes LEVEL-10 for OC-4.1.
 - Tests: the tip of `join-files-294`, counts in the report to the PM.

@@ -301,3 +301,19 @@ batch	task	first review	cause of each return
 295	T1036	pass	ad7c25ff31860ed1b	with T1040
 295	T1040	pass	ad7c25ff31860ed1b	4ae19bbb7
 294	T0916	pass	a605c6c273e8b8cae	guide table 20bb2c0ef
+294	T0962	pass	ae2d0b6ec01895cef	cb783bead
+294	T1027	pass	a590a9906d74e9161	30f00e16d
+295	T1066	return	EXEC ORACLE DEFINE makes $IF X DEFINED true; >>DEFINE AS PARAMETER without the option keeps the old value; guide says too much for $IF
+295	T1067	return	a590a9906d74e9161	USR013 missed when the match starts at EXEC or REPLACE makes the EXEC; guide says more than its page
+294	T0909	pass	af878afe54076bd6d	09e9ae845
+295	T0912	return	seven changed results are told without the old value; COMP-2 is not always the nearest number at Oracle by the task's own probe; NULL from a block or CALL and RETURNING below 0 differ from the guide
+294	T0984	pass	pm	881366b63, the one point answered
+295	T0929	return	OS390 taken at 2.1 because DIALECT sets it, but refused at levels 12 to 15 on the same evidence; stale evidence line
+295	T1052	return	main program of the MHP may begin a transaction; wording for an SPP below an SPP
+295	T0952	pass	
+295	T0987	return	characters moved to RETURN-CODE cut in silence; warning and refusal without tests
+295	T1029	return	own-table refusal without test; guide lacks the old result
+295	T1074	pass	
+295	T0960	pass	
+295	T1058	return	sender with OCCURS DEPENDING ON not read again, guide says so
+295	T1077	return	parameters of an operator become data of the class
