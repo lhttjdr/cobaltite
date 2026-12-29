@@ -20,6 +20,7 @@ batch: 298
 By reading: connections_after is skipped through ODBC, so COMMIT at connection B marks the cursors of A as closed; FETCH of them is refused, or -19519 with ANSI92ENTRY. With answers it is right. Files: crates/cobaltite-description/src/sql/to_odbc.rs, connections.rs. T0739 slice C rests on it (row ODC-074). Prove it first with tools/odbc-test.sh.
 
 ## Log
+- 2026-12-30 00:59 procobol-engineer: proved on the unmodified code with PostgreSQL: after COMMIT at B, FETCH of the cursor of A is refused as not open. Correction: connection_at asks the driver; row OES-056.
 
 ## Time
 - 2026-12-30 00:45 → (open) procobol-engineer

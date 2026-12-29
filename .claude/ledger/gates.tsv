@@ -225,3 +225,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:52	T1137	submit	design	a66ee7b51f92e8829	bb92e409c: five points, WHN-200 to 258	
 2026-12-30 00:54	T1132	return	design	ae7cd6d706f29783a	rules of the comparison hide a lost read or argument; SQLDA and locators answered twice or not	
 2026-12-30 00:54	T1157	return	design	aed1a63fac1ef9b5c	ISO:1985 doubt keeps the crash; last comma; no number in FROM	
+2026-12-30 00:58	T1157	submit	design	a77d3f99ddfb61bdf	small: 011714e1e, DAT-470 to 475	
+2026-12-30 00:59	T1137	return	design	a0bfb0a17519fe54b	one step with several receivers (bits, pointers) finds them at its turn	
+2026-12-30 00:59	T1157	pass	design	aed1a63fac1ef9b5c	011714e1e	

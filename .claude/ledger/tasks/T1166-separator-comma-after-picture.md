@@ -26,3 +26,5 @@ Tried on 2026-12-30 with the binary of 296 in MF, IBM, ISO:1985 and GC: `01 X PI
 ## Result
 
 ## Notes for others
+
+- 2026-12-30 PM: GC, `01 X PIC S99, .` (comma last in the entry) crashes too, with or without BLANK WHEN ZERO (review of T1157).

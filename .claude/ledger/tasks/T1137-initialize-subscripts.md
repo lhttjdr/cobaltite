@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3.5
@@ -80,3 +80,16 @@ Held up: "once" is on the page for ISO 1985, IBM and RM; MF has HRLHLHPDF90B for
 Also right: the results I worked out by hand (about 25 rows), REPLACING BY an item in the group (214, 239, 240), DEPENDING ON (237; variably located items are refused already), reference modification, GC unchanged. `check` finds nothing for WHN-248; `analyze` not tried. Length 0 has no row; not tried.
 Codable: yes, from the page and the T1126 code (`hold_subscripts`, `check_after_held`, `after_held`, `initialize_replacing` fit), but for point 1. Size: one reading, no cut. Compiled only read.
 Outside the task: none.
+
+## Review 2 (RETURN)
+
+T1137 slices 1 and 2, design round 2 (bb92e409c): **RETURN**, for point 1.
+1. **New with this version, wrong result (MF):** "Within one step nothing is held: an operation is right by itself" is false for a step with several receivers. One `Move` to several bit items and one `Point` to several pointers find each receiver at its turn. Tried with `run`, three GE, I = 1 on the first byte of G:
+   - GE of two `PIC 1(8) BIT`, `INITIALIZE GE(I)`: stops, "a subscript of B2 is 0". With `REPLACING BOOLEAN BY B"00000010"`, B2(2) is set instead of B2(1).
+   - `$SET NOP64`, GE of two pointers, `REPLACING DATA-POINTER BY Q`, Q NULL: stops, "a subscript of P2 is 0".
+   No `Fill` or other step comes before, so nothing is held, and `check_turns` compares operations only, so it is silent. Round 1 held these through `is_several`. `changed` must include the receivers before the last one of the last step that uses the subscript, in `check_turns` too. Needs a row for bits and one for pointers, and both in the list of changed programs.
+2. **Small, same edit:** part 2 lists what a step sends without the source of a FASTINIT copy. It has the subscript of identifier-1, so it must get the held place too; else the second copy can read from another occurrence. WHN-223 has one copy only: add a row with three elements.
+**Round 1, points 1 to 5: answered.** WHN-243 and 250 to 258 agree with the rule and my hand results; the list of changed programs is right but for point 1.
+**T1118's case, `INITIALIZE I X OF HE(I) REPLACING NUMERIC DATA BY 1`** (tried: `run` goes on in MF, IBM, GC; Java stops, for the subscript with I = 0, for the length with I = 5 and a short parameter):
+- MF, IBM (by the rule also ISO 1985, RM): covered by the rule. I is held, so `run` stops too: I = 0 is WHN-207. A too short parameter has no row; WHN-235 and 236 have it whole or missing. Add one with I = 5.
+- **GnuCOBOL: not covered.** Nothing is held, "the looks stay where they are", so Java still stops where `run` goes on. This is an old defect of the looks, so it belongs to T1118 (its review 5, point 2) and does not count here. It needs a `defect` row and a "not yet" line there; section 12, Known limits, should link to it.
