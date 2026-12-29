@@ -532,6 +532,17 @@ How the edges are made:
   it is running: if it, or a program of the file which it calls, calls a program that is not in the file or has an INVOKE, and an
   item that stays is written and read, the `Program` has `next-call` in `unknown`. The same holds for a method with
   LOCAL-STORAGE (HRLHLHOOXT07).
+- The data of a class, a class object or an object (HRLHLHOOXT04 to HRLHLHOOXT06) stays between the invocations of its methods, and
+  the source does not tell which method is invoked next: what a method leaves when it goes back reaches the reads of every method
+  of the class.
+  - What is there at an INVOKE, at `OB::Method()` or `NEW`, and at a CALL of a program that is not in the file reaches the other
+    methods too, and after it there can be what they wrote.
+  - The objects of one class are not told apart: a write to the data of one reaches the reads of that of another.
+  - Not between classes: a record which methods of other classes can use has `external` in `unknown` of its `DataItem`. That is
+    inherited data (DATA IS PROTECTED or RESTRICTED, and what WITH DATA brings: HRLHLHOOXT02), and an item with PROPERTY, PUBLIC,
+    PROTECTED or INTERNAL.
+  - An INVOKE which passes such an item by reference to a method of the class that also uses it by its name has `alias` in
+    `unknown`.
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.
@@ -867,7 +878,8 @@ What the analysis cannot know is said so, never guessed.
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
-- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, or a record of a file with EXTERNAL: programs of
+- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, a record of a file with EXTERNAL, or data of a class
+  or an object which other classes can use: programs of
   other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
 - A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
   tell whether there is a next one ([Data flow](#data-flow)).
@@ -896,6 +908,7 @@ What the analysis cannot know is said so, never guessed.
 | In the source | Graph of format 22 | Graph of format 23 |
 | --- | --- | --- |
 | `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
+| data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
 | one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 

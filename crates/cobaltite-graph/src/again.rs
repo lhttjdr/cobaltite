@@ -114,11 +114,32 @@ pub(crate) fn may_come_round(model: &Model, q: usize, calls: &[Vec<Local>]) -> b
         let paragraph = crate::sql::below(&p.node, "programIdParagraph");
         paragraph.is_some_and(|t: std::rc::Rc<Tree>| t.all_text().to_uppercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "RECURSIVE"))
     };
-    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
-    let invokes = |p: &Program| p.flow.steps.iter().any(|s| matches!(&s.kind, StepKind::Statement(t) if t.has_child("invokeStatement")));
-    let leaves = |q: usize| calls[q].iter().any(|c| c.elsewhere && !is_mq(c)) || invokes(&model.programs[q]);
+    let leaves = |q: usize| !leaves_file(&model.programs[q], &calls[q]).is_empty();
     let reached = crate::shared::reached(calls, calls[q].iter());
     std::iter::once(q).chain(reached).any(leaves) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
+}
+
+/// The statements of a program from which what is not known can be done, and come back to a program or method of the file: a CALL of
+/// a program which is not in it, but for the calls of IBM MQ, and the invocation of a method or the creation of an object.
+pub(crate) fn leaves_file(p: &Program, calls: &[Local]) -> HashSet<StepId> {
+    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
+    let mut out: HashSet<StepId> = calls.iter().filter(|c| c.elsewhere && !is_mq(c)).map(|c| c.step).collect();
+    out.extend(p.flow.steps.iter().enumerate().filter(|(_, s)| matches!(&s.kind, StepKind::Statement(t) if invokes(t))).map(|(step, _)| step));
+    out
+}
+
+/// Whether a statement invokes a method: INVOKE, `NEW C(...)`, or `OB::"m"(...)` in an expression.
+fn invokes(t: &std::rc::Rc<Tree>) -> bool {
+    // The statements in this one are steps of their own.
+    fn within(node: &std::rc::Rc<Tree>) -> bool {
+        node.children().iter().any(|c| match () {
+            _ if c.is_node_named("statement") => false,
+            _ if c.is_node_named("creation") && crate::words(c).first().is_some_and(|w| w.eq_ignore_ascii_case("NEW")) => true,
+            _ if c.is_node_named("memberAccess") && c.has_child("managedArguments") => true,
+            _ => within(c),
+        })
+    }
+    t.has_child("invokeStatement") || within(t)
 }
 
 /// Whether the flow of a program comes from one of some statements to another one of them, or back to it.

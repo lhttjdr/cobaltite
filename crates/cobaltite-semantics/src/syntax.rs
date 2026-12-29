@@ -229,6 +229,17 @@ pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
 }
 
+/// Whether a method, property or iterator has the name, which METHOD-ID can give as a literal (HRLHLHPDFX06).
+pub fn is_member_called(p: &crate::Program, name: &str) -> bool {
+    let of_literal = || {
+        let heading = first_below(&p.node, "methodIdParagraph")?;
+        let literal = heading.child_named("alphanumericLiteral")?;
+        Some(name_of(&literal).trim_matches(['"', '\'']).to_string())
+    };
+    let own = Some(p.name.trim()).filter(|n| !n.is_empty()).map(String::from).or_else(of_literal);
+    own.is_some_and(|own| own.eq_ignore_ascii_case(name))
+}
+
 /// Whether a word is in the node's text.
 pub(crate) fn says(node: &Tree, word: &str) -> bool {
     text_of(node).split_whitespace().any(|w| w.trim_end_matches('.').eq_ignore_ascii_case(word))

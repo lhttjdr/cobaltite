@@ -22,7 +22,7 @@ use crate::control::{Cfg, Node};
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String], cfgs: &[Cfg], data_ids: &[Vec<String>], parse_sql: &dyn Fn(&str) -> Option<Rc<Tree>>, with_reaches: bool, sizes: bool, (calls, shared, addresses): (&[Vec<cobaltite_semantics::calls::Local>], &crate::shared::Shared, &crate::address::Addresses)) -> BTreeSet<usize> {
     for (i, p) in model.programs.iter().enumerate() {
-        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item));
+        items(g, places, p, &ids[i], &data_ids[i], sizes, &|item| crate::shared::is_external(p, item) || crate::shared::is_open(p, item));
         files(g, places, p, &ids[i], &data_ids[i]);
     }
     // The uses of each program's statements, with the program of the item.

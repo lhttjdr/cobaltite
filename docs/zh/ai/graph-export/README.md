@@ -353,6 +353,11 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 源程序表明它会被再次调用时有这些边：它有 ENTRY 语句、RETURNING，或 CICS 的参数（DFHEIBLK、DFHCOMMAREA）以外的参数；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。
   - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。
 - 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE 的程序在运行期间可能再次被调用：如果它或它调用的同文件程序调用了文件之外的程序，或有 INVOKE，而且某个保留的项既被写也被读，`Program` 的 `unknown` 中就有 `next-call`。有 LOCAL-STORAGE 的方法也一样（HRLHLHOOXT07）。
+- 类、类对象和对象的数据（HRLHLHOOXT04 至 HRLHLHOOXT06）在其方法的各次调用之间保留，而源程序不说明接下来调用哪个方法：一个方法返回时留下的内容到达该类每个方法的读。
+  - 在 INVOKE、`OB::Method()` 或 `NEW` 处，以及在调用文件之外的程序的 CALL 处存在的内容，也到达其他方法；在其之后，可能有其他方法写的内容。
+  - 不区分同一个类的各个对象：对一个对象的数据的写，到达对另一个对象的数据的读。
+  - 类之间不跟随：其他类的方法可以使用的记录，其 `DataItem` 的 `unknown` 中有 `external`。这包括继承的数据（DATA IS PROTECTED 或 RESTRICTED，以及 WITH DATA 带来的数据：HRLHLHOOXT02），以及带 PROPERTY、PUBLIC、PROTECTED 或 INTERNAL 的项。
+  - INVOKE 把这样的项按引用传给该类中一个也用自己的名字使用它的方法时，其 `unknown` 中有 `alias`。
 - 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
   - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
   - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。
@@ -550,7 +555,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
-- 层号 01 或 77 的 `DataItem` 是 EXTERNAL，或是带 EXTERNAL 的文件的记录时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
+- 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
 
 ## 旧版本写出的图
@@ -572,6 +577,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
 | Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
+| 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
 | 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 
