@@ -3350,3 +3350,18 @@ Searched:
 - WebSearch in English, Japanese and Chinese: the same pages. IBM's APAR PH15434 has IGYDS1066-S, by which IBM discards such a REDEFINES in LINKAGE; that is IBM's compiler. A post of 2005 (gnucobol-users, msg00016) says that Micro Focus allows REDEFINES at any level, nothing on a record between.
 - A browser without a window, 5 queries each: Yahoo! JAPAN gave the CONSTANT and OCCURS clauses and the messages of Server Express 4.0 on amc.rocketsoftware.co.jp; Bing only pages on other subjects; Google a captcha; DuckDuckGo nothing.
 - Not read: microfocus.com and ibmmainframes.com (403), computer-programming-forum.com (an empty page).
+
+<a id="ms-locking-exclusive-input"></a>
+## LOCKING IS EXCLUSIVE of the directive MS and two OPENs for INPUT
+
+Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For sequential files without the clause, and for line sequential files, the pages contradict each other.
+
+| Source | What it says |
+| --- | --- |
+| HRLHLHDMSO01U913 (SELECT) and U914 (OPEN) of Visual COBOL 11.0 (ja), `yZSng6BUl67v~~gmjKzp_g` and `JgnZhOsLLx27ZxZqcgGV_g` of 12.0 (en), atamso 11.5.1 and 11.5.2 of Server Express 4.0 SP2, additional-topics-61 of the HP reprint: the same words | "For SEQUENTIAL and LINE SEQUENTIAL files only EXCLUSIVE locking is allowed"; there "the default LOCKING mode is EXCLUSIVE", for relative and indexed files AUTOMATIC; "If the NO LOCKING phase is specified EXCLUSIVE is implied". Nothing on INPUT |
+| Sharing Files on Multi-user Systems: HRLHLHPDF61F (VC 3.0 to 11.0 ja), `rdpPVTfcvdrCMCw5cFtigA` (12.0 en), lhpdf61f, language-reference-46 of the HP reprint | "A file which is in exclusive mode is open to one run unit only; any other run unit which attempts to access it receives a "File locked" error and is denied access" |
+| Default Record Locking: HRLHLHPDF61FU904, `QQTME9wy0w08DWvgfKjEDQ` (12.0 en) | INPUT has no lock; the SELECT can change it "only to Exclusive" for record sequential, relative and indexed files, and not for line sequential ones |
+| fhmusr 6.2 of Object COBOL 4.1, user-guide-35 of the HP reprint | "Your program cannot open a file in exclusive mode if another user is already accessing the file" |
+| HRLHLHCPRO01U019 | The rules hold between file connectors of one run unit too |
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.

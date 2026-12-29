@@ -923,7 +923,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `I-O`、`EXTEND` 或 `OUTPUT`，不共享 | 任何 | 后打开的得到 9/065 |
 | `INPUT`，不共享 | `INPUT` | 双方都是 00 |
 | `INPUT`，不共享 | `I-O`、`EXTEND` 或 `OUTPUT` | 后打开的得到 9/065 |
-| `LOCK MODE IS EXCLUSIVE` 或 `OPEN ... WITH LOCK` | 任何 | 后打开的得到 9/065 |
+| `LOCK MODE IS EXCLUSIVE`、`OPEN ... WITH LOCK`，或 `MS` 下的 `LOCKING IS EXCLUSIVE` 或 `NO LOCKING` | 任何 | 后打开的得到 9/065 |
 
 `LOCK MODE` 和 `RM` 对 `LINE SEQUENTIAL` 文件不起作用：只有 `AUTOLOCK` 和 `FILESHARE` 能让它共享，`I-O` 也可以，因为它的记录从不锁定。不带 `"ANSI"` 的指令 `RM` 会把所有顺序文件变成行顺序文件，写了 `ORGANIZATION SEQUENTIAL` 的也一样。`OPEN ... WITH LOCK` 对这些文件同样有效。
 
@@ -1008,7 +1008,7 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | 设置 | 第二个 `OPEN` | 锁定的记录 |
 | --- | --- | --- |
 | 什么都不设置 | 9/065，双方都是 `INPUT` 时除外 | 无 |
-| `LOCK MODE IS EXCLUSIVE` | 9/065，`INPUT` 也一样 | 无 |
+| `LOCK MODE IS EXCLUSIVE`，或 `MS` 下的 [`LOCKING IS EXCLUSIVE` 或 `NO LOCKING`](../directive-results.md#ms-下的-locking-is-exclusive) | 9/065，`INPUT` 也一样 | 无 |
 | `AUTOLOCK` 或 `FILESHARE` | 00 | 以 `I-O` 打开的文件最后读取的一条，直到该文件的下一条语句 |
 | `LOCK MODE IS AUTOMATIC` | 00 | 相同。带 `LOCK ON MULTIPLE RECORDS` 时为读取过的所有记录，直到 `UNLOCK`、`COMMIT`、`ROLLBACK` 或 `CLOSE` |
 | `LOCK MODE IS MANUAL` | 00 | 只有用 `WITH LOCK` 或 `WITH KEPT LOCK` 读取的记录 |

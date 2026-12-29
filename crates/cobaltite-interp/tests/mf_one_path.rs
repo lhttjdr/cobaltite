@@ -222,6 +222,29 @@ fn locking_of_ms_hrlhlhdmso01u913_hrlhlhdmso01u914() {
     }
 }
 
+/// LOCKING IS EXCLUSIVE and NO LOCKING of MS, for INPUT: "open to one run unit only" (HRLHLHPDF61F), by the file and not by its name
+/// (HRLHLHCPRO01U019). The programs of apps/cobaltite-cli/tests/one_path_cases.txt have the rest, in each way.
+#[test]
+fn exclusive_of_ms_by_other_names_of_the_file_hrlhlhpdf61f_hrlhlhdmso01u913() {
+    let two = |f: &str, g: &str, clauses: &str, first: &str| {
+        let r = ran(&program("$SET MS\"2\"", f, g, clauses, &format!("OPEN {first} F PERFORM TELL OPEN INPUT G PERFORM TELL")));
+        assert_eq!(r.ended, None, "{f} {g}");
+        (r.out, r.there)
+    };
+    let locked = ("00\n9/065\n".to_string(), THERE.to_string());
+    for (f, g) in [("'@/there'", "'@/sub/../there'"), ("'@/hard'", "'@/there'"), ("'@/there'", "'@/hard'")] {
+        assert_eq!(two(f, g, "LOCKING IS EXCLUSIVE", "INPUT"), locked, "{f} {g}");
+        assert_eq!(two(f, g, "", "NO LOCKING INPUT"), locked, "{f} {g}");
+        assert_eq!(two(f, g, "", "INPUT").0, "00\n00\n", "{f} {g}");
+    }
+    #[cfg(unix)]
+    {
+        assert_eq!(two("'@/link'", "'@/there'", "LOCKING IS EXCLUSIVE", "INPUT"), locked);
+        // It holds no records (HRLHLHPDFA07 is about files on the disk).
+        assert_eq!(two("'/dev/null'", "'/dev/null'", "LOCKING IS EXCLUSIVE", "INPUT").0, "00\n00\n");
+    }
+}
+
 /// Two printers without names are both LPT1 on UNIX (15.2.3 of prdevc), which dd_LPT1 maps.
 #[test]
 fn two_printers_on_lpt1_prdevc_hrlhlhcpro01u019() {
@@ -255,7 +278,8 @@ fn files_of_two_programs_hrlhlhcpro01u019() {
 }
 
 /// Which program tells how an EXTERNAL file is shared, if AUTOLOCK (HRCDRHCDIR1F), MS or LOCKING (HRLHLHDMSO01U913) differ, no
-/// page says. It is refused only at an OPEN whose result depends on it, by the programs which were called before.
+/// page says. It is refused only at an OPEN whose result depends on it, by the programs which were called before. LOCKING IS EXCLUSIVE in one of them
+/// is refused at the CALL (`external_file_exclusive_in_one_program_hrlhlhpdf409_hrlhlhpdf209`).
 #[test]
 fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let relative = "ORGANIZATION RELATIVE";
@@ -270,7 +294,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let opens = |first: &str, second: &str| format!("OPEN {first} PERFORM TELL OPEN {second} PERFORM TELL");
     let ms = "$SET MS\"2\"";
     let (plain, autolock) = (("", ""), ("$SET AUTOLOCK", ""));
-    for (one, other) in [(autolock, plain), ((ms, ""), (ms, "LOCKING IS EXCLUSIVE")), ((ms, "LOCKING IS MANUAL"), plain), (("", "LOCK MODE IS MANUAL"), plain)] {
+    for (one, other) in [(autolock, plain), ((ms, ""), plain), ((ms, "LOCKING IS MANUAL"), plain), (("", "LOCK MODE IS MANUAL"), plain)] {
         // One file alone, two for INPUT, and what is 9/065 by both.
         assert_eq!(two(one, other, "CALL 'U' OPEN I-O F PERFORM TELL CLOSE F OPEN EXTEND F PERFORM TELL").out, "00\n00\n", "{one:?}");
         for (first, second, out) in [("INPUT F", "INPUT G", "00\n00\n"), ("OUTPUT F", "I-O G", "00\n9/065\n"), ("I-O G", "OUTPUT F", "00\n9/065\n"), ("EXTEND F", "INPUT G", "00\n9/065\n")] {
@@ -292,7 +316,7 @@ fn external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913() {
     let r = two(plain, autolock, &format!("CALL 'U' {}", opens("I-O F", "I-O G")));
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n9/065\n"));
     // LOCKING of the OPEN tells it (HRLHLHDMSO01U914).
-    let r = two((ms, ""), (ms, "LOCKING IS EXCLUSIVE"), &format!("CALL 'U' {}", opens("NO LOCKING I-O F", "I-O G")));
+    let r = two((ms, ""), plain, &format!("CALL 'U' {}", opens("NO LOCKING I-O F", "I-O G")));
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "00\n9/065\n"));
 }
 
@@ -606,22 +630,37 @@ fn older_versions_open_two_exclusive_readers_same_proc_excl_detection() {
 /// page tells which counts (HRLHLHPDF409, HRLHLHPDF209). The run is refused at the CALL.
 #[test]
 fn external_file_exclusive_in_one_program_hrlhlhpdf409_hrlhlhpdf209() {
-    let source = |name: &str, clauses: &str, procedure: &str| {
-        program("", "'@/there'", "'@/other'", clauses, procedure).replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. {name}.")).replace("FD F.", "FD F IS EXTERNAL.")
+    let source = |head: &str, name: &str, clauses: &str, procedure: &str| {
+        program(head, "'@/there'", "'@/other'", clauses, procedure).replace("PROGRAM-ID. T.", &format!("PROGRAM-ID. {name}.")).replace("FD F.", "FD F IS EXTERNAL.")
     };
-    let two = |one: &str, other: &str| {
-        let main = source("T", one, "DISPLAY 'FIRST' CALL 'U' OPEN INPUT F PERFORM TELL");
-        ran_together(&[&main, &source("U", other, "GOBACK.")], Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[])
+    let two = |(head, one): (&str, &str), (other_head, other): (&str, &str)| {
+        let main = source(head, "T", one, "DISPLAY 'FIRST' CALL 'U' OPEN INPUT F PERFORM TELL");
+        ran_together(&[&main, &source(other_head, "U", other, "GOBACK.")], Dialect::MicroFocus, Some("MF:VC-2.3-U2"), &[])
     };
-    for (one, other) in [("LOCK MODE IS EXCLUSIVE", ""), ("LOCK MODE IS MANUAL", "SHARING WITH NO OTHER")] {
+    let ms = "$SET MS\"2\"";
+    for (one, other) in [
+        (("", "LOCK MODE IS EXCLUSIVE"), ("", "")),
+        (("", "LOCK MODE IS MANUAL"), ("", "SHARING WITH NO OTHER")),
+        // LOCKING IS EXCLUSIVE of MS is for this run alone too (HRLHLHPDF61F).
+        ((ms, "LOCKING IS EXCLUSIVE"), (ms, "")),
+        ((ms, ""), (ms, "LOCKING IS EXCLUSIVE")),
+        ((ms, "LOCKING IS EXCLUSIVE"), ("", "")),
+    ] {
         let r = two(one, other);
-        let text = r.ended.unwrap_or_else(|| panic!("{one}, {other} ended well: {}", r.out));
-        assert!(text.contains("whether it is shared with no other (LOCK MODE IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file F"), "{text}");
+        let text = r.ended.unwrap_or_else(|| panic!("{one:?}, {other:?} ended well: {}", r.out));
+        assert!(text.contains("whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file F"), "{text}");
         assert!(!r.out.contains("00"), "{}", r.out);
     }
-    for (one, other) in [("LOCK MODE IS EXCLUSIVE", "SHARING WITH NO OTHER"), ("LOCK MODE IS MANUAL", "")] {
+    for (one, other) in [
+        (("", "LOCK MODE IS EXCLUSIVE"), ("", "SHARING WITH NO OTHER")),
+        (("", "LOCK MODE IS MANUAL"), ("", "")),
+        ((ms, "LOCKING IS EXCLUSIVE"), (ms, "LOCKING IS EXCLUSIVE")),
+        ((ms, "LOCKING IS EXCLUSIVE"), ("", "LOCK MODE IS EXCLUSIVE")),
+        // For a line sequential file the clause changes nothing (HRLHLHPDF61FU904).
+        ((ms, "ORGANIZATION LINE SEQUENTIAL LOCKING IS EXCLUSIVE"), (ms, "ORGANIZATION LINE SEQUENTIAL")),
+    ] {
         let r = two(one, other);
-        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "FIRST\n00\n"), "{one}, {other}");
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "FIRST\n00\n"), "{one:?}, {other:?}");
     }
 }
 

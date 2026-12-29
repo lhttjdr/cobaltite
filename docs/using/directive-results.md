@@ -12,6 +12,7 @@ Related: [what each directive does](../dialects/compatibility/option-effects.md)
 | [`INIT-BY-TYPE` with `DEFAULTBYTE"0"`](#init-by-type-with-defaultbyte0) | no effect: all items were `X"00"` | spaces, zero or 1, by the type |
 | [`ENTRY` with `STICKY-LINKAGE"1"`](#entry-with-sticky-linkage1) | the run stopped at the parameter | the parameter of the call before is still there |
 | [`RETURN-CODE` of a contained program](#return-code-of-a-contained-program) | it was that of the program around it | each program has its own, which is zero at first |
+| [`LOCKING IS EXCLUSIVE` with `MS`](#locking-is-exclusive-with-ms) | two `OPEN INPUT` of one file had 00 | the second one has 9/065 |
 
 ## RETURN-CODE as a parameter
 
@@ -158,3 +159,55 @@ NO ERROR BEFORE
 - **Remedy, to read the value in the contained program:** move it to an item, and pass that with `USING`, or make the item `GLOBAL`.
 - To end with a value from a contained program: `STOP RUN GIVING 8`, or `MOVE 8 TO RETURN-CODE` there.
 - Not affected: a contained program which sets `RETURN-CODE` and comes back, after which the calling program reads it. For IBM and GnuCOBOL there is one `RETURN-CODE` for all of them, as before.
+
+## LOCKING IS EXCLUSIVE with MS
+
+**A file with `LOCKING IS EXCLUSIVE` or `NO LOCKING` is open once, also for `INPUT`** (HRLHLHPDF61F, HRLHLHDMSO01U913, HRLHLHDMSO01U914). Before, both `OPEN` had 00 here:
+
+```cobol
+      $SET MS"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RATES-A ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               LOCKING IS EXCLUSIVE
+               FILE STATUS IS STATE.
+           SELECT RATES-B ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               FILE STATUS IS STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RATES-A.
+       01 RATE-A PIC X(5).
+       FD RATES-B.
+       01 RATE-B PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 STATE PIC X(2).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT RATES-A
+           CLOSE RATES-A
+           OPEN INPUT RATES-A
+           DISPLAY "FIRST " STATE
+           OPEN INPUT RATES-B
+           IF STATE = X"3941"
+               DISPLAY "SECOND 9/065"
+           ELSE
+               DISPLAY "SECOND " STATE
+           END-IF
+           STOP RUN.
+```
+
+```
+FIRST 00
+SECOND 9/065
+```
+
+- **Who is affected:** programs with `MS` and one of these phrases in a `SELECT` or an `OPEN`, whose file is open `INPUT` a second time meanwhile: by another `SELECT`, in a program which was called, by `USING` of `SORT`, or in another run. Without `FILE STATUS` the run ends with `failed with the status 9/065`. It does not matter which of the two has the phrase.
+- **Two runs which read one file by two hard links** follow the rule too, also with `LOCK MODE IS EXCLUSIVE`, `SHARING WITH NO OTHER` or `WITH LOCK` and without `MS`: the second `OPEN INPUT` had 00 before.
+- **Remedy, if both only read:** take the phrase away in both. A relative or indexed file can have `LOCKING IS AUTOMATIC` instead, in the `SELECT` or in the `OPEN`.
+- **Remedy, if one is to have the file alone:** `CLOSE` it before the other one opens it.
+- **An `EXTERNAL` file** needs the phrase in all programs which have it, or in none. Else the `CALL` of the second program ends the run, and the message has `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file`; Java refuses it before the run, with `not supported in Java: the EXTERNAL file` in the message. Before, such programs ran.
+- Not affected: line sequential files; files without the phrase; and `I-O`, `EXTEND` and `OUTPUT`, which had 9/065 before. In Object COBOL 4.1 and the levels up to 10 two files of one run both open it; another run has 9/065 there too.

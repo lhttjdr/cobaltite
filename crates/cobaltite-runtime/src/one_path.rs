@@ -9,7 +9,8 @@
 //! AUTOMATIC (all). Files which go together then lock single records: [`crate::record_locks`]. Without them INPUT is shared with
 //! those who only read, and OUTPUT, I-O and EXTEND with nobody. AUTOLOCK, and FILESHARE with it, share
 //! INPUT, I-O and EXTEND with all (HRCDRHCDIR1F, HRCDRHCDIR36). So does LOCKING of the directive MS for relative and indexed
-//! files, which locks records unless it is EXCLUSIVE, and is AUTOMATIC without the clause (HRLHLHDMSO01U913). The OPEN which is not allowed has the file status 9/065
+//! files, which locks records unless it is EXCLUSIVE, and is AUTOMATIC without the clause (HRLHLHDMSO01U913). EXCLUSIVE, where it is written, is
+//! for no other, as LOCK MODE IS EXCLUSIVE (HRLHLHPDF61F), but for line sequential files (HRLHLHPDF61FU904). The OPEN which is not allowed has the file status 9/065
 //! (BKFHFHSHAFS012), and nothing happens to the file. The processes of a run, those of the service groups of OpenTP1, are on the
 //! same thread and in the same list: for them the rule is the same (HRLHLHCPRO01U019).
 //!
@@ -55,7 +56,7 @@ pub enum Shares {
     Records,
     /// LOCK MODE IS MANUAL or AUTOMATIC (HRLHLHPDF209), or the directive RM, which sets it (HRCDRHCDIR5R).
     LockMode,
-    /// LOCK MODE IS EXCLUSIVE, OPEN WITH LOCK or SHARING WITH NO OTHER.
+    /// LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE of MS, OPEN WITH LOCK or SHARING WITH NO OTHER.
     NoOther,
     /// SHARING WITH READ ONLY.
     ReadOnly,
@@ -67,11 +68,11 @@ pub enum Shares {
 /// (HRLHLHPDFA07).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Locking {
-    /// Also NO LOCKING.
+    /// LOCKING IS EXCLUSIVE or NO LOCKING of a line sequential file: by its mode alone.
     Exclusive,
     /// MANUAL or AUTOMATIC.
     Records { is_manual: bool },
-    /// SHARING WITH NO OTHER, or WITH LOCK.
+    /// SHARING WITH NO OTHER, WITH LOCK, or LOCKING IS EXCLUSIVE and NO LOCKING of a file which is not line sequential.
     NoOther,
     /// SHARING WITH READ ONLY.
     ReadOnly,
@@ -1188,14 +1189,17 @@ impl OnePath {
     /// For a file with several names, hard links, whose device and number are `number`: the table of OPEN is of the file and not of its name (HRLHLHPDFA07).
     /// Each run which has it open makes a mark in [`OF_NAMES`] with the number of the file, a checksum of the name it uses, whether it writes (`w`) or
     /// reads (`r`), and with whom it can be together: with a writer (`s`), if it writes with readers only (`o`), by the words of SHARING but not by the general
-    /// rule (`u`, UFI025), or none of these. Only one run at a time makes one and then looks for those of other names. `Ok(Err(()))`: 9/065.
+    /// rule (`u`, UFI025), if it reads and has the file for itself (`a`), or none of these. Only one run at a time makes one and then looks for those of other names. `Ok(Err(()))`: 9/065.
     /// `Err`: both could have it open, but relative and indexed files have their changes beside the name.
     #[allow(clippy::type_complexity)]
     fn apart_by_names(&self, name: &str, path: &Path, number: (u64, u64), mode: OpenMode, locking: Option<Locking>, is_keyed: bool) -> Result<Result<Option<RunLock>, ()>, String> {
         let writes = mode != OpenMode::Input;
         let ways = self.ways(locking);
         let can_be = |is_settled| ways.iter().any(|&own| can_be_shared((mode, own, is_keyed), is_settled));
+        // A reader which shares with no other keeps other readers out too (HRLHLHPDF61F).
+        let is_alone = !writes && ways.contains(&Some(Shares::NoOther));
         let shares = match () {
+            _ if is_alone => "a",
             _ if !can_be(false) => "",
             _ if !can_be(true) => "u",
             _ if writes && !ways.iter().any(|&own| written(mode, own, is_keyed) == Sharing::AllOther) => "o",
@@ -1225,8 +1229,8 @@ impl OnePath {
             if !how.starts_with(['w', 'r']) {
                 continue;
             }
-            // Two which only read go together, and those of this run were looked at before.
-            if !writes && !how.starts_with('w') || is_own(&entry.path()) {
+            // Two which only read go together, but where one of them has the file for itself, and those of this run were looked at before.
+            if !writes && !is_alone && !how.starts_with('w') && how != "ra" || is_own(&entry.path()) {
                 continue;
             }
             match run_lock::is_free(&entry.path(), tries) {
@@ -1239,7 +1243,8 @@ impl OnePath {
                 }
             }
             let (theirs, both_write) = (&how[1..], writes && how.starts_with('w'));
-            if shares.is_empty() || theirs.is_empty() || both_write && (shares == "o" || theirs == "o") {
+            let is_for_nobody = |shares: &str| shares.is_empty() || shares == "a";
+            if is_for_nobody(shares) || is_for_nobody(theirs) || both_write && (shares == "o" || theirs == "o") {
                 return Ok(Err(()));
             }
             // The records of a sequential file are written where they are, so it can go on.

@@ -1936,8 +1936,8 @@ The manuals settle it from Net Express 3.0 and Server Express 1.0 on: unless bot
   - fhexfh of Object COBOL 4.1, "Opening a File More Than Once": several files can be open on one physical file; fhmusr 6.7.3: a `CLOSE` can lose the locks of the other.
   - No page tells whether one sees what the other wrote, or what the file holds in the end. No manual of a level before 10 has more.
 - `AUTOLOCK` (HRCDRHCDIR1F) and `FILESHARE` (HRCDRHCDIR36): the default is automatic locking instead of exclusive for `INPUT`, `I-O` and `EXTEND`, so the table allows more.
-- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`.
-- An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it.
+- `LOCKING` of the directive `MS` (HRLHLHDMSO01U913, HRLHLHDMSO01U914): sequential files are `EXCLUSIVE`; relative and indexed ones are `AUTOMATIC` by default, which locks the current record, or `MANUAL`, with several locks. `NO LOCKING` is `EXCLUSIVE`. What `EXCLUSIVE` does to a second `INPUT`: [its own search](micro-focus.md#ms-locking-exclusive-input).
+- An `EXTERNAL` file whose programs differ in `AUTOLOCK`, `FILESHARE`, `MS` or `LOCKING`: none of the pages above, nor the `EXTERNAL` clause (HRLHLHPDF409), tells which program counts. Refused only at an `OPEN` whose result depends on it, but at the `CALL` where only one of them has the file for itself (`EXCLUSIVE`).
 - The web, 2026-12-26: for `same_proc_excl_detection`, and for a file opened twice in one run unit with 9/065, in English, Japanese and Chinese.
   - Yahoo! JAPAN: the index of Server Express at amc.rocketsoftware.co.jp (mgrunt, above) and KB 14631.
   - Bing: nothing about COBOL in the hits.

@@ -711,6 +711,78 @@ fn lock_mode_and_sharing_between_runs_hrlhlhpdf209_hrlhlhcpro01u019_hrlhlhpdfa07
     });
 }
 
+/// LOCKING IS EXCLUSIVE and NO LOCKING of MS between runs, for INPUT: "any other run unit which attempts to access it receives a "File locked" error"
+/// (HRLHLHPDF61F, HRLHLHDMSO01U913, HRLHLHDMSO01U914), by the file and not by its name; after CLOSE and after the end of the run it is free. The OPEN counts
+/// before the SELECT, and a line sequential file is not kept from readers (HRLHLHPDF61FU904).
+#[test]
+fn locking_is_exclusive_of_ms_between_runs_hrlhlhpdf61f_hrlhlhdmso01u913_hrlhlhdmso01u914() {
+    let place = Place::new("ms-exclusive");
+    let ways = ways();
+    const EXCLUSIVE: &str = "LOCKING IS EXCLUSIVE";
+    const LOCK_MODE_ALONE: &str = "LOCK MODE IS EXCLUSIVE";
+    const LINES: &str = "LINE SEQUENTIAL";
+    const LOCKED: &str = "9/065\n";
+    const BOTH: &str = "00\n00\n";
+    // The organization, the clause of the first run and its OPEN, the same of the second, the name by which that one opens it, and what it gets.
+    let cases = [
+        (RELATIVE_IN_ORDER, EXCLUSIVE, "INPUT", EXCLUSIVE, "INPUT", "data", LOCKED),
+        (INDEXED_IN_ORDER, EXCLUSIVE, "INPUT", "", "INPUT", "data", LOCKED),
+        ("SEQUENTIAL", EXCLUSIVE, "INPUT", "", "INPUT", "data", LOCKED),
+        (RELATIVE_IN_ORDER, "", "INPUT", EXCLUSIVE, "INPUT", "data", LOCKED),
+        (INDEXED_IN_ORDER, "", "NO LOCKING INPUT", "", "INPUT", "data", LOCKED),
+        ("SEQUENTIAL", "", "INPUT", "", "LOCKING IS EXCLUSIVE INPUT", "data", LOCKED),
+        (RELATIVE_IN_ORDER, EXCLUSIVE, "INPUT", "", "INPUT", "hard", LOCKED),
+        ("SEQUENTIAL", "", "INPUT", EXCLUSIVE, "INPUT", "hard", LOCKED),
+        (RELATIVE_IN_ORDER, "", "INPUT", "", "NO LOCKING INPUT", "hard", LOCKED),
+        (INDEXED_IN_ORDER, EXCLUSIVE, "INPUT", "", "I-O", "hard", LOCKED),
+        (RELATIVE_IN_ORDER, LOCK_MODE_ALONE, "INPUT", "", "INPUT", "hard", LOCKED),
+        (INDEXED_IN_ORDER, "", "INPUT", LOCK_MODE_ALONE, "INPUT", "hard", LOCKED),
+        (RELATIVE_IN_ORDER, "SHARING WITH NO OTHER", "INPUT", "", "INPUT", "hard", LOCKED),
+        (RELATIVE_IN_ORDER, "", "INPUT", "", "INPUT", "hard", BOTH),
+        ("SEQUENTIAL", "", "INPUT", "", "INPUT WITH LOCK", "hard", LOCKED),
+        (RELATIVE_IN_ORDER, EXCLUSIVE, "LOCKING IS MANUAL INPUT", EXCLUSIVE, "LOCKING IS AUTOMATIC INPUT", "data", BOTH),
+        (RELATIVE_IN_ORDER, "", "INPUT", "", "INPUT", "data", BOTH),
+        (LINES, EXCLUSIVE, "INPUT", EXCLUSIVE, "NO LOCKING INPUT", "data", BOTH),
+    ];
+    let there: Vec<Vec<u8>> = cases.iter().map(|c| if c.0 == LINES { b"001old\n002old\n".to_vec() } else { made(&place, c.0, "MF") }).collect();
+    // LOCK MODE, SHARING and WITH LOCK, which do the same (HRLHLHPDF209, HRLHLHCPRO01U019), are tried without MS.
+    let text = |organization: &str, clause: &str, mode: &str, then: &str| {
+        let is_without = ["LOCK MODE", "SHARING", "WITH LOCK"].iter().any(|w| clause.contains(w) || mode.contains(w));
+        let head = if is_without { "" } else { "$SET MS\"2\"" };
+        opening(head, &format!("{organization} {clause}"), mode, then).replace("WITH LOCK F", "F WITH LOCK")
+    };
+    let all: Vec<_> = cases.iter().zip(&there).enumerate().collect();
+    parallel::each(&all, || (), |_, (i, ((organization, clause, held, second_clause, mode, name, expected), there))| {
+        let first = Program::new(&format!("first-{i}"), &text(organization, clause, held, "ACCEPT W"), "MF", ways[i % ways.len()]);
+        let by_name = text(organization, second_clause, mode, "CONTINUE").replace("\"data\"", &format!("\"{name}\""));
+        let seconds: Vec<Program> = ways.iter().map(|way| Program::new(&format!("second-{i}"), &by_name, "MF", *way)).collect();
+        let folder = place.data(&format!("data-{i}"), Some(there));
+        if *name != "data" {
+            fs::hard_link(folder.join("data"), folder.join(name)).unwrap();
+        }
+        let holding = first.holding(&folder);
+        for second in &seconds {
+            let what = format!("{:?}: {organization} {second_clause} {mode} {name} after {clause} {held} in {:?}", second.way, first.way);
+            assert_eq!(second.shown(&folder), *expected, "{what}");
+            assert_eq!(fs::read(folder.join("data")).unwrap(), **there, "{what}");
+        }
+        assert_eq!(holding.end(), "00\n", "{i}");
+        for second in &seconds {
+            assert_eq!(second.shown(&folder), BOTH, "{i}: {:?} after the end of the first run", second.way);
+        }
+    });
+    // The versions which do not look at the files of their own run unit look at those of other runs (fhmusr 6.2.1 and 6.2.2 of Object COBOL 4.1).
+    for dialect in ["MF:OC-4.1", "MF:LEVEL-10"] {
+        let name = dialect.replace([':', '.'], "-");
+        let folder = place.data(&format!("data-{name}"), Some(&made(&place, RELATIVE_IN_ORDER, dialect)));
+        let program = |what: &str, then: &str| Program::new(&format!("{what}-{name}"), &text(RELATIVE_IN_ORDER, EXCLUSIVE, "INPUT", then), dialect, Way::Run);
+        let (first, second) = (program("first", "ACCEPT W"), program("second", "CONTINUE"));
+        let holding = first.holding(&folder);
+        assert_eq!(second.shown(&folder), LOCKED, "{dialect}");
+        assert_eq!(holding.end(), "00\n", "{dialect}");
+    }
+}
+
 /// UFI025 between runs (HRLHLHPDFA07): a relative file which is open EXTEND with SHARING WITH ALL OTHER, beside one which could share it. By default
 /// it is refused, by the name of the point where the OPEN itself is such a one; `unguaranteed` gives 9/065 whichever run was first.
 #[test]

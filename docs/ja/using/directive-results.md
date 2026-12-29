@@ -14,6 +14,7 @@
 | [`INIT-BY-TYPE` と `DEFAULTBYTE"0"`](#init-by-type-と-defaultbyte0) | 効果がなく、すべての項目が `X"00"` | 型によって空白、ゼロ、1 |
 | [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
 | [含まれるプログラムの `RETURN-CODE`](#含まれるプログラムの-return-code) | 外側のプログラムのものだった | プログラムごとに自分のものを持ち、最初はゼロ |
+| [`MS` での `LOCKING IS EXCLUSIVE`](#ms-での-locking-is-exclusive) | 同じファイルの 2 つの `OPEN INPUT` はどちらも 00 | 2 つ目は 9/065 |
 
 ## 引数としての RETURN-CODE
 
@@ -160,3 +161,55 @@ NO ERROR BEFORE
 - **直し方、含まれるプログラムで値を読む：** 項目に移して `USING` で渡すか、その項目を `GLOBAL` にします。
 - 含まれるプログラムの値で終わるには、そこで `STOP RUN GIVING 8` か `MOVE 8 TO RETURN-CODE` を実行します。
 - 影響がないもの：含まれるプログラムが `RETURN-CODE` を設定して戻り、その後に呼び出し側が読む場合。IBM と GnuCOBOL では、以前と同じくすべてのプログラムが一つの `RETURN-CODE` を使います。
+
+## MS での LOCKING IS EXCLUSIVE
+
+**`LOCKING IS EXCLUSIVE` または `NO LOCKING` のあるファイルは、`INPUT` でも一度しか開けません**（HRLHLHPDF61F、HRLHLHDMSO01U913、HRLHLHDMSO01U914）。以前は、ここの `OPEN` は 2 つとも 00 でした。
+
+```cobol
+      $SET MS"2"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT RATES-A ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               LOCKING IS EXCLUSIVE
+               FILE STATUS IS STATE.
+           SELECT RATES-B ASSIGN TO "rates.dat"
+               ORGANIZATION RELATIVE
+               FILE STATUS IS STATE.
+       DATA DIVISION.
+       FILE SECTION.
+       FD RATES-A.
+       01 RATE-A PIC X(5).
+       FD RATES-B.
+       01 RATE-B PIC X(5).
+       WORKING-STORAGE SECTION.
+       01 STATE PIC X(2).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT RATES-A
+           CLOSE RATES-A
+           OPEN INPUT RATES-A
+           DISPLAY "FIRST " STATE
+           OPEN INPUT RATES-B
+           IF STATE = X"3941"
+               DISPLAY "SECOND 9/065"
+           ELSE
+               DISPLAY "SECOND " STATE
+           END-IF
+           STOP RUN.
+```
+
+```
+FIRST 00
+SECOND 9/065
+```
+
+- **影響するもの：** `MS` を使い、`SELECT` か `OPEN` にこのどちらかの句があり、そのファイルを同時にもう一度 `INPUT` で開くプログラム。別の `SELECT`、呼び出したプログラム、`SORT` の `USING`、別の実行のどれで開いても同じです。`FILE STATUS` がなければ、実行は `failed with the status 9/065` で終わります。句が 2 つのどちらにあっても変わりません。
+- **2 つの実行が 2 つのハードリンクで同じファイルを読む**場合も、この規則に従います。`MS` がなくても、`LOCK MODE IS EXCLUSIVE`、`SHARING WITH NO OTHER`、`WITH LOCK` で同じです。以前は、2 つ目の `OPEN INPUT` は 00 でした。
+- **直し方、どちらも読むだけの場合：** 両方から句を外します。相対ファイルと索引ファイルでは、`SELECT` か `OPEN` で代わりに `LOCKING IS AUTOMATIC` と書くこともできます。
+- **直し方、一方がファイルを独占する場合：** もう一方が開く前に `CLOSE` します。
+- **`EXTERNAL` ファイル**では、それを持つすべてのプログラムに句を書くか、どれにも書かないようにします。そうでなければ、2 つ目のプログラムの `CALL` で実行が終わり、メッセージに `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file` とあります。Java では実行の前に拒否し、メッセージに `not supported in Java: the EXTERNAL file` とあります。以前は、このようなプログラムも動きました。
+- 影響がないもの：行順ファイル、句のないファイル、そして以前から 9/065 だった `I-O`、`EXTEND`、`OUTPUT`。Object COBOL 4.1 とレベル 10 以前では、一つの実行の 2 つのファイルは両方とも開けます。別の実行は、そこでも 9/065 になります。

@@ -217,8 +217,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `MS"2"` (Microsoft COBOL V2) adds `LOCKING IS EXCLUSIVE`, `MANUAL` or `AUTOMATIC` to `SELECT` and `OPEN`
     (`NO LOCKING` is `EXCLUSIVE`); a sequential file can only have `EXCLUSIVE`, and other values are reported for it.
     `LOCK` and `WAIT` of `START` change nothing in a run, nor does `WAIT` of `READ`. The kind of locking and `LOCK` of `READ`
-    count only where two files of the run unit have one path: see
-    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus).
+    count only where two files, of one run or of two, have one path: see
+    [Locks for records of Micro Focus](execution.md#locks-for-records-of-micro-focus). With `EXCLUSIVE` the second `OPEN` has 9/065,
+    also for `INPUT`, but for line sequential files (HRLHLHPDF61F, HRLHLHPDF61FU904).
   - `DISPLAY` and `ACCEPT` without a position or screen phrase stay those of the console. On a terminal the output is
     the same.
   - Chapter 11 of the "Language Reference – Additional Topics" of Server Express 4.0 SP2 (`atamso.htm`, in Japanese)
