@@ -2,7 +2,7 @@
 id: T1031
 title: Graph: JSON and XML statements read the count item of a variable table
 short: 图：JSON/XML 未记录计数项读取
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1

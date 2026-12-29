@@ -2,16 +2,16 @@
 id: T1081
 title: STRING whose sender overlaps the target takes bytes that were already changed (MF, NUM-422)
 short: MF：STRING 源与目标重叠时结果错
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1045-overlap
-branch: t1045-overlap
+worktree: /home/demo/Workspaces/koopa-rs-t1045-on-295
+branch: t1045-overlap-on-295
 depends: [T1045]
 claims: [crates/cobaltite-interp]
-progress: 85
+progress: 90
 batch: 295
 ---
 
@@ -110,3 +110,5 @@ I read everything and compiled nothing. I ran only cobc 3.2, main's old binary a
 - Not run here: the new Oracle program hostfloat-digits, the changed long-comp1, long-comp2 and long-second, and the Java `sql` tests.
 
 Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."
+
+- 12:06: on 569d9b11d, see the last section of T1045. Waits for a machine.

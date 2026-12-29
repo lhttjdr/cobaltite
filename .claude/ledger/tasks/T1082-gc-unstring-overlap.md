@@ -2,16 +2,16 @@
 id: T1082
 title: GnuCOBOL: UNSTRING into an item that overlaps the sender (NUM-445)
 short: GC：UNSTRING 源与目标重叠结果错
-state: review
+state: blocked
 priority: medium
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1045-overlap
-branch: t1045-overlap
+worktree: /home/demo/Workspaces/koopa-rs-t1045-on-295
+branch: t1045-overlap-on-295
 depends: [T1045]
 claims: [crates/cobaltite-interp]
-progress: 85
+progress: 90
 batch: 295
 ---
 
@@ -151,3 +151,5 @@ By reading. The new code was not run. I ran the main checkout's old binary and c
   - The sentence is about `ASSIGN TO [DISK]` without a literal and without FILE-ID. Using it for UFI016 (PRINTER) is an inference, so UFI016 stays a point, with this as its evidence.
 
 **Proposed line for cases.md:** "A check that finds an operand earlier than the statement does: the subscript is still 0 or out of range then (`ADD 1 TO I T(I)` with I = 0)."
+
+- 12:06: on 569d9b11d, see the last section of T1045. Waits for a machine.

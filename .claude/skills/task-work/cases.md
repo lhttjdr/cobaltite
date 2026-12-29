@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A page used for one property of a value (its point) is used for the others it names (digits, sign) too, or the row says why not
 - A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it
 - A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as unguaranteed
 - A literal treated specially: also the constant (level 78) and the item that hold it
@@ -213,6 +214,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A family of types or options with one 'only for X' note: read the note of each member
 - A rule on the characters of a text, written twice: also with bytes which are not ASCII, given as the database gives them
 - A parameter table that allows two things (statement or PL/SQL block) and limits only one of them: test both
 - A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?

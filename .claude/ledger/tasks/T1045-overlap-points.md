@@ -2,16 +2,16 @@
 id: T1045
 title: Overlapping storage in STRING, UNSTRING, INSPECT, INITIALIZE and IBM MOVE: both vendors call the result undefined, run gives one without a word
 short: 重叠存储：结果未定义的语句
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1045-overlap
-branch: t1045-overlap
+worktree: /home/demo/Workspaces/koopa-rs-t1045-on-295
+branch: t1045-overlap-on-295
 depends: [T1030, T1046]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-java, crates/cobaltite-llvm]
-progress: 85
+progress: 90
 batch: 295
 ---
 
@@ -180,3 +180,18 @@ By reading. The new code was not run. I ran the main checkout's old binary and c
   - The sentence is about `ASSIGN TO [DISK]` without a literal and without FILE-ID. Using it for UFI016 (PRINTER) is an inference, so UFI016 stays a point, with this as its evidence.
 
 **Proposed line for cases.md:** "A check that finds an operand earlier than the statement does: the subscript is still 0 or out of range then (`ADD 1 TO I T(I)` with I = 0)."
+
+## On 569d9b11d (12:06, not compiled)
+
+- Worktree `../koopa-rs-t1045-on-295`, branch `t1045-overlap-on-295`, nothing committed. Snapshot cb669e76b, patch `~/.cobaltite/patches/batch295/t1045-t1081-t1082-on-569d9b11d.patch` (one patch for T1045, T1081, T1082; it replaces the older ones). Merged with 8018cd459 as base, so that only this task's lines are in it.
+- Review 3: a receiver is not paired with itself; both loops of hexadecimal.rs call `shares_late`; "not asked" is an internal error; the refusal for a MOVE split by kind of item has NUM-529 and 580; the comment stands above `compute`. Rows NUM-524 to 528 for I = 0 and COMP-2.
+- **Row ids changed**: java-values-294 (6a0678cee) has NUM-460 to 476, T1104 NUM-530 to 537. Here 460 to 476 are now 560 to 576 (474 is 574), 530 is 580.
+- **Found while merging**: characters which are not known (SQLERRD(5) after COMMIT, USQ076) lost their mark where they are moved again: MOVE with BYTE-MODE-MOVE (so on 569d9b11d too) and STRING within one item. And the fill of IBM looked at bytes which are not known. Corrected in run and compiled, test `characters_not_known_which_are_moved_again_...` in guide_sqlerrd.rs.
+- Left to t0997: design/rules-to-code.md and its table (not in 569d9b11d; NUM-420 to 448 and FILES-520 to 523 have to leave them when that branch comes) and the section `mf-count-item-place` of the evidence.
+- T1046 is not in 569d9b11d: its held values have to stand before `Operation::Shares` when both are joined (NUM-492 to 495).
+
+On a machine, in this order (`tools/dev/pool-run.sh <machine> <worktree> '<command>'`):
+1. `cargo check --locked --workspace --tests`
+2. `COBALTITE_WRITE_CASES=1 cargo test --locked -p cobaltite-cli --test arithmetic_cases` writes design/cases/move-arithmetic.tsv; copy it back. Then the generated `Unspecified.java` and the options dumps of cobaltite-rules, as their tests say.
+3. `cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test call_cases --test file_cases --test guide_sqlerrd --test three_ways`
+4. `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp -p cobaltite-java`

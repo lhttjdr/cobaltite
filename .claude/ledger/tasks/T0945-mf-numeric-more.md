@@ -21,6 +21,7 @@ From the review of T0915 (its Review section, "Later"): run accepts a non-zero u
 - 2026-12-29 10:04 → 10:36 runtime-engineer
 - 2026-12-29 10:37 → 10:38 runtime-engineer
 - 2026-12-29 10:41 → 10:47 runtime-engineer: findings of the review
+- 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
 
 ## Log
 
@@ -36,6 +37,7 @@ From the review of T0915 (its Review section, "Later"): run accepts a non-zero u
 - 2026-12-29 10:36 runtime-engineer: blocked: waits for the pool. Worktree koopa-rs-t0945-numbers-files: T0945 is staged, T0947 unstaged beside it; keep them apart for one commit each. Next: run /tmp/claude-1000/s/124976812947/scratchpad/t0945/run_all.sh on the machine, correct, commit T0945, then T0947, precheck
 
 - 2026-12-29 10:38 runtime-engineer: Java's message of error 163 for packed numbers names the item, as run does (stored.rs, areas.rs, reports.rs, sorting.rs, calls.rs, Cobol.java; told of NUM-262, 264, 265 has the name now). Staged with T0945, not compiled but for the Java runtime. The message for zoned items ("'..' is not a number") still has other words than run and no name
+- 2026-12-29 12:10 runtime-engineer: f8ec3fc60 (worktree koopa-rs-numbers-directives-295, branch t0945-t1006-295, on 569d9b11d). UAR020 and UAR022 are decided by the policy of the running program (row PRT-022). Not tested. The common run is in T1006, "Common run".
 
 ## Cases
 

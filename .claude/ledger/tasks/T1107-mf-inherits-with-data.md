@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1107
 branch: t1107-class-data
 depends: []
 claims: []
-progress: 0
+progress: 30
 batch: 295
 ---
 

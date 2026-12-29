@@ -4,12 +4,12 @@ title: Micro Focus - DBSPACE at level 8 - the help of Microsoft COBOL 5.0 gives 
 short: DBSPACE
 state: planned
 priority: high
-owner: manual-researcher
+owner: runtime-engineer
 size: S
 estimate_h: 0.3
 progress: 0
-worktree: 
-branch: 
+worktree: /home/demo/Workspaces/koopa-rs-t0816-dbspace-cblproto
+branch: t0816-dbspace-cblproto
 depends: [T0813]
 claims: [default of DBSPACE]
 commits: []
@@ -20,6 +20,8 @@ commits: []
 Compare the default of DBSPACE with the pages of each level up to 11 (B2433-90046, cyadir of Object COBOL 4.1, the 5.0 help), correct it or make it a point as UDI007; tests at each level, run and Java, docs en/zh/ja.
 
 ## Time
+
+- 2026-12-29 12:06 → 12:07 runtime-engineer, read only; put aside for T1115
 
 ## Log
 

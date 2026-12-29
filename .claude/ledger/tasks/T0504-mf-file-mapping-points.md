@@ -9,8 +9,8 @@ estimate_h: 2.5
 actual_min: 0
 progress: 0
 state: running
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0504-file-names
+branch: t0504-file-names (from b294-fix-rest)
 depends: T0243, T0499
 claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rules/unspecified (new file or files.toml), inventory, docs unspecified-behaviour en/zh/ja, Java runtime equivalents
 ---
@@ -20,6 +20,8 @@ claims: crates/cobaltite-runtime files.rs mapping refusals, crates/cobaltite-rul
 The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the mapping refusals that rest on manual silence and are plain Unlocated::Refused today: dd_ and DD_ both set differently; `$file1`/`file1` set when `$file1` opened; `$` with a path list, `$` before "" or a name with "/"; EXTERNAL whose `$name` is set; hyphenated EXTERNAL nothing maps; empty list entry for a one-element name; path list while COBDATA set; dd_-mapped name found only in a later COBDATA directory; COBDATA without leading ':'; setenv value differing from the environment. Add Policy plumbing to files.rs and register each as a point with a literal decide code, tested at its place at the default and at a non-default level (Rust and Java). Cobaltite limits (%NLS%, '&', pipes, DOS/Windows/OS2 mapping, unknown platform, level 10 differences) stay not-yet refusals. Also cover the mapping refusals of other MF levels found manual-silent (T0499 Result).
 
 ## Time
+
+- 2026-12-29 12:06 - start, runtime-engineer
 
 ## Log
 

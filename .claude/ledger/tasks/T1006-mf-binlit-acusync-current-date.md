@@ -2,13 +2,13 @@
 id: T1006
 title: Micro Focus - BINLIT NUMERIC, ACUSYNC and the forms of CURRENT-DATE: the page gives the result, we refuse
 short: MF：3 个指令的结果未实现
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1006-directives
-branch: t1006-directives
+worktree: ../koopa-rs-numbers-directives-295
+branch: t0945-t1006-295
 depends: [T0967, T0968]
 claims: [rules of BINLIT, ACUSYNC, CURRENT-DATE; layouts]
 progress: 75
@@ -25,15 +25,17 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 - 2026-12-29 10:54 codes UDI080 (numeric b"" as text or over 64 digits), UDI081 (ACUSYNC with MFSYNC"2"/"4" and an item of 8 bytes), UDI082 (CURRENT-DATE with four digits of the year) taken. Worktree koopa-rs-t1006-directives (branch t1006-directives, on 920245bf0 of koopa-rs-join-directives-294 with t0997-mf-research), as the table and runner of the directives are only there.
 - 2026-12-29 11:08 runtime-engineer: code, cases, tests, docs (3 languages), design and evidence written, all staged in koopa-rs-t1006-directives, nothing compiled or tested; waits for a machine
 - 2026-12-29 11:36 runtime-engineer: UDI080 is now UDI083 (UDI080 belongs to T0929). Findings corrected: number_value in INITIALIZE REPLACING NUMERIC, GIVING and BY VALUE; ACUSYNC with REDEFINES beside the boundary refused (UDI081); -Dl4 recorded; guide for CURRENT-DATE"MMDDYY" with Server Express; SET TO FALSE with b"101"; cases MDR-556 to 563. T1004 and T1006 are one stack in koopa-rs-t1006-directives, uncommitted; koopa-rs-t1004-t1006 is superseded. Nothing compiled or tested; to be rebased on batch294
+- 2026-12-29 12:10 runtime-engineer: 8a2a0a3ae (worktree koopa-rs-numbers-directives-295, branch t0945-t1006-295, on 569d9b11d). binary_number stands in condition_value beside T0916's edited_value. Not tested. The common run is in T1006, "Common run".
 
 ## Time
 
 - 2026-12-29 10:53 → 11:08 runtime-engineer
 - 2026-12-29 11:31 → 11:36 runtime-engineer: findings of the review
+- 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
 
 ## Result
 
-`b""` is a number by default, `ACUSYNC` aligns by the boundaries of ACUCOBOL-GT, `MOVE CURRENT-DATE` works with both forms. UDI080 to UDI082 are refused at every level (no value is known). `UDI081` also has items of more than 8 bytes and groups with `OCCURS DEPENDING ON`, which the rows did not name. Server Express 2.0 to 5.1 refuse `"MMDDYY"` and `"DDMMYY"`, which their page does not have; `"MMDDYY"` was taken there before. Two entries of MF.toml are changed, not only added (`ACUSYNC`, `CURRENTDATE`). To generate on the machine: `Unspecified.java`, `tests/options_dump`.
+`b""` is a number by default, `ACUSYNC` aligns by the boundaries of ACUCOBOL-GT, `MOVE CURRENT-DATE` works with both forms. UDI081 to UDI083 are refused at every level (no value is known). `UDI081` also has items of more than 8 bytes and groups with `OCCURS DEPENDING ON`, which the rows did not name. Server Express 2.0 to 5.1 refuse `"MMDDYY"` and `"DDMMYY"`, which their page does not have; `"MMDDYY"` was taken there before. Two entries of MF.toml are changed, not only added (`ACUSYNC`, `CURRENTDATE`). To generate on the machine: `Unspecified.java`, `tests/options_dump`.
 
 ## Cases
 
@@ -88,3 +90,29 @@ Review of T0945 and T0947 (second round), T1004 and T1006. By reading only: noth
 - Proposed line for cases.md: "a rule which sends an item as characters is tried with a signed and a COMP-3 item into a number, beside cobc".
 
 I found no task ids or history wording in the added lines, and the CJK spacing is clean. I changed no repository file.
+
+## Common run (T0945, T0947, T1004, T1006)
+
+Worktree /home/demo/Workspaces/koopa-rs-numbers-directives-295, clean, 8a2a0a3ae on 569d9b11d. One machine, `<id>`. Not compiled as it stands: a `cargo check` of the state before showed two errors in cobaltite-ir, both corrected; the crates behind it (interp, java, llvm, native, cli) were not reached.
+
+1. Compile, all errors at once:
+   `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <id> /home/demo/Workspaces/koopa-rs-numbers-directives-295 'cargo check --locked --workspace --tests --keep-going -j 8' > check.log 2>&1`
+2. Generated files, which come back as a patch in base64:
+   ```
+   /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <id> /home/demo/Workspaces/koopa-rs-numbers-directives-295 '
+     COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -j 8 -p cobaltite-rules --lib options::dump
+     COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -j 8 -p cobaltite-java --test unspecified
+     COBALTITE_WRITE_CASES=1 cargo test --locked -j 8 -p cobaltite-cli --test arithmetic_cases the_table_has_the_cases
+     echo BEGIN; git diff | base64 -w0; echo; echo END' > gen.log 2>&1
+   sed -n "/^BEGIN$/,/^END$/p" gen.log | sed "1d;\$d" | base64 -d > gen.patch
+   git -C /home/demo/Workspaces/koopa-rs-numbers-directives-295 apply gen.patch
+   ```
+   The patch may hold only `crates/cobaltite-rules/tests/options_dump/{mf.txt,hashes.tsv}`, `crates/cobaltite-java/src/Unspecified.java` and `design/cases/move-arithmetic.tsv`. Read it: new options `current_date`, `synchronizes_groups`; points UAR020 to 022, UFI055, UDI081 to 083; rows NUM-370 on. `Unspecified.java` goes with the commit of its points, the dump with T1006, the table with T0945 and T1004.
+3. Related tests, after the patch:
+   ```
+   /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <id> /home/demo/Workspaces/koopa-rs-numbers-directives-295 '
+     cargo test --locked --no-fail-fast -j 8 -p cobaltite-rules -p cobaltite-runtime -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp -p cobaltite-java
+     cargo test --locked --no-fail-fast -j 8 -p cobaltite-cli --test arithmetic_cases --test file_cases --test control_cases --test directive_cases --test policy_of_file --test guide_directives --test three_ways -- --nocapture' > test.log 2>&1
+   grep -E "test result|FAILED|panicked|error:|overflow|signal|Skipped" test.log
+   ```
+4. `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <id> /home/demo/Workspaces/koopa-rs-numbers-directives-295 'tools/dev/precheck.sh 569d9b11d'`

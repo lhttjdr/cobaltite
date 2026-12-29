@@ -2,9 +2,9 @@
 id: T0683
 title: Micro Focus - cblproto.cpy (piece H)
 short: cblproto.cpy
-state: planned
+state: running
 priority: high
-owner: manual-researcher
+owner: runtime-engineer
 size: S
 estimate_h: 0.5
 depends: [T0679]

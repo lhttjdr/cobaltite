@@ -2,7 +2,7 @@
 id: T0947
 title: Micro Focus files - OPEN I-O of a read-only file, of a missing folder, a part record at the end, REWRITE of a line by a shorter one; GnuCOBOL READ INTO with decimals
 short: MF 文件状态遗留
-state: blocked
+state: review
 priority: high
 size: M
 estimate_h: 4
@@ -20,6 +20,7 @@ Rows of design/cases/files.tsv which are `defect` and in no other task: files-30
 
 - 2026-12-29 10:04 → 10:36 runtime-engineer
 - 2026-12-29 11:17 → 11:31 runtime-engineer: findings of review 2
+- 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
 
 ## Log
 
@@ -34,6 +35,7 @@ Rows of design/cases/files.tsv which are `defect` and in no other task: files-30
 
 - 2026-12-29 10:36 runtime-engineer: blocked: waits for the pool. Worktree koopa-rs-t0945-numbers-files: T0945 is staged, T0947 unstaged beside it; keep them apart for one commit each. Next: run /tmp/claude-1000/s/124976812947/scratchpad/t0945/run_all.sh on the machine, correct, commit T0945, then T0947, precheck
 - 2026-12-29 11:31 runtime-engineer: findings of review 2 corrected: a GnuCOBOL MOVE of characters into a number follows cobc 3.2 (measured; new characters_moved.rs in the runtime, the same in Java), cases FILES-770 to 779, guide page docs/using/characters-to-numbers.md in three languages; the record area after 9/018 is told to be open (FILES-779). Every GnuCOBOL MOVE of characters into a number is affected, not only READ INTO. Nothing compiled or tested; waits for a machine
+- 2026-12-29 12:10 runtime-engineer: 317cfb119 (worktree koopa-rs-numbers-directives-295, branch t0945-t1006-295, on 569d9b11d). UFI009 and UFI055 are decided by the policy of the running program (row PRT-023). FILES-777 is in it: DECIMAL-POINT IS COMMA of the program with the statement counts (cobc 3.2, -std default, ibm, mf). Not tested. The common run is in T1006, "Common run".
 
 ## Cases
 

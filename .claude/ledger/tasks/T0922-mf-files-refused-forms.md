@@ -11,7 +11,7 @@ depends: [T0894, T0919, T0921]
 claims: []
 size: M
 estimate_h: 7
-progress: 25
+progress: 35
 ---
 
 ## Brief
@@ -80,7 +80,8 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 **ASSIGN TO DISK** (HRLHLHPDF209)
 - 224, 225 (exist): the name of the SELECT; VALUE OF FILE-ID.
 - 852: VALUE OF FILE-ID with an item of WORKING-STORAGE: its content is the external name (HRLHLHPDF40S); an item elsewhere is refused.
-- 853: the letters of the name in the folder: upper case. "The logical (internal) file-name is folded to uppercase by the Compiler" (COBOL for UNIX on HP MPE/iX 5.0, System Reference 1, `system-reference-1-59`, of ASSIGN TO DISK without a name and without FILE-ID). Later editions are silent. The same sentence can settle UFI016 (ASSIGN TO PRINTER).
+- 853: the name in the folder is in upper case: "the logical (internal) filename is folded to upper case by the Compiler" (`fhname` of Object COBOL 4.1; `system-reference-1-59` of COBOL for UNIX on HP MPE/iX 5.0, a reprint). HRLHLHPDF209 ("the same as file-name-1") does not contradict it. For UFI016 (PRINTER) it is an inference: UFI016 stays a point, with this sentence in its evidence.
+- 855 refused: VALUE OF FILE-ID with an item outside WORKING-STORAGE (HRLHLHPDF40S).
 - 854 refused: `DISK "f.dat"` with VALUE OF FILE-ID: "cannot be used" where ASSIGN has a name (HRLHLHPDF40S).
 - DISK FROM an item belongs to T0988.
 
@@ -91,7 +92,8 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 016: pages contradict each other (HRLHLHPDFA07 rule: created; its table and HRLHLPDF613U907: 35): register, value 35.
 - 127: 45 (HRLHLPDF613U908) against 44 (`fhscod`): register, value 44, as now.
 - 103: 21 and 22 both fit: register, value 21, as now.
-- 107: record 0: to be corrected. RT129 "Attempt to access record zero of relative file (Recoverable)", "the value in the RELATIVE KEY data item" has to be greater than zero (`emrunt` SE; HP MPE/iX 5.0). So 9/129, by the reasoning of 065, and not 24 as now; the table of statuses has no two-digit code for it. For START with 0 `BKMAMASCODS004` has 2/3.
+- 107: WRITE of record 0: 9/129, not 24. RT129 "Attempt to access record zero of relative file (Recoverable)" (`emrunt` SE; `system-reference-2-58`; COBRT129, title of HRERRHRERR2O in `toc.json` of ED 8.0). 24 is for a number beyond the boundaries (HRLHLPDF613U906, `fhscod`).
+- 856 READ, 857 REWRITE, 858 DELETE of record 0: 9/129 by RT129, or 23 as "that record does not exist": both fit. Rows of their own; to be registered unless a page decides. START with 0 has 2/3 in the table of `BKMAMASCODS004`.
 - 028: CLOSE WITH LOCK and another SELECT of the path; HRLHLHPDF807 speaks of the file, HRLHLPDF613U907 of "a file previously closed with lock": register, value 00, as now.
 - 016, 028, 103 and 127 stay open after the search below and are to be registered. A default refusal stops programs that run today: each needs its line in docs/using.
 
@@ -105,13 +107,14 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
   - Appendix B of Revolve (`mascod.htm`): statuses of servers, none for these points.
   - community.rocketsoftware.com, own search: nothing on them.
   - Bing: no useful answer. Google, DuckDuckGo, Brave, Mojeek and Startpage: refused or asked for a proof that no robot searches.
-- `BKMAMASCODS004` is not in `reference/` yet; a copy is in `~/.cobaltite/scratch-moved/t0922/web/pages/m004.html`.
+- `BKMAMASCODS004` ("Cross Reference of File Status Setting") is an id of the tables of contents of ED 7.0 and 8.0, but the page itself is not in `reference/`; a copy (ED 2.3 U1 ja) is in `~/.cobaltite/scratch-moved/t0922/web/pages/m004.html`. It has to be added (README, SHA256SUMS, S3) before a row cites it. No row or doc cites it yet.
 
 ## Time
 
 - 2026-12-29 11:27 → 11:30 runtime-engineer
 - 2026-12-29 11:31 → 11:44 runtime-engineer (with T1045 and T1082)
-- 2026-12-29 11:45 → (open) runtime-engineer
+- 2026-12-29 11:45 → 12:06 runtime-engineer
+- 2026-12-29 12:10 → (open) runtime-engineer
 
 ## Log
 
@@ -121,3 +124,10 @@ Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses
 - 2026-12-29 11:32: case table written from the pages and a search of reference/micro-focus (REVERSED, DELETE FILE, key length, part record, record 0, CLOSE WITH LOCK). No code, no program run. Code waits for T0921.
 
 ## Result
+State at 12:06: nothing compiled, nothing committed.
+
+- **Written** (snapshot 0808f6406, patch `~/.cobaltite/patches/batch295/t0922-disk-line-advancing-on-d71e71e8d.patch`): ASSIGN TO DISK without a name, VALUE OF FILE-ID, LINE ADVANCING FILE: code, rows FILES-219, 224, 225, 845 to 855, guide (docs/using/files.md) with its test, option-effects, design/files.md.
+- **Not written, only designed**: REVERSED, DELETE FILE, START WITH SIZE, split keys (rows 800 to 844), 065 as 9/018, 107 as 9/129, the points 808, 829, 830, 016, 028, 103, 127 and 856 to 858 with their guide lines. New codes from UFI060 on.
+- **Affected so far**: a program with VALUE OF FILE-ID beside a name in ASSIGN is refused; before, the clause was ignored.
+- Design: START gets the size as an expression, a literal is asked at lowering, an item at the START. OPEN gets `reversed`; the reader seeks back from the end fixed at OPEN. DELETE FILE is an operation of its own: open 9/029, locked 38, missing 35, side files go too. A key gets further parts, also in the description on disk (`file_keys.rs`, `KeyedFile.java`, a new version of design/indexed-file-format.md).
+- Machine: `cargo check --locked --workspace --tests`; `cargo test --locked --no-fail-fast -p cobaltite-cli --test file_cases`; `cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_assign_printer --test mf_organization`; `cargo test --locked -p cobaltite-semantics`; `cargo test --locked -p cobaltite-rules --test manual_pages`.

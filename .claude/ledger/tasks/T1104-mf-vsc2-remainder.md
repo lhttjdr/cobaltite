@@ -2,7 +2,7 @@
 id: T1104
 title: MF: DIVIDE REMAINDER with P under ARITHMETIC VSC2 is accepted without a word
 short: VSC2 remainder not told
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 1
@@ -54,3 +54,40 @@ The remainder is that of the quotient as the item has it: for IBM, and for Micro
 
 - With IBM at 534 the two models which HRCDRHCDIR96 names no longer differ for P in this repository. The point stays, as the page itself does not tell the place of the last digit.
 - NUM-354 to 356 are of T0942 and still clash with batch 294.
+
+## Review 1 (RETURN)
+
+T1104 (second round) and T0669, by reading only; nothing compiled or run. I read the code, tables and manual pages, and the main docs passages in en, zh and ja, not every docs hunk.
+
+**T1104: RETURN (one decision, the rest small).** Java, run and compiled now share one scale. VSC2, OSVS, ENTCOBOL and OS390 at 534 follow HRLHLHPDF80E. UAR025 is tested at both levels in three ways.
+
+1. **IBM 534 with ROUNDED is an inference that changes a result, and no user is told.**
+   - p. 338 says only that the quotient is "in an intermediate field … truncated rather than rounded", without its places. GC26-3857-3 p. 170 says the same.
+   - The places come only from X3.23-1985 VI-81, linked by p. 785 ("All required modules are supported at the highest level"). That field also has "the same number of digits" and the sign of identifier-3. IBM here takes neither: `IBM-run.toml:12` is `whole-quotient`, so -7 / 2 into `PIC 9` gives R -1, not -13. One sentence is used for the point and set aside for digits and sign.
+   - HRCDRHCDIR96 sets the IBM compilers (`"2"`) apart from the ANSI 85 algorithm (`"1"`), which weakens the link further.
+   - `docs/evidence/micro-focus.md` calls it an inference. `docs/using/other-results.md:201` (zh and ja :203), NUM-351 (`ok`) and the comment in `limited_division` state it as fact.
+   - My advice: a registered point for IBM with ROUNDED and P, refused by default. Failing that, a warning, plus "inferred" in the guide and the row.
+2. **IBM without ROUNDED: 534 is supported by p. 338** ("identifier-3, the quotient"), but two places still say the opposite about that page. `IBM-run.toml:9-11` says it "does not tell which quotient"; `option-effects.md:308-311` says the whole one "is open there" (ja :114, zh to check). Correct them, and say why the page settles P but not the sign.
+3. **UAR025 and NUM-536 disagree.** The point says HRCDRHCDIR96 does not tell the place of the last digit. NUM-536 cites that same page for `9(3)V9` giving 0.1, which depends on that place. Either cite what settles decimals and say why P differs, or widen the point.
+4. **Lifted OSVS refusal** (`os_vs.rs`, `os_vs_single_pair` now "06 020"): right with `REMAINDER"1"`. The check is gone for `REMAINDER"2"` too, where HRLHLHPDF80E's stored quotient is not used; I saw no test of `"2"` with OSVS and a COMP quotient. No row in `design/cases` names this test: add one.
+5. Small:
+   - The guide's "(p. 338)" names no manual, in all three languages.
+   - An edited quotient with P has a row only for MF (NUM-537). Add IBM, whose page speaks of the "unedited quotient", and UAR025.
+   - NUM-351 to 356 are other cases in the batch 294 worktrees: renumber at the join.
+
+**T0669: RETURN (small).** The P64/INTLEVEL sizes and the CICS check read correctly.
+
+**Your question on plain EXEC SQL:** refusing is right by the page for Db2. SC27-8845-02 p. 328 gives S9(4), S9(9) and S9(18) as the only integer forms, and p. 326 says a declaration that is not valid may give UNDECLARED HOST VARIABLE. These are better citations than the type table on p. 354. OpenESQL and Pro*COBOL have the same 8-byte limit by their own pages. Only MF programs are affected: the IBM, GC, Fujitsu and Hitachi rules stop at 18 digits, and GC refuses to run COMP-X (tried with main's older binary).
+
+1. **The reason in the message is wrong for some programs** (`crates/cobaltite-ir/src/sql.rs:2935`).
+   - The branch is every case without Pro*COBOL and OpenESQL, so `--sql hirdb` with MF is also told its SQL is Db2's. No HiRDB page is cited.
+   - For MF without a precompiler, `docs/using/input/openesql.md:446` takes `VARBINARY` as OpenESQL's, not Db2's.
+   - Suggested: say that no precompiler looked at has a longer integer, naming Db2, OpenESQL and Pro*COBOL with their pages. Handle HiRDB apart, from its manual. Then correct `design/mf-long-binary-items.md` (Decisions), LBI-006 and the guide in three languages.
+2. **The guide does not say that these programs ran before.** `docs/using/input/sql.md:338` gives who, the message and what to do, but not old against new, and `other-results.md` has no line.
+3. **`docs/execution/cics.md` claims too much** (en, ja; zh to check): "refused before the run if it is made of literals and constants". `known_integer` leaves out division, powers, decimals and anything beyond i128, so `LENGTH(18446744073709551616 / 1)` is left to the run. Cover division or narrow the sentence, with a case.
+4. **LBI rows:** Java has no EXEC CICS (`crates/cobaltite-java/src/lib.rs:469`), so LBI-001 to 003 should be `no` for Java, not `not looked at` or `yes`. Compiled does run EXEC CICS (`cbl_cics`), so LBI-001 and 002 need a compiled test, or `read`; the Parts table gives `count` to run only.
+5. **RAD numbers, for the author:** T0691 has RAD-045 to 048. The rows here are already RAD-060 and 061, and I found no clash in the worktrees on this machine.
+
+**Still to run:** T1104: `arithmetic_cases`, `the_guide_on_other_results`, `os_vs_single_pair`. T0669: the interp `sql` and `cics` tests, the rules and semantics `options` tests, and every test with plain EXEC SQL and MF items over 8 bytes.
+
+**Proposed line for cases.md:** "A page used for one property of a value (its point) is used for the others it names (digits, sign) too, or the row says why not."

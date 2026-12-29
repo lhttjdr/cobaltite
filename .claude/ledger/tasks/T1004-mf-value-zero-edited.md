@@ -2,13 +2,13 @@
 id: T1004
 title: Micro Focus - VALUE ZERO of an edited item and of its level 88: IF is false after SET
 short: MF：编辑项的 VALUE ZERO
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree: ../koopa-rs-t1006-directives
-branch: t1006-directives
+worktree: ../koopa-rs-numbers-directives-295
+branch: t0945-t1006-295
 depends: [T0916]
 claims: [VALUE and level 88 in cobaltite-ir, java]
 progress: 75
@@ -24,15 +24,17 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
 - 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
 - 2026-12-29 11:08 runtime-engineer: code, cases, tests and docs written, all staged in koopa-rs-t1004-t1006, nothing compiled or tested; waits for a machine
 - 2026-12-29 11:37 runtime-engineer: findings corrected: INITIALIZE TO VALUE no longer told as not executed (NUM-413 right), tests of SET TO FALSE for PIC 1 and for BLANK WHEN ZERO (UDT061 at each level), RM/COBOL tested (Language Reference 12, pp. 147, 408). Now one stack with T1006. Nothing compiled or tested
+- 2026-12-29 12:10 runtime-engineer: ba2f8b3b2 (worktree koopa-rs-numbers-directives-295, branch t0945-t1006-295, on 569d9b11d). NUM-401 is a case; NUM-412: check looks at INITIALIZE REPLACING NUMERIC or NUMERIC-EDITED DATA BY a text (types.rs, test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r). Not tested. The common run is in T1006, "Common run".
 
 ## Time
 
 - 2026-12-29 10:47 → 10:53 runtime-engineer
 - 2026-12-29 11:36 → 11:37 runtime-engineer: findings of the review
+- 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
 
 ## Result
 
-SET of a level 88 VALUE ZERO on an edited item gave `000` in batch 294 already; tests pin it. New: `SET ... TO FALSE` with `WHEN SET TO FALSE` puts in the same as VALUE. NUM-400, 402 to 411 `right`, NUM-413 (`INITIALIZE ... ALL TO VALUE`) `refused`. NUM-401 and 412 stay in rules-to-code.tsv until T0916 is joined. `design/cases/move-arithmetic.tsv` is generated on the machine (`COBALTITE_WRITE_CASES=1`). Touches also SET TO FALSE of T0886 (CALLS-216, 427, 428) and T0928.
+SET of a level 88 VALUE ZERO on an edited item gave `000` in batch 294 already; tests pin it. New: `SET ... TO FALSE` with `WHEN SET TO FALSE` puts in the same as VALUE. NUM-400 to 411 and 413 are cases; NUM-412 (`check` tells of `INITIALIZE REPLACING` what `run` tells) is in the test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r. `design/cases/move-arithmetic.tsv` is generated on the machine (`COBALTITE_WRITE_CASES=1`). Touches also SET TO FALSE of T0886 (CALLS-216, 427, 428) and T0928.
 
 ## Cases
 

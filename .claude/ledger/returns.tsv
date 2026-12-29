@@ -413,3 +413,8 @@ batch	task	first review	cause of each return
 295	T1022	return	Java drops a trailing slash and changes the file; side file of a killed run not looked at
 295	T1023	return	RENAME into another folder runs, trailing slash in Java, side file
 295	T0924	return	case table: ORAHCHF read by CONNECT only, XML-CODE reach, CD rows under the wrong dialect, writes under a condition
+295	T0970	return	TIMESTAMP refused for DB2 ECM against its page; TIME of SQL Server refused with a false reason
+295	T0971	pass	answered
+295	T0972	pass	by reading
+295	T1104	return	an inferred result for IBM ROUNDED told as fact; two texts contradict the page used
+295	T0669	return	message calls every SQL Db2's; old and new not told in the guide; claim on CICS literals too wide
