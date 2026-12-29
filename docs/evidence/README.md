@@ -2090,6 +2090,18 @@ Not settled. The ids of the graph take each phrase for its own parameter alone (
 - The example of phrases which hold on is a procedure division header (the same page).
 - Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.
 
+## Micro Focus: when INSPECT with TALLYING and REPLACING evaluates its subscripts
+
+Question: in `INSPECT T(I) TALLYING I FOR ALL "A" REPLACING ALL "A" BY "x"`, which element is replaced, that of the old or of the new I?
+
+Not settled. Two sentences of the general rules, both for this form, do not agree when a counter is a subscript of the second part:
+
+- "Subscripts … are evaluated once, at the start of the statement": the old one.
+- The statement is executed "as two successive INSPECT statements", the first with TALLYING and the second with REPLACING: the new one.
+- Searched, and both sentences are in each of them: the page of INSPECT (HRLHLHPDF90C, before that `lrpdf9.htm` and `lhpdf90c.htm`) of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, Server Express 1.0 to 5.1, Enterprise Developer 2.1 in English, Visual COBOL 5.0 to 11.0 in Japanese, and 11.0 and 12.0 in English. No example has a counter as a subscript. The web was not searched.
+
+The section "Syntax rules for format 4" of the same page (`CONVERTING`: equal lengths, the size of a figurative constant, no character twice) is in the editions up to 6.0 and in none from 7.0 on.
+
 <a id="rm-cobol-file-formats"></a>
 
 ## RM/COBOL: the format of its data files
