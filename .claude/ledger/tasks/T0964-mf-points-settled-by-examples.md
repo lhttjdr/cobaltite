@@ -2,14 +2,14 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0964-oldcopy
 branch: t0964-oldcopy
-depends: []
+depends: [T1163]
 claims: [crates/cobaltite-rules/unspecified]
 progress: 60
 batch: 298
@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 internal-designer: design review 2: a COPY not applied is left to T1163, which has to be merged first; for 01 against 77 the reading goes past the end of the copybook; rows OLC-039, 095 to 098.
 - 2026-12-30 internal-designer: PM decision: host variables without OLDCOPY are T1165; the page has them in a section of their own, the slice marks the COPY which OLDCOPY did (`replaces_entry`).
 - 2026-12-30 internal-designer: the ten points of t0964-design-review1.md done. The stage is now behind Replacing (matching on the library text), R10 (order) dropped, R1 to R11 each with what to write, host variables by one function copied_at, rows OLC-062 to 094. Tried with the older main binary: `01 X COPY PICM.`, `01 P COPY ELEM REPLACING ==01 OLD== BY == ==.` and `COPY ELEM REPLACING ==01 OLD== BY ==01 NEW==.` as host variables are not refused today without OLDCOPY; the design closes it. Report groups stay not yet (PM brief), with a reason.
 - 2026-12-30 00:28 internal-designer: design of slice 1 written: design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv (OLC-001 to 061, all no-test), search record docs/evidence/micro-focus.md#mf-oldcopy; IBM GC28-6394-6 in reference/ibm, README, SHA256SUMS and the S3 backup. Report groups stay as not yet. Found beside it: `01 X PIC X(4) COPY NOTHERE.` (missing copybook, no OLDCOPY) tells the problem and then runs, rc 0, with run, check, compile and java.
@@ -107,3 +108,18 @@ T0964 slice 1 (OLDCOPY), c1fe031fa: **RETURN**. By reading, plus trials in `/tmp
 9. **Missing rows**: SUPPRESS; literal name; OF/IN library; SUFFIXING, JOINING, DISJOINING; PREFIXING on an outer COPY; SELECT, FD, SD and RD with COPY (cited in OLC-029, not in it); member starting with `$SET SOURCEFORMAT"FREE"` in a fixed program; `$IF` around the first entry; debugging line first. Trials of SUPPRESS, literal, FREE and a D line gave the right result.
 10. **Rows**: OLC-022 expects 17, but `DISPLAY LENGTH OF` shows 000000017. OLC-018 cites cmh1742952254017 for "compared as numbers", which it does not say: `ours`.
 Holds: **OLC-008 is right** (FD, WRITE, READ: 00042; layout P 10, F 0, N 5). Both IBM scans, zzo1742953059363 and HRCDRHCDIR90 say what is claimed, apart from point 3. Refusing REDEFINES (R4) follows the PM's decision. Size is fine, no cut needed.
+
+## Review 2 (RETURN)
+
+T0964 slice 1, round 2, state 537dad15a: **RETURN**, for point 1; 2 is small. By reading, plus trials with the existing binary in `/tmp/claude-1000/s/880630107846/scratchpad/rv`. OLDCOPY itself cannot run yet; compile not tried.
+1. **With OLDCOPY, a program refused today would run (rc 0) when its COPY is not applied.** Step 1 says "a member which is not found has no marks", so `OldCopy` judges nothing, although R1 to R6 do not need the member. The same holds for every other `return false` in `handle_copy_statement` (recursion, forbidden operand).
+   - Trial without the directive: `01 X PIC X(4) COPY "NOTHERE.CPY".` tells "Missing copybook", then prints RAN, rc 0 (`miss.cbl`); `05 X PIC X(4) COPY …` does the same (`lvl.cbl`). `java` also ends with 0.
+   - The missing-copybook case is new in this round: in c1fe031fa R1 to R5 came before the file was looked for.
+   - **Missed before:** without `--preprocess`, `tokens.rs` returns before all these stages, so there is no `OldCopy`. `01 X PIC X(4) COPY "VAL.CPY".` prints RAN, rc 0, with no message (`val.cbl`).
+   - Today the refusal at the directive stops all of these, so "the others are refused at the statement" is not true yet. Needed: an unapplied COPY in an entry with a level under OLDCOPY stops run, compile and java, with and without preprocessing. Add rows for a missing member with R1 and R6, a recursion, and no preprocessing.
+2. **R10, a guess for the coder:** step 5 stops at `End`, then "reads on" for 01 against 77. Say whether that goes past `End`. With `01 X COPY M.`, M only `77 OLD.`, and `05 F PIC X(5).` behind it in the program, stopping at `End` lets an unsettled case run without a word. Add the row.
+
+**Your question on "applied before the refusal": no gap found once the refusal is in `unclear`.** I followed another message of that channel (a bad `$IF`): run, java and ir give an error, rc 1; `check --json --for run,compile,java` also gives the error, rc 1; check, layout, uses, flow, lint and parse show the warning. Project runs use `executing: true` with the same parser. `format` never preprocesses. By reading only: compile, test, and analyze (`told` carries the warnings).
+**The stage behind `Replacing` holds:** the marks travel like `ReplacementData`; prefixes of an outer COPY and the order of General Rules for Format 1 come out right.
+**537dad15a holds:** `replaces_entry` limits the host-variable refusal to OLDCOPY entries; OLC-072 and 073 as `defect` fit the table rules. The ten points of round 1 are answered.
+Outside the task: the same run with rc 0 after a missing copybook, without OLDCOPY (already in the task log).

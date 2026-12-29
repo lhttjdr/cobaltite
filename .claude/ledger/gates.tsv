@@ -217,3 +217,6 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:47	T0964	submit	design	aa7386d0b9d4e67b3	68363d325: ten points, OLC-001 to 094	
 2026-12-30 00:47	T1137	return	design	a0bfb0a17519fe54b	holds what no item needs: stops programs with a certain result	
 2026-12-30 00:49	T1132	submit	design	afdf2ea431642afe1	7276a630f: DFL-836 to 879, FLT-022 to 035, RDS-009 to 011	
+2026-12-30 00:50	T0964	return	design	a1eb8eab91735c5bb	a COPY that is not applied runs on; R10 past End	
+2026-12-30 00:50	T0964	submit	design	aa7386d0b9d4e67b3	46e644294: refers to T1163; past End	
+2026-12-30 00:51	T0964	pass	design	a1eb8eab91735c5bb	46e644294; after T1163	

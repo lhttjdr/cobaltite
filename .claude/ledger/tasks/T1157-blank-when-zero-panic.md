@@ -21,39 +21,42 @@ Tried on 296: 01 X PIC S99 BLANK WHEN ZERO, MOVE 0 TO X panics at crates/cobalti
 
 ## Design
 
-The rule, its order, place, words and pages: `design/data-descriptions.md`, section "BLANK WHEN ZERO", on branch `t1157-blank`. The cases: `design/cases/data-descriptions.tsv` DAT-430 to 450, with DAT-074 and DAT-109. Here is only what the coder has to do.
+The rule, its order, place, words and pages: `design/data-descriptions.md`, section "BLANK WHEN ZERO", on branch `t1157-blank`. The cases: `design/cases/data-descriptions.tsv` DAT-430 to 469, with DAT-074 and DAT-109. Here is only what the coder has to do.
 
 ### The three proofs of the study (section 8), read and tried
 
 | No. | Result |
 | --- | --- |
 | 2 USAGE of a group | Holds. `build.rs` `item()` sets `usage` from `own_usage`, the group or the parent item when the entry is made; tried through two levels (`grp2`), COMP and COMP-3 |
-| 3, 4, 5 reached and told once | Items: a copy has `copy_of`, an item with a type has no clause node of its own, so the entry with the clause is told alone, used or not. LINKAGE and prototypes are items; `pictures_of_groups` tells the same way for the Linkage Section of an `IS EXTERNAL` program of MF today and stops the run. But that function is called only under `dataDivision`: the new one has to stand at the end of the build. Reports and screens are no items: second pass over the tree |
+| 3, 4, 5 reached and told once | Items: a copy has `copy_of`, an item with a type has no clause node of its own, so the entry with the clause is told alone, used or not. LINKAGE and prototypes are items; `pictures_of_groups` tells the same way for the Linkage Section of an `IS EXTERNAL` program of MF today and stops the run. The new rule is called after the layout, for the picture which VALUE gives. Reports and screens are no items: second pass over the tree |
 | 6 NCHAR and unknown USAGE | Left out by order 2 and by "known" in order 5. NCHAR has its refusal and test (`micro_focus_dbcs.rs`, HRLHLHEDBC0O); an unknown USAGE is refused by the layout |
 
 ### Code
 
-1. `crates/cobaltite-semantics/src/ids.rs`, behind `DATA_BWZ_STAR`: `DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited"`.
-2. `crates/cobaltite-rules/src/lib.rs`, behind `page_of_one_value`: `pub fn page_of_blank_when_zero(&self, is_for_sign: bool) -> Option<&'static str>`, by the first part of `syntax`, with the table of the page.
-3. `crates/cobaltite-semantics/src/build.rs`: `blank_when_zero_of_no_number(&mut self, division: Option<&Rc<Tree>>)`, called after `p.record_areas(unit)`. Collect first, then `issue`, as in `pictures_of_groups`. `blank_when_zero_with_star` stays where it is and so comes first (order 1).
-4. Nothing in ir, runtime, java. No fallback in `moves.rs`.
+1. `crates/cobaltite-semantics/src/ids.rs`, behind `DATA_BWZ_STAR`: `DATA_BLANK_WHEN_ZERO = "check.data.blank-when-zero", "BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited"`. S beside other symbols has `DATA_PICTURE`.
+2. `crates/cobaltite-rules/src/lib.rs`, behind `page_of_one_value`: `pub enum BlankWhenZero { Clause, Sign, EditedSign }` and `pub fn page_of_blank_when_zero(&self, which: BlankWhenZero) -> Option<&'static str>`, by the first part of `syntax`, with the page table of the design. For ISO:1985 and `Sign`: none, as the point is asked there first.
+3. `crates/cobaltite-semantics/src/number_clauses.rs` (new), `check(p, tree)`, called in `analyze_by` directly behind `layout::compute(p, ...)`. Collect first, then `issue`, as in `pictures_of_groups`. `blank_when_zero_with_star` stays in `build.rs` and so comes first (order 1).
+4. `crates/cobaltite-ir/src/lower.rs`, `lower_as`, behind the end for `NAMES_NUMBER_SIGN`: the end before a first value, as the design has it, with `prototypes::errors`. Existing tests which expect the error of a statement beside a sure issue of `check.data.` or `check.types.` have to be split: search the tests for the words of these issues. No fallback in `moves.rs`, no guard in `cleared_value`, `initial_value_of`, `describe_screens`. Nothing in runtime and java but step 5.
+5. The point `UDT072`, as `UDT067` is made (no `values`, refused at every level):
+   - `crates/cobaltite-rules/unspecified/data.toml`: name `unspecified.data.blank-when-zero-with-sign`, class `unknown`, scope `ISO`; what `whether an item with S in its picture can have BLANK WHEN ZERO in the standard of 1985`; searched `docs/evidence/README.md#blank-when-zero-with-sign: X3.23-1985, VI-22 and VI-30, and its amendments of 1989 and 1993 do not name S; ISO/IEC FCD 1989:2001, p. 829, says that the standard did not specify it, and forbids it from then on; the web in English and Japanese`.
+   - `cobaltite-java/src/Unspecified.java` (three lines), `docs/unspecified-inventory.tsv`, `docs/unspecified-behaviour.md` in three languages (table row and bullet).
 
 ### Tests
 
-- `apps/cobaltite-cli/tests/data_cases.txt`: one program for each of DAT-430 to 450, in free format like the others, with `--- options --dialect …` for IBM, GC, RM, ISO:1985. A refused one ends with `DISPLAY "RAN" STOP RUN.`, has `status stops`, `graph n/a`, `--- out` empty and `--- told` with the words of the row. DAT-447 begins with `$SET COMP"DISPLAY"`. DAT-441 has no other item; DAT-442 is program P `IS EXTERNAL` with `PROCEDURE DIVISION USING X.`, then M.
+- `apps/cobaltite-cli/tests/data_cases.txt`: one program for each of DAT-430 to 469, in free format like the others, with `--- options --dialect ...` for IBM, GC, RM, ISO:1985. A refused one ends with `DISPLAY "RAN" STOP RUN.`, has `status stops`, `graph n/a`, `--- out` empty and `--- told` with the words of the row. DAT-447 begins with `$SET COMP"DISPLAY"`. DAT-441 has no other item; DAT-442 is program P `IS EXTERNAL` with `PROCEDURE DIVISION USING X.`, then M. DAT-466 has `--unspecified UDT072=unguaranteed`. DAT-454, 459 and 466 compare all that is told, as they are about one message.
 - DAT-074 and DAT-109: all marks `wrong` become `yes`, `--- told` `is not DISPLAY` and `is neither numeric nor numeric-edited`; their rows become `refused`.
-- Rows when the tests are there: marks `yes`, test `apps/cobaltite-cli/tests/data_cases.rs::data_cases`, state `refused`, or `ok` for DAT-446 to 450.
-- `crates/cobaltite-semantics/tests/options.rs`, `blank_when_zero_of_no_number_hrlhlhpdf404`: whole texts and `Certainty::Sure`, at the clause, once each:
-  - order 3 to 6 for MF, IBM, GnuCOBOL, RM, ISO:1985, and with Fujitsu, Hitachi (no brackets) and ACUCOBOL-GT order 6;
+- Rows when the tests are there: marks `yes`, test `apps/cobaltite-cli/tests/data_cases.rs::data_cases`, state `refused`, or `ok` for DAT-446 to 450, 467 and 468.
+- `crates/cobaltite-semantics/tests/options.rs`, `blank_when_zero_of_no_number_hrlhlhpdf404`: whole texts, certainty and place, once each:
+  - orders 0 and 3 to 6 for every line of the page table, `Unsure` for Hitachi (all) and TANDEM (order 6); NATIONAL refused for ILE and TANDEM, not for IBM; `UDT072` for ISO:1985;
   - once: a type used by two items; a type with a group; SAME AS (GC); a contained program;
-  - `01 X USAGE T BLANK WHEN ZERO` with T `PIC S99` (MF): only `check.types.refused`; with IBM, where that one is unsure, both;
-  - `PIC **9 COMP BLANK WHEN ZERO` with NOBWZSTAR: only `check.data.bwz-star`;
+  - a clause beside `TYPE T` or `USAGE T` with T `PIC S99` (MF, IBM, GC, ISO:1985): only the new issue; with T `PIC 99`: only `check.types.refused`;
+  - `PIC **9 COMP BLANK WHEN ZERO` with NOBWZSTAR: only `check.data.bwz-star`; `PIC SZZ9 COMP` and `PIC X(3) COMP BLANK WHEN ZERO`: only `check.layout.length`;
   - `PIC X(5) VARYING BLANK WHEN ZERO` of Pro*COBOL: order 3;
-  - report and screen: S, X; none for a screen group with the clause, nor for a report entry without PICTURE;
-  - none: `PIC 99`, `9V99`, `99PP`, `+99`, `99DB`, `$$9`, `PIC 99 NATIONAL` (IBM), `PIC 9(4) DISPLAY` in a COMP group, `USAGE FOO-BAR`, `USAGE NCHAR` with NCHAR.
-- `cobaltite lint` tells what `check` tells: one line in the same test file is not needed; the `check` mark of the rows covers it.
-- The guide: `the_guide_on_numbers_hrlhlhpdfa02` in `arithmetic_cases.rs` takes three blocks more behind `digits`: `blank, blank_message, blank_remedy`. The first is refused in every way with nothing shown and has the message; the third shows `[  -12]` and `[     ]`.
-- Selected runs: `COBALTITE_CASES` does not know `data_cases`; run `--test data_cases -- --exact data_cases rows_and_programs`, `-p cobaltite-semantics --test options`, `--test arithmetic_cases the_guide_on_numbers_hrlhlhpdfa02`, `-p cobaltite-rules --test design_cases --test manual_pages`, and what `tests-for.py` names.
+  - reports and screens: S, X, group, `SZZ9`, order 7 (GC, not MF); none for `VALUE "x"`, BELL and a line without items;
+  - none: `PIC 99`, `9V99`, `99PP`, `+99`, `99DB`, `$$9`, `S9(4)V99`, `SPP9`, `S9PP` without the clause, `PIC S99, COMP` without the clause, `PIC 99 NATIONAL` (IBM), `PIC 9(4) DISPLAY` in a COMP group, `USAGE NCHAR` with NCHAR.
+- `crates/cobaltite-interp/tests/`, beside the other tests of refusals: `01 Q PIC X. 05 Q1 PIC X.` in front of `01 X PIC S99 BLANK WHEN ZERO` (GC) gives the two messages and no panic; a program with a sure data issue and `MOVE NOWHERE TO X` tells what `prototypes::errors` has.
+- The guide: `the_guide_on_numbers_hrlhlhpdfa02` in `arithmetic_cases.rs` takes three blocks more behind `digits`: `blank, blank_message, blank_remedy`. The first is refused in every way with nothing shown and has the message; the third shows `[  -12]` and `[     ]`. The list behind them is covered by DAT-436, 448, 458, 460, 465, 468 and 469.
+- Selected runs: `COBALTITE_CASES` does not know `data_cases`; run `--test data_cases -- --exact data_cases rows_and_programs`, `-p cobaltite-semantics --test options`, `--test arithmetic_cases the_guide_on_numbers_hrlhlhpdfa02`, `-p cobaltite-rules --test design_cases --test manual_pages`, the tests of the registry, and what `tests-for.py` names (`lower_as` reaches every refusal of a data description: `-p cobaltite-interp` once).
 
 ### Docs (en, zh, ja in the same commit)
 
@@ -61,14 +64,17 @@ The rule, its order, place, words and pages: `design/data-descriptions.md`, sect
    - en `BLANK WHEN ZERO of a group, or of an item which is not an unsigned number of USAGE DISPLAY nor numeric-edited` (as in `ids.rs`)
    - zh `组项的 BLANK WHEN ZERO，或既不是 USAGE DISPLAY 的无符号数字项、也不是数字编辑项的 BLANK WHEN ZERO`
    - ja `集団項目の BLANK WHEN ZERO、または USAGE DISPLAY の符号なし数字項目でも数字編集項目でもない項目の BLANK WHEN ZERO`
-2. `docs/using/numbers.md`, table "Older versions and now", behind the row of `BLANK WHEN ZERO` with `*`:
-   - en `` | `BLANK WHEN ZERO` of a number with `S` (also `SIGN SEPARATE`), of `COMP`, `COMP-3` and every other `USAGE` which is not `DISPLAY`, of a picture such as `X(3)`, and of a group | crashed at the first value which was stored, or showed `S05` for 5 and for -5; ran where nothing was stored, for `X(3)` and for a group, where the clause did nothing | [refused before the run](#blank-when-zero-with-a-sign-or-a-usage), for every dialect | ``
-   - zh `` | 带 `S` 的数字项（包括 `SIGN SEPARATE`）、`COMP`、`COMP-3` 及其他不是 `DISPLAY` 的 `USAGE`、`X(3)` 之类的图像，以及组项的 `BLANK WHEN ZERO` | 第一次存入值时崩溃，或者把 5 和 -5 都显示为 `S05`；没有存入值时能运行；对 `X(3)` 和组项该子句不起作用 | 在任何方言下都[在运行之前被拒绝](#带符号或带-usage-的-blank-when-zero) | ``
-   - ja `` | `S` の付いた数字項目（`SIGN SEPARATE` も）、`COMP`、`COMP-3` など `DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目、集団項目の `BLANK WHEN ZERO` | 最初に値を入れたときに異常終了するか、5 も -5 も `S05` と表示した。値を入れなければ動いた。`X(3)` と集団項目では句は働かなかった | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) | ``
+2. `docs/using/numbers.md`, table "Older versions and now", behind the row of `BLANK WHEN ZERO` with `*`, two rows:
+   - en `` | `BLANK WHEN ZERO` of a number with `S` (also `SIGN SEPARATE`), of a `USAGE` which is not `DISPLAY`, of a picture such as `X(3)` (also by `VALUE "ABC"` without `PICTURE`), and of a group; in data items, reports and screens | crashed when a value was stored in a number with `S`, or in most binary and packed ones; with `SIGN SEPARATE` 5 and -5 both showed `S05`. Ran where nothing was stored, and for `COMP-1`, `INDEX`, `POINTER`, `X(3)` and groups, where the clause did nothing, and for short `COMP` items of IBM and RM/COBOL | [refused before the run](#blank-when-zero-with-a-sign-or-a-usage), for every dialect | ``
+   - en `` | `PIC SZZ9`, `S9,999`, `S99CR`, `SX(3)`: `S` with other symbols than `9`, `V` and `P` | crashed at the first value, or ran where nothing was stored | [refused before the run](#blank-when-zero-with-a-sign-or-a-usage), for every dialect | ``
+   - zh `` | 带 `S` 的数字项（包括 `SIGN SEPARATE`）、不是 `DISPLAY` 的 `USAGE`、`X(3)` 之类的图像（包括没有 `PICTURE`、只有 `VALUE "ABC"` 的项），以及组项的 `BLANK WHEN ZERO`；数据项、报表和屏幕都一样 | 向带 `S` 的数字项或大多数二进制、压缩十进制项存入值时崩溃；有 `SIGN SEPARATE` 时，5 和 -5 都显示为 `S05`。没有存入值时能运行；`COMP-1`、`INDEX`、`POINTER`、`X(3)` 和组项也能运行，但该子句不起作用；IBM 和 RM/COBOL 的短 `COMP` 项也能运行 | 在任何方言下都[在运行之前被拒绝](#带符号或带-usage-的-blank-when-zero) | ``
+   - zh `` | `PIC SZZ9`、`S9,999`、`S99CR`、`SX(3)`：`S` 与 `9`、`V`、`P` 以外的符号同用 | 第一次存入值时崩溃，没有存入值时能运行 | 在任何方言下都[在运行之前被拒绝](#带符号或带-usage-的-blank-when-zero) | ``
+   - ja `` | `S` の付いた数字項目（`SIGN SEPARATE` も）、`DISPLAY` でない `USAGE` の項目、`X(3)` のような PICTURE の項目（`PICTURE` がなく `VALUE "ABC"` だけの項目も）、集団項目の `BLANK WHEN ZERO`。データ項目、報告書、画面のどれでも | `S` の付いた項目や、たいていの 2 進・パック 10 進項目に値を入れると異常終了した。`SIGN SEPARATE` では 5 も -5 も `S05` と表示した。値を入れなければ動いた。`COMP-1`、`INDEX`、`POINTER`、`X(3)`、集団項目も動いたが、句は働かなかった。IBM と RM/COBOL の短い `COMP` 項目も動いた | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) | ``
+   - ja `` | `PIC SZZ9`、`S9,999`、`S99CR`、`SX(3)`：`9`、`V`、`P` 以外の記号と `S` | 最初に値を入れたときに異常終了した。値を入れなければ動いた | どの方言でも[実行前に拒否される](#符号や-usage-のある-blank-when-zero) | ``
 3. `docs/using/numbers.md`, a new last section, the three code blocks the same in all languages:
-   - en `## BLANK WHEN ZERO with a sign or a USAGE`. "**`BLANK WHEN ZERO` is only for a number without `S` which is `DISPLAY`, and for a numeric-edited item** (HRLHLHPDF404, HRLHLHPDF40Q). Everything else is refused before the run, in every dialect. This program is refused:" [1] "with the message" [2] "Take the clause away from the number, and show the number through an item with an edited picture:" [3] "It shows `[  -12]` and `[     ]`." Then the list: "`-(4)9` and `-9(4)` show the sign and are one byte longer than `S9(4)`: if the item is in a record, its layout changes. A number which is never negative needs only `S` taken away." / "In a `COMP` group give the item `USAGE DISPLAY`." / "Of a group, give the clause to each number in it." / "RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`."
-   - zh `## 带符号或带 USAGE 的 BLANK WHEN ZERO`. "**`BLANK WHEN ZERO` 只能用于不带 `S` 的 `DISPLAY` 数字项和数字编辑项**（HRLHLHPDF404、HRLHLHPDF40Q）。其他情况在任何方言下都在运行之前被拒绝。下面的程序被拒绝：" [1] "消息为" [2] "请去掉数字项的该子句，用带编辑图像的项来显示这个数：" [3] "它显示 `[  -12]` 和 `[     ]`。" 列表："`-(4)9` 和 `-9(4)` 显示符号，比 `S9(4)` 多一个字节：如果该项在记录中，记录的布局会改变。从不为负的数只需去掉 `S`。" / "在 `COMP` 组中，请给该项写上 `USAGE DISPLAY`。" / "对于组项，请把该子句写在其中的每个数字项上。" / "RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。"
-   - ja `## 符号や USAGE のある BLANK WHEN ZERO`. "**`BLANK WHEN ZERO` を書けるのは、`S` のない `DISPLAY` の数字項目と数字編集項目だけです**（HRLHLHPDF404、HRLHLHPDF40Q）。それ以外は、どの方言でも実行前に拒否されます。次のプログラムは拒否されます。" [1] "メッセージは次のとおりです。" [2] "数の項目から句を取り、編集用の PICTURE の項目で表示します。" [3] "`[  -12]` と `[     ]` を表示します。" 一覧："`-(4)9` と `-9(4)` は符号を示し、`S9(4)` より 1 バイト長くなります。レコードの中の項目では、レコードの配置が変わります。負にならない数は `S` を取るだけで済みます。" / "`COMP` の集団の中では、項目に `USAGE DISPLAY` を書きます。" / "集団項目では、その中の数の項目それぞれに句を書きます。" / "RM/COBOL：符号を末尾の `+` にするコンパイルオプション S は、まだサポートしていません。`9(4)+` と書いてください。"
+   - en `## BLANK WHEN ZERO with a sign or a USAGE`. "**`BLANK WHEN ZERO` is only for a number without `S` which is `DISPLAY`, and for a numeric-edited item** (HRLHLHPDF404, HRLHLHPDF40Q). Everything else is refused before the run, in every dialect. This program is refused:" [1] "with the message" [2] "Take the clause away from the number, and show the number through an item with an edited picture:" [3] "It shows `[  -12]` and `[     ]`." Then the list: "`-(4)9` and `-9(4)` show the sign and are one byte longer than `S9(4)`: if the item is in a record, its layout changes. A number which is never negative needs only `S` taken away." / "In a `COMP` group give the item `USAGE DISPLAY`." / "Of a group, also of a report or a screen, give the clause to each number in it." / "`COMP-1` and `COMP-2`: move the item to one with an edited picture, such as `ZZ9.99 BLANK WHEN ZERO`." / "`INDEX`: `SET N TO X`, then move the number `N` to the edited item. `POINTER`: leave the clause out, as there is no number to show." / "A picture such as `X(3)`, or `VALUE \"ABC\"` without `PICTURE`: leave the clause out, or write the picture of a number, such as `ZZ9`." / "A screen item with `FROM` or `USING` and without `PICTURE`: write the picture of the number." / "`PIC SZZ9` is refused also without the clause: write `-ZZ9` or `+ZZ9`." / "RM/COBOL: the compile option S, with which the sign is a trailing `+`, is not supported yet; write `9(4)+`."
+   - zh `## 带符号或带 USAGE 的 BLANK WHEN ZERO`. "**`BLANK WHEN ZERO` 只能用于不带 `S` 的 `DISPLAY` 数字项和数字编辑项**（HRLHLHPDF404、HRLHLHPDF40Q）。其他情况在任何方言下都在运行之前被拒绝。下面的程序被拒绝：" [1] "消息为" [2] "请去掉数字项的该子句，用带编辑图像的项来显示这个数：" [3] "它显示 `[  -12]` 和 `[     ]`。" 列表："`-(4)9` 和 `-9(4)` 显示符号，比 `S9(4)` 多一个字节：如果该项在记录中，记录的布局会改变。从不为负的数只需去掉 `S`。" / "在 `COMP` 组中，请给该项写上 `USAGE DISPLAY`。" / "对于组项（包括报表和屏幕的组项），请把该子句写在其中的每个数字项上。" / "`COMP-1` 和 `COMP-2`：请把该项传送到带编辑图像的项，例如 `ZZ9.99 BLANK WHEN ZERO`。" / "`INDEX`：先 `SET N TO X`，再把数字项 `N` 传送到编辑项。`POINTER`：请去掉该子句，因为没有可显示的数。" / "`X(3)` 之类的图像，或没有 `PICTURE` 的 `VALUE \"ABC\"`：请去掉该子句，或写数字的图像，例如 `ZZ9`。" / "有 `FROM` 或 `USING` 而没有 `PICTURE` 的屏幕项：请写上数字的图像。" / "`PIC SZZ9` 没有该子句也被拒绝：请写 `-ZZ9` 或 `+ZZ9`。" / "RM/COBOL：编译选项 S（符号成为末尾的 `+`）尚不支持；请写 `9(4)+`。"
+   - ja `## 符号や USAGE のある BLANK WHEN ZERO`. "**`BLANK WHEN ZERO` を書けるのは、`S` のない `DISPLAY` の数字項目と数字編集項目だけです**（HRLHLHPDF404、HRLHLHPDF40Q）。それ以外は、どの方言でも実行前に拒否されます。次のプログラムは拒否されます。" [1] "メッセージは次のとおりです。" [2] "数の項目から句を取り、編集用の PICTURE の項目で表示します。" [3] "`[  -12]` と `[     ]` を表示します。" 一覧："`-(4)9` と `-9(4)` は符号を示し、`S9(4)` より 1 バイト長くなります。レコードの中の項目では、レコードの配置が変わります。負にならない数は `S` を取るだけで済みます。" / "`COMP` の集団の中では、項目に `USAGE DISPLAY` を書きます。" / "集団項目（報告書と画面の集団も）では、その中の数の項目それぞれに句を書きます。" / "`COMP-1` と `COMP-2`：`ZZ9.99 BLANK WHEN ZERO` のような編集用の PICTURE の項目に転記します。" / "`INDEX`：`SET N TO X` のあと、数字項目 `N` を編集項目に転記します。`POINTER`：表示する数がないので、句を取ります。" / "`X(3)` のような PICTURE や、`PICTURE` のない `VALUE \"ABC\"`：句を取るか、`ZZ9` のような数の PICTURE を書きます。" / "`FROM` や `USING` があって `PICTURE` のない画面項目：数の PICTURE を書きます。" / "`PIC SZZ9` は句がなくても拒否されます。`-ZZ9` か `+ZZ9` と書いてください。" / "RM/COBOL：符号を末尾の `+` にするコンパイルオプション S は、まだサポートしていません。`9(4)+` と書いてください。"
    - Blocks (fixed format, as the others of the page):
 
 ```cobol
@@ -84,7 +90,7 @@ The rule, its order, place, words and pages: `design/data-descriptions.md`, sect
 ```
 
 ```text
-AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY
+AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO
 ```
 
 ```cobol
@@ -103,20 +109,28 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
            GOBACK.
 ```
 
-4. `docs/dialects/compatibility/README.md` (three languages), behind the bullet of `VALUE 1 1`: the rule in one sentence with the pages of the design, link to the guide section, and "Not yet: the compile option S of RM/COBOL".
+4. `docs/dialects/compatibility/README.md` (three languages), behind the bullet of `VALUE 1 1`: the rule in one sentence with the pages of the design, link to the guide section, and "Not yet: the compile option S of RM/COBOL; the clause at a group of the Screen Section of Micro Focus". With ISO:1985 the link to `UDT072`.
+5. `docs/evidence/README.md` (English only), a section `BLANK WHEN ZERO with S in the standard of 1985` with the anchor `blank-when-zero-with-sign`:
+   - Question: can an item with S in its picture have the clause in COBOL 85?
+   - `reference/iso`: X3.23-1985, VI-22, asks for a numeric or numeric-edited picture and USAGE DISPLAY and does not name S; VI-30 has no S among the symbols of a numeric-edited item. X3.23a-1989 and X3.23b-1993: nothing on it. ISO/IEC FCD 1989:2001, p. 829, item 34: the standard "did not specify whether" it was valid, which "may have led to different behavior across implementations"; forbidden from then on, by "an interpretation of the previous COBOL standard".
+   - Web, English and Japanese, with curl (no browser and no search tool at hand; DuckDuckGo, Startpage and Mojeek gave no results, Bing nothing on it): FIPS 21-1 (X3.23-1974, page 11-14) has the rule of 1985 without S; cobol.co.jp (`z052-blankwhenzerobun`) says that a signed item cannot have the clause, without a dialect or a source; of X/Open COBOL (`009680799`) only the contents are there; the VSI COBOL Reference was not reachable. The text of the interpretation was not found.
+   - Result: not settled, the point `UDT072`.
 
 ### Programs which change
 
-- Refused now and ran: these forms where nothing was stored in the item (MF, IBM, RM; GC and ISO:1985 panicked at the first value), SIGN SEPARATE, 99 COMP of IBM, COMP of RM, COMP-1, INDEX, POINTER, a picture which is no number, a group. The others panicked.
+- Refused now and ran: S with SIGN SEPARATE; S, COMP, COMP-3 and COMP-5 where nothing was stored (MF, IBM, RM); 99 COMP of IBM and RM and 9(4) COMP of RM; COMP-1, INDEX, POINTER (MF, IBM, ISO:1985); a picture which is no number, also by VALUE (MF, GC, ISO:1985); a group, also of a report or a screen; a screen item with FROM or USING without PICTURE (IBM, GC, RM, ISO:1985); S beside other symbols where nothing was stored. The others crashed.
+- Told differently: a program with a sure issue of a data description or a type is told the errors of its statements only when that is corrected.
 - In the repository: only DAT-074 and DAT-109 (a scan over `crates`, `apps`, `testdata`, `tools`, `docs`, the Pro*COBOL samples and Personal COBOL 1.1; one-line entries). Commit message: `Changed-results:` lines for them if `results_of_run` names them.
 
 ## Log
 - 2026-12-30 PM: decided on studies/T1157.md: refused before the run in all dialects, one place in semantics; all four cases here; S refused in OS/VS and ISO 1985 too; RM compile option S refused as "not yet". Small: the three proofs for the checker are done by the design and its review.
+- 2026-12-30 design, round 2: the eight points of review 1 and S beside other symbols (`PIC SZZ9`: the pages forbid it, so it is in); rows to DAT-469, point UDT072. Programs tried with run and check of the binary of 2026-12-29 23:43 and cobc 3.2; DAT-467 and 468 also in Java; none compiled.
 - 2026-12-30 00:27 design: section Design, `design/data-descriptions.md`, 21 rows DAT-430 to 450; programs tried: ~/.cobaltite/scratch-moved/t1157-design (run and check of the binary of 2026-12-29 23:43, cobc 3.2). Commit ea752cbf4.
 
 ## Time
 
 - 2026-12-30 00:16 → 2026-12-30 00:27 internal-designer
+- 2026-12-30 00:32 → 2026-12-30 00:51 internal-designer (round 2)
 
 ## Result
 
