@@ -2,7 +2,7 @@
 id: T1062
 title: Data descriptions - valid forms refused
 short: 数据描述：合法写法被拒
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -53,6 +53,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 - 2026-12-29 11:26 → 11:45 runtime-engineer (19 min), code only
 - 2026-12-29 11:12 → 11:25 runtime-engineer (13 min), code only, T1003 and T0917 corrections among it
 - 2026-12-29 12:23 → 12:30 runtime-engineer (7 min), merge onto b294-fix-rest, code only
+- 2026-12-29 12:31 → (open) runtime-engineer, runs on the pool machine
 
 ## Result
 
