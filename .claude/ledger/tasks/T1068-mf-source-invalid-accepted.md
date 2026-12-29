@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1068-invalid-forms
 branch: t1068-invalid-forms
 depends: [T0895]
 claims: [crates/cobaltite-cobol, crates/cobaltite-semantics]
-progress: 70
+progress: 95
 batch: 295
 ---
 
@@ -46,6 +46,8 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 12:06 Review 2 and the colon written, not built. 145452925 is merged into the tree without a commit (MERGE_HEAD), T1068, T1073 and T1096 on top, all in the index. Patch: `~/.cobaltite/scratch-moved/t1068/after-join.patch` (against 145452925). rustfmt reads each changed file; the table and its programs agree (322 rows, 317 programs); `precheck.py text` on an unreferenced commit of the index tells one thing, see Result.
 - 2026-12-29 12:22 The two points of the last review are written, not built. (1) `ReplaceTrailing` takes a part with colons over its text-words (`reads_rest_of_part`, replacing.rs); rows CPR-089, CPR-090, RPL-057, RPL-058, tests `parts_of_words_with_colons_of_rm` (conditions.rs) and `leading_and_trailing_with_colons` (replacing.rs). The old binary gives the expected results of the four rows and of the five programs of the first test. (2) execution.md en, zh, ja: `:TAG:` is compared as three text-words; the table names the dialects which take such a part. 326 rows and 321 programs agree; rustfmt reads both files; the text part of precheck has the one known finding (program_area.rs:892). Patch written anew: `~/.cobaltite/scratch-moved/t1068/after-join.patch` (against 145452925).
 - Notes: `TRAILING ==(TAG)==` is not replaced in RM, as before, while `LEADING ==(TAG)==` is. The COPY pages of the RM/COBOL 12 Language Reference (pdf 60 on) have neither LEADING nor TRAILING; we take them for RM.
+- 2026-12-29 13:20 Committed: 08e2b16cd, a merge of c0e4fd871 and 145452925 with T1068, T1073 and T1096. Precheck against 145452925: all ok but the text rule (program_area.rs:892, reached by rows SRF-008, 043 to 045, 047, 048). Golden full on that commit: 510 of 510 and 459 of 459 files, 0 differ. The run found wrong tests (SRF-004 had text in area A, CPR-053 its message, three programs of conditions.rs, editions of 14 rows) and new questions for the dialect by name, which are now properties in cobaltite-grammars.
+- Note: the page MAiFIN4xY6iPJGWv~M5oZA is cited in the rows, the guide and the evidence, but is not in `reference/`.
 
 ## Time
 
@@ -57,11 +59,11 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:47 to 11:50 (rows for the colon)
 - 2026-12-29 11:51 to 12:06 (review 2, colon, join)
 - 2026-12-29 12:07 to 12:22 (two points of the last review; part of it reading for T1114)
-- 2026-12-29 12:25 → (open) grammar-engineer (the common run)
+- 2026-12-29 12:25 to 13:20 (the common run; about half of it waiting for a place)
 
 ## Result
 
-Not finished: code written, nothing built. The common run below stands for 103031575, c0e4fd871, T1068, T1073 and T1096.
+Commit 08e2b16cd. The common run below stood for 103031575, c0e4fd871, T1068, T1073 and T1096.
 
 ### The common run
 

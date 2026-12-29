@@ -2,18 +2,18 @@
 id: T0960
 title: Java - the message of a run-time error names another statement than run
 short: Java 错误位置与 run 不同
-state: review
+state: ready-to-merge
 updated: 2026-12-29 09:56
 actual_min: 125
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0960-position
-branch: t0960-position
+worktree: ../koopa-rs-t0928-on-java
+branch: t0928-on-java
 depends: [T0887]
 claims: [crates/cobaltite-java]
-progress: 90
+progress: 97
 batch: 295
 ---
 
@@ -27,6 +27,7 @@ Two defects found by the comparison of the three ways (T0887, defects 41 and 42,
 A misleading message, so high. Done when the lines of both are gone from `differences.tsv`.
 
 ## Log
+- 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 
 - 2026-12-29 06:29 runtime-engineer: started without a machine, with defect 44 of T0887 (Java must MOVE what CALL RETURNING gives back, IBM).
 

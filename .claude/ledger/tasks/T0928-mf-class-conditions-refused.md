@@ -2,7 +2,7 @@
 id: T0928
 title: Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java
 short: MF 被拒绝的条件写法
-state: blocked
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0928-on-java
@@ -11,7 +11,7 @@ depends: [T0927, T0915]
 claims: []
 size: M
 estimate_h: 5
-progress: 80
+progress: 97
 ---
 
 ## Brief
@@ -28,6 +28,7 @@ control-flow.tsv: all former `defect` rows corrected (none left); new rows CTL-1
 - 2026-12-29 11:22 → 11:27 runtime-engineer
 
 ## Log
+- 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 - 12:36: Review 2 answered, on top of java-values-294 in ../koopa-rs-t0928-on-java. DBCS and KANJI in the `%at` list are `%only(MF>=VC-2.3-U1)`; rows CTL-276 to 279 (GC and RM, NOT KANJI and NOT DBCS; GC measured with cobc 3.2), parser and interpreter tests, a guide line (en, zh, ja) for MF items with these names (reserved, HRLHLHARES01U005). `is_alphabetic` was there twice after the join, renamed here. Compiles without warnings; no test of it has run. Open and commands: T0942, "Log".
 - 12:14: Review 1 answered, still NOTHING compiled or run; patch ~/.cobaltite/patches/batch295/t0928.patch renewed (on a7707779f). precheck.py text: nothing found.
   - 1: parameterized sections are in `perform_type_hrcdrhcdir53`. 2: a function after EVALUATE says "not supported" (CTL-265). 3: DBCS, KANJI, JAPANESE in the `%at` list with the limits of `classType` (CTL-266, parser test `class_condition_after_when_…`); they and a class condition of a function are in the list of refusals of the compatibility README.
@@ -126,3 +127,37 @@ The notes are answered too: RM has its page and a row for SET TO FALSE (CTL-269)
 - I read the Java part only for the points above, not again in full.
 
 **Proposed line for cases.md:** "A new keyword in a grammar place: an item with that name there, alone, after NOT, qualified and with a reference modifier, in each dialect which does not reserve the word."
+
+## Review 3 (PASS)
+
+T0928 (dfcfa0ae2): PASS. The point of Review 2 is answered, and the join lost no test. Your question about `no` finds a real gap in the harness: no reason is demanded (point 1).
+
+I ran only trials with the older built binary and this commit's grammar (`--grammars`). By the task log the named tests are green; golden full (Cobol.kg changed) and three_ways have not run, and the three_ways lists were merged by lines. The batch run must include both.
+
+**Point of Review 2: answered**
+- Cobol.kg:9616 now has `%only(MF>=VC-2.3-U1) (DBCS | KANJI)`.
+- In my trial, GC and RM take the item again in every form: `KANJI`, `NOT KANJI`, `NOT KANJI OF G`, `NOT KANJI(1:1)`, and the same with DBCS.
+- CTL-276 to 279 and the parser test cover the name alone and after NOT, in GC and RM.
+
+**Join with main: nothing lost**
+- **`fn` names:** three are gone against the parents, none by the join.
+  - `perform_type_is_refused_hrcdrhcdir53` became `perform_type_hrcdrhcdir53`, as Java now executes those types.
+  - The helper `given_places` was already removed in 6a0678cee.
+  - The helper `ends_section` went with the new Java code for EXIT SECTION.
+- **Case rows:** no id is missing against either parent, and none is there twice. control_cases has 209 programs, 185 in main. Of the old ones only marks changed, all to `yes`, and CTL-044 asks for a more exact message.
+- **Lines of main:** none is missing. Lines of the Java side that are gone were adapted to batch 294 (URR060 before UFI056, the USE procedure of SORT, SYSTEM of GnuCOBOL). Each still has a check in its place.
+
+**Points, none holds it up**
+1. **`no` in an `ok` or `refused` row: no reason is demanded.** apps/cobaltite-cli/tests/control_cases.rs:187 (`rows_and_programs`) and the arm `Some(Did::Refused(o)) => ("no", o)` in `control_cases`.
+   - A wrong result cannot hide: a way that runs gets `yes` or `wrong`, and `wrong` is allowed only in a `defect` row.
+   - Hidden are a crash of `compile` or `java`, and a refusal for another reason. Both count as `no`, and the row stays `ok`. Before this commit such a row had to be `defect`.
+   - Today it concerns three rows, all Java with RM: CTL-269, 278 and 279. For an RM program of this kind the older binary gives "not supported in Java: signs in digits other than those of SIGN"ASCII"".
+   - Correction: demand the words of the refusal for each `no` (a line `--- not yet <words>`) and compare them. The head of the file still calls every `no` a known defect; correct that too.
+   - Marks: C 4, M 0, R 4, G 4, U 6 = 32. Ground: three rows today, and each new `no` adds one that nobody checks. It is small, so cheapest while the file is open.
+2. **The guide leaves out IBM.** docs/using/control-flow.md:44 (and zh, ja) names only MF for `WHEN KANJI` and `WHEN DBCS` with an item of that name. In my trial the item was compared with main's grammar under IBM too, and is now refused ("not supported: KANJI"). Both words are in words/IBM.txt, so the refusal is right; only the row is incomplete.
+   - Marks: C 2, M 0, R 2, G 0, U 2 = 12.
+3. **A comment is half wrong.** Cobol.kg, above `abbreviatedClassCondition`, says the marks let an item "of another dialect or release" have the name. In my trial MF:VC-2.3 and MF:LEVEL-16 still refuse KANJI and DBCS as a class. That does no harm, as KANJI is reserved there from level 8; I did not look up DBCS.
+   - Marks: C 0, M 0, R 0, G 0, U 2 = 2.
+
+**found.md:** if point 1 is not corrected in this batch:
+`| <class> | 2026-12-29 | control_cases.rs:187 | a way with "no" in an ok row: the reason of the refusal is not compared, so a crash of compile or java passes | design/README.md, columns run, compiled, java | T0928 review 3 |`

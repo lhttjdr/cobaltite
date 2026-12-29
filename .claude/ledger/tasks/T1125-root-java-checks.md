@@ -2,7 +2,7 @@
 id: T1125
 title: Root 1: one list of checks for each operation in ir, matched without _ by run, compiled and Java
 short: 根源：Java 的检查靠手写重复
-state: planned
+state: running
 priority: high
 size: L
 estimate_h: 14
@@ -28,6 +28,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 1. Joins T1116, T0995 and the
 - 2026-12-29 pm: takes over T0563 (brief: tasks/done/T0563-java-unknown-places-other-statements.md); its points are part of this task.
 
 ## Time
+
+- 2026-12-29 13:13 → … runtime-engineer (design only)
 
 ## Result
 

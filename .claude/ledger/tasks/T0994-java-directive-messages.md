@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0994-java-error-texts
 branch: t0994-java-error-texts
 depends: [T0968]
 claims: [crates/cobaltite-java]
-progress: 90
+progress: 100
 batch: 295
 ---
 
@@ -37,6 +37,11 @@ Defect 19 of T0896 (MDR-056 to 061, 131): division by zero and a subscript outsi
 - 2026-12-29 11:43 → 2026-12-29 11:46 java-engineer
 
 ## Result
+
+Committed: dc3210928 on main ee25a9b97, in /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294), one commit for T1058, T1077, T1097 and T0994. What is below about "not committed", "never run" and 569d9b11d is out of date.
+
+- Tests on it: table_cases 1 (474 cases), call_cases 2, strings_cases 3, with_data 23, analyze_sources 14, graph_cases 8, file_cases of the guides 10, design_cases 4, files_and_calls 30, gnucobol 40 (Java), objects 113; check without warnings. On f8c6d4dc7, with T1116: directive_cases 2, manual_pages 3, every_form 5.
+- Not run, as told: golden, whole three_ways, arithmetic_cases, compile, lint, check_for, whole crates.
 
 Written, never compiled or run. In /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294 on 569d9b11d, staged, not committed); alone: /home/demo/.cobaltite/patches/batch294/t0994-java-error-texts-on-569d9b11d.patch.
 
@@ -72,6 +77,8 @@ To expect: cases with `java wrong` which are right now have to become `yes`; lin
 - Rows and tests: TABLE-510 to 517, STF-310 and 311; guide table-bounds.md, "In translated Java", with its example in file_cases.rs (`subscripts_outside_as_the_guide_tells_hrcdrhcdir1i`).
 
 ## Notes for others
+
+- 2026-12-29 java-engineer: 13 rows marked `java wrong` for the words alone came right; TABLE-442 did not, as Java refuses the mainframe DIALECT. TABLE-535: the graph rightly tells `alias` (the case expects `unknown`). The Java way of the guide test for `table-bounds.md` had never started a class: the helper of file_cases.rs refuses that now.
 
 - Batch 294, tip 569d9b11d: check_for json_after_a_variable_table_hrlhlhpdf40f fails (check_for.rs:566). It expects MOVE G TO D to be refused where items follow an OCCURS DEPENDING ON with NOODOSLIDE; `slides` in ir/src/lower.rs takes such a group whole now. By reading, not run: micro_focus.rs:465 and 469 of cobaltite-interp/tests/markup expect the same refusal, and the comment on `place_by_items` still tells it.
 

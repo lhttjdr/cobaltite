@@ -2,15 +2,15 @@
 id: T0942
 title: Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area
 short: Java 结果不同
-state: blocked
+state: ready-to-merge
 priority: high
 size: L
 estimate_h: 8
 owner: runtime-engineer
 depends: [T0887]
 claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv, crates/cobaltite-runtime/src/decimal.rs, crates/cobaltite-runtime/src/functions.rs, crates/cobaltite-runtime/src/connection.rs, crates/cobaltite-runtime/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/file_cases.txt, design/cases/move-arithmetic.tsv, design/cases/files.tsv, docs/using/other-results.md]
-worktree: ../koopa-rs-java-values-294
-branch: java-values-294
+worktree: ../koopa-rs-t0928-on-java
+branch: t0928-on-java
 progress: 97
 ---
 
@@ -21,6 +21,7 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
+- 2026-12-29 12:36 → 13:11 runtime-engineer (machine: joined tree of the five tasks, main taken in)
 - 2026-12-29 12:14 → 12:35 runtime-engineer (machine: java-values-294, then T0928 on it)
 - 2026-12-29 11:45 → 12:03 runtime-engineer (T0960, T0941, T0942, T1076 moved onto 569d9b11d)
 - 2026-12-29 11:27 → 11:33 runtime-engineer (corrections after Review 2, joined with T0941 and T1076)
@@ -35,6 +36,7 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - 5 and 9 were wrong in run and compiled too: no size error for an intermediate result (Programming Guide 6.5 pp. 837-840, Language Reference 6.4 p. 297); the state of the file before the length (cobc 3.2).
 
 ## Log
+- 13:11: committed as dfcfa0ae2 in ../koopa-rs-t0928-on-java (branch t0928-on-java; parents 6a0678cee and main ee25a9b97), with T0960, T0941, T0942, T1076 and T0928. Named tests green on i-001a82d76178da5dc; logs ~/.cobaltite/scratch-moved/java294/joined1.log to joined4.log. Not run: golden full (Cobol.kg changed), three_ways (its three lists merged with main by lines).
 - 2026-12-29 09:46 runtime-engineer: code, cases, tests and docs written, not compiled, not committed; patch ~/.cobaltite/patches/batch294/t0942.patch on 6392beb6e. To do on a machine: `COBALTITE_WRITE_CASES=1` for move-arithmetic.tsv (rows NUM-340 to 351 are not in the table yet), arithmetic_cases, file_cases, filled_binaries, gnucobol, national, options, three_ways full, docs_contents, manual_pages.
 - Defect 11: two of the five programs (#947150be, #bc20234c) had one cause, a MOVE to a part of the record area cleared all marks. #72069a8f, #76d03cee and #fa325558 are not explained: their lines are still in differences.tsv; perhaps the harness, as run starts the first source and Java the one with `main`. To be looked at with COBALTITE_THREE_WAYS on a machine.
 - 2026-12-29 10:02: on the joined calls tree (commit objects in refs/copies/t0942-calls and refs/copies/t0942-mine), conflicts resolved, compiles without warnings on i-072d09db42d0c121b; tests run. The rows FILES-420 to 425 of the calls tree broke `every_row_has_its_program` there: the test now takes only the rows which name `file_cases`.

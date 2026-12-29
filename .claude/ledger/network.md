@@ -1,9 +1,9 @@
-# AOV 和 AOE（2026-12-29 13:09）
+# AOV 和 AOE（2026-12-29 13:14）
 
 由 `rebuild-board.js` 从任务文件生成，不要手改。范围：未完成的高优先级任务，以及它们等待的任务。
 
 - **关键路径：** 补查：宿主变量（0.2 h） → Pro*COBOL 状态区与行内错误（0.2 h） → Pro*COBOL 变量取值与转换（0.3 h） → Pro*COBOL 变量写法（4.5 h） → MF 自定义函数 FUNCTION-ID（8 h） → MF 自定义函数：递归与 Java（5 h） → MF 自定义函数：原型与 REPOSITORY（5 h），共 **23.2 h**。
-- 未完成 137 个，剩余估计 180.7 h；有先后关系的 83 个，独立的 54 个。
+- 未完成 136 个，剩余估计 174.5 h；有先后关系的 82 个，独立的 54 个。
 - 工时是估计值，进度 100% 而在审查或修改中的任务按 0 计。时间按「谁都不用等机器和人手」计算，所以是最短时间。
 
 ## AOV
@@ -25,14 +25,13 @@
 | [T0966](tasks/T0966-mf-function-id.md) | MF 自定义函数 FUNCTION-ID | 进行中 | 8 h | 5.2 h | 13.2 h | 5.2 h | 13.2 h | **0** | T0913 |
 | [T1047](tasks/T1047-mf-user-functions-b.md) | MF 自定义函数：递归与 Java | 未开始 | 5 h | 13.2 h | 18.2 h | 13.2 h | 18.2 h | **0** | T0966 |
 | [T1048](tasks/T1048-mf-user-functions-c.md) | MF 自定义函数：原型与 REPOSITORY | 未开始 | 5 h | 18.2 h | 23.2 h | 18.2 h | 23.2 h | **0** | T1047 |
-| [T1115](tasks/T1115-run-only-changed-cases.md) | 测试只跑改动的 case | 进行中 | 3 h | 0 h | 3 h | 2.2 h | 5.2 h | 2.2 h |  |
-| [T1122](tasks/T1122-root-dialect-change-unseen.md) | 根源：改一个方言影响了别的却没发现 | 进行中 | 4 h | 3 h | 7 h | 5.2 h | 9.2 h | 2.2 h | T1115 |
-| [T1125](tasks/T1125-root-java-checks.md) | 根源：Java 的检查靠手写重复 | 未开始 | 14 h | 7 h | 21 h | 9.2 h | 23.2 h | 2.2 h | T1122, T0941, T0942 |
-| [T0941](tasks/T0941-java-start-and-checks.md) | Java 该拒绝而没拒绝 | 审查或修改 | 1.8 h | 0 h | 1.8 h | 7.5 h | 9.2 h | 7.5 h |  |
-| [T0942](tasks/T0942-java-other-values.md) | Java 结果不同 | 卡住 | 0.2 h | 0 h | 0.2 h | 9 h | 9.2 h | 9 h |  |
-| [T1123](tasks/T1123-root-graph-reads-writes.md) | 根源：流程图自带一份读写表 | 未开始 | 7 h | 7 h | 14 h | 16.2 h | 23.2 h | 9.2 h | T1122, T0880, T1059, T1031 |
-| [T1124](tasks/T1124-root-odo-length.md) | 根源：变长表长度各处各选 | 未开始 | 6 h | 7 h | 13 h | 17.2 h | 23.2 h | 10.2 h | T1122, T1069, T1105, T1106 |
-| [T1126](tasks/T1126-root-evaluate-when.md) | 根源：下标求值时机不统一 | 未开始 | 6 h | 7 h | 13 h | 17.2 h | 23.2 h | 10.2 h | T1122, T1046 |
+| [T1122](tasks/T1122-root-dialect-change-unseen.md) | 根源：改一个方言影响了别的却没发现 | 进行中 | 4 h | 0 h | 4 h | 5.2 h | 9.2 h | 5.2 h |  |
+| [T1125](tasks/T1125-root-java-checks.md) | 根源：Java 的检查靠手写重复 | 进行中 | 14 h | 4 h | 18 h | 9.2 h | 23.2 h | 5.2 h | T1122, T0941, T0942 |
+| [T0942](tasks/T0942-java-other-values.md) | Java 结果不同 | 待合并 | 0.2 h | 0 h | 0.2 h | 9 h | 9.2 h | 9 h |  |
+| [T0941](tasks/T0941-java-start-and-checks.md) | Java 该拒绝而没拒绝 | 待合并 | 0.2 h | 0 h | 0.2 h | 9 h | 9.2 h | 9 h |  |
+| [T1123](tasks/T1123-root-graph-reads-writes.md) | 根源：流程图自带一份读写表 | 未开始 | 7 h | 4 h | 11 h | 16.2 h | 23.2 h | 12.2 h | T1122, T0880, T1059, T1031 |
+| [T1124](tasks/T1124-root-odo-length.md) | 根源：变长表长度各处各选 | 未开始 | 6 h | 4 h | 10 h | 17.2 h | 23.2 h | 13.2 h | T1122, T1069, T1105, T1106 |
+| [T1126](tasks/T1126-root-evaluate-when.md) | 根源：下标求值时机不统一 | 未开始 | 6 h | 4 h | 10 h | 17.2 h | 23.2 h | 13.2 h | T1122, T1046 |
 | [T0717](tasks/T0717-docs-conclusions-only.md) | 文档只写结论 | 未开始 | 3 h | 0 h | 3 h | 15.2 h | 18.2 h | 15.2 h |  |
 | [T0874](tasks/T0874-docs-reorganised.md) | 文档整理 | 未开始 | 5 h | 3 h | 8 h | 18.2 h | 23.2 h | 15.2 h | T0717, T0718 |
 | [T1059](tasks/T1059-graph-return-code-of-call.md) | 数据流：CALL 设置 RETURN-CODE | 进行中 | 0.5 h | 0 h | 0.5 h | 15.7 h | 16.2 h | 15.7 h |  |
@@ -47,7 +46,7 @@
 | [T1046](tasks/T1046-string-subscripts-once.md) | STRING/UNSTRING：下标取值时机 | 进行中 | 0.5 h | 0 h | 0.5 h | 16.8 h | 17.2 h | 16.8 h |  |
 | [T1063](tasks/T1063-mf-data-invalid-accepted.md) | 数据描述：非法写法未报 | 未开始 | 6 h | 0.5 h | 6.5 h | 17.2 h | 23.2 h | 16.8 h | T0917 |
 | [T1106](tasks/T1106-mf-varying-record-nooodoslide.md) | 变长记录写出的长度 | 审查或修改 | 0.3 h | 0 h | 0.3 h | 16.9 h | 17.2 h | 16.9 h |  |
-| [T1069](tasks/T1069-mf-occurs-unbounded.md) | OCCURS UNBOUNDED | 审查或修改 | 0.2 h | 0 h | 0.2 h | 17 h | 17.2 h | 17 h |  |
+| [T1069](tasks/T1069-mf-occurs-unbounded.md) | OCCURS UNBOUNDED | 待合并 | 0.2 h | 0 h | 0.2 h | 17 h | 17.2 h | 17 h |  |
 | [T0921](tasks/T0921-mf-files-use-advancing-open.md) | MF 文件声明部分与写入 | 审查或修改 | 0.6 h | 0 h | 0.6 h | 18 h | 18.7 h | 18 h |  |
 | [T0922](tasks/T0922-mf-files-refused-forms.md) | MF 被拒绝的文件写法 | 进行中 | 4.6 h | 0.6 h | 5.1 h | 18.7 h | 23.2 h | 18.1 h | T0921 |
 | [T0988](tasks/T0988-mf-valid-statements.md) | MF 有效语句被拒绝 | 进行中 | 1 h | 0 h | 1 h | 18.2 h | 19.2 h | 18.2 h |  |
@@ -98,7 +97,7 @@
 | [T1112](tasks/T1112-library-number-in-item-ebcdic.md) | EBCDIC 下按编号调用库例程取错 | 卡住 | 0 h | 0.3 h | 0.3 h | 23.2 h | 23.2 h | 22.9 h | T1042 |
 | [T1024](tasks/T1024-procobol-execute-other-connection.md) | Pro*COBOL：换连接执行已准备语句 | 卡住 | 0.2 h | 0 h | 0.2 h | 22.9 h | 23.1 h | 22.9 h |  |
 | [T1051](tasks/T1051-openesql-cursors-after-disconnect.md) | OpenESQL：断开连接后游标仍可取数 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 22.9 h | 23.1 h | 22.9 h |  |
-| [T1076](tasks/T1076-java-program-id-lang-class.md) | Java：程序名与 java.lang 类同名 | 卡住 | 0 h | 0.2 h | 0.3 h | 23.2 h | 23.2 h | 22.9 h | T0942 |
+| [T1076](tasks/T1076-java-program-id-lang-class.md) | Java：程序名与 java.lang 类同名 | 待合并 | 0 h | 0.2 h | 0.3 h | 23.2 h | 23.2 h | 22.9 h | T0942 |
 | [T1040](tasks/T1040-current-of-per-context.md) | Pro*COBOL：多个上下文时的 CURRENT OF | 卡住 | 0.1 h | 0 h | 0.1 h | 22.9 h | 23 h | 22.9 h |  |
 | [T1091](tasks/T1091-procobol-execute-query-plsql-default.md) | Pro*COBOL：EXECUTE 查询语句 | 审查或修改 | 0.2 h | 0.1 h | 0.3 h | 23 h | 23.2 h | 22.9 h | T1040 |
 
@@ -114,7 +113,6 @@
 | [T0872](tasks/T0872-audit-plan.md) | 补查总计划 | 进行中 | 2 h | 0 h | 2 h | 21.2 h | 23.2 h | 21.2 h |  |
 | [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | MF：LINKAGE 项之后的部分引用被拒绝 | 进行中 | 1.5 h | 0 h | 1.5 h | 21.7 h | 23.2 h | 21.7 h |  |
 | [T0739](tasks/T0739-openesql-odbc-rest.md) | ODBC 其余写法 | 未开始 | 1.4 h | 0 h | 1.4 h | 21.8 h | 23.2 h | 21.8 h |  |
-| [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 卡住 | 1 h | 0 h | 1 h | 22.2 h | 23.2 h | 22.2 h |  |
 | [T1008](tasks/T1008-java-lock-test-under-load.md) | Java 锁测试偶发失败 | 进行中 | 1 h | 0 h | 1 h | 22.2 h | 23.2 h | 22.2 h |  |
 | [T1022](tasks/T1022-mf-library-byte-files.md) | MF 库例程：字节流文件 | 审查或修改 | 0.9 h | 0 h | 0.9 h | 22.3 h | 23.2 h | 22.3 h |  |
 | [T0971](tasks/T0971-procobol-forms-of-examples.md) | Pro*COBOL 示例写法被拒绝 | 审查或修改 | 0.8 h | 0 h | 0.8 h | 22.4 h | 23.2 h | 22.4 h |  |
@@ -133,30 +131,31 @@
 | [T1052](tasks/T1052-opentp1-tx-calls-forbidden.md) | OpenTP1：不允许的 TX 调用返回成功 | 进行中 | 0.5 h | 0 h | 0.5 h | 22.8 h | 23.2 h | 22.8 h |  |
 | [T0665](tasks/T0665-mask-passwords-other-sql.md) | SQL 里的密码遮盖 | 卡住 | 0.4 h | 0 h | 0.4 h | 22.8 h | 23.2 h | 22.8 h |  |
 | [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL 解释器连数据库 | 卡住 | 0.4 h | 0 h | 0.4 h | 22.8 h | 23.2 h | 22.8 h |  |
-| [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 0.4 h | 0 h | 0.4 h | 22.8 h | 23.2 h | 22.8 h |  |
 | [T1073](tasks/T1073-copy-replacing-hash-name.md) | MF：COPY REPLACING 换成 #名字被拒 | 审查或修改 | 0.4 h | 0 h | 0.4 h | 22.8 h | 23.2 h | 22.8 h |  |
 | [T1119](tasks/T1119-external-redefines-longer-panic.md) | EXTERNAL 记录被更长的 REDEFINES 时崩溃 | 进行中 | 0.4 h | 0 h | 0.4 h | 22.8 h | 23.2 h | 22.8 h |  |
-| [T0789](tasks/T0789-mf-bit-expressions.md) | USAGE BIT 其余部分 | 进行中 | 0.3 h | 0 h | 0.3 h | 22.9 h | 23.2 h | 22.9 h |  |
 | [T0816](tasks/T0816-dbspace-level-8.md) | DBSPACE | 未开始 | 0.3 h | 0 h | 0.3 h | 22.9 h | 23.2 h | 22.9 h |  |
-| [T0960](tasks/T0960-java-position-of-errors.md) | Java 错误位置与 run 不同 | 审查或修改 | 0.3 h | 0 h | 0.3 h | 22.9 h | 23.2 h | 22.9 h |  |
 | [T1007](tasks/T1007-procobol-ref-data-address.md) | Pro*COBOL：REF DATA 参数地址 | 卡住 | 0.3 h | 0 h | 0.3 h | 22.9 h | 23.2 h | 22.9 h |  |
 | [T1016](tasks/T1016-guide-samples-test-passes-empty.md) | 指南示例测试空跑也算通过 | 卡住 | 0.3 h | 0 h | 0.3 h | 22.9 h | 23.2 h | 22.9 h |  |
 | [T1004](tasks/T1004-mf-value-zero-edited.md) | MF：编辑项的 VALUE ZERO | 审查或修改 | 0.3 h | 0 h | 0.3 h | 23 h | 23.2 h | 23 h |  |
 | [T0849](tasks/T0849-mf-bit-operator-names-before-12.md) | B-AND 等作数据名 | 未开始 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
 | [T0901](tasks/T0901-audit-opentp1-openesql.md) | 补查：OpenTP1、OpenESQL | 卡住 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
+| [T0931](tasks/T0931-pool-shared-builds.md) | 机器池：减少重复编译 | 进行中 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
 | [T0937](tasks/T0937-char-host-tables-over-2000.md) | CHAR 宿主表超 2000 字符 | 卡住 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
 | [T1075](tasks/T1075-settled-points-c-empty-sort-use.md) | MF：两处已查明的行为 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
 | [T0694](tasks/T0694-mf-interop-rm-sequential.md) | INTEROP=RM | 进行中 | 0.2 h | 0 h | 0.2 h | 23 h | 23.2 h | 23 h |  |
 | [T0758](tasks/T0758-java-long-sql-literals.md) | 超长 SQL 的 Java 翻译 | 审查或修改 | 0.2 h | 0 h | 0.2 h | 23.1 h | 23.2 h | 23.1 h |  |
+| [T0928](tasks/T0928-mf-class-conditions-refused.md) | MF 被拒绝的条件写法 | 待合并 | 0.2 h | 0 h | 0.2 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T1088](tasks/T1088-procobol-host-table-in-and-out.md) | Pro*COBOL：数组同时作 IN/OUT 参数被拒绝 | 卡住 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
-| [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
+| [T0691](tasks/T0691-rules-as-data-no-dialect-names.md) | 方言判断改成规则 | 待合并 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0908](tasks/T0908-picx-varchar2-last-bytes.md) | 最长字符变量的末尾字节 | 卡住 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0910](tasks/T0910-opentp1-two-runs-rest.md) | OpenTP1 双进程文件收尾 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T1036](tasks/T1036-for-n-current-of.md) | Pro*COBOL：FOR 与 CURRENT OF 并用 | 卡住 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
-| [T1107](tasks/T1107-mf-inherits-with-data.md) | INHERITS WITH DATA 找不到数据 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
+| [T1107](tasks/T1107-mf-inherits-with-data.md) | INHERITS WITH DATA 找不到数据 | 进行中 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
+| [T0960](tasks/T0960-java-position-of-errors.md) | Java 错误位置与 run 不同 | 待合并 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0669](tasks/T0669-binary-sizes-follow-up.md) | 二进制大小 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | 外来或读不了的记录文件 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0952](tasks/T0952-pipe-left-open.md) | 未关闭的管道丢失提示 | 审查或修改 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
 | [T0627](tasks/T0627-oracle-insert-set-by-name.md) | INSERT ... SET | 卡住 | 0.1 h | 0 h | 0.1 h | 23.1 h | 23.2 h | 23.1 h |  |
+| [T0789](tasks/T0789-mf-bit-expressions.md) | USAGE BIT 其余部分 | 审查或修改 | 0 h | 0 h | 0 h | 23.2 h | 23.2 h | 23.2 h |  |
 | [T0929](tasks/T0929-mf-perform-type-section-end.md) | MF PERFORM-TYPE 节末尾规则 | 审查或修改 | 0 h | 0 h | 0 h | 23.2 h | 23.2 h | 23.2 h |  |
 | [T1037](tasks/T1037-windows-run-292.md) | Windows 上另外 5 个测试失败 | 审查或修改 | 0 h | 0 h | 0 h | 23.2 h | 23.2 h | 23.2 h |  |

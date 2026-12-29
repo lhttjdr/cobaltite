@@ -2,7 +2,7 @@
 id: T1022
 title: Micro Focus library: byte-stream files
 short: MF 库例程：字节流文件
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1022-library-byte-files
 branch: t1022-library-byte-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 85
+progress: 97
+commits: [0a9e6f601]
 batch: 295
 ---
 
@@ -25,11 +26,15 @@ CBL_CREATE_FILE, CBL_OPEN_FILE, CBL_READ_FILE, CBL_WRITE_FILE, CBL_CLOSE_FILE, C
 
 ## Time
 
+- 2026-12-29 12:28 → 13:18 runtime-engineer: joined tree on the pool, returns, one commit
 - 2026-12-29 10:58 → 11:20 runtime-engineer (code, tests, docs; nothing built)
 - 2026-12-29 12:09 → 12:28 runtime-engineer (with T1023: returns, web search, join; nothing built)
 
 ## Result
 
+- 2026-12-29 13:18: the routines are in 0a9e6f601. The first run found and corrected: Java left the handles open at the end of the run, so lock files stayed; the cases with one ID shared a folder. Changes which cannot be read stop each routine too (MLB-079).
+- Not corrected, met here: a constant of level 78 in the VALUE of a condition-name (`78 tru value 1.`, `88 eof value tru`) is refused, `not supported: value tru`; the example of the vendor (HRCLRHCALL7C) has it, the test writes 1. Java: MOVE ALL "ab" to an item of 100000 bytes gives a constant which javac refuses (`constant string too long`).
+- Tree ../koopa-rs-join-library-295, branch join-library-295, base f8c6d4dc7. Precheck ok; tests of the changed crates and tables 100 % passed; three_ways and the whole workspace not run.
 Written in full, uncommitted in the worktree; never compiled. Points UCA051 to UCA056. A copy: ~/.cobaltite/patches/batch295/t1022-untested.patch. Left: a machine, `Unspecified.java` made anew, the tests, commit, precheck.
 - 2026-12-29, return written, NOT COMPILED OR TESTED: `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`. "a.dat/" is no file in Java either (MLB-077); changes left beside a file are refused before anything is done (MLB-078); a reader which denies writing is kept from a COBOL file which writes and shares, and the other way round (MLB-050); VERSION 46; web search recorded.
 

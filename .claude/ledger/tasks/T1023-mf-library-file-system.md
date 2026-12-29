@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 5
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1023-library-files
 branch: t1023-library-files
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java]
-progress: 85
+progress: 97
+commits: [0a9e6f601]
 batch: 295
 ---
 
@@ -25,11 +26,15 @@ CBL_CHECK_FILE_EXIST, CBL_COPY_FILE, CBL_DELETE_FILE, CBL_RENAME_FILE, CBL_CREAT
 
 ## Time
 
+- 2026-12-29 12:28 → 13:18 runtime-engineer: joined tree on the pool, returns, one commit (time shared, counted in T1022)
 - 2026-12-29 11:29 → 11:55 runtime-engineer (code, tests, docs; nothing built)
 - 2026-12-29 12:09 → 12:28 runtime-engineer (with T1022: returns, web search, join; nothing built)
 
 ## Result
 
+- 2026-12-29 13:18: the routines are in 0a9e6f601. The first run found and corrected in Java: CBL_COPY_FILE of a file whose size the system tells as 0 (/proc) copied nothing with status 0; an item called SIZE, ADDRESS or ROOM in a group did not compile. OPEN of "a.dat/" gives 30 in Java as in run (FILES-484, 485). Changes which cannot be read stop each routine (MLF-105).
+- `$IF` with a constant of level 78 takes the lines of `$ELSE` without a word (tried with the binary of main of 29 December, 00:53): the example HRCLRHCALL0B depends on it, the test uses `$SET CONSTANT`. T1066 has conditional compilation.
+- Tree ../koopa-rs-join-library-295, branch join-library-295, base f8c6d4dc7. Precheck ok; tests of the changed crates and tables 100 % passed; three_ways and the whole workspace not run.
 Written in full (run, compiled, Java, 153 cases, 12 tests of their own, one of two runs, docs in three languages, design); uncommitted, never compiled. Points UCA057 to UCA065. The folder of the process never changes: a state of the run is put before relative paths (design/mf-library-files.md). A copy: ~/.cobaltite/patches/batch295/t1023-untested.patch, on top of that of T1022.
 - 2026-12-29, return written, NOT COMPILED OR TESTED: `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`. MLF-101 to 104 are new, MLF-010, 018, 020 and 080 changed: "a.dat/", changes left beside a file, a folder in only one name of a rename, wildcards in names of folders (UCA060), a copy beside readers, a half copy, the folder of MFEXTMAP. A file of another run is now UCA060.
 

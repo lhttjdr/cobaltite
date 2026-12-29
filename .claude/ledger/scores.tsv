@@ -299,3 +299,4 @@ T1118	10	8	6	4	6	T0941, T0778, T0563; returns T0941, T0953 (2); 137 lines
 T1119	8	2	2	0	6	1 crash: EXTERNAL with a longer REDEFINES
 T1120	8	4	4	0	6	2: T0870 log, MUF-157; core dump
 T1121	10	4	4	0	6	T1090, T0916: VALUE 1 1 loses its value
+T1128	6	2	9	0	6	valid ordinary Micro Focus code refused; vendor example HRCLRHCALL7C

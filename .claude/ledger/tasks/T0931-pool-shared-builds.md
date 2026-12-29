@@ -31,6 +31,7 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 - 2026-12-29 03:33 → 03:47 ec2-runner, 14 min
 - 2026-12-29 03:48 → 04:48 ec2-runner, 60 min
 - 2026-12-29 12:54 → 13:11 ec2-runner (with the comparison of the closed trees)
+- 2026-12-29 13:12 → 13:20 ec2-runner (removal of the closed trees, order of the binaries)
 
 ## Log
 - 2026-12-29 02:51 Script written, not installed: `/tmp/claude-1000/s/124976812947/scratchpad/T0931/pool-run.sh`, on top of the version with sccache/S3. Tried only on the development machine with a toy workspace of two crates (`trial.sh` there; user namespace for sudo, a stand-in for ssh, sccache in a folder, not S3). Nothing ran in the pool. Progress 40 %: script done; measuring, installing, texts and image open.
@@ -80,8 +81,11 @@ Rules: one machine; limits of `.claude/rules/build-ec2.md`; no credentials in th
 
 - The share of `cobaltite` fell from 45 % to 9 and 14 %. The three runs had other machines and partly other test binaries, so the totals are not comparable.
 - A higher opt-level is not worth a trial: it gave at most 13 % at a start of `cobaltite`, so about 2 % of the whole now.
-- At 11:24 the work is 14954 s / 32 cores = 467 s, the longest binary 558 s (file_cases, 2139 s of cpu). Splitting or starting file_cases first can gain at most about 90 s; more needs less Java work (javac and the JVM's compiler C1 are 21 of the 30 %).
+- At 11:24 the work is 14954 s / 32 cores = 467 s, the longest binary 558 s (file_cases, 2139 s of cpu). Letting file_cases have the cpu first, or splitting it, can gain at most about 90 s; more needs less Java work (javac and the JVM's compiler C1 are 21 of the 30 %).
 - Image (step 4): not made, it needs a machine for the build and one for the trial run.
+
+- 2026-12-29 13:20 The debug lane starts all its binaries (302) at once, so their order alone changes next to nothing. Patch ~/.cobaltite/patches/batch295/pool-lane-longest-first.patch (pool-lane.sh, pool-merge.sh), not installed: the order of the last full test's bin-secs, and `nice 10` for binaries which took at most half of the longest. Dry run with the data of 11:24: 22 of 302 keep the full weight, no binary lost; lane_debug with stand-ins gives the same counts and exit codes as today's. The gain is not measured.
+- Image: with the first machine of 2026-12-30 (PM).
 
 ### Design
 - Command sees `~/src` and `~/t` (paths of the debug lane of pool-lane.sh) by mounts of its own; the folders stay `~/src-<name>`, `~/t-<name>`. `../koopa` still resolves.

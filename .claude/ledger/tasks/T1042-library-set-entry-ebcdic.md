@@ -2,7 +2,7 @@
 id: T1042
 title: Micro Focus library: check and lint do not tell SET TO ENTRY of a routine, a number under CHARSET EBCDIC is not recognised
 short: MF 库例程：SET TO ENTRY 与 EBCDIC
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1042-set-entry-numbers
 branch: t1042-set-entry-numbers
 depends: [T1020]
 claims: [crates/cobaltite-lint, crates/cobaltite-semantics]
-progress: 85
+progress: 97
+commits: [0a9e6f601]
 batch: 295
 ---
 
@@ -25,11 +26,14 @@ LIB-069: SET ... TO ENTRY of a routine we do not have is told by run, not by che
 
 ## Time
 
+- 2026-12-29 12:28 → 13:18 runtime-engineer: joined tree on the pool, returns, one commit (time shared, counted in T1022)
 - 2026-12-29 11:20 → 11:29 runtime-engineer (code, tests, docs; nothing built)
 - 2026-12-29 11:58 → 12:06 runtime-engineer (return, with T1112; nothing built)
 
 ## Result
 
+- 2026-12-29 13:18: in 0a9e6f601, with T1112. The first run found and corrected in the compiled program: a literal number with CHARSET"EBCDIC" was read as another (X"91" as X"9C"), by the change of this task; not on main.
+- Tree ../koopa-rs-join-library-295, branch join-library-295, base f8c6d4dc7. Precheck ok; tests of the changed crates and tables 100 % passed; three_ways and the whole workspace not run.
 Written in full, uncommitted; never compiled. check and lint tell `SET ... TO ENTRY`; a literal number keeps its byte with CHARSET"EBCDIC". Not done: X"91" in an item with CHARSET"EBCDIC" is still the letter j (row LIB-149, defect). Shares `crates/cobaltite-semantics/src/calls.rs` with T1022 and T1023.
 - 2026-12-29, return written with T1112, NOT COMPILED OR TESTED: LIB-149 to 162; `/home/demo/Workspaces/koopa-rs-join-library-295` (branch join-library-295 on f8c6d4dc7, uncommitted), patch `~/.cobaltite/patches/batch295/join-library-295-untested.patch`.
 
