@@ -59,7 +59,8 @@ const REFUSED: &[&str] = &[
     "sql-oracle-comp-refused-mf",
 ];
 
-/// Refused on UNIX alone, for a byte of a file name which is its separator; on Windows it writes the file (UFI015).
+/// Refused on UNIX alone, for a byte of a file name which is its separator (UFI015). On Windows it has a record, but uses no item (FLT-022);
+/// that it writes the file there is seen by `run_time_names_assign_kanji_with_separator_byte_on_windows_bkfhfhnameu002` of cobaltite-interp.
 const REFUSED_ON_UNIX: &str = "names-iso-2022-jp-separator-mf";
 
 fn is_refused(name: &str) -> bool {
@@ -106,6 +107,10 @@ const NOTHING_TO_COMPARE: [&str; 34] = [
     "unit-routine-alone-mf",
 ];
 
+fn has_nothing(name: &str) -> bool {
+    NOTHING_TO_COMPARE.contains(&name) || cfg!(windows) && name == REFUSED_ON_UNIX
+}
+
 fn names(programs: &str) -> Vec<String> {
     fs::read_dir(programs).unwrap().flatten().filter_map(|e| e.file_name().to_str()?.strip_suffix(".cbl").map(String::from)).collect()
 }
@@ -126,13 +131,13 @@ fn the_graph_has_what_the_runs_show() {
         unlisted.extend(without_check);
         match result {
             Ok(_) if is_refused(name) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
-            Ok(_) if NOTHING_TO_COMPARE.contains(&name.as_str()) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
+            Ok(_) if has_nothing(name) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
             Ok((findings, counts)) => {
                 total.add(&counts);
                 found.insert(name.clone(), findings);
             }
             Err(Unusable::Missing | Unusable::Empty) if is_refused(name) => {}
-            Err(Unusable::Empty) if NOTHING_TO_COMPARE.contains(&name.as_str()) => {}
+            Err(Unusable::Empty) if has_nothing(name) => {}
             Err(why) => wrong.push(format!("{name}: there is nothing to compare: {why:?}")),
         }
     }

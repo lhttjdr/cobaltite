@@ -10,9 +10,9 @@
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
 //! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
-//! code, output and messages); with `!` before it, it is not; with `unix:` before either, the line holds only on
-//! UNIX. On UNIX each line of `<name>.disk`, hexadecimal bytes, is the name of a file which it writes, as the system
-//! has it.
+//! code, output and messages); with `!` before it, it is not; with `unix:` or `windows:` before either, the line holds only
+//! there. Each line of `<name>.disk` is the name of a file which it writes, as the system has it: hexadecimal bytes for
+//! UNIX, and characters behind `windows:` for Windows.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod limit;
@@ -82,16 +82,17 @@ fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
 
-/// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
-/// of files go to the system as the bytes of the program (docs/using/input/README.md, "The encoding of the source").
+/// The first line of `<name>.disk` for this system whose file is not in `folder`: the names of files go to UNIX as the bytes of the
+/// program, hexadecimal there, and to Windows as its characters, behind `windows:` (docs/using/input/README.md, "The encoding of the source").
 fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.disk"))).ok()?;
-    if !cfg!(unix) {
-        return None;
-    }
     let there: Vec<Vec<u8>> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().as_encoded_bytes().to_vec()).collect();
     let hex = |line: &str| (0..line.len()).step_by(2).map(|i| u8::from_str_radix(&line[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
-    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| !there.contains(&hex(l))).map(String::from)
+    let is_missing = |line: &str| match line.strip_prefix("windows:") {
+        Some(characters) => cfg!(windows) && !there.iter().any(|n| n == characters.as_bytes()),
+        None => cfg!(unix) && !there.contains(&hex(line)),
+    };
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| is_missing(l)).map(String::from)
 }
 
 /// The files in a folder, with what they have.
@@ -139,11 +140,12 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
     let shows = shown(&ran);
     for line in text.lines().filter(|l| !l.is_empty()) {
-        // A line with `unix:` before it holds only on UNIX.
-        let line = match line.strip_prefix("unix:") {
-            Some(_) if !cfg!(unix) => continue,
-            Some(rest) => rest,
-            None => line,
+        // A line with `unix:` or `windows:` before it holds only there.
+        let line = match (line.strip_prefix("unix:"), line.strip_prefix("windows:")) {
+            (Some(rest), _) if cfg!(unix) => rest,
+            (_, Some(rest)) if cfg!(windows) => rest,
+            (None, None) => line,
+            _ => continue,
         };
         let is_wrong = match line.strip_prefix('!') {
             Some(not) => shows.contains(not),
@@ -209,7 +211,7 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     } else if files(&folders[0]) != files(&folders[1]) {
         return Some(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
     } else if let Some(missing) = names_on_disk(name, &folders[0]) {
-        return Some(format!("{name}: there is no file whose name has the bytes {missing}"));
+        return Some(format!("{name}: there is no file with the name which {name}.disk has: {missing}"));
     }
     None
 }

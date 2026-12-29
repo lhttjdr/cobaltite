@@ -5389,8 +5389,8 @@ display a " " b " " c move "zz" to a goback.
 end program S.
 --- out
 ab AB cd
-=== calls-257 rc-status-large: The status of the run with RETURN-CODE 256 and more: 8 bits under UNIX (measured: the exit status of a process of Linux has 8 bits (wait(2)))
---- status 7 dialect MF compiled yes java yes
+=== calls-257 rc-status-large: STOP RUN with RETURN-CODE 263: the system decides how much of it a caller gets (HRLHLHPDFC06 POSIX exit() Microsoft ExitProcess())
+--- status 7 windows 263 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.

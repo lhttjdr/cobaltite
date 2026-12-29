@@ -21,9 +21,14 @@ fn lowered(sources: &[&str], encoding: &str) -> Vec<cobaltite_ir::Program> {
 
 /// [`lowered`] under the policy of `--unspecified` with these arguments.
 fn lowered_with(sources: &[&str], encoding: &str, policy: &[&str]) -> Vec<cobaltite_ir::Program> {
+    lowered_on(Some(cobaltite_rules::Platform::Unix), sources, encoding, policy)
+}
+
+/// [`lowered_with`] by the rules for this platform; `None` is what the command line has without rules which name one.
+fn lowered_on(platform: Option<cobaltite_rules::Platform>, sources: &[&str], encoding: &str, policy: &[&str]) -> Vec<cobaltite_ir::Program> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
     let mut rules = (*Rules::of(Dialect::MicroFocus)).clone();
-    rules.platform = Some(cobaltite_rules::Platform::Unix);
+    rules.platform = platform;
     for a in policy {
         rules.unspecified.take(a).unwrap();
     }
@@ -50,8 +55,13 @@ fn shown(sources: &[&str], encoding: &str) -> String {
 
 /// [`shown`] under the policy of `--unspecified` with these arguments.
 fn shown_with(sources: &[&str], encoding: &str, policy: &[&str]) -> String {
+    shown_by(&lowered_with(sources, encoding, policy))
+}
+
+/// What these programs show, and how they fail.
+fn shown_by(programs: &[cobaltite_ir::Program]) -> String {
     let mut out = Vec::new();
-    match run(&lowered_with(sources, encoding, policy), &mut out, &mut Vec::new()) {
+    match run(programs, &mut out, &mut Vec::new()) {
         Err(Failure::Program { text, .. }) => out.extend(text.bytes()),
         other => other.map(|_| ()).unwrap(),
     }
@@ -212,6 +222,27 @@ fn run_time_names_assign_kanji_with_separator_byte_refused_bkfhfhnameu002() {
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "only the folder 日本");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// On Windows the same name is the characters 渥.dat (BKFHFHNAMEU002), none of which a name cannot have there (Microsoft, "Naming Files, Paths,
+/// and Namespaces"): the file is written, and no folder ESC $ B 0. So it is by the rules for Windows, by those which name no platform, as the
+/// command line has them, and by those for UNIX: the system decides it, not the rules. FILES-1025.
+#[cfg(windows)]
+#[test]
+fn run_time_names_assign_kanji_with_separator_byte_on_windows_bkfhfhnameu002() {
+    use cobaltite_rules::Platform;
+    let top = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("names-platforms-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&top);
+    for (name, platform) in [("windows", Some(Platform::Windows)), ("none", None), ("unix", Some(Platform::Unix))] {
+        let dir = top.join(name);
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = writer(&format!("\"{}\\渥.dat\"", dir.display()), "");
+        assert_eq!(shown_by(&lowered_on(platform, &[&source], "ISO-2022-JP", &[])), "00\n", "{name}");
+        let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, ["渥.dat"], "{name}");
+        assert_eq!(std::fs::read(dir.join("渥.dat")).unwrap(), b"abc", "{name}");
+    }
+    let _ = std::fs::remove_dir_all(&top);
 }
 
 /// A value of an environment variable with bytes which are no character of the encoding is refused when OPEN
