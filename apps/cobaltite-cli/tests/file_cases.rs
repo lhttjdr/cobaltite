@@ -736,6 +736,56 @@ fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/occurs-count.md`: a number of occurrences which is an element of a table (HRLHLHPDF40F; Enterprise COBOL 6.4 Language Reference, PDF p. 233;
+/// RM/COBOL 12 Language Reference, message 0438; cobc 3.2: a syntax error), and what the page says to write.
+#[test]
+fn numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, _) = guide("occurs-count.md", "cobol");
+    let source = block_after(&pages, ["A number which is an element of a table", "次数是表的元素", "表の要素である回数"], 0);
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("numbers-in-tables-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let element = "HOW-MANY(2) cannot have a number of occurrences, as it is an element of a table";
+    let moves = "HOW-MANY(2) cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON";
+    assert!(pages.iter().all(|p| ["`amounts 123`", "`depending on used`", &format!("`{element}`"), &format!("`{moves}`")].iter().all(|t| p.contains(t))));
+    let own = source.replace("depending on how-many(2)", "depending on used");
+    let slides = format!("      $SET ODOSLIDE\n{source}");
+    let varying = slides.replace(
+        "          03 how-many   pic 9 occurs 2.\n",
+        "          03 entries occurs 2.\n             05 how-many pic 9.\n             05 letter pic x occurs 1 to 3 depending on used.\n",
+    ).replace("01 used          pic 9.", "01 used          pic 9 value 2.");
+    assert!(own != source && varying.contains("letter") && varying.contains("value 2"));
+    for (name, dialect, source, refusal) in [
+        ("ibm", "IBM", &source, Some(element)),
+        ("rm", "RM", &source, Some(element)),
+        ("gc", "GC", &source, Some(element)),
+        ("mf", "MF", &source, None),
+        ("slides", "MF", &slides, None),
+        ("varying", "MF", &varying, Some(moves)),
+        ("own-ibm", "IBM", &own, None),
+        ("own-gc", "GC", &own, None),
+        ("own-mf", "MF", &own, None),
+    ] {
+        let Some(text) = refusal else {
+            for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, &["--dialect", dialect], &[]) {
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 123", "{name}: {}", shown(&o));
+            }
+            continue;
+        };
+        fs::write(work.join("shows.cbl"), source).unwrap();
+        for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "made"]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", dialect, "shows.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(text), "{name}, {command:?}: {}", shown(&o));
+            assert!(!work.join("made").exists(), "{name}, {command:?}");
+        }
+    }
+    // Java does not have the signs of RM.
+    fs::write(work.join("shows.cbl"), &own).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "RM", "shows.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "amounts 123", "RM: {}", shown(&o));
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
 /// A subscript which is no `int` ends it in the three ways.
 #[test]

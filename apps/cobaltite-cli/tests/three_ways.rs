@@ -158,11 +158,22 @@ fn cases() -> (Vec<Case>, Vec<Vec<String>>, corpus::Programs) {
     (all, others, of_tests)
 }
 
-/// Keeps the folder of a run as long as the file is open.
-fn held(work: &Path) -> fs::File {
+/// Keeps the folder of a run as long as this is there. The lock is given back by a call, not only by closing the file: it belongs to the open file, and a
+/// process which another thread starts has that one too until its program is there.
+struct Held(fs::File);
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        use std::os::fd::AsRawFd;
+        // SAFETY: the file is open.
+        unsafe { libc::flock(self.0.as_raw_fd(), libc::LOCK_UN) };
+    }
+}
+
+fn held(work: &Path) -> Held {
     let file = fs::File::create(work.join("lock")).unwrap();
     assert!(is_free(&file), "{} is that of another run", work.display());
-    file
+    Held(file)
 }
 
 /// Takes the lock of a folder, unless a process has it.
@@ -690,12 +701,15 @@ fn folders_of_ended_runs_are_removed() {
     for name in ["three-ways-1", "three-ways-2", "three-ways-3", "three-ways-folders-4"] {
         fs::create_dir_all(root.join(name)).unwrap();
     }
-    drop(held(&root.join("three-ways-1")));
+    let ended = held(&root.join("three-ways-1"));
+    // The same open file, as a process has it which another thread is starting.
+    let theirs = ended.0.try_clone().unwrap();
+    drop(ended);
     let lock = held(&root.join("three-ways-2"));
     remove_ended(&root);
     let left: BTreeSet<String> = fs::read_dir(&root).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
     assert_eq!(left.into_iter().collect::<Vec<_>>(), ["three-ways-2", "three-ways-3", "three-ways-folders-4"], "one runs, one is just made, one is of a test");
-    drop(lock);
+    drop((lock, theirs));
     fs::remove_dir_all(&root).unwrap();
 }
 

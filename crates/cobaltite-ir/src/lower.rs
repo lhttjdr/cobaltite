@@ -2501,6 +2501,51 @@ impl<'a> Lowerer<'a> {
         Ok(count)
     }
 
+    /// Refuses an item with a number of occurrences which is in a table whose occurrences differ in length, as its place would depend on such a
+    /// number too: it "cannot be variably located", and no name in the clause can be subscripted (Enterprise COBOL 6.4 Language Reference, PDF p. 233); it
+    /// "must have a fixed location" (HRLHLHPDF40F). For the dialects which `is_table_element` and this page do not settle, with a subscript only where that
+    /// number is the item itself again, by whatever way: such a place has no end.
+    fn fixed_enough(&self, id: ItemId, on: &Tree, has_subscripts: bool) -> Result<()> {
+        let is_even = self.after_table() == Some(AfterTable::Stays) || !self.tables(id)?.iter().any(|t| self.varies(t.0));
+        if is_even || has_subscripts && !self.is_micro_focus() && !self.is_placed_by_itself((self.id, id), &mut Vec::new()) {
+            return Ok(());
+        }
+        error(on, format!("{} cannot have a number of occurrences, as it is in a table whose occurrences differ in length by an OCCURS DEPENDING ON", upper(on)))
+    }
+
+    /// Whether an item is one which DEPENDING ON cannot name as it is in a table, wherever that is. IBM: a table element has to be subscripted, and names in the
+    /// clause "cannot be subscripted or indexed" (Enterprise COBOL 6.4 Language Reference, PDF pp. 101, 233). RM: "must not be table element" (RM/COBOL 12
+    /// Language Reference, message 0438, PDF p. 527). cobc 3.2 has a syntax error for a subscript there, with each `-std`.
+    fn is_table_element(&self, id: ItemId, has_subscripts: bool) -> Result<bool> {
+        let is_refused = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
+            Some("IBM" | "RM") => true,
+            Some("GC") => has_subscripts,
+            _ => false,
+        };
+        Ok(is_refused && !self.tables(id)?.is_empty())
+    }
+
+    /// Whether the place of an item in a table depends on that of one in `above`, or on its own, by the numbers of occurrences in the table.
+    fn is_placed_by_itself(&self, item: (ProgramId, ItemId), above: &mut Vec<(ProgramId, ItemId)>) -> bool {
+        if above.contains(&item) {
+            return true;
+        }
+        let Some((_, owner)) = self.around(item.0) else { return false };
+        let items = &owner.program.items;
+        // The outermost table has all which is in the others.
+        let Some(table) = std::iter::successors(Some(item.1), |&i| items[i].parent).filter(|&i| items[i].occurs.is_some()).last() else { return false };
+        above.push(item);
+        let mut below = items[table].children.clone();
+        let mut found = false;
+        while let Some(i) = below.pop().filter(|_| !found) {
+            below.extend(&items[i].children);
+            let number = if items[i].occurs.is_some_and(|o| o.variable) { owner.object_of(i) } else { None };
+            found = number.is_some_and(|(_, n)| owner.is_placed_by_itself(n, above));
+        }
+        above.pop();
+        found
+    }
+
     /// The item with the number of occurrences. In a TYPEDEF the clause names
     /// the one which is written there, which only stands for a copy if there
     /// is no other one.
@@ -2516,6 +2561,11 @@ impl<'a> Lowerer<'a> {
         let (_, owner) = self.around(program).expect("it is this one or around it");
         if owner.program.items[id].layout.is_some_and(|l| l.moves) {
             return error(on, format!("{} cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself", upper(on)));
+        }
+        let has_subscripts = !name.subscripts.is_empty();
+        owner.fixed_enough(id, on, has_subscripts)?;
+        if owner.is_table_element(id, has_subscripts)? {
+            return error(on, format!("{} cannot have a number of occurrences, as it is an element of a table", upper(on)));
         }
         // A group with such a table, whose length would depend on itself if this is the table.
         if owner.varies(id) {
@@ -2536,7 +2586,7 @@ impl<'a> Lowerer<'a> {
         // itself is not a data item: the name stands for the one copy here, or is ambiguous.
         let mut all = self.copies(owner.origin(id));
         match (all.next(), all.next()) {
-            (Some(one), None) => self.place_of(Some(Definition::Item(one)), &name.node, Vec::new()).map(Some),
+            (Some(one), None) => self.fixed_enough(one, on, false).and_then(|()| self.place_of(Some(Definition::Item(one)), &name.node, Vec::new())).map(Some),
             (Some(_), Some(_)) => error(on, format!("{} is ambiguous: it is in a TYPEDEF which is used more than once", upper(on))),
             (None, _) => Ok(None),
         }
