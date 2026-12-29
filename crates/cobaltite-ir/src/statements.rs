@@ -718,6 +718,14 @@ impl Lowerer<'_> {
         if self.move_address(&from, &all, s)?.is_some() {
             return Ok(());
         }
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
+            for n in nodes(s) {
+                if self.is_index(&n) {
+                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(&n));
+                    return error(&n, text);
+                }
+            }
+        }
         let all = all.into_iter();
         let from = match from {
             Value::Address(_) => unreachable!("was moved"),
@@ -754,6 +762,80 @@ impl Lowerer<'_> {
             self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
         }
         Ok(())
+    }
+
+    /// Whether this operand is an index-name or an index data item.
+    fn is_index(&self, operand: &Rc<Tree>) -> bool {
+        let node = if operand.is_node_named("sending") { only(operand).unwrap_or_else(|_| operand.clone()) } else { operand.clone() };
+        if node.is_node_named("literal") {
+            return false;
+        }
+        let Ok(name) = self.name(&node) else { return false };
+        match self.resolved(&name.node) {
+            Ok(Some(sem::Target { definition: Definition::Index(_), .. })) => true,
+            Ok(Some(sem::Target { program, definition: Definition::Item(i) })) => self.around(program).is_some_and(|(_, l)| {
+                let item = &l.program.items[i];
+                item.usage == sem::Usage::Index && !item.is_group() && name.modifier.is_none()
+            }),
+            _ => false,
+        }
+    }
+
+    /// [MF] The number which a text literal, or ALL with one, is for a number or a numeric-edited item, as
+    /// [`sem::texts_as_numbers`] decides it for `check` too: an unsigned integer, or zero with an error which is reported, or
+    /// a refusal. `size` is that of the item in bytes, `node` the statement or the literal, and `at` the item.
+    pub(crate) fn number_of_literal(&self, from: &Operand, name: &str, kind: &Kind, size: usize, node: &Tree, at: &Tree) -> Result<Option<Operand>> {
+        use sem::texts_as_numbers::{not_an_integer, refusal, text_as_number, Receiver, TextAsNumber};
+        let is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
+        if !is_number || !self.program.settings.texts_are_integers() {
+            return Ok(None);
+        }
+        let (text, is_all) = match from {
+            Operand::Text(t) => (t, false),
+            Operand::Figurative(Figurative::All(t)) if !t.is_empty() => (t, true),
+            _ => return Ok(None),
+        };
+        let to = match kind {
+            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) => {
+                // Also what stands for a COMP-5 item which TRUNC"ACU" cuts (`cut_comp_5`).
+                let kept = (n.repr == Repr::Packed).then(|| (n.digits as i32 - n.scale).max(0) as u32);
+                Receiver { positions: None, kept }
+            }
+            k => Receiver { positions: Some(if k.is_national() { size / 2 } else { size }), kept: None },
+        };
+        let written = self.written(node).unwrap_or_else(|| format!("\"{}\"", String::from_utf8_lossy(text)));
+        match text_as_number(text, is_all, self.is_ebcdic(), to) {
+            TextAsNumber::Integer(value, digits) => Ok(Some(Operand::Number(Decimal::new(value, 0), digits))),
+            TextAsNumber::NoInteger => {
+                let error = Error { position: position(node), text: not_an_integer(&written, name) };
+                let mut reported = self.reported.borrow_mut();
+                // A statement can be lowered more than once.
+                if !reported.iter().any(|e| e.position == error.position && e.text == error.text) {
+                    reported.push(error);
+                }
+                Ok(Some(Operand::Figurative(Figurative::Zero)))
+            }
+            found => match refusal(found, &written, name, &self.program.settings.rules.unspecified) {
+                Some(text) => error(at, text),
+                None => crate::syntax::internal(node, "a literal which is neither a number nor refused"),
+            },
+        }
+    }
+
+    /// The source text of the literal in a node or statement, or of the value of the constant which it names.
+    pub(crate) fn written(&self, node: &Tree) -> Option<String> {
+        if node.is_node_named("literal") {
+            return Some(text_of(node));
+        }
+        if let Some(l) = node.child_named("literal") {
+            return Some(text_of(&l));
+        }
+        let operand = node.child_named("sending").or_else(|| node.child_named("constant"))?;
+        let named = only(&operand).ok()?;
+        match self.resolved(&self.name(&named).ok()?.node) {
+            Ok(Some(sem::Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, l)| l.program.constants[i].value.clone()),
+            _ => None,
+        }
     }
 
     /// [MF] Whether a MOVE is one with an item or literal of class DBCS of the directive DBCS, which it
@@ -994,7 +1076,8 @@ impl Lowerer<'_> {
             };
             let signed = n.signed || matches!(n.repr, Repr::Wrapped { .. });
             let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
-            let temporary = Place { kind: Rc::new(Kind::Number(packed)), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            // With the name of the item, which messages have.
+            let temporary = Place { kind: Rc::new(Kind::Number(packed)), name: place.name.clone(), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
             before.push((temporary.clone(), node.clone()));
             after.push((temporary, place, node));
         }
@@ -1047,6 +1130,8 @@ impl Lowerer<'_> {
                 }
                 _ => place,
             };
+            let number = if is_dbcs_move { None } else { self.number_of_literal(&from, &place.name, &place.kind, place.size, s, &node)? };
+            let from = number.unwrap_or(from);
             if !is_dbcs_move {
                 check_move(&from, &place.name, &place.kind, &node)?;
             }
@@ -1059,11 +1144,13 @@ impl Lowerer<'_> {
                     return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
                 }
             }
-            // Literals only with the same bytes, as one converted for NCHAR has others.
+            // Literals only with the same bytes, as one converted for NCHAR has others, and numbers with the same value, as ALL
+            // is another one for each size.
             let kind = |o: &Operand| match o {
-                Operand::Item(p) => (Some(p.kind.clone()), None),
-                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone())),
-                _ => (None, None),
+                Operand::Item(p) => (Some(p.kind.clone()), None, None),
+                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone()), None),
+                Operand::Number(n, digits) => (None, None, Some((n.value, n.scale, *digits))),
+                _ => (None, None, None),
             };
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
@@ -1141,7 +1228,7 @@ impl Lowerer<'_> {
         }
         if let Some(i) = self.condition_name(target) {
             let first = self.condition_values(i)?.into_iter().next();
-            let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
+            let (Some(mut first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
@@ -1155,6 +1242,10 @@ impl Lowerer<'_> {
                 return Ok(());
             }
             if self.rules.sets_like_value {
+                // A numeric literal is moved here, and not what `condition_values` has edited, for the point of BLANK WHEN ZERO.
+                if let Some(Ok(number @ Operand::Number(..))) = self.around(i.0).map(|(_, there)| there.literal(&first.node)) {
+                    first.low = number;
+                }
                 self.zero_with_blanks(&place, &first.low, target)?;
                 if let Some(kind) = kind_for_value(&place.kind, &first.low) {
                     place.kind = Rc::new(kind);

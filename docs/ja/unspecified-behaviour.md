@@ -194,6 +194,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
+| `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -721,6 +723,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 値の桁が多いときだけ、その文で拒否します。`unguaranteed` は PICTURE の桁数だけ末尾の桁を使い、警告を出します。`measured` は拒否します。
   - この点に当たらないもの：`COMP-5` と `COMP-X` の `PIC X(n)`。桁数を述べるページがあります（HRLHLHPDF40Q）。
   - テスト：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
+- `UAR014` と `UAR015`（MF）：英数字定数の数への転記で、どの段階でも、何も実行する前に拒否します（[証拠](../evidence/micro-focus.md#mf-literal-as-integer)）。
+  - `UAR014`：符号や空白の付いた数字（`"-5"`、`" 12"`）が整数を表すかどうか。HRLHLHPDFA02 は、整数を表さない定数ではゼロを、表す定数では符号なし整数を転記します。数字定数で書いてください。
+  - `UAR015`：USAGE が DISPLAY でも NATIONAL でもない数（`COMP-3` など）に対して `ALL` を何回繰り返すか。HRLHLHCLANU014F004 は "character positions" で数えます。結果がその数によって変わる場合だけ拒否し、`ALL "0"` は常にゼロです。数をそのまま書いてください。
+  - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
 - `UAR002` ～ `UAR007` と `UAR012`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。

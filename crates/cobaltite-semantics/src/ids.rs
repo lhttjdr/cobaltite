@@ -99,6 +99,7 @@ ids! {
     // MOVE, and what is moved implicitly.
     MOVES_KINDS = "check.moves.kinds", "a move between kinds of items which cannot be moved";
     MOVES_LITERAL = "check.moves.literal", "a literal which cannot be moved to the item";
+    MOVES_NOT_INTEGER = "check.moves.not-integer", "a text literal which does not represent an integer, moved to a number, which gets zero";
     MOVES_DECIMALS = "check.moves.decimals", "a number with decimals moved where decimals are not taken";
 
     // Arithmetic, comparisons, STRING, INSPECT.

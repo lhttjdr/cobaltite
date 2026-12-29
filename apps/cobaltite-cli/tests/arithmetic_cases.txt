@@ -403,7 +403,7 @@ display a "/" n "/" c
 --- out
 00123/00123/ 123
 === NUM-034 MOVE of a text literal which is no integer: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 a pic 9(3) value 7.
 procedure division.
 display "S"
@@ -471,7 +471,7 @@ move quote to x display "[" x "]"
 --- out
 [00000][00000][  0]0[ababa]["""""]
 === NUM-040 MOVE ALL digits to numbers: the text is repeated to the size of the item (HRLHLHCLANU014F004)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 9(5).
 01 m pic 9(3).
 procedure division.
@@ -782,7 +782,7 @@ display "[" e "]" n
 --- out
 [ 12]001200
 === NUM-063 An edited item with characters which do not fit its picture gives zero, with DE-EDIT"2", the default (HRLHLHPDFA02 HRCDRHCDIR2K)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 e pic zz9.99.
 01 x redefines e pic x(6).
 01 n pic 9(3)v99 value 5.
@@ -1327,7 +1327,7 @@ display n
 00125000
 00000012
 === NUM-098 VALUE of an edited item: a numeric literal is edited, a text is not (HRLHLHPDF40R)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 a pic zz9.99 value 12.5.
 01 b pic zz9.99 value "1.5".
 procedure division.
@@ -2821,7 +2821,7 @@ move a to b display b
 --- out
 0163
 === NUM-202 MOVE ALL of one digit to numbers (HRLHLHCLANU014F004)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 n pic 9(5).
 01 k pic 9(3).
 procedure division.
@@ -2830,7 +2830,7 @@ display n "/" k
 --- out
 11111/111
 === NUM-203 MOVE ALL digits to an edited item (HRLHLHCLANU014F004)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 e pic zz9.
 procedure division.
 move all "0" to e
@@ -2838,7 +2838,7 @@ display "[" e "]"
 --- out
 [  0]
 === NUM-204 A numeric VALUE of an edited item in a table (HRLHLHPDF40R)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 g.
    02 e pic z9.9 occurs 2 value 1.5.
 procedure division.
@@ -3152,7 +3152,7 @@ divide a by 3 giving q remainder r
 --- told
 COMP-1 and COMP-2
 === NUM-233 MOVE of an index-name is not allowed (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 t.
    02 a pic 9 occurs 3 indexed by i.
 01 n pic 9(3).
@@ -3786,7 +3786,7 @@ E
 0001
 0008
 === NUM-278 MOVE of a text literal with letters: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 a pic 9(3) value 7.
 procedure division.
 display "S"
@@ -3796,7 +3796,7 @@ display a
 S
 000
 === NUM-279 MOVE of a text literal which is no integer to an edited item: zero is moved, beside an error of the compiler (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 e pic zz9.
 procedure division.
 display "S"
@@ -3812,10 +3812,8 @@ procedure division.
 display "S"
 move "-5" to a
 display a
---- out
-S
 --- unsettled
-number
+(UAR014 
 === NUM-281 MOVE of a text literal with a space before its digits: no page tells whether it represents an integer (HRLHLHPDFA02)
 --- run right compiled right java right
 01 a pic 9(3) value 7.
@@ -3823,10 +3821,8 @@ procedure division.
 display "S"
 move " 12" to a
 display a
---- out
-S
 --- unsettled
-number
+(UAR014 
 === NUM-282 MOVE of an empty text literal to a number (HRLHLHPDFA02)
 --- run right compiled right java right
 01 a pic 9(3) value 7.
@@ -3841,23 +3837,23 @@ the literal ""
 01 c pic z,zz9- value -1234.
 procedure division.
 display c
---- unsettled
-numeric VALUE
+--- told
+HRLHLHPDF40R
 === NUM-284 MOVE ALL of one digit to COMP-3: no page tells whether digits or bytes are its character positions (HRLHLHCLANU014F004)
 --- run right compiled right java right
 01 m pic 9(3) comp-3.
 procedure division.
 move all "1" to m
 --- unsettled
-cannot receive this constant
-=== NUM-285 MOVE ALL of one digit to a number with decimals: no page tells where the point is (HRLHLHCLANU014F004)
+(UAR015 
+=== NUM-285 MOVE ALL of one digit to a number with decimals: an integer of all its positions, then cut to the picture (HRLHLHCLANU014F004 HRLHLHPDFA02)
 --- run right compiled right java right
 01 n pic 9(3)v99.
 procedure division.
 move all "1" to n
 display n
---- unsettled
-cannot receive this constant
+--- out
+11100
 === NUM-286 DE-EDIT"1": how the number is read without the picture (HRCDRHCDIR2K)
 --- run right compiled right java right
 $set de-edit"1"
@@ -3870,7 +3866,7 @@ display n
 --- unsettled
 UDI033
 === NUM-287 MOVE of an index data item is not allowed (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 x usage index.
 01 n pic 9(3).
 procedure division.
@@ -3881,7 +3877,7 @@ display n
 --- told
 index
 === NUM-288 MOVE to an index data item is not allowed (HRLHLHPDFA02)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 x usage index.
 01 n pic 9(3) value 3.
 procedure division.
@@ -3998,6 +3994,134 @@ evaluate b when x display "2" end-evaluate
 --- told
 cannot be compared with characters, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDF60C, HRLHLHPDFA02)
 
+=== NUM-297 VALUE of edited items as if moved: more digits than the picture, decimals cut (HRLHLHPDF40R)
+--- run right compiled right java right
+01 b pic zz9.99 value 1234.567.
+01 c pic $$,$$9.99 value 1234.5.
+01 d pic z(3)9- value 12.
+procedure division.
+display "[" b "][" c "][" d "]"
+--- out
+[234.56][$1,234.50][  12 ]
+
+=== NUM-298 VALUE of an edited item in a group and in a table: as if the number were moved (HRLHLHPDF40R)
+--- run right compiled right java right
+01 g.
+   02 e pic z9.9 value 1.5.
+   02 f pic zz9 value 7.
+   02 t pic z9 occurs 2 value 5.
+procedure division.
+display "[" g "]"
+--- out
+[ 1.5  7 5 5]
+
+=== NUM-299 VALUE of an edited item: a literal with +, which only a signed numeric item may have (HRLHLHPDF40R)
+--- run right compiled right java right
+01 c pic zz9- value +12.
+procedure division.
+display c
+--- told
+HRLHLHPDF40R
+
+=== NUM-300 MOVE ALL to signs of their own and to edited pictures: all positions of the item count (HRLHLHCLANU014F004 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic s9(3) sign trailing separate.
+01 e pic zz9.99.
+01 n pic 9(4).
+procedure division.
+move all "12" to a move a to n display n
+move all "12" to e display "[" e "]"
+--- out
+0212
+[212.00]
+
+=== NUM-301 MOVE of text literals of digits to numbers and edited items: unsigned integers (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3)v99.
+01 e pic z,zz9.99.
+01 c pic s9(4) comp-3.
+01 n pic 9(4).
+procedure division.
+move "012" to a e c
+move c to n
+display a "/" e "/" n
+--- out
+01200/   12.00/0012
+
+=== NUM-302 MOVE of a text of digits with a plus sign to an item with a sign: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic s9(3).
+procedure division.
+display "S"
+move "+5" to a
+--- unsettled
+(UAR014 
+
+=== NUM-303 MOVE of a text of digits with a space to an edited item: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 e pic zz9.
+procedure division.
+display "S"
+move " 12" to e
+--- unsettled
+(UAR014 
+
+=== NUM-304 INITIALIZE REPLACING by a text and by ALL is a MOVE of it (HRLHLHPDFA02 HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 g.
+   02 a pic 9(3) value 7.
+   02 b pic 9(5) value 7.
+procedure division.
+initialize g replacing numeric data by all "12"
+display g
+initialize g replacing numeric data by "34"
+display g
+--- out
+12112121
+03400034
+
+=== NUM-305 MOVE CORRESPONDING and MOVE of a group with an index data item in it go on (HRLHLHPDFA02)
+--- run right compiled right java right
+01 g.
+   02 x usage index.
+   02 a pic 99 value 12.
+01 h.
+   02 x usage index.
+   02 a pic 99 value 0.
+procedure division.
+set x of g to 2
+move g to h
+display a of h
+if x of h = 2 display "1" end-if
+--- out
+12
+1
+
+=== NUM-306 An edited item with spaces, and one whose digits fit, to numbers: zero, and the number (HRLHLHPDFA02 HRCDRHCDIR2K)
+--- run right compiled right java right
+01 e pic zz9.99.
+01 x redefines e pic x(6).
+01 n pic 9(3)v99.
+01 f pic zz9.9.
+procedure division.
+move spaces to x move e to n display n
+move 12.5 to e move e to n display n
+move "1x3.45" to x move e to f display "[" f "]"
+--- out
+00000
+01250
+[  0.0]
+
+=== NUM-307 MOVE of 38 digits as a text and as ALL to 9(38) (HRLHLHPDFA02 HRLHLHCLANU014F004)
+--- run right compiled right java right
+01 a pic 9(38).
+procedure division.
+move "12345678901234567890123456789012345678" to a display a
+move all "1" to a display a
+--- out
+12345678901234567890123456789012345678
+11111111111111111111111111111111111111
+
 === NUM-308 X(16) COMP-X with 10 ** 38 moved to PIC X: no page tells which digits (HRLHLHPDF40Q HRLHLHPDFA02 docs/evidence/micro-focus.md#mf-binary-beyond-picture)
 --- run right compiled right java right
 01 g.
@@ -4015,3 +4139,294 @@ its type has 38 digits and no page tells what becomes of the others
 --- unguaranteed UAR013
 [99999999999999999999999999999999999999  ]
 [00000000000000000000000000000000000000  ]
+
+=== NUM-309 A text item of more than 31 characters to 9(38): the last 38 count, as many as a number can have (HRLHLHPDFA02 HRLHLHPDF40G)
+--- run right compiled right java right
+01 x pic x(38) value "12345678901234567890123456789012345678".
+01 y pic x(40) value "9912345678901234567890123456789012345678".
+01 a pic 9(38).
+01 b pic 9(33).
+procedure division.
+move x to a display a
+move x to b display b
+move y to a display a
+--- out
+12345678901234567890123456789012345678
+678901234567890123456789012345678
+12345678901234567890123456789012345678
+
+=== NUM-310 MOVE of a text literal with a sign after the digits: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) comp-3.
+procedure division.
+display "S"
+move "5-" to a
+--- unsettled
+"5-" to A, as no page tells whether digits with a sign or with spaces represent an integer
+
+=== NUM-311 INITIALIZE REPLACING by a text which is no integer: zero, as MOVE (HRLHLHPDFA02 HRLHLHPDF90B)
+--- run right compiled right java right
+01 g.
+   02 a pic 9(3) value 7.
+   02 e pic zz9 value 7.
+procedure division.
+initialize g replacing numeric data by "x1" numeric-edited data by "y"
+display "[" g "]"
+--- out
+[000  0]
+
+=== NUM-312 An edited item which GOBACK GIVING gives a CALL without GIVING is moved to RETURN-CODE: the number, or zero where its characters do not fit (HRLHLHPDFA02 HRLHLHPDF907)
+--- run right compiled wrong java right
+identification division.
+program-id. M.
+procedure division.
+call "S" using "012"
+if return-code = 12 display "1" end-if
+call "S" using "a1b"
+if return-code = 0 display "2" end-if
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 e pic 999-.
+01 x redefines e pic x(4).
+linkage section.
+01 k pic x(3).
+procedure division using k.
+move spaces to x
+move k to x
+goback giving e.
+end program S.
+--- out
+1
+2
+
+=== NUM-313 VALUE of an edited item in a report: as if the number were moved (HRLHLHPDF40R)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select g assign to "r.txt" organization sequential.
+data division.
+file section.
+fd f report is r.
+fd g.
+01 l pic x.
+working-storage section.
+01 n pic 9 value 0.
+01 b pic x(20).
+01 p pic 99 value 1.
+report section.
+rd r.
+01 d type detail line plus 1.
+   02 column 1 pic zz9.99 value 1.5.
+   02 column 8 pic $z9 value 7.
+procedure division.
+open output f
+initiate r
+generate d
+terminate r
+close f
+open input g
+perform until n = 9
+  read g at end move 9 to n not at end if l >= space move l to b(p:1) add 1 to p end-if end-read
+end-perform
+close g
+display "[" b "]"
+goback.
+--- out
+[  1.50 $ 7          ]
+
+=== NUM-314 VALUE of edited items with BLANK WHEN ZERO: a zero is edited, as the clause does not count, and blank after a MOVE (HRLHLHPDF40R HRLHLHPDF404)
+--- run right compiled right java right
+01 a pic zz9.99 blank when zero value 0.
+01 b pic 9(3) blank when zero value 0.
+procedure division.
+display "[" a "][" b "]"
+move 0 to a b
+display "[" a "][" b "]"
+--- out
+[  0.00][000]
+[      ][   ]
+
+=== NUM-315 VALUE of an edited item with BLANK WHEN ZERO in a report: a zero is edited, as the clause does not count (HRLHLHPDF40R HRLHLHPDF404)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+    select f assign to "r.txt" organization line sequential.
+    select g assign to "r.txt" organization sequential.
+data division.
+file section.
+fd f report is r.
+fd g.
+01 l pic x.
+working-storage section.
+01 n pic 9 value 0.
+01 b pic x(20).
+01 p pic 99 value 1.
+report section.
+rd r.
+01 d type detail line plus 1.
+   02 column 1 pic zz9.99 blank when zero value 0.
+   02 column 8 pic $z9 value 7.
+procedure division.
+open output f
+initiate r
+generate d
+terminate r
+close f
+open input g
+perform until n = 9
+  read g at end move 9 to n not at end if l >= space move l to b(p:1) add 1 to p end-if end-read
+end-perform
+close g
+display "[" b "]"
+goback.
+--- out
+[  0.00 $ 7          ]
+
+=== NUM-316 A level 88 of an edited item with a number: the item as if the number were moved, for SET and for IF (HRLHLHPDF40R HRLHLHPDFC03)
+--- run right compiled right java right
+01 e pic zz9.
+   88 seven value 7.
+   88 some value 10 thru 20.
+procedure division.
+set seven to true
+display "[" e "]"
+if seven display "1" end-if
+if some display "2" end-if
+move 15 to e
+if seven display "3" end-if
+if some display "4" end-if
+--- out
+[  7]
+1
+4
+
+=== NUM-317 A level 88 of edited items with a text: as it is, not edited (HRLHLHPDF40R HRLHLHPDFC03)
+--- run right compiled right java right
+01 e pic zz9.9.
+   88 text-7 value "7".
+01 x pic xx/xx.
+   88 day value "01/02".
+procedure division.
+set text-7 to true set day to true
+display "[" e "][" x "]"
+if text-7 and day display "1" end-if
+--- out
+[7    ][01/02]
+1
+
+=== NUM-318 A level 88 of an edited item: a number with a sign, which only a signed numeric item may have (HRLHLHPDF40R)
+--- run right compiled right java right
+01 e pic zz9-.
+   88 minus value -7.
+procedure division.
+display "S"
+--- told
+HRLHLHPDF40R
+
+=== NUM-319 VALUE of an edited item by a level 78 constant: as its literal (HRLHLHPDF40R)
+--- run right compiled right java right
+78 c value 1.5.
+01 e pic zz9.99 value c.
+procedure division.
+display "[" e "]"
+--- out
+[  1.50]
+
+=== NUM-320 MOVE of a text literal with a space after its digits: no page tells whether it represents an integer (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) comp-3.
+procedure division.
+display "S"
+move "12 " to a
+--- unsettled
+"12 " to A, as no page tells whether digits with a sign or with spaces represent an integer
+
+=== NUM-321 MOVE of text literals of a space, of a sign, and of a tab and digits: no integers, so zero (HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) value 7.
+procedure division.
+move " " to a display a
+move 7 to a move "-" to a display a
+move 7 to a move x"093132" to a display a
+--- out
+000
+000
+000
+
+=== NUM-322 MOVE ALL to an item with P: the digits which are stored are its positions (HRLHLHCLANU014F004 HRLHLHPDFA02 HRLHLHPDF40G)
+--- run right compiled right java right
+01 a pic 9(3)p.
+procedure division.
+move all "1234" to a
+if a = 120 display "1" end-if
+--- out
+1
+
+=== NUM-323 MOVE of a level 78 constant, of a hexadecimal literal and of a concatenation to a number: as the text literal (HRLHLHPDFA02 HRLHLHPDF40R HRLHLHCLANU014F002 HRLHLHCLANU014F006)
+--- run right compiled right java right
+78 c value "12".
+78 d value "1.5".
+01 a pic 9(3) value 7.
+procedure division.
+move c to a display a
+move d to a display a
+move x"3334" to a display a
+move x"41" to a display a
+move "5" & "6" to a display a
+--- out
+012
+000
+034
+000
+056
+
+=== NUM-324 MOVE ALL to two items of different sizes: each gets as many digits as it has positions (HRLHLHCLANU014F004 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3).
+01 b pic 9(5).
+procedure division.
+move all "12" to a b
+display a "/" b
+--- out
+121/12121
+
+=== NUM-325 MOVE ALL to numbers not of USAGE DISPLAY where the result is the same for each count of positions (HRLHLHCLANU014F004 HRLHLHPDFA02)
+--- run right compiled right java right
+01 a pic 9(3) comp-3 value 7.
+01 b pic 9(4) comp value 7.
+01 c pic 9 comp-3 value 7.
+01 n pic 9(4).
+procedure division.
+move all "0" to a move a to n display n
+move all "0" to b move b to n display n
+move 7 to a b
+move all "AB" to a move a to n display n
+move all "AB" to b move b to n display n
+move all "1" to c move c to n display n
+--- out
+0000
+0000
+0000
+0000
+0001
+
+=== NUM-326 MOVE ALL to COMP-5 with TRUNC"ACU": refused with the name of the item (HRLHLHCLANU014F004)
+--- run right compiled right java right
+$set trunc"ACU"
+01 n pic 9(4) comp-5.
+procedure division.
+display "S"
+move all "1" to n
+--- unsettled
+MOVE ALL to N, as no page tells how many character positions

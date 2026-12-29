@@ -4001,13 +4001,13 @@ impl<'a> Gen<'a> {
     }
 
     /// [MF] RETURN-CODE after a CALL without GIVING of program `id` gets what a MOVE of what that program gave back makes of it, as
-    /// `cobaltite run` does (HRLHLHPDF804). `cbl_move_from` takes the area as COMP-5, which characters and pointers are not, so a
+    /// `cobaltite run` does (HRLHLHPDF804). `cbl_move_from` takes the area as COMP-5, which characters, edited items and pointers are not, so a
     /// compiled program ends there. Of a number by its usage: not yet either.
     fn refuse_characters_given(&mut self, id: usize) {
         let callee = &self.programs[id];
         let cases: Vec<(usize, &str)> = (callee.blocks.iter().enumerate())
             .filter_map(|(b, block)| match &block.end {
-                End::Leave { given: Some(area), .. } if matches!(*area.kind, Kind::Text | Kind::RightText | Kind::Pointer(_)) => Some((b + 1, area.name.as_str())),
+                End::Leave { given: Some(area), .. } if matches!(*area.kind, Kind::Text | Kind::RightText | Kind::Edited(_) | Kind::Pointer(_)) => Some((b + 1, area.name.as_str())),
                 _ => None,
             })
             .collect();

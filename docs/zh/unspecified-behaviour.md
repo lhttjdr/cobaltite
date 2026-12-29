@@ -194,6 +194,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
+| `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -721,6 +723,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。
   - 不属于该点：`COMP-5` 和 `COMP-X` 的 `PIC X(n)`，其位数有页面说明（HRLHLHPDF40Q）。
   - 测试：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
+- `UAR014` 和 `UAR015`（MF）：把字母数字常量传送到数字项，在所有级别都拒绝，不执行任何东西（[证据](../evidence/micro-focus.md#mf-literal-as-integer)）。
+  - `UAR014`：带符号或空格的数字（`"-5"`、`" 12"`）是否表示整数。HRLHLHPDFA02 对不表示整数的常量传送零，对表示整数的常量按无符号整数传送。请改写成数字常量。
+  - `UAR015`：对于 USAGE 不是 DISPLAY 或 NATIONAL 的数字项（如 `COMP-3`），`ALL` 重复多少次：HRLHLHCLANU014F004 按 "character positions" 计算。结果取决于这个数目时才拒绝：`ALL "0"` 总是零。请直接写出数字。
+  - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。

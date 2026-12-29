@@ -359,6 +359,7 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
         match lowering {
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
+                tell_reported(programs.iter().flat_map(|p| &p.reported), file, sink);
                 warn_of_sqlca_copies(&model, file, sink);
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
@@ -419,6 +420,15 @@ pub fn warn_of_sqlca_copies(model: &Model, file: &Path, sink: &mut Sink) {
     use cobaltite_cli::semantic;
     for (_, id, node, text) in semantic::issues(model).filter(|(_, id, _, _)| *id == ids::SQL_SQLCA_NOT_FILLED) {
         sink.warning(&format!("{}: warning: {text}", semantic::place(file, node)), "uncertain", id, text, |p| p.node(file, node));
+    }
+}
+
+/// [MF] What the manual has the compiler report as an error, and with what result: a warning, as the program is executed. `check`
+/// has it as a problem.
+pub fn tell_reported<'e>(errors: impl Iterator<Item = &'e cobaltite_ir::Error>, file: &Path, sink: &mut Sink) {
+    for e in errors {
+        let line = format!("{}:{}:{}: warning: {}", place(file, &e.position), e.position.line, e.position.column, e.text);
+        sink.warning(&line, "uncertain", ids::MOVES_NOT_INTEGER, &e.text, |p| json::ir_position(p, file, &e.position));
     }
 }
 

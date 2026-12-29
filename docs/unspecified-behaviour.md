@@ -194,6 +194,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
+| `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -721,6 +723,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293).
+- `UAR014` and `UAR015` (MF): an alphanumeric literal moved to a number, refused at every level before anything runs ([evidence](evidence/micro-focus.md#mf-literal-as-integer)).
+  - `UAR014`: whether digits with a sign or with spaces (`"-5"`, `" 12"`) represent an integer. HRLHLHPDFA02 moves zero where a literal does not, and an unsigned integer where it does. Write a numeric literal.
+  - `UAR015`: how often `ALL` is repeated for a number which is not of USAGE DISPLAY or NATIONAL, as `COMP-3`: HRLHLHCLANU014F004 counts "character positions". Refused where the result depends on that count: `ALL "0"` is zero for each. Write the number.
+  - Test: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-280, NUM-281, NUM-284, NUM-302, NUM-303, NUM-310, NUM-320, NUM-326).
 - `UAR002` to `UAR007` and `UAR012` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).

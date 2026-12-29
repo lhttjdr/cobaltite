@@ -122,6 +122,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) as_first: std::cell::RefCell<AsFirst>,
     /// See [`crate::Program::is_suite`].
     pub(crate) is_suite: bool,
+    /// See [`crate::Program::reported`].
+    pub(crate) reported: std::cell::RefCell<Vec<Error>>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -483,6 +485,7 @@ fn program<'a>(
         notices: Default::default(),
         as_first: Default::default(),
         is_suite,
+        reported: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -826,6 +829,7 @@ fn program<'a>(
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
         is_suite,
+        reported: l.reported.take(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -1126,7 +1130,8 @@ impl<'a> Lowerer<'a> {
         for g in &self.program.gaps {
             self.fail(Error { position: position(g), text: format!("something is missing here: {}", text_of(g)) });
         }
-        for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure) {
+        // A literal which is no integer is an error whose result the manual tells, so the program is executed ([`crate::Program::reported`]).
+        for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
         }
         self.missing_periods(&self.program.node.clone(), &mut None);
@@ -1809,6 +1814,13 @@ impl<'a> Lowerer<'a> {
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
+            // [MF] "If the item is numeric edited, the value can be a numeric literal or a nonnumeric literal. If the value is a
+            // numeric literal, the value contained in the item will be the same as if the numeric literal were moved"
+            // (HRLHLHPDF40R).
+            k if self.program.settings.rules.moved_edited_values == Some(true) && k.numeric_editing().is_some() && matches!(literal, Operand::Number(..)) => {
+                self.unsigned_value(&literal, one)?;
+                edited_for_value(k)
+            }
             Kind::Floating(_) if matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero)) => {
                 Some((*kind).clone())
             }
@@ -1899,6 +1911,24 @@ impl<'a> Lowerer<'a> {
             }
         }
         self.everywhere(id, bytes)
+    }
+
+    /// [MF] A numeric-edited item cannot have a VALUE with a sign: "If a signed numeric literal is specified, the subject of the
+    /// entry must be a signed numeric data item" (HRLHLHPDF40R).
+    pub(crate) fn unsigned_value(&self, literal: &Operand, node: &Rc<Tree>) -> Result<()> {
+        let is_negative = matches!(literal, Operand::Number(n, _) if n.is_negative());
+        // Of a constant the sign is in its value.
+        let written = match node.is_node_named("constant") {
+            true => only(node).ok().and_then(|n| match self.resolved(&self.name(&n).ok()?.node) {
+                Ok(Some(Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, l)| l.program.constants[i].value.clone()),
+                _ => None,
+            }),
+            false => Some(text_of(node)),
+        };
+        match is_negative || written.is_some_and(|w| w.trim_start().starts_with(['+', '-'])) {
+            true => error(node, sem::texts_as_numbers::SIGNED_EDITED_VALUE),
+            false => Ok(()),
+        }
     }
 
     /// The tables an item is in, from the outermost, with the size and number of
@@ -2464,6 +2494,7 @@ impl<'a> Lowerer<'a> {
     /// one of other characters is refused (`Picture` of the semantics; the test
     /// `currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205`).
     pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
+        let editing = if self.program.settings.rules.texts_as_integers == Some(true) { editing.with_zero_for_others() } else { editing };
         match self.program.pictures.currency_string(picture) {
             Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
             None => editing,
@@ -2838,6 +2869,16 @@ impl<'a> Lowerer<'a> {
 /// and so null where pointers are, without a VALUE.
 fn is_sql_handle(usage: &Usage) -> bool {
     usage.sql_pseudo().is_some_and(|p| p != SqlPseudo::Context)
+}
+
+/// [MF] The kind by which a numeric VALUE goes into a numeric-edited item: "Initialization takes place independent of any
+/// BLANK WHEN ZERO or JUSTIFIED clause that can be specified" (HRLHLHPDF40R).
+pub(crate) fn edited_for_value(kind: &Kind) -> Option<Kind> {
+    match kind {
+        Kind::Edited(e) if e.is_numeric => Some(Kind::Edited(e.clone().without_blank_when_zero())),
+        Kind::NationalEdited(e) if e.is_numeric => Some(Kind::NationalEdited(e.clone().without_blank_when_zero())),
+        _ => None,
+    }
 }
 
 /// What INITIALIZE puts into an item.

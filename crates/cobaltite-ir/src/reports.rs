@@ -754,6 +754,14 @@ impl Lowerer<'_> {
         };
         let (from, kind) = match (value, kind) {
             (Some(n @ Operand::Number(..)), kind @ Kind::Number(_)) => (n, kind),
+            // [MF] As if it were moved, see `VALUE` of the other items (HRLHLHPDF40R).
+            (Some(n @ Operand::Number(..)), kind) if self.program.settings.rules.moved_edited_values == Some(true) && kind.numeric_editing().is_some() => {
+                if let Some(clause) = entry.child_named("reportSectionValueClause") {
+                    self.unsigned_value(&n, &only(&clause)?)?;
+                }
+                let kind = crate::lower::edited_for_value(&kind).unwrap_or(kind);
+                (n, kind)
+            }
             (Some(Operand::Number(..)), _) => return error(entry, "only a number can have a numeric VALUE"),
             (Some(Operand::Text(_)), Kind::Number(_)) => return error(entry, "a number needs a numeric VALUE"),
             (Some(Operand::Text(t)), _) if t.len() > size => return error(entry, "the VALUE is longer than the item"),

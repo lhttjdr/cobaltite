@@ -15,7 +15,7 @@ thread_local! {
     static INVALID_ZONED: std::cell::Cell<InvalidZoned> = const { std::cell::Cell::new(InvalidZoned::Error) };
     static SPACES_ZERO: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
-    static BEYOND_PICTURE_IS_POINT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static MICRO_FOCUS_NUMBERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
@@ -77,9 +77,15 @@ pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
 }
 
 /// [MF] Whether a binary item with more digits than its picture is the point UAR013 where its characters are asked for,
-/// before the run unit starts. For the other dialects the last digits are.
-pub fn set_beyond_picture_is_point(on: bool) {
-    BEYOND_PICTURE_IS_POINT.with(|b| b.set(on));
+/// before the run unit starts, and whether a text which is moved to a number counts with 38 digits, the most a number has
+/// (HRLHLHPDF40G). For the other dialects the last digits of the picture are taken, and 31 of a text.
+pub fn set_micro_focus_numbers(on: bool) {
+    MICRO_FOCUS_NUMBERS.with(|b| b.set(on));
+}
+
+/// The most digits which a text has as a number.
+pub(crate) fn most_digits_of_text() -> usize {
+    if MICRO_FOCUS_NUMBERS.with(|b| b.get()) { 38 } else { 31 }
 }
 
 /// How the run unit reads DISPLAY numbers whose bytes are not digits, before it starts: by
@@ -604,7 +610,7 @@ impl Number {
         // forum, docs/evidence/micro-focus.md#mf-binary-beyond-picture).
         let digits = self.digits_shown(bytes.len());
         let value = self.get(bytes)?.value.unsigned_abs();
-        if value >= power(digits) as u128 && self.is_beyond_a_point(bytes.len()) && BEYOND_PICTURE_IS_POINT.with(|b| b.get()) {
+        if value >= power(digits) as u128 && self.is_beyond_a_point(bytes.len()) && MICRO_FOCUS_NUMBERS.with(|b| b.get()) {
             beyond_picture(value, digits)?;
         }
         self.last_digits(bytes)

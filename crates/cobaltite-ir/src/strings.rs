@@ -487,6 +487,9 @@ impl Lowerer<'_> {
                 Some(all) => {
                     let Some((_, value, node, is_dbcs)) = self.replacement(item, &kind, all)? else { return Ok(out) };
                     let name = item.name.as_deref().unwrap_or("FILLER");
+                    // [MF] As a MOVE of the literal.
+                    let number = self.number_of_literal(value, name, &kind, layout.size as usize, node, node)?;
+                    let value = number.as_ref().unwrap_or(value);
                     match &kind {
                         // [MF] A DBCS literal or SPACE (HRLHLHDBCS16, HRLHLHDBCS01U777).
                         Kind::Dbcs(Some(_), ..) if *is_dbcs || matches!(value, Operand::Figurative(Figurative::Space)) => {}

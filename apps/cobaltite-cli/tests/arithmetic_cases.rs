@@ -337,7 +337,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
@@ -372,13 +372,21 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     let store = "MOVE 65535 TO CODE-N";
     let through_group = |text: &str| changed(&changed(text, item, "01 CODE-G.\n          05 CODE-N PIC 9(4) COMP."), store, "MOVE X\"FFFF\" TO CODE-G");
     let redefined = |text: &str| changed(&changed(text, item, "01 CODE-N PIC 9(4) COMP.\n       01 CODE-G REDEFINES CODE-N PIC X(2)."), store, "MOVE X\"FFFF\" TO CODE-G");
-    let kinds: [(&dyn Fn(&str) -> String, bool); 5] = [
+    // The record of a file which was read: X"FFFF" in it.
+    folders.iter().for_each(|f| fs::write(f.join("CODES.DAT"), [0xff, 0xff]).unwrap());
+    let read = |text: &str| {
+        let file = "ENVIRONMENT DIVISION.\n       INPUT-OUTPUT SECTION.\n       FILE-CONTROL.\n           SELECT F ASSIGN TO \"CODES.DAT\" ORGANIZATION SEQUENTIAL.\n       DATA DIVISION.\n       FILE SECTION.\n       FD F.\n       01 CODE-N PIC 9(4) COMP.\n";
+        let text = changed(&changed(text, "DATA DIVISION.\n", file), "       01 CODE-N PIC 9(4) COMP-5.\n", "");
+        changed(&text, store, "OPEN INPUT F READ F END-READ")
+    };
+    let kinds: [(&dyn Fn(&str) -> String, bool); 6] = [
         (&|text| text.to_string(), true),
         (&|text| changed(text, item, "01 CODE-N PIC 9(4) COMP-X."), true),
         // Java refuses NOTRUNC before it translates.
         (&|text| format!("$SET NOTRUNC\n{}", changed(text, item, "01 CODE-N PIC 9(4) COMP.")), false),
         (&through_group, true),
         (&redefined, true),
+        (&read, true),
     ];
     for (kind, is_java) in kinds {
         for source in [kind(program), kind(&changed(program, "DISPLAY CODE-X", "DISPLAY \"A\"")).replace("MOVE CODE-N TO CODE-X", "DISPLAY \"S\" IF CODE-N = \"5535\" DISPLAY \"E\" END-IF")] {
@@ -399,6 +407,82 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     }
     every(&changed(remedy, "MOVE CODE-D TO CODE-X", "IF CODE-D = \"65535\" MOVE \"SAME\" TO CODE-X END-IF"), None, true).iter().for_each(|o| shows(o, "SAME"));
 
+    // MOVE with an index: refused before the run, by each of the three; SET takes it, also back from an item with USAGE INDEX.
+    let index_message = index_message.trim();
+    for (from, to) in [("MOVE I TO N", ""), ("MOVE KEPT TO N", "KEPT"), ("MOVE 3 TO I", ""), ("MOVE 3 TO KEPT", "KEPT")] {
+        let expected = if to.is_empty() { index_message.to_string() } else { changed(index_message, "I is", "KEPT is") };
+        fs::write(work.join("m.cbl"), changed(index, "MOVE I TO N", &format!("DISPLAY \"S\" {from}"))).unwrap();
+        for (command, folder) in ["run", "compile", "java"].into_iter().zip(&folders) {
+            let mut c = cobaltite(command, folder, None);
+            let o = match command {
+                "compile" | "java" => c.args(["-o", "refused"]),
+                _ => &mut c,
+            }
+            .output()
+            .unwrap();
+            assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(&expected), "{from}: {}", shown(&o));
+        }
+    }
+    let names = |text: &str| changed(text, "PROGRAM-ID. PLACES.", "PROGRAM-ID. M.");
+    every(&names(set), None, true).iter().for_each(|o| shows(o, "002"));
+    every(&names(&changed(set, "SET N TO I", "SET KEPT TO I SET I TO 1 SET I TO KEPT SET N TO I")), None, true).iter().for_each(|o| shows(o, "002"));
+
+    // A literal which is no integer: zero, and the warning of the guide; without quotes the number.
+    let literal = changed(literal, "PROGRAM-ID. RATE.", "PROGRAM-ID. M.");
+    every(&literal, None, true).iter().for_each(|o| shows(o, "00"));
+    for (command, folder) in ["run", "compile", "java"].into_iter().zip(&folders) {
+        let mut c = cobaltite(command, folder, None);
+        let o = match command {
+            "run" => c.output().unwrap(),
+            "compile" => match native::options() {
+                Ok(options) => c.args(options).args(["-o", "program"]).output().unwrap(),
+                Err(_) => continue,
+            },
+            _ => c.args(["-o", "."]).output().unwrap(),
+        };
+        let errors = String::from_utf8_lossy(&o.stderr);
+        assert!(o.status.success() && errors.matches(warning.trim()).count() == 1 && errors.contains(&format!(":7:12: {}", warning.trim())), "{command}: {}", shown(&o));
+    }
+    every(&changed(&literal, "\"1.5\"", "1.5"), None, true).iter().for_each(|o| {
+        shows(o, "15");
+        assert!(!String::from_utf8_lossy(&o.stderr).contains("represent an integer"), "{}", shown(o));
+    });
+    // `check` has it as an error with its id, for a number and an edited item, and nothing of digits.
+    let check = |source: &str, options: &[&str]| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        cobaltite("check", &folders[0], None).args(options).output().unwrap()
+    };
+    let told = warning.trim().strip_prefix("warning: ").unwrap();
+    for source in [literal.clone(), changed(&literal, "PIC 9V9.", "PIC Z9.")] {
+        let o = check(&source, &[]);
+        assert!(o.status.code() == Some(1) && String::from_utf8_lossy(&o.stdout).contains(&format!("problem: {told}")), "{}", shown(&o));
+        let o = check(&source, &["--json"]);
+        assert!(o.status.code() == Some(1) && String::from_utf8_lossy(&o.stdout).contains("\"check.moves.not-integer\""), "{}", shown(&o));
+    }
+    let o = check(&changed(&literal, "\"1.5\"", "\"15\""), &[]);
+    assert!(o.status.success() && !String::from_utf8_lossy(&o.stdout).contains("represent an integer"), "{}", shown(&o));
+
+    // Digits with a sign, and ALL to COMP-3: refused by each before anything runs, and by `check`; the numbers of the guide are taken.
+    for (source, message, code, old, new, expected) in [
+        (signed, signed_message, "UAR014", "\"-5\"", "-5", "MINUS FIVE"),
+        (all, all_message, "UAR015", "ALL \"12\"", "121", "121"),
+    ] {
+        fs::write(work.join("m.cbl"), changed(source, "           MOVE ", "           DISPLAY \"S\"\n           MOVE ")).unwrap();
+        for (command, folder) in ["run", "compile", "java", "check"].into_iter().zip(folders.iter().chain([&folders[0]])) {
+            let mut c = cobaltite(command, folder, None);
+            let o = if matches!(command, "compile" | "java") { c.args(["-o", "refused"]) } else { &mut c }.output().unwrap();
+            let told = format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+            assert!(o.status.code() == Some(1) && !told.starts_with("S\n") && told.matches(message.trim()).count() == 1 && told.contains(code), "{command}: {}", shown(&o));
+        }
+        let program = source.lines().find_map(|l| l.trim().strip_prefix("PROGRAM-ID. ")).unwrap();
+        let named = changed(source, &format!("PROGRAM-ID. {program}"), "PROGRAM-ID. M.");
+        every(&changed(&named, old, new), None, true).iter().for_each(|o| shows(o, expected));
+    }
+    every(&changed(edited, "PROGRAM-ID. AMOUNT.", "PROGRAM-ID. M."), None, true).iter().for_each(|o| shows(o, "000"));
+    let condition = changed(condition, "PROGRAM-ID. STATES.", "PROGRAM-ID. M.");
+    every(&condition, None, true).iter().for_each(|o| shows(o, "[  7]"));
+    every(&changed(&condition, "VALUE 7.", "VALUE \"7\"."), None, true).iter().for_each(|o| shows(o, "[7  ]"));
+
     // The command and the settings as they are in the guide.
     fs::write(work.join("CODES.cbl"), program).unwrap();
     // A command within the text, the same in the three languages.
@@ -414,5 +498,70 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     fs::write(work.join("cobaltite.toml"), settings).unwrap();
     let in_project = in_the_text("`cobaltite run --project ");
     shows(&run(&in_project), "5535");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `check` and `run` tell the same of a literal which is moved to a number, and of a VALUE with a sign, once each: they share
+/// `texts_as_numbers` of cobaltite-semantics. With each form of a literal which only one of them could read, and with the
+/// directives which change the rule (HRLHLHPDFA02, HRLHLHCLANU014F004, HRLHLHPDF40R; RM: HRLHLHDRMF01U917).
+#[test]
+fn check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r() {
+    const ZERO: &str = "does not represent an integer, so zero is moved to N (HRLHLHPDFA02)";
+    const SIGNED: &str = "cannot have a numeric VALUE with a sign";
+    // The directive, the data, the statement; what both tell, and whether the program runs.
+    let cases = [
+        ("", "78 c value \"1.5\".\n01 n pic 9(4).", "move c to n", ZERO, true),
+        ("", "78 c value \"1\" & \"x\".\n01 n pic 9(4).", "move c to n", ZERO, true),
+        ("", "01 n pic 9(4).", "move \"1\" & \"x\" to n", ZERO, true),
+        ("", "01 n pic 9(4).", "move x\"41\" to n", ZERO, true),
+        ("", "01 n pic 9(4).", "move z\"12\" to n", ZERO, true),
+        ("", "01 n pic zz9.", "move \" \" to n", ZERO, true),
+        ("", "01 n pic 9(4) comp-3.", "move all \"AB\" to n", ZERO, true),
+        ("$set trunc\"ACU\"\n", "01 n pic 9(4) comp-5.", "move \"1.5\" to n", ZERO, true),
+        ("$set charset\"EBCDIC\"\n", "01 n pic 9(4).", "move x\"3132\" to n", ZERO, true),
+        ("$set charset\"EBCDIC\"\n", "01 n pic 9(4).", "move x\"F1F2\" to n", "", true),
+        ("", "01 n pic 9(4) comp-3.", "move all \"0\" to n", "", true),
+        ("$set trunc\"ACU\"\n", "01 n pic 9 comp-5.", "move all \"1\" to n", "", true),
+        ("$set rm\n", "01 n pic 9(4).", "move \"AB\" to n", "", true),
+        ("$set rm\"ANSI\"\n", "01 n pic 9(4).", "move \"-5\" to n", "", true),
+        ("", "78 c value \"-5\".\n01 n pic 9(4).", "move c to n", "(UAR014 ", false),
+        ("", "01 n pic zz9.", "move \" 12\" to n", "(UAR014 ", false),
+        ("", "01 n pic 9(4) comp-3.", "move all \"1\" to n", "(UAR015 ", false),
+        ("$set trunc\"ACU\"\n", "01 n pic 9(4) comp-5.", "move all \"1\" to n", "(UAR015 ", false),
+        ("", "01 n pic zz9- value -12.", "continue", SIGNED, false),
+        ("", "78 c value +12.\n01 n pic zz9- value c.", "continue", SIGNED, false),
+        ("", "01 n pic zz9-.\n   88 c value -12.", "continue", SIGNED, false),
+    ];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("check-and-run-{}", std::process::id()));
+    let folder = work.join("here");
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&folder).unwrap();
+    let both = |source: &str| {
+        fs::write(work.join("m.cbl"), source).unwrap();
+        ["check", "run"].map(|command| cobaltite(command, &folder, None).output().unwrap())
+    };
+    let told = |o: &Output| format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    for (set, data, statement, words, runs) in cases {
+        let source = whole(&format!("{set}{data}\nprocedure division.\n{statement}\ndisplay \"S\" upon sysout\n"));
+        let [check, run] = both(&source);
+        let of_these = |text: &str| [ZERO, SIGNED, "(UAR014 ", "(UAR015 ", "is not a number, but its"].iter().map(|w| text.matches(w).count()).sum::<usize>();
+        for o in [&check, &run] {
+            let count = usize::from(!words.is_empty());
+            assert!(told(o).contains(words) && of_these(&told(o)) == count, "{source}{}", shown(o));
+        }
+        assert_eq!(check.status.code(), Some(i32::from(!words.is_empty())), "{source}{}", shown(&check));
+        assert!(run.status.code() == Some(i32::from(!runs)) && String::from_utf8_lossy(&run.stdout).trim_end() == if runs { "S" } else { "" }, "{source}{}", shown(&run));
+    }
+    // To floating point the page moves no literal: `check` does not say that zero is moved, and `run` refuses it.
+    let [check, run] = both(&whole("01 f comp-1.\nprocedure division.\nmove \"1.5\" to f\n"));
+    assert!(!told(&check).contains("zero is moved") && told(&check).contains("floating point"), "{}", shown(&check));
+    assert!(run.status.code() == Some(1) && !told(&run).contains("zero is moved"), "{}", shown(&run));
+    // The VALUE of an item in a report, whose sign only its source has.
+    let report = "identification division.\nprogram-id. M.\nenvironment division.\ninput-output section.\nfile-control.\n    select f assign to \"r.txt\" organization line sequential.\n\
+        data division.\nfile section.\nfd f report is r.\nreport section.\nrd r.\n01 d type detail line plus 1.\n   02 column 1 pic zz9- value +12.\n\
+        procedure division.\nopen output f initiate r generate d terminate r close f\ngoback.\n";
+    for o in both(report) {
+        assert!(o.status.code() == Some(1) && told(&o).matches(SIGNED).count() == 1, "{}", shown(&o));
+    }
     fs::remove_dir_all(&work).unwrap();
 }

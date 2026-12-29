@@ -1958,7 +1958,7 @@ fn a_mismatch_with_a_prototype_is_not_compiled_uca030_hrlhlhdpf602() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// HRLHLHPDF804: after a CALL without GIVING, RETURN-CODE gets what the program gives back. Of characters, a part of an item or a whole one, a
+/// HRLHLHPDF804: after a CALL without GIVING, RETURN-CODE gets what the program gives back. Of characters, a part of an item or a whole one, an edited item, a
 /// pointer and ADDRESS OF an item, a compiled program does not do this yet: it ends there with a message and no wrong number.
 /// With GIVING of the CALL, or where the program gives back a number, it runs.
 #[test]
@@ -1982,6 +1982,7 @@ fn characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804() {
         ("", "EXIT PROGRAM RETURNING E(1:4)", refused("E(1:4)")),
         ("", "GOBACK GIVING X", refused("X")),
         ("", "GOBACK GIVING P", refused("P")),
+        ("", "GOBACK GIVING Z", refused("Z")),
         ("", "GOBACK GIVING ADDRESS OF X", refused("ADDRESS OF X")),
         ("GIVING R", "GOBACK GIVING E(1:4)", None),
         ("GIVING Q", "GOBACK GIVING P", None),
@@ -1991,7 +1992,9 @@ fn characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804() {
     ];
     for (i, (call, statement, expected)) in cases.iter().enumerate() {
         let (file, program) = (work.join(format!("g{i}.cbl")), work.join(format!("g{i}")));
-        fs::write(&file, source(call, statement)).unwrap();
+        let text = source(call, statement);
+        let text = if statement.ends_with(" Z") { text.replace("       LINKAGE", "       01 Z PIC ZZZ9 VALUE 12.\n       LINKAGE") } else { text };
+        fs::write(&file, text).unwrap();
         let o = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
         assert!(o.status.success(), "{statement}: {}", shown(&o));
         let text = shown(&Command::new(&program).stdin(Stdio::null()).output().unwrap());

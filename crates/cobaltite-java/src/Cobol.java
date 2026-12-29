@@ -2790,7 +2790,12 @@ final class Cobol {
      * a zoned number (by {@link #readsLowBits}).
      */
     static BigDecimal number(String field) {
-        String last = field.substring(Math.max(0, field.length() - 31));
+        return number(field, 31);
+    }
+
+    /** As {@link #number(String)}, of its last {@code most} characters. */
+    static BigDecimal number(String field, int most) {
+        String last = field.substring(Math.max(0, field.length() - most));
         return last.isEmpty() ? BigDecimal.ZERO : fromZoned(last, "9(" + last.length() + ")");
     }
 
@@ -3414,6 +3419,15 @@ final class Cobol {
 
     static String edit(long value, String codes, int digits, int scale, boolean blankWhenZero) {
         return edit(BigDecimal.valueOf(value), codes, digits, scale, blankWhenZero);
+    }
+
+    /** [MF] As deEdit, but zero where the characters are not what the picture can give (HRLHLHPDFA02). */
+    static BigDecimal deEditOrZero(String text, String codes, int scale) {
+        try {
+            return deEdit(text, codes, scale);
+        } catch (NumberFormatException e) {
+            return BigDecimal.valueOf(0, scale);
+        }
     }
 
     /**

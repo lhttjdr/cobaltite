@@ -18,6 +18,7 @@
        01 Z7      PIC S9(7) SIGN IS LEADING SEPARATE.
        01 I       PIC 9(2).
        01 TOTAL   PIC S9(7) COMP-3  VALUE 0.
+       01 X       PIC X(2)          VALUE "1:".
        01 T.
           05 E    PIC S9(3) COMP-3 OCCURS 10.
        PROCEDURE DIVISION.
@@ -63,7 +64,7 @@
            ELSE
                DISPLAY "NOT COMPUTED"
            END-IF
-           MOVE "1:" TO U3
+           MOVE X TO U3
            ADD 1 TO U3
            DISPLAY "NOT HERE"
            STOP RUN.

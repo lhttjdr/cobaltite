@@ -1468,9 +1468,12 @@ impl<'a> Translator<'a> {
                     crate::stored::decimal(&n, g.size, bytes).map(|code| code + &shift)
                 }
                 Kind::Floating(_) => Format::of(g).and_then(|f| f.decoded(g.size, bytes)).filter(|code| code.starts_with("Cobol.")).map(|code| format!("Cobol.exact({code})")),
-                Kind::Edited(e) if e.is_numeric => Some(format!("Cobol.deEdit({bytes}, {}, {})", crate::texts::quoted(e.symbol_codes().as_bytes()), e.scale())),
+                Kind::Edited(e) if e.is_numeric => {
+                    let name = if e.others_are_zero() { "deEditOrZero" } else { "deEdit" };
+                    Some(format!("Cobol.{name}({bytes}, {}, {})", crate::texts::quoted(e.symbol_codes().as_bytes()), e.scale()))
+                }
                 // Characters are an unsigned integer, and the bytes of an address are taken as characters.
-                Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) | Kind::Dbcs(..) => Some(format!("Cobol.number({bytes})")),
+                Kind::Text | Kind::RightText | Kind::Pointer(_) | Kind::Edited(_) | Kind::Dbcs(..) => Some(format!("Cobol.number({bytes}, 38)")),
                 Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Bits(_) | Kind::Object => None,
             };
             // `give_back` refuses an object reference, and only that program is told of. The IR refuses national items, bits and

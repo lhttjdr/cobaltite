@@ -2041,3 +2041,26 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-literal-as-integer"></a>
+## Micro Focus: which alphanumeric literals represent an integer, and ALL for a number not of USAGE DISPLAY
+
+No page tells whether digits with a sign or with spaces (`"-5"`, `" 12"`) represent an integer in a `MOVE` to a number, nor how often `ALL` is repeated for a number whose bytes are no characters, as `COMP-3`. They are the points UAR014 and UAR015 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- `MOVE` (HRLHLHPDFA02, English and Japanese): the text is moved "as if it were an unsigned numeric integer"; "If the alphanumeric sending item is a literal whose contents do not represent an integer, an error is reported, and zero moved to the target". COBOL for UNIX 5.0 (language-reference-57) has the same sentence, and of an item: "if the content of the sending item is not an integer, the results of the move are undefined".
+- Figurative constants (HRLHLHCLANU014F004): `ALL` is repeated "until the size of the resultant string is greater than or equal to the number of character positions in the associated data item".
+
+Searched without result:
+
+- All pages of `reference/micro-focus`, English and Japanese, by regular expressions for a literal or an item which is or represents an integer, and for a sign or spaces in a `MOVE`; the programs in them, for a `MOVE` of a quoted number with a sign or spaces.
+- "Undefined Results of MOVE and Arithmetic Operations" (BKCGCGRMCIS002F002; compatibility-guide-35 of COBOL for UNIX 5.0): only `"abc"`, which RM/COBOL treats as a number.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the pages above; Bing gave nothing on the subject, Google asked for a captcha, DuckDuckGo answered 403.
+
+<a id="mf-value-blank-when-zero"></a>
+## Micro Focus: a numeric VALUE of an edited item with BLANK WHEN ZERO
+
+`PIC ZZ9.99 BLANK WHEN ZERO VALUE 0` starts as `  0.00`, not as spaces.
+
+- HRLHLHPDF40R, general rules for formats 1, 2 and 4: the item is "the same as if the numeric literal were moved to the numeric edited item", and then "Initialization takes place independent of any BLANK WHEN ZERO or JUSTIFIED clause that can be specified".
+- No example speaks against it: of the 1315 pages and programs of `reference/micro-focus`, English and Japanese, which name the clause, none has an item with it and with a `VALUE`.
+- The rules are for condition-names too (format 2), so a condition compares with the edited number. What `SET` of such a condition-name gives with the literal 0 is a point of its own ([UDT061](#mf-set-zero-with-blanks)).
