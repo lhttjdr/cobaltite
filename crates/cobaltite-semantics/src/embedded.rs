@@ -20,6 +20,8 @@ pub(crate) struct HostName {
     /// keep where it is, as an argument of a stored procedure.
     pub in_out: bool,
     pub is_procedure: bool,
+    /// See [`crate::uses::Use::new_address`].
+    pub new_address: Option<bool>,
 }
 
 /// The names in an EXEC statement which need their own rules. Those in DL/I
@@ -60,6 +62,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
                 in_out: false,
                 name: None,
                 is_procedure: true,
+                new_address: None,
             }),
             // `:GROUP.ITEM`, or `GROUP.ITEM` without the colon
             "hostParameterName" | "bareHostParameterName" => {
@@ -70,7 +73,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
                     Way::Is(access) => (access, false),
                     Way::InOut => (Access::Any, true),
                 };
-                out.push(HostName { node, qualifiers: parts, access, in_out, name: None, is_procedure: false });
+                out.push(HostName { node, qualifiers: parts, access, in_out, name: None, is_procedure: false, new_address: None });
             }
             // Pro*COBOL: the name of a descriptor, without the colon, as `INTO BNDDSC` (Pro*COBOL
             // Programmer's Guide 10.2, 10-12 to 10-14, and Sample Program 12); the SQL statement
@@ -79,7 +82,7 @@ fn sql(node: &Rc<Tree>, pro_cobol: bool, open_esql: bool, within: &mut Vec<Strin
                 let text = text_of(&c);
                 let text = text.trim();
                 if !text.is_empty() && !text.starts_with('\'') && !text.starts_with('"') {
-                    out.push(HostName { node: c.clone(), qualifiers: Vec::new(), access: Access::Any, in_out: false, name: None, is_procedure: false });
+                    out.push(HostName { node: c.clone(), qualifiers: Vec::new(), access: Access::Any, in_out: false, name: None, is_procedure: false, new_address: None });
                 }
             }
             name => {
@@ -244,6 +247,28 @@ fn cursor(exec: &Rc<Tree>, statement: &str) -> Option<String> {
     statement.child_named("cursorName").map(|n| name_of(&n))
 }
 
+/// The name of the statement which `PREPARE` prepared and this one executes with USING.
+pub(crate) fn executed_statement(exec: &Rc<Tree>) -> Option<String> {
+    let s = first_below(exec, "sqlStatement")?.child_named("executeStatement").filter(|s| s.child_named("executeUsing").is_some())?;
+    s.child_named("identifier").map(|n| name_of(&n))
+}
+
+/// The name of a statement which is prepared, and whether its text may give a host variable of USING a value: a block of PL/SQL
+/// (Pro*COBOL Programmer's Guide 10.2, 9-22), a CALL, or RETURNING. One which is not a literal may be any of these.
+pub(crate) fn prepared_statement(exec: &Rc<Tree>) -> Option<(String, bool)> {
+    let s = first_below(exec, "prepareStatement")?;
+    let name = s.child_named("identifier").map(|n| name_of(&n))?;
+    Some((name, crate::dataflow::literal_text(&s).is_none_or(|text| gives_values(&text))))
+}
+
+fn gives_values(text: &str) -> bool {
+    let text = text.to_uppercase();
+    let mut words = text.split(|c: char| !c.is_alphanumeric() && !"_$#".contains(c)).filter(|w| !w.is_empty());
+    // A comment or a label is before the word which tells it.
+    let is_plain = text.trim_start().starts_with(|c: char| c.is_alphabetic());
+    !is_plain || matches!(words.next(), Some("BEGIN" | "DECLARE" | "CALL")) || words.any(|w| matches!(w, "RETURNING" | "RETURN"))
+}
+
 /// Whether the statement sets SQLCODE and the like; not if it is only for the
 /// precompiler.
 pub(crate) fn sets_sqlcode(exec: &Rc<Tree>) -> bool {
@@ -276,7 +301,7 @@ pub(crate) fn changes_only_then(statement: &Rc<Tree>) -> bool {
 
 fn html(exec: &Rc<Tree>, out: &mut Vec<HostName>) {
     let mut add = |node: Rc<Tree>, name: Option<String>| {
-        out.push(HostName { node, name, qualifiers: Vec::new(), access: Access::Read, in_out: false, is_procedure: false });
+        out.push(HostName { node, name, qualifiers: Vec::new(), access: Access::Read, in_out: false, is_procedure: false, new_address: None });
     };
     for c in exec.child_named("text").into_iter().flat_map(|t| t.children()) {
         if c.is_node_named("hostVariable") {
@@ -318,21 +343,29 @@ fn cics(statement: &Rc<Tree>, out: &mut Vec<HostName>) {
         if command == "HANDLE" && option != "PROGRAM" {
             // HANDLE CONDITION NOTFND(label)
             for node in value.children_named("cobolWord") {
-                out.push(HostName { node, qualifiers: Vec::new(), access: Access::Read, name: None, in_out: false, is_procedure: true });
+                out.push(HostName { node, qualifiers: Vec::new(), access: Access::Read, name: None, in_out: false, is_procedure: true, new_address: None });
             }
             continue;
         }
-        in_value(value, cics_access(&command, option, &has), out);
+        let from = out.len();
+        let new_address = in_value(value, cics_access(&command, option, &has), out);
+        // USING of ADDRESS SET and DATAPOINTER of FREEMAIN only name an address (CICS TS 5.3 Application Programming
+        // Reference SC34-7402-00). With these options the program goes on also after a command which failed.
+        if new_address && !matches!((command.as_str(), option.as_str()), ("ADDRESS", "USING") | ("FREEMAIN", _)) {
+            let is_sure = !["RESP", "RESP2", "NOHANDLE"].into_iter().any(has);
+            out[from..].iter_mut().filter(|n| n.access == Access::Any).for_each(|n| n.new_address = Some(is_sure));
+        }
     }
 }
 
 /// The names in the value of an option: `NAME OF GROUP (SUBSCRIPT)`,
-/// `LENGTH OF NAME`, an expression, or a literal.
-fn in_value(value: &Rc<Tree>, access: Access, out: &mut Vec<HostName>) {
+/// `LENGTH OF NAME`, an expression, or a literal. Gives whether it is `ADDRESS OF NAME`, and the option can give an address.
+fn in_value(value: &Rc<Tree>, access: Access, out: &mut Vec<HostName>) -> bool {
     let parts: Vec<Rc<Tree>> =
         value.children().into_iter().filter(|c| c.is_node() || c.token().is_some_and(counts)).collect();
     let word = |i: usize| parts.get(i).filter(|p| p.is_node_named("cobolWord")).map(|p| name_of(p)).unwrap_or_default();
     let (mut i, mut depth, mut of_special) = (0, 0, None);
+    let mut new_address = false;
     while i < parts.len() {
         if !parts[i].is_node() {
             match text_of(&parts[i]).as_str() {
@@ -346,6 +379,7 @@ fn in_value(value: &Rc<Tree>, access: Access, out: &mut Vec<HostName>) {
         match word(i).as_str() {
             "LENGTH" | "ADDRESS" if !word(i + 1).is_empty() => {
                 of_special = Some(if word(i) == "LENGTH" { Access::Length } else { Access::Any });
+                new_address |= depth == 0 && word(i) == "ADDRESS" && access != Access::Read;
                 i += if word(i + 1) == "OF" { 2 } else { 1 };
                 continue;
             }
@@ -366,10 +400,11 @@ fn in_value(value: &Rc<Tree>, access: Access, out: &mut Vec<HostName>) {
             0 => of_special.unwrap_or(access),
             _ => Access::Read,
         };
-        out.push(HostName { node, qualifiers, access, name: None, in_out: false, is_procedure: false });
+        out.push(HostName { node, qualifiers, access, name: None, in_out: false, is_procedure: false, new_address: None });
         of_special = None;
         i += 1;
     }
+    new_address
 }
 
 /// What a command does with the argument of an option, from the CICS TS

@@ -99,8 +99,34 @@ impl Shared {
     }
 }
 
+/// The CALLs and INVOKEs of a program which pass one storage by reference at two places, `USING A A`: `alias`. What is written
+/// there by one parameter is read by the other (HRLHLHPDF804), and only the caller knows it.
+pub(crate) fn twice(model: &Model, addresses: &crate::address::Addresses, calls: &[Vec<Local>], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
+    let mut passed: BTreeMap<StepId, Vec<(usize, &Use)>> = BTreeMap::new();
+    for (owner, p) in model.programs.iter().enumerate() {
+        for u in p.uses.iter().filter(|u| u.program == q && u.access == Access::Any && (u.argument.is_some() || u.in_out)) {
+            if let Some(step) = u.step {
+                passed.entry(step).or_default().push((owner, u));
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for (step, all) in passed {
+        let StepKind::Statement(t) = &model.programs[q].flow.steps[step].kind else { continue };
+        if !t.has_child("callStatement") && !t.has_child("invokeStatement") || calls[q].iter().any(|c| c.step == step && is_mq(c)) {
+            continue;
+        }
+        let shares = |(k, a): (usize, &(usize, &Use))| all[k + 1..].iter().any(|b| !Rc::ptr_eq(&a.1.node, &b.1.node) && addresses.may_share(model, (a.0, a.1.item), (b.0, b.1.item)));
+        if all.iter().enumerate().any(shares) {
+            out.insert(Rc::as_ptr(t), vec!["alias"]);
+        }
+    }
+    out
+}
+
 /// The programs which some CALLs go to, and those which these call.
-fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -> BTreeSet<usize> {
+pub(crate) fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -> BTreeSet<usize> {
     let mut out: BTreeSet<usize> = BTreeSet::new();
     let mut todo: Vec<usize> = from.flat_map(|c| c.to.iter().map(|t| t.0)).collect();
     while let Some(q) = todo.pop() {

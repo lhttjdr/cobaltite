@@ -12,11 +12,12 @@
 | --- | --- | --- |
 | Pro\*COBOL：`EXEC SQL CALL` や PL/SQL ブロックで読まれるだけのホスト変数（`:A + 1` など） | 指摘なし | 項目が値を得ることがなければ `DAT003` |
 | Pro\*COBOL：ホスト変数に値を与えるだけの PL/SQL ブロック（`:A := 1` など） | 指摘なし | その値が使われなければ `DAT001` |
+| Pro\*COBOL：`EXECUTE ... USING` のホスト変数で、準備したテキストが値を与えうるもの：PL/SQL ブロック、`CALL`、`RETURNING`、またはファイルの中でリテラルでないテキスト | ほかで値を得なければ `DAT003` | 指摘なし |
 | Micro Focus：`INVOKE` の `RETURNING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：メソッドが項目をその値とともに受け取る |
 | RM/COBOL：`CALL` の `GIVING` の後の項目 | ほかで使われなければ `DAT001` | 指摘なし：プログラムが項目をその値とともに受け取る |
 
 - ストアドプロシージャの引数（`CALL P(:A)` の `:A` など）は読まれることも書かれることもあるので、指摘はありません。
-- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9 と 6-16、HRLHLHDPF602、RM/COBOL Language Reference 12 の p. 283。
+- 根拠：Pro\*COBOL Programmer's Guide 10.2 の 6-3 ～ 6-9、6-16、9-22、HRLHLHDPF602、RM/COBOL Language Reference 12 の p. 283。
 
 ## 新しい指摘：Pro\*COBOL
 
@@ -45,6 +46,26 @@
 | `result` | `RESULT is given a value, but it is never used` | 指摘なし |
 
 文の前で `amount` に値を与えてください。`result` は文の後で使うか、取り除いてください。意図どおりなら、その行で規則を無効にします（[lint](lint.md)）。
+
+## なくなった指摘：Pro\*COBOL
+
+```cobol
+       identification division.
+       program-id. prep.
+       data division.
+       working-storage section.
+       01 result  pic 9(4).
+       procedure division.
+       main-paragraph.
+           exec sql
+               prepare s1 from 'begin :x := 5; end;'
+           end-exec
+           exec sql execute s1 using :result end-exec
+           display result
+           stop run.
+```
+
+古い版：`RESULT is used, but never given a value`。`cobaltite check --dialect MF --sql oracle` は `result` について指摘しません：ブロックが値を与えます。
 
 ## なくなった指摘：Micro Focus
 

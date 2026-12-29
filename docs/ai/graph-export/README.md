@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 22)
+# Graph export: control flow and data flow as JSON lines (format 23)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 22. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 23. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -451,6 +451,9 @@ How the edges are made:
     - an argument which is a host variable alone, with its indicator, is `update`, as only the procedure knows its
       direction; so are a bind `IN OUT` and a cursor variable;
     - an argument which is an expression, as in `P(:A + 1)`, and the index of a host table are `read`;
+    - the host variables of `EXECUTE ... USING` are `update` if the prepared text can give them a value (Pro*COBOL Programmer's
+      Guide 10.2, 9-22): a block of PL/SQL, a CALL, RETURNING, or a text which is not a literal in the file. Else they are `read`,
+      and always for Db2 and OpenESQL;
     - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
       output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
@@ -508,7 +511,10 @@ How the edges are made:
     record.
   - A write by one name does not end the writes by the other.
   - Where the address is not known, as that of a pointer which the caller or a called program sets, the SET statement has
-    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
+    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE,
+    and an EXEC CICS which gives it one, as `ADDRESS CWA(ADDRESS OF LK)` or `GETMAIN SET(ADDRESS OF LK)`. Such a command ends
+    what SET ADDRESS OF gave before, unless the program goes on after a condition: RESP, RESP2, NOHANDLE, HANDLE CONDITION,
+    IGNORE CONDITION.
 - What one call of a program leaves is there in the next one (HRLHLHPDF804): a write that is there when the program goes back
   reaches the reads from the start of the program and from its ENTRY statements on.
   - Not for LOCAL-STORAGE. Not for a program that is INITIAL or is in one that is, but for its records with EXTERNAL
@@ -522,8 +528,10 @@ How the edges are made:
     a loop, or from a program that is called again.
   - Where the source does not tell it, and what is left would reach a read, the `Program` has `next-call` in `unknown`.
 - A program which calls itself, directly or through others of its file, has one WORKING-STORAGE for all its calls: `REACHES`
-  follows these CALLs as those between programs. If it could be called while it calls a program that is not in its file (it has
-  LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE), the `Program` has `next-call` in `unknown`.
+  follows these CALLs as those between programs. A program with LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE could be called while
+  it is running: if it, or a program of the file which it calls, calls a program that is not in the file or has an INVOKE, and an
+  item that stays is written and read, the `Program` has `next-call` in `unknown`. The same holds for a method with
+  LOCAL-STORAGE (HRLHLHOOXT07).
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.
@@ -538,6 +546,8 @@ How the edges are made:
     `DataItem`, also in a method. Programs of other files can write and read it.
   - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
     `alias` in `unknown`: what is done by one of the two names is not told of the other.
+  - So has a CALL or INVOKE which passes one storage by reference at two places, as `USING A A` or a group and an item in it
+    (HRLHLHPDF804): what the called program writes by one parameter it reads by the other. Not a call of IBM MQ.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
@@ -847,9 +857,10 @@ What the analysis cannot know is said so, never guessed.
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
     `declarative` edges and the `USES` of the items of that file are missing;
   - `not-found`: a CALL whose program is not in the project;
-  - `address`: SET ADDRESS OF an item to an address which is not known, or a CALL or INVOKE which passes ADDRESS OF an item BY
-    REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
-  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name: `REACHES` does not
+  - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
+    REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow));
+  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
+    which passes one storage at two places: `REACHES` does not
     have what is written by one name and read by the other ([Data flow](#data-flow));
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
@@ -881,6 +892,12 @@ What the analysis cannot know is said so, never guessed.
 | a program which is called again, or calls itself | no `REACHES` from its end to its start | `REACHES`, or `next-call` in `unknown` of the `Program` |
 | a performed procedure which ends with a PERFORM, SORT, MERGE or another statement that executes procedures | the `return` to what follows the outer PERFORM can be missing, and the `REACHES` through it | both are there |
 | PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
+
+| In the source | Graph of format 22 | Graph of format 23 |
+| --- | --- | --- |
+| `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
+| one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
+| an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.
 

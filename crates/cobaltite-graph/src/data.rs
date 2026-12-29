@@ -46,7 +46,7 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
         if with_reaches {
             let pairs = |is_called: bool| reaches(model, q, &cfgs[q], list, (shared, addresses), &again, is_called);
             let found = pairs(again.is_called(q));
-            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(&model.programs[q], &calls[q]) && has_kept(model, q, list, &again) {
+            if again.may_be_called(q) && pairs(true) != found || crate::again::may_come_round(model, q, calls) && has_kept(model, q, &again) {
                 left.insert(q);
             }
             // Each read of an item, with the writes that reach it.
@@ -66,12 +66,13 @@ pub(crate) fn build(g: &mut Graph, places: &Places, model: &Model, ids: &[String
     left
 }
 
-/// Whether a program writes and reads an item whose storage stays from one call to the next.
-fn has_kept(model: &Model, q: usize, list: &[(usize, &Use)], again: &crate::again::Again) -> bool {
-    let kept = |reads: bool| -> BTreeSet<(usize, usize)> {
+/// Whether an item of a program whose storage stays from one call to the next is written and read, by it or by one in it.
+fn has_kept(model: &Model, q: usize, again: &crate::again::Again) -> bool {
+    let p = &model.programs[q];
+    let kept = |reads: bool| -> BTreeSet<usize> {
         let is = |a: Access| if reads { !matches!(a, Access::Write | Access::Length) } else { !matches!(a, Access::Read | Access::Length) };
-        let roots = list.iter().filter(|(_, u)| is(u.access)).map(|&(owner, u)| (owner, storage_root(&model.programs[owner], u.item)));
-        roots.filter(|&(owner, root)| owner == q && model.programs[q].flow.entries.iter().any(|&e| again.is_kept(model, owner, root, e))).collect()
+        let roots = p.uses.iter().filter(|u| u.step.is_some() && is(u.access)).map(|u| storage_root(p, u.item));
+        roots.filter(|&root| p.flow.entries.iter().any(|&e| again.is_kept(model, q, root, e))).collect()
     };
     !kept(true).is_disjoint(&kept(false))
 }

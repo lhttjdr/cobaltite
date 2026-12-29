@@ -505,3 +505,35 @@ fn host_variables_of_plsql_and_call() {
     assert_eq!(remarks("EXECUTE BEGIN :A := 1; END;"), ["A is given a value, but it is never used"]);
     assert_eq!(remarks("EXECUTE BEGIN SELECT X INTO :A FROM T; P1(:A); END;"), none);
 }
+
+/// EXECUTE ... USING of a prepared statement: a placeholder of a block of PL/SQL gets a value or gives one, and only its text
+/// tells it (Pro*COBOL Programmer's Guide 10.2, 9-22).
+#[test]
+fn host_variables_of_a_prepared_statement() {
+    let remarks = |text: &str, pro_cobol: bool| {
+        let prepare = if text.is_empty() { String::new() } else { format!("EXEC SQL PREPARE S1 FROM {text} END-EXEC. ") };
+        let procedure = format!("{prepare}EXEC SQL EXECUTE S1 USING :A END-EXEC. STOP RUN.");
+        let m = analyzed("01 A PIC S9(4) COMP.\n01 B PIC X(80) VALUE \"X\".", &procedure, Options { pro_cobol, ..Options::default() });
+        m.programs[0].issues.iter().map(|i| i.text.clone()).filter(|t| t.starts_with("A ")).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    let unset = ["A is used, but never given a value"];
+    for text in [
+        "'BEGIN :X := 5; END;'",
+        "'declare N NUMBER; begin :X := 5; end;'",
+        "'<<L>> BEGIN :X := 5; END;'",
+        "'/* C */ BEGIN :X := 5; END;'",
+        "'CALL P1(:X)'",
+        "'DELETE FROM T RETURNING C INTO :X'",
+        "'DELETE FROM T RETURN C INTO :X'",
+        // The text is not known, or no PREPARE is in the file.
+        ":B",
+        "",
+    ] {
+        assert_eq!(remarks(text, true), none, "{text}");
+    }
+    assert_eq!(remarks("'DELETE FROM T WHERE C = :X'", true), unset);
+    assert_eq!(remarks("'UPDATE T SET BEGIN_AT = :X'", true), unset);
+    // Of Db2 and OpenESQL they are inputs.
+    assert_eq!(remarks("'DELETE FROM T WHERE C = ?'", false), unset);
+}

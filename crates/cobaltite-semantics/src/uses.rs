@@ -43,6 +43,9 @@ pub struct Use {
     /// For [`Access::Any`]: what is called by the statement gets its value and may give it another one, but does not keep its
     /// address: a stored procedure or a block of PL/SQL, a method of INVOKE, what gives the result of a CALL of RM/COBOL.
     pub in_out: bool,
+    /// The statement gives ADDRESS OF the item another address, which nothing here tells: `SET(ADDRESS OF X)` of EXEC CICS,
+    /// `EXEC CICS ADDRESS CWA(ADDRESS OF X)`. `Some(false)` if the program may go on without it, as after RESP.
+    pub new_address: Option<bool>,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -174,6 +177,8 @@ struct Finder<'a> {
     rounds: HashMap<StepId, StepId>,
     /// Where SQL cursors are opened.
     opened: HashMap<String, Vec<StepId>>,
+    /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
+    only_reads: HashSet<String>,
     arguments: HashMap<*const Tree, ArgumentId>,
 }
 
@@ -211,6 +216,14 @@ impl<'a> Finder<'a> {
                 }
             }
         }
+        let mut prepared: HashMap<String, bool> = HashMap::new();
+        for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
+            let StepKind::Statement(n) = &s.kind else { continue };
+            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e)) {
+                *prepared.entry(name).or_default() |= gives;
+            }
+        }
+        let only_reads = prepared.into_iter().filter(|(_, gives)| !gives).map(|(name, _)| name).collect();
         let mut arguments = HashMap::new();
         for (c, call) in p.calls.iter().enumerate() {
             for (a, argument) in call.arguments.iter().flatten().enumerate() {
@@ -218,7 +231,7 @@ impl<'a> Finder<'a> {
             }
             arguments.extend(call.returned.as_ref().map(|n| (Rc::as_ptr(n), (c, calls::RETURNED))));
         }
-        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
+        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments }
     }
 
     fn run(&mut self) {
@@ -595,7 +608,12 @@ impl<'a> Finder<'a> {
             None => vec![place.step],
         };
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
-        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter().filter(|n| !n.is_procedure) {
+        // Pro*COBOL: the prepared statement tells which way the values go (Programmer's Guide 10.2, 9-22).
+        let may_give = self.options.pro_cobol && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
+            if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
+                (n.access, n.in_out) = (Access::Any, true);
+            }
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
                 Some(Outcome::Resolved(t)) => vec![*t],
                 Some(Outcome::Ambiguous(all)) => all.clone(),
@@ -605,7 +623,10 @@ impl<'a> Finder<'a> {
                 for &step in &steps {
                     let from = self.found[t.program].len();
                     self.add(t, if targets.len() == 1 { n.access } else { Access::Any }, &n.node, step);
-                    self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = n.in_out && targets.len() == 1);
+                    self.found[t.program][from..].iter_mut().for_each(|u| {
+                        u.in_out = n.in_out && targets.len() == 1;
+                        u.new_address = n.new_address;
+                    });
                 }
             }
         }
@@ -645,7 +666,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
     }
 }
 

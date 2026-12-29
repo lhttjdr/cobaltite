@@ -1,5 +1,6 @@
 # What each program of the case table design/cases/dataflow.tsv does, written from the manual: state, program, expectation.
-# A statement is <paragraph>.<number>, or <number> before the first paragraph.
+# A statement is <paragraph>.<number>, or <number> before the first paragraph. An item of a method or a contained program has
+# its path, `SHOW()/K`.
 # uses S=...    all explicit uses of S: r read, w write, l length, a any (u is r and w); with an i, the implicit ones too
 # reach S:X<... all writes which reach the read of X by S
 # flow S>...    all edges of the control flow out of S, with their case
@@ -440,7 +441,7 @@ ok	DFL231	rw 1=W:T1 W:T1.A W:T1.B R:T2 R:T2.C R:T2.D
 ok	DFL232	uses 1=r:HN r:AENO
 ok	DFL232	rw 1=W:EMP W:EMP.EMPNO
 ok	DFL233	uses 1=r:X
-ok	DFL233	uses 2=r:HV-ENO r:HV-NAME r:HI
+ok	DFL233	uses 2=u:HV-ENO u:HV-NAME u:HI
 ok	DFL234	uses 1=r:X
 ok	DFL234	unknown 1:sql-dynamic
 ok	DFL235	uses 1=r:HV-ENO w:HV-SAL
@@ -816,3 +817,34 @@ ok	DFL402	unknown M1.1:alias
 ok	DFL403	reach show().1:OBJECT/show()/EX1<
 ok	DFL403	told OBJECT/show()/EX1=external
 ok	DFL403	told OBJECT/show()/A=
+ok	DFL470	uses 3=u:HN
+ok	DFL470	reach 4:HN<1,3
+ok	DFL471	uses 3=r:HN
+ok	DFL471	reach 4:HN<1
+ok	DFL472	uses 2=u:HV-ENO u:HN
+ok	DFL473	uses 2=u:HN
+ok	DFL474	uses 3=u:HN
+ok	DFL475	uses 1=u:HN
+ok	DFL476	uses 1=r:HN
+ok	DFL477	reach 4:LK2<
+ok	DFL477	unknown 1:address 2:address
+ok	DFL478	unknown 1:address
+ok	DFL479	reach 4:X<
+ok	DFL479	unknown 2:address
+ok	DFL480	reach 4:X<3
+ok	DFL480	unknown 2:address
+ok	DFL481	reach 5:X<4
+ok	DFL481	unknown 3:address
+ok	DFL482	unknown
+ok	DFL483	reach 3:LK2<
+ok	DFL483	unknown 1:not-found,address
+ok	DFL484	unknown 1:not-found
+ok	DFL485	told DFL485=next-call
+ok	DFL486	told DFL486=
+ok	DFL487	told DFL487=next-call
+ok	DFL488	told DFL488/OBJECT/show()=next-call
+ok	DFL489	unknown M1.1:alias
+ok	DFL490	unknown 1:not-found,alias
+ok	DFL491	unknown 1:not-found
+ok	DFL492	unknown 1:alias
+ok	DFL493	unknown 2:not-found,alias

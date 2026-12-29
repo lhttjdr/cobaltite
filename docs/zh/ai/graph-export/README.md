@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 22）
+# 图导出：控制流与数据流的 JSON lines（格式 23）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 22。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 23。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -238,7 +238,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`、`mq_version`（[IBM MQ](#ibm-mq)） | 程序 |
 | `DEFINES_INTO` | Statement（写） | Definitions | | 程序 |
 | `REACHES` | Definitions | Statement（读） | | 程序 |
-| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
+| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（宿主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
 | `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
 | `CALLS` | Statement | Program、Routine | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
@@ -309,6 +309,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
     - 只由一个宿主变量构成的实参（连同指示变量）是 `update`，因为只有过程知道它的方向；`IN OUT` 绑定和游标变量也一样；
     - 是表达式的实参（如 `P(:A + 1)`）和宿主表的下标是 `read`；
+    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 和 OpenESQL 总是 `read`；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
@@ -344,14 +345,14 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - SET ADDRESS OF（HRLHLHPDFC03）之后，连接节的项代表它所得地址的那个项：用其中一个名字的写到达用另一个名字的读，按它们共有的字节计算。
   - 地址经过指针也会跟随：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。对指针不计语句的先后：它含有该文件给它的每个地址。UP BY 或 DOWN BY 之后，它在该记录中的某处。
   - 用一个名字的写不终止用另一个名字的写。
-  - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE 也是如此。
+  - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，以及给它地址的 EXEC CICS（如 `ADDRESS CWA(ADDRESS OF LK)`、`GETMAIN SET(ADDRESS OF LK)`）也是如此。这样的命令终止之前 SET ADDRESS OF 给的地址，除非程序在出现条件后仍继续：RESP、RESP2、NOHANDLE、HANDLE CONDITION、IGNORE CONDITION。
 - 程序一次调用留下的内容，在下一次调用时仍在（HRLHLHPDF804）：程序返回时仍保留的写，到达从程序开头和从各 ENTRY 语句开始的读。
   - LOCAL-STORAGE 除外。INITIAL 程序以及其中包含的程序也除外，但其 EXTERNAL 记录保留（HRLHLHPDF409）。
   - 由 SET ADDRESS OF 链接的连接节记录，只有指定 STICKY-LINKAGE（HRCDRHCDIR6S）时才在下一次调用中仍然链接：`"1"` 时限于不是所调用入口的参数的记录，`"2"` 时全部保留。
   - 程序留在参数里的内容在调用者传递的项中：CALL 语句有它，下一次 CALL 读它。
   - 源程序表明它会被再次调用时有这些边：它有 ENTRY 语句、RETURNING，或 CICS 的参数（DFHEIBLK、DFHCOMMAREA）以外的参数；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。
   - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。
-- 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。如果它在调用文件之外的程序时可能被调用（它有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE），`Program` 的 `unknown` 中有 `next-call`。
+- 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE 的程序在运行期间可能再次被调用：如果它或它调用的同文件程序调用了文件之外的程序，或有 INVOKE，而且某个保留的项既被写也被读，`Program` 的 `unknown` 中就有 `next-call`。有 LOCAL-STORAGE 的方法也一样（HRLHLHOOXT07）。
 - 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
   - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
   - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。
@@ -359,6 +360,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 同一条 EXTERNAL 记录的两种描述按字节比较。
   - 文件之间不跟随：带 EXTERNAL 的项的记录，或带 EXTERNAL 的文件的记录，其 `DataItem` 的 `unknown` 中有 `external`，在方法中也是如此。其他文件的程序可以读写它。
   - CALL 把这样的项按引用传给一个也用自己的名字使用它（或调用这样的程序）的程序时，该 CALL 的 `unknown` 中有 `alias`：用其中一个名字做的读写，对另一个名字没有说明。
+  - CALL 或 INVOKE 在两处按引用传递同一存储时也有 `alias`，如 `USING A A`，或一个组和其中的项（HRLHLHPDF804）：被调程序用一个参数写的内容，会用另一个参数读到。IBM MQ 的调用除外。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
@@ -416,9 +418,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - SORT 工作文件的 SD 既没有 ASSIGNED_TO，也没有 `unknown`。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
-  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
+  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；宿主变量或表达式中的文本仍是 `sql-dynamic`；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 宿主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
   - 未限定的列属于其所在查询或语句能看到的唯一一个表；能看到多个表时不连 Column 边（语句带 `unknown`：`sql-name`），Table 边照常；
   - INSERT 列清单中的列，以及 UPDATE、MERGE 设置或插入的列，属于被修改的表，没有限定也一样：`INSERT INTO T1 (A) SELECT B FROM T2` 写 `T1.A`，读 `T2.B`；
   - `INSERT ALL` 和 `INSERT FIRST` 的每个 INTO 写它的表和列出的列；其 VALUES 和 WHEN 中的名字是查询的列，在查询处记为读取；
@@ -533,15 +535,15 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
   - `call-target`：CALL 一个数据项；
   - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
-  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量或表达式（字面量字符串按静态 SQL 分析）；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是宿主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
-  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，或以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
-  - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
+  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
+  - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
   - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
   本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
@@ -566,6 +568,12 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
 | 被执行的过程以 PERFORM、SORT、MERGE 或其他会执行过程的语句结尾 | 可能缺少回到外层 PERFORM 之后的 `return`，以及经过它的 `REACHES` | 两者都有 |
 | PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
+
+| 源程序中 | 格式 22 的图 | 格式 23 的图 |
+| --- | --- | --- |
+| Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
+| 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
+| 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 
 格式 21 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`：不看它，不可知的边就像不存在的边。
 

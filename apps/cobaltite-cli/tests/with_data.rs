@@ -259,7 +259,7 @@ fn the_graph_has_the_data_of_the_class_11_3_2_1() {
     };
     let (base, upper) = (outside("base"), outside("upper"));
     let (manifest, errors) = analyze(&base, None);
-    assert!(errors.is_empty() && manifest["format"] == 22, "{errors}{manifest}");
+    assert!(errors.is_empty() && manifest["format"] == cobaltite_graph::FORMAT, "{errors}{manifest}");
     let lines = unit_lines(&base, "Savings.cbl");
     let item = lines.iter().find(|v| v["labels"][0] == "DataItem" && v["properties"]["name"] == "ITEM").unwrap_or_else(|| panic!("{lines:#?}"));
     assert_eq!((&item["properties"]["file"], &item["properties"]["line"], &item["properties"]["unit"]), (&json!("Account.cbl"), &json!(10), &json!("Savings.cbl")));

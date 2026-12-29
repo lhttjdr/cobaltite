@@ -470,17 +470,17 @@ fn a_refusal_of_all_classes_together_has_its_file_udt058_hrlhlhpdfx06() {
 }
 
 /// `docs/using/unused-values.md`: the remarks about the items of its programs are those which it tells, in each language (Pro*COBOL
-/// Programmer's Guide 10.2, 6-3 to 6-9 and 6-16; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283).
+/// Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283).
 #[test]
 fn unused_values_as_the_guide_tells() {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
     let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/unused-values.md")).unwrap().replace("\r\n", "\n"));
     let programs = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split_once("```").unwrap().0.to_string()).collect::<Vec<_>>());
-    assert!(programs[0].len() == 3 && programs.iter().all(|p| *p == programs[0]));
+    assert!(programs[0].len() == 4 && programs.iter().all(|p| *p == programs[0]));
     let work = std::env::temp_dir().join(format!("cobaltite-unused-values-{}", std::process::id()));
     std::fs::create_dir_all(&work).unwrap();
     let new = ["AMOUNT is used, but never given a value", "RESULT is given a value, but it is never used"];
-    let of: [(&str, &[&str]); 3] = [("--dialect MF --sql oracle", &new), ("--dialect MF", &[]), ("--dialect RM", &[])];
+    let of: [(&str, &[&str]); 4] = [("--dialect MF --sql oracle", &new), ("--dialect MF --sql oracle", &[]), ("--dialect MF", &[]), ("--dialect RM", &[])];
     for (i, (options, expected)) in of.into_iter().enumerate() {
         let file = work.join(format!("p{i}.cbl"));
         std::fs::write(&file, &programs[0][i]).unwrap();

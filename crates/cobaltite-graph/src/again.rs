@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{parameters, Local};
-use cobaltite_semantics::flow::StepId;
+use cobaltite_semantics::flow::{StepId, StepKind};
 use cobaltite_semantics::{Model, Program, Section};
 
 use crate::control::{Cfg, Node};
@@ -106,14 +106,19 @@ fn is_called(p: &Program) -> bool {
     p.flow.entries.len() > 1 || p.entries.iter().filter(|e| !e.by_cics).any(has_parameters)
 }
 
-/// Whether a program can be called while it is running, and calls programs which are not known.
-pub(crate) fn may_come_round(p: &Program, calls: &[Local]) -> bool {
+/// Whether a program can be called while it is running, and what it does then can leave the file: a CALL of a program which is not
+/// known, or an INVOKE, in the program itself or in one of the file which it calls.
+pub(crate) fn may_come_round(model: &Model, q: usize, calls: &[Vec<Local>]) -> bool {
+    let p = &model.programs[q];
     let says_recursive = || {
         let paragraph = crate::sql::below(&p.node, "programIdParagraph");
         paragraph.is_some_and(|t: std::rc::Rc<Tree>| t.all_text().to_uppercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "RECURSIVE"))
     };
     let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
-    calls.iter().any(|c| c.elsewhere && !is_mq(c)) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
+    let invokes = |p: &Program| p.flow.steps.iter().any(|s| matches!(&s.kind, StepKind::Statement(t) if t.has_child("invokeStatement")));
+    let leaves = |q: usize| calls[q].iter().any(|c| c.elsewhere && !is_mq(c)) || invokes(&model.programs[q]);
+    let reached = crate::shared::reached(calls, calls[q].iter());
+    std::iter::once(q).chain(reached).any(leaves) && (p.items.iter().any(|i| i.section == Section::LocalStorage) || says_recursive())
 }
 
 /// Whether the flow of a program comes from one of some statements to another one of them, or back to it.
