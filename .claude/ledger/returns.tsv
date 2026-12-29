@@ -435,3 +435,12 @@ batch	task	first review	cause of each return
 295	T1059	return	CEE services with OMITTED, EXEC SQL for IBM and an unnamed register are not told as unknown
 295	T1031	pass	by reading
 295	T0912	return	cursor case told as measured; FETCH after -3400/-932 refused as USQ117 neither told nor tested, message false there
+295	T0928	return	DBCS and KANJI read as classes in GC and RM too: WHEN NOT KANJI with an item of that name stops
+295	T1046	pass	passed by reading; needs compile and tests
+295	T1090	pass	passed by reading; needs compile and tests
+295	T1065	pass	passed by reading; needs compile and tests
+295	T1075	pass	passed by reading; needs compile and tests
+295	T1099	pass	passed by reading; needs compile and tests
+295	T1106	pass	passed by reading; needs compile and tests
+295	T1105	return	guide says the opposite for a group whose table ends before another item
+295	T1086	return	wrong expected value; GC divisions not told; ISO message false

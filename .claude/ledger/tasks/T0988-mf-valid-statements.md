@@ -2,7 +2,7 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -288,3 +288,5 @@ Read only: nothing compiled, no test run. The commit message itself says it need
 - Pages checked: RETURN-CODE, SORT-RETURN, LINAGE-COUNTER, TALLY (IBM), the XML and JSON registers, most EIB fields, LOB OPEN and READ, CONTEXT, ORACA, FREE, window handles. Not checked: the CD rows (DFL-624 to 629), LINK (614), LOB DESCRIBE (617).
 
 **Proposed line for cases.md:** "A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it."
+- 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
+- 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)

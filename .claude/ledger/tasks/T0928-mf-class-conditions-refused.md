@@ -2,7 +2,7 @@
 id: T0928
 title: Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java
 short: MF 被拒绝的条件写法
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0928-mf-conditions
@@ -83,3 +83,36 @@ At the merge: the Java marks `no` of the MPT programs of T0929 in directive_case
 - The author's own note on T0929, T0941 and T0942 stands: they touch the same Java files and the marks of the MPT programs.
 
 **Proposed line for cases.md:** "A refusal with a list of causes (DECLARATIVES, ENTRY, sections): one test for each cause in the list, not for the message."
+
+## Review 2 (RETURN)
+
+**T0928: RETURN, one small point.** The three points of Review 1 are answered. CTL-267 stops nothing that ran, but the same grammar rule stops one valid form in GC and RM.
+
+This tree has not been compiled or run. I read the corrections and ran the old `cobaltite` binary with the grammar of a7707779f and with the patched one (`--grammars`), plus cobc 3.2.
+
+**To correct: `WHEN NOT DBCS` and `WHEN NOT KANJI` with an item of that name now stop in GC and RM**
+- **Place:** /home/demo/Workspaces/koopa-rs-t0928-mf-conditions/crates/cobaltite-grammars/kg/Cobol.kg:9610, `%except(MF<VC-2.3-U1) (DBCS | KANJI)` in the `%at` list. That mark excludes only old Micro Focus, so the words also count as classes in GC and RM. `'JAPANESE'` on the next line has `%only(MF>=10)` and is not affected.
+- **Program:** `01 X PIC X(2) VALUE "13".`, `01 KANJI PIC X(2) VALUE "12".`, `EVALUATE X WHEN NOT KANJI DISPLAY "T" WHEN OTHER DISPLAY "F" END-EVALUATE`.
+- **Result:** with the old grammar GC shows `T`. With the new one it says "not supported: NOT KANJI". RM changes the same way for `NOT KANJI` and `NOT DBCS`. In GC, `NOT KANJI OF G` and `NOT KANJI(1:1)` give "Incomplete parse".
+- **It is valid:** cobc 3.2 compiles and runs `NOT KANJI` and `NOT DBCS` with its default and with `-std=rm`. Neither word is reserved in GC.
+- **Correction:** limit DBCS and KANJI to Micro Focus from 2.3 Update 1, as JAPANESE is limited. Add rows for GC and RM with `NOT KANJI` and `NOT DBCS`. CTL-268 tests only IBM, JAPANESE, and no NOT.
+
+**Your question: does any form that ran for IBM, GC or RM now stop?**
+- **Class words without an operand: no.** `WHEN NUMERIC`, `NOT NUMERIC`, `IS NUMERIC`, `ALPHABETIC`, `IS CC` and `IS NOT CC` (CC is a CLASS name) were already refused in all three, as "is not defined" or "Incomplete parse". Only the message changes.
+- **Same result as before:** `TRUE WHEN X NUMERIC`, the same with `AND` and with `ALSO`, `X IS CC`, `N WHEN POSITIVE`, and an item named JAPANESE in each form tried.
+- **IBM:** items named DBCS or KANJI after WHEN ran and now stop. Both words are in our IBM reserved list (words/IBM.txt), so those programs were not valid.
+- **GC, not certain:** an item named BOOLEAN after WHEN also stops, but cobc reserves that word, so this is no loss.
+- **Corpus:** 900 COBOL files give the same `batch` results with both grammars for MF, IBM, GC and RM.
+
+**Points of Review 1**
+1. **Parameterized sections:** `perform_type_hrcdrhcdir53` now tests DECLARATIVES, ENTRY and parameterized sections, each with its own message.
+2. **Function as subject:** it now says "not supported: a class condition for the function which is the subject of this WHEN" (CTL-265). The guide has the message and the remedy in en, zh and ja.
+3. **DBCS, KANJI, JAPANESE after WHEN:** they are read as classes and refused as after IF. CTL-266 has DBCS; the interpreter test has all three. The compatibility README lists them.
+
+The notes are answered too: RM has its page and a row for SET TO FALSE (CTL-269), ISO1985 is explained in the design, UDT068 has a Java test at `unguaranteed` and a browser search, and the `.replace` chain asserts each pattern.
+
+**Notes, not holding up**
+- Micro Focus: an item named DBCS, KANJI or JAPANESE after WHEN ran before and is now refused as a class. JAPANESE is in the reserved word list (HRLHLHARES01U005, column MF1). I did not check DBCS and KANJI there. The guide does not mention this change.
+- I read the Java part only for the points above, not again in full.
+
+**Proposed line for cases.md:** "A new keyword in a grammar place: an item with that name there, alone, after NOT, qualified and with a reference modifier, in each dialect which does not reserve the word."

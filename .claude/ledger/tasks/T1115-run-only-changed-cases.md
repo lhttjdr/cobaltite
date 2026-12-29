@@ -23,6 +23,7 @@ Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. C
 ## Log
 - 2026-12-29 12:05 ec2-runner: no source changed (its role excludes that). In ~/.cobaltite/patches/batch295/t1115/: `harness.md` (each place and the helper for points 1 to 4), `prove.sh` (run list for the machine), `tests_for.py` (draft for point 5, not finished).
 - 2026-12-29 12:10 runtime-engineer: points 1 and 4 for the tables written, commit b65e0a7e2 on t1115-case-selection (/home/demo/Workspaces/koopa-rs-t1115-case-selection), not compiled. Helper: apps/cobaltite-cli/tests/selection/mod.rs.
+- 2026-12-29 12:26 runtime-engineer: flow_trace, format and graph_warnings take COBALTITE_CASES (188701518); t1115-tests-for merged into t1115-case-selection (b15616e2f); `tests-for.py --check` is clean. t1115-three-ways has no commit yet, so it is not joined.
 
 ## Time
 - 2026-12-29 12:07 → 2026-12-29 12:10 runtime-engineer (case tables)

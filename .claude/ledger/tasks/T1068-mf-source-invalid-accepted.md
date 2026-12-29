@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -57,6 +57,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:47 to 11:50 (rows for the colon)
 - 2026-12-29 11:51 to 12:06 (review 2, colon, join)
 - 2026-12-29 12:07 to 12:22 (two points of the last review; part of it reading for T1114)
+- 2026-12-29 12:25 → (open) grammar-engineer (the common run)
 
 ## Result
 

@@ -13,7 +13,7 @@
 # command sees them as ~/src and ~/t, in a mount namespace of its own: with the same paths and flags as the full test
 # (pool-lane.sh), sccache finds what any task or the full test has compiled. Where the machine has a seed, ~/t starts as
 # the finished build of it, and ~/t-<name> holds only what the task built itself: from outside, look there for the rest
-# in vain. At most 3 cargo builds run at once on a machine (tests are not counted), none with less than 8 GB free.
+# in vain. At most 5 runs and 3 cargo builds at once on a machine, no build with less than 8 GB free.
 set -euo pipefail
 usage() { sed -n '2,18s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 mode=run
@@ -39,6 +39,19 @@ cd "$tree"
 # One run at a time for each worktree: a second one would change the files under the first.
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
+# At most 5 runs at once on a machine: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+if [ "$mode" = run ] && [ -z "${POOL_FIRST:-}" ]; then
+  said=
+  while :; do
+    for i in 1 2 3 4 5; do
+      exec 8>>"${TMPDIR:-/tmp}/pool-run-place-$id-$i.lock"
+      if flock -n 8; then break 2; fi
+    done
+    [ -n "$said" ] || { said=1; echo "pool-run: 5 runs are under way on $id; waiting for a place" >&2; }
+    sleep 3
+  done
+  [ -z "$said" ] || echo "pool-run: running now" >&2
+fi
 
 
 # What runs on the machine: box <step> <name> [<command or commit>].

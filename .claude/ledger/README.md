@@ -102,6 +102,8 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
 - A review has two rounds. The second looks only at the points of the first and at what the corrections changed. What it finds beyond them goes to `found.md`, unless the change itself brought a wrong result.
 - A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.
+- The constraint (compiling and testing in the pool) decides the order: the run of the batch goes first, then trees that close the most tasks per hour; agents wait for a machine rather than write more. At most 5 runs on a machine (`pool-run.sh`).
+- `burn.py` draws all tasks against closed ones (`burn.svg`); every regular report gives added, closed and open of the last 24 hours from it.
 - After each batch: added, closed and in work are reported to the user. When more were added than closed, no new work is given out until it is turned round.
 
 ## EC2 time (user decision 2026-12-22)

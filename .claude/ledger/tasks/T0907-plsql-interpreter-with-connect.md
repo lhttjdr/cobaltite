@@ -2,7 +2,7 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: review
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-openesql-layers
@@ -243,6 +243,7 @@ One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 43121110d (branc
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql bash tools/oracle-test.sh _t0570'
 # 3. the changed programs of the command line, run and Java
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_a_block'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh _t0908'
 # 4. everything, once 1 to 3 are green
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="plsql oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
 # 5. ODBC (T1051, T1053): the script installs unixODBC and PostgreSQL with sudo; "Skipped" in the output is not a pass

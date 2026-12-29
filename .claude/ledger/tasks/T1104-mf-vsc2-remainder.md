@@ -2,7 +2,7 @@
 id: T1104
 title: MF: DIVIDE REMAINDER with P under ARITHMETIC VSC2 is accepted without a word
 short: VSC2 remainder not told
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -40,6 +40,7 @@ Run when a machine is there (also cargo check --workspace --tests):
 - cargo test --locked --no-fail-fast -p cobaltite-runtime -p cobaltite-rules -p cobaltite-native
 - cargo test --locked --no-fail-fast -p cobaltite-rules --test manual_pages
 - tools/dev/precheck.sh
+- 2026-12-29 12:26 Second return answered: point UAR026 (IBM, P in the quotient with ROUNDED or an edited quotient: refused, `unguaranteed` = 534), rows NUM-538 to 542, IBM-run.toml and option-effects.md corrected. Copy to read: 263b7c2f9, text precheck clean against 8b440b694, not compiled.
 
 ## Time
 

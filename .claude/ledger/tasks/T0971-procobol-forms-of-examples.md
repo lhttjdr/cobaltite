@@ -66,6 +66,8 @@ $R <machine> $W tools/dev/precheck.sh      # after the commit
 - 2026-12-29 11:07 → 11:17 docs-writer (shared with the join of T1039 and T1091)
 
 ## Result
+2026-12-29 12:24 On the joined SQL tree (koopa-rs-join-sql5-295, tree b9e9ec7e6, left as it is) with T0970, T0971, T0972: worktree ../koopa-rs-t0971-check at f954b0efc, all staged (tree 2434aee16), nothing compiled with cargo. Patches in ~/.cobaltite/patches/batch295/join-sql5-t0970-t0971/: 1-t0971-on-join-sql5.patch, 2-t0970-t0972-on-1.patch, or all-on-f954b0efc.patch for the whole tree. They replace the single patches of the task. 99 points, no USQ132; sql.toml, Unspecified.java, inventory and the tables in en, zh, ja agree; the tests of both sides are all there; javac and precheck text clean.
+
 2026-12-29 12:06 USQ132: this tree still has it, from its committed base (610d76537 of T0912); the diff of T0971 adds nothing of it. Without it, on f954b0efc in this order, all in ~/.cobaltite/patches/batch295/: t0971/t0912-floating-on-f954b0efc.patch (T0912's withdrawal, the conflicts with USQ129 and USQ133 resolved), t0971/t1091-followup-after-floating.patch, t0971/t0971-after-floating.patch. The three applied: worktree ../koopa-rs-t0971-check, 97 points, registry, lists of the test, Java and docs (en, zh, ja) agree; javac clean; not compiled with cargo.
 2026-12-29 12:22 The web search for USQ134 and USQ128 as evidence: t0971/evidence-web-after-t0971.patch, after those three. USQ132 is withdrawn, so its line of the search is not needed. Without the three (tree with USQ132) it does not apply.
 

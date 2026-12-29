@@ -2,7 +2,7 @@
 id: T0937
 title: Pro*COBOL - host tables bound as CHAR over 2000 characters come short where the sets differ
 short: CHAR 宿主表超 2000 字符
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 2

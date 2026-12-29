@@ -6,9 +6,9 @@ owner: procobol-engineer
 priority: high
 size: S
 estimate_h: 0.6
-actual_min: 0
+actual_min: 15
 progress: 0
-state: planned
+state: blocked
 worktree: ../koopa-rs-t1007-sql
 branch: t1007-t0627-t0665
 depends: T0622
@@ -21,7 +21,7 @@ Seen in T0622: these forms of INSERT are not in the grammar and were not looked 
 
 ## Time
 
-- 2026-12-29 11:43 → (open) procobol-engineer (T1007, T0627 and T0665 together)
+- 2026-12-29 11:43 → 12:25 procobol-engineer (T1007, T0627 and T0665 together)
 
 ## Cases
 
@@ -42,4 +42,11 @@ Pages: SQL Language Reference 23ai, INSERT, chapter 18, pages 70 (diagrams), 78,
 
 ## Result
 
+INSERT with SET, BY NAME, BY POSITION and several rows in VALUES (SQL Language Reference 23ai, chapter 18) is read, runs with host variables and tables in run and Java, and is reported by strict mode before 23. SQLERRD(3) counts each row of each element.
+
+Affected: such a program was refused before the run and goes to the database now; strict mode with a version before 23 reports it (docs/using/input/sql.md, "Programs this changes", PST-360 to 363, 365).
+
+Open: the ROWID after INSERT ... SET in Java is not measured (T1007, Commands, 5).
+
 ## Notes for others
+- 2026-12-29 12:25 Committed 3d7eb9d32. Patches: ~/.cobaltite/patches/batch295/t1007-t0627-t0665/. Not compiled in Rust, no test run: javac without errors, rustfmt as a parse check, `precheck.py text 569d9b11d` clean. Waits for a machine; commands in T1007.

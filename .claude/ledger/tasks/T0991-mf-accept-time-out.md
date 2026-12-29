@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -149,3 +149,5 @@ Basis: patches on 0c0a57342, never compiled when I read them. The worktree /home
 **Not run by me, needed before the merge:** workspace check; interp, java, semantics, runtime, parser, rules, console and cli tests; golden full (Cobol.kg changed); diagram overview; precheck. T0984, T0916 and T0884 are not in batch294 and may conflict.
 
 **Proposed line for cases.md:** "A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'."
+- 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
+- 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)

@@ -2,7 +2,7 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
@@ -11,7 +11,7 @@ depends: [T0880, T1059]
 claims: []
 size: M
 estimate_h: 4
-progress: 35
+progress: 45
 ---
 
 ## Brief
@@ -20,7 +20,7 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 
 ## Cases
 
-DFL-640 to 704 (65 rows, 186 lines: 158 defect, 28 ok) in `design/cases/dataflow.tsv` and `tests/graph/cases` of the worktree, uncommitted; new folder `fj` for NetCOBOL. Rules in `design/dataflow.md`. Copy: ~/.cobaltite/patches/T0924-cases.patch on 569d9b11d.
+DFL-640 to 709 and 768 to 778 (81 rows) in `design/cases/dataflow.tsv` and `tests/graph/cases` of the worktree, uncommitted; new folder `fj` for NetCOBOL. Rules in `design/dataflow.md`. Copy: ~/.cobaltite/patches/T0924-cases.patch on 569d9b11d.
 The rows of RETURN-CODE left this table: DFL-585 to 601 of T1059 have them. What T1059 lacks: ~/.cobaltite/patches/T0924-return-code-rows.md.
 
 ## Time
@@ -120,3 +120,4 @@ T0924 case table (DFL-640 to 704), second look: **RETURN, short.** The first rev
 **Not checked again:** window handles, descriptors (675 to 680), ALLOCATE and FREE, the JSON pages. For 666 I saw only the syntax page: FEEDBACKLEN is an expression there, so read.
 
 **Proposed line for cases.md:** "A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it."
+- 2026-12-29 12:22 Stopped by the PM's change of order; written work saved, never compiled. Review 2 is worked into the table (647, 661, 664, 667-672, 691, 694, 700, 701; new 705-709, 768-778). Base: `0dac57e2d` (branch t0924-snap, a snapshot of koopa-rs-t0880-tree, not for merge). Work: branch t0924-wip (`89753562d`) and ~/.cobaltite/patches/T0924-wip-code-and-cases.patch, to be applied on the commit of T0880's tree. Written: `cobaltite-semantics/src/registers.rs` (special registers, parameters of sections, only for the graph), its call, `items()` and `stores` in the graph crate. Not written: CD items, ORACA, SQL-CONTEXT, descriptors (`REF`), ALLOCATE/FREE, windows, EXEC DLI in uses.rs/embedded.rs; PROGRAM-STATUS in FUJITSU.toml and the IR; docs/ai in three languages; known.tsv and flow-trace.md; DFL-665 and 695 are to be `reach S1.1:I<M1.2`.

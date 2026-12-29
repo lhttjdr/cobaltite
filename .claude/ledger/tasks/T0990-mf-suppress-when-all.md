@@ -43,6 +43,7 @@ Rows of design/cases/files.tsv (programs: apps/cobaltite-cli/tests/file_cases.tx
 
 - 2026-12-29 11:29 runtime-engineer: written on top of the uncompiled T0921 (b4ca09afb), nothing compiled. Copy: throwaway commit in ~/.cobaltite/scratch-moved/t0990/temp.id. Also corrected: DUPLICATES was not seen where SUPPRESS follows it. On a machine: Unspecified.java and hashes.tsv regenerated, then the tests of T0921 plus java --test run_records; then onto the real commit of T0921.
 - 11:43: Review 1 answered, not compiled: UFI059 retired (00), its Rust and Java parts out; rows 166, 741-743, 755-757 and FBR-106 changed, 763-769 new; web search by Yahoo! JAPAN and Bing with plain requests (no WebSearch and no browser here). The variable length note is of COBOL/2 1.2.0, so 3.2 and 4.0.5 have it: no refusal. Copy to read: 9c0eb30a3 (its parent copy d71e71e8d).
+- 2026-12-29 12:26 T1110 taken in: one character repeated over the whole key is executed (FILES-890, 891), UFI058 has no `unguaranteed` value any more (FILES-754). Copy to read: 3b02f400b (T0921 with it), text precheck clean, not compiled.
 
 ## Commands of the common run (T0921 and T0990)
 

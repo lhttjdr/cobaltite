@@ -2,7 +2,7 @@
 id: T0739
 title: OpenESQL through ODBC - WHERE CURRENT OF and CALL in dynamic SQL, DESCRIBE CURSOR, other FETCH forms, BEHAVIOR=UNOPTIMIZED, SQLCODE for a missing table
 short: ODBC 其余写法
-state: running
+state: planned
 priority: high
 owner: docs-writer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-openesql-odbc-rest
@@ -12,7 +12,7 @@ batch: 295
 size: M
 estimate_h: 1.5
 actual_min: 0
-progress: 25
+progress: 10
 depends: [T0685]
 ---
 
@@ -53,10 +53,12 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
-- 2026-12-29 12:04 → (open) docs-writer
+- 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
 
+- 2026-12-29 12:24 docs-writer: case table written; no code, as no new task starts before written work is on main (PM). The worktree has only the T0970 patch.
+- Noticed, note only: through ODBC a parameter "? CURSOR" would go to the driver as an input marker with the word behind it (`odbc::call_of`); B6 refuses it.
 - 2026-12-26 18:40 pm: created from the pass of T0724.
 
 ## Result

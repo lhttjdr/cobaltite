@@ -2,7 +2,7 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -158,3 +158,57 @@ For the run
 - Watch SSC-027 in Java: it is the only case with a held item that has decimals (`R PIC 9V9`).
 
 **Proposed for cases.md:** "A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it."
+
+## Review 3 (PASS)
+
+Review of patches 1 (T1046), 4 (T1086) and 5 (T1090) of batch295, by reading. Nothing of them is compiled, and no cargo ran. I measured programs with cobc 3.2. The main checkout's build of 2026-12-29 00:53 gave the behaviour before. For T1090 it ran with the grammar files before and after the patch (`--grammars`).
+
+**Verdicts: T1046 PASS, T1090 PASS, T1086 RETURN (3 small points; 1 makes a test red).** The two passes hold only once the stack compiles and its tests are green.
+
+T1086: holding up
+1. **A test expects a wrong result.** `apps/cobaltite-cli/tests/strings_dialects.rs`, end of `operands_of_string_ibm_p458_…`:
+   - `STRING "ab" … INTO R(2:3)`, then `UNSTRING R(1:4) DELIMITED BY "b" INTO A`, then `DISPLAY R A`.
+   - The test wants `-ab---------a-`. R(1:4) is `-ab-`, so A is `-a`, and the line is `-ab----------a`. cobc and the older build with IBM both show that.
+2. **GnuCOBOL: another result which the guide does not tell** (`docs/using/strings-functions.md:190`, line 192 in zh and ja).
+   - It names only positions "computed from numbers with decimals". Integers with a division change too: with K = 5, `A(K / 2 * 2:1)` was `E` and is now `D`; `A(6 / 4 * 4:1)` was `F` and is now `D`. cobc gives `D` for both, so the code is right.
+   - `A(K * 0.6:1)` ran before (`C`) and is now refused. The line on refusals does not say that such programs ran.
+   - Add the division example, and "ran before" to the refusals, in the three languages.
+3. **ISO 1985: the message can say something false.** `position_shown` in `runtime/src/calls.rs` and `Cobol.position` round the value to 15 digits.
+   - With K = 5, `A(K / 3 * 3:1)` is by reading not exactly 5, so the text is "a start or length … is 5, and has to be an integer".
+   - The program stopped before too ("a number has more than 38 digits"), so only the message is at fault. Say "nearly 5", or show more digits where rounding gives an integer. Add a row.
+
+**`K / 2 * 2` with ISO:** the result is the same before and after by reading (`E` with K = 5), as 2.5 * 2 is exactly 5. Nobody is affected. The guide needs only one sentence: the value of the whole expression has to be an integer, not each step. No test has it; `W + W` and `4 / 2` are tested.
+
+**T1086, found in order**
+- cobc confirms the GnuCOBOL values I tried: positions, NUMVAL with a comma, TEST-NUMVAL and TEST-NUMVAL-C, UNSTRING into COMP, COMP-3, COMP-1, COMP-2 and edited items, STRING into edited and JUSTIFIED items.
+- RM/COBOL Language Reference 12, PDF pp. 199, 441 and 448, says what the rules and messages claim.
+- UAR023 and UAR024 have no value. Each is tested at its place at `refuse`, `measured` and `unguaranteed`, with the code.
+- The guide's "before" result `AB12044321` is right for IBM and ISO 1985.
+- I did not open the IBM and ISO pages again.
+
+T1046
+The three points of review 2 are answered:
+- `hold_value` asks `shares` before it refuses, and otherwise leaves the expression as it is (SSC-034).
+- `program` and `show_without_java` are now in patch 1.
+- The refusal of Java has a clearer text, a test, SSC-035 and 036, and lines in the design and the guide.
+
+The guide also has the table of what ran before and now stops, with messages.
+
+T1090
+- **No valid code breaks.** The change is one lookahead in the arithmetic form of `valueClause`. Expressions elsewhere (`A -1`, `(-1)`, `A+B`, COMPUTE) do not use it.
+- Before and after are the same for data items with `10 -1`, `10 - 1`, `10-1`, `2 * 3 -1`, and for level 78.
+- `1 -1`, `1 -1 THRU 0`, `1 +2 -.5`, a line break before `-1`, and `-1 -2 FALSE 5` in a level 88 now run. Before, they were refused or did not parse.
+
+Compile errors
+I see none in what I read.
+
+Notes, not holding
+- T1090: `78 K VALUE 10 -1` still gives 9, before and after, although the same page (HRLHLPDF603S001) wants a space after the operator. Worth a task.
+- T1090: add rows for `1 -1 THRU 0` and `-1 -2 FALSE 5`, which did not parse before.
+- T1086 with T0947: both change how characters become numbers in UNSTRING (`put_text` in `runtime/src/strings.rs`). Keep the text of `NotMoved` when joining, and run the GnuCOBOL cases of both.
+- T1086, doubt: `has_function_to_call_once` (`java/src/functions.rs`) does not list `Position`, which can end the program. Bits, Numval and others which can are listed.
+- T1086: "N, which is not of USAGE DISPLAY and with decimals in …" reads badly.
+- `options_dump/hashes.tsv` still has the four old rule names until it is generated.
+
+Proposed line for `cases.md`
+"A rule for numbers with decimals: also integers whose quotient has decimals (`K / 2 * 2`), and a value which rounds to an integer only in the message."

@@ -2,7 +2,7 @@
 id: T0970
 title: OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused
 short: OpenESQL 的 SQL TYPE 各形式
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -52,6 +52,8 @@ Pages of Visual COBOL 12.0: szi1742952543271 CHAR, vae1742952543366 CHAR-VARYING
 - 2026-12-29 11:36 → 12:03 docs-writer
 
 ## Result
+2026-12-29 12:24 On the joined SQL tree (koopa-rs-join-sql5-295, tree b9e9ec7e6, left as it is) with T0970, T0971, T0972: worktree ../koopa-rs-t0971-check at f954b0efc, all staged (tree 2434aee16), nothing compiled with cargo. Patches in ~/.cobaltite/patches/batch295/join-sql5-t0970-t0971/: 1-t0971-on-join-sql5.patch, 2-t0970-t0972-on-1.patch, or all-on-f954b0efc.patch for the whole tree. They replace the single patches of the task. 99 points, no USQ132; sql.toml, Unspecified.java, inventory and the tables in en, zh, ja agree; the tests of both sides are all there; javac and precheck text clean.
+
 Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d-3.patch (T0972 included; replaces -2). Blocked: needs a machine.
 
 - The types of OpenESQL of text, dates and times make their items and are host variables with OpenESQL (run, compiled, Java; through ODBC run and compiled). Design: design/openesql-sql-types.md, rows OST-001 to OST-032.

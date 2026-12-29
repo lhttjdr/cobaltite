@@ -2,19 +2,19 @@
 id: T1101
 title: GnuCOBOL - GC+IBM and GC+MVS come back at the end of any active PERFORM range, as cobc -std=ibm and -std=mvs do
 short: GC+IBM 的活动 PERFORM
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0910-dam-small
-branch: detached 4babf4999
-commits: [4babf4999]
-actual_min: 25
-updated: 2026-12-29 11:50
+branch: detached 383d6adb8
+commits: [4babf4999, 383d6adb8]
+actual_min: 46
+updated: 2026-12-29 12:26
 depends: [T0935]
 claims: []
-progress: 80
+progress: 85
 batch: 295
 ---
 
@@ -26,10 +26,12 @@ T0935 (5f945fb3b) gives GC+IBM and GC+MVS the value of GC. Left for this task: 1
 
 ## Log
 - 2026-12-29 11:50 procobol-engineer: 4babf4999 on 5f945fb3b, detached. Not compiled and not run: no machine. javac of the Java runtime is clean, the generated `perform` was tried by hand with CTL-207 (right result), precheck text without findings.
+- 2026-12-29 12:26 procobol-engineer: 383d6adb8 answers review 1, in Java the EXIT SECTION refusal is replaced by the right result. Not compiled, not run: no machine.
 
 ## Time
 
 - 2026-12-29 11:29 → 11:50 procobol-engineer (code)
+- 2026-12-29 12:04 → 12:26 procobol-engineer (review 1)
 
 ## Result
 
@@ -39,16 +41,16 @@ Checked against a model with random programs: ibm about 1,040 and mvs 150. All a
 
 - Rule `run.performs-left = "any-end-comes-back"` for GC+IBM and GC+MVS, evidence measured; URR058 left the inventory.
 - run and compiled: `Ends` of cobaltite-runtime. Java: `Cobol.Performs` and `Cobol.CameBack`, only in programs which can come to another end.
-- Refused: a SORT executed again after it was left (CTL-229, as before); a GLOBAL declarative for a contained program which comes to another end (CTL-230; cobc hangs with such programs, so nothing could be measured), in Java each such program where that is possible.
-- Rows: 199, 205, 207, 209, 215, 217 to ok; 218 to 241 new. CTL-228 (XML PARSE) is a defect only as Java does not translate XML PARSE.
+- Refused: a SORT executed again after it was left (CTL-229; cobc goes on and shows `oioi/`). A GLOBAL declarative for a contained program has PERFORMs of its own (CTL-242 to CTL-245), as measured with -std=default, ibm and mvs.
+- Rows: 199, 205, 207, 209, 215, 217 to ok; 218 to 248 new. 222, 223, 226, 227, 228 and 230 are refused for GnuCOBOL with any rules; the rows have the message and what cobc shows. 248 is a defect of run and compiled, see Notes.
 
 ### Cases
 
-The table is design/cases/control-flow.tsv, CTL-198 to CTL-241.
+The table is design/cases/control-flow.tsv, CTL-198 to CTL-248.
 
 ### One common run for T0910, T0935 and T1101
 
-Tree: 4babf4999 in the worktree (it holds T0910, T0935 and T1101). `M` is the machine, `W=/home/demo/Workspaces/koopa-rs-t0910-dam-small`, `P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh`.
+Tree: 383d6adb8 in the worktree (it holds T0910, T0935 and T1101). `M` is the machine, `W=/home/demo/Workspaces/koopa-rs-t0910-dam-small`, `P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh`.
 
 1. Check, and the options dump, whose files change if the hashes do:
 
@@ -82,6 +84,12 @@ Tests to look at by name: `ends_of_active_performs` (runtime), `performs_which_w
 
 - Java, all dialects, found by reading and not run: EXIT SECTION in a last paragraph which is itself performed comes back from that PERFORM, while run goes on behind the section (`ends_section` in procedures.rs). With GC+IBM and GC+MVS it is right here (CTL-218). Needs a task.
 - The layer GC+MVS also stands for -std=bs2000 and realia, which do as -std=default with PERFORM. No layer of their own.
+
+- WRONG RESULT, run and compiled, GnuCOBOL with any rules (CTL-248): a PERFORM TIMES which is active when a contained program needs a GLOBAL declarative that executes the same PERFORM ends too early: `dgdgggfhscf/` for `dgdgggfhscggf/`. The count lies in the memory of the program and has to be kept for the call of the declarative. The old binary of Dec 29 00:53 does so too, so it is older than this task. Java is right.
+- `D ` in column 1 of free format: cobc 3.2 -std=default and ibm take it as program text, also with -fdebugging-line, and -std=mf as a debugging line. We take it as one for all dialects (program_area.rs `tokenize_line`). Not small: it needs a switch by dialect as `with_pipe_comments`, for each reader of sources, and golden full. The rows use `DD SECTION`.
+- Six Java marks were wrong, also of T0935 (CTL-203, 204, 207, 213, 214, 217): Java refuses DISPLAY of a number with `display-numbers = "digits-and-sign"`. Their programs now show the number through a PIC X; measured again.
+- PERFORM of a whole declarative section which is then needed inside of it is refused ("is needed again before it has come to its end"), in run; cobc 3.2 goes on (`d1 d2 e s c e back`). All dialects, older.
+- cobc 3.2 hangs when the same contained program is called a second time and needs the declarative again; nothing rests on that.
 
 ## Review 1 (RETURN)
 
