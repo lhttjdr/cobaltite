@@ -21,6 +21,7 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
+- 2026-12-29 11:45 → 12:03 runtime-engineer (T0960, T0941, T0942, T1076 moved onto 569d9b11d)
 - 2026-12-29 11:27 → 11:33 runtime-engineer (corrections after Review 2, joined with T0941 and T1076)
 - 2026-12-29 11:11 → 11:22 runtime-engineer (with T1076)
 - 2026-12-29 10:37 → 11:10 runtime-engineer

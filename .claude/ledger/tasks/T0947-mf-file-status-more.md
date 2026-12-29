@@ -127,3 +127,48 @@ Review of T0945 and T0947 (second round), T1004 and T1006. By reading only: noth
 - Proposed line for cases.md: "a rule which sends an item as characters is tried with a signed and a COMP-3 item into a number, beside cobc".
 
 I found no task ids or history wording in the added lines, and the CJK spacing is clean. I changed no repository file.
+
+## Review 3 (PASS)
+
+Review of f8ec3fc60, 317cfb119, ba2f8b3b2 and 8a2a0a3ae on 569d9b11d, by reading. I compiled nothing and ran none of the new code. I tried single programs with the main checkout's build of 2026-12-29 00:53, which has none of these commits, and measured cobc 3.2.
+
+**Verdicts: T0945 PASS, T0947 PASS, T1004 PASS, T1006 RETURN (3 points; 1 and 2 make a test red).**
+
+T1006: holding up
+1. **`NOACUSYNC` is refused, but the guide recommends it and a test expects it to run.**
+   - `crates/cobaltite-rules/directives/MF.toml:210` has only the form `plain = true`. `matches` (`directive_files.rs:112`) takes the NO form only with `no = true`, and the commit does not change that.
+   - The old build says `not supported: the option NOACUSYNC` for `$SET ACUSYNC NOACUSYNC`.
+   - Red: `guide_directives.rs:980`, row `("ACUSYNC NOACUSYNC", "09")`.
+   - False: `docs/using/directives.md:692`, and line 694 in zh and ja.
+   - Page: GUID-363C40C7 names no NO form. The diagrams of ED 2.3 and 2.3 U1 have an empty branch there; the later ones have none. So remove the sentence and the row rather than add the form. The advice can be to take `SYNC` away.
+2. **The guide's program does not run with `DIALECT"ACU"`, and the test expects 16.**
+   - `directive-sets/MF.toml`, `[dialect.ACU]`, sets `COMP2"DECIMAL"`. `COMP-2` then needs a PICTURE (GUID-01D331BD), and `RATE-VALUE COMP-2 SYNC` has none.
+   - The old build says `the length of V is not known: no PICTURE`. `build.rs:2001` and the sets are unchanged.
+   - Red: `guide_directives.rs:980`, row `("DIALECT\"ACU\"", "16")`.
+   - The guide's "a program is affected if it has … `DIALECT"ACU"`" is right for `COMP`, but not for the program it shows.
+   - Correction: use `RATE-VALUE PIC S9(18) COMP SYNC` in all three languages. By reading it is 8 bytes, so 9 becomes 16 both ways. Or test the directive `ACU`, which leaves `COMP-2` as it is.
+3. **A valid level 88 is refused with a wrong reason** (`crates/cobaltite-ir/src/conditions.rs:572`).
+   - `01 E PIC ZZ9. 88 FIVE VALUE b"101".` gets UDI083, "its size counts". `is_number` there has only `Number|Floating`.
+   - `VALUE b"101"` of the item itself (`lower.rs`) and `MOVE b"101" TO E` are taken, as both add `numeric_editing().is_some()`.
+   - Page: HRLHLHPDF40R, a number there is as if moved to the edited item. `edited_value`, called right after, already does this.
+   - `options.md` promises "wherever a numeric literal may be". Add the same condition, and a test with VALUE and FALSE.
+
+T1006: found in order
+- The points of the earlier review are answered: Server Express with `"MMDDYY"` is in the guide and tested; so are INITIALIZE REPLACING, GIVING, BY VALUE, REDEFINES beside the boundary, `-Dl4` and `SET … TO FALSE`.
+- The boundaries 2, 4 and 8 follow BKRFRFDATAS046, and the group rules follow GUID-363C40C7.
+
+Other tasks
+- **T0945:** UAR020 and UAR022 go by the policy of the running program, in Rust and Java, with a test in all three ways (PRT-022). I read the code of the move, not every line of the docs.
+- **T0947:** both open points are answered. Rust and Java `movedCharacters` agree line by line. cobc 3.2 gives what the guide says for `"12"`, `" -1.5"`, `"1,234"`, `"1 2"`, `"+7"`, and zero for `"12-"` and `"ab"` in COMP-3 and items with decimals.
+- **T1004:** all review points are answered, and both callers of `false_value` are adapted.
+
+Compile errors
+I see none in what I read. The author's `cargo check` did not reach interp, java, llvm, native and cli, so check those first.
+
+Notes, not holding
+- `Unspecified.java`, `options_dump/{mf.txt,hashes.tsv}` and `design/cases/move-arithmetic.tsv` are still to be generated. Their tests are red until then.
+- Doubt: `EVALUATE K` with `78 K VALUE b"101"` goes through `self.value` (`conditions.rs`, `subject`), not `compared_value`, so it is probably refused by UDI083. No test has it.
+- `option-effects.md` lists what UDI081 refuses without the redefinition beside the boundary; the guide and `unspecified-behaviour.md` have it.
+
+Proposed line for `cases.md`
+"A directive the guide tells people to write (also its NO form, and a DIALECT which sets it): look it up in `directives/*.toml`, and try the guide's own program with each one named, as a DIALECT sets other directives too."

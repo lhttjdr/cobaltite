@@ -46,11 +46,13 @@ Pages of Visual COBOL 12.0: szi1742952543271 CHAR, vae1742952543366 CHAR-VARYING
 ## Log
 - 2026-12-29 12:03 Code, tests, docs and design written together with T0972, staged in the worktree, not committed. Not compiled and no test run, as there is no machine. precheck text and javac printed nothing.
 
+- 2026-12-29 12:13 Review, two points and OST-025 done (staged, not compiled; precheck text and javac clean): TIMESTAMP without OpenESQL is a PIC X(29) host variable (OST-034); a time with a fraction of zeros goes into a TIME-RECORD, another is refused by a message which names it (OST-035, OST-036); USQ135 through ODBC (OST-025). Points after joining T0970 and T0971: 99, or 100 while USQ132 is still there.
+
 ## Time
 - 2026-12-29 11:36 → 12:03 docs-writer
 
 ## Result
-Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d.patch (T0972 included). Blocked: needs a machine.
+Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d-2.patch (T0972 included). Blocked: needs a machine.
 
 - The types of OpenESQL of text, dates and times make their items and are host variables with OpenESQL (run, compiled, Java; through ODBC run and compiled). Design: design/openesql-sql-types.md, rows OST-001 to OST-032.
 - New points USQ135 (fraction of a record; unguaranteed: digits-of-the-value) and USQ136 (minutes of an offset before UTC; no value).
@@ -69,7 +71,7 @@ COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test gold
 bash tools/odbc-test.sh --no-fail-fast
 ```
 
-Without a test: a fraction or an offset for a record through ODBC (OST-025).
+Without a test: an offset for a record through ODBC (OST-033).
 
 ## Notes for others
 
