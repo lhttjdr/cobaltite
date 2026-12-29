@@ -170,4 +170,5 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 - Java does not translate INITIALIZE with FILLER, VALUE or DEFAULT yet (NUM-413): the methods which it writes for INITIALIZE set zero and spaces, and none puts the VALUE of an item back. It is refused before anything is written.
 - External floating-point pictures (`+9.9(3)E+99`) are not there yet: programs with them are refused. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
 - The rows with the state `defect` in the table are known to differ from the page.
+- A counter of INSPECT TALLYING of GnuCOBOL which gets too small stops the run, where cobc 3.2 keeps its last digits (NUM-691); the same for a POINTER of STRING (STF-360, [strings](strings-dialects.md)).
 - Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.
