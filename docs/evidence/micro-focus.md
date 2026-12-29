@@ -2387,6 +2387,51 @@ Not told:
 
 Searched without result for these: the pages of `MOVE`, `PICTURE`, the usages and the common phrases in all editions of `reference/micro-focus`, and the web in English, Japanese and Chinese (searched with WebSearch/WebFetch, no browser). The thread on `COMP-X` (community.rocketsoftware.com, 20793) tells nothing of negative values, and threads on error 163 tell of spaces only.
 
+<a id="mf-fdclear-failed-write"></a>
+
+## Micro Focus: FDCLEAR after a WRITE which failed
+
+After an invalid key and after a boundary violation the record area is unchanged. After every other failure it is cleared.
+
+- **An invalid key** (21, 22 and 24 of indexed and relative files): "the execution of the WRITE statement is unsuccessful; the contents of the record area are unaffected" (HRLHLHPDFC0E of Enterprise Developer 2.1; language-reference-65 of COBOL for UNIX on HP MPE/iX 5.0). FDCLEAR is among the directives of the same page, and no exception is made for it.
+- **Beyond the boundaries of a sequential file** (34): "an exception condition exists and the contents of the record area are unaffected" (the same pages, general rules for all formats and for format 3).
+- **Other failures** (48, 44, 30, 9/nnn): this follows, no page names them. The record is "available in the record area only if the associated file is named in a SAME RECORD AREA clause, or the execution of the WRITE statement is unsuccessful due to an INVALID KEY condition"; for sequential files the only exception is the boundary violation. The directive clears "after every write operation" (HRCDRHCDIR35).
+- **The web in English, Japanese and Chinese** (searched with WebSearch/WebFetch, no browser): the page of the directive in several versions, and two articles of the vendor's community (community.rocketsoftware.com, 10890 and 15281), on a successful `WRITE` only: `DIALECT(ENTCOBOL)` sets FDCLEAR.
+
+<a id="mf-web-search-of-points"></a>
+
+## Micro Focus: open points searched on the web
+
+Searched with WebSearch/WebFetch, no browser, for the feature and for its effect. microfocus.com answers automated reading with 403; the pages of the messages were read at docs-be.rocketsoftware.com.
+
+Settled:
+
+- **`$ELSE` or `$END` without `$IF`** (`USR012`): the line is ignored, with a message. COBCH0650 "No matching $IF - ignored": "A $END or $ELSE conditional compilation statement has been found without a preceding $IF. The line was ignored" (`ngz1742953186086` of the messages of 12.0).
+- **The control literal `c""`** (`UDT063`): one space, in native code. This follows: COBCH1178 (`son1742953227627`) has "the literal is converted to a single character space" for a nonnumeric literal without a character, with the warning COBCH1010 (`qbf1742953214218`), and a control literal is an alphanumeric literal.
+- **`SORT` after a `USE` procedure** (a part of `UFI043`): the sort goes on, unless the procedure sets `SORT-RETURN` to 16. "You can set the SORT-RETURN special register to 16 in an error declarative or input/output procedure to terminate a sort operation before all records are processed" (HRLHLHPDFC04). Not told: what becomes of the file with the error, and `MERGE`, whose page names the output procedure only (HRLHLHPDFA01).
+
+Still open, with what the search gave:
+
+| Point | Languages | Result |
+| --- | --- | --- |
+| `UAR016` to `UAR018`, operands of `B-AND`, `B-OR`, `B-XOR`, `B-NOT` | English, Japanese, Chinese | the page of the operators only; no example with a sign, a decimal or a literal under `B-NOT` |
+| `UAR019`, `UNSTRING` without `DELIMITED BY` into `COMP-3` | English, Japanese, Chinese | the page of `UNSTRING`; "one less than the size" for a separate sign counts character positions, and `COMP-3` is not named |
+| `UDI078`, `UDI079`, the ends of the files of `INDD` and `OUTDD` | English, Japanese, Chinese | the pages of the directives only |
+| `UDT062`, control literals with EBCDIC; `UDT064`, `o"52"` | English, Japanese; Chinese for `UDT062` | nothing; COBCH2408 repeats the table with the codes of ASCII |
+| `UFI042`, `WRITE ADVANCING` of a line sequential file | English, Japanese, Chinese | the page of `WRITE`; bytes are told for GnuCOBOL and ACUCOBOL-GT only, which are no evidence |
+| `UFI050`, `UFI051`, directives and `extfh.cfg` | English, Japanese, Chinese | the pages of `IDXFORMAT` from 2.3 on; two pages of Net Express 5.1 updates (GUID-01072D4B, GUID-017C330D) could not be read (403); no result on `KEYCHECK` |
+| `UFI052`, an `EXTERNAL` file with and without `ADVANCING` | English, Japanese, Chinese | IBM asks for the phrase in all programs; nothing for Micro Focus |
+| `UFI053`, `UFI054`, `RECORD DELIMITER` and `BINARY SEQUENTIAL` | English, Japanese, Chinese | the pages known |
+| `URR059`, `INITIALIZE` under `ODOSLIDE` | English, Japanese, Chinese | the pages known, and a defect of ACUCOBOL-GT, which is no evidence |
+| `URR060`, fewer occurrences than the first number | English, Japanese, Chinese | COBCH1015, on the two numbers only |
+| `USC048` to `USC050`, `TIME-OUT` of `ACCEPT` | Japanese, after English and Chinese | the page of `ACCEPT`, COBOL-IT and ACUCOBOL-GT |
+| `UXJ030`, `UXJ031`, JSON | English, Japanese, Chinese | "generates run-time error messages", not where they go; nothing on unused occurrences |
+| `USR011`, a second `$ELSE` | English, Japanese, Chinese | no message for it among the titles of 12.0 |
+| the counter of `INSPECT` as a subscript | English, Japanese, Chinese | the two sentences known; `OLDSTRSUB` (cyadir of Object COBOL 4.1) tells that the default evaluates subscripts before the moves, which does not decide between them |
+| a passing phrase in the parentheses of a method header | English, Japanese, Chinese | the page known; "the keyword VALUE is assumed for subsequent consecutive parameters" has a procedure division header as its example |
+| subscripts, literals and level 88 after `::` | English, Japanese, Chinese | nothing |
+| the status for a file which is not open and a wrong length | English, Japanese | tables of codes, no order |
+
 <a id="mf-points-in-12-0"></a>
 
 ## Micro Focus: the registered points in the pages of Visual COBOL 12.0
