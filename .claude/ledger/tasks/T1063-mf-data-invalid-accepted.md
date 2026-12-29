@@ -2,7 +2,7 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-c-t1063-slice1
 branch: t1063-slice1-code
 depends: [T0917, T1157]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
-actual_min: 164
+actual_min: 173
 progress: 90
 batch: 298
 ---
@@ -48,6 +48,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 - 2026-12-30 04:23 runtime-engineer: merge committed, ae88492af; design_cases, docs_contents, every_form, manual_pages, unspecified and rows_and_programs 42/42 in the pool.
 - 2026-12-30 05:05 runtime-engineer: code, tests, docs committed; self-check whole; precheck red only in `results`, by gnucobol.rs::corresponding (IBM), which differs on ae88492af too. progress 90: all rows green, the code review is left.
 - 2026-12-30 05:19 runtime-engineer, round 2, blocked: all six points are written in the worktree, NOT committed, on 373079059; saved as ~/.cobaltite/patches/t1063-round2. The code of the new point stands as UDT0NN, so one test is red (names_before_their_entries). Not written: registry entry, Java list, inventory, unspecified pages, rows of the point. Needs: the code, 7 row ids DAT, and the word on INITIALIZE (HRLHLHPDF90B excludes "Any identifiers that are not valid receiving operands of a MOVE statement": the constant keeps its value, the program is valid).
+- 2026-12-30 05:30 runtime-engineer: round 2 committed, 6a6d003ed; ids of the PM used (UDT077, DAT-670 to 678). Both self-checks whole. precheck red only in `results`, by gnucobol.rs::corresponding (IBM), as on the base.
 
 ## Time
 - 2026-12-29 11:46 → 12:23 runtime-engineer (37 min), code only
@@ -56,9 +57,15 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
 - 2026-12-30 01:08 → 01:16 internal-designer (design, round 2)
 - 2026-12-30 04:15 → 2026-12-30 05:05 runtime-engineer, code of slice 1 (50 min)
 - 2026-12-30 05:09 → 2026-12-30 05:19 runtime-engineer, round 2 of design and code (10 min)
-- 2026-12-30 05:21 → (open) runtime-engineer, round 2, end
+- 2026-12-30 05:21 → 2026-12-30 05:30 runtime-engineer, round 2, end (9 min)
 
 ## Result
+
+Round 2, tip 6a6d003ed (design and code together), after the returns of 05:09: READ exemption narrowed (DAT-507 to 509, 566); INITIALIZE (DAT-525, 526; not yet: 637, 638); one point for two constants of a name, UDT077 (DAT-670 to 678); R2 (527); remedy of DAT-502 (528); CONSTANT as a word (529, 542, 639); gap around (543); XD (544). Whole semantics and interp 2448/2448, precheck but for `results`.
+What of round 1 below speaks of FILE STATUS and of PIC X(K) with two constants as open is settled by this.
+Open: `78 J VALUE K`, a name alone, is "not supported: J" also with K before it (older). DAT-525 and 526 are not in Java (older).
+
+Round 1:
 
 Code of slice 1, branch t1063-slice1-code: ae88492af (merge of the design), 9-line message with Changed-results in the next commit, 373079059 (tip).
 

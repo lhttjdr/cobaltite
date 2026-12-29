@@ -67,3 +67,4 @@
 | PHC | 001-049 | T1165 | Pro*COBOL host variables and copybooks |
 | DAT | 670 to 689 | T1063 |
 | UDT | 077 (point) | T1063 |
+| DAT | 690 to 709 | T1170 |
