@@ -241,6 +241,7 @@ What is given back needs no new code: commas and semicolons are skipped between 
 - Not told: a picture with an insertion comma or period at its end which is not the last clause of its entry, where the page asks for that (ISO 1985, ILE, ACUCOBOL-GT, Fujitsu), and one at a level of Micro Focus without ANS85. The program runs, as the picture has one meaning.
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
+- `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
 - Not yet: BLANK WHEN ZERO of a group of the Screen Section of Micro Focus with a number in it, which counts for that number (HRLHLHPDF501), and of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. They are refused.
 - A comma behind a picture, as in `PIC S99, COMP`, is a separator (HRLHLHCLANU904), but is read as a symbol of the picture: the item becomes numeric-edited and one byte longer, or is refused.
