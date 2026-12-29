@@ -6412,6 +6412,27 @@ fn micro_focus_by_the_jvm_cobol_reference() {
     assert_eq!(objections(&compute, "MF:VC-9.0"), [""; 0]);
 }
 
+/// The bitwise operators of arithmetic expressions came with Server Express 4.0 SP2, Net Express 5.0 and Server Express 5.0
+/// (lhpdf603, HRLHLPDF603S002): the chapters of Net Express 4.0 and Server Express 4.0 SP1 have none. Before level 11 the words
+/// are not reserved, and are names of data items.
+#[test]
+fn micro_focus_bitwise_operators_by_version_hrlhlpdf603s002() {
+    let program = |data: &str, statement: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 N PIC 9(4) COMP-5.\n{data}\nPROCEDURE DIVISION.\n{statement}\nSTOP RUN.\n");
+    for expression in ["N B-AND 2", "N B-OR 2", "N B-XOR 2", "N B-EXOR 2", "B-NOT N"] {
+        let source = program("", &format!("COMPUTE N = {expression}."));
+        for version in ["MF:SX-4.0-SP2", "MF:NE-5.0", "MF:SX-5.0", "MF:VC-2.1", "MF:VC-2.3", "MF:VC-12.0", "MF"] {
+            assert_eq!(objections(&source, version), [""; 0], "{version}: {expression}");
+        }
+        for version in ["MF:SX-2.2", "MF:NE-3.0", "MF:NE-4.0", "MF:SX-4.0-SP1"] {
+            assert_ne!(objections(&source, version), [""; 0], "{version}: {expression}");
+        }
+    }
+    let names = program("01 B-AND PIC 9. 01 B-NOT PIC 9.", "ADD B-AND B-NOT GIVING N. COMPUTE N = B-NOT + B-AND.");
+    for version in ["MF:OC-4.1", "MF:LEVEL-9"] {
+        assert_eq!(objections(&names, version), [""; 0], "{version}");
+    }
+}
+
 /// The diagrams of Visual COBOL 11.0 which are not under a heading 一般形式 (the sixth batch).
 #[test]
 fn micro_focus_by_the_other_diagrams() {

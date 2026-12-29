@@ -1,6 +1,6 @@
 //! Intrinsic functions.
 
-use cobaltite_ir::{Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
+use cobaltite_ir::{BitOperator, Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
 use cobaltite_ir::style;
 use cobaltite_runtime::{Decimal, Elementary, Kind, Style, MAX_DIGITS};
 
@@ -408,6 +408,28 @@ impl Translator<'_> {
                 };
                 Num::new(code, precedence, first.kind.max(second.kind), max, decimals, first.can_be_negative)
             }
+            // [MF] B-AND and the like (HRLHLPDF603S002). A method where an operand can be below zero, or has no type of Java.
+            NumberFunction::Bits(operator) => {
+                let second = &all[1];
+                let room = all.get(2).map(|room| room.whole);
+                let max = operator.largest(first.whole, second.whole).min(room.unwrap_or(u128::MAX));
+                let sign = match operator {
+                    BitOperator::And => '&',
+                    BitOperator::Or => '|',
+                    BitOperator::ExclusiveOr => '^',
+                };
+                let is_plain = |n: &Num| n.kind < Type::Big && n.scale == 0 && !n.can_be_negative;
+                if room.is_none() && is_plain(&first) && is_plain(second) {
+                    let code = format!("({} {sign} {})", first.at(ADDITIVE), second.at(ADDITIVE));
+                    return Ok(Num::new(code, PRIMARY, first.kind.max(second.kind), max, 0, false));
+                }
+                let negative = crate::encoded::quoted_text(&cobaltite_runtime::calls::negative_bits_text(&self.ir.unspecified));
+                let size = room.map_or(String::new(), |room| {
+                    let beyond = crate::encoded::quoted_text(&cobaltite_runtime::calls::bits_beyond_text(&self.ir.unspecified));
+                    format!(", {}, {beyond}", 128 - room.leading_zeros())
+                });
+                Num::new(format!("Cobol.bits('{sign}', {}, {}, {negative}{size})", first.big(), second.big()), PRIMARY, Type::Big, max, 0, false)
+            }
             NumberFunction::Maximum => extreme("max", &all),
             NumberFunction::Minimum => extreme("min", &all),
             NumberFunction::Sum => {
@@ -766,6 +788,8 @@ pub(crate) fn elementary(function: Elementary) -> &'static str {
 pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
     let is_it = |f: &NumberCall| match f.function {
         NumberFunction::Modulo | NumberFunction::Remainder => !matches!(&f.numbers[1], Given::One(e) if is_not_zero(e)),
+        // What is computed can be below zero.
+        NumberFunction::Bits(_) => f.numbers.iter().any(|n| matches!(n, Given::One(Expression::Binary { .. }))),
         NumberFunction::Numval
         | NumberFunction::Factorial
         | NumberFunction::IntegerOfDate

@@ -9263,20 +9263,23 @@ end
 # - [SPEC-XX] 8.8.1.1 Native, standard, standard-binary, and standard-decimal
 #   arithmetic
 
+# [MF] The bitwise operators came with Server Express 4.0 SP2, Mainframe Express 3.0, Net Express 5.0 and Server Express 5.0
+# (lhpdf603, HRLHLPDF603S002): the chapter of Net Express 4.0 and Server Express 4.0 SP1, both of level 12, has none.
+
 def arithmeticExpression =
     bitwiseInclusiveDisjunction
 end
 
 hiding def bitwiseInclusiveDisjunction =
-    bitwiseExclusiveDisjunction (%except(IBM ILE TANDEM ISO<2002) B-OR bitwiseExclusiveDisjunction)*
+    bitwiseExclusiveDisjunction (%except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) B-OR bitwiseExclusiveDisjunction)*
 end
 
 hiding def bitwiseExclusiveDisjunction =
-    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002) (B-XOR | %except(GC) B-EXOR) bitwiseConjunction)*
+    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) (B-XOR | %except(GC) B-EXOR) bitwiseConjunction)*
 end
 
 hiding def bitwiseConjunction =
-    shifted (%except(IBM ILE TANDEM ISO<2002) B-AND shifted)*
+    shifted (%except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) B-AND shifted)*
 end
 
 hiding def shifted =
@@ -9342,7 +9345,7 @@ end
 hiding def base =
     [ pos  : %except(STDNUC2) '+'
     | neg  : %except(STDNUC2) '-'
-    | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
+    | %except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) bNOT : B-NOT
     ]
     # [MF] unary-expression is recursive in the managed COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16,
     # image GUID-461206A0, the same bytes from Enterprise Developer 2.1 (level 16) to 11.0)
@@ -9362,7 +9365,7 @@ end
 
 # This is a helper for use in other rules.
 private def moreArithmeticOp =
-    ( B-AND | B-OR | B-XOR | %except(GC) B-EXOR
+    ( %except(MF<12 MF=NE-4.0 MF=SX-4.0-SP1) (B-AND | B-OR | B-XOR | %except(GC) B-EXOR)
     # As in shifted: a dialect without them may have a data item of such a name after an operand.
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2023) (B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC)
     | (%not signOfNext) ('+' | '-')

@@ -129,6 +129,24 @@ fn level_78_of_a_later_version_hrlhlhpdf40r() {
     assert_eq!(out.trim(), "20 4", "{errors}");
 }
 
+/// The guide names CBL_AND and the like for programs before the bitwise operators (HRLHLPDF603S002), and each of the four runs:
+/// 6 and 3 have the bits 2, 7 and 5, and the inverse of 3 is 65532 in two bytes (HRCLRHCALL0E).
+#[test]
+fn the_routines_for_bits_run_hrlhlpdf603s002() {
+    let (f, _) = with_program("routines");
+    for page in PAGES {
+        let row = page.lines().find(|l| l.contains("`B-EXOR`")).unwrap();
+        assert!(["CBL_AND", "CBL_OR", "CBL_XOR", "CBL_NOT"].iter().all(|r| row.contains(&format!("`{r}`"))) && row.contains("(library-routines.md)"), "{row}");
+    }
+    for (routine, operands, shows) in [("CBL_AND", "A B", "00002"), ("CBL_OR", "A B", "00007"), ("CBL_XOR", "A B", "00005"), ("CBL_NOT", "B", "65532")] {
+        f.write("BITS.cbl", &format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. BITS.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC XX COMP-5 VALUE 6.\n       01 B PIC XX COMP-5 VALUE 3.\n       PROCEDURE DIVISION.\n           CALL \"{routine}\" USING {operands} BY VALUE 2\n           DISPLAY B\n           GOBACK.\n"
+        ));
+        let (_, out, errors) = f.command("cobaltite run --dialect MF BITS.cbl");
+        assert_eq!(out.trim(), shows, "{routine}: {errors}");
+    }
+}
+
 /// strict = true in a project: check and lint fail at 2.3, run, java and compile give the messages as warnings and go on. The
 /// cobaltite.toml and the commands of the guide for 5.0 pass, and run executes. --strict is not taken with --project.
 #[test]

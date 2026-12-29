@@ -983,7 +983,12 @@ impl Lowerer<'_> {
                 }
                 Ok(out)
             }
+            "bitwiseInclusiveDisjunction" => self.bitwise(node, BitOperator::Or),
+            "bitwiseExclusiveDisjunction" => self.bitwise(node, BitOperator::ExclusiveOr),
+            "bitwiseConjunction" => self.bitwise(node, BitOperator::And),
             "base" => match nodes(node).as_slice() {
+                [sign, atom] if sign.is_node_named("bNOT") => self.bitwise_not(node, atom),
+                [_, atom] if crate::bitwise::is_not(atom) => self.two_unary(node),
                 [sign, atom] if sign.is_node_named("neg") => Ok(Expression::Negate(Box::new(self.raw(atom)?))),
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),

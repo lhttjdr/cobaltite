@@ -5848,6 +5848,52 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
     }
 }
 
+/// The operands of B-AND, B-OR, B-XOR and B-NOT whose bits no page tells (HRLHLPDF603S002, UAR016 to UAR018) are refused
+/// before the run at every level; a computed one is refused when it is below zero, which the case NUM-348 of
+/// design/cases/move-arithmetic.tsv runs.
+#[test]
+fn bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002() {
+    let data = "01 N PIC XX COMP-5 VALUE 2.\n01 S PIC S9(4) COMP-5 VALUE 4.\n01 V PIC 9(3)V9 COMP-5 VALUE 4.\n01 Q PIC 9P COMP-5 VALUE 10.\n01 R PIC 9(9).";
+    let cases = [
+        ("UAR016", &["N B-AND S", "S B-OR N", "N B-XOR -1", "N B-AND - N", "B-NOT S"][..]),
+        ("UAR017", &["B-NOT 3", "B-NOT (N + 1)", "N B-AND B-NOT (N B-OR N + 1)", "B-NOT (1 B-OR 2)", "B-NOT (N B-AND 70000)", "N B-OR 70000", "70000 B-XOR N", "N B-OR (1 B-OR 70000)"]),
+        ("UAR018", &["N B-AND V", "N B-AND 1.5", "N B-OR N / 2", "N B-OR 2 ** (N - 1)", "B-NOT V", "N B-AND Q"]),
+    ];
+    for (code, expressions) in cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
+        assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty(), "{code}");
+        for e in expressions {
+            for levels in [&[][..], &["unguaranteed"], &["UAR=measured"]] {
+                let errors = lowered_under(levels, "", data, &format!("    DISPLAY 'NOT HERE'\n    COMPUTE R = {e}")).map(|_| ()).unwrap_err();
+                assert!(errors.iter().any(|x| x.contains(&format!(" ({code} ")) && x.ends_with("; no level accepts it)")), "{e} {levels:?}: {errors:?}");
+            }
+        }
+    }
+}
+
+/// Only COMP-5 and COMP-X items and numeric literals are operands of the bitwise operators (HRLHLPDF603S002), and a unary operator
+/// cannot follow another one (HRLHLPDF603S003). With ARITHMETIC"OSVS" the operators are refused.
+#[test]
+fn bitwise_operands_which_are_errors_hrlhlpdf603s002_hrlhlpdf603s003() {
+    let data = "01 N PIC XX COMP-5 VALUE 2.\n01 D PIC 9(4).\n01 B PIC 9(4) COMP.\n01 P PIC 9(4) COMP-3.\n01 F COMP-1.\n01 G COMP-2.\n01 L PIC X(9) COMP-X.\n01 R PIC 9(9).";
+    let error = |set: &str, e: &str| lowered_under(&["UAR001=unguaranteed"], set, data, &format!("    DISPLAY 'NOT HERE'\n    COMPUTE R = {e}")).map(|_| ()).unwrap_err();
+    for (e, usage) in [("N B-AND D", "DISPLAY"), ("B B-OR N", "COMP"), ("N B-XOR P", "COMP-3"), ("B-NOT F", "COMP-1"), ("N B-EXOR G", "COMP-2"), ("N B-AND (D + 1)", "DISPLAY")] {
+        let errors = error("", e);
+        let expected = format!(", of USAGE {usage}, is an operand of a bitwise operator, which takes only COMP-5 and COMP-X items and numeric literals (HRLHLPDF603S002)");
+        assert!(errors.iter().any(|x| x.contains(&expected)), "{e}: {errors:?}");
+    }
+    let errors = error("", "N B-AND FUNCTION MOD(N 2)");
+    assert!(errors.iter().any(|x| x.contains(", a function, is an operand of a bitwise operator")), "{errors:?}");
+    for e in ["B-NOT - N", "B-NOT B-NOT N", "- B-NOT N", "+ B-NOT N"] {
+        let errors = error("", e);
+        assert!(errors.iter().any(|x| x.contains("a unary operator cannot follow another one (HRLHLPDF603S003)")), "{e}: {errors:?}");
+    }
+    let errors = error("", "L B-AND 1");
+    assert!(errors.iter().any(|x| x.contains("an item of 9 bytes, as an operand of a bitwise operator")), "{errors:?}");
+    let errors = error("ARITHMETIC\"OSVS\"", "N B-AND 1");
+    assert!(errors.iter().any(|x| x.contains("not supported: a bitwise operator with ARITHMETIC\"OSVS\"")), "{errors:?}");
+}
+
 /// `source` in free format, lowered with the levels of `--unspecified` in `levels`.
 fn lowered_free_under(levels: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();

@@ -194,6 +194,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -732,6 +735,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 値の桁が多いときだけ、その文で拒否します。`unguaranteed` は PICTURE の桁数だけ末尾の桁を使い、警告を出します。`measured` は拒否します。
   - この点に当たらないもの：`COMP-5` と `COMP-X` の `PIC X(n)`。桁数を述べるページがあります（HRLHLHPDF40Q）。
   - テスト：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
+- `UAR016` から `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象で、どのビットになるかを述べるページがないものです（[証拠](../evidence/micro-focus.md#mf-bitwise-operands)）。どれにも採れる値がないので、すべてのレベルで拒否します。対処は[使い方](using/bitwise.md)にあります。
+  - `UAR016`：符号付きの項目、または負の数（HRLHLPDF603S002）。実行の前に拒否します。計算した作用対象は、値が 0 より小さいときにその文で拒否します。
+  - `UAR017`：定数または算術の結果に対する `B-NOT` と、項目より大きい定数との `B-OR`、`B-XOR`。計算した作用対象は、使われた最大の項目より大きいときにその文で拒否します（`B-AND` では結果が大きいとき）。`UAR018`：小数を持ち得る、または PICTURE に `P` のある作用対象。ほかは実行の前に拒否します。
+  - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）と `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UAR002` ～ `UAR007` と `UAR012`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
@@ -1428,7 +1435,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
 | `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
-| `UAR` | 12 | undefined 4、unknown 8 | なし |
+| `UAR` | 15 | undefined 4、unknown 11 | なし |
 | `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 40 | undefined 6、unknown 34 | GnuCOBOL 1 |

@@ -669,7 +669,8 @@ impl Rules {
     }
 
     /// [MF] Whether bit data items and bit groups are those of Micro Focus: a picture and a group of up to 64 bits (HRLHLHPDF40G,
-    /// HRLHLHPDF40V), which SYNCHRONIZED does not move (HHPFCHPERF1K).
+    /// HRLHLHPDF40V), which SYNCHRONIZED does not move (HHPFCHPERF1K). With them come the bitwise operators of COMPUTE and of
+    /// conditions (HRLHLPDF603S002).
     pub fn has_micro_focus_bits(&self) -> bool {
         options::is_micro_focus(self)
     }

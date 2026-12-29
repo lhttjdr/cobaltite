@@ -25,6 +25,7 @@
 | `RETURNING NATIONAL` のある `XML PARSE` | レベル 14 | その句のない `XML PARSE` |
 | `ASSEMBLY-ATTRIBUTES` | Net Express 5.0、Server Express 5.0 | 代わりはありません。マネージド COBOL の構文です |
 | 添字としての算術式。例は `E(J * 2)` | Server Express 4.0 SP1 | `COMPUTE` で項目に入れ、その項目を添字にする。`E(J + 1)` はどの版でも受け付けます |
+| 算術式の `B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` | Server Express 4.0 SP2、Net Express 5.0 | ライブラリ ルーチン `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_NOT` の `CALL`（[その動作](library-routines.md)） |
 | `CALL` や `INVOKE` の引数としての算術式 | Net Express 4.0（レベル 12） | `COMPUTE` で項目に入れ、その項目を引数にする |
 | `AS NESTED` または `AS` とプロトタイプのある `CALL` | Net Express 4.0（レベル 12） | 名前だけの `CALL` |
 | `INVOKE` の `OMITTED` | Net Express 4.0（レベル 12） | 引数を書く |

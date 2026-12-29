@@ -194,6 +194,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -732,6 +735,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。
   - 不属于该点：`COMP-5` 和 `COMP-X` 的 `PIC X(n)`，其位数有页面说明（HRLHLHPDF40Q）。
   - 测试：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
+- `UAR016` 至 `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR` 和 `B-NOT` 的操作数，其各位没有页面说明（[证据](../evidence/micro-focus.md#mf-bitwise-operands)）。都没有可取的值，所以每个级别都拒绝。处理办法见[使用说明](using/bitwise.md)。
+  - `UAR016`：带符号的数据项或负数（HRLHLPDF603S002）。在运行之前拒绝；计算得到的操作数小于零时，在该语句处拒绝。
+  - `UAR017`：对字面量或算术结果使用 `B-NOT`，以及 `B-OR` 或 `B-XOR` 与大于各数据项的字面量；计算得到的操作数大于所用的最大数据项时，在该语句处拒绝（`B-AND` 则在结果大于它时）；`UAR018`：可能有小数，或 PICTURE 中有 `P` 的操作数。其余在运行之前拒绝。
+  - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）和 `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
@@ -1427,7 +1434,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
-| `UAR` | 12 | 4 undefined、8 unknown | 无 |
+| `UAR` | 15 | 4 undefined、11 unknown | 无 |
 | `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
 | `UFI` | 40 | 6 undefined、34 unknown | 1 个 GnuCOBOL |
