@@ -172,6 +172,7 @@ not by the text.
 | `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
 | `check.moves.kinds` | a move between kinds of items which cannot be moved |
 | `check.moves.literal` | a literal which cannot be moved to the item |
+| `check.moves.not-integer` | a text literal which does not represent an integer, moved to a number, which gets zero |
 | `check.moves.decimals` | a number with decimals moved where decimals are not taken |
 | `check.arithmetic.not-numeric` | what is not a number in arithmetic |
 | `check.arithmetic.not-integer` | what is not an integer where one is needed |

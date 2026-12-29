@@ -52,6 +52,7 @@ pub mod storage;
 pub mod water;
 mod syntax;
 mod texts;
+pub mod texts_as_numbers;
 mod types;
 mod uses;
 pub mod with_data;

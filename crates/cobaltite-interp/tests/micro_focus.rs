@@ -3141,11 +3141,11 @@ fn rm() {
                          \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
                          \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
     let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    // Without RM "AB" is no number, which ends the program (run.invalid-zoned).
-    assert_eq!(run(""), "this is not a valid number");
+    // Without RM "AB" is no integer, so zero is moved (HRLHLHPDFA02).
+    assert_eq!(run(""), "3400000|\nfound\n");
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
-    assert_eq!(run("RM NORM"), "this is not a valid number");
+    assert_eq!(run("RM NORM"), "3400000|\nfound\n");
     // A subscript out of range ends the program in any case.
     let out_of_range = |set: &str| shown(lowered_as(&fixed(set, "01 T.\n    03 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J) UPON CONSOLE"), SourceFormat::FIXED, None));
     assert_eq!(out_of_range("RM"), out_of_range(""));
@@ -5907,7 +5907,7 @@ fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
 /// the program is refused when it is lowered, before anything runs, with the text the place had and the code, at the
 /// default level and at the others. The pages searched, by code: UAR002 HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals);
 /// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004
-/// HRLHLPDF603S005 (Intermediate Results); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
+/// HRLHLPDF603S005 (Intermediate Results); UAR014 HRLHLHPDFA02 (MOVE); UAR015 HRLHLHCLANU014F004 (figurative constants); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
 #[test]
 fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u() {
     let cases = [
@@ -5916,6 +5916,8 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
         ("", "01 N PIC 9(4)V99.\n01 Y PIC 9V9 VALUE 1.5.", "    DISPLAY 'NOT HERE'\n    COMPUTE N = 2 ** Y", "UAR004", "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus"),
         ("FP-ROUNDING\"VSC2\"", "01 N PIC 999.\n01 R PIC 9.", "    DISPLAY 'NOT HERE'\n    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R", "UAR006", "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded"),
         ("CHECKDIV\"ACOS\"", "01 N PIC 99 VALUE 0.\n01 Q PIC 99.", "    DISPLAY 'NOT HERE'\n    DIVIDE 5 BY N GIVING Q NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE", "UAR007", "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)"),
+        ("", "01 N PIC S9(3).", "    DISPLAY 'NOT HERE'\n    MOVE '-5' TO N", "UAR014", "not supported: moving '-5' to N, as no page tells whether digits with a sign or with spaces represent an integer (HRLHLHPDFA02)"),
+        ("", "01 N PIC 9(3) COMP-3.", "    DISPLAY 'NOT HERE'\n    MOVE ALL '1' TO N", "UAR015", "not supported: MOVE ALL to N, as no page tells how many character positions a number has which is not of USAGE DISPLAY or NATIONAL (HRLHLHCLANU014F004)"),
     ];
     for (set, data, procedure, code, place) in cases {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));

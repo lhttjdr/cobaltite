@@ -81,7 +81,7 @@ pub use floating::{compare_floating, nearest_to_zero, Floating};
 pub use moves::{class_test, comp_overflow_text, comp_overflows, comp_overflows_by_move, compare, compare_mixed, binary_digits, display_as, display_computed, figurative_bytes, forward_overlap, move_overlapping, moved_over, move_to, mixed_equal, zoned_move_refused, zoned_moves_by_characters, zoned_overlap_refused, zoned_source_after_move, nchar_converted, relation_holds, Class, Figurative, Mixed, Source, Style};
 pub use national::{change_case, characters_of_national, national, national_figurative, reverse};
 pub use running::{running_again, set_running, set_unspecified, RunningAgain};
-pub use number::{beyond_picture_text, is_little, set_beyond_picture_is_point, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
+pub use number::{beyond_picture_text, is_little, set_micro_focus_numbers, set_invalid_zoned, set_spaces_zero, set_zoned_moves, unpacked_text, InvalidZoned, ZonedMoves, Number, Repr, SignPlace, Signs};
 pub use pointer::Pointer;
 
 use std::fmt;

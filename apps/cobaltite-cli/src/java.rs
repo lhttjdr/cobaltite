@@ -132,6 +132,8 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         };
         format!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text)
     };
+    let reported: Vec<Vec<cobaltite_ir::Error>> =
+        all.iter().map(|a| a.lowered.iter().flatten().flat_map(|p| p.reported.iter().cloned()).collect()).collect();
     // `inputs` gives at least one.
     let Some(utf8) = all.first().map(|a| a.source.utf8) else { return Err((ExitCode::from(2), false)) };
     let encodings = all.iter().map(|a| encoding_of(&a.source)).collect();
@@ -160,6 +162,7 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         sink.warning(&line, "library", cobaltite_semantics::ids::RUN_LIBRARY, text, |paths| crate::json::ir_position(paths, &files[*k], position));
     }
     if made.is_ok() {
+        reported.iter().zip(files).for_each(|(errors, file)| crate::run::tell_reported(errors.iter(), file, sink));
         models.iter().zip(files).for_each(|(model, file)| crate::run::warn_of_sqlca_copies(model, file, sink));
     }
     let classes = match made {

@@ -423,6 +423,14 @@ DISPLAY item of the same size" (HRLHLHPDF60C).
 - An item of `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` is refused, as it can only be moved to a numeric or numeric-edited item (HRLHLHPDFA02).
 - The other dialects refuse binary and packed items there.
 
+`MOVE` to and from numbers and numeric-edited items of Micro Focus ([what users have to change](../using/numbers.md)):
+
+- An index-name or an index data item is no operand of `MOVE` (HRLHLHPDFA02): refused before the run.
+- An alphanumeric literal of digits is an unsigned integer of up to 38 digits. One which does not represent an integer gives zero, with a warning; `check` has the error `check.moves.not-integer` (HRLHLHPDFA02). Digits with a sign or with spaces are refused ([UAR014](../unspecified-behaviour.md#registered-points)). With `RM` the characters are moved as they are.
+- `ALL` with digits is repeated to the character positions of the item and moved as an unsigned integer (HRLHLHCLANU014F004): `ALL "12"` to `PIC 9(3)` gives 121. For a number which is not of `USAGE DISPLAY` or `NATIONAL` it is refused where the result depends on their count ([UAR015](../unspecified-behaviour.md#registered-points)).
+- An edited item whose characters do not fit its picture is zero as a number (HRLHLHPDFA02).
+- `VALUE` of an edited item with a numeric literal is as a `MOVE` of it, but independent of `BLANK WHEN ZERO`: `VALUE 0` of `PIC ZZ9.99 BLANK WHEN ZERO` is `  0.00`. A level 88 of the item has its number edited in the same way, for `SET` and in conditions; a text is taken as it is (HRLHLHPDFC03). Only `SET` with the literal 0 for an item with `BLANK WHEN ZERO` is refused by default ([UDT061](../unspecified-behaviour.md#registered-points)). A literal with a sign is refused, as only a signed numeric item can have one (HRLHLHPDF40R).
+
 ## Marks in grammars
 
 `%only(MF GC)` marks a part of a grammar without changing what is parsed. These work the

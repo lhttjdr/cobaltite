@@ -793,6 +793,12 @@ impl Settings {
         self.object_working_storage.or_else(|| self.rules.mf_level().filter(|&l| l <= 11).map(|_| false))
     }
 
+    /// [MF] Whether a nonnumeric literal which is moved to a number is an unsigned integer, or zero where it is none
+    /// (HRLHLHPDFA02). With RM its characters go to the number as to an item which is JUSTIFIED (HRLHLHDRMF01U917).
+    pub fn texts_are_integers(&self) -> bool {
+        self.rules.texts_as_integers == Some(true) && self.rm.is_none()
+    }
+
     pub fn new(rules: Arc<Rules>) -> Settings {
         // For Micro Focus NSYMBOL"DBCS" is the default (HRCDRHCDIR8A in Visual COBOL 8.0).
         let n_is_dbcs = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(true);

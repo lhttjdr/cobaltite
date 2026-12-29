@@ -69,7 +69,7 @@ impl<'a> Source<'a> {
             // As an unsigned integer. There cannot be more digits.
             // [MF] Not a numeric item of USAGE DISPLAY, so its spaces are no zeros with SPZERO (HRCDRHCDIR64).
             Source::Item(_, text) | Source::Text(text) => {
-                let digits = &text[text.len().saturating_sub(31)..];
+                let digits = &text[text.len().saturating_sub(crate::number::most_digits_of_text())..];
                 let repr = Repr::Zoned(SignPlace::Last);
                 crate::number::without_spaces_zero(|| Number { repr, digits: digits.len() as u32, scale: 0, signed: false, signs: Signs::Ascii }.get(digits))
             }
