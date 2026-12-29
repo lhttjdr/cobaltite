@@ -4,6 +4,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a rule for the receivers of one operation: the same statement as several operations (CORRESPONDING, INITIALIZE)
+- a refusal found by semantics does not end the lowering at once: say where the lowering stops, or a crash behind it stays
+- Two items made one storage: does a directive or page treat them differently (in USING or not), and does a test use each one alone?
 - A feature built in slices: does each row of a later slice have its refusal in the earlier one, also those about names and definitions, and does no row of the slice use what its gate refuses?
 - A value held once and moved on as bytes: does the kind of the first receiver (JUSTIFIED, edited, size) still take part?
 - Bytes compared before and after a call: can the code that compares reach that storage, and has it its first value yet at the first execution?
@@ -306,6 +309,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- every remedy of a refusal: a row that runs it at each place where the message comes
+- `%only` and `%except` refuse nothing, they only warn with `--strict`: a form which a level does not have needs a refusal in lowering, with a row
+- A walk by node name: does the tree of EXEC SQL or CICS have nodes of the same name?
 - A page with several formats: which format does the quoted rule stand under, and which one does the test program have?
 - a rule with since: open the book of the first release named and the one before it; the text must change exactly there (a service pack is not its base release).
 - A value in a rule file changes: which rule files extend it (ISO1985 and the GC+ layers), and does each have a row and a place in the guide?
@@ -348,6 +354,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- a rule that excuses a difference: for each one a control where the real loss is still found
 - A row that needs undefined bytes, an address or a file: can each of the three ways make that state, or is the program refused before it gets to the point?
 - A design's sentence that a function does NOT do something: is it proved by its body and by a trial, as one that it does?
 - A test for Windows: does its helper set platform = unix? Then the default there is not tested.
