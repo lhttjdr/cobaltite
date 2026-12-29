@@ -1159,7 +1159,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` 之后为数据项的 `INITIALIZE REPLACING` 不适用于带 `OCCURS DEPENDING ON` 的组项 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后 |
 | 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |

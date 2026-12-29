@@ -464,6 +464,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `URR053` | `unspecified.run.cobconfig-screen-lines-mf` | unknown | MF | refuse |
 | `URR054` | `unspecified.run.isam-open-key-check-false-mf` | unknown | MF | refuse |
 | `URR055` | `unspecified.run.nokeycheck-open-mf` | unknown | MF | refuse |
+| `URR059` | `unspecified.run.initialize-depending-odoslide-mf` | unknown | MF | refuse, unguaranteed |
+| `URR060` | `unspecified.run.occurs-count-below-first` | undefined | ISO | refuse, unguaranteed |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -831,6 +833,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR054`：COBOL 3.2 のプログラムで、`isam_open_key_check=FALSE`（既定値）（System Reference Vol 2 第 26 章 p. 19、B2433-90046、Language Reference pp. 58、80、85）。レベル 10 だけの場合と、後のレベルが読んだ構成の場合は普通の拒否のままで、製品の指定を求めるか、チューナーが読まれなかったことを述べます。
   - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z）。OPEN でも、SORT や MERGE の `USING` が行うオープンでも、`run` でもコンパイルしたプログラムでも同じです。Java はそのようなプログラムを実行前に拒否します。
   - テスト：`cobaltite-interp` の `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` と `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives）、`cobaltite-cli` の `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile）、既定のレベルと `unguaranteed` で。
+- `URR059`（MF）：Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで、`ODOSLIDE` のもとで、`OCCURS DEPENDING ON` を持つか下位に含む項目の `INITIALIZE`。HRLHLHPDF90B の構文規則はこのような項目を禁止し、一般規則はいくつの反復を設定するかを述べています。7.0 の変更点は、以前はコンパイルできて予期しない結果になったと述べるだけで、その結果は述べていません。既定では、何も実行する前に拒否します。`unguaranteed` は、その項目への `MOVE` と同じ数の反復を設定します。調査は [evidence](../evidence/micro-focus.md#mf-noodoslide-initialize)、影響を受けるプログラムは[手引き](using/initialize-depending.md)にあります。テスト：`cobaltite-cli` の `initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9` と `table_cases`。既定のレベルと `unguaranteed` で、`run`、コンパイルしたプログラム、Java を調べます。
 - `USC003` から `USC046`：Micro Focus の画面、30 点（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
   - 測定どおりに実行：`BEFORE TIME` は `TIMEOUT` と同じく秒（`USC007`）、`UPDATE` と `SIZE`（`USC009`）、符号なし整数の `SECURE`・`NO ECHO`・`UPPER`・`LOWER`（`USC010`）、`BELL` のある項目ごとに 1 回、フィールドが 1 つの画面を ACCEPT するときそのフィールドは 2 回鳴る（`USC011`、`USC012`）、`ACCEPT` では `BLANK SCREEN` は消去し `BLANK LINE` と `ERASE` は何もしない（`USC014`）、数字の Backspace と Delete は末尾に 0 を入れる（`USC027`）、両端の Left と Right は反対の端へ回る（`USC028`、`USC029`）。

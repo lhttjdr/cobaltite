@@ -72,7 +72,7 @@ final class CobolSort {
 
     void add(String record) {
         if (order == null || isSorted) {
-            throw new IllegalStateException("there is no SORT to which a record for " + name + " can be given");
+            throw new IllegalStateException("RELEASE for " + name + " is not in the INPUT PROCEDURE of its SORT");
         }
         String all = smallest == size ? Cobol.pad(record, size) : record;
         if (all.length() < smallest) {
@@ -112,7 +112,7 @@ final class CobolSort {
         addAll(file);
         for (int i = first + 1; i < records.size(); i++) {
             if (order.compare(records.get(i - 1), records.get(i)) > 0) {
-                throw new IllegalStateException("the records for " + name + " are not in the order of the keys of MERGE");
+                throw new IllegalStateException("the records of " + file.name + " are not in the order of the keys of MERGE");
             }
         }
     }
@@ -128,7 +128,7 @@ final class CobolSort {
     /** The next record, or null if there are no more. */
     String next() {
         if (rest == null) {
-            throw new IllegalStateException("there is no SORT which can give a record of " + name + ", or that is at its end");
+            throw new IllegalStateException("RETURN for " + name + " is not in the OUTPUT PROCEDURE of its SORT, or after the end");
         }
         if (rest.hasNext()) {
             return Cobol.strip(rest.next());

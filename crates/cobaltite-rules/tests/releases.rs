@@ -73,6 +73,28 @@ fn versions_which_disagree_on_console_devices_prdevc_hrlhlhpdf209() {
     assert!(!disagrees(None));
 }
 
+/// INITIALIZE of a group with OCCURS DEPENDING ON: all occurrences from 7.0 on (HRLHLHPDF90B), which has the level of 6.0; as many as
+/// a receiver has from Net Express 4.0 and Server Express 4.0 SP1 on (lrpdf9, lhpdf90b); before that DEPENDING is only forbidden
+/// (lrpdf9 of Net Express 3.1 and Server Express 2.2 SP1, language-reference-55.htm of COBOL for UNIX 5.0). IBM does not have it for a group
+/// (Enterprise COBOL 6.4 Language Reference, p. 351), and X3.23-1985 not at all (VI-91).
+#[test]
+fn initialize_of_variable_groups_by_release_hrlhlhpdf90b() {
+    use cobaltite_rules::{Dialect, InitializeDepending::*};
+    let rule = |dialect: Dialect, syntax: &str| cobaltite_rules::Rules::of(dialect).with_syntax(syntax).run.initialize_depending;
+    for (value, all) in [
+        (All, &["MF", "MF:VC-7.0", "MF:VC-8.0", "MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-21"][..]),
+        (AsReceiver, &["MF:VC-6.0", "MF:VC-2.3-U2", "MF:SX-4.0-SP2", "MF:SX-4.0-SP1", "MF:NE-4.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-20"]),
+        (Forbidden, &["MF:NE-3.1", "MF:NE-3.0", "MF:SX-2.2", "MF:SX-2.0", "MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-11"]),
+    ] {
+        for syntax in all {
+            assert_eq!(rule(Dialect::MicroFocus, syntax), Some(value), "{syntax}");
+        }
+    }
+    for syntax in ["IBM", "IBM:4.2", "IBM:6.4"] {
+        assert_eq!(rule(Dialect::Ibm, syntax), Some(ForbiddenForGroups), "{syntax}");
+    }
+}
+
 /// Net Express and Server Express are two lines from Object COBOL 4.1; a release comes from those before it on its line.
 #[test]
 fn releases_come_from_their_parents() {

@@ -244,7 +244,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
         has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase
-        sets_varying_to_index negates_relations sets_like_value performs_stay accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
+        sets_varying_to_index negates_relations sets_like_value performs_stay initialize_depending accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
         dbcs_environment recursion inherits_collation numbers_by_collation numval_f_signs_after debugs_by_cause
         debugs_all has_communication assigns_to_items reads_configuration variable_contents record_header
         rest_of_area writes_without_line lines_of_micro_focus missing_for_update cuts_lengths has_gnucobol_statuses

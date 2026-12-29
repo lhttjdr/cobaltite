@@ -178,3 +178,15 @@ class = "unknown"
 scope = "MF"
 what = "an OPEN with the directive NOKEYCHECK of an indexed file whose keys do not match those of the program: what I/O which names no such key does with the file"
 searched = "NOKEYCHECK, HRCDRHCDIR3Z of Visual COBOL 11.0 (the file handler does not check the key definitions when it opens the file; I/O which names a key that does not match gets 3/9) and mgfile of Server Express 4.0 SP2 (a program may name only some of the alternate keys); neither tells what OPEN and other I/O do with a file whose keys do not match (docs/evidence/README.md#mf-cobconfig-defaults)"
+
+[URR059]
+name = "unspecified.run.initialize-depending-odoslide-mf"
+class = "unknown"
+scope = "MF"
+what = "how many occurrences INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets under ODOSLIDE, from Net Express 4.0 and Server Express 4.0 SP1 to 6.0"
+searched = "HRLHLHPDF90B of 2.1 to 6.0, lrpdf9 and lhpdf90b of Net Express 4.0 to 5.1 and Server Express 4.0 SP1 to 5.1 (a syntax rule forbids DEPENDING, a general rule has the number of the rules of OCCURS for a receiver; neither names ODOSLIDE), HRCDRHCDIR4N and HRLHLHPDF40F (ODOSLIDE, without INITIALIZE), and the changes of 7.0 (yxh1768308603529 of Visual COBOL 12.0: before 7.0 it was incorrectly allowed to compile and gave unexpected results, without telling them) (docs/evidence/micro-focus.md#mf-noodoslide-initialize)"
+values = ["as-receiver"]
+
+[URR059.unguaranteed]
+value = "as-receiver"
+why = "the general rule of the same page: as many occurrences as a MOVE to the item sets (HRLHLHPDF90B)"

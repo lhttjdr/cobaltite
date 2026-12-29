@@ -778,9 +778,23 @@ impl<'a> Translator<'a> {
         Ok(self.end_run())
     }
 
-    pub fn is_call_by_item(&self, s: &Rc<Tree>) -> bool {
+    /// Whether ON EXCEPTION of a CALL can be done: the name of the program is in an item, or nothing given has the name in the
+    /// literal, as `call` finds it, which then does the phrase (`not_given`).
+    pub(crate) fn can_miss_program(&self, s: &Rc<Tree>) -> bool {
+        let is_dynamic = !self.ir.calls_statically;
+        let is_given = |called: &str| {
+            self.world.find(self.id, called, is_dynamic).is_some()
+                || !matches!(self.world.find_entry(called, is_dynamic), Ok(None))
+                || self.extension_called(called).is_some()
+                || cobaltite_runtime::unit_test::routine(called).is_some()
+                || crate::sql::sqllib_named(self.ir, called).is_some()
+        };
         let ends = self.ends.get(&key(&position(s)));
-        ends.into_iter().flatten().any(|e| matches!(e, End::Call { program: Operand::Item(_), .. }))
+        ends.into_iter().flatten().any(|e| match e {
+            End::Call { program: Operand::Item(_), .. } => true,
+            End::Call { program: Operand::Text(called), .. } => self.name_of_literal(called, "CALL").is_ok_and(|called| !is_given(&called)),
+            _ => false,
+        })
     }
 
     /// Up to which parameter a program uses them: a CALL with fewer arguments gives it less than it uses. Without an

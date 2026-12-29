@@ -2109,3 +2109,19 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+<a id="ibm-initialize-depending"></a>
+
+## IBM: INITIALIZE of a group with OCCURS DEPENDING ON
+
+**Question:** may `INITIALIZE` name a group which contains a table with DEPENDING, and how many occurrences does it set where the count is outside the group?
+
+**Answer:** it may not. The statement is refused for such a group, and executed for an occurrence of the table.
+
+| Manual | What it says |
+| --- | --- |
+| Enterprise COBOL 4.1 to 6.5, INITIALIZE statement (6.4 p. 351, 6.5 p. 360) | Identifier-1 or an item in it may have the DEPENDING phrase, but the statement cannot be used for "a variably-located item or a variable-length item" |
+| The same, Glossary (6.4 p. 843, 6.5 p. 864) | A variable-length item is "a group item that contains a table described with the DEPENDING phrase of the OCCURS clause" |
+| Enterprise COBOL 6.4 Programming Guide, p. 74 | INITIALIZE cannot assign values to a variable-length table |
+| Enterprise COBOL 6.4 and 6.5 Language Reference, OCCURS clause (p. 205, p. 210) | With the count outside the group, only the part of the table which the count gives is used. The rule is for the statements which may name the group |
+| Enterprise COBOL 3.1 and 3.4, COBOL for OS/390 & VM 2.2, COBOL for VSE/ESA 1.1 | Only items behind such a table are excluded. No rule file is for these releases |

@@ -117,6 +117,8 @@ abbreviated-not = "before-any-operator"
 set-condition = "as-value"
 # What a PERFORM left by a GO TO does when it is executed again is not told.
 performs-left = "end-when-repeated"
+# As the rules of OCCURS give a receiver (LRM p. 335, rule 7).
+initialize-depending = "as-receiver"
 # There is no BY VALUE (LRM pp. 279, 281). GIVING of CALL and of the header is one more argument BY
 # REFERENCE, which either program can leave out (pp. 190-191, 283).
 by-value = "giving-by-reference"
@@ -207,6 +209,7 @@ return-after-end = "error"
 "run.abbreviated-not" = "manual"
 "run.set-condition" = "manual"
 "run.performs-left" = "open"
+"run.initialize-depending" = "manual"
 "run.by-value" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.environment" = "manual"

@@ -156,17 +156,12 @@ const PROGRAMS: &[(&str, &str)] = &[
     (ORDER, "MOVE 2 TO LINE-COUNT. MOVE 'X3UVWRST000' TO O-ALL. DISPLAY LINE-COUNT O-ALL. MOVE SPACES TO LINES-OF. DISPLAY O-ALL '|'. MOVE ALL 'ab' TO X. MOVE X TO LINES-OF. DISPLAY O-ALL '|'.
              STRING LINES-OF DELIMITED BY SIZE '!' DELIMITED BY SIZE INTO X. DISPLAY X. EVALUATE LINES-OF WHEN 'ababababa' DISPLAY 'AB' WHEN OTHER DISPLAY 'NO' END-EVALUATE. MOVE 5 TO LINE-COUNT. DISPLAY O-ALL. DISPLAY 'NO'."),
     (COUNTED, PARTS),
-    (COUNTED_VIEW, "IF V1 = SPACES DISPLAY V1. MOVE '12' TO V1(1:2). INITIALIZE H. MOVE 4 TO N. DISPLAY G. MOVE 3 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G. MOVE ALL '21' TO H. MOVE ALL '3' TO H(8:). MOVE 4 TO N. DISPLAY G G(4:I). MOVE 0 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G H(2:)."),
-    (COUNTED, CLEARED),
-    (COUNTED_VIEW, "DISPLAY V1. MOVE 5 TO N. INITIALIZE G. DISPLAY 'NO'."),
-    (ORDER, "MOVE 3 TO LINE-COUNT. INITIALIZE LINES-OF. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. INITIALIZE O-ALL. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. MOVE 'zz' TO O-ALL(3:2). DISPLAY O-ALL(2:4)."),
     // Not within what is used, though there is storage.
     (COUNTED, "MOVE 1 TO N. DISPLAY G(7:1). DISPLAY G(8:1). DISPLAY 'NO'."),
     (COUNTED, "MOVE 1 TO N. MOVE 'q' TO G(7:1). MOVE 'q' TO G(7:2). DISPLAY 'NO'."),
     (COUNTED, "MOVE 0 TO N. DISPLAY H(1:). DISPLAY H(2:). DISPLAY 'NO'."),
     (COUNTED, "MOVE 5 TO N. DISPLAY G(1:1). DISPLAY 'NO'."),
     (COUNTED, "MOVE 5 TO N. MOVE 'a' TO G(1:1). DISPLAY 'NO'."),
-    (SHORT, "INITIALIZE G. MOVE 4 TO N. DISPLAY G. DISPLAY G(1:I). DISPLAY 'NO'."),
     ("01 I PIC 9 VALUE 3.\n01 X PIC X(8) VALUE 'abcdefgh'.", "MOVE ZEROS TO X(2:I). DISPLAY X. MOVE ALL 'xyz' TO X(I:). DISPLAY X. MOVE HIGH-VALUES TO X(I:1). IF X(3:1) = HIGH-VALUE DISPLAY 'HIGH'."),
     // Something is after the group, so that it only gets as much as there was.
     ("01 V.\n 05 VG.\n  10 K PIC 9 VALUE 2.\n  10 F PIC X OCCURS 1 TO 4 DEPENDING ON K VALUE 'f'.\n 05 VE PIC X(3) VALUE 'end'.",
@@ -380,6 +375,24 @@ fn programs() {
     let views = VIEWED.iter().map(|procedure| (VIEWS, *procedure));
     let all: Vec<_> = PROGRAMS.iter().copied().chain(views).collect();
     check_all("programs", &all.iter().enumerate().map(named).collect::<Vec<_>>());
+}
+
+/// INITIALIZE of groups of variable length, by the rules of GnuCOBOL: IBM does not have it for them (Enterprise COBOL 6.4 Language
+/// Reference, p. 351).
+const INITIALIZED: &[(&str, &str)] = &[
+    (COUNTED_VIEW, "IF V1 = SPACES DISPLAY V1. MOVE '12' TO V1(1:2). INITIALIZE H. MOVE 4 TO N. DISPLAY G. MOVE 3 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G. MOVE ALL '21' TO H. MOVE ALL '3' TO H(8:). MOVE 4 TO N. DISPLAY G G(4:I). MOVE 0 TO N. INITIALIZE G. MOVE 4 TO N. DISPLAY G H(2:)."),
+    (COUNTED, CLEARED),
+    (COUNTED_VIEW, "DISPLAY V1. MOVE 5 TO N. INITIALIZE G. DISPLAY 'NO'."),
+    (ORDER, "MOVE 3 TO LINE-COUNT. INITIALIZE LINES-OF. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. INITIALIZE O-ALL. MOVE 4 TO LINE-COUNT. DISPLAY O-ALL. MOVE 'zz' TO O-ALL(3:2). DISPLAY O-ALL(2:4)."),
+    (SHORT, "INITIALIZE G. MOVE 4 TO N. DISPLAY G. DISPLAY G(1:I). DISPLAY 'NO'."),
+];
+
+#[test]
+fn initialize_of_variable_groups_of_gnucobol() {
+    let sources: Vec<_> = INITIALIZED.iter().enumerate().map(|(i, (data, procedure))| vec![source(&format!("I{i}"), data, procedure)]).collect();
+    check_groups_by("gc-initialize-variable", &sources, &[], Dialect::GnuCobol);
+    let errors = translated(&source("I", COUNTED, "INITIALIZE G.")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("INITIALIZE cannot be used for G, a group with an OCCURS DEPENDING ON (Enterprise COBOL")), "{errors:?}");
 }
 
 /// Checks that the Java code has these parts, and gives it.
@@ -1058,9 +1071,9 @@ fn initialize_replacing_tables_by_item() {
 fn initialize_replacing_by_item_with_occurs_depending_on() {
     let data = "01 C PIC 9 VALUE 2.\n01 TD.\n 03 TDE PIC XX OCCURS 1 TO 3 DEPENDING ON C.\n01 W PIC XX VALUE 'ww'.";
     let program = source("T", data, "INITIALIZE TD REPLACING ALPHANUMERIC BY W. DISPLAY TD '|'.");
-    let errors = translated(&program).map(|c| c.source).unwrap_err();
+    let errors = translated_together(&[program.clone()], Dialect::GnuCobol).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
-    let lowered = cobaltite_ir::lower_debugging(&model_by(&program, Dialect::Ibm), cobaltite_ir::Options { utf8: true, coverage: false }, false);
+    let lowered = cobaltite_ir::lower_debugging(&model_by(&program, Dialect::GnuCobol), cobaltite_ir::Options { utf8: true, coverage: false }, false);
     let errors: Vec<String> = lowered.err().unwrap_or_default().iter().map(|e| e.text.clone()).collect();
     assert!(errors.iter().any(|e| e.contains("which is of variable length")), "{errors:?}");
 }

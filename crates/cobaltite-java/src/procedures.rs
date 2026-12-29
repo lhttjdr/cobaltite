@@ -374,14 +374,14 @@ impl Translator<'_> {
                 Some(b) => Flow { stops: false, ..self.flow(unit, &statements(&b)) },
                 None => Flow::default(),
             },
+            // Whatever holds statements: AT END, ON SIZE ERROR, each WHEN of SEARCH and so on. By name one would be forgotten,
+            // and with it a jump out of the statements before the first paragraph.
             _ => {
-                let phrases = [
-                    "onSizeError", "notOnSizeError", "onOverflow", "notOnOverflow", "atEnd", "notAtEnd", "invalidKey",
-                    "notInvalidKey", "notOnException",
-                ];
-                // What to do without a program is only needed if its name is in an item.
-                let more = (self.is_call_by_item(s) || crate::markup::is_one(s)).then_some("onException");
-                let all = phrases.into_iter().chain(more).map(of).reduce(Flow::or).unwrap_or_default();
+                // What to do without a program is left out where the program is always there.
+                let is_needed = |phrase: &Rc<Tree>| !(s.is_node_named("callStatement") && phrase.is_node_named("onException")) || self.can_miss_program(s);
+                let own = s.children_named("nestedStatements");
+                let bodies = own.into_iter().chain(s.children().into_iter().filter(is_needed).filter_map(|p| p.child_named("nestedStatements")));
+                let all = bodies.map(|b| self.flow(unit, &statements(&b))).reduce(Flow::or).unwrap_or_default();
                 Flow { stops: false, ..all }
             }
         }

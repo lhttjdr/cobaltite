@@ -83,6 +83,19 @@ pub enum IntoWithVarying {
     GroupExceptLines,
 }
 
+/// What INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum InitializeDepending {
+    /// As many occurrences as a MOVE to the group: up to the number if that is outside the group, else all there can be.
+    AsReceiver,
+    /// All occurrences there can be, wherever their number is.
+    All,
+    /// The manual forbids DEPENDING in the description of the item and of those in it.
+    Forbidden,
+    /// It forbids a group with such a table in it, but not an occurrence of the table.
+    ForbiddenForGroups,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -581,6 +594,8 @@ const SELDOM_NEEDED: Run = Run {
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
     into_with_varying: Some(IntoWithVarying::Group),
+    // INITIALIZE of an item with OCCURS DEPENDING ON.
+    initialize_depending: Some(InitializeDepending::AsReceiver),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -931,6 +946,13 @@ run_rules! {
     /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
     /// executed again ends the one before and all since then.
     performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
+    /// See [`InitializeDepending`].
+    initialize_depending: InitializeDepending = "initialize-depending", |v| choice(v, &[
+        ("as-receiver", InitializeDepending::AsReceiver),
+        ("all", InitializeDepending::All),
+        ("forbidden", InitializeDepending::Forbidden),
+        ("forbidden-for-groups", InitializeDepending::ForbiddenForGroups),
+    ]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);

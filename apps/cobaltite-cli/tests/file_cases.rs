@@ -428,3 +428,102 @@ fn read_into_as_the_guide_tells() {
     });
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// `docs/using/initialize-depending.md`: INITIALIZE of a group with OCCURS DEPENDING ON by the dialect and its version, what is refused,
+/// and what it says to write (HRLHLHPDF90B; lrpdf9 of Net Express 3.1; Enterprise COBOL 6.4 Language Reference, p. 351; X3.23-1985 VI-91).
+#[test]
+fn initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9() {
+    let (pages, source) = guide("initialize-depending.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("initialize-depending-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let shows = |name: &str, args: &[&str], source: &str, line: &str, told: &str| {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", source, args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{name}: {}", shown(&o));
+        }
+        // The program tells what it was accepted with where it is made; `run` makes it.
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).arg("shows.cbl").current_dir(work.join(name)).stdin(Stdio::null()).output().unwrap();
+        assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{name}: {}", shown(&o));
+    };
+    for (name, dialect, line) in [("mf", "MF", "00000"), ("11", "MF:VC-11.0", "00000"), ("2.3", "MF:VC-2.3-U2", "00345")] {
+        let named = |p: &String| p.lines().any(|l| l.starts_with('|') && l.contains(&format!("`{dialect}`")) && l.ends_with(&format!("| `{line}` |")));
+        assert!(pages.iter().all(named), "{dialect}");
+        shows(name, &["--dialect", dialect], &source, line, "");
+    }
+    let slides = format!("      $SET ODOSLIDE\n{source}");
+    // What it is refused with needs no linker: before the options of one are asked for.
+    let refused = |name: &str, args: &[&str], source: &str, message: &str| {
+        let here = work.join(name);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), source).unwrap();
+        for way in [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(args).arg("shows.cbl").current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{name}: {way:?}: {}", shown(&o));
+        }
+    };
+    for (name, args, source, row) in [
+        ("slides", &["--dialect", "MF"][..], &slides, "`MF`"),
+        ("ne", &["--dialect", "MF:NE-3.1", "--rules", "MF"], &source, "`MF:NE-3.1`"),
+        ("ibm", &["--dialect", "IBM"], &source, "`IBM`"),
+        ("iso", &["--dialect", "ISO:1985"], &source, "`ISO:1985`"),
+    ] {
+        let message = |p: &String| {
+            let line = p.lines().find(|l| l.starts_with('|') && l.contains(row) && l.contains("INITIALIZE cannot be used")).unwrap_or_else(|| panic!("{row}"));
+            line.rsplit_once("| `").unwrap().1.trim_end_matches("` |").to_string()
+        };
+        let messages = pages.each_ref().map(message);
+        assert!(messages.iter().all(|m| *m == messages[0]), "{messages:?}");
+        refused(name, args, source, &messages[0]);
+    }
+    // With ODOSLIDE before 7.0 no page settles it.
+    let accepted = ["--unspecified", "URR059=unguaranteed"];
+    assert!(pages.iter().all(|p| p.contains(&format!("`{}`", accepted.join(" ")))));
+    refused("slides-2.3", &["--dialect", "MF:VC-2.3-U2"], &slides, "URR059");
+    shows("slides-2.3-accepted", &[&["--dialect", "MF:VC-2.3-U2"][..], &accepted[..]].concat(), &slides, "00345", "URR059");
+    // With its rule file as before, with ODOSLIDE if the point is accepted.
+    let (_, toml) = guide("initialize-depending.md", "toml");
+    for (set, dialect) in [("MF", "MF"), ("IBM", "IBM"), ("ISO1985", "ISO:1985")] {
+        let rules = work.join(format!("{set}.toml"));
+        assert!(toml.contains("extends = [\"MF\"]") && pages.iter().all(|p| p.contains(&format!("`{set}`"))), "{set}");
+        fs::write(&rules, toml.replace("\"MF\"", &format!("\"{set}\""))).unwrap();
+        shows(&format!("rules-{set}"), &["--rules", rules.to_str().unwrap(), "--dialect", dialect], &source, "00345", "");
+        if set == "MF" {
+            let args = ["--rules", rules.to_str().unwrap(), "--dialect", dialect];
+            refused("rules-slides", &args, &slides, "URR059");
+            shows("rules-slides-accepted", &[&args[..], &accepted[..]].concat(), &slides, "00345", "URR059");
+        }
+    }
+    // One by one, as the guide says.
+    let (item, each) = ("       01 used          pic 9 value 5.\n", "           initialize amounts.\n");
+    assert!(slides.contains(item) && slides.contains(each));
+    let by_one = "           perform varying i from 1 by 1 until i > used\n             move 0 to amount(i)\n           end-perform.\n";
+    let by_one = |s: &str, first: &str| s.replace(item, &format!("{item}       01 i             pic 9.\n")).replace(each, &format!("{first}{by_one}"));
+    assert!(pages.iter().all(|p| p.contains("`perform varying i from 1 by 1 until i > used`") && p.contains("`move 0 to amount(i)`")));
+    for (name, args, source) in [
+        ("each", &["--dialect", "MF"][..], &source),
+        ("each-2.3", &["--dialect", "MF:VC-2.3-U2"], &source),
+        ("each-ne", &["--dialect", "MF:NE-3.1", "--rules", "MF"], &source),
+        ("each-slides", &["--dialect", "MF"], &slides),
+        ("each-ibm", &["--dialect", "IBM"], &source),
+        ("each-iso", &["--dialect", "ISO:1985"], &source),
+    ] {
+        shows(name, args, &by_one(source, ""), "00345", "");
+        shows(&format!("{name}-all"), args, &by_one(source, "           move 5 to used.\n"), "00000", "");
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/java-go-to.md`: GO TO out of WHEN of SEARCH and out of ON EXCEPTION of a CALL of a program which is not there goes to its
+/// paragraph in Java too (HRLHLHPDFC01, HRLHLHPDF804).
+#[test]
+fn go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804() {
+    let (_, source) = guide("java-go-to.md", "cobol");
+    let (_, expected) = guide("java-go-to.md", "text");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("java-go-to-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    for (o, _) in in_the_ways(&work.join("p"), "prices.cbl", &source, &["--dialect", "MF"], &[]) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == expected, "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

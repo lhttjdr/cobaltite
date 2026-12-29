@@ -2253,8 +2253,15 @@ fn variable_tables() {
                 01 Z PIC X(9).";
     // Only the occurrences which there are get something.
     let outside = "MOVE 5 TO C MOVE 'abcde' TO T MOVE 2 TO C DISPLAY T MOVE 'XYZW' TO T MOVE 5 TO C DISPLAY T\n\
-                   MOVE 3 TO C INITIALIZE T MOVE 4 TO C DISPLAY '[' T '][' T(3:) ']' DISPLAY LENGTH OF U.";
-    check(data, &outside.replace(" DISPLAY LENGTH OF U", ""), "ab\nXYcde\n[   d][ d]\n");
+                   MOVE 3 TO C MOVE SPACES TO T MOVE 4 TO C DISPLAY '[' T '][' T(3:) ']'.";
+    check(data, outside, "ab\nXYcde\n[   d][ d]\n");
+    // INITIALIZE is not for a "variable-length item", a group with the table in it (Enterprise COBOL 6.4 Language Reference, p. 351,
+    // and its glossary, p. 843), wherever the number is; it is for an occurrence.
+    for group in ["T", "U"] {
+        refused(data, &format!("INITIALIZE {group}."), &format!("INITIALIZE cannot be used for {group}, a group with an OCCURS DEPENDING ON (Enterprise COBOL"));
+    }
+    check(data, "MOVE 3 TO C MOVE 'abc' TO T INITIALIZE E(2) DISPLAY T.", "a c\n");
+    check_gnucobol(data, "MOVE 5 TO C MOVE 'abcde' TO T MOVE 3 TO C INITIALIZE T MOVE 4 TO C DISPLAY '[' T ']'.", "[   d]\n");
     // There are all if the number is in the group. With -std=ibm cobc takes as
     // many as there were, but that is not what the manual of IBM says.
     check(data, "MOVE 1 TO N MOVE '2aabbccdd' TO U DISPLAY U MOVE U TO Z MOVE 4 TO N DISPLAY U Z.", "2aabb\n4aabbccdd2aabb    \n");

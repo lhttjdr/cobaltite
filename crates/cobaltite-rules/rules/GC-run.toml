@@ -51,6 +51,7 @@ set-condition = "as-move"
 # Not what cobc 3.2 does: with -std=default and mf each one stays active, so that a paragraph can perform itself, and with
 # -std=ibm the first end which is reached comes back (measured). Not yet executed like that, so its evidence is `open` (GC.toml).
 performs-left = "end-when-repeated"
+initialize-depending = "as-receiver"
 accept = "numbers"
 # Measured with tools/screens.
 screens = "gnucobol"

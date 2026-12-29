@@ -169,7 +169,7 @@ fn initialize_by_items() {
         "0017| $12.50|abcd|wx/yz|ABC |abc| |17");
     check(data, "MOVE SPACES TO G INITIALIZE T(2) REPLACING NUMERIC BY N DISPLAY F(2) H(2) H(1) '|'.", "-012      |\n", "-012      |\n");
     let table = "01 K PIC 9.\n01 N PIC 9.\n01 G.\n05 T PIC 9 OCCURS 1 TO 3 DEPENDING ON K.";
-    let errors = lowered(&source(table, "INITIALIZE G REPLACING NUMERIC BY N."), Dialect::Ibm).unwrap_err();
+    let errors = lowered(&source(table, "INITIALIZE G REPLACING NUMERIC BY N."), Dialect::GnuCobol).unwrap_err();
     assert_eq!(errors, ["not supported: INITIALIZE with an item after BY for G, which is of variable length"]);
 }
 

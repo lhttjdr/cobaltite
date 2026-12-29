@@ -1714,7 +1714,7 @@ code) pin it.
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE` of a group with `OCCURS DEPENDING ON`: Micro Focus from 7.0 on sets all occurrences there can be, and refuses it with `ODOSLIDE` (HRLHLHPDF90B); from Net Express 4.0 to 6.0 it sets those up to the count, and with `ODOSLIDE` it is `URR059`; before that, and for IBM and X3.23-1985, it is refused ([who is affected](../../using/initialize-depending.md)). `INITIALIZE REPLACING` with an item after `BY` for such a group is only for Micro Focus from 7.0 on |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |

@@ -167,6 +167,7 @@ impl Lowerer<'_> {
         let (asks_pointers, asks_objects) = (is_mf && (replacing.is_none() || !addresses.is_empty()), is_mf && (replacing.is_none() || objects.is_some()));
         for t in targets {
             if let Some(place) = self.bits_place(&t)? {
+                self.can_initialize(&place, &t)?;
                 let item = place.item.expect("it is an item");
                 if is_fast {
                     self.spread_first_elements(&place, item, s)?;
@@ -175,6 +176,7 @@ impl Lowerer<'_> {
                 continue;
             }
             if let Some(p) = self.pointer_target(&t)? {
+                self.can_initialize(&p, &t)?;
                 if self.rules.pointers == Pointers::Ibm {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is a pointer", p.name));
                 }
@@ -196,6 +198,7 @@ impl Lowerer<'_> {
                 continue;
             }
             if let Some(p) = self.object_target(&t)? {
+                self.can_initialize(&p, &t)?;
                 if !has_objects {
                     return error(&t, format!("INITIALIZE cannot be used for {}, which is an object reference", p.name));
                 }

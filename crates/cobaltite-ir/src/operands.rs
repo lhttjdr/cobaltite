@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::AfterTable;
+use cobaltite_rules::{AfterTable, InitializeDepending};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
@@ -269,10 +269,14 @@ impl Lowerer<'_> {
     }
 
     /// What INITIALIZE changes: all that a group with the number of its
-    /// occurrences in it has room for.
+    /// occurrences in it has room for, and where `run.initialize-depending` says so one with the number elsewhere too.
     pub fn initialized(&self, node: &Rc<Tree>) -> Result<Place> {
         let mut place = self.changeable(node)?;
         let name = &place.name;
+        self.can_initialize(&place, node)?;
+        // Whether all occurrences there can be are set, wherever their number is.
+        let is_outside = place.cut.as_ref().is_some_and(|c| !c.is_inside) && place.part.is_none();
+        let sets_all = self.rules.initialize_depending == InitializeDepending::All;
         match &place.slides {
             // The manual does not allow it.
             Some(_) if self.after_table() == Some(AfterTable::Moves) => {
@@ -283,13 +287,55 @@ impl Lowerer<'_> {
             }
             _ => {}
         }
-        if place.cut.as_ref().is_some_and(|c| c.is_inside) {
+        // A part of the group is within its length by the number, as anywhere else.
+        if place.cut.as_ref().is_some_and(|c| c.is_inside) || sets_all && is_outside {
             if self.is_followed(&place) {
                 return error(node, format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, and something after it"));
             }
             place.cut = None;
         }
         Ok(place)
+    }
+
+    /// Whether the dialect has INITIALIZE for the item at `place`, if it or one in it has OCCURS DEPENDING ON
+    /// (`run.initialize-depending`). Also for pointers and bit items, which are not set as the others.
+    pub(crate) fn can_initialize(&self, place: &Place, node: &Tree) -> Result<()> {
+        let Some(item) = place.item else { return Ok(()) };
+        let owner = self.owner(place);
+        if !owner.has_depending(item) {
+            return Ok(());
+        }
+        let name = &place.name;
+        let has_odoslide = self.program.settings.rules.mf_odoslide();
+        if place.cut.as_ref().is_some_and(|c| !c.is_inside) && place.part.is_none() || has_odoslide {
+            self.needs("run.initialize-depending", node)?;
+        }
+        match self.rules.initialize_depending {
+            InitializeDepending::Forbidden => {
+                error(node, format!("INITIALIZE cannot be used for {name}, which has an OCCURS DEPENDING ON {}", self.initialize_page()))
+            }
+            InitializeDepending::ForbiddenForGroups if owner.varies(item) => {
+                error(node, format!("INITIALIZE cannot be used for {name}, a group with an OCCURS DEPENDING ON {}", self.initialize_page()))
+            }
+            // [MF] Where all are set, neither the item nor one in it can have DEPENDING with ODOSLIDE (HRLHLHPDF90B of 7.0 and later).
+            InitializeDepending::All if has_odoslide => {
+                error(node, format!("INITIALIZE cannot be used for {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE (HRLHLHPDF90B)"))
+            }
+            // [MF] Before that it "was incorrectly allowed to compile and produced unexpected run-time results" (yxh1768308603529).
+            InitializeDepending::AsReceiver if has_odoslide => {
+                let place = format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE");
+                self.decide("URR059", &place).map(|_| ()).or_else(|text| error(node, text))
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// Where the manual of the dialect forbids INITIALIZE of an item with OCCURS DEPENDING ON.
+    fn initialize_page(&self) -> &'static str {
+        match self.rules.initialize_depending {
+            InitializeDepending::ForbiddenForGroups => "(Enterprise COBOL, INITIALIZE statement: a variable-length item)",
+            _ => "(ANSI X3.23-1985, VI-91, syntax rule 4, and lrpdf9 of Micro Focus)",
+        }
     }
 
     /// Whether something is after an item in its record, which would not stay

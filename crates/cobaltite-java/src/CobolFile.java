@@ -91,7 +91,7 @@ class CobolFile {
     }
 
     private final Kind kind;
-    private final String name;
+    final String name;
     private String assigned;
     /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
     private String described;

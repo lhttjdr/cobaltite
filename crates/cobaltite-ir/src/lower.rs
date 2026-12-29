@@ -1396,6 +1396,7 @@ impl<'a> Lowerer<'a> {
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
+                    _ if self.managed_array_refused(i).is_some() => self.managed_array_refused(i).expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
@@ -1966,6 +1967,21 @@ impl<'a> Lowerer<'a> {
         })
     }
 
+    /// [MF] Why an item is refused which is an array of managed COBOL, or has one in it: OCCURS ANY, more than one length, or OCCURS
+    /// more than once (format 3 of HRLHLHPDF40F). Such an array is an object, which has no place in a record.
+    fn managed_array_refused(&self, record: ItemId) -> Option<String> {
+        let items = &self.program.items;
+        let mut todo = vec![record];
+        while let Some(i) = todo.pop() {
+            if items[i].node.child_named("occursClause").is_some_and(|o| ["any", "jagged", "dimensions"].iter().any(|form| o.has_child(form))) {
+                let name = items[i].name.as_deref().unwrap_or("FILLER");
+                return Some(format!("not supported: the OCCURS clause of {name} is that of an array of managed COBOL (HRLHLHPDF40F)"));
+            }
+            todo.extend(items[i].children.iter().rev());
+        }
+        None
+    }
+
     pub fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
@@ -1985,8 +2001,12 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the length of a group depends on a number of occurrences.
     pub(crate) fn varies(&self, id: ItemId) -> bool {
-        let varies = |i: ItemId| self.program.items[i].occurs.is_some_and(|o| o.variable) || self.varies(i);
-        self.program.items[id].children.iter().any(|&c| varies(c))
+        self.program.items[id].children.iter().any(|&c| self.has_depending(c))
+    }
+
+    /// Whether an item, or one in it, has OCCURS DEPENDING ON.
+    pub(crate) fn has_depending(&self, id: ItemId) -> bool {
+        self.program.items[id].occurs.is_some_and(|o| o.variable) || self.varies(id)
     }
 
     /// The bytes of an address.

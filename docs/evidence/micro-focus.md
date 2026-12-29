@@ -2041,3 +2041,33 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-noodoslide-initialize"></a>
+
+## Micro Focus: groups with OCCURS DEPENDING ON under NOODOSLIDE, and INITIALIZE of them
+
+**Question 1:** HRLHLHPDF40F says that under NOODOSLIDE, the default, all groups with the table always count as having the maximum number of occurrences. Does that hold for a group whose last item is the table?
+
+**Answer:** no. It holds for groups with an item behind the table. The length of the others follows the count.
+
+- **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
+- **The rules it would undo:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
+- **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
+- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
+- **Programs of Micro Focus with the default:**
+  - `personal-cobol-1.1/chararry.cbl` and `picx.cbl`: `instancedata` is a table up to `h"0FFFFFFF"` bytes; only the count can give its length;
+  - `cobol-for-unix-hp-mpeix-5.0/user-guide-18.htm`: `cmd-line` with `OCCURS 1 TO 999 DEPENDING` is the sender of `UNSTRING`, and the text asks for DEPENDING so that nothing behind the end is read;
+  - `web/rocket-community-407.html`: XML GENERATE gives tags for the 3 occurrences in use only.
+
+**Question 2:** how many occurrences does INITIALIZE of a group with OCCURS DEPENDING ON set, and is it allowed?
+
+| Versions | HRLHLHPDF90B |
+| --- | --- |
+| 7.0 and later | Forbidden with ODOSLIDE. Without it the maximum number of occurrences is set |
+| 2.1 to 6.0, Net Express 4.0 to 5.1, Server Express 4.0 SP1 to 5.1 and Mainframe Express 3.0 (`lrpdf9`, `lhpdf90b`) | A syntax rule without a mark forbids DEPENDING at or below the item. A general rule says that the number of occurrences set is that of the rules of OCCURS for a receiver |
+| COBOL for UNIX 5.0 (`language-reference-55.htm`), Object COBOL 4.1, Net Express 3.0 and 3.1, Server Express 1.0 to 2.2 SP1, Mainframe Express 2.5 SP1 (`lrpdf9`) | The syntax rule forbids DEPENDING at or below the item. The general rules say only that all occurrences of the table items in a group are set; none names a number of occurrences for DEPENDING |
+
+- COBOL 3.2: no page on INITIALIZE is at hand; it is taken as the releases after it.
+- `yxh1768308603529` (Visual COBOL 12.0, changes in 7.0): INITIALIZE of such a group with ODOSLIDE "now results in a severe syntax error, whereas in previous releases this was incorrectly allowed to compile and produced unexpected run-time results".
+- **Not told:** which of the two rules counts from Net Express 4.0 to 6.0. Both stand in the Japanese pages of 2.3 Update 2 and 6.0. Without ODOSLIDE Cobaltite follows the general rule; with ODOSLIDE, whose results 7.0 calls unexpected, it is the point `URR059`.
+- **What is above a lowered count:** HRLHLHPDF40F says that its contents cannot be foretold.
