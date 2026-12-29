@@ -180,3 +180,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:26	T1017	return	design	a9d3ad5529121b558	INVOKE O AS C is refused by the run; scope of COMMON; GETMAIN SET(ADDRESS OF)	
 2026-12-30 00:26	T0964	submit	design	aa7386d0b9d4e67b3	c1fe031fa: design/mf-oldcopy.md, OLC-001 to 061	
 2026-12-30 00:27	T1108	return	design	a1575db4e3a5343fc	%only does not refuse below level 12; reference to T0997 wrong; --json of the warning	
+2026-12-30 00:27	T1127	return	design	ad56dc5370ef99b33	waiting pair no program reaches; LEADING change without rows for unshared storage	
+2026-12-30 00:28	T1157	submit	design	a77d3f99ddfb61bdf	small: ea752cbf4, DAT-430 to 450	
+2026-12-30 00:28	T1127	submit	design	a6bc64f262f87b286	slice 1 8f1fc9b37, slice 2 3857a3d90	
+2026-12-30 00:29	T1127	pass	design	ad56dc5370ef99b33	slice 1 8f1fc9b37, slice 2 3857a3d90	

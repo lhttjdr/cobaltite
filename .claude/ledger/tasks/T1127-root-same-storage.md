@@ -9,7 +9,7 @@ estimate_h: 3
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1127-shared-storage
 branch: t1127-shared-storage
-depends: [T1045]
+depends: [T1045, T1126, T1017]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
 progress: 30
 batch: 298
@@ -20,6 +20,7 @@ batch: 298
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 00:28 Round 4 of the design: slice 1 in 8f1fc9b37 (a pair with a place which is not there is dropped; no turns), slice 2 in 3857a3d90 (SHS-098, 099: LEADING of GnuCOBOL without shared storage).
 - 2026-12-30 00:25 Round 3 of the design, commit 554b1a9db: a pair whose places are found is asked at the start, others wait; LEADING measured (10,000 statements with cobc 3.2), a phrase behind LEADING refused where it reads a changed counter. SHS-062, 063 corrected, 092 to 097 new.
 - 2026-12-30 00:14 Round 2 of the design: the nine points and the PM's decisions are in the page and the table (SHS-058 to 091). Commit 073bd4e2e. Tried with cobaltite.296 (run, check) and cobc 3.2; Java and compiled only read.
 - 2026-12-30 PM: returned; slices 1 and 2 are coded after T1126 and T1017, so the task moves to batch 298.
@@ -27,14 +28,29 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
+- 2026-12-30 00:27 → 2026-12-30 00:28 runtime-engineer (design, round 4)
 - 2026-12-30 00:17 → 2026-12-30 00:25 runtime-engineer (design, round 3)
 - 2026-12-30 00:04 → 2026-12-30 00:14 runtime-engineer (design, round 2)
 - 2026-12-29 23:26 → 2026-12-29 23:59 runtime-engineer (loop 1, design)
 
 ## Result
-Loop 1, round 3, for the design review. 97 rows: 50 defect, 44 no-test, 2 ok, 1 unsettled. Slices: section 12 of design/shared-storage.md.
+Loop 1, round 4, for the design review. 99 rows: 52 defect, 44 no-test, 2 ok, 1 unsettled. Slices: section 12 of design/shared-storage.md.
 
 ## Notes for others
 - DFL-279 (graph: SAME AREA of MF is not shared) contradicts the run and HRLHLHPDF20A; it changes with slice 4.
 - T1017: `Program::gives_away` should be one function for all dialects, not for MF only; slice 1 needs it.
 - T1126: slices 1, 2 and 6 wait for it, slices 2 and 6 change held.rs, and slice 1 needs the checks of Java by operation. Its refusal of GnuCOBOL INSPECT TALLYING stays until slice 2.
+
+## Review 1 (RETURN)
+
+T1127 round 3, diff 073bd4e2e..554b1a9db. Your three points are answered correctly. One new point is left in each slice, both small. Trials: `run` with `target/debug/cobaltite` and cobc 3.2, in `/tmp/claude-1000/s/124976812947/scratchpad/t1127r3`. Compiled and Java only read.
+**Slice 1: RETURN, do not give it to a coder yet.** The rule is right: ask at the start what can be found, and `Shares` never reports a place. SHS-062, 063, 092 and 093 are right too.
+1. **The waiting pair (`turn`) has no row, and I find no program that reaches it.** It only matters if a place that cannot be found at the start *can* be found at its turn.
+   - STRING and UNSTRING hold their subscripts. READ INTO drops a pair whose subscript the record can change (`shared.rs:428`). A receiver numbered by an earlier one is already `Late`. User functions, which could change a place, are still refused.
+   - In all rows 058 to 061, 064, 065, 092 and 093 the pair is never asked later. So the flags in `emit.rs`, the Java `boolean`s and the four `shares_late` calls would be code no test can hold (testing.md).
+   - Either: "a pair with a place that cannot be found is dropped; the use of the operand reports it", as the page already says for a missing `first` of `Late`. That removes the turn table, the flags and the third exception in the guide. The second form of the place search stays.
+   - Or: give a program where a pair is found only at its turn, as a row.
+   - Nothing else is open in slice 1. With the first form, only that diff needs a look; coding still waits for T1126 and T1017.
+**Slice 2: RETURN.**
+2. **The LEADING change also alters programs without shared storage, and has no row for them.** `INSPECT S TALLYING A FOR ALL "aa" B FOR LEADING "a"` on "aaabbb": cobc 1 1, `run` 1 0. REPLACING changes too, which the page does not say: `ALL "aa" BY "xx" LEADING "a" BY "y"` gives xxybbb in cobc, xxabbb in `run`. Add both rows, say it in the text, and name the by-phrase search in `Cobol.java` beside `inspect_by_phrase`. It needs `Changed-results:` lines.
+**The new step 3 itself is right:** 4,500 random two-phrase statements (TALLYING and REPLACING; ALL or CHARACTERS, then LEADING or TRAILING; patterns of one and two characters) all match cobc. Refusing a phrase behind LEADING (SHS-096, 097) is justified: `lea3.cbl` and `lead2.cbl` show no single rule.
